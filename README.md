@@ -122,3 +122,9 @@ Myntra is a fork of [FlClash](https://github.com/chen08209/FlClash) and runs the
 ## License
 
 Myntra is released under the [GPL-3.0 license](LICENSE).
+
+## 联系 · Contact
+
+问题和建议请提 [Issue](https://github.com/Link2theWorld/Myntra/issues)，也欢迎 Pull Request；其他事情请发邮件到 [i@fand.dev](mailto:i@fand.dev)。
+
+Questions and suggestions: open an [issue](https://github.com/Link2theWorld/Myntra/issues); pull requests are welcome. Anything else: [i@fand.dev](mailto:i@fand.dev).
