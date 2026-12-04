@@ -100,8 +100,9 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
         final state = ref.watch(profilesStateProvider);
         final spacing = cardSpacingOf(context, ref.watch(viewModeProvider));
         final picker = widget.picker;
-        return Scaffold(
+        final scaffold = Scaffold(
           isLoading: isLoading,
+          backgroundColor: picker ? null : SkyColors.of(context).clear,
           title: appLocalizations.profiles,
           iconActions: picker ? const [] : _buildActions(state.profiles),
           actions: state.profiles.isEmpty || picker
@@ -137,6 +138,15 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
               revealsSelected: !picker,
             ),
           ),
+        );
+        if (picker) {
+          return scaffold;
+        }
+        return Stack(
+          children: [
+            const Positioned.fill(child: SkyBackdrop()),
+            scaffold,
+          ],
         );
       },
     );

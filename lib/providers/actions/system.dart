@@ -99,8 +99,23 @@ class SystemAction extends _$SystemAction {
 
   @protected
   Future<void> closeCore() async {
+    await _releaseKillSwitch();
     await _core.close();
     commonPrint.log('exit');
+  }
+
+  /// A Core that is killed keeps the machine blocked, so quitting stops the
+  /// listener first.
+  Future<void> _releaseKillSwitch() async {
+    if (!system.isDesktop) return;
+    try {
+      await _core.stopListener().timeout(const Duration(seconds: 1));
+    } catch (error) {
+      commonPrint.log(
+        'Kill switch release failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
   }
 
   @protected

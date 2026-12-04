@@ -91,6 +91,10 @@ class TestSetupAction extends SetupAction {
   AuthorizeCode authorizeResult = AuthorizeCode.none;
   DateTime? serviceStart;
   Completer<DateTime?>? serviceRead;
+  int killSwitchReleases = 0;
+
+  @override
+  Future<void> releaseKillSwitch() async => killSwitchReleases++;
 
   @override
   Future<DateTime?> serviceStartTime() =>
@@ -890,6 +894,7 @@ void main() {
 
       expect(action.coreRunningCalls, isEmpty);
       expect(action.applyProfileCalls, 1);
+      expect(action.killSwitchReleases, system.isDesktop ? 1 : 0);
     });
 
     test('takes over a run the service already has without pushing the config '
@@ -1719,18 +1724,18 @@ void main() {
 
       final originalHosts = scoped.read(patchClashConfigProvider).hosts;
       expect(await setupAction.applyProfile(force: true), isTrue);
-      expect(shownGroups(), ['Proxy']);
+      expect(shownGroups(), ['Proxy', 'GLOBAL']);
 
       rejecting = true;
       setHosts({'example.com': 'not-an-address'});
       expect(await setupAction.applyProfile(), isFalse);
-      expect(shownGroups(), isEmpty);
+      expect(shownGroups(), ['GLOBAL']);
 
       rejecting = false;
       setHosts(originalHosts);
       expect(await setupAction.applyProfile(), isTrue);
       verify(() => core.setupConfig(any())).called(3);
-      expect(shownGroups(), ['Proxy']);
+      expect(shownGroups(), ['Proxy', 'GLOBAL']);
     });
 
     test('custom exits of a merged profile read its outbounds once per '

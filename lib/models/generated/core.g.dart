@@ -872,6 +872,32 @@ Map<String, dynamic> _$ServiceCheckItemToJson(_ServiceCheckItem instance) =>
       'hits': instance.hits,
     };
 
+_GuardStatus _$GuardStatusFromJson(Map<String, dynamic> json) => _GuardStatus(
+  state:
+      $enumDecodeNullable(
+        _$GuardStateEnumMap,
+        json['state'],
+        unknownValue: GuardState.exposed,
+      ) ??
+      GuardState.off,
+  message: json['message'] as String? ?? '',
+  udp: json['udp'] as String? ?? '',
+);
+
+Map<String, dynamic> _$GuardStatusToJson(_GuardStatus instance) =>
+    <String, dynamic>{
+      'state': _$GuardStateEnumMap[instance.state]!,
+      'message': instance.message,
+      'udp': instance.udp,
+    };
+
+const _$GuardStateEnumMap = {
+  GuardState.off: 'off',
+  GuardState.protected: 'protected',
+  GuardState.blocked: 'blocked',
+  GuardState.exposed: 'exposed',
+};
+
 _CoreMemoryStats _$CoreMemoryStatsFromJson(Map<String, dynamic> json) =>
     _CoreMemoryStats(
       rss: (json['rss'] as num?)?.toInt() ?? 0,

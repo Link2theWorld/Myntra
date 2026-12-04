@@ -18,7 +18,6 @@ import (
 	"github.com/metacubex/mihomo/config"
 	"github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/hub"
-	"github.com/metacubex/mihomo/hub/executor"
 	"github.com/metacubex/mihomo/hub/route"
 	authStore "github.com/metacubex/mihomo/listener/auth"
 	LC "github.com/metacubex/mihomo/listener/config"
@@ -109,11 +108,16 @@ func loadConfig(path string) (*config.Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	cfg, err := executor.ParseWithBytes(buf)
+	raw, err := unmarshalRawConfig(buf)
 	if err != nil {
 		return nil, err
 	}
-	return withPlatformLimits(cfg), nil
+	lockdownRaw(raw)
+	cfg, err := config.ParseRawConfig(raw)
+	if err != nil {
+		return nil, err
+	}
+	return withPlatformLimits(lockdownParsed(cfg)), nil
 }
 
 func withPlatformLimits(cfg *config.Config) *config.Config {
@@ -153,11 +157,14 @@ func applyConfig(params *SetupParams) error {
 			"config apply failed, falling back to the built-in default - no proxies will be available: %v",
 			err,
 		)
-		fallback, fallbackErr := config.ParseRawConfig(config.DefaultRawConfig())
+		fallbackRaw := config.DefaultRawConfig()
+		fallbackRaw.Mode = tunnel.Global
+		lockdownRaw(fallbackRaw)
+		fallback, fallbackErr := config.ParseRawConfig(fallbackRaw)
 		if fallbackErr != nil {
 			return err
 		}
-		cfg = fallback
+		cfg = lockdownParsed(fallback)
 	}
 
 	currentConfig = cfg
@@ -205,11 +212,13 @@ func updateConfig(params *UpdateParams) error {
 	}
 	routeChange := routeUnchanged
 	if params.Mode != nil {
-		if general.Mode != *params.Mode {
+		moved, err := applyMode(general, *params.Mode)
+		if err != nil {
+			return err
+		}
+		if moved {
 			routeChange = routeMoved
 		}
-		general.Mode = *params.Mode
-		tunnel.SetMode(general.Mode)
 	}
 	if params.LogLevel != nil {
 		general.LogLevel = *params.LogLevel
@@ -217,7 +226,7 @@ func updateConfig(params *UpdateParams) error {
 	}
 	// Turning IPv6 on moves a direct dial to another exit address while the
 	// route it takes stays the same.
-	if params.IPv6 != nil {
+	if params.IPv6 != nil && !lockdownOn.Load() {
 		if general.IPv6 != *params.IPv6 {
 			routeChange = routeReset
 		}
@@ -227,6 +236,7 @@ func updateConfig(params *UpdateParams) error {
 	if params.Tun != nil {
 		patchTun(&general.Tun, params.Tun)
 	}
+	lockdownTun(&general.Tun)
 	patchController(params)
 	if params.Authentication != nil {
 		applyAuthentication(currentConfig, *params.Authentication)
@@ -296,6 +306,10 @@ func patchController(params *UpdateParams) {
 	address, secret := controller.ExternalController, controller.Secret
 	if params.ExternalController != nil {
 		address = *params.ExternalController
+	}
+	// The REST controller can switch the mode to direct, so it stays closed.
+	if lockdownOn.Load() {
+		address = ""
 	}
 	if params.Secret != nil {
 		secret = *params.Secret

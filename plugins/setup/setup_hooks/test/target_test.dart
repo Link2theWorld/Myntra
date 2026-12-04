@@ -45,4 +45,18 @@ void main() {
     expect(Target.linuxArm64.rustTriple, 'aarch64-unknown-linux-gnu');
     expect(() => Target.macosArm64.rustTriple, throwsA(isA<BuildException>()));
   });
+
+  test('builds NaiveProxy into the Windows and macOS Cores only', () {
+    expect(Target.windowsAmd64.goTags, ['with_naive', 'with_purego']);
+    expect(Target.macosArm64.goTags, ['with_naive']);
+    expect(Target.linuxAmd64.goTags, isEmpty);
+    expect(Target.all.where((target) => target.usesCgo), [
+      Target.macosArm64,
+      Target.macosAmd64,
+    ]);
+    expect(
+      Target.windowsArm64.cronetModule,
+      'github.com/sagernet/cronet-go/lib/windows_arm64',
+    );
+  });
 }

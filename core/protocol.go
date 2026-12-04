@@ -21,6 +21,7 @@ const (
 	coreGCMethod          CoreMethod = "core.gc"
 	coreMemoryMethod      CoreMethod = "core.memory"
 	coreCrashMethod       CoreMethod = "core.crash"
+	coreGuardMethod       CoreMethod = "core.guard"
 
 	configSetupMethod    CoreMethod = "config.setup"
 	configUpdateMethod   CoreMethod = "config.update"

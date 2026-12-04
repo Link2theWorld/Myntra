@@ -135,7 +135,7 @@ abstract class AppLocalizations {
   /// No description provided for @dashboard.
   ///
   /// In en, this message translates to:
-  /// **'Dashboard'**
+  /// **'Home'**
   String get dashboard;
 
   /// No description provided for @proxies.
@@ -159,7 +159,7 @@ abstract class AppLocalizations {
   /// No description provided for @tools.
   ///
   /// In en, this message translates to:
-  /// **'Tools'**
+  /// **'Settings'**
   String get tools;
 
   /// No description provided for @logs.
@@ -693,13 +693,13 @@ abstract class AppLocalizations {
   /// No description provided for @sendFromPhonePermissionDenied.
   ///
   /// In en, this message translates to:
-  /// **'Receiving a link from your phone needs the Nearby devices permission, which lets FlClash reach the local network. Turn it on in the app\'s settings.'**
+  /// **'Receiving a link from your phone needs the Nearby devices permission, which lets Myntra reach the local network. Turn it on in the app\'s settings.'**
   String get sendFromPhonePermissionDenied;
 
   /// No description provided for @sendFromPhonePageTitle.
   ///
   /// In en, this message translates to:
-  /// **'Send a link to FlClash'**
+  /// **'Send a link to Myntra'**
   String get sendFromPhonePageTitle;
 
   /// No description provided for @sendFromPhonePageHint.
@@ -729,7 +729,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareQrcodeTip.
   ///
   /// In en, this message translates to:
-  /// **'Scan with FlClash on another device to import this profile.'**
+  /// **'Scan with Myntra on another device to import this profile.'**
   String get shareQrcodeTip;
 
   /// No description provided for @qrcodeTooLongTip.
@@ -2331,7 +2331,7 @@ abstract class AppLocalizations {
   /// No description provided for @disclaimerDesc.
   ///
   /// In en, this message translates to:
-  /// **'Before using FlClash (\"the Software\"), please read this statement carefully and make sure you understand it. Tapping \"Agree\" means you have read and understood what follows. If you do not want to continue, tap \"Exit\".'**
+  /// **'Before using Myntra (\"the Software\"), please read this statement carefully and make sure you understand it. Tapping \"Agree\" means you have read and understood what follows. If you do not want to continue, tap \"Exit\".'**
   String get disclaimerDesc;
 
   /// No description provided for @disclaimerSoftwareTitle.
@@ -3999,7 +3999,7 @@ abstract class AppLocalizations {
   /// No description provided for @helperCorruptTip.
   ///
   /// In en, this message translates to:
-  /// **'Helper service unavailable; TUN mode cannot be enabled. Reinstall FlClash to restore it.'**
+  /// **'Helper service unavailable; TUN mode cannot be enabled. Reinstall Myntra to restore it.'**
   String get helperCorruptTip;
 
   /// No description provided for @tunAuthorizationFailed.
@@ -4017,13 +4017,13 @@ abstract class AppLocalizations {
   /// No description provided for @coreBlockedByPolicyTip.
   ///
   /// In en, this message translates to:
-  /// **'Windows refused to run FlClashCore.exe (error {code}). An app control policy such as Smart App Control or AppLocker blocks unsigned programs; allow FlClash in that policy or turn it off, then try again.'**
+  /// **'Windows refused to run MyntraCore.exe (error {code}). An app control policy such as Smart App Control or AppLocker blocks unsigned programs; allow Myntra in that policy or turn it off, then try again.'**
   String coreBlockedByPolicyTip(Object code);
 
   /// No description provided for @coreBlockedBySmartAppControlTip.
   ///
   /// In en, this message translates to:
-  /// **'Windows Smart App Control blocked FlClashCore.exe because it is not signed. Open Windows Security → App & browser control → Smart App Control settings, choose Off, then start FlClash again. Smart App Control cannot be turned back on without reinstalling Windows.'**
+  /// **'Windows Smart App Control blocked MyntraCore.exe because it is not signed. Open Windows Security → App & browser control → Smart App Control settings, choose Off, then start Myntra again. Smart App Control cannot be turned back on without reinstalling Windows.'**
   String get coreBlockedBySmartAppControlTip;
 
   /// No description provided for @hideFromList.
@@ -5457,7 +5457,7 @@ abstract class AppLocalizations {
   /// No description provided for @initFailedTip.
   ///
   /// In en, this message translates to:
-  /// **'FlClash ran into an error while starting and can\'t continue. Copy the details to report the problem. If it keeps happening, clearing the data usually lets the app start again.'**
+  /// **'Myntra ran into an error while starting and can\'t continue. Copy the details to report the problem. If it keeps happening, clearing the data usually lets the app start again.'**
   String get initFailedTip;
 
   /// No description provided for @errorDetails.
@@ -6483,7 +6483,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmEnableTip.
   ///
   /// In en, this message translates to:
-  /// **'FlClash will be able to read everything sent to the decrypted hosts, cookies and passwords included. Turn this on only for hosts you mean to rewrite.'**
+  /// **'Myntra will be able to read everything sent to the decrypted hosts, cookies and passwords included. Turn this on only for hosts you mean to rewrite.'**
   String get mitmEnableTip;
 
   /// No description provided for @generateCertificate.
@@ -6501,7 +6501,7 @@ abstract class AppLocalizations {
   /// No description provided for @regenerateCertificateTip.
   ///
   /// In en, this message translates to:
-  /// **'The new certificate replaces the current one, which FlClash takes out of this device\'s trusted roots where it can. Every other device that trusts the current one has to install the new one.'**
+  /// **'The new certificate replaces the current one, which Myntra takes out of this device\'s trusted roots where it can. Every other device that trusts the current one has to install the new one.'**
   String get regenerateCertificateTip;
 
   /// No description provided for @exportCertificate.
@@ -6675,7 +6675,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmOldSystemCertificateLeftTip.
   ///
   /// In en, this message translates to:
-  /// **'The old certificate, {name}, is still among the system\'s trusted CAs. Allow FlClash root access in your root manager and regenerate, or remove the FlClash MITM CA module there and restart.'**
+  /// **'The old certificate, {name}, is still among the system\'s trusted CAs. Allow Myntra root access in your root manager and regenerate, or remove the FlClash MITM CA module there and restart.'**
   String mitmOldSystemCertificateLeftTip(Object name);
 
   /// No description provided for @removeCertificate.
@@ -6717,7 +6717,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmRemoveSystemCertificateTip.
   ///
   /// In en, this message translates to:
-  /// **'The FlClash MITM CA root module added the certificate to the system. Allow FlClash root access in your root manager and try again, or remove the module there and restart.'**
+  /// **'The FlClash MITM CA root module added the certificate to the system. Allow Myntra root access in your root manager and try again, or remove the module there and restart.'**
   String get mitmRemoveSystemCertificateTip;
 
   /// No description provided for @mitmDecryptHost.
@@ -6729,7 +6729,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmDecryptHostTip.
   ///
   /// In en, this message translates to:
-  /// **'Add {host} to the hostname list? FlClash can then read what is sent to it, cookies and passwords included.'**
+  /// **'Add {host} to the hostname list? Myntra can then read what is sent to it, cookies and passwords included.'**
   String mitmDecryptHostTip(Object host);
 
   /// No description provided for @mitmClientRefusedCertificate.
@@ -6879,7 +6879,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmClientSourceRisk.
   ///
   /// In en, this message translates to:
-  /// **'It decrypts only for these clients: {addresses}. With TUN on, this device\'s apps reach FlClash from the TUN\'s address, so they may be left out.'**
+  /// **'It decrypts only for these clients: {addresses}. With TUN on, this device\'s apps reach Myntra from the TUN\'s address, so they may be left out.'**
   String mitmClientSourceRisk(Object addresses);
 
   /// No description provided for @mitmClientSourceTunTip.
@@ -6963,7 +6963,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmSkipDeviceRule.
   ///
   /// In en, this message translates to:
-  /// **'This rule needs device or network details FlClash cannot read'**
+  /// **'This rule needs device or network details Myntra cannot read'**
   String get mitmSkipDeviceRule;
 
   /// No description provided for @mitmSkipRequirement.
@@ -6975,7 +6975,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmSkipManagedCa.
   ///
   /// In en, this message translates to:
-  /// **'FlClash manages the CA certificate; a module cannot change it'**
+  /// **'Myntra manages the CA certificate; a module cannot change it'**
   String get mitmSkipManagedCa;
 
   /// No description provided for @mitmSkipProxies.
@@ -6987,13 +6987,13 @@ abstract class AppLocalizations {
   /// No description provided for @mitmSkipAppOnly.
   ///
   /// In en, this message translates to:
-  /// **'A feature of the app this was written for that FlClash does not have'**
+  /// **'A feature of the app this was written for that Myntra does not have'**
   String get mitmSkipAppOnly;
 
   /// No description provided for @mitmSkipReflect.
   ///
   /// In en, this message translates to:
-  /// **'FlClash cannot send packets back to their sender'**
+  /// **'Myntra cannot send packets back to their sender'**
   String get mitmSkipReflect;
 
   /// No description provided for @mitmSkipConditional.
@@ -7263,7 +7263,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateRestartTip.
   ///
   /// In en, this message translates to:
-  /// **'FlClash closes to install the update and opens again when it is done.'**
+  /// **'Myntra closes to install the update and opens again when it is done.'**
   String get updateRestartTip;
 
   /// No description provided for @updateDownloadFailed.
@@ -7529,6 +7529,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Conditions on one field match any of them, on different fields all.'**
   String get httpConditionTip;
+
+  /// No description provided for @guardProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'Protected'**
+  String get guardProtected;
+
+  /// No description provided for @guardBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'All traffic blocked'**
+  String get guardBlocked;
+
+  /// No description provided for @guardExposed.
+  ///
+  /// In en, this message translates to:
+  /// **'Protection failed'**
+  String get guardExposed;
+
+  /// No description provided for @guardOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get guardOff;
+
+  /// No description provided for @protection.
+  ///
+  /// In en, this message translates to:
+  /// **'Protection'**
+  String get protection;
+
+  /// No description provided for @routing.
+  ///
+  /// In en, this message translates to:
+  /// **'Routing'**
+  String get routing;
+
+  /// No description provided for @routingGlobal.
+  ///
+  /// In en, this message translates to:
+  /// **'Global'**
+  String get routingGlobal;
+
+  /// No description provided for @routingChinaDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'China direct'**
+  String get routingChinaDirect;
+
+  /// No description provided for @serverNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get serverNode;
+
+  /// No description provided for @noServers.
+  ///
+  /// In en, this message translates to:
+  /// **'No servers yet.'**
+  String get noServers;
+
+  /// No description provided for @guardProtectedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic can only leave through the tunnel.'**
+  String get guardProtectedDesc;
+
+  /// No description provided for @guardBlockedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The tunnel isn\'t ready, so everything is held back.'**
+  String get guardBlockedDesc;
+
+  /// No description provided for @guardExposedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The kill switch isn\'t working. Traffic may bypass the tunnel.'**
+  String get guardExposedDesc;
+
+  /// No description provided for @guardOffDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Once connected, all traffic can only leave through the tunnel.'**
+  String get guardOffDesc;
+
+  /// No description provided for @connect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connect;
+
+  /// No description provided for @disconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get disconnect;
+
+  /// No description provided for @exitAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit {address}'**
+  String exitAddress(String address);
+
+  /// No description provided for @exitChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the exit address'**
+  String get exitChecking;
+
+  /// No description provided for @udpVia.
+  ///
+  /// In en, this message translates to:
+  /// **'UDP via {name}'**
+  String udpVia(String name);
+
+  /// No description provided for @udpBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'UDP blocked: this server has no hy2'**
+  String get udpBlocked;
+
+  /// No description provided for @udpPairHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The hy2 node must use the same server address as naive.'**
+  String get udpPairHint;
+
+  /// No description provided for @addServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Add server'**
+  String get addServer;
+
+  /// No description provided for @addServerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste share links (naive+https://, naive+quic://, hysteria2://) or subscription URLs, one per line'**
+  String get addServerHint;
+
+  /// No description provided for @addServerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a link first'**
+  String get addServerEmpty;
+
+  /// No description provided for @serverLinksCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 server link} other{{count} server links}}'**
+  String serverLinksCount(int count);
+
+  /// No description provided for @subscriptionUrlsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 subscription} other{{count} subscriptions}}'**
+  String subscriptionUrlsCount(int count);
+
+  /// No description provided for @unreadableLinesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 line isn\'t a link} other{{count} lines aren\'t links}}'**
+  String unreadableLinesCount(int count);
 }
 
 class _AppLocalizationsDelegate

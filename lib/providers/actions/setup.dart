@@ -199,8 +199,15 @@ class SetupAction extends _$SetupAction {
       await setRunning(true, initialize: true);
     } else {
       await globalState.safeRun(() => applyProfile(force: true));
+      if (system.isDesktop) {
+        await globalState.safeRun(releaseKillSwitch);
+      }
     }
   }
+
+  /// A Core that died while connected left the machine blocked.
+  @protected
+  Future<void> releaseKillSwitch() => _core.stopListener();
 
   bool get wantsRunning => ref.read(isStartProvider) || _resumeOnRestart;
 

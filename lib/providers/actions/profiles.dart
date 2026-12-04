@@ -371,8 +371,9 @@ class ProfilesAction extends _$ProfilesAction {
     String link, {
     String? label,
     String ageSecretKey = '',
+    bool navigate = true,
   }) async {
-    _showProfiles();
+    if (navigate) _showProfiles();
     final profile = await globalState.loadingRun(
       tag: LoadingTag.profiles,
       () => link.isShareLink
@@ -393,8 +394,11 @@ class ProfilesAction extends _$ProfilesAction {
 
   /// Ids are taken up front so the list keeps the order of [links]; the share
   /// links among them make up one profile, in the place of the first.
-  Future<void> addProfilesFromLinks(List<String> links) async {
-    _showProfiles();
+  Future<void> addProfilesFromLinks(
+    List<String> links, {
+    bool navigate = true,
+  }) async {
+    if (navigate) _showProfiles();
     final shareLinks = [
       for (final link in links)
         if (link.isShareLink) link,
@@ -418,6 +422,45 @@ class ProfilesAction extends _$ProfilesAction {
     );
   }
 
+  /// The links join the current profile made of links, so a server's naive
+  /// and hy2 nodes end up together and its UDP can pair.
+  Future<void> addShareLinks(
+    List<String> links, {
+    bool navigate = false,
+  }) async {
+    if (navigate) _showProfiles();
+    final current = ref.read(currentProfileProvider);
+    final appending = current != null && _takesShareLinks(current);
+    final profile = await globalState.loadingRun(
+      tag: LoadingTag.profiles,
+      () => appending
+          ? _appendShareLinks(current, links)
+          : _fromShareLinks(Profile.normal(), links),
+      title: currentAppLocalizations.addProfile,
+    );
+    if (profile == null) return;
+    putProfile(profile);
+    if (appending) {
+      ref
+          .read(setupActionProvider.notifier)
+          .applyProfileDebounce(silence: true);
+    }
+  }
+
+  bool _takesShareLinks(Profile profile) =>
+      profile.type == ProfileType.file &&
+      profile.url.isEmpty &&
+      profile.ageSecretKey.isEmpty;
+
+  Future<Profile> _appendShareLinks(Profile profile, List<String> links) async {
+    final content = await readTextFileTask((await profile.file).path);
+    final base = switch (content == null ? null : loadPlainYaml(content)) {
+      final Map<String, Object?> config => config,
+      _ => const <String, Object?>{},
+    };
+    return _fromShareLinks(profile, links, base: base);
+  }
+
   Future<Profile> _download(Profile profile) {
     return profile.update(
       validate: (path, key) => _core.validateProfile(path, key),
@@ -439,10 +482,21 @@ class ProfilesAction extends _$ProfilesAction {
     }
   }
 
-  Future<Profile> _fromShareLinks(Profile profile, List<String> links) async {
+  Future<Profile> _fromShareLinks(
+    Profile profile,
+    List<String> links, {
+    Map<String, Object?> base = const {},
+  }) async {
     final appLocalizations = currentAppLocalizations;
     final decoded = await _core.decodeShareLinks(links);
-    final taken = {...reservedCustomProxyNames};
+    final existing = [
+      for (final proxy in base['proxies'] as List? ?? const [])
+        if (proxy is Map) Map<String, dynamic>.from(proxy),
+    ];
+    final taken = {
+      ...reservedCustomProxyNames,
+      for (final proxy in existing) ?(proxy['name'] as String?),
+    };
     final proxies = <Map<String, dynamic>>[];
     for (final (index, definitions) in decoded.indexed) {
       if (definitions.isEmpty) {
@@ -461,7 +515,10 @@ class ProfilesAction extends _$ProfilesAction {
     final label = proxies.length == 1
         ? first
         : appLocalizations.proxiesProfileLabel(first, proxies.length);
-    final config = await encodeYamlTask({'proxies': proxies});
+    final config = await encodeYamlTask({
+      ...base,
+      'proxies': [...existing, ...proxies],
+    });
     return profile
         .copyWith(label: profile.label.takeFirstValid([label]))
         .saveFile(

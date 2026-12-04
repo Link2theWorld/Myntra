@@ -124,7 +124,9 @@ TextButton _button(WidgetTester tester, String label) {
 
 void main() {
   group('HotKeyView', () {
-    testWidgets('lists every action, bound or not', (tester) async {
+    testWidgets('lists the kept actions, bound or not, and no others', (
+      tester,
+    ) async {
       final container = _containerFor(
         tester,
         hotKeyActions: [
@@ -137,9 +139,22 @@ void main() {
       );
       await _pumpView(tester, container);
 
-      for (final action in HotAction.values) {
+      const kept = [
+        HotAction.view,
+        HotAction.start,
+        HotAction.exit,
+        HotAction.mode,
+        HotAction.globalMode,
+        HotAction.ruleMode,
+        HotAction.delayTest,
+        HotAction.updateProfiles,
+      ];
+      for (final action in kept) {
         await tester.scrollUntilVisible(find.text(action.label), 100);
         expect(find.text(action.label), findsOne, reason: action.name);
+      }
+      for (final action in HotAction.values.where((a) => !kept.contains(a))) {
+        expect(find.text(action.label), findsNothing, reason: action.name);
       }
       expect(
         find.text(currentAppLocalizations.hotkeyNotSet),

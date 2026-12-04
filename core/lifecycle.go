@@ -60,6 +60,7 @@ func handleStopListener() {
 	defer configMu.Unlock()
 	setRunning(false)
 	listener.StopListener()
+	unguard()
 	resolver.ResetConnection()
 	bumpRouteEpoch()
 }
@@ -87,6 +88,7 @@ func updateListeners(cfg *config.Config) {
 	listener.ReCreateTuic(general.TuicServer, tunnel.Tunnel)
 	if !features.Android {
 		listener.ReCreateTun(general.Tun, tunnel.Tunnel)
+		guard()
 	}
 }
 

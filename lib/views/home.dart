@@ -1,0 +1,429 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/service_probe.dart';
+import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/outbound_ip.dart';
+import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/add_server.dart';
+import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// The group the Core builds from every node of the profile.
+const myntraGroup = 'Myntra';
+
+const _builtinOutbounds = {'REJECT', 'REJECT-DROP', 'DIRECT', 'PASS'};
+
+/// Hansa's single column over the Flover sky: what protects the machine,
+/// where traffic goes, and which server carries it.
+class HomeView extends StatelessWidget {
+  const HomeView({super.key});
+
+  static const _maxWidth = 520.0;
+  static const _gap = 14.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        const Positioned.fill(child: SkyBackdrop()),
+        Scaffold(
+          backgroundColor: SkyColors.of(context).clear,
+          title: context.appLocalizations.dashboard,
+          body: WidthBuilder(
+            builder: (context, width) {
+              final side = math.max(20.0, (width - _maxWidth) / 2);
+              return CustomScrollView(
+                slivers: [
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      side,
+                      context.contentTopPadding,
+                      side,
+                      _gap,
+                    ),
+                    sliver: const SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: _gap,
+                        children: [StatusCard(), RoutingSwitch()],
+                      ),
+                    ),
+                  ),
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      side,
+                      0,
+                      side,
+                      24 + context.bottomInset,
+                    ),
+                    sliver: const ServerList(),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class StatusCard extends ConsumerStatefulWidget {
+  const StatusCard({super.key});
+
+  @override
+  ConsumerState<StatusCard> createState() => _StatusCardState();
+}
+
+class _StatusCardState extends ConsumerState<StatusCard>
+    with WidgetsBindingObserver, ActivePollingMixin<StatusCard> {
+  late final OutboundIpProbe _probe;
+  GuardStatus _status = const GuardStatus();
+
+  @override
+  Duration get pollInterval => const Duration(seconds: 2);
+
+  @override
+  void initState() {
+    super.initState();
+    _probe = ref.read(outboundIpProbeProvider.notifier)..watch(routedOutbound);
+  }
+
+  @override
+  void dispose() {
+    _probe.unwatch(routedOutbound);
+    super.dispose();
+  }
+
+  @override
+  Future<void> poll(PollGuard isCurrent) async {
+    final status = ref.read(isStartProvider)
+        ? await ref.read(coreHandlerProvider).getGuardStatus()
+        : const GuardStatus();
+    if (isCurrent() && status != _status) {
+      setState(() => _status = status);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(isStartProvider, (_, _) => restartPolling());
+    final appLocalizations = context.appLocalizations;
+    final colors = SkyColors.of(context);
+    final isStart = ref.watch(isStartProvider);
+    final hasProfile = ref.watch(
+      profilesProvider.select((state) => state.isNotEmpty),
+    );
+    final state = isStart ? _status.state : GuardState.off;
+    final (glyph, title, detail, color) = switch (state) {
+      GuardState.protected => (
+        AppGlyphs.lock,
+        appLocalizations.guardProtected,
+        appLocalizations.guardProtectedDesc,
+        colors.accent,
+      ),
+      GuardState.blocked => (
+        AppGlyphs.lock,
+        appLocalizations.guardBlocked,
+        appLocalizations.guardBlockedDesc,
+        colors.ink,
+      ),
+      GuardState.exposed => (
+        AppGlyphs.lockOpen,
+        appLocalizations.guardExposed,
+        appLocalizations.guardExposedDesc,
+        colors.danger,
+      ),
+      GuardState.off => (
+        AppGlyphs.lockOpen,
+        appLocalizations.guardOff,
+        appLocalizations.guardOffDesc,
+        colors.inkMuted,
+      ),
+    };
+    final ip = isStart
+        ? ref.watch(
+            outboundIpProbeProvider.select(
+              (state) => state.entryOf(routedOutbound).value,
+            ),
+          )
+        : null;
+    final lineStyle = AppTextStyle.subheadline
+        .of(context)
+        .copyWith(color: colors.inkMuted);
+    return SkyCard(
+      semanticLabel: appLocalizations.protection,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            spacing: 10,
+            children: [
+              GlyphIcon(glyph, size: 24, color: color),
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTextStyle.title1
+                      .of(context, emphasized: true)
+                      .copyWith(color: color),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(detail, style: lineStyle),
+          if (isStart && state != GuardState.off) ...[
+            const SizedBox(height: 12),
+            Text(
+              ip == null
+                  ? appLocalizations.exitChecking
+                  : appLocalizations.exitAddress(
+                      '${ip.ip} · ${ip.countryCode}',
+                    ),
+              style: lineStyle.copyWith(color: colors.ink),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              _status.udp.isEmpty
+                  ? appLocalizations.udpBlocked
+                  : appLocalizations.udpVia(_status.udp),
+              style: lineStyle.copyWith(color: colors.ink),
+            ),
+            if (_status.udp.isEmpty)
+              Text(
+                appLocalizations.udpPairHint,
+                style: AppTextStyle.caption1
+                    .of(context)
+                    .copyWith(color: colors.inkMuted),
+              ),
+          ],
+          if (_status.message.isNotEmpty && isStart) ...[
+            const SizedBox(height: 8),
+            Text(
+              _status.message,
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(color: colors.inkMuted),
+            ),
+          ],
+          const SizedBox(height: 18),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: SkyButton(
+              label: isStart
+                  ? appLocalizations.disconnect
+                  : appLocalizations.connect,
+              onPressed: hasProfile || isStart
+                  ? ref.read(commonActionProvider.notifier).toggleRunning
+                  : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class RoutingSwitch extends ConsumerWidget {
+  const RoutingSwitch({super.key});
+
+  static const _modes = [Mode.global, Mode.rule];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final mode = ref.watch(
+      patchClashConfigProvider.select((state) => state.mode),
+    );
+    return Semantics(
+      container: true,
+      label: appLocalizations.routing,
+      child: SkySegmented<Mode>(
+        values: _modes,
+        selected: mode == Mode.rule ? Mode.rule : Mode.global,
+        labelOf: (mode) => routingLabel(appLocalizations, mode),
+        onChanged: (mode) =>
+            ref.read(setupActionProvider.notifier).changeMode(mode),
+      ),
+    );
+  }
+}
+
+String routingLabel(AppLocalizations appLocalizations, Mode mode) =>
+    mode == Mode.rule
+    ? appLocalizations.routingChinaDirect
+    : appLocalizations.routingGlobal;
+
+/// The servers of the `Myntra` group as rows of one card, built as they
+/// scroll in, with the way to add more as the last row.
+class ServerList extends ConsumerWidget {
+  const ServerList({super.key});
+
+  static const _rowExtent = 48.0;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final colors = SkyColors.of(context);
+    final group = ref
+        .watch(visibleGroupsStateProvider)
+        .value
+        .getGroup(myntraGroup);
+    final servers = [
+      for (final proxy in group?.all ?? const <Proxy>[])
+        if (!_builtinOutbounds.contains(proxy.name)) proxy.name,
+    ];
+    final selected = group?.now;
+    final style = AppTextStyle.callout.of(context);
+    return DecoratedSliver(
+      decoration: ShapeDecoration(
+        color: colors.card,
+        shape: AppShape.all(
+          SkyCard.radius,
+        ).copyWith(side: BorderSide(color: colors.cardEdge)),
+      ),
+      sliver: SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        sliver: SliverMainAxisGroup(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+                child: Text(
+                  appLocalizations.serverNode,
+                  style: AppTextStyle.footnote
+                      .of(context, emphasized: true)
+                      .copyWith(color: colors.inkMuted),
+                ),
+              ),
+            ),
+            if (servers.isEmpty)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+                  child: Text(
+                    appLocalizations.noServers,
+                    style: style.copyWith(color: colors.inkMuted),
+                  ),
+                ),
+              )
+            else
+              SliverPrismList(
+                itemCount: servers.length,
+                itemExtent: _rowExtent,
+                itemBuilder: (_, index) => ServerRow(
+                  name: servers[index],
+                  selected: servers[index] == selected,
+                  onTap: () => ref
+                      .read(proxiesActionProvider.notifier)
+                      .changeProxyDebounce(myntraGroup, servers[index]),
+                ),
+              ),
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: _rowExtent,
+                child: _SkyRow(
+                  onTap: () => showAddServerSheet(context),
+                  semanticLabel: appLocalizations.addServer,
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      GlyphIcon(
+                        AppGlyphs.add,
+                        size: 18,
+                        color: colors.inkMuted,
+                      ),
+                      Text(
+                        appLocalizations.addServer,
+                        style: style.copyWith(color: colors.inkMuted),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ServerRow extends StatelessWidget {
+  const ServerRow({
+    super.key,
+    required this.name,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String name;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = SkyColors.of(context);
+    final color = selected ? colors.accent : colors.ink;
+    return _SkyRow(
+      onTap: onTap,
+      selected: selected,
+      semanticLabel: name,
+      child: Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyle.callout
+                  .of(context, emphasized: selected)
+                  .copyWith(color: color),
+            ),
+          ),
+          if (selected) GlyphIcon(AppGlyphs.check, size: 18, color: color),
+        ],
+      ),
+    );
+  }
+}
+
+class _SkyRow extends StatelessWidget {
+  const _SkyRow({
+    required this.onTap,
+    required this.semanticLabel,
+    this.selected = false,
+    required this.child,
+  });
+
+  final VoidCallback onTap;
+  final String semanticLabel;
+  final bool selected;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: semanticLabel,
+      excludeSemantics: true,
+      child: PressSurface(
+        fill: const Color(0x00000000),
+        shape: AppShape.lg,
+        look: PressLook.tint,
+        selected: selected,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        onPressed: onTap,
+        child: Align(alignment: AlignmentDirectional.centerStart, child: child),
+      ),
+    );
+  }
+}

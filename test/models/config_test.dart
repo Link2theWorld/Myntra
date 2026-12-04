@@ -424,7 +424,7 @@ void main() {
   group('NetworkProps JSON round-trip', () {
     test('default values', () {
       const props = NetworkProps();
-      expect(props.systemProxy, true);
+      expect(props.systemProxy, false);
       expect(props.bypassDomain, defaultBypassDomain);
       expect(props.bypassPrivateRoute, true);
       expect(props.appendSystemDns, false);
@@ -601,7 +601,7 @@ void main() {
 
       expect(config.mixedPort, defaultMixedPort);
       expect(config.allowLan, false);
-      expect(config.mode, Mode.rule);
+      expect(config.mode, Mode.global);
       expect(config.externalController, ExternalControllerStatus.close);
       expect(config.geodataLoader, GeodataLoader.memconservative);
       expect(config.interfaceNameMode, InterfaceNameMode.clear);
@@ -857,7 +857,7 @@ void main() {
         mixedPort: 8899,
         allowLan: true,
         findProcessMode: FindProcessMode.always,
-        mode: Mode.global,
+        mode: Mode.direct,
         logLevel: LogLevel.debug,
         ipv6: true,
         tcpConcurrent: false,
@@ -1125,7 +1125,7 @@ void main() {
       const config = Config(themeProps: ThemeProps());
       final restored = roundTrip(() => config.toJson(), Config.fromJson);
       expect(restored.currentProfileId, null);
-      expect(restored.networkProps.systemProxy, true);
+      expect(restored.networkProps.systemProxy, false);
       expect(restored.vpnProps.enable, true);
       expect(restored.hotKeyActions, isEmpty);
     });
@@ -1272,7 +1272,7 @@ void main() {
       );
       expect(config.vpnProps.accessControlProps.acceptList, ['a']);
       expect(config.patchClashConfig.mixedPort, 7891);
-      expect(config.patchClashConfig.mode, Mode.rule);
+      expect(config.patchClashConfig.mode, Mode.global);
       expect(config.patchClashConfig.tun.enable, true);
       expect(config.patchClashConfig.tun.stack, TunStack.mips);
       expect(config.hotKeyActions, [

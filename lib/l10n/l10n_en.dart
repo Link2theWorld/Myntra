@@ -21,7 +21,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get direct => 'Direct';
 
   @override
-  String get dashboard => 'Dashboard';
+  String get dashboard => 'Home';
 
   @override
   String get proxies => 'Proxies';
@@ -33,7 +33,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profiles => 'Profiles';
 
   @override
-  String get tools => 'Tools';
+  String get tools => 'Settings';
 
   @override
   String get logs => 'Logs';
@@ -307,10 +307,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendFromPhonePermissionDenied =>
-      'Receiving a link from your phone needs the Nearby devices permission, which lets FlClash reach the local network. Turn it on in the app\'s settings.';
+      'Receiving a link from your phone needs the Nearby devices permission, which lets Myntra reach the local network. Turn it on in the app\'s settings.';
 
   @override
-  String get sendFromPhonePageTitle => 'Send a link to FlClash';
+  String get sendFromPhonePageTitle => 'Send a link to Myntra';
 
   @override
   String get sendFromPhonePageHint => 'Subscription link or proxy share link';
@@ -327,7 +327,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shareQrcodeTip =>
-      'Scan with FlClash on another device to import this profile.';
+      'Scan with Myntra on another device to import this profile.';
 
   @override
   String get qrcodeTooLongTip =>
@@ -1182,7 +1182,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disclaimerDesc =>
-      'Before using FlClash (\"the Software\"), please read this statement carefully and make sure you understand it. Tapping \"Agree\" means you have read and understood what follows. If you do not want to continue, tap \"Exit\".';
+      'Before using Myntra (\"the Software\"), please read this statement carefully and make sure you understand it. Tapping \"Agree\" means you have read and understood what follows. If you do not want to continue, tap \"Exit\".';
 
   @override
   String get disclaimerSoftwareTitle => 'Nature of the software';
@@ -2170,7 +2170,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helperCorruptTip =>
-      'Helper service unavailable; TUN mode cannot be enabled. Reinstall FlClash to restore it.';
+      'Helper service unavailable; TUN mode cannot be enabled. Reinstall Myntra to restore it.';
 
   @override
   String get tunAuthorizationFailed =>
@@ -2181,12 +2181,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String coreBlockedByPolicyTip(Object code) {
-    return 'Windows refused to run FlClashCore.exe (error $code). An app control policy such as Smart App Control or AppLocker blocks unsigned programs; allow FlClash in that policy or turn it off, then try again.';
+    return 'Windows refused to run MyntraCore.exe (error $code). An app control policy such as Smart App Control or AppLocker blocks unsigned programs; allow Myntra in that policy or turn it off, then try again.';
   }
 
   @override
   String get coreBlockedBySmartAppControlTip =>
-      'Windows Smart App Control blocked FlClashCore.exe because it is not signed. Open Windows Security → App & browser control → Smart App Control settings, choose Off, then start FlClash again. Smart App Control cannot be turned back on without reinstalling Windows.';
+      'Windows Smart App Control blocked MyntraCore.exe because it is not signed. Open Windows Security → App & browser control → Smart App Control settings, choose Off, then start Myntra again. Smart App Control cannot be turned back on without reinstalling Windows.';
 
   @override
   String get hideFromList => 'Hide from list';
@@ -3020,7 +3020,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get initFailedTip =>
-      'FlClash ran into an error while starting and can\'t continue. Copy the details to report the problem. If it keeps happening, clearing the data usually lets the app start again.';
+      'Myntra ran into an error while starting and can\'t continue. Copy the details to report the problem. If it keeps happening, clearing the data usually lets the app start again.';
 
   @override
   String get errorDetails => 'Error details';
@@ -3648,7 +3648,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mitmEnableTip =>
-      'FlClash will be able to read everything sent to the decrypted hosts, cookies and passwords included. Turn this on only for hosts you mean to rewrite.';
+      'Myntra will be able to read everything sent to the decrypted hosts, cookies and passwords included. Turn this on only for hosts you mean to rewrite.';
 
   @override
   String get generateCertificate => 'Generate certificate';
@@ -3658,7 +3658,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get regenerateCertificateTip =>
-      'The new certificate replaces the current one, which FlClash takes out of this device\'s trusted roots where it can. Every other device that trusts the current one has to install the new one.';
+      'The new certificate replaces the current one, which Myntra takes out of this device\'s trusted roots where it can. Every other device that trusts the current one has to install the new one.';
 
   @override
   String get exportCertificate => 'Export certificate';
@@ -3771,7 +3771,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mitmOldSystemCertificateLeftTip(Object name) {
-    return 'The old certificate, $name, is still among the system\'s trusted CAs. Allow FlClash root access in your root manager and regenerate, or remove the FlClash MITM CA module there and restart.';
+    return 'The old certificate, $name, is still among the system\'s trusted CAs. Allow Myntra root access in your root manager and regenerate, or remove the FlClash MITM CA module there and restart.';
   }
 
   @override
@@ -3797,14 +3797,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mitmRemoveSystemCertificateTip =>
-      'The FlClash MITM CA root module added the certificate to the system. Allow FlClash root access in your root manager and try again, or remove the module there and restart.';
+      'The FlClash MITM CA root module added the certificate to the system. Allow Myntra root access in your root manager and try again, or remove the module there and restart.';
 
   @override
   String get mitmDecryptHost => 'Decrypt this host';
 
   @override
   String mitmDecryptHostTip(Object host) {
-    return 'Add $host to the hostname list? FlClash can then read what is sent to it, cookies and passwords included.';
+    return 'Add $host to the hostname list? Myntra can then read what is sent to it, cookies and passwords included.';
   }
 
   @override
@@ -3895,7 +3895,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mitmClientSourceRisk(Object addresses) {
-    return 'It decrypts only for these clients: $addresses. With TUN on, this device\'s apps reach FlClash from the TUN\'s address, so they may be left out.';
+    return 'It decrypts only for these clients: $addresses. With TUN on, this device\'s apps reach Myntra from the TUN\'s address, so they may be left out.';
   }
 
   @override
@@ -3952,7 +3952,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mitmSkipDeviceRule =>
-      'This rule needs device or network details FlClash cannot read';
+      'This rule needs device or network details Myntra cannot read';
 
   @override
   String get mitmSkipRequirement =>
@@ -3960,7 +3960,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mitmSkipManagedCa =>
-      'FlClash manages the CA certificate; a module cannot change it';
+      'Myntra manages the CA certificate; a module cannot change it';
 
   @override
   String get mitmSkipProxies =>
@@ -3968,11 +3968,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mitmSkipAppOnly =>
-      'A feature of the app this was written for that FlClash does not have';
+      'A feature of the app this was written for that Myntra does not have';
 
   @override
   String get mitmSkipReflect =>
-      'FlClash cannot send packets back to their sender';
+      'Myntra cannot send packets back to their sender';
 
   @override
   String get mitmSkipConditional => 'Conditional rewrites are not supported';
@@ -4130,7 +4130,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateRestartTip =>
-      'FlClash closes to install the update and opens again when it is done.';
+      'Myntra closes to install the update and opens again when it is done.';
 
   @override
   String get updateDownloadFailed => 'The update could not be downloaded.';
@@ -4288,4 +4288,118 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get httpConditionTip =>
       'Conditions on one field match any of them, on different fields all.';
+
+  @override
+  String get guardProtected => 'Protected';
+
+  @override
+  String get guardBlocked => 'All traffic blocked';
+
+  @override
+  String get guardExposed => 'Protection failed';
+
+  @override
+  String get guardOff => 'Not connected';
+
+  @override
+  String get protection => 'Protection';
+
+  @override
+  String get routing => 'Routing';
+
+  @override
+  String get routingGlobal => 'Global';
+
+  @override
+  String get routingChinaDirect => 'China direct';
+
+  @override
+  String get serverNode => 'Servers';
+
+  @override
+  String get noServers => 'No servers yet.';
+
+  @override
+  String get guardProtectedDesc => 'Traffic can only leave through the tunnel.';
+
+  @override
+  String get guardBlockedDesc =>
+      'The tunnel isn\'t ready, so everything is held back.';
+
+  @override
+  String get guardExposedDesc =>
+      'The kill switch isn\'t working. Traffic may bypass the tunnel.';
+
+  @override
+  String get guardOffDesc =>
+      'Once connected, all traffic can only leave through the tunnel.';
+
+  @override
+  String get connect => 'Connect';
+
+  @override
+  String get disconnect => 'Disconnect';
+
+  @override
+  String exitAddress(String address) {
+    return 'Exit $address';
+  }
+
+  @override
+  String get exitChecking => 'Checking the exit address';
+
+  @override
+  String udpVia(String name) {
+    return 'UDP via $name';
+  }
+
+  @override
+  String get udpBlocked => 'UDP blocked: this server has no hy2';
+
+  @override
+  String get udpPairHint =>
+      'The hy2 node must use the same server address as naive.';
+
+  @override
+  String get addServer => 'Add server';
+
+  @override
+  String get addServerHint =>
+      'Paste share links (naive+https://, naive+quic://, hysteria2://) or subscription URLs, one per line';
+
+  @override
+  String get addServerEmpty => 'Paste a link first';
+
+  @override
+  String serverLinksCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count server links',
+      one: '1 server link',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String subscriptionUrlsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count subscriptions',
+      one: '1 subscription',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String unreadableLinesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines aren\'t links',
+      one: '1 line isn\'t a link',
+    );
+    return '$_temp0';
+  }
 }

@@ -24,6 +24,9 @@ void main() {
       overrides: [profilesProvider.overrideWith(TestProfiles.new)],
     );
     globalState.container = container;
+    container
+        .read(patchClashConfigProvider.notifier)
+        .update((state) => state.copyWith(mode: Mode.rule));
   });
 
   tearDown(() => container.dispose());

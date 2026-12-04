@@ -38,6 +38,21 @@ class Target {
 
   bool get hasHelper => goos == 'linux' || goos == 'windows';
 
+  /// NaiveProxy runs on Chromium's stack: Windows loads libcronet.dll through
+  /// purego, macOS links it statically through cgo.
+  List<String> get goTags => switch (goos) {
+    'windows' => const ['with_naive', 'with_purego'],
+    'darwin' => const ['with_naive'],
+    _ => const [],
+  };
+
+  bool get usesCgo => goos == 'darwin';
+
+  bool get shipsCronetLibrary => goos == 'windows';
+
+  String get cronetModule =>
+      'github.com/sagernet/cronet-go/lib/${goos}_$goarch';
+
   String get executableExtension => goos == 'windows' ? '.exe' : '';
 
   String get platformDir => goos == 'darwin' ? 'macos' : goos;

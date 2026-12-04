@@ -49,28 +49,27 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     );
   }
 
-  Widget _getOtherList(bool enableDeveloperMode) {
-    return generateSection(
-      title: context.appLocalizations.other,
-      items: [
-        const _DisclaimerItem(),
-        if (enableDeveloperMode) const _DeveloperItem(),
-        const _InfoItem(),
-      ],
-    );
-  }
-
   Widget _getSettingList() {
     return generateSection(
-      title: context.appLocalizations.settings,
       items: [
         const _LocaleItem(),
         const _ThemeItem(),
         if (system.isDesktop) const _HotkeyItem(),
         if (system.isAndroid) const _AccessItem(),
-        const _BackupItem(),
-        const _AdvancedConfigItem(),
+      ],
+    );
+  }
+
+  Widget _getOtherList(bool enableDeveloperMode) {
+    return generateSection(
+      title: context.appLocalizations.other,
+      items: [
         const _GeneralItem(),
+        const _AdvancedConfigItem(),
+        const _BackupItem(),
+        const _DisclaimerItem(),
+        if (enableDeveloperMode) const _DeveloperItem(),
+        const _InfoItem(),
       ],
     );
   }

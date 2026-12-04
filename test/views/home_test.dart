@@ -1,0 +1,224 @@
+import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/service_probe.dart' show routedOutbound;
+import 'package:fl_clash/core/controller.dart';
+import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/outbound_ip.dart';
+import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/routed_probe.dart';
+import 'package:fl_clash/views/add_server.dart';
+import 'package:fl_clash/views/home.dart';
+import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../helpers/test_app.dart';
+
+const _profile = Profile(id: 1, autoUpdateDuration: Duration.zero);
+
+const _servers = Group(
+  name: myntraGroup,
+  type: GroupType.Selector,
+  now: 'Tokyo',
+  all: [
+    Proxy(name: 'Tokyo', type: 'Naive'),
+    Proxy(name: 'Osaka', type: 'Naive'),
+    Proxy(name: 'REJECT', type: 'Reject'),
+  ],
+);
+
+class _MockCore extends Mock implements CoreHandlerInterface {}
+
+class _Ips extends OutboundIpProbe {
+  @override
+  RoutedProbeState<String, IpInfo> build() => const RoutedProbeState({
+    routedOutbound: ProbeEntry(
+      phase: ProbePhase.fresh,
+      value: IpInfo(ip: '203.0.113.8', countryCode: 'JP'),
+    ),
+  });
+
+  @override
+  void watch(String target) {}
+
+  @override
+  void unwatch(String target) {}
+}
+
+class _RecordingCommonAction extends CommonAction {
+  var toggles = 0;
+
+  @override
+  void toggleRunning() => toggles++;
+}
+
+class _RecordingProxiesAction extends ProxiesAction {
+  final picks = <(String, String)>[];
+
+  @override
+  void changeProxyDebounce(String groupName, String proxyName) =>
+      picks.add((groupName, proxyName));
+}
+
+Widget _app({
+  required CoreHandlerInterface core,
+  bool running = true,
+  List<Profile> profiles = const [_profile],
+  List<Group> groups = const [_servers],
+  List<Override> extra = const [],
+}) {
+  return TestApp(
+    locale: const Locale('en'),
+    overrides: [
+      isStartProvider.overrideWithValue(running),
+      profilesProvider.overrideWithValue(profiles),
+      coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+      outboundIpProbeProvider.overrideWith(_Ips.new),
+      visibleGroupsStateProvider.overrideWithValue(GroupsState(value: groups)),
+      ...extra,
+    ],
+    child: const HomeView(),
+  );
+}
+
+void _useTallView(WidgetTester tester) {
+  tester.view.physicalSize = const Size(900, 1400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late _MockCore core;
+
+  setUp(() {
+    core = _MockCore();
+  });
+
+  void guard(GuardStatus status) {
+    when(() => core.getGuardStatus()).thenAnswer((_) async => status);
+  }
+
+  testWidgets('a protected connection names its exit and its UDP carrier', (
+    tester,
+  ) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.protected, udp: 'Tokyo hy2'));
+    await tester.pumpWidget(_app(core: core));
+    await tester.pump();
+    await tester.pump();
+
+    final l10n = currentAppLocalizations;
+    expect(find.text(l10n.guardProtected), findsOneWidget);
+    expect(find.text(l10n.exitAddress('203.0.113.8 · JP')), findsOneWidget);
+    expect(find.text(l10n.udpVia('Tokyo hy2')), findsOneWidget);
+    expect(find.text(l10n.udpPairHint), findsNothing);
+    expect(find.text(l10n.disconnect), findsOneWidget);
+  });
+
+  testWidgets('a server with no hy2 node says its UDP is blocked', (
+    tester,
+  ) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.protected));
+    await tester.pumpWidget(_app(core: core));
+    await tester.pump();
+    await tester.pump();
+
+    final l10n = currentAppLocalizations;
+    expect(find.text(l10n.udpBlocked), findsOneWidget);
+    expect(find.text(l10n.udpPairHint), findsOneWidget);
+  });
+
+  testWidgets('a failed kill switch reads as a failure', (tester) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.exposed, message: 'wfp'));
+    await tester.pumpWidget(_app(core: core));
+    await tester.pump();
+    await tester.pump();
+
+    final l10n = currentAppLocalizations;
+    expect(find.text(l10n.guardExposed), findsOneWidget);
+    expect(find.text('wfp'), findsOneWidget);
+  });
+
+  testWidgets('stopped, the card offers to connect and asks the core nothing', (
+    tester,
+  ) async {
+    _useTallView(tester);
+    final common = _RecordingCommonAction();
+    await tester.pumpWidget(
+      _app(
+        core: core,
+        running: false,
+        extra: [commonActionProvider.overrideWith(() => common)],
+      ),
+    );
+    await tester.pump();
+
+    final l10n = currentAppLocalizations;
+    expect(find.text(l10n.guardOff), findsOneWidget);
+    expect(find.text(l10n.udpBlocked), findsNothing);
+    verifyNever(() => core.getGuardStatus());
+
+    await tester.tap(find.text(l10n.connect));
+    expect(common.toggles, 1);
+  });
+
+  testWidgets('lists the servers without the built-in outbounds', (
+    tester,
+  ) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.protected));
+    final proxies = _RecordingProxiesAction();
+    await tester.pumpWidget(
+      _app(
+        core: core,
+        extra: [proxiesActionProvider.overrideWith(() => proxies)],
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Tokyo'), findsOneWidget);
+    expect(find.text('Osaka'), findsOneWidget);
+    expect(find.text('REJECT'), findsNothing);
+
+    await tester.tap(find.text('Osaka'));
+    expect(proxies.picks, [(myntraGroup, 'Osaka')]);
+  });
+
+  testWidgets('the last row opens the add-server sheet', (tester) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.protected));
+    await tester.pumpWidget(_app(core: core, groups: const []));
+    await tester.pump();
+
+    final l10n = currentAppLocalizations;
+    expect(find.text(l10n.noServers), findsOneWidget);
+
+    await tester.tap(find.text(l10n.addServer));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AddServerForm), findsOneWidget);
+  });
+
+  testWidgets('offers global and China direct, nothing else', (tester) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.protected));
+    await tester.pumpWidget(_app(core: core));
+    await tester.pump();
+
+    final segmented = tester.widget<SkySegmented<Mode>>(
+      find.byType(SkySegmented<Mode>),
+    );
+    expect(segmented.values, [Mode.global, Mode.rule]);
+    final l10n = currentAppLocalizations;
+    expect(find.text(l10n.routingGlobal), findsOneWidget);
+    expect(find.text(l10n.routingChinaDirect), findsOneWidget);
+  });
+}

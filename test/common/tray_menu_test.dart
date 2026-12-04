@@ -3,13 +3,11 @@ import 'dart:io';
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/common/constant.dart';
-import 'package:fl_clash/common/l10n_labels.dart';
 import 'package:fl_clash/common/tray.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
-import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -20,16 +18,6 @@ import 'package:rust_api/tray.dart';
 
 import '../helpers/app_paths.dart';
 import '../helpers/fake_tray_host.dart';
-
-const _proxyGroup = Group(
-  name: 'Proxy',
-  type: GroupType.Selector,
-  all: [
-    Proxy(name: 'A', type: 'Direct'),
-    Proxy(name: 'B', type: 'Direct'),
-    Proxy(name: 'C', type: 'Direct'),
-  ],
-);
 
 HotKeyAction _bind(HotAction action, PhysicalKeyboardKey key) {
   return HotKeyAction(
@@ -88,9 +76,10 @@ Map<String, Object?> _item(TrayContent? content, String label) {
 }
 
 List<String> _labels(TrayContent? content) {
-  return _items(
-    content,
-  ).map((item) => item['label']).whereType<String>().toList();
+  return [
+    for (final item in _items(content))
+      if (item['label'] case final String label when label.isNotEmpty) label,
+  ];
 }
 
 void main() {
@@ -176,40 +165,49 @@ void main() {
     );
   });
 
-  test('builds the stopped menu without the running-only toggles', () async {
+  test('offers show, connect, the two routes and exit, nothing more', () async {
     await update(_trayState());
 
-    final labels = _labels(showCall());
     final l10n = currentAppLocalizations;
-    expect(labels, contains(l10n.show));
-    expect(labels, contains(l10n.start));
-    expect(labels, contains(l10n.autoLaunch));
-    expect(labels, contains(l10n.copyEnvVar));
-    expect(labels, contains(l10n.exit));
-    expect(labels, isNot(contains(l10n.tun)));
-    expect(labels, isNot(contains(l10n.systemProxy)));
+    expect(_items(showCall()).map((item) => item['type'] ?? ''), [
+      'action',
+      'action',
+      'separator',
+      'checkbox',
+      'checkbox',
+      'separator',
+      'action',
+    ]);
+    expect(_labels(showCall()), [
+      l10n.show,
+      l10n.connect,
+      l10n.routingGlobal,
+      l10n.routingChinaDirect,
+      l10n.exit,
+    ]);
   });
 
-  test('adds TUN and system proxy toggles once the core is running', () async {
+  test('connect flips to disconnect once the core is running', () async {
     await update(_trayState(isStart: true));
 
     final labels = _labels(showCall());
     final l10n = currentAppLocalizations;
-    expect(labels, contains(l10n.stop), reason: 'start flips to stop');
-    expect(labels, contains(l10n.tun));
-    expect(labels, contains(l10n.systemProxy));
+    expect(labels, contains(l10n.disconnect));
+    expect(labels, isNot(contains(l10n.connect)));
   });
 
   group('safe mode', () {
-    test('keeps the full menu', () async {
+    test('keeps the same menu', () async {
       await update(_trayState(isStart: true, safeMode: true));
 
-      final labels = _labels(showCall());
       final l10n = currentAppLocalizations;
-      expect(labels, contains(l10n.stop));
-      expect(labels, contains(l10n.tun));
-      expect(labels, contains(l10n.systemProxy));
-      expect(labels, contains(l10n.copyEnvVar));
+      expect(_labels(showCall()), [
+        l10n.show,
+        l10n.disconnect,
+        l10n.routingGlobal,
+        l10n.routingChinaDirect,
+        l10n.exit,
+      ]);
     });
 
     test('names the mode in the tooltip and ships the safe icon', () async {
@@ -225,14 +223,18 @@ void main() {
     });
   });
 
-  test('offers every outbound mode as a menu entry', () async {
-    await update(_trayState(mode: Mode.global));
-
-    final checkedModes = _items(showCall())
+  test('checks the route in use, reading direct as global', () async {
+    final l10n = currentAppLocalizations;
+    List<Object?> checked() => _items(showCall())
         .where((item) => item['checked'] == true)
         .map((item) => item['label'])
         .toList();
-    expect(checkedModes, contains(currentAppLocalizations.global));
+
+    await update(_trayState(mode: Mode.rule));
+    expect(checked(), [l10n.routingChinaDirect]);
+
+    await update(_trayState(mode: Mode.direct));
+    expect(checked(), [l10n.routingGlobal]);
   });
 
   test('sends icon, tooltip and menu in a single show call', () async {
@@ -259,10 +261,6 @@ void main() {
       content.image.pngs.first,
       File('assets/images/tray/unix/status_3.png').readAsBytesSync(),
     );
-    expect(
-      _item(showCall(), currentAppLocalizations.monochromeIcon)['checked'],
-      isFalse,
-    );
   });
 
   test('skips the platform call when the tray state is unchanged', () async {
@@ -286,27 +284,6 @@ void main() {
     expect(first.first, 1024);
   });
 
-  test('group submenus carry their proxies as nested items', () async {
-    await update(
-      _trayState(
-        groups: [
-          const Group(
-            name: 'Proxy',
-            type: GroupType.Selector,
-            all: [Proxy(name: 'A', type: 'Direct')],
-          ),
-        ],
-      ),
-    );
-
-    final submenu = _items(
-      showCall(),
-    ).firstWhere((item) => item['type'] == 'submenu');
-    expect(submenu['label'], 'Proxy');
-    final children = (submenu['items'] as List).cast<Map<String, Object?>>();
-    expect(children.map((item) => item['label']), contains('A'));
-  });
-
   test('shows each bound hotkey dimmed beside its entry', () async {
     await update(
       _trayState(
@@ -317,7 +294,7 @@ void main() {
             HotAction.globalMode,
             PhysicalKeyboardKey.keyG,
           ),
-          HotAction.tun: _bind(HotAction.tun, PhysicalKeyboardKey.keyT),
+          HotAction.start: _bind(HotAction.start, PhysicalKeyboardKey.keyS),
         },
       ),
     );
@@ -325,65 +302,10 @@ void main() {
     final l10n = currentAppLocalizations;
     final call = showCall();
     expect(_item(call, l10n.show)['detail'], '⌃⇧V');
-    expect(_item(call, Mode.global.label)['detail'], '⌃⇧G');
-    expect(_item(call, l10n.tun)['detail'], '⌃⇧T');
+    expect(_item(call, l10n.routingGlobal)['detail'], '⌃⇧G');
+    expect(_item(call, l10n.disconnect)['detail'], '⌃⇧S');
     expect(_item(call, l10n.exit), isNot(contains('detail')));
-    expect(_item(call, Mode.rule.label), isNot(contains('detail')));
-  });
-
-  test(
-    'group submenus show the delay of the selection and of each proxy',
-    () async {
-      container.dispose();
-      container = ProviderContainer(
-        overrides: [
-          selectedProxyNameProvider('Proxy').overrideWithValue('A'),
-          trayDelaysProvider.overrideWithValue({
-            'Proxy': {'A': 120, 'B': -1, 'C': -2},
-          }),
-        ],
-      );
-      const group = Group(
-        name: 'Proxy',
-        type: GroupType.Selector,
-        all: [
-          Proxy(name: 'A', type: 'Direct'),
-          Proxy(name: 'B', type: 'Direct'),
-          Proxy(name: 'C', type: 'Direct'),
-          Proxy(name: 'D', type: 'Direct'),
-        ],
-      );
-      await update(_trayState(groups: [group]));
-
-      final submenu = _item(showCall(), 'Proxy');
-      expect(submenu['detail'], '120');
-      final children = (submenu['items'] as List).cast<Map<String, Object?>>();
-      expect(children.map((item) => item['detail']), [
-        '120',
-        currentAppLocalizations.timeout,
-        currentAppLocalizations.delayFailed,
-        null,
-      ]);
-    },
-  );
-
-  test('a delay test entry follows the groups', () async {
-    await update(
-      _trayState(
-        groups: [_proxyGroup],
-        hotKeys: {
-          HotAction.delayTest: _bind(
-            HotAction.delayTest,
-            PhysicalKeyboardKey.keyD,
-          ),
-        },
-      ),
-    );
-
-    final items = _items(showCall());
-    final index = items.indexWhere((item) => item['type'] == 'submenu');
-    expect(items[index + 1]['label'], HotAction.delayTest.label);
-    expect(items[index + 1]['detail'], '⌃⇧D');
+    expect(_item(call, l10n.routingChinaDirect), isNot(contains('detail')));
   });
 
   group('a platform that is not macOS', () {
@@ -393,35 +315,11 @@ void main() {
       windows = AppTray.forPlatform(isMacOS: false, isWindows: true);
     });
 
-    test('gets a plain icon, no group submenus and no speed toggle', () async {
-      await update(
-        _trayState(
-          isStart: true,
-          groups: [
-            const Group(
-              name: 'Proxy',
-              type: GroupType.Selector,
-              all: [Proxy(name: 'A', type: 'Direct')],
-            ),
-          ],
-        ),
-        on: windows,
-      );
+    test('gets a plain icon and the same menu', () async {
+      await update(_trayState(isStart: true), on: windows);
 
       expect(showCall()!.image.template, isFalse);
-      expect(
-        _items(showCall()).where((item) => item['type'] == 'submenu'),
-        isEmpty,
-      );
-      expect(
-        _labels(showCall()),
-        isNot(contains(currentAppLocalizations.speedStatistics)),
-      );
-      expect(
-        _labels(showCall()),
-        isNot(contains(currentAppLocalizations.monochromeIcon)),
-      );
-      expect(_labels(showCall()), isNot(contains(HotAction.delayTest.label)));
+      expect(_labels(showCall()), hasLength(5));
     });
 
     test('joins modifiers with + in the hotkey hints', () async {

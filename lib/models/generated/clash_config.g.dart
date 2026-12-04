@@ -272,7 +272,7 @@ Map<String, dynamic> _$SnifferConfigToJson(_SnifferConfig instance) =>
     };
 
 _Tun _$TunFromJson(Map<String, dynamic> json) => _Tun(
-  enable: json['enable'] as bool? ?? false,
+  enable: json['enable'] as bool? ?? true,
   device: json['device'] as String? ?? appName,
   stack: $enumDecodeNullable(_$TunStackEnumMap, json['stack']) ?? TunStack.mips,
   routeAddress:
@@ -870,7 +870,7 @@ _PatchClashConfig _$PatchClashConfigFromJson(Map<String, dynamic> json) =>
       port: (json['port'] as num?)?.toInt() ?? 0,
       redirPort: (json['redir-port'] as num?)?.toInt() ?? 0,
       tproxyPort: (json['tproxy-port'] as num?)?.toInt() ?? 0,
-      mode: $enumDecodeNullable(_$ModeEnumMap, json['mode']) ?? Mode.rule,
+      mode: $enumDecodeNullable(_$ModeEnumMap, json['mode']) ?? Mode.global,
       allowLan: json['allow-lan'] as bool? ?? false,
       logLevel:
           $enumDecodeNullable(_$LogLevelEnumMap, json['log-level']) ??

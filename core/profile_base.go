@@ -110,11 +110,12 @@ func loadConfigWithBase(base *SetupBase, configPath string) (*config.Config, err
 	if err := writeConfigDocument(configPath, document); err != nil {
 		return nil, err
 	}
+	lockdownRaw(raw)
 	cfg, err := config.ParseRawConfig(raw)
 	if err != nil {
 		return nil, err
 	}
-	return withPlatformLimits(cfg), nil
+	return withPlatformLimits(lockdownParsed(cfg)), nil
 }
 
 func mergeProfileBase(base *SetupBase) (*yaml.Node, error) {

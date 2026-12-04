@@ -10464,6 +10464,282 @@ as List<RouteHit>,
 
 
 /// @nodoc
+mixin _$GuardStatus {
+
+@JsonKey(unknownEnumValue: GuardState.exposed) GuardState get state; String get message; String get udp;
+/// Create a copy of GuardStatus
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$GuardStatusCopyWith<GuardStatus> get copyWith => _$GuardStatusCopyWithImpl<GuardStatus>(this as GuardStatus, _$identity);
+
+  /// Serializes this GuardStatus to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as GuardStatus;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuardStatus&&(identical(other.state, _this.state) || other.state == _this.state)&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.udp, _this.udp) || other.udp == _this.udp));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as GuardStatus;
+  return Object.hash(runtimeType,_this.state,_this.message,_this.udp);
+}
+
+@override
+String toString() {
+  final _this = this as GuardStatus;
+  return 'GuardStatus(state: ${_this.state}, message: ${_this.message}, udp: ${_this.udp})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $GuardStatusCopyWith<$Res>  {
+  factory $GuardStatusCopyWith(GuardStatus value, $Res Function(GuardStatus) _then) = _$GuardStatusCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(unknownEnumValue: GuardState.exposed) GuardState state, String message, String udp
+});
+
+
+
+
+}
+/// @nodoc
+class _$GuardStatusCopyWithImpl<$Res>
+    implements $GuardStatusCopyWith<$Res> {
+  _$GuardStatusCopyWithImpl(this._self, this._then);
+
+  final GuardStatus _self;
+  final $Res Function(GuardStatus) _then;
+
+/// Create a copy of GuardStatus
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? state = null,Object? message = null,Object? udp = null,}) {
+  return _then(GuardStatus(
+state: null == state ? _self.state : state // ignore: cast_nullable_to_non_nullable
+as GuardState,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String,udp: null == udp ? _self.udp : udp // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [GuardStatus].
+extension GuardStatusPatterns on GuardStatus {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _GuardStatus value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _GuardStatus() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _GuardStatus value)  $default,){
+final _that = this;
+switch (_that) {
+case _GuardStatus():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _GuardStatus value)?  $default,){
+final _that = this;
+switch (_that) {
+case _GuardStatus() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: GuardState.exposed)  GuardState state,  String message,  String udp)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _GuardStatus() when $default != null:
+return $default(_that.state,_that.message,_that.udp);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: GuardState.exposed)  GuardState state,  String message,  String udp)  $default,) {final _that = this;
+switch (_that) {
+case _GuardStatus():
+return $default(_that.state,_that.message,_that.udp);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(unknownEnumValue: GuardState.exposed)  GuardState state,  String message,  String udp)?  $default,) {final _that = this;
+switch (_that) {
+case _GuardStatus() when $default != null:
+return $default(_that.state,_that.message,_that.udp);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _GuardStatus implements GuardStatus {
+  const _GuardStatus({@JsonKey(unknownEnumValue: GuardState.exposed) this.state = GuardState.off, this.message = '', this.udp = ''});
+  factory _GuardStatus.fromJson(Map<String, dynamic> json) => _$GuardStatusFromJson(json);
+
+@override@JsonKey(unknownEnumValue: GuardState.exposed) final  GuardState state;
+@override@JsonKey() final  String message;
+@override@JsonKey() final  String udp;
+
+/// Create a copy of GuardStatus
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$GuardStatusCopyWith<_GuardStatus> get copyWith => __$GuardStatusCopyWithImpl<_GuardStatus>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$GuardStatusToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GuardStatus&&(identical(other.state, state) || other.state == state)&&(identical(other.message, message) || other.message == message)&&(identical(other.udp, udp) || other.udp == udp));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,state,message,udp);
+}
+
+@override
+String toString() {
+    return 'GuardStatus(state: $state, message: $message, udp: $udp)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$GuardStatusCopyWith<$Res> implements $GuardStatusCopyWith<$Res> {
+  factory _$GuardStatusCopyWith(_GuardStatus value, $Res Function(_GuardStatus) _then) = __$GuardStatusCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(unknownEnumValue: GuardState.exposed) GuardState state, String message, String udp
+});
+
+
+
+
+}
+/// @nodoc
+class __$GuardStatusCopyWithImpl<$Res>
+    implements _$GuardStatusCopyWith<$Res> {
+  __$GuardStatusCopyWithImpl(this._self, this._then);
+
+  final _GuardStatus _self;
+  final $Res Function(_GuardStatus) _then;
+
+/// Create a copy of GuardStatus
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? state = null,Object? message = null,Object? udp = null,}) {
+  return _then(_GuardStatus(
+state: null == state ? _self.state : state // ignore: cast_nullable_to_non_nullable
+as GuardState,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String,udp: null == udp ? _self.udp : udp // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$CoreMemoryStats {
 
  int get rss;@JsonKey(name: 'heap-inuse') int get heapInuse;@JsonKey(name: 'heap-idle') int get heapIdle;@JsonKey(name: 'stack-inuse') int get stackInuse;@JsonKey(name: 'runtime-other') int get runtimeOther;

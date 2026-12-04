@@ -5,6 +5,7 @@ import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 
 import 'build_cache.dart';
+import 'error.dart';
 import 'fingerprint.dart';
 import 'options.dart';
 import 'target.dart';
@@ -28,6 +29,10 @@ class GoBuilder {
   final List<String> harnessInputs;
 
   static const _mainPackage = './cmd/core';
+  static const cronetLibraryName = 'libcronet.dll';
+  static const _cronetDigestSymbol = 'core/naive.libcronetSHA256';
+
+  final Map<Target, Future<_CronetLibrary?>> _cronetLibraries = {};
 
   String get _corePath => p.join(rootDir, config.coreDir);
   String get _outputPath => p.join(rootDir, config.outputDir);
@@ -46,6 +51,7 @@ class GoBuilder {
       notice: notice,
       build: () async {
         final env = _buildEnvironment(target);
+        final cronet = await _cronetLibrary(target);
         _log.info('Building Go core: $target');
 
         // A failed build must not destroy the previous artifacts.
@@ -56,14 +62,22 @@ class GoBuilder {
         try {
           await runCommandStream(
             'go',
-            _buildArguments(target, outFile: staged),
+            _buildArguments(target, cronet: cronet, outFile: staged),
             workingDirectory: _corePath,
             environment: env,
           );
           replaceFile(staged, outFile);
 
           _log.info('Built: $outFile');
-          return [outFile];
+          if (cronet == null) return [outFile];
+          // Written, not copied: a copy keeps the module cache's read-only bit.
+          final stagedLibrary = p.join(stagingDir.path, cronetLibraryName);
+          File(
+            stagedLibrary,
+          ).writeAsBytesSync(File(cronet.path).readAsBytesSync());
+          final library = p.join(outDir, cronetLibraryName);
+          replaceFile(stagedLibrary, library);
+          return [outFile, library];
         } finally {
           if (stagingDir.existsSync()) {
             stagingDir.deleteSync(recursive: true);
@@ -76,37 +90,72 @@ class GoBuilder {
   Map<String, String> _buildEnvironment(Target target) => {
     'GOOS': target.goos,
     'GOARCH': target.goarch,
-    'CGO_ENABLED': '0',
+    'CGO_ENABLED': target.usesCgo ? '1' : '0',
   };
 
   // Package-level vars in mihomo copy constant.Version during init, so only the
   // linker can set it for every reader.
   static const _versionSymbol = 'github.com/metacubex/mihomo/constant.Version';
 
-  String _ldflags() => [
+  String _ldflags(_CronetLibrary? cronet) => [
     config.goLdflags,
     if (config.coreVersion.isNotEmpty)
       '-X $_versionSymbol=${config.coreVersion}',
+    if (cronet != null) '-X $_cronetDigestSymbol=${cronet.sha256}',
   ].join(' ');
 
-  List<String> _buildArguments(Target target, {String? outFile}) => [
+  String _tags(Target target) => [
+    ...config.tags.split(','),
+    ...target.goTags,
+  ].map((tag) => tag.trim()).where((tag) => tag.isNotEmpty).join(',');
+
+  List<String> _buildArguments(
+    Target target, {
+    _CronetLibrary? cronet,
+    String? outFile,
+  }) => [
     'build',
     '-trimpath',
-    '-ldflags=${_ldflags()}',
-    '-tags=${config.tags}',
+    '-ldflags=${_ldflags(cronet)}',
+    '-tags=${_tags(target)}',
     if (outFile != null) ...['-o', outFile],
     _mainPackage,
   ];
 
+  Future<_CronetLibrary?> _cronetLibrary(Target target) {
+    if (!target.shipsCronetLibrary) return Future.value();
+    return _cronetLibraries[target] ??= _downloadCronetLibrary(target);
+  }
+
+  /// The Core checks the library against this digest before loading it.
+  Future<_CronetLibrary> _downloadCronetLibrary(Target target) async {
+    final result = runCommand(
+      'go',
+      ['mod', 'download', '-json', target.cronetModule],
+      workingDirectory: _corePath,
+      environment: _buildEnvironment(target),
+    );
+    final module = jsonDecode(result.stdout as String) as Map<String, dynamic>;
+    final dir = module['Dir'] as String?;
+    if (dir == null || dir.isEmpty) {
+      throw BuildException(
+        'go mod download gave no directory for ${target.cronetModule}',
+      );
+    }
+    final path = p.join(dir, cronetLibraryName);
+    return _CronetLibrary(path: path, sha256: await calcSha256(path));
+  }
+
   Future<Fingerprint> _calculateFingerprint(Target target) async {
     final env = _buildEnvironment(target);
+    final cronet = await _cronetLibrary(target);
     final builder = FingerprintBuilder(rootDir: rootDir)
       ..addValue('cache_schema', BuildCache.schemaVersion)
       ..addValue('kind', 'go-core')
       ..addValue('target', {'goos': target.goos, 'goarch': target.goarch})
       ..addValue('config', config.toFingerprintMap())
       ..addValue('environment', env)
-      ..addValue('arguments', _buildArguments(target));
+      ..addValue('arguments', _buildArguments(target, cronet: cronet));
 
     final goEnvResult = runCommand(
       'go',
@@ -135,7 +184,7 @@ class GoBuilder {
     final goEnv = jsonDecode((goEnvResult.stdout as String).trim());
     builder.addValue('go_env', goEnv);
 
-    final inputs = _resolveGoInputs(env);
+    final inputs = _resolveGoInputs(target, env);
     final goWork = (goEnv as Map<String, dynamic>)['GOWORK'];
     if (goWork is String && goWork.isNotEmpty && goWork != 'off') {
       inputs.add(goWork);
@@ -148,12 +197,12 @@ class GoBuilder {
     return builder.finishWithInputs();
   }
 
-  Set<String> _resolveGoInputs(Map<String, String> environment) {
+  Set<String> _resolveGoInputs(Target target, Map<String, String> environment) {
     const template =
         r'''{{range .GoFiles}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}{{range .CgoFiles}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}{{range .CFiles}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}{{range .CXXFiles}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}{{range .MFiles}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}{{range .HFiles}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}{{range .FFiles}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}{{range .SFiles}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}{{range .SwigFiles}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}{{range .SwigCXXFiles}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}{{range .SysoFiles}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}{{range .EmbedFiles}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}{{with .Module}}{{if .GoMod}}{{.GoMod}}{{"\n"}}{{end}}{{end}}''';
     final result = runCommand(
       'go',
-      ['list', '-deps', '-tags=${config.tags}', '-f', template, _mainPackage],
+      ['list', '-deps', '-tags=${_tags(target)}', '-f', template, _mainPackage],
       workingDirectory: _corePath,
       environment: environment,
     );
@@ -182,4 +231,11 @@ class GoBuilder {
     }
     return inputs;
   }
+}
+
+final class _CronetLibrary {
+  const _CronetLibrary({required this.path, required this.sha256});
+
+  final String path;
+  final String sha256;
 }

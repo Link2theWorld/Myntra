@@ -403,6 +403,7 @@ extension CustomProxyExt on CustomProxy {
     'vless' => const {'server', 'port', 'uuid'},
     'snell' => const {'server', 'port', 'psk'},
     'trojan' || 'anytls' => const {'server', 'port', 'password'},
+    'naive' => const {'server', 'username', 'password'},
     'hysteria' => const {'server', 'up', 'down'},
     'hysteria2' => const {'server'},
     'wireguard' => const {'private-key'},
@@ -450,6 +451,7 @@ extension CustomProxyExt on CustomProxy {
     'shadowquic' ||
     'trusttunnel' ||
     'gost-relay' ||
+    'naive' ||
     'openvpn' => const [ProxyField.username, ProxyField.password],
     _ => const [],
   };
@@ -551,6 +553,7 @@ extension CustomProxyExt on CustomProxy {
         'anytls',
         'masque',
         'trusttunnel',
+        'naive',
       }.contains(type),
       ProxyField.servername => type == 'vmess' || type == 'vless',
       ProxyField.alpn => const {
@@ -593,7 +596,8 @@ extension CustomProxyExt on CustomProxy {
         'vless',
         'trojan',
       }.contains(type),
-      ProxyField.plugin || ProxyField.udpOverTcp => type == 'ss',
+      ProxyField.plugin => type == 'ss',
+      ProxyField.udpOverTcp => type == 'ss' || type == 'naive',
       ProxyField.pluginMode ||
       ProxyField.pluginHost ||
       ProxyField.pluginPath ||
@@ -1141,7 +1145,7 @@ Map<Object?, Object?> _rawSniff(Map<String, dynamic> raw) {
 @freezed
 abstract class Tun with _$Tun {
   const factory Tun({
-    @Default(false) bool enable,
+    @Default(true) bool enable,
     @Default(appName) String device,
     @Default(TunStack.mips) TunStack stack,
     @JsonKey(name: 'route-address') @Default([]) List<String> routeAddress,
@@ -2139,7 +2143,7 @@ abstract class PatchClashConfig with _$PatchClashConfig {
     @Default(0) @JsonKey(name: 'port') int port,
     @Default(0) @JsonKey(name: 'redir-port') int redirPort,
     @Default(0) @JsonKey(name: 'tproxy-port') int tproxyPort,
-    @Default(Mode.rule) Mode mode,
+    @Default(Mode.global) Mode mode,
     @Default(false) @JsonKey(name: 'allow-lan') bool allowLan,
     @Default(LogLevel.error) @JsonKey(name: 'log-level') LogLevel logLevel,
     @Default(false) bool ipv6,

@@ -108,6 +108,7 @@ class _RecordingCoreHandler extends CoreHandlerInterface {
         'proxy-groups': 1,
         'rules': 3,
       },
+      CoreMethod.coreGuard => {'state': 'protected', 'udp': 'A hy2'},
       CoreMethod.coreMemory => {
         'rss': 2048,
         'heap-inuse': 1024,
@@ -638,6 +639,9 @@ void main() {
     final memory = await handler.getMemoryStats();
     expect(memory.rss, 2048);
     expect(memory.runtimeTotal, 1024 + 256 + 64 + 32);
+    final guard = await handler.getGuardStatus();
+    expect(guard.state, GuardState.protected);
+    expect(guard.udp, 'A hy2');
   });
 
   test('getProfileBase sends the path and reads what the Core kept', () async {

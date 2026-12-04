@@ -186,23 +186,6 @@ class AuthenticationPasswordItem extends ConsumerWidget {
   }
 }
 
-class ExternalControllerSecretItem extends ConsumerWidget {
-  const ExternalControllerSecretItem({super.key});
-
-  @override
-  Widget build(BuildContext context, ref) {
-    return ConfigTextItem(
-      title: (l) => l.externalControllerSecret,
-      maxLength: TextInputLimits.password,
-      selector: patchClashConfigProvider.select((state) => state.secret),
-      normalize: (value) => value.trim(),
-      onChanged: (ref, value) => ref
-          .read(patchClashConfigProvider.notifier)
-          .update((state) => state.copyWith(secret: value)),
-    );
-  }
-}
-
 ConfigToggleItem _clashToggle({
   required ConfigLabel title,
   required bool Function(PatchClashConfig state) select,
@@ -278,10 +261,7 @@ class GeneralView extends ConsumerWidget {
     ];
   }
 
-  List<Widget> _inboundItems({
-    required bool authentication,
-    required bool externalController,
-  }) {
+  List<Widget> _inboundItems({required bool authentication}) {
     return [
       const PortItem(),
       _clashToggle(
@@ -289,19 +269,6 @@ class GeneralView extends ConsumerWidget {
         select: (state) => state.allowLan,
         update: (state, value) => state.copyWith(allowLan: value),
       ),
-      _clashToggle(
-        title: (l) => l.externalController,
-        select: (state) =>
-            state.externalController == ExternalControllerStatus.open,
-        update: (state, value) => state
-            .copyWith(
-              externalController: value
-                  ? ExternalControllerStatus.open
-                  : ExternalControllerStatus.close,
-            )
-            .ensureControllerSecret(),
-      ),
-      if (externalController) const ExternalControllerSecretItem(),
       const AuthenticationItem(),
       if (authentication) ...const [
         AuthenticationAccountItem(),
@@ -346,22 +313,6 @@ class GeneralView extends ConsumerWidget {
     ];
   }
 
-  List<Widget> _coreItems() {
-    return [
-      const HostsItem(key: ValueKey(#hosts)),
-      ConfigToggleItem(
-        key: const ValueKey(#appendSystemDns),
-        title: (l) => l.appendSystemDns,
-        selector: networkSettingProvider.select(
-          (state) => state.appendSystemDns,
-        ),
-        onChanged: (ref, value) => ref
-            .read(networkSettingProvider.notifier)
-            .update((state) => state.copyWith(appendSystemDns: value)),
-      ),
-    ];
-  }
-
   List<Widget> _logItems() {
     return [
       _appSettingToggle(
@@ -377,11 +328,6 @@ class GeneralView extends ConsumerWidget {
     final appLocalizations = context.appLocalizations;
     final authentication = ref.watch(
       networkSettingProvider.select((state) => state.authentication.enable),
-    );
-    final externalController = ref.watch(
-      patchClashConfigProvider.select(
-        (state) => state.externalController == ExternalControllerStatus.open,
-      ),
     );
     return BaseScaffold(
       title: appLocalizations.general,
@@ -403,11 +349,7 @@ class GeneralView extends ConsumerWidget {
           ),
           generateSection(
             title: appLocalizations.inbound,
-            items: _inboundItems(
-              authentication: authentication,
-              externalController: externalController,
-            ),
-            footer: appLocalizations.externalControllerDesc,
+            items: _inboundItems(authentication: authentication),
           ),
           generateSection(
             title: appLocalizations.connection,
@@ -416,7 +358,6 @@ class GeneralView extends ConsumerWidget {
           OverrideSection(
             title: appLocalizations.core,
             spec: _generalOverrideSpec,
-            items: _coreItems(),
           ),
           generateSection(
             title: appLocalizations.logsAndDiagnostics,

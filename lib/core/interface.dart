@@ -119,6 +119,10 @@ abstract class CoreHandlerInterface {
 
   Future<void> crash() => _command(CoreMethod.coreCrash);
 
+  Future<GuardStatus> getGuardStatus() {
+    return _query(CoreMethod.coreGuard, _model(GuardStatus.fromJson));
+  }
+
   Future<void> setupConfig(SetupParams params) {
     return _command(CoreMethod.configSetup, arguments: params.toJson());
   }

@@ -36,15 +36,18 @@ void main() {
       if (item.modes.contains(mode)) item.label,
   ];
 
-  test('the desktop sidebar keeps connections right after proxies', () {
-    for (final capturing in [false, true]) {
-      expect(labelsFor(NavigationItemMode.desktop, capturing: capturing), [
-        PageLabel.dashboard,
-        PageLabel.proxies,
-        PageLabel.requests,
-        PageLabel.profiles,
-        PageLabel.tools,
-      ]);
+  test('the sidebar and the mobile bar hold home, profiles and tools', () {
+    for (final mode in [
+      NavigationItemMode.desktop,
+      NavigationItemMode.mobile,
+    ]) {
+      for (final capturing in [false, true]) {
+        expect(labelsFor(mode, capturing: capturing), [
+          PageLabel.dashboard,
+          PageLabel.profiles,
+          PageLabel.tools,
+        ]);
+      }
     }
   });
 
@@ -56,31 +59,5 @@ void main() {
         reason: '$mode',
       );
     }
-  });
-
-  test('requests leaves the tools list for the mobile bar only while HTTP '
-      'is captured', () {
-    expect(labelsFor(NavigationItemMode.mobile), [
-      PageLabel.dashboard,
-      PageLabel.proxies,
-      PageLabel.profiles,
-      PageLabel.tools,
-    ]);
-    expect(
-      labelsFor(NavigationItemMode.moreFull),
-      contains(PageLabel.requests),
-    );
-
-    expect(labelsFor(NavigationItemMode.mobile, capturing: true), [
-      PageLabel.dashboard,
-      PageLabel.proxies,
-      PageLabel.requests,
-      PageLabel.profiles,
-      PageLabel.tools,
-    ]);
-    expect(
-      labelsFor(NavigationItemMode.moreFull, capturing: true),
-      isNot(contains(PageLabel.requests)),
-    );
   });
 }

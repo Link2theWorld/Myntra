@@ -165,7 +165,7 @@ void main() {
 
     expect(
       modes,
-      everyElement(Mode.rule),
+      everyElement(Mode.global),
       reason: 'arrow keys must move focus, never the selection',
     );
   });
@@ -174,15 +174,15 @@ void main() {
     await pumpDashboard(tester);
     await focusNeighbor(tester, 'left');
 
-    for (var i = 0; i < 6 && focusedLabel() != 'Global'; i++) {
+    for (var i = 0; i < 6 && focusedLabel() != 'Direct'; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump();
     }
-    expect(focusedLabel(), 'Global');
+    expect(focusedLabel(), 'Direct');
 
     await tester.sendKeyEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
 
-    expect(container.read(patchClashConfigProvider).mode, Mode.global);
+    expect(container.read(patchClashConfigProvider).mode, Mode.direct);
   });
 }

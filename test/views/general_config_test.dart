@@ -86,20 +86,36 @@ void main() {
         .read(patchClashConfigProvider.notifier)
         .update(
           (state) => state.copyWith(
-            ipv6: true,
-            generalOverrideKeys: {GeneralOverrideKey.ipv6},
+            tcpConcurrent: !defaultClashConfig.tcpConcurrent,
+            generalOverrideKeys: {GeneralOverrideKey.tcpConcurrent},
           ),
         );
     await pumpGeneralView(tester);
     final l = currentAppLocalizations;
-    expect(find.text('IPv6'), findsOneWidget);
-    expect(find.textContaining(l.ipv6Desc), findsOneWidget);
+    expect(find.text(l.tcpConcurrent), findsOneWidget);
 
     await tester.tap(find.byTooltip(l.remove));
     await tester.pumpAndSettle();
 
     expect(config().generalOverrideKeys, isEmpty);
-    expect(config().ipv6, defaultClashConfig.ipv6);
+    expect(config().tcpConcurrent, defaultClashConfig.tcpConcurrent);
+    expect(find.text(l.tcpConcurrent), findsNothing);
+  });
+
+  testWidgets('keeps the external controller off this page', (tester) async {
+    await pumpGeneralView(tester);
+
+    expect(find.text('External controller'), findsNothing);
+    expect(find.text('External controller secret'), findsNothing);
+  });
+
+  testWidgets('IPv6 is not offered as an override', (tester) async {
+    await pumpGeneralView(tester);
+
+    await tester.tap(find.text(currentAppLocalizations.addOverrideEntry));
+    await tester.pumpAndSettle();
+
+    expect(find.text(currentAppLocalizations.tcpConcurrent), findsOneWidget);
     expect(find.text('IPv6'), findsNothing);
   });
 

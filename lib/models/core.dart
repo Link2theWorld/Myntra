@@ -586,6 +586,20 @@ abstract class ServiceCheckItem with _$ServiceCheckItem {
 }
 
 @freezed
+abstract class GuardStatus with _$GuardStatus {
+  const factory GuardStatus({
+    @JsonKey(unknownEnumValue: GuardState.exposed)
+    @Default(GuardState.off)
+    GuardState state,
+    @Default('') String message,
+    @Default('') String udp,
+  }) = _GuardStatus;
+
+  factory GuardStatus.fromJson(Map<String, Object?> json) =>
+      _$GuardStatusFromJson(json);
+}
+
+@freezed
 abstract class CoreMemoryStats with _$CoreMemoryStats {
   const factory CoreMemoryStats({
     @Default(0) int rss,

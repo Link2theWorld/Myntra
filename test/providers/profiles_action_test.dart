@@ -7,6 +7,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
+import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
@@ -21,6 +22,14 @@ import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 
 class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
+
+class _RecordingSetupAction extends SetupAction {
+  int applies = 0;
+
+  @override
+  void applyProfileDebounce({bool silence = false, bool force = false}) =>
+      applies++;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -143,6 +152,48 @@ void main() {
       expect(find.text(currentAppLocalizations.shareLinksInvalid), findsOne);
       expect(container.read(profilesProvider), isEmpty);
       verifyNever(() => core.validateConfig(any()));
+    });
+  });
+
+  group('addShareLinks', () {
+    const naive = 'naive+https://u:p@a.example.com#A';
+    const hy2 = 'hysteria2://p@a.example.com:443#A';
+
+    test('adds the links to the current profile made of links, so the nodes '
+        'of one server stay together', () async {
+      final setup = _RecordingSetupAction();
+      final scoped = ProviderContainer(
+        overrides: [
+          profilesProvider.overrideWith(TestProfiles.new),
+          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+          setupActionProvider.overrideWith(() => setup),
+        ],
+      );
+      addTearDown(scoped.dispose);
+      globalState.container = scoped;
+      decodesTo(naive, [
+        {'name': 'A', 'type': 'naive', 'server': 'a.example.com'},
+      ]);
+      decodesTo(hy2, [
+        {'name': 'A', 'type': 'hysteria2', 'server': 'a.example.com'},
+      ]);
+      final action = scoped.read(profilesActionProvider.notifier);
+
+      await action.addShareLinks([naive]);
+      await action.addShareLinks([hy2]);
+
+      final profile = scoped.read(profilesProvider).single;
+      expect(scoped.read(currentProfileIdProvider), profile.id);
+      expect(profile.label, 'A');
+      expect(
+        [for (final proxy in await savedProxies(profile)) proxy['type']],
+        ['naive', 'hysteria2'],
+      );
+      expect(
+        [for (final proxy in await savedProxies(profile)) proxy['name']],
+        ['A', 'A-01'],
+      );
+      expect(setup.applies, 1);
     });
   });
 
