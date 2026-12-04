@@ -23,6 +23,7 @@ jobs:
     name: Follow naiveproxy through cronet-go
     if: github.repository == 'Link2theWorld/Myntra'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,7 +36,8 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: core/go.sum
 
-      # cronet-go publishes its Go modules, prebuilt libraries included, on its go branch.
+      # cronet-go publishes its modules on its go branch, and the module proxy's answer for that branch can be months
+      # stale, so the head commit comes from GitHub.
       - name: Move to the newest published cronet-go
         id: bump
         working-directory: core
@@ -45,7 +47,8 @@ jobs:
             grep -a -o -E '\b[0-9]{3}\.0\.[0-9]{4}\.[0-9]{1,3}\b' "$dir/libcronet.dll" | sort -uV | tail -n 1
           }
           before="$(chromium)"
-          go get github.com/sagernet/cronet-go@go github.com/sagernet/cronet-go/all@go
+          head="$(git ls-remote https://github.com/SagerNet/cronet-go refs/heads/go | cut -f1)"
+          go get "github.com/sagernet/cronet-go@$head" "github.com/sagernet/cronet-go/all@$head"
           go mod tidy
           if git diff --quiet -- go.mod go.sum; then
             echo "cronet-go is current, Chromium $before"
