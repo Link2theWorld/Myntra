@@ -1,135 +1,113 @@
 <div align="center">
 
-<img src="assets/images/icon.png" alt="FlClash" width="88">
+<img src="assets/images/icon.png" alt="Myntra NaiveProxy 客户端图标" width="88">
 
-# FlClash
+# Myntra
 
-基于 ClashMeta 的多平台代理客户端，简单易用，开源无广告。
+**防泄露的 NaiveProxy 客户端，支持 Windows 和 macOS。** 所有连接要么走隧道，要么不出去，
+不守规矩的程序和 AI Agent 都没法暴露你的真实 IP。
 
 [English](README.md) · **简体中文**
 
-[![Release](https://img.shields.io/github/v/release/chen08209/FlClash?style=flat-square&label=release)](https://github.com/chen08209/FlClash/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/chen08209/FlClash/total?style=flat-square&logo=github)](https://github.com/chen08209/FlClash/releases)
-[![License](https://img.shields.io/github/license/chen08209/FlClash?style=flat-square)](LICENSE)
-[![Telegram](https://img.shields.io/badge/Telegram-channel-26A5E4?style=flat-square&logo=telegram&logoColor=white)](https://t.me/FlClash)
-
-[官网](https://chen08209.github.io/FlClash/zh) · [下载](#下载) · [更新日志](CHANGELOG.md) · [从源码构建](#从源码构建)
+[![License](https://img.shields.io/github/license/Link2theWorld/Myntra?style=flat-square)](LICENSE)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555?style=flat-square)](#下载)
+[![Core](https://img.shields.io/badge/core-mihomo-555?style=flat-square)](https://github.com/MetaCubeX/mihomo)
 
 </div>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="snapshots/preview-dark.png">
-    <img alt="FlClash 在 MacBook 与手机上的仪表盘" src="snapshots/preview.png" width="92%">
+    <source media="(prefers-color-scheme: dark)" srcset="snapshots/myntra-home-dark.png">
+    <img alt="Myntra 首页：已保护、出口 IP、UDP 经 hy2 节点、全局模式和服务器列表" src="snapshots/myntra-home.png" width="80%">
   </picture>
 </p>
+
+## 为什么做 Myntra
+
+系统代理只对愿意遵守它的程序生效。普通的 TUN 客户端也会漏：程序直接绑定物理网卡、解析器去问运营商的 DNS、
+走 IPv6，或者用 UDP 发 WebRTC / STUN 请求，任何一条都能暴露本机的真实 IP。
+
+Myntra 面向那些没法逐个信任进程的机器，比如跑着 AI 编程 Agent、脚本和各种自动化工具的电脑。它不指望程序配合，
+而是直接锁住网络：不经隧道的流量，由操作系统防火墙拦下。
 
 ## 功能
 
-- **一个应用覆盖 Android、Windows、macOS 和 Linux**，桌面端同时提供 x64 与 ARM64 版本。
-- **mihomo（Clash.Meta）内核**：规则分流、代理组、延迟测试、系统代理与 TUN 模式。
-- **配置管理**：通过订阅链接或文件导入配置，内置编辑器，支持覆写脚本以及自定义规则、代理和代理组。
-- **实时查看**连接、请求、DNS 查询和日志。
-- **Material You 设计，融合 Apple 式交互**：支持动态取色、浅色与深色主题，连续曲率圆角，弹出面板可在几档高度间吸附，布局随屏幕从手机到桌面自适应。
-- **备份与恢复**：通过 WebDAV 或本地文件。
-- **平台细节**：Android 上有快捷设置磁贴、分应用代理和 Android TV 支持；桌面端有托盘菜单和全局快捷键。
-- **开源无广告**，以 GPL-3.0 协议发布。
+- **NaiveProxy 客户端。** 通过 HTTPS（HTTP/2）或 QUIC 连接 NaiveProxy 服务端，底层是经
+  [cronet-go](https://github.com/SagerNet/cronet-go) 调用的 Chromium 网络栈，流量特征和浏览器一致。
+- **防火墙级断网保护（Kill Switch）。** Windows 用 WFP，macOS 用 pf，拦截 TUN 之外的一切流量。核心崩溃时拦截照样生效，
+  只有断开连接或退出 Myntra 才会解除。
+- **强制 TUN 模式和严格路由。** 没有只开系统代理的退路。
+- **禁用 IPv6。** 不给流量留 IPv6 这条出口。
+- **DNS 在服务端解析。** 查询进隧道；TCP 连接把域名交给服务端解析，隧道外的 53 端口 DNS 一律拦截。
+- **WebRTC 不泄露。** NaiveProxy 不支持 UDP，Myntra 会把 UDP（QUIC、WebRTC、游戏）交给同一台服务器上的
+  Hysteria2、TUIC 或 Hysteria 节点，出口 IP 一致。没有这样的节点时，UDP 直接拒绝，绝不直连。
+- **一个开关切两种分流。** 全局（默认）全部走服务器；国内直连让中国大陆的目标直接访问，其余走服务器。
+- **按钮越少越好。** 一张状态卡加一个连接按钮、一个分流开关、一个服务器列表。粘贴分享链接就能添加服务器。
+
+## 防泄露是怎么做到的
+
+| 程序可能尝试的路径 | Myntra 的处理 |
+| --- | --- |
+| 无视系统代理 | 所有流量都被 TUN 接管，严格路由保证 TUN 说了算。 |
+| 绑定物理网卡或开原始套接字 | 不从 TUN 出去的包都被防火墙拦下。 |
+| 去问运营商的 DNS | 隧道外的 53 端口被拦截。TUN 用 fake-ip 应答，真正的解析在服务端完成，或经隧道内的 DoH 完成。 |
+| IPv6 | 拒绝。 |
+| WebRTC、STUN 等 UDP | 交给同一服务器上配对的 UDP 节点，否则拒绝。 |
+| 核心崩溃 | 防火墙规则比核心活得久，机器保持断网，不会裸奔。 |
+
+仍允许在隧道外通行的只有：本机回环、局域网（私有地址和链路本地地址、DHCP），以及核心自己连服务器的连接。
+
+## 支持的链接
+
+在添加服务器的面板里粘贴分享链接，或者在「订阅」页导入订阅。
+
+```text
+naive+https://user:password@example.com:443#东京
+naive+quic://user:password@example.com:443#东京
+hysteria2://password@example.com:443#东京-UDP
+```
+
+Hysteria2（`hy2://`、`hysteria2://`）、TUIC、VLESS、VMess、Trojan、Shadowsocks、AnyTLS 和 SOCKS 链接也都能用。
+NaiveProxy 节点和它的 UDP 节点填同一个服务器地址，Myntra 会自动配对。
 
 ## 下载
 
-从 [GitHub Releases](https://github.com/chen08209/FlClash/releases/latest) 获取最新版本，或打开
-[官网](https://chen08209.github.io/FlClash/zh#download)，它会自动为你的设备选好安装包。
+目前还没有发布正式版本，请按下面的步骤从源码构建。正式版本发布后会出现在
+[GitHub Releases](https://github.com/Link2theWorld/Myntra/releases)。
 
-| 平台 | 安装包 | 说明 |
-| --- | --- | --- |
-| Android | `arm64`（arm64-v8a）、`armv7`（armeabi-v7a）、`amd64`（x86_64）三种 APK | 绝大多数手机选 `arm64`。也可以通过下方的 F-Droid 仓库安装。 |
-| Windows 10 及以上 | 安装版（`.exe`）或便携版（`.zip`），分 x64 与 ARM64 | 骁龙等 ARM 架构笔记本选 ARM64。 |
-| macOS 12 及以上 | Apple Silicon 与 Intel 两种 DMG | 也可以通过 Homebrew 安装。 |
-| Linux | `.deb`、`.rpm` 和 AppImage，分 x64 与 ARM64 | 托盘依赖见下方说明。 |
-
-<p>
-  <a href="https://chen08209.github.io/FlClash-fdroid-repo/repo?fingerprint=789D6D32668712EF7672F9E58DEEB15FBD6DCEEC5AE7A4371EA72F2AAE8A12FD"><img alt="Get it on F-Droid" src="snapshots/get-it-on-fdroid.svg" height="56"></a>
-  <a href="https://github.com/chen08209/FlClash/releases/latest"><img alt="Get it on GitHub" src="snapshots/get-it-on-github.svg" height="56"></a>
-</p>
-
-**Homebrew**
-
-```bash
-brew tap chen08209/tap
-brew install --cask flclash
-```
-
-**macOS 首次打开**
-
-应用未经 Apple 公证，macOS 第一次会拒绝打开。拖进“应用程序”后运行
-`xattr -dr com.apple.quarantine /Applications/FlClash*.app`，或在“系统设置 > 隐私与安全性”里点“仍要打开”。之后的更新在应用内直接安装。
-
-**Linux 托盘图标**
-
-托盘图标是 StatusNotifierItem。KDE Plasma、XFCE 和多数面板直接显示；GNOME 需要安装 AppIndicator and KStatusNotifierItem Support 扩展。
-
-**无人值守的桌面环境**
-
-FlClash 要在免责声明被接受后才会启动核心。在容器等无人点击的环境里，可在应用的环境变量中设置
-`FLCLASH_ACCEPT_DISCLAIMER=1`，首次启动时即视为接受。
-
-## 使用
-
-**通过链接导入配置。** 打开下面格式的链接，即可把订阅导入 FlClash。`clashmeta://` 和 `flclash://` 开头的链接同样可用。
-
-```text
-clash://install-config?url=<经过 URL 编码的订阅链接>
-```
-
-**Android 自动化。** Tasker、MacroDroid 等应用可以用下面的 Action 启动 Activity，从而启动、停止或切换代理：
-
-```text
-com.follow.clash.action.START
-com.follow.clash.action.STOP
-com.follow.clash.action.TOGGLE
-```
-
-在电脑上也可以通过 adb 触发：
-
-```bash
-adb shell am start -a com.follow.clash.action.TOGGLE
-```
+| 平台 | 状态 |
+| --- | --- |
+| Windows 10 及以上，x64 | 可构建安装包（`.exe`）和便携版（`.zip`）；正在用真实服务器测试。 |
+| macOS 12 及以上 | 已用 pf 实现断网保护；构建尚未验证。 |
 
 ## 从源码构建
 
-需要 [Flutter](https://docs.flutter.dev/get-started/install) 3.50（正式版构建使用 3.50.1）、[Go](https://go.dev/dl/) 1.27，
-以及通过 rustup 安装的 [Rust](https://rustup.rs/)。桌面端需要在对应系统上构建，Android 在任意系统上都能构建。
+需要 [Flutter](https://docs.flutter.dev/get-started/install) 3.50、[Go](https://go.dev/dl/) 1.27，以及通过 rustup
+安装的 [Rust](https://rustup.rs/)。每个平台都在对应系统上构建。
 
 ```bash
-git clone --recursive https://github.com/chen08209/FlClash.git
-cd FlClash
+git clone --recursive https://github.com/Link2theWorld/Myntra.git
+cd Myntra
 flutter pub get
-dart run tool/package.dart android   # 或 windows、macos、linux
+dart tool/package.dart                    # Windows 出安装包和便携版，macOS 出 dmg
+dart tool/package.dart --targets=zip      # 只出 Windows 便携版，不需要 Inno Setup
 ```
 
-安装包输出到 `dist/`。Go 内核和 Rust 库会在 Flutter 构建过程中一并编译。
+产物在 `dist/` 目录。Go 核心、NaiveProxy 库和 Rust Helper 会在 Flutter 构建时一起编译。Windows 安装包需要
+[Inno Setup](https://jrsoftware.org/isinfo.php) 6；macOS 需要 Xcode 和 Node.js。
 
-| 平台 | 额外依赖 |
-| --- | --- |
-| Android | 带 NDK 的 Android SDK。加上 `--arch arm64` 可以只构建单个 ABI。 |
-| Windows | 编译内核用的 GCC（MinGW-w64），以及打包安装程序用的 [Inno Setup](https://jrsoftware.org/isinfo.php) 6。 |
-| macOS | Xcode 与 Node.js。脚本会通过 npm 安装 `appdmg`。 |
-| Linux | Debian 或 Ubuntu。脚本会用 apt 安装构建所需的软件包，并下载 `appimagetool`。 |
+## 局限
 
-其余选项可以运行 `dart run tool/package.dart --help` 查看，例如用 `--targets` 只构建部分安装包格式，用 `--dry-run` 列出这次会生成的文件。
+- 安装防火墙规则需要管理员权限，拥有同样权限的进程也能删掉它们。请用普通用户身份运行 Agent 和不可信的工具。
+- macOS 上的 pf 规则会放行 root 拥有的连接，因为核心以 root 运行。所以以 root 运行的程序能绕过断网保护。
+- 国内直连模式下，中国大陆的目标会看到你的真实 IP，这是这个模式本来的设计。介意的话请用全局模式。
 
-## 支持
+## 致谢
 
-给仓库点一个 Star 是支持项目最简单的方式。问题讨论和更新通知请关注 [Telegram 频道](https://t.me/FlClash)，
-Bug 与功能建议请提交到 [GitHub Issues](https://github.com/chen08209/FlClash/issues)。
-
-<a href="https://star-history.com/#chen08209/FlClash&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=chen08209/FlClash&type=Date&theme=dark">
-    <img alt="Star history" src="https://api.star-history.com/svg?repos=chen08209/FlClash&type=Date" width="640">
-  </picture>
-</a>
+Myntra fork 自 [FlClash](https://github.com/chen08209/FlClash)，内核是 [mihomo](https://github.com/MetaCubeX/mihomo)。
+NaiveProxy 支持来自 [NaiveProxy](https://github.com/klzgrad/naiveproxy) 和
+[cronet-go](https://github.com/SagerNet/cronet-go)。
 
 ## 许可证
 
-FlClash 以 [GPL-3.0 协议](LICENSE)发布。
+Myntra 以 [GPL-3.0 许可证](LICENSE) 发布。
