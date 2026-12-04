@@ -15,6 +15,7 @@ require (
 	github.com/sagernet/cronet-go v0.0.0-20261126083600-ccefd17767e7
 	github.com/sagernet/cronet-go/all v0.0.0-20261126083600-ccefd17767e7
 	github.com/sagernet/sing v0.8.9
+	github.com/tailscale/wf v0.0.0-20240214030419-6fbb0a674ee6
 	go.yaml.in/yaml/v3 v3.0.5
 	golang.org/x/sys v0.48.0
 )
@@ -156,7 +157,6 @@ require (
 	github.com/tailscale/go-winio v0.0.0-20231025203758-c4f33415bf55 // indirect
 	github.com/tailscale/hujson v0.0.0-20221223112325-20486734a56a // indirect
 	github.com/tailscale/peercred v0.0.0-20250107143737-35a0c7bd7edc // indirect
-	github.com/tailscale/wf v0.0.0-20240214030419-6fbb0a674ee6 // indirect
 	github.com/u-root/uio v0.0.0-20230220225925-ffce2a382923 // indirect
 	github.com/ulikunitz/xz v0.5.15 // indirect
 	github.com/vishvananda/netns v0.0.5 // indirect
