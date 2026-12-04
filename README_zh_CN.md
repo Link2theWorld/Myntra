@@ -7,6 +7,8 @@
 **防泄露的 NaiveProxy 客户端，支持 Windows 和 macOS。** 所有连接要么走隧道，要么不出去，
 不守规矩的程序和 AI Agent 都没法暴露你的真实 IP。
 
+**禁止在中国大陆使用。**
+
 [English](README.md) · **简体中文**
 
 [![License](https://img.shields.io/github/license/Link2theWorld/Myntra?style=flat-square)](LICENSE)

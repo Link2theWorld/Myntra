@@ -7,6 +7,8 @@
 **A leak-proof NaiveProxy client for Windows and macOS.** Every connection leaves through the tunnel or not at all,
 so neither a misbehaving app nor an AI agent can expose your real IP.
 
+**Use in mainland China is prohibited.**
+
 **English** · [简体中文](README_zh_CN.md)
 
 [![License](https://img.shields.io/github/license/Link2theWorld/Myntra?style=flat-square)](LICENSE)
