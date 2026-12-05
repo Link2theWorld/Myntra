@@ -56,6 +56,27 @@ class Preferences {
     await preferences?.setInt('upgradeVersion', version);
   }
 
+  Future<Map<String, Traffic>> getNodeUsage() async {
+    try {
+      final preferences = await _store.value;
+      final usage = preferences?.getString(nodeUsageKey);
+      if (usage == null) return const {};
+      return {
+        for (final MapEntry(:key, :value)
+            in (json.decode(usage) as Map<String, dynamic>).entries)
+          key: Traffic.fromJson(value as Map<String, Object?>),
+      };
+    } catch (e) {
+      commonPrint.log('getNodeUsage error $e', logLevel: LogLevel.warning);
+      return const {};
+    }
+  }
+
+  Future<void> saveNodeUsage(Map<String, Traffic> usage) async {
+    final preferences = await _store.value;
+    await preferences?.setString(nodeUsageKey, json.encode(usage));
+  }
+
   Future<void> saveShareState(SharedState shareState) async {
     final preferences = await _store.value;
     await preferences?.setString('sharedState', json.encode(shareState));

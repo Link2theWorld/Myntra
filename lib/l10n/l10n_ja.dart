@@ -4174,4 +4174,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String unreadableLinesCount(int count) {
     return '$count 行を認識できません';
   }
+
+  @override
+  String get protocolAll => 'すべて';
+
+  @override
+  String nodeUsed(String size) {
+    return '使用済み $size';
+  }
+
+  @override
+  String get resetNodeUsage => '使用量をリセット';
+
+  @override
+  String get resetAllNodeUsage => 'すべてのサーバーの使用量をリセット';
 }

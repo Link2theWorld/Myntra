@@ -4401,4 +4401,18 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get protocolAll => 'All';
+
+  @override
+  String nodeUsed(String size) {
+    return 'Used $size';
+  }
+
+  @override
+  String get resetNodeUsage => 'Reset used traffic';
+
+  @override
+  String get resetAllNodeUsage => 'Reset traffic of all servers';
 }

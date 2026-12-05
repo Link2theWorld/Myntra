@@ -56,6 +56,7 @@ const (
 	trafficCurrentMethod     CoreMethod = "traffic.current"
 	trafficTotalMethod       CoreMethod = "traffic.total"
 	trafficResetMethod       CoreMethod = "traffic.reset"
+	trafficNodesMethod       CoreMethod = "traffic.nodes"
 	connectionListMethod     CoreMethod = "connection.list"
 	connectionCountMethod    CoreMethod = "connection.count"
 	connectionCloseMethod    CoreMethod = "connection.close"
@@ -304,6 +305,7 @@ type nodeView struct {
 	Name         string `json:"name"`
 	Type         string `json:"type"`
 	ProviderName string `json:"provider-name,omitempty"`
+	Reality      bool   `json:"reality,omitempty"`
 }
 
 type GeoUpdateStatus struct {

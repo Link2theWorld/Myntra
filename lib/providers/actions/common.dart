@@ -63,10 +63,11 @@ class CommonAction extends _$CommonAction {
       final onlyStatisticsProxy = ref.read(
         appSettingProvider.select((state) => state.onlyStatisticsProxy),
       );
-      final [traffic, totalTraffic] = await Future.wait([
+      final (traffic, totalTraffic, _) = await (
         _readTraffic(() => _core.getTraffic(onlyStatisticsProxy)),
         _readTraffic(() => _core.getTotalTraffic(onlyStatisticsProxy)),
-      ]);
+        _updateNodeTraffic(),
+      ).wait;
       if (traffic != null) {
         ref.read(trafficsProvider.notifier).addTraffic(traffic);
       }
@@ -76,6 +77,30 @@ class CommonAction extends _$CommonAction {
     } finally {
       _isUpdatingTraffic = false;
     }
+  }
+
+  Future<void> _updateNodeTraffic() async {
+    final Map<String, NodeTraffic> nodes;
+    try {
+      nodes = await _core.getNodeTraffic();
+    } catch (error) {
+      commonPrint.log(
+        'updateNodeTraffic error: $error',
+        logLevel: coreFailureLogLevel(error),
+      );
+      return;
+    }
+    if (!ref.mounted) return;
+    ref.read(nodeSpeedsProvider.notifier).value = {
+      for (final MapEntry(:key, :value) in nodes.entries)
+        if (value.up > 0 || value.down > 0)
+          key: Traffic(up: value.up, down: value.down),
+    };
+    ref.read(nodeUsageProvider.notifier).add({
+      for (final MapEntry(:key, :value) in nodes.entries)
+        if (value.upload > 0 || value.download > 0)
+          key: Traffic(up: value.upload, down: value.download),
+    });
   }
 
   Future<Traffic?> _readTraffic(Future<Traffic> Function() request) async {

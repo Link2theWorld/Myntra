@@ -1261,5 +1261,9 @@
   "addServerEmpty": "먼저 링크를 붙여넣으세요",
   "serverLinksCount": "서버 링크 {count}개",
   "subscriptionUrlsCount": "구독 {count}개",
-  "unreadableLinesCount": "{count}줄을 인식할 수 없습니다"
+  "unreadableLinesCount": "{count}줄을 인식할 수 없습니다",
+  "protocolAll": "전체",
+  "nodeUsed": "사용량 {size}",
+  "resetNodeUsage": "사용량 초기화",
+  "resetAllNodeUsage": "모든 서버 사용량 초기화"
 }

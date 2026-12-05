@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fl_clash/common/preferences.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -13,6 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:riverpod/riverpod.dart';
+
+import '../helpers/preferences.dart';
 
 class MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
 
@@ -101,6 +104,34 @@ void main() {
       );
       verify(() => core.getTraffic(true)).called(1);
       verify(() => core.getTotalTraffic(true)).called(1);
+    });
+
+    test('records each node rates and adds its bytes to what it carried '
+        'before', () async {
+      await mockPreferences({'node_usage': '{"Tokyo":{"up":1,"down":1}}'});
+      final container = buildContainer();
+      container.read(nodeUsageProvider);
+      await pumpEventQueue();
+      when(() => core.getNodeTraffic()).thenAnswer(
+        (_) async => const {
+          'Tokyo': NodeTraffic(up: 5, down: 7, upload: 50, download: 70),
+          'Osaka': NodeTraffic(upload: 3),
+        },
+      );
+
+      await container.read(commonActionProvider.notifier).updateTraffic();
+
+      expect(container.read(nodeSpeedsProvider), const {
+        'Tokyo': Traffic(up: 5, down: 7),
+      });
+      expect(container.read(nodeUsageProvider), const {
+        'Tokyo': Traffic(up: 51, down: 71),
+        'Osaka': Traffic(up: 3),
+      });
+
+      container.read(nodeUsageProvider.notifier).reset('Tokyo');
+      await pumpEventQueue();
+      expect(await preferences.getNodeUsage(), const {'Osaka': Traffic(up: 3)});
     });
 
     test('swallows a core failure and leaves the total untouched', () async {

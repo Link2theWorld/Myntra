@@ -252,6 +252,80 @@ class TotalTraffic extends _$TotalTraffic with AutoDisposeNotifierMixin {
 }
 
 @Riverpod(keepAlive: true)
+class ServerProtocolFilter extends _$ServerProtocolFilter
+    with AutoDisposeNotifierMixin {
+  @override
+  ServerProtocol? build() {
+    return null;
+  }
+}
+
+/// Each node's rates over the Core's last second; idle nodes are absent.
+@Riverpod(keepAlive: true)
+class NodeSpeeds extends _$NodeSpeeds with AutoDisposeNotifierMixin {
+  @override
+  Map<String, Traffic> build() {
+    return const {};
+  }
+}
+
+@Riverpod(keepAlive: true)
+class NodeUsage extends _$NodeUsage with AutoDisposeNotifierMixin {
+  static const _saveDelay = Duration(seconds: 10);
+
+  Timer? _saveTimer;
+  var _restored = false;
+
+  @override
+  Map<String, Traffic> build() {
+    ref.onDispose(() => _saveTimer?.cancel());
+    unawaited(_restore());
+    return const {};
+  }
+
+  Future<void> _restore() async {
+    final saved = await preferences.getNodeUsage();
+    if (!ref.mounted) return;
+    _restored = true;
+    value = _sum(saved, state);
+  }
+
+  void add(Map<String, Traffic> bytes) {
+    if (!ref.mounted || bytes.isEmpty) return;
+    value = _sum(state, bytes);
+    _saveTimer ??= Timer(_saveDelay, _save);
+  }
+
+  void reset([String? name]) {
+    value = name == null ? const {} : ({...state}..remove(name));
+    _save();
+  }
+
+  void _save() {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    // Saving before the last launch's totals are read would overwrite them.
+    if (!_restored) return;
+    unawaited(preferences.saveNodeUsage(state));
+  }
+
+  static Map<String, Traffic> _sum(
+    Map<String, Traffic> base,
+    Map<String, Traffic> bytes,
+  ) {
+    final sum = {...base};
+    for (final MapEntry(:key, :value) in bytes.entries) {
+      final current = sum[key] ?? const Traffic();
+      sum[key] = Traffic(
+        up: current.up + value.up,
+        down: current.down + value.down,
+      );
+    }
+    return sum;
+  }
+}
+
+@Riverpod(keepAlive: true)
 class LoadedLocale extends _$LoadedLocale with AutoDisposeNotifierMixin {
   @override
   Locale? build() {

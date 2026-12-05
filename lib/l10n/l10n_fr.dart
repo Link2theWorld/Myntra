@@ -4452,4 +4452,19 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get protocolAll => 'Tous';
+
+  @override
+  String nodeUsed(String size) {
+    return 'Utilisé $size';
+  }
+
+  @override
+  String get resetNodeUsage => 'Réinitialiser le trafic';
+
+  @override
+  String get resetAllNodeUsage =>
+      'Réinitialiser le trafic de tous les serveurs';
 }

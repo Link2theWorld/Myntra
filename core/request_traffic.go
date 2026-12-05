@@ -26,6 +26,9 @@ type watchedRequest struct {
 	tracker  statistic.Tracker
 	upload   int64
 	download int64
+	// The first hop of the chain is the node itself, the last the rule's target.
+	node    string
+	counted nodeTrafficCount
 	// The tracker is announced before the manager stores it, so a request
 	// missing from the manager on its first report may still be opening.
 	fresh         bool
@@ -36,22 +39,28 @@ type requestTrafficWatch struct {
 	mu       sync.Mutex
 	requests map[string]*watchedRequest
 	running  bool
+	nodes    *nodeTrafficLedger
 }
 
 var currentRequestTraffic = requestTrafficWatch{
 	requests: map[string]*watchedRequest{},
+	nodes:    &currentNodeTraffic,
 }
 
 func (w *requestTrafficWatch) add(tracker statistic.Tracker) (start bool) {
 	info := tracker.Info()
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	w.requests[tracker.ID()] = &watchedRequest{
+	request := &watchedRequest{
 		tracker:  tracker,
 		upload:   info.UploadTotal.Load(),
 		download: info.DownloadTotal.Load(),
 		fresh:    true,
 	}
+	if len(info.Chain) > 0 {
+		request.node = info.Chain[0]
+	}
+	w.requests[tracker.ID()] = request
 	start = !w.running
 	w.running = true
 	return start
@@ -64,6 +73,7 @@ func (w *requestTrafficWatch) collect(
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	var changed []RequestTraffic
+	tick := map[string]nodeTrafficCount{}
 	for id, request := range w.requests {
 		if request.closedReports > 0 || !request.fresh && !isOpen(id) {
 			request.closedReports++
@@ -71,10 +81,20 @@ func (w *requestTrafficWatch) collect(
 		request.fresh = false
 		info := request.tracker.Info()
 		upload, download := info.UploadTotal.Load(), info.DownloadTotal.Load()
+		if request.node != "" && (upload != request.counted.upload || download != request.counted.download) {
+			count := tick[request.node]
+			count.upload += upload - request.counted.upload
+			count.download += download - request.counted.download
+			tick[request.node] = count
+			request.counted = nodeTrafficCount{upload: upload, download: download}
+		}
 		closed := request.closedReports > 0
 		if closed || upload != request.upload || download != request.download {
 			changed = append(changed, RequestTraffic{Id: id, Upload: upload, Download: download, Closed: closed})
 		}
+	}
+	if w.nodes != nil {
+		w.nodes.record(tick, time.Now())
 	}
 	queued := len(changed) == 0 || queue(changed)
 	if queued {

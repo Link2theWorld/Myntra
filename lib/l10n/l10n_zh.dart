@@ -4127,4 +4127,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String unreadableLinesCount(int count) {
     return '$count 行无法识别';
   }
+
+  @override
+  String get protocolAll => '全部';
+
+  @override
+  String nodeUsed(String size) {
+    return '已用 $size';
+  }
+
+  @override
+  String get resetNodeUsage => '清零已用流量';
+
+  @override
+  String get resetAllNodeUsage => '清零所有服务器的流量';
 }

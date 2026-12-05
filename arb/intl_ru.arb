@@ -1261,5 +1261,9 @@
   "addServerEmpty": "Сначала вставьте ссылку",
   "serverLinksCount": "{count, plural, one{{count} ссылка на сервер} few{{count} ссылки на сервер} other{{count} ссылок на сервер}}",
   "subscriptionUrlsCount": "{count, plural, one{{count} подписка} few{{count} подписки} other{{count} подписок}}",
-  "unreadableLinesCount": "{count, plural, one{{count} строка — не ссылка} few{{count} строки — не ссылки} other{{count} строк — не ссылки}}"
+  "unreadableLinesCount": "{count, plural, one{{count} строка — не ссылка} few{{count} строки — не ссылки} other{{count} строк — не ссылки}}",
+  "protocolAll": "Все",
+  "nodeUsed": "Использовано {size}",
+  "resetNodeUsage": "Сбросить трафик",
+  "resetAllNodeUsage": "Сбросить трафик всех серверов"
 }

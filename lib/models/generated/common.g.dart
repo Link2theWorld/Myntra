@@ -299,6 +299,21 @@ Map<String, dynamic> _$TrafficToJson(_Traffic instance) => <String, dynamic>{
   'down': instance.down,
 };
 
+_NodeTraffic _$NodeTrafficFromJson(Map<String, dynamic> json) => _NodeTraffic(
+  up: (json['up'] as num?)?.toInt() ?? 0,
+  down: (json['down'] as num?)?.toInt() ?? 0,
+  upload: (json['upload'] as num?)?.toInt() ?? 0,
+  download: (json['download'] as num?)?.toInt() ?? 0,
+);
+
+Map<String, dynamic> _$NodeTrafficToJson(_NodeTraffic instance) =>
+    <String, dynamic>{
+      'up': instance.up,
+      'down': instance.down,
+      'upload': instance.upload,
+      'download': instance.download,
+    };
+
 _Group _$GroupFromJson(Map<String, dynamic> json) => _Group(
   type: GroupType.parse(json['type'] as String),
   all:

@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"reflect"
 	"strings"
 	"sync"
 
 	"github.com/metacubex/mihomo/adapter"
+	"github.com/metacubex/mihomo/adapter/outbound"
 	"github.com/metacubex/mihomo/adapter/outboundgroup"
 	"github.com/metacubex/mihomo/adapter/provider"
 	"github.com/metacubex/mihomo/common/convert"
@@ -107,6 +109,7 @@ func proxyView(proxy constant.Proxy) any {
 		Name:         proxy.Name(),
 		Type:         proxy.Type().String(),
 		ProviderName: proxy.ProxyInfo().ProviderName,
+		Reality:      isReality(proxy),
 	}
 	if !isProxyGroupType(proxy.Type()) {
 		return node
@@ -117,6 +120,27 @@ func proxyView(proxy constant.Proxy) any {
 		return node
 	}
 	return view
+}
+
+// mihomo keeps REALITY unexported and wraps each node by embedding ProxyAdapter.
+func isReality(proxy constant.Proxy) bool {
+	current := proxy.Adapter()
+	for current != nil {
+		if vless, ok := current.(*outbound.Vless); ok {
+			field := reflect.ValueOf(vless).Elem().FieldByName("realityConfig")
+			return field.IsValid() && field.Kind() == reflect.Pointer && !field.IsNil()
+		}
+		value := reflect.ValueOf(current)
+		if value.Kind() != reflect.Pointer || value.IsNil() || value.Elem().Kind() != reflect.Struct {
+			return false
+		}
+		inner := value.Elem().FieldByName("ProxyAdapter")
+		if !inner.IsValid() || inner.Kind() != reflect.Interface || inner.IsNil() {
+			return false
+		}
+		current, _ = inner.Interface().(constant.ProxyAdapter)
+	}
+	return false
 }
 
 // No group encodes its own name, so it is appended rather than re-encoded.

@@ -138,6 +138,7 @@ const systemDnsRecordKey = 'system_dns_record';
 const bootRecordKey = 'boot_record';
 const appliedConfigMd5Key = 'applied_config_md5';
 const resumeAfterUpdateKey = 'resume_after_update';
+const nodeUsageKey = 'node_usage';
 const repository = 'Link2theWorld/Myntra';
 const maxMobileWidth = 600;
 const maxLaptopWidth = 840;

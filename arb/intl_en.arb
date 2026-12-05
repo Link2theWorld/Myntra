@@ -1489,5 +1489,16 @@
         "type": "int"
       }
     }
-  }
+  },
+  "protocolAll": "All",
+  "nodeUsed": "Used {size}",
+  "@nodeUsed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "resetNodeUsage": "Reset used traffic",
+  "resetAllNodeUsage": "Reset traffic of all servers"
 }

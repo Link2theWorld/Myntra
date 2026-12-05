@@ -3843,6 +3843,285 @@ as num,
 
 }
 
+
+/// @nodoc
+mixin _$NodeTraffic {
+
+ int get up; int get down; int get upload; int get download;
+/// Create a copy of NodeTraffic
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$NodeTrafficCopyWith<NodeTraffic> get copyWith => _$NodeTrafficCopyWithImpl<NodeTraffic>(this as NodeTraffic, _$identity);
+
+  /// Serializes this NodeTraffic to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as NodeTraffic;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NodeTraffic&&(identical(other.up, _this.up) || other.up == _this.up)&&(identical(other.down, _this.down) || other.down == _this.down)&&(identical(other.upload, _this.upload) || other.upload == _this.upload)&&(identical(other.download, _this.download) || other.download == _this.download));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as NodeTraffic;
+  return Object.hash(runtimeType,_this.up,_this.down,_this.upload,_this.download);
+}
+
+@override
+String toString() {
+  final _this = this as NodeTraffic;
+  return 'NodeTraffic(up: ${_this.up}, down: ${_this.down}, upload: ${_this.upload}, download: ${_this.download})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $NodeTrafficCopyWith<$Res>  {
+  factory $NodeTrafficCopyWith(NodeTraffic value, $Res Function(NodeTraffic) _then) = _$NodeTrafficCopyWithImpl;
+@useResult
+$Res call({
+ int up, int down, int upload, int download
+});
+
+
+
+
+}
+/// @nodoc
+class _$NodeTrafficCopyWithImpl<$Res>
+    implements $NodeTrafficCopyWith<$Res> {
+  _$NodeTrafficCopyWithImpl(this._self, this._then);
+
+  final NodeTraffic _self;
+  final $Res Function(NodeTraffic) _then;
+
+/// Create a copy of NodeTraffic
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? up = null,Object? down = null,Object? upload = null,Object? download = null,}) {
+  return _then(NodeTraffic(
+up: null == up ? _self.up : up // ignore: cast_nullable_to_non_nullable
+as int,down: null == down ? _self.down : down // ignore: cast_nullable_to_non_nullable
+as int,upload: null == upload ? _self.upload : upload // ignore: cast_nullable_to_non_nullable
+as int,download: null == download ? _self.download : download // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [NodeTraffic].
+extension NodeTrafficPatterns on NodeTraffic {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _NodeTraffic value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _NodeTraffic() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _NodeTraffic value)  $default,){
+final _that = this;
+switch (_that) {
+case _NodeTraffic():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _NodeTraffic value)?  $default,){
+final _that = this;
+switch (_that) {
+case _NodeTraffic() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int up,  int down,  int upload,  int download)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _NodeTraffic() when $default != null:
+return $default(_that.up,_that.down,_that.upload,_that.download);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int up,  int down,  int upload,  int download)  $default,) {final _that = this;
+switch (_that) {
+case _NodeTraffic():
+return $default(_that.up,_that.down,_that.upload,_that.download);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int up,  int down,  int upload,  int download)?  $default,) {final _that = this;
+switch (_that) {
+case _NodeTraffic() when $default != null:
+return $default(_that.up,_that.down,_that.upload,_that.download);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _NodeTraffic implements NodeTraffic {
+  const _NodeTraffic({this.up = 0, this.down = 0, this.upload = 0, this.download = 0});
+  factory _NodeTraffic.fromJson(Map<String, dynamic> json) => _$NodeTrafficFromJson(json);
+
+@override@JsonKey() final  int up;
+@override@JsonKey() final  int down;
+@override@JsonKey() final  int upload;
+@override@JsonKey() final  int download;
+
+/// Create a copy of NodeTraffic
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$NodeTrafficCopyWith<_NodeTraffic> get copyWith => __$NodeTrafficCopyWithImpl<_NodeTraffic>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$NodeTrafficToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NodeTraffic&&(identical(other.up, up) || other.up == up)&&(identical(other.down, down) || other.down == down)&&(identical(other.upload, upload) || other.upload == upload)&&(identical(other.download, download) || other.download == download));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,up,down,upload,download);
+}
+
+@override
+String toString() {
+    return 'NodeTraffic(up: $up, down: $down, upload: $upload, download: $download)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$NodeTrafficCopyWith<$Res> implements $NodeTrafficCopyWith<$Res> {
+  factory _$NodeTrafficCopyWith(_NodeTraffic value, $Res Function(_NodeTraffic) _then) = __$NodeTrafficCopyWithImpl;
+@override @useResult
+$Res call({
+ int up, int down, int upload, int download
+});
+
+
+
+
+}
+/// @nodoc
+class __$NodeTrafficCopyWithImpl<$Res>
+    implements _$NodeTrafficCopyWith<$Res> {
+  __$NodeTrafficCopyWithImpl(this._self, this._then);
+
+  final _NodeTraffic _self;
+  final $Res Function(_NodeTraffic) _then;
+
+/// Create a copy of NodeTraffic
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? up = null,Object? down = null,Object? upload = null,Object? download = null,}) {
+  return _then(_NodeTraffic(
+up: null == up ? _self.up : up // ignore: cast_nullable_to_non_nullable
+as int,down: null == down ? _self.down : down // ignore: cast_nullable_to_non_nullable
+as int,upload: null == upload ? _self.upload : upload // ignore: cast_nullable_to_non_nullable
+as int,download: null == download ? _self.download : download // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
 /// @nodoc
 mixin _$TrafficShow {
 
