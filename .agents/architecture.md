@@ -1702,6 +1702,8 @@ What the hook protocol forces:
 
 - `PATH` arrives unextended, so `runCommand` appends the Homebrew, Go and rustup locations that Xcode's and Gradle's
   stripped `PATH` hides.
+- `SDKROOT` is filtered out, and the `clang` that Xcode's `PATH` puts first has no default SDK, so for a darwin target
+  `goEnvironment` sets it from `xcrun --sdk macosx --show-sdk-path`; without it cgo finds no `stdlib.h`.
 - The hook does not know the build mode: the protocol carries none and `linkingEnabled` only says whether link hooks
   run, so nothing in the hook branches on debug versus release. It cannot tell `flutter test` from a build either; the
   `build_assets: false` user-define in the root `pubspec.yaml` is the one switch (see `.agents/commands.md`), and
