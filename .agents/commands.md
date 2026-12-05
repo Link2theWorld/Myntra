@@ -423,10 +423,10 @@ The site, the release notes and the in-app updater each find a release's files b
 - `site/assets/app.js`: the ids in `buildsFor` and the checksum link.
 - `.github/release_template.md`: one link per file.
 - `selfUpdateAssetFor` in `lib/common/release_asset.dart`: the Windows installers and macOS disk images the updater
-  downloads and verifies against `Myntra-<version>-SHA256SUMS`.
+  downloads and verifies against `Myntra-<version>-SHA256SUMS` and its signature `Myntra-<version>-SHA256SUMS.sig`.
 
-`dart run tool/package.dart check dist` reads the names out of those files and fails when the merged release lacks one
-or its checksum file misstates an installer; the upload job runs it before it publishes anything, and
+`dart run tool/package.dart check dist` reads the names out of those files and fails when the merged release lacks one,
+its checksum file misstates an installer, or the signature does not verify; the upload job runs it before it publishes anything, and
 `test/tool/release_contract_test.dart` runs it against the names the packager plans for every row of the build matrix.
 Released apps keep looking up the names they shipped with. When the updater cannot find its file, it opens the release
 page and says to download the update there.

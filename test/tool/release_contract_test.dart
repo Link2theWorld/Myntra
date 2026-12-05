@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fl_clash/common/release_asset.dart';
+import 'package:fl_clash/common/release_signature.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
@@ -9,9 +10,12 @@ import '../../tool/package.dart' as package;
 import '../../tool/src/package/context.dart';
 import '../../tool/src/package/manifest.dart';
 import '../../tool/src/package/release_contract.dart';
+import '../../tool/src/package/signature.dart';
 import '../../tool/src/package/steps.dart';
 
 const _version = '0.9.5';
+
+late final ({String privateKeySeed, String publicKey}) _key;
 
 String _read(String relative) =>
     File(p.join(Directory.current.path, relative)).readAsStringSync();
@@ -60,6 +64,15 @@ Future<void> _writeRelease(String directory) async {
     }
   }
   writeManifest(directory, entries);
+  await signRelease(directory, _key.privateKeySeed, publicKey: _key.publicKey);
+}
+
+Future<List<String>> _failures(String directory) {
+  return releaseContractFailures(
+    Directory.current.path,
+    directory,
+    publicKey: _key.publicKey,
+  );
 }
 
 void main() {
@@ -114,13 +127,15 @@ void main() {
   group('a release built by the CI matrix', () {
     late Directory temp;
 
+    setUpAll(() async => _key = await newReleaseSigningKey());
+
     setUp(() => temp = Directory.systemTemp.createTempSync('release_contract'));
     tearDown(() => temp.deleteSync(recursive: true));
 
     test('serves every name it is looked up by', () async {
       await _writeRelease(temp.path);
 
-      expect(releaseContractFailures(Directory.current.path, temp.path), []);
+      expect(await _failures(temp.path), []);
     });
 
     test('names each reader of a missing file', () async {
@@ -130,7 +145,7 @@ void main() {
       ).deleteSync();
 
       const missing = 'Myntra-0.9.5-windows-arm64-setup.exe, which is missing';
-      expect(releaseContractFailures(Directory.current.path, temp.path), [
+      expect(await _failures(temp.path), [
         '$siteScript looks for $missing',
         '$releaseNotesTemplate looks for $missing',
         'in-app updater looks for $missing',
@@ -150,13 +165,16 @@ void main() {
             })
             .join('\n'),
       );
+      await signRelease(
+        temp.path,
+        _key.privateKeySeed,
+        publicKey: _key.publicKey,
+      );
 
       const failure =
           'in-app updater finds no matching sha256 for '
           'Myntra-0.9.5-windows-amd64-setup.exe in Myntra-0.9.5-SHA256SUMS';
-      expect(releaseContractFailures(Directory.current.path, temp.path), [
-        failure,
-      ]);
+      expect(await _failures(temp.path), [failure]);
     });
 
     test('catches an installer left from an earlier run that neither list '
@@ -167,11 +185,38 @@ void main() {
         for (final entry in readManifest(temp.path))
           if (entry.name != stale) entry,
       ]);
+      await signRelease(
+        temp.path,
+        _key.privateKeySeed,
+        publicKey: _key.publicKey,
+      );
 
       expect(File(p.join(temp.path, stale)).existsSync(), isTrue);
-      expect(releaseContractFailures(Directory.current.path, temp.path), [
+      expect(await _failures(temp.path), [
         'in-app updater finds no sha256 for $stale in the manifest',
       ]);
+    });
+
+    test('names a signature the release lacks', () async {
+      await _writeRelease(temp.path);
+      File(p.join(temp.path, 'Myntra-0.9.5-SHA256SUMS.sig')).deleteSync();
+
+      const failure =
+          'in-app updater looks for Myntra-0.9.5-SHA256SUMS.sig, '
+          'which is missing';
+      expect(await _failures(temp.path), [failure]);
+    });
+
+    test('catches a checksum file changed after signing', () async {
+      await _writeRelease(temp.path);
+      File(
+        p.join(temp.path, 'Myntra-0.9.5-SHA256SUMS'),
+      ).writeAsStringSync('\n', mode: FileMode.append);
+
+      const failure =
+          'in-app updater finds Myntra-0.9.5-SHA256SUMS.sig does not sign '
+          'Myntra-0.9.5-SHA256SUMS with updateSigningPublicKey';
+      expect(await _failures(temp.path), [failure]);
     });
   });
 }

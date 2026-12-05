@@ -12,6 +12,7 @@ import 'src/package/linux.dart';
 import 'src/package/macos.dart';
 import 'src/package/manifest.dart';
 import 'src/package/release_contract.dart';
+import 'src/package/signature.dart';
 import 'src/package/steps.dart';
 import 'src/package/tools.dart';
 import 'src/package/version.dart';
@@ -65,7 +66,9 @@ void _usage(ArgParser parser) {
   stderr
     ..writeln('Usage: dart tool/package.dart [platform] [options]')
     ..writeln('       dart tool/package.dart merge <dir>... [--out dist]')
+    ..writeln('       dart tool/package.dart sign <dir>')
     ..writeln('       dart tool/package.dart check <dir>')
+    ..writeln('       dart tool/package.dart keygen --out <file>')
     ..writeln()
     ..writeln('Platform: the host platform (default) or android.')
     ..writeln(parser.usage);
@@ -352,11 +355,36 @@ Future<int> _merge(List<String> arguments) async {
   return 0;
 }
 
-int _check(List<String> arguments) {
+Future<int> _sign(List<String> arguments) async {
+  if (arguments.length != 1) {
+    throw const PackageError('sign takes one merged directory');
+  }
+  final key = Platform.environment[signingKeyVariable] ?? '';
+  if (key.trim().isEmpty) {
+    throw const PackageError('$signingKeyVariable is not set');
+  }
+  stdout.writeln('wrote ${await signRelease(arguments.single, key)}');
+  return 0;
+}
+
+Future<int> _keygen(List<String> arguments) async {
+  final results = (ArgParser()..addOption('out', mandatory: true)).parse(
+    arguments,
+  );
+  final out = results['out'] as String;
+  final publicKey = await writeSigningKey(out, root: Directory.current.path);
+  stdout
+    ..writeln('wrote the private key to $out')
+    ..writeln('store it as the $signingKeyVariable secret, keep a copy offline')
+    ..writeln('updateSigningPublicKey: $publicKey');
+  return 0;
+}
+
+Future<int> _check(List<String> arguments) async {
   if (arguments.length != 1) {
     throw const PackageError('check takes one merged directory');
   }
-  final failures = releaseContractFailures(
+  final failures = await releaseContractFailures(
     Directory.current.path,
     arguments.single,
   );
@@ -379,8 +407,14 @@ Future<void> main(List<String> arguments) async {
     if (arguments.firstOrNull == 'merge') {
       exit(await _merge(arguments.skip(1).toList()));
     }
+    if (arguments.firstOrNull == 'sign') {
+      exit(await _sign(arguments.skip(1).toList()));
+    }
     if (arguments.firstOrNull == 'check') {
-      exit(_check(arguments.skip(1).toList()));
+      exit(await _check(arguments.skip(1).toList()));
+    }
+    if (arguments.firstOrNull == 'keygen') {
+      exit(await _keygen(arguments.skip(1).toList()));
     }
     final results = parser.parse(arguments);
     if (results['help'] as bool) {

@@ -1317,6 +1317,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get exportLogs => 'Экспорт логов';
 
   @override
+  String get exportDiagnostics => 'Экспорт диагностики';
+
+  @override
+  String get exportDiagnosticsDesc =>
+      'Журналы и состояние для отчёта об ошибке: без ссылок подписки, IP и паролей; посещённые домены остаются';
+
+  @override
   String get exportSuccess => 'Экспорт выполнен';
 
   @override

@@ -456,6 +456,8 @@
   "remove": "Remove",
   "noNetwork": "No network",
   "exportLogs": "Export logs",
+  "exportDiagnostics": "Export diagnostics",
+  "exportDiagnosticsDesc": "Logs and status for a bug report, without subscription links, IPs or passwords; visited domains stay",
   "exportSuccess": "Export successful",
   "iconStyle": "Icon style",
   "iconStyleFilled": "Filled",

@@ -407,6 +407,8 @@
   "remove": "Quitar",
   "noNetwork": "Sin red",
   "exportLogs": "Exportar registros",
+  "exportDiagnostics": "Exportar diagnóstico",
+  "exportDiagnosticsDesc": "Registros y estado para informar de un problema, sin enlaces de suscripción, IP ni contraseñas; incluye los dominios visitados",
   "exportSuccess": "Exportación completada",
   "iconStyle": "Estilo de icono",
   "iconStyleFilled": "Relleno",

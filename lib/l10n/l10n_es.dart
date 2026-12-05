@@ -1331,6 +1331,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get exportLogs => 'Exportar registros';
 
   @override
+  String get exportDiagnostics => 'Exportar diagnóstico';
+
+  @override
+  String get exportDiagnosticsDesc =>
+      'Registros y estado para informar de un problema, sin enlaces de suscripción, IP ni contraseñas; incluye los dominios visitados';
+
+  @override
   String get exportSuccess => 'Exportación completada';
 
   @override

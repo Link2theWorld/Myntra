@@ -36,12 +36,20 @@ const (
 var (
 	guardMu     sync.Mutex
 	guardStatus = GuardStatus{State: guardOff}
+
+	publishGuard = func(status GuardStatus) {
+		sendMessage(GuardMessage, status)
+	}
 )
 
 func setGuardStatus(status GuardStatus) {
 	guardMu.Lock()
+	changed := status != guardStatus
 	guardStatus = status
 	guardMu.Unlock()
+	if changed {
+		publishGuard(status)
+	}
 }
 
 func handleGuardStatus() GuardStatus {

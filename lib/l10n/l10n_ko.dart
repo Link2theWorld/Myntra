@@ -1279,6 +1279,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get exportLogs => '로그 내보내기';
 
   @override
+  String get exportDiagnostics => '진단 정보 내보내기';
+
+  @override
+  String get exportDiagnosticsDesc =>
+      '문제 신고용 로그와 상태. 구독 링크, IP, 비밀번호는 빼고 방문한 도메인은 포함합니다';
+
+  @override
   String get exportSuccess => '내보내기 완료';
 
   @override

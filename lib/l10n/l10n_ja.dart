@@ -1280,6 +1280,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get exportLogs => 'ログをエクスポート';
 
   @override
+  String get exportDiagnostics => '診断情報をエクスポート';
+
+  @override
+  String get exportDiagnosticsDesc =>
+      '不具合報告用のログと状態。購読リンク、IP、パスワードは含まず、アクセスしたドメインは含みます';
+
+  @override
   String get exportSuccess => 'エクスポートが完了しました';
 
   @override

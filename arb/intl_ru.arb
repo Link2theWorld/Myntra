@@ -407,6 +407,8 @@
   "remove": "Убрать",
   "noNetwork": "Нет сети",
   "exportLogs": "Экспорт логов",
+  "exportDiagnostics": "Экспорт диагностики",
+  "exportDiagnosticsDesc": "Журналы и состояние для отчёта об ошибке: без ссылок подписки, IP и паролей; посещённые домены остаются",
   "exportSuccess": "Экспорт выполнен",
   "iconStyle": "Стиль значков",
   "iconStyleFilled": "С подложкой",

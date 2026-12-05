@@ -403,7 +403,7 @@ and types `profile.outbounds` lists; a script extension still needs the whole co
 
 Go event delivery is intentionally non-blocking:
 
-- Loaded-provider, geo-update, and route-changed events use a state queue that never evicts; the rules for it are under
+- Loaded-provider, geo-update, route-changed, and guard events use a state queue that never evicts; the rules for it are under
   Core API Safety in `.agents/rules.md`. Every other event except the bulk kinds, delay included, uses a 256-entry
   priority queue. Desktop process crashes are generated locally by `CoreService` from lifecycle failures rather than
   sent through the Go queue.
@@ -1811,6 +1811,12 @@ and step without building, for any platform.
 - Each run writes `dist/manifest.json` and `Myntra-<version>-SHA256SUMS`. The release job merges the per-platform
   runs with `dart run tool/package.dart merge`, checks the result with `check` (Release File Names in `commands.md`),
   and its release notes read names from the merged manifest.
+- Between `merge` and `check`, `sign` writes `Myntra-<version>-SHA256SUMS.sig`, an Ed25519 signature made with the
+  seed in the `MYNTRA_UPDATE_SIGNING_KEY` secret; it fails on a seed whose public key is not `updateSigningPublicKey`
+  in `lib/common/release_signature.dart`. The in-app updater verifies that signature before it downloads the
+  installer and refuses a release without one, rather than sending the user to its release page. A new key comes
+  from `dart tool/package.dart keygen --out <file outside the checkout>`; installed apps trust only the key they
+  shipped with, so releases signed by it reach them through a manual download alone.
 - An in-app update quits through `SystemAction.exitForUpdate`, which leaves a run's kill switch engaged and records
   `resume_after_update`, so the installer works behind the block and the relaunched app starts the run again
   instead of releasing it. The Windows installer kills the Core (filters stay) and relaunches the app; the macOS

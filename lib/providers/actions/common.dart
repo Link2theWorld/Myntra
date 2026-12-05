@@ -136,6 +136,53 @@ class CommonAction extends _$CommonAction {
     }
   }
 
+  Future<bool> exportDiagnostics() async {
+    final logs = ref
+        .read(logsProvider)
+        .list
+        .map((log) => '${log.dateTime} [${log.logLevel.name}] ${log.payload}')
+        .join('\n');
+    final archive = await compute(diagnosticsArchive, (
+      summary: await _diagnosticsSummary(),
+      logs: logs,
+      home: Platform.environment[system.isWindows ? 'USERPROFILE' : 'HOME'],
+    ));
+    final name = '${appName}_diagnostics_${DateTime.now().show}.zip';
+    return await picker.saveFile(name, archive) != null;
+  }
+
+  Future<String> _diagnosticsSummary() async {
+    final coreStatus = ref.read(coreStatusProvider);
+    final config = ref.read(patchClashConfigProvider);
+    GuardStatus? guard;
+    if (coreStatus == CoreStatus.connected) {
+      try {
+        guard = await _core.getGuardStatus();
+      } catch (error) {
+        commonPrint.log(
+          'getGuardStatus error: $error',
+          logLevel: coreFailureLogLevel(error),
+        );
+      }
+    }
+    return [
+      '$appName ${installedVersionLabel(globalState.packageInfo.version)}',
+      'os: ${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
+      'abi: ${Abi.current()}',
+      'core: ${coreStatus.name}',
+      'running: ${ref.read(isStartProvider)}',
+      'guard: ${guard?.state.name ?? ref.read(coreGuardStateProvider).name}',
+      if (guard != null && guard.message.isNotEmpty)
+        'guard message: ${guard.message}',
+      if (guard != null && guard.udp.isNotEmpty) 'guard udp: ${guard.udp}',
+      'mode: ${config.mode.name}',
+      'tun: ${config.tun.enable}',
+      'safe mode: ${ref.read(safeModeProvider)}',
+      'stop reason: ${ref.read(coreStopReasonProvider) ?? '-'}',
+      'exported: ${DateTime.now().toUtc().toIso8601String()}',
+    ].join('\n');
+  }
+
   Future<bool> autoCheckUpdate() async {
     final setting = ref.read(appSettingProvider);
     if (!setting.autoCheckUpdate) return false;

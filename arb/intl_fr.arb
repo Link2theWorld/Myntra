@@ -407,6 +407,8 @@
   "remove": "Retirer",
   "noNetwork": "Aucun réseau",
   "exportLogs": "Exporter les journaux",
+  "exportDiagnostics": "Exporter les diagnostics",
+  "exportDiagnosticsDesc": "Journaux et état pour signaler un problème, sans liens d’abonnement, IP ni mots de passe ; les domaines visités restent",
   "exportSuccess": "Exportation réussie",
   "iconStyle": "Style des icônes",
   "iconStyleFilled": "Pleines",

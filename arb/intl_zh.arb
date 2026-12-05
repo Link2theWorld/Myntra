@@ -407,6 +407,8 @@
   "remove": "移除",
   "noNetwork": "无网络",
   "exportLogs": "导出日志",
+  "exportDiagnostics": "导出诊断信息",
+  "exportDiagnosticsDesc": "日志和运行状态，用于反馈问题；不含订阅链接、IP 和密码，含访问过的域名",
   "exportSuccess": "导出成功",
   "iconStyle": "图标样式",
   "iconStyleFilled": "色块",

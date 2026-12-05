@@ -152,10 +152,10 @@ echo "version   : $current -> $version$rewritten"
 echo "tag       : $tag"
 if [[ "$mode" != "stable" ]]; then
   echo "changelog : rendered by CI from build --unreleased; nothing committed"
-  echo "publishes : GitHub prerelease with Windows and macOS artifacts and SHA256SUMS"
+  echo "publishes : GitHub prerelease with Windows and macOS artifacts and signed SHA256SUMS"
 else
   echo "changelog : CHANGELOG.md + changelog.json regenerated and committed"
-  echo "publishes : GitHub release with Windows and macOS artifacts and SHA256SUMS"
+  echo "publishes : GitHub release with Windows and macOS artifacts and signed SHA256SUMS"
 fi
 echo "push      : $([[ $do_push == 1 ]] && echo "yes, to $remote" || echo 'no (printed at the end)')"
 echo

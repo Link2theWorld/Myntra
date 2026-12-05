@@ -1272,6 +1272,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exportLogs => '导出日志';
 
   @override
+  String get exportDiagnostics => '导出诊断信息';
+
+  @override
+  String get exportDiagnosticsDesc => '日志和运行状态，用于反馈问题；不含订阅链接、IP 和密码，含访问过的域名';
+
+  @override
   String get exportSuccess => '导出成功';
 
   @override

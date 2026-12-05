@@ -214,6 +214,7 @@ enum CoreEventType {
   geoUpdate,
   routeChanged,
   dialerLoop,
+  guard,
 }
 
 enum FindProcessMode { always, strict }

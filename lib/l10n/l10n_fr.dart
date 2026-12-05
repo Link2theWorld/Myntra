@@ -1331,6 +1331,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get exportLogs => 'Exporter les journaux';
 
   @override
+  String get exportDiagnostics => 'Exporter les diagnostics';
+
+  @override
+  String get exportDiagnosticsDesc =>
+      'Journaux et état pour signaler un problème, sans liens d’abonnement, IP ni mots de passe ; les domaines visités restent';
+
+  @override
   String get exportSuccess => 'Exportation réussie';
 
   @override

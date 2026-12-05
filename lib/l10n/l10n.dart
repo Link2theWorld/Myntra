@@ -2556,6 +2556,18 @@ abstract class AppLocalizations {
   /// **'Export logs'**
   String get exportLogs;
 
+  /// No description provided for @exportDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Export diagnostics'**
+  String get exportDiagnostics;
+
+  /// No description provided for @exportDiagnosticsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs and status for a bug report, without subscription links, IPs or passwords; visited domains stay'**
+  String get exportDiagnosticsDesc;
+
   /// No description provided for @exportSuccess.
   ///
   /// In en, this message translates to:

@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:ffi' show Abi;
 import 'dart:io';
 
 import 'package:fl_clash/common/release_asset.dart';
+import 'package:fl_clash/common/release_signature.dart';
 import 'package:path/path.dart' as p;
 
 import 'manifest.dart';
@@ -81,6 +83,7 @@ List<ReleaseLookup> releaseLookups(String root, String version) {
     for (final name in [
       ...updaterAssetNames(version),
       releaseChecksumsName(version),
+      releaseSignatureName(version),
     ])
       (reader: 'in-app updater', name: name),
   ];
@@ -88,13 +91,13 @@ List<ReleaseLookup> releaseLookups(String root, String version) {
 
 /// Every lookup the release gathered in [directory] would fail, as one line
 /// each; empty when the release serves them all.
-List<String> releaseContractFailures(String root, String directory) {
+Future<List<String>> releaseContractFailures(
+  String root,
+  String directory, {
+  String publicKey = updateSigningPublicKey,
+}) async {
   final entries = readManifest(directory);
-  final versions = {for (final entry in entries) entry.version};
-  if (versions.length != 1) {
-    throw PackageError('$directory holds versions $versions, not one');
-  }
-  final version = versions.single;
+  final version = releaseVersionIn(directory);
   final present = {
     for (final file in Directory(directory).listSync().whereType<File>())
       p.basename(file.path),
@@ -106,7 +109,20 @@ List<String> releaseContractFailures(String root, String directory) {
   ];
   final checksums = releaseChecksumsName(version);
   if (!present.contains(checksums)) return failures;
-  final sums = File(p.join(directory, checksums)).readAsStringSync();
+  final sumsBytes = File(p.join(directory, checksums)).readAsBytesSync();
+  final signature = releaseSignatureName(version);
+  if (present.contains(signature) &&
+      !await verifyReleaseChecksums(
+        sumsBytes,
+        File(p.join(directory, signature)).readAsStringSync(),
+        publicKey: publicKey,
+      )) {
+    failures.add(
+      'in-app updater finds $signature does not sign $checksums '
+      'with updateSigningPublicKey',
+    );
+  }
+  final sums = utf8.decode(sumsBytes);
   final digests = {for (final entry in entries) entry.name: entry.sha256};
   for (final name in updaterAssetNames(version)) {
     if (!present.contains(name)) continue;

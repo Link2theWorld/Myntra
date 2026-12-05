@@ -102,6 +102,7 @@ const (
 	RouteChangedMessage   MessageType = "routeChanged"
 	DialerLoopMessage     MessageType = "dialerLoop"
 	RequestTrafficMessage MessageType = "requestTraffic"
+	GuardMessage          MessageType = "guard"
 )
 
 type Message struct {

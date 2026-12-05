@@ -100,6 +100,7 @@ TrayState trayState(Ref ref) {
     selectedMap: selectedMap,
     showTrayTitle: appSetting.showTrayTitle,
     monochromeTrayIcon: appSetting.monochromeTrayIcon,
+    guardState: ref.watch(coreGuardStateProvider),
     safeMode: safeMode,
     hotKeys: hotKeys,
   );

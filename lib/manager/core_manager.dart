@@ -38,6 +38,11 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     super.initState();
     coreEventManager.addListener(this);
     ref.read(updatingActionProvider.notifier);
+    ref.listenManual(coreStatusProvider, (prev, next) {
+      if (prev != next && next == CoreStatus.connected) {
+        unawaited(_readGuardState());
+      }
+    });
     // A rejected profile stays selected on purpose: silently reverting to
     // the previous one hides the error and looks like the switch was lost.
     ref.listenManual(currentProfileIdProvider, (prev, next) {
@@ -223,5 +228,26 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   void onRouteChanged(RouteSnapshot snapshot) {
     ref.read(routeTrackerProvider.notifier).applySnapshot(snapshot);
     super.onRouteChanged(snapshot);
+  }
+
+  @override
+  void onGuardChanged(GuardStatus status) {
+    ref.read(coreGuardStateProvider.notifier).value = status.state;
+    super.onGuardChanged(status);
+  }
+
+  // The Core publishes changes only: a Core adopted mid-guard is asked once.
+  Future<void> _readGuardState() async {
+    try {
+      final status = await _core.getGuardStatus();
+      if (mounted && ref.read(coreStatusProvider) == CoreStatus.connected) {
+        ref.read(coreGuardStateProvider.notifier).value = status.state;
+      }
+    } catch (error) {
+      commonPrint.log(
+        'Reading the guard state failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
   }
 }

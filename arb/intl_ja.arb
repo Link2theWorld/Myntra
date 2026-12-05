@@ -407,6 +407,8 @@
   "remove": "削除",
   "noNetwork": "ネットワークがありません",
   "exportLogs": "ログをエクスポート",
+  "exportDiagnostics": "診断情報をエクスポート",
+  "exportDiagnosticsDesc": "不具合報告用のログと状態。購読リンク、IP、パスワードは含まず、アクセスしたドメインは含みます",
   "exportSuccess": "エクスポートが完了しました",
   "iconStyle": "アイコンスタイル",
   "iconStyleFilled": "背景あり",

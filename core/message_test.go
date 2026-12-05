@@ -58,6 +58,7 @@ func TestClassOfMessageRoutesEachTier(t *testing.T) {
 		LoadedMessage:         stateMessageClass,
 		GeoUpdateMessage:      stateMessageClass,
 		RouteChangedMessage:   stateMessageClass,
+		GuardMessage:          stateMessageClass,
 		DelayMessage:          priorityMessageClass,
 		LogMessage:            bulkMessageClass,
 		RequestMessage:        bulkMessageClass,

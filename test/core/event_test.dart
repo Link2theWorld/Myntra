@@ -9,6 +9,7 @@ class _RecordingListener with CoreEventListener {
   final void Function()? onLoadedCallback;
   final List<String> loaded = [];
   final List<String> dialerLoops = [];
+  final List<GuardStatus> guards = [];
   final List<Map<String, RequestTraffic>> requestTraffic = [];
   final List<Set<String>> requestsClosed = [];
   final List<TrackerInfo> requests = [];
@@ -22,6 +23,11 @@ class _RecordingListener with CoreEventListener {
   @override
   void onDialerLoop(String proxyName) {
     dialerLoops.add(proxyName);
+  }
+
+  @override
+  void onGuardChanged(GuardStatus status) {
+    guards.add(status);
   }
 
   @override
@@ -87,6 +93,25 @@ void main() {
     await pumpEventQueue();
 
     expect(listener.dialerLoops, ['Front']);
+  });
+
+  test('a guard change the core published reaches the listeners', () async {
+    final listener = _RecordingListener();
+    coreEventManager.addListener(listener);
+    addTearDown(() => coreEventManager.removeListener(listener));
+
+    coreEventsFromData({
+      'type': 'guard',
+      'data': {'state': 'exposed', 'message': 'kill switch failed'},
+    }).forEach(coreEventManager.sendEvent);
+    await pumpEventQueue();
+
+    expect(listener.guards, [
+      const GuardStatus(
+        state: GuardState.exposed,
+        message: 'kill switch failed',
+      ),
+    ]);
   });
 
   test(
