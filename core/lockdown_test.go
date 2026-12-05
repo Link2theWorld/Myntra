@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/metacubex/mihomo/component/mmdb"
 	"github.com/metacubex/mihomo/config"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/tunnel"
@@ -144,6 +145,114 @@ func TestLockdownRoutingFollowsTheHostMode(t *testing.T) {
 	china := lockdownRules(routingChina)
 	if !slices.Contains(china, "GEOSITE,cn,DIRECT") || china[len(china)-1] != "MATCH,"+lockdownGroup {
 		t.Errorf("china rules = %v", china)
+	}
+}
+
+func TestLockdownGlobalRoutingIsTheLANThenTheProxy(t *testing.T) {
+	want := []string{
+		"IP-CIDR6,::/0,REJECT,no-resolve",
+		"IP-CIDR,0.0.0.0/8,DIRECT,no-resolve",
+		"IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
+		"IP-CIDR,127.0.0.0/8,DIRECT,no-resolve",
+		"IP-CIDR,169.254.0.0/16,DIRECT,no-resolve",
+		"IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
+		"IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
+		"IP-CIDR,224.0.0.0/4,DIRECT,no-resolve",
+		"IP-CIDR,255.255.255.255/32,DIRECT,no-resolve",
+		"NETWORK,UDP," + udpCarrierName,
+		"MATCH," + lockdownGroup,
+	}
+
+	if got := lockdownRules(routingGlobal); !slices.Equal(got, want) {
+		t.Errorf("global rules = %v, want %v", got, want)
+	}
+}
+
+func TestLockdownChinaRoutingListsTencentOverseasDirect(t *testing.T) {
+	if len(as132203Prefixes) == 0 {
+		t.Fatal("no AS132203 prefixes")
+	}
+	want := []string{"GEOSITE,tencent,DIRECT"}
+	for _, text := range as132203Prefixes {
+		prefix, err := netip.ParsePrefix(text)
+		if err != nil || !prefix.Addr().Is4() || prefix != prefix.Masked() {
+			t.Errorf("AS132203 prefix %q is not a masked IPv4 prefix", text)
+		}
+		want = append(want, "IP-CIDR,"+text+",DIRECT,no-resolve")
+	}
+
+	china := lockdownRules(routingChina)
+
+	udp := slices.Index(china, "NETWORK,UDP,"+udpCarrierName)
+	for _, rule := range want {
+		if at := slices.Index(china, rule); at < 0 || at > udp {
+			t.Errorf("%s sits at %d, want it before the UDP carrier at %d", rule, at, udp)
+		}
+	}
+}
+
+func withShippedGeodata(t *testing.T) {
+	t.Helper()
+	home := t.TempDir()
+	for _, name := range []string{"GEOSITE.dat", "GEOIP.metadb"} {
+		data, err := os.ReadFile(filepath.Join("..", "assets", "data", name))
+		if err != nil {
+			t.Fatalf("shipped geodata: %v", err)
+		}
+		if err := os.WriteFile(filepath.Join(home, name), data, 0o600); err != nil {
+			t.Fatalf("copy geodata: %v", err)
+		}
+		if name == "GEOIP.metadb" {
+			// Loaded from a path, the reader keeps the file mapped for the rest
+			// of the process, and Windows then cannot remove the temp dir.
+			mmdb.LoadFromBytes(data)
+		}
+	}
+	previous := C.Path.HomeDir()
+	C.SetHomeDir(home)
+	t.Cleanup(func() { C.SetHomeDir(previous) })
+}
+
+func parsedLockdownRules(t *testing.T, r routing) []C.Rule {
+	t.Helper()
+	rules, err := parseLockdownRules(r)
+	if err != nil {
+		t.Fatalf("routing %d: %v", r, err)
+	}
+	return rules
+}
+
+func routeOf(rules []C.Rule, metadata *C.Metadata) string {
+	for _, rule := range rules {
+		if matched, adapter := rule.Match(metadata, C.RuleMatchHelper{}); matched {
+			return adapter
+		}
+	}
+	return ""
+}
+
+func TestLockdownChinaRoutingDialsTencentOverseasDirect(t *testing.T) {
+	withShippedGeodata(t)
+	china := parsedLockdownRules(t, routingChina)
+	global := parsedLockdownRules(t, routingGlobal)
+	// The shipped geosite lists rumt-sg.com under tencent and not under cn.
+	tencent := []*C.Metadata{{NetWork: C.TCP, Host: "rumt-sg.com", DstPort: 443}}
+	for _, text := range as132203Prefixes {
+		addr := netip.MustParsePrefix(text).Addr()
+		tencent = append(tencent, &C.Metadata{NetWork: C.TCP, DstIP: addr, DstPort: 443})
+	}
+
+	for _, metadata := range tencent {
+		if got := routeOf(china, metadata); got != "DIRECT" {
+			t.Errorf("china routes %s to %q, want DIRECT", metadata.RemoteAddress(), got)
+		}
+		if got := routeOf(global, metadata); got != lockdownGroup {
+			t.Errorf("global routes %s to %q, want %s", metadata.RemoteAddress(), got, lockdownGroup)
+		}
+	}
+	elsewhere := &C.Metadata{NetWork: C.TCP, DstIP: netip.MustParseAddr("192.0.2.1"), DstPort: 443}
+	if got := routeOf(china, elsewhere); got != lockdownGroup {
+		t.Errorf("china routes %s to %q, want %s", elsewhere.RemoteAddress(), got, lockdownGroup)
 	}
 }
 
