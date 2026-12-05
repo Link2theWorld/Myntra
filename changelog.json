@@ -2,6 +2,49 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.9.7",
+      "tag": "v0.9.7",
+      "date": "2026-12-05",
+      "prerelease": false,
+      "groups": [
+        {
+          "type": "feat",
+          "entries": [
+            {
+              "id": "0ee24f2",
+              "scope": "core",
+              "text": "Subscription rules that send certain sites through one of the subscription's groups stay in effect after connecting"
+            },
+            {
+              "id": "19100e6",
+              "scope": "core",
+              "text": "China direct also sends WeChat's overseas Tencent servers direct, so sending images abroad works with servers that block Chinese sites"
+            },
+            {
+              "id": "008004a",
+              "scope": "home",
+              "text": "Filter the server list by protocol"
+            },
+            {
+              "id": "20f4c85",
+              "scope": "home",
+              "text": "Each server shows its current speed and the traffic it has used"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "entries": [
+            {
+              "id": "109e852",
+              "scope": "views",
+              "text": "Keep profile imports marked as loading when adding server links and subscriptions together"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.9.6",
       "tag": "v0.9.6",
       "date": "2026-12-05",

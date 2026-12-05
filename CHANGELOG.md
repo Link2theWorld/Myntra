@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.9.7 (2026-12-05)
+
+**Features**
+
+- **core** Subscription rules that send certain sites through one of the subscription's groups stay in effect after connecting (0ee24f2)
+- **core** China direct also sends WeChat's overseas Tencent servers direct, so sending images abroad works with servers that block Chinese sites (19100e6)
+- **home** Filter the server list by protocol (008004a)
+- **home** Each server shows its current speed and the traffic it has used (20f4c85)
+
+**Bug Fixes**
+
+- **views** Keep profile imports marked as loading when adding server links and subscriptions together (109e852)
+
 ## v0.9.6 (2026-12-05)
 
 **Features**
