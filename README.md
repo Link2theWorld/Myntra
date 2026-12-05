@@ -7,7 +7,7 @@
 **A leak-proof NaiveProxy client for Windows and macOS.** Every connection leaves through the tunnel or not at all,
 so neither a misbehaving app nor an AI agent can expose your real IP.
 
-**Use in mainland China is prohibited.**
+**Use in mainland China and any fraud or abuse are prohibited.** See [Prohibited use](#prohibited-use).
 
 **English** · [简体中文](README_zh_CN.md)
 
@@ -80,6 +80,22 @@ hysteria2://password@example.com:443#Tokyo-UDP
 
 Hysteria2 (`hy2://`, `hysteria2://`), TUIC, VLESS, VMess, Trojan, Shadowsocks, AnyTLS and SOCKS links work too.
 Give the NaiveProxy node and its UDP node the same server address and Myntra pairs them automatically.
+
+## Prohibited use
+
+Myntra is built for one person protecting their privacy on their own computer. The following uses are prohibited:
+
+- Any use in mainland China.
+- Mass account registration, account farming or stockpiling, or running account pools.
+- Buying, selling, renting or sharing accounts, or reselling or relaying API access.
+- Evading a service's bans or anti-abuse measures, including returning with a new account or IP after a ban.
+- Fake traffic, fake orders, promotion abuse, credential stuffing, abusive scraping and other automated abuse.
+- Fraud, gambling, money laundering, spreading illegal content, and anything else that breaks the law where you are.
+
+The project gives these uses no help of any kind. Issues, pull requests and questions about them are closed without
+reply. Myntra will not take features built for scale or many accounts: multiple instances, a separate exit per
+process, IP rotation or a command-line version are all declined. Anyone who uses Myntra this way bears the full legal
+responsibility; the project and its developers have nothing to do with it.
 
 ## Download
 
