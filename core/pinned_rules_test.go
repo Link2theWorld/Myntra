@@ -267,3 +267,41 @@ func TestLockdownKeepsThePinsAcrossARoutingSwitch(t *testing.T) {
 		t.Errorf("china rules = %q, want the pins after the China-direct rules and right before the UDP carrier", china)
 	}
 }
+
+const catchAllProfile = `
+mode: global
+proxies:
+  - {name: Tokyo, type: http, server: 192.0.2.1, port: 443}
+  - {name: Seattle, type: http, server: 192.0.2.3, port: 443}
+proxy-groups:
+  - {name: Final, type: select, proxies: [Proxy, DIRECT]}
+  - {name: Proxy, type: select, proxies: [Auto, Tokyo, Seattle, DIRECT]}
+  - {name: Auto, type: url-test, proxies: [Tokyo, Seattle]}
+  - {name: US, type: url-test, proxies: [Seattle]}
+  - {name: AI, type: select, proxies: [US, Proxy]}
+  - {name: Video, type: select, proxies: [Proxy, US]}
+rules:
+  - DOMAIN-SUFFIX,example.com,AI
+  - DOMAIN-SUFFIX,video.example,Video
+  - DOMAIN-SUFFIX,proxied.example,Proxy
+  - DOMAIN-SUFFIX,auto.example,Auto
+  - DOMAIN-SUFFIX,us.example,US
+  - MATCH,Final
+`
+
+func TestLockdownLeavesRulesThatFollowTheProfilesMainPickToTheSelectedServer(t *testing.T) {
+	route := routeThroughProfile(t, catchAllProfile, map[string]string{lockdownGroup: "Tokyo"})
+
+	want := []string{"DOMAIN-SUFFIX,example.com,AI", "DOMAIN-SUFFIX,us.example,US"}
+	if got := currentPins(); !slices.Equal(got, want) {
+		t.Errorf("pinned rules = %q, want %q", got, want)
+	}
+	if proxy := route(tcpTo("example.com")); exitOf(proxy).Name() != "Seattle" {
+		t.Errorf("example.com leaves through %s, want AI's Seattle", exitOf(proxy).Name())
+	}
+	for _, host := range []string{"video.example", "proxied.example", "auto.example"} {
+		if proxy := route(tcpTo(host)); proxy.Name() != lockdownGroup {
+			t.Errorf("%s goes to %s, want the selected server rather than the profile's main pick", host, proxy.Name())
+		}
+	}
+}

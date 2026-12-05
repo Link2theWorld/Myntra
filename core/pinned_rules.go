@@ -138,9 +138,17 @@ func (o pinTargets) defaultPath(name string) []string {
 	}
 }
 
-func (o pinTargets) keeps(target string) bool {
+// A rule that starts the way the profile's final MATCH does follows the
+// profile's main pick, which the selected server stands in for.
+func (o pinTargets) keeps(target string, catchAll []string) bool {
 	path := o.defaultPath(target)
-	return o.reach(path[len(path)-1], nil) != reachesNothing
+	switch o.reach(path[len(path)-1], nil) {
+	case reachesReject:
+		return true
+	case reachesServer:
+		return !slices.ContainsFunc(path, func(name string) bool { return slices.Contains(catchAll, name) })
+	}
+	return false
 }
 
 func (o pinTargets) serverOnly(group map[string]any) map[string]any {
@@ -190,7 +198,10 @@ func downloadThroughServer(providers map[string]map[string]any) {
 func pinProfileRules(raw *config.RawConfig) []string {
 	o := pinTargetsOf(raw)
 	rules := raw.Rule
+	var catchAll []string
 	if end := slices.IndexFunc(rules, func(line string) bool { return ruleType(line) == "MATCH" }); end >= 0 {
+		_, _, target, _ := RC.ParseRulePayload(rules[end], true)
+		catchAll = o.defaultPath(target)
 		rules = rules[:end]
 	}
 	downloadThroughServer(raw.RuleProvider)
@@ -199,7 +210,7 @@ func pinProfileRules(raw *config.RawConfig) []string {
 	usable, used := map[string]bool{}, map[string]bool{}
 	for _, line := range rules {
 		tp, payload, target, params := RC.ParseRulePayload(line, true)
-		if tp == "SUB-RULE" || !o.keeps(target) {
+		if tp == "SUB-RULE" || !o.keeps(target, catchAll) {
 			continue
 		}
 		rule, err := R.ParseRule(tp, payload, target, params, nil)
