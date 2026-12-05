@@ -230,6 +230,8 @@ abstract class Proxy with _$Proxy {
     String? now,
     @JsonKey(name: 'provider-name') String? providerName,
     @Default(false) bool reality,
+    @Default('') String server,
+    @Default('') String warning,
   }) = _Proxy;
 
   factory Proxy.fromJson(Map<String, Object?> json) => _$ProxyFromJson(json);

@@ -4463,4 +4463,71 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get resetAllNodeUsage =>
       'Restablecer el tráfico de todos los servidores';
+
+  @override
+  String nodeWarningHint(String service) {
+    return 'En este servidor, $service sale por la IP del propio servidor, no por la salida fija.';
+  }
+
+  @override
+  String get setTrafficQuota => 'Definir cuota de tráfico';
+
+  @override
+  String get quotaResetDay => 'Día de reinicio del mes (1–31)';
+
+  @override
+  String get quotaLimit => 'Tráfico mensual (GB)';
+
+  @override
+  String get quotaResetDayInvalid => 'Introduce un día del 1 al 31';
+
+  @override
+  String get quotaLimitInvalid => 'Introduce una cantidad mayor que 0';
+
+  @override
+  String quotaUsed(String used, String limit) {
+    return 'Usado $used / $limit GB';
+  }
+
+  @override
+  String quotaResetsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'se reinicia en $days días',
+      one: 'se reinicia mañana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quotaLocalOnly => 'Solo este equipo';
+
+  @override
+  String get quotaLocalOnlyDesc =>
+      'Solo cuenta lo que este equipo envía a través de Myntra. No cuenta otros dispositivos, y tu proveedor puede facturar distinto: algunos cuentan ambos sentidos y otros el doble.';
+
+  @override
+  String get homeTipPurpose =>
+      'Myntra está pensado para equipos que ejecutan agentes de IA: cada conexión pasa por el proxy o se bloquea directamente. Ni los agentes ni otros programas pueden saltárselo, así que tu IP real nunca queda expuesta.';
+
+  @override
+  String get homeTipRouting =>
+      'Global: todo el tráfico pasa obligatoriamente por el proxy.\nChina directo: las apps locales usan tu red local, como WeChat, KakaoTalk, Naver, VK y Yandex en Rusia, Rubika y Digikala en Irán; todo lo demás pasa por el proxy.';
+
+  @override
+  String get homeTipServers =>
+      'Pega un enlace para añadir un servidor o importa una suscripción en Perfiles. Toca un servidor para cambiar a él.';
+
+  @override
+  String get homeTipNext => 'Siguiente';
+
+  @override
+  String get homeTipSkip => 'Omitir';
+
+  @override
+  String get homeTipDone => 'Entendido';
+
+  @override
+  String get showHomeTipsAgain => 'Volver a mostrar los consejos';
 }

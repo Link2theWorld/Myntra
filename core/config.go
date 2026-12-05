@@ -112,6 +112,7 @@ func loadConfig(path string) (*config.Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	noteNodeWarnings(raw.Proxy)
 	lockdownRaw(raw)
 	cfg, err := config.ParseRawConfig(raw)
 	if err != nil {

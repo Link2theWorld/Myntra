@@ -304,6 +304,11 @@ _NodeTraffic _$NodeTrafficFromJson(Map<String, dynamic> json) => _NodeTraffic(
   down: (json['down'] as num?)?.toInt() ?? 0,
   upload: (json['upload'] as num?)?.toInt() ?? 0,
   download: (json['download'] as num?)?.toInt() ?? 0,
+  quarterHours:
+      (json['quarterHours'] as Map<String, dynamic>?)?.map(
+        (k, e) => MapEntry(int.parse(k), (e as num).toInt()),
+      ) ??
+      const {},
 );
 
 Map<String, dynamic> _$NodeTrafficToJson(_NodeTraffic instance) =>
@@ -312,6 +317,26 @@ Map<String, dynamic> _$NodeTrafficToJson(_NodeTraffic instance) =>
       'down': instance.down,
       'upload': instance.upload,
       'download': instance.download,
+      'quarterHours': instance.quarterHours.map(
+        (k, e) => MapEntry(k.toString(), e),
+      ),
+    };
+
+_ServerQuota _$ServerQuotaFromJson(Map<String, dynamic> json) => _ServerQuota(
+  resetDay: (json['resetDay'] as num).toInt(),
+  limitGb: (json['limitGb'] as num).toDouble(),
+  days:
+      (json['days'] as Map<String, dynamic>?)?.map(
+        (k, e) => MapEntry(k, (e as num).toInt()),
+      ) ??
+      const {},
+);
+
+Map<String, dynamic> _$ServerQuotaToJson(_ServerQuota instance) =>
+    <String, dynamic>{
+      'resetDay': instance.resetDay,
+      'limitGb': instance.limitGb,
+      'days': instance.days,
     };
 
 _Group _$GroupFromJson(Map<String, dynamic> json) => _Group(

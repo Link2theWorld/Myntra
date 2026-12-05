@@ -4141,4 +4141,69 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get resetAllNodeUsage => '清零所有服务器的流量';
+
+  @override
+  String nodeWarningHint(String service) {
+    return '这个节点上，$service 从节点自己的 IP 出去，不走固定出口。';
+  }
+
+  @override
+  String get setTrafficQuota => '设置流量额度';
+
+  @override
+  String get quotaResetDay => '每月重置日（1–31）';
+
+  @override
+  String get quotaLimit => '每月总流量（GB）';
+
+  @override
+  String get quotaResetDayInvalid => '请输入 1 到 31 之间的日期';
+
+  @override
+  String get quotaLimitInvalid => '请输入大于 0 的流量';
+
+  @override
+  String quotaUsed(String used, String limit) {
+    return '已用 $used / $limit GB';
+  }
+
+  @override
+  String quotaResetsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days 天后重置',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quotaLocalOnly => '本机统计';
+
+  @override
+  String get quotaLocalOnlyDesc =>
+      '只统计这台电脑经 Myntra 走的流量，统计不到其他设备，也和服务商自己的计费口径不同（有的上下行都算，有的按双倍算）。';
+
+  @override
+  String get homeTipPurpose =>
+      'Myntra 是为跑 AI agent 的电脑设计的：所有连接要么走代理，要么被直接拦下，agent 和其他程序都绕不过去，不会暴露你的真实 IP。';
+
+  @override
+  String get homeTipRouting =>
+      '全局：所有流量都强制走代理。\n国内直连：本地应用走你本地的网络，比如微信、KakaoTalk、Naver，俄罗斯的 VK、Yandex，伊朗的 Rubika、Digikala；其他的都走代理。';
+
+  @override
+  String get homeTipServers => '粘贴分享链接添加服务器，或者在「订阅」里导入订阅。点一下就切换。';
+
+  @override
+  String get homeTipNext => '下一条';
+
+  @override
+  String get homeTipSkip => '跳过';
+
+  @override
+  String get homeTipDone => '知道了';
+
+  @override
+  String get showHomeTipsAgain => '重新显示新手提示';
 }

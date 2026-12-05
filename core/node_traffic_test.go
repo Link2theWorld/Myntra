@@ -45,6 +45,26 @@ func TestNodeTrafficDropsRatesOnceTheWatchStopsTicking(t *testing.T) {
 	}
 }
 
+func TestNodeTrafficDatesItsBytesByTheQuarterHourTheyMoved(t *testing.T) {
+	ledger := nodeTrafficLedger{pending: map[string]nodeTrafficCount{}}
+	slotEnd := time.Unix(1_780_000_000-1_780_000_000%quarterHour-1, 0)
+	ledger.record(map[string]nodeTrafficCount{"hk": {upload: 4, download: 9}}, slotEnd)
+	ledger.record(map[string]nodeTrafficCount{"hk": {download: 7}, "jp": {}}, slotEnd.Add(time.Second))
+
+	traffic := ledger.drain(slotEnd.Add(time.Hour))
+	start := slotEnd.Unix() + 1
+	want := map[int64]int64{start - quarterHour: 13, start: 7}
+	if got := traffic["hk"].QuarterHours; len(got) != 2 || got[start-quarterHour] != 13 || got[start] != 7 {
+		t.Fatalf("quarter hours: %v, want %v", got, want)
+	}
+	if got := traffic["jp"].QuarterHours; got != nil {
+		t.Fatalf("an idle node: %v", got)
+	}
+	if got := ledger.drain(slotEnd.Add(time.Hour))["hk"].QuarterHours; got != nil {
+		t.Fatalf("a second read: %v", got)
+	}
+}
+
 func TestProxyViewMarksRealityNodes(t *testing.T) {
 	vless := func(withReality bool) map[string]any {
 		mapping := map[string]any{
@@ -69,6 +89,29 @@ func TestProxyViewMarksRealityNodes(t *testing.T) {
 		}
 		if got := proxyView(proxy).(nodeView).Reality; got != withReality {
 			t.Fatalf("reality-opts %v: view reports %v", withReality, got)
+		}
+	}
+}
+
+func TestProxyViewCarriesTheServerAndTheSubscriptionsWarning(t *testing.T) {
+	mappings := []map[string]any{
+		{"name": "la", "type": "hysteria2", "server": "LA.Example.com.", "port": 443, "password": "p", nodeWarningKey: " Claude "},
+		{"name": "tokyo", "type": "hysteria2", "server": "203.0.113.7", "port": 8443, "password": "p"},
+	}
+	noteNodeWarnings(mappings)
+	t.Cleanup(func() { noteNodeWarnings(nil) })
+
+	want := map[string]nodeView{
+		"la":    {Name: "la", Type: "Hysteria2", Server: "la.example.com", Warning: "Claude"},
+		"tokyo": {Name: "tokyo", Type: "Hysteria2", Server: "203.0.113.7"},
+	}
+	for _, mapping := range mappings {
+		proxy, err := adapter.ParseProxy(mapping)
+		if err != nil {
+			t.Fatalf("parse %v: %v", mapping["name"], err)
+		}
+		if got := proxyView(proxy).(nodeView); got != want[proxy.Name()] {
+			t.Fatalf("view of %s: %+v", proxy.Name(), got)
 		}
 	}
 }

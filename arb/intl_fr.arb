@@ -1265,5 +1265,22 @@
   "protocolAll": "Tous",
   "nodeUsed": "Utilisé {size}",
   "resetNodeUsage": "Réinitialiser le trafic",
-  "resetAllNodeUsage": "Réinitialiser le trafic de tous les serveurs"
+  "resetAllNodeUsage": "Réinitialiser le trafic de tous les serveurs",
+  "nodeWarningHint": "Sur ce serveur, {service} sort par l'IP du serveur lui-même, pas par la sortie fixe.",
+  "setTrafficQuota": "Définir le quota de trafic",
+  "quotaResetDay": "Jour de remise à zéro du mois (1–31)",
+  "quotaLimit": "Trafic mensuel (Go)",
+  "quotaResetDayInvalid": "Saisissez un jour entre 1 et 31",
+  "quotaLimitInvalid": "Saisissez une valeur supérieure à 0",
+  "quotaUsed": "Utilisé {used} / {limit} Go",
+  "quotaResetsIn": "{days, plural, =1{remise à zéro demain} other{remise à zéro dans {days} jours}}",
+  "quotaLocalOnly": "Cet appareil seulement",
+  "quotaLocalOnlyDesc": "Ne compte que ce que cet ordinateur fait passer par Myntra. Les autres appareils ne sont pas comptés, et votre fournisseur peut facturer autrement : certains comptent les deux sens, d'autres le double.",
+  "homeTipPurpose": "Myntra est conçu pour les ordinateurs qui font tourner des agents IA : chaque connexion passe par le proxy ou est bloquée d'emblée. Ni les agents ni les autres programmes ne peuvent la contourner, votre vraie IP n'est donc jamais exposée.",
+  "homeTipRouting": "Global : tout le trafic passe obligatoirement par le proxy.\nChine en direct : les applications locales utilisent votre réseau local, comme WeChat, KakaoTalk, Naver, VK et Yandex en Russie, Rubika et Digikala en Iran ; tout le reste passe par le proxy.",
+  "homeTipServers": "Collez un lien de partage pour ajouter un serveur, ou importez un abonnement dans Profils. Touchez un serveur pour basculer.",
+  "homeTipNext": "Suivant",
+  "homeTipSkip": "Passer",
+  "homeTipDone": "Compris",
+  "showHomeTipsAgain": "Revoir les astuces"
 }

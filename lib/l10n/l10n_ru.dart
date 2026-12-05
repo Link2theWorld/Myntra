@@ -4415,4 +4415,73 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get resetAllNodeUsage => 'Сбросить трафик всех серверов';
+
+  @override
+  String nodeWarningHint(String service) {
+    return 'На этом сервере $service выходит с собственного IP сервера, а не через постоянный выход.';
+  }
+
+  @override
+  String get setTrafficQuota => 'Задать лимит трафика';
+
+  @override
+  String get quotaResetDay => 'День сброса в месяце (1–31)';
+
+  @override
+  String get quotaLimit => 'Трафик в месяц (ГБ)';
+
+  @override
+  String get quotaResetDayInvalid => 'Введите число от 1 до 31';
+
+  @override
+  String get quotaLimitInvalid => 'Введите значение больше 0';
+
+  @override
+  String quotaUsed(String used, String limit) {
+    return 'Использовано $used / $limit ГБ';
+  }
+
+  @override
+  String quotaResetsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'сброс через $days дня',
+      many: 'сброс через $days дней',
+      few: 'сброс через $days дня',
+      one: 'сброс через $days день',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quotaLocalOnly => 'Только это устройство';
+
+  @override
+  String get quotaLocalOnlyDesc =>
+      'Учитывается только трафик этого компьютера через Myntra. Другие устройства не учитываются, а провайдер может считать иначе: одни учитывают оба направления, другие — в двойном размере.';
+
+  @override
+  String get homeTipPurpose =>
+      'Myntra создан для компьютеров, на которых работают ИИ-агенты: каждое соединение либо идёт через прокси, либо сразу блокируется. Ни агенты, ни другие программы не могут это обойти, поэтому ваш настоящий IP не раскрывается.';
+
+  @override
+  String get homeTipRouting =>
+      'Глобально: весь трафик принудительно идёт через прокси.\nКитай напрямую: местные приложения используют вашу локальную сеть, например WeChat, KakaoTalk, Naver, VK и Yandex в России, Rubika и Digikala в Иране; всё остальное идёт через прокси.';
+
+  @override
+  String get homeTipServers =>
+      'Вставьте ссылку, чтобы добавить сервер, или импортируйте подписку в разделе «Профили». Нажмите на сервер, чтобы переключиться.';
+
+  @override
+  String get homeTipNext => 'Далее';
+
+  @override
+  String get homeTipSkip => 'Пропустить';
+
+  @override
+  String get homeTipDone => 'Понятно';
+
+  @override
+  String get showHomeTipsAgain => 'Показать подсказки снова';
 }

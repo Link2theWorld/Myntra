@@ -68,6 +68,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         const _AdvancedConfigItem(),
         const _BackupItem(),
         const _DisclaimerItem(),
+        const _HomeTipsItem(),
         if (enableDeveloperMode) const _DeveloperItem(),
         const _InfoItem(),
       ],
@@ -232,6 +233,25 @@ class _DisclaimerItem extends StatelessWidget {
       leading: const GlyphIcon(AppGlyphs.gavel),
       title: Text(context.appLocalizations.disclaimer),
       widget: const DisclaimerView(),
+    );
+  }
+}
+
+class _HomeTipsItem extends ConsumerWidget {
+  const _HomeTipsItem();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return ListItem(
+      leading: const GlyphIcon(AppGlyphs.sparkle),
+      title: Text(context.appLocalizations.showHomeTipsAgain),
+      onTap: () {
+        ref
+            .read(appSettingProvider.notifier)
+            .update((state) => state.copyWith(homeTipsShown: false));
+        ref.read(homeTipsReplayProvider.notifier).replay();
+        ref.read(currentPageLabelProvider.notifier).toPage(PageLabel.dashboard);
+      },
     );
   }
 }

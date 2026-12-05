@@ -101,6 +101,27 @@ class CommonAction extends _$CommonAction {
         if (value.upload > 0 || value.download > 0)
           key: Traffic(up: value.upload, down: value.download),
     });
+    if (ref.read(serverQuotasProvider).isEmpty) return;
+    final servers = ref.read(nodeServersProvider);
+    final now = DateTime.now();
+    final bytesByHost = <String, Map<DateTime, int>>{};
+    for (final MapEntry(:key, :value) in nodes.entries) {
+      final host = servers[key];
+      if (host == null) continue;
+      final bytesAt = bytesByHost[host] ??= {};
+      final moved = value.quarterHours.isEmpty
+          ? {now: value.upload + value.download}
+          : {
+              for (final MapEntry(:key, :value) in value.quarterHours.entries)
+                DateTime.fromMillisecondsSinceEpoch(key * 1000): value,
+            };
+      for (final MapEntry(key: at, value: bytes) in moved.entries) {
+        if (bytes > 0) {
+          bytesAt.update(at, (sum) => sum + bytes, ifAbsent: () => bytes);
+        }
+      }
+    }
+    ref.read(serverQuotasProvider.notifier).add(bytesByHost);
   }
 
   Future<Traffic?> _readTraffic(Future<Traffic> Function() request) async {

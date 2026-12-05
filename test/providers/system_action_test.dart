@@ -6,9 +6,11 @@ import 'package:fl_clash/common/preferences.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/models/config.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/actions/system_exit.dart';
+import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/state.dart';
@@ -379,6 +381,35 @@ void main() {
       await action.persist();
 
       expect((await preferences.getConfig())?.windowProps, current);
+    },
+  );
+
+  test(
+    'saving preferences writes quota usage still waiting for its save',
+    () async {
+      await mockPreferences({
+        'server_quotas': '{"a.example":{"resetDay":1,"limitGb":10}}',
+      });
+      final action = _PersistenceSystemAction();
+      final container = ProviderContainer(
+        overrides: [systemActionProvider.overrideWith(() => action)],
+      );
+      globalState.container = container;
+      addTearDown(container.dispose);
+      container.read(serverQuotasProvider);
+      await pumpEventQueue();
+      final at = DateTime.now();
+      container.read(serverQuotasProvider.notifier).add({
+        'a.example': {at: 300},
+      });
+
+      container.read(systemActionProvider.notifier);
+      await action.persist();
+
+      expect(
+        (await preferences.getServerQuotas())['a.example']?.usedAt(at),
+        300,
+      );
     },
   );
 

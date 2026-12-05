@@ -134,6 +134,55 @@ void main() {
       expect(await preferences.getNodeUsage(), const {'Osaka': Traffic(up: 3)});
     });
 
+    test('adds the bytes of every node of a server with a quota to that '
+        'server on the day they moved, hidden carriers included', () async {
+      String day(DateTime at) =>
+          '${at.year}-${at.month.toString().padLeft(2, '0')}'
+          '-${at.day.toString().padLeft(2, '0')}';
+      final now = DateTime.now();
+      final yesterday = DateTime(now.year, now.month, now.day - 1, 12);
+      await mockPreferences({
+        'server_quotas':
+            '{"a.example":{"resetDay":1,"limitGb":10,'
+            '"days":{"${day(now)}":5}}}',
+      });
+      final container = buildContainer();
+      container.read(serverQuotasProvider);
+      await pumpEventQueue();
+      container.read(groupsProvider.notifier).value = const [
+        Group(
+          name: 'Myntra',
+          type: GroupType.Selector,
+          all: [
+            Proxy(name: 'A naive', type: 'Naive', server: 'a.example'),
+            Proxy(name: 'B naive', type: 'Naive', server: 'b.example'),
+          ],
+        ),
+        Group(
+          name: 'hidden',
+          type: GroupType.Selector,
+          hidden: true,
+          all: [Proxy(name: 'A hy2', type: 'Hysteria2', server: 'a.example')],
+        ),
+      ];
+      when(() => core.getNodeTraffic()).thenAnswer(
+        (_) async => {
+          'A naive': const NodeTraffic(upload: 10, download: 20),
+          'A hy2': NodeTraffic(
+            download: 40,
+            quarterHours: {yesterday.millisecondsSinceEpoch ~/ 1000: 40},
+          ),
+          'B naive': const NodeTraffic(upload: 99),
+        },
+      );
+
+      await container.read(commonActionProvider.notifier).updateTraffic();
+
+      final quotas = container.read(serverQuotasProvider);
+      expect(quotas.keys, ['a.example']);
+      expect(quotas['a.example']!.days, {day(now): 35, day(yesterday): 40});
+    });
+
     test('swallows a core failure and leaves the total untouched', () async {
       final container = buildContainer();
       final before = container.read(totalTrafficProvider);

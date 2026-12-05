@@ -606,10 +606,86 @@ abstract class NodeTraffic with _$NodeTraffic {
     @Default(0) int down,
     @Default(0) int upload,
     @Default(0) int download,
+    @Default({}) Map<int, int> quarterHours,
   }) = _NodeTraffic;
 
   factory NodeTraffic.fromJson(Map<String, Object?> json) =>
       _$NodeTrafficFromJson(json);
+}
+
+/// [days] holds only this device's traffic, by local date; a month shorter
+/// than [resetDay] resets on its last day.
+@freezed
+abstract class ServerQuota with _$ServerQuota {
+  const factory ServerQuota({
+    required int resetDay,
+    required double limitGb,
+    @Default({}) Map<String, int> days,
+  }) = _ServerQuota;
+
+  factory ServerQuota.fromJson(Map<String, Object?> json) =>
+      _$ServerQuotaFromJson(json);
+}
+
+const _bytesPerGb = 1024 * 1024 * 1024;
+
+const _keptDays = 62;
+
+String _dayKey(DateTime at) =>
+    '${at.year}-${at.month.toString().padLeft(2, '0')}'
+    '-${at.day.toString().padLeft(2, '0')}';
+
+extension ServerQuotaExt on ServerQuota {
+  int get limitBytes => (limitGb * _bytesPerGb).round();
+
+  DateTime periodStart(DateTime now) {
+    final thisMonth = _resetIn(now.year, now.month);
+    return thisMonth.isAfter(now)
+        ? _resetIn(now.year, now.month - 1)
+        : thisMonth;
+  }
+
+  DateTime nextReset(DateTime now) {
+    final start = periodStart(now);
+    return _resetIn(start.year, start.month + 1);
+  }
+
+  int usedAt(DateTime now) {
+    final start = _dayKey(periodStart(now));
+    final end = _dayKey(nextReset(now));
+    return days.entries
+        .where(
+          (day) => day.key.compareTo(start) >= 0 && day.key.compareTo(end) < 0,
+        )
+        .fold(0, (sum, day) => sum + day.value);
+  }
+
+  double usedGbAt(DateTime now) => usedAt(now) / _bytesPerGb;
+
+  double shareAt(DateTime now) =>
+      limitBytes <= 0 ? 1 : (usedAt(now) / limitBytes).clamp(0.0, 1.0);
+
+  int daysToReset(DateTime now) =>
+      nextReset(now).difference(DateTime(now.year, now.month, now.day)).inDays;
+
+  ServerQuota add(Map<DateTime, int> bytesAt) {
+    if (bytesAt.isEmpty) return this;
+    final days = {...this.days};
+    for (final MapEntry(key: at, value: bytes) in bytesAt.entries) {
+      days.update(_dayKey(at), (sum) => sum + bytes, ifAbsent: () => bytes);
+    }
+    final latest = bytesAt.keys.reduce((a, b) => a.isAfter(b) ? a : b);
+    final kept = _dayKey(
+      DateTime(latest.year, latest.month, latest.day - _keptDays),
+    );
+    days.removeWhere((day, _) => day.compareTo(kept) < 0);
+    return copyWith(days: days);
+  }
+
+  DateTime _resetIn(int year, int month) {
+    final lastDay = DateTime(year, month + 1, 0).day;
+    return DateTime(year, month, min(resetDay, lastDay));
+  }
 }
 
 @freezed

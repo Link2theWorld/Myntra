@@ -10,7 +10,10 @@ import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/add_server.dart';
+import 'package:fl_clash/views/home_tips.dart';
+import 'package:fl_clash/views/server_quota.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,55 +24,87 @@ const _builtinOutbounds = {'REJECT', 'REJECT-DROP', 'DIRECT', 'PASS'};
 
 /// Hansa's single column over the Flover sky: what protects the machine,
 /// where traffic goes, and which server carries it.
-class HomeView extends StatelessWidget {
+class HomeView extends StatefulWidget {
   const HomeView({super.key});
 
-  static const _maxWidth = 520.0;
+  static const maxWidth = 760.0;
   static const _gap = 14.0;
 
   @override
+  State<HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<HomeView> {
+  final _tips = HomeTipController();
+
+  @override
+  void dispose() {
+    _tips.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        const Positioned.fill(child: SkyBackdrop()),
-        Scaffold(
-          backgroundColor: SkyColors.of(context).clear,
-          title: context.appLocalizations.dashboard,
-          body: WidthBuilder(
-            builder: (context, width) {
-              final side = math.max(20.0, (width - _maxWidth) / 2);
-              return CustomScrollView(
-                slivers: [
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      side,
-                      context.contentTopPadding,
-                      side,
-                      _gap,
-                    ),
-                    sliver: const SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: _gap,
-                        children: [StatusCard(), RoutingSwitch()],
+    return HomeTipScope(
+      controller: _tips,
+      child: Stack(
+        children: [
+          const Positioned.fill(child: SkyBackdrop()),
+          Scaffold(
+            backgroundColor: SkyColors.of(context).clear,
+            title: context.appLocalizations.dashboard,
+            body: WidthBuilder(
+              builder: (context, width) {
+                final side = math.max(20.0, (width - HomeView.maxWidth) / 2);
+                return NotificationListener<ScrollUpdateNotification>(
+                  onNotification: (_) {
+                    _tips.targetsMoved();
+                    return false;
+                  },
+                  child: CustomScrollView(
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          side,
+                          context.contentTopPadding,
+                          side,
+                          HomeView._gap,
+                        ),
+                        sliver: const SliverToBoxAdapter(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: HomeView._gap,
+                            children: [
+                              HomeTipTarget(
+                                tip: HomeTip.purpose,
+                                child: StatusCard(),
+                              ),
+                              HomeTipTarget(
+                                tip: HomeTip.routing,
+                                child: RoutingSwitch(),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          side,
+                          0,
+                          side,
+                          24 + context.bottomInset,
+                        ),
+                        sliver: const ServerList(),
+                      ),
+                    ],
                   ),
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      side,
-                      0,
-                      side,
-                      24 + context.bottomInset,
-                    ),
-                    sliver: const ServerList(),
-                  ),
-                ],
-              );
-            },
+                );
+              },
+            ),
           ),
-        ),
-      ],
+          Positioned.fill(child: HomeTipsLayer(controller: _tips)),
+        ],
+      ),
     );
   }
 }
@@ -155,6 +190,13 @@ class _StatusCardState extends ConsumerState<StatusCard>
           )
         : null;
     final node = ref.watch(selectedProxyNameProvider(myntraGroup));
+    final warning = node == null
+        ? ''
+        : ref.watch(
+            groupsProvider.select(
+              (groups) => _nodeOf(groups, node)?.warning ?? '',
+            ),
+          );
     final lineStyle = AppTextStyle.subheadline
         .of(context)
         .copyWith(color: colors.inkMuted);
@@ -233,6 +275,15 @@ class _StatusCardState extends ConsumerState<StatusCard>
                     .copyWith(color: colors.inkMuted),
               ),
           ],
+          if (warning.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              '! ${appLocalizations.nodeWarningHint(warning)}',
+              style: AppTextStyle.footnote
+                  .of(context, emphasized: true)
+                  .copyWith(color: colors.danger),
+            ),
+          ],
           if (_status.message.isNotEmpty && isStart) ...[
             const SizedBox(height: 8),
             Text(
@@ -261,14 +312,17 @@ class _StatusCardState extends ConsumerState<StatusCard>
 }
 
 /// Searches hidden groups too: the UDP carrier is often a paired-away hy2 node.
-String _nodeType(List<Group> groups, String name) {
+Proxy? _nodeOf(List<Group> groups, String name) {
   for (final group in groups) {
     for (final proxy in group.all) {
-      if (proxy.name == name) return proxy.type;
+      if (proxy.name == name) return proxy;
     }
   }
-  return '';
+  return null;
 }
+
+String _nodeType(List<Group> groups, String name) =>
+    _nodeOf(groups, name)?.type ?? '';
 
 class RoutingSwitch extends ConsumerWidget {
   const RoutingSwitch({super.key});
@@ -335,6 +389,11 @@ class ServerList extends ConsumerWidget {
               if (serverProtocolOf(proxy) == filter) proxy,
           ];
     final selected = ref.watch(selectedProxyNameProvider(myntraGroup));
+    final quotaHosts = ref.watch(
+      serverQuotasProvider.select((quotas) => _Hosts(quotas.keys)),
+    );
+    final entries = serverListEntries(servers, quotaHosts.hosts);
+    final tips = HomeTipScope.maybeOf(context);
     final style = AppTextStyle.callout.of(context);
     return DecoratedSliver(
       decoration: ShapeDecoration(
@@ -348,13 +407,16 @@ class ServerList extends ConsumerWidget {
         sliver: SliverMainAxisGroup(
           slivers: [
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
-                child: Text(
-                  appLocalizations.serverNode,
-                  style: AppTextStyle.footnote
-                      .of(context, emphasized: true)
-                      .copyWith(color: colors.inkMuted),
+              child: HomeTipTarget(
+                tip: HomeTip.servers,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+                  child: Text(
+                    appLocalizations.serverNode,
+                    style: AppTextStyle.footnote
+                        .of(context, emphasized: true)
+                        .copyWith(color: colors.inkMuted),
+                  ),
                 ),
               ),
             ),
@@ -385,28 +447,40 @@ class ServerList extends ConsumerWidget {
               )
             else
               SliverPrismList(
-                itemCount: servers.length,
+                itemCount: entries.length,
                 itemExtent: _rowExtent,
-                itemBuilder: (_, index) {
-                  final name = servers[index].name;
-                  return ContextMenuRegion(
-                    menuBuilder: (_) => _usageMenu(appLocalizations, ref, name),
+                itemBuilder: (_, index) => switch (entries[index]) {
+                  final String host => ContextMenuRegion(
+                    menuBuilder: (_) => _quotaMenu(appLocalizations, host),
+                    child: ServerQuotaRow(host: host),
+                  ),
+                  final Proxy proxy => ContextMenuRegion(
+                    menuBuilder: (_) =>
+                        _serverMenu(appLocalizations, ref, proxy),
                     child: ServerRow(
-                      name: name,
-                      type: servers[index].type,
-                      selected: name == selected,
-                      onTap: () => ref
-                          .read(proxiesActionProvider.notifier)
-                          .changeProxyDebounce(myntraGroup, name),
+                      name: proxy.name,
+                      type: proxy.type,
+                      warning: proxy.warning,
+                      selected: proxy.name == selected,
+                      onTap: () {
+                        tips?.targetTapped(HomeTip.servers);
+                        ref
+                            .read(proxiesActionProvider.notifier)
+                            .changeProxyDebounce(myntraGroup, proxy.name);
+                      },
                     ),
-                  );
+                  ),
+                  _ => const SizedBox.shrink(),
                 },
               ),
             SliverToBoxAdapter(
               child: SizedBox(
                 height: _rowExtent,
                 child: _SkyRow(
-                  onTap: () => showAddServerSheet(context),
+                  onTap: () {
+                    tips?.targetTapped(HomeTip.servers);
+                    showAddServerSheet(context);
+                  },
                   semanticLabel: appLocalizations.addServer,
                   child: Row(
                     spacing: 8,
@@ -432,17 +506,52 @@ class ServerList extends ConsumerWidget {
   }
 }
 
-List<PopupMenuItem> _usageMenu(
+/// Value equality, so usage counted against a quota leaves the list alone.
+@immutable
+class _Hosts {
+  _Hosts(Iterable<String> hosts) : hosts = hosts.toSet();
+
+  final Set<String> hosts;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Hosts && setEquals(other.hosts, hosts);
+
+  @override
+  int get hashCode => Object.hashAllUnordered(hosts);
+}
+
+/// Quota bars, as their hosts, each heading its server's [Proxy] rows.
+List<Object> serverListEntries(List<Proxy> servers, Set<String> quotaHosts) {
+  if (quotaHosts.isEmpty) return servers;
+  final gathered = <String, List<Proxy>>{};
+  for (final proxy in servers) {
+    if (quotaHosts.contains(proxy.server)) {
+      (gathered[proxy.server] ??= []).add(proxy);
+    }
+  }
+  return [
+    for (final proxy in servers)
+      if (gathered.remove(proxy.server) case final nodes?) ...[
+        proxy.server,
+        ...nodes,
+      ] else if (!quotaHosts.contains(proxy.server))
+        proxy,
+  ];
+}
+
+List<PopupMenuItem> _serverMenu(
   AppLocalizations appLocalizations,
   WidgetRef ref,
-  String name,
+  Proxy proxy,
 ) {
   final usage = ref.read(nodeUsageProvider.notifier);
   return [
+    if (proxy.server.isNotEmpty) ..._quotaMenu(appLocalizations, proxy.server),
     PopupMenuItem(
       glyph: AppGlyphs.reset,
       label: appLocalizations.resetNodeUsage,
-      onPressed: () => usage.reset(name),
+      onPressed: () => usage.reset(proxy.name),
     ),
     PopupMenuItem(
       glyph: AppGlyphs.reset,
@@ -451,6 +560,17 @@ List<PopupMenuItem> _usageMenu(
     ),
   ];
 }
+
+List<PopupMenuItem> _quotaMenu(
+  AppLocalizations appLocalizations,
+  String host,
+) => [
+  PopupMenuItem(
+    glyph: AppGlyphs.dataUsage,
+    label: appLocalizations.setTrafficQuota,
+    onPressed: () => showServerQuotaDialog(host),
+  ),
+];
 
 ServerProtocol? serverProtocolOf(Proxy proxy) {
   if (proxy.reality) return ServerProtocol.reality;
@@ -512,12 +632,16 @@ class ServerRow extends StatelessWidget {
     super.key,
     required this.name,
     required this.type,
+    this.warning = '',
     required this.selected,
     required this.onTap,
   });
 
   final String name;
   final String type;
+
+  /// The service the subscription says leaves from this node's own IP.
+  final String warning;
   final bool selected;
   final VoidCallback onTap;
 
@@ -525,10 +649,13 @@ class ServerRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = SkyColors.of(context);
     final color = selected ? colors.accent : colors.ink;
+    final hint = warning.isEmpty
+        ? null
+        : context.appLocalizations.nodeWarningHint(warning);
     return _SkyRow(
       onTap: onTap,
       selected: selected,
-      semanticLabel: name,
+      semanticLabel: hint == null ? name : '$name, $hint',
       child: Row(
         spacing: 8,
         children: [
@@ -538,13 +665,25 @@ class ServerRow extends StatelessWidget {
             color: selected ? colors.accent : colors.inkMuted,
           ),
           Expanded(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyle.callout
-                  .of(context, emphasized: selected)
-                  .copyWith(color: color),
+            child: Row(
+              spacing: 6,
+              children: [
+                Flexible(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyle.callout
+                        .of(context, emphasized: selected)
+                        .copyWith(color: color),
+                  ),
+                ),
+                if (hint != null)
+                  Tooltip(
+                    message: hint,
+                    child: NodeWarningTag(warning: warning),
+                  ),
+              ],
             ),
           ),
           Flexible(
@@ -557,6 +696,35 @@ class ServerRow extends StatelessWidget {
           ),
           if (selected) GlyphIcon(AppGlyphs.check, size: 18, color: color),
         ],
+      ),
+    );
+  }
+}
+
+/// A red mark after a node's name: an exclamation and the service, in text.
+class NodeWarningTag extends StatelessWidget {
+  const NodeWarningTag({super.key, required this.warning});
+
+  final String warning;
+
+  @override
+  Widget build(BuildContext context) {
+    final danger = SkyColors.of(context).danger;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: danger.withValues(alpha: 0.12),
+        shape: AppShape.full,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+        child: Text(
+          '! $warning',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTextStyle.caption1
+              .of(context, emphasized: true)
+              .copyWith(color: danger),
+        ),
       ),
     );
   }

@@ -1265,5 +1265,22 @@
   "protocolAll": "Todos",
   "nodeUsed": "Usado {size}",
   "resetNodeUsage": "Restablecer el tráfico",
-  "resetAllNodeUsage": "Restablecer el tráfico de todos los servidores"
+  "resetAllNodeUsage": "Restablecer el tráfico de todos los servidores",
+  "nodeWarningHint": "En este servidor, {service} sale por la IP del propio servidor, no por la salida fija.",
+  "setTrafficQuota": "Definir cuota de tráfico",
+  "quotaResetDay": "Día de reinicio del mes (1–31)",
+  "quotaLimit": "Tráfico mensual (GB)",
+  "quotaResetDayInvalid": "Introduce un día del 1 al 31",
+  "quotaLimitInvalid": "Introduce una cantidad mayor que 0",
+  "quotaUsed": "Usado {used} / {limit} GB",
+  "quotaResetsIn": "{days, plural, =1{se reinicia mañana} other{se reinicia en {days} días}}",
+  "quotaLocalOnly": "Solo este equipo",
+  "quotaLocalOnlyDesc": "Solo cuenta lo que este equipo envía a través de Myntra. No cuenta otros dispositivos, y tu proveedor puede facturar distinto: algunos cuentan ambos sentidos y otros el doble.",
+  "homeTipPurpose": "Myntra está pensado para equipos que ejecutan agentes de IA: cada conexión pasa por el proxy o se bloquea directamente. Ni los agentes ni otros programas pueden saltárselo, así que tu IP real nunca queda expuesta.",
+  "homeTipRouting": "Global: todo el tráfico pasa obligatoriamente por el proxy.\nChina directo: las apps locales usan tu red local, como WeChat, KakaoTalk, Naver, VK y Yandex en Rusia, Rubika y Digikala en Irán; todo lo demás pasa por el proxy.",
+  "homeTipServers": "Pega un enlace para añadir un servidor o importa una suscripción en Perfiles. Toca un servidor para cambiar a él.",
+  "homeTipNext": "Siguiente",
+  "homeTipSkip": "Omitir",
+  "homeTipDone": "Entendido",
+  "showHomeTipsAgain": "Volver a mostrar los consejos"
 }

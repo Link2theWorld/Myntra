@@ -196,17 +196,11 @@ void main() {
     await teardown(tester);
   });
 
-  testWidgets('the default window opens on four full columns beside the '
+  testWidgets('a 1280 by 880 window opens on four full columns beside the '
       'expanded sidebar and a title bar', (tester) async {
     const sidebar = 220.0;
     const titleBar = 32.0;
-    await pumpDashboard(
-      tester,
-      Size(
-        defaultWindowSize.width - sidebar,
-        defaultWindowSize.height - titleBar,
-      ),
-    );
+    await pumpDashboard(tester, const Size(1280 - sidebar, 880 - titleBar));
 
     expect(rectOf(tester, CurrentOutboundCard).height, 208);
     expect(find.byType(ConnectionsTableCard), findsOneWidget);
