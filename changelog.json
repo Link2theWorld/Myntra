@@ -2,6 +2,44 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.9.8",
+      "tag": "v0.9.8",
+      "date": "2026-12-05",
+      "prerelease": false,
+      "groups": [
+        {
+          "type": "feat",
+          "entries": [
+            {
+              "id": "8b7a5b0",
+              "scope": "windows",
+              "text": "The Windows installer shows Myntra's sky, icon and wordmark"
+            },
+            {
+              "id": "fdd2e11",
+              "scope": "home",
+              "text": "Three tips explain the status card, the routing switch and the server list on first use, and Settings can show them again"
+            },
+            {
+              "id": "a104342",
+              "scope": "window",
+              "text": "Myntra opens in a compact window with the sidebar collapsed, and the home page fills it"
+            },
+            {
+              "id": "62c2ca3",
+              "scope": "home",
+              "text": "Each server can take a monthly reset day and traffic quota, with a green to red bar of what this device used"
+            },
+            {
+              "id": "c230f29",
+              "scope": "home",
+              "text": "A subscription can mark a server with a red warning, such as \"! Claude\", when a service leaves from that server's own IP"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.9.7",
       "tag": "v0.9.7",
       "date": "2026-12-05",

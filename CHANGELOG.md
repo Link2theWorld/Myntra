@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.9.8 (2026-12-05)
+
+**Features**
+
+- **windows** The Windows installer shows Myntra's sky, icon and wordmark (8b7a5b0)
+- **home** Three tips explain the status card, the routing switch and the server list on first use, and Settings can show them again (fdd2e11)
+- **window** Myntra opens in a compact window with the sidebar collapsed, and the home page fills it (a104342)
+- **home** Each server can take a monthly reset day and traffic quota, with a green to red bar of what this device used (62c2ca3)
+- **home** A subscription can mark a server with a red warning, such as "! Claude", when a service leaves from that server's own IP (c230f29)
+
 ## v0.9.7 (2026-12-05)
 
 **Features**
