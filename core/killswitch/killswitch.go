@@ -23,9 +23,12 @@ var LocalPrefixes = []netip.Prefix{
 
 var ErrNoTun = errors.New("killswitch: TUN interface not found")
 
+var ErrNoBootGuard = errors.New("killswitch: the block will not survive a restart")
+
 const (
 	released = 0
 	noTun    = -1
+	opened   = -2
 )
 
 var (
@@ -44,13 +47,27 @@ func Engage(tunAddress netip.Addr) error {
 	if tun != nil {
 		key = tun.Index
 	}
+	var bootErr error
 	if key != engaged {
-		if err := engage(tun); err != nil {
-			return err
+		bootErr = engage(tun)
+		if bootErr != nil && !errors.Is(bootErr, ErrNoBootGuard) {
+			return bootErr
 		}
 		engaged = key
 	}
-	return findErr
+	return errors.Join(findErr, bootErr)
+}
+
+// Open lets everything through until a restart, which comes up blocked.
+func Open() error {
+	mu.Lock()
+	defer mu.Unlock()
+	err := open()
+	if err != nil && !errors.Is(err, ErrNoBootGuard) {
+		return err
+	}
+	engaged = opened
+	return err
 }
 
 func Release() error {

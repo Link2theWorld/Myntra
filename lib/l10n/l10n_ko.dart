@@ -4206,6 +4206,30 @@ class AppLocalizationsKo extends AppLocalizations {
   String get guardOffDesc => '연결하면 모든 트래픽은 터널을 통해서만 나갑니다.';
 
   @override
+  String get pauseProtection => '보호 일시 중지';
+
+  @override
+  String get pauseProtectionTitle => '보호를 일시 중지할까요?';
+
+  @override
+  String get pauseProtectionDesc =>
+      '일시 중지 중에는 Myntra가 아무것도 차단하지 않으며 부팅할 때도 차단하지 않습니다. 트래픽이 바로 나가고 실제 IP가 보입니다. 스위치를 끄거나 연결하면 다시 보호합니다. 일시 중지하지 않으면 부팅 후 Myntra가 넘겨받을 때까지 로컬 네트워크만 쓸 수 있습니다.';
+
+  @override
+  String get pauseProtectionConfirm =>
+      'Myntra가 연결을 끊고 부팅 시 차단을 포함한 모든 차단을 해제합니다. 이후 모든 트래픽이 로컬 네트워크로 바로 나가며 실제 IP가 노출될 수 있습니다.';
+
+  @override
+  String get pauseProtectionFailed =>
+      '차단을 해제하지 못했습니다. 다시 시도하고, 그래도 안 되면 Myntra를 다시 설치한 뒤 일시 중지하세요.';
+
+  @override
+  String get protectionPaused => '보호 일시 중지됨';
+
+  @override
+  String get protectionPausedDesc => '재시작 후에도 트래픽이 바로 나갑니다. 연결하면 보호를 다시 시작합니다.';
+
+  @override
   String get connect => '연결';
 
   @override

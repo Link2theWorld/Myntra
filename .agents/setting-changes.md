@@ -162,6 +162,9 @@ For a new or moved setting, answer each question. More than one answer can be ye
    apply path.
 4. Does only Flutter read it? Then it takes no path.
 
+`protectionPaused` takes none of them either: pausing and resuming are actions in `CommonAction` that call
+`core.guardPause` themselves, and `CoreAction.initCore` sends it again to every Core that connects.
+
 Tests that hold these rules:
 
 - `test/models/config_test.dart` (`PatchClashConfig.setupOnly`, the general overrides and their migration).

@@ -136,6 +136,63 @@ class CommonAction extends _$CommonAction {
     }
   }
 
+  Future<void> setProtectionPaused(bool paused) async {
+    if (!paused) {
+      await ref.read(setupActionProvider.notifier).resumeProtection();
+      if (!ref.read(isStartProvider)) toggleRunning();
+      return;
+    }
+    if (ref.read(appSettingProvider).protectionPaused) return;
+    await windowPort?.show();
+    final confirmed = await dialogs.showMessage(
+      title: currentAppLocalizations.pauseProtectionTitle,
+      message: TextSpan(text: currentAppLocalizations.pauseProtectionConfirm),
+      confirmText: currentAppLocalizations.pauseProtection,
+    );
+    if (confirmed != true) return;
+    if (!await _pauseProtection()) {
+      dialogs.showBanner(
+        currentAppLocalizations.pauseProtectionFailed,
+        level: BannerLevel.error,
+      );
+    }
+  }
+
+  Future<bool> _pauseProtection() async {
+    ref
+        .read(appSettingProvider.notifier)
+        .update((state) => state.copyWith(protectionPaused: true));
+    final connected = ref.read(coreStatusProvider) == CoreStatus.connected;
+    try {
+      if (connected) await _core.pauseGuard(true);
+      if (ref.read(isStartProvider)) {
+        await ref.read(setupActionProvider.notifier).setRunning(false);
+      }
+      if (connected && (await _core.getGuardStatus()).state == GuardState.off) {
+        return true;
+      }
+    } catch (error) {
+      commonPrint.log(
+        'Pausing protection failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+    return _releaseWithoutCore();
+  }
+
+  // A Core that cannot be reached would leave the block standing, so the
+  // binary lifts it on its own, with the privilege it runs with.
+  Future<bool> _releaseWithoutCore() async {
+    if (!system.isDesktop) return true;
+    const release = '--release-kill-switch';
+    if (system.isWindows) {
+      return windows?.runas(appPath.corePath, release, showWindow: false) ??
+          false;
+    }
+    final result = await Process.run(appPath.corePath, [release]);
+    return result.exitCode == 0;
+  }
+
   Future<bool> exportDiagnostics() async {
     final logs = ref
         .read(logsProvider)

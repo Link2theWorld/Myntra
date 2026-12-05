@@ -92,10 +92,14 @@ class TestSetupAction extends SetupAction {
   DateTime? serviceStart;
   Completer<DateTime?>? serviceRead;
   int killSwitchReleases = 0;
+  int protectionSyncs = 0;
   GuardState guard = GuardState.protected;
 
   @override
   Future<void> releaseKillSwitch() async => killSwitchReleases++;
+
+  @override
+  Future<void> syncProtectionPaused() async => protectionSyncs++;
 
   @override
   Future<GuardState> guardState() async => guard;
@@ -886,6 +890,33 @@ void main() {
 
       await container.read(setupActionProvider.notifier).initStatus();
 
+      expect(action.coreRunningCalls, [true]);
+    });
+
+    test('stays stopped and lifts the block while protection is paused, '
+        'even with autoRun', () async {
+      container.read(appSettingProvider.notifier).value = const AppSettingProps(
+        autoRun: true,
+        protectionPaused: true,
+      );
+
+      await container.read(setupActionProvider.notifier).initStatus();
+
+      expect(action.coreRunningCalls, isEmpty);
+      expect(action.killSwitchReleases, system.isDesktop ? 1 : 0);
+    });
+
+    test('connecting ends a pause', () async {
+      container.read(appSettingProvider.notifier).value = const AppSettingProps(
+        protectionPaused: true,
+      );
+
+      await container
+          .read(setupActionProvider.notifier)
+          .setRunning(true, initialize: true);
+
+      expect(container.read(appSettingProvider).protectionPaused, isFalse);
+      expect(action.protectionSyncs, 1);
       expect(action.coreRunningCalls, [true]);
     });
 

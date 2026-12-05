@@ -10,6 +10,7 @@ enum CoreMethod {
   coreMemory('core.memory'),
   coreCrash('core.crash'),
   coreGuard('core.guard'),
+  coreGuardPause('core.guardPause'),
   configSetup('config.setup'),
   configUpdate('config.update'),
   configValidate('config.validate'),

@@ -156,6 +156,9 @@ class _StatusCardState extends ConsumerState<StatusCard>
       profilesProvider.select((state) => state.isNotEmpty),
     );
     final state = isStart ? _status.state : GuardState.off;
+    final paused = ref.watch(
+      appSettingProvider.select((state) => state.protectionPaused),
+    );
     final (glyph, title, detail, color) = switch (state) {
       GuardState.protected => (
         AppGlyphs.lock,
@@ -173,6 +176,12 @@ class _StatusCardState extends ConsumerState<StatusCard>
         AppGlyphs.lockOpen,
         appLocalizations.guardExposed,
         appLocalizations.guardExposedDesc,
+        colors.danger,
+      ),
+      GuardState.off when paused => (
+        AppGlyphs.lockOpen,
+        appLocalizations.protectionPaused,
+        appLocalizations.protectionPausedDesc,
         colors.danger,
       ),
       GuardState.off => (

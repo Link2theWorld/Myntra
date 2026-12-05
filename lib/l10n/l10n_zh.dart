@@ -4080,6 +4080,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get guardOffDesc => '连接后，所有流量都只能经隧道出去。';
 
   @override
+  String get pauseProtection => '暂停保护';
+
+  @override
+  String get pauseProtectionTitle => '暂停保护？';
+
+  @override
+  String get pauseProtectionDesc =>
+      '暂停期间 Myntra 不拦截任何流量，开机也不拦，网络直接连出，真实 IP 可见。关掉开关或点「连接」即恢复。不暂停时，开机后在 Myntra 接手之前只放行局域网。';
+
+  @override
+  String get pauseProtectionConfirm =>
+      'Myntra 会断开并撤掉全部拦截，开机也不再拦截。之后所有流量直接走本地网络，真实 IP 可能暴露。';
+
+  @override
+  String get pauseProtectionFailed => '没能撤掉拦截。请重试；仍不行就重新安装 Myntra 后再暂停。';
+
+  @override
+  String get protectionPaused => '保护已暂停';
+
+  @override
+  String get protectionPausedDesc => '流量直接连出，重启后也一样。点「连接」恢复保护。';
+
+  @override
   String get connect => '连接';
 
   @override

@@ -122,6 +122,9 @@ class AppTray implements TrayPort {
     if (trayState.safeMode) {
       return appLocalizations.safeModeAppTitle(appName);
     }
+    if (trayState.protectionPaused && !isStart) {
+      return '$appName - ${appLocalizations.protectionPaused}';
+    }
     return switch (isStart ? trayState.guardState : GuardState.off) {
       GuardState.blocked => '$appName - ${appLocalizations.guardBlocked}',
       GuardState.exposed => '$appName - ${appLocalizations.guardExposed}',
@@ -177,6 +180,13 @@ class AppTray implements TrayPort {
             setupAction.changeMode(mode);
           },
         ),
+      const TrayMenuSeparator(),
+      TrayMenuCheckbox(
+        label: appLocalizations.pauseProtection,
+        checked: trayState.protectionPaused,
+        onSelected: () =>
+            commonAction.setProtectionPaused(!trayState.protectionPaused),
+      ),
       const TrayMenuSeparator(),
       TrayMenuAction(
         label: appLocalizations.exit,

@@ -7614,6 +7614,48 @@ abstract class AppLocalizations {
   /// **'Once connected, all traffic can only leave through the tunnel.'**
   String get guardOffDesc;
 
+  /// No description provided for @pauseProtection.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause protection'**
+  String get pauseProtection;
+
+  /// No description provided for @pauseProtectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause protection?'**
+  String get pauseProtectionTitle;
+
+  /// No description provided for @pauseProtectionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'While paused, Myntra blocks nothing, not even at startup: traffic goes out directly and your real IP shows. Turn it off or connect to resume. Otherwise, after startup only the local network is reachable until Myntra takes over.'**
+  String get pauseProtectionDesc;
+
+  /// No description provided for @pauseProtectionConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Myntra disconnects and lifts every block, including the one at startup. All traffic then goes out over your local network, and your real IP may be exposed.'**
+  String get pauseProtectionConfirm;
+
+  /// No description provided for @pauseProtectionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The block could not be lifted. Try again; if it still fails, reinstall Myntra and pause again.'**
+  String get pauseProtectionFailed;
+
+  /// No description provided for @protectionPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Protection paused'**
+  String get protectionPaused;
+
+  /// No description provided for @protectionPausedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic goes out directly, even after a restart. Connect to resume protection.'**
+  String get protectionPausedDesc;
+
   /// No description provided for @connect.
   ///
   /// In en, this message translates to:

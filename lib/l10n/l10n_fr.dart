@@ -4387,6 +4387,31 @@ class AppLocalizationsFr extends AppLocalizations {
       'Une fois connecté, tout le trafic ne sortira que par le tunnel.';
 
   @override
+  String get pauseProtection => 'Suspendre la protection';
+
+  @override
+  String get pauseProtectionTitle => 'Suspendre la protection ?';
+
+  @override
+  String get pauseProtectionDesc =>
+      'Pendant la pause, Myntra ne bloque rien, pas même au démarrage : le trafic sort directement et votre IP réelle est visible. Désactivez l’option ou connectez-vous pour reprendre. Sinon, après le démarrage, seul le réseau local est accessible jusqu’à ce que Myntra prenne le relais.';
+
+  @override
+  String get pauseProtectionConfirm =>
+      'Myntra se déconnecte et lève tous les blocages, y compris celui du démarrage. Tout le trafic sort alors directement par votre réseau local et votre IP réelle peut être exposée.';
+
+  @override
+  String get pauseProtectionFailed =>
+      'Impossible de lever le blocage. Réessayez ; si cela échoue encore, réinstallez Myntra puis suspendez à nouveau.';
+
+  @override
+  String get protectionPaused => 'Protection suspendue';
+
+  @override
+  String get protectionPausedDesc =>
+      'Le trafic sort directement, même après un redémarrage. Connectez-vous pour reprendre la protection.';
+
+  @override
   String get connect => 'Se connecter';
 
   @override

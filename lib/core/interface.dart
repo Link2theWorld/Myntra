@@ -123,6 +123,10 @@ abstract class CoreHandlerInterface {
     return _query(CoreMethod.coreGuard, _model(GuardStatus.fromJson));
   }
 
+  Future<void> pauseGuard(bool paused) {
+    return _command(CoreMethod.coreGuardPause, arguments: paused);
+  }
+
   Future<void> setupConfig(SetupParams params) {
     return _command(CoreMethod.configSetup, arguments: params.toJson());
   }

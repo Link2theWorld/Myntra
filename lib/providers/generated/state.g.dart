@@ -220,7 +220,7 @@ final class TrayStateProvider
   }
 }
 
-String _$trayStateHash() => r'929357fa52e1c12cbd8b443c2eb9579e578c95e5';
+String _$trayStateHash() => r'3909edbfba646496dea9348a637baf7b846421ba';
 
 /// Measured delays of the proxies the tray lists, by group and then proxy
 /// name. Resolved like a proxy card, so a nested group shows its selection.

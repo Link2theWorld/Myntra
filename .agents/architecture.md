@@ -298,6 +298,28 @@ choose one for a new setting.
 Direct launch is used on macOS, inside an AppImage, and as the Windows/Linux fallback when the privileged Helper is not
 ready. When the Helper is ready, it owns the Core child and Dart owns it through a session-scoped lease.
 
+### Kill Switch Across Restarts
+
+The kill switch (`core/killswitch`) also holds the machine from boot until Myntra takes over:
+
+- On Windows the WFP provider, sublayer and filters are persistent, so the Base Filtering Engine enforces them from
+  boot. Only the TUN permit and the `open` permit-all go in without the flag: a restart drops a TUN index that no
+  longer exists and comes up blocked.
+- pf forgets every rule at a restart, so engaging or opening on macOS also writes `boot-guard.conf` (the block without
+  a TUN) under `/Library/Application Support/Myntra` and a LaunchDaemon that loads it with `pfctl` at boot. Both are
+  written root-owned, and refused in a directory another account can write, since launchd runs the script as root.
+  The script skips a Core path that is gone, so a deleted app cannot leave the machine blocked at every boot.
+- A deliberate stop (`listener.stop`, also sent as the app starts without a run and as it quits) calls
+  `killswitch.Open`: traffic flows until a restart, which comes up blocked again. A Core that dies still leaves the
+  block in place.
+- `AppSettingProps.protectionPaused` reaches the Core through `core.guardPause`, which `CoreAction.initCore` sends on
+  every connect. While paused, a stop calls `killswitch.Release`, which also removes the boot block, and startup
+  skips `autoRun`. The pause is a switch in General settings and in the tray: turning it on asks first, stops the
+  run, and falls back to `MyntraCore --release-kill-switch` (elevated on Windows, the setuid Core on macOS) when no
+  Core answers. Turning it off, or any start, resumes protection and connects.
+- Removing the Windows install without its uninstaller leaves the persistent filters, so the machine stays blocked
+  but for the local network; the uninstaller's `--release-kill-switch` removes them.
+
 ### Android Service Lifecycle
 
 Android deliberately keeps Flutter requests optimistic and the native layer authoritative:
@@ -1822,8 +1844,8 @@ and step without building, for any platform.
   instead of releasing it. The Windows installer kills the Core (filters stay) and relaunches the app; the macOS
   swap script reopens it, and the swapped Core asks for the administrator password again. Until a privileged Core
   engages or releases, everything but the Core (Windows) or root (macOS) stays blocked.
-- The Windows uninstaller runs `MyntraCore.exe --release-kill-switch` after it kills the app, because the WFP
-  filters outlive the Core and would otherwise block the machine until a reboot.
+- The Windows uninstaller runs `MyntraCore.exe --release-kill-switch` after it kills the app, because the persistent
+  WFP filters outlive the Core and a restart (see Kill Switch Across Restarts).
 - Kept from the fork's patches: package trees normalized to 0755/0644 before `dpkg-deb`, `rpmbuild` and
   `appimagetool` (see Linux Helper below); `dpkg-deb -Zxz`, because the dpkg of UOS and other Debian derivatives
   cannot unpack Ubuntu's default zstd; `StartupWMClass` in every desktop entry; an `AppRun` that passes its arguments

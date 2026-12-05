@@ -4336,6 +4336,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'Once connected, all traffic can only leave through the tunnel.';
 
   @override
+  String get pauseProtection => 'Pause protection';
+
+  @override
+  String get pauseProtectionTitle => 'Pause protection?';
+
+  @override
+  String get pauseProtectionDesc =>
+      'While paused, Myntra blocks nothing, not even at startup: traffic goes out directly and your real IP shows. Turn it off or connect to resume. Otherwise, after startup only the local network is reachable until Myntra takes over.';
+
+  @override
+  String get pauseProtectionConfirm =>
+      'Myntra disconnects and lifts every block, including the one at startup. All traffic then goes out over your local network, and your real IP may be exposed.';
+
+  @override
+  String get pauseProtectionFailed =>
+      'The block could not be lifted. Try again; if it still fails, reinstall Myntra and pause again.';
+
+  @override
+  String get protectionPaused => 'Protection paused';
+
+  @override
+  String get protectionPausedDesc =>
+      'Traffic goes out directly, even after a restart. Connect to resume protection.';
+
+  @override
   String get connect => 'Connect';
 
   @override
