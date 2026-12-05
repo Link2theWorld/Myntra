@@ -1317,6 +1317,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get exportLogs => 'Экспорт логов';
 
   @override
+  String get exportDiagnostics => 'Экспорт диагностики';
+
+  @override
+  String get exportDiagnosticsDesc =>
+      'Журналы и состояние для отчёта об ошибке: без ссылок подписки, IP и паролей; посещённые домены остаются';
+
+  @override
   String get exportSuccess => 'Экспорт выполнен';
 
   @override
@@ -4324,6 +4331,31 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get guardOffDesc =>
       'После подключения весь трафик будет выходить только через туннель.';
+
+  @override
+  String get pauseProtection => 'Приостановить защиту';
+
+  @override
+  String get pauseProtectionTitle => 'Приостановить защиту?';
+
+  @override
+  String get pauseProtectionDesc =>
+      'Пока защита приостановлена, Myntra ничего не блокирует, даже при запуске системы: трафик идёт напрямую, и ваш реальный IP виден. Выключите переключатель или подключитесь, чтобы возобновить. Без паузы после запуска системы доступна только локальная сеть, пока Myntra не возьмёт управление.';
+
+  @override
+  String get pauseProtectionConfirm =>
+      'Myntra отключится и снимет все блокировки, включая блокировку при запуске системы. Весь трафик пойдёт напрямую через локальную сеть, и ваш реальный IP может быть раскрыт.';
+
+  @override
+  String get pauseProtectionFailed =>
+      'Не удалось снять блокировку. Повторите попытку; если не поможет, переустановите Myntra и приостановите защиту снова.';
+
+  @override
+  String get protectionPaused => 'Защита приостановлена';
+
+  @override
+  String get protectionPausedDesc =>
+      'Трафик идёт напрямую, даже после перезагрузки. Подключитесь, чтобы возобновить защиту.';
 
   @override
   String get connect => 'Подключить';

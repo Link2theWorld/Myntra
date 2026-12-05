@@ -79,6 +79,7 @@ TrayState trayState(Ref ref) {
         autoLaunch: state.autoLaunch,
         showTrayTitle: state.showTrayTitle,
         monochromeTrayIcon: state.monochromeTrayIcon,
+        protectionPaused: state.protectionPaused,
       ),
     ),
   );
@@ -100,6 +101,8 @@ TrayState trayState(Ref ref) {
     selectedMap: selectedMap,
     showTrayTitle: appSetting.showTrayTitle,
     monochromeTrayIcon: appSetting.monochromeTrayIcon,
+    guardState: ref.watch(coreGuardStateProvider),
+    protectionPaused: appSetting.protectionPaused,
     safeMode: safeMode,
     hotKeys: hotKeys,
   );

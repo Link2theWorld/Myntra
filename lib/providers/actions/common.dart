@@ -136,6 +136,110 @@ class CommonAction extends _$CommonAction {
     }
   }
 
+  Future<void> setProtectionPaused(bool paused) async {
+    if (!paused) {
+      await ref.read(setupActionProvider.notifier).resumeProtection();
+      if (!ref.read(isStartProvider)) toggleRunning();
+      return;
+    }
+    if (ref.read(appSettingProvider).protectionPaused) return;
+    await windowPort?.show();
+    final confirmed = await dialogs.showMessage(
+      title: currentAppLocalizations.pauseProtectionTitle,
+      message: TextSpan(text: currentAppLocalizations.pauseProtectionConfirm),
+      confirmText: currentAppLocalizations.pauseProtection,
+    );
+    if (confirmed != true) return;
+    if (!await _pauseProtection()) {
+      dialogs.showBanner(
+        currentAppLocalizations.pauseProtectionFailed,
+        level: BannerLevel.error,
+      );
+    }
+  }
+
+  Future<bool> _pauseProtection() async {
+    ref
+        .read(appSettingProvider.notifier)
+        .update((state) => state.copyWith(protectionPaused: true));
+    final connected = ref.read(coreStatusProvider) == CoreStatus.connected;
+    try {
+      if (connected) await _core.pauseGuard(true);
+      if (ref.read(isStartProvider)) {
+        await ref.read(setupActionProvider.notifier).setRunning(false);
+      }
+      if (connected && (await _core.getGuardStatus()).state == GuardState.off) {
+        return true;
+      }
+    } catch (error) {
+      commonPrint.log(
+        'Pausing protection failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+    return _releaseWithoutCore();
+  }
+
+  // A Core that cannot be reached would leave the block standing, so the
+  // binary lifts it on its own, with the privilege it runs with.
+  Future<bool> _releaseWithoutCore() async {
+    if (!system.isDesktop) return true;
+    const release = '--release-kill-switch';
+    if (system.isWindows) {
+      return windows?.runas(appPath.corePath, release, showWindow: false) ??
+          false;
+    }
+    final result = await Process.run(appPath.corePath, [release]);
+    return result.exitCode == 0;
+  }
+
+  Future<bool> exportDiagnostics() async {
+    final logs = ref
+        .read(logsProvider)
+        .list
+        .map((log) => '${log.dateTime} [${log.logLevel.name}] ${log.payload}')
+        .join('\n');
+    final archive = await compute(diagnosticsArchive, (
+      summary: await _diagnosticsSummary(),
+      logs: logs,
+      home: Platform.environment[system.isWindows ? 'USERPROFILE' : 'HOME'],
+    ));
+    final name = '${appName}_diagnostics_${DateTime.now().show}.zip';
+    return await picker.saveFile(name, archive) != null;
+  }
+
+  Future<String> _diagnosticsSummary() async {
+    final coreStatus = ref.read(coreStatusProvider);
+    final config = ref.read(patchClashConfigProvider);
+    GuardStatus? guard;
+    if (coreStatus == CoreStatus.connected) {
+      try {
+        guard = await _core.getGuardStatus();
+      } catch (error) {
+        commonPrint.log(
+          'getGuardStatus error: $error',
+          logLevel: coreFailureLogLevel(error),
+        );
+      }
+    }
+    return [
+      '$appName ${installedVersionLabel(globalState.packageInfo.version)}',
+      'os: ${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
+      'abi: ${Abi.current()}',
+      'core: ${coreStatus.name}',
+      'running: ${ref.read(isStartProvider)}',
+      'guard: ${guard?.state.name ?? ref.read(coreGuardStateProvider).name}',
+      if (guard != null && guard.message.isNotEmpty)
+        'guard message: ${guard.message}',
+      if (guard != null && guard.udp.isNotEmpty) 'guard udp: ${guard.udp}',
+      'mode: ${config.mode.name}',
+      'tun: ${config.tun.enable}',
+      'safe mode: ${ref.read(safeModeProvider)}',
+      'stop reason: ${ref.read(coreStopReasonProvider) ?? '-'}',
+      'exported: ${DateTime.now().toUtc().toIso8601String()}',
+    ].join('\n');
+  }
+
   Future<bool> autoCheckUpdate() async {
     final setting = ref.read(appSettingProvider);
     if (!setting.autoCheckUpdate) return false;

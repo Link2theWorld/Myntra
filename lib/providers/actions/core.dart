@@ -20,6 +20,19 @@ class CoreAction extends _$CoreAction {
       await ref.read(proxiesActionProvider.notifier).updateGroups();
       await ref.read(providersProvider.notifier).syncProviders();
     }
+    await syncProtectionPaused();
+  }
+
+  /// A stop releases the block outright only while protection is paused.
+  Future<void> syncProtectionPaused() async {
+    try {
+      await _core.pauseGuard(ref.read(appSettingProvider).protectionPaused);
+    } catch (error) {
+      commonPrint.log(
+        'pauseGuard failed: ${compactError(error)}',
+        logLevel: coreFailureLogLevel(error),
+      );
+    }
   }
 
   Future<void> startCore() async {

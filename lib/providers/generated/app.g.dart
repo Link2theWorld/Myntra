@@ -345,6 +345,58 @@ abstract class _$CoreStopReason extends $Notifier<String?> {
   }
 }
 
+@ProviderFor(CoreGuardState)
+final coreGuardStateProvider = CoreGuardStateProvider._();
+
+final class CoreGuardStateProvider
+    extends $NotifierProvider<CoreGuardState, GuardState> {
+  CoreGuardStateProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'coreGuardStateProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$coreGuardStateHash();
+
+  @$internal
+  @override
+  CoreGuardState create() => CoreGuardState();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GuardState value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GuardState>(value),
+    );
+  }
+}
+
+String _$coreGuardStateHash() => r'042b47cd51d8ff9907a2829f8a95c0440a12af2b';
+
+abstract class _$CoreGuardState extends $Notifier<GuardState> {
+  GuardState build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<GuardState, GuardState>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<GuardState, GuardState>,
+              GuardState,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(Logs)
 final logsProvider = LogsProvider._();
 

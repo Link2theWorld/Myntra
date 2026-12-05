@@ -2,19 +2,25 @@ package killswitch
 
 import (
 	"bytes"
+	"encoding/xml"
+	"errors"
 	"fmt"
 	"net"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strings"
+	"syscall"
 )
 
 // The stock /etc/pf.conf evaluates every anchor under com.apple, so the rules
 // need no change to the main ruleset.
 const (
-	anchor    = "com.apple/250.MyntraKillSwitch"
-	tokenFile = "/var/run/myntra-killswitch.token"
+	anchor     = "com.apple/250.MyntraKillSwitch"
+	tokenFile  = "/var/run/myntra-killswitch.token"
+	bootDaemon = "/Library/LaunchDaemons/io.github.link2theworld.myntra.bootguard.plist"
+	bootRules  = "/Library/Application Support/Myntra/boot-guard.conf"
 )
 
 var tokenPattern = regexp.MustCompile(`(?m)^Token\s*:\s*(\d+)`)
@@ -58,6 +64,13 @@ func engage(tun *net.Interface) error {
 	if _, err := pfctl(rules(tun), "-a", anchor, "-f", "-"); err != nil {
 		return err
 	}
+	if err := enable(); err != nil {
+		return err
+	}
+	return installBootGuard()
+}
+
+func enable() error {
 	if _, err := os.Stat(tokenFile); err == nil {
 		return nil
 	}
@@ -72,7 +85,101 @@ func engage(tun *net.Interface) error {
 	return os.WriteFile(tokenFile, []byte(match[1]), 0o600)
 }
 
+func open() error {
+	if _, err := pfctl("", "-a", anchor, "-F", "all"); err != nil {
+		return err
+	}
+	return installBootGuard()
+}
+
+// pf forgets every rule at a restart, so launchd loads the block back at boot.
+// It skips a Core that is gone, since a deleted app has no way to lift it.
+func installBootGuard() error {
+	core, err := os.Executable()
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrNoBootGuard, err)
+	}
+	script := fmt.Sprintf("[ -e %s ] || exit 0\n/sbin/pfctl -E -f /etc/pf.conf\n/sbin/pfctl -a %s -f %s\n",
+		shellQuote(core), anchor, shellQuote(bootRules))
+	if err := writeRootFile(bootRules, rules(nil)); err != nil {
+		return fmt.Errorf("%w: %v", ErrNoBootGuard, err)
+	}
+	if err := writeRootFile(bootDaemon, launchDaemon(script)); err != nil {
+		return fmt.Errorf("%w: %v", ErrNoBootGuard, err)
+	}
+	return nil
+}
+
+func removeBootGuard() error {
+	var errs []error
+	for _, path := range []string{bootDaemon, bootRules} {
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func launchDaemon(script string) string {
+	var escaped bytes.Buffer
+	_ = xml.EscapeText(&escaped, []byte(script))
+	return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>io.github.link2theworld.myntra.bootguard</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/sh</string>
+		<string>-c</string>
+		<string>` + escaped.String() + `</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+</dict>
+</plist>
+`
+}
+
+func shellQuote(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+// launchd runs the script as root at every boot, so neither file nor its
+// directory may be one another account can rewrite.
+func writeRootFile(path, content string) error {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	info, err := os.Lstat(dir)
+	if err != nil {
+		return err
+	}
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	if !info.IsDir() || !ok || stat.Uid != 0 || info.Mode().Perm()&0o022 != 0 {
+		return fmt.Errorf("%s is not a directory only root can write", dir)
+	}
+	if current, err := os.ReadFile(path); err == nil && string(current) == content {
+		return nil
+	}
+	temp := path + ".tmp"
+	_ = os.Remove(temp)
+	if err := os.WriteFile(temp, []byte(content), 0o644); err != nil {
+		return err
+	}
+	if err := os.Chown(temp, 0, 0); err != nil {
+		_ = os.Remove(temp)
+		return err
+	}
+	return os.Rename(temp, path)
+}
+
 func release() error {
+	if err := removeBootGuard(); err != nil {
+		return err
+	}
 	if _, err := pfctl("", "-a", anchor, "-F", "all"); err != nil {
 		return err
 	}

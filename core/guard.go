@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/netip"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"core/killswitch"
@@ -36,12 +37,23 @@ const (
 var (
 	guardMu     sync.Mutex
 	guardStatus = GuardStatus{State: guardOff}
+	guardPaused atomic.Bool
+
+	publishGuard = func(status GuardStatus) {
+		sendMessage(GuardMessage, status)
+	}
+	openKillSwitch    = killswitch.Open
+	releaseKillSwitch = killswitch.Release
 )
 
 func setGuardStatus(status GuardStatus) {
 	guardMu.Lock()
+	changed := status != guardStatus
 	guardStatus = status
 	guardMu.Unlock()
+	if changed {
+		publishGuard(status)
+	}
 }
 
 func handleGuardStatus() GuardStatus {
@@ -77,6 +89,9 @@ func guard() {
 	switch {
 	case err == nil:
 		setGuardStatus(GuardStatus{State: guardProtected})
+	case errors.Is(err, killswitch.ErrNoBootGuard) && !errors.Is(err, killswitch.ErrNoTun):
+		log.Warnln("[Guard] %s", err)
+		setGuardStatus(GuardStatus{State: guardProtected})
 	case errors.Is(err, killswitch.ErrNoTun):
 		log.Errorln("[Guard] TUN is down, all traffic is blocked: %s", err)
 		setGuardStatus(GuardStatus{State: guardBlocked, Message: err.Error()})
@@ -91,10 +106,32 @@ func unguard() {
 	if !guardEnabled() {
 		return
 	}
-	if err := killswitch.Release(); err != nil {
+	if !guardPaused.Load() {
+		err := openKillSwitch()
+		if err == nil || errors.Is(err, killswitch.ErrNoBootGuard) {
+			if err != nil {
+				log.Warnln("[Guard] %s", err)
+			}
+			setGuardStatus(GuardStatus{State: guardOff})
+			return
+		}
+		log.Errorln("[Guard] open kill switch: %s", err)
+	}
+	if err := releaseKillSwitch(); err != nil {
 		log.Errorln("[Guard] release kill switch: %s", err)
 		setGuardStatus(GuardStatus{State: guardBlocked, Message: err.Error()})
 		return
 	}
 	setGuardStatus(GuardStatus{State: guardOff})
+}
+
+func handlePauseGuard(paused bool) error {
+	configMu.Lock()
+	defer configMu.Unlock()
+	guardPaused.Store(paused)
+	// Opening on resume would leak between a boot and the run that follows.
+	if paused && !isRunning.Load() {
+		unguard()
+	}
+	return nil
 }

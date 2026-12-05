@@ -337,6 +337,22 @@ class GeneralView extends ConsumerWidget {
           bottom: 16 + context.bottomInset,
         ),
         children: [
+          if (system.isDesktop)
+            generateSection(
+              title: appLocalizations.protection,
+              items: [
+                ConfigToggleItem(
+                  title: (l) => l.pauseProtection,
+                  selector: appSettingProvider.select(
+                    (state) => state.protectionPaused,
+                  ),
+                  onChanged: (ref, value) => ref
+                      .read(commonActionProvider.notifier)
+                      .setProtectionPaused(value),
+                ),
+              ],
+              footer: appLocalizations.pauseProtectionDesc,
+            ),
           generateSection(
             title: appLocalizations.startupAndBackground,
             items: _startupItems(appLocalizations),

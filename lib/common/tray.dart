@@ -58,16 +58,20 @@ class AppTray implements TrayPort {
     required bool tunEnable,
     required bool safeMode,
     bool monochrome = true,
+    GuardState guardState = GuardState.off,
   }) {
     final status = switch ((
       safeMode,
+      isStart ? guardState : GuardState.off,
       _isTemplate(monochrome) || !isStart,
       tunEnable,
     )) {
-      (true, _, _) => 4,
-      (false, true, _) => 1,
-      (false, false, false) => 2,
-      (false, false, true) => 3,
+      (true, _, _, _) => 4,
+      (false, GuardState.exposed, _, _) => 6,
+      (false, GuardState.blocked, _, _) => 5,
+      (false, _, true, _) => 1,
+      (false, _, false, false) => 2,
+      (false, _, false, true) => 3,
     };
     return '${_trayIconDir(monochrome)}/status_$status.$_trayIconSuffix';
   }
@@ -92,25 +96,40 @@ class AppTray implements TrayPort {
     if (_isShutDown) {
       return;
     }
+    final isStart = trayState.isStart && !trayState.suspended;
     await Tray.instance.show(
       TraySpec(
         icon: TrayIcon.asset(
           getTrayIcon(
-            isStart: trayState.isStart && !trayState.suspended,
+            isStart: isStart,
             tunEnable: trayState.tunEnable,
             safeMode: trayState.safeMode,
             monochrome: trayState.monochromeTrayIcon,
+            guardState: trayState.guardState,
           ),
           isTemplate: _isTemplate(trayState.monochromeTrayIcon),
           size: isMacOS ? 18 : 16,
         ),
-        toolTip: trayState.safeMode
-            ? currentAppLocalizations.safeModeAppTitle(appName)
-            : appName,
+        toolTip: _toolTip(trayState, isStart: isStart),
         menu: _buildMenu(trayState: trayState, read: read),
       ),
     );
     await updateTitle(showTrayTitle: trayState.showTrayTitle, traffic: traffic);
+  }
+
+  String _toolTip(TrayState trayState, {required bool isStart}) {
+    final appLocalizations = currentAppLocalizations;
+    if (trayState.safeMode) {
+      return appLocalizations.safeModeAppTitle(appName);
+    }
+    if (trayState.protectionPaused && !isStart) {
+      return '$appName - ${appLocalizations.protectionPaused}';
+    }
+    return switch (isStart ? trayState.guardState : GuardState.off) {
+      GuardState.blocked => '$appName - ${appLocalizations.guardBlocked}',
+      GuardState.exposed => '$appName - ${appLocalizations.guardExposed}',
+      _ => appName,
+    };
   }
 
   Future<void> updateTitle({
@@ -161,6 +180,13 @@ class AppTray implements TrayPort {
             setupAction.changeMode(mode);
           },
         ),
+      const TrayMenuSeparator(),
+      TrayMenuCheckbox(
+        label: appLocalizations.pauseProtection,
+        checked: trayState.protectionPaused,
+        onSelected: () =>
+            commonAction.setProtectionPaused(!trayState.protectionPaused),
+      ),
       const TrayMenuSeparator(),
       TrayMenuAction(
         label: appLocalizations.exit,

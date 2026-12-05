@@ -1280,6 +1280,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get exportLogs => 'ログをエクスポート';
 
   @override
+  String get exportDiagnostics => '診断情報をエクスポート';
+
+  @override
+  String get exportDiagnosticsDesc =>
+      '不具合報告用のログと状態。購読リンク、IP、パスワードは含まず、アクセスしたドメインは含みます';
+
+  @override
   String get exportSuccess => 'エクスポートが完了しました';
 
   @override
@@ -4119,6 +4126,30 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get guardOffDesc => '接続すると、すべての通信がトンネル経由でしか外に出られなくなります。';
+
+  @override
+  String get pauseProtection => '保護を一時停止';
+
+  @override
+  String get pauseProtectionTitle => '保護を一時停止しますか？';
+
+  @override
+  String get pauseProtectionDesc =>
+      '一時停止中は Myntra は何も遮断せず、起動時も遮断しません。通信は直接出ていき、実際の IP が見えます。オフにするか接続すると再開します。一時停止していないときは、起動後 Myntra が引き継ぐまでローカルネットワークにだけ通信できます。';
+
+  @override
+  String get pauseProtectionConfirm =>
+      'Myntra は切断し、起動時の遮断も含めてすべての遮断を解除します。以後の通信はローカルネットワークから直接出ていき、実際の IP が露出する可能性があります。';
+
+  @override
+  String get pauseProtectionFailed =>
+      '遮断を解除できませんでした。もう一度お試しください。それでも失敗する場合は Myntra を再インストールしてから一時停止してください。';
+
+  @override
+  String get protectionPaused => '保護を一時停止中';
+
+  @override
+  String get protectionPausedDesc => '再起動後も通信は直接出ていきます。接続すると保護を再開します。';
 
   @override
   String get connect => '接続';

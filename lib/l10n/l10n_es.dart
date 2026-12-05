@@ -1331,6 +1331,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get exportLogs => 'Exportar registros';
 
   @override
+  String get exportDiagnostics => 'Exportar diagnóstico';
+
+  @override
+  String get exportDiagnosticsDesc =>
+      'Registros y estado para informar de un problema, sin enlaces de suscripción, IP ni contraseñas; incluye los dominios visitados';
+
+  @override
   String get exportSuccess => 'Exportación completada';
 
   @override
@@ -4374,6 +4381,31 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get guardOffDesc =>
       'Al conectarte, todo el tráfico solo podrá salir por el túnel.';
+
+  @override
+  String get pauseProtection => 'Pausar la protección';
+
+  @override
+  String get pauseProtectionTitle => '¿Pausar la protección?';
+
+  @override
+  String get pauseProtectionDesc =>
+      'Mientras está en pausa, Myntra no bloquea nada, ni siquiera al arrancar: el tráfico sale directamente y tu IP real es visible. Desactívalo o conéctate para reanudar. Si no, tras el arranque solo se puede usar la red local hasta que Myntra tome el control.';
+
+  @override
+  String get pauseProtectionConfirm =>
+      'Myntra se desconecta y levanta todos los bloqueos, incluido el del arranque. Todo el tráfico saldrá directamente por tu red local y tu IP real puede quedar expuesta.';
+
+  @override
+  String get pauseProtectionFailed =>
+      'No se pudo levantar el bloqueo. Inténtalo de nuevo; si sigue fallando, reinstala Myntra y vuelve a pausar.';
+
+  @override
+  String get protectionPaused => 'Protección en pausa';
+
+  @override
+  String get protectionPausedDesc =>
+      'El tráfico sale directamente, incluso tras reiniciar. Conéctate para reanudar la protección.';
 
   @override
   String get connect => 'Conectar';

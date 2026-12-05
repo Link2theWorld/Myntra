@@ -38,6 +38,8 @@ abstract class TrayState with _$TrayState {
     required Map<String, String> selectedMap,
     required bool showTrayTitle,
     @Default(true) bool monochromeTrayIcon,
+    @Default(GuardState.off) GuardState guardState,
+    @Default(false) bool protectionPaused,
     required bool safeMode,
     @Default({}) Map<HotAction, HotKeyAction> hotKeys,
   }) = _TrayState;

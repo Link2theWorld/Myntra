@@ -198,7 +198,8 @@ class SetupAction extends _$SetupAction {
       await _run(true, initialize: true, resume: true);
     } else if (resumeAfterUpdate) {
       await _resumeAfterUpdate();
-    } else if (ref.read(appSettingProvider).autoRun) {
+    } else if (ref.read(appSettingProvider).autoRun &&
+        !ref.read(appSettingProvider).protectionPaused) {
       await setRunning(true, initialize: true);
     } else {
       await globalState.safeRun(() => applyProfile(force: true));
@@ -242,6 +243,19 @@ class SetupAction extends _$SetupAction {
     _resumeOnRestart = true;
   }
 
+  /// Connecting is what ends a pause.
+  Future<void> resumeProtection() async {
+    if (!ref.read(appSettingProvider).protectionPaused) return;
+    ref
+        .read(appSettingProvider.notifier)
+        .update((state) => state.copyWith(protectionPaused: false));
+    await syncProtectionPaused();
+  }
+
+  @protected
+  Future<void> syncProtectionPaused() =>
+      ref.read(coreActionProvider.notifier).syncProtectionPaused();
+
   Future<bool> setRunning(bool running, {bool initialize = false}) {
     if (running && !initialize && !ref.read(initProvider)) {
       return Future.value(true);
@@ -272,6 +286,9 @@ class SetupAction extends _$SetupAction {
   }
 
   Future<bool> _start(_RunRequest request) async {
+    if (ref.read(appSettingProvider).protectionPaused) {
+      await resumeProtection();
+    }
     if (request.initialize) {
       var applied = false;
       try {

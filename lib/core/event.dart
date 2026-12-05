@@ -48,6 +48,8 @@ abstract mixin class CoreEventListener {
   void onRouteChanged(RouteSnapshot snapshot) {}
 
   void onDialerLoop(String proxyName) {}
+
+  void onGuardChanged(GuardStatus status) {}
 }
 
 class CoreEventManager {
@@ -109,6 +111,11 @@ class CoreEventManager {
               break;
             case CoreEventType.dialerLoop:
               listener.onDialerLoop(event.data as String);
+              break;
+            case CoreEventType.guard:
+              listener.onGuardChanged(
+                GuardStatus.fromJson(Map<String, Object?>.from(event.data)),
+              );
               break;
           }
         } catch (error) {

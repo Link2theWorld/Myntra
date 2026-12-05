@@ -67,6 +67,19 @@ class CoreStopReason extends _$CoreStopReason with AutoDisposeNotifierMixin {
 }
 
 @Riverpod(keepAlive: true)
+class CoreGuardState extends _$CoreGuardState with AutoDisposeNotifierMixin {
+  @override
+  GuardState build() {
+    ref.listen(coreStatusProvider, (_, next) {
+      if (next != CoreStatus.connected) {
+        state = GuardState.off;
+      }
+    });
+    return GuardState.off;
+  }
+}
+
+@Riverpod(keepAlive: true)
 class Logs extends _$Logs with AutoDisposeNotifierMixin {
   @override
   FixedList<Log> build() {

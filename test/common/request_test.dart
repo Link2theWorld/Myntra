@@ -9,6 +9,7 @@ import 'package:fl_clash/common/app_update.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/release_asset.dart';
+import 'package:fl_clash/common/release_signature.dart';
 import 'package:fl_clash/common/request.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -448,6 +449,9 @@ void main() {
     final package = utf8.encode('package');
     final digest = sha256.convert(package).toString();
     late Directory directory;
+    late ({String privateKeySeed, String publicKey}) key;
+
+    setUpAll(() async => key = await newReleaseSigningKey());
 
     setUp(() async {
       directory = await Directory.systemTemp.createTemp('release');
@@ -457,15 +461,29 @@ void main() {
 
     const release = '/$repository/releases/download/v1.2.3';
     final sumsPath = '$release/${updateChecksumsName('v1.2.3')}';
+    final signaturePath = '$release/${updateSignatureName('v1.2.3')}';
 
     Request requestAt(Map<String, ResponseBody Function()> byPath) {
-      return Request()..releaseDio.httpClientAdapter = _PathAdapter(byPath);
+      return Request()
+        ..releaseDio.httpClientAdapter = _PathAdapter(byPath)
+        ..updatePublicKey = key.publicKey;
     }
 
-    Request requestServing(String sums, List<int> asset) {
+    Future<Request> requestServing(
+      String sums, {
+      List<int>? asset,
+      String? signer,
+      bool signed = true,
+    }) async {
+      final signature = await signReleaseChecksums(
+        utf8.encode(sums),
+        signer ?? key.privateKeySeed,
+      );
       return requestAt({
         sumsPath: () => ResponseBody.fromString(sums, 200),
-        '$release/$name': () => ResponseBody.fromBytes(asset, 200),
+        if (signed) signaturePath: () => ResponseBody.fromString(signature, 200),
+        if (asset != null)
+          '$release/$name': () => ResponseBody.fromBytes(asset, 200),
       });
     }
 
@@ -478,7 +496,7 @@ void main() {
     }
 
     test('keeps a file matching the published digest', () async {
-      final request = requestServing('$digest  $name\n', package);
+      final request = await requestServing('$digest  $name\n', asset: package);
 
       final path = await download(request);
 
@@ -486,7 +504,10 @@ void main() {
     });
 
     test('refuses a file that does not match', () async {
-      final request = requestServing('$digest  $name\n', utf8.encode('x'));
+      final request = await requestServing(
+        '$digest  $name\n',
+        asset: utf8.encode('x'),
+      );
 
       await expectLater(
         download(request),
@@ -494,8 +515,40 @@ void main() {
       );
     });
 
+    test('refuses a release whose signature is missing', () async {
+      final request = await requestServing(
+        '$digest  $name\n',
+        asset: package,
+        signed: false,
+      );
+
+      await expectLater(
+        download(request),
+        throwsA(isA<ReleaseNotVerifiedException>()),
+      );
+      expect(directory.listSync(), isEmpty);
+    });
+
+    test('refuses checksums signed by another key', () async {
+      final other = await newReleaseSigningKey();
+      final request = await requestServing(
+        '$digest  $name\n',
+        asset: package,
+        signer: other.privateKeySeed,
+      );
+
+      await expectLater(
+        download(request),
+        throwsA(isA<ReleaseNotVerifiedException>()),
+      );
+      expect(directory.listSync(), isEmpty);
+    });
+
     test('reports an asset the listing does not name as missing', () async {
-      final request = requestServing('$digest  other.apk\n', package);
+      final request = await requestServing(
+        '$digest  other.apk\n',
+        asset: package,
+      );
 
       await expectLater(
         download(request),
@@ -514,9 +567,7 @@ void main() {
     });
 
     test('reports an asset the release lacks as missing', () async {
-      final request = requestAt({
-        sumsPath: () => ResponseBody.fromString('$digest  $name\n', 200),
-      });
+      final request = await requestServing('$digest  $name\n');
 
       await expectLater(
         download(request),

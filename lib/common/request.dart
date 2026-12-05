@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/release_asset.dart';
+import 'package:fl_clash/common/release_signature.dart';
 import 'package:fl_clash/common/release_version.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/plugins/app.dart';
@@ -25,6 +26,8 @@ class Request {
   /// off, because what it fetches is installed, on Windows as administrator.
   @visibleForTesting
   late final Dio releaseDio;
+  @visibleForTesting
+  String updatePublicKey = updateSigningPublicKey;
   String? userAgent;
 
   ProviderReader? _read;
@@ -234,13 +237,15 @@ class Request {
     final checksums = updateChecksumsName(tag);
     final sums = await _releaseFile(
       checksums,
-      () => releaseDio.getUri<String>(
+      () => releaseDio.getUri<List<int>>(
         releaseAssetUri(tag, checksums),
-        options: Options(responseType: ResponseType.plain),
+        options: Options(responseType: ResponseType.bytes),
         cancelToken: cancelToken,
       ),
     );
-    final expected = releaseChecksum(sums.data ?? '', name);
+    final sumsBytes = sums.data ?? const <int>[];
+    await _verifyChecksums(tag, sumsBytes, cancelToken);
+    final expected = releaseChecksum(utf8.decode(sumsBytes), name);
     if (expected == null) {
       throw ReleaseFileMissingException(name);
     }
@@ -268,6 +273,36 @@ class Request {
       throw ReleaseNotVerifiedException(name);
     }
     return path;
+  }
+
+  // Not ReleaseFileMissing: its release page link serves the unverified file.
+  Future<void> _verifyChecksums(
+    String tag,
+    List<int> sums,
+    CancelToken? cancelToken,
+  ) async {
+    final name = updateSignatureName(tag);
+    final Response<String> signature;
+    try {
+      signature = await releaseDio.getUri<String>(
+        releaseAssetUri(tag, name),
+        options: Options(responseType: ResponseType.plain),
+        cancelToken: cancelToken,
+      );
+    } on DioException catch (error) {
+      if (error.response?.statusCode == HttpStatus.notFound) {
+        throw ReleaseNotVerifiedException(name);
+      }
+      rethrow;
+    }
+    final verified = await verifyReleaseChecksums(
+      sums,
+      signature.data ?? '',
+      publicKey: updatePublicKey,
+    );
+    if (!verified) {
+      throw ReleaseNotVerifiedException(name);
+    }
   }
 }
 

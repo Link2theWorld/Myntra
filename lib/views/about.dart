@@ -27,6 +27,21 @@ class AboutView extends ConsumerWidget {
     );
   }
 
+  Future<void> _exportDiagnostics(BuildContext context, WidgetRef ref) async {
+    final appLocalizations = context.appLocalizations;
+    final res = await globalState.safeRun<bool>(
+      ref.read(commonActionProvider.notifier).exportDiagnostics,
+      title: appLocalizations.exportDiagnostics,
+    );
+    if (res != true) return;
+    unawaited(
+      dialogs.showAlert(
+        title: appLocalizations.tip,
+        message: TextSpan(text: appLocalizations.exportSuccess),
+      ),
+    );
+  }
+
   Widget _buildLinkItem({
     required Glyph glyph,
     required String title,
@@ -117,6 +132,12 @@ class AboutView extends ConsumerWidget {
                 title: appLocalizations.core,
                 url: 'https://github.com/MetaCubeX/mihomo',
                 label: 'github.com/MetaCubeX/mihomo',
+              ),
+              ListItem(
+                leading: const _GlyphBadge(glyph: AppGlyphs.export),
+                title: Text(appLocalizations.exportDiagnostics),
+                subtitle: Text(appLocalizations.exportDiagnosticsDesc),
+                onTap: () => _exportDiagnostics(context, ref),
               ),
             ],
           ),

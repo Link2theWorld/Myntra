@@ -22,6 +22,7 @@ const (
 	coreMemoryMethod      CoreMethod = "core.memory"
 	coreCrashMethod       CoreMethod = "core.crash"
 	coreGuardMethod       CoreMethod = "core.guard"
+	coreGuardPauseMethod  CoreMethod = "core.guardPause"
 
 	configSetupMethod    CoreMethod = "config.setup"
 	configUpdateMethod   CoreMethod = "config.update"
@@ -102,6 +103,7 @@ const (
 	RouteChangedMessage   MessageType = "routeChanged"
 	DialerLoopMessage     MessageType = "dialerLoop"
 	RequestTrafficMessage MessageType = "requestTraffic"
+	GuardMessage          MessageType = "guard"
 )
 
 type Message struct {

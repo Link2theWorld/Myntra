@@ -187,6 +187,7 @@ var methodHandlers = map[CoreMethod]methodHandler{
 	coreGCMethod:          action(handleForceGC),
 	coreMemoryMethod:      withoutArguments(handleGetMemoryStats),
 	coreGuardMethod:       withoutArguments(handleGuardStatus),
+	coreGuardPauseMethod:  command(handlePauseGuard),
 
 	configSetupMethod:    command(handleSetupConfig),
 	configUpdateMethod:   command(updateConfig),

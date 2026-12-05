@@ -38,7 +38,7 @@ func interfaceLUID(index int) (uint64, error) {
 	return luid, nil
 }
 
-// Not dynamic, so the filters outlive the core; not persistent, so a reboot clears them.
+// Not dynamic, so the filters outlive the core; the persistent ones outlive a restart.
 func openSession() (*wf.Session, error) {
 	return wf.New(&wf.Options{Name: "Myntra kill switch", Dynamic: false})
 }
@@ -74,6 +74,14 @@ func clear(session *wf.Session) error {
 }
 
 func engage(tun *net.Interface) error {
+	return install(tun, false)
+}
+
+func open() error {
+	return install(nil, true)
+}
+
+func install(tun *net.Interface, open bool) error {
 	var luid uint64
 	if tun != nil {
 		var err error
@@ -98,16 +106,19 @@ func engage(tun *net.Interface) error {
 	if err := clear(session); err != nil {
 		return err
 	}
-	if err := session.AddProvider(&wf.Provider{ID: providerID, Name: "Myntra"}); err != nil {
+	if err := session.AddProvider(&wf.Provider{ID: providerID, Name: "Myntra", Persistent: true}); err != nil {
 		return err
 	}
-	if err := session.AddSublayer(&wf.Sublayer{ID: sublayerID, Name: "Myntra kill switch", Provider: providerID, Weight: 0xFFFF}); err != nil {
+	if err := session.AddSublayer(&wf.Sublayer{ID: sublayerID, Name: "Myntra kill switch", Provider: providerID, Weight: 0xFFFF, Persistent: true}); err != nil {
 		return err
 	}
 	f := filters{session: session}
 	f.add("core", weightOwn, wf.ActionPermit, both, match(wf.FieldALEAppID, appID))
 	if tun != nil {
-		f.add("tun", weightOwn, wf.ActionPermit, both, match(wf.FieldIPLocalInterface, luid))
+		f.addUntilRestart("tun", weightOwn, wf.ActionPermit, both, match(wf.FieldIPLocalInterface, luid))
+	}
+	if open {
+		f.addUntilRestart("open", weightOwn, wf.ActionPermit, both)
 	}
 	f.add("loopback", weightOwn, wf.ActionPermit, both, &wf.Match{Field: wf.FieldFlags, Op: wf.MatchTypeFlagsAllSet, Value: wf.ConditionFlagIsLoopback})
 	f.add("dns outside the tun", weightDNS, wf.ActionBlock, both, match(wf.FieldIPRemotePort, uint16(53)))
@@ -163,6 +174,14 @@ type filters struct {
 }
 
 func (f *filters) add(name string, weight uint64, action wf.Action, fam family, conditions ...*wf.Match) {
+	f.addRule(name, weight, action, fam, true, conditions)
+}
+
+func (f *filters) addUntilRestart(name string, weight uint64, action wf.Action, fam family, conditions ...*wf.Match) {
+	f.addRule(name, weight, action, fam, false, conditions)
+}
+
+func (f *filters) addRule(name string, weight uint64, action wf.Action, fam family, persistent bool, conditions []*wf.Match) {
 	if f.err != nil {
 		return
 	}
@@ -181,6 +200,7 @@ func (f *filters) add(name string, weight uint64, action wf.Action, fam family, 
 			Weight:     weight,
 			Conditions: conditions,
 			Action:     action,
+			Persistent: persistent,
 		}
 		if err := f.session.AddRule(rule); err != nil {
 			f.err = fmt.Errorf("add %s: %w", name, err)

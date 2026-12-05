@@ -112,6 +112,14 @@ String writeManifest(String directory, List<ManifestEntry> entries) {
   return checksums;
 }
 
+String releaseVersionIn(String directory) {
+  final versions = {for (final entry in readManifest(directory)) entry.version};
+  if (versions.length != 1) {
+    throw PackageError('$directory holds versions $versions, not one');
+  }
+  return versions.single;
+}
+
 List<ManifestEntry> readManifest(String directory) {
   final json = jsonDecode(
     File(p.join(directory, manifestName)).readAsStringSync(),
