@@ -17,8 +17,9 @@ import (
 	"github.com/metacubex/mihomo/tunnel"
 )
 
-// A profile contributes nodes only: its rules, DNS, TUN, inbounds and
-// controller are replaced here, before and after parsing.
+// A profile contributes its nodes and the rules that pin sites to them
+// (pinned_rules.go): its other rules, DNS, TUN, inbounds and controller are
+// replaced here, before and after parsing.
 
 const lockdownGroup = "Myntra"
 
@@ -191,15 +192,14 @@ func lockdownRaw(raw *config.RawConfig) {
 	raw.Tunnels = nil
 	raw.IPTables = config.RawIPTables{}
 
-	raw.RuleProvider = nil
 	raw.SubRules = nil
-	raw.Rule = lockdownRules(r)
 	raw.Proxy = slices.DeleteFunc(raw.Proxy, func(proxy map[string]any) bool {
 		return proxy["name"] == udpCarrierName
 	})
 	raw.ProxyGroup = slices.DeleteFunc(raw.ProxyGroup, func(group map[string]any) bool {
 		return group["name"] == lockdownGroup || group["name"] == udpCarrierName
 	})
+	raw.Rule = routedRules(r, pinProfileRules(raw))
 	raw.ProxyGroup = append(raw.ProxyGroup, lockdownGroupMapping(raw))
 	raw.Proxy = append(raw.Proxy, map[string]any{"name": udpCarrierName, "type": udpCarrierType})
 
@@ -262,7 +262,7 @@ func lockdownTun(tun *LC.Tun) {
 }
 
 func parseLockdownRules(r routing) ([]C.Rule, error) {
-	lines := lockdownRules(r)
+	lines := routedRules(r, currentPins())
 	parsed := make([]C.Rule, 0, len(lines))
 	for _, line := range lines {
 		tp, payload, target, params := RC.ParseRulePayload(line, true)
