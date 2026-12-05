@@ -188,7 +188,7 @@ class SetupAction extends _$SetupAction {
     final startTime = await serviceStartTime();
     final running = startTime?.isBeforeNow ?? false;
     final digest = running ? await preferences.getAppliedConfigMd5() : null;
-    final resumeAfterUpdate = await preferences.takeResumeAfterUpdate();
+    final resumeAfterUpdate = await preferences.hasResumeAfterUpdate();
     if (_initialRun != null) {
       return;
     }
@@ -196,7 +196,9 @@ class SetupAction extends _$SetupAction {
     if (running) {
       globalState.lastConfigMd5 = digest;
       await _run(true, initialize: true, resume: true);
-    } else if (resumeAfterUpdate || ref.read(appSettingProvider).autoRun) {
+    } else if (resumeAfterUpdate) {
+      await _resumeAfterUpdate();
+    } else if (ref.read(appSettingProvider).autoRun) {
       await setRunning(true, initialize: true);
     } else {
       await globalState.safeRun(() => applyProfile(force: true));
@@ -209,6 +211,19 @@ class SetupAction extends _$SetupAction {
   /// A Core that died while connected left the machine blocked.
   @protected
   Future<void> releaseKillSwitch() => _core.stopListener();
+
+  /// Owed until a run guards, since only a privileged Core lifts the block.
+  Future<void> _resumeAfterUpdate() async {
+    await setRunning(true, initialize: true);
+    await globalState.safeRun(() async {
+      if (await guardState() == GuardState.protected) {
+        await preferences.clearResumeAfterUpdate();
+      }
+    });
+  }
+
+  @protected
+  Future<GuardState> guardState() async => (await _core.getGuardStatus()).state;
 
   bool get wantsRunning => ref.read(isStartProvider) || _resumeOnRestart;
 
@@ -804,9 +819,11 @@ class SetupAction extends _$SetupAction {
         return true;
       case AuthorizeCode.error:
         authorizationNotifier.value = TunAuthorizationState.none;
-        ref
-            .read(patchClashConfigProvider.notifier)
-            .update((state) => state.copyWith.tun(enable: false));
+        if (!await preferences.hasResumeAfterUpdate()) {
+          ref
+              .read(patchClashConfigProvider.notifier)
+              .update((state) => state.copyWith.tun(enable: false));
+        }
         dialogs.showBanner(
           currentAppLocalizations.tunAuthorizationFailed,
           level: BannerLevel.error,

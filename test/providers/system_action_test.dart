@@ -311,22 +311,21 @@ void main() {
 
       verify(core.close).called(1);
       expect(action.releases, 0);
-      expect(await preferences.takeResumeAfterUpdate(), isTrue);
-      expect(await preferences.takeResumeAfterUpdate(), isFalse);
+      expect(await preferences.hasResumeAfterUpdate(), isTrue);
     });
 
     test('releases the block when nothing was running', () async {
       await notifier(running: false).exitForUpdate();
 
       expect(action.releases, 1);
-      expect(await preferences.takeResumeAfterUpdate(), isFalse);
+      expect(await preferences.hasResumeAfterUpdate(), isFalse);
     });
 
     test('a plain exit still releases a run', () async {
       await notifier(running: true).handleExit();
 
       expect(action.releases, 1);
-      expect(await preferences.takeResumeAfterUpdate(), isFalse);
+      expect(await preferences.hasResumeAfterUpdate(), isFalse);
     });
   });
 
