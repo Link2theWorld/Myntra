@@ -1266,5 +1266,14 @@
   "nodeUsed": "使用済み {size}",
   "resetNodeUsage": "使用量をリセット",
   "resetAllNodeUsage": "すべてのサーバーの使用量をリセット",
-  "nodeWarningHint": "このサーバーでは、{service} は固定の出口ではなく、サーバー自身の IP から出ます。"
+  "nodeWarningHint": "このサーバーでは、{service} は固定の出口ではなく、サーバー自身の IP から出ます。",
+  "setTrafficQuota": "通信量の上限を設定",
+  "quotaResetDay": "毎月のリセット日（1–31）",
+  "quotaLimit": "月間通信量（GB）",
+  "quotaResetDayInvalid": "1 から 31 の日付を入力してください",
+  "quotaLimitInvalid": "0 より大きい値を入力してください",
+  "quotaUsed": "使用済み {used} / {limit} GB",
+  "quotaResetsIn": "{days, plural, other{{days} 日後にリセット}}",
+  "quotaLocalOnly": "この端末のみ",
+  "quotaLocalOnlyDesc": "このコンピューターが Myntra 経由で送った通信だけを数えます。ほかの端末は含まれず、事業者の課金方法とも異なる場合があります（上り下りの両方を数える、2 倍で数えるなど）。"
 }

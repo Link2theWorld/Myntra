@@ -101,6 +101,16 @@ class CommonAction extends _$CommonAction {
         if (value.upload > 0 || value.download > 0)
           key: Traffic(up: value.upload, down: value.download),
     });
+    if (ref.read(serverQuotasProvider).isEmpty) return;
+    final servers = ref.read(nodeServersProvider);
+    final bytesByHost = <String, int>{};
+    for (final MapEntry(:key, :value) in nodes.entries) {
+      final host = servers[key];
+      if (host == null) continue;
+      bytesByHost[host] =
+          (bytesByHost[host] ?? 0) + value.upload + value.download;
+    }
+    ref.read(serverQuotasProvider.notifier).add(bytesByHost);
   }
 
   Future<Traffic?> _readTraffic(Future<Traffic> Function() request) async {

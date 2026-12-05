@@ -4271,4 +4271,41 @@ class AppLocalizationsKo extends AppLocalizations {
   String nodeWarningHint(String service) {
     return '이 서버에서는 $service이(가) 고정 출구가 아니라 서버 자체 IP로 나갑니다.';
   }
+
+  @override
+  String get setTrafficQuota => '트래픽 한도 설정';
+
+  @override
+  String get quotaResetDay => '매월 초기화 날짜 (1–31)';
+
+  @override
+  String get quotaLimit => '월 트래픽 (GB)';
+
+  @override
+  String get quotaResetDayInvalid => '1부터 31 사이의 날짜를 입력하세요';
+
+  @override
+  String get quotaLimitInvalid => '0보다 큰 값을 입력하세요';
+
+  @override
+  String quotaUsed(String used, String limit) {
+    return '사용 $used / $limit GB';
+  }
+
+  @override
+  String quotaResetsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days일 후 초기화',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quotaLocalOnly => '이 기기만';
+
+  @override
+  String get quotaLocalOnlyDesc =>
+      '이 컴퓨터가 Myntra를 통해 보낸 트래픽만 셉니다. 다른 기기는 포함되지 않으며, 제공업체의 과금 방식과 다를 수 있습니다(업로드와 다운로드를 모두 세거나 두 배로 세는 경우 등).';
 }

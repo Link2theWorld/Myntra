@@ -4420,4 +4420,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String nodeWarningHint(String service) {
     return 'On this server, $service leaves from the server\'s own IP, not the fixed exit.';
   }
+
+  @override
+  String get setTrafficQuota => 'Set traffic quota';
+
+  @override
+  String get quotaResetDay => 'Reset day of the month (1–31)';
+
+  @override
+  String get quotaLimit => 'Monthly traffic (GB)';
+
+  @override
+  String get quotaResetDayInvalid => 'Enter a day from 1 to 31';
+
+  @override
+  String get quotaLimitInvalid => 'Enter an amount above 0';
+
+  @override
+  String quotaUsed(String used, String limit) {
+    return 'Used $used / $limit GB';
+  }
+
+  @override
+  String quotaResetsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days to reset',
+      one: '1 day to reset',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quotaLocalOnly => 'This device only';
+
+  @override
+  String get quotaLocalOnlyDesc =>
+      'Counts only what this computer sends through Myntra. Other devices are not counted, and your provider may bill differently: some count both directions, some count double.';
 }

@@ -4146,4 +4146,41 @@ class AppLocalizationsZh extends AppLocalizations {
   String nodeWarningHint(String service) {
     return '这个节点上，$service 从节点自己的 IP 出去，不走固定出口。';
   }
+
+  @override
+  String get setTrafficQuota => '设置流量额度';
+
+  @override
+  String get quotaResetDay => '每月重置日（1–31）';
+
+  @override
+  String get quotaLimit => '每月总流量（GB）';
+
+  @override
+  String get quotaResetDayInvalid => '请输入 1 到 31 之间的日期';
+
+  @override
+  String get quotaLimitInvalid => '请输入大于 0 的流量';
+
+  @override
+  String quotaUsed(String used, String limit) {
+    return '已用 $used / $limit GB';
+  }
+
+  @override
+  String quotaResetsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days 天后重置',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quotaLocalOnly => '本机统计';
+
+  @override
+  String get quotaLocalOnlyDesc =>
+      '只统计这台电脑经 Myntra 走的流量，统计不到其他设备，也和服务商自己的计费口径不同（有的上下行都算，有的按双倍算）。';
 }

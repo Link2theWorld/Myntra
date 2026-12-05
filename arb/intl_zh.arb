@@ -1266,5 +1266,14 @@
   "nodeUsed": "已用 {size}",
   "resetNodeUsage": "清零已用流量",
   "resetAllNodeUsage": "清零所有服务器的流量",
-  "nodeWarningHint": "这个节点上，{service} 从节点自己的 IP 出去，不走固定出口。"
+  "nodeWarningHint": "这个节点上，{service} 从节点自己的 IP 出去，不走固定出口。",
+  "setTrafficQuota": "设置流量额度",
+  "quotaResetDay": "每月重置日（1–31）",
+  "quotaLimit": "每月总流量（GB）",
+  "quotaResetDayInvalid": "请输入 1 到 31 之间的日期",
+  "quotaLimitInvalid": "请输入大于 0 的流量",
+  "quotaUsed": "已用 {used} / {limit} GB",
+  "quotaResetsIn": "{days, plural, other{{days} 天后重置}}",
+  "quotaLocalOnly": "本机统计",
+  "quotaLocalOnlyDesc": "只统计这台电脑经 Myntra 走的流量，统计不到其他设备，也和服务商自己的计费口径不同（有的上下行都算，有的按双倍算）。"
 }

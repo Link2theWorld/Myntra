@@ -1266,5 +1266,14 @@
   "nodeUsed": "Usado {size}",
   "resetNodeUsage": "Restablecer el tráfico",
   "resetAllNodeUsage": "Restablecer el tráfico de todos los servidores",
-  "nodeWarningHint": "En este servidor, {service} sale por la IP del propio servidor, no por la salida fija."
+  "nodeWarningHint": "En este servidor, {service} sale por la IP del propio servidor, no por la salida fija.",
+  "setTrafficQuota": "Definir cuota de tráfico",
+  "quotaResetDay": "Día de reinicio del mes (1–31)",
+  "quotaLimit": "Tráfico mensual (GB)",
+  "quotaResetDayInvalid": "Introduce un día del 1 al 31",
+  "quotaLimitInvalid": "Introduce una cantidad mayor que 0",
+  "quotaUsed": "Usado {used} / {limit} GB",
+  "quotaResetsIn": "{days, plural, =1{se reinicia mañana} other{se reinicia en {days} días}}",
+  "quotaLocalOnly": "Solo este equipo",
+  "quotaLocalOnlyDesc": "Solo cuenta lo que este equipo envía a través de Myntra. No cuenta otros dispositivos, y tu proveedor puede facturar distinto: algunos cuentan ambos sentidos y otros el doble."
 }

@@ -314,6 +314,21 @@ Map<String, dynamic> _$NodeTrafficToJson(_NodeTraffic instance) =>
       'download': instance.download,
     };
 
+_ServerQuota _$ServerQuotaFromJson(Map<String, dynamic> json) => _ServerQuota(
+  resetDay: (json['resetDay'] as num).toInt(),
+  limitGb: (json['limitGb'] as num).toDouble(),
+  used: (json['used'] as num?)?.toInt() ?? 0,
+  since: json['since'] == null ? null : DateTime.parse(json['since'] as String),
+);
+
+Map<String, dynamic> _$ServerQuotaToJson(_ServerQuota instance) =>
+    <String, dynamic>{
+      'resetDay': instance.resetDay,
+      'limitGb': instance.limitGb,
+      'used': instance.used,
+      'since': instance.since?.toIso8601String(),
+    };
+
 _Group _$GroupFromJson(Map<String, dynamic> json) => _Group(
   type: GroupType.parse(json['type'] as String),
   all:

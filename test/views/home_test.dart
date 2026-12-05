@@ -10,6 +10,7 @@ import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/add_server.dart';
 import 'package:fl_clash/views/home.dart';
+import 'package:fl_clash/views/server_quota.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -545,6 +546,92 @@ void main() {
         find.text('! ${currentAppLocalizations.nodeWarningHint('Claude')}'),
         findsNothing,
       );
+    });
+  });
+
+  group('server quotas', () {
+    test('gathers the nodes of a server with a quota under its bar, where '
+        'its first node was', () {
+      const tokyoNaive = Proxy(name: 'T1', type: 'Naive', server: 'tokyo');
+      const osaka = Proxy(name: 'O1', type: 'Naive', server: 'osaka');
+      const tokyoReality = Proxy(name: 'T2', type: 'Vless', server: 'tokyo');
+      const servers = [tokyoNaive, osaka, tokyoReality];
+
+      expect(serverListEntries(servers, const {}), servers);
+      expect(serverListEntries(servers, const {'tokyo'}), [
+        'tokyo',
+        tokyoNaive,
+        tokyoReality,
+        osaka,
+      ]);
+      expect(serverListEntries(servers, const {'osaka', 'tokyo'}), [
+        'tokyo',
+        tokyoNaive,
+        tokyoReality,
+        'osaka',
+        osaka,
+      ]);
+    });
+
+    test('the bar turns from green to yellow at 70% and red at 90%', () {
+      final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF3366FF));
+      const danger = Color(0xFFC0393B);
+
+      expect(ServerQuotaRow.colorOf(scheme, danger, 0.69), scheme.success);
+      expect(ServerQuotaRow.colorOf(scheme, danger, 0.7), scheme.warning);
+      expect(ServerQuotaRow.colorOf(scheme, danger, 0.89), scheme.warning);
+      expect(ServerQuotaRow.colorOf(scheme, danger, 0.9), danger);
+    });
+
+    testWidgets('a server with a quota shows what its nodes used together', (
+      tester,
+    ) async {
+      _useTallView(tester);
+      guard(const GuardStatus(state: GuardState.protected));
+      await tester.pumpWidget(
+        _app(
+          core: core,
+          groups: const [
+            Group(
+              name: myntraGroup,
+              type: GroupType.Selector,
+              now: 'T1',
+              hidden: false,
+              all: [
+                Proxy(name: 'T1', type: 'Naive', server: 'tokyo'),
+                Proxy(name: 'O1', type: 'Naive', server: 'osaka'),
+                Proxy(name: 'T2', type: 'Hysteria2', server: 'tokyo'),
+              ],
+            ),
+          ],
+          extra: [
+            serverQuotasProvider.overrideWithBuild(
+              (_, _) => {
+                'tokyo': ServerQuota(
+                  resetDay: 1,
+                  limitGb: 10,
+                  used: 3 * 1024 * 1024 * 1024 ~/ 2,
+                  since: DateTime.now(),
+                ),
+              },
+            ),
+          ],
+        ),
+      );
+      await tester.pump();
+
+      final l10n = currentAppLocalizations;
+      expect(find.byType(ServerQuotaRow), findsOneWidget);
+      expect(find.textContaining(l10n.quotaUsed('1.5', '10')), findsOneWidget);
+      expect(find.text(l10n.quotaLocalOnly), findsOneWidget);
+      final barTop = tester.getTopLeft(find.byType(ServerQuotaRow)).dy;
+      final rowTop = {
+        for (final name in ['T1', 'T2', 'O1'])
+          name: tester.getTopLeft(find.widgetWithText(ServerRow, name)).dy,
+      };
+      expect(barTop, lessThan(rowTop['T1']!));
+      expect(rowTop['T1']!, lessThan(rowTop['T2']!));
+      expect(rowTop['T2']!, lessThan(rowTop['O1']!));
     });
   });
 }

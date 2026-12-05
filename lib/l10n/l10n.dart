@@ -7715,6 +7715,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On this server, {service} leaves from the server\'s own IP, not the fixed exit.'**
   String nodeWarningHint(String service);
+
+  /// No description provided for @setTrafficQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'Set traffic quota'**
+  String get setTrafficQuota;
+
+  /// No description provided for @quotaResetDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset day of the month (1–31)'**
+  String get quotaResetDay;
+
+  /// No description provided for @quotaLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly traffic (GB)'**
+  String get quotaLimit;
+
+  /// No description provided for @quotaResetDayInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a day from 1 to 31'**
+  String get quotaResetDayInvalid;
+
+  /// No description provided for @quotaLimitInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount above 0'**
+  String get quotaLimitInvalid;
+
+  /// No description provided for @quotaUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used {used} / {limit} GB'**
+  String quotaUsed(String used, String limit);
+
+  /// No description provided for @quotaResetsIn.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 day to reset} other{{days} days to reset}}'**
+  String quotaResetsIn(int days);
+
+  /// No description provided for @quotaLocalOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This device only'**
+  String get quotaLocalOnly;
+
+  /// No description provided for @quotaLocalOnlyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts only what this computer sends through Myntra. Other devices are not counted, and your provider may bill differently: some count both directions, some count double.'**
+  String get quotaLocalOnlyDesc;
 }
 
 class _AppLocalizationsDelegate

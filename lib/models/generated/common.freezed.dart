@@ -4122,6 +4122,285 @@ as int,
 
 }
 
+
+/// @nodoc
+mixin _$ServerQuota {
+
+ int get resetDay; double get limitGb; int get used; DateTime? get since;
+/// Create a copy of ServerQuota
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ServerQuotaCopyWith<ServerQuota> get copyWith => _$ServerQuotaCopyWithImpl<ServerQuota>(this as ServerQuota, _$identity);
+
+  /// Serializes this ServerQuota to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ServerQuota;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ServerQuota&&(identical(other.resetDay, _this.resetDay) || other.resetDay == _this.resetDay)&&(identical(other.limitGb, _this.limitGb) || other.limitGb == _this.limitGb)&&(identical(other.used, _this.used) || other.used == _this.used)&&(identical(other.since, _this.since) || other.since == _this.since));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ServerQuota;
+  return Object.hash(runtimeType,_this.resetDay,_this.limitGb,_this.used,_this.since);
+}
+
+@override
+String toString() {
+  final _this = this as ServerQuota;
+  return 'ServerQuota(resetDay: ${_this.resetDay}, limitGb: ${_this.limitGb}, used: ${_this.used}, since: ${_this.since})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ServerQuotaCopyWith<$Res>  {
+  factory $ServerQuotaCopyWith(ServerQuota value, $Res Function(ServerQuota) _then) = _$ServerQuotaCopyWithImpl;
+@useResult
+$Res call({
+ int resetDay, double limitGb, int used, DateTime? since
+});
+
+
+
+
+}
+/// @nodoc
+class _$ServerQuotaCopyWithImpl<$Res>
+    implements $ServerQuotaCopyWith<$Res> {
+  _$ServerQuotaCopyWithImpl(this._self, this._then);
+
+  final ServerQuota _self;
+  final $Res Function(ServerQuota) _then;
+
+/// Create a copy of ServerQuota
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? resetDay = null,Object? limitGb = null,Object? used = null,Object? since = freezed,}) {
+  return _then(ServerQuota(
+resetDay: null == resetDay ? _self.resetDay : resetDay // ignore: cast_nullable_to_non_nullable
+as int,limitGb: null == limitGb ? _self.limitGb : limitGb // ignore: cast_nullable_to_non_nullable
+as double,used: null == used ? _self.used : used // ignore: cast_nullable_to_non_nullable
+as int,since: freezed == since ? _self.since : since // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ServerQuota].
+extension ServerQuotaPatterns on ServerQuota {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ServerQuota value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ServerQuota() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ServerQuota value)  $default,){
+final _that = this;
+switch (_that) {
+case _ServerQuota():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ServerQuota value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ServerQuota() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int resetDay,  double limitGb,  int used,  DateTime? since)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ServerQuota() when $default != null:
+return $default(_that.resetDay,_that.limitGb,_that.used,_that.since);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int resetDay,  double limitGb,  int used,  DateTime? since)  $default,) {final _that = this;
+switch (_that) {
+case _ServerQuota():
+return $default(_that.resetDay,_that.limitGb,_that.used,_that.since);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int resetDay,  double limitGb,  int used,  DateTime? since)?  $default,) {final _that = this;
+switch (_that) {
+case _ServerQuota() when $default != null:
+return $default(_that.resetDay,_that.limitGb,_that.used,_that.since);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ServerQuota implements ServerQuota {
+  const _ServerQuota({required this.resetDay, required this.limitGb, this.used = 0, this.since});
+  factory _ServerQuota.fromJson(Map<String, dynamic> json) => _$ServerQuotaFromJson(json);
+
+@override final  int resetDay;
+@override final  double limitGb;
+@override@JsonKey() final  int used;
+@override final  DateTime? since;
+
+/// Create a copy of ServerQuota
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ServerQuotaCopyWith<_ServerQuota> get copyWith => __$ServerQuotaCopyWithImpl<_ServerQuota>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ServerQuotaToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ServerQuota&&(identical(other.resetDay, resetDay) || other.resetDay == resetDay)&&(identical(other.limitGb, limitGb) || other.limitGb == limitGb)&&(identical(other.used, used) || other.used == used)&&(identical(other.since, since) || other.since == since));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,resetDay,limitGb,used,since);
+}
+
+@override
+String toString() {
+    return 'ServerQuota(resetDay: $resetDay, limitGb: $limitGb, used: $used, since: $since)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ServerQuotaCopyWith<$Res> implements $ServerQuotaCopyWith<$Res> {
+  factory _$ServerQuotaCopyWith(_ServerQuota value, $Res Function(_ServerQuota) _then) = __$ServerQuotaCopyWithImpl;
+@override @useResult
+$Res call({
+ int resetDay, double limitGb, int used, DateTime? since
+});
+
+
+
+
+}
+/// @nodoc
+class __$ServerQuotaCopyWithImpl<$Res>
+    implements _$ServerQuotaCopyWith<$Res> {
+  __$ServerQuotaCopyWithImpl(this._self, this._then);
+
+  final _ServerQuota _self;
+  final $Res Function(_ServerQuota) _then;
+
+/// Create a copy of ServerQuota
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? resetDay = null,Object? limitGb = null,Object? used = null,Object? since = freezed,}) {
+  return _then(_ServerQuota(
+resetDay: null == resetDay ? _self.resetDay : resetDay // ignore: cast_nullable_to_non_nullable
+as int,limitGb: null == limitGb ? _self.limitGb : limitGb // ignore: cast_nullable_to_non_nullable
+as double,used: null == used ? _self.used : used // ignore: cast_nullable_to_non_nullable
+as int,since: freezed == since ? _self.since : since // ignore: cast_nullable_to_non_nullable
+as DateTime?,
+  ));
+}
+
+
+}
+
 /// @nodoc
 mixin _$TrafficShow {
 

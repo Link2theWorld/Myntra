@@ -4468,4 +4468,42 @@ class AppLocalizationsEs extends AppLocalizations {
   String nodeWarningHint(String service) {
     return 'En este servidor, $service sale por la IP del propio servidor, no por la salida fija.';
   }
+
+  @override
+  String get setTrafficQuota => 'Definir cuota de tráfico';
+
+  @override
+  String get quotaResetDay => 'Día de reinicio del mes (1–31)';
+
+  @override
+  String get quotaLimit => 'Tráfico mensual (GB)';
+
+  @override
+  String get quotaResetDayInvalid => 'Introduce un día del 1 al 31';
+
+  @override
+  String get quotaLimitInvalid => 'Introduce una cantidad mayor que 0';
+
+  @override
+  String quotaUsed(String used, String limit) {
+    return 'Usado $used / $limit GB';
+  }
+
+  @override
+  String quotaResetsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'se reinicia en $days días',
+      one: 'se reinicia mañana',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quotaLocalOnly => 'Solo este equipo';
+
+  @override
+  String get quotaLocalOnlyDesc =>
+      'Solo cuenta lo que este equipo envía a través de Myntra. No cuenta otros dispositivos, y tu proveedor puede facturar distinto: algunos cuentan ambos sentidos y otros el doble.';
 }

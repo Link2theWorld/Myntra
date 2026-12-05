@@ -1508,5 +1508,31 @@
         "type": "String"
       }
     }
-  }
+  },
+  "setTrafficQuota": "Set traffic quota",
+  "quotaResetDay": "Reset day of the month (1–31)",
+  "quotaLimit": "Monthly traffic (GB)",
+  "quotaResetDayInvalid": "Enter a day from 1 to 31",
+  "quotaLimitInvalid": "Enter an amount above 0",
+  "quotaUsed": "Used {used} / {limit} GB",
+  "@quotaUsed": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "quotaResetsIn": "{days, plural, =1{1 day to reset} other{{days} days to reset}}",
+  "@quotaResetsIn": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "quotaLocalOnly": "This device only",
+  "quotaLocalOnlyDesc": "Counts only what this computer sends through Myntra. Other devices are not counted, and your provider may bill differently: some count both directions, some count double."
 }

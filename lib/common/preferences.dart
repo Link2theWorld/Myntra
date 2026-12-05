@@ -77,6 +77,27 @@ class Preferences {
     await preferences?.setString(nodeUsageKey, json.encode(usage));
   }
 
+  Future<Map<String, ServerQuota>> getServerQuotas() async {
+    try {
+      final preferences = await _store.value;
+      final quotas = preferences?.getString(serverQuotasKey);
+      if (quotas == null) return const {};
+      return {
+        for (final MapEntry(:key, :value)
+            in (json.decode(quotas) as Map<String, dynamic>).entries)
+          key: ServerQuota.fromJson(value as Map<String, Object?>),
+      };
+    } catch (e) {
+      commonPrint.log('getServerQuotas error $e', logLevel: LogLevel.warning);
+      return const {};
+    }
+  }
+
+  Future<void> saveServerQuotas(Map<String, ServerQuota> quotas) async {
+    final preferences = await _store.value;
+    await preferences?.setString(serverQuotasKey, json.encode(quotas));
+  }
+
   Future<void> saveShareState(SharedState shareState) async {
     final preferences = await _store.value;
     await preferences?.setString('sharedState', json.encode(shareState));

@@ -325,6 +325,85 @@ class NodeUsage extends _$NodeUsage with AutoDisposeNotifierMixin {
   }
 }
 
+/// Server host to its quota, keyed as the Core's `serverHost` writes it.
+@Riverpod(keepAlive: true)
+class ServerQuotas extends _$ServerQuotas with AutoDisposeNotifierMixin {
+  static const _saveDelay = Duration(seconds: 10);
+
+  Timer? _saveTimer;
+  var _restored = false;
+
+  @override
+  Map<String, ServerQuota> build() {
+    ref.onDispose(() => _saveTimer?.cancel());
+    unawaited(_restore());
+    return const {};
+  }
+
+  Future<void> _restore() async {
+    final saved = await preferences.getServerQuotas();
+    if (!ref.mounted) return;
+    _restored = true;
+    value = {...saved, ...state};
+  }
+
+  void set(
+    String host, {
+    required int resetDay,
+    required double limitGb,
+    DateTime? at,
+  }) {
+    final current = state[host];
+    value = {
+      ...state,
+      host: current == null
+          ? ServerQuota(
+              resetDay: resetDay,
+              limitGb: limitGb,
+              since: at ?? DateTime.now(),
+            )
+          : current.copyWith(resetDay: resetDay, limitGb: limitGb),
+    };
+    _save();
+  }
+
+  void remove(String host) {
+    value = {...state}..remove(host);
+    _save();
+  }
+
+  void add(Map<String, int> bytesByHost, [DateTime? at]) {
+    if (!ref.mounted) return;
+    final counted = {
+      for (final MapEntry(:key, :value) in bytesByHost.entries)
+        if (value > 0 && state[key] != null)
+          key: state[key]!.add(value, at ?? DateTime.now()),
+    };
+    if (counted.isEmpty) return;
+    value = {...state, ...counted};
+    _saveTimer ??= Timer(_saveDelay, _save);
+  }
+
+  void _save() {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    if (!_restored) return;
+    unawaited(preferences.saveServerQuotas(state));
+  }
+}
+
+/// Every node the Core knows, hidden UDP carriers included, to its server host.
+@Riverpod(keepAlive: true)
+Map<String, String> nodeServers(Ref ref) {
+  final servers = <String, String>{};
+  for (final group in ref.watch(groupsProvider)) {
+    for (final proxy in group.all) {
+      if (proxy.server.isNotEmpty) servers[proxy.name] = proxy.server;
+    }
+  }
+  return servers;
+}
+
 @Riverpod(keepAlive: true)
 class LoadedLocale extends _$LoadedLocale with AutoDisposeNotifierMixin {
   @override

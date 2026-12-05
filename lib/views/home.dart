@@ -10,7 +10,9 @@ import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/add_server.dart';
+import 'package:fl_clash/views/server_quota.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -354,6 +356,10 @@ class ServerList extends ConsumerWidget {
               if (serverProtocolOf(proxy) == filter) proxy,
           ];
     final selected = ref.watch(selectedProxyNameProvider(myntraGroup));
+    final quotaHosts = ref.watch(
+      serverQuotasProvider.select((quotas) => _Hosts(quotas.keys)),
+    );
+    final entries = serverListEntries(servers, quotaHosts.hosts);
     final style = AppTextStyle.callout.of(context);
     return DecoratedSliver(
       decoration: ShapeDecoration(
@@ -404,22 +410,27 @@ class ServerList extends ConsumerWidget {
               )
             else
               SliverPrismList(
-                itemCount: servers.length,
+                itemCount: entries.length,
                 itemExtent: _rowExtent,
-                itemBuilder: (_, index) {
-                  final name = servers[index].name;
-                  return ContextMenuRegion(
-                    menuBuilder: (_) => _usageMenu(appLocalizations, ref, name),
+                itemBuilder: (_, index) => switch (entries[index]) {
+                  final String host => ContextMenuRegion(
+                    menuBuilder: (_) => _quotaMenu(appLocalizations, host),
+                    child: ServerQuotaRow(host: host),
+                  ),
+                  final Proxy proxy => ContextMenuRegion(
+                    menuBuilder: (_) =>
+                        _serverMenu(appLocalizations, ref, proxy),
                     child: ServerRow(
-                      name: name,
-                      type: servers[index].type,
-                      warning: servers[index].warning,
-                      selected: name == selected,
+                      name: proxy.name,
+                      type: proxy.type,
+                      warning: proxy.warning,
+                      selected: proxy.name == selected,
                       onTap: () => ref
                           .read(proxiesActionProvider.notifier)
-                          .changeProxyDebounce(myntraGroup, name),
+                          .changeProxyDebounce(myntraGroup, proxy.name),
                     ),
-                  );
+                  ),
+                  _ => const SizedBox.shrink(),
                 },
               ),
             SliverToBoxAdapter(
@@ -452,17 +463,52 @@ class ServerList extends ConsumerWidget {
   }
 }
 
-List<PopupMenuItem> _usageMenu(
+/// Value equality, so usage counted against a quota leaves the list alone.
+@immutable
+class _Hosts {
+  _Hosts(Iterable<String> hosts) : hosts = hosts.toSet();
+
+  final Set<String> hosts;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Hosts && setEquals(other.hosts, hosts);
+
+  @override
+  int get hashCode => Object.hashAllUnordered(hosts);
+}
+
+/// Quota bars, as their hosts, each heading its server's [Proxy] rows.
+List<Object> serverListEntries(List<Proxy> servers, Set<String> quotaHosts) {
+  if (quotaHosts.isEmpty) return servers;
+  final gathered = <String, List<Proxy>>{};
+  for (final proxy in servers) {
+    if (quotaHosts.contains(proxy.server)) {
+      (gathered[proxy.server] ??= []).add(proxy);
+    }
+  }
+  return [
+    for (final proxy in servers)
+      if (gathered.remove(proxy.server) case final nodes?) ...[
+        proxy.server,
+        ...nodes,
+      ] else if (!quotaHosts.contains(proxy.server))
+        proxy,
+  ];
+}
+
+List<PopupMenuItem> _serverMenu(
   AppLocalizations appLocalizations,
   WidgetRef ref,
-  String name,
+  Proxy proxy,
 ) {
   final usage = ref.read(nodeUsageProvider.notifier);
   return [
+    if (proxy.server.isNotEmpty) ..._quotaMenu(appLocalizations, proxy.server),
     PopupMenuItem(
       glyph: AppGlyphs.reset,
       label: appLocalizations.resetNodeUsage,
-      onPressed: () => usage.reset(name),
+      onPressed: () => usage.reset(proxy.name),
     ),
     PopupMenuItem(
       glyph: AppGlyphs.reset,
@@ -471,6 +517,17 @@ List<PopupMenuItem> _usageMenu(
     ),
   ];
 }
+
+List<PopupMenuItem> _quotaMenu(
+  AppLocalizations appLocalizations,
+  String host,
+) => [
+  PopupMenuItem(
+    glyph: AppGlyphs.dataUsage,
+    label: appLocalizations.setTrafficQuota,
+    onPressed: () => showServerQuotaDialog(host),
+  ),
+];
 
 ServerProtocol? serverProtocolOf(Proxy proxy) {
   if (proxy.reality) return ServerProtocol.reality;
