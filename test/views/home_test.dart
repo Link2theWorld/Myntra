@@ -642,12 +642,10 @@ void main() {
           extra: [
             serverQuotasProvider.overrideWithBuild(
               (_, _) => {
-                'tokyo': ServerQuota(
+                'tokyo': const ServerQuota(
                   resetDay: 1,
                   limitGb: 10,
-                  used: 3 * 1024 * 1024 * 1024 ~/ 2,
-                  since: DateTime.now(),
-                ),
+                ).add({DateTime.now(): 3 * 1024 * 1024 * 1024 ~/ 2}),
               },
             ),
           ],
@@ -667,6 +665,23 @@ void main() {
       expect(barTop, lessThan(rowTop['T1']!));
       expect(rowTop['T1']!, lessThan(rowTop['T2']!));
       expect(rowTop['T2']!, lessThan(rowTop['O1']!));
+      final fill = tester.getSize(
+        find.descendant(
+          of: find.descendant(
+            of: find.byType(ServerQuotaRow),
+            matching: find.byType(FractionallySizedBox),
+          ),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      expect(fill.height, 4);
+      expect(fill.width, greaterThan(0));
+    });
+
+    test('an edited limit starts from every digit it was saved with', () {
+      expect(editableGb(2.25), '2.25');
+      expect(editableGb(100), '100');
+      expect(parseLimitGb(editableGb(0.125)), 0.125);
     });
   });
 
@@ -749,7 +764,7 @@ void main() {
     });
 
     testWidgets('skip ends the tips, and the setting brings them back from '
-        'the first', (tester) async {
+        'the first, seen through or not', (tester) async {
       _useView(tester, compact);
       guard(const GuardStatus(state: GuardState.protected));
       final container = ProviderContainer(
@@ -782,6 +797,13 @@ void main() {
       container
           .read(appSettingProvider.notifier)
           .update((state) => state.copyWith(homeTipsShown: false));
+      await settle(tester);
+      expect(bubbleWith(l10n.homeTipPurpose), findsOneWidget);
+
+      await tester.tap(find.text(l10n.homeTipNext));
+      await settle(tester);
+      expect(bubbleWith(l10n.homeTipRouting), findsOneWidget);
+      container.read(homeTipsReplayProvider.notifier).replay();
       await settle(tester);
       expect(bubbleWith(l10n.homeTipPurpose), findsOneWidget);
     });

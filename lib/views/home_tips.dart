@@ -177,6 +177,13 @@ class _HomeTipsLayerState extends ConsumerState<HomeTipsLayer> {
     });
   }
 
+  void _restart() {
+    setState(() {
+      _step = 0;
+      _placement = _placement?.unmeasured;
+    });
+  }
+
   void _finish() {
     ref
         .read(appSettingProvider.notifier)
@@ -239,16 +246,12 @@ class _HomeTipsLayerState extends ConsumerState<HomeTipsLayer> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(homeTipsReplayProvider, (_, _) => _restart());
     ref.listen(appSettingProvider.select((state) => state.homeTipsShown), (
       previous,
       shown,
     ) {
-      if (previous == true && !shown) {
-        setState(() {
-          _step = 0;
-          _placement = _placement?.unmeasured;
-        });
-      }
+      if (previous == true && !shown) _restart();
     });
     ref.watch(
       appSettingProvider.select(

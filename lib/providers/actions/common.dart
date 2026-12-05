@@ -103,12 +103,23 @@ class CommonAction extends _$CommonAction {
     });
     if (ref.read(serverQuotasProvider).isEmpty) return;
     final servers = ref.read(nodeServersProvider);
-    final bytesByHost = <String, int>{};
+    final now = DateTime.now();
+    final bytesByHost = <String, Map<DateTime, int>>{};
     for (final MapEntry(:key, :value) in nodes.entries) {
       final host = servers[key];
       if (host == null) continue;
-      bytesByHost[host] =
-          (bytesByHost[host] ?? 0) + value.upload + value.download;
+      final bytesAt = bytesByHost[host] ??= {};
+      final moved = value.quarterHours.isEmpty
+          ? {now: value.upload + value.download}
+          : {
+              for (final MapEntry(:key, :value) in value.quarterHours.entries)
+                DateTime.fromMillisecondsSinceEpoch(key * 1000): value,
+            };
+      for (final MapEntry(key: at, value: bytes) in moved.entries) {
+        if (bytes > 0) {
+          bytesAt.update(at, (sum) => sum + bytes, ifAbsent: () => bytes);
+        }
+      }
     }
     ref.read(serverQuotasProvider.notifier).add(bytesByHost);
   }

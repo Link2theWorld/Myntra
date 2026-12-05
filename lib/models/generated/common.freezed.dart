@@ -3847,7 +3847,7 @@ as num,
 /// @nodoc
 mixin _$NodeTraffic {
 
- int get up; int get down; int get upload; int get download;
+ int get up; int get down; int get upload; int get download; Map<int, int> get quarterHours;
 /// Create a copy of NodeTraffic
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3861,20 +3861,20 @@ $NodeTrafficCopyWith<NodeTraffic> get copyWith => _$NodeTrafficCopyWithImpl<Node
 @override
 bool operator ==(Object other) {
   final _this = this as NodeTraffic;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NodeTraffic&&(identical(other.up, _this.up) || other.up == _this.up)&&(identical(other.down, _this.down) || other.down == _this.down)&&(identical(other.upload, _this.upload) || other.upload == _this.upload)&&(identical(other.download, _this.download) || other.download == _this.download));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NodeTraffic&&(identical(other.up, _this.up) || other.up == _this.up)&&(identical(other.down, _this.down) || other.down == _this.down)&&(identical(other.upload, _this.upload) || other.upload == _this.upload)&&(identical(other.download, _this.download) || other.download == _this.download)&&const DeepCollectionEquality().equals(other.quarterHours, _this.quarterHours));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as NodeTraffic;
-  return Object.hash(runtimeType,_this.up,_this.down,_this.upload,_this.download);
+  return Object.hash(runtimeType,_this.up,_this.down,_this.upload,_this.download,const DeepCollectionEquality().hash(_this.quarterHours));
 }
 
 @override
 String toString() {
   final _this = this as NodeTraffic;
-  return 'NodeTraffic(up: ${_this.up}, down: ${_this.down}, upload: ${_this.upload}, download: ${_this.download})';
+  return 'NodeTraffic(up: ${_this.up}, down: ${_this.down}, upload: ${_this.upload}, download: ${_this.download}, quarterHours: ${_this.quarterHours})';
 }
 
 
@@ -3885,7 +3885,7 @@ abstract mixin class $NodeTrafficCopyWith<$Res>  {
   factory $NodeTrafficCopyWith(NodeTraffic value, $Res Function(NodeTraffic) _then) = _$NodeTrafficCopyWithImpl;
 @useResult
 $Res call({
- int up, int down, int upload, int download
+ int up, int down, int upload, int download, Map<int, int> quarterHours
 });
 
 
@@ -3902,13 +3902,14 @@ class _$NodeTrafficCopyWithImpl<$Res>
 
 /// Create a copy of NodeTraffic
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? up = null,Object? down = null,Object? upload = null,Object? download = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? up = null,Object? down = null,Object? upload = null,Object? download = null,Object? quarterHours = null,}) {
   return _then(NodeTraffic(
 up: null == up ? _self.up : up // ignore: cast_nullable_to_non_nullable
 as int,down: null == down ? _self.down : down // ignore: cast_nullable_to_non_nullable
 as int,upload: null == upload ? _self.upload : upload // ignore: cast_nullable_to_non_nullable
 as int,download: null == download ? _self.download : download // ignore: cast_nullable_to_non_nullable
-as int,
+as int,quarterHours: null == quarterHours ? _self.quarterHours : quarterHours // ignore: cast_nullable_to_non_nullable
+as Map<int, int>,
   ));
 }
 
@@ -3993,10 +3994,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int up,  int down,  int upload,  int download)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int up,  int down,  int upload,  int download,  Map<int, int> quarterHours)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NodeTraffic() when $default != null:
-return $default(_that.up,_that.down,_that.upload,_that.download);case _:
+return $default(_that.up,_that.down,_that.upload,_that.download,_that.quarterHours);case _:
   return orElse();
 
 }
@@ -4014,10 +4015,10 @@ return $default(_that.up,_that.down,_that.upload,_that.download);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int up,  int down,  int upload,  int download)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int up,  int down,  int upload,  int download,  Map<int, int> quarterHours)  $default,) {final _that = this;
 switch (_that) {
 case _NodeTraffic():
-return $default(_that.up,_that.down,_that.upload,_that.download);case _:
+return $default(_that.up,_that.down,_that.upload,_that.download,_that.quarterHours);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -4034,10 +4035,10 @@ return $default(_that.up,_that.down,_that.upload,_that.download);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int up,  int down,  int upload,  int download)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int up,  int down,  int upload,  int download,  Map<int, int> quarterHours)?  $default,) {final _that = this;
 switch (_that) {
 case _NodeTraffic() when $default != null:
-return $default(_that.up,_that.down,_that.upload,_that.download);case _:
+return $default(_that.up,_that.down,_that.upload,_that.download,_that.quarterHours);case _:
   return null;
 
 }
@@ -4049,13 +4050,20 @@ return $default(_that.up,_that.down,_that.upload,_that.download);case _:
 @JsonSerializable()
 
 class _NodeTraffic implements NodeTraffic {
-  const _NodeTraffic({this.up = 0, this.down = 0, this.upload = 0, this.download = 0});
+  const _NodeTraffic({this.up = 0, this.down = 0, this.upload = 0, this.download = 0,  Map<int, int> quarterHours = const {}}): _quarterHours = quarterHours;
   factory _NodeTraffic.fromJson(Map<String, dynamic> json) => _$NodeTrafficFromJson(json);
 
 @override@JsonKey() final  int up;
 @override@JsonKey() final  int down;
 @override@JsonKey() final  int upload;
 @override@JsonKey() final  int download;
+ final  Map<int, int> _quarterHours;
+@override@JsonKey() Map<int, int> get quarterHours {
+  if (_quarterHours is EqualUnmodifiableMapView) return _quarterHours;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_quarterHours);
+}
+
 
 /// Create a copy of NodeTraffic
 /// with the given fields replaced by the non-null parameter values.
@@ -4070,18 +4078,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NodeTraffic&&(identical(other.up, up) || other.up == up)&&(identical(other.down, down) || other.down == down)&&(identical(other.upload, upload) || other.upload == upload)&&(identical(other.download, download) || other.download == download));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NodeTraffic&&(identical(other.up, up) || other.up == up)&&(identical(other.down, down) || other.down == down)&&(identical(other.upload, upload) || other.upload == upload)&&(identical(other.download, download) || other.download == download)&&const DeepCollectionEquality().equals(other.quarterHours, _quarterHours));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,up,down,upload,download);
+    return Object.hash(runtimeType,up,down,upload,download,const DeepCollectionEquality().hash(_quarterHours));
 }
 
 @override
 String toString() {
-    return 'NodeTraffic(up: $up, down: $down, upload: $upload, download: $download)';
+    return 'NodeTraffic(up: $up, down: $down, upload: $upload, download: $download, quarterHours: $quarterHours)';
 }
 
 
@@ -4092,7 +4100,7 @@ abstract mixin class _$NodeTrafficCopyWith<$Res> implements $NodeTrafficCopyWith
   factory _$NodeTrafficCopyWith(_NodeTraffic value, $Res Function(_NodeTraffic) _then) = __$NodeTrafficCopyWithImpl;
 @override @useResult
 $Res call({
- int up, int down, int upload, int download
+ int up, int down, int upload, int download, Map<int, int> quarterHours
 });
 
 
@@ -4109,13 +4117,14 @@ class __$NodeTrafficCopyWithImpl<$Res>
 
 /// Create a copy of NodeTraffic
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? up = null,Object? down = null,Object? upload = null,Object? download = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? up = null,Object? down = null,Object? upload = null,Object? download = null,Object? quarterHours = null,}) {
   return _then(_NodeTraffic(
 up: null == up ? _self.up : up // ignore: cast_nullable_to_non_nullable
 as int,down: null == down ? _self.down : down // ignore: cast_nullable_to_non_nullable
 as int,upload: null == upload ? _self.upload : upload // ignore: cast_nullable_to_non_nullable
 as int,download: null == download ? _self.download : download // ignore: cast_nullable_to_non_nullable
-as int,
+as int,quarterHours: null == quarterHours ? _self._quarterHours : quarterHours // ignore: cast_nullable_to_non_nullable
+as Map<int, int>,
   ));
 }
 
@@ -4126,7 +4135,7 @@ as int,
 /// @nodoc
 mixin _$ServerQuota {
 
- int get resetDay; double get limitGb; int get used; DateTime? get since;
+ int get resetDay; double get limitGb; Map<String, int> get days;
 /// Create a copy of ServerQuota
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -4140,20 +4149,20 @@ $ServerQuotaCopyWith<ServerQuota> get copyWith => _$ServerQuotaCopyWithImpl<Serv
 @override
 bool operator ==(Object other) {
   final _this = this as ServerQuota;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ServerQuota&&(identical(other.resetDay, _this.resetDay) || other.resetDay == _this.resetDay)&&(identical(other.limitGb, _this.limitGb) || other.limitGb == _this.limitGb)&&(identical(other.used, _this.used) || other.used == _this.used)&&(identical(other.since, _this.since) || other.since == _this.since));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ServerQuota&&(identical(other.resetDay, _this.resetDay) || other.resetDay == _this.resetDay)&&(identical(other.limitGb, _this.limitGb) || other.limitGb == _this.limitGb)&&const DeepCollectionEquality().equals(other.days, _this.days));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ServerQuota;
-  return Object.hash(runtimeType,_this.resetDay,_this.limitGb,_this.used,_this.since);
+  return Object.hash(runtimeType,_this.resetDay,_this.limitGb,const DeepCollectionEquality().hash(_this.days));
 }
 
 @override
 String toString() {
   final _this = this as ServerQuota;
-  return 'ServerQuota(resetDay: ${_this.resetDay}, limitGb: ${_this.limitGb}, used: ${_this.used}, since: ${_this.since})';
+  return 'ServerQuota(resetDay: ${_this.resetDay}, limitGb: ${_this.limitGb}, days: ${_this.days})';
 }
 
 
@@ -4164,7 +4173,7 @@ abstract mixin class $ServerQuotaCopyWith<$Res>  {
   factory $ServerQuotaCopyWith(ServerQuota value, $Res Function(ServerQuota) _then) = _$ServerQuotaCopyWithImpl;
 @useResult
 $Res call({
- int resetDay, double limitGb, int used, DateTime? since
+ int resetDay, double limitGb, Map<String, int> days
 });
 
 
@@ -4181,13 +4190,12 @@ class _$ServerQuotaCopyWithImpl<$Res>
 
 /// Create a copy of ServerQuota
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? resetDay = null,Object? limitGb = null,Object? used = null,Object? since = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? resetDay = null,Object? limitGb = null,Object? days = null,}) {
   return _then(ServerQuota(
 resetDay: null == resetDay ? _self.resetDay : resetDay // ignore: cast_nullable_to_non_nullable
 as int,limitGb: null == limitGb ? _self.limitGb : limitGb // ignore: cast_nullable_to_non_nullable
-as double,used: null == used ? _self.used : used // ignore: cast_nullable_to_non_nullable
-as int,since: freezed == since ? _self.since : since // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as double,days: null == days ? _self.days : days // ignore: cast_nullable_to_non_nullable
+as Map<String, int>,
   ));
 }
 
@@ -4272,10 +4280,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int resetDay,  double limitGb,  int used,  DateTime? since)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int resetDay,  double limitGb,  Map<String, int> days)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ServerQuota() when $default != null:
-return $default(_that.resetDay,_that.limitGb,_that.used,_that.since);case _:
+return $default(_that.resetDay,_that.limitGb,_that.days);case _:
   return orElse();
 
 }
@@ -4293,10 +4301,10 @@ return $default(_that.resetDay,_that.limitGb,_that.used,_that.since);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int resetDay,  double limitGb,  int used,  DateTime? since)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int resetDay,  double limitGb,  Map<String, int> days)  $default,) {final _that = this;
 switch (_that) {
 case _ServerQuota():
-return $default(_that.resetDay,_that.limitGb,_that.used,_that.since);case _:
+return $default(_that.resetDay,_that.limitGb,_that.days);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -4313,10 +4321,10 @@ return $default(_that.resetDay,_that.limitGb,_that.used,_that.since);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int resetDay,  double limitGb,  int used,  DateTime? since)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int resetDay,  double limitGb,  Map<String, int> days)?  $default,) {final _that = this;
 switch (_that) {
 case _ServerQuota() when $default != null:
-return $default(_that.resetDay,_that.limitGb,_that.used,_that.since);case _:
+return $default(_that.resetDay,_that.limitGb,_that.days);case _:
   return null;
 
 }
@@ -4328,13 +4336,18 @@ return $default(_that.resetDay,_that.limitGb,_that.used,_that.since);case _:
 @JsonSerializable()
 
 class _ServerQuota implements ServerQuota {
-  const _ServerQuota({required this.resetDay, required this.limitGb, this.used = 0, this.since});
+  const _ServerQuota({required this.resetDay, required this.limitGb,  Map<String, int> days = const {}}): _days = days;
   factory _ServerQuota.fromJson(Map<String, dynamic> json) => _$ServerQuotaFromJson(json);
 
 @override final  int resetDay;
 @override final  double limitGb;
-@override@JsonKey() final  int used;
-@override final  DateTime? since;
+ final  Map<String, int> _days;
+@override@JsonKey() Map<String, int> get days {
+  if (_days is EqualUnmodifiableMapView) return _days;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_days);
+}
+
 
 /// Create a copy of ServerQuota
 /// with the given fields replaced by the non-null parameter values.
@@ -4349,18 +4362,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ServerQuota&&(identical(other.resetDay, resetDay) || other.resetDay == resetDay)&&(identical(other.limitGb, limitGb) || other.limitGb == limitGb)&&(identical(other.used, used) || other.used == used)&&(identical(other.since, since) || other.since == since));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ServerQuota&&(identical(other.resetDay, resetDay) || other.resetDay == resetDay)&&(identical(other.limitGb, limitGb) || other.limitGb == limitGb)&&const DeepCollectionEquality().equals(other.days, _days));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,resetDay,limitGb,used,since);
+    return Object.hash(runtimeType,resetDay,limitGb,const DeepCollectionEquality().hash(_days));
 }
 
 @override
 String toString() {
-    return 'ServerQuota(resetDay: $resetDay, limitGb: $limitGb, used: $used, since: $since)';
+    return 'ServerQuota(resetDay: $resetDay, limitGb: $limitGb, days: $days)';
 }
 
 
@@ -4371,7 +4384,7 @@ abstract mixin class _$ServerQuotaCopyWith<$Res> implements $ServerQuotaCopyWith
   factory _$ServerQuotaCopyWith(_ServerQuota value, $Res Function(_ServerQuota) _then) = __$ServerQuotaCopyWithImpl;
 @override @useResult
 $Res call({
- int resetDay, double limitGb, int used, DateTime? since
+ int resetDay, double limitGb, Map<String, int> days
 });
 
 
@@ -4388,13 +4401,12 @@ class __$ServerQuotaCopyWithImpl<$Res>
 
 /// Create a copy of ServerQuota
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? resetDay = null,Object? limitGb = null,Object? used = null,Object? since = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? resetDay = null,Object? limitGb = null,Object? days = null,}) {
   return _then(_ServerQuota(
 resetDay: null == resetDay ? _self.resetDay : resetDay // ignore: cast_nullable_to_non_nullable
 as int,limitGb: null == limitGb ? _self.limitGb : limitGb // ignore: cast_nullable_to_non_nullable
-as double,used: null == used ? _self.used : used // ignore: cast_nullable_to_non_nullable
-as int,since: freezed == since ? _self.since : since // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as double,days: null == days ? _self._days : days // ignore: cast_nullable_to_non_nullable
+as Map<String, int>,
   ));
 }
 

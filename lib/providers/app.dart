@@ -347,22 +347,12 @@ class ServerQuotas extends _$ServerQuotas with AutoDisposeNotifierMixin {
     value = {...saved, ...state};
   }
 
-  void set(
-    String host, {
-    required int resetDay,
-    required double limitGb,
-    DateTime? at,
-  }) {
-    final current = state[host];
+  void set(String host, {required int resetDay, required double limitGb}) {
     value = {
       ...state,
-      host: current == null
-          ? ServerQuota(
-              resetDay: resetDay,
-              limitGb: limitGb,
-              since: at ?? DateTime.now(),
-            )
-          : current.copyWith(resetDay: resetDay, limitGb: limitGb),
+      host:
+          state[host]?.copyWith(resetDay: resetDay, limitGb: limitGb) ??
+          ServerQuota(resetDay: resetDay, limitGb: limitGb),
     };
     _save();
   }
@@ -372,24 +362,25 @@ class ServerQuotas extends _$ServerQuotas with AutoDisposeNotifierMixin {
     _save();
   }
 
-  void add(Map<String, int> bytesByHost, [DateTime? at]) {
+  void add(Map<String, Map<DateTime, int>> bytesByHost) {
     if (!ref.mounted) return;
     final counted = {
       for (final MapEntry(:key, :value) in bytesByHost.entries)
-        if (value > 0 && state[key] != null)
-          key: state[key]!.add(value, at ?? DateTime.now()),
+        if (value.isNotEmpty && state[key] != null) key: state[key]!.add(value),
     };
     if (counted.isEmpty) return;
     value = {...state, ...counted};
     _saveTimer ??= Timer(_saveDelay, _save);
   }
 
-  void _save() {
+  Future<void> flush() {
     _saveTimer?.cancel();
     _saveTimer = null;
-    if (!_restored) return;
-    unawaited(preferences.saveServerQuotas(state));
+    if (!_restored) return Future.value();
+    return preferences.saveServerQuotas(state);
   }
+
+  void _save() => unawaited(flush());
 }
 
 /// Every node the Core knows, hidden UDP carriers included, to its server host.
@@ -516,6 +507,15 @@ class Init extends _$Init with AutoDisposeNotifierMixin {
   bool build() {
     return false;
   }
+}
+
+/// Bumped each time the tips are asked for again, seen through or not.
+@Riverpod(keepAlive: true)
+class HomeTipsReplay extends _$HomeTipsReplay with AutoDisposeNotifierMixin {
+  @override
+  int build() => 0;
+
+  void replay() => value = state + 1;
 }
 
 @Riverpod(keepAlive: true)

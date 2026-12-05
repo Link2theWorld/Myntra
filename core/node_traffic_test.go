@@ -45,6 +45,26 @@ func TestNodeTrafficDropsRatesOnceTheWatchStopsTicking(t *testing.T) {
 	}
 }
 
+func TestNodeTrafficDatesItsBytesByTheQuarterHourTheyMoved(t *testing.T) {
+	ledger := nodeTrafficLedger{pending: map[string]nodeTrafficCount{}}
+	slotEnd := time.Unix(1_780_000_000-1_780_000_000%quarterHour-1, 0)
+	ledger.record(map[string]nodeTrafficCount{"hk": {upload: 4, download: 9}}, slotEnd)
+	ledger.record(map[string]nodeTrafficCount{"hk": {download: 7}, "jp": {}}, slotEnd.Add(time.Second))
+
+	traffic := ledger.drain(slotEnd.Add(time.Hour))
+	start := slotEnd.Unix() + 1
+	want := map[int64]int64{start - quarterHour: 13, start: 7}
+	if got := traffic["hk"].QuarterHours; len(got) != 2 || got[start-quarterHour] != 13 || got[start] != 7 {
+		t.Fatalf("quarter hours: %v, want %v", got, want)
+	}
+	if got := traffic["jp"].QuarterHours; got != nil {
+		t.Fatalf("an idle node: %v", got)
+	}
+	if got := ledger.drain(slotEnd.Add(time.Hour))["hk"].QuarterHours; got != nil {
+		t.Fatalf("a second read: %v", got)
+	}
+}
+
 func TestProxyViewMarksRealityNodes(t *testing.T) {
 	vless := func(withReality bool) map[string]any {
 		mapping := map[string]any{

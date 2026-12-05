@@ -1112,7 +1112,7 @@ final class ServerQuotasProvider
   }
 }
 
-String _$serverQuotasHash() => r'4d02b46b2f04193f757fc5f90a6a17ee9be19bb1';
+String _$serverQuotasHash() => r'1d2be960d2332a78cb92b699be54408029008b88';
 
 /// Server host to its quota, keyed as the Core's `serverHost` writes it.
 
@@ -1844,6 +1844,64 @@ abstract class _$Init extends $Notifier<bool> {
             as $ClassProviderElement<
               AnyNotifier<bool, bool>,
               bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// Bumped each time the tips are asked for again, seen through or not.
+
+@ProviderFor(HomeTipsReplay)
+final homeTipsReplayProvider = HomeTipsReplayProvider._();
+
+/// Bumped each time the tips are asked for again, seen through or not.
+final class HomeTipsReplayProvider
+    extends $NotifierProvider<HomeTipsReplay, int> {
+  /// Bumped each time the tips are asked for again, seen through or not.
+  HomeTipsReplayProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'homeTipsReplayProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$homeTipsReplayHash();
+
+  @$internal
+  @override
+  HomeTipsReplay create() => HomeTipsReplay();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+}
+
+String _$homeTipsReplayHash() => r'4da2daec74401fb7833b92340a5fa3a0453beb4a';
+
+/// Bumped each time the tips are asked for again, seen through or not.
+
+abstract class _$HomeTipsReplay extends $Notifier<int> {
+  int build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int, int>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int, int>,
+              int,
               Object?,
               Object?
             >;

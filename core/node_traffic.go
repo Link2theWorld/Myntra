@@ -5,11 +5,15 @@ import (
 	"time"
 )
 
+const quarterHour = int64(15 * time.Minute / time.Second)
+
 type NodeTraffic struct {
 	Up       int64 `json:"up"`
 	Down     int64 `json:"down"`
 	Upload   int64 `json:"upload"`
 	Download int64 `json:"download"`
+	// Keyed by the Unix second each quarter hour starts at, to date late reads.
+	QuarterHours map[int64]int64 `json:"quarterHours,omitempty"`
 }
 
 type nodeTrafficCount struct {
@@ -19,9 +23,10 @@ type nodeTrafficCount struct {
 type nodeTrafficLedger struct {
 	mu sync.Mutex
 	// Bytes since the host last read them: one reader, so a read drains.
-	pending map[string]nodeTrafficCount
-	rates   map[string]nodeTrafficCount
-	ratesAt time.Time
+	pending      map[string]nodeTrafficCount
+	quarterHours map[string]map[int64]int64
+	rates        map[string]nodeTrafficCount
+	ratesAt      time.Time
 }
 
 var currentNodeTraffic = nodeTrafficLedger{
@@ -31,11 +36,22 @@ var currentNodeTraffic = nodeTrafficLedger{
 func (l *nodeTrafficLedger) record(tick map[string]nodeTrafficCount, at time.Time) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.quarterHours == nil {
+		l.quarterHours = map[string]map[int64]int64{}
+	}
+	slot := at.Unix() - at.Unix()%quarterHour
 	for node, count := range tick {
 		total := l.pending[node]
 		total.upload += count.upload
 		total.download += count.download
 		l.pending[node] = total
+		if count.upload+count.download == 0 {
+			continue
+		}
+		if l.quarterHours[node] == nil {
+			l.quarterHours[node] = map[int64]int64{}
+		}
+		l.quarterHours[node][slot] += count.upload + count.download
 	}
 	l.rates = tick
 	l.ratesAt = at
@@ -48,7 +64,11 @@ func (l *nodeTrafficLedger) drain(now time.Time) map[string]NodeTraffic {
 	fresh := now.Sub(l.ratesAt) <= 2*requestTrafficInterval
 	result := map[string]NodeTraffic{}
 	for node, count := range l.pending {
-		result[node] = NodeTraffic{Upload: count.upload, Download: count.download}
+		result[node] = NodeTraffic{
+			Upload:       count.upload,
+			Download:     count.download,
+			QuarterHours: l.quarterHours[node],
+		}
 	}
 	if fresh {
 		for node, rate := range l.rates {
@@ -58,6 +78,7 @@ func (l *nodeTrafficLedger) drain(now time.Time) map[string]NodeTraffic {
 		}
 	}
 	clear(l.pending)
+	clear(l.quarterHours)
 	return result
 }
 

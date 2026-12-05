@@ -135,11 +135,16 @@ void main() {
     });
 
     test('adds the bytes of every node of a server with a quota to that '
-        'server, hidden carriers included', () async {
+        'server on the day they moved, hidden carriers included', () async {
+      String day(DateTime at) =>
+          '${at.year}-${at.month.toString().padLeft(2, '0')}'
+          '-${at.day.toString().padLeft(2, '0')}';
+      final now = DateTime.now();
+      final yesterday = DateTime(now.year, now.month, now.day - 1, 12);
       await mockPreferences({
         'server_quotas':
-            '{"a.example":{"resetDay":1,"limitGb":10,"used":5,'
-            '"since":"${DateTime.now().toIso8601String()}"}}',
+            '{"a.example":{"resetDay":1,"limitGb":10,'
+            '"days":{"${day(now)}":5}}}',
       });
       final container = buildContainer();
       container.read(serverQuotasProvider);
@@ -161,10 +166,13 @@ void main() {
         ),
       ];
       when(() => core.getNodeTraffic()).thenAnswer(
-        (_) async => const {
-          'A naive': NodeTraffic(upload: 10, download: 20),
-          'A hy2': NodeTraffic(download: 40),
-          'B naive': NodeTraffic(upload: 99),
+        (_) async => {
+          'A naive': const NodeTraffic(upload: 10, download: 20),
+          'A hy2': NodeTraffic(
+            download: 40,
+            quarterHours: {yesterday.millisecondsSinceEpoch ~/ 1000: 40},
+          ),
+          'B naive': const NodeTraffic(upload: 99),
         },
       );
 
@@ -172,7 +180,7 @@ void main() {
 
       final quotas = container.read(serverQuotasProvider);
       expect(quotas.keys, ['a.example']);
-      expect(quotas['a.example']!.used, 75);
+      expect(quotas['a.example']!.days, {day(now): 35, day(yesterday): 40});
     });
 
     test('swallows a core failure and leaves the total untouched', () async {

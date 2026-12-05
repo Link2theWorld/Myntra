@@ -19,6 +19,12 @@ double? parseLimitGb(String text) {
   return limit != null && limit.isFinite && limit > 0 ? limit : null;
 }
 
+/// Every digit the limit was saved with, so saving it unchanged keeps it.
+String editableGb(double gb) {
+  final text = gb.toString();
+  return text.endsWith('.0') ? text.substring(0, text.length - 2) : text;
+}
+
 String formatGb(num gb) {
   final fixed = gb.toStringAsFixed(1);
   return fixed.endsWith('.0') ? fixed.substring(0, fixed.length - 2) : fixed;
@@ -40,7 +46,7 @@ class _ServerQuotaDialogState extends ConsumerState<ServerQuotaDialog> {
     text: '${_quota?.resetDay ?? 1}',
   );
   late final _limit = TextEditingController(
-    text: _quota == null ? '' : formatGb(_quota.limitGb),
+    text: _quota == null ? '' : editableGb(_quota.limitGb),
   );
 
   @override
@@ -228,6 +234,7 @@ class ServerQuotaRow extends ConsumerWidget {
               ),
               child: FractionallySizedBox(
                 widthFactor: share,
+                heightFactor: 1,
                 child: DecoratedBox(
                   decoration: ShapeDecoration(
                     color: color,

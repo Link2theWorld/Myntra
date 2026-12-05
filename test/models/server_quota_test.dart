@@ -38,44 +38,57 @@ void main() {
       expect(quota.daysToReset(DateTime(2026, 7, 4, 23)), 1);
     });
 
-    test('traffic from before the period counts as nothing and the next '
-        'bytes start it over', () {
-      final quota = ServerQuota(
+    test('bytes count on the day they moved, even when read after the '
+        'reset', () {
+      final quota = const ServerQuota(resetDay: 1, limitGb: 10).add({
+        DateTime(2026, 5, 31, 23, 45): 9 * gb,
+        DateTime(2026, 6, 1, 0, 15): 100,
+      });
+
+      expect(quota.usedAt(DateTime(2026, 5, 31, 23, 59)), 9 * gb);
+      expect(quota.shareAt(DateTime(2026, 5, 31, 23, 59)), closeTo(0.9, 1e-9));
+      expect(quota.usedAt(DateTime(2026, 6, 2)), 100);
+      expect(
+        quota.add({DateTime(2026, 6, 3): 50}).usedAt(DateTime(2026, 6, 3)),
+        150,
+      );
+    });
+
+    test('a new reset day keeps the bytes from after it', () {
+      final quota = const ServerQuota(
         resetDay: 1,
         limitGb: 10,
-        used: 9 * gb,
-        since: DateTime(2026, 5, 3),
-      );
+      ).add({DateTime(2026, 5, 10): 2 * gb, DateTime(2026, 5, 18): 3 * gb});
+      final now = DateTime(2026, 5, 20);
 
-      expect(quota.usedAt(DateTime(2026, 5, 31)), 9 * gb);
-      expect(quota.shareAt(DateTime(2026, 5, 31)), closeTo(0.9, 1e-9));
-      expect(quota.usedAt(DateTime(2026, 6, 1)), 0);
+      expect(quota.usedAt(now), 5 * gb);
+      expect(quota.copyWith(resetDay: 15).usedAt(now), 3 * gb);
+    });
 
-      final next = quota.add(100, DateTime(2026, 6, 2));
-      expect(next.used, 100);
-      expect(next.since, DateTime(2026, 6, 2));
-      expect(next.add(50, DateTime(2026, 6, 3)).used, 150);
+    test('drops days older than two months', () {
+      final quota = const ServerQuota(
+        resetDay: 1,
+        limitGb: 10,
+      ).add({DateTime(2026, 1, 5): 7}).add({DateTime(2026, 4, 1): 8});
+
+      expect(quota.days, {'2026-04-01': 8});
     });
 
     test('the share stops at the whole allowance', () {
-      final quota = ServerQuota(
+      final quota = const ServerQuota(
         resetDay: 1,
         limitGb: 1,
-        used: 3 * gb,
-        since: DateTime(2026, 5, 1),
-      );
+      ).add({DateTime(2026, 5, 1): 3 * gb});
 
       expect(quota.shareAt(DateTime(2026, 5, 2)), 1);
       expect(quota.usedGbAt(DateTime(2026, 5, 2)), 3);
     });
 
     test('survives a round trip through JSON', () {
-      final quota = ServerQuota(
+      final quota = const ServerQuota(
         resetDay: 9,
         limitGb: 2.5,
-        used: 42,
-        since: DateTime(2026, 5, 9, 8, 30),
-      );
+      ).add({DateTime(2026, 5, 9, 8, 30): 42});
 
       expect(ServerQuota.fromJson(quota.toJson()), quota);
     });

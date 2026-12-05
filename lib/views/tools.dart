@@ -249,6 +249,7 @@ class _HomeTipsItem extends ConsumerWidget {
         ref
             .read(appSettingProvider.notifier)
             .update((state) => state.copyWith(homeTipsShown: false));
+        ref.read(homeTipsReplayProvider.notifier).replay();
         ref.read(currentPageLabelProvider.notifier).toPage(PageLabel.dashboard);
       },
     );
