@@ -874,12 +874,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get externalLink => 'Внешняя ссылка';
 
   @override
-  String get otherContributors => 'Другие участники';
-
-  @override
-  String get appIconDesign => 'Дизайн значка приложения';
-
-  @override
   String get autoCloseConnections => 'Автозакрытие соединений';
 
   @override
@@ -4344,6 +4338,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get exitChecking => 'Проверяем адрес выхода';
+
+  @override
+  String currentNode(String name) {
+    return 'Узел $name';
+  }
 
   @override
   String udpVia(String name) {

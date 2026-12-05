@@ -2,7 +2,7 @@
 import 'dart:convert';
 import 'dart:ffi' show Abi;
 
-const releaseFilePrefix = 'FlClash';
+const releaseFilePrefix = 'Myntra';
 
 enum ReleaseLine { dev, rs }
 
@@ -86,8 +86,6 @@ typedef SelfUpdateAsset = ({
 /// replace: the Windows build Inno Setup installed, or a macOS app bundle
 /// this user can write.
 SelfUpdateAsset? selfUpdateAssetFor(Abi abi, {required bool replaceable}) {
-  SelfUpdateAsset apk(ReleaseArch arch) =>
-      (os: ReleaseOs.android, arch: arch, form: null, extension: 'apk');
   SelfUpdateAsset setup(ReleaseArch arch) => (
     os: ReleaseOs.windows,
     arch: arch,
@@ -97,9 +95,6 @@ SelfUpdateAsset? selfUpdateAssetFor(Abi abi, {required bool replaceable}) {
   SelfUpdateAsset dmg(ReleaseArch arch) =>
       (os: ReleaseOs.macos, arch: arch, form: null, extension: 'dmg');
   return switch (abi) {
-    Abi.androidArm64 => apk(ReleaseArch.arm64),
-    Abi.androidArm => apk(ReleaseArch.armv7),
-    Abi.androidX64 => apk(ReleaseArch.amd64),
     Abi.windowsX64 when replaceable => setup(ReleaseArch.amd64),
     Abi.windowsArm64 when replaceable => setup(ReleaseArch.arm64),
     Abi.macosArm64 when replaceable => dmg(ReleaseArch.arm64),

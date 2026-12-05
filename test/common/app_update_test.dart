@@ -14,29 +14,14 @@ void main() {
   }
 
   group('selfUpdateAssetFor', () {
-    test('names the APK built for the running ABI', () {
-      expect(
-        nameOn(Abi.androidArm64, replaceable: false),
-        'FlClash-0.9.4-android-arm64.apk',
-      );
-      expect(
-        nameOn(Abi.androidArm, replaceable: false),
-        'FlClash-0.9.4-android-armv7.apk',
-      );
-      expect(
-        nameOn(Abi.androidX64, replaceable: false),
-        'FlClash-0.9.4-android-amd64.apk',
-      );
-    });
-
     test('names the Windows installer only for an installed build', () {
       expect(
         nameOn(Abi.windowsX64, replaceable: true),
-        'FlClash-0.9.4-windows-amd64-setup.exe',
+        'Myntra-0.9.4-windows-amd64-setup.exe',
       );
       expect(
         nameOn(Abi.windowsArm64, replaceable: true),
-        'FlClash-0.9.4-windows-arm64-setup.exe',
+        'Myntra-0.9.4-windows-arm64-setup.exe',
       );
       expect(nameOn(Abi.windowsX64, replaceable: false), isNull);
     });
@@ -44,32 +29,39 @@ void main() {
     test('names the macOS dmg only for a bundle the updater can replace', () {
       expect(
         nameOn(Abi.macosArm64, replaceable: true),
-        'FlClash-0.9.4-macos-arm64.dmg',
+        'Myntra-0.9.4-macos-arm64.dmg',
       );
       expect(
         nameOn(Abi.macosX64, replaceable: true),
-        'FlClash-0.9.4-macos-amd64.dmg',
+        'Myntra-0.9.4-macos-amd64.dmg',
       );
       expect(nameOn(Abi.macosArm64, replaceable: false), isNull);
     });
 
-    test('leaves Linux to the release page', () {
-      for (final abi in [Abi.linuxX64, Abi.linuxArm64]) {
+    test('leaves Android and Linux, which ship no release, to the release '
+        'page', () {
+      for (final abi in [
+        Abi.androidArm64,
+        Abi.androidArm,
+        Abi.androidX64,
+        Abi.linuxX64,
+        Abi.linuxArm64,
+      ]) {
         expect(nameOn(abi, replaceable: true), isNull);
       }
     });
   });
 
   test('asks for the files a rebuild tag published', () {
-    final asset = selfUpdateAssetFor(Abi.androidArm64, replaceable: false)!;
+    final asset = selfUpdateAssetFor(Abi.windowsX64, replaceable: true)!;
 
     expect(
       updateAssetName('v0.9.4-pre.1+2', asset),
-      'FlClash-0.9.4-pre.1.2-android-arm64.apk',
+      'Myntra-0.9.4-pre.1.2-windows-amd64-setup.exe',
     );
     expect(
       updateChecksumsName('v0.9.4-pre.1+2'),
-      'FlClash-0.9.4-pre.1.2-SHA256SUMS',
+      'Myntra-0.9.4-pre.1.2-SHA256SUMS',
     );
   });
 
@@ -114,5 +106,13 @@ void main() {
 
     expect(arguments, containsAll(['/SILENT', '/SUPPRESSMSGBOXES']));
     expect(arguments, contains('/updatefrom=4242'));
+    expect(arguments.where((a) => a.contains('updatefor')), isEmpty);
+  });
+
+  test('windowsUpdateArguments names the user whose app it replaces', () {
+    expect(
+      windowsUpdateArguments(4242, user: 'Li Lei'),
+      endsWith(' /updatefrom=4242 "/updatefor=Li Lei"'),
+    );
   });
 }

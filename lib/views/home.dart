@@ -154,6 +154,7 @@ class _StatusCardState extends ConsumerState<StatusCard>
             ),
           )
         : null;
+    final node = ref.watch(selectedProxyNameProvider(myntraGroup));
     final lineStyle = AppTextStyle.subheadline
         .of(context)
         .copyWith(color: colors.inkMuted);
@@ -188,13 +189,36 @@ class _StatusCardState extends ConsumerState<StatusCard>
                     ),
               style: lineStyle.copyWith(color: colors.ink),
             ),
+            if (node != null &&
+                node.isNotEmpty &&
+                !_builtinOutbounds.contains(node)) ...[
+              const SizedBox(height: 2),
+              NodeText(
+                message: appLocalizations.currentNode,
+                name: node,
+                type: ref.watch(
+                  groupsProvider.select((groups) => _nodeType(groups, node)),
+                ),
+                style: lineStyle.copyWith(color: colors.ink),
+              ),
+            ],
             const SizedBox(height: 2),
-            Text(
-              _status.udp.isEmpty
-                  ? appLocalizations.udpBlocked
-                  : appLocalizations.udpVia(_status.udp),
-              style: lineStyle.copyWith(color: colors.ink),
-            ),
+            if (_status.udp.isEmpty)
+              Text(
+                appLocalizations.udpBlocked,
+                style: lineStyle.copyWith(color: colors.ink),
+              )
+            else
+              NodeText(
+                message: appLocalizations.udpVia,
+                name: _status.udp,
+                type: ref.watch(
+                  groupsProvider.select(
+                    (groups) => _nodeType(groups, _status.udp),
+                  ),
+                ),
+                style: lineStyle.copyWith(color: colors.ink),
+              ),
             if (_status.udp.isEmpty)
               Text(
                 appLocalizations.udpPairHint,
@@ -228,6 +252,16 @@ class _StatusCardState extends ConsumerState<StatusCard>
       ),
     );
   }
+}
+
+/// Searches hidden groups too: the UDP carrier is often a paired-away hy2 node.
+String _nodeType(List<Group> groups, String name) {
+  for (final group in groups) {
+    for (final proxy in group.all) {
+      if (proxy.name == name) return proxy.type;
+    }
+  }
+  return '';
 }
 
 class RoutingSwitch extends ConsumerWidget {
@@ -277,9 +311,9 @@ class ServerList extends ConsumerWidget {
         .getGroup(myntraGroup);
     final servers = [
       for (final proxy in group?.all ?? const <Proxy>[])
-        if (!_builtinOutbounds.contains(proxy.name)) proxy.name,
+        if (!_builtinOutbounds.contains(proxy.name)) proxy,
     ];
-    final selected = group?.now;
+    final selected = ref.watch(selectedProxyNameProvider(myntraGroup));
     final style = AppTextStyle.callout.of(context);
     return DecoratedSliver(
       decoration: ShapeDecoration(
@@ -318,11 +352,12 @@ class ServerList extends ConsumerWidget {
                 itemCount: servers.length,
                 itemExtent: _rowExtent,
                 itemBuilder: (_, index) => ServerRow(
-                  name: servers[index],
-                  selected: servers[index] == selected,
+                  name: servers[index].name,
+                  type: servers[index].type,
+                  selected: servers[index].name == selected,
                   onTap: () => ref
                       .read(proxiesActionProvider.notifier)
-                      .changeProxyDebounce(myntraGroup, servers[index]),
+                      .changeProxyDebounce(myntraGroup, servers[index].name),
                 ),
               ),
             SliverToBoxAdapter(
@@ -359,11 +394,13 @@ class ServerRow extends StatelessWidget {
   const ServerRow({
     super.key,
     required this.name,
+    required this.type,
     required this.selected,
     required this.onTap,
   });
 
   final String name;
+  final String type;
   final bool selected;
   final VoidCallback onTap;
 
@@ -378,6 +415,11 @@ class ServerRow extends StatelessWidget {
       child: Row(
         spacing: 8,
         children: [
+          GlyphIcon(
+            ProtocolGlyphs.of(type),
+            size: 18,
+            color: selected ? colors.accent : colors.inkMuted,
+          ),
           Expanded(
             child: Text(
               name,

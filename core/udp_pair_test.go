@@ -6,6 +6,7 @@ import (
 
 	"github.com/metacubex/mihomo/config"
 	C "github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/tunnel"
 )
 
 type stubNode struct {
@@ -34,6 +35,46 @@ func TestPairUDPTakesTheHy2NodeOfTheSelectedServer(t *testing.T) {
 
 	if err != nil || carrier.Name() != hy2A.name {
 		t.Fatalf("pairUDP = %v, %v, want %s", carrier, err, hy2A.name)
+	}
+}
+
+func TestPairUDPKeepsToTheLineOfTheSelectedNode(t *testing.T) {
+	const server = "192.0.2.7:443"
+	tcpOnly := stubNode{name: "N Tokyo L66", tp: C.Http, addr: server}
+	otherLine := stubNode{name: "H Tokyo L172", tp: C.Hysteria2, addr: server, udp: true}
+	sameLine := stubNode{name: "H Tokyo L66", tp: C.Hysteria2, addr: server, udp: true}
+	sameLineVless := stubNode{name: "R Tokyo L66", tp: C.Vless, addr: server, udp: true}
+
+	carrier, err := pairUDP(tcpOnly, []C.Proxy{otherLine, sameLineVless, sameLine})
+
+	if err != nil || carrier.Name() != sameLine.name {
+		t.Fatalf("pairUDP = %v, %v, want the hy2 node of the same line %s", carrier, err, sameLine.name)
+	}
+}
+
+func TestPairUDPMatchesTheLineBeforeThePlace(t *testing.T) {
+	const server = "192.0.2.7:443"
+	tcpOnly := stubNode{name: "JP Tokyo L66 Naive", tp: C.Naive, addr: server}
+	sameLine := stubNode{name: "L66 Hysteria2", tp: C.Hysteria2, addr: server, udp: true}
+	samePlace := stubNode{name: "JP Tokyo L172 TUIC", tp: C.Tuic, addr: server, udp: true}
+
+	carrier, err := pairUDP(tcpOnly, []C.Proxy{samePlace, sameLine})
+
+	if err != nil || carrier.Name() != sameLine.name {
+		t.Fatalf("pairUDP = %v, %v, want the node of the same line %s", carrier, err, sameLine.name)
+	}
+}
+
+func TestPairUDPTellsLinesWithoutNumbersApartByName(t *testing.T) {
+	const server = "192.0.2.7:443"
+	tcpOnly := stubNode{name: "N Galaxy 2x", tp: C.Http, addr: server}
+	numbered := stubNode{name: "H L66 2x", tp: C.Hysteria2, addr: server, udp: true}
+	named := stubNode{name: "H Galaxy 1x", tp: C.Hysteria2, addr: server, udp: true}
+
+	carrier, err := pairUDP(tcpOnly, []C.Proxy{numbered, named})
+
+	if err != nil || carrier.Name() != named.name {
+		t.Fatalf("pairUDP = %v, %v, want the node named for the same line %s", carrier, err, named.name)
 	}
 }
 
@@ -80,5 +121,53 @@ func TestLockdownSendsUDPToItsCarrierBeforeTheGroup(t *testing.T) {
 	}
 	if _, err := parseLockdownRules(routingGlobal); err != nil {
 		t.Errorf("global rules: %v", err)
+	}
+}
+
+const pairedProfile = `
+mode: global
+proxies:
+  - {name: Osaka hy2, type: hysteria2, server: 192.0.2.2, port: 443, password: test}
+  - {name: Tokyo http, type: http, server: 192.0.2.1, port: 443}
+  - {name: Tokyo hy2, type: hysteria2, server: 192.0.2.1, port: 443, password: test}
+  - {name: Kyoto hy2, type: hysteria2, server: 192.0.2.3, port: 443, password: test}
+`
+
+func applyLockedProxies(t *testing.T, selectedMap map[string]string) {
+	t.Helper()
+	cfg := loadLockedProfile(t, pairedProfile)
+	tunnel.UpdateProxies(cfg.Proxies, cfg.Providers)
+	patchSelectGroup(selectedMap)
+}
+
+func lockdownPick(t *testing.T) string {
+	t.Helper()
+	selector, err := selectableGroup(lockdownGroup)
+	if err != nil {
+		t.Fatalf("selectableGroup = %v", err)
+	}
+	return selector.Now()
+}
+
+func TestASavedPickOutlivesTheRebuiltGroupAndUDPFollowsIt(t *testing.T) {
+	withLockdown(t)
+	keepTunnel(t)
+	recordRoutes(t)
+
+	applyLockedProxies(t, map[string]string{lockdownGroup: "Tokyo http"})
+	if pick, udp := lockdownPick(t), udpCarrierFor(); pick != "Tokyo http" || udp != "Tokyo hy2" {
+		t.Fatalf("pick %q with UDP via %q, want the saved Tokyo http paired with Tokyo hy2", pick, udp)
+	}
+
+	if result := handleChangeProxy(&ChangeProxyParams{GroupName: lockdownGroup, ProxyName: "Kyoto hy2"}); result.Message != "" {
+		t.Fatalf("handleChangeProxy = %+v", result)
+	}
+	if udp := udpCarrierFor(); udp != "Kyoto hy2" {
+		t.Fatalf("UDP via %q after switching to Kyoto hy2", udp)
+	}
+
+	applyLockedProxies(t, map[string]string{lockdownGroup: "Kyoto hy2"})
+	if pick, udp := lockdownPick(t), udpCarrierFor(); pick != "Kyoto hy2" || udp != "Kyoto hy2" {
+		t.Errorf("after a rebuild: pick %q with UDP via %q, want the saved Kyoto hy2 for both", pick, udp)
 	}
 }

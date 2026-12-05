@@ -632,7 +632,8 @@ text when `Glyph.matchTextDirection` is set.
 `AnimatedGlyph` drives a `GlyphIcon` from its `filled` flag and pops briefly when it fills. A glyph whose shape follows
 some other state, like the sidebar toggle that tracks the pane's width, is a builder such as
 `Glyphs.sidebar(progress)`. A glyph a `prism_ui` component draws goes in `Glyphs`, which `AppGlyphs` forwards under
-the same name; any other glyph goes in `AppGlyphs`. Either way it goes in the list `test/icons/glyph_painter_test.dart` runs
+the same name; a proxy protocol's goes in `ProtocolGlyphs`, whose `of` picks it from a node's type; any other glyph goes
+in `AppGlyphs`. Wherever it goes, it goes in the list `test/icons/glyph_painter_test.dart` runs
 through its checks; it is named for what it means in the app, one glyph per meaning, with SF Symbols and Fluent as the
 reference for the metaphor. Tests find one with `find.byGlyph` from `test/helpers/glyph_finders.dart`.
 
@@ -1701,6 +1702,8 @@ What the hook protocol forces:
 
 - `PATH` arrives unextended, so `runCommand` appends the Homebrew, Go and rustup locations that Xcode's and Gradle's
   stripped `PATH` hides.
+- `SDKROOT` is filtered out, and the `clang` that Xcode's `PATH` puts first has no default SDK, so for a darwin target
+  `goEnvironment` sets it from `xcrun --sdk macosx --show-sdk-path`; without it cgo finds no `stdlib.h`.
 - The hook does not know the build mode: the protocol carries none and `linkingEnabled` only says whether link hooks
   run, so nothing in the hook branches on debug versus release. It cannot tell `flutter test` from a build either; the
   `build_assets: false` user-define in the root `pubspec.yaml` is the one switch (see `.agents/commands.md`), and
@@ -1799,15 +1802,22 @@ and step without building, for any platform.
   Linux binary name and window class come from `BINARY_NAME` and `APPLICATION_ID` in `linux/CMakeLists.txt`.
   `windows/packaging/exe/inno_setup.iss` takes `{{NAME}}` placeholders, filled by `innoVariables`, and nothing else.
 - Names come from `releaseAssetName` in `lib/common/release_asset.dart`, which the in-app updater also uses:
-  `FlClash-<version>-<os>-<arch>[-<form>].<ext>`. The version is the `v*` tag on `HEAD` without its `v` and with `+`
+  `Myntra-<version>-<os>-<arch>[-<form>].<ext>`. The version is the `v*` tag on `HEAD` without its `v` and with `+`
   turned into `.` (GitHub rewrites `+` in asset names), else `<pubspec version>-nightly.<commit date>.<sha7>`. The
   version alone tells the lines apart: the line is `rs` when `build_config.yaml` names `concord_dir` and `dev` when it
   names `core_dir`, whatever the branch, and an rs version starts its prerelease with `rs` (`0.9.5-rs.1`,
   `0.9.5-rs.nightly.…`). The packager refuses a tag of the other line. The form is `setup` or `portable` on Windows
   and absent elsewhere.
-- Each run writes `dist/manifest.json` and `FlClash-<version>-SHA256SUMS`. The release job merges the per-platform
+- Each run writes `dist/manifest.json` and `Myntra-<version>-SHA256SUMS`. The release job merges the per-platform
   runs with `dart run tool/package.dart merge`, checks the result with `check` (Release File Names in `commands.md`),
-  and its release notes, Homebrew cask and F-Droid copy read names from the merged manifest.
+  and its release notes read names from the merged manifest.
+- An in-app update quits through `SystemAction.exitForUpdate`, which leaves a run's kill switch engaged and records
+  `resume_after_update`, so the installer works behind the block and the relaunched app starts the run again
+  instead of releasing it. The Windows installer kills the Core (filters stay) and relaunches the app; the macOS
+  swap script reopens it, and the swapped Core asks for the administrator password again. Until a privileged Core
+  engages or releases, everything but the Core (Windows) or root (macOS) stays blocked.
+- The Windows uninstaller runs `MyntraCore.exe --release-kill-switch` after it kills the app, because the WFP
+  filters outlive the Core and would otherwise block the machine until a reboot.
 - Kept from the fork's patches: package trees normalized to 0755/0644 before `dpkg-deb`, `rpmbuild` and
   `appimagetool` (see Linux Helper below); `dpkg-deb -Zxz`, because the dpkg of UOS and other Debian derivatives
   cannot unpack Ubuntu's default zstd; `StartupWMClass` in every desktop entry; an `AppRun` that passes its arguments

@@ -237,7 +237,10 @@ void main() {
         'body': ?body,
         'assets': [
           if (uploaded) {'name': updateChecksumsName(tag)},
-          {'name': 'FlClash-${releaseVersionOfTag(tag)}-android-arm64.apk'},
+          {
+            'name':
+                'Myntra-${releaseVersionOfTag(tag)}-windows-amd64-setup.exe',
+          },
         ],
       };
     }

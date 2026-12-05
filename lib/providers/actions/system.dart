@@ -5,6 +5,7 @@ class SystemAction extends _$SystemAction {
   CoreController get _core => ref.read(coreHandlerProvider);
 
   SystemExitCoordinator? _exitCoordinator;
+  bool _holdKillSwitch = false;
 
   @override
   void build() {}
@@ -97,16 +98,35 @@ class SystemAction extends _$SystemAction {
     await windowPort?.close();
   }
 
+  /// A run keeps its kill switch engaged until the relaunched app resumes it.
+  Future<void> exitForUpdate() async {
+    if (system.isDesktop && ref.read(isStartProvider)) {
+      try {
+        await preferences.saveResumeAfterUpdate();
+        _holdKillSwitch = true;
+      } catch (error) {
+        commonPrint.log(
+          'Saving the run for after the update failed: ${compactError(error)}',
+          logLevel: LogLevel.warning,
+        );
+      }
+    }
+    await handleExit();
+  }
+
   @protected
   Future<void> closeCore() async {
-    await _releaseKillSwitch();
+    if (!_holdKillSwitch) {
+      await releaseKillSwitch();
+    }
     await _core.close();
     commonPrint.log('exit');
   }
 
   /// A Core that is killed keeps the machine blocked, so quitting stops the
   /// listener first.
-  Future<void> _releaseKillSwitch() async {
+  @protected
+  Future<void> releaseKillSwitch() async {
     if (!system.isDesktop) return;
     try {
       await _core.stopListener().timeout(const Duration(seconds: 1));

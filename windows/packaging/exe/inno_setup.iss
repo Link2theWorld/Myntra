@@ -30,7 +30,8 @@ function CloseHandle(hObject: THandle): BOOL;
   external 'CloseHandle@kernel32.dll stdcall';
 
 // The app passes /updatefrom=<pid> (windowsUpdateArguments in lib/common)
-// and exits on its own, stopping the Core and clearing the system proxy.
+// and exits on its own, stopping the Core and clearing the system proxy. A
+// run leaves its kill switch engaged for the relaunched app to resume.
 function UpdatingAppPid: Integer;
 begin
   Result := StrToIntDef(ExpandConstant('{param:updatefrom|0}'), 0);
@@ -39,6 +40,22 @@ end;
 function IsAppUpdate: Boolean;
 begin
   Result := UpdatingAppPid > 0;
+end;
+
+// An administrator who approved the update for a standard user would get the
+// app in their own account, where it finds no run to resume and lifts the
+// block that run left. That user starts it again instead.
+function IsUpdatingUser: Boolean;
+var
+  User: String;
+begin
+  User := ExpandConstant('{param:updatefor|}');
+  Result := (User = '') or (CompareText(User, GetUserNameString) = 0);
+end;
+
+function RelaunchAfterUpdate: Boolean;
+begin
+  Result := IsAppUpdate and IsUpdatingUser;
 end;
 
 procedure WaitForUpdatingApp;
@@ -79,6 +96,19 @@ begin
   if FileExists(HelperPath) then
   begin
     Exec(HelperPath, 'uninstall', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  end;
+end;
+
+// The Core's filters outlive it, and no app is left to lift them.
+procedure ReleaseKillSwitch;
+var
+  CorePath: String;
+  ResultCode: Integer;
+begin
+  CorePath := ExpandConstant('{app}\\MyntraCore.exe');
+  if FileExists(CorePath) then
+  begin
+    Exec(CorePath, '--release-kill-switch', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   end;
 end;
 
@@ -143,6 +173,7 @@ function InitializeUninstall(): Boolean;
 begin
   UnregisterHelperService;
   KillProcesses;
+  ReleaseKillSwitch;
   ClearStaleProxy;
   Result := True;
 end;
@@ -187,4 +218,4 @@ Name: "{autoprograms}\\{{DISPLAY_NAME}}"; Filename: "{app}\\{{EXECUTABLE_NAME}}"
 Name: "{autodesktop}\\{{DISPLAY_NAME}}"; Filename: "{app}\\{{EXECUTABLE_NAME}}"; Tasks: desktopicon
 [Run]
 Filename: "{app}\\{{EXECUTABLE_NAME}}"; Description: "{cm:LaunchProgram,{{DISPLAY_NAME}}}"; Flags: runascurrentuser nowait postinstall skipifsilent
-Filename: "{app}\\{{EXECUTABLE_NAME}}"; Flags: runascurrentuser nowait; Check: IsAppUpdate
+Filename: "{app}\\{{EXECUTABLE_NAME}}"; Flags: runascurrentuser nowait; Check: RelaunchAfterUpdate

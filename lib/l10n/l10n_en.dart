@@ -874,12 +874,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get externalLink => 'External link';
 
   @override
-  String get otherContributors => 'Other contributors';
-
-  @override
-  String get appIconDesign => 'App icon design';
-
-  @override
   String get autoCloseConnections => 'Auto close connections';
 
   @override
@@ -4347,6 +4341,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exitChecking => 'Checking the exit address';
+
+  @override
+  String currentNode(String name) {
+    return 'Node $name';
+  }
 
   @override
   String udpVia(String name) {

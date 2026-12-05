@@ -847,12 +847,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get externalLink => '外部リンク';
 
   @override
-  String get otherContributors => 'その他の貢献者';
-
-  @override
-  String get appIconDesign => 'アプリアイコンのデザイン';
-
-  @override
   String get autoCloseConnections => '接続を自動的に閉じる';
 
   @override
@@ -4139,6 +4133,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get exitChecking => '出口アドレスを確認中';
+
+  @override
+  String currentNode(String name) {
+    return 'ノード $name';
+  }
 
   @override
   String udpVia(String name) {

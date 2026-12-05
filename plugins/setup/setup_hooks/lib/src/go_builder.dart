@@ -87,11 +87,7 @@ class GoBuilder {
     );
   }
 
-  Map<String, String> _buildEnvironment(Target target) => {
-    'GOOS': target.goos,
-    'GOARCH': target.goarch,
-    'CGO_ENABLED': target.usesCgo ? '1' : '0',
-  };
+  Map<String, String> _buildEnvironment(Target target) => goEnvironment(target);
 
   // Package-level vars in mihomo copy constant.Version during init, so only the
   // linker can set it for every reader.
@@ -231,6 +227,32 @@ class GoBuilder {
     }
     return inputs;
   }
+}
+
+Map<String, String> goEnvironment(
+  Target target, {
+  String? Function() macosSdkPath = xcrunMacosSdkPath,
+}) => {
+  'GOOS': target.goos,
+  'GOARCH': target.goarch,
+  'CGO_ENABLED': target.usesCgo ? '1' : '0',
+  if (target.goos == 'darwin') 'SDKROOT': ?macosSdkPath(),
+};
+
+/// hooks_runner drops SDKROOT, without which cgo's clang finds no C headers.
+String? xcrunMacosSdkPath() {
+  if (!Platform.isMacOS) return null;
+  try {
+    final result = runCommand('xcrun', ['--sdk', 'macosx', '--show-sdk-path']);
+    final path = (result.stdout as String).trim();
+    if (path.isNotEmpty) return path;
+    _log.warning('xcrun gave no macOS SDK path');
+  } on CommandFailedException catch (error) {
+    _log.warning('No macOS SDK from xcrun: $error');
+  } on ProcessException catch (error) {
+    _log.warning('Cannot run xcrun: ${error.message}');
+  }
+  return null;
 }
 
 final class _CronetLibrary {

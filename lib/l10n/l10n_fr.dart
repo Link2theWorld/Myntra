@@ -884,12 +884,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get externalLink => 'Lien externe';
 
   @override
-  String get otherContributors => 'Autres contributeurs';
-
-  @override
-  String get appIconDesign => 'Conception de l’icône de l’app';
-
-  @override
   String get autoCloseConnections => 'Fermer les connexions automatiquement';
 
   @override
@@ -4398,6 +4392,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get exitChecking => 'Vérification de l’adresse de sortie';
+
+  @override
+  String currentNode(String name) {
+    return 'Nœud $name';
+  }
 
   @override
   String udpVia(String name) {

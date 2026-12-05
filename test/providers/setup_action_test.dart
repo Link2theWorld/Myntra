@@ -92,9 +92,13 @@ class TestSetupAction extends SetupAction {
   DateTime? serviceStart;
   Completer<DateTime?>? serviceRead;
   int killSwitchReleases = 0;
+  GuardState guard = GuardState.protected;
 
   @override
   Future<void> releaseKillSwitch() async => killSwitchReleases++;
+
+  @override
+  Future<GuardState> guardState() async => guard;
 
   @override
   Future<DateTime?> serviceStartTime() =>
@@ -897,6 +901,34 @@ void main() {
       expect(action.killSwitchReleases, system.isDesktop ? 1 : 0);
     });
 
+    test('resumes the run an update left blocked, once', () async {
+      await mockPreferences({resumeAfterUpdateKey: true});
+      container.read(appSettingProvider.notifier).value = const AppSettingProps(
+        autoRun: false,
+      );
+
+      await container.read(setupActionProvider.notifier).initStatus();
+
+      expect(action.coreRunningCalls, [true]);
+      expect(action.killSwitchReleases, 0);
+      expect(await preferences.hasResumeAfterUpdate(), isFalse);
+    });
+
+    test('keeps owing the resume while the new run does not guard', () async {
+      await mockPreferences({resumeAfterUpdateKey: true});
+      addTearDown(mockPreferences);
+      container.read(appSettingProvider.notifier).value = const AppSettingProps(
+        autoRun: false,
+      );
+      action.guard = GuardState.exposed;
+
+      await container.read(setupActionProvider.notifier).initStatus();
+
+      expect(action.coreRunningCalls, [true]);
+      expect(action.killSwitchReleases, 0);
+      expect(await preferences.hasResumeAfterUpdate(), isTrue);
+    });
+
     test('takes over a run the service already has without pushing the config '
         'it runs again, which would make url-test groups re-pick', () async {
       final lastConfigMd5 = globalState.lastConfigMd5;
@@ -995,6 +1027,24 @@ void main() {
 
       expect(await action.requestAdmin(true), isFalse);
       expect(action.authorizeCalls, 2);
+    });
+
+    test('a refused password keeps tun on while an update block is held, so '
+        'the next start asks again', () async {
+      loadAppLocalizations(const Locale('en'));
+      await mockPreferences({resumeAfterUpdateKey: true});
+      addTearDown(mockPreferences);
+      container
+          .read(patchClashConfigProvider.notifier)
+          .update((state) => state.copyWith.tun(enable: true));
+      action.authorizeResult = AuthorizeCode.error;
+
+      expect(await action.requestAdmin(true), isTrue);
+      expect(container.read(patchClashConfigProvider).tun.enable, isTrue);
+      expect(
+        container.read(authorizedTunEnableProvider),
+        TunAuthorizationState.none,
+      );
     });
   });
 
@@ -1378,6 +1428,37 @@ void main() {
         verify(() => core.setupConfig(any())).called(1);
       },
     );
+
+    test('every apply hands the Core the saved picks, since it rebuilds the '
+        'groups they live in', () async {
+      final profile = Profile.normal(
+        label: 'p',
+      ).copyWith(selectedMap: const {'Myntra': 'Tokyo'});
+      final core = _MockCoreHandlerInterface();
+      final pushed = <SetupParams>[];
+      when(() => core.setupConfig(any())).thenAnswer((invocation) async {
+        pushed.add(invocation.positionalArguments.single as SetupParams);
+      });
+      final scoped = ProviderContainer(
+        overrides: [
+          profilesProvider.overrideWith(() => TestProfiles([profile])),
+          currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+          setupStateProvider.overrideWith((_, _) => nullProfileSetupState),
+          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+          setupActionProvider.overrideWith(SetupAction.new),
+        ],
+      );
+      addTearDown(scoped.dispose);
+      final setupAction = scoped.read(setupActionProvider.notifier);
+
+      await setupAction.applyProfile(force: true);
+      await setupAction.applyProfile(force: true);
+
+      expect(pushed.map((params) => params.selectedMap), [
+        {'Myntra': 'Tokyo'},
+        {'Myntra': 'Tokyo'},
+      ]);
+    });
 
     test(
       'a profile that fails to build still pushes the empty config to core',

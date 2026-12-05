@@ -65,60 +65,38 @@ Future<void> _writeRelease(String directory) async {
 void main() {
   test('reads the names the site asks for from its script', () {
     expect(siteAssetNames(_read(siteScript), _version), [
-      'FlClash-0.9.5-android-arm64.apk',
-      'FlClash-0.9.5-android-armv7.apk',
-      'FlClash-0.9.5-android-amd64.apk',
-      'FlClash-0.9.5-windows-amd64-setup.exe',
-      'FlClash-0.9.5-windows-arm64-setup.exe',
-      'FlClash-0.9.5-windows-amd64-portable.zip',
-      'FlClash-0.9.5-windows-arm64-portable.zip',
-      'FlClash-0.9.5-macos-arm64.dmg',
-      'FlClash-0.9.5-macos-amd64.dmg',
-      'FlClash-0.9.5-linux-amd64.deb',
-      'FlClash-0.9.5-linux-arm64.deb',
-      'FlClash-0.9.5-linux-amd64.rpm',
-      'FlClash-0.9.5-linux-arm64.rpm',
-      'FlClash-0.9.5-linux-amd64.AppImage',
-      'FlClash-0.9.5-linux-arm64.AppImage',
-      'FlClash-0.9.5-SHA256SUMS',
+      'Myntra-0.9.5-windows-amd64-setup.exe',
+      'Myntra-0.9.5-windows-arm64-setup.exe',
+      'Myntra-0.9.5-windows-amd64-portable.zip',
+      'Myntra-0.9.5-windows-arm64-portable.zip',
+      'Myntra-0.9.5-macos-arm64.dmg',
+      'Myntra-0.9.5-macos-amd64.dmg',
+      'Myntra-0.9.5-SHA256SUMS',
     ]);
   });
 
   test('reads every link of the release notes template', () {
-    final names = releaseNotesAssetNames(_read(releaseNotesTemplate), _version);
-
-    expect(names, hasLength(15));
-    expect(names.toSet(), hasLength(15));
     expect(
-      names,
-      containsAll([
-        'FlClash-0.9.5-windows-arm64-setup.exe',
-        'FlClash-0.9.5-windows-arm64-portable.zip',
-        'FlClash-0.9.5-linux-arm64.AppImage',
-        'FlClash-0.9.5-linux-arm64.deb',
-        'FlClash-0.9.5-linux-arm64.rpm',
+      releaseNotesAssetNames(_read(releaseNotesTemplate), _version),
+      unorderedEquals([
+        'Myntra-0.9.5-windows-amd64-setup.exe',
+        'Myntra-0.9.5-windows-amd64-portable.zip',
+        'Myntra-0.9.5-windows-arm64-setup.exe',
+        'Myntra-0.9.5-windows-arm64-portable.zip',
+        'Myntra-0.9.5-macos-arm64.dmg',
+        'Myntra-0.9.5-macos-amd64.dmg',
       ]),
     );
-  });
-
-  test('reads both disk images of the Homebrew cask', () {
-    expect(homebrewAssetNames(_read(homebrewCaskTemplate), _version), [
-      'FlClash-0.9.5-macos-arm64.dmg',
-      'FlClash-0.9.5-macos-amd64.dmg',
-    ]);
   });
 
   test('lists each installer the updater downloads', () {
     expect(
       updaterAssetNames(_version),
       unorderedEquals([
-        'FlClash-0.9.5-android-arm64.apk',
-        'FlClash-0.9.5-android-armv7.apk',
-        'FlClash-0.9.5-android-amd64.apk',
-        'FlClash-0.9.5-windows-amd64-setup.exe',
-        'FlClash-0.9.5-windows-arm64-setup.exe',
-        'FlClash-0.9.5-macos-arm64.dmg',
-        'FlClash-0.9.5-macos-amd64.dmg',
+        'Myntra-0.9.5-windows-amd64-setup.exe',
+        'Myntra-0.9.5-windows-arm64-setup.exe',
+        'Myntra-0.9.5-macos-arm64.dmg',
+        'Myntra-0.9.5-macos-amd64.dmg',
       ]),
     );
   });
@@ -127,13 +105,6 @@ void main() {
     expect(
       () => siteAssetNames(
         _read(siteScript).replaceFirst('macos-arm64.dmg', r'macos-${arch}.dmg'),
-        _version,
-      ),
-      throwsA(isA<PackageError>()),
-    );
-    expect(
-      () => homebrewAssetNames(
-        _read(homebrewCaskTemplate).replaceFirst('FlClash-', 'FlClash-LINE-'),
         _version,
       ),
       throwsA(isA<PackageError>()),
@@ -155,10 +126,10 @@ void main() {
     test('names each reader of a missing file', () async {
       await _writeRelease(temp.path);
       File(
-        p.join(temp.path, 'FlClash-0.9.5-windows-arm64-setup.exe'),
+        p.join(temp.path, 'Myntra-0.9.5-windows-arm64-setup.exe'),
       ).deleteSync();
 
-      const missing = 'FlClash-0.9.5-windows-arm64-setup.exe, which is missing';
+      const missing = 'Myntra-0.9.5-windows-arm64-setup.exe, which is missing';
       expect(releaseContractFailures(Directory.current.path, temp.path), [
         '$siteScript looks for $missing',
         '$releaseNotesTemplate looks for $missing',
@@ -168,12 +139,12 @@ void main() {
 
     test('catches a checksum file that misstates an installer', () async {
       await _writeRelease(temp.path);
-      final sums = File(p.join(temp.path, 'FlClash-0.9.5-SHA256SUMS'));
+      final sums = File(p.join(temp.path, 'Myntra-0.9.5-SHA256SUMS'));
       sums.writeAsStringSync(
         sums
             .readAsLinesSync()
             .map((line) {
-              return line.endsWith('android-arm64.apk')
+              return line.endsWith('windows-amd64-setup.exe')
                   ? line.replaceRange(0, 64, '0' * 64)
                   : line;
             })
@@ -182,7 +153,7 @@ void main() {
 
       const failure =
           'in-app updater finds no matching sha256 for '
-          'FlClash-0.9.5-android-arm64.apk in FlClash-0.9.5-SHA256SUMS';
+          'Myntra-0.9.5-windows-amd64-setup.exe in Myntra-0.9.5-SHA256SUMS';
       expect(releaseContractFailures(Directory.current.path, temp.path), [
         failure,
       ]);
@@ -191,7 +162,7 @@ void main() {
     test('catches an installer left from an earlier run that neither list '
         'names', () async {
       await _writeRelease(temp.path);
-      const stale = 'FlClash-0.9.5-android-arm64.apk';
+      const stale = 'Myntra-0.9.5-macos-arm64.dmg';
       writeManifest(temp.path, [
         for (final entry in readManifest(temp.path))
           if (entry.name != stale) entry,

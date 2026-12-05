@@ -318,8 +318,6 @@
   "proxyGroup": "Proxy group",
   "go": "Go",
   "externalLink": "External link",
-  "otherContributors": "Other contributors",
-  "appIconDesign": "App icon design",
   "autoCloseConnections": "Auto close connections",
   "onlyStatisticsProxy": "Only count proxy traffic",
   "showNotificationStopAction": "Stop button in notification",
@@ -1447,6 +1445,14 @@
     }
   },
   "exitChecking": "Checking the exit address",
+  "currentNode": "Node {name}",
+  "@currentNode": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "udpVia": "UDP via {name}",
   "@udpVia": {
     "placeholders": {
