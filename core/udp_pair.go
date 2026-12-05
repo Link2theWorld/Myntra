@@ -1,12 +1,14 @@
 package core
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"net"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/metacubex/mihomo/adapter/outbound"
 	C "github.com/metacubex/mihomo/constant"
@@ -96,21 +98,62 @@ func pairUDP(selected C.Proxy, candidates []C.Proxy) (C.Proxy, error) {
 		return selected, nil
 	}
 	host := serverHost(selected.Addr())
+	words := nameWords(selected.Name())
 	var best C.Proxy
+	var bestAffinity nameAffinity
 	for _, candidate := range candidates {
 		if !candidate.SupportUDP() || slices.Contains(notCarriers, candidate.Type()) ||
 			serverHost(candidate.Addr()) != host {
 			continue
 		}
-		if best == nil || rankCarrier(candidate) < rankCarrier(best) ||
-			rankCarrier(candidate) == rankCarrier(best) && candidate.Name() < best.Name() {
-			best = candidate
+		affinity := affinityTo(words, candidate.Name())
+		if best == nil || closerCarrier(candidate, affinity, best, bestAffinity) {
+			best, bestAffinity = candidate, affinity
 		}
 	}
 	if best == nil {
 		return nil, fmt.Errorf("no UDP node such as hy2 shares the server %s", host)
 	}
 	return best, nil
+}
+
+// A server can send each line out through an exit of its own, told apart only
+// by the node names, so the closest name keeps UDP on the exit TCP takes.
+func closerCarrier(candidate C.Proxy, affinity nameAffinity, best C.Proxy, bestAffinity nameAffinity) bool {
+	if order := affinity.compare(bestAffinity); order != 0 {
+		return order > 0
+	}
+	if rankCarrier(candidate) != rankCarrier(best) {
+		return rankCarrier(candidate) < rankCarrier(best)
+	}
+	return candidate.Name() < best.Name()
+}
+
+type nameAffinity struct{ shared, union int }
+
+func (a nameAffinity) compare(b nameAffinity) int {
+	return cmp.Compare(a.shared*b.union, b.shared*a.union)
+}
+
+func affinityTo(words map[string]bool, name string) nameAffinity {
+	other := nameWords(name)
+	shared := 0
+	for word := range other {
+		if words[word] {
+			shared++
+		}
+	}
+	return nameAffinity{shared: shared, union: max(len(words)+len(other)-shared, 1)}
+}
+
+func nameWords(name string) map[string]bool {
+	words := map[string]bool{}
+	for _, word := range strings.FieldsFunc(strings.ToLower(name), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	}) {
+		words[word] = true
+	}
+	return words
 }
 
 func rankCarrier(proxy C.Proxy) int {
