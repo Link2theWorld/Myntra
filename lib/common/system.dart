@@ -42,6 +42,11 @@ class System {
 
   bool get isTV => _isTV;
 
+  /// Unattended desktop installs, such as a container nobody watches, accept
+  /// up front and skip the first-run tips.
+  bool get isUnattended =>
+      isDesktop && Platform.environment['FLCLASH_ACCEPT_DISCLAIMER'] == '1';
+
   /// The OS major version: the API level on Android, the macOS major
   /// version, 10 on Windows 10 and 11 alike, and 0 elsewhere.
   Future<int> init() async {

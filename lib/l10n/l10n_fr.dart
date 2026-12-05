@@ -4510,4 +4510,28 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get quotaLocalOnlyDesc =>
       'Ne compte que ce que cet ordinateur fait passer par Myntra. Les autres appareils ne sont pas comptés, et votre fournisseur peut facturer autrement : certains comptent les deux sens, d\'autres le double.';
+
+  @override
+  String get homeTipPurpose =>
+      'Myntra est conçu pour les ordinateurs qui font tourner des agents IA : chaque connexion passe par le proxy ou est bloquée d\'emblée. Ni les agents ni les autres programmes ne peuvent la contourner, votre vraie IP n\'est donc jamais exposée.';
+
+  @override
+  String get homeTipRouting =>
+      'Global : tout le trafic passe obligatoirement par le proxy.\nChine en direct : les applications locales utilisent votre réseau local, comme WeChat, KakaoTalk, Naver, VK et Yandex en Russie, Rubika et Digikala en Iran ; tout le reste passe par le proxy.';
+
+  @override
+  String get homeTipServers =>
+      'Collez un lien de partage pour ajouter un serveur, ou importez un abonnement dans Profils. Touchez un serveur pour basculer.';
+
+  @override
+  String get homeTipNext => 'Suivant';
+
+  @override
+  String get homeTipSkip => 'Passer';
+
+  @override
+  String get homeTipDone => 'Compris';
+
+  @override
+  String get showHomeTipsAgain => 'Revoir les astuces';
 }

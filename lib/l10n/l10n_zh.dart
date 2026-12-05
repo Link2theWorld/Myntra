@@ -4183,4 +4183,27 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get quotaLocalOnlyDesc =>
       '只统计这台电脑经 Myntra 走的流量，统计不到其他设备，也和服务商自己的计费口径不同（有的上下行都算，有的按双倍算）。';
+
+  @override
+  String get homeTipPurpose =>
+      'Myntra 是为跑 AI agent 的电脑设计的：所有连接要么走代理，要么被直接拦下，agent 和其他程序都绕不过去，不会暴露你的真实 IP。';
+
+  @override
+  String get homeTipRouting =>
+      '全局：所有流量都强制走代理。\n国内直连：本地应用走你本地的网络，比如微信、KakaoTalk、Naver，俄罗斯的 VK、Yandex，伊朗的 Rubika、Digikala；其他的都走代理。';
+
+  @override
+  String get homeTipServers => '粘贴分享链接添加服务器，或者在「订阅」里导入订阅。点一下就切换。';
+
+  @override
+  String get homeTipNext => '下一条';
+
+  @override
+  String get homeTipSkip => '跳过';
+
+  @override
+  String get homeTipDone => '知道了';
+
+  @override
+  String get showHomeTipsAgain => '重新显示新手提示';
 }

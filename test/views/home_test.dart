@@ -10,9 +10,11 @@ import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/add_server.dart';
 import 'package:fl_clash/views/home.dart';
+import 'package:fl_clash/views/home_tips.dart';
 import 'package:fl_clash/views/server_quota.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -82,6 +84,7 @@ Widget _app({
   bool running = true,
   List<Profile> profiles = const [_profile],
   List<Group> groups = const [_servers],
+  AppSettingProps settings = _seenTips,
   List<Override> extra = const [],
 }) {
   return TestApp(
@@ -93,6 +96,7 @@ Widget _app({
       coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
       outboundIpProbeProvider.overrideWith(_Ips.new),
       groupsProvider.overrideWithValue(groups),
+      _settings(settings),
       ...extra,
     ],
     child: const HomeView(),
@@ -112,6 +116,14 @@ void _useView(WidgetTester tester, Size size) {
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 }
+
+Override _settings(AppSettingProps settings) =>
+    appSettingProvider.overrideWithBuild((_, _) => settings);
+
+const _seenTips = AppSettingProps(
+  acceptedDisclaimerVersion: disclaimerVersion,
+  homeTipsShown: true,
+);
 
 void _useTallView(WidgetTester tester) {
   tester.view.physicalSize = const Size(900, 1400);
@@ -657,4 +669,139 @@ void main() {
       expect(rowTop['T2']!, lessThan(rowTop['O1']!));
     });
   });
+
+  group('first-run tips', () {
+    const fresh = AppSettingProps(acceptedDisclaimerVersion: disclaimerVersion);
+    const compact = Size(900, 640);
+
+    /// A tip is laid out unseen for a frame before it shows.
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 3; i++) {
+        await tester.pump();
+      }
+    }
+
+    Finder bubbleWith(String message) => find.ancestor(
+      of: find.text(message),
+      matching: find.byType(HomeTipBubble),
+    );
+
+    void expectInside(WidgetTester tester, String message) {
+      final rect = tester.getRect(bubbleWith(message));
+      final window = Offset.zero & compact;
+      expect(
+        window.contains(rect.topLeft) && window.contains(rect.bottomRight),
+        isTrue,
+        reason: '$rect leaves the window',
+      );
+    }
+
+    testWidgets('three tips take turns in a compact window, each counted as '
+        'read once its control is used, without blocking it', (tester) async {
+      _useView(tester, compact);
+      guard(const GuardStatus(state: GuardState.protected));
+      final proxies = _RecordingProxiesAction();
+      final container = ProviderContainer(
+        overrides: [
+          isStartProvider.overrideWithValue(true),
+          profilesProvider.overrideWithValue(const [_profile]),
+          currentProfileIdProvider.overrideWithBuild((_, _) => _profile.id),
+          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+          outboundIpProbeProvider.overrideWith(_Ips.new),
+          groupsProvider.overrideWithValue(const [_servers]),
+          proxiesActionProvider.overrideWith(() => proxies),
+          setupActionProvider.overrideWith(_RecordingSetupAction.new),
+          _settings(fresh),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(locale: Locale('en'), child: HomeView()),
+        ),
+      );
+      await settle(tester);
+
+      final l10n = currentAppLocalizations;
+      expect(find.byType(HomeTipBubble), findsOneWidget);
+      expectInside(tester, l10n.homeTipPurpose);
+
+      await tester.tap(find.text(l10n.homeTipNext));
+      await settle(tester);
+      expectInside(tester, l10n.homeTipRouting);
+
+      await tester.tap(find.text(l10n.routingChinaDirect));
+      await settle(tester);
+      expect(
+        (container.read(setupActionProvider.notifier) as _RecordingSetupAction)
+            .modes,
+        [Mode.rule],
+      );
+      expectInside(tester, l10n.homeTipServers);
+      expect(find.text(l10n.homeTipSkip), findsNothing);
+
+      await tester.tap(find.widgetWithText(ServerRow, 'Tokyo'));
+      await tester.pump();
+      expect(proxies.picks, [(myntraGroup, 'Tokyo')]);
+      expect(find.byType(HomeTipBubble), findsNothing);
+      expect(container.read(appSettingProvider).homeTipsShown, isTrue);
+    });
+
+    testWidgets('skip ends the tips, and the setting brings them back from '
+        'the first', (tester) async {
+      _useView(tester, compact);
+      guard(const GuardStatus(state: GuardState.protected));
+      final container = ProviderContainer(
+        overrides: [
+          isStartProvider.overrideWithValue(true),
+          profilesProvider.overrideWithValue(const [_profile]),
+          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+          outboundIpProbeProvider.overrideWith(_Ips.new),
+          groupsProvider.overrideWithValue(const [_servers]),
+          _settings(fresh),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(locale: Locale('en'), child: HomeView()),
+        ),
+      );
+      await settle(tester);
+
+      final l10n = currentAppLocalizations;
+      await tester.tap(find.text(l10n.homeTipNext));
+      await settle(tester);
+      await tester.tap(find.text(l10n.homeTipSkip));
+      await tester.pump();
+      expect(find.byType(HomeTipBubble), findsNothing);
+      expect(container.read(appSettingProvider).homeTipsShown, isTrue);
+
+      container
+          .read(appSettingProvider.notifier)
+          .update((state) => state.copyWith(homeTipsShown: false));
+      await settle(tester);
+      expect(bubbleWith(l10n.homeTipPurpose), findsOneWidget);
+    });
+
+    testWidgets('no tip before the disclaimer is accepted or once they were '
+        'seen', (tester) async {
+      _useTallView(tester);
+      guard(const GuardStatus(state: GuardState.protected));
+      for (final settings in const [AppSettingProps(), _seenTips]) {
+        await tester.pumpWidget(_app(core: core, settings: settings));
+        await settle(tester);
+        expect(find.byType(HomeTipBubble), findsNothing);
+      }
+    });
+  });
+}
+
+class _RecordingSetupAction extends SetupAction {
+  final modes = <Mode>[];
+
+  @override
+  void changeMode(Mode mode) => modes.add(mode);
 }

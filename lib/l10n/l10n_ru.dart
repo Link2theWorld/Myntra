@@ -4460,4 +4460,28 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get quotaLocalOnlyDesc =>
       'Учитывается только трафик этого компьютера через Myntra. Другие устройства не учитываются, а провайдер может считать иначе: одни учитывают оба направления, другие — в двойном размере.';
+
+  @override
+  String get homeTipPurpose =>
+      'Myntra создан для компьютеров, на которых работают ИИ-агенты: каждое соединение либо идёт через прокси, либо сразу блокируется. Ни агенты, ни другие программы не могут это обойти, поэтому ваш настоящий IP не раскрывается.';
+
+  @override
+  String get homeTipRouting =>
+      'Глобально: весь трафик принудительно идёт через прокси.\nКитай напрямую: местные приложения используют вашу локальную сеть, например WeChat, KakaoTalk, Naver, VK и Yandex в России, Rubika и Digikala в Иране; всё остальное идёт через прокси.';
+
+  @override
+  String get homeTipServers =>
+      'Вставьте ссылку, чтобы добавить сервер, или импортируйте подписку в разделе «Профили». Нажмите на сервер, чтобы переключиться.';
+
+  @override
+  String get homeTipNext => 'Далее';
+
+  @override
+  String get homeTipSkip => 'Пропустить';
+
+  @override
+  String get homeTipDone => 'Понятно';
+
+  @override
+  String get showHomeTipsAgain => 'Показать подсказки снова';
 }

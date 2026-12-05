@@ -4230,4 +4230,28 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get quotaLocalOnlyDesc =>
       'このコンピューターが Myntra 経由で送った通信だけを数えます。ほかの端末は含まれず、事業者の課金方法とも異なる場合があります（上り下りの両方を数える、2 倍で数えるなど）。';
+
+  @override
+  String get homeTipPurpose =>
+      'Myntra は AI エージェントを動かすコンピューターのために作られています。すべての接続はプロキシを通るか、そのまま遮断されます。エージェントもほかのプログラムも回避できないので、本当の IP が漏れることはありません。';
+
+  @override
+  String get homeTipRouting =>
+      'グローバル：すべての通信を強制的にプロキシ経由にします。\n中国直結：ローカルのアプリは手元のネットワークを使います（WeChat、KakaoTalk、Naver、ロシアの VK と Yandex、イランの Rubika と Digikala など）。それ以外はすべてプロキシ経由です。';
+
+  @override
+  String get homeTipServers =>
+      '共有リンクを貼り付けてサーバーを追加するか、「プロファイル」でサブスクリプションを読み込みます。タップで切り替えます。';
+
+  @override
+  String get homeTipNext => '次へ';
+
+  @override
+  String get homeTipSkip => 'スキップ';
+
+  @override
+  String get homeTipDone => 'わかった';
+
+  @override
+  String get showHomeTipsAgain => 'ヒントをもう一度表示';
 }

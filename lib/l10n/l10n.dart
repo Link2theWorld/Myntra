@@ -7769,6 +7769,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Counts only what this computer sends through Myntra. Other devices are not counted, and your provider may bill differently: some count both directions, some count double.'**
   String get quotaLocalOnlyDesc;
+
+  /// No description provided for @homeTipPurpose.
+  ///
+  /// In en, this message translates to:
+  /// **'Myntra is built for computers that run AI agents: every connection either goes through the proxy or is blocked outright. Neither agents nor other programs can get around it, so your real IP is never exposed.'**
+  String get homeTipPurpose;
+
+  /// No description provided for @homeTipRouting.
+  ///
+  /// In en, this message translates to:
+  /// **'Global: all traffic is forced through the proxy.\nChina direct: local apps use your local network, such as WeChat, KakaoTalk, Naver, VK and Yandex in Russia, Rubika and Digikala in Iran; everything else goes through the proxy.'**
+  String get homeTipRouting;
+
+  /// No description provided for @homeTipServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a share link to add a server, or import a subscription in Profiles. Tap a server to switch to it.'**
+  String get homeTipServers;
+
+  /// No description provided for @homeTipNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get homeTipNext;
+
+  /// No description provided for @homeTipSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get homeTipSkip;
+
+  /// No description provided for @homeTipDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get homeTipDone;
+
+  /// No description provided for @showHomeTipsAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the tips again'**
+  String get showHomeTipsAgain;
 }
 
 class _AppLocalizationsDelegate

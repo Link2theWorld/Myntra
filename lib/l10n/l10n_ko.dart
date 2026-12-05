@@ -4308,4 +4308,28 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get quotaLocalOnlyDesc =>
       '이 컴퓨터가 Myntra를 통해 보낸 트래픽만 셉니다. 다른 기기는 포함되지 않으며, 제공업체의 과금 방식과 다를 수 있습니다(업로드와 다운로드를 모두 세거나 두 배로 세는 경우 등).';
+
+  @override
+  String get homeTipPurpose =>
+      'Myntra는 AI 에이전트를 실행하는 컴퓨터를 위해 만들어졌습니다. 모든 연결은 프록시를 거치거나 바로 차단됩니다. 에이전트도 다른 프로그램도 우회할 수 없으므로 실제 IP가 노출되지 않습니다.';
+
+  @override
+  String get homeTipRouting =>
+      '전역: 모든 트래픽을 강제로 프록시로 보냅니다.\n중국 직결: 현지 앱은 로컬 네트워크를 사용합니다(WeChat, KakaoTalk, Naver, 러시아의 VK와 Yandex, 이란의 Rubika와 Digikala 등). 나머지는 모두 프록시를 거칩니다.';
+
+  @override
+  String get homeTipServers =>
+      '공유 링크를 붙여 넣어 서버를 추가하거나 「프로필」에서 구독을 가져오세요. 탭하면 전환됩니다.';
+
+  @override
+  String get homeTipNext => '다음';
+
+  @override
+  String get homeTipSkip => '건너뛰기';
+
+  @override
+  String get homeTipDone => '알겠어요';
+
+  @override
+  String get showHomeTipsAgain => '도움말 다시 보기';
 }

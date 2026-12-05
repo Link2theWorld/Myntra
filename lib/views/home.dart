@@ -10,6 +10,7 @@ import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/add_server.dart';
+import 'package:fl_clash/views/home_tips.dart';
 import 'package:fl_clash/views/server_quota.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
@@ -23,55 +24,87 @@ const _builtinOutbounds = {'REJECT', 'REJECT-DROP', 'DIRECT', 'PASS'};
 
 /// Hansa's single column over the Flover sky: what protects the machine,
 /// where traffic goes, and which server carries it.
-class HomeView extends StatelessWidget {
+class HomeView extends StatefulWidget {
   const HomeView({super.key});
 
   static const maxWidth = 760.0;
   static const _gap = 14.0;
 
   @override
+  State<HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<HomeView> {
+  final _tips = HomeTipController();
+
+  @override
+  void dispose() {
+    _tips.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        const Positioned.fill(child: SkyBackdrop()),
-        Scaffold(
-          backgroundColor: SkyColors.of(context).clear,
-          title: context.appLocalizations.dashboard,
-          body: WidthBuilder(
-            builder: (context, width) {
-              final side = math.max(20.0, (width - maxWidth) / 2);
-              return CustomScrollView(
-                slivers: [
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      side,
-                      context.contentTopPadding,
-                      side,
-                      _gap,
-                    ),
-                    sliver: const SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: _gap,
-                        children: [StatusCard(), RoutingSwitch()],
+    return HomeTipScope(
+      controller: _tips,
+      child: Stack(
+        children: [
+          const Positioned.fill(child: SkyBackdrop()),
+          Scaffold(
+            backgroundColor: SkyColors.of(context).clear,
+            title: context.appLocalizations.dashboard,
+            body: WidthBuilder(
+              builder: (context, width) {
+                final side = math.max(20.0, (width - HomeView.maxWidth) / 2);
+                return NotificationListener<ScrollUpdateNotification>(
+                  onNotification: (_) {
+                    _tips.targetsMoved();
+                    return false;
+                  },
+                  child: CustomScrollView(
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          side,
+                          context.contentTopPadding,
+                          side,
+                          HomeView._gap,
+                        ),
+                        sliver: const SliverToBoxAdapter(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: HomeView._gap,
+                            children: [
+                              HomeTipTarget(
+                                tip: HomeTip.purpose,
+                                child: StatusCard(),
+                              ),
+                              HomeTipTarget(
+                                tip: HomeTip.routing,
+                                child: RoutingSwitch(),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          side,
+                          0,
+                          side,
+                          24 + context.bottomInset,
+                        ),
+                        sliver: const ServerList(),
+                      ),
+                    ],
                   ),
-                  SliverPadding(
-                    padding: EdgeInsets.fromLTRB(
-                      side,
-                      0,
-                      side,
-                      24 + context.bottomInset,
-                    ),
-                    sliver: const ServerList(),
-                  ),
-                ],
-              );
-            },
+                );
+              },
+            ),
           ),
-        ),
-      ],
+          Positioned.fill(child: HomeTipsLayer(controller: _tips)),
+        ],
+      ),
     );
   }
 }
@@ -360,6 +393,7 @@ class ServerList extends ConsumerWidget {
       serverQuotasProvider.select((quotas) => _Hosts(quotas.keys)),
     );
     final entries = serverListEntries(servers, quotaHosts.hosts);
+    final tips = HomeTipScope.maybeOf(context);
     final style = AppTextStyle.callout.of(context);
     return DecoratedSliver(
       decoration: ShapeDecoration(
@@ -373,13 +407,16 @@ class ServerList extends ConsumerWidget {
         sliver: SliverMainAxisGroup(
           slivers: [
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
-                child: Text(
-                  appLocalizations.serverNode,
-                  style: AppTextStyle.footnote
-                      .of(context, emphasized: true)
-                      .copyWith(color: colors.inkMuted),
+              child: HomeTipTarget(
+                tip: HomeTip.servers,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+                  child: Text(
+                    appLocalizations.serverNode,
+                    style: AppTextStyle.footnote
+                        .of(context, emphasized: true)
+                        .copyWith(color: colors.inkMuted),
+                  ),
                 ),
               ),
             ),
@@ -425,9 +462,12 @@ class ServerList extends ConsumerWidget {
                       type: proxy.type,
                       warning: proxy.warning,
                       selected: proxy.name == selected,
-                      onTap: () => ref
-                          .read(proxiesActionProvider.notifier)
-                          .changeProxyDebounce(myntraGroup, proxy.name),
+                      onTap: () {
+                        tips?.targetTapped(HomeTip.servers);
+                        ref
+                            .read(proxiesActionProvider.notifier)
+                            .changeProxyDebounce(myntraGroup, proxy.name);
+                      },
                     ),
                   ),
                   _ => const SizedBox.shrink(),
@@ -437,7 +477,10 @@ class ServerList extends ConsumerWidget {
               child: SizedBox(
                 height: _rowExtent,
                 child: _SkyRow(
-                  onTap: () => showAddServerSheet(context),
+                  onTap: () {
+                    tips?.targetTapped(HomeTip.servers);
+                    showAddServerSheet(context);
+                  },
                   semanticLabel: appLocalizations.addServer,
                   child: Row(
                     spacing: 8,
