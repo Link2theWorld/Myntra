@@ -1,19 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Logo glyph: a tunnel portal with its lit exit inside. The arch is 45 thick, outer radius 105 about (120, 120);
-     the exit is a 60-wide arch 30 in from each leg; both stand on y = 225.
+<!-- Logo glyph: an M folded from one ribbon. Four 39-wide round-capped strokes run feet (34, 190) and
+     (206, 190), peaks (70.5, 50) and (169.5, 50), valley (120, 143.5); each is drawn over the one before it, and
+     the two falling strokes are the darker side of the fold.
      The Android notification drawables ic.xml and ic_service.xml carry the same paths. -->
 <svg width="240" height="240" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
   <title>glyph</title>
-  <defs>
-    <linearGradient id="arch" x1="0" y1="15" x2="0" y2="225" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#3A7BD5"/>
-      <stop offset="1" stop-color="#2C66BE"/>
-    </linearGradient>
-    <linearGradient id="exit" x1="0" y1="105" x2="0" y2="225" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#E0679E"/>
-      <stop offset="1" stop-color="#C8467F"/>
-    </linearGradient>
-  </defs>
-  <path d="M15,225V120A105,105 0 0 1 225,120V225H180V120A60,60 0 0 0 60,120V225Z" fill="url(#arch)"/>
-  <path d="M90,225V135A30,30 0 0 1 150,135V225Z" fill="url(#exit)"/>
+  <g fill="none" stroke-width="39" stroke-linecap="round">
+    <path d="M34,190L70.5,50" stroke="#7C6CF5"/>
+    <path d="M70.5,50L120,143.5" stroke="#3E36B8"/>
+    <path d="M120,143.5L169.5,50" stroke="#4A95F8"/>
+    <path d="M169.5,50L206,190" stroke="#C9507F"/>
+  </g>
 </svg>

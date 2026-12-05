@@ -6,9 +6,9 @@
     android:viewportHeight="240"
     tools:ignore="VectorRaster">
   <path
-      android:pathData="M15,225V120A105,105 0,0 1,225,120V225H180V120A60,60 0,0 0,60,120V225Z"
-      android:fillColor="#FFFFFF"/>
-  <path
-      android:pathData="M90,225V135A30,30 0,0 1,150,135V225Z"
-      android:fillColor="#FFFFFF"/>
+      android:pathData="M34,190L70.5,50L120,143.5L169.5,50L206,190"
+      android:strokeColor="#FFFFFF"
+      android:strokeWidth="39"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"/>
 </vector>

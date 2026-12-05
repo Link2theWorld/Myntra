@@ -2,16 +2,10 @@
 <!-- glyph.svg's geometry; the state shows only in the colors. -->
 <svg width="240" height="240" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
   <title>status_1</title>
-  <defs>
-    <linearGradient id="arch" x1="0" y1="15" x2="0" y2="225" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#7D899B"/>
-      <stop offset="1" stop-color="#69758A"/>
-    </linearGradient>
-    <linearGradient id="exit" x1="0" y1="105" x2="0" y2="225" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#AEB8C7"/>
-      <stop offset="1" stop-color="#98A3B4"/>
-    </linearGradient>
-  </defs>
-  <path d="M15,225V120A105,105 0 0 1 225,120V225H180V120A60,60 0 0 0 60,120V225Z" fill="url(#arch)"/>
-  <path d="M90,225V135A30,30 0 0 1 150,135V225Z" fill="url(#exit)"/>
+  <g fill="none" stroke-width="39" stroke-linecap="round">
+    <path d="M34,190L70.5,50" stroke="#9AA5B5"/>
+    <path d="M70.5,50L120,143.5" stroke="#66728A"/>
+    <path d="M120,143.5L169.5,50" stroke="#9AA5B5"/>
+    <path d="M169.5,50L206,190" stroke="#66728A"/>
+  </g>
 </svg>
