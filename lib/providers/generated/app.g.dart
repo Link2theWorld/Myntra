@@ -913,6 +913,59 @@ abstract class _$TotalTraffic extends $Notifier<Traffic> {
   }
 }
 
+@ProviderFor(ServerProtocolFilter)
+final serverProtocolFilterProvider = ServerProtocolFilterProvider._();
+
+final class ServerProtocolFilterProvider
+    extends $NotifierProvider<ServerProtocolFilter, ServerProtocol?> {
+  ServerProtocolFilterProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'serverProtocolFilterProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$serverProtocolFilterHash();
+
+  @$internal
+  @override
+  ServerProtocolFilter create() => ServerProtocolFilter();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ServerProtocol? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ServerProtocol?>(value),
+    );
+  }
+}
+
+String _$serverProtocolFilterHash() =>
+    r'7d6af59345fdb66deea69b77dc76ad27cbb1e8ac';
+
+abstract class _$ServerProtocolFilter extends $Notifier<ServerProtocol?> {
+  ServerProtocol? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<ServerProtocol?, ServerProtocol?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<ServerProtocol?, ServerProtocol?>,
+              ServerProtocol?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// Each node's rates over the Core's last second; idle nodes are absent.
 
 @ProviderFor(NodeSpeeds)

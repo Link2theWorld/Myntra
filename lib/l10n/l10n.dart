@@ -7686,6 +7686,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 line isn\'t a link} other{{count} lines aren\'t links}}'**
   String unreadableLinesCount(int count);
 
+  /// No description provided for @protocolAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get protocolAll;
+
   /// No description provided for @nodeUsed.
   ///
   /// In en, this message translates to:

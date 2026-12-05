@@ -1262,6 +1262,7 @@
   "serverLinksCount": "{count} 条服务器链接",
   "subscriptionUrlsCount": "{count} 个订阅地址",
   "unreadableLinesCount": "{count} 行无法识别",
+  "protocolAll": "全部",
   "nodeUsed": "已用 {size}",
   "resetNodeUsage": "清零已用流量",
   "resetAllNodeUsage": "清零所有服务器的流量"

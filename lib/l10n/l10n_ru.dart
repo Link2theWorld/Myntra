@@ -4403,6 +4403,9 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get protocolAll => 'Все';
+
+  @override
   String nodeUsed(String size) {
     return 'Использовано $size';
   }

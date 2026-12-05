@@ -1262,6 +1262,7 @@
   "serverLinksCount": "{count, plural, =1{1 lien de serveur} other{{count} liens de serveur}}",
   "subscriptionUrlsCount": "{count, plural, =1{1 abonnement} other{{count} abonnements}}",
   "unreadableLinesCount": "{count, plural, =1{1 ligne n’est pas un lien} other{{count} lignes ne sont pas des liens}}",
+  "protocolAll": "Tous",
   "nodeUsed": "Utilisé {size}",
   "resetNodeUsage": "Réinitialiser le trafic",
   "resetAllNodeUsage": "Réinitialiser le trafic de tous les serveurs"

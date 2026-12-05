@@ -1,8 +1,11 @@
 package core
 
 import (
+	"encoding/base64"
 	"testing"
 	"time"
+
+	"github.com/metacubex/mihomo/adapter"
 )
 
 func TestNodeTrafficCountsEachByteOnceEvenWhenAReportIsDropped(t *testing.T) {
@@ -39,5 +42,33 @@ func TestNodeTrafficDropsRatesOnceTheWatchStopsTicking(t *testing.T) {
 	traffic := ledger.drain(at.Add(3 * requestTrafficInterval))
 	if got := traffic["hk"]; got.Up != 0 || got.Down != 0 || got.Download != 9 {
 		t.Fatalf("stale rates: %+v", got)
+	}
+}
+
+func TestProxyViewMarksRealityNodes(t *testing.T) {
+	vless := func(withReality bool) map[string]any {
+		mapping := map[string]any{
+			"name":   "node",
+			"type":   "vless",
+			"server": "127.0.0.1",
+			"port":   443,
+			"uuid":   "b831381d-6324-4d53-ad4f-8cda48b30811",
+			"tls":    true,
+		}
+		if withReality {
+			mapping["reality-opts"] = map[string]any{
+				"public-key": base64.RawURLEncoding.EncodeToString(make([]byte, 32)),
+			}
+		}
+		return mapping
+	}
+	for _, withReality := range []bool{true, false} {
+		proxy, err := adapter.ParseProxy(vless(withReality))
+		if err != nil {
+			t.Fatalf("parse: %v", err)
+		}
+		if got := proxyView(proxy).(nodeView).Reality; got != withReality {
+			t.Fatalf("reality-opts %v: view reports %v", withReality, got)
+		}
 	}
 }

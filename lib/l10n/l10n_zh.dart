@@ -4129,6 +4129,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get protocolAll => '全部';
+
+  @override
   String nodeUsed(String size) {
     return '已用 $size';
   }

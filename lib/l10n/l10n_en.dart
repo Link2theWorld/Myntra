@@ -4403,6 +4403,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get protocolAll => 'All';
+
+  @override
   String nodeUsed(String size) {
     return 'Used $size';
   }

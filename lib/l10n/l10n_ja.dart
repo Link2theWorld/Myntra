@@ -4176,6 +4176,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get protocolAll => 'すべて';
+
+  @override
   String nodeUsed(String size) {
     return '使用済み $size';
   }

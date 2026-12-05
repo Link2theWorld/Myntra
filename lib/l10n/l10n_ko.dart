@@ -4254,6 +4254,9 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get protocolAll => '전체';
+
+  @override
   String nodeUsed(String size) {
     return '사용량 $size';
   }

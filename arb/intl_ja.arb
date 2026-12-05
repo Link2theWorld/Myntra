@@ -1262,6 +1262,7 @@
   "serverLinksCount": "サーバーリンク {count} 件",
   "subscriptionUrlsCount": "サブスクリプション {count} 件",
   "unreadableLinesCount": "{count} 行を認識できません",
+  "protocolAll": "すべて",
   "nodeUsed": "使用済み {size}",
   "resetNodeUsage": "使用量をリセット",
   "resetAllNodeUsage": "すべてのサーバーの使用量をリセット"

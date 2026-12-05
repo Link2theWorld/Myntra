@@ -182,6 +182,8 @@ extension RecordToneExt on RecordTone {
 
 enum TrafficUnit { B, KB, MB, GB, TB }
 
+enum ServerProtocol { naive, reality, hysteria }
+
 enum NavigationItemMode { mobile, desktop, more, moreFull }
 
 enum ProxiesSortType { none, delay, name }

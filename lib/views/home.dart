@@ -315,10 +315,25 @@ class ServerList extends ConsumerWidget {
         .watch(visibleGroupsStateProvider)
         .value
         .getGroup(myntraGroup);
-    final servers = [
+    final allServers = [
       for (final proxy in group?.all ?? const <Proxy>[])
         if (!_builtinOutbounds.contains(proxy.name)) proxy,
     ];
+    final protocols = [
+      for (final protocol in ServerProtocol.values)
+        if (allServers.any((proxy) => serverProtocolOf(proxy) == protocol))
+          protocol,
+    ];
+    final picked = ref.watch(serverProtocolFilterProvider);
+    final filter = protocols.length > 1 && protocols.contains(picked)
+        ? picked
+        : null;
+    final servers = filter == null
+        ? allServers
+        : [
+            for (final proxy in allServers)
+              if (serverProtocolOf(proxy) == filter) proxy,
+          ];
     final selected = ref.watch(selectedProxyNameProvider(myntraGroup));
     final style = AppTextStyle.callout.of(context);
     return DecoratedSliver(
@@ -343,6 +358,21 @@ class ServerList extends ConsumerWidget {
                 ),
               ),
             ),
+            if (protocols.length > 1)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 2, 4, 8),
+                  child: SkySegmented<ServerProtocol?>(
+                    values: [null, ...protocols],
+                    selected: filter,
+                    labelOf: (protocol) =>
+                        serverProtocolLabel(appLocalizations, protocol),
+                    onChanged: (protocol) =>
+                        ref.read(serverProtocolFilterProvider.notifier).value =
+                            protocol,
+                  ),
+                ),
+              ),
             if (servers.isEmpty)
               SliverToBoxAdapter(
                 child: Padding(
@@ -421,6 +451,25 @@ List<PopupMenuItem> _usageMenu(
     ),
   ];
 }
+
+ServerProtocol? serverProtocolOf(Proxy proxy) {
+  if (proxy.reality) return ServerProtocol.reality;
+  return switch (proxy.type.toLowerCase()) {
+    'naive' => ServerProtocol.naive,
+    'hysteria' || 'hysteria2' => ServerProtocol.hysteria,
+    _ => null,
+  };
+}
+
+String serverProtocolLabel(
+  AppLocalizations appLocalizations,
+  ServerProtocol? protocol,
+) => switch (protocol) {
+  null => appLocalizations.protocolAll,
+  ServerProtocol.naive => 'Naive',
+  ServerProtocol.reality => 'REALITY',
+  ServerProtocol.hysteria => 'Hysteria',
+};
 
 /// A node's rates while it carries traffic and what it has carried in all,
 /// as one line of text; nothing for a node that has carried nothing.

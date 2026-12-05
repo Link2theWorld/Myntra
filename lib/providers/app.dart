@@ -251,6 +251,15 @@ class TotalTraffic extends _$TotalTraffic with AutoDisposeNotifierMixin {
   }
 }
 
+@Riverpod(keepAlive: true)
+class ServerProtocolFilter extends _$ServerProtocolFilter
+    with AutoDisposeNotifierMixin {
+  @override
+  ServerProtocol? build() {
+    return null;
+  }
+}
+
 /// Each node's rates over the Core's last second; idle nodes are absent.
 @Riverpod(keepAlive: true)
 class NodeSpeeds extends _$NodeSpeeds with AutoDisposeNotifierMixin {
