@@ -166,6 +166,16 @@ With the tray menu's monochrome icon turned off, macOS loads the color PNGs from
 build only bundles the formats its tray loads; a new status icon needs a source SVG and an entry in the
 script's `statusIconNames`, nothing in `pubspec.yaml`.
 
+China-direct routing sends Tencent's overseas network (AS132203) direct by the IPv4 prefixes in `core/as132203.go`,
+generated from `asn/AS132203.list` on the `meta` branch of
+[MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat). The list is built in so the Core never fetches
+it outside the tunnel; refresh it with the script below, which needs `git` and `curl` and records the commit it read in
+the file's header:
+
+```bash
+bash tool/update_as132203.sh
+```
+
 ## Testing
 
 Tests use `package:test/test.dart` for pure Dart logic and `flutter_test` for provider and widget tests. `mocktail` is the mocking framework.

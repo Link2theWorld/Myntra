@@ -92,6 +92,12 @@ func lockdownRules(r routing) []string {
 	}
 	if r == routingChina {
 		rules = append(rules, "GEOSITE,cn,DIRECT", "GEOIP,CN,DIRECT,no-resolve")
+		// Abroad, WeChat reaches Tencent's overseas network, outside GEOIP CN,
+		// and often by bare IP, which no domain rule can see.
+		rules = append(rules, "GEOSITE,tencent,DIRECT")
+		for _, prefix := range as132203Prefixes {
+			rules = append(rules, "IP-CIDR,"+prefix+",DIRECT,no-resolve")
+		}
 	}
 	return append(rules, "NETWORK,UDP,"+udpCarrierName, "MATCH,"+lockdownGroup)
 }
