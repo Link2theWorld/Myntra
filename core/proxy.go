@@ -109,9 +109,11 @@ func proxyView(proxy constant.Proxy) any {
 		Name:         proxy.Name(),
 		Type:         proxy.Type().String(),
 		ProviderName: proxy.ProxyInfo().ProviderName,
-		Reality:      isReality(proxy),
 	}
 	if !isProxyGroupType(proxy.Type()) {
+		node.Reality = isReality(proxy)
+		node.Server = serverHost(proxy.Addr())
+		node.Warning = nodeWarning(node.Name)
 		return node
 	}
 	view, err := groupView(proxy)

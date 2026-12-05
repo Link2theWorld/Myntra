@@ -72,3 +72,26 @@ func TestProxyViewMarksRealityNodes(t *testing.T) {
 		}
 	}
 }
+
+func TestProxyViewCarriesTheServerAndTheSubscriptionsWarning(t *testing.T) {
+	mappings := []map[string]any{
+		{"name": "la", "type": "hysteria2", "server": "LA.Example.com.", "port": 443, "password": "p", nodeWarningKey: " Claude "},
+		{"name": "tokyo", "type": "hysteria2", "server": "203.0.113.7", "port": 8443, "password": "p"},
+	}
+	noteNodeWarnings(mappings)
+	t.Cleanup(func() { noteNodeWarnings(nil) })
+
+	want := map[string]nodeView{
+		"la":    {Name: "la", Type: "Hysteria2", Server: "la.example.com", Warning: "Claude"},
+		"tokyo": {Name: "tokyo", Type: "Hysteria2", Server: "203.0.113.7"},
+	}
+	for _, mapping := range mappings {
+		proxy, err := adapter.ParseProxy(mapping)
+		if err != nil {
+			t.Fatalf("parse %v: %v", mapping["name"], err)
+		}
+		if got := proxyView(proxy).(nodeView); got != want[proxy.Name()] {
+			t.Fatalf("view of %s: %+v", proxy.Name(), got)
+		}
+	}
+}

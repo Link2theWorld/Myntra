@@ -306,6 +306,8 @@ type nodeView struct {
 	Type         string `json:"type"`
 	ProviderName string `json:"provider-name,omitempty"`
 	Reality      bool   `json:"reality,omitempty"`
+	Server       string `json:"server,omitempty"`
+	Warning      string `json:"warning,omitempty"`
 }
 
 type GeoUpdateStatus struct {
