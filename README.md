@@ -48,7 +48,9 @@ go through the tunnel is blocked by the operating system's firewall.
   TUIC or Hysteria node on the same server, sharing one exit IP. Without such a node, UDP is refused, never sent
   directly.
 - **Two routing modes behind one switch.** Global (the default) sends everything to the server; China direct lets
-  mainland-China destinations go straight out and sends the rest to the server.
+  mainland-China destinations, and the overseas Tencent servers WeChat uses abroad, go straight out and sends the rest
+  to the server. If Chinese websites will not open in Global mode, your server is probably blocking them (many servers
+  block `geosite:cn`); switch to China direct.
 - **As few buttons as possible.** One status card with a connect button, one routing switch and a server list. Add a
   server by pasting a share link.
 
