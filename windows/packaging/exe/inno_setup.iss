@@ -14,6 +14,8 @@ Compression=lzma
 SolidCompression=yes
 SetupIconFile={{SETUP_ICON_FILE}}
 WizardStyle=modern
+WizardImageFile={{WIZARD_IMAGE_FILES}}
+WizardSmallImageFile={{WIZARD_SMALL_IMAGE_FILES}}
 PrivilegesRequired=admin
 ArchitecturesAllowed={{ARCH}}
 ArchitecturesInstallIn64BitMode={{ARCH}}
@@ -21,6 +23,11 @@ ArchitecturesInstallIn64BitMode={{ARCH}}
 [Code]
 const
   SYNCHRONIZE = $00100000;
+  WindowColorIndex = 5;
+  // SkyColors.light in lib/widgets/sky.dart, as $BBGGRR.
+  SkyInk = $38271B;
+  SkyInkMuted = $6A5140;
+  SkyWell = $F8EFE6;
 
 function OpenProcess(dwDesiredAccess: DWORD; bInheritHandle: BOOL; dwProcessId: DWORD): THandle;
   external 'OpenProcess@kernel32.dll stdcall';
@@ -28,6 +35,23 @@ function WaitForSingleObject(hHandle: THandle; dwMilliseconds: DWORD): DWORD;
   external 'WaitForSingleObject@kernel32.dll stdcall';
 function CloseHandle(hObject: THandle): BOOL;
   external 'CloseHandle@kernel32.dll stdcall';
+function GetSysColor(nIndex: Integer): DWORD;
+  external 'GetSysColor@user32.dll stdcall';
+
+// These colors, and the small image's white corners, suit only the default
+// white window, which a high-contrast theme replaces.
+procedure InitializeWizard;
+begin
+  if GetSysColor(WindowColorIndex) <> $FFFFFF then
+    Exit;
+  WizardForm.Color := SkyWell;
+  WizardForm.WelcomeLabel1.Font.Color := SkyInk;
+  WizardForm.FinishedHeadingLabel.Font.Color := SkyInk;
+  WizardForm.PageNameLabel.Font.Color := SkyInk;
+  WizardForm.WelcomeLabel2.Font.Color := SkyInkMuted;
+  WizardForm.FinishedLabel.Font.Color := SkyInkMuted;
+  WizardForm.PageDescriptionLabel.Font.Color := SkyInkMuted;
+end;
 
 // The app passes /updatefrom=<pid> (windowsUpdateArguments in lib/common)
 // and exits on its own, stopping the Core and clearing the system proxy. A

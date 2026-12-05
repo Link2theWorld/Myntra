@@ -62,15 +62,31 @@ Map<String, String> innoVariables(
     'OUTPUT_BASE_FILENAME': outputBaseName,
     'SOURCE_DIR': sourceDir,
     'SETUP_ICON_FILE': context.path(config['setup_icon_file'] as String),
-    'CHINESE_SIMPLIFIED_MESSAGES': p.join(
-      context.root,
-      'windows',
-      'packaging',
-      'exe',
+    'CHINESE_SIMPLIFIED_MESSAGES': _exePackagingPath(
+      context,
       'ChineseSimplified.isl',
+    ),
+    'WIZARD_IMAGE_FILES': _exePackagingPaths(
+      context,
+      config['wizard_image_files'],
+    ),
+    'WIZARD_SMALL_IMAGE_FILES': _exePackagingPaths(
+      context,
+      config['wizard_small_image_files'],
     ),
     'ARCH': context.arch == ReleaseArch.arm64 ? 'arm64' : 'x64',
   };
+}
+
+String _exePackagingPath(PackageContext context, String name) =>
+    p.join(context.root, 'windows', 'packaging', 'exe', name);
+
+String _exePackagingPaths(PackageContext context, Object? names) {
+  final files = stringList(names);
+  if (files.isEmpty) {
+    throw const PackageError('make_config.yaml lists no wizard image');
+  }
+  return [for (final name in files) _exePackagingPath(context, name)].join(',');
 }
 
 TargetPlan planExe(PackageContext context) {
