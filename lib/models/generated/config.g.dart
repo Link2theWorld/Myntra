@@ -43,7 +43,7 @@ _AppSettingProps _$AppSettingPropsFromJson(
       $enumDecodeNullable(_$UpdateChannelEnumMap, json['updateChannel']) ??
       UpdateChannel.stable,
   sidebarExpanded:
-      _readSidebarExpanded(json, 'sidebarExpanded') as bool? ?? true,
+      _readSidebarExpanded(json, 'sidebarExpanded') as bool? ?? false,
   acceptedDisclaimerVersion:
       (json['acceptedDisclaimerVersion'] as num?)?.toInt() ?? 0,
   minimizeOnExit: json['minimizeOnExit'] as bool? ?? true,

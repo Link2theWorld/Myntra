@@ -282,7 +282,7 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(true) bool floatingNavigationBar,
     @Default(true) bool autoCheckUpdate,
     @Default(UpdateChannel.stable) UpdateChannel updateChannel,
-    @Default(true)
+    @Default(false)
     @JsonKey(readValue: _readSidebarExpanded)
     bool sidebarExpanded,
     @Default(0) int acceptedDisclaimerVersion,
@@ -360,9 +360,9 @@ abstract class WindowProps with _$WindowProps {
       json == null ? const WindowProps() : _$WindowPropsFromJson(json);
 }
 
-/// Four dashboard columns at full density beside the expanded sidebar, with
-/// room for the Windows and Linux title bar.
-const defaultWindowSize = Size(1280, 880);
+/// Just past [maxLaptopWidth], so the sidebar can still expand, with the home
+/// column filling the window beside the collapsed sidebar.
+const defaultWindowSize = Size(900, 640);
 
 extension WindowPropsExt on WindowProps {
   Size? get savedSize {

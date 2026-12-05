@@ -26,7 +26,7 @@ const _builtinOutbounds = {'REJECT', 'REJECT-DROP', 'DIRECT', 'PASS'};
 class HomeView extends StatelessWidget {
   const HomeView({super.key});
 
-  static const _maxWidth = 520.0;
+  static const maxWidth = 760.0;
   static const _gap = 14.0;
 
   @override
@@ -39,7 +39,7 @@ class HomeView extends StatelessWidget {
           title: context.appLocalizations.dashboard,
           body: WidthBuilder(
             builder: (context, width) {
-              final side = math.max(20.0, (width - _maxWidth) / 2);
+              final side = math.max(20.0, (width - maxWidth) / 2);
               return CustomScrollView(
                 slivers: [
                   SliverPadding(

@@ -106,6 +106,13 @@ Finder _line(String text) => find.byWidgetPredicate(
       widget.text.toPlainText(includePlaceholders: false) == text,
 );
 
+void _useView(WidgetTester tester, Size size) {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
 void _useTallView(WidgetTester tester) {
   tester.view.physicalSize = const Size(900, 1400);
   tester.view.devicePixelRatio = 1;
@@ -484,6 +491,22 @@ void main() {
     final l10n = currentAppLocalizations;
     expect(find.text(l10n.routingGlobal), findsOneWidget);
     expect(find.text(l10n.routingChinaDirect), findsOneWidget);
+  });
+
+  testWidgets('the column fills the compact window beside the collapsed '
+      'sidebar, up to a reading width', (tester) async {
+    guard(const GuardStatus(state: GuardState.protected));
+    for (final (view, card) in const [
+      (Size(852, 608), HomeView.maxWidth),
+      (Size(700, 608), 660.0),
+      (Size(1400, 900), HomeView.maxWidth),
+    ]) {
+      _useView(tester, view);
+      await tester.pumpWidget(_app(core: core));
+      await tester.pump();
+      expect(tester.getSize(find.byType(StatusCard)).width, card);
+      expect(tester.getSize(find.byType(RoutingSwitch)).width, card);
+    }
   });
 
   group('warning marks', () {
