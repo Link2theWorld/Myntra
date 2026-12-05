@@ -1445,6 +1445,14 @@
     }
   },
   "exitChecking": "Checking the exit address",
+  "currentNode": "Node {name}",
+  "@currentNode": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "udpVia": "UDP via {name}",
   "@udpVia": {
     "placeholders": {

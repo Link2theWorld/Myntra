@@ -1252,6 +1252,7 @@
   "disconnect": "断开",
   "exitAddress": "出口 {address}",
   "exitChecking": "正在查出口地址",
+  "currentNode": "节点 {name}",
   "udpVia": "UDP 经 {name}",
   "udpBlocked": "UDP 已拦截：这台服务器没有 hy2",
   "udpPairHint": "hy2 节点需和 naive 用同一个服务器地址。",

@@ -4340,6 +4340,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get exitChecking => 'Проверяем адрес выхода';
 
   @override
+  String currentNode(String name) {
+    return 'Узел $name';
+  }
+
+  @override
   String udpVia(String name) {
     return 'UDP через $name';
   }

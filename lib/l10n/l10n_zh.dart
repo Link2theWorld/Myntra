@@ -4088,6 +4088,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exitChecking => '正在查出口地址';
 
   @override
+  String currentNode(String name) {
+    return '节点 $name';
+  }
+
+  @override
   String udpVia(String name) {
     return 'UDP 经 $name';
   }

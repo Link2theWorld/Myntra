@@ -4390,6 +4390,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get exitChecking => 'Comprobando la dirección de salida';
 
   @override
+  String currentNode(String name) {
+    return 'Nodo $name';
+  }
+
+  @override
   String udpVia(String name) {
     return 'UDP por $name';
   }

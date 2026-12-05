@@ -1252,6 +1252,7 @@
   "disconnect": "Se déconnecter",
   "exitAddress": "Sortie {address}",
   "exitChecking": "Vérification de l’adresse de sortie",
+  "currentNode": "Nœud {name}",
   "udpVia": "UDP via {name}",
   "udpBlocked": "UDP bloqué : ce serveur n’a pas de hy2",
   "udpPairHint": "Le nœud hy2 doit utiliser la même adresse de serveur que naive.",

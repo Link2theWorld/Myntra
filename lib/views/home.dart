@@ -154,6 +154,7 @@ class _StatusCardState extends ConsumerState<StatusCard>
             ),
           )
         : null;
+    final node = ref.watch(selectedProxyNameProvider(myntraGroup));
     final lineStyle = AppTextStyle.subheadline
         .of(context)
         .copyWith(color: colors.inkMuted);
@@ -188,6 +189,15 @@ class _StatusCardState extends ConsumerState<StatusCard>
                     ),
               style: lineStyle.copyWith(color: colors.ink),
             ),
+            if (node != null &&
+                node.isNotEmpty &&
+                !_builtinOutbounds.contains(node)) ...[
+              const SizedBox(height: 2),
+              Text(
+                appLocalizations.currentNode(node),
+                style: lineStyle.copyWith(color: colors.ink),
+              ),
+            ],
             const SizedBox(height: 2),
             Text(
               _status.udp.isEmpty

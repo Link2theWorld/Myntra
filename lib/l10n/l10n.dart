@@ -7626,6 +7626,12 @@ abstract class AppLocalizations {
   /// **'Checking the exit address'**
   String get exitChecking;
 
+  /// No description provided for @currentNode.
+  ///
+  /// In en, this message translates to:
+  /// **'Node {name}'**
+  String currentNode(String name);
+
   /// No description provided for @udpVia.
   ///
   /// In en, this message translates to:

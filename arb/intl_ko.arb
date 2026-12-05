@@ -1252,6 +1252,7 @@
   "disconnect": "연결 해제",
   "exitAddress": "출구 {address}",
   "exitChecking": "출구 주소 확인 중",
+  "currentNode": "노드 {name}",
   "udpVia": "UDP는 {name} 경유",
   "udpBlocked": "UDP 차단됨: 이 서버에는 hy2가 없습니다",
   "udpPairHint": "hy2 노드는 naive와 같은 서버 주소를 써야 합니다.",

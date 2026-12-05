@@ -4135,6 +4135,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get exitChecking => '出口アドレスを確認中';
 
   @override
+  String currentNode(String name) {
+    return 'ノード $name';
+  }
+
+  @override
   String udpVia(String name) {
     return 'UDP は $name 経由';
   }

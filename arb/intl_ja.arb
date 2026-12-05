@@ -1252,6 +1252,7 @@
   "disconnect": "切断",
   "exitAddress": "出口 {address}",
   "exitChecking": "出口アドレスを確認中",
+  "currentNode": "ノード {name}",
   "udpVia": "UDP は {name} 経由",
   "udpBlocked": "UDP を遮断中：このサーバーには hy2 がありません",
   "udpPairHint": "hy2 ノードは naive と同じサーバーアドレスにしてください。",

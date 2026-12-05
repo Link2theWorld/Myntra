@@ -4213,6 +4213,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get exitChecking => '출구 주소 확인 중';
 
   @override
+  String currentNode(String name) {
+    return '노드 $name';
+  }
+
+  @override
   String udpVia(String name) {
     return 'UDP는 $name 경유';
   }

@@ -4343,6 +4343,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exitChecking => 'Checking the exit address';
 
   @override
+  String currentNode(String name) {
+    return 'Node $name';
+  }
+
+  @override
   String udpVia(String name) {
     return 'UDP via $name';
   }

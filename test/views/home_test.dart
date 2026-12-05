@@ -118,6 +118,7 @@ void main() {
     final l10n = currentAppLocalizations;
     expect(find.text(l10n.guardProtected), findsOneWidget);
     expect(find.text(l10n.exitAddress('203.0.113.8 · JP')), findsOneWidget);
+    expect(find.text(l10n.currentNode('Tokyo')), findsOneWidget);
     expect(find.text(l10n.udpVia('Tokyo hy2')), findsOneWidget);
     expect(find.text(l10n.udpPairHint), findsNothing);
     expect(find.text(l10n.disconnect), findsOneWidget);
@@ -135,6 +136,53 @@ void main() {
     final l10n = currentAppLocalizations;
     expect(find.text(l10n.udpBlocked), findsOneWidget);
     expect(find.text(l10n.udpPairHint), findsOneWidget);
+  });
+
+  testWidgets('the card names the saved pick as the node in use', (
+    tester,
+  ) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.protected, udp: 'Osaka hy2'));
+    await tester.pumpWidget(
+      _app(
+        core: core,
+        profiles: [
+          _profile.copyWith(selectedMap: const {myntraGroup: 'Osaka'}),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    final l10n = currentAppLocalizations;
+    expect(find.text(l10n.currentNode('Osaka')), findsOneWidget);
+    expect(find.text(l10n.udpVia('Osaka hy2')), findsOneWidget);
+  });
+
+  testWidgets('a group left with only REJECT names no node', (tester) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.protected));
+    await tester.pumpWidget(
+      _app(
+        core: core,
+        groups: const [
+          Group(
+            name: myntraGroup,
+            type: GroupType.Selector,
+            now: 'REJECT',
+            hidden: false,
+            all: [Proxy(name: 'REJECT', type: 'Reject')],
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      find.text(currentAppLocalizations.currentNode('REJECT')),
+      findsNothing,
+    );
   });
 
   testWidgets('a failed kill switch reads as a failure', (tester) async {
@@ -166,6 +214,7 @@ void main() {
     final l10n = currentAppLocalizations;
     expect(find.text(l10n.guardOff), findsOneWidget);
     expect(find.text(l10n.udpBlocked), findsNothing);
+    expect(find.text(l10n.currentNode('Tokyo')), findsNothing);
     verifyNever(() => core.getGuardStatus());
 
     await tester.tap(find.text(l10n.connect));
