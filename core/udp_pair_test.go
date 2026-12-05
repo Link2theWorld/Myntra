@@ -52,6 +52,32 @@ func TestPairUDPKeepsToTheLineOfTheSelectedNode(t *testing.T) {
 	}
 }
 
+func TestPairUDPMatchesTheLineBeforeThePlace(t *testing.T) {
+	const server = "192.0.2.7:443"
+	tcpOnly := stubNode{name: "JP Tokyo L66 Naive", tp: C.Naive, addr: server}
+	sameLine := stubNode{name: "L66 Hysteria2", tp: C.Hysteria2, addr: server, udp: true}
+	samePlace := stubNode{name: "JP Tokyo L172 TUIC", tp: C.Tuic, addr: server, udp: true}
+
+	carrier, err := pairUDP(tcpOnly, []C.Proxy{samePlace, sameLine})
+
+	if err != nil || carrier.Name() != sameLine.name {
+		t.Fatalf("pairUDP = %v, %v, want the node of the same line %s", carrier, err, sameLine.name)
+	}
+}
+
+func TestPairUDPTellsLinesWithoutNumbersApartByName(t *testing.T) {
+	const server = "192.0.2.7:443"
+	tcpOnly := stubNode{name: "N Galaxy 2x", tp: C.Http, addr: server}
+	numbered := stubNode{name: "H L66 2x", tp: C.Hysteria2, addr: server, udp: true}
+	named := stubNode{name: "H Galaxy 1x", tp: C.Hysteria2, addr: server, udp: true}
+
+	carrier, err := pairUDP(tcpOnly, []C.Proxy{numbered, named})
+
+	if err != nil || carrier.Name() != named.name {
+		t.Fatalf("pairUDP = %v, %v, want the node named for the same line %s", carrier, err, named.name)
+	}
+}
+
 func TestPairUDPKeepsANodeThatCarriesUDPItself(t *testing.T) {
 	if carrier, err := pairUDP(hy2B, []C.Proxy{hy2A}); err != nil || carrier.Name() != hy2B.name {
 		t.Fatalf("pairUDP = %v, %v, want the selected %s", carrier, err, hy2B.name)

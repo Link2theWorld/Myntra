@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -98,7 +99,7 @@ func pairUDP(selected C.Proxy, candidates []C.Proxy) (C.Proxy, error) {
 		return selected, nil
 	}
 	host := serverHost(selected.Addr())
-	words := nameWords(selected.Name())
+	words := nodeWordsOf(selected.Name())
 	var best C.Proxy
 	var bestAffinity nameAffinity
 	for _, candidate := range candidates {
@@ -117,8 +118,8 @@ func pairUDP(selected C.Proxy, candidates []C.Proxy) (C.Proxy, error) {
 	return best, nil
 }
 
-// A server can send each line out through an exit of its own, told apart only
-// by the node names, so the closest name keeps UDP on the exit TCP takes.
+// A server's lines leave through exits of their own and differ only in name,
+// so the line's word, the one with a digit, counts before the place words.
 func closerCarrier(candidate C.Proxy, affinity nameAffinity, best C.Proxy, bestAffinity nameAffinity) bool {
 	if order := affinity.compare(bestAffinity); order != 0 {
 		return order > 0
@@ -129,29 +130,63 @@ func closerCarrier(candidate C.Proxy, affinity nameAffinity, best C.Proxy, bestA
 	return candidate.Name() < best.Name()
 }
 
-type nameAffinity struct{ shared, union int }
+type wordOverlap struct{ shared, union int }
 
-func (a nameAffinity) compare(b nameAffinity) int {
+func (a wordOverlap) compare(b wordOverlap) int {
 	return cmp.Compare(a.shared*b.union, b.shared*a.union)
 }
 
-func affinityTo(words map[string]bool, name string) nameAffinity {
-	other := nameWords(name)
+func overlapOf(words, other map[string]bool) wordOverlap {
 	shared := 0
 	for word := range other {
 		if words[word] {
 			shared++
 		}
 	}
-	return nameAffinity{shared: shared, union: max(len(words)+len(other)-shared, 1)}
+	return wordOverlap{shared: shared, union: max(len(words)+len(other)-shared, 1)}
 }
 
-func nameWords(name string) map[string]bool {
-	words := map[string]bool{}
+type nameAffinity struct{ line, rest wordOverlap }
+
+func (a nameAffinity) compare(b nameAffinity) int {
+	if order := a.line.compare(b.line); order != 0 {
+		return order
+	}
+	return a.rest.compare(b.rest)
+}
+
+type nodeWords struct{ line, rest map[string]bool }
+
+func affinityTo(words nodeWords, name string) nameAffinity {
+	other := nodeWordsOf(name)
+	return nameAffinity{
+		line: overlapOf(words.line, other.line),
+		rest: overlapOf(words.rest, other.rest),
+	}
+}
+
+var (
+	protocolWords = map[string]bool{
+		"naive": true, "http": true, "https": true, "socks": true, "socks5": true,
+		"ss": true, "ssr": true, "shadowsocks": true, "vmess": true, "vless": true,
+		"trojan": true, "tuic": true, "hysteria": true, "hysteria2": true, "hy2": true,
+		"reality": true, "anytls": true, "wireguard": true, "wg": true,
+	}
+	rateWord = regexp.MustCompile(`^(\d+x|x\d+)$`)
+)
+
+func nodeWordsOf(name string) nodeWords {
+	words := nodeWords{line: map[string]bool{}, rest: map[string]bool{}}
 	for _, word := range strings.FieldsFunc(strings.ToLower(name), func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
 	}) {
-		words[word] = true
+		switch {
+		case protocolWords[word] || rateWord.MatchString(word):
+		case strings.ContainsFunc(word, unicode.IsDigit):
+			words.line[word] = true
+		default:
+			words.rest[word] = true
+		}
 	}
 	return words
 }
