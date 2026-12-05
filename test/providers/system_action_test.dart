@@ -3,12 +3,18 @@ import 'dart:ui' show Brightness, Color;
 
 import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/common/preferences.dart';
+import 'package:fl_clash/core/controller.dart';
+import 'package:fl_clash/core/desktop/model.dart';
+import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/models/config.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/actions/system_exit.dart';
 import 'package:fl_clash/providers/config.dart';
+import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:riverpod/riverpod.dart';
 
 import '../helpers/preferences.dart';
@@ -47,6 +53,24 @@ class TestSystemAction extends SystemAction {
 
   @override
   Future<void> exitApplication() async => calls.add('exit');
+}
+
+class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
+
+class _KillSwitchSystemAction extends SystemAction {
+  int releases = 0;
+
+  @override
+  Future<void> cleanupExitResources(bool needSave) async {}
+
+  @override
+  Future<void> closeWindow() async {}
+
+  @override
+  Future<void> releaseKillSwitch() async => releases++;
+
+  @override
+  Future<void> exitApplication() async {}
 }
 
 class _PersistenceSystemAction extends SystemAction {
@@ -250,6 +274,59 @@ void main() {
       await expectLater(notifier().handleExit(), throwsStateError);
 
       expect(action.calls, ['cleanup', 'window', 'core', 'exit']);
+    });
+  });
+
+  group('SystemAction exit for an update', () {
+    late _KillSwitchSystemAction action;
+    late _MockCoreHandlerInterface core;
+
+    setUp(() async {
+      await mockPreferences();
+      action = _KillSwitchSystemAction();
+      core = _MockCoreHandlerInterface();
+      when(core.close).thenAnswer(
+        (_) async => const CoreLifecycleResult(
+          revision: 0,
+          outcome: CoreLifecycleOutcome.applied,
+        ),
+      );
+    });
+
+    SystemAction notifier({required bool running}) {
+      final container = ProviderContainer(
+        overrides: [
+          systemActionProvider.overrideWith(() => action),
+          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+          isStartProvider.overrideWithValue(running),
+        ],
+      );
+      addTearDown(container.dispose);
+      globalState.container = container;
+      return container.read(systemActionProvider.notifier);
+    }
+
+    test('keeps a run blocked and resumes it after the relaunch', () async {
+      await notifier(running: true).exitForUpdate();
+
+      verify(core.close).called(1);
+      expect(action.releases, 0);
+      expect(await preferences.takeResumeAfterUpdate(), isTrue);
+      expect(await preferences.takeResumeAfterUpdate(), isFalse);
+    });
+
+    test('releases the block when nothing was running', () async {
+      await notifier(running: false).exitForUpdate();
+
+      expect(action.releases, 1);
+      expect(await preferences.takeResumeAfterUpdate(), isFalse);
+    });
+
+    test('a plain exit still releases a run', () async {
+      await notifier(running: true).handleExit();
+
+      expect(action.releases, 1);
+      expect(await preferences.takeResumeAfterUpdate(), isFalse);
     });
   });
 

@@ -306,7 +306,7 @@ class CommonAction extends _$CommonAction {
     }
     final started = windows?.runas(download.path, windowsUpdateArguments(pid));
     if (started == true) {
-      await ref.read(systemActionProvider.notifier).handleExit();
+      await ref.read(systemActionProvider.notifier).exitForUpdate();
     } else if (started == false) {
       await _showUpdateFailure(
         download.tag,
@@ -337,7 +337,7 @@ class CommonAction extends _$CommonAction {
       );
       return;
     }
-    await ref.read(systemActionProvider.notifier).handleExit();
+    await ref.read(systemActionProvider.notifier).exitForUpdate();
   }
 
   /// Clears what an earlier update left behind and reports a macOS install

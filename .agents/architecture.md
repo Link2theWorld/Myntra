@@ -1809,6 +1809,13 @@ and step without building, for any platform.
 - Each run writes `dist/manifest.json` and `Myntra-<version>-SHA256SUMS`. The release job merges the per-platform
   runs with `dart run tool/package.dart merge`, checks the result with `check` (Release File Names in `commands.md`),
   and its release notes read names from the merged manifest.
+- An in-app update quits through `SystemAction.exitForUpdate`, which leaves a run's kill switch engaged and records
+  `resume_after_update`, so the installer works behind the block and the relaunched app starts the run again
+  instead of releasing it. The Windows installer kills the Core (filters stay) and relaunches the app; the macOS
+  swap script reopens it, and the swapped Core asks for the administrator password again. Until a privileged Core
+  engages or releases, everything but the Core (Windows) or root (macOS) stays blocked.
+- The Windows uninstaller runs `MyntraCore.exe --release-kill-switch` after it kills the app, because the WFP
+  filters outlive the Core and would otherwise block the machine until a reboot.
 - Kept from the fork's patches: package trees normalized to 0755/0644 before `dpkg-deb`, `rpmbuild` and
   `appimagetool` (see Linux Helper below); `dpkg-deb -Zxz`, because the dpkg of UOS and other Debian derivatives
   cannot unpack Ubuntu's default zstd; `StartupWMClass` in every desktop entry; an `AppRun` that passes its arguments

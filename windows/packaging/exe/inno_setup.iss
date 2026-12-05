@@ -30,7 +30,8 @@ function CloseHandle(hObject: THandle): BOOL;
   external 'CloseHandle@kernel32.dll stdcall';
 
 // The app passes /updatefrom=<pid> (windowsUpdateArguments in lib/common)
-// and exits on its own, stopping the Core and clearing the system proxy.
+// and exits on its own, stopping the Core and clearing the system proxy. A
+// run leaves its kill switch engaged for the relaunched app to resume.
 function UpdatingAppPid: Integer;
 begin
   Result := StrToIntDef(ExpandConstant('{param:updatefrom|0}'), 0);
@@ -79,6 +80,19 @@ begin
   if FileExists(HelperPath) then
   begin
     Exec(HelperPath, 'uninstall', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  end;
+end;
+
+// The Core's filters outlive it, and no app is left to lift them.
+procedure ReleaseKillSwitch;
+var
+  CorePath: String;
+  ResultCode: Integer;
+begin
+  CorePath := ExpandConstant('{app}\\MyntraCore.exe');
+  if FileExists(CorePath) then
+  begin
+    Exec(CorePath, '--release-kill-switch', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   end;
 end;
 
@@ -143,6 +157,7 @@ function InitializeUninstall(): Boolean;
 begin
   UnregisterHelperService;
   KillProcesses;
+  ReleaseKillSwitch;
   ClearStaleProxy;
   Result := True;
 end;

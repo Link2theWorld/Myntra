@@ -897,6 +897,19 @@ void main() {
       expect(action.killSwitchReleases, system.isDesktop ? 1 : 0);
     });
 
+    test('resumes the run an update left blocked, once', () async {
+      await mockPreferences({resumeAfterUpdateKey: true});
+      container.read(appSettingProvider.notifier).value = const AppSettingProps(
+        autoRun: false,
+      );
+
+      await container.read(setupActionProvider.notifier).initStatus();
+
+      expect(action.coreRunningCalls, [true]);
+      expect(action.killSwitchReleases, 0);
+      expect(await preferences.takeResumeAfterUpdate(), isFalse);
+    });
+
     test('takes over a run the service already has without pushing the config '
         'it runs again, which would make url-test groups re-pick', () async {
       final lastConfigMd5 = globalState.lastConfigMd5;

@@ -77,6 +77,20 @@ class Preferences {
     }
   }
 
+  Future<void> saveResumeAfterUpdate() async {
+    final preferences = await _store.value;
+    await preferences?.setBool(resumeAfterUpdateKey, true);
+  }
+
+  Future<bool> takeResumeAfterUpdate() async {
+    final preferences = await _store.value;
+    final resume = preferences?.getBool(resumeAfterUpdateKey) ?? false;
+    if (resume) {
+      await preferences?.remove(resumeAfterUpdateKey);
+    }
+    return resume;
+  }
+
   Future<Map<String, Object?>?> getConfigMap() async {
     try {
       final preferences = await _store.value;
