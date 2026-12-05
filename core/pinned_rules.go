@@ -167,6 +167,17 @@ func (o pinTargets) serverOnly(group map[string]any) map[string]any {
 	return group
 }
 
+func (o pinTargets) collectGroups(name string, into map[string]bool) {
+	group, ok := o.groups[name]
+	if !ok || into[name] {
+		return
+	}
+	into[name] = true
+	for _, member := range stringsOf(group["proxies"]) {
+		o.collectGroups(member, into)
+	}
+}
+
 func ruleType(line string) string {
 	tp, _, _, _ := RC.ParseRulePayload(line, true)
 	return tp
@@ -207,7 +218,7 @@ func pinProfileRules(raw *config.RawConfig) []string {
 	downloadThroughServer(raw.RuleProvider)
 	downloadThroughServer(raw.ProxyProvider)
 	var pinned []string
-	usable, used := map[string]bool{}, map[string]bool{}
+	usable, used, reached := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for _, line := range rules {
 		tp, payload, target, params := RC.ParseRulePayload(line, true)
 		if tp == "SUB-RULE" || !o.keeps(target, catchAll) {
@@ -229,11 +240,16 @@ func pinProfileRules(raw *config.RawConfig) []string {
 		for _, name := range providers {
 			used[name] = true
 		}
+		o.collectGroups(target, reached)
 		pinned = append(pinned, line)
 	}
 	maps.DeleteFunc(raw.RuleProvider, func(name string, _ map[string]any) bool { return !used[name] })
+	// A group no pin reaches is at most a dialer-proxy, whose DIRECT is a
+	// node's own way to its server.
 	for i, group := range raw.ProxyGroup {
-		raw.ProxyGroup[i] = o.serverOnly(group)
+		if name, _ := group["name"].(string); reached[name] {
+			raw.ProxyGroup[i] = o.serverOnly(group)
+		}
 	}
 	activePins.Store(&pinned)
 	return pinned

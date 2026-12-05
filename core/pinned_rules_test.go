@@ -18,10 +18,13 @@ mode: global
 proxies:
   - {name: Tokyo, type: http, server: 192.0.2.1, port: 443}
   - {name: Seattle, type: http, server: 192.0.2.3, port: 443}
+  - {name: Osaka, type: http, server: 192.0.2.2, port: 443, dialer-proxy: Chain}
   - {name: escape, type: direct}
 proxy-groups:
   - {name: Proxy, type: select, proxies: [Tokyo, Seattle, DIRECT]}
-  - {name: AI, type: select, proxies: [Seattle, DIRECT, escape, COMPATIBLE, PASS], empty-fallback: DIRECT}
+  - {name: AI, type: select, proxies: [Seattle, DIRECT, escape, COMPATIBLE, PASS, Backup], empty-fallback: DIRECT}
+  - {name: Backup, type: fallback, proxies: [DIRECT, Tokyo]}
+  - {name: Chain, type: select, proxies: [DIRECT]}
   - {name: Everything, type: select, include-all: true}
   - {name: Nowhere, type: select, include-all: true, filter: "^none$", empty-fallback: DIRECT}
   - {name: Bypass, type: select, proxies: [DIRECT, Proxy]}
@@ -175,15 +178,15 @@ func serverlessMembers(proxy C.Proxy, seen map[string]bool) []string {
 }
 
 func TestLockdownLeavesTheProfilesGroupsNoWayOutButAServer(t *testing.T) {
-	route := routeThroughProfile(t, pinningProfile, map[string]string{"AI": "DIRECT", "Proxy": "DIRECT"})
+	route := routeThroughProfile(t, pinningProfile, map[string]string{"AI": "DIRECT", "Backup": "DIRECT"})
 
-	for _, name := range slices.Sorted(maps.Keys(tunnel.Proxies())) {
-		if name == "GLOBAL" {
-			continue
-		}
+	for _, name := range []string{"AI", "Everything", "Nowhere", "Ads"} {
 		if found := serverlessMembers(tunnel.Proxies()[name], map[string]bool{}); len(found) > 0 {
 			t.Errorf("%s reaches %v", name, found)
 		}
+	}
+	if found := serverlessMembers(tunnel.Proxies()["Chain"], map[string]bool{}); len(found) != 1 {
+		t.Errorf("Chain reaches %v, want the DIRECT Osaka dials its server through, as no pin reaches it", found)
 	}
 	if proxy := route(tcpTo("example.com")); exitOf(proxy).Name() != "Seattle" {
 		t.Errorf("AI picked DIRECT and leaves through %s, want Seattle", exitOf(proxy).Name())
