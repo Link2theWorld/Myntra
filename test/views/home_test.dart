@@ -7,6 +7,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/add_server.dart';
 import 'package:fl_clash/views/home.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../helpers/glyph_finders.dart';
 import '../helpers/test_app.dart';
 
 const _profile = Profile(id: 1, autoUpdateDuration: Duration.zero);
@@ -28,6 +30,16 @@ const _servers = Group(
     Proxy(name: 'Tokyo', type: 'Naive'),
     Proxy(name: 'Osaka', type: 'Naive'),
     Proxy(name: 'REJECT', type: 'Reject'),
+  ],
+);
+
+const _global = Group(
+  name: 'GLOBAL',
+  type: GroupType.Selector,
+  hidden: true,
+  all: [
+    Proxy(name: 'Tokyo', type: 'Naive'),
+    Proxy(name: 'Tokyo hy2', type: 'Hysteria2'),
   ],
 );
 
@@ -86,6 +98,13 @@ Widget _app({
   );
 }
 
+/// Matches a line by its words alone, so lines that carry a glyph count too.
+Finder _line(String text) => find.byWidgetPredicate(
+  (widget) =>
+      widget is RichText &&
+      widget.text.toPlainText(includePlaceholders: false) == text,
+);
+
 void _useTallView(WidgetTester tester) {
   tester.view.physicalSize = const Size(900, 1400);
   tester.view.devicePixelRatio = 1;
@@ -111,15 +130,35 @@ void main() {
   ) async {
     _useTallView(tester);
     guard(const GuardStatus(state: GuardState.protected, udp: 'Tokyo hy2'));
-    await tester.pumpWidget(_app(core: core));
+    await tester.pumpWidget(
+      _app(core: core, groups: const [_servers, _global]),
+    );
     await tester.pump();
     await tester.pump();
 
     final l10n = currentAppLocalizations;
     expect(find.text(l10n.guardProtected), findsOneWidget);
     expect(find.text(l10n.exitAddress('203.0.113.8 · JP')), findsOneWidget);
-    expect(find.text(l10n.currentNode('Tokyo')), findsOneWidget);
-    expect(find.text(l10n.udpVia('Tokyo hy2')), findsOneWidget);
+    expect(_line(l10n.currentNode('Tokyo')), findsOneWidget);
+    expect(_line(l10n.udpVia('Tokyo hy2')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byWidgetPredicate(
+          (widget) => widget is NodeText && widget.name == 'Tokyo',
+        ),
+        matching: find.byGlyph(ProtocolGlyphs.naive),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byWidgetPredicate(
+          (widget) => widget is NodeText && widget.name == 'Tokyo hy2',
+        ),
+        matching: find.byGlyph(ProtocolGlyphs.hysteria2),
+      ),
+      findsOneWidget,
+    );
     expect(find.text(l10n.udpPairHint), findsNothing);
     expect(find.text(l10n.disconnect), findsOneWidget);
   });
@@ -155,8 +194,8 @@ void main() {
     await tester.pump();
 
     final l10n = currentAppLocalizations;
-    expect(find.text(l10n.currentNode('Osaka')), findsOneWidget);
-    expect(find.text(l10n.udpVia('Osaka hy2')), findsOneWidget);
+    expect(_line(l10n.currentNode('Osaka')), findsOneWidget);
+    expect(_line(l10n.udpVia('Osaka hy2')), findsOneWidget);
   });
 
   testWidgets('a group left with only REJECT names no node', (tester) async {
@@ -179,10 +218,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(
-      find.text(currentAppLocalizations.currentNode('REJECT')),
-      findsNothing,
-    );
+    expect(_line(currentAppLocalizations.currentNode('REJECT')), findsNothing);
   });
 
   testWidgets('a failed kill switch reads as a failure', (tester) async {
@@ -214,7 +250,7 @@ void main() {
     final l10n = currentAppLocalizations;
     expect(find.text(l10n.guardOff), findsOneWidget);
     expect(find.text(l10n.udpBlocked), findsNothing);
-    expect(find.text(l10n.currentNode('Tokyo')), findsNothing);
+    expect(_line(l10n.currentNode('Tokyo')), findsNothing);
     verifyNever(() => core.getGuardStatus());
 
     await tester.tap(find.text(l10n.connect));
@@ -276,6 +312,49 @@ void main() {
           .widget<ServerRow>(find.widgetWithText(ServerRow, 'Tokyo'))
           .selected,
       isTrue,
+    );
+  });
+
+  testWidgets('each server leads with the glyph of its protocol', (
+    tester,
+  ) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.protected));
+    await tester.pumpWidget(
+      _app(
+        core: core,
+        groups: const [
+          Group(
+            name: myntraGroup,
+            type: GroupType.Selector,
+            now: 'Tokyo',
+            hidden: false,
+            all: [
+              Proxy(name: 'Tokyo', type: 'Naive'),
+              Proxy(name: 'Seoul', type: 'Vless'),
+              Proxy(name: 'Lab', type: 'Socks5'),
+            ],
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+
+    Finder glyphOf(String server) => find.descendant(
+      of: find.widgetWithText(ServerRow, server),
+      matching: find.byType(GlyphIcon),
+    );
+    expect(
+      tester.widget<GlyphIcon>(glyphOf('Tokyo').first).glyph,
+      ProtocolGlyphs.naive,
+    );
+    expect(
+      tester.widget<GlyphIcon>(glyphOf('Seoul')).glyph,
+      ProtocolGlyphs.vless,
+    );
+    expect(
+      tester.widget<GlyphIcon>(glyphOf('Lab')).glyph,
+      ProtocolGlyphs.generic,
     );
   });
 

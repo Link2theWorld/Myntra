@@ -632,7 +632,8 @@ text when `Glyph.matchTextDirection` is set.
 `AnimatedGlyph` drives a `GlyphIcon` from its `filled` flag and pops briefly when it fills. A glyph whose shape follows
 some other state, like the sidebar toggle that tracks the pane's width, is a builder such as
 `Glyphs.sidebar(progress)`. A glyph a `prism_ui` component draws goes in `Glyphs`, which `AppGlyphs` forwards under
-the same name; any other glyph goes in `AppGlyphs`. Either way it goes in the list `test/icons/glyph_painter_test.dart` runs
+the same name; a proxy protocol's goes in `ProtocolGlyphs`, whose `of` picks it from a node's type; any other glyph goes
+in `AppGlyphs`. Wherever it goes, it goes in the list `test/icons/glyph_painter_test.dart` runs
 through its checks; it is named for what it means in the app, one glyph per meaning, with SF Symbols and Fluent as the
 reference for the metaphor. Tests find one with `find.byGlyph` from `test/helpers/glyph_finders.dart`.
 
