@@ -252,19 +252,24 @@ func TestLockdownDownloadsTheKeptProvidersThroughTheSelectedServer(t *testing.T)
 }
 
 func TestLockdownKeepsThePinsAcrossARoutingSwitch(t *testing.T) {
+	withShippedGeodata(t)
 	loadPinningProfile(t, pinningProfile)
 
-	parsed, err := parseLockdownRules(routingGlobal)
-	if err != nil {
-		t.Fatalf("parseLockdownRules = %v", err)
-	}
-	if got, want := adaptersOf(parsed), targetsOf(routedRules(routingGlobal, pinnedByProfile)); !slices.Equal(got, want) {
+	global := parsedLockdownRules(t, routingGlobal)
+	if got, want := adaptersOf(global), targetsOf(routedRules(routingGlobal, pinnedByProfile)); !slices.Equal(got, want) {
 		t.Errorf("switched rule targets = %v, want %v", got, want)
 	}
-	china := routedRules(routingChina, pinnedByProfile)
-	first, carrier := slices.Index(china, pinnedByProfile[0]), slices.Index(china, "NETWORK,UDP,"+udpCarrierName)
-	if slices.Index(china, "GEOIP,CN,DIRECT,no-resolve") > first || carrier != first+len(pinnedByProfile) {
-		t.Errorf("china rules = %q, want the pins after the China-direct rules and right before the UDP carrier", china)
+	pinned := []string{"DOMAIN-SUFFIX,rumt-sg.com,AI", "DOMAIN-SUFFIX,example.com,AI"}
+	activePins.Store(&pinned)
+	china := parsedLockdownRules(t, routingChina)
+	if got := routeOf(china, tcpTo("www.example.com")); got != "AI" {
+		t.Errorf("china routes example.com to %q, want the pinned AI", got)
+	}
+	if got := routeOf(china, tcpTo("rumt-sg.com")); got != "DIRECT" {
+		t.Errorf("china routes the pinned Tencent rumt-sg.com to %q, want the China-direct DIRECT ahead of the pin", got)
+	}
+	if got := routeOf(china, &C.Metadata{NetWork: C.UDP, Host: "other.example", DstPort: 443}); got != udpCarrierName {
+		t.Errorf("china routes UDP to other.example to %q, want the pins to leave %s after them", got, udpCarrierName)
 	}
 }
 
