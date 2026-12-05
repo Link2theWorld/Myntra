@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:fl_clash/common/release_asset.dart';
@@ -31,6 +32,18 @@ PackageContext _context(
     pubspecVersion: '0.9.4+2026111612',
     description: 'A proxy client.',
     outputDirectory: output,
+  );
+}
+
+(int, int) _bitmapSize(String path) {
+  final bytes = File(path).readAsBytesSync();
+  final header = ByteData.sublistView(bytes);
+  expect(ascii.decode(bytes.sublist(0, 2)), 'BM');
+  expect(header.getUint16(28, Endian.little), 24);
+  expect(header.getUint32(30, Endian.little), 0);
+  return (
+    header.getInt32(18, Endian.little),
+    header.getInt32(22, Endian.little),
   );
 }
 
@@ -262,6 +275,44 @@ hooks:
             .where((name) => !variables.containsKey(name)),
         isEmpty,
       );
+    });
+
+    test('the wizard images are 24-bit bitmaps at each DPI the help lists', () {
+      final context = _context(ReleaseOs.windows);
+      final variables = innoVariables(
+        context,
+        context.makeConfig('exe'),
+        sourceDir: 'stage',
+        outputBaseName: 'out',
+      );
+      // The WizardImageFile and WizardSmallImageFile topics, 100% to 250%.
+      const large = [
+        (202, 386),
+        (269, 515),
+        (336, 643),
+        (403, 772),
+        (430, 824),
+        (498, 953),
+        (534, 1022),
+      ];
+      const small = [
+        (58, 58),
+        (77, 77),
+        (97, 97),
+        (116, 116),
+        (124, 124),
+        (143, 143),
+        (159, 159),
+      ];
+
+      for (final (files, sizes) in [
+        (variables['WIZARD_IMAGE_FILES']!, large),
+        (variables['WIZARD_SMALL_IMAGE_FILES']!, small),
+      ]) {
+        final paths = files.split(',');
+        expect(paths.every(p.isAbsolute), isTrue);
+        expect(paths.map(_bitmapSize), sizes);
+      }
     });
   });
 
