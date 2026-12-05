@@ -279,7 +279,7 @@ class ServerList extends ConsumerWidget {
       for (final proxy in group?.all ?? const <Proxy>[])
         if (!_builtinOutbounds.contains(proxy.name)) proxy.name,
     ];
-    final selected = group?.now;
+    final selected = ref.watch(selectedProxyNameProvider(myntraGroup));
     final style = AppTextStyle.callout.of(context);
     return DecoratedSliver(
       decoration: ShapeDecoration(

@@ -1379,6 +1379,37 @@ void main() {
       },
     );
 
+    test('every apply hands the Core the saved picks, since it rebuilds the '
+        'groups they live in', () async {
+      final profile = Profile.normal(
+        label: 'p',
+      ).copyWith(selectedMap: const {'Myntra': 'Tokyo'});
+      final core = _MockCoreHandlerInterface();
+      final pushed = <SetupParams>[];
+      when(() => core.setupConfig(any())).thenAnswer((invocation) async {
+        pushed.add(invocation.positionalArguments.single as SetupParams);
+      });
+      final scoped = ProviderContainer(
+        overrides: [
+          profilesProvider.overrideWith(() => TestProfiles([profile])),
+          currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+          setupStateProvider.overrideWith((_, _) => nullProfileSetupState),
+          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+          setupActionProvider.overrideWith(SetupAction.new),
+        ],
+      );
+      addTearDown(scoped.dispose);
+      final setupAction = scoped.read(setupActionProvider.notifier);
+
+      await setupAction.applyProfile(force: true);
+      await setupAction.applyProfile(force: true);
+
+      expect(pushed.map((params) => params.selectedMap), [
+        {'Myntra': 'Tokyo'},
+        {'Myntra': 'Tokyo'},
+      ]);
+    });
+
     test(
       'a profile that fails to build still pushes the empty config to core',
       () async {

@@ -23,6 +23,7 @@ const _servers = Group(
   name: myntraGroup,
   type: GroupType.Selector,
   now: 'Tokyo',
+  hidden: false,
   all: [
     Proxy(name: 'Tokyo', type: 'Naive'),
     Proxy(name: 'Osaka', type: 'Naive'),
@@ -75,9 +76,10 @@ Widget _app({
     overrides: [
       isStartProvider.overrideWithValue(running),
       profilesProvider.overrideWithValue(profiles),
+      currentProfileIdProvider.overrideWithBuild((_, _) => _profile.id),
       coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
       outboundIpProbeProvider.overrideWith(_Ips.new),
-      visibleGroupsStateProvider.overrideWithValue(GroupsState(value: groups)),
+      groupsProvider.overrideWithValue(groups),
       ...extra,
     ],
     child: const HomeView(),
@@ -190,6 +192,42 @@ void main() {
 
     await tester.tap(find.text('Osaka'));
     expect(proxies.picks, [(myntraGroup, 'Osaka')]);
+  });
+
+  testWidgets('checks the saved pick, though the shown groups drop the '
+      "Core's", (tester) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.protected));
+    await tester.pumpWidget(
+      _app(
+        core: core,
+        profiles: [
+          _profile.copyWith(selectedMap: const {myntraGroup: 'Osaka'}),
+        ],
+      ),
+    );
+    await tester.pump();
+
+    bool checked(String name) =>
+        tester.widget<ServerRow>(find.widgetWithText(ServerRow, name)).selected;
+    expect(checked('Osaka'), isTrue);
+    expect(checked('Tokyo'), isFalse);
+  });
+
+  testWidgets("with nothing saved, the Core's own pick is checked", (
+    tester,
+  ) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.protected));
+    await tester.pumpWidget(_app(core: core));
+    await tester.pump();
+
+    expect(
+      tester
+          .widget<ServerRow>(find.widgetWithText(ServerRow, 'Tokyo'))
+          .selected,
+      isTrue,
+    );
   });
 
   testWidgets('the last row opens the add-server sheet', (tester) async {
