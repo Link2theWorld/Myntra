@@ -4448,4 +4448,16 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String nodeUsed(String size) {
+    return 'Usado $size';
+  }
+
+  @override
+  String get resetNodeUsage => 'Restablecer el tráfico';
+
+  @override
+  String get resetAllNodeUsage =>
+      'Restablecer el tráfico de todos los servidores';
 }

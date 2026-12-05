@@ -39,6 +39,7 @@ enum CoreMethod {
   trafficCurrent('traffic.current'),
   trafficTotal('traffic.total'),
   trafficReset('traffic.reset'),
+  trafficNodes('traffic.nodes'),
   connectionList('connection.list'),
   connectionCount('connection.count'),
   connectionClose('connection.close'),

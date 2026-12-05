@@ -1261,5 +1261,8 @@
   "addServerEmpty": "Primero pega un enlace",
   "serverLinksCount": "{count, plural, =1{1 enlace de servidor} other{{count} enlaces de servidor}}",
   "subscriptionUrlsCount": "{count, plural, =1{1 suscripción} other{{count} suscripciones}}",
-  "unreadableLinesCount": "{count, plural, =1{1 línea no es un enlace} other{{count} líneas no son enlaces}}"
+  "unreadableLinesCount": "{count, plural, =1{1 línea no es un enlace} other{{count} líneas no son enlaces}}",
+  "nodeUsed": "Usado {size}",
+  "resetNodeUsage": "Restablecer el tráfico",
+  "resetAllNodeUsage": "Restablecer el tráfico de todos los servidores"
 }

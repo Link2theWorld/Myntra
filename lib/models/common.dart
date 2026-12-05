@@ -597,6 +597,21 @@ extension TrafficExt on Traffic {
   num get speed => up + down;
 }
 
+/// [up] and [down] are this second's rates; [upload] and [download] the bytes
+/// since the previous read, which the Core hands out once.
+@freezed
+abstract class NodeTraffic with _$NodeTraffic {
+  const factory NodeTraffic({
+    @Default(0) int up,
+    @Default(0) int down,
+    @Default(0) int upload,
+    @Default(0) int download,
+  }) = _NodeTraffic;
+
+  factory NodeTraffic.fromJson(Map<String, Object?> json) =>
+      _$NodeTrafficFromJson(json);
+}
+
 @freezed
 abstract class TrafficShow with _$TrafficShow {
   const factory TrafficShow({required String value, required String unit}) =

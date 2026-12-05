@@ -358,6 +358,52 @@ void main() {
     );
   });
 
+  testWidgets('a row tells what its server is carrying and has carried', (
+    tester,
+  ) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.protected));
+    await tester.pumpWidget(
+      _app(
+        core: core,
+        extra: [
+          nodeSpeedsProvider.overrideWithBuild(
+            (_, _) => const {'Tokyo': Traffic(up: 1536, down: 2097152)},
+          ),
+          nodeUsageProvider.overrideWithBuild(
+            (_, _) => const {
+              'Tokyo': Traffic(up: 1073741824, down: 2147483648),
+              'Osaka': Traffic(down: 512),
+            },
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+
+    final l10n = currentAppLocalizations;
+    Finder trafficOf(String server) => find.descendant(
+      of: find.widgetWithText(ServerRow, server),
+      matching: find.byType(NodeTrafficText),
+    );
+    expect(
+      find.descendant(
+        of: trafficOf('Tokyo'),
+        matching: find.text(
+          '↑ 1.5 KB/s  ↓ 2 MB/s  ·  ${l10n.nodeUsed('3 GB')}',
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: trafficOf('Osaka'),
+        matching: find.text(l10n.nodeUsed('512 B')),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the last row opens the add-server sheet', (tester) async {
     _useTallView(tester);
     guard(const GuardStatus(state: GuardState.protected));

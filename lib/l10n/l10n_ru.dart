@@ -4401,4 +4401,15 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String nodeUsed(String size) {
+    return 'Использовано $size';
+  }
+
+  @override
+  String get resetNodeUsage => 'Сбросить трафик';
+
+  @override
+  String get resetAllNodeUsage => 'Сбросить трафик всех серверов';
 }

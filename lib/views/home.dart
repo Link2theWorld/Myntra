@@ -201,6 +201,12 @@ class _StatusCardState extends ConsumerState<StatusCard>
                 ),
                 style: lineStyle.copyWith(color: colors.ink),
               ),
+              NodeTrafficText(
+                name: node,
+                style: AppTextStyle.caption1
+                    .of(context)
+                    .copyWith(color: colors.inkMuted),
+              ),
             ],
             const SizedBox(height: 2),
             if (_status.udp.isEmpty)
@@ -351,14 +357,20 @@ class ServerList extends ConsumerWidget {
               SliverPrismList(
                 itemCount: servers.length,
                 itemExtent: _rowExtent,
-                itemBuilder: (_, index) => ServerRow(
-                  name: servers[index].name,
-                  type: servers[index].type,
-                  selected: servers[index].name == selected,
-                  onTap: () => ref
-                      .read(proxiesActionProvider.notifier)
-                      .changeProxyDebounce(myntraGroup, servers[index].name),
-                ),
+                itemBuilder: (_, index) {
+                  final name = servers[index].name;
+                  return ContextMenuRegion(
+                    menuBuilder: (_) => _usageMenu(appLocalizations, ref, name),
+                    child: ServerRow(
+                      name: name,
+                      type: servers[index].type,
+                      selected: name == selected,
+                      onTap: () => ref
+                          .read(proxiesActionProvider.notifier)
+                          .changeProxyDebounce(myntraGroup, name),
+                    ),
+                  );
+                },
               ),
             SliverToBoxAdapter(
               child: SizedBox(
@@ -384,6 +396,62 @@ class ServerList extends ConsumerWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+List<PopupMenuItem> _usageMenu(
+  AppLocalizations appLocalizations,
+  WidgetRef ref,
+  String name,
+) {
+  final usage = ref.read(nodeUsageProvider.notifier);
+  return [
+    PopupMenuItem(
+      glyph: AppGlyphs.reset,
+      label: appLocalizations.resetNodeUsage,
+      onPressed: () => usage.reset(name),
+    ),
+    PopupMenuItem(
+      glyph: AppGlyphs.reset,
+      label: appLocalizations.resetAllNodeUsage,
+      onPressed: usage.reset,
+    ),
+  ];
+}
+
+/// A node's rates while it carries traffic and what it has carried in all,
+/// as one line of text; nothing for a node that has carried nothing.
+class NodeTrafficText extends ConsumerWidget {
+  const NodeTrafficText({super.key, required this.name, required this.style});
+
+  final String name;
+  final TextStyle style;
+
+  static String _size(num bytes) {
+    final show = bytes.traffic;
+    return '${show.value} ${show.unit}';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final speed = ref.watch(nodeSpeedsProvider.select((nodes) => nodes[name]));
+    final used = ref.watch(nodeUsageProvider.select((nodes) => nodes[name]));
+    final parts = [
+      if (speed != null) '↑ ${_size(speed.up)}/s  ↓ ${_size(speed.down)}/s',
+      if (used != null && used.up + used.down > 0)
+        context.appLocalizations.nodeUsed(_size(used.up + used.down)),
+    ];
+    if (parts.isEmpty) return const SizedBox.shrink();
+    return RepaintBoundary(
+      child: Text(
+        parts.join('  ·  '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style.copyWith(
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
     );
@@ -428,6 +496,14 @@ class ServerRow extends StatelessWidget {
               style: AppTextStyle.callout
                   .of(context, emphasized: selected)
                   .copyWith(color: color),
+            ),
+          ),
+          Flexible(
+            child: NodeTrafficText(
+              name: name,
+              style: AppTextStyle.caption1
+                  .of(context)
+                  .copyWith(color: colors.inkMuted),
             ),
           ),
           if (selected) GlyphIcon(AppGlyphs.check, size: 18, color: color),

@@ -913,6 +913,116 @@ abstract class _$TotalTraffic extends $Notifier<Traffic> {
   }
 }
 
+/// Each node's rates over the Core's last second; idle nodes are absent.
+
+@ProviderFor(NodeSpeeds)
+final nodeSpeedsProvider = NodeSpeedsProvider._();
+
+/// Each node's rates over the Core's last second; idle nodes are absent.
+final class NodeSpeedsProvider
+    extends $NotifierProvider<NodeSpeeds, Map<String, Traffic>> {
+  /// Each node's rates over the Core's last second; idle nodes are absent.
+  NodeSpeedsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'nodeSpeedsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$nodeSpeedsHash();
+
+  @$internal
+  @override
+  NodeSpeeds create() => NodeSpeeds();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Map<String, Traffic> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Map<String, Traffic>>(value),
+    );
+  }
+}
+
+String _$nodeSpeedsHash() => r'0a081fde918307cded47700bc03a0c688b78e3ba';
+
+/// Each node's rates over the Core's last second; idle nodes are absent.
+
+abstract class _$NodeSpeeds extends $Notifier<Map<String, Traffic>> {
+  Map<String, Traffic> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<Map<String, Traffic>, Map<String, Traffic>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<Map<String, Traffic>, Map<String, Traffic>>,
+              Map<String, Traffic>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(NodeUsage)
+final nodeUsageProvider = NodeUsageProvider._();
+
+final class NodeUsageProvider
+    extends $NotifierProvider<NodeUsage, Map<String, Traffic>> {
+  NodeUsageProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'nodeUsageProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$nodeUsageHash();
+
+  @$internal
+  @override
+  NodeUsage create() => NodeUsage();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Map<String, Traffic> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Map<String, Traffic>>(value),
+    );
+  }
+}
+
+String _$nodeUsageHash() => r'9438e8598e626dadd6cc0faedc6f00e442bb57fa';
+
+abstract class _$NodeUsage extends $Notifier<Map<String, Traffic>> {
+  Map<String, Traffic> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<Map<String, Traffic>, Map<String, Traffic>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<Map<String, Traffic>, Map<String, Traffic>>,
+              Map<String, Traffic>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(LoadedLocale)
 final loadedLocaleProvider = LoadedLocaleProvider._();
 

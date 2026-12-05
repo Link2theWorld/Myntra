@@ -7685,6 +7685,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 line isn\'t a link} other{{count} lines aren\'t links}}'**
   String unreadableLinesCount(int count);
+
+  /// No description provided for @nodeUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used {size}'**
+  String nodeUsed(String size);
+
+  /// No description provided for @resetNodeUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset used traffic'**
+  String get resetNodeUsage;
+
+  /// No description provided for @resetAllNodeUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset traffic of all servers'**
+  String get resetAllNodeUsage;
 }
 
 class _AppLocalizationsDelegate

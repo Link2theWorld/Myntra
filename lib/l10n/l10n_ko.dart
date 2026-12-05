@@ -4252,4 +4252,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String unreadableLinesCount(int count) {
     return '$count줄을 인식할 수 없습니다';
   }
+
+  @override
+  String nodeUsed(String size) {
+    return '사용량 $size';
+  }
+
+  @override
+  String get resetNodeUsage => '사용량 초기화';
+
+  @override
+  String get resetAllNodeUsage => '모든 서버 사용량 초기화';
 }

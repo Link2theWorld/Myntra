@@ -1261,5 +1261,8 @@
   "addServerEmpty": "先にリンクを貼り付けてください",
   "serverLinksCount": "サーバーリンク {count} 件",
   "subscriptionUrlsCount": "サブスクリプション {count} 件",
-  "unreadableLinesCount": "{count} 行を認識できません"
+  "unreadableLinesCount": "{count} 行を認識できません",
+  "nodeUsed": "使用済み {size}",
+  "resetNodeUsage": "使用量をリセット",
+  "resetAllNodeUsage": "すべてのサーバーの使用量をリセット"
 }

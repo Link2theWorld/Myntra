@@ -325,6 +325,18 @@ abstract class CoreHandlerInterface {
 
   Future<void> resetTraffic() => _commandUnobserved(CoreMethod.trafficReset);
 
+  Future<Map<String, NodeTraffic>> getNodeTraffic() {
+    return _query(
+      CoreMethod.trafficNodes,
+      (data) => {
+        for (final MapEntry(:key, :value) in (data as Map).entries)
+          key as String: NodeTraffic.fromJson(
+            (value as Map).cast<String, Object?>(),
+          ),
+      },
+    );
+  }
+
   /// Runs [present] where the list is decoded, possibly in another isolate.
   Future<R> getConnectionsWith<R>(R Function(List<TrackerInfo>) present) {
     return _query(
