@@ -175,7 +175,7 @@ void main() {
   });
 
   group('a build that updates itself', () {
-    const asset = 'FlClash-0.8.96-android-arm64.apk';
+    const asset = 'Myntra-0.8.96-windows-amd64-setup.exe';
     final package = utf8.encode('package');
     final digest = sha256.convert(package).toString();
     late Directory home;
@@ -196,10 +196,10 @@ void main() {
         return true;
       };
       resolveSelfUpdateAsset = () => (
-        os: ReleaseOs.android,
-        arch: ReleaseArch.arm64,
-        form: null,
-        extension: 'apk',
+        os: ReleaseOs.windows,
+        arch: ReleaseArch.amd64,
+        form: ReleaseForm.setup,
+        extension: 'exe',
       );
     });
 
@@ -263,7 +263,7 @@ void main() {
       tester,
     ) async {
       request.releaseDio.httpClientAdapter = _ReleaseAdapter(
-        sums: '$digest  FlClash-0.8.96-android-armv7.apk\n',
+        sums: '$digest  Myntra-0.8.96-windows-arm64-setup.exe\n',
         asset: () => ResponseBody.fromBytes(package, 200),
       );
 

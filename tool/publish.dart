@@ -4,9 +4,8 @@ import 'dart:io';
 import 'package:args/args.dart';
 
 import 'src/publish/prune.dart';
-import 'src/publish/telegram.dart';
 
-const _defaultRepository = 'chen08209/FlClash';
+const _defaultRepository = 'Link2theWorld/Myntra';
 
 ArgParser createPublishArgParser() {
   return ArgParser()
@@ -19,10 +18,9 @@ ArgParser createPublishArgParser() {
     ..addFlag(
       'dry-run',
       negatable: false,
-      help: 'Print what would be sent or deleted, change nothing.',
+      help: 'Print what would be deleted, change nothing.',
     )
     ..addFlag('help', abbr: 'h', negatable: false)
-    ..addCommand('telegram')
     ..addCommand(
       'prune',
       ArgParser()..addOption(
@@ -39,9 +37,8 @@ Future<void> main(List<String> arguments) async {
   final command = results.command;
   if (results.flag('help') || command == null || command.rest.length != 1) {
     stderr
-      ..writeln('Usage: dart tool/publish.dart [--dry-run] telegram <tag>')
       ..writeln(
-        '       dart tool/publish.dart [--dry-run] prune <tag> '
+        'Usage: dart tool/publish.dart [--dry-run] prune <tag> '
         '--releases releases.json',
       )
       ..writeln(parser.usage);
@@ -50,40 +47,12 @@ Future<void> main(List<String> arguments) async {
   }
   final repository = results.option('repo')!;
   final dryRun = results.flag('dry-run');
-  final tag = command.rest.single;
-  exitCode = switch (command.name) {
-    'telegram' => await _telegram(repository, tag, dryRun: dryRun),
-    _ => await _prune(
-      repository,
-      tag,
-      command.option('releases')!,
-      dryRun: dryRun,
-    ),
-  };
-}
-
-Future<int> _telegram(
-  String repository,
-  String tag, {
-  required bool dryRun,
-}) async {
-  final message = telegramReleaseMessage(repository, tag);
-  if (dryRun) {
-    stdout.writeln(const JsonEncoder.withIndent('  ').convert(message));
-    return 0;
-  }
-  final token = Platform.environment['TELEGRAM_BOT_TOKEN'];
-  if (token == null || token.isEmpty) {
-    stderr.writeln('TELEGRAM_BOT_TOKEN is not set');
-    return 1;
-  }
-  final problem = await postToTelegram(message, token);
-  if (problem != null) {
-    stderr.writeln(problem);
-    return 1;
-  }
-  stdout.writeln('Posted $tag to $telegramChannel');
-  return 0;
+  exitCode = await _prune(
+    repository,
+    command.rest.single,
+    command.option('releases')!,
+    dryRun: dryRun,
+  );
 }
 
 Future<int> _prune(

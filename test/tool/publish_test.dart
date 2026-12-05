@@ -4,7 +4,6 @@ import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 
 import '../../tool/src/publish/prune.dart';
-import '../../tool/src/publish/telegram.dart';
 
 Map<String, dynamic> _release(
   String tag, {
@@ -142,77 +141,6 @@ void main() {
     expect(failed, {'b': 'release not found'});
   });
 
-  test('the Telegram post is a title and the release page alone', () {
-    expect(telegramReleaseMessage('owner/repo', 'v1.2.0-pre.2+1'), {
-      'chat_id': telegramChannel,
-      'text':
-          'FlClash v1.2.0-pre.2+1\n'
-          'https://github.com/owner/repo/releases/tag/v1.2.0-pre.2+1',
-    });
-  });
-
-  group('postToTelegram', () {
-    late HttpServer server;
-    HttpOverrides? overrides;
-
-    setUp(() async {
-      // A widget test in the same isolate leaves flutter_test's overrides,
-      // which answer every request with 400.
-      overrides = HttpOverrides.current;
-      HttpOverrides.global = null;
-      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    });
-
-    tearDown(() async {
-      HttpOverrides.global = overrides;
-      await server.close(force: true);
-    });
-
-    Uri api() => Uri.http('127.0.0.1:${server.port}');
-
-    test('posts to the bot and takes an ok answer', () async {
-      String? path;
-      server.listen((request) async {
-        path = request.uri.path;
-        request.response.write('{"ok":true}');
-        await request.response.close();
-      });
-
-      expect(await postToTelegram({'text': 'hi'}, '1:token', api: api()), null);
-      expect(path, '/bot1:token/sendMessage');
-    });
-
-    test('gives up on a bot that never answers', () async {
-      server.listen((_) {});
-
-      expect(
-        await postToTelegram(
-          {'text': 'hi'},
-          '1:token',
-          api: api(),
-          timeout: const Duration(milliseconds: 200),
-        ),
-        startsWith('Telegram could not be reached'),
-      );
-    }, timeout: const Timeout(Duration(seconds: 10)));
-
-    test('reports a dropped connection without the token', () async {
-      server.listen((request) async {
-        final socket = await request.response.detachSocket(writeHeaders: false);
-        socket.destroy();
-      });
-
-      final problem = await postToTelegram(
-        {'text': 'hi'},
-        '1:secret',
-        api: api(),
-      );
-
-      expect(problem, startsWith('Telegram could not be reached'));
-      expect(problem, isNot(contains('secret')));
-    });
-  });
-
   YamlList releaseSteps() {
     final workflow =
         loadYaml(File('.github/workflows/build.yaml').readAsStringSync())
@@ -220,20 +148,13 @@ void main() {
     return workflow['jobs']['upload']['steps'] as YamlList;
   }
 
-  test('a release is announced once its packages are out, and pruned last', () {
+  test('a release prunes superseded prereleases last', () {
     final steps = [
       for (final step in releaseSteps()) (step as YamlMap)['name'] as String?,
     ];
-    int at(String name) {
-      expect(steps, contains(name));
-      return steps.indexOf(name);
-    }
 
-    final announced = at('Post to Telegram');
-    expect(announced, greaterThan(at('Release')));
-    expect(announced, greaterThan(at('Push to Homebrew tap')));
-    expect(announced, greaterThan(at('Push to fdroid repo')));
-    expect(at('Delete superseded prereleases'), steps.length - 1);
+    expect(steps, containsAll(['Release', 'Delete superseded prereleases']));
+    expect(steps.last, 'Delete superseded prereleases');
   });
 
   test('the prune fails when a page of the release list does', () {
