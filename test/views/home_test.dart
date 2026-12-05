@@ -484,4 +484,67 @@ void main() {
     expect(find.text(l10n.routingGlobal), findsOneWidget);
     expect(find.text(l10n.routingChinaDirect), findsOneWidget);
   });
+
+  group('warning marks', () {
+    const marked = Group(
+      name: myntraGroup,
+      type: GroupType.Selector,
+      now: 'LA direct',
+      hidden: false,
+      all: [
+        Proxy(name: 'Tokyo', type: 'Naive'),
+        Proxy(name: 'LA direct', type: 'Hysteria2', warning: 'Claude'),
+        Proxy(name: 'SF direct', type: 'Hysteria2', warning: 'Claude'),
+      ],
+    );
+
+    testWidgets('a node the subscription marks carries a red mark, and the '
+        'card repeats it while that node is picked', (tester) async {
+      _useTallView(tester);
+      guard(const GuardStatus(state: GuardState.protected));
+      await tester.pumpWidget(_app(core: core, groups: const [marked]));
+      await tester.pump();
+
+      final l10n = currentAppLocalizations;
+      Finder markOf(String server) => find.descendant(
+        of: find.widgetWithText(ServerRow, server),
+        matching: find.byType(NodeWarningTag),
+      );
+      expect(markOf('LA direct'), findsOneWidget);
+      expect(markOf('SF direct'), findsOneWidget);
+      expect(markOf('Tokyo'), findsNothing);
+      expect(find.text('! Claude'), findsNWidgets(2));
+      expect(
+        tester
+            .widget<Tooltip>(
+              find.ancestor(
+                of: markOf('LA direct'),
+                matching: find.byType(Tooltip),
+              ),
+            )
+            .message,
+        l10n.nodeWarningHint('Claude'),
+      );
+      expect(find.text('! ${l10n.nodeWarningHint('Claude')}'), findsOneWidget);
+    });
+
+    testWidgets('an unmarked pick shows no warning on the card', (
+      tester,
+    ) async {
+      _useTallView(tester);
+      guard(const GuardStatus(state: GuardState.protected));
+      await tester.pumpWidget(
+        _app(
+          core: core,
+          groups: [marked.copyWith(now: 'Tokyo')],
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        find.text('! ${currentAppLocalizations.nodeWarningHint('Claude')}'),
+        findsNothing,
+      );
+    });
+  });
 }

@@ -4188,4 +4188,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get resetAllNodeUsage => 'すべてのサーバーの使用量をリセット';
+
+  @override
+  String nodeWarningHint(String service) {
+    return 'このサーバーでは、$service は固定の出口ではなく、サーバー自身の IP から出ます。';
+  }
 }

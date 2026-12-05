@@ -4415,4 +4415,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get resetAllNodeUsage => 'Сбросить трафик всех серверов';
+
+  @override
+  String nodeWarningHint(String service) {
+    return 'На этом сервере $service выходит с собственного IP сервера, а не через постоянный выход.';
+  }
 }

@@ -7709,6 +7709,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reset traffic of all servers'**
   String get resetAllNodeUsage;
+
+  /// No description provided for @nodeWarningHint.
+  ///
+  /// In en, this message translates to:
+  /// **'On this server, {service} leaves from the server\'s own IP, not the fixed exit.'**
+  String nodeWarningHint(String service);
 }
 
 class _AppLocalizationsDelegate

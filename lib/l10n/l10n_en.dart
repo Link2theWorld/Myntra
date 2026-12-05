@@ -4415,4 +4415,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetAllNodeUsage => 'Reset traffic of all servers';
+
+  @override
+  String nodeWarningHint(String service) {
+    return 'On this server, $service leaves from the server\'s own IP, not the fixed exit.';
+  }
 }

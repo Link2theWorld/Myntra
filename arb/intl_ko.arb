@@ -1265,5 +1265,6 @@
   "protocolAll": "전체",
   "nodeUsed": "사용량 {size}",
   "resetNodeUsage": "사용량 초기화",
-  "resetAllNodeUsage": "모든 서버 사용량 초기화"
+  "resetAllNodeUsage": "모든 서버 사용량 초기화",
+  "nodeWarningHint": "이 서버에서는 {service}이(가) 고정 출구가 아니라 서버 자체 IP로 나갑니다."
 }

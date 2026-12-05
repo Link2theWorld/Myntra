@@ -4266,4 +4266,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get resetAllNodeUsage => '모든 서버 사용량 초기화';
+
+  @override
+  String nodeWarningHint(String service) {
+    return '이 서버에서는 $service이(가) 고정 출구가 아니라 서버 자체 IP로 나갑니다.';
+  }
 }

@@ -4463,4 +4463,9 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get resetAllNodeUsage =>
       'Restablecer el tráfico de todos los servidores';
+
+  @override
+  String nodeWarningHint(String service) {
+    return 'En este servidor, $service sale por la IP del propio servidor, no por la salida fija.';
+  }
 }

@@ -1265,5 +1265,6 @@
   "protocolAll": "全部",
   "nodeUsed": "已用 {size}",
   "resetNodeUsage": "清零已用流量",
-  "resetAllNodeUsage": "清零所有服务器的流量"
+  "resetAllNodeUsage": "清零所有服务器的流量",
+  "nodeWarningHint": "这个节点上，{service} 从节点自己的 IP 出去，不走固定出口。"
 }

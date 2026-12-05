@@ -1265,5 +1265,6 @@
   "protocolAll": "Todos",
   "nodeUsed": "Usado {size}",
   "resetNodeUsage": "Restablecer el tráfico",
-  "resetAllNodeUsage": "Restablecer el tráfico de todos los servidores"
+  "resetAllNodeUsage": "Restablecer el tráfico de todos los servidores",
+  "nodeWarningHint": "En este servidor, {service} sale por la IP del propio servidor, no por la salida fija."
 }

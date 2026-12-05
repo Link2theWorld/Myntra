@@ -155,6 +155,13 @@ class _StatusCardState extends ConsumerState<StatusCard>
           )
         : null;
     final node = ref.watch(selectedProxyNameProvider(myntraGroup));
+    final warning = node == null
+        ? ''
+        : ref.watch(
+            groupsProvider.select(
+              (groups) => _nodeOf(groups, node)?.warning ?? '',
+            ),
+          );
     final lineStyle = AppTextStyle.subheadline
         .of(context)
         .copyWith(color: colors.inkMuted);
@@ -233,6 +240,15 @@ class _StatusCardState extends ConsumerState<StatusCard>
                     .copyWith(color: colors.inkMuted),
               ),
           ],
+          if (warning.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              '! ${appLocalizations.nodeWarningHint(warning)}',
+              style: AppTextStyle.footnote
+                  .of(context, emphasized: true)
+                  .copyWith(color: colors.danger),
+            ),
+          ],
           if (_status.message.isNotEmpty && isStart) ...[
             const SizedBox(height: 8),
             Text(
@@ -261,14 +277,17 @@ class _StatusCardState extends ConsumerState<StatusCard>
 }
 
 /// Searches hidden groups too: the UDP carrier is often a paired-away hy2 node.
-String _nodeType(List<Group> groups, String name) {
+Proxy? _nodeOf(List<Group> groups, String name) {
   for (final group in groups) {
     for (final proxy in group.all) {
-      if (proxy.name == name) return proxy.type;
+      if (proxy.name == name) return proxy;
     }
   }
-  return '';
+  return null;
 }
+
+String _nodeType(List<Group> groups, String name) =>
+    _nodeOf(groups, name)?.type ?? '';
 
 class RoutingSwitch extends ConsumerWidget {
   const RoutingSwitch({super.key});
@@ -394,6 +413,7 @@ class ServerList extends ConsumerWidget {
                     child: ServerRow(
                       name: name,
                       type: servers[index].type,
+                      warning: servers[index].warning,
                       selected: name == selected,
                       onTap: () => ref
                           .read(proxiesActionProvider.notifier)
@@ -512,12 +532,16 @@ class ServerRow extends StatelessWidget {
     super.key,
     required this.name,
     required this.type,
+    this.warning = '',
     required this.selected,
     required this.onTap,
   });
 
   final String name;
   final String type;
+
+  /// The service the subscription says leaves from this node's own IP.
+  final String warning;
   final bool selected;
   final VoidCallback onTap;
 
@@ -525,10 +549,13 @@ class ServerRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = SkyColors.of(context);
     final color = selected ? colors.accent : colors.ink;
+    final hint = warning.isEmpty
+        ? null
+        : context.appLocalizations.nodeWarningHint(warning);
     return _SkyRow(
       onTap: onTap,
       selected: selected,
-      semanticLabel: name,
+      semanticLabel: hint == null ? name : '$name, $hint',
       child: Row(
         spacing: 8,
         children: [
@@ -538,13 +565,25 @@ class ServerRow extends StatelessWidget {
             color: selected ? colors.accent : colors.inkMuted,
           ),
           Expanded(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyle.callout
-                  .of(context, emphasized: selected)
-                  .copyWith(color: color),
+            child: Row(
+              spacing: 6,
+              children: [
+                Flexible(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyle.callout
+                        .of(context, emphasized: selected)
+                        .copyWith(color: color),
+                  ),
+                ),
+                if (hint != null)
+                  Tooltip(
+                    message: hint,
+                    child: NodeWarningTag(warning: warning),
+                  ),
+              ],
             ),
           ),
           Flexible(
@@ -557,6 +596,35 @@ class ServerRow extends StatelessWidget {
           ),
           if (selected) GlyphIcon(AppGlyphs.check, size: 18, color: color),
         ],
+      ),
+    );
+  }
+}
+
+/// A red mark after a node's name: an exclamation and the service, in text.
+class NodeWarningTag extends StatelessWidget {
+  const NodeWarningTag({super.key, required this.warning});
+
+  final String warning;
+
+  @override
+  Widget build(BuildContext context) {
+    final danger = SkyColors.of(context).danger;
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: danger.withValues(alpha: 0.12),
+        shape: AppShape.full,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+        child: Text(
+          '! $warning',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppTextStyle.caption1
+              .of(context, emphasized: true)
+              .copyWith(color: danger),
+        ),
       ),
     );
   }

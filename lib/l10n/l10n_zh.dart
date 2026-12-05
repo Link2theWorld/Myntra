@@ -4141,4 +4141,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get resetAllNodeUsage => '清零所有服务器的流量';
+
+  @override
+  String nodeWarningHint(String service) {
+    return '这个节点上，$service 从节点自己的 IP 出去，不走固定出口。';
+  }
 }

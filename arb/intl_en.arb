@@ -1500,5 +1500,13 @@
     }
   },
   "resetNodeUsage": "Reset used traffic",
-  "resetAllNodeUsage": "Reset traffic of all servers"
+  "resetAllNodeUsage": "Reset traffic of all servers",
+  "nodeWarningHint": "On this server, {service} leaves from the server's own IP, not the fixed exit.",
+  "@nodeWarningHint": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  }
 }

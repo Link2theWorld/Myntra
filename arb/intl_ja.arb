@@ -1265,5 +1265,6 @@
   "protocolAll": "すべて",
   "nodeUsed": "使用済み {size}",
   "resetNodeUsage": "使用量をリセット",
-  "resetAllNodeUsage": "すべてのサーバーの使用量をリセット"
+  "resetAllNodeUsage": "すべてのサーバーの使用量をリセット",
+  "nodeWarningHint": "このサーバーでは、{service} は固定の出口ではなく、サーバー自身の IP から出ます。"
 }
