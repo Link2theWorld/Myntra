@@ -42,6 +42,22 @@ begin
   Result := UpdatingAppPid > 0;
 end;
 
+// An administrator who approved the update for a standard user would get the
+// app in their own account, where it finds no run to resume and lifts the
+// block that run left. That user starts it again instead.
+function IsUpdatingUser: Boolean;
+var
+  User: String;
+begin
+  User := ExpandConstant('{param:updatefor|}');
+  Result := (User = '') or (CompareText(User, GetUserNameString) = 0);
+end;
+
+function RelaunchAfterUpdate: Boolean;
+begin
+  Result := IsAppUpdate and IsUpdatingUser;
+end;
+
 procedure WaitForUpdatingApp;
 var
   Handle: THandle;
@@ -202,4 +218,4 @@ Name: "{autoprograms}\\{{DISPLAY_NAME}}"; Filename: "{app}\\{{EXECUTABLE_NAME}}"
 Name: "{autodesktop}\\{{DISPLAY_NAME}}"; Filename: "{app}\\{{EXECUTABLE_NAME}}"; Tasks: desktopicon
 [Run]
 Filename: "{app}\\{{EXECUTABLE_NAME}}"; Description: "{cm:LaunchProgram,{{DISPLAY_NAME}}}"; Flags: runascurrentuser nowait postinstall skipifsilent
-Filename: "{app}\\{{EXECUTABLE_NAME}}"; Flags: runascurrentuser nowait; Check: IsAppUpdate
+Filename: "{app}\\{{EXECUTABLE_NAME}}"; Flags: runascurrentuser nowait; Check: RelaunchAfterUpdate

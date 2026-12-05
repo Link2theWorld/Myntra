@@ -106,5 +106,13 @@ void main() {
 
     expect(arguments, containsAll(['/SILENT', '/SUPPRESSMSGBOXES']));
     expect(arguments, contains('/updatefrom=4242'));
+    expect(arguments.where((a) => a.contains('updatefor')), isEmpty);
+  });
+
+  test('windowsUpdateArguments names the user whose app it replaces', () {
+    expect(
+      windowsUpdateArguments(4242, user: 'Li Lei'),
+      endsWith(' /updatefrom=4242 "/updatefor=Li Lei"'),
+    );
   });
 }

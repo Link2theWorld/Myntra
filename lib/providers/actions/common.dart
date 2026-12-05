@@ -304,7 +304,10 @@ class CommonAction extends _$CommonAction {
       await _installMacosUpdate(macos, download);
       return;
     }
-    final started = windows?.runas(download.path, windowsUpdateArguments(pid));
+    final started = windows?.runas(
+      download.path,
+      windowsUpdateArguments(pid, user: Platform.environment['USERNAME'] ?? ''),
+    );
     if (started == true) {
       await ref.read(systemActionProvider.notifier).exitForUpdate();
     } else if (started == false) {

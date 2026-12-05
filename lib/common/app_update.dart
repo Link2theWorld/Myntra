@@ -131,6 +131,11 @@ bool get isInstalledWindowsBuild {
 }
 
 // inno_setup.iss waits for `updatefrom` to exit, then relaunches the app.
-String windowsUpdateArguments(int pid) {
-  return '/SILENT /SUPPRESSMSGBOXES /NORESTART /SP- /updatefrom=$pid';
+/// [user] lets the installer tell apart an administrator who approved the
+/// update for someone else: the app it would start runs in the wrong account.
+String windowsUpdateArguments(int pid, {String user = ''}) {
+  const silent = '/SILENT /SUPPRESSMSGBOXES /NORESTART /SP-';
+  return user.isEmpty
+      ? '$silent /updatefrom=$pid'
+      : '$silent /updatefrom=$pid "/updatefor=$user"';
 }
