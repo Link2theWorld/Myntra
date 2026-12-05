@@ -2,6 +2,76 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.9.6",
+      "tag": "v0.9.6",
+      "date": "2026-12-05",
+      "prerelease": false,
+      "groups": [
+        {
+          "type": "feat",
+          "entries": [
+            {
+              "id": "f597c28",
+              "text": "FlClash becomes Myntra, a NaiveProxy client that lets no traffic leave outside the tunnel"
+            },
+            {
+              "id": "2689f4b",
+              "scope": "brand",
+              "text": "Myntra's own app icon, a folded ribbon M, replaces the FlClash logo",
+              "merges": [
+                "8d23e62"
+              ]
+            },
+            {
+              "id": "9bed194",
+              "scope": "home",
+              "text": "Servers show an icon for their protocol"
+            },
+            {
+              "id": "29d5dcd",
+              "scope": "home",
+              "text": "The status card names the node in use"
+            },
+            {
+              "id": "79e90f2",
+              "scope": "about",
+              "text": "The about page no longer lists FlClash's icon designers"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "entries": [
+            {
+              "id": "fa025bb",
+              "scope": "update",
+              "text": "An update keeps traffic blocked while it installs, then reconnects in the account that started it",
+              "merges": [
+                "e33c21c",
+                "30a686f"
+              ]
+            },
+            {
+              "id": "3179b22",
+              "scope": "home",
+              "text": "The home page checks the server in use"
+            },
+            {
+              "id": "e7d63f0",
+              "scope": "core",
+              "text": "UDP leaves through the same line as the selected node when its server has several",
+              "merges": [
+                "eeb009b"
+              ]
+            }
+          ]
+        }
+      ],
+      "omit": [
+        "af35719"
+      ]
+    },
+    {
       "version": "0.9.5",
       "tag": "v0.9.5",
       "date": "2026-11-26",

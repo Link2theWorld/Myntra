@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.9.6 (2026-12-05)
+
+**Features**
+
+- FlClash becomes Myntra, a NaiveProxy client that lets no traffic leave outside the tunnel (f597c28)
+- **brand** Myntra's own app icon, a folded ribbon M, replaces the FlClash logo (2689f4b)
+- **home** Servers show an icon for their protocol (9bed194)
+- **home** The status card names the node in use (29d5dcd)
+- **about** The about page no longer lists FlClash's icon designers (79e90f2)
+
+**Bug Fixes**
+
+- **update** An update keeps traffic blocked while it installs, then reconnects in the account that started it (fa025bb)
+- **home** The home page checks the server in use (3179b22)
+- **core** UDP leaves through the same line as the selected node when its server has several (e7d63f0)
+
 ## v0.9.5 (2026-11-26)
 
 **Features**
