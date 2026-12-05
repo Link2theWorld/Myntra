@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -15,6 +17,7 @@ const _subscription = 'https://example.com/sub';
 const _other = 'https://example.com/other';
 
 class _RecordingProfilesAction extends ProfilesAction {
+  Completer<void>? shareCompletion;
   final single = <String>[];
   final batches = <List<String>>[];
   final shared = <List<String>>[];
@@ -47,6 +50,7 @@ class _RecordingProfilesAction extends ProfilesAction {
   }) async {
     shared.add(links);
     navigated.add(navigate);
+    await shareCompletion?.future;
   }
 }
 
@@ -160,6 +164,24 @@ void main() {
       [_subscription, _other],
     ]);
     expect(action.navigated, [false, false]);
+  });
+
+  testWidgets('subscription import waits for server link import', (
+    tester,
+  ) async {
+    final shareCompletion = Completer<void>();
+    final action = _RecordingProfilesAction()
+      ..shareCompletion = shareCompletion;
+    await _add(tester, action, '$_naive\n$_subscription');
+
+    expect(action.shared, [
+      [_naive],
+    ]);
+    expect(action.single, isEmpty);
+
+    shareCompletion.complete();
+    await tester.pumpAndSettle();
+    expect(action.single, [_subscription]);
   });
 
   testWidgets('a subscription already in the list is not added twice', (

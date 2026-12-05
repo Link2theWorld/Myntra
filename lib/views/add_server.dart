@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -124,7 +122,7 @@ class _AddServerFormState extends ConsumerState<AddServerForm> {
     );
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final lines = _lines;
     if (!lines.canAdd) {
       setState(() => _tried = true);
@@ -141,15 +139,15 @@ class _AddServerFormState extends ConsumerState<AddServerForm> {
     ];
     Navigator.of(context).pop();
     if (lines.shareLinks.isNotEmpty) {
-      unawaited(profilesAction.addShareLinks(lines.shareLinks));
+      await profilesAction.addShareLinks(lines.shareLinks);
     }
     switch (urls) {
       case []:
         break;
       case [final single]:
-        unawaited(profilesAction.addProfileFromLink(single, navigate: false));
+        await profilesAction.addProfileFromLink(single, navigate: false);
       default:
-        unawaited(profilesAction.addProfilesFromLinks(urls, navigate: false));
+        await profilesAction.addProfilesFromLinks(urls, navigate: false);
     }
   }
 
