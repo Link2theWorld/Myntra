@@ -175,28 +175,41 @@ member of that group, not just the installing account. Profiles cannot choose a 
 alternate controllers. Another account outside those permissions, a subscription, or a remote party reaching the
 privileged Core's control or filesystem APIs is a vulnerability.
 
-The Core serves only the app installed beside it: once connected, `verifyHost` (`core/host_*.go`) reads the host's
-process (the named pipe's server process on Windows, `LOCAL_PEERPID` and `kern.procargs2` on macOS) and exits unless its
-image is `Myntra.exe` or `Myntra` next to the Core. The path is compared as the platform compares paths first; only a
-path on a local disk (a drive letter on Windows, an absolute path on macOS) is then opened to compare file identity, so
-a host cannot make the privileged Core open a share. The pipe's server process is whoever created the pipe's first
-instance, so the app creates it with `first_pipe_instance` and a limit of one instance (`listen` in
+The Core checks that its host is the app installed beside it: once connected, `verifyHost` (`core/host_*.go`) reads the
+host's process (the named pipe's server process on Windows, `LOCAL_PEERPID` and `kern.procargs2` on macOS) and exits
+unless its image is `Myntra.exe` or `Myntra` next to the Core. The path is compared as the platform compares paths
+first; only a path on a local disk (a drive letter on Windows, an absolute path on macOS) is then opened to compare file
+identity, so a host cannot make the privileged Core open a share. The pipe's server process is whoever created the
+pipe's first instance, so the app creates it with `first_pipe_instance` and a limit of one instance (`listen` in
 `plugins/rust_api/rust/src/ipc/server.rs`) and serves each Core on that instance in turn, leaving no other process room
-to add one; a second client meanwhile gets `ERROR_PIPE_BUSY`, which the Core's dial retries. A setuid Core on macOS also
-checks its own path before it looks beside it. The check names a file, not who wrote it, so it is no stronger than the
-permissions on the app's own files, which the Windows portable zip, a folder the user picked and the self-updating macOS
-app all leave to the user. Where those files are an administrator's, a same-account process can therefore no longer
-start a Core against a pipe or socket of its own and drive it, which is how it could lift the kill switch or read any
-path through `core.init`, `config.read`, `profile.base`, `profile.outbounds` and a `config.setup` or `profile.build`
-base. `MyntraCore --release-kill-switch`, `--allow-direct` and `--strict-off` on macOS run only with a real uid of 0,
-so the setuid bit alone does not release the block or loosen strict mode; the app asks for an administrator through
-`osascript` instead. What no per-connection check closes is
-code running inside the app itself (injection, a debugger, the app driven by its arguments or its window) — an account
-check cannot tell that from FlClash, so it remains a user-to-root or user-to-SYSTEM path, not a complete security fix.
-Linux has no host check. An open external controller is inside the same boundary: its secret is stored under the
-account, and `/upgrade` stays mounted (it fetches fixed MetaCubeX release URLs, not caller-chosen code). mihomo's
-`IsSafePath` compares paths lexically, so a symlink inside the home directory escapes it; that fix belongs upstream, not
-in the submodule.
+to add one; a second client meanwhile gets `ERROR_PIPE_BUSY`, which the Core's dial retries. The server process tells
+which program created the pipe, not whose code runs in it. A setuid Core on macOS also serves no host when it runs
+through a symbolic link or from a file with more than one hard link (`checkSoleLink`), since it would then look for its
+host beside the link. The check names a file, not who wrote it, so it is no stronger than the permissions on the app's
+own files, which the Windows portable zip, a folder the user picked and the self-updating macOS app all leave to the
+user. On Windows, where those files are an administrator's, a same-account process can therefore no longer start a Core
+against a pipe of its own and drive it, which is how it could lift the kill switch or read any path through `core.init`,
+`config.read`, `profile.base`, `profile.outbounds` and a `config.setup` or `profile.build` base. macOS has no such case:
+the check there compares names, not the files the two processes run, so it turns away a host that is not trying to pass
+it, not a same-account program that is, wherever the app is installed. `MyntraCore --release-kill-switch`,
+`--allow-direct` and `--strict-off` on macOS run only with a real uid of 0, so the setuid bit alone does not release the
+block or loosen strict mode; the app asks for an administrator through `osascript` instead. What no per-connection check
+closes is code running inside the app itself (injection, a debugger, the app driven by its arguments or its window),
+which a process of the same account can bring about on Windows, where nothing shields `Myntra.exe` from its own account.
+An account check cannot tell that from FlClash, so it remains a user-to-root or user-to-SYSTEM path, not a complete
+security fix. Linux has no host check. An open external controller is inside the same boundary: its secret is stored
+under the account, and `/upgrade` stays mounted (it fetches fixed MetaCubeX release URLs, not caller-chosen code).
+mihomo's `IsSafePath` does not hold the privileged Core's file access to the home directory against the account that
+owns that directory; that fix belongs upstream, not in the submodule.
+
+The Windows Helper registers whichever copy runs `install`: `register_service`
+(`services/helper/src/service/windows.rs`) makes its own executable an auto-start LocalSystem service and has no
+counterpart to the Linux `ensure_root_owned`, so where the user can write that executable or its folder (the portable
+zip, a folder the user picked) a same-account process can gain SYSTEM without passing either host check. A portable app
+uses no Helper registered for another folder, since `HelperClient` and the Helper each require the other beside it, so
+authorizing TUN registers the service from the portable folder instead, even where Myntra is installed. The portable zip
+has no uninstaller, so deleting it leaves the registration until `MyntraHelperService.exe uninstall` runs as an
+administrator.
 
 Closing the same-account case requires limiting what a hijacked Core can do. Keeping the main Core unprivileged and
 moving host changes into narrow platform helpers requires architectural work, but need not introduce repeated prompts

@@ -141,8 +141,13 @@ build. The Windows installer needs [Inno Setup](https://jrsoftware.org/isinfo.ph
   can therefore bypass the kill switch.
 - The core takes commands only from the Myntra app installed beside it, which it recognises by its file, so that check
   is only as strong as the permissions on the app's files. The Windows portable zip, a folder you can write to, and
-  the macOS app, which updates itself in place, leave those files to you. On Windows, install to Program Files when
-  that matters.
+  the macOS app, which updates itself in place, leave those files to you. On Windows those files include the helper,
+  a service Windows starts as SYSTEM at every boot, so any program running as you, even as a standard user, can gain
+  SYSTEM rights through them. Install to Program Files when that matters, and do not run the portable zip on the same
+  computer: approving its administrator prompt switches the helper service to the copy in the zip's folder. Even in
+  Program Files, the check sees which program is asking, not what code runs inside it, so a program running as you can
+  still run its own code inside Myntra and command the core, which has administrator rights, from there. On macOS no
+  install location makes the check hold against a program running as you.
 - In China direct mode, mainland-China destinations see your real IP by design. Use Global mode when that matters.
 - Without strict mode, disconnecting, quitting, or starting Myntra without auto-connect lets traffic out directly until
   the next restart, with no administrator prompt. A program that can click Myntra's own buttons can do the same.
