@@ -41,7 +41,8 @@ class ResourcesView extends ConsumerStatefulWidget {
 
 class _ResourcesViewState extends ConsumerState<ResourcesView> {
   _RemoteResources? _resources;
-  var _fileInfos = const <String, FileInfo?>{};
+  final _fileInfos = <String, FileInfo?>{};
+  final _updatesDuringLoad = <String>{};
 
   @override
   void initState() {
@@ -50,6 +51,18 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     ref.listenManual(clashProvidersProvider, (_, _) => _refreshResources());
     ref.listenManual(scriptsProvider, (_, _) => _refreshResources());
     ref.listenManual(mitmModulesProvider, (_, _) => _refreshResources());
+    ref.listenManual(updatingKeysProvider, (previous, next) {
+      if (previous == null) {
+        return;
+      }
+      final finished = previous.difference(next);
+      if (_resources == null) {
+        _updatesDuringLoad.addAll(finished);
+      }
+      for (final key in finished) {
+        _fileInfos.remove(key);
+      }
+    });
     unawaited(_load());
   }
 
@@ -72,7 +85,12 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     }
     setState(() {
       _resources = _readResources();
-      _fileInfos = fileInfos;
+      _fileInfos.addEntries(
+        fileInfos.entries.where(
+          (entry) => !_updatesDuringLoad.contains(entry.key),
+        ),
+      );
+      _updatesDuringLoad.clear();
     });
   }
 
@@ -375,7 +393,8 @@ class _ResourceItem extends StatelessWidget {
 }
 
 /// An update can rewrite the file without changing [source], so the file is
-/// read again once [updatingKey] settles.
+/// read again once [updatingKey] settles. What a row reads goes back into
+/// [preloaded], so the row shows it at once when it scrolls back into view.
 class _FileInfoBuilder extends ConsumerStatefulWidget {
   final Object source;
   final String updatingKey;
@@ -403,7 +422,7 @@ class _FileInfoBuilderState extends ConsumerState<_FileInfoBuilder> {
   void initState() {
     super.initState();
     if (!widget.preloaded.containsKey(widget.updatingKey)) {
-      _fileInfoFuture = widget.load();
+      _fileInfoFuture = _load();
     }
   }
 
@@ -411,8 +430,19 @@ class _FileInfoBuilderState extends ConsumerState<_FileInfoBuilder> {
   void didUpdateWidget(covariant _FileInfoBuilder oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.source != widget.source) {
-      _fileInfoFuture = widget.load();
+      _fileInfoFuture = _load();
     }
+  }
+
+  Future<FileInfo?> _load() {
+    late final Future<FileInfo?> future;
+    future = widget.load().then((fileInfo) {
+      if (mounted && identical(_fileInfoFuture, future)) {
+        widget.preloaded[widget.updatingKey] = fileInfo;
+      }
+      return fileInfo;
+    });
+    return future;
   }
 
   @override
@@ -420,7 +450,7 @@ class _FileInfoBuilderState extends ConsumerState<_FileInfoBuilder> {
     ref.listen(isUpdatingProvider(widget.updatingKey), (previous, next) {
       if (previous == true && !next) {
         setState(() {
-          _fileInfoFuture = widget.load();
+          _fileInfoFuture = _load();
         });
       }
     });

@@ -218,7 +218,7 @@ class _AccessViewState extends ConsumerState<AccessView>
     await globalState.safeRun(() async {
       final data = await Clipboard.getData('text/plain');
       final text = data?.text;
-      if (text == null) return;
+      if (text == null || !mounted) return;
       final list = _parsePackageNames(text);
       if (list.isEmpty) {
         throw MessageException(appLocalizations.clipboardNoPackageNames);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -746,11 +748,14 @@ void main() {
   });
 
   group('clipboard import', () {
-    Future<void> importText(WidgetTester tester, String text) async {
+    Future<void> openClipboardImport(
+      WidgetTester tester,
+      FutureOr<String> text,
+    ) async {
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
         (call) async => call.method == 'Clipboard.getData'
-            ? <String, Object?>{'text': text}
+            ? <String, Object?>{'text': await text}
             : null,
       );
       addTearDown(
@@ -775,7 +780,7 @@ void main() {
       seedAccessControl(const AccessControlProps(enable: true));
       await pumpAccessView(tester);
 
-      await importText(
+      await openClipboardImport(
         tester,
         'com.example.chat\r\n  com.example.browser \n\nnot a package\n',
       );
@@ -799,13 +804,40 @@ void main() {
       );
       await pumpAccessView(tester);
 
-      await importText(tester, 'hello world');
+      await openClipboardImport(tester, 'hello world');
 
       expect(container.read(accessControlStateProvider).rejectList, [
         'com.example.chat',
       ]);
 
       await teardownView(tester);
+    });
+
+    testWidgets('ignores a clipboard read after leaving Access Control', (
+      tester,
+    ) async {
+      seedAccessControl(const AccessControlProps(enable: true));
+      await pumpAccessView(tester);
+      final text = Completer<String>();
+      await openClipboardImport(tester, text.future);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: Text('Access Control closed')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AccessView), findsNothing);
+      text.complete('com.example.chat');
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('has been unmounted is unsafe'), findsNothing);
+      expect(
+        container.read(vpnSettingProvider).accessControlProps.rejectList,
+        isEmpty,
+      );
     });
   });
 
