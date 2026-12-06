@@ -130,6 +130,39 @@ class Dialogs {
     );
   }
 
+  /// Cancel comes first and the last choice is the default; cancel gives null.
+  Future<T?> showChoices<T>({
+    required InlineSpan message,
+    required List<(T, String)> choices,
+    String? title,
+  }) {
+    return showCommonDialog<T>(
+      child: Builder(
+        builder: (context) {
+          final appLocalizations = context.appLocalizations;
+          return AlertDialog(
+            title: title ?? appLocalizations.tip,
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(appLocalizations.cancel),
+              ),
+              for (final (value, label) in choices)
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(value),
+                  child: Text(label),
+                ),
+            ],
+            child: SelectableText.rich(
+              TextSpan(children: [message]),
+              style: const TextStyle(overflow: TextOverflow.visible),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> showFailureDetails(List<UpdatingMessage> failures) {
     return showNestedSheet(
       _context,

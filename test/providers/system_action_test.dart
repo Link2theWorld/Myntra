@@ -9,6 +9,7 @@ import 'package:fl_clash/common/wsl.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/models/config.dart';
 import 'package:fl_clash/models/core.dart';
@@ -67,9 +68,25 @@ class _ConfirmingSystemAction extends TestSystemAction {
   Completer<bool?>? pending;
   bool blocks = true;
   bool closeEchoes = false;
+  StrictChoice? strictChoice;
+  int strictAsked = 0;
+  bool allowed = false;
+  final allowCalls = <bool>[];
 
   @override
   bool get quitOpensTheBlock => blocks;
+
+  @override
+  Future<StrictChoice?> showStrictQuitChoice() async {
+    strictAsked++;
+    return strictChoice;
+  }
+
+  @override
+  Future<bool> allowDirect({required bool stopFirst}) async {
+    allowCalls.add(stopFirst);
+    return allowed;
+  }
 
   /// The platform answers a window close with a close event, as a click does.
   @override
@@ -367,12 +384,13 @@ void main() {
       );
     });
 
-    SystemAction notifier({required bool running}) {
+    SystemAction notifier({required bool running, bool strict = false}) {
       final container = ProviderContainer(
         overrides: [
           systemActionProvider.overrideWith(() => action),
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
           isStartProvider.overrideWithValue(running),
+          strictHoldsProvider.overrideWithValue(strict),
         ],
       );
       addTearDown(container.dispose);
@@ -401,17 +419,37 @@ void main() {
       expect(action.releases, 1);
       expect(await preferences.hasResumeAfterUpdate(), isFalse);
     });
+
+    test('strict mode leaves a stopped machine as it stands', () async {
+      await notifier(running: false, strict: true).handleExit();
+
+      verify(core.close).called(1);
+      expect(action.releases, 0);
+    });
+
+    test('strict mode still stops a run, which holds the block', () async {
+      await notifier(running: true, strict: true).handleExit();
+
+      expect(action.releases, 1);
+    });
   });
 
   group('SystemAction quit the user asks for', () {
     late _ConfirmingSystemAction action;
 
-    SystemAction notifier({bool running = true, bool paused = false}) {
+    SystemAction notifier({
+      bool running = true,
+      bool paused = false,
+      bool strict = false,
+      bool opened = false,
+    }) {
       action = _ConfirmingSystemAction();
       final container = ProviderContainer(
         overrides: [
           systemActionProvider.overrideWith(() => action),
           isStartProvider.overrideWithValue(running),
+          strictHoldsProvider.overrideWithValue(strict),
+          strictOpenedProvider.overrideWithValue(opened),
         ],
       );
       addTearDown(container.dispose);
@@ -473,6 +511,63 @@ void main() {
       await pumpEventQueue();
 
       expect(action.asked, 1);
+      expect(action.calls, ['cleanup', 'window', 'core', 'exit']);
+    });
+
+    test(
+      'strict mode can quit keeping the block, with nobody to ask',
+      () async {
+        final systemAction = notifier(strict: true);
+        action.strictChoice = StrictChoice.keepBlocked;
+
+        await systemAction.requestExit();
+
+        expect(action.strictAsked, 1);
+        expect(action.asked, 0);
+        expect(action.allowCalls, isEmpty);
+        expect(action.calls, ['cleanup', 'window', 'core', 'exit']);
+      },
+    );
+
+    test('strict mode quits with direct access only once allowed', () async {
+      final systemAction = notifier(strict: true);
+      action.strictChoice = StrictChoice.allowDirect;
+
+      await systemAction.requestExit();
+
+      expect(action.allowCalls, [true]);
+      expect(action.calls, isEmpty);
+
+      action.allowed = true;
+      await systemAction.requestExit();
+
+      expect(action.allowCalls, [true, true]);
+      expect(action.calls, ['cleanup', 'window', 'core', 'exit']);
+    });
+
+    test('strict mode asks a stopped run too, with nothing to stop', () async {
+      final systemAction = notifier(running: false, strict: true);
+      action
+        ..strictChoice = StrictChoice.allowDirect
+        ..allowed = true;
+
+      await systemAction.requestExit();
+
+      expect(action.allowCalls, [false]);
+      expect(action.calls, ['cleanup', 'window', 'core', 'exit']);
+    });
+
+    test('a cancelled strict quit stays', () async {
+      await notifier(strict: true).requestExit();
+
+      expect(action.strictAsked, 1);
+      expect(action.calls, isEmpty);
+    });
+
+    test('strict mode quits without asking once traffic is let out', () async {
+      await notifier(running: false, strict: true, opened: true).requestExit();
+
+      expect(action.strictAsked, 0);
       expect(action.calls, ['cleanup', 'window', 'core', 'exit']);
     });
 

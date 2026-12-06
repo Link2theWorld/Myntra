@@ -8,6 +8,7 @@ class SystemAction extends _$SystemAction {
   bool _holdKillSwitch = false;
   bool _exitingForUpdate = false;
   Future<bool>? _exitConfirmation;
+  Future<bool>? _allowingDirect;
   Future<void>? _wslOffer;
   bool _wslSettled = false;
 
@@ -61,13 +62,90 @@ class SystemAction extends _$SystemAction {
   bool get quitOpensTheBlock => system.isWindows || system.isMacOS;
 
   Future<bool> _confirmExit() async {
-    if (!quitOpensTheBlock ||
-        system.isUnattended ||
-        !ref.read(isStartProvider) ||
+    if (!quitOpensTheBlock || system.isUnattended) return true;
+    if (ref.read(strictHoldsProvider)) {
+      if (ref.read(strictOpenedProvider)) return true;
+      return switch (await showStrictQuitChoice()) {
+        StrictChoice.keepBlocked => true,
+        StrictChoice.allowDirect => allowDirect(
+          stopFirst: ref.read(isStartProvider),
+        ),
+        null => false,
+      };
+    }
+    if (!ref.read(isStartProvider) ||
         ref.read(appSettingProvider).protectionPaused) {
       return true;
     }
     return await showExitConfirmation() == true;
+  }
+
+  @protected
+  Future<StrictChoice?> showStrictQuitChoice() async {
+    await windowPort?.show();
+    return dialogs.showChoices(
+      title: currentAppLocalizations.strictQuitTitle,
+      message: TextSpan(text: currentAppLocalizations.strictQuitMessage),
+      choices: [
+        (StrictChoice.allowDirect, currentAppLocalizations.strictQuitAllow),
+        (
+          StrictChoice.keepBlocked,
+          currentAppLocalizations.strictQuitKeepBlocked,
+        ),
+      ],
+    );
+  }
+
+  /// The Core opens a strict block once, on an allowance an administrator
+  /// wrote moments before, and only with no run that would take it back.
+  Future<bool> allowDirect({required bool stopFirst}) {
+    return _allowingDirect ??= _allowDirect(
+      stopFirst,
+    ).whenComplete(() => _allowingDirect = null);
+  }
+
+  Future<bool> _allowDirect(bool stopFirst) async {
+    if (ref.read(coreStatusProvider) != CoreStatus.connected) {
+      dialogs.showBanner(
+        currentAppLocalizations.allowDirectFailed,
+        level: BannerLevel.error,
+      );
+      return false;
+    }
+    if (!await allowDirectAsAdministrator()) {
+      dialogs.showBanner(
+        currentAppLocalizations.strictNeedsAdmin,
+        level: BannerLevel.warning,
+      );
+      return false;
+    }
+    if (stopFirst && ref.read(isStartProvider)) {
+      await ref.read(setupActionProvider.notifier).setRunning(false);
+    }
+    try {
+      if (ref.read(isStartProvider)) throw StateError('the run did not stop');
+      await _core.allowDirect();
+      return true;
+    } catch (error) {
+      commonPrint.log(
+        'Allowing direct access failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+      dialogs.showBanner(
+        currentAppLocalizations.allowDirectFailed,
+        level: BannerLevel.error,
+      );
+      return false;
+    }
+  }
+
+  @protected
+  Future<bool> allowDirectAsAdministrator() async {
+    await windowPort?.show();
+    return system.runCoreAsAdministrator(
+      allowDirectFlag,
+      currentAppLocalizations.allowDirectAdminPrompt,
+    );
   }
 
   @protected
@@ -244,9 +322,12 @@ class SystemAction extends _$SystemAction {
     await handleExit();
   }
 
+  /// A strict stop would take back an opening an administrator allowed.
   @protected
   Future<void> closeCore() async {
-    if (!_holdKillSwitch) {
+    final strictAndStopped =
+        ref.read(strictHoldsProvider) && !ref.read(isStartProvider);
+    if (!_holdKillSwitch && !strictAndStopped) {
       await releaseKillSwitch();
     }
     await _core.close();

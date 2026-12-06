@@ -886,6 +886,7 @@ _GuardStatus _$GuardStatusFromJson(Map<String, dynamic> json) => _GuardStatus(
   paused: json['paused'] as bool? ?? false,
   wsl: json['wsl'] as String? ?? '',
   wslPinnedAt: (json['wslPinnedAt'] as num?)?.toInt() ?? 0,
+  strict: json['strict'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$GuardStatusToJson(_GuardStatus instance) =>
@@ -896,6 +897,7 @@ Map<String, dynamic> _$GuardStatusToJson(_GuardStatus instance) =>
       'paused': instance.paused,
       'wsl': instance.wsl,
       'wslPinnedAt': instance.wslPinnedAt,
+      'strict': instance.strict,
     };
 
 const _$GuardStateEnumMap = {

@@ -220,7 +220,52 @@ final class TrayStateProvider
   }
 }
 
-String _$trayStateHash() => r'3909edbfba646496dea9348a637baf7b846421ba';
+String _$trayStateHash() => r'259b27ac2102c5c926876cbd8ae5eb0fc78ea840';
+
+/// An administrator let traffic out past the strict block, as the Core says.
+
+@ProviderFor(strictOpened)
+final strictOpenedProvider = StrictOpenedProvider._();
+
+/// An administrator let traffic out past the strict block, as the Core says.
+
+final class StrictOpenedProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// An administrator let traffic out past the strict block, as the Core says.
+  StrictOpenedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'strictOpenedProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$strictOpenedHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return strictOpened(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$strictOpenedHash() => r'38218f8df3c3c4f562cc83a02d873d4ec98f813a';
 
 /// Measured delays of the proxies the tray lists, by group and then proxy
 /// name. Resolved like a proxy card, so a nested group shows its selection.

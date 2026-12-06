@@ -82,12 +82,14 @@ const (
 	released = 0
 	noTun    = -1
 	opened   = -2
+	held     = -3
 )
 
 var (
-	mu         sync.Mutex
-	engaged    = released
-	engagedLAN string
+	mu            sync.Mutex
+	engaged       = released
+	engagedLAN    string
+	engagedStrict bool
 )
 
 func ParseLAN(entries []string) ([]netip.Prefix, error) {
@@ -131,6 +133,15 @@ func lanKey(lan []netip.Prefix) string {
 // Filters outlive a core that dies, so the machine stays blocked until the next
 // core engages or releases.
 func Engage(tunAddress netip.Addr, lan []netip.Prefix) error {
+	return engageAs(tunAddress, lan, false)
+}
+
+// EngageStrict lets the Core's own traffic through only until a restart.
+func EngageStrict(tunAddress netip.Addr, lan []netip.Prefix) error {
+	return engageAs(tunAddress, lan, true)
+}
+
+func engageAs(tunAddress netip.Addr, lan []netip.Prefix, strict bool) error {
 	mu.Lock()
 	defer mu.Unlock()
 	tun, findErr := interfaceWithAddress(tunAddress)
@@ -139,27 +150,51 @@ func Engage(tunAddress netip.Addr, lan []netip.Prefix) error {
 		key = tun.Index
 	}
 	var partialErr error
-	if key != engaged || lanKey(lan) != engagedLAN {
-		partialErr = engage(tun, lan)
+	if key != engaged || lanKey(lan) != engagedLAN || strict != engagedStrict {
+		partialErr = engage(tun, lan, strict)
 		if partialErr != nil && !Partial(partialErr) {
 			return partialErr
 		}
 		engaged = key
 		engagedLAN = lanKey(lan)
+		engagedStrict = strict
 	}
 	return errors.Join(findErr, partialErr)
 }
 
-// Open lets everything through until a restart, which comes up blocked.
-func Open(lan []netip.Prefix) error {
+// Block always reinstalls, since the filters may have been lifted under it.
+func Block(lan []netip.Prefix) error {
 	mu.Lock()
 	defer mu.Unlock()
-	err := open(lan)
+	err := hold(lan)
+	if err != nil && !Partial(err) {
+		return err
+	}
+	engaged = held
+	engagedLAN = lanKey(lan)
+	engagedStrict = true
+	return err
+}
+
+// Open lets everything through until a restart, which comes up blocked.
+func Open(lan []netip.Prefix) error {
+	return openAs(lan, false)
+}
+
+func OpenStrict(lan []netip.Prefix) error {
+	return openAs(lan, true)
+}
+
+func openAs(lan []netip.Prefix, strict bool) error {
+	mu.Lock()
+	defer mu.Unlock()
+	err := open(lan, strict)
 	if err != nil && !Partial(err) {
 		return err
 	}
 	engaged = opened
 	engagedLAN = lanKey(lan)
+	engagedStrict = strict
 	return err
 }
 
@@ -167,10 +202,18 @@ func Open(lan []netip.Prefix) error {
 func Reopen(lan []netip.Prefix) error {
 	mu.Lock()
 	defer mu.Unlock()
-	if engaged != opened || lanKey(lan) == engagedLAN {
+	if lanKey(lan) == engagedLAN {
 		return nil
 	}
-	err := open(lan)
+	var err error
+	switch engaged {
+	case opened:
+		err = open(lan, engagedStrict)
+	case held:
+		err = hold(lan)
+	default:
+		return nil
+	}
 	if err != nil && !Partial(err) {
 		return err
 	}
@@ -186,6 +229,7 @@ func Release() error {
 	}
 	engaged = released
 	engagedLAN = ""
+	engagedStrict = false
 	return nil
 }
 
@@ -195,6 +239,7 @@ func Forget() {
 	defer mu.Unlock()
 	engaged = released
 	engagedLAN = ""
+	engagedStrict = false
 }
 
 // Installed reports whether a block that outlives a restart is in place.

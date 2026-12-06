@@ -188,8 +188,9 @@ permissions on the app's own files, which the Windows portable zip, a folder the
 app all leave to the user. Where those files are an administrator's, a same-account process can therefore no longer
 start a Core against a pipe or socket of its own and drive it, which is how it could lift the kill switch or read any
 path through `core.init`, `config.read`, `profile.base`, `profile.outbounds` and a `config.setup` or `profile.build`
-base. `MyntraCore --release-kill-switch` on macOS runs only with a real uid of 0, so the setuid bit alone does not
-release the block; the app asks for an administrator through `osascript` instead. What no per-connection check closes is
+base. `MyntraCore --release-kill-switch`, `--allow-direct` and `--strict-off` on macOS run only with a real uid of 0,
+so the setuid bit alone does not release the block or loosen strict mode; the app asks for an administrator through
+`osascript` instead. What no per-connection check closes is
 code running inside the app itself (injection, a debugger, the app driven by its arguments or its window) — an account
 check cannot tell that from FlClash, so it remains a user-to-root or user-to-SYSTEM path, not a complete security fix.
 Linux has no host check. An open external controller is inside the same boundary: its secret is stored under the
@@ -357,6 +358,32 @@ The kill switch (`core/killswitch`) also holds the machine from boot until Myntr
   `--remove-wsl-guard` undo both. It runs them at `usUninstall`, after the user confirms the removal, so answering
   No keeps every protection.
 
+Strict mode (`core/killswitch/strict*.go`, General → Protection, on Windows with the Helper and on macOS) keeps the
+block on every path above that opens it without an administrator. Its record lives where only an administrator writes:
+`HKLM\SOFTWARE\Myntra\Strict` on Windows, and `strict` under `/Library/Application Support/Myntra` on macOS, read only
+while the file and every directory above it are root's alone. A record the Core cannot read counts as on, with no LAN.
+
+- `core.guardStrict(true)` turns it on with no prompt, since it only takes freedom away; the record keeps the Core's
+  LAN allowlist of that first call as its cap, and a stopped Core holds the block at once. `core.guardStrict(false)`
+  is refused with `strict_needs_admin`: turning it off is `MyntraCore --strict-off` run elevated through
+  `System.runCoreAsAdministrator`, and `--release-kill-switch` turns it off as well, so the uninstaller removes it.
+  Inno also deletes the key in case the Core is already gone.
+- While it is on, a stop, and the `core.guardPause(false)` that `initCore` sends to every Core that connects, hold the
+  block with `killswitch.Block`, which lets even the Core through no longer: the Windows set has no Core permit and the
+  macOS one no `user root` pass. That hold is also what a restart brings back, since a running Core's permit goes in
+  without the persistent flag on Windows and the macOS boot rules are the hold; the boot script runs while the record
+  exists even if the Core was moved away. `core.guardPause(true)` is refused with `strict_pause_refused`, and
+  `core.lanAllowList` keeps only entries inside the cap, returning the rest as `strict_lan_refused` in the form the app
+  wrote them, which `CoreAction.syncLanAllowList` drops from the setting.
+- Traffic goes out directly only through an allowance: `MyntraCore --allow-direct`, elevated, writes the time beside
+  the record, and `core.guardAllowDirect` spends it, deleting it as only a privileged Core can, when strict mode is on,
+  nothing runs and it is under a minute old. The Core then opens with `killswitch.OpenStrict`, whose permit does not
+  outlive a restart, so the next connect, Core start or restart holds again.
+- A disconnect and a quit ask whether to keep blocking, which needs no one, or to allow direct access, which elevates,
+  stops the run and then calls `core.guardAllowDirect` (`CommonAction.disconnectInStrictMode`,
+  `SystemAction.allowDirect`). The home card shows a held block with a button for the same, the tray offers it in
+  place of the pause, and `strictOpenedProvider` marks an opening that lasts until the next restart.
+
 What passes the block: loopback, DHCP and neighbour discovery, the TUN, the LAN allowlist, and the Core itself. DHCP
 passes only to `dhcpServers` (the broadcast address, the private ranges, `ff02::1:2` and link-local), since any user
 program can bind the client ports 68 and 546 and would otherwise reach any address; a renewal to a server elsewhere
@@ -446,14 +473,21 @@ the adapter without a host socket. VMware and VirtualBox NAT is covered, since t
 
 Known gaps, where traffic still leaves outside the block or the block opens without an administrator:
 
-- A disconnect, a quit (its confirmation is the app's own dialog) and a start without `autoRun` call `killswitch.Open`
-  with no administrator prompt, so traffic flows until the next restart. Only the pause, which also removes the boot
-  block, needs an administrator; keeping the block on those paths would take a strict mode or an `Open` behind UAC.
+- Without strict mode, a disconnect, a quit (its confirmation is the app's own dialog) and a start without `autoRun`
+  call `killswitch.Open` with no administrator prompt, so traffic flows until the next restart. Only the pause, which
+  also removes the boot block, needs an administrator.
+- Strict mode turns on with no prompt, so any program can leave the machine offline until an administrator lets it
+  out. Its administrator prompts are only as strong as the person answering them: the Windows one names MyntraCore
+  and not the action, and an administrator credential the system still caches, such as `sudo` in the same terminal,
+  lets a program run the flags with no prompt at all. While a run is up on macOS every root process passes, as before.
+- Windows Shut down with Fast Startup resumes the kernel instead of booting it, so a permit that lasts until a restart
+  can outlast it; Restart always drops it.
 - Nodes are the user's to add, so an agent can add one on a server it controls, and the Core dials every node from
   the physical adapter (`core/lockdown.go`), showing that server the real IP. Closing this would take a node list only
   an administrator can change.
 - The LAN allowlist is the user's to change too, and a change applies at once. Allowing the router, or a subnet that
-  includes it, lets any program ask it for the public IP over UPnP IGD or NAT-PMP; the setting says so.
+  includes it, lets any program ask it for the public IP over UPnP IGD or NAT-PMP; the setting says so. Strict mode
+  keeps the list inside the one it was turned on with.
 - Only `ALE_AUTH_CONNECT` is filtered: a connection accepted inbound, and its replies, pass neither the TUN nor the
   block.
 - Groups no pin refers to keep their `DIRECT` and `type: direct` members, whose health checks and delay tests leave

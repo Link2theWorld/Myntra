@@ -127,6 +127,14 @@ abstract class CoreHandlerInterface {
     return _command(CoreMethod.coreGuardPause, arguments: paused);
   }
 
+  Future<void> setGuardStrict(bool on) {
+    return _command(CoreMethod.coreGuardStrict, arguments: on);
+  }
+
+  Future<void> allowDirect() {
+    return _command(CoreMethod.coreGuardAllowDirect);
+  }
+
   Future<void> setLanAllowList(List<String> cidrs) {
     return _command(CoreMethod.coreLanAllowList, arguments: cidrs);
   }

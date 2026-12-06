@@ -42,6 +42,8 @@ go through the tunnel is blocked by the operating system's firewall.
 - **Kill switch at the firewall.** Windows Filtering Platform on Windows and pf on macOS block everything outside the
   TUN. The block holds from boot until Myntra takes over and stays in place if the core crashes. Disconnecting or
   quitting lifts it until the next restart; pausing protection lifts it entirely and asks for an administrator.
+  Strict mode, in Settings › General, keeps the block whenever Myntra is not connected; then only an administrator can
+  let traffic out directly or turn strict mode off.
 - **Local network blocked by default.** The router's admin page, NAS, printers and screen casting are blocked too.
   Add the devices you use to the LAN allowlist in Settings › General. Finding screen casting targets, AirPlay devices
   and printers also needs 224.0.0.251 and 239.255.255.250, and AirDrop needs fe80::/10.
@@ -142,17 +144,23 @@ build. The Windows installer needs [Inno Setup](https://jrsoftware.org/isinfo.ph
   the macOS app, which updates itself in place, leave those files to you. On Windows, install to Program Files when
   that matters.
 - In China direct mode, mainland-China destinations see your real IP by design. Use Global mode when that matters.
-- Disconnecting, quitting, or starting Myntra without auto-connect lets traffic out directly until the next restart,
-  with no administrator prompt. A program that can click Myntra's own buttons can do the same.
+- Without strict mode, disconnecting, quitting, or starting Myntra without auto-connect lets traffic out directly until
+  the next restart, with no administrator prompt. A program that can click Myntra's own buttons can do the same.
+- Strict mode, on Windows installs and macOS, closes that. While it is on, nothing goes out until Myntra connects, not
+  the core's own connections either, so subscriptions, updates and speed tests wait for a connection. Letting traffic
+  out directly asks for an administrator and lasts until Myntra connects or starts again, or the computer restarts.
+  Turning strict mode on asks for nobody, so a program can turn it on and leave the machine offline. The Windows
+  prompt names only MyntraCore: decline an administrator prompt you did not start yourself.
 - Servers, profiles and the LAN allowlist are yours to edit, so an agent running as you can edit them too: it can add
   a server it controls, which then sees your real IP, or allow your router, which tells any program your public IP
-  over UPnP or NAT-PMP.
+  over UPnP or NAT-PMP. Strict mode keeps the LAN allowlist to the networks it was turned on with.
 - Connections accepted from outside, and their replies, are not blocked. Health checks of a group's `DIRECT` members,
   and geodata downloads the core makes before the tunnel is up, go out directly.
 - Windows Sandbox, Hyper-V VMs on the Default Switch and bridged VMware or VirtualBox guests are not covered.
-- Removing Myntra without its uninstaller leaves the boot block and the WSL policy in place, and downgrading to a
-  version without the WSL guard leaves the policy. Run `MyntraCore.exe --release-kill-switch` and then
-  `MyntraCore.exe --remove-wsl-guard` as an administrator to undo them.
+- Removing Myntra without its uninstaller leaves the boot block, strict mode and the WSL policy in place, and
+  downgrading to a version without the WSL guard leaves the policy. Run `MyntraCore.exe --release-kill-switch`, which
+  turns strict mode off too, and then `MyntraCore.exe --remove-wsl-guard` as an administrator to undo them. On macOS,
+  turn strict mode off before deleting the app, or run its `MyntraCore --release-kill-switch` with `sudo`.
 
 ## Credits
 

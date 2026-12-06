@@ -334,8 +334,9 @@ void main() {
   });
 
   test('the macOS release runs the Core as root behind the admin password', () {
-    final script = System.macOSReleaseScript(
+    final script = System.macOSAdminScript(
       r'''/Applications/My "Apps"/MyntraCore''',
+      releaseKillSwitchFlag,
       r'''Enter the \admin password''',
     );
 

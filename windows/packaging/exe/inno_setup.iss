@@ -203,6 +203,8 @@ begin
     Exec(CorePath, '--release-kill-switch', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
     Exec(CorePath, '--remove-wsl-guard', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   end;
+  // A strict mode left behind would come back with the next install.
+  RegDeleteKeyIncludingSubkeys(HKLM64, 'SOFTWARE\Myntra\Strict');
 end;
 
 procedure ClearStaleProxy;

@@ -38,6 +38,7 @@ Myntra 面向那些没法逐个信任进程的机器，比如跑着 AI 编程 Ag
   [cronet-go](https://github.com/SagerNet/cronet-go) 调用的 Chromium 网络栈，流量特征和浏览器一致。
 - **防火墙级断网保护（Kill Switch）。** Windows 用 WFP，macOS 用 pf，拦截 TUN 之外的一切流量。从开机起一直拦到
   Myntra 接手，核心崩溃时拦截照样生效。断开连接或退出会放行到下次重启；暂停保护会彻底撤掉拦截，需要管理员授权。
+  在「设置」→「常规」打开严格模式后，只要 Myntra 没连接就一直拦着，这时只有管理员能放行直连或关掉严格模式。
 - **局域网默认也拦。** 路由器后台、NAS、打印机、投屏都会被拦下。要用的设备在「设置」→「常规」的局域网白名单里添加。
   要搜到投屏、AirPlay 设备和打印机，还得加 224.0.0.251 和 239.255.255.250，AirDrop 要加 fe80::/10。
 - **Windows 上的 WSL 2 也受保护。** 用机器策略把 WSL 2 固定为 VirtioProxy 联网，Linux 程序的连接由 Windows 代发，
@@ -126,15 +127,22 @@ dart tool/package.dart --targets=zip      # 只出 Windows 便携版，不需要
   zip、装在你自己能写的目录，以及会原地自我更新的 macOS 应用，这些文件你自己就能改。在意这点的话，Windows 上请装到
   Program Files。
 - 国内直连模式下，中国大陆的目标会看到你的真实 IP，这是这个模式本来的设计。介意的话请用全局模式。
-- 断开连接、退出，或者没开自动连接时启动 Myntra，流量都会直接连出，直到下次重启，而且不需要管理员授权。
-  能点 Myntra 自己按钮的程序也能这么做。
+- 不开严格模式时，断开连接、退出，或者没开自动连接时启动 Myntra，流量都会直接连出，直到下次重启，而且不需要
+  管理员授权。能点 Myntra 自己按钮的程序也能这么做。
+- 严格模式（Windows 安装版和 macOS）堵住了这一点。开着时，Myntra 连上之前什么都出不去，核心自己的连接也一样，
+  所以订阅、更新和测速都要等连上。放行直连要管理员批准，一直到 Myntra 再次连接或启动、或电脑重启为止。打开严格
+  模式不用任何人批准，所以别的程序也能把它打开，让电脑断网。Windows 的管理员提示只写 MyntraCore：不是你自己
+  发起的管理员提示，一律拒绝。
 - 服务器、配置和局域网白名单你能改，以你的身份运行的 Agent 也能改：它可以加一台自己控制的服务器，那台服务器就能看到
-  你的真实 IP；也可以放行路由器，任何程序就都能经 UPnP 或 NAT-PMP 向路由器查到你的公网 IP。
+  你的真实 IP；也可以放行路由器，任何程序就都能经 UPnP 或 NAT-PMP 向路由器查到你的公网 IP。严格模式下，局域网白名单
+  只能留在打开严格模式时的范围之内。
 - 从外面连进来并被接受的连接及其回包不拦。策略组里 `DIRECT` 成员的健康检查，以及隧道建立前核心下载 geodata，
   都会直接连出。
 - Windows 沙盒、接在默认交换机上的 Hyper-V 虚拟机、桥接模式的 VMware 或 VirtualBox 虚拟机不在保护范围内。
-- 不经卸载程序直接删掉 Myntra，开机拦截和 WSL 策略都会留下；降级到没有 WSL 防护的版本，WSL 策略会留下。
-  用管理员身份先后运行 `MyntraCore.exe --release-kill-switch` 和 `MyntraCore.exe --remove-wsl-guard` 即可撤销。
+- 不经卸载程序直接删掉 Myntra，开机拦截、严格模式和 WSL 策略都会留下；降级到没有 WSL 防护的版本，WSL 策略会留下。
+  用管理员身份先后运行 `MyntraCore.exe --release-kill-switch`（它会一并关掉严格模式）和
+  `MyntraCore.exe --remove-wsl-guard` 即可撤销。macOS 上请先关掉严格模式再删应用，或者用 `sudo` 运行应用里的
+  `MyntraCore --release-kill-switch`。
 
 ## 致谢
 

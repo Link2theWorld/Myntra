@@ -35,11 +35,38 @@ class CoreAction extends _$CoreAction {
     try {
       await _core.setLanAllowList(cidrs);
     } catch (error) {
+      if (error is CoreMethodException && error.code == 'strict_lan_refused') {
+        _dropRefusedLan(error.details);
+        return;
+      }
       commonPrint.log(
         'setLanAllowList failed: ${compactError(error)}',
         logLevel: coreFailureLogLevel(error),
       );
     }
+  }
+
+  /// The list keeps to the LAN strict mode was turned on with.
+  void _dropRefusedLan(Object? details) {
+    final refused = {
+      if (details is List)
+        for (final entry in details) entry.toString(),
+    };
+    if (refused.isEmpty) return;
+    ref
+        .read(networkSettingProvider.notifier)
+        .update(
+          (state) => state.copyWith(
+            lanAllowList: [
+              for (final entry in state.lanAllowList)
+                if (!refused.contains(lanAllowCidr(entry))) entry,
+            ],
+          ),
+        );
+    dialogs.showBanner(
+      currentAppLocalizations.strictLanRefused(refused.join(', ')),
+      level: BannerLevel.warning,
+    );
   }
 
   /// A stop releases the block outright only while protection is paused.
