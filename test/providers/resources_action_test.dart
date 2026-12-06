@@ -1,47 +1,52 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:fl_clash/common/app_localizations.dart';
-import 'package:fl_clash/core/controller.dart';
-import 'package:fl_clash/core/interface.dart';
-import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/database/database.dart' as db;
-import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
-import 'package:fl_clash/providers/core.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mocktail/mocktail.dart';
 import 'package:riverpod/riverpod.dart';
 
-class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
+class _RecordingIconSetsAction extends IconSetsAction {
+  final Map<String, int> requests = {};
+  final Completer<void> started = Completer<void>();
+  final Completer<void> release = Completer<void>();
+
+  @override
+  Future<IconSet> sync(IconSet iconSet) async {
+    requests[iconSet.name] = (requests[iconSet.name] ?? 0) + 1;
+    if (!started.isCompleted) {
+      started.complete();
+    }
+    await release.future;
+    return iconSet;
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late db.Database testDatabase;
   late ProviderContainer container;
-  late Map<String, int> requests;
+  late _RecordingIconSetsAction iconSetsAction;
 
   setUpAll(() => loadAppLocalizations(const Locale('en')));
 
-  setUp(() {
+  setUp(() async {
     testDatabase = db.Database(NativeDatabase.memory());
     db.database = testDatabase;
-    requests = {};
-    final core = _MockCoreHandlerInterface();
-    when(() => core.updateGeoData(any())).thenAnswer((invocation) async {
-      final name = invocation.positionalArguments.single as String;
-      final count = requests[name] = (requests[name] ?? 0) + 1;
-      if (count > 1) {
-        throw const CoreMethodException(
-          code: 'core_error',
-          message: 'geo update already in progress',
-        );
-      }
-    });
+    await testDatabase.iconSetsDao.putAll([
+      const IconSet(
+        id: 1,
+        name: 'Remote icons',
+        url: 'https://example.com/icons.json',
+      ).toCompanion(),
+    ]);
+    iconSetsAction = _RecordingIconSetsAction();
     container = ProviderContainer(
-      overrides: [
-        coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-      ],
+      overrides: [iconSetsActionProvider.overrideWith(() => iconSetsAction)],
     );
   });
 
@@ -55,15 +60,14 @@ void main() {
     () async {
       final action = container.read(resourcesActionProvider.notifier);
 
-      final failures = await Future.wait([
-        action.updateAll(),
-        action.updateAll(),
-      ]);
+      final first = action.updateAll();
+      await iconSetsAction.started.future;
+      final secondFailures = await action.updateAll();
+      iconSetsAction.release.complete();
+      final firstFailures = await first;
 
-      expect(failures.expand((items) => items), isEmpty);
-      expect(requests, {
-        for (final geoResource in GeoResource.values) geoResource.name: 1,
-      });
+      expect([...firstFailures, ...secondFailures], isEmpty);
+      expect(iconSetsAction.requests, {'Remote icons': 1});
     },
   );
 }

@@ -9,6 +9,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/plugins/app_icon.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -288,6 +289,12 @@ class NodeSpeeds extends _$NodeSpeeds with AutoDisposeNotifierMixin {
   Map<String, Traffic> build() {
     return const {};
   }
+
+  @override
+  bool updateShouldNotify(
+    Map<String, Traffic> previous,
+    Map<String, Traffic> next,
+  ) => !mapEquals(previous, next);
 }
 
 @Riverpod(keepAlive: true)

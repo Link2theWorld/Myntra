@@ -2,7 +2,9 @@ part of '../state.dart';
 
 @riverpod
 NavigationItemsState navigationItemsState(Ref ref) {
-  final openLogs = ref.watch(appSettingProvider).openLogs;
+  final openLogs = ref.watch(
+    appSettingProvider.select((state) => state.openLogs),
+  );
   final hasProfiles = ref.watch(
     profilesProvider.select((state) => state.isNotEmpty),
   );
@@ -28,12 +30,11 @@ NavigationItemsState navigationItemsState(Ref ref) {
 
 @riverpod
 NavigationItemsState currentNavigationItemsState(Ref ref) {
-  final viewWidth = ref.watch(viewWidthProvider);
+  final isMobile = ref.watch(isMobileViewProvider);
   final navigationItemsState = ref.watch(navigationItemsStateProvider);
-  final navigationItemMode = switch (viewWidth <= maxMobileWidth) {
-    true => NavigationItemMode.mobile,
-    false => NavigationItemMode.desktop,
-  };
+  final navigationItemMode = isMobile
+      ? NavigationItemMode.mobile
+      : NavigationItemMode.desktop;
   return NavigationItemsState(
     value: navigationItemsState.value
         .where((element) => element.modes.contains(navigationItemMode))
@@ -65,7 +66,7 @@ NavigationState navigationState(Ref ref) {
   final pageLabel = ref.watch(shownPageLabelProvider);
   final navigationItems = ref.watch(currentNavigationItemsStateProvider).value;
   final viewMode = ref.watch(viewModeProvider);
-  final locale = ref.watch(appSettingProvider).locale;
+  final locale = ref.watch(appSettingProvider.select((state) => state.locale));
   final index = navigationItems.lastIndexWhere(
     (element) => element.label == pageLabel,
   );
@@ -119,7 +120,6 @@ MoreToolsSelectorState moreToolsSelectorState(Ref ref) {
 double overlayTopOffset(Ref ref) {
   final isMobileView = ref.watch(isMobileViewProvider);
   final version = ref.watch(versionProvider);
-  ref.watch(viewSizeProvider);
   final showsHeader = showsWindowHeader(
     isDesktop: system.isDesktop,
     isMacOS: system.isMacOS,

@@ -90,7 +90,10 @@ func keepLocalPrefixes(prefixes []netip.Prefix) []netip.Prefix {
 // Android has neither the filters nor an allowlist to reopen a device with.
 var lanRejected = !features.Android
 
-func lockdownRules(r routing) []string {
+// lockdownLanRules open the lockdown rules: IPv6 is rejected, the LAN
+// allowlist goes direct, and then each IPv4 local prefix goes direct or is
+// rejected.
+func lockdownLanRules() []string {
 	rules := []string{"IP-CIDR6,::/0,REJECT,no-resolve"}
 	for _, prefix := range lanAllowList() {
 		if prefix.Addr().Is4() {
@@ -107,16 +110,17 @@ func lockdownRules(r routing) []string {
 		}
 		rules = append(rules, fmt.Sprintf("IP-CIDR,%s,%s,no-resolve", prefix, target))
 	}
-	if r == routingChina {
-		rules = append(rules, "GEOSITE,cn,DIRECT", "GEOIP,CN,DIRECT,no-resolve")
-		// Abroad, WeChat reaches Tencent's overseas network, outside GEOIP CN,
-		// and often by bare IP, which no domain rule can see.
-		rules = append(rules, "GEOSITE,tencent,DIRECT")
-		for _, prefix := range as132203Prefixes {
-			rules = append(rules, "IP-CIDR,"+prefix+",DIRECT,no-resolve")
-		}
-	}
-	return append(rules, "NETWORK,UDP,"+udpCarrierName, "MATCH,"+lockdownGroup)
+	return rules
+}
+
+// lockdownLanRuleEnd is where the China-direct rules go. configMu keeps the
+// allowlist the same between building the rules and splicing them in.
+func lockdownLanRuleEnd() int {
+	return len(lockdownLanRules())
+}
+
+func lockdownRules(_ routing) []string {
+	return append(lockdownLanRules(), "NETWORK,UDP,"+udpCarrierName, "MATCH,"+lockdownGroup)
 }
 
 var nonProxyTypes = []string{"direct", "reject", "dns", "pass", "rematch", "compatible", udpCarrierType}
@@ -198,6 +202,7 @@ func lockdownRaw(raw *config.RawConfig) {
 
 	raw.Mode = tunnel.Rule
 	raw.IPv6 = false
+	stripGeoConfig(raw)
 	raw.ExternalController = ""
 	raw.ExternalControllerTLS = ""
 	raw.ExternalControllerUnix = ""
@@ -259,15 +264,31 @@ func lockdownRaw(raw *config.RawConfig) {
 	tun.ExcludeMACAddress = nil
 }
 
+func spliceChinaDirectRules(rules []C.Rule) ([]C.Rule, error) {
+	china, err := chinaDirectRules()
+	if err != nil {
+		return nil, err
+	}
+	at := min(lockdownLanRuleEnd(), len(rules))
+	return slices.Concat(rules[:at], china, rules[at:]), nil
+}
+
 // parseIPV6 clears the TUN's IPv6 address whenever general IPv6 is off, which
 // Myntra keeps off so nothing resolves or dials over IPv6.
-func lockdownParsed(cfg *config.Config) *config.Config {
+func lockdownParsed(cfg *config.Config) (*config.Config, error) {
 	if !lockdownOn.Load() {
-		return cfg
+		return cfg, nil
 	}
 	cfg.General.Mode = tunnel.Rule
 	lockdownTun(&cfg.General.Tun)
-	return cfg
+	if routing(currentRouting.Load()) == routingChina {
+		rules, err := spliceChinaDirectRules(cfg.Rules)
+		if err != nil {
+			return nil, err
+		}
+		cfg.Rules = rules
+	}
+	return cfg, nil
 }
 
 func lockdownTun(tun *LC.Tun) {
@@ -285,7 +306,7 @@ func lockdownTun(tun *LC.Tun) {
 
 func parseLockdownRules(r routing) ([]C.Rule, error) {
 	lines := routedRules(r, currentPins())
-	parsed := make([]C.Rule, 0, len(lines))
+	parsed := make([]C.Rule, 0, len(lines)+3)
 	for _, line := range lines {
 		tp, payload, target, params := RC.ParseRulePayload(line, true)
 		rule, err := R.ParseRule(tp, payload, target, params, nil)
@@ -293,6 +314,9 @@ func parseLockdownRules(r routing) ([]C.Rule, error) {
 			return nil, fmt.Errorf("lockdown rule %q: %w", line, err)
 		}
 		parsed = append(parsed, RW.NewRuleWrapper(rule))
+	}
+	if r == routingChina {
+		return spliceChinaDirectRules(parsed)
 	}
 	return parsed, nil
 }
@@ -310,6 +334,9 @@ func switchRouting(mode tunnel.TunnelMode) (bool, error) {
 	}
 	tunnel.UpdateRules(rules, nil, tunnel.RuleProviders())
 	currentRouting.Store(int32(r))
+	if r == routingChina {
+		scheduleLoadMemoryRelease()
+	}
 	return true, nil
 }
 

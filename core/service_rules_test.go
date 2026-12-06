@@ -128,7 +128,7 @@ func TestYouTubeRegionPatterns(t *testing.T) {
 	}
 	for body, want := range bodies {
 		var got string
-		for _, pattern := range youTubeRegionPatterns {
+		for _, pattern := range youTubeRegionPatterns() {
 			if code := firstSubmatch(pattern, body); code != "" {
 				got = normalizeRegion(code)
 				break
@@ -141,16 +141,16 @@ func TestYouTubeRegionPatterns(t *testing.T) {
 }
 
 func TestDisneyAndPrimePatterns(t *testing.T) {
-	if got := firstSubmatch(disneyAssertionPattern, `{"assertion":"abc.def"}`); got != "abc.def" {
+	if got := firstSubmatch(disneyAssertionPattern(), `{"assertion":"abc.def"}`); got != "abc.def" {
 		t.Errorf("assertion = %q", got)
 	}
-	if got := firstSubmatch(disneyRefreshPattern, `{"refresh_token":"tok123"}`); got != "tok123" {
+	if got := firstSubmatch(disneyRefreshPattern(), `{"refresh_token":"tok123"}`); got != "tok123" {
 		t.Errorf("refresh token = %q", got)
 	}
-	if got := firstSubmatch(disneySupportedPattern, `{"inSupportedLocation":false}`); got != "false" {
+	if got := firstSubmatch(disneySupportedPattern(), `{"inSupportedLocation":false}`); got != "false" {
 		t.Errorf("supported = %q", got)
 	}
-	if got := firstSubmatch(primeRegionPattern, `{"currentTerritory":"NL"}`); got != "NL" {
+	if got := firstSubmatch(primeRegionPattern(), `{"currentTerritory":"NL"}`); got != "NL" {
 		t.Errorf("territory = %q", got)
 	}
 }

@@ -41,22 +41,6 @@ const _nullProfileSetupState = SetupState(
 
 const _crash = CoreEvent(type: CoreEventType.crash, data: 'boom');
 
-CoreEvent _geoUpdate({
-  bool updating = false,
-  bool skipped = false,
-  String? error,
-}) {
-  return CoreEvent(
-    type: CoreEventType.geoUpdate,
-    data: <String, dynamic>{
-      'type': 'MMDB',
-      'updating': updating,
-      'skipped': skipped,
-      'error': error,
-    },
-  );
-}
-
 class _ApplyRecordingSetupAction extends SetupAction {
   int updates = 0;
   int applies = 0;
@@ -526,32 +510,6 @@ void main() {
       ['alpha.test', 'beta.test'],
     );
     expect(container.read(dnsQueryCountProvider), 2);
-
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
-  testWidgets('geo events are forwarded to the geo resource action', (
-    tester,
-  ) async {
-    final coreInterface = _coreInterface();
-    final container = await _pumpCoreManager(tester, coreInterface);
-    final key = GeoResource.MMDB.updatingKey;
-    final subscription = container.listen<bool>(
-      isUpdatingProvider(key),
-      (_, _) {},
-    );
-    addTearDown(subscription.close);
-
-    coreEventManager.sendEvent(_geoUpdate(updating: true));
-    await tester.pump();
-
-    expect(container.read(isUpdatingProvider(key)), isTrue);
-
-    coreEventManager.sendEvent(_geoUpdate(error: 'background failure'));
-    await tester.pump();
-
-    expect(container.read(isUpdatingProvider(key)), isFalse);
-    expect(find.text('background failure'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });

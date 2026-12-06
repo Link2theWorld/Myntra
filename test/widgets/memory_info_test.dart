@@ -289,6 +289,54 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('MemoryInfo skips rebuilds when a poll returns the same values', (
+    tester,
+  ) async {
+    var reads = 0;
+    var app = 300 * 1024 * 1024;
+    Future<MemorySnapshot> readMemory() async {
+      reads++;
+      return MemorySnapshot(app: app, coreTotal: 100 * 1024 * 1024);
+    }
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpWidget(
+      TestApp(
+        wrapInProviderScope: true,
+        child: MemoryInfo(memoryReader: readMemory),
+        homeBuilder: (child) => HostScaffold(body: child),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(reads, 1);
+
+    var rebuilds = 0;
+    debugOnRebuildDirtyWidget = (element, _) {
+      if (element.widget is Text) {
+        rebuilds++;
+      }
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+
+    expect(reads, 3);
+    expect(rebuilds, 0);
+
+    app = 350 * 1024 * 1024;
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+    debugOnRebuildDirtyWidget = null;
+
+    expect(reads, 4);
+    expect(rebuilds, greaterThan(0));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('MemoryInfo rests while a page covers it', (tester) async {
     var readCount = 0;
 

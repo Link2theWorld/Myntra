@@ -30,16 +30,6 @@ const baselineDns = Dns(
   enhancedMode: DnsMode.fakeIp,
   nameserver: ['https://doh.pub/dns-query', 'https://dns.alidns.com/dns-query'],
 );
-const defaultGeoXUrl = {
-  GeoResource.MMDB:
-      'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.metadb',
-  GeoResource.ASN:
-      'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/GeoLite2-ASN.mmdb',
-  GeoResource.GEOIP:
-      'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.dat',
-  GeoResource.GEOSITE:
-      'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geosite.dat',
-};
 
 const defaultMixedPort = 7890;
 const defaultKeepAliveInterval = 30;
@@ -241,7 +231,8 @@ extension ProxyExt on Proxy {
   List<String> get searchFields => [name, type];
 }
 
-/// The `type` values `adapter.ParseProxy` accepts, in its own order.
+/// The `type` values `adapter.ParseProxy` accepts, in its own order, less the
+/// ones a `no_<type>` tag in `build_config.yaml` builds the core without.
 const customProxyTypes = [
   'ss',
   'ssr',
@@ -269,8 +260,6 @@ const customProxyTypes = [
   'trusttunnel',
   'openvpn',
   'tailscale',
-  'zerotier',
-  'easytier',
 ];
 
 /// The standard methods of sing-shadowsocks2, which mihomo's ss adapter
@@ -415,7 +404,6 @@ extension CustomProxyExt on CustomProxy {
     'sudoku' => const {'server', 'port', 'key'},
     'masque' => const {'server', 'port', 'private-key', 'public-key'},
     'openvpn' => const {'server', 'port', 'ca'},
-    'zerotier' => const {'network'},
     'socks5' ||
     'http' ||
     'tuic' ||
@@ -644,8 +632,6 @@ extension CustomProxyExt on CustomProxy {
         'shadowquic',
         'masque',
         'tailscale',
-        'zerotier',
-        'easytier',
       }.contains(type),
       ProxyField.interfaceName ||
       ProxyField.routingMark ||
@@ -713,7 +699,7 @@ extension CustomProxyExt on CustomProxy {
         'auth_chain_a',
         'auth_chain_b',
       ],
-      'hysteria' => const ['udp', 'wechat-video', 'faketcp'],
+      'hysteria' => const ['udp', 'wechat-video'],
       _ => const [],
     },
     ProxyField.obfs => switch (type) {
@@ -2088,24 +2074,6 @@ abstract class ClashConfig with _$ClashConfig {
       _$ClashConfigFromJson(json);
 }
 
-extension GeoResourceUrlMapExt on Map<GeoResource, String> {
-  Map<String, String> get raw =>
-      map((key, value) => MapEntry(key.configKey, value));
-}
-
-Map<GeoResource, String> _geoXUrlFromJson(Map<String, Object?>? json) {
-  if (json == null) {
-    return defaultGeoXUrl;
-  }
-  return json.map(
-    (key, value) => MapEntry(GeoResource.fromJson(key), value as String),
-  );
-}
-
-Map<String, String> _geoXUrlToJson(Map<GeoResource, String> value) {
-  return value.raw;
-}
-
 const _generalOverrideKeysJsonKey = 'general-override-keys';
 
 Set<GeneralOverrideKey> _generalOverrideKeysFromJson(List<Object?> json) => {
@@ -2182,13 +2150,6 @@ abstract class PatchClashConfig with _$PatchClashConfig {
     @Default({})
     @JsonKey(name: _tunOverrideKeysJsonKey, fromJson: _tunOverrideKeysFromJson)
     Set<TunOverrideKey> tunOverrideKeys,
-    @Default(defaultGeoXUrl)
-    @JsonKey(
-      name: 'geox-url',
-      fromJson: _geoXUrlFromJson,
-      toJson: _geoXUrlToJson,
-    )
-    Map<GeoResource, String> geoXUrl,
     @Default(GeodataLoader.memconservative)
     @JsonKey(name: 'geodata-loader')
     GeodataLoader geodataLoader,
@@ -2198,8 +2159,6 @@ abstract class PatchClashConfig with _$PatchClashConfig {
     ExternalControllerStatus externalController,
     @Default('') String secret,
     @Default({}) Map<String, String> hosts,
-    @Default(true) @JsonKey(name: 'geo-auto-update') bool geoAutoUpdate,
-    @Default(24) @JsonKey(name: 'geo-update-interval') int geoUpdateInterval,
     @Default(defaultTestUrl) @JsonKey(name: 'test-url') String testUrl,
     @Default({})
     @JsonKey(
@@ -2395,9 +2354,6 @@ extension PatchClashConfigExt on PatchClashConfig {
       secret: secret,
       unifiedDelay: _picked(GeneralOverrideKey.unifiedDelay, unifiedDelay),
       mixedPort: mixedPort,
-      geoAutoUpdate: geoAutoUpdate,
-      geoUpdateInterval: geoUpdateInterval,
-      geoXUrl: geoXUrl.raw,
       options: options,
     );
   }
@@ -2416,9 +2372,6 @@ extension PatchClashConfigExt on PatchClashConfig {
     externalController: defaultClashConfig.externalController,
     secret: defaultClashConfig.secret,
     unifiedDelay: defaultClashConfig.unifiedDelay,
-    geoAutoUpdate: defaultClashConfig.geoAutoUpdate,
-    geoUpdateInterval: defaultClashConfig.geoUpdateInterval,
-    geoXUrl: defaultClashConfig.geoXUrl,
     testUrl: defaultClashConfig.testUrl,
     mitm: mitm.copyWith(capture: defaultClashConfig.mitm.capture),
   );

@@ -3450,12 +3450,6 @@ abstract class AppLocalizations {
   /// **'Destination'**
   String get destination;
 
-  /// No description provided for @destinationGeoIP.
-  ///
-  /// In en, this message translates to:
-  /// **'Destination GeoIP'**
-  String get destinationGeoIP;
-
   /// No description provided for @destinationIPASN.
   ///
   /// In en, this message translates to:
@@ -4572,47 +4566,11 @@ abstract class AppLocalizations {
   /// **'Suspended…'**
   String get suspended;
 
-  /// No description provided for @resourceUpdateInterval.
-  ///
-  /// In en, this message translates to:
-  /// **'Auto-update interval'**
-  String get resourceUpdateInterval;
-
-  /// No description provided for @resourceUpdateIntervalTip.
-  ///
-  /// In en, this message translates to:
-  /// **'The auto-update interval must be greater than 0'**
-  String get resourceUpdateIntervalTip;
-
-  /// No description provided for @hours.
-  ///
-  /// In en, this message translates to:
-  /// **'hours'**
-  String get hours;
-
   /// No description provided for @minutes.
   ///
   /// In en, this message translates to:
   /// **'minutes'**
   String get minutes;
-
-  /// No description provided for @geoResources.
-  ///
-  /// In en, this message translates to:
-  /// **'Geo'**
-  String get geoResources;
-
-  /// No description provided for @geoSkipped.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} is already up to date'**
-  String geoSkipped(Object name);
-
-  /// No description provided for @geoUpdated.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} updated'**
-  String geoUpdated(Object name);
 
   /// No description provided for @secondsCount.
   ///
@@ -5646,41 +5604,11 @@ abstract class AppLocalizations {
   /// **'Importing replaces the proxy groups, rules and settings this profile has now'**
   String get importConfigReplaceTip;
 
-  /// No description provided for @networkName.
-  ///
-  /// In en, this message translates to:
-  /// **'Network name'**
-  String get networkName;
-
-  /// No description provided for @networkSecret.
-  ///
-  /// In en, this message translates to:
-  /// **'Network secret'**
-  String get networkSecret;
-
-  /// No description provided for @peers.
-  ///
-  /// In en, this message translates to:
-  /// **'Peers'**
-  String get peers;
-
-  /// No description provided for @virtualIpv4.
-  ///
-  /// In en, this message translates to:
-  /// **'Virtual IPv4'**
-  String get virtualIpv4;
-
   /// No description provided for @hostname.
   ///
   /// In en, this message translates to:
   /// **'Hostname'**
   String get hostname;
-
-  /// No description provided for @exitNodes.
-  ///
-  /// In en, this message translates to:
-  /// **'Exit nodes'**
-  String get exitNodes;
 
   /// No description provided for @cipher.
   ///

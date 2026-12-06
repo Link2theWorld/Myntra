@@ -271,9 +271,9 @@ void main() {
     Rule? result;
     const rule = Rule(
       id: 42,
-      ruleAction: RuleAction.GEOIP,
-      content: 'CN',
-      ruleTarget: 'GEOIP',
+      ruleAction: RuleAction.IP_CIDR,
+      content: '10.0.0.0/8',
+      ruleTarget: 'DIRECT',
       noResolve: true,
       order: 'a5',
     );
@@ -301,9 +301,9 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.text('CN'), findsOneWidget);
+    expect(find.text('10.0.0.0/8'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextFormField), 'US');
+    await tester.enterText(find.byType(TextFormField), '192.168.0.0/16');
     await tester.tap(
       find.widgetWithText(TextButton, currentAppLocalizations.save),
     );
@@ -312,8 +312,8 @@ void main() {
     expect(result, isNotNull);
     expect(result!.id, 42);
     expect(result!.order, 'a5');
-    expect(result!.content, 'US');
-    expect(result!.ruleAction, RuleAction.GEOIP);
+    expect(result!.content, '192.168.0.0/16');
+    expect(result!.ruleAction, RuleAction.IP_CIDR);
     expect(result!.noResolve, isTrue);
 
     await tester.pumpWidget(const SizedBox.shrink());

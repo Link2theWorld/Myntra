@@ -521,40 +521,6 @@ enum IpQualitySourceStatus { noType, timeout, rateLimited, failed, ipMismatch }
 
 enum GeodataLoader { standard, memconservative }
 
-enum GeoResource {
-  @JsonValue('mmdb')
-  MMDB,
-  @JsonValue('asn')
-  ASN,
-  @JsonValue('geoip')
-  GEOIP,
-  @JsonValue('geosite')
-  GEOSITE;
-
-  static GeoResource fromJson(String value) {
-    return switch (value) {
-      'mmdb' => GeoResource.MMDB,
-      'asn' => GeoResource.ASN,
-      'geo-ip' || 'geoip' => GeoResource.GEOIP,
-      'geo-site' || 'geosite' => GeoResource.GEOSITE,
-      _ => throw ArgumentError.value(value, 'value', 'Invalid geo resource'),
-    };
-  }
-}
-
-extension GeoResourceExt on GeoResource {
-  String get configKey {
-    return switch (this) {
-      GeoResource.MMDB => 'mmdb',
-      GeoResource.ASN => 'asn',
-      GeoResource.GEOIP => 'geoip',
-      GeoResource.GEOSITE => 'geosite',
-    };
-  }
-
-  String get updatingKey => 'geo_resource_$name';
-}
-
 enum PageLabel {
   dashboard,
   proxies,
@@ -609,14 +575,25 @@ enum RuleAction {
 
   const RuleAction(this.value);
 
+  /// The core ships no Geo databases, so a rule of these types never matches.
+  static const geoRuleActions = {
+    RuleAction.GEOSITE,
+    RuleAction.GEOIP,
+    RuleAction.SRC_GEOIP,
+    RuleAction.IP_ASN,
+    RuleAction.SRC_IP_ASN,
+  };
+
   static List<RuleAction> get addedRuleActions {
     return RuleAction.values
         .where(
-          (item) => ![
-            RuleAction.MATCH,
-            RuleAction.RULE_SET,
-            RuleAction.SUB_RULE,
-          ].contains(item),
+          (item) =>
+              ![
+                RuleAction.MATCH,
+                RuleAction.RULE_SET,
+                RuleAction.SUB_RULE,
+              ].contains(item) &&
+              !geoRuleActions.contains(item),
         )
         .toList();
   }

@@ -112,13 +112,19 @@ func loadConfig(path string) (*config.Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	skipCompiledOutNodes(raw)
 	noteNodeWarnings(raw.Proxy)
+	stripGeoConfig(raw)
 	lockdownRaw(raw)
 	cfg, err := config.ParseRawConfig(raw)
 	if err != nil {
 		return nil, err
 	}
-	return withPlatformLimits(lockdownParsed(cfg)), nil
+	cfg, err = lockdownParsed(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return withPlatformLimits(cfg), nil
 }
 
 func withPlatformLimits(cfg *config.Config) *config.Config {
@@ -142,9 +148,11 @@ func loadSetupConfig(params *SetupParams) (*config.Config, error) {
 }
 
 func applyConfig(params *SetupParams) error {
-	runtime.GC()
 	configMu.Lock()
 	defer configMu.Unlock()
+	if currentConfig != nil {
+		runtime.GC()
+	}
 
 	applyOptions(params.Options)
 	cfg, err := loadSetupConfig(params)
@@ -160,12 +168,17 @@ func applyConfig(params *SetupParams) error {
 		)
 		fallbackRaw := config.DefaultRawConfig()
 		fallbackRaw.Mode = tunnel.Global
+		stripGeoConfig(fallbackRaw)
 		lockdownRaw(fallbackRaw)
 		fallback, fallbackErr := config.ParseRawConfig(fallbackRaw)
 		if fallbackErr != nil {
 			return err
 		}
-		cfg = lockdownParsed(fallback)
+		fallback, fallbackErr = lockdownParsed(fallback)
+		if fallbackErr != nil {
+			return err
+		}
+		cfg = fallback
 	}
 
 	currentConfig = cfg
