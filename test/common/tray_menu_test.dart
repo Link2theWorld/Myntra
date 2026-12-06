@@ -176,6 +176,8 @@ void main() {
       'checkbox',
       'checkbox',
       'separator',
+      'checkbox',
+      'separator',
       'action',
     ]);
     expect(_labels(showCall()), [
@@ -183,6 +185,7 @@ void main() {
       l10n.connect,
       l10n.routingGlobal,
       l10n.routingChinaDirect,
+      l10n.pauseProtection,
       l10n.exit,
     ]);
   });
@@ -206,6 +209,7 @@ void main() {
         l10n.disconnect,
         l10n.routingGlobal,
         l10n.routingChinaDirect,
+        l10n.pauseProtection,
         l10n.exit,
       ]);
     });
@@ -319,7 +323,7 @@ void main() {
       await update(_trayState(isStart: true), on: windows);
 
       expect(showCall()!.image.template, isFalse);
-      expect(_labels(showCall()), hasLength(5));
+      expect(_labels(showCall()), hasLength(6));
     });
 
     test('joins modifiers with + in the hotkey hints', () async {
