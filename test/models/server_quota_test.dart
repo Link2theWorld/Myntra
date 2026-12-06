@@ -38,6 +38,12 @@ void main() {
       expect(quota.daysToReset(DateTime(2026, 7, 4, 23)), 1);
     });
 
+    test('counts calendar days across a daylight saving transition', () {
+      const quota = ServerQuota(resetDay: 9, limitGb: 10);
+
+      expect(quota.daysToReset(DateTime(2026, 3, 8, 12)), 1);
+    });
+
     test('bytes count on the day they moved, even when read after the '
         'reset', () {
       final quota = const ServerQuota(resetDay: 1, limitGb: 10).add({
