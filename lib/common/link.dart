@@ -102,7 +102,7 @@ class LinkManager {
       return;
     }
     commonPrint.log('onAppLink: ${uri.scheme}://${uri.host}');
-    if (uri.scheme == 'myntra' && uri.host == 'panel') {
+    if (uri.isScheme('myntra') && uri.host == 'panel') {
       panelCallBack?.call(uri.toString());
       return;
     }

@@ -146,6 +146,12 @@ void main() {
     await enter(tester, 1, 'http://203.0.113.7:8080');
 
     expect(warning, findsOneWidget);
+
+    await enter(tester, 1, 'https://203.0.113.7:8443');
+    expect(warning, findsNothing);
+
+    await enter(tester, 1, 'HTTP://203.0.113.7:8080');
+    expect(warning, findsOneWidget);
   });
 
   testWidgets('an untrusted certificate is shown before it is pinned', (

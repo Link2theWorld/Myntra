@@ -28,11 +28,11 @@ class PanelPairing {
   final String name;
   final String fingerprint;
 
-  bool get isPlainHttp => url.startsWith('http://');
+  bool get isPlainHttp => isPlainHttpUrl(url);
 
   static bool isPanelLink(String text) {
     final uri = Uri.tryParse(text.trim());
-    return uri != null && uri.scheme == scheme && uri.host == host;
+    return uri != null && uri.isScheme(scheme) && uri.host == host;
   }
 
   static PanelPairing? tryParse(String text) {
@@ -45,7 +45,7 @@ class PanelPairing {
 
   static PanelPairing parse(String text) {
     final uri = Uri.tryParse(text.trim());
-    if (uri == null || uri.scheme != scheme || uri.host != host) {
+    if (uri == null || !uri.isScheme(scheme) || uri.host != host) {
       throw const PanelLinkException(PanelLinkIssue.notPanelLink);
     }
     final query = uri.queryParameters;
@@ -82,7 +82,7 @@ class PanelPairing {
       url: base,
       token: secret,
       name: label.isEmpty ? Uri.parse(base).host : label,
-      fingerprint: base.startsWith('https://') ? pin : '',
+      fingerprint: Uri.parse(base).isScheme('https') ? pin : '',
     );
   }
 }
@@ -92,11 +92,14 @@ final _fingerprint = RegExp(r'^[0-9a-f]{64}$');
 
 bool isPanelToken(String value) => _token.hasMatch(value);
 
+bool isPlainHttpUrl(String url) =>
+    Uri.tryParse(url.trim())?.isScheme('http') ?? false;
+
 /// The panel's base URL without a trailing slash, or null when it is not one.
 String? normalizePanelUrl(String raw) {
   final uri = Uri.tryParse(raw.trim());
   if (uri == null ||
-      !(uri.scheme == 'http' || uri.scheme == 'https') ||
+      !(uri.isScheme('http') || uri.isScheme('https')) ||
       uri.host.isEmpty ||
       uri.userInfo.isNotEmpty ||
       uri.hasQuery ||
@@ -150,7 +153,7 @@ String? panelSubscriptionUrl(String panelUrl, String shareUrl) {
   final panel = Uri.parse(panelUrl);
   var share = Uri.tryParse(shareUrl.trim());
   if (share == null ||
-      !(share.scheme == 'http' || share.scheme == 'https') ||
+      !(share.isScheme('http') || share.isScheme('https')) ||
       share.host.isEmpty) {
     return null;
   }

@@ -83,9 +83,10 @@ class _AddPanelServerFormState extends ConsumerState<AddPanelServerForm> {
     super.dispose();
   }
 
-  String get _pinned => _url.text.trim() == _fingerprintUrl ? _fingerprint : '';
+  String get _pinned =>
+      normalizePanelUrl(_url.text) == _fingerprintUrl ? _fingerprint : '';
 
-  bool get _isPlainHttp => _url.text.trim().startsWith('http://');
+  bool get _isPlainHttp => isPlainHttpUrl(_url.text);
 
   void _apply(PanelPairing pairing) {
     _name.text = pairing.name;

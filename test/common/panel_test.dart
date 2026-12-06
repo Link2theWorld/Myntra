@@ -62,6 +62,28 @@ void main() {
       expect(pairing.fingerprint, isEmpty);
     });
 
+    test('reads schemes in any case', () {
+      final plain = PanelPairing.parse(
+        _code(url: 'HTTP%3A%2F%2F203.0.113.7%3A8080', fp: _fingerprint),
+      );
+      expect(plain.url, 'http://203.0.113.7:8080');
+      expect(plain.isPlainHttp, isTrue);
+      expect(plain.fingerprint, isEmpty);
+
+      final pinned = PanelPairing.parse(
+        _code(
+          url: 'HTTPS%3A%2F%2FPanel.Example.com',
+          fp: _fingerprint,
+        ).replaceFirst('myntra://panel', 'MYNTRA://PANEL'),
+      );
+      expect(pinned.url, 'https://panel.example.com');
+      expect(pinned.isPlainHttp, isFalse);
+      expect(pinned.fingerprint, _fingerprint);
+
+      expect(isPlainHttpUrl(' HtTp://203.0.113.7 '), isTrue);
+      expect(isPlainHttpUrl('https://203.0.113.7'), isFalse);
+    });
+
     test('refuses a link that is not a panel code', () {
       expect(
         () => PanelPairing.parse('myntra://install-config?url=https://a.b'),

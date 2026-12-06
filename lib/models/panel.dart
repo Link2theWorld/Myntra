@@ -18,7 +18,7 @@ abstract class PanelServer with _$PanelServer {
 }
 
 extension PanelServerExt on PanelServer {
-  bool get isPlainHttp => url.startsWith('http://');
+  bool get isPlainHttp => Uri.tryParse(url)?.isScheme('http') ?? false;
 
   bool get isPinned => fingerprint.isNotEmpty;
 
