@@ -4285,4 +4285,153 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get showHomeTipsAgain => 'ヒントをもう一度表示';
+
+  @override
+  String get panelServers => 'サーバー';
+
+  @override
+  String get mintyxPanel => 'Mintyx パネル';
+
+  @override
+  String get addPanelServer => 'Mintyx パネルを追加';
+
+  @override
+  String get addPanelServerHint => 'パネルの接続コードを貼り付けるか、アドレスと API トークンを入力してください。';
+
+  @override
+  String get panelNameHint => '名前（任意）';
+
+  @override
+  String get panelAddressHint => 'アドレス（https://…）';
+
+  @override
+  String get panelTokenHint => 'API トークン（mtx_…）';
+
+  @override
+  String panelPinnedCertificate(String fingerprint) {
+    return '固定した証明書の SHA-256：$fingerprint';
+  }
+
+  @override
+  String get panelPlainHttpWarning => '平文の HTTP です。トークンとパネルの応答は暗号化されずに送られます。';
+
+  @override
+  String get panelTrustCertificate => 'この証明書を信頼しますか？';
+
+  @override
+  String panelTrustCertificateDesc(String host, String fingerprint) {
+    return 'システムは $host の証明書を信頼していません。この SHA-256 フィンガープリントがサーバー上のものと一致する場合のみ信頼してください：\n\n$fingerprint';
+  }
+
+  @override
+  String get trust => '信頼する';
+
+  @override
+  String get panelLinkNotPanel => 'Mintyx パネルの接続コードではありません';
+
+  @override
+  String get panelLinkInvalidUrl => 'パネルの http:// または https:// アドレスを入力してください';
+
+  @override
+  String get panelLinkInvalidToken => 'API トークンは mtx_ で始まります';
+
+  @override
+  String get panelLinkInvalidFingerprint => '証明書のフィンガープリントは 16 進数 64 文字です';
+
+  @override
+  String get panelCertificateChanged =>
+      'パネルの証明書が追加時のものと異なります。更新された場合は、新しい接続コードで追加し直してください。';
+
+  @override
+  String get panelCertificateUntrusted => 'パネルの証明書は信頼されていません';
+
+  @override
+  String get panelNotMintyx => 'このアドレスで Mintyx パネルが応答しません';
+
+  @override
+  String get panelUnauthorized => 'パネルがトークンを拒否しました。取り消された可能性があります';
+
+  @override
+  String get panelReadOnly => 'このトークンは読み取り専用です';
+
+  @override
+  String get panelRateLimited => 'リクエストが多すぎます。しばらくしてからもう一度お試しください';
+
+  @override
+  String panelRequestFailed(int status) {
+    return 'パネルがリクエストを拒否しました（HTTP $status）';
+  }
+
+  @override
+  String get panelTokenMissing => 'このデバイスにはこのパネルのトークンがありません。追加し直してください';
+
+  @override
+  String get panelSecretStoreFailed => 'システムの資格情報ストアを使用できません';
+
+  @override
+  String get panelUnreachable => '接続できません';
+
+  @override
+  String get xrayRunning => 'Xray 実行中';
+
+  @override
+  String get xrayStopped => 'Xray 停止中';
+
+  @override
+  String panelLinesCount(int count) {
+    return 'ライン $count 件';
+  }
+
+  @override
+  String panelVisitorsCount(int count) {
+    return '訪問者 $count 人';
+  }
+
+  @override
+  String get panelLines => 'ライン';
+
+  @override
+  String get panelVisitors => '訪問者';
+
+  @override
+  String get restartXray => 'Xray を再起動';
+
+  @override
+  String get restartXrayTip => 'Xray の再起動中は、このサーバーを通る接続が切断されます。';
+
+  @override
+  String get openInBrowser => 'ブラウザで開く';
+
+  @override
+  String get refresh => '更新';
+
+  @override
+  String removePanelServerTip(String name) {
+    return '$name を削除しますか？このデバイスのトークンも削除されます。パネル自体は変更されません。';
+  }
+
+  @override
+  String get importAsProfile => 'プロファイルとして取り込む';
+
+  @override
+  String importVisitorTip(String name) {
+    return '$name のサブスクリプションをプロファイルに追加しますか？';
+  }
+
+  @override
+  String get profileAlreadyAdded => 'プロファイルに追加済みです';
+
+  @override
+  String get visitorQuotaReached => '上限に到達';
+
+  @override
+  String get visitorExpired => '期限切れ';
+
+  @override
+  String panelUsage(String used, String quota) {
+    return '$used / $quota';
+  }
+
+  @override
+  String get panelUnsupported => 'Mintyx パネルは Windows と macOS で管理できます';
 }

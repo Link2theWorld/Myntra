@@ -1,0 +1,241 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
+import 'package:fl_clash/common/panel.dart';
+import 'package:fl_clash/models/models.dart';
+
+typedef PanelProxyResolver = String Function(Uri uri);
+
+class PanelException implements Exception {
+  const PanelException({this.status = 0, this.code = '', this.message = ''});
+
+  const PanelException.notPanel() : this(code: notPanelCode);
+
+  static const notPanelCode = 'not_panel';
+
+  final int status;
+  final String code;
+  final String message;
+
+  bool get isNotPanel => code == notPanelCode;
+
+  @override
+  String toString() => 'PanelException(HTTP $status, $code)';
+}
+
+class PanelTokenMissingException implements Exception {
+  const PanelTokenMissingException();
+
+  @override
+  String toString() => 'PanelTokenMissingException';
+}
+
+/// The panel presented [presented] instead of the certificate it was paired
+/// with, or, with nothing pinned, one the system does not trust.
+class PanelCertificateException implements Exception {
+  const PanelCertificateException({required this.presented, this.pinned = ''});
+
+  final String presented;
+  final String pinned;
+
+  bool get changed => pinned.isNotEmpty;
+
+  @override
+  String toString() => 'PanelCertificateException(changed: $changed)';
+}
+
+/// One Mintyx panel's HTTP API, reached the way subscription updates are.
+class PanelApi {
+  PanelApi({
+    required this.url,
+    required String token,
+    required PanelProxyResolver findProxy,
+    this.fingerprint = '',
+    HttpClientAdapter? adapter,
+  }) : _findProxy = findProxy {
+    _dio = Dio(
+      BaseOptions(
+        baseUrl: '$url/',
+        connectTimeout: const Duration(seconds: 10),
+        sendTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 20),
+        followRedirects: false,
+        validateStatus: (status) =>
+            status != null && status >= 200 && status < 300,
+        headers: {
+          HttpHeaders.authorizationHeader: 'Bearer $token',
+          HttpHeaders.acceptHeader: 'application/json',
+        },
+      ),
+    );
+    _dio.httpClientAdapter =
+        adapter ??
+        IOHttpClientAdapter(
+          createHttpClient: _createHttpClient,
+          validateCertificate: fingerprint.isEmpty ? null : _matchesPin,
+        );
+  }
+
+  final String url;
+  final String fingerprint;
+  final PanelProxyResolver _findProxy;
+  late final Dio _dio;
+  String? _rejected;
+
+  HttpClient _createHttpClient() {
+    final pinned = fingerprint.isNotEmpty;
+    return HttpClient(
+        context: pinned ? SecurityContext(withTrustedRoots: false) : null,
+      )
+      ..findProxy = _findProxy
+      ..badCertificateCallback = (certificate, _, _) {
+        final presented = certificateFingerprint(certificate.der);
+        if (panelAcceptsCertificate(
+          pinned: fingerprint,
+          presented: presented,
+        )) {
+          return true;
+        }
+        _rejected = presented;
+        return false;
+      };
+  }
+
+  bool _matchesPin(X509Certificate? certificate, String _, int _) =>
+      certificate != null &&
+      certificateFingerprint(certificate.der) == fingerprint;
+
+  Future<PanelStatus> status() async {
+    final data = await _request('GET', 'api/status');
+    return _parse(() => PanelStatus.fromJson(_object(data)));
+  }
+
+  Future<PanelEngine> engine() async {
+    final data = await _request('GET', 'api/engine');
+    return _parse(() => PanelEngine.fromJson(_object(data)));
+  }
+
+  Future<void> restartEngine() => _request('POST', 'api/engine/restart');
+
+  Future<List<PanelLine>> lines() async {
+    final lines = await _rawLines();
+    return _parse(() => [for (final line in lines) PanelLine.fromJson(line)]);
+  }
+
+  /// Puts the line back whole, as read, since the panel takes no partial
+  /// update and a field left out is cleared.
+  Future<void> setLineEnabled(int id, bool enabled) async {
+    final line = (await _rawLines()).firstWhere(
+      (line) => line['id'] == id,
+      orElse: () => throw const PanelException(status: 404, code: 'not_found'),
+    );
+    await _request('PUT', 'api/lines/$id', data: {...line, 'enabled': enabled});
+  }
+
+  Future<List<PanelVisitor>> visitors() async {
+    final data = _object(await _request('GET', 'api/clients'));
+    return _parse(
+      () => [
+        for (final client in _list(data['clients']))
+          PanelVisitor.fromJson(_object(client)),
+      ],
+    );
+  }
+
+  Future<void> setVisitorEnabled(int id, bool enabled) =>
+      _request('POST', 'api/clients/$id/${enabled ? 'enable' : 'disable'}');
+
+  Future<String> subscriptionUrl(int visitorId) async {
+    final data = _object(await _request('GET', 'api/clients/$visitorId/share'));
+    final subscriptions = [
+      for (final item in _list(data['subscriptions'])) _object(item),
+    ];
+    final chosen = subscriptions.firstWhere(
+      (item) => item['format'] == 'myntra',
+      orElse: () => subscriptions.isEmpty
+          ? throw const PanelException.notPanel()
+          : subscriptions.first,
+    );
+    final shareUrl = panelSubscriptionUrl(url, '${chosen['url']}');
+    if (shareUrl == null) {
+      throw const PanelException.notPanel();
+    }
+    return shareUrl;
+  }
+
+  void close() => _dio.close(force: true);
+
+  Future<List<Map<String, Object?>>> _rawLines() async {
+    final data = _object(await _request('GET', 'api/lines'));
+    return [for (final line in _list(data['lines'])) _object(line)];
+  }
+
+  Future<Object?> _request(String method, String path, {Object? data}) async {
+    _rejected = null;
+    try {
+      final response = await _dio.request<Object?>(
+        path,
+        data: data,
+        options: Options(method: method),
+      );
+      return response.data;
+    } on DioException catch (e) {
+      throw _translate(e);
+    }
+  }
+
+  Exception _translate(DioException e) {
+    final rejected = _rejected;
+    if (rejected != null) {
+      return PanelCertificateException(
+        presented: rejected,
+        pinned: fingerprint,
+      );
+    }
+    if (e.type == DioExceptionType.badCertificate) {
+      return PanelCertificateException(presented: '', pinned: fingerprint);
+    }
+    final response = e.response;
+    if (response == null) {
+      return e;
+    }
+    final body = response.data;
+    final error = body is Map ? body['error'] : null;
+    if (error is! Map) {
+      return PanelException(
+        status: response.statusCode ?? 0,
+        code: PanelException.notPanelCode,
+      );
+    }
+    return PanelException(
+      status: response.statusCode ?? 0,
+      code: '${error['code'] ?? ''}',
+      message: '${error['message'] ?? ''}',
+    );
+  }
+
+  static T _parse<T>(T Function() parse) {
+    try {
+      return parse();
+    } on TypeError {
+      throw const PanelException.notPanel();
+    } on FormatException {
+      throw const PanelException.notPanel();
+    }
+  }
+
+  static Map<String, Object?> _object(Object? value) {
+    if (value is Map) {
+      return value.cast<String, Object?>();
+    }
+    throw const PanelException.notPanel();
+  }
+
+  static List<Object?> _list(Object? value) {
+    if (value is List) {
+      return value;
+    }
+    throw const PanelException.notPanel();
+  }
+}

@@ -59,6 +59,9 @@ class Request {
     );
   }
 
+  /// The route subscription downloads take, through the tunnel when it runs.
+  String proxyFor(Uri uri) => _findProxy(uri);
+
   String _findProxy(Uri uri) {
     final read = _read;
     if (read == null) {

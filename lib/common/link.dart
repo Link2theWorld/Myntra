@@ -82,20 +82,30 @@ class LinkManager {
   Stream<Uri> Function() uriLinkStream = () =>
       Platform.isAndroid ? androidLinks() : desktopLinks();
 
+  /// [panelCallBack] gets a `myntra://panel` link whole, token included.
   Future<void> initAppLinksListen(
-    Function(String url) installConfigCallBack,
-  ) async {
+    Function(String url) installConfigCallBack, {
+    void Function(String link)? panelCallBack,
+  }) async {
     destroy();
     subscription = uriLinkStream().listen((uri) {
-      _handle(uri, installConfigCallBack);
+      _handle(uri, installConfigCallBack, panelCallBack);
     });
   }
 
-  void _handle(Uri uri, Function(String url) installConfigCallBack) {
+  void _handle(
+    Uri uri,
+    Function(String url) installConfigCallBack,
+    void Function(String link)? panelCallBack,
+  ) {
     if (!protocolSchemes.contains(uri.scheme)) {
       return;
     }
-    commonPrint.log('onAppLink: $uri');
+    commonPrint.log('onAppLink: ${uri.scheme}://${uri.host}');
+    if (uri.scheme == 'myntra' && uri.host == 'panel') {
+      panelCallBack?.call(uri.toString());
+      return;
+    }
     final url = _installConfigUrl(uri);
     if (url != null) {
       installConfigCallBack(url);

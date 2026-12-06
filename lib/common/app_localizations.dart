@@ -1,6 +1,8 @@
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/network_error.dart';
+import 'package:fl_clash/common/panel_client.dart';
+import 'package:fl_clash/common/secret_store.dart';
 import 'package:fl_clash/core/desktop/launch_policy.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -156,6 +158,20 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
         CoreMethodException(code: 'rule_set_invalid') =>
           appLocalizations.ruleSetInvalidTip,
         CoreMethodException(:final message) => message,
+        PanelCertificateException(changed: true) =>
+          appLocalizations.panelCertificateChanged,
+        PanelCertificateException() =>
+          appLocalizations.panelCertificateUntrusted,
+        PanelException(isNotPanel: true) => appLocalizations.panelNotMintyx,
+        PanelException(status: 401) => appLocalizations.panelUnauthorized,
+        PanelException(status: 403) => appLocalizations.panelReadOnly,
+        PanelException(status: 429) => appLocalizations.panelRateLimited,
+        PanelException(:final message) when message.isNotEmpty => message,
+        PanelException(:final status) => appLocalizations.panelRequestFailed(
+          status,
+        ),
+        PanelTokenMissingException() => appLocalizations.panelTokenMissing,
+        SecretStoreException() => appLocalizations.panelSecretStoreFailed,
         _ => error.toString(),
       };
 }

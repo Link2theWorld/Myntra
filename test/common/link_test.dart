@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/link.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -78,6 +79,36 @@ void main() {
     await emit('myntra://install-config?url=https://example.com/a.yaml');
 
     expect(received, ['https://example.com/a.yaml']);
+  });
+
+  test('a panel link reaches the panel callback whole, and the log keeps '
+      'only its scheme and host', () async {
+    const link =
+        'myntra://panel?url=https%3A%2F%2Fpanel.example.com'
+        '&token=mtx_Q2hhbmdlTWVJbkNsZWFyVGV4dE5ldmVyX0V2ZXI';
+    final panels = <String>[];
+    final printed = <String>[];
+    final original = debugPrint;
+    debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
+    addTearDown(() => debugPrint = original);
+    await linkManager.initAppLinksListen(
+      received.add,
+      panelCallBack: panels.add,
+    );
+
+    await emit(link);
+
+    expect(panels, [link]);
+    expect(received, isEmpty);
+    expect(printed, ['[APP] onAppLink: myntra://panel']);
+  });
+
+  test('a panel link without a panel callback is dropped', () async {
+    await listen();
+
+    await emit('myntra://panel?url=https%3A%2F%2Fpanel.example.com');
+
+    expect(received, isEmpty);
   });
 
   test('a link with a scheme the app does not claim is ignored', () async {

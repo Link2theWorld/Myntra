@@ -98,6 +98,26 @@ class Preferences {
     await preferences?.setString(serverQuotasKey, json.encode(quotas));
   }
 
+  Future<List<PanelServer>> getPanelServers() async {
+    try {
+      final preferences = await _store.value;
+      final servers = preferences?.getString(panelServersKey);
+      if (servers == null) return const [];
+      return [
+        for (final item in json.decode(servers) as List<dynamic>)
+          PanelServer.fromJson(item as Map<String, Object?>),
+      ];
+    } catch (e) {
+      commonPrint.log('getPanelServers error $e', logLevel: LogLevel.warning);
+      return const [];
+    }
+  }
+
+  Future<void> savePanelServers(List<PanelServer> servers) async {
+    final preferences = await _store.value;
+    await preferences?.setString(panelServersKey, json.encode(servers));
+  }
+
   Future<void> saveShareState(SharedState shareState) async {
     final preferences = await _store.value;
     await preferences?.setString('sharedState', json.encode(shareState));

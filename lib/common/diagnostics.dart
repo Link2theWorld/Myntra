@@ -18,6 +18,11 @@ final _uuid = RegExp(
 );
 final _ipv4 = RegExp(r'\b\d{1,3}(?:\.\d{1,3}){3}\b');
 final _ipv6 = RegExp(r'[0-9a-fA-F]*:[0-9a-fA-F:.]*:[0-9a-fA-F:.]*');
+final _panelToken = RegExp(r'mtx_[A-Za-z0-9_-]+');
+
+/// A Mintyx panel API token keeps only its prefix.
+String redactPanelTokens(String text) =>
+    text.contains('mtx_') ? text.replaceAll(_panelToken, 'mtx_…') : text;
 
 /// Domains stay, since a support request needs them.
 String redactDiagnostics(String text, {String? home}) {
@@ -30,7 +35,7 @@ String redactDiagnostics(String text, {String? home}) {
       );
     }
   }
-  result = result
+  result = redactPanelTokens(result)
       .replaceAllMapped(_url, (m) {
         final host = m[2]!.substring(m[2]!.lastIndexOf('@') + 1);
         return '${m[1]}://$host${m[3]!.isEmpty ? '' : '/…'}';
