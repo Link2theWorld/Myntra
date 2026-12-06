@@ -4349,6 +4349,96 @@ class AppLocalizationsEn extends AppLocalizations {
       'Protection is still on: pausing it needs administrator approval.';
 
   @override
+  String get strictMode => 'Strict mode';
+
+  @override
+  String get strictModeDesc =>
+      'In strict mode, nothing goes online while Myntra isn\'t connected. Only an administrator can let traffic out or turn strict mode off.';
+
+  @override
+  String get strictModeTitle => 'Turn on strict mode?';
+
+  @override
+  String strictModeConfirm(Object lan) {
+    return 'From now on, nothing reaches the internet while Myntra isn\'t connected, after a restart too. Disconnecting or quitting can keep the block without an administrator; letting traffic out without Myntra, or turning strict mode off, needs one. Pausing protection is unavailable. Only these local networks stay reachable, and strict mode never widens them: $lan. On a Mac, turn strict mode off before you delete Myntra.';
+  }
+
+  @override
+  String get strictModeNoLan => 'none';
+
+  @override
+  String get strictModeUnavailable =>
+      'Strict mode needs Myntra\'s core running with administrator rights. Connect once to authorize it, then try again.';
+
+  @override
+  String get strictModeOffAdminPrompt =>
+      'Myntra needs an administrator password to turn strict mode off.';
+
+  @override
+  String get allowDirectAdminPrompt =>
+      'Myntra needs an administrator password to let this computer go online without Myntra until Myntra connects or starts again, or the computer restarts.';
+
+  @override
+  String get strictNeedsAdmin =>
+      'Nothing changed: in strict mode this needs administrator approval.';
+
+  @override
+  String get guardHeld => 'Blocked until you connect';
+
+  @override
+  String get guardHeldDesc =>
+      'Strict mode lets nothing out while Myntra isn\'t connected.';
+
+  @override
+  String get allowDirect => 'Allow direct access…';
+
+  @override
+  String get guardAllowedUntilRestart => 'Direct access allowed';
+
+  @override
+  String get guardAllowedDesc =>
+      'An administrator let this computer go online without Myntra until Myntra connects or starts again, or the computer restarts.';
+
+  @override
+  String get strictDisconnectTitle => 'Disconnect?';
+
+  @override
+  String get strictDisconnectMessage =>
+      'Strict mode is on. Once disconnected, this computer stays offline unless an administrator allows direct access.';
+
+  @override
+  String get strictDisconnectKeepBlocked => 'Disconnect, stay offline';
+
+  @override
+  String get strictDisconnectAllow => 'Disconnect and allow direct access…';
+
+  @override
+  String get strictQuitTitle => 'Quit Myntra?';
+
+  @override
+  String get strictQuitMessage =>
+      'Strict mode is on. Once Myntra quits, this computer stays offline unless an administrator allows direct access.';
+
+  @override
+  String get strictQuitKeepBlocked => 'Quit, stay offline';
+
+  @override
+  String get strictQuitAllow => 'Quit and allow direct access…';
+
+  @override
+  String get allowDirectFailed =>
+      'Direct access wasn\'t allowed, so this computer stays offline. Try Allow direct access again.';
+
+  @override
+  String get strictPauseBlocked =>
+      'Pausing is unavailable in strict mode. Turn strict mode off first.';
+
+  @override
+  String strictLanRefused(Object entries) {
+    return 'Strict mode reaches only the local networks it was turned on with. Not added: $entries';
+  }
+
+  @override
   String get lanAllowList => 'LAN allowlist';
 
   @override

@@ -142,17 +142,36 @@ func swap(session ruleSession, add func(*filters)) error {
 	return nil
 }
 
-func engage(tun *net.Interface, lan []netip.Prefix) error {
-	return install(tun, false, lan)
+type corePermit int
+
+const (
+	coreKept corePermit = iota
+	coreUntilRestart
+	coreNone
+)
+
+// In strict mode nothing but the block outlives a restart.
+func engage(tun *net.Interface, lan []netip.Prefix, strict bool) error {
+	if strict {
+		return install(tun, false, lan, coreUntilRestart)
+	}
+	return install(tun, false, lan, coreKept)
 }
 
-func open(lan []netip.Prefix) error {
-	return install(nil, true, lan)
+func hold(lan []netip.Prefix) error {
+	return install(nil, false, lan, coreNone)
+}
+
+func open(lan []netip.Prefix, strict bool) error {
+	if strict {
+		return install(nil, true, lan, coreNone)
+	}
+	return install(nil, true, lan, coreKept)
 }
 
 const coreUsers = "O:SYD:(A;;CCRC;;;SY)(A;;CCRC;;;BA)"
 
-func install(tun *net.Interface, open bool, lan []netip.Prefix) error {
+func install(tun *net.Interface, open bool, lan []netip.Prefix, core corePermit) error {
 	var luid uint64
 	if tun != nil {
 		var err error
@@ -183,7 +202,12 @@ func install(tun *net.Interface, open bool, lan []netip.Prefix) error {
 	}
 	defer session.Close()
 	err = swap(session, func(f *filters) {
-		f.add("core", weightOwn, wf.ActionPermit, both, match(wf.FieldALEAppID, appID), match(wf.FieldALEUserID, users))
+		switch core {
+		case coreKept:
+			f.add("core", weightOwn, wf.ActionPermit, both, match(wf.FieldALEAppID, appID), match(wf.FieldALEUserID, users))
+		case coreUntilRestart:
+			f.addUntilRestart("core", weightOwn, wf.ActionPermit, both, match(wf.FieldALEAppID, appID), match(wf.FieldALEUserID, users))
+		}
 		if tun != nil {
 			f.addUntilRestart("tun", weightOwn, wf.ActionPermit, both, match(wf.FieldIPLocalInterface, luid))
 		}

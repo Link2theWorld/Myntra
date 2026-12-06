@@ -4401,6 +4401,98 @@ class AppLocalizationsFr extends AppLocalizations {
       'La protection reste active : la suspendre demande l’accord d’un administrateur.';
 
   @override
+  String get strictMode => 'Mode strict';
+
+  @override
+  String get strictModeDesc =>
+      'En mode strict, rien ne sort vers Internet tant que Myntra n’est pas connecté. Seul un administrateur peut laisser passer le trafic ou désactiver ce mode.';
+
+  @override
+  String get strictModeTitle => 'Activer le mode strict ?';
+
+  @override
+  String strictModeConfirm(Object lan) {
+    return 'Désormais, rien ne sort vers Internet tant que Myntra n’est pas connecté, y compris après un redémarrage. En vous déconnectant ou en quittant, vous pouvez garder le blocage sans administrateur ; laisser passer le trafic sans Myntra ou désactiver le mode strict en demande un. La mise en pause de la protection n’est pas disponible. Seuls ces réseaux locaux restent accessibles, et le mode strict ne les élargit jamais : $lan. Sur Mac, désactivez le mode strict avant de supprimer Myntra.';
+  }
+
+  @override
+  String get strictModeNoLan => 'aucun';
+
+  @override
+  String get strictModeUnavailable =>
+      'Le mode strict exige que le cœur de Myntra tourne avec les droits d’administrateur. Connectez-vous une fois pour l’autoriser, puis réessayez.';
+
+  @override
+  String get strictModeOffAdminPrompt =>
+      'Myntra a besoin d’un mot de passe administrateur pour désactiver le mode strict.';
+
+  @override
+  String get allowDirectAdminPrompt =>
+      'Myntra a besoin d’un mot de passe administrateur pour laisser cet ordinateur aller sur Internet sans Myntra jusqu’à la prochaine connexion ou au prochain démarrage de Myntra, ou jusqu’au redémarrage de l’ordinateur.';
+
+  @override
+  String get strictNeedsAdmin =>
+      'Rien n’a changé : en mode strict, cette étape demande l’accord d’un administrateur.';
+
+  @override
+  String get guardHeld => 'Bloqué jusqu’à la connexion';
+
+  @override
+  String get guardHeldDesc =>
+      'Le mode strict ne laisse rien sortir tant que Myntra n’est pas connecté.';
+
+  @override
+  String get allowDirect => 'Autoriser l’accès direct…';
+
+  @override
+  String get guardAllowedUntilRestart => 'Accès direct autorisé';
+
+  @override
+  String get guardAllowedDesc =>
+      'Un administrateur a autorisé cet ordinateur à aller sur Internet sans Myntra jusqu’à la prochaine connexion ou au prochain démarrage de Myntra, ou jusqu’au redémarrage de l’ordinateur.';
+
+  @override
+  String get strictDisconnectTitle => 'Se déconnecter ?';
+
+  @override
+  String get strictDisconnectMessage =>
+      'Le mode strict est activé. Une fois déconnecté, cet ordinateur reste hors ligne, sauf si un administrateur autorise l’accès direct.';
+
+  @override
+  String get strictDisconnectKeepBlocked =>
+      'Se déconnecter et rester hors ligne';
+
+  @override
+  String get strictDisconnectAllow =>
+      'Se déconnecter et autoriser l’accès direct…';
+
+  @override
+  String get strictQuitTitle => 'Quitter Myntra ?';
+
+  @override
+  String get strictQuitMessage =>
+      'Le mode strict est activé. Une fois Myntra quitté, cet ordinateur reste hors ligne, sauf si un administrateur autorise l’accès direct.';
+
+  @override
+  String get strictQuitKeepBlocked => 'Quitter et rester hors ligne';
+
+  @override
+  String get strictQuitAllow => 'Quitter et autoriser l’accès direct…';
+
+  @override
+  String get allowDirectFailed =>
+      'L’accès direct n’a pas été autorisé, cet ordinateur reste donc hors ligne. Réessayez Autoriser l’accès direct.';
+
+  @override
+  String get strictPauseBlocked =>
+      'La mise en pause n’est pas disponible en mode strict. Désactivez d’abord le mode strict.';
+
+  @override
+  String strictLanRefused(Object entries) {
+    return 'Le mode strict n’atteint que les réseaux locaux choisis à son activation. Non ajouté : $entries';
+  }
+
+  @override
   String get lanAllowList => 'Liste d’autorisation du réseau local';
 
   @override

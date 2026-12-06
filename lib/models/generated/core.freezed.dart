@@ -10455,7 +10455,7 @@ as List<RouteHit>,
 mixin _$GuardStatus {
 
 @JsonKey(unknownEnumValue: GuardState.exposed) GuardState get state; String get message; String get udp; bool get paused; String get wsl;/// Unix seconds, set only when WSL's mode was pinned after this boot.
- int get wslPinnedAt;
+ int get wslPinnedAt; bool get strict;
 /// Create a copy of GuardStatus
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -10469,20 +10469,20 @@ $GuardStatusCopyWith<GuardStatus> get copyWith => _$GuardStatusCopyWithImpl<Guar
 @override
 bool operator ==(Object other) {
   final _this = this as GuardStatus;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuardStatus&&(identical(other.state, _this.state) || other.state == _this.state)&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.udp, _this.udp) || other.udp == _this.udp)&&(identical(other.paused, _this.paused) || other.paused == _this.paused)&&(identical(other.wsl, _this.wsl) || other.wsl == _this.wsl)&&(identical(other.wslPinnedAt, _this.wslPinnedAt) || other.wslPinnedAt == _this.wslPinnedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GuardStatus&&(identical(other.state, _this.state) || other.state == _this.state)&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.udp, _this.udp) || other.udp == _this.udp)&&(identical(other.paused, _this.paused) || other.paused == _this.paused)&&(identical(other.wsl, _this.wsl) || other.wsl == _this.wsl)&&(identical(other.wslPinnedAt, _this.wslPinnedAt) || other.wslPinnedAt == _this.wslPinnedAt)&&(identical(other.strict, _this.strict) || other.strict == _this.strict));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as GuardStatus;
-  return Object.hash(runtimeType,_this.state,_this.message,_this.udp,_this.paused,_this.wsl,_this.wslPinnedAt);
+  return Object.hash(runtimeType,_this.state,_this.message,_this.udp,_this.paused,_this.wsl,_this.wslPinnedAt,_this.strict);
 }
 
 @override
 String toString() {
   final _this = this as GuardStatus;
-  return 'GuardStatus(state: ${_this.state}, message: ${_this.message}, udp: ${_this.udp}, paused: ${_this.paused}, wsl: ${_this.wsl}, wslPinnedAt: ${_this.wslPinnedAt})';
+  return 'GuardStatus(state: ${_this.state}, message: ${_this.message}, udp: ${_this.udp}, paused: ${_this.paused}, wsl: ${_this.wsl}, wslPinnedAt: ${_this.wslPinnedAt}, strict: ${_this.strict})';
 }
 
 
@@ -10493,7 +10493,7 @@ abstract mixin class $GuardStatusCopyWith<$Res>  {
   factory $GuardStatusCopyWith(GuardStatus value, $Res Function(GuardStatus) _then) = _$GuardStatusCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(unknownEnumValue: GuardState.exposed) GuardState state, String message, String udp, bool paused, String wsl, int wslPinnedAt
+@JsonKey(unknownEnumValue: GuardState.exposed) GuardState state, String message, String udp, bool paused, String wsl, int wslPinnedAt, bool strict
 });
 
 
@@ -10510,7 +10510,7 @@ class _$GuardStatusCopyWithImpl<$Res>
 
 /// Create a copy of GuardStatus
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? state = null,Object? message = null,Object? udp = null,Object? paused = null,Object? wsl = null,Object? wslPinnedAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? state = null,Object? message = null,Object? udp = null,Object? paused = null,Object? wsl = null,Object? wslPinnedAt = null,Object? strict = null,}) {
   return _then(GuardStatus(
 state: null == state ? _self.state : state // ignore: cast_nullable_to_non_nullable
 as GuardState,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
@@ -10518,7 +10518,8 @@ as String,udp: null == udp ? _self.udp : udp // ignore: cast_nullable_to_non_nul
 as String,paused: null == paused ? _self.paused : paused // ignore: cast_nullable_to_non_nullable
 as bool,wsl: null == wsl ? _self.wsl : wsl // ignore: cast_nullable_to_non_nullable
 as String,wslPinnedAt: null == wslPinnedAt ? _self.wslPinnedAt : wslPinnedAt // ignore: cast_nullable_to_non_nullable
-as int,
+as int,strict: null == strict ? _self.strict : strict // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -10603,10 +10604,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: GuardState.exposed)  GuardState state,  String message,  String udp,  bool paused,  String wsl,  int wslPinnedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: GuardState.exposed)  GuardState state,  String message,  String udp,  bool paused,  String wsl,  int wslPinnedAt,  bool strict)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GuardStatus() when $default != null:
-return $default(_that.state,_that.message,_that.udp,_that.paused,_that.wsl,_that.wslPinnedAt);case _:
+return $default(_that.state,_that.message,_that.udp,_that.paused,_that.wsl,_that.wslPinnedAt,_that.strict);case _:
   return orElse();
 
 }
@@ -10624,10 +10625,10 @@ return $default(_that.state,_that.message,_that.udp,_that.paused,_that.wsl,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: GuardState.exposed)  GuardState state,  String message,  String udp,  bool paused,  String wsl,  int wslPinnedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(unknownEnumValue: GuardState.exposed)  GuardState state,  String message,  String udp,  bool paused,  String wsl,  int wslPinnedAt,  bool strict)  $default,) {final _that = this;
 switch (_that) {
 case _GuardStatus():
-return $default(_that.state,_that.message,_that.udp,_that.paused,_that.wsl,_that.wslPinnedAt);case _:
+return $default(_that.state,_that.message,_that.udp,_that.paused,_that.wsl,_that.wslPinnedAt,_that.strict);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -10644,10 +10645,10 @@ return $default(_that.state,_that.message,_that.udp,_that.paused,_that.wsl,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(unknownEnumValue: GuardState.exposed)  GuardState state,  String message,  String udp,  bool paused,  String wsl,  int wslPinnedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(unknownEnumValue: GuardState.exposed)  GuardState state,  String message,  String udp,  bool paused,  String wsl,  int wslPinnedAt,  bool strict)?  $default,) {final _that = this;
 switch (_that) {
 case _GuardStatus() when $default != null:
-return $default(_that.state,_that.message,_that.udp,_that.paused,_that.wsl,_that.wslPinnedAt);case _:
+return $default(_that.state,_that.message,_that.udp,_that.paused,_that.wsl,_that.wslPinnedAt,_that.strict);case _:
   return null;
 
 }
@@ -10659,7 +10660,7 @@ return $default(_that.state,_that.message,_that.udp,_that.paused,_that.wsl,_that
 @JsonSerializable()
 
 class _GuardStatus implements GuardStatus {
-  const _GuardStatus({@JsonKey(unknownEnumValue: GuardState.exposed) this.state = GuardState.off, this.message = '', this.udp = '', this.paused = false, this.wsl = '', this.wslPinnedAt = 0});
+  const _GuardStatus({@JsonKey(unknownEnumValue: GuardState.exposed) this.state = GuardState.off, this.message = '', this.udp = '', this.paused = false, this.wsl = '', this.wslPinnedAt = 0, this.strict = false});
   factory _GuardStatus.fromJson(Map<String, dynamic> json) => _$GuardStatusFromJson(json);
 
 @override@JsonKey(unknownEnumValue: GuardState.exposed) final  GuardState state;
@@ -10669,6 +10670,7 @@ class _GuardStatus implements GuardStatus {
 @override@JsonKey() final  String wsl;
 /// Unix seconds, set only when WSL's mode was pinned after this boot.
 @override@JsonKey() final  int wslPinnedAt;
+@override@JsonKey() final  bool strict;
 
 /// Create a copy of GuardStatus
 /// with the given fields replaced by the non-null parameter values.
@@ -10683,18 +10685,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GuardStatus&&(identical(other.state, state) || other.state == state)&&(identical(other.message, message) || other.message == message)&&(identical(other.udp, udp) || other.udp == udp)&&(identical(other.paused, paused) || other.paused == paused)&&(identical(other.wsl, wsl) || other.wsl == wsl)&&(identical(other.wslPinnedAt, wslPinnedAt) || other.wslPinnedAt == wslPinnedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GuardStatus&&(identical(other.state, state) || other.state == state)&&(identical(other.message, message) || other.message == message)&&(identical(other.udp, udp) || other.udp == udp)&&(identical(other.paused, paused) || other.paused == paused)&&(identical(other.wsl, wsl) || other.wsl == wsl)&&(identical(other.wslPinnedAt, wslPinnedAt) || other.wslPinnedAt == wslPinnedAt)&&(identical(other.strict, strict) || other.strict == strict));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,state,message,udp,paused,wsl,wslPinnedAt);
+    return Object.hash(runtimeType,state,message,udp,paused,wsl,wslPinnedAt,strict);
 }
 
 @override
 String toString() {
-    return 'GuardStatus(state: $state, message: $message, udp: $udp, paused: $paused, wsl: $wsl, wslPinnedAt: $wslPinnedAt)';
+    return 'GuardStatus(state: $state, message: $message, udp: $udp, paused: $paused, wsl: $wsl, wslPinnedAt: $wslPinnedAt, strict: $strict)';
 }
 
 
@@ -10705,7 +10707,7 @@ abstract mixin class _$GuardStatusCopyWith<$Res> implements $GuardStatusCopyWith
   factory _$GuardStatusCopyWith(_GuardStatus value, $Res Function(_GuardStatus) _then) = __$GuardStatusCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(unknownEnumValue: GuardState.exposed) GuardState state, String message, String udp, bool paused, String wsl, int wslPinnedAt
+@JsonKey(unknownEnumValue: GuardState.exposed) GuardState state, String message, String udp, bool paused, String wsl, int wslPinnedAt, bool strict
 });
 
 
@@ -10722,7 +10724,7 @@ class __$GuardStatusCopyWithImpl<$Res>
 
 /// Create a copy of GuardStatus
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? state = null,Object? message = null,Object? udp = null,Object? paused = null,Object? wsl = null,Object? wslPinnedAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? state = null,Object? message = null,Object? udp = null,Object? paused = null,Object? wsl = null,Object? wslPinnedAt = null,Object? strict = null,}) {
   return _then(_GuardStatus(
 state: null == state ? _self.state : state // ignore: cast_nullable_to_non_nullable
 as GuardState,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
@@ -10730,7 +10732,8 @@ as String,udp: null == udp ? _self.udp : udp // ignore: cast_nullable_to_non_nul
 as String,paused: null == paused ? _self.paused : paused // ignore: cast_nullable_to_non_nullable
 as bool,wsl: null == wsl ? _self.wsl : wsl // ignore: cast_nullable_to_non_nullable
 as String,wslPinnedAt: null == wslPinnedAt ? _self.wslPinnedAt : wslPinnedAt // ignore: cast_nullable_to_non_nullable
-as int,
+as int,strict: null == strict ? _self.strict : strict // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

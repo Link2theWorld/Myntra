@@ -4,6 +4,7 @@ import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
@@ -230,6 +231,38 @@ void main() {
 
       when(core.reportNetworkChange).thenThrow(StateError('disconnected'));
       await expectLater(action.reportNetworkChange(), completes);
+    });
+
+    test('drops the LAN entries strict mode refuses', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      loadAppLocalizations(const Locale('en'));
+      final core = _MockCoreHandlerInterface();
+      when(
+        () => core.setLanAllowList(['192.168.1.0/24', '10.0.0.1/32']),
+      ).thenThrow(
+        const CoreMethodException(
+          code: 'strict_lan_refused',
+          message: 'outside strict mode',
+          details: ['10.0.0.1/32'],
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+          networkSettingProvider.overrideWithBuild(
+            (_, _) => const NetworkProps(
+              lanAllowList: ['192.168.1.0/24', '10.0.0.1'],
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(coreActionProvider.notifier).syncLanAllowList();
+
+      expect(container.read(networkSettingProvider).lanAllowList, [
+        '192.168.1.0/24',
+      ]);
     });
 
     test('a core that fails to start keeps why for the stopped card', () async {

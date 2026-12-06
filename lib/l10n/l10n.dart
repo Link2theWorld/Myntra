@@ -7626,6 +7626,156 @@ abstract class AppLocalizations {
   /// **'Protection is still on: pausing it needs administrator approval.'**
   String get pauseProtectionNeedsAdmin;
 
+  /// No description provided for @strictMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict mode'**
+  String get strictMode;
+
+  /// No description provided for @strictModeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'In strict mode, nothing goes online while Myntra isn\'t connected. Only an administrator can let traffic out or turn strict mode off.'**
+  String get strictModeDesc;
+
+  /// No description provided for @strictModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on strict mode?'**
+  String get strictModeTitle;
+
+  /// No description provided for @strictModeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'From now on, nothing reaches the internet while Myntra isn\'t connected, after a restart too. Disconnecting or quitting can keep the block without an administrator; letting traffic out without Myntra, or turning strict mode off, needs one. Pausing protection is unavailable. Only these local networks stay reachable, and strict mode never widens them: {lan}. On a Mac, turn strict mode off before you delete Myntra.'**
+  String strictModeConfirm(Object lan);
+
+  /// No description provided for @strictModeNoLan.
+  ///
+  /// In en, this message translates to:
+  /// **'none'**
+  String get strictModeNoLan;
+
+  /// No description provided for @strictModeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict mode needs Myntra\'s core running with administrator rights. Connect once to authorize it, then try again.'**
+  String get strictModeUnavailable;
+
+  /// No description provided for @strictModeOffAdminPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Myntra needs an administrator password to turn strict mode off.'**
+  String get strictModeOffAdminPrompt;
+
+  /// No description provided for @allowDirectAdminPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Myntra needs an administrator password to let this computer go online without Myntra until Myntra connects or starts again, or the computer restarts.'**
+  String get allowDirectAdminPrompt;
+
+  /// No description provided for @strictNeedsAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing changed: in strict mode this needs administrator approval.'**
+  String get strictNeedsAdmin;
+
+  /// No description provided for @guardHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked until you connect'**
+  String get guardHeld;
+
+  /// No description provided for @guardHeldDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict mode lets nothing out while Myntra isn\'t connected.'**
+  String get guardHeldDesc;
+
+  /// No description provided for @allowDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow direct access…'**
+  String get allowDirect;
+
+  /// No description provided for @guardAllowedUntilRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct access allowed'**
+  String get guardAllowedUntilRestart;
+
+  /// No description provided for @guardAllowedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'An administrator let this computer go online without Myntra until Myntra connects or starts again, or the computer restarts.'**
+  String get guardAllowedDesc;
+
+  /// No description provided for @strictDisconnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect?'**
+  String get strictDisconnectTitle;
+
+  /// No description provided for @strictDisconnectMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict mode is on. Once disconnected, this computer stays offline unless an administrator allows direct access.'**
+  String get strictDisconnectMessage;
+
+  /// No description provided for @strictDisconnectKeepBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect, stay offline'**
+  String get strictDisconnectKeepBlocked;
+
+  /// No description provided for @strictDisconnectAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect and allow direct access…'**
+  String get strictDisconnectAllow;
+
+  /// No description provided for @strictQuitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit Myntra?'**
+  String get strictQuitTitle;
+
+  /// No description provided for @strictQuitMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict mode is on. Once Myntra quits, this computer stays offline unless an administrator allows direct access.'**
+  String get strictQuitMessage;
+
+  /// No description provided for @strictQuitKeepBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit, stay offline'**
+  String get strictQuitKeepBlocked;
+
+  /// No description provided for @strictQuitAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit and allow direct access…'**
+  String get strictQuitAllow;
+
+  /// No description provided for @allowDirectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct access wasn\'t allowed, so this computer stays offline. Try Allow direct access again.'**
+  String get allowDirectFailed;
+
+  /// No description provided for @strictPauseBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Pausing is unavailable in strict mode. Turn strict mode off first.'**
+  String get strictPauseBlocked;
+
+  /// No description provided for @strictLanRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict mode reaches only the local networks it was turned on with. Not added: {entries}'**
+  String strictLanRefused(Object entries);
+
   /// No description provided for @lanAllowList.
   ///
   /// In en, this message translates to:

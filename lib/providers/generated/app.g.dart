@@ -458,6 +458,149 @@ abstract class _$WslCoverage extends $Notifier<String> {
   }
 }
 
+/// Strict mode as the Core last reported it, null until it has. It outlives
+/// the Core, so a quit after a crash still knows.
+
+@ProviderFor(StrictMode)
+final strictModeProvider = StrictModeProvider._();
+
+/// Strict mode as the Core last reported it, null until it has. It outlives
+/// the Core, so a quit after a crash still knows.
+final class StrictModeProvider extends $NotifierProvider<StrictMode, bool?> {
+  /// Strict mode as the Core last reported it, null until it has. It outlives
+  /// the Core, so a quit after a crash still knows.
+  StrictModeProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'strictModeProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$strictModeHash();
+
+  @$internal
+  @override
+  StrictMode create() => StrictMode();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool?>(value),
+    );
+  }
+}
+
+String _$strictModeHash() => r'2c01d935e06b87928b95a041a111bbebe0ece93d';
+
+/// Strict mode as the Core last reported it, null until it has. It outlives
+/// the Core, so a quit after a crash still knows.
+
+abstract class _$StrictMode extends $Notifier<bool?> {
+  bool? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool?, bool?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool?, bool?>,
+              bool?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(strictModeSupported)
+final strictModeSupportedProvider = StrictModeSupportedProvider._();
+
+final class StrictModeSupportedProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  StrictModeSupportedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'strictModeSupportedProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$strictModeSupportedHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return strictModeSupported(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$strictModeSupportedHash() =>
+    r'7be17a3024cb42a0616d5f302aadd92c0e7f21a9';
+
+@ProviderFor(strictHolds)
+final strictHoldsProvider = StrictHoldsProvider._();
+
+final class StrictHoldsProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  StrictHoldsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'strictHoldsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$strictHoldsHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return strictHolds(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$strictHoldsHash() => r'014fed0e9a67743cea8ed8ae8709e829ab576e05';
+
 @ProviderFor(Logs)
 final logsProvider = LogsProvider._();
 

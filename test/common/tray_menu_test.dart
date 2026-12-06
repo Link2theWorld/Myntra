@@ -35,11 +35,15 @@ TrayState _trayState({
   bool showTrayTitle = false,
   bool monochromeTrayIcon = true,
   bool safeMode = false,
+  bool strict = false,
+  GuardState guardState = GuardState.off,
   Mode mode = Mode.rule,
   List<Group> groups = const [],
   Map<HotAction, HotKeyAction> hotKeys = const {},
 }) {
   return TrayState(
+    strict: strict,
+    guardState: guardState,
     mode: mode,
     port: 7890,
     autoLaunch: autoLaunch,
@@ -188,6 +192,25 @@ void main() {
       l10n.pauseProtection,
       l10n.exit,
     ]);
+  });
+
+  test('strict mode trades the pause for direct access while held', () async {
+    final l10n = currentAppLocalizations;
+    await update(_trayState(strict: true, guardState: GuardState.blocked));
+
+    expect(_labels(showCall()), [
+      l10n.show,
+      l10n.connect,
+      l10n.routingGlobal,
+      l10n.routingChinaDirect,
+      l10n.allowDirect,
+      l10n.exit,
+    ]);
+
+    await update(_trayState(strict: true, isStart: true));
+
+    expect(_labels(showCall()), isNot(contains(l10n.pauseProtection)));
+    expect(_labels(showCall()), isNot(contains(l10n.allowDirect)));
   });
 
   test('connect flips to disconnect once the core is running', () async {

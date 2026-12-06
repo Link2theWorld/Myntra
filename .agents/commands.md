@@ -529,7 +529,10 @@ Release builds run only for `v*` tag pushes; pull requests trigger nothing.
 Root analysis excludes `plugins/**`, and root tests do not discover nested
 plugin packages, so parallel jobs validate the rest from their own package
 directories: `plugins` (local Flutter packages and the setup build tool), `go`
-(the Core wrapper, plus a vet of the Android files), `android` (JVM unit tests
+(the Core wrapper, plus a vet of the Android files), `go-desktop` (the kill
+switch package and the Core's host and reap tests on Windows and macOS; the
+Windows runner is elevated, so the Core tests that apply configs stay on
+Linux), `android` (JVM unit tests
 for `:common`, `:service` and `:app`, with the Flutter compile tasks excluded
 and the gomobile AAR built for one ABI), `rust` (both crates), and a
 Windows runner for the helper's `windows-service` feature. On branch pushes a

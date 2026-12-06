@@ -31,9 +31,17 @@ type GuardStatus struct {
 	Paused      bool       `json:"paused,omitempty"`
 	WSL         string     `json:"wsl,omitempty"`
 	WSLPinnedAt int64      `json:"wslPinnedAt,omitempty"`
+	Strict      bool       `json:"strict,omitempty"`
 }
 
-var errPauseHeld = errors.New("the block is still in place: pausing takes the administrator's release first")
+var (
+	errPauseHeld        = errors.New("the block is still in place: pausing takes the administrator's release first")
+	errStrictNeedsAdmin = &MethodError{Code: "strict_needs_admin", Message: "turning strict mode off takes an administrator"}
+	errStrictPause      = &MethodError{Code: "strict_pause_refused", Message: "strict mode cannot be paused"}
+	errStrictOff        = &MethodError{Code: "strict_off", Message: "strict mode is off"}
+	errStrictRunning    = &MethodError{Code: "strict_running", Message: "direct access waits for the run to stop"}
+	errNoAllowance      = &MethodError{Code: "strict_no_allowance", Message: "no administrator allowed direct access in the last minute"}
+)
 
 const (
 	tunAddressWait  = 2 * time.Second
@@ -49,10 +57,17 @@ var (
 	publishGuard = func(status GuardStatus) {
 		sendMessage(GuardMessage, status)
 	}
-	openKillSwitch      = killswitch.Open
-	reopenKillSwitch    = killswitch.Reopen
-	releaseKillSwitch   = killswitch.Release
-	killSwitchInstalled = killswitch.Installed
+	openKillSwitch         = killswitch.Open
+	reopenKillSwitch       = killswitch.Reopen
+	releaseKillSwitch      = killswitch.Release
+	killSwitchInstalled    = killswitch.Installed
+	engageKillSwitch       = killswitch.Engage
+	engageStrictKillSwitch = killswitch.EngageStrict
+	blockKillSwitch        = killswitch.Block
+	openStrictKillSwitch   = killswitch.OpenStrict
+	strictMode             = killswitch.Strict
+	enableStrictMode       = killswitch.EnableStrict
+	takeOpenAllowance      = func() bool { return killswitch.TakeAllowance(time.Now()) }
 )
 
 func setGuardStatus(status GuardStatus) {
@@ -78,6 +93,7 @@ func handleGuardStatus() GuardStatus {
 	if !wsl.PinnedAt.IsZero() {
 		status.WSLPinnedAt = wsl.PinnedAt.Unix()
 	}
+	status.Strict, _, _ = strictMode()
 	return status
 }
 
@@ -96,11 +112,15 @@ func guard() {
 	if tun.Enable && len(tun.Inet4Address) > 0 {
 		address = tun.Inet4Address[0].Addr()
 	}
-	lan := lanAllowList()
-	err := killswitch.Engage(address, lan)
+	engage := engageKillSwitch
+	strict, lan := strictState()
+	if strict {
+		engage = engageStrictKillSwitch
+	}
+	err := engage(address, lan)
 	for deadline := time.Now().Add(tunAddressWait); errors.Is(err, killswitch.ErrNoTun) && address.IsValid() && time.Now().Before(deadline); {
 		time.Sleep(tunAddressRetry)
-		err = killswitch.Engage(address, lan)
+		err = engage(address, lan)
 	}
 	switch {
 	case err == nil:
@@ -118,9 +138,13 @@ func guard() {
 }
 
 // Only a deliberate stop opens and only a paused one releases: a core that dies
-// stays blocking.
+// stays blocking. In strict mode a stop holds the block.
 func unguard() {
 	if !guardEnabled() {
+		return
+	}
+	if strict, lan := strictState(); strict {
+		holdBlock(lan)
 		return
 	}
 	if guardPaused.Load() {
@@ -149,6 +173,9 @@ func handlePauseGuard(paused bool) error {
 	configMu.Lock()
 	defer configMu.Unlock()
 	if paused && guardEnabled() {
+		if strict, _ := strictState(); strict {
+			return errStrictPause
+		}
 		held, err := killSwitchInstalled()
 		if err != nil {
 			return err
@@ -162,6 +189,98 @@ func handlePauseGuard(paused bool) error {
 	if paused && !isRunning.Load() {
 		unguard()
 	}
+	if !paused && guardEnabled() && !isRunning.Load() {
+		if strict, lan := strictState(); strict {
+			holdBlock(lan)
+		}
+	}
+	return nil
+}
+
+// In strict mode traffic reaches only the app's LAN inside what it began with.
+func strictState() (bool, []netip.Prefix) {
+	on, allowed, err := strictMode()
+	if err != nil {
+		log.Warnln("[Guard] strict mode unreadable, holding the block: %s", err)
+	}
+	if !on {
+		return false, lanAllowList()
+	}
+	lan := allowedLAN.Load()
+	if lan == nil {
+		return true, allowed
+	}
+	within, _ := killswitch.WithinStrict(*lan, allowed)
+	return true, within
+}
+
+// Only an administrator's allowance opens a strict block, so a failure here
+// may leave an earlier opening in place.
+func holdBlock(lan []netip.Prefix) {
+	err := blockKillSwitch(lan)
+	switch {
+	case err == nil:
+		setGuardStatus(GuardStatus{State: guardBlocked})
+	case killswitch.Partial(err):
+		log.Warnln("[Guard] %s", err)
+		setGuardStatus(GuardStatus{State: guardBlocked})
+	default:
+		log.Errorln("[Guard] strict mode could not hold the block: %s", err)
+		setGuardStatus(GuardStatus{State: guardExposed, Message: err.Error()})
+	}
+}
+
+func handleGuardStrict(on bool) error {
+	configMu.Lock()
+	defer configMu.Unlock()
+	if !guardEnabled() {
+		return errors.ErrUnsupported
+	}
+	if !on {
+		if strict, _ := strictState(); strict {
+			return errStrictNeedsAdmin
+		}
+		return nil
+	}
+	if err := enableStrictMode(lanAllowList()); err != nil {
+		return err
+	}
+	guardPaused.Store(false)
+	if isRunning.Load() {
+		guard()
+		return nil
+	}
+	_, lan := strictState()
+	holdBlock(lan)
+	return nil
+}
+
+// Checked last, so a call that comes too early leaves the allowance unspent.
+func handleGuardAllowDirect() error {
+	configMu.Lock()
+	defer configMu.Unlock()
+	if !guardEnabled() {
+		return errors.ErrUnsupported
+	}
+	strict, lan := strictState()
+	switch {
+	case !strict:
+		return errStrictOff
+	case isRunning.Load():
+		return errStrictRunning
+	case !takeOpenAllowance():
+		return errNoAllowance
+	}
+	err := openStrictKillSwitch(lan)
+	if err != nil && !killswitch.Partial(err) {
+		log.Errorln("[Guard] allow direct access: %s", err)
+		setGuardStatus(GuardStatus{State: guardBlocked, Message: err.Error()})
+		return err
+	}
+	if err != nil {
+		log.Warnln("[Guard] %s", err)
+	}
+	setGuardStatus(GuardStatus{State: guardOff})
 	return nil
 }
 
@@ -179,6 +298,16 @@ func handleLANAllowList(entries []string) error {
 	}
 	configMu.Lock()
 	defer configMu.Unlock()
+	var refused error
+	if on, allowed, err := strictMode(); on {
+		lan, _ = killswitch.WithinStrict(lan, allowed)
+		if err != nil {
+			// The app drops what is refused, which an unreadable cap must not cost it.
+			log.Warnln("[Guard] strict mode unreadable, holding the LAN back: %s", err)
+		} else if beyond := entriesBeyond(entries, allowed); len(beyond) > 0 {
+			refused = &MethodError{Code: "strict_lan_refused", Message: "strict mode keeps to the local networks it was turned on with", Details: beyond}
+		}
+	}
 	allowedLAN.Store(&lan)
 	if lockdownOn.Load() && currentConfig != nil {
 		rules, err := parseLockdownRules(routing(currentRouting.Load()))
@@ -190,10 +319,10 @@ func handleLANAllowList(entries []string) error {
 	if isRunning.Load() {
 		killswitch.Forget()
 		guard()
-		return nil
+		return refused
 	}
 	if !guardEnabled() {
-		return nil
+		return refused
 	}
 	if err := reopenKillSwitch(lan); err != nil {
 		if !killswitch.Partial(err) {
@@ -201,5 +330,20 @@ func handleLANAllowList(entries []string) error {
 		}
 		log.Warnln("[Guard] %s", err)
 	}
-	return nil
+	return refused
+}
+
+// The refused entries go back as the app wrote them, so it can drop them.
+func entriesBeyond(entries []string, allowed []netip.Prefix) []string {
+	var beyond []string
+	for _, entry := range entries {
+		lan, err := killswitch.ParseLAN([]string{entry})
+		if err != nil {
+			continue
+		}
+		if _, out := killswitch.WithinStrict(lan, allowed); len(out) > 0 {
+			beyond = append(beyond, entry)
+		}
+	}
+	return beyond
 }

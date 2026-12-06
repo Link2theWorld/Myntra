@@ -4347,6 +4347,96 @@ class AppLocalizationsRu extends AppLocalizations {
       'Защита по-прежнему включена: для паузы нужно разрешение администратора.';
 
   @override
+  String get strictMode => 'Строгий режим';
+
+  @override
+  String get strictModeDesc =>
+      'В строгом режиме, пока Myntra не подключён, в интернет ничего не выходит, а выпустить трафик или выключить режим может только администратор.';
+
+  @override
+  String get strictModeTitle => 'Включить строгий режим?';
+
+  @override
+  String strictModeConfirm(Object lan) {
+    return 'Теперь, пока Myntra не подключён, в интернет ничего не выходит, в том числе после перезагрузки. При отключении или выходе можно сохранить блокировку без администратора; чтобы выпустить трафик без Myntra или выключить строгий режим, нужен администратор. Приостановить защиту нельзя. Доступными останутся только эти локальные сети, и строгий режим никогда их не расширяет: $lan. На Mac выключите строгий режим перед удалением Myntra.';
+  }
+
+  @override
+  String get strictModeNoLan => 'нет';
+
+  @override
+  String get strictModeUnavailable =>
+      'Для строгого режима ядро Myntra должно работать с правами администратора. Подключитесь один раз, чтобы выдать разрешение, и попробуйте снова.';
+
+  @override
+  String get strictModeOffAdminPrompt =>
+      'Чтобы выключить строгий режим, Myntra нужен пароль администратора.';
+
+  @override
+  String get allowDirectAdminPrompt =>
+      'Чтобы этот компьютер выходил в интернет без Myntra, пока Myntra снова не подключится или не запустится либо компьютер не перезагрузится, Myntra нужен пароль администратора.';
+
+  @override
+  String get strictNeedsAdmin =>
+      'Ничего не изменилось: в строгом режиме для этого нужно разрешение администратора.';
+
+  @override
+  String get guardHeld => 'Заблокировано до подключения';
+
+  @override
+  String get guardHeldDesc =>
+      'В строгом режиме, пока Myntra не подключён, наружу ничего не выходит.';
+
+  @override
+  String get allowDirect => 'Разрешить прямой доступ…';
+
+  @override
+  String get guardAllowedUntilRestart => 'Прямой доступ разрешён';
+
+  @override
+  String get guardAllowedDesc =>
+      'Администратор разрешил этому компьютеру выходить в интернет без Myntra, пока Myntra снова не подключится или не запустится либо компьютер не перезагрузится.';
+
+  @override
+  String get strictDisconnectTitle => 'Отключиться?';
+
+  @override
+  String get strictDisconnectMessage =>
+      'Строгий режим включён. После отключения этот компьютер останется без сети, если администратор не разрешит прямой доступ.';
+
+  @override
+  String get strictDisconnectKeepBlocked => 'Отключиться, оставить без сети';
+
+  @override
+  String get strictDisconnectAllow => 'Отключиться и разрешить прямой доступ…';
+
+  @override
+  String get strictQuitTitle => 'Выйти из Myntra?';
+
+  @override
+  String get strictQuitMessage =>
+      'Строгий режим включён. После выхода из Myntra этот компьютер останется без сети, если администратор не разрешит прямой доступ.';
+
+  @override
+  String get strictQuitKeepBlocked => 'Выйти, оставить без сети';
+
+  @override
+  String get strictQuitAllow => 'Выйти и разрешить прямой доступ…';
+
+  @override
+  String get allowDirectFailed =>
+      'Прямой доступ не разрешён, поэтому компьютер остаётся без сети. Попробуйте «Разрешить прямой доступ» ещё раз.';
+
+  @override
+  String get strictPauseBlocked =>
+      'В строгом режиме защиту нельзя приостановить. Сначала выключите строгий режим.';
+
+  @override
+  String strictLanRefused(Object entries) {
+    return 'Строгий режим разрешает только локальные сети, выбранные при его включении. Не добавлено: $entries';
+  }
+
+  @override
   String get lanAllowList => 'Разрешённые адреса LAN';
 
   @override

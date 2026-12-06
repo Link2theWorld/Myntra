@@ -4397,6 +4397,96 @@ class AppLocalizationsEs extends AppLocalizations {
       'La protección sigue activa: pausarla requiere la aprobación de un administrador.';
 
   @override
+  String get strictMode => 'Modo estricto';
+
+  @override
+  String get strictModeDesc =>
+      'En modo estricto, nada sale a internet mientras Myntra no está conectado. Solo un administrador puede dejar salir el tráfico o desactivarlo.';
+
+  @override
+  String get strictModeTitle => '¿Activar el modo estricto?';
+
+  @override
+  String strictModeConfirm(Object lan) {
+    return 'A partir de ahora, nada sale a internet mientras Myntra no esté conectado, tampoco después de reiniciar. Al desconectar o salir puedes mantener el bloqueo sin un administrador; dejar salir el tráfico sin Myntra o desactivar el modo estricto requiere uno. No se puede pausar la protección. Solo seguirán accesibles estas redes locales, y el modo estricto nunca las amplía: $lan. En un Mac, desactiva el modo estricto antes de eliminar Myntra.';
+  }
+
+  @override
+  String get strictModeNoLan => 'ninguna';
+
+  @override
+  String get strictModeUnavailable =>
+      'El modo estricto necesita que el núcleo de Myntra se ejecute con permisos de administrador. Conéctate una vez para autorizarlo y vuelve a intentarlo.';
+
+  @override
+  String get strictModeOffAdminPrompt =>
+      'Myntra necesita una contraseña de administrador para desactivar el modo estricto.';
+
+  @override
+  String get allowDirectAdminPrompt =>
+      'Myntra necesita una contraseña de administrador para que este equipo salga a internet sin Myntra hasta que Myntra vuelva a conectarse o iniciarse, o el equipo se reinicie.';
+
+  @override
+  String get strictNeedsAdmin =>
+      'No ha cambiado nada: en modo estricto este paso requiere la aprobación de un administrador.';
+
+  @override
+  String get guardHeld => 'Bloqueado hasta que te conectes';
+
+  @override
+  String get guardHeldDesc =>
+      'El modo estricto no deja salir nada mientras Myntra no está conectado.';
+
+  @override
+  String get allowDirect => 'Permitir acceso directo…';
+
+  @override
+  String get guardAllowedUntilRestart => 'Acceso directo permitido';
+
+  @override
+  String get guardAllowedDesc =>
+      'Un administrador permitió que este equipo salga a internet sin Myntra hasta que Myntra vuelva a conectarse o iniciarse, o el equipo se reinicie.';
+
+  @override
+  String get strictDisconnectTitle => '¿Desconectar?';
+
+  @override
+  String get strictDisconnectMessage =>
+      'El modo estricto está activado. Tras desconectar, este equipo seguirá sin conexión salvo que un administrador permita el acceso directo.';
+
+  @override
+  String get strictDisconnectKeepBlocked => 'Desconectar y seguir sin conexión';
+
+  @override
+  String get strictDisconnectAllow => 'Desconectar y permitir acceso directo…';
+
+  @override
+  String get strictQuitTitle => '¿Salir de Myntra?';
+
+  @override
+  String get strictQuitMessage =>
+      'El modo estricto está activado. Tras salir de Myntra, este equipo seguirá sin conexión salvo que un administrador permita el acceso directo.';
+
+  @override
+  String get strictQuitKeepBlocked => 'Salir y seguir sin conexión';
+
+  @override
+  String get strictQuitAllow => 'Salir y permitir acceso directo…';
+
+  @override
+  String get allowDirectFailed =>
+      'No se permitió el acceso directo, así que este equipo sigue sin conexión. Vuelve a probar Permitir acceso directo.';
+
+  @override
+  String get strictPauseBlocked =>
+      'No se puede pausar la protección en modo estricto. Desactiva primero el modo estricto.';
+
+  @override
+  String strictLanRefused(Object entries) {
+    return 'El modo estricto solo alcanza las redes locales con las que se activó. No se añadió: $entries';
+  }
+
+  @override
   String get lanAllowList => 'Lista permitida de la red local';
 
   @override

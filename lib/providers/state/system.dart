@@ -103,10 +103,19 @@ TrayState trayState(Ref ref) {
     monochromeTrayIcon: appSetting.monochromeTrayIcon,
     guardState: ref.watch(coreGuardStateProvider),
     protectionPaused: appSetting.protectionPaused,
+    strict: ref.watch(strictHoldsProvider),
     safeMode: safeMode,
     hotKeys: hotKeys,
   );
 }
+
+/// An administrator let traffic out past the strict block, as the Core says.
+@riverpod
+bool strictOpened(Ref ref) =>
+    ref.watch(strictHoldsProvider) &&
+    !ref.watch(isStartProvider) &&
+    ref.watch(coreStatusProvider) == CoreStatus.connected &&
+    ref.watch(coreGuardStateProvider) == GuardState.off;
 
 Map<HotAction, HotKeyAction> _trayHotKeys(Ref ref) {
   final failures = ref.watch(hotKeyFailuresProvider);

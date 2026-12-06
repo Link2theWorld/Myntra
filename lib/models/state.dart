@@ -40,6 +40,7 @@ abstract class TrayState with _$TrayState {
     @Default(true) bool monochromeTrayIcon,
     @Default(GuardState.off) GuardState guardState,
     @Default(false) bool protectionPaused,
+    @Default(false) bool strict,
     required bool safeMode,
     @Default({}) Map<HotAction, HotKeyAction> hotKeys,
   }) = _TrayState;

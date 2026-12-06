@@ -163,7 +163,14 @@ class _StatusCardState extends ConsumerState<StatusCard>
     final hasProfile = ref.watch(
       profilesProvider.select((state) => state.isNotEmpty),
     );
-    final state = isStart ? _status.state : GuardState.off;
+    // Strict mode holds the block with no run, and the Core says so.
+    final strictStopped = !isStart && ref.watch(strictHoldsProvider);
+    final state = isStart
+        ? _status.state
+        : strictStopped
+        ? ref.watch(coreGuardStateProvider)
+        : GuardState.off;
+    final opened = ref.watch(strictOpenedProvider);
     final paused = ref.watch(
       appSettingProvider.select((state) => state.protectionPaused),
     );
@@ -173,6 +180,12 @@ class _StatusCardState extends ConsumerState<StatusCard>
         appLocalizations.guardProtected,
         appLocalizations.guardProtectedDesc,
         colors.accent,
+      ),
+      GuardState.blocked when !isStart => (
+        AppGlyphs.lock,
+        appLocalizations.guardHeld,
+        appLocalizations.guardHeldDesc,
+        colors.ink,
       ),
       GuardState.blocked => (
         AppGlyphs.lock,
@@ -184,6 +197,12 @@ class _StatusCardState extends ConsumerState<StatusCard>
         AppGlyphs.lockOpen,
         appLocalizations.guardExposed,
         appLocalizations.guardExposedDesc,
+        colors.danger,
+      ),
+      GuardState.off when opened => (
+        AppGlyphs.lockOpen,
+        appLocalizations.guardAllowedUntilRestart,
+        appLocalizations.guardAllowedDesc,
         colors.danger,
       ),
       GuardState.off when paused => (
@@ -313,13 +332,29 @@ class _StatusCardState extends ConsumerState<StatusCard>
           const SizedBox(height: 18),
           Align(
             alignment: AlignmentDirectional.centerEnd,
-            child: SkyButton(
-              label: isStart
-                  ? appLocalizations.disconnect
-                  : appLocalizations.connect,
-              onPressed: hasProfile || isStart
-                  ? ref.read(commonActionProvider.notifier).toggleRunning
-                  : null,
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (strictStopped && state == GuardState.blocked)
+                  TonalButton(
+                    size: TonalButtonSize.bar,
+                    label: appLocalizations.allowDirect,
+                    onPressed: ref
+                        .read(commonActionProvider.notifier)
+                        .allowDirect,
+                  ),
+                SkyButton(
+                  label: isStart
+                      ? appLocalizations.disconnect
+                      : appLocalizations.connect,
+                  onPressed: hasProfile || isStart
+                      ? ref.read(commonActionProvider.notifier).toggleRunning
+                      : null,
+                ),
+              ],
             ),
           ),
         ],

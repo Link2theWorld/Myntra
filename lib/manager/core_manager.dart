@@ -253,6 +253,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       if (mounted && ref.read(coreStatusProvider) == CoreStatus.connected) {
         ref.read(coreGuardStateProvider.notifier).value = status.state;
         ref.read(wslCoverageProvider.notifier).value = status.wsl;
+        ref.read(strictModeProvider.notifier).value = status.strict;
       }
     } catch (error) {
       commonPrint.log(

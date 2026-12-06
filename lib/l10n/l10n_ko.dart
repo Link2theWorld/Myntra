@@ -4218,6 +4218,92 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pauseProtectionNeedsAdmin => '관리자 승인을 받지 못해 보호가 계속 켜져 있습니다.';
 
   @override
+  String get strictMode => '엄격 모드';
+
+  @override
+  String get strictModeDesc =>
+      '엄격 모드에서는 Myntra가 연결되어 있지 않은 동안 인터넷이 완전히 차단되며, 트래픽 허용이나 모드 끄기는 관리자만 할 수 있습니다.';
+
+  @override
+  String get strictModeTitle => '엄격 모드를 켤까요?';
+
+  @override
+  String strictModeConfirm(Object lan) {
+    return '켜면 Myntra가 연결되어 있지 않은 동안에는 재시작한 뒤에도 인터넷에 나갈 수 없습니다. 연결을 끊거나 종료할 때 차단을 유지하는 것은 관리자 없이 선택할 수 있고, Myntra 없이 직접 연결하거나 엄격 모드를 끄려면 관리자 승인이 필요합니다. 보호 일시 중지는 사용할 수 없습니다. 로컬 네트워크는 다음 범위로만 제한되며 나중에 넓힐 수 없습니다: $lan. Mac에서는 Myntra를 삭제하기 전에 엄격 모드를 꺼 주세요.';
+  }
+
+  @override
+  String get strictModeNoLan => '없음';
+
+  @override
+  String get strictModeUnavailable =>
+      '엄격 모드를 쓰려면 Myntra 코어가 관리자 권한으로 실행되어야 합니다. 한 번 연결해 권한을 부여한 뒤 다시 시도하세요.';
+
+  @override
+  String get strictModeOffAdminPrompt => '엄격 모드를 끄려면 Myntra에 관리자 암호가 필요합니다.';
+
+  @override
+  String get allowDirectAdminPrompt =>
+      'Myntra가 다시 연결되거나 시작될 때까지, 또는 컴퓨터를 다시 시작할 때까지 이 컴퓨터가 Myntra 없이 인터넷에 직접 연결되도록 하려면 관리자 암호가 필요합니다.';
+
+  @override
+  String get strictNeedsAdmin => '변경된 것이 없습니다. 엄격 모드에서는 이 단계에 관리자 승인이 필요합니다.';
+
+  @override
+  String get guardHeld => '연결 전까지 모두 차단';
+
+  @override
+  String get guardHeldDesc => '엄격 모드에서는 Myntra가 연결되어 있지 않은 동안 아무것도 내보내지 않습니다.';
+
+  @override
+  String get allowDirect => '직접 연결 허용…';
+
+  @override
+  String get guardAllowedUntilRestart => '직접 연결 허용됨';
+
+  @override
+  String get guardAllowedDesc =>
+      '관리자가 Myntra가 다시 연결되거나 시작될 때까지, 또는 컴퓨터를 다시 시작할 때까지 Myntra 없이 직접 연결하도록 허용했습니다.';
+
+  @override
+  String get strictDisconnectTitle => '연결을 끊을까요?';
+
+  @override
+  String get strictDisconnectMessage =>
+      '엄격 모드가 켜져 있습니다. 연결을 끊으면 관리자가 직접 연결을 허용하지 않는 한 이 컴퓨터는 오프라인 상태로 유지됩니다.';
+
+  @override
+  String get strictDisconnectKeepBlocked => '끊고 차단 유지';
+
+  @override
+  String get strictDisconnectAllow => '끊고 직접 연결 허용…';
+
+  @override
+  String get strictQuitTitle => 'Myntra를 종료할까요?';
+
+  @override
+  String get strictQuitMessage =>
+      '엄격 모드가 켜져 있습니다. 종료하면 관리자가 직접 연결을 허용하지 않는 한 이 컴퓨터는 오프라인 상태로 유지됩니다.';
+
+  @override
+  String get strictQuitKeepBlocked => '종료하고 차단 유지';
+
+  @override
+  String get strictQuitAllow => '종료하고 직접 연결 허용…';
+
+  @override
+  String get allowDirectFailed =>
+      '직접 연결을 허용하지 못해 이 컴퓨터는 계속 오프라인입니다. \'직접 연결 허용\'을 다시 시도하세요.';
+
+  @override
+  String get strictPauseBlocked => '엄격 모드에서는 보호를 일시 중지할 수 없습니다. 먼저 엄격 모드를 끄세요.';
+
+  @override
+  String strictLanRefused(Object entries) {
+    return '엄격 모드는 켤 때 정한 로컬 네트워크에만 연결합니다. 추가되지 않음: $entries';
+  }
+
+  @override
   String get lanAllowList => 'LAN 허용 목록';
 
   @override

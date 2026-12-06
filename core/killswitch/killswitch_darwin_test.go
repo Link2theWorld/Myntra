@@ -35,14 +35,14 @@ func TestShellQuoteSurvivesTheShell(t *testing.T) {
 }
 
 func TestBootRulesBlockWithoutATun(t *testing.T) {
-	block := rules(nil, nil)
+	block := rules(nil, nil, true)
 	if strings.Contains(block, "pass out quick on utun") || !strings.HasSuffix(block, "block return out quick all\n") {
 		t.Fatalf("boot rules do not end in a block:\n%s", block)
 	}
 }
 
 func TestRulesPassDHCPOnlyToLocalServers(t *testing.T) {
-	block := rules(nil, nil)
+	block := rules(nil, nil, true)
 	if strings.Contains(block, "to any port 67") || strings.Contains(block, "to any port 547") {
 		t.Fatalf("DHCP passes to any address:\n%s", block)
 	}
@@ -52,7 +52,7 @@ func TestRulesPassDHCPOnlyToLocalServers(t *testing.T) {
 }
 
 func TestRulesPassOnlyTheAllowedLAN(t *testing.T) {
-	block := rules(nil, []netip.Prefix{netip.MustParsePrefix("192.168.1.10/32")})
+	block := rules(nil, []netip.Prefix{netip.MustParsePrefix("192.168.1.10/32")}, true)
 	if !strings.Contains(block, "pass out quick to 192.168.1.10/32\n") {
 		t.Fatalf("allowed LAN host missing:\n%s", block)
 	}
@@ -60,5 +60,21 @@ func TestRulesPassOnlyTheAllowedLAN(t *testing.T) {
 		if strings.Contains(block, "pass out quick to "+prefix.String()+"\n") {
 			t.Fatalf("%s passes without being allowed:\n%s", prefix, block)
 		}
+	}
+}
+
+func TestTheHoldLetsNoRootProcessThrough(t *testing.T) {
+	if hold := rules(nil, nil, false); strings.Contains(hold, "user root") {
+		t.Fatalf("the hold passes root:\n%s", hold)
+	}
+	if running := rules(nil, nil, true); !strings.Contains(running, "pass out quick proto { tcp udp } user root\n") {
+		t.Fatalf("a running block leaves the Core no way out:\n%s", running)
+	}
+}
+
+// Strict mode and the boot guard keep their files under these directories.
+func TestApplicationSupportIsRootOnly(t *testing.T) {
+	if err := rootOnly("/Library/Application Support"); err != nil {
+		t.Fatal(err)
 	}
 }

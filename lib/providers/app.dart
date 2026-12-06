@@ -88,6 +88,23 @@ class WslCoverage extends _$WslCoverage with AutoDisposeNotifierMixin {
   String build() => '';
 }
 
+/// Strict mode as the Core last reported it, null until it has. It outlives
+/// the Core, so a quit after a crash still knows.
+@Riverpod(keepAlive: true)
+class StrictMode extends _$StrictMode with AutoDisposeNotifierMixin {
+  @override
+  bool? build() => null;
+}
+
+@Riverpod(keepAlive: true)
+bool strictModeSupported(Ref ref) =>
+    (system.isWindows || system.isMacOS) && !ref.watch(safeModeProvider);
+
+@Riverpod(keepAlive: true)
+bool strictHolds(Ref ref) =>
+    ref.watch(strictModeProvider) == true &&
+    ref.watch(strictModeSupportedProvider);
+
 @Riverpod(keepAlive: true)
 class Logs extends _$Logs with AutoDisposeNotifierMixin {
   @override

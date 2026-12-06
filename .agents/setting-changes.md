@@ -177,6 +177,13 @@ editor refuses anything outside `lanPrefixes`, which mirrors `killswitch.LocalPr
 and never a route to the internet. The router is the exception in effect: once allowed, any program can ask it for
 the public IP over UPnP IGD or NAT-PMP, which `lanAllowListDesc` warns about.
 
+Strict mode takes none of them and is not stored in the app at all: the Core keeps it where only an administrator
+writes. `CommonAction.setStrictMode` turns it on through `core.guardStrict` and off through an elevated
+`MyntraCore --strict-off`, and `strictModeProvider` holds what `core.guardStatus` reports, read by `CoreManager` on
+every connect and after each change. Turning it on clears `protectionPaused`. While it holds, the Core refuses a
+pause, and `CoreAction.syncLanAllowList` drops the `lanAllowList` entries the Core refuses as outside the networks
+strict mode was turned on with.
+
 Tests that hold these rules:
 
 - `test/models/config_test.dart` (`PatchClashConfig.setupOnly`, the general overrides and their migration).
