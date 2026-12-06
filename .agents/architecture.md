@@ -348,7 +348,8 @@ The kill switch (`core/killswitch`) also holds the machine from boot until Myntr
 - A quit the user asks for (tray Exit, the exit hotkey, closing the window without minimize-on-exit, Cmd+Q and the Dock)
   goes through `SystemAction.requestExit`. On Windows and macOS, while a run is up and protection is not paused, it
   confirms first, because quitting opens the block until the next restart; Linux has no block to open. Once the user
-  confirms, the close the quitting window raises goes straight to `handleExit` rather than asking again.
+  confirms, every later quit joins that exit rather than asking again, the close the quitting window raises included,
+  and waits for an update deferred to the quit to be handed over.
   `exitForUpdate`, the startup refusals and clearing data call `handleExit` directly. macOS sends log out, restart and
   shut down through the same `applicationShouldTerminate`; `AppDelegate` marks those by their `kAEQuitReason`, and
   `System.isSessionEnding` reads that over the `com.follow.clash/session` channel, so a session end quits without a

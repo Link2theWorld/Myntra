@@ -4,7 +4,7 @@ part of '../action.dart';
 class SystemAction extends _$SystemAction {
   CoreController get _core => ref.read(coreHandlerProvider);
 
-  SystemExitCoordinator? _exitCoordinator;
+  Future<void>? _exit;
   bool _holdKillSwitch = false;
   bool _exitingForUpdate = false;
   Future<bool>? _exitConfirmation;
@@ -35,11 +35,14 @@ class SystemAction extends _$SystemAction {
     return await app?.requestInstalledAppsPermission() ?? false;
   }
 
-  Future<void> handleExit([bool needSave = true]) async {
+  Future<void> handleExit([bool needSave = true]) =>
+      _exit ??= _runExit(needSave);
+
+  Future<void> _runExit(bool needSave) async {
     if (!_exitingForUpdate) {
       await ref.read(commonActionProvider.notifier).startDeferredUpdate();
     }
-    final coordinator = _exitCoordinator ??= SystemExitCoordinator(
+    final coordinator = SystemExitCoordinator(
       watchdogDuration: exitWatchdogDuration,
       closeWindow: closeWindow,
       closeCore: closeCore,
@@ -50,7 +53,7 @@ class SystemAction extends _$SystemAction {
 
   /// Quitting opens the block until the next restart, so a user quit confirms.
   Future<void> requestExit() async {
-    if (_exitCoordinator != null) return handleExit();
+    if (_exit != null) return handleExit();
     final confirmation = _exitConfirmation ??= _confirmExit().whenComplete(
       () => _exitConfirmation = null,
     );
