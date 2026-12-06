@@ -190,3 +190,9 @@ pub fn window_set_effect(
 pub fn window_start_dragging() -> Result<(), String> {
     window::start_dragging()
 }
+
+/// Lets Windows end the session once the preferences are written; a no-op
+/// elsewhere.
+pub fn window_end_session_saved() -> Result<(), String> {
+    window::end_session_saved()
+}

@@ -86,6 +86,9 @@ class _GeometryWindowPort implements WindowPort {
   _GeometryWindowPort(this.geometry, {this.error});
 
   @override
+  Future<void> Function()? beforeHide;
+
+  @override
   Future<WindowProps?> captureNormalGeometry(WindowProps current) async {
     final failure = error;
     if (failure != null) {

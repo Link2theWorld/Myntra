@@ -1,5 +1,6 @@
 mod display;
 mod instance;
+mod session;
 mod style;
 mod taskbar;
 
@@ -32,9 +33,10 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     NCCALCSIZE_PARAMS, SC_CLOSE, SC_MAXIMIZE, SC_MINIMIZE, SC_MOVE, SC_RESTORE, SIZE_MAXIMIZED,
     SIZE_MINIMIZED, SIZE_RESTORED, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER,
     SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_MAXIMIZE, SW_NORMAL, SW_SHOW, SW_SHOWMINIMIZED,
-    WINDOWPLACEMENT, WINDOWPOS, WM_CLOSE, WM_COPYDATA, WM_DESTROY, WM_GETMINMAXINFO, WM_NCACTIVATE,
-    WM_NCCALCSIZE, WM_NCHITTEST, WM_PAINT, WM_QUERYENDSESSION, WM_SIZE, WM_SYSCOMMAND, WM_TIMER,
-    WM_WINDOWPOSCHANGED, WS_EX_TOPMOST, WS_MAXIMIZEBOX, WS_OVERLAPPEDWINDOW, WS_THICKFRAME,
+    WINDOWPLACEMENT, WINDOWPOS, WM_CLOSE, WM_COPYDATA, WM_DESTROY, WM_ENDSESSION, WM_GETMINMAXINFO,
+    WM_NCACTIVATE, WM_NCCALCSIZE, WM_NCHITTEST, WM_PAINT, WM_QUERYENDSESSION, WM_SIZE,
+    WM_SYSCOMMAND, WM_TIMER, WM_WINDOWPOSCHANGED, WS_EX_TOPMOST, WS_MAXIMIZEBOX,
+    WS_OVERLAPPEDWINDOW, WS_THICKFRAME,
 };
 
 const GEOMETRY_TIMER: usize = 0x5749_4E47;
@@ -69,6 +71,7 @@ struct State {
     full_screen: Cell<bool>,
     full_screen_saved: Cell<FullScreenSaved>,
     style: Cell<Style>,
+    session_saved: Cell<bool>,
 }
 
 thread_local! {
@@ -87,6 +90,7 @@ thread_local! {
                 frame: RECT { left: 0, top: 0, right: 0, bottom: 0 },
             }),
             style: Cell::new(Style::new()),
+            session_saved: Cell::new(false),
         }
     };
 }
@@ -397,10 +401,17 @@ fn handle_message(
             emit(WindowSignal::Close);
             state.prevent_close.get().then_some(-1)
         }
-        // Dart has to run before WM_ENDSESSION, after which Windows may end the
-        // process at any time; DefWindowProc still lets the session end.
         WM_QUERYENDSESSION => {
+            state.session_saved.set(false);
             emit(WindowSignal::EndSession);
+            None
+        }
+        WM_ENDSESSION if wparam != 0 => {
+            session::wait_while_pumping(
+                session::BUDGET,
+                || state.session_saved.get(),
+                session::pump_messages,
+            );
             None
         }
         WM_COPYDATA => {
@@ -798,6 +809,13 @@ pub fn start_dragging() -> Result<(), String> {
             ReleaseCapture();
             SendMessageW(hwnd, WM_SYSCOMMAND, (SC_MOVE | HTCAPTION) as WPARAM, 0);
         }
+        Ok(())
+    })
+}
+
+pub fn end_session_saved() -> Result<(), String> {
+    on_main(|state| {
+        state.session_saved.set(true);
         Ok(())
     })
 }

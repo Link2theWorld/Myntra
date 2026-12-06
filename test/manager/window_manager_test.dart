@@ -24,6 +24,7 @@ import '../helpers/test_profiles.dart';
 
 class _RecordingSystemAction extends SystemAction {
   static final calls = <String>[];
+  static Completer<void>? endSessionSave;
 
   @override
   Future<void> handleClose([bool exit = true]) async {
@@ -38,6 +39,7 @@ class _RecordingSystemAction extends SystemAction {
   @override
   Future<void> handleEndSession() async {
     calls.add('endSession');
+    await endSessionSave?.future;
   }
 }
 
@@ -51,6 +53,9 @@ class _RecordingWindowPort implements WindowPort {
   bool supportsPosition = true;
   bool supportsBlur = true;
   final blurRequests = <_BlurRequest>[];
+
+  @override
+  Future<void> Function()? beforeHide;
 
   @override
   Future<double?> setBlur({
@@ -114,6 +119,7 @@ void main() {
 
   setUp(() {
     _RecordingSystemAction.calls.clear();
+    _RecordingSystemAction.endSessionSave = null;
     isAlwaysOnTop = false;
     isMaximized = false;
     isFullScreen = false;
@@ -214,15 +220,23 @@ void main() {
     expect(signals.hasListener, isFalse);
   });
 
-  testWidgets('ending the session saves the preferences at once', (
+  testWidgets('ending the session saves at once and then lets Windows go on', (
     tester,
   ) async {
+    final save = Completer<void>();
+    _RecordingSystemAction.endSessionSave = save;
     await pumpWindowManager(tester);
 
     fakeWindow.emit(WindowEvent.endSession);
     await tester.pump();
 
     expect(_RecordingSystemAction.calls, ['endSession']);
+    expect(fakeWindow.methods, isNot(contains('endSessionSaved')));
+
+    save.complete();
+    await tester.pump();
+
+    expect(fakeWindow.methods, contains('endSessionSaved'));
   });
 
   testWidgets('the screens going dark and lighting up are recorded', (
@@ -463,6 +477,27 @@ void main() {
 
       expect(shownSize, const Size(420, 760));
       expect(container.read(windowSettingProvider), portrait);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('a hide before the capture still keeps the new size', (
+      tester,
+    ) async {
+      await Window().show();
+      container.read(windowSettingProvider.notifier).value = portrait;
+      await pumpWindowManager(tester);
+
+      windowBounds = const Rect.fromLTWH(10, 10, 900, 640);
+      fakeWindow.emit(WindowEvent.geometryChanged);
+      await Window().hide();
+      await settleWindowGeometry(tester);
+
+      expect(container.read(windowSettingProvider).size, const Size(900, 640));
+
+      fakeWindow.calls.clear();
+      await Window().show();
+
+      expect(fakeWindow.methods, isNot(contains('setBounds')));
       await tester.pump(const Duration(seconds: 1));
     });
   });

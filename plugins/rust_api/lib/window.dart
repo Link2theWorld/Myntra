@@ -227,6 +227,10 @@ abstract class DesktopWindow {
   });
 
   Future<void> startDragging();
+
+  /// Windows holds the end of the session, for at most two seconds, until
+  /// this reports the preferences written; a no-op elsewhere.
+  Future<void> endSessionSaved();
 }
 
 DesktopWindow get desktopWindow => DesktopWindow.instance;
@@ -406,4 +410,7 @@ class _NativeDesktopWindow extends DesktopWindow {
 
   @override
   Future<void> startDragging() => native.windowStartDragging();
+
+  @override
+  Future<void> endSessionSaved() => native.windowEndSessionSaved();
 }

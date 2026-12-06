@@ -9,6 +9,9 @@ abstract interface class WindowPort {
   /// not a size the user left.
   Future<WindowProps?> captureNormalGeometry(WindowProps current);
 
+  /// Runs before a shown window hides, while its geometry still records.
+  Future<void> Function()? beforeHide;
+
   /// Returns the opacity the sidebar keeps its own color at over the backdrop
   /// now drawn behind the content, or null when none is drawn.
   Future<double?> setBlur({

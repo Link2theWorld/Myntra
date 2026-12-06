@@ -62,6 +62,23 @@ void main() {
     );
   });
 
+  testWidgets('only a shown window is recorded before it hides', (
+    tester,
+  ) async {
+    final shownWhenRecorded = <bool>[];
+    Window().beforeHide = () async {
+      shownWhenRecorded.add(Window().shown.value);
+    };
+    addTearDown(() => Window().beforeHide = null);
+    await Window().show();
+
+    await Window().hide();
+    await Window().hide();
+
+    expect(shownWhenRecorded, [true]);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('shown follows the last show or hide', (tester) async {
     await Window().show();
     expect(Window().shown.value, isTrue);

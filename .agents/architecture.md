@@ -2019,11 +2019,15 @@ nothing is shown natively) and `endSession` (Windows).
   a sign-in that starts the app to the tray resizes the window and may change the display under it before anyone
   sees it, and the saved geometry has to stay the one the user left. For the same reason a show of a hidden window in
   its normal state first puts back the geometry `Window` restored at start or last recorded, where the window has
-  drifted from it and the position still passes `restoredWindowPosition`.
+  drifted from it and the position still passes `restoredWindowPosition`. A hide from any path (close to tray, tray
+  menu, hotkey) first runs `WindowPort.beforeHide`, where `WindowManager` drops its pending capture and records the
+  window while it is still shown, so a hide inside the capture delay keeps the size just left.
 - Ending the session on Windows (sign-out, shutdown, restart) ends the process after `WM_ENDSESSION` without the Dart
   exit path, and the engine forwards neither message. The module raises `endSession` at `WM_QUERYENDSESSION`, leaving
-  the answer to `DefWindowProc`, and `WindowManager` saves the preferences at once instead of after the debounce.
-  macOS and Linux ask the app to quit instead (`shouldTerminate`, `SIGTERM`).
+  the answer to `DefWindowProc`, and `WindowManager` saves the preferences at once instead of after the debounce, then
+  calls `endSessionSaved`. A `WM_ENDSESSION` that ends the session (`wParam` true) dispatches the thread's messages,
+  which runs engine tasks and so Dart, until that call lands or 2 s pass; a cancelled end returns at once. macOS and
+  Linux ask the app to quit instead (`shouldTerminate`, `SIGTERM`).
 - `getDisplays` and `getCursorPosition` replace `screen_retriever`. Coordinates have a top-left origin at the primary
   display, in the units `getBounds` uses. On Windows that is physical pixels over the window's current scale for the
   displays, the cursor and the window alike, so they compare directly; a display's own `scaleFactor` only tells what

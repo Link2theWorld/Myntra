@@ -28,6 +28,9 @@ class Window implements WindowPort {
   final _shown = ValueNotifier(false);
   WindowProps? _userGeometry;
 
+  @override
+  Future<void> Function()? beforeHide;
+
   Window._internal();
 
   factory Window() {
@@ -259,7 +262,19 @@ class Window implements WindowPort {
     await desktopWindow.focus();
   }
 
-  Future<void> _hideWindow() => _turn(false, desktopWindow.hide);
+  Future<void> _hideWindow() async {
+    if (_shown.value) {
+      try {
+        await beforeHide?.call();
+      } catch (error) {
+        commonPrint.log(
+          'Recording the window before hiding failed: ${compactError(error)}',
+          logLevel: LogLevel.warning,
+        );
+      }
+    }
+    await _turn(false, desktopWindow.hide);
+  }
 
   /// Turns [shown] ahead of the platform, so focus goes before the window
   /// does, and back where the platform refuses.

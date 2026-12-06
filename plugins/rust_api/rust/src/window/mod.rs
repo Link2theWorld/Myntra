@@ -29,6 +29,11 @@ pub use windows::*;
 
 pub use link::listen as listen_links;
 
+#[cfg(not(windows))]
+pub fn end_session_saved() -> Result<(), String> {
+    Ok(())
+}
+
 static SINK: Mutex<Option<StreamSink<WindowSignal, SseCodec>>> = Mutex::new(None);
 
 pub fn listen(sink: StreamSink<WindowSignal, SseCodec>) {
