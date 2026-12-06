@@ -397,6 +397,67 @@ abstract class _$CoreGuardState extends $Notifier<GuardState> {
   }
 }
 
+/// How far the block reaches into WSL, as the Core last reported it: '' until
+/// it does.
+
+@ProviderFor(WslCoverage)
+final wslCoverageProvider = WslCoverageProvider._();
+
+/// How far the block reaches into WSL, as the Core last reported it: '' until
+/// it does.
+final class WslCoverageProvider extends $NotifierProvider<WslCoverage, String> {
+  /// How far the block reaches into WSL, as the Core last reported it: '' until
+  /// it does.
+  WslCoverageProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'wslCoverageProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$wslCoverageHash();
+
+  @$internal
+  @override
+  WslCoverage create() => WslCoverage();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(String value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<String>(value),
+    );
+  }
+}
+
+String _$wslCoverageHash() => r'fc15052a0fde491d673783e59317c01b34db7095';
+
+/// How far the block reaches into WSL, as the Core last reported it: '' until
+/// it does.
+
+abstract class _$WslCoverage extends $Notifier<String> {
+  String build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<String, String>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<String, String>,
+              String,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(Logs)
 final logsProvider = LogsProvider._();
 

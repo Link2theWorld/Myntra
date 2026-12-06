@@ -192,7 +192,7 @@ class AppTray implements TrayPort {
         label: appLocalizations.exit,
         detail: shortcut(HotAction.exit),
         onSelected: () {
-          systemAction.handleExit();
+          systemAction.requestExit();
         },
       ),
     ];

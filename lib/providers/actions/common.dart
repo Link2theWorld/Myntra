@@ -150,6 +150,14 @@ class CommonAction extends _$CommonAction {
       confirmText: currentAppLocalizations.pauseProtection,
     );
     if (confirmed != true) return;
+    if (!await _releaseAsAdministrator()) {
+      await _engageAgain();
+      dialogs.showBanner(
+        currentAppLocalizations.pauseProtectionNeedsAdmin,
+        level: BannerLevel.error,
+      );
+      return;
+    }
     if (!await _pauseProtection()) {
       dialogs.showBanner(
         currentAppLocalizations.pauseProtectionFailed,
@@ -159,16 +167,22 @@ class CommonAction extends _$CommonAction {
   }
 
   Future<bool> _pauseProtection() async {
+    final connected = ref.read(coreStatusProvider) == CoreStatus.connected;
+    if (connected &&
+        !await _pauseGuard() &&
+        !(await _releaseAsAdministrator() && await _pauseGuard())) {
+      await _engageAgain();
+      return false;
+    }
     ref
         .read(appSettingProvider.notifier)
         .update((state) => state.copyWith(protectionPaused: true));
-    final connected = ref.read(coreStatusProvider) == CoreStatus.connected;
     try {
-      if (connected) await _core.pauseGuard(true);
       if (ref.read(isStartProvider)) {
         await ref.read(setupActionProvider.notifier).setRunning(false);
       }
-      if (connected && (await _core.getGuardStatus()).state == GuardState.off) {
+      if (!connected ||
+          (await _core.getGuardStatus()).state == GuardState.off) {
         return true;
       }
     } catch (error) {
@@ -177,21 +191,31 @@ class CommonAction extends _$CommonAction {
         logLevel: LogLevel.warning,
       );
     }
-    return _releaseWithoutCore();
+    return _releaseAsAdministrator();
   }
 
-  // A Core that cannot be reached would leave the block standing, so the
-  // binary lifts it on its own, with the privilege it runs with.
-  Future<bool> _releaseWithoutCore() async {
-    if (!system.isDesktop) return true;
-    const release = '--release-kill-switch';
-    if (system.isWindows) {
-      return windows?.runas(appPath.corePath, release, showWindow: false) ??
-          false;
+  Future<bool> _pauseGuard() async {
+    try {
+      await _core.pauseGuard(true);
+      return true;
+    } catch (error) {
+      commonPrint.log(
+        'pauseGuard failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+      return false;
     }
-    final result = await Process.run(appPath.corePath, [release]);
-    return result.exitCode == 0;
   }
+
+  Future<bool> _releaseAsAdministrator() {
+    return system.releaseKillSwitchAsAdministrator(
+      currentAppLocalizations.pauseProtectionAdminPrompt,
+    );
+  }
+
+  /// A failed release may have lifted the block under a running Core.
+  Future<void> _engageAgain() =>
+      ref.read(coreActionProvider.notifier).syncLanAllowList();
 
   Future<bool> exportDiagnostics() async {
     final logs = ref

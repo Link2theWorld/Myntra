@@ -43,6 +43,15 @@ class _CoreContainerState extends ConsumerState<CoreManager>
         unawaited(_readGuardState());
       }
     });
+    // A NAT guest also gets around a run blocked before its TUN is up.
+    ref.listenManual(coreGuardStateProvider, (prev, next) {
+      final engaged =
+          next == GuardState.protected ||
+          next == GuardState.blocked && ref.read(isStartProvider);
+      if (prev != next && engaged) {
+        unawaited(ref.read(systemActionProvider.notifier).offerWslRestart());
+      }
+    });
     // A rejected profile stays selected on purpose: silently reverting to
     // the previous one hides the error and looks like the switch was lost.
     ref.listenManual(currentProfileIdProvider, (prev, next) {
@@ -63,6 +72,15 @@ class _CoreContainerState extends ConsumerState<CoreManager>
             .applyProfileDebounce(silence: true);
       }
     });
+    ref.listenManual(
+      networkSettingProvider.select((state) => state.lanAllowList),
+      (prev, next) {
+        if (prev != next &&
+            ref.read(coreStatusProvider) == CoreStatus.connected) {
+          unawaited(ref.read(coreActionProvider.notifier).syncLanAllowList());
+        }
+      },
+    );
     ref.listenManual(globalRulesProvider, (prev, next) {
       if (prev?.value != null && next.hasValue) {
         ref.read(setupActionProvider.notifier).applyIfGlobalRulesUsed();
@@ -242,6 +260,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       final status = await _core.getGuardStatus();
       if (mounted && ref.read(coreStatusProvider) == CoreStatus.connected) {
         ref.read(coreGuardStateProvider.notifier).value = status.state;
+        ref.read(wslCoverageProvider.notifier).value = status.wsl;
       }
     } catch (error) {
       commonPrint.log(

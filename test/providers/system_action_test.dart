@@ -1,13 +1,17 @@
 import 'dart:async';
+import 'dart:io' show ProcessResult;
 import 'dart:ui' show Brightness, Color;
 
 import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/common/preferences.dart';
+import 'package:fl_clash/common/system.dart';
+import 'package:fl_clash/common/wsl.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/models/config.dart';
+import 'package:fl_clash/models/core.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/actions/system_exit.dart';
 import 'package:fl_clash/providers/app.dart';
@@ -55,6 +59,59 @@ class TestSystemAction extends SystemAction {
 
   @override
   Future<void> exitApplication() async => calls.add('exit');
+}
+
+class _ConfirmingSystemAction extends TestSystemAction {
+  bool? answer;
+  int asked = 0;
+  Completer<bool?>? pending;
+
+  @override
+  Future<bool?> showExitConfirmation() async {
+    asked++;
+    final gate = pending;
+    return gate != null ? gate.future : answer;
+  }
+}
+
+/// One WSL VM running in [mode], or none while it is null.
+class _WslSystemAction extends TestSystemAction {
+  String? mode;
+  bool? answer;
+  GuardStatus status = const GuardStatus(wsl: wslCovered, wslPinnedAt: 1);
+  bool stops = true;
+  bool unanswered = false;
+  int asked = 0;
+  int outdated = 0;
+  final List<List<String>> wslCalls = [];
+
+  @override
+  Future<GuardStatus> wslGuardStatus() async => status;
+
+  @override
+  Wsl get wsl => Wsl(
+    run: (tool, arguments) async {
+      wslCalls.add(arguments);
+      if (unanswered) return ProcessResult(0, 1, '', '');
+      if (arguments.first == '--shutdown' && stops) mode = null;
+      final out = switch ((tool, arguments.first)) {
+        (WslTool.tasklist, _) when mode != null => '"vmmemWSL","4321"\r\n',
+        (WslTool.wsl, '--list') when mode != null => 'Ubuntu\n',
+        (WslTool.wsl, '--distribution') => '$mode\n',
+        _ => '',
+      };
+      return ProcessResult(0, 0, out, '');
+    },
+  );
+
+  @override
+  Future<bool?> showWslRestart() async {
+    asked++;
+    return answer;
+  }
+
+  @override
+  Future<void> showWslOutdated() async => outdated++;
 }
 
 class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
@@ -330,6 +387,159 @@ void main() {
       expect(await preferences.hasResumeAfterUpdate(), isFalse);
     });
   });
+
+  group('SystemAction quit the user asks for', () {
+    late _ConfirmingSystemAction action;
+
+    SystemAction notifier({bool running = true, bool paused = false}) {
+      action = _ConfirmingSystemAction();
+      final container = ProviderContainer(
+        overrides: [
+          systemActionProvider.overrideWith(() => action),
+          isStartProvider.overrideWithValue(running),
+        ],
+      );
+      addTearDown(container.dispose);
+      globalState.container = container;
+      container
+          .read(appSettingProvider.notifier)
+          .update((state) => state.copyWith(protectionPaused: paused));
+      return container.read(systemActionProvider.notifier);
+    }
+
+    test('a declined confirmation keeps a run going', () async {
+      final systemAction = notifier();
+      action.answer = false;
+
+      await systemAction.requestExit();
+
+      expect(action.asked, 1);
+      expect(action.calls, isEmpty);
+    });
+
+    test('a confirmed quit exits', () async {
+      final systemAction = notifier();
+      action.answer = true;
+
+      await systemAction.requestExit();
+
+      expect(action.calls, ['cleanup', 'window', 'core', 'exit']);
+    });
+
+    test('nothing to open quits without asking', () async {
+      for (final (running, paused) in [(false, false), (true, true)]) {
+        await notifier(running: running, paused: paused).requestExit();
+
+        expect(action.asked, 0);
+        expect(action.calls, ['cleanup', 'window', 'core', 'exit']);
+      }
+    });
+
+    test('a second quit while asking shares the one dialog', () async {
+      final systemAction = notifier();
+      final gate = action.pending = Completer<bool?>();
+
+      final first = systemAction.requestExit();
+      final second = systemAction.requestExit();
+      gate.complete(true);
+      await Future.wait([first, second]);
+
+      expect(action.asked, 1);
+      expect(action.calls, ['cleanup', 'window', 'core', 'exit']);
+    });
+  }, skip: system.isDesktop ? false : 'desktop only');
+
+  group('SystemAction WSL restart offer', () {
+    late _WslSystemAction action;
+    late ProviderContainer container;
+
+    SystemAction notifier(String? mode, {bool? answer}) {
+      action = _WslSystemAction()
+        ..mode = mode
+        ..answer = answer;
+      container = ProviderContainer(
+        overrides: [systemActionProvider.overrideWith(() => action)],
+      );
+      addTearDown(container.dispose);
+      return container.read(systemActionProvider.notifier);
+    }
+
+    test(
+      'a guest still in NAT is offered a restart that shuts WSL down',
+      () async {
+        await notifier('nat', answer: true).offerWslRestart();
+
+        expect(action.asked, 1);
+        expect(action.wslCalls, anyElement(equals(['--shutdown'])));
+        expect(action.mode, isNull);
+      },
+    );
+
+    test('a restart WSL did not finish is offered again', () async {
+      final systemAction = notifier('nat', answer: true);
+      action.stops = false;
+
+      await systemAction.offerWslRestart();
+      await systemAction.offerWslRestart();
+
+      expect(action.asked, 2);
+    });
+
+    test('a WSL that did not answer is asked at the next engage', () async {
+      final systemAction = notifier('nat', answer: false);
+      action.unanswered = true;
+
+      await systemAction.offerWslRestart();
+      expect(action.asked, 0);
+
+      action.unanswered = false;
+      await systemAction.offerWslRestart();
+      expect(action.asked, 1);
+    });
+
+    test('a mode pinned before this boot is not probed', () async {
+      final systemAction = notifier('nat', answer: true);
+      action.status = const GuardStatus(wsl: wslCovered);
+
+      await systemAction.offerWslRestart();
+
+      expect(action.wslCalls, isEmpty);
+      expect(action.asked, 0);
+    });
+
+    test('an outdated WSL is told to update, once', () async {
+      final systemAction = notifier('nat', answer: true);
+      action.status = const GuardStatus(wsl: wslOutdated);
+
+      await systemAction.offerWslRestart();
+      await systemAction.offerWslRestart();
+
+      expect(action.outdated, 1);
+      expect(action.asked, 0);
+      expect(container.read(wslCoverageProvider), wslOutdated);
+    });
+
+    test(
+      'a declined restart leaves WSL running and is not asked again',
+      () async {
+        final systemAction = notifier('mirrored', answer: false);
+
+        await systemAction.offerWslRestart();
+        await systemAction.offerWslRestart();
+
+        expect(action.asked, 1);
+        expect(action.wslCalls, isNot(anyElement(equals(['--shutdown']))));
+      },
+    );
+
+    test('a guarded or stopped WSL is not asked about', () async {
+      for (final mode in ['virtioproxy', 'consomme', null]) {
+        await notifier(mode).offerWslRestart();
+
+        expect(action.asked, 0, reason: '$mode');
+      }
+    });
+  }, skip: system.isWindows ? false : 'Windows only');
 
   test(
     'saving preferences captures the latest normal window geometry',

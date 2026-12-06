@@ -4394,7 +4394,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pauseProtectionDesc =>
-      'Pendant la pause, Myntra ne bloque rien, pas même au démarrage : le trafic sort directement et votre IP réelle est visible. Désactivez l’option ou connectez-vous pour reprendre. Sinon, après le démarrage, seul le réseau local est accessible jusqu’à ce que Myntra prenne le relais.';
+      'Pendant la pause, Myntra ne bloque rien, pas même au démarrage : le trafic sort directement et votre IP réelle est visible. Désactivez l’option ou connectez-vous pour reprendre. Sinon, après le démarrage, seuls les appareils de la liste d’autorisation du réseau local sont accessibles jusqu’à ce que Myntra prenne le relais.';
 
   @override
   String get pauseProtectionConfirm =>
@@ -4403,6 +4403,50 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get pauseProtectionFailed =>
       'Impossible de lever le blocage. Réessayez ; si cela échoue encore, réinstallez Myntra puis suspendez à nouveau.';
+
+  @override
+  String get exitConfirmTitle => 'Quitter Myntra ?';
+
+  @override
+  String get exitConfirmMessage =>
+      'Une fois Myntra quitté, le trafic sort directement sans passer par le proxy jusqu’au prochain redémarrage de l’ordinateur, et votre IP réelle peut être exposée. Laissez Myntra ouvert pour rester protégé.';
+
+  @override
+  String get pauseProtectionAdminPrompt =>
+      'Myntra a besoin d’un mot de passe administrateur pour suspendre la protection.';
+
+  @override
+  String get pauseProtectionNeedsAdmin =>
+      'La protection reste active : la suspendre demande l’accord d’un administrateur.';
+
+  @override
+  String get lanAllowList => 'Liste d’autorisation du réseau local';
+
+  @override
+  String get lanAllowListDesc =>
+      'Les appareils du réseau local sont aussi bloqués. Ajoutez ceux que vous utilisez, par exemple un NAS en 192.168.1.10 ou tout un sous-réseau comme 192.168.1.0/24. Autoriser le routeur, ou un sous-réseau qui le contient, permet aussi aux programmes de lui demander votre IP publique réelle.';
+
+  @override
+  String get lanAllowListInvalid =>
+      'Saisissez une adresse ou un sous-réseau du réseau local, par exemple 192.168.1.10 ou 192.168.1.0/24';
+
+  @override
+  String get wslRestart => 'Redémarrer WSL';
+
+  @override
+  String get wslRestartMessage =>
+      'WSL tourne peut-être encore avec son ancien mode réseau, qui contourne la protection dès que le tunnel est coupé, par exemple si Myntra se ferme de façon inattendue. Après un redémarrage, Windows transmet son trafic et WSL est protégé comme tout autre programme. Le redémarrage ferme tous les programmes lancés dans WSL. Si WSL n\'a plus de réseau après le redémarrage, mettez-le à jour avec wsl --update.';
+
+  @override
+  String get wslRestartPending =>
+      'WSL met du temps à s\'arrêter et garde son ancien mode réseau jusqu\'à son redémarrage. Myntra vous le redemandera à la prochaine connexion.';
+
+  @override
+  String get wslOutdatedTitle => 'Mettre à jour WSL';
+
+  @override
+  String get wslOutdatedMessage =>
+      'La version de WSL installée sur cet ordinateur est trop ancienne pour que Myntra la protège : les programmes de WSL 2 peuvent donc contourner la protection et exposer votre IP réelle. Lancez wsl --update pour la mettre à jour, puis wsl --shutdown pour la redémarrer.';
 
   @override
   String get protectionPaused => 'Protection suspendue';
@@ -4545,7 +4589,17 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get homeTipPurpose =>
-      'Myntra est conçu pour les ordinateurs qui font tourner des agents IA : chaque connexion passe par le proxy ou est bloquée d\'emblée. Ni les agents ni les autres programmes ne peuvent la contourner, votre vraie IP n\'est donc jamais exposée.';
+      'Myntra est conçu pour les ordinateurs qui font tourner des agents IA : tant qu\'il est connecté, chaque connexion passe par le proxy ou est bloquée d\'emblée, et ni les agents ni les autres programmes ne peuvent la contourner. Les appareils du réseau local sont aussi bloqués par défaut : page d\'administration du routeur, NAS et dossiers partagés, imprimantes, diffusion d\'écran et AirPlay. Pour en utiliser un, ajoutez-le à la liste d\'autorisation du réseau local dans Réglages › Général.';
+
+  @override
+  String homeTipPurposeWithWsl(String purpose) {
+    return '$purpose WSL 2 est protégé de la même façon : Windows transmet son trafic, donc ping ne fonctionne pas dans WSL.';
+  }
+
+  @override
+  String homeTipPurposeWslOutdated(String purpose) {
+    return '$purpose La version de WSL installée sur cet ordinateur est trop ancienne pour être protégée : les programmes de WSL 2 peuvent contourner la protection tant que vous ne l\'avez pas mise à jour avec wsl --update.';
+  }
 
   @override
   String get homeTipRouting =>

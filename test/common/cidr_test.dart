@@ -51,6 +51,25 @@ void main() {
     }
   });
 
+  test('the LAN allowlist takes local addresses and blocks only', () {
+    expect(lanAllowCidr('192.168.1.10'), '192.168.1.10/32');
+    expect(lanAllowCidr(' 192.168.1.0/24 '), '192.168.1.0/24');
+    expect(lanAllowCidr('10.0.0.0/8'), '10.0.0.0/8');
+    expect(lanAllowCidr('fd12::1'), 'fd12::1/128');
+    for (final value in [
+      '8.8.8.8',
+      '0.0.0.0/0',
+      '192.168.0.0/15',
+      '172.32.0.1',
+      '2001:db8::1',
+      'fe80::1%eth0',
+      'nas.local',
+      '',
+    ]) {
+      expect(lanAllowCidr(value), isNull, reason: value);
+    }
+  });
+
   test('merges overlapping blocks and ignores what does not parse', () {
     expect(subtractCidrs(['10.0.0.0/8', 'bad', '10.1.0.0/16'], const []), [
       '10.0.0.0/8',

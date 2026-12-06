@@ -333,6 +333,20 @@ void main() {
     });
   });
 
+  test('the macOS release runs the Core as root behind the admin password', () {
+    final script = System.macOSReleaseScript(
+      r'''/Applications/My "Apps"/MyntraCore''',
+      r'''Enter the \admin password''',
+    );
+
+    expect(
+      script,
+      r'''do shell script "'/Applications/My \"Apps\"/MyntraCore' '''
+      r'''--release-kill-switch" with prompt "Enter the \\admin password" '''
+      'with administrator privileges',
+    );
+  });
+
   group('authorizeCore on macOS', () {
     test('refuses an account outside the admin group', () async {
       processes.stub('id', 'alice staff everyone');

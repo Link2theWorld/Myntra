@@ -593,6 +593,11 @@ abstract class GuardStatus with _$GuardStatus {
     GuardState state,
     @Default('') String message,
     @Default('') String udp,
+    @Default(false) bool paused,
+    @Default('') String wsl,
+
+    /// Unix seconds, set only when WSL's mode was pinned after this boot.
+    @Default(0) int wslPinnedAt,
   }) = _GuardStatus;
 
   factory GuardStatus.fromJson(Map<String, Object?> json) =>
