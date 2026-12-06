@@ -3,6 +3,7 @@ use crate::service::hub::{
     routes,
 };
 use crate::service::owner::{client_pid, same_image_path, same_sid, TcpConnection};
+use crate::service::update::APP_EXECUTABLE;
 
 use std::ffi::c_void;
 use std::future::Future;
@@ -320,7 +321,7 @@ where
     S: FnOnce() -> anyhow::Result<()>,
 {
     ensure_core_sha256_configured()?;
-    let app_image = beside_helper(env!("APP_NAME"))
+    let app_image = beside_helper(APP_EXECUTABLE)
         .map_err(|error| anyhow::anyhow!("locate the app beside the helper: {error}"))?;
 
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
@@ -402,7 +403,7 @@ mod tests {
         let (accepted, _) = listener.accept().await.unwrap();
         let owner = process_sid(std::process::id()).unwrap();
         let own_image = std::env::current_exe().unwrap();
-        let app_image = beside_helper(env!("APP_NAME")).unwrap();
+        let app_image = beside_helper(APP_EXECUTABLE).unwrap();
 
         assert!(is_owner_connection(&accepted, &owner, &own_image));
         assert!(!is_owner_connection(
