@@ -165,6 +165,41 @@ void main() {
     expect(container.read(panelServersProvider), hasLength(1));
   });
 
+  test('a pairing the panel list cannot save leaves the credential store as '
+      'it was', () async {
+    final saving = await mockRefusingPreferences();
+    final container = buildContainer();
+    final actions = container.read(panelActionsProvider.notifier);
+    final first = await actions.pair(
+      _pairing(fingerprint: _presented),
+      trustCertificate: (_) async => true,
+    );
+    saving.refuse = true;
+
+    await expectLater(
+      actions.pair(
+        _pairing(token: _otherToken, fingerprint: _presented),
+        trustCertificate: (_) async => true,
+      ),
+      throwsA(isA<PanelListSaveException>()),
+    );
+    await expectLater(
+      actions.pair(
+        const PanelPairing(
+          url: 'https://osaka.example.com',
+          token: _otherToken,
+          name: 'Osaka',
+          fingerprint: _presented,
+        ),
+        trustCertificate: (_) async => true,
+      ),
+      throwsA(isA<PanelListSaveException>()),
+    );
+
+    expect(store.secrets, {first!.id: _token});
+    expect(container.read(panelServersProvider), [first]);
+  });
+
   test('removing a panel deletes its token too', () async {
     final container = buildContainer();
     container.read(panelServersProvider);
@@ -258,6 +293,7 @@ void main() {
         PanelCertificateException(presented: _presented, pinned: 'ab'),
         PanelCertificateException(presented: _presented),
         PanelTokenMissingException(),
+        PanelListSaveException(),
         SecretStoreException('CredWrite', 0),
       ];
       for (final error in errors) {

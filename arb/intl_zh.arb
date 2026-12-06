@@ -1335,5 +1335,6 @@
   "visitorQuotaReached": "流量已用尽",
   "visitorExpired": "已到期",
   "panelUsage": "已用 {used} / {quota}",
-  "panelUnsupported": "目前只能在 Windows 和 macOS 上管理 Mintyx 面板"
+  "panelUnsupported": "目前只能在 Windows 和 macOS 上管理 Mintyx 面板",
+  "panelListSaveFailed": "服务器列表保存失败"
 }

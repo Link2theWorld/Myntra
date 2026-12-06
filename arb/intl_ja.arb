@@ -1335,5 +1335,6 @@
   "visitorQuotaReached": "上限に到達",
   "visitorExpired": "期限切れ",
   "panelUsage": "{used} / {quota}",
-  "panelUnsupported": "Mintyx パネルは Windows と macOS で管理できます"
+  "panelUnsupported": "Mintyx パネルは Windows と macOS で管理できます",
+  "panelListSaveFailed": "サーバーの一覧を保存できませんでした"
 }

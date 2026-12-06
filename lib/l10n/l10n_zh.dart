@@ -4383,4 +4383,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelUnsupported => '目前只能在 Windows 和 macOS 上管理 Mintyx 面板';
+
+  @override
+  String get panelListSaveFailed => '服务器列表保存失败';
 }

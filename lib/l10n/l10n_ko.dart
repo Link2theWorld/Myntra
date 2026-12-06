@@ -4513,4 +4513,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get panelUnsupported => 'Mintyx 패널은 Windows와 macOS에서 관리할 수 있습니다';
+
+  @override
+  String get panelListSaveFailed => '서버 목록을 저장하지 못했습니다';
 }

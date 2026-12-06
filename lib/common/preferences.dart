@@ -113,9 +113,13 @@ class Preferences {
     }
   }
 
-  Future<void> savePanelServers(List<PanelServer> servers) async {
+  Future<bool> savePanelServers(List<PanelServer> servers) async {
     final preferences = await _store.value;
-    await preferences?.setString(panelServersKey, json.encode(servers));
+    return await preferences?.setString(
+          panelServersKey,
+          json.encode(servers),
+        ) ??
+        false;
   }
 
   Future<void> saveShareState(SharedState shareState) async {

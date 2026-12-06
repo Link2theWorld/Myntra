@@ -8129,6 +8129,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mintyx panels can be managed on Windows and macOS'**
   String get panelUnsupported;
+
+  /// No description provided for @panelListSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The server list could not be saved'**
+  String get panelListSaveFailed;
 }
 
 class _AppLocalizationsDelegate

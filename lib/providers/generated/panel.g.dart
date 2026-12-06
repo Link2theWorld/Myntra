@@ -124,7 +124,7 @@ final class PanelServersProvider
   }
 }
 
-String _$panelServersHash() => r'e56cd5db32904faf18c3d2b3b6c3fd804d63ce54';
+String _$panelServersHash() => r'48e1444b880f4fa18e3466e76716210f5df84e8a';
 
 abstract class _$PanelServers extends $Notifier<List<PanelServer>> {
   List<PanelServer> build();
@@ -549,7 +549,7 @@ final class PanelActionsProvider extends $NotifierProvider<PanelActions, void> {
   }
 }
 
-String _$panelActionsHash() => r'b6135d1a2916c89e33744153507b8d5088f74a1c';
+String _$panelActionsHash() => r'f8480c531db8826a712f0b2db2a4b07427671eec';
 
 abstract class _$PanelActions extends $Notifier<void> {
   void build();

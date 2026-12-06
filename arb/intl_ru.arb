@@ -1335,5 +1335,6 @@
   "visitorQuotaReached": "Лимит исчерпан",
   "visitorExpired": "Срок истёк",
   "panelUsage": "{used} из {quota}",
-  "panelUnsupported": "Панелями Mintyx можно управлять в Windows и macOS"
+  "panelUnsupported": "Панелями Mintyx можно управлять в Windows и macOS",
+  "panelListSaveFailed": "Не удалось сохранить список серверов"
 }

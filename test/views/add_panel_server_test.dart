@@ -154,6 +154,24 @@ void main() {
     expect(warning, findsOneWidget);
   });
 
+  testWidgets('a list that cannot be saved keeps the sheet open with the '
+      'error, and no token', (tester) async {
+    final saving = await mockRefusingPreferences();
+    saving.refuse = true;
+    final container = await open(tester);
+
+    await enter(tester, 1, _code);
+    await add(tester);
+
+    expect(find.byType(AddPanelServerForm), findsOneWidget);
+    expect(
+      find.text(currentAppLocalizations.panelListSaveFailed),
+      findsOneWidget,
+    );
+    expect(store.secrets, isEmpty);
+    expect(container.read(panelServersProvider), isEmpty);
+  });
+
   testWidgets('an untrusted certificate is shown before it is pinned', (
     tester,
   ) async {

@@ -4736,4 +4736,7 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get panelUnsupported =>
       'Los paneles de Mintyx se gestionan en Windows y macOS';
+
+  @override
+  String get panelListSaveFailed => 'No se pudo guardar la lista de servidores';
 }

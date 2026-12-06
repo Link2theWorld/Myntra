@@ -4689,4 +4689,7 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get panelUnsupported =>
       'Панелями Mintyx можно управлять в Windows и macOS';
+
+  @override
+  String get panelListSaveFailed => 'Не удалось сохранить список серверов';
 }

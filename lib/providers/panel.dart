@@ -5,6 +5,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/common/secret_store.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,46 +31,46 @@ PanelApiFactory panelApiFactory(Ref ref) =>
 
 @Riverpod(keepAlive: true)
 class PanelServers extends _$PanelServers with AutoDisposeNotifierMixin {
-  var _restored = false;
+  Future<void> _last = Future.value();
 
   @override
   List<PanelServer> build() {
-    unawaited(_restore());
+    _last = _restore();
     return const [];
   }
 
   Future<void> _restore() async {
     final saved = await preferences.getPanelServers();
-    if (!ref.mounted) return;
-    _restored = true;
-    final added = state;
-    value = [
-      for (final server in saved)
-        if (added.none((item) => item.id == server.id)) server,
-      ...added,
-    ];
-    if (added.isNotEmpty) _save();
+    if (ref.mounted) value = saved;
   }
 
-  void put(PanelServer server) {
-    final index = state.indexWhere((item) => item.id == server.id);
-    value = index == -1
-        ? [...state, server]
-        : (List.of(state)..[index] = server);
-    _save();
-  }
+  /// Changes the list only once it is saved, and throws when it is not.
+  Future<void> put(PanelServer server) => _change((servers) {
+    final index = servers.indexWhere((item) => item.id == server.id);
+    return index == -1
+        ? [...servers, server]
+        : (List.of(servers)..[index] = server);
+  });
 
-  void remove(String id) {
-    value = [
-      for (final server in state)
+  Future<void> remove(String id) => _change(
+    (servers) => [
+      for (final server in servers)
         if (server.id != id) server,
-    ];
-    _save();
-  }
+    ],
+  );
 
-  void _save() {
-    if (!_restored) return;
-    unawaited(preferences.savePanelServers(state));
+  Future<void> _change(
+    List<PanelServer> Function(List<PanelServer> servers) change,
+  ) {
+    final done = _last.then((_) async {
+      final servers = change(state);
+      if (!await preferences.savePanelServers(servers)) {
+        throw const PanelListSaveException();
+      }
+      if (ref.mounted) value = servers;
+    });
+    _last = done.catchError((Object _) {});
+    return done;
   }
 }
 
@@ -154,10 +155,35 @@ class PanelActions extends _$PanelActions {
       server = server.copyWith(fingerprint: e.presented);
       await _probe(server, pairing.token);
     }
+    final previous = existing == null ? null : await store.read(server.id);
     await store.write(server.id, pairing.token);
-    ref.read(panelServersProvider.notifier).put(server);
+    try {
+      await ref.read(panelServersProvider.notifier).put(server);
+    } catch (_) {
+      await _restoreToken(store, server.id, previous);
+      rethrow;
+    }
     ref.invalidate(panelApiProvider(server.id));
     return server;
+  }
+
+  Future<void> _restoreToken(
+    SecretStore store,
+    String id,
+    String? previous,
+  ) async {
+    try {
+      if (previous == null) {
+        await store.delete(id);
+      } else {
+        await store.write(id, previous);
+      }
+    } on Exception catch (e) {
+      commonPrint.log(
+        'panel token rollback failed: $e',
+        logLevel: LogLevel.warning,
+      );
+    }
   }
 
   Future<void> _probe(PanelServer server, String token) async {
@@ -171,7 +197,7 @@ class PanelActions extends _$PanelActions {
 
   Future<void> remove(PanelServer server) async {
     await _store.delete(server.id);
-    ref.read(panelServersProvider.notifier).remove(server.id);
+    await ref.read(panelServersProvider.notifier).remove(server.id);
     ref.invalidate(panelApiProvider(server.id));
   }
 

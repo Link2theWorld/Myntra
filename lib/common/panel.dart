@@ -2,6 +2,13 @@ import 'package:crypto/crypto.dart';
 
 enum PanelLinkIssue { notPanelLink, url, token, fingerprint }
 
+class PanelListSaveException implements Exception {
+  const PanelListSaveException();
+
+  @override
+  String toString() => 'PanelListSaveException';
+}
+
 class PanelLinkException implements Exception {
   const PanelLinkException(this.issue);
 

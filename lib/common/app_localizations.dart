@@ -1,6 +1,7 @@
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/network_error.dart';
+import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/common/secret_store.dart';
 import 'package:fl_clash/core/desktop/launch_policy.dart';
@@ -171,6 +172,7 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
           status,
         ),
         PanelTokenMissingException() => appLocalizations.panelTokenMissing,
+        PanelListSaveException() => appLocalizations.panelListSaveFailed,
         SecretStoreException() => appLocalizations.panelSecretStoreFailed,
         _ => error.toString(),
       };

@@ -1335,5 +1335,6 @@
   "visitorQuotaReached": "Cuota agotada",
   "visitorExpired": "Caducado",
   "panelUsage": "{used} de {quota}",
-  "panelUnsupported": "Los paneles de Mintyx se gestionan en Windows y macOS"
+  "panelUnsupported": "Los paneles de Mintyx se gestionan en Windows y macOS",
+  "panelListSaveFailed": "No se pudo guardar la lista de servidores"
 }

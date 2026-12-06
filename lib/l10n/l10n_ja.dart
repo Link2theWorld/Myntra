@@ -4434,4 +4434,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get panelUnsupported => 'Mintyx パネルは Windows と macOS で管理できます';
+
+  @override
+  String get panelListSaveFailed => 'サーバーの一覧を保存できませんでした';
 }
