@@ -43,7 +43,8 @@ go through the tunnel is blocked by the operating system's firewall.
   TUN. The block holds from boot until Myntra takes over and stays in place if the core crashes. Disconnecting or
   quitting lifts it until the next restart; pausing protection lifts it entirely and asks for an administrator.
 - **Local network blocked by default.** The router's admin page, NAS, printers and screen casting are blocked too.
-  Add the devices you use to the LAN allowlist in Settings › General.
+  Add the devices you use to the LAN allowlist in Settings › General. Finding screen casting targets, AirPlay devices
+  and printers also needs 224.0.0.251 and 239.255.255.250, and AirDrop needs fe80::/10.
 - **WSL 2 covered on Windows.** A machine policy pins WSL 2 to VirtioProxy networking, so Linux programs connect
   through Windows and meet the same block (ping does not work inside WSL), and the Hyper-V firewall holds back WSL
   guests that still come up in NAT. Myntra warns when the installed WSL is too old for either; run `wsl --update`.
@@ -136,6 +137,10 @@ build. The Windows installer needs [Inno Setup](https://jrsoftware.org/isinfo.ph
   agents and untrusted tools as a standard user.
 - On macOS the pf rules let connections owned by root pass, because the core runs as root. A program running as root
   can therefore bypass the kill switch.
+- The core takes commands only from the Myntra app installed beside it, which it recognises by its file, so that check
+  is only as strong as the permissions on the app's files. The Windows portable zip, a folder you can write to, and
+  the macOS app, which updates itself in place, leave those files to you. On Windows, install to Program Files when
+  that matters.
 - In China direct mode, mainland-China destinations see your real IP by design. Use Global mode when that matters.
 - Disconnecting, quitting, or starting Myntra without auto-connect lets traffic out directly until the next restart,
   with no administrator prompt. A program that can click Myntra's own buttons can do the same.

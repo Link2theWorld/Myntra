@@ -166,28 +166,36 @@ description tells users to supply credentials manually instead.
 
 ### Local Trust Boundary
 
-The Windows Helper answers only a connection whose client process runs under the owner SID it was installed for
-and whose image, read with `QueryFullProcessImageNameW` from the same process handle, is the app executable beside the
-Helper (`APP_NAME` at build time, default `Myntra.exe`), compared case-insensitively against that path as found and as
-resolved, with the client's own path never opened. The Linux Helper answers only the owner uid. A setuid Core is
-executable by `root:admin` (macOS) or the installing user's primary group, so its boundary also includes every member of
-that group, not just the installing account. Profiles cannot choose a controller address, a secret or alternate
-controllers. Another account outside those permissions, a subscription, or a remote party reaching the privileged Core's
-control or filesystem APIs is a vulnerability.
+The Windows Helper answers only a connection whose client process runs under the owner SID it was installed for and
+whose image, read with `QueryFullProcessImageNameW` from the same process handle, is the app executable beside the
+Helper (`APP_EXECUTABLE` in `services/helper/src/service/update.rs`), compared case-insensitively against that path as
+found and as resolved, with the client's own path never opened. The Linux Helper answers only the owner uid. A setuid
+Core is executable by `root:admin` (macOS) or the installing user's primary group, so its boundary also includes every
+member of that group, not just the installing account. Profiles cannot choose a controller address, a secret or
+alternate controllers. Another account outside those permissions, a subscription, or a remote party reaching the
+privileged Core's control or filesystem APIs is a vulnerability.
 
 The Core serves only the app installed beside it: once connected, `verifyHost` (`core/host_*.go`) reads the host's
 process (the named pipe's server process on Windows, `LOCAL_PEERPID` and `kern.procargs2` on macOS) and exits unless its
-image is the same file as `Myntra.exe` or `Myntra` next to the Core. A same-account process can therefore no longer start
-a Core against a pipe or socket of its own and drive it, which is how it could lift the kill switch or read any path
-through `core.init`, `config.read`, `profile.base`, `profile.outbounds` and a `config.setup` or `profile.build` base.
-`MyntraCore --release-kill-switch` on macOS runs only with a real uid of 0, so the setuid bit alone does not release the
-block; the app asks for an administrator through `osascript` instead. What no per-connection check closes is code
-running inside the app itself (injection, a debugger, the app driven by its arguments or its window) — an account check
-cannot tell that from FlClash, so it remains a user-to-root or user-to-SYSTEM path, not a complete security fix. Linux
-has no host check. An open external
-controller is inside the same boundary: its secret is stored under the account, and `/upgrade` stays mounted (it fetches
-fixed MetaCubeX release URLs, not caller-chosen code). mihomo's `IsSafePath` compares paths lexically, so a symlink inside
-the home directory escapes it; that fix belongs upstream, not in the submodule.
+image is `Myntra.exe` or `Myntra` next to the Core. The path is compared as the platform compares paths first; only a
+path on a local disk (a drive letter on Windows, an absolute path on macOS) is then opened to compare file identity, so
+a host cannot make the privileged Core open a share. The pipe's server process is whoever created the pipe's first
+instance, so the app creates it with `first_pipe_instance` and a limit of one instance (`listen` in
+`plugins/rust_api/rust/src/ipc/server.rs`) and serves each Core on that instance in turn, leaving no other process room
+to add one; a second client meanwhile gets `ERROR_PIPE_BUSY`, which the Core's dial retries. A setuid Core on macOS also
+checks its own path before it looks beside it. The check names a file, not who wrote it, so it is no stronger than the
+permissions on the app's own files, which the Windows portable zip, a folder the user picked and the self-updating macOS
+app all leave to the user. Where those files are an administrator's, a same-account process can therefore no longer
+start a Core against a pipe or socket of its own and drive it, which is how it could lift the kill switch or read any
+path through `core.init`, `config.read`, `profile.base`, `profile.outbounds` and a `config.setup` or `profile.build`
+base. `MyntraCore --release-kill-switch` on macOS runs only with a real uid of 0, so the setuid bit alone does not
+release the block; the app asks for an administrator through `osascript` instead. What no per-connection check closes is
+code running inside the app itself (injection, a debugger, the app driven by its arguments or its window) — an account
+check cannot tell that from FlClash, so it remains a user-to-root or user-to-SYSTEM path, not a complete security fix.
+Linux has no host check. An open external controller is inside the same boundary: its secret is stored under the
+account, and `/upgrade` stays mounted (it fetches fixed MetaCubeX release URLs, not caller-chosen code). mihomo's
+`IsSafePath` compares paths lexically, so a symlink inside the home directory escapes it; that fix belongs upstream, not
+in the submodule.
 
 Closing the same-account case requires limiting what a hijacked Core can do. Keeping the main Core unprivileged and
 moving host changes into narrow platform helpers requires architectural work, but need not introduce repeated prompts
@@ -336,12 +344,14 @@ The kill switch (`core/killswitch`) also holds the machine from boot until Myntr
   running Core engage its block again, and reports the failure. Only a pause the Core took sets `protectionPaused` and
   stops the run, lifting the block once more if the Core did not take the stop as paused. Turning it off, or any
   start, resumes protection and connects.
-- A quit the user asks for (tray Exit, the exit hotkey, closing the window without minimize-on-exit, Cmd+Q and the
-  Dock) goes through `SystemAction.requestExit`. While a run is up and protection is not paused it confirms first,
-  because quitting opens the block until the next restart. `exitForUpdate`, the startup refusals and clearing data call
-  `handleExit` directly. macOS sends log out, restart and shut down through the same `applicationShouldTerminate`;
-  `AppDelegate` marks those by their `kAEQuitReason`, and `System.isSessionEnding` reads that over the
-  `com.follow.clash/session` channel, so a session end quits without a dialog.
+- A quit the user asks for (tray Exit, the exit hotkey, closing the window without minimize-on-exit, Cmd+Q and the Dock)
+  goes through `SystemAction.requestExit`. On Windows and macOS, while a run is up and protection is not paused, it
+  confirms first, because quitting opens the block until the next restart; Linux has no block to open. Once the user
+  confirms, the close the quitting window raises goes straight to `handleExit` rather than asking again.
+  `exitForUpdate`, the startup refusals and clearing data call `handleExit` directly. macOS sends log out, restart and
+  shut down through the same `applicationShouldTerminate`; `AppDelegate` marks those by their `kAEQuitReason`, and
+  `System.isSessionEnding` reads that over the `com.follow.clash/session` channel, so a session end quits without a
+  dialog.
 - Removing the Windows install without its uninstaller leaves the persistent filters, so the machine stays blocked
   but for the LAN allowlist, and WSL stays pinned to VirtioProxy; the uninstaller's `--release-kill-switch` and
   `--remove-wsl-guard` undo both. It runs them at `usUninstall`, after the user confirms the removal, so answering
@@ -367,9 +377,13 @@ The LAN is blocked by default. `NetworkProps.lanAllowList` (General → Protecti
 `core.lanAllowList`, sent on every connect and on each change, and carries addresses or prefixes that
 `killswitch.ParseLAN` admits only inside `killswitch.LocalPrefixes` (`lanPrefixes` in `lib/common/cidr.dart` mirrors
 them); an allowed IPv4 entry also goes `DIRECT` in `lockdownRules`, ahead of the `REJECT` that covers the rest of those
-ranges, so the TUN path cannot reach an address the filters refuse. A changed list re-engages a running Core at once; a
-stopped one keeps its filters until its next engage or open, since opening there would leak between a boot and the run
-that follows.
+ranges, so the TUN path cannot reach an address the filters refuse. Android has neither the filters nor the allowlist,
+so there `lanRejected` is false and those ranges stay `DIRECT`. A changed list re-engages a running Core at once. A
+stopped Core whose block a disconnect opened reopens it with the new list (`killswitch.Reopen`), so the block a restart
+brings back allows the same devices; one still blocking keeps its filters until its next engage or open, since opening
+there would leak between a boot and the run that follows. Finding casting targets, AirPlay devices and printers needs
+the mDNS and SSDP groups, `224.0.0.251` and `239.255.255.250`, and AirDrop needs `fe80::/10`, as `lanAllowListDesc`
+says.
 
 WSL 2 is held by policy rather than by a filter. Measured on Windows 11 with WSL in NAT mode, a WFP block at the ALE
 connect, IP forward, inbound or outbound IP packet layer stops the host's own connections but not the guest's, which
@@ -383,30 +397,33 @@ that dies leaves no window. Measured with WSL 2.6.3: literal IPs, UDP and throug
 forwards both ways; ping fails, since no ICMP is proxied. Each `.wslconfig` escape tried (`networkingMode=nat` or
 `mirrored`, `firewall=false`, virtio off, safe mode) either stays in VirtioProxy or comes up with no network.
 
-On build 22621 or later, unless `HyperVFirewallDisable` is set, `guardWSL` also closes the Hyper-V firewall for the
-WSL creator (`{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}`) through PowerShell. It needs the second Hyper-V firewall, the
-one that filters NAT guests (`MSFT_NetFirewallHyperVProfile` answers); registers the creator under the name WSL when
-WSL has not yet started a NAT or mirrored guest, which is when WSL registers it; sets `Enabled` `True` and
-`DefaultOutboundAction` `Block` in the persistent store; and counts the block only once the active store reads the
-same. That holds back a guest that still comes up in NAT, from a WSL container or a WSL too old for the policies, and
-leaves VirtioProxy alone, whose traffic leaves through host sockets; a VM already running keeps its old setting until
-it restarts. One Core tries this once. Where it does not hold, the error is `ErrNoWSLFirewall` and `AllowWSLContainer`
-0 turns WSL containers off, since they pick their own networking whatever the policies say; the ban is lifted once the
-block holds, and only if the guard wrote it.
+On build 22621 or later, unless `HyperVFirewallDisable` is set, `guardWSL` also closes the Hyper-V firewall for the WSL
+creator (`{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}`) through PowerShell. It needs the second Hyper-V firewall, the one
+that filters NAT guests (`MSFT_NetFirewallHyperVProfile` answers); registers the creator under the name WSL when WSL has
+not yet started a NAT or mirrored guest, which is when WSL registers it; sets `Enabled` `True` and
+`DefaultOutboundAction` `Block` in the persistent store; and counts the block only once the active store reads the same.
+That holds back a guest that still comes up in NAT, from a WSL container or a WSL too old for the policies, and leaves
+VirtioProxy alone, whose traffic leaves through host sockets; a VM already running keeps its old setting until it
+restarts. Each Core checks this once, a block an earlier Core recorded included: that counts only while the active store
+still reads it, and is set again otherwise. Where it does not hold, the error is `ErrNoWSLFirewall` and
+`AllowWSLContainer` 0 turns WSL containers off, since they pick their own networking whatever the policies say; the ban
+is lifted once the block holds, and only if the guard wrote it.
 
 PowerShell runs as `System32\WindowsPowerShell\v1.0\powershell.exe` with only `SystemRoot`, `windir` and a
 `PSModulePath` of the system modules, every cmdlet named with its module, and a minute to finish: under the elevated
 uninstaller the caller's environment is the user's, which could point it at modules the user wrote.
 
 The values every policy and the firewall setting had before the first engage are saved once under
-`HKLM\SOFTWARE\Myntra\WSLGuard`, beside `FirewallBlocked`, `ContainersOff` and `PinnedAt`, the time a networking
-policy was last written. A failure is `ErrNoWSLGuard` or `ErrNoWSLFirewall`, which `Partial` treats like
-`ErrNoBootGuard`: logged, with the guard still reported as protected. Pausing, quitting and a release keep the guard,
-so a guest never switches modes under a running shell; the uninstaller's `MyntraCore.exe --remove-wsl-guard` puts back
-each saved value that still holds what the guard wrote, keeps one an administrator changed since, and deletes the
-backup. A Myntra from before the guard neither keeps nor removes it, so after a downgrade the policies and the firewall
-block stay until this version's `--remove-wsl-guard` runs elevated, or the values under `HKLM\SOFTWARE\Policies\WSL`
-are deleted and `Set-NetFirewallHyperVVMSetting` puts the creator back to `NotConfigured`.
+`HKLM\SOFTWARE\Myntra\WSLGuard`, beside `FirewallBlocked`, `ContainersOff` and `PinnedAt`, the time a networking policy
+was last written. A failure is `ErrNoWSLGuard` or `ErrNoWSLFirewall`, which `Partial` treats like `ErrNoBootGuard`:
+logged, with the guard still reported as protected. Pausing, quitting and a release keep the guard, so a guest never
+switches modes under a running shell; the uninstaller's `MyntraCore.exe --remove-wsl-guard` puts back each saved policy,
+and each of the creator's `Enabled` and `DefaultOutboundAction`, that still holds what the guard wrote, keeps one an
+administrator changed since, and deletes the backup. When the firewall cannot be put back, the networking policies stay
+pinned so WSL keeps a network, and the backup stays for the next run. A Myntra from before the guard neither keeps nor
+removes it, so after a downgrade the policies and the firewall block stay until this version's `--remove-wsl-guard` runs
+elevated, or the values under `HKLM\SOFTWARE\Policies\WSL` are deleted and `Set-NetFirewallHyperVVMSetting` puts the
+creator back to `NotConfigured`.
 
 `GuardStatus.wsl` is `covered` with no WSL, with a WSL of 2.5.1 or later, which takes its mode from policy, or with one
 of 2.0 or later behind the firewall block; anything else is `outdated`, including the inbox WSL and a Store WSL with no
@@ -2047,8 +2064,11 @@ and step without building, for any platform.
 - Rollback: About offers "Roll back to vX" when an older release is kept. Windows asks the Helper for it by version
   alone, and the Helper verifies its kept copy again; on macOS the swap script moves the app it replaces into
   `<app support>/previous-app` with a `version` file instead of deleting it, and a rollback stages that copy, which
-  keeps the newer app there in turn. `skipped_update` then keeps automatic updates off the version left until a newer
-  release. The uninstaller removes `%ProgramData%\Myntra\Update` and the registry value.
+  keeps the newer app there in turn. The kept app's setuid programs are replaced by plain copies, so none stays setuid
+  root where the user can write. Neither side offers a release before 0.9.9, which lacks the host check
+  (`ROLLBACK_FLOOR` in the Helper, `rollbackFloor` in `lib/common/auto_update.dart`), and on macOS the app deletes such
+  a kept copy at startup (`dropRetainedAppBefore`). `skipped_update` then keeps automatic updates off the version left
+  until a newer release. The uninstaller removes `%ProgramData%\Myntra\Update` and the registry value.
 - Once the user confirms a removal (`usUninstall`), the Windows uninstaller kills the app and runs
   `MyntraCore.exe --release-kill-switch` and then `--remove-wsl-guard`, because the persistent WFP filters and the WSL
   policies outlive the Core and a restart (see Kill Switch Across Restarts).
