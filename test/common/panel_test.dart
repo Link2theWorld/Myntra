@@ -152,6 +152,22 @@ void main() {
       }
     });
 
+    test('refuses a code whose escapes are not UTF-8', () {
+      for (final code in [
+        _code(url: '%FF'),
+        _code(name: '%E4%B8'),
+        _code(fp: '%ED%A0%80'),
+        '${_code()}&x=%C3',
+      ]) {
+        expect(
+          () => PanelPairing.parse(code),
+          _issue(PanelLinkIssue.notPanelLink),
+          reason: code,
+        );
+        expect(PanelPairing.tryParse(code), isNull, reason: code);
+      }
+    });
+
     test('tryParse answers null instead of throwing', () {
       expect(PanelPairing.tryParse(_code(token: null)), isNull);
       expect(PanelPairing.tryParse(_code()), isNotNull);
