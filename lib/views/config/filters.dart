@@ -159,6 +159,11 @@ class _FilterFormState extends State<_FilterForm> {
   bool _checking = false;
   bool _attempted = false;
 
+  Filter get _draft => Filter(
+    label: _labelController.text.trim(),
+    regex: _regexController.text.trim(),
+  );
+
   @override
   void initState() {
     super.initState();
@@ -210,26 +215,25 @@ class _FilterFormState extends State<_FilterForm> {
       });
       return;
     }
-    final filter = Filter(
-      label: _labelController.text.trim(),
-      regex: _regexController.text.trim(),
-    );
+    final filter = _draft;
     setState(() {
       _checking = true;
     });
     String? error;
+    var draftChanged = false;
     try {
       error = await widget.checkRegex(filter.regex);
     } finally {
       if (mounted) {
+        draftChanged = _draft != filter;
         setState(() {
           _checking = false;
           _attempted = true;
-          _regexError = error;
+          _regexError = draftChanged ? null : error;
         });
       }
     }
-    if (error == null && mounted) {
+    if (!draftChanged && error == null && mounted) {
       Navigator.of(context).pop(filter);
     }
   }

@@ -1,5 +1,7 @@
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
@@ -25,6 +27,36 @@ import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 
 class _MockCore extends Mock implements CoreHandlerInterface {}
+
+class _RuleSetFilePicker extends FilePickerPlatform {
+  @override
+  Future<PlatformFile?> pickFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async => _UnreadableRuleSetFile();
+}
+
+final class _UnreadableRuleSetFile extends PlatformFile {
+  @override
+  String get name => 'rules.yaml';
+
+  @override
+  Future<Uint8List> readAsBytes() async {
+    throw const FileSystemException('Could not read selected rule set');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 class _TestClashProviders extends ClashProviders {
   _TestClashProviders(this.initial);
@@ -167,6 +199,39 @@ void main() {
     behavior: RuleProviderBehavior.domain,
     format: RuleProviderFormat.mrs,
   );
+
+  testWidgets('an unreadable rule-set file shows an error without saving', (
+    tester,
+  ) async {
+    final previousPicker = FilePickerPlatform.instance;
+    FilePickerPlatform.instance = _RuleSetFilePicker();
+    addTearDown(() => FilePickerPlatform.instance = previousPicker);
+    final action = _RecordingClashProvidersAction();
+    final container = _containerFor(
+      tester,
+      overrides: [
+        clashProvidersProvider.overrideWith(
+          () => _TestClashProviders([appRules]),
+        ),
+        clashProvidersActionProvider.overrideWith(() => action),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(child: ClashProvidersView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import from file'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Could not read selected rule set'), findsOne);
+    expect(action.put, isEmpty);
+  }, timeout: const Timeout(Duration(seconds: 15)));
 
   testWidgets('a url import rejects a name another rule set has', (
     tester,
