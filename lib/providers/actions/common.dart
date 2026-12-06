@@ -11,7 +11,16 @@ class CommonAction extends _$CommonAction {
   bool _installing = false;
 
   @override
-  void build() {}
+  void build() {
+    ref.listen(appSettingProvider.select((state) => state.autoUpdate), (
+      _,
+      enabled,
+    ) {
+      if (!enabled) _installOnExit = false;
+    });
+  }
+
+  bool get _autoUpdateOn => ref.read(appSettingProvider).autoUpdate;
 
   void toggleRunning() {
     final running = !ref.read(isStartProvider);
@@ -515,7 +524,7 @@ class CommonAction extends _$CommonAction {
         waited < autoInstallCountdown;
         waited += autoInstallReminder
       ) {
-        if (_installOnExit) return;
+        if (_installOnExit || !_autoUpdateOn) return;
         dialogs.showBanner(text, onTap: deferUpdateToExit);
         await Future<void>.delayed(autoInstallReminder);
       }
@@ -527,7 +536,7 @@ class CommonAction extends _$CommonAction {
   }
 
   void deferUpdateToExit() {
-    if (_installOnExit) return;
+    if (_installOnExit || !_autoUpdateOn) return;
     _installOnExit = true;
     dialogs.showBanner(currentAppLocalizations.updateOnExitTip);
   }
@@ -537,10 +546,10 @@ class CommonAction extends _$CommonAction {
     if (!_installOnExit) return;
     _installOnExit = false;
     final download = ref.read(updateDownloadStateProvider);
-    if (download is! UpdateReady) return;
+    if (download is! UpdateReady || !_autoUpdateOn) return;
     await windowPort?.hide();
     try {
-      await _startInstall(download, relaunch: false, unattended: true);
+      await startInstall(download, relaunch: false, unattended: true);
     } catch (error) {
       commonPrint.log(
         'Update on quit failed: ${compactError(error)}',
@@ -555,6 +564,7 @@ class CommonAction extends _$CommonAction {
 
   Future<void> discardUpdate() async {
     if (ref.read(updateDownloadStateProvider) is! UpdateReady) return;
+    _installOnExit = false;
     ref.read(updateDownloadStateProvider.notifier).value = null;
     await clearUpdateDownloads();
   }
@@ -562,6 +572,7 @@ class CommonAction extends _$CommonAction {
   Future<void> installUpdate({bool unattended = false}) async {
     final download = ref.read(updateDownloadStateProvider);
     if (download is! UpdateReady || _installing) return;
+    if (unattended && !_autoUpdateOn) return;
     if (system.isAndroid) {
       ref.read(updateDownloadStateProvider.notifier).value = null;
       final status = await app?.installPackage(download.path);
@@ -578,7 +589,7 @@ class CommonAction extends _$CommonAction {
     _installing = true;
     final bool started;
     try {
-      started = await _startInstall(
+      started = await startInstall(
         download,
         relaunch: true,
         unattended: unattended,
@@ -595,7 +606,9 @@ class CommonAction extends _$CommonAction {
 
   /// An unattended install that cannot go ahead without the user waits for
   /// their tap instead of asking for elevation.
-  Future<bool> _startInstall(
+  @visibleForTesting
+  @protected
+  Future<bool> startInstall(
     UpdateReady download, {
     required bool relaunch,
     required bool unattended,
