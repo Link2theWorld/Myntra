@@ -30,9 +30,16 @@ void main() {
     test('rejects an invalid config without touching the saved file', () async {
       final profile = Profile.normal(label: 'p');
       final bytes = Uint8List.fromList(utf8.encode('bad: ['));
+      late String stagingPath;
 
       await expectLater(
-        profile.saveFile(bytes, validate: (_, _) async => 'invalid config'),
+        profile.saveFile(
+          bytes,
+          validate: (path, _) async {
+            stagingPath = path;
+            return 'invalid config';
+          },
+        ),
         throwsA(
           isA<MessageException>().having(
             (e) => e.message,
@@ -44,6 +51,27 @@ void main() {
 
       final savedFile = await profile.file;
       expect(await savedFile.length(), 0);
+      expect(await File(stagingPath).exists(), isFalse);
+    });
+
+    test('removes the staging file when validation throws', () async {
+      final profile = Profile.normal(label: 'p');
+      final bytes = Uint8List.fromList(utf8.encode('proxies: []'));
+      final error = StateError('validator unavailable');
+      late String stagingPath;
+
+      await expectLater(
+        profile.saveFile(
+          bytes,
+          validate: (path, _) async {
+            stagingPath = path;
+            throw error;
+          },
+        ),
+        throwsA(same(error)),
+      );
+
+      expect(await File(stagingPath).exists(), isFalse);
     });
 
     test('copies validated bytes and stamps the update time', () async {

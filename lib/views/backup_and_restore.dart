@@ -372,8 +372,8 @@ class _WebDAVFormState extends ConsumerState<WebDAVForm> {
   ({_DavField field, String message})? _issue(
     AppLocalizations appLocalizations,
   ) {
-    final uri = _uriController.text;
-    if (uri.isEmpty || !uri.isUrl) {
+    final uri = _uriController.text.webUri;
+    if (uri == null || !(uri.isScheme('http') || uri.isScheme('https'))) {
       return (field: _DavField.uri, message: appLocalizations.addressTip);
     }
     if (_userController.text.isEmpty) {

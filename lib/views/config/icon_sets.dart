@@ -49,8 +49,8 @@ class _IconSetsViewState extends ConsumerState<IconSetsView> {
     if (file == null) {
       return;
     }
-    final bytes = await file.readBytes();
-    if (!mounted) {
+    final bytes = await globalState.safeRun(file.readBytes);
+    if (bytes == null || !mounted) {
       return;
     }
     await _run(

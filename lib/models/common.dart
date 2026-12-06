@@ -665,8 +665,14 @@ extension ServerQuotaExt on ServerQuota {
   double shareAt(DateTime now) =>
       limitBytes <= 0 ? 1 : (usedAt(now) / limitBytes).clamp(0.0, 1.0);
 
-  int daysToReset(DateTime now) =>
-      nextReset(now).difference(DateTime(now.year, now.month, now.day)).inDays;
+  int daysToReset(DateTime now) {
+    final reset = nextReset(now);
+    return DateTime.utc(
+      reset.year,
+      reset.month,
+      reset.day,
+    ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+  }
 
   ServerQuota add(Map<DateTime, int> bytesAt) {
     if (bytesAt.isEmpty) return this;
