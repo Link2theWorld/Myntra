@@ -609,9 +609,8 @@ void main() {
     });
 
     test('drops a download that outlasts its timeout', () async {
-      final stopped = Completer<void>();
-      final stalled = StreamController<Uint8List>(onCancel: stopped.complete);
-      addTearDown(stalled.close);
+      final stalled = StreamController<Uint8List>();
+      addTearDown(() => unawaited(stalled.close()));
       final sums = '$digest  $name\n';
       final signature = await signReleaseChecksums(
         utf8.encode(sums),
@@ -638,8 +637,8 @@ void main() {
           ),
         ),
       );
-      await stopped.future;
-      while (directory.listSync().isNotEmpty) {
+      // The deadline can fall before the asset is asked for at all.
+      while (stalled.hasListener || directory.listSync().isNotEmpty) {
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }
     });
