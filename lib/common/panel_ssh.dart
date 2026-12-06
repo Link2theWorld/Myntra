@@ -758,6 +758,7 @@ class _BrowserForward {
 class SshHttpClientAdapter implements HttpClientAdapter {
   SshHttpClientAdapter({
     required this.panelAddress,
+    this.serverHost,
     PanelSshSession? session,
     SshChannelOpener? channelOpener,
   }) : assert(session != null || channelOpener != null),
@@ -774,8 +775,18 @@ class SshHttpClientAdapter implements HttpClientAdapter {
   };
 
   final PanelAddress panelAddress;
+
+  /// Sent as the Host: a panel with no public host set builds share links
+  /// from it, and those must name the server rather than its loopback.
+  final String? serverHost;
   final PanelSshSession? _session;
   final SshChannelOpener? _channelOpener;
+
+  String get _hostHeader => switch (serverHost) {
+    final host? =>
+      '${host.contains(':') ? '[$host]' : host}:${panelAddress.port}',
+    null => panelAddress.hostHeader,
+  };
 
   @override
   Future<ResponseBody> fetch(
@@ -786,7 +797,7 @@ class SshHttpClientAdapter implements HttpClientAdapter {
     final bodyBytes = await _collectRequestBody(requestStream);
     final payload = encodeHttp11Request(
       options,
-      hostHeader: panelAddress.hostHeader,
+      hostHeader: _hostHeader,
       body: bodyBytes,
     );
     final receiveTimeout =

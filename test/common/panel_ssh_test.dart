@@ -158,6 +158,7 @@ void main() {
         final seenTargets = <(String, int)>[];
         final adapter = SshHttpClientAdapter(
           panelAddress: PanelAddress.tryParse('[::1]:8088')!,
+          serverHost: '2001:db8::7',
           channelOpener: (host, port) async {
             seenTargets.add((host, port));
             return _LoopbackChannel.create((request, out) async {
@@ -229,7 +230,7 @@ void main() {
         final status = await api.status();
         expect(status.lineCount, 3);
         expect(seenTargets.first, ('::1', 8088));
-        expect(seenRequests.first, contains('Host: [::1]:8088\r\n'));
+        expect(seenRequests.first, contains('Host: [2001:db8::7]:8088\r\n'));
         expect(
           seenRequests.first,
           contains('authorization: Bearer $fakePanelToken\r\n'),

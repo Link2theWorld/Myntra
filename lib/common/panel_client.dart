@@ -150,7 +150,11 @@ class PanelApi {
             : null);
     final httpAdapter =
         adapter ??
-        SshHttpClientAdapter(panelAddress: address, session: ownedSession);
+        SshHttpClientAdapter(
+          panelAddress: address,
+          serverHost: normalizeSshHost(host) ?? host,
+          session: ownedSession,
+        );
     return PanelApi._ssh(
       url: 'http://${address.hostHeader}',
       token: token,
