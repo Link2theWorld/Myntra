@@ -27,11 +27,13 @@ type wslPolicy struct {
 // WSL 2 in NAT or mirrored mode leaves through the physical adapter without
 // meeting a filter here. VirtioProxy (4) opens the guest's connections from a
 // host process the filters govern, and these policies outrank .wslconfig.
-var wslPolicies = []wslPolicy{
-	{"AllowNetworkingModeUserSetting", 0},
-	{"DefaultNetworkingMode", 4},
-	{"AllowFirewallUserSetting", 0},
-}
+var (
+	modePolicies = []wslPolicy{
+		{"AllowNetworkingModeUserSetting", 0},
+		{"DefaultNetworkingMode", 4},
+	}
+	wslPolicies = append(slices.Clone(modePolicies), wslPolicy{"AllowFirewallUserSetting", 0})
+)
 
 // WSL containers pick their own networking, NAT included, whatever the policies
 // above say, so they are turned off wherever the Hyper-V firewall cannot hold a
@@ -53,6 +55,7 @@ const (
 	firewallBlocked  = "FirewallBlocked"
 
 	hyperVFirewallBuild = 22621
+	creatorBlocked      = "True,Block"
 )
 
 var (
@@ -61,9 +64,18 @@ var (
 	policyWSL   = [3]int{2, 5, 1}
 	firewallWSL = [3]int{2, 0, 0}
 
-	// A firewall that cannot hold NAT guests back will not start to, so one Core asks once.
+	// A recorded block can be lifted between runs, and a firewall that cannot hold
+	// NAT guests back will not start to, so each Core checks the firewall once.
 	firewallTried bool
+	firewallHeld  bool
 )
+
+type backupKey interface {
+	GetValue(name string, buf []byte) (n int, valtype uint32, err error)
+	SetStringValue(name, value string) error
+	SetDWordValue(name string, value uint32) error
+	DeleteValue(name string) error
+}
 
 func guardWSL() error {
 	wsl = WSLState{}
@@ -90,12 +102,7 @@ func guardWSL() error {
 		}
 	}
 
-	var firewallErr error
-	if !hasValue(backup, firewallBlocked) && !firewallTried {
-		firewallTried = true
-		firewallErr = blockWSLNAT(backup)
-	}
-	blocked := hasValue(backup, firewallBlocked)
+	blocked, firewallErr := guardFirewall(backup)
 	if blocked {
 		err = liftContainerBan(policy, backup)
 	} else {
@@ -107,6 +114,31 @@ func guardWSL() error {
 	version, installed := wslVersion()
 	wsl = WSLState{Coverage: coverage(version, installed, blocked), PinnedAt: pinTime(backup)}
 	return firewallErr
+}
+
+func guardFirewall(backup backupKey) (bool, error) {
+	if firewallTried {
+		return firewallHeld, nil
+	}
+	firewallTried = true
+	var err error
+	firewallHeld, err = checkFirewall(backup)
+	return firewallHeld, err
+}
+
+func checkFirewall(backup backupKey) (bool, error) {
+	if hasValue(backup, firewallBlocked) {
+		if blockHolds() {
+			return true, nil
+		}
+		if err := backup.DeleteValue(firewallBlocked); err != nil {
+			return false, fmt.Errorf("%w: %v", ErrNoWSLFirewall, err)
+		}
+	}
+	if err := blockWSLNAT(backup); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func savePolicies(backup, policy registry.Key) error {
@@ -230,7 +262,7 @@ func coverage(version [3]int, installed, blocked bool) string {
 // A guest that still comes up in NAT, from a WSL container or a WSL too old for
 // the policies, finds the Hyper-V firewall closed. WSL registers its creator
 // only when it first starts a NAT or mirrored guest, so the guard does it first.
-func blockWSLNAT(backup registry.Key) error {
+func blockWSLNAT(backup backupKey) error {
 	if reason := firewallMissing(); reason != "" {
 		return fmt.Errorf("%w: %s", ErrNoWSLFirewall, reason)
 	}
@@ -253,7 +285,7 @@ func blockWSLNAT(backup registry.Key) error {
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrNoWSLFirewall, err)
 	}
-	if active != "True,Block" {
+	if active != creatorBlocked {
 		return fmt.Errorf("%w: the setting in effect stays %q", ErrNoWSLFirewall, active)
 	}
 	if err := backup.SetDWordValue(firewallBlocked, 1); err != nil {
@@ -262,7 +294,15 @@ func blockWSLNAT(backup registry.Key) error {
 	return nil
 }
 
-func firewallMissing() string {
+func blockHolds() bool {
+	if firewallMissing() != "" {
+		return false
+	}
+	active, err := powershell(readCreator("ActiveStore"))
+	return err == nil && active == creatorBlocked
+}
+
+var firewallMissing = func() string {
 	if build := windows.RtlGetVersion().BuildNumber; build < hyperVFirewallBuild {
 		return fmt.Sprintf("Windows build %d has no Hyper-V firewall", build)
 	}
@@ -282,21 +322,16 @@ try { $null = NetSecurity\Get-NetFirewallHyperVVMCreator -VMCreatorId $id }
 catch {
 	try { $null = CimCmdlets\Invoke-CimMethod -Namespace root/standardcimv2 -ClassName MSFT_NetFirewallHyperVVMCreator -MethodName RegisterHyperVVMCreator -Arguments @{ VMCreatorId = $id; FriendlyName = 'WSL' } } catch {}
 }
-$s = NetSecurity\Get-NetFirewallHyperVVMSetting -PolicyStore PersistentStore -Name $id
-"$($s.Enabled),$($s.DefaultOutboundAction)"`, wslCreator)
+`, wslCreator) + readCreator("PersistentStore")
 
 	blockCreator = fmt.Sprintf(`$id = '%s'
 NetSecurity\Set-NetFirewallHyperVVMSetting -PolicyStore PersistentStore -Name $id -Enabled True -DefaultOutboundAction Block
-$s = NetSecurity\Get-NetFirewallHyperVVMSetting -PolicyStore ActiveStore -Name $id
-"$($s.Enabled),$($s.DefaultOutboundAction)"`, wslCreator)
+`, wslCreator) + readCreator("ActiveStore")
 )
 
-func restoreCreator(enabled, outbound string) string {
-	return fmt.Sprintf(`$id = '%s'
-$s = NetSecurity\Get-NetFirewallHyperVVMSetting -PolicyStore PersistentStore -Name $id
-if ("$($s.Enabled),$($s.DefaultOutboundAction)" -eq 'True,Block') {
-	NetSecurity\Set-NetFirewallHyperVVMSetting -PolicyStore PersistentStore -Name $id -Enabled %s -DefaultOutboundAction %s
-}`, wslCreator, enabled, outbound)
+func readCreator(store string) string {
+	return fmt.Sprintf(`$s = NetSecurity\Get-NetFirewallHyperVVMSetting -PolicyStore %s -Name '%s'
+"$($s.Enabled),$($s.DefaultOutboundAction)"`, store, wslCreator)
 }
 
 func removeWSLGuard() error {
@@ -307,19 +342,16 @@ func removeWSLGuard() error {
 	if err != nil {
 		return err
 	}
-	var errs []error
+	var firewallErr, policyErr error
 	if original, _, err := backup.GetStringValue(firewallOriginal); err == nil {
-		if enabled, outbound, err := parseFirewallState(original); err != nil {
-			errs = append(errs, err)
-		} else if _, err := powershell(restoreCreator(enabled, outbound)); err != nil {
-			errs = append(errs, err)
-		}
+		firewallErr = restoreFirewall(original)
 	}
 	if hasValue(backup, policiesSaved) {
-		errs = append(errs, restoreWSLPolicies(backup))
+		// WSL put back in NAT behind a Hyper-V firewall that still blocks would have no network.
+		policyErr = restoreWSLPolicies(backup, firewallErr != nil)
 	}
 	backup.Close()
-	if err := errors.Join(errs...); err != nil {
+	if err := errors.Join(firewallErr, policyErr); err != nil {
 		return err
 	}
 	if err := registry.DeleteKey(registry.LOCAL_MACHINE, wslBackupKey); err != nil {
@@ -328,7 +360,40 @@ func removeWSLGuard() error {
 	return deleteIfEmpty(backupParent)
 }
 
-func restoreWSLPolicies(backup registry.Key) error {
+func restoreFirewall(original string) error {
+	current, err := powershell(readCreator("PersistentStore"))
+	if err != nil {
+		return err
+	}
+	args, err := creatorRestore(original, current)
+	if err != nil || len(args) == 0 {
+		return err
+	}
+	_, err = powershell(fmt.Sprintf(`NetSecurity\Set-NetFirewallHyperVVMSetting -PolicyStore PersistentStore -Name '%s' %s`, wslCreator, strings.Join(args, " ")))
+	return err
+}
+
+// A field someone changed since the guard blocked it is theirs, so it stays.
+func creatorRestore(original, current string) ([]string, error) {
+	enabled, outbound, err := parseFirewallState(original)
+	if err != nil {
+		return nil, err
+	}
+	nowEnabled, nowOutbound, err := parseFirewallState(current)
+	if err != nil {
+		return nil, err
+	}
+	var args []string
+	if nowEnabled == "True" && enabled != "True" {
+		args = append(args, "-Enabled", enabled)
+	}
+	if nowOutbound == "Block" && outbound != "Block" {
+		args = append(args, "-DefaultOutboundAction", outbound)
+	}
+	return args, nil
+}
+
+func restoreWSLPolicies(backup registry.Key, keepMode bool) error {
 	policy, err := registry.OpenKey(registry.LOCAL_MACHINE, wslPolicyKey, registry.QUERY_VALUE|registry.SET_VALUE)
 	if errors.Is(err, registry.ErrNotExist) {
 		return nil
@@ -337,6 +402,9 @@ func restoreWSLPolicies(backup registry.Key) error {
 		return err
 	}
 	policies := slices.Clone(wslPolicies)
+	if keepMode {
+		policies = slices.DeleteFunc(policies, func(p wslPolicy) bool { return slices.Contains(modePolicies, p) })
+	}
 	if hasValue(backup, containersOff) {
 		policies = append(policies, containerPolicy)
 	}
@@ -366,7 +434,7 @@ func deleteIfEmpty(path string) error {
 	return registry.DeleteKey(registry.LOCAL_MACHINE, path)
 }
 
-func hasValue(key registry.Key, name string) bool {
+func hasValue(key backupKey, name string) bool {
 	_, _, err := key.GetValue(name, nil)
 	return err == nil
 }
@@ -383,7 +451,7 @@ func parseFirewallState(state string) (enabled, outbound string, err error) {
 // Redirected, PowerShell writes progress and other streams to stderr as CLIXML.
 // It gets none of the caller's environment, which under an elevated uninstaller
 // is the user's and could point it at modules the user wrote.
-func powershell(script string) (string, error) {
+var powershell = func(script string) (string, error) {
 	system, err := windows.GetSystemDirectory()
 	if err != nil {
 		return "", err
