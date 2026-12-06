@@ -437,7 +437,13 @@ String? getFileNameForDisposition(String? disposition) {
   if (fileNamePointKey.isNotEmpty) {
     final res = parameters[fileNamePointKey]?.split("''") ?? [];
     if (res.length >= 2) {
-      return Uri.decodeComponent(res[1]);
+      try {
+        return Uri.decodeComponent(res[1]);
+      } on FormatException {
+        // Bytes that are not UTF-8, as from ISO-8859-1: use filename instead.
+      } on ArgumentError {
+        // A '%' that starts no escape.
+      }
     }
   }
   final fileNameKey = parameters.keys.firstWhere(
