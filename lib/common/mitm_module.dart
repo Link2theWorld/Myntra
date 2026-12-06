@@ -510,8 +510,6 @@ const _scriptValueKeys = ['pattern', 'cronexp', 'event-name'];
 
 const _qxFilterTypes = {
   'user-agent': 'USER-AGENT',
-  'geoip': 'GEOIP',
-  'ip-asn': 'IP-ASN',
   'host': 'DOMAIN',
   'host-suffix': 'DOMAIN-SUFFIX',
   'host-keyword': 'DOMAIN-KEYWORD',
@@ -625,9 +623,6 @@ const _ruleTypes = {
   'IN-PORT': 'IN-PORT',
   'PROCESS-NAME': 'PROCESS-NAME',
   'PROCESS-PATH': 'PROCESS-PATH',
-  'GEOIP': 'GEOIP',
-  'IP-ASN': 'IP-ASN',
-  'GEOSITE': 'GEOSITE',
   'DOMAIN-REGEX': 'DOMAIN-REGEX',
   'NETWORK': 'NETWORK',
 };
@@ -1956,8 +1951,12 @@ class _ModuleParser {
       parts.length > 1 ? parts[1] : '',
       options,
     );
+    if (rule == null) {
+      _skip(section, shown ?? line, MitmModuleSkipReason.rule);
+      return;
+    }
     final target = _target(policy);
-    if (rule == null || target == null) {
+    if (target == null) {
       _skip(section, shown ?? line, MitmModuleSkipReason.rule);
       return;
     }
@@ -2131,10 +2130,6 @@ class _ModuleParser {
         if (!_validPorts(value)) {
           return null;
         }
-      case 'IP-ASN':
-        if (int.tryParse(value) == null) {
-          return null;
-        }
       case 'NETWORK':
         value = value.toUpperCase();
         if (value != 'TCP' && value != 'UDP') {
@@ -2148,7 +2143,7 @@ class _ModuleParser {
     return (
       body: '$target,$value',
       noResolve:
-          const {'IP-CIDR', 'IP-CIDR6', 'GEOIP', 'IP-ASN'}.contains(target) &&
+          const {'IP-CIDR', 'IP-CIDR6'}.contains(target) &&
           options.any((option) => option.toLowerCase() == 'no-resolve'),
     );
   }

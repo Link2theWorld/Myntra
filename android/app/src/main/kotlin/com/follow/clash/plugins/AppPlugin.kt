@@ -80,8 +80,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
 
     private var networkWatcher: DefaultNetworkWatcher? = null
 
-    private lateinit var flutterAssets: FlutterPlugin.FlutterAssets
-
     private lateinit var scope: CoroutineScope
 
     private val vpnPrepareCallback = PendingCallback<Boolean>()
@@ -303,14 +301,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
                 onMainThread { result.success(openCertificateSettings(userCredentials)) }
             }
 
-            "extractAsset" -> reply(result) {
-                extractAsset(
-                    requireNotNull(call.argument<String>("asset")),
-                    requireNotNull(call.argument<String>("path")),
-                )
-                true
-            }
-
             "enqueueDownload" -> reply(result) {
                 enqueueDownload(
                     requireNotNull(call.argument<String>("url")),
@@ -406,17 +396,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
             false
         } catch (_: SecurityException) {
             false
-        }
-    }
-
-    private fun extractAsset(asset: String, path: String) {
-        val partial = File("$path.part")
-        val key = flutterAssets.getAssetFilePathByName(asset)
-        GlobalState.application.assets.open(key).use { input ->
-            partial.outputStream().use { output -> input.copyTo(output, 1 shl 16) }
-        }
-        if (!partial.renameTo(File(path))) {
-            throw IOException("Unable to move $asset to $path")
         }
     }
 
@@ -749,7 +728,6 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
         channel =
             MethodChannel(flutterPluginBinding.binaryMessenger, "${Components.PACKAGE_NAME}/app")
         channel.setMethodCallHandler(this)
-        flutterAssets = flutterPluginBinding.flutterAssets
         watchPackageChanges(flutterPluginBinding.applicationContext)
         networkWatcher = flutterPluginBinding.applicationContext
             .getSystemService(ConnectivityManager::class.java)

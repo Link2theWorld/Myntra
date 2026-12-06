@@ -412,9 +412,8 @@ class MitmModulesAction extends _$MitmModulesAction {
     );
   }
 
-  /// Remote modules follow the resources' two settings. What a restore leaves
-  /// out, the content of remote modules and every downloaded resource, comes
-  /// back even with auto update off.
+  /// What a restore leaves out, the content of remote modules and every
+  /// downloaded resource, is fetched alongside due remote modules.
   Future<void> autoUpdate() async {
     final setting = ref.read(patchClashConfigProvider);
     if (_autoUpdating || !ref.mounted || !(rsFeature && setting.mitm.enable)) {
@@ -422,7 +421,6 @@ class MitmModulesAction extends _$MitmModulesAction {
     }
     _autoUpdating = true;
     try {
-      final interval = Duration(hours: setting.geoUpdateInterval);
       final resourcesDir = await appPath.mitmResourcesDirPath;
       for (final module in await database.mitmModulesDao.query().get()) {
         final missing =
@@ -432,9 +430,8 @@ class MitmModulesAction extends _$MitmModulesAction {
                 File(join(resourcesDir, name)).exists(),
             ])).every((exists) => exists);
         final due =
-            setting.geoAutoUpdate &&
             module.isRemote &&
-            module.lastUpdateTime.add(interval).isBeforeNow;
+            module.lastUpdateTime.add(defaultUpdateDuration).isBeforeNow;
         if (!due && !missing) {
           continue;
         }

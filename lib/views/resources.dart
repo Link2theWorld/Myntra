@@ -3,12 +3,10 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
-import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -129,71 +127,19 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     dialogs.showFailures(failures);
   }
 
-  Future<void> _updateInterval() async {
-    final appLocalizations = context.appLocalizations;
-    final updateInterval = ref.read(patchClashConfigProvider).geoUpdateInterval;
-    final value = await dialogs.showCommonDialog<String>(
-      child: InputDialog(
-        title: appLocalizations.resourceUpdateInterval,
-        value: updateInterval.toString(),
-        suffixText: appLocalizations.hours,
-        keyboardType: TextInputType.number,
-        inputFormatters: TextInputLimits.digitsOnly(
-          TextInputLimits.geoUpdateInterval,
-        ),
-        validator: (value) {
-          if (value == null || value.isEmpty) {
-            return appLocalizations.emptyTip(
-              appLocalizations.resourceUpdateInterval,
-            );
-          }
-          final interval = int.tryParse(value);
-          if (interval == null) {
-            return appLocalizations.numberTip(
-              appLocalizations.resourceUpdateInterval,
-            );
-          }
-          if (interval <= 0) {
-            return appLocalizations.resourceUpdateIntervalTip;
-          }
-          return null;
-        },
-      ),
-    );
-    final interval = int.tryParse(value ?? '');
-    if (interval == null || interval <= 0 || !mounted) {
-      return;
-    }
-    ref
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(geoUpdateInterval: interval));
-  }
-
-  void _updateAutoUpdate(bool value) {
-    ref
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(geoAutoUpdate: value));
-  }
-
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    final autoUpdate = ref.watch(
-      patchClashConfigProvider.select((state) => state.geoAutoUpdate),
-    );
-    final updateInterval = ref.watch(
-      patchClashConfigProvider.select((state) => state.geoUpdateInterval),
-    );
     final resources = _resources;
     final (:iconSets, :ruleProviders, :scripts, :modules) =
         resources ?? _noResources;
     final resourceKeys = [
-      for (final geoResource in GeoResource.values) geoResource.updatingKey,
       for (final iconSet in iconSets) iconSet.updatingKey,
       for (final provider in ruleProviders) provider.updatingKey,
       for (final script in scripts) script.updatingKey,
       for (final module in modules) module.updatingKey,
     ];
+    final hasResources = resourceKeys.isNotEmpty;
     final isUpdating = ref.watch(
       updatingKeysProvider.select((keys) => resourceKeys.any(keys.contains)),
     );
@@ -201,15 +147,21 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     return Scaffold(
       title: appLocalizations.resources,
       iconActions: [
-        IconButtonData(
-          glyph: AppGlyphs.sync,
-          tooltip: appLocalizations.update,
-          isLoading: isUpdating,
-          onPressed: _updateAll,
-        ),
+        if (hasResources)
+          IconButtonData(
+            glyph: AppGlyphs.sync,
+            tooltip: appLocalizations.update,
+            isLoading: isUpdating,
+            onPressed: _updateAll,
+          ),
       ],
       body: NullStatusSwitcher(
         isLoading: resources == null,
+        isEmpty: !hasResources,
+        nullStatus: NullStatus(
+          illustration: NullStatusIllustration.data,
+          label: appLocalizations.nullTip(appLocalizations.resources),
+        ),
         child: CustomScrollView(
           slivers: [
             SliverPadding(
@@ -219,36 +171,6 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
               ),
               sliver: SliverMainAxisGroup(
                 slivers: [
-                  SliverToBoxAdapter(
-                    child: generateSection(
-                      items: [
-                        ListItem.toggle(
-                          title: Text(appLocalizations.autoUpdate),
-                          value: autoUpdate,
-                          onChanged: _updateAutoUpdate,
-                        ),
-                        if (autoUpdate)
-                          ListItem(
-                            title: Text(
-                              appLocalizations.resourceUpdateInterval,
-                            ),
-                            subtitle: Text(
-                              '$updateInterval ${appLocalizations.hours}',
-                            ),
-                            onTap: _updateInterval,
-                          ),
-                      ],
-                    ),
-                  ),
-                  SliverToBoxAdapter(
-                    child: generateSection(
-                      title: appLocalizations.geoResources,
-                      items: [
-                        for (final geoResource in GeoResource.values)
-                          _GeoResourceItem(geoResource, preloaded: _fileInfos),
-                      ],
-                    ),
-                  ),
                   generateSliverSection(
                     title: appLocalizations.iconSets,
                     items: iconSets,
@@ -298,7 +220,6 @@ class _ResourceItem extends StatelessWidget {
   final bool pending;
   final bool isUpdating;
   final Future<void> Function() onSync;
-  final VoidCallback? onEdit;
 
   const _ResourceItem({
     required this.title,
@@ -308,7 +229,6 @@ class _ResourceItem extends StatelessWidget {
     this.pending = false,
     required this.isUpdating,
     required this.onSync,
-    this.onEdit,
   });
 
   Future<void> _copyLink(BuildContext context, String url) async {
@@ -332,12 +252,6 @@ class _ResourceItem extends StatelessWidget {
           onPressed: () {
             globalState.safeRun<void>(onSync, title: title, silence: false);
           },
-        ),
-      if (onEdit != null)
-        PopupMenuItem(
-          glyph: AppGlyphs.edit,
-          label: appLocalizations.edit,
-          onPressed: onEdit,
         ),
       if (url != null)
         PopupMenuItem(
@@ -378,7 +292,6 @@ class _ResourceItem extends StatelessWidget {
     return ContextMenuRegion(
       menuItems: _menuItems(context),
       child: DecorationListItem(
-        onPressed: onEdit,
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: lastUpdateTime != null || pending
             ? LastUpdateTimeText(
@@ -468,20 +381,7 @@ class _FileInfoBuilderState extends ConsumerState<_FileInfoBuilder> {
   }
 }
 
-String _geoFileName(GeoResource type) => switch (type) {
-  GeoResource.MMDB => MMDB,
-  GeoResource.ASN => ASN,
-  GeoResource.GEOIP => GEOIP,
-  GeoResource.GEOSITE => GEOSITE,
-};
-
-Future<FileInfo?> _geoFileInfo(GeoResource type) async {
-  final homePath = await appPath.homeDirPath;
-  return File(join(homePath, _geoFileName(type))).getFileInfo();
-}
-
 typedef _FileInfoQuery = ({
-  String homeDir,
   String providersDir,
   String scriptsDir,
   List<ClashProvider> providers,
@@ -493,8 +393,10 @@ typedef _FileInfoQuery = ({
 Future<Map<String, FileInfo?>> _loadFileInfos(
   _RemoteResources resources,
 ) async {
+  if (resources.ruleProviders.isEmpty && resources.scripts.isEmpty) {
+    return const {};
+  }
   final query = (
-    homeDir: await appPath.homeDirPath,
     providersDir: await appPath.ruleProviderCacheDirPath,
     scriptsDir: await appPath.scriptsDirPath,
     providers: resources.ruleProviders,
@@ -502,7 +404,6 @@ Future<Map<String, FileInfo?>> _loadFileInfos(
   );
   final fileInfos = await _readFileInfosInIsolate(query);
   return Map.fromIterables([
-    for (final type in GeoResource.values) type.updatingKey,
     for (final provider in resources.ruleProviders) provider.updatingKey,
     for (final script in resources.scripts) script.updatingKey,
   ], fileInfos);
@@ -522,74 +423,11 @@ List<FileInfo?> _readFileInfos(_FileInfoQuery query) {
   }
 
   return [
-    for (final type in GeoResource.values)
-      read(join(query.homeDir, _geoFileName(type))),
     for (final provider in query.providers)
       read(join(query.providersDir, provider.fileName)),
     for (final id in query.scriptIds)
       read(AppPath.scriptPathIn(query.scriptsDir, id.toString())),
   ];
-}
-
-class _GeoResourceItem extends ConsumerWidget {
-  final GeoResource type;
-  final Map<String, FileInfo?> preloaded;
-
-  const _GeoResourceItem(this.type, {required this.preloaded});
-
-  Future<void> _updateUrl(
-    BuildContext context,
-    WidgetRef ref,
-    String url,
-  ) async {
-    final newUrl = await dialogs.showCommonDialog<String>(
-      child: UpdateGeoUrlFormDialog(
-        title: type.name,
-        url: url,
-        defaultValue: defaultGeoXUrl[type],
-      ),
-    );
-    if (newUrl != null && newUrl != url && context.mounted) {
-      try {
-        ref
-            .read(geoResourceActionProvider.notifier)
-            .updateGeoResourceUrl(type, newUrl);
-      } catch (e) {
-        unawaited(
-          dialogs.showAlert(
-            title: type.name,
-            message: TextSpan(text: e.toString()),
-          ),
-        );
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isUpdating = ref.watch(isUpdatingProvider(type.updatingKey));
-    final url = ref.watch(
-      patchClashConfigProvider.select((state) => state.geoXUrl[type]),
-    );
-    return _FileInfoBuilder(
-      source: type,
-      updatingKey: type.updatingKey,
-      preloaded: preloaded,
-      load: () => _geoFileInfo(type),
-      builder: (context, fileInfo, pending) => _ResourceItem(
-        title: type.name,
-        url: url,
-        chip: fileInfo?.size.traffic.show,
-        lastUpdateTime: fileInfo?.lastModified,
-        pending: pending,
-        isUpdating: isUpdating,
-        onSync: () => ref
-            .read(geoResourceActionProvider.notifier)
-            .updateGeoResource(type),
-        onEdit: url == null ? null : () => _updateUrl(context, ref, url),
-      ),
-    );
-  }
 }
 
 class _IconSetItem extends ConsumerWidget {
@@ -685,40 +523,6 @@ class _ModuleItem extends ConsumerWidget {
             .read(mitmModulesActionProvider.notifier)
             .updateModule(module);
         await offerMitmModule(ref, updated);
-      },
-    );
-  }
-}
-
-class UpdateGeoUrlFormDialog extends StatelessWidget {
-  final String title;
-  final String url;
-  final String? defaultValue;
-
-  const UpdateGeoUrlFormDialog({
-    super.key,
-    required this.title,
-    required this.url,
-    this.defaultValue,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    return InputDialog(
-      autovalidateMode: AutovalidateMode.onUserInteraction,
-      title: title,
-      value: url,
-      resetValue: defaultValue,
-      inputFormatters: TextInputLimits.limit(TextInputLimits.url),
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return appLocalizations.emptyTip('').trim();
-        }
-        if (!value.isUrl) {
-          return appLocalizations.urlTip('').trim();
-        }
-        return null;
       },
     );
   }

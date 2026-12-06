@@ -24,8 +24,10 @@ enum DashboardDensity {
 
   bool get isCompact => this == compact;
 
+  static bool isDesktopWidth(double width) => width >= _minDesktopWidth;
+
   static DashboardDensity of(Size size) {
-    if (size.width < _minDesktopWidth) {
+    if (!isDesktopWidth(size.width)) {
       return mobile;
     }
     final narrowColumns =

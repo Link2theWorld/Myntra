@@ -1801,9 +1801,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get destination => 'Destination';
 
   @override
-  String get destinationGeoIP => 'Destination GeoIP';
-
-  @override
   String get destinationIPASN => 'Destination IP ASN';
 
   @override
@@ -2494,30 +2491,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get suspended => 'Suspended…';
 
   @override
-  String get resourceUpdateInterval => 'Auto-update interval';
-
-  @override
-  String get resourceUpdateIntervalTip =>
-      'The auto-update interval must be greater than 0';
-
-  @override
-  String get hours => 'hours';
-
-  @override
   String get minutes => 'minutes';
-
-  @override
-  String get geoResources => 'Geo';
-
-  @override
-  String geoSkipped(Object name) {
-    return '$name is already up to date';
-  }
-
-  @override
-  String geoUpdated(Object name) {
-    return '$name updated';
-  }
 
   @override
   String secondsCount(num count) {
@@ -3151,22 +3125,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Importing replaces the proxy groups, rules and settings this profile has now';
 
   @override
-  String get networkName => 'Network name';
-
-  @override
-  String get networkSecret => 'Network secret';
-
-  @override
-  String get peers => 'Peers';
-
-  @override
-  String get virtualIpv4 => 'Virtual IPv4';
-
-  @override
   String get hostname => 'Hostname';
-
-  @override
-  String get exitNodes => 'Exit nodes';
 
   @override
   String get cipher => 'Cipher';

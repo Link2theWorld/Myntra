@@ -3,13 +3,13 @@ import 'dart:io';
 
 import 'package:fl_clash/common/boot_guard.dart';
 import 'package:fl_clash/common/boot_record.dart';
+import 'package:fl_clash/common/color_seeds.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/launch.dart';
 import 'package:fl_clash/common/migration.dart';
 import 'package:fl_clash/common/tray.dart';
 import 'package:fl_clash/common/window.dart';
 import 'package:fl_clash/database/database.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -17,7 +17,6 @@ import 'package:fl_clash/views/disclaimer.dart';
 import 'package:fl_clash/views/navigation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
-import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -42,34 +41,7 @@ class Bootstrap {
     windowPort = window;
     trayPort = appTray;
     navigationPort = navigation;
-    final dynamicColor = await _initDynamicColor();
-    return _initData(version, dynamicColor);
-  }
-
-  Future<DynamicColorSeeds> _initDynamicColor() async {
-    ({Color light, Color dark})? systemSeeds;
-    Color? accentColor;
-    try {
-      systemSeeds = await DynamicColorPlugin.getSystemSeeds();
-    } catch (error) {
-      commonPrint.log(
-        'Failed to get core palette: $error',
-        logLevel: LogLevel.warning,
-      );
-    }
-    try {
-      accentColor = await DynamicColorPlugin.getAccentColor();
-    } catch (error) {
-      commonPrint.log(
-        'Failed to get accent color: $error',
-        logLevel: LogLevel.warning,
-      );
-    }
-    return (
-      lightSeed: systemSeeds?.light,
-      darkSeed: systemSeeds?.dark,
-      accentColor: accentColor ?? const Color(defaultPrimaryColor),
-    );
+    return _initData(version);
   }
 
   /// Runs before migration and the database: a copy started from another
@@ -82,28 +54,30 @@ class Bootstrap {
     exit(0);
   }
 
-  Future<ProviderContainer> _initData(
-    int version,
-    DynamicColorSeeds dynamicColor,
-  ) async {
+  Future<ProviderContainer> _initData(int version) async {
     await _claimDataDirectory();
-    globalState.packageInfo = await PackageInfo.fromPlatform();
-    final storedConfig = await preferences.getConfigMap();
+    final (dynamicColor, packageInfo, storedConfig) = await (
+      readColorSeeds(),
+      PackageInfo.fromPlatform(),
+      preferences.getConfigMap(),
+    ).wait;
+    globalState.packageInfo = packageInfo;
     _resetMixedPort = unusableMixedPort(storedConfig?['patchClashConfig']);
-    var config = await migration.run();
-    if (_resetMixedPort != null) {
-      await preferences.saveConfig(config);
-    }
+    var config = await migration.run(configMap: storedConfig);
+    var shouldSaveConfig = _resetMixedPort != null;
     _bootDecision = await bootGuard.evaluate(
       profileId: config.currentProfileId,
     );
     if (_bootDecision.recovery == BootRecovery.clearProfile) {
       config = config.copyWith(currentProfileId: null);
-      await preferences.saveConfig(config);
+      shouldSaveConfig = true;
     }
     final patchClashConfig = config.patchClashConfig.ensureControllerSecret();
     if (patchClashConfig != config.patchClashConfig) {
       config = config.copyWith(patchClashConfig: patchClashConfig);
+      shouldSaveConfig = true;
+    }
+    if (shouldSaveConfig) {
       await preferences.saveConfig(config);
     }
     final appState = AppState(

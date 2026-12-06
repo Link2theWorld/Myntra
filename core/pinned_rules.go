@@ -9,9 +9,11 @@ import (
 	"sync/atomic"
 
 	"github.com/metacubex/mihomo/config"
+	C "github.com/metacubex/mihomo/constant"
 	R "github.com/metacubex/mihomo/rules"
 	RB "github.com/metacubex/mihomo/rules/bundle"
 	RC "github.com/metacubex/mihomo/rules/common"
+	"github.com/metacubex/mihomo/rules/logic"
 	RP "github.com/metacubex/mihomo/rules/provider"
 )
 
@@ -206,6 +208,23 @@ func downloadThroughServer(providers map[string]map[string]any) {
 	}
 }
 
+func usesExternalGeoRule(tp, payload string) bool {
+	switch strings.ToUpper(tp) {
+	case "GEOSITE", "IP-ASN", "SRC-IP-ASN":
+		return true
+	case "GEOIP", "SRC-GEOIP":
+		return !strings.EqualFold(strings.TrimSpace(payload), "lan")
+	case "AND", "OR", "NOT":
+		external := false
+		_, _ = logic.NewAND(payload, "", func(tp, payload, _ string, _ []string, _ map[string][]C.Rule) (C.Rule, error) {
+			external = external || usesExternalGeoRule(tp, payload)
+			return nil, nil
+		})
+		return external
+	}
+	return false
+}
+
 func pinProfileRules(raw *config.RawConfig) []string {
 	o := pinTargetsOf(raw)
 	rules := raw.Rule
@@ -221,7 +240,7 @@ func pinProfileRules(raw *config.RawConfig) []string {
 	usable, used, reached := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for _, line := range rules {
 		tp, payload, target, params := RC.ParseRulePayload(line, true)
-		if tp == "SUB-RULE" || !o.keeps(target, catchAll) {
+		if tp == "SUB-RULE" || usesExternalGeoRule(tp, payload) || !o.keeps(target, catchAll) {
 			continue
 		}
 		rule, err := R.ParseRule(tp, payload, target, params, nil)

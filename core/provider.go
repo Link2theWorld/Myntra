@@ -117,45 +117,27 @@ func handleGetExternalProvider(params NameParams) *ExternalProvider {
 	return externalProvider
 }
 
-const (
-	geoUpdateScope      = "geo:"
-	providerUpdateScope = "provider:"
-)
+const providerUpdateScope = "provider:"
 
-// One update per resource at a time. The value marks a claim taken for
-// mihomo's own updater through GeoUpdateHook, the only kind that hook gives
-// back: its run can start and finish inside a manual update of the resource.
 var updateClaims = struct {
 	sync.Mutex
-	fromHook map[string]bool
-}{fromHook: map[string]bool{}}
-
-func claimUpdateAs(key string, fromHook bool) bool {
-	updateClaims.Lock()
-	defer updateClaims.Unlock()
-	if _, held := updateClaims.fromHook[key]; held {
-		return false
-	}
-	updateClaims.fromHook[key] = fromHook
-	return true
-}
+	held map[string]struct{}
+}{held: map[string]struct{}{}}
 
 func claimUpdate(key string) bool {
-	return claimUpdateAs(key, false)
+	updateClaims.Lock()
+	defer updateClaims.Unlock()
+	if _, held := updateClaims.held[key]; held {
+		return false
+	}
+	updateClaims.held[key] = struct{}{}
+	return true
 }
 
 func releaseUpdate(key string) {
 	updateClaims.Lock()
 	defer updateClaims.Unlock()
-	delete(updateClaims.fromHook, key)
-}
-
-func releaseHookUpdate(key string) {
-	updateClaims.Lock()
-	defer updateClaims.Unlock()
-	if updateClaims.fromHook[key] {
-		delete(updateClaims.fromHook, key)
-	}
+	delete(updateClaims.held, key)
 }
 
 type providerRequestFailure struct {

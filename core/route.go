@@ -94,7 +94,50 @@ func readRuleSets() map[string]any {
 	return ruleSets
 }
 
+func routeSnapshotUnchangedLocked() bool {
+	if currentRoute.picks == nil || currentRoute.providerVersions == nil || currentRoute.ruleSets == nil {
+		return false
+	}
+	providers := tunnel.ProvidersSnapshot()
+	if len(providers) != len(currentRoute.providerVersions) {
+		return false
+	}
+	for name, p := range providers {
+		if version, ok := currentRoute.providerVersions[name]; !ok || version != p.Version() {
+			return false
+		}
+	}
+	ruleProviders := tunnel.RuleProvidersSnapshot()
+	if len(ruleProviders) != len(currentRoute.ruleSets) {
+		return false
+	}
+	for name, p := range ruleProviders {
+		if strategy, ok := currentRoute.ruleSets[name]; !ok || strategy != p.Strategy() {
+			return false
+		}
+	}
+	groupCount := 0
+	for name, proxy := range tunnel.AllProxies() {
+		if group, ok := adapterAs[pickableGroup](proxy); ok {
+			groupCount++
+			if pick, exists := currentRoute.picks[name]; !exists || pick != group.Now() {
+				return false
+			}
+		}
+	}
+	return groupCount == len(currentRoute.picks)
+}
+
 func refreshRouteLocked(change routeChange) {
+	if change == routeUnchanged {
+		currentRoute.mu.Lock()
+		if routeSnapshotUnchangedLocked() {
+			currentRoute.mu.Unlock()
+			return
+		}
+		currentRoute.mu.Unlock()
+	}
+
 	picks, versions := readPicks()
 	ruleSets := readRuleSets()
 

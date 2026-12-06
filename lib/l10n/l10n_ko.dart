@@ -1762,9 +1762,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get destination => '목적지';
 
   @override
-  String get destinationGeoIP => '목적지 GeoIP';
-
-  @override
   String get destinationIPASN => '목적지 IP ASN';
 
   @override
@@ -2426,29 +2423,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get suspended => '일시 중지됨…';
 
   @override
-  String get resourceUpdateInterval => '자동 업데이트 간격';
-
-  @override
-  String get resourceUpdateIntervalTip => '자동 업데이트 간격은 0보다 커야 합니다';
-
-  @override
-  String get hours => '시간';
-
-  @override
   String get minutes => '분';
-
-  @override
-  String get geoResources => 'Geo';
-
-  @override
-  String geoSkipped(Object name) {
-    return '$name: 이미 최신 상태입니다';
-  }
-
-  @override
-  String geoUpdated(Object name) {
-    return '$name: 업데이트됨';
-  }
 
   @override
   String secondsCount(num count) {
@@ -3066,22 +3041,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get importConfigReplaceTip => '가져오면 이 프로필의 현재 프록시 그룹, 규칙, 설정이 대체됩니다';
 
   @override
-  String get networkName => '네트워크 이름';
-
-  @override
-  String get networkSecret => '네트워크 시크릿';
-
-  @override
-  String get peers => '피어';
-
-  @override
-  String get virtualIpv4 => '가상 IPv4';
-
-  @override
   String get hostname => '호스트 이름';
-
-  @override
-  String get exitNodes => '출구 노드';
 
   @override
   String get cipher => '암호화 방식';

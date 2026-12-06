@@ -19,7 +19,7 @@ String _decodedOrSelf(String text) {
   }
 }
 
-const _proxyHostSchemes = {'ts', 'tailscale', 'et', 'easytier'};
+const _proxyHostSchemes = {'ts', 'tailscale'};
 
 (int, int)? _proxyHostRange(String head) {
   final separator = head.indexOf('://');
@@ -34,7 +34,7 @@ const _proxyHostSchemes = {'ts', 'tailscale', 'et', 'easytier'};
 
 /// Mirrors mihomo's parseNameServer, which decodes the fragment before it
 /// splits it: the last part without `=` names the proxy a server dials
-/// through, and a ts or et server's host is a proxy.
+/// through, and a ts server's host is a proxy.
 List<String> dnsServerProxies(String server) {
   final hash = server.indexOf('#');
   final head = hash < 0 ? server : server.substring(0, hash);
