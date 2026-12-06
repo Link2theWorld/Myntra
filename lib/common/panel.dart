@@ -117,6 +117,21 @@ String? normalizeFingerprint(String raw) {
 
 String certificateFingerprint(List<int> der) => sha256.convert(der).toString();
 
+/// Same scheme, host and port as [panelUrl], and within its path.
+bool panelCovers(String panelUrl, Uri uri) {
+  final panel = Uri.tryParse(panelUrl);
+  if (panel == null ||
+      !uri.isScheme(panel.scheme) ||
+      uri.host != panel.host ||
+      uri.port != panel.port) {
+    return false;
+  }
+  final prefix = panel.pathSegments.where((segment) => segment.isNotEmpty);
+  final segments = uri.pathSegments;
+  return prefix.length <= segments.length &&
+      prefix.indexed.every((item) => segments[item.$1] == item.$2);
+}
+
 /// Pairs of hex digits joined by colons, as certificate viewers show them.
 String formatFingerprint(String fingerprint) => [
   for (var i = 0; i + 2 <= fingerprint.length; i += 2)

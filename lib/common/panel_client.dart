@@ -45,6 +45,40 @@ class PanelCertificateException implements Exception {
   String toString() => 'PanelCertificateException(changed: $changed)';
 }
 
+/// Pinned, it trusts no root, so only that certificate completes a handshake.
+HttpClient panelHttpClient(
+  String fingerprint, {
+  void Function(String presented)? onRejected,
+}) {
+  final pinned = fingerprint.isNotEmpty;
+  return HttpClient(
+      context: pinned ? SecurityContext(withTrustedRoots: false) : null,
+    )
+    ..badCertificateCallback = (certificate, _, _) {
+      final presented = certificateFingerprint(certificate.der);
+      if (panelAcceptsCertificate(pinned: fingerprint, presented: presented)) {
+        return true;
+      }
+      onRejected?.call(presented);
+      return false;
+    };
+}
+
+bool certificateMatchesPin(X509Certificate? certificate, String fingerprint) =>
+    certificate != null &&
+    certificateFingerprint(certificate.der) == fingerprint;
+
+String panelPinFor(Iterable<PanelServer> servers, Uri uri) {
+  PanelServer? covering;
+  for (final server in servers) {
+    if (panelCovers(server.url, uri) &&
+        server.url.length > (covering?.url.length ?? -1)) {
+      covering = server;
+    }
+  }
+  return covering?.fingerprint ?? '';
+}
+
 /// One Mintyx panel's HTTP API, reached the way subscription updates are.
 class PanelApi {
   PanelApi({
@@ -83,28 +117,15 @@ class PanelApi {
   late final Dio _dio;
   String? _rejected;
 
-  HttpClient _createHttpClient() {
-    final pinned = fingerprint.isNotEmpty;
-    return HttpClient(
-        context: pinned ? SecurityContext(withTrustedRoots: false) : null,
-      )
-      ..findProxy = _findProxy
-      ..badCertificateCallback = (certificate, _, _) {
-        final presented = certificateFingerprint(certificate.der);
-        if (panelAcceptsCertificate(
-          pinned: fingerprint,
-          presented: presented,
-        )) {
-          return true;
-        }
-        _rejected = presented;
-        return false;
-      };
-  }
+  HttpClient _createHttpClient() => panelHttpClient(
+    fingerprint,
+    onRejected: (presented) {
+      _rejected = presented;
+    },
+  )..findProxy = _findProxy;
 
   bool _matchesPin(X509Certificate? certificate, String _, int _) =>
-      certificate != null &&
-      certificateFingerprint(certificate.der) == fingerprint;
+      certificateMatchesPin(certificate, fingerprint);
 
   Future<PanelStatus> status() async {
     final data = await _request('GET', 'api/status');
