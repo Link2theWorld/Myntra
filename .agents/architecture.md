@@ -368,9 +368,9 @@ The kill switch (`core/killswitch`) also holds the machine from boot until Myntr
   `System.isSessionEnding` reads that over the `com.follow.clash/session` channel, so a session end quits without a
   dialog.
 - Removing the Windows install without its uninstaller leaves the persistent filters, so the machine stays blocked
-  but for the LAN allowlist, and WSL stays pinned to VirtioProxy; the uninstaller's `--release-kill-switch` and
-  `--remove-wsl-guard` undo both. It runs them at `usUninstall`, after the user confirms the removal, so answering
-  No keeps every protection.
+  but for the LAN allowlist, WSL stays pinned to VirtioProxy, and the Hyper-V firewall keeps blocking the WSL
+  creator's NAT guests; the uninstaller's `--release-kill-switch` and `--remove-wsl-guard` undo all three. It runs
+  them at `usUninstall`, after the user confirms the removal, so answering No keeps every protection.
 
 Strict mode (`core/killswitch/strict*.go`, General → Protection, on Windows with the Helper and on macOS) keeps the
 block on every path above that opens it without an administrator. Its record lives where only an administrator writes:
@@ -2120,8 +2120,8 @@ and step without building, for any platform.
   a kept copy at startup (`dropRetainedAppBefore`). `skipped_update` then keeps automatic updates off the version left
   until a newer release. The uninstaller removes `%ProgramData%\Myntra\Update` and the registry value.
 - Once the user confirms a removal (`usUninstall`), the Windows uninstaller kills the app and runs
-  `MyntraCore.exe --release-kill-switch` and then `--remove-wsl-guard`, because the persistent WFP filters and the WSL
-  policies outlive the Core and a restart (see Kill Switch Across Restarts).
+  `MyntraCore.exe --release-kill-switch` and then `--remove-wsl-guard`, because the persistent WFP filters, the WSL
+  policies and the Hyper-V firewall block for WSL outlive the Core and a restart (see Kill Switch Across Restarts).
 - Kept from the fork's patches: package trees normalized to 0755/0644 before `dpkg-deb`, `rpmbuild` and
   `appimagetool` (see Linux Helper below); `dpkg-deb -Zxz`, because the dpkg of UOS and other Debian derivatives
   cannot unpack Ubuntu's default zstd; `StartupWMClass` in every desktop entry; an `AppRun` that passes its arguments

@@ -162,10 +162,13 @@ build. The Windows installer needs [Inno Setup](https://jrsoftware.org/isinfo.ph
 - Connections accepted from outside, and their replies, are not blocked. Health checks of a group's `DIRECT` members,
   and geodata downloads the core makes before the tunnel is up, go out directly.
 - Windows Sandbox, Hyper-V VMs on the Default Switch and bridged VMware or VirtualBox guests are not covered.
-- Removing Myntra without its uninstaller leaves the boot block, strict mode and the WSL policy in place, and
-  downgrading to a version without the WSL guard leaves the policy. Run `MyntraCore.exe --release-kill-switch`, which
-  turns strict mode off too, and then `MyntraCore.exe --remove-wsl-guard` as an administrator to undo them. On macOS,
-  turn strict mode off before deleting the app, or run its `MyntraCore --release-kill-switch` with `sudo`.
+- The Windows uninstaller removes the helper service, lifts the block, turns strict mode off, and, where it can, gives
+  WSL back the policies and Hyper-V firewall settings it had before Myntra, except those an administrator has changed
+  since. Removing Myntra without it, the only way to remove the portable zip, leaves all of these in place, and
+  downgrading to a version without the WSL guard leaves the WSL policies and firewall settings. As an administrator,
+  run `MyntraHelperService.exe uninstall`, then `MyntraCore.exe --release-kill-switch`, which turns strict mode off
+  too, and then `MyntraCore.exe --remove-wsl-guard` to undo them. On macOS, turn strict mode off before deleting the
+  app, or run its `MyntraCore --release-kill-switch` with `sudo`.
 
 ## Credits
 
