@@ -4394,7 +4394,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lanAllowListDesc =>
-      'Devices on your local network are blocked too. Add the ones you use, such as a NAS at 192.168.1.10 or a whole subnet like 192.168.1.0/24. Allowing the router, or a subnet that includes it, also lets programs ask it for your real public IP.';
+      'Devices on your local network are blocked too. Add the ones you use, such as a NAS at 192.168.1.10 or a whole subnet like 192.168.1.0/24. Finding screen casting targets, AirPlay devices and printers also needs 224.0.0.251 and 239.255.255.250, and AirDrop needs fe80::/10. Allowing the router, or a subnet that includes it, also lets programs ask it for your real public IP.';
 
   @override
   String get lanAllowListInvalid =>
@@ -4558,7 +4558,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeTipPurpose =>
-      'Myntra is built for computers that run AI agents: while it is connected, every connection either goes through the proxy or is blocked outright, and neither agents nor other programs can get around it. Devices on your local network are blocked by default as well: the router\'s admin page, NAS and shared folders, printers, screen casting and AirPlay. To use one, add it to the LAN allowlist in Settings › General.';
+      'Myntra is built for computers that run AI agents: while it is connected, every connection either goes through the proxy or is blocked outright, and neither agents nor other programs can get around it. Devices on your local network are blocked by default as well: the router\'s admin page, NAS and shared folders, printers, screen casting and AirPlay. To use one, add it to the LAN allowlist in Settings › General, which says what to add.';
 
   @override
   String homeTipPurposeWithWsl(String purpose) {

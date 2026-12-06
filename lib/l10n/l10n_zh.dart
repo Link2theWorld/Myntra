@@ -4135,7 +4135,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lanAllowListDesc =>
-      '局域网设备默认也会被拦下。把要用的设备加进来，比如 NAS 192.168.1.10，或者整个网段 192.168.1.0/24。放行路由器（或包含路由器的网段）后，程序就能向路由器查到你的真实公网 IP。';
+      '局域网设备默认也会被拦下。把要用的设备加进来，比如 NAS 192.168.1.10，或者整个网段 192.168.1.0/24。要搜到投屏、AirPlay 设备和打印机，还得加 224.0.0.251 和 239.255.255.250，AirDrop 要加 fe80::/10。放行路由器（或包含路由器的网段）后，程序就能向路由器查到你的真实公网 IP。';
 
   @override
   String get lanAllowListInvalid =>
@@ -4277,7 +4277,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get homeTipPurpose =>
-      'Myntra 是为跑 AI agent 的电脑设计的：连接期间，所有连接要么走代理，要么被直接拦下，agent 和其他程序都绕不过去。局域网设备默认也会被拦下，比如路由器后台、NAS 和共享文件夹、打印机、投屏和 AirPlay。要用的话，在「设置」→「常规」的局域网白名单里添加。';
+      'Myntra 是为跑 AI agent 的电脑设计的：连接期间，所有连接要么走代理，要么被直接拦下，agent 和其他程序都绕不过去。局域网设备默认也会被拦下，比如路由器后台、NAS 和共享文件夹、打印机、投屏和 AirPlay。要用的话，在「设置」→「常规」的局域网白名单里添加，那里写了该加什么。';
 
   @override
   String homeTipPurposeWithWsl(String purpose) {

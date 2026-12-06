@@ -4446,7 +4446,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get lanAllowListDesc =>
-      'Les appareils du réseau local sont aussi bloqués. Ajoutez ceux que vous utilisez, par exemple un NAS en 192.168.1.10 ou tout un sous-réseau comme 192.168.1.0/24. Autoriser le routeur, ou un sous-réseau qui le contient, permet aussi aux programmes de lui demander votre IP publique réelle.';
+      'Les appareils du réseau local sont aussi bloqués. Ajoutez ceux que vous utilisez, par exemple un NAS en 192.168.1.10 ou tout un sous-réseau comme 192.168.1.0/24. Pour trouver les cibles de diffusion d\'écran, les appareils AirPlay et les imprimantes, ajoutez aussi 224.0.0.251 et 239.255.255.250, et AirDrop a besoin de fe80::/10. Autoriser le routeur, ou un sous-réseau qui le contient, permet aussi aux programmes de lui demander votre IP publique réelle.';
 
   @override
   String get lanAllowListInvalid =>
@@ -4611,7 +4611,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get homeTipPurpose =>
-      'Myntra est conçu pour les ordinateurs qui font tourner des agents IA : tant qu\'il est connecté, chaque connexion passe par le proxy ou est bloquée d\'emblée, et ni les agents ni les autres programmes ne peuvent la contourner. Les appareils du réseau local sont aussi bloqués par défaut : page d\'administration du routeur, NAS et dossiers partagés, imprimantes, diffusion d\'écran et AirPlay. Pour en utiliser un, ajoutez-le à la liste d\'autorisation du réseau local dans Réglages › Général.';
+      'Myntra est conçu pour les ordinateurs qui font tourner des agents IA : tant qu\'il est connecté, chaque connexion passe par le proxy ou est bloquée d\'emblée, et ni les agents ni les autres programmes ne peuvent la contourner. Les appareils du réseau local sont aussi bloqués par défaut : page d\'administration du routeur, NAS et dossiers partagés, imprimantes, diffusion d\'écran et AirPlay. Pour en utiliser un, ajoutez-le à la liste d\'autorisation du réseau local dans Réglages › Général, qui indique quoi ajouter.';
 
   @override
   String homeTipPurposeWithWsl(String purpose) {
