@@ -362,7 +362,7 @@ class CommonAction extends _$CommonAction {
         if (asset == null) {
           _openReleasePage(tag);
         } else {
-          unawaited(_downloadUpdate(tag, updateAssetName(tag, asset)));
+          unawaited(_acceptUpdate(tag, updateAssetName(tag, asset)));
         }
       } else if (!isUser && res == false) {
         ref
@@ -381,6 +381,18 @@ class CommonAction extends _$CommonAction {
 
   void _openReleasePage(String tag) {
     unawaited(openReleasePage(tag));
+  }
+
+  Future<void> _acceptUpdate(String tag, String name) async {
+    switch (ref.read(updateDownloadStateProvider)) {
+      case final UpdateReady ready when ready.tag == tag:
+        await installUpdate();
+      case UpdateReady():
+        await discardUpdate();
+        await _downloadUpdate(tag, name);
+      case _:
+        await _downloadUpdate(tag, name);
+    }
   }
 
   /// Downloads the latest release for this build even when it is not newer.
