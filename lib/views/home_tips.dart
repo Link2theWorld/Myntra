@@ -20,15 +20,18 @@ enum HomeTip {
   final bool prefersAbove;
 }
 
-/// [wsl] is the Core's word on WSL, as [wslCoverageProvider] holds it.
+/// [wsl] is the Core's word on WSL, as [wslCoverageProvider] holds it: none
+/// yet, or a guard that failed, promises nothing about WSL.
 String homeTipMessage(BuildContext context, HomeTip tip, {String wsl = ''}) {
   final appLocalizations = context.appLocalizations;
   final purpose = appLocalizations.homeTipPurpose;
   return switch (tip) {
     HomeTip.purpose when !system.isWindows => purpose,
+    HomeTip.purpose when wsl == wslCovered =>
+      appLocalizations.homeTipPurposeWithWsl(purpose),
     HomeTip.purpose when wsl == wslOutdated =>
       appLocalizations.homeTipPurposeWslOutdated(purpose),
-    HomeTip.purpose => appLocalizations.homeTipPurposeWithWsl(purpose),
+    HomeTip.purpose => purpose,
     HomeTip.routing => appLocalizations.homeTipRouting,
     HomeTip.servers => appLocalizations.homeTipServers,
   };
