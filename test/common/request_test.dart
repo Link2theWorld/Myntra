@@ -279,6 +279,24 @@ void main() {
       expect(release['body'], 'pre 10');
     });
 
+    test('pre skips release tags with out-of-range version numbers', () async {
+      const oversized = '9223372036854775808';
+      final request = requestAnswering({
+        api: () => json([
+          listed('v$oversized.0.0-pre.1'),
+          listed('v1.$oversized.0-pre.1'),
+          listed('v1.2.$oversized-pre.1'),
+          listed('v1.3.0-pre.3+$oversized'),
+          listed('v1.3.0-pre.2'),
+        ]),
+      });
+
+      expect(
+        (await request.newestRelease(UpdateChannel.pre))['tag_name'],
+        'v1.3.0-pre.2',
+      );
+    });
+
     test('pre answers a stable release newer than every prerelease', () async {
       final request = requestAnswering({
         api: () => json([listed('v1.3.0-pre.2'), listed('v1.3.0')]),
