@@ -25,14 +25,16 @@ extension PanelServerExt on PanelServer {
   String get host => Uri.tryParse(url)?.host ?? url;
 }
 
+/// Every field is required: a Mintyx panel always sends them, and pairing
+/// takes them as the sign that one answered.
 @freezed
 abstract class PanelStatus with _$PanelStatus {
   const factory PanelStatus({
-    @Default(0) int lineCount,
-    @Default(0) int clientCount,
-    @Default(0) int activeClientCount,
-    @Default(0) int totalUp,
-    @Default(0) int totalDown,
+    required int lineCount,
+    required int clientCount,
+    required int activeClientCount,
+    required int totalUp,
+    required int totalDown,
   }) = _PanelStatus;
 
   factory PanelStatus.fromJson(Map<String, Object?> json) =>

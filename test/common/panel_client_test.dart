@@ -80,7 +80,13 @@ PanelApi _api(_Adapter adapter) => PanelApi(
 void main() {
   test('asks under the panel path with the token as a bearer', () async {
     final adapter = _Adapter({
-      'GET /mintyx/api/status': _ok({'lineCount': 2, 'clientCount': 5}),
+      'GET /mintyx/api/status': _ok({
+        'lineCount': 2,
+        'clientCount': 5,
+        'activeClientCount': 4,
+        'totalUp': 0,
+        'totalDown': 0,
+      }),
     });
     final status = await _api(adapter).status();
     expect(status.lineCount, 2);
@@ -144,6 +150,29 @@ void main() {
         isA<PanelException>().having((e) => e.isNotPanel, 'notPanel', true),
       ),
     );
+  });
+
+  test('pairing takes only a status with the Mintyx fields', () async {
+    final adapter = _Adapter({
+      'GET /mintyx/api/status': _ok({'status': 'ok', 'lineCount': 1}),
+    });
+    await expectLater(
+      _api(adapter).status(),
+      throwsA(
+        isA<PanelException>().having((e) => e.isNotPanel, 'notPanel', true),
+      ),
+    );
+
+    final empty = _Adapter({
+      'GET /mintyx/api/status': _ok({
+        'lineCount': 0,
+        'clientCount': 0,
+        'activeClientCount': 0,
+        'totalUp': 0,
+        'totalDown': 0,
+      }),
+    });
+    expect((await _api(empty).status()).lineCount, 0);
   });
 
   test('puts a line back whole with only enabled changed', () async {

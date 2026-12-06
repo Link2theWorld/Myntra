@@ -498,14 +498,14 @@ return $default(_that.lineCount,_that.clientCount,_that.activeClientCount,_that.
 @JsonSerializable()
 
 class _PanelStatus implements PanelStatus {
-  const _PanelStatus({this.lineCount = 0, this.clientCount = 0, this.activeClientCount = 0, this.totalUp = 0, this.totalDown = 0});
+  const _PanelStatus({required this.lineCount, required this.clientCount, required this.activeClientCount, required this.totalUp, required this.totalDown});
   factory _PanelStatus.fromJson(Map<String, dynamic> json) => _$PanelStatusFromJson(json);
 
-@override@JsonKey() final  int lineCount;
-@override@JsonKey() final  int clientCount;
-@override@JsonKey() final  int activeClientCount;
-@override@JsonKey() final  int totalUp;
-@override@JsonKey() final  int totalDown;
+@override final  int lineCount;
+@override final  int clientCount;
+@override final  int activeClientCount;
+@override final  int totalUp;
+@override final  int totalDown;
 
 /// Create a copy of PanelStatus
 /// with the given fields replaced by the non-null parameter values.

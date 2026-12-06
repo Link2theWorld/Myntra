@@ -22,11 +22,11 @@ Map<String, dynamic> _$PanelServerToJson(_PanelServer instance) =>
     };
 
 _PanelStatus _$PanelStatusFromJson(Map<String, dynamic> json) => _PanelStatus(
-  lineCount: (json['lineCount'] as num?)?.toInt() ?? 0,
-  clientCount: (json['clientCount'] as num?)?.toInt() ?? 0,
-  activeClientCount: (json['activeClientCount'] as num?)?.toInt() ?? 0,
-  totalUp: (json['totalUp'] as num?)?.toInt() ?? 0,
-  totalDown: (json['totalDown'] as num?)?.toInt() ?? 0,
+  lineCount: (json['lineCount'] as num).toInt(),
+  clientCount: (json['clientCount'] as num).toInt(),
+  activeClientCount: (json['activeClientCount'] as num).toInt(),
+  totalUp: (json['totalUp'] as num).toInt(),
+  totalDown: (json['totalDown'] as num).toInt(),
 );
 
 Map<String, dynamic> _$PanelStatusToJson(_PanelStatus instance) =>

@@ -36,6 +36,7 @@ class FakePanels {
     clientCount: 5,
     activeClientCount: 4,
     totalUp: 1024,
+    totalDown: 0,
   );
   var engine = const PanelEngine(running: true, version: '25.10.15');
   var lines = const <PanelLine>[];
