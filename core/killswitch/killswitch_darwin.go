@@ -43,13 +43,15 @@ func pfctl(stdin string, args ...string) (string, error) {
 
 // The core runs setuid root, which is what lets its own sockets pass; an agent
 // running as the user does not.
-func rules(tun *net.Interface, lan []netip.Prefix) string {
+func rules(tun *net.Interface, lan []netip.Prefix, root bool) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "pass quick on lo0 all\n")
 	if tun != nil {
 		fmt.Fprintf(&b, "pass out quick on %s all\n", tun.Name)
 	}
-	fmt.Fprintf(&b, "pass out quick proto { tcp udp } user root\n")
+	if root {
+		fmt.Fprintf(&b, "pass out quick proto { tcp udp } user root\n")
+	}
 	for _, server := range dhcpServers {
 		if server.Addr().Is6() {
 			fmt.Fprintf(&b, "pass out quick inet6 proto udp from any port 546 to %s port 547\n", server)
@@ -66,14 +68,23 @@ func rules(tun *net.Interface, lan []netip.Prefix) string {
 	return b.String()
 }
 
-func engage(tun *net.Interface, lan []netip.Prefix) error {
-	if _, err := pfctl(rules(tun, lan), "-a", anchor, "-f", "-"); err != nil {
+// Strict mode boots into the hold, which lets no root process through.
+func engage(tun *net.Interface, lan []netip.Prefix, strict bool) error {
+	return load(rules(tun, lan, true), lan, !strict)
+}
+
+func hold(lan []netip.Prefix) error {
+	return load(rules(nil, lan, false), lan, false)
+}
+
+func load(ruleset string, lan []netip.Prefix, bootRoot bool) error {
+	if _, err := pfctl(ruleset, "-a", anchor, "-f", "-"); err != nil {
 		return err
 	}
 	if err := enable(); err != nil {
 		return err
 	}
-	return installBootGuard(lan)
+	return installBootGuard(lan, bootRoot)
 }
 
 func enable() error {
@@ -91,29 +102,33 @@ func enable() error {
 	return os.WriteFile(tokenFile, []byte(match[1]), 0o600)
 }
 
-func open(lan []netip.Prefix) error {
+func open(lan []netip.Prefix, strict bool) error {
 	if _, err := pfctl("", "-a", anchor, "-F", "all"); err != nil {
 		return err
 	}
-	return installBootGuard(lan)
+	return installBootGuard(lan, !strict)
 }
 
 // pf forgets every rule at a restart, so launchd loads the block back at boot.
 // It skips a Core that is gone, since a deleted app has no way to lift it.
-func installBootGuard(lan []netip.Prefix) error {
+func installBootGuard(lan []netip.Prefix, root bool) error {
 	core, err := os.Executable()
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrNoBootGuard, err)
 	}
-	script := fmt.Sprintf("[ -e %s ] || exit 0\n/sbin/pfctl -E -f /etc/pf.conf\n/sbin/pfctl -a %s -f %s\n",
-		shellQuote(core), anchor, shellQuote(bootRules))
-	if err := writeRootFile(bootRules, rules(nil, lan)); err != nil {
+	if err := writeRootFile(bootRules, rules(nil, lan, root)); err != nil {
 		return fmt.Errorf("%w: %v", ErrNoBootGuard, err)
 	}
-	if err := writeRootFile(bootDaemon, launchDaemon(script)); err != nil {
+	if err := writeRootFile(bootDaemon, launchDaemon(bootScript(core))); err != nil {
 		return fmt.Errorf("%w: %v", ErrNoBootGuard, err)
 	}
 	return nil
+}
+
+// Strict mode keeps the block for a Core that was moved away.
+func bootScript(core string) string {
+	return fmt.Sprintf("[ -e %s ] || [ -e %s ] || exit 0\n/sbin/pfctl -E -f /etc/pf.conf\n/sbin/pfctl -a %s -f %s\n",
+		shellQuote(core), shellQuote(strictFlag), anchor, shellQuote(bootRules))
 }
 
 func installed() (bool, error) {
@@ -156,6 +171,24 @@ func launchDaemon(script string) string {
 `
 }
 
+func rootOnly(dir string) error {
+	for {
+		info, err := os.Lstat(dir)
+		if err != nil {
+			return err
+		}
+		stat, ok := info.Sys().(*syscall.Stat_t)
+		if !info.IsDir() || !ok || stat.Uid != 0 || info.Mode().Perm()&0o022 != 0 {
+			return fmt.Errorf("%s is not a directory only root can write", dir)
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return nil
+		}
+		dir = parent
+	}
+}
+
 func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
@@ -167,13 +200,8 @@ func writeRootFile(path, content string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	info, err := os.Lstat(dir)
-	if err != nil {
+	if err := rootOnly(dir); err != nil {
 		return err
-	}
-	stat, ok := info.Sys().(*syscall.Stat_t)
-	if !info.IsDir() || !ok || stat.Uid != 0 || info.Mode().Perm()&0o022 != 0 {
-		return fmt.Errorf("%s is not a directory only root can write", dir)
 	}
 	if current, err := os.ReadFile(path); err == nil && string(current) == content {
 		return nil

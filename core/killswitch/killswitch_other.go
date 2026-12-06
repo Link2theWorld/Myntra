@@ -7,9 +7,11 @@ import (
 	"net/netip"
 )
 
-func engage(*net.Interface, []netip.Prefix) error { return nil }
+func engage(*net.Interface, []netip.Prefix, bool) error { return nil }
 
-func open([]netip.Prefix) error { return nil }
+func hold([]netip.Prefix) error { return nil }
+
+func open([]netip.Prefix, bool) error { return nil }
 
 func release() error { return nil }
 

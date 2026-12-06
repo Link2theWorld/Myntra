@@ -357,7 +357,7 @@ func removeWSLGuard() error {
 	if err := registry.DeleteKey(registry.LOCAL_MACHINE, wslBackupKey); err != nil {
 		return err
 	}
-	return deleteIfEmpty(backupParent)
+	return deleteIfEmpty(registry.LOCAL_MACHINE, backupParent)
 }
 
 func restoreFirewall(original string) error {
@@ -415,11 +415,11 @@ func restoreWSLPolicies(backup registry.Key, keepMode bool) error {
 		}
 	}
 	policy.Close()
-	return deleteIfEmpty(wslPolicyKey)
+	return deleteIfEmpty(registry.LOCAL_MACHINE, wslPolicyKey)
 }
 
-func deleteIfEmpty(path string) error {
-	key, err := registry.OpenKey(registry.LOCAL_MACHINE, path, registry.QUERY_VALUE|registry.ENUMERATE_SUB_KEYS)
+func deleteIfEmpty(root registry.Key, path string) error {
+	key, err := registry.OpenKey(root, path, registry.QUERY_VALUE|registry.ENUMERATE_SUB_KEYS)
 	if errors.Is(err, registry.ErrNotExist) {
 		return nil
 	}
@@ -431,7 +431,7 @@ func deleteIfEmpty(path string) error {
 	if err != nil || info.ValueCount > 0 || info.SubKeyCount > 0 {
 		return err
 	}
-	return registry.DeleteKey(registry.LOCAL_MACHINE, path)
+	return registry.DeleteKey(root, path)
 }
 
 func hasValue(key backupKey, name string) bool {
