@@ -6,11 +6,15 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode/utf16"
+	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
 
 const hostName = "Myntra.exe"
+
+var compareStringOrdinal = windows.NewLazySystemDLL("kernel32.dll").NewProc("CompareStringOrdinal")
 
 func verifyHost(conn net.Conn) error {
 	pipe, ok := conn.(interface{ Fd() uintptr })
@@ -50,8 +54,18 @@ func coreDir() (string, error) {
 	return filepath.Dir(exe), nil
 }
 
+// A match skips matchHostIn's file check, so it folds only what Windows folds;
+// strings.EqualFold also matches letters Windows keeps apart, like K and the Kelvin sign.
 func sameHostPath(path, want string) bool {
-	return strings.EqualFold(filepath.Clean(path), filepath.Clean(want))
+	const ignoreCase, cstrEqual = 1, 2
+	a := utf16.Encode([]rune(filepath.Clean(path)))
+	b := utf16.Encode([]rune(filepath.Clean(want)))
+	ret, _, _ := compareStringOrdinal.Call(
+		uintptr(unsafe.Pointer(&a[0])), uintptr(len(a)),
+		uintptr(unsafe.Pointer(&b[0])), uintptr(len(b)),
+		ignoreCase,
+	)
+	return ret == cstrEqual
 }
 
 func localHostPath(path string) (string, bool) {

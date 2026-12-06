@@ -47,3 +47,18 @@ func TestHostPathsMatchAsWindowsComparesThem(t *testing.T) {
 		}
 	}
 }
+
+func TestHostPathsFoldOnlyWhereWindowsDoes(t *testing.T) {
+	for _, c := range []struct {
+		path, want string
+		same       bool
+	}{
+		{`C:\USERS\` + "\u00c9" + `MILE\MYNTRA.EXE`, `C:\Users\` + "\u00e9" + `mile\Myntra.exe`, true},
+		{`D:\Kit` + "\u017f" + `\Myntra.exe`, `D:\Kits\Myntra.exe`, false},
+		{`D:\` + "\u212a" + `its\Myntra.exe`, `D:\Kits\Myntra.exe`, false},
+	} {
+		if sameHostPath(c.path, c.want) != c.same {
+			t.Errorf("sameHostPath(%+q, %q) = %v", c.path, c.want, !c.same)
+		}
+	}
+}
