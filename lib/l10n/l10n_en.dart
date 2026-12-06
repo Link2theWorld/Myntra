@@ -3125,22 +3125,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Importing replaces the proxy groups, rules and settings this profile has now';
 
   @override
-  String get networkName => 'Network name';
-
-  @override
-  String get networkSecret => 'Network secret';
-
-  @override
-  String get peers => 'Peers';
-
-  @override
-  String get virtualIpv4 => 'Virtual IPv4';
-
-  @override
   String get hostname => 'Hostname';
-
-  @override
-  String get exitNodes => 'Exit nodes';
 
   @override
   String get cipher => 'Cipher';

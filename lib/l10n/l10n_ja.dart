@@ -2985,22 +2985,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'インポートすると、このプロファイルの現在のプロキシグループ、ルール、設定が置き換えられます';
 
   @override
-  String get networkName => 'ネットワーク名';
-
-  @override
-  String get networkSecret => 'ネットワークシークレット';
-
-  @override
-  String get peers => 'ピア';
-
-  @override
-  String get virtualIpv4 => '仮想 IPv4';
-
-  @override
   String get hostname => 'ホスト名';
-
-  @override
-  String get exitNodes => '出口ノード';
 
   @override
   String get cipher => '暗号方式';

@@ -231,7 +231,8 @@ extension ProxyExt on Proxy {
   List<String> get searchFields => [name, type];
 }
 
-/// The `type` values `adapter.ParseProxy` accepts, in its own order.
+/// The `type` values `adapter.ParseProxy` accepts, in its own order, less the
+/// ones a `no_<type>` tag in `build_config.yaml` builds the core without.
 const customProxyTypes = [
   'ss',
   'ssr',
@@ -259,8 +260,6 @@ const customProxyTypes = [
   'trusttunnel',
   'openvpn',
   'tailscale',
-  'zerotier',
-  'easytier',
 ];
 
 /// The standard methods of sing-shadowsocks2, which mihomo's ss adapter
@@ -405,7 +404,6 @@ extension CustomProxyExt on CustomProxy {
     'sudoku' => const {'server', 'port', 'key'},
     'masque' => const {'server', 'port', 'private-key', 'public-key'},
     'openvpn' => const {'server', 'port', 'ca'},
-    'zerotier' => const {'network'},
     'socks5' ||
     'http' ||
     'tuic' ||
@@ -634,8 +632,6 @@ extension CustomProxyExt on CustomProxy {
         'shadowquic',
         'masque',
         'tailscale',
-        'zerotier',
-        'easytier',
       }.contains(type),
       ProxyField.interfaceName ||
       ProxyField.routingMark ||
@@ -703,7 +699,7 @@ extension CustomProxyExt on CustomProxy {
         'auth_chain_a',
         'auth_chain_b',
       ],
-      'hysteria' => const ['udp', 'wechat-video', 'faketcp'],
+      'hysteria' => const ['udp', 'wechat-video'],
       _ => const [],
     },
     ProxyField.obfs => switch (type) {

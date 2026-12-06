@@ -112,6 +112,7 @@ func loadConfig(path string) (*config.Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	skipCompiledOutNodes(raw)
 	noteNodeWarnings(raw.Proxy)
 	stripGeoConfig(raw)
 	lockdownRaw(raw)

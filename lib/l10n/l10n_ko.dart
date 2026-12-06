@@ -3041,22 +3041,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get importConfigReplaceTip => '가져오면 이 프로필의 현재 프록시 그룹, 규칙, 설정이 대체됩니다';
 
   @override
-  String get networkName => '네트워크 이름';
-
-  @override
-  String get networkSecret => '네트워크 시크릿';
-
-  @override
-  String get peers => '피어';
-
-  @override
-  String get virtualIpv4 => '가상 IPv4';
-
-  @override
   String get hostname => '호스트 이름';
-
-  @override
-  String get exitNodes => '출구 노드';
 
   @override
   String get cipher => '암호화 방식';

@@ -110,6 +110,7 @@ func loadConfigWithBase(base *SetupBase, configPath string) (*config.Config, err
 	if err := writeConfigDocument(configPath, document); err != nil {
 		return nil, err
 	}
+	skipCompiledOutNodes(raw)
 	noteNodeWarnings(raw.Proxy)
 	stripGeoConfig(raw)
 	lockdownRaw(raw)

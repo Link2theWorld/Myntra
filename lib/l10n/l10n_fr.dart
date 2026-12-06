@@ -3162,22 +3162,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'L’importation remplace les groupes de proxys, les règles et les réglages actuels de ce profil';
 
   @override
-  String get networkName => 'Nom du réseau';
-
-  @override
-  String get networkSecret => 'Secret du réseau';
-
-  @override
-  String get peers => 'Pairs';
-
-  @override
-  String get virtualIpv4 => 'IPv4 virtuelle';
-
-  @override
   String get hostname => 'Nom d’hôte';
-
-  @override
-  String get exitNodes => 'Nœuds de sortie';
 
   @override
   String get cipher => 'Chiffrement';

@@ -1856,6 +1856,15 @@ Windows helper integrity/version check:
 Build configuration defaults live in `plugins/setup/setup_hooks/lib/src/options.dart` and can be overridden via the root
 `build_config.yaml`.
 
+Its `tags` leave EasyTier, ZeroTier and FakeTCP out of the Core (`no_easytier`, `no_zerotier`, `no_fake_tcp`). mihomo
+rejects a whole profile over one node of a left-out type, so `skipCompiledOutNodes` in `core/compiled_out.go` drops such
+a node, and every node whose `dialer-proxy` names a dropped node, with a warning in the log, before the profile is
+parsed. A group it leaves without members holds `REJECT` unless it takes members at runtime (`use` or an `include-all`
+key). A node whose `dialer-proxy` names a group stays and dials through what that group has left, so with no member
+left each of its dials fails rather than the node being dropped. A hysteria node with `protocol: faketcp` still loads,
+and each dial through it fails. A proxy provider whose payload holds a left-out node still fails as a whole in
+mihomo's own parser.
+
 `core_version` in `build_config.yaml` is the mihomo release tag the `core/Clash.Meta` fork is based on. Upstream injects
 its version only from its own CI, so the fork alone reports the placeholder `1.10.0` in `/version` and in protocol
 user agents; `GoBuilder` passes the value as `-X github.com/metacubex/mihomo/constant.Version=...` for every build,

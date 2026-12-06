@@ -3142,22 +3142,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Импорт заменит текущие группы прокси, правила и настройки этого профиля';
 
   @override
-  String get networkName => 'Имя сети';
-
-  @override
-  String get networkSecret => 'Секрет сети';
-
-  @override
-  String get peers => 'Пиры';
-
-  @override
-  String get virtualIpv4 => 'Виртуальный IPv4';
-
-  @override
   String get hostname => 'Имя хоста';
-
-  @override
-  String get exitNodes => 'Выходные узлы';
 
   @override
   String get cipher => 'Шифр';

@@ -5604,41 +5604,11 @@ abstract class AppLocalizations {
   /// **'Importing replaces the proxy groups, rules and settings this profile has now'**
   String get importConfigReplaceTip;
 
-  /// No description provided for @networkName.
-  ///
-  /// In en, this message translates to:
-  /// **'Network name'**
-  String get networkName;
-
-  /// No description provided for @networkSecret.
-  ///
-  /// In en, this message translates to:
-  /// **'Network secret'**
-  String get networkSecret;
-
-  /// No description provided for @peers.
-  ///
-  /// In en, this message translates to:
-  /// **'Peers'**
-  String get peers;
-
-  /// No description provided for @virtualIpv4.
-  ///
-  /// In en, this message translates to:
-  /// **'Virtual IPv4'**
-  String get virtualIpv4;
-
   /// No description provided for @hostname.
   ///
   /// In en, this message translates to:
   /// **'Hostname'**
   String get hostname;
-
-  /// No description provided for @exitNodes.
-  ///
-  /// In en, this message translates to:
-  /// **'Exit nodes'**
-  String get exitNodes;
 
   /// No description provided for @cipher.
   ///

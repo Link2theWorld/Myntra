@@ -8,6 +8,7 @@ import 'package:fl_clash/providers/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:yaml/yaml.dart';
 
 import '../helpers/test_profiles.dart';
 
@@ -80,6 +81,15 @@ Future<void> _loadSources(ProviderContainer container) async {
   await container.read(proxyDialersProvider(profileId).future);
   await container.read(clashProvidersProvider.future);
 }
+
+final _compiledOutTypes = {
+  for (final tag
+      in (loadYaml(File('build_config.yaml').readAsStringSync())
+              as YamlMap)['tags']
+          .toString()
+          .split(','))
+    if (tag.trim().startsWith('no_')) tag.trim().substring(3),
+};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -932,14 +942,15 @@ void main() {
     });
   });
 
-  test('customProxyTypes lists every type the core parses', () {
+  test('customProxyTypes lists every type the core parses and is built '
+      'with', () {
     final source = File('core/Clash.Meta/adapter/parser.go').readAsStringSync();
     expect(customProxyTypes, [
       for (final match in RegExp(
         r'^\tcase "([^"]+)":',
         multiLine: true,
       ).allMatches(source))
-        match.group(1)!,
+        if (!_compiledOutTypes.contains(match.group(1))) match.group(1)!,
     ]);
   });
 
@@ -985,7 +996,10 @@ void main() {
         keysIn(bodies[type]!, required: required);
 
     test('every type the core parses has its struct', () {
-      expect(bodies.keys, customProxyTypes);
+      expect(
+        bodies.keys.where((type) => !_compiledOutTypes.contains(type)),
+        customProxyTypes,
+      );
     });
 
     test('a plugin offers only the plugin-opts keys it reads', () {
@@ -1070,11 +1084,9 @@ void main() {
     });
 
     test('the form always shows every key a struct requires', () {
-      // A PEM block does not fit a form row, and the form has no row for a
-      // zerotier network yet.
+      // A PEM block does not fit a form row.
       const notInForm = {
         'openvpn': {'ca'},
-        'zerotier': {'network'},
       };
       for (final type in customProxyTypes) {
         final proxy = CustomProxy(id: 0, definition: {'type': type});

@@ -2951,22 +2951,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get importConfigReplaceTip => '导入会替换此配置现有的策略组、规则和设置';
 
   @override
-  String get networkName => '网络名称';
-
-  @override
-  String get networkSecret => '网络密码';
-
-  @override
-  String get peers => '初始节点';
-
-  @override
-  String get virtualIpv4 => '虚拟 IPv4';
-
-  @override
   String get hostname => '主机名';
-
-  @override
-  String get exitNodes => '出口节点';
 
   @override
   String get cipher => '加密方式';
