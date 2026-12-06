@@ -626,6 +626,28 @@ void main() {
       expect(common.installs, 1);
       expect(action.calls, ['cleanup', 'window', 'core', 'exit']);
     });
+
+    test(
+      'clearing data during a handover keeps the quit from saving',
+      () async {
+        final common = _HandingOverCommonAction();
+        final systemAction = notifier(common: common);
+        final container = globalState.container;
+        container.read(commonActionProvider);
+        container.read(updateDownloadStateProvider.notifier).value =
+            const UpdateReady('v9.9.9', 'setup.exe');
+        common.deferUpdateToExit();
+        action.answer = true;
+
+        final quit = systemAction.requestExit();
+        await pumpEventQueue();
+        final cleared = systemAction.handleExit(false);
+        common.handover.complete(true);
+        await Future.wait([quit, cleared]);
+
+        expect(action.cleanupNeedSave, [false]);
+      },
+    );
   }, skip: system.isDesktop ? false : 'desktop only');
 
   group('SystemAction WSL restart offer', () {

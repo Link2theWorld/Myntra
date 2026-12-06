@@ -5,6 +5,7 @@ class SystemAction extends _$SystemAction {
   CoreController get _core => ref.read(coreHandlerProvider);
 
   Future<void>? _exit;
+  bool _saveOnExit = true;
   bool _holdKillSwitch = false;
   bool _exitingForUpdate = false;
   Future<bool>? _exitConfirmation;
@@ -35,10 +36,14 @@ class SystemAction extends _$SystemAction {
     return await app?.requestInstalledAppsPermission() ?? false;
   }
 
-  Future<void> handleExit([bool needSave = true]) =>
-      _exit ??= _runExit(needSave);
+  /// A caller that must not save, such as clearing data, still keeps the
+  /// quit it joins from saving.
+  Future<void> handleExit([bool needSave = true]) {
+    if (!needSave) _saveOnExit = false;
+    return _exit ??= _runExit();
+  }
 
-  Future<void> _runExit(bool needSave) async {
+  Future<void> _runExit() async {
     if (!_exitingForUpdate) {
       await ref.read(commonActionProvider.notifier).startDeferredUpdate();
     }
@@ -48,7 +53,7 @@ class SystemAction extends _$SystemAction {
       closeCore: closeCore,
       exitApplication: exitApplication,
     );
-    return coordinator.exit(cleanup: () => cleanupExitResources(needSave));
+    return coordinator.exit(cleanup: () => cleanupExitResources(_saveOnExit));
   }
 
   /// Quitting opens the block until the next restart, so a user quit confirms.

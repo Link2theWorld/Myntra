@@ -282,7 +282,7 @@ final class SystemActionProvider extends $NotifierProvider<SystemAction, void> {
   }
 }
 
-String _$systemActionHash() => r'7379483548d6260297977080b34b4786ec6b5d7d';
+String _$systemActionHash() => r'1bc58bdd8cbb4f2446bf9c98854ddfd10b9ad464';
 
 abstract class _$SystemAction extends $Notifier<void> {
   void build();
