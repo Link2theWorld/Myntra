@@ -1340,5 +1340,17 @@
   "panelListSaveFailed": "服务器列表保存失败",
   "panelLineMissing": "面板上已经没有这条线路",
   "panelLineRefused": "面板无法更改这条线路：{message}",
-  "panelLineNotApplied": "面板已保存更改，但没能生效：{message}"
+  "panelLineNotApplied": "面板已保存更改，但没能生效：{message}",
+  "panelOneStepHint": "用 mintyx-deploy 选择 Myntra 一键部署配对",
+  "panelManualConnect": "手动直连已公开的面板",
+  "panelServerAdded": "已添加服务器 {name}",
+  "panelSshHostKeyChanged": "服务器 SSH 主机密钥与配对时不同，已拒绝连接。请用 mintyx-deploy 重新配对。",
+  "panelSshAuthFailed": "SSH 密钥认证被服务器拒绝，请重新配对",
+  "panelSshChannelFailed": "无法通过 SSH 隧道连到服务器上的面板",
+  "panelSshConnectFailed": "无法建立到服务器的 SSH 连接",
+  "panelSshKeyInvalid": "这台设备上保存的 SSH 密钥无效，请重新配对",
+  "refreshSubscription": "刷新本地订阅",
+  "refreshSubscriptions": "刷新全部本地订阅",
+  "refreshVisitorTip": "通过隧道重新拉取 {name} 的订阅内容？",
+  "subscriptionRefreshed": "已刷新本地订阅"
 }

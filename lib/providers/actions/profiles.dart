@@ -447,17 +447,136 @@ class ProfilesAction extends _$ProfilesAction {
     }
   }
 
+  /// Imports share links (and any mixed subscription URLs) in order, skipping
+  /// proxies and subscriptions already present, and throws on failure.
+  Future<int> importShareLinks(List<String> links) async {
+    final unique = <String>{};
+    for (final raw in links) {
+      final line = raw.trim();
+      if (line.isNotEmpty) {
+        unique.add(line);
+      }
+    }
+    if (unique.isEmpty) {
+      return 0;
+    }
+    final shareLinks = <String>[];
+    final subscriptions = <String>[];
+    for (final line in unique) {
+      if (line.isShareLink) {
+        shareLinks.add(line);
+      } else if (line.isUrl) {
+        subscriptions.add(line);
+      } else {
+        throw MessageException(currentAppLocalizations.shareLinksInvalid);
+      }
+    }
+    var imported = 0;
+    if (shareLinks.isNotEmpty) {
+      final current = ref.read(currentProfileProvider);
+      final target = current != null && _takesShareLinks(current)
+          ? current
+          : null;
+      final extraExisting = await _existingLinkProxies(exceptId: target?.id);
+      final base = target == null
+          ? const <String, Object?>{}
+          : await _readYamlMap(target);
+      final result = await _fromShareLinksDeduped(
+        target ?? Profile.normal(),
+        shareLinks,
+        base: base,
+        extraExisting: extraExisting,
+      );
+      if (result.profile case final saved?) {
+        putProfile(saved);
+        if (target != null) {
+          ref
+              .read(setupActionProvider.notifier)
+              .applyProfileDebounce(silence: true);
+        }
+      }
+      imported += result.imported;
+    }
+    if (subscriptions.isNotEmpty) {
+      final existingUrls = {
+        for (final profile in ref.read(profilesProvider))
+          if (profile.url.isNotEmpty) profile.url,
+      };
+      for (final url in subscriptions) {
+        if (existingUrls.contains(url)) {
+          continue;
+        }
+        final saved = await _download(Profile.normal(url: url));
+        putProfile(saved);
+        existingUrls.add(url);
+        imported++;
+      }
+    }
+    return imported;
+  }
+
+  Future<Profile> saveLocalProfileBytes(
+    Uint8List bytes, {
+    required String label,
+    int? existingId,
+    SubscriptionInfo? subscriptionInfo,
+  }) async {
+    final existing = existingId == null
+        ? null
+        : ref.read(profilesProvider).getProfile(existingId);
+    final base = existing != null
+        ? existing.copyWith(
+            subscriptionInfo: subscriptionInfo ?? existing.subscriptionInfo,
+          )
+        : Profile.normal(
+            label: label,
+          ).copyWith(subscriptionInfo: subscriptionInfo);
+    final saved = await base.saveFile(
+      decompressUnlabeled(bytes),
+      validate: (path, key) => _core.validateProfile(path, key),
+    );
+    putProfile(saved);
+    if (existing != null && existing.id == ref.read(currentProfileIdProvider)) {
+      ref
+          .read(setupActionProvider.notifier)
+          .applyProfileDebounce(silence: true);
+    }
+    return saved;
+  }
+
   bool _takesShareLinks(Profile profile) =>
       profile.type == ProfileType.file &&
       profile.url.isEmpty &&
       profile.ageSecretKey.isEmpty;
 
-  Future<Profile> _appendShareLinks(Profile profile, List<String> links) async {
+  Future<Map<String, Object?>> _readYamlMap(Profile profile) async {
     final content = await readTextFileTask((await profile.file).path);
-    final base = switch (content == null ? null : loadPlainYaml(content)) {
+    return switch (content == null ? null : loadPlainYaml(content)) {
       final Map<String, Object?> config => config,
       _ => const <String, Object?>{},
     };
+  }
+
+  Future<List<Map<String, dynamic>>> _existingLinkProxies({
+    int? exceptId,
+  }) async {
+    final proxies = <Map<String, dynamic>>[];
+    for (final profile in ref.read(profilesProvider)) {
+      if (profile.id == exceptId || !_takesShareLinks(profile)) {
+        continue;
+      }
+      final map = await _readYamlMap(profile);
+      for (final proxy in map['proxies'] as List? ?? const []) {
+        if (proxy is Map) {
+          proxies.add(Map<String, dynamic>.from(proxy));
+        }
+      }
+    }
+    return proxies;
+  }
+
+  Future<Profile> _appendShareLinks(Profile profile, List<String> links) async {
+    final base = await _readYamlMap(profile);
     return _fromShareLinks(profile, links, base: base);
   }
 
@@ -487,17 +606,50 @@ class ProfilesAction extends _$ProfilesAction {
     List<String> links, {
     Map<String, Object?> base = const {},
   }) async {
+    final result = await _fromShareLinksInternal(
+      profile,
+      links,
+      base: base,
+      dedupe: false,
+    );
+    return result.profile!;
+  }
+
+  Future<({Profile? profile, int imported})> _fromShareLinksDeduped(
+    Profile profile,
+    List<String> links, {
+    Map<String, Object?> base = const {},
+    List<Map<String, dynamic>> extraExisting = const [],
+  }) => _fromShareLinksInternal(
+    profile,
+    links,
+    base: base,
+    extraExisting: extraExisting,
+    dedupe: true,
+  );
+
+  Future<({Profile? profile, int imported})> _fromShareLinksInternal(
+    Profile profile,
+    List<String> links, {
+    Map<String, Object?> base = const {},
+    List<Map<String, dynamic>> extraExisting = const [],
+    required bool dedupe,
+  }) async {
     final appLocalizations = currentAppLocalizations;
     final decoded = await _core.decodeShareLinks(links);
     final existing = [
       for (final proxy in base['proxies'] as List? ?? const [])
         if (proxy is Map) Map<String, dynamic>.from(proxy),
     ];
+    final known = dedupe
+        ? [...existing, ...extraExisting]
+        : const <Map<String, dynamic>>[];
     final taken = {
       ...reservedCustomProxyNames,
       for (final proxy in existing) ?(proxy['name'] as String?),
     };
     final proxies = <Map<String, dynamic>>[];
+    var importedLinks = 0;
     for (final (index, definitions) in decoded.indexed) {
       if (definitions.isEmpty) {
         throw MessageException(
@@ -506,10 +658,25 @@ class ProfilesAction extends _$ProfilesAction {
               : appLocalizations.shareLinkUnreadable(links[index]),
         );
       }
+      var addedForLink = false;
       for (final definition in definitions) {
+        if (dedupe && _containsProxyDefinition(known, definition)) {
+          continue;
+        }
         final name = freeProxyName(linkProxyName(definition), taken);
-        proxies.add({...definition, 'name': name});
+        final entry = {...definition, 'name': name};
+        proxies.add(entry);
+        if (dedupe) {
+          known.add(entry);
+        }
+        addedForLink = true;
       }
+      if (addedForLink) {
+        importedLinks++;
+      }
+    }
+    if (proxies.isEmpty) {
+      return (profile: null, imported: 0);
     }
     final first = proxies.first['name'] as String;
     final label = proxies.length == 1
@@ -519,12 +686,30 @@ class ProfilesAction extends _$ProfilesAction {
       ...base,
       'proxies': [...existing, ...proxies],
     });
-    return profile
+    final saved = await profile
         .copyWith(label: profile.label.takeFirstValid([label]))
         .saveFile(
           utf8.encode(config),
           validate: (path, _) => _core.validateConfig(path),
         );
+    return (profile: saved, imported: importedLinks);
+  }
+
+  static const _proxyEquality = DeepCollectionEquality();
+
+  static bool _containsProxyDefinition(
+    List<Map<String, dynamic>> existing,
+    Map<String, dynamic> candidate,
+  ) {
+    final normalizedCandidate = Map<String, dynamic>.of(candidate)
+      ..remove('name');
+    for (final proxy in existing) {
+      final normalized = Map<String, dynamic>.of(proxy)..remove('name');
+      if (_proxyEquality.equals(normalized, normalizedCandidate)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   Future<void> addProfileFormQrCode() async {

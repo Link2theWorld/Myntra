@@ -1675,5 +1675,31 @@
         "type": "String"
       }
     }
-  }
+  },
+  "panelOneStepHint": "Deploy and pair in one step by choosing Myntra in mintyx-deploy.",
+  "panelManualConnect": "Connect to a public panel manually",
+  "panelServerAdded": "Added server {name}",
+  "@panelServerAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelSshHostKeyChanged": "The server's SSH host key does not match the pinned key. Pair again with mintyx-deploy.",
+  "panelSshAuthFailed": "SSH key authentication was rejected; pair the server again",
+  "panelSshChannelFailed": "The SSH tunnel could not reach the panel on the server",
+  "panelSshConnectFailed": "Could not connect to the server over SSH",
+  "panelSshKeyInvalid": "The SSH key stored for this server is invalid; pair it again",
+  "refreshSubscription": "Refresh subscription",
+  "refreshSubscriptions": "Refresh subscriptions",
+  "refreshVisitorTip": "Fetch the latest subscription for {name} through the tunnel?",
+  "@refreshVisitorTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionRefreshed": "Subscription refreshed"
 }

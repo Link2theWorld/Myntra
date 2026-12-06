@@ -4453,4 +4453,46 @@ class AppLocalizationsJa extends AppLocalizations {
   String panelLineNotApplied(String message) {
     return 'パネルは変更を保存しましたが、適用できませんでした: $message';
   }
+
+  @override
+  String get panelOneStepHint =>
+      'mintyx-deploy で Myntra を選ぶと、ワンステップで構築とペアリングができます。';
+
+  @override
+  String get panelManualConnect => '公開パネルに手動で直接接続';
+
+  @override
+  String panelServerAdded(String name) {
+    return 'サーバー $name を追加しました';
+  }
+
+  @override
+  String get panelSshHostKeyChanged =>
+      'サーバーの SSH ホスト鍵がペアリング時と一致しません。mintyx-deploy で再ペアリングしてください。';
+
+  @override
+  String get panelSshAuthFailed => 'SSH 鍵認証がサーバーに拒否されました。再ペアリングしてください';
+
+  @override
+  String get panelSshChannelFailed => 'SSH トンネル経由でサーバー上のパネルに接続できませんでした';
+
+  @override
+  String get panelSshConnectFailed => 'サーバーへの SSH 接続を確立できませんでした';
+
+  @override
+  String get panelSshKeyInvalid => 'このサーバー用に保存された SSH 鍵が無効です。再ペアリングしてください';
+
+  @override
+  String get refreshSubscription => 'サブスクリプションを更新';
+
+  @override
+  String get refreshSubscriptions => 'ローカル購読を更新';
+
+  @override
+  String refreshVisitorTip(String name) {
+    return 'トンネル経由で $name の最新サブスクリプションを取得しますか？';
+  }
+
+  @override
+  String get subscriptionRefreshed => 'サブスクリプションを更新しました';
 }

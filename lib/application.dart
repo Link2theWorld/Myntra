@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fl_clash/bootstrap.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/pairing_inbox.dart';
 import 'package:fl_clash/common/window.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -61,6 +62,7 @@ class Application extends ConsumerStatefulWidget {
 
 class ApplicationState extends ConsumerState<Application> {
   Timer? _autoUpdateProfilesTaskTimer;
+  PairingInbox? _pairingInbox;
   bool _preHasVpn = false;
   // Windows can only watch SIGINT and SIGHUP.
   final _terminateSignals = system.isDesktop && !system.isWindows
@@ -78,6 +80,7 @@ class ApplicationState extends ConsumerState<Application> {
         exit(0);
       }
       _autoUpdateProfilesTask();
+      _initPairingInbox();
       _initLink();
       if (!safeModeBuild) {
         unawaited(app?.initShortcuts());
@@ -85,33 +88,81 @@ class ApplicationState extends ConsumerState<Application> {
     });
   }
 
+  void _initPairingInbox() {
+    if (ref.read(secretStoreProvider) == null || ref.read(safeModeProvider)) {
+      return;
+    }
+    final directory = ref.read(pairingInboxDirProvider);
+    if (directory == null) {
+      return;
+    }
+    final inbox = PairingInbox(
+      directory: directory,
+      onRequest: (request) async {
+        if (!mounted) {
+          throw const PairingInboxException(
+            PairingErrorCode.store,
+            'Application is closing',
+          );
+        }
+        final result = await ref
+            .read(panelActionsProvider.notifier)
+            .pairFromInbox(request);
+        if (mounted) {
+          dialogs.showBanner(
+            currentAppLocalizations.panelServerAdded(result.server.name),
+            level: BannerLevel.success,
+          );
+        }
+        return (
+          serverId: result.server.id,
+          importedLinks: result.importedLinks,
+        );
+      },
+    );
+    _pairingInbox = inbox;
+    unawaited(inbox.start());
+  }
+
   void _initLink() {
-    linkManager.initAppLinksListen(panelCallBack: _openPanelLink, (url) async {
-      unawaited(window?.show());
-      final message = currentAppLocalizations.createProfileFromUrlTip(url);
-      final parts = message.split(url);
-      final res = await dialogs.showMessage(
-        title: currentAppLocalizations.addProfile,
-        message: TextSpan(
-          children: [
-            TextSpan(text: parts.first),
-            TextSpan(
-              text: url,
-              style: TextStyle(
-                color: context.colorScheme.primary,
-                decoration: TextDecoration.underline,
-                decorationColor: context.colorScheme.primary,
+    linkManager.initAppLinksListen(
+      panelCallBack: _openPanelLink,
+      pairCallBack: _handlePairLink,
+      (url) async {
+        unawaited(window?.show());
+        final message = currentAppLocalizations.createProfileFromUrlTip(url);
+        final parts = message.split(url);
+        final res = await dialogs.showMessage(
+          title: currentAppLocalizations.addProfile,
+          message: TextSpan(
+            children: [
+              TextSpan(text: parts.first),
+              TextSpan(
+                text: url,
+                style: TextStyle(
+                  color: context.colorScheme.primary,
+                  decoration: TextDecoration.underline,
+                  decorationColor: context.colorScheme.primary,
+                ),
               ),
-            ),
-            if (parts.length > 1) TextSpan(text: parts.last),
-          ],
-        ),
-      );
-      if (res != true) return;
-      unawaited(
-        ref.read(profilesActionProvider.notifier).addProfileFromLink(url),
-      );
-    });
+              if (parts.length > 1) TextSpan(text: parts.last),
+            ],
+          ),
+        );
+        if (res != true) return;
+        unawaited(
+          ref.read(profilesActionProvider.notifier).addProfileFromLink(url),
+        );
+      },
+    );
+  }
+
+  void _handlePairLink() {
+    if (ref.read(secretStoreProvider) == null || ref.read(safeModeProvider)) {
+      return;
+    }
+    unawaited(window?.show());
+    unawaited(_pairingInbox?.scan());
   }
 
   void _openPanelLink(String link) {
@@ -222,6 +273,8 @@ class ApplicationState extends ConsumerState<Application> {
   @override
   void dispose() {
     linkManager.destroy();
+    unawaited(_pairingInbox?.close());
+    _pairingInbox = null;
     _autoUpdateProfilesTaskTimer?.cancel();
     super.dispose();
   }

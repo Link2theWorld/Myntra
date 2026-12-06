@@ -1,6 +1,12 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
 import 'package:fl_clash/common/diagnostics.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_panel.dart';
 
 const _token = 'mtx_Q2hhbmdlTWVJbkNsZWFyVGV4dE5ldmVyX0V2ZXI';
 const _fingerprint =
@@ -242,12 +248,181 @@ void main() {
       expect(redactPanelTokens('nothing here'), 'nothing here');
     });
 
-    test('takes the token out of a diagnostics export', () {
+    test('takes the token and private key out of logs and diagnostics', () {
       final redacted = redactDiagnostics(
-        'pair ${_code(fp: _fingerprint)} failed\nheader Bearer $_token',
+        'pair ${_code(fp: _fingerprint)} failed\n'
+        'header Bearer $_token\n'
+        'key $fakeSshPrivateKey',
       );
       expect(redacted, isNot(contains(_token)));
       expect(redacted, isNot(contains(_token.substring(4))));
+      expect(redacted, isNot(contains('OPENSSH PRIVATE KEY')));
+      expect(redacted, isNot(contains('b3BlbnNzaC1rZXktdjE')));
+
+      final partial = redactPanelTokens(
+        'leak -----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjE...',
+      );
+      expect(partial, isNot(contains('b3BlbnNzaC1rZXktdjE')));
+    });
+  });
+
+  group('PanelSecrets', () {
+    test('encodes direct tokens bare and SSH secrets as JSON', () {
+      const direct = PanelSecrets(token: _token);
+      expect(direct.encode(), _token);
+      expect(PanelSecrets.decode(_token)?.token, _token);
+      expect(PanelSecrets.decode(_token)?.privateKey, isEmpty);
+
+      final ssh = PanelSecrets(token: _token, privateKey: fakeSshPrivateKey);
+      final encoded = ssh.encode();
+      final decoded = PanelSecrets.decode(encoded)!;
+      expect(decoded.token, _token);
+      expect(decoded.privateKey, fakeSshPrivateKey);
+      expect('$ssh', isNot(contains(_token)));
+      expect('$ssh', isNot(contains('PRIVATE KEY')));
+      expect(PanelSecrets.decode('{bad'), isNull);
+      expect(PanelSecrets.decode('{"token":""}'), isNull);
+    });
+  });
+
+  group('PanelAddress and SSH host helpers', () {
+    test('parses IPv4, bracketed IPv6 and hostnames with ports', () {
+      final v4 = PanelAddress.tryParse('127.0.0.1:8088')!;
+      expect(v4.host, '127.0.0.1');
+      expect(v4.port, 8088);
+      expect(v4.hostHeader, '127.0.0.1:8088');
+
+      final v6 = PanelAddress.tryParse('[::1]:8088')!;
+      expect(v6.host, '::1');
+      expect(v6.port, 8088);
+      expect(v6.isIpv6, isTrue);
+      expect(v6.hostHeader, '[::1]:8088');
+
+      final named = PanelAddress.tryParse('LocalHost:9000')!;
+      expect(named.host, 'localhost');
+      expect(named.port, 9000);
+
+      for (final bad in [
+        '',
+        '127.0.0.1',
+        '::1:8088',
+        'http://127.0.0.1:8088',
+        '127.0.0.1:0',
+        '127.0.0.1:65536',
+        '127.0.0.1:8088/api',
+        '[127.0.0.1]:8088',
+      ]) {
+        expect(PanelAddress.tryParse(bad), isNull, reason: bad);
+      }
+    });
+
+    test('validates SSH hosts and public subscription base URLs', () {
+      expect(normalizeSshHost('203.0.113.7'), '203.0.113.7');
+      expect(normalizeSshHost('Example.COM.'), 'example.com');
+      expect(normalizeSshHost('[2001:db8::1]'), '2001:db8::1');
+      expect(normalizeSshHost('2001:db8::1'), '2001:db8::1');
+      expect(normalizeSshHost('user@host'), isNull);
+      expect(normalizeSshHost('host/path'), isNull);
+
+      expect(isPublicBaseUrl('https://sub.example.com'), isTrue);
+      expect(isPublicBaseUrl('http://127.0.0.1:8088'), isFalse);
+      expect(isPublicBaseUrl('http://localhost:8088'), isFalse);
+      expect(isPublicBaseUrl('http://[::1]:8088'), isFalse);
+      expect(isPublicBaseUrl(''), isFalse);
+    });
+
+    test('builds tunnel subscription paths and public subscription URLs', () {
+      expect(
+        panelSubscriptionPath('http://127.0.0.1:8088/sub/tok?format=mihomo'),
+        'sub/tok?format=myntra',
+      );
+      expect(panelSubscriptionPath('/sub/tok'), 'sub/tok?format=myntra');
+      expect(panelSubscriptionPath('vless://a@b:443'), isNull);
+
+      expect(
+        panelPublicSubscriptionUrl(
+          'https://sub.example.com/mintyx',
+          'http://127.0.0.1:8088/sub/tok',
+        ),
+        'https://sub.example.com/mintyx/sub/tok?format=myntra',
+      );
+      expect(
+        panelPublicSubscriptionUrl(
+          'http://127.0.0.1:8088',
+          'http://127.0.0.1:8088/sub/tok',
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('PinnedHostKey', () {
+    Uint8List sshBlob(List<List<int>> fields) {
+      final builder = BytesBuilder();
+      for (final field in fields) {
+        final len = ByteData(4)..setUint32(0, field.length);
+        builder
+          ..add(len.buffer.asUint8List())
+          ..add(field);
+      }
+      return builder.toBytes();
+    }
+
+    Uint8List fpOf(Uint8List blob) {
+      final encoded = base64
+          .encode(sha256.convert(blob).bytes)
+          .replaceAll('=', '');
+      return Uint8List.fromList(utf8.encode('SHA256:$encoded'));
+    }
+
+    test('accepts ed25519, ecdsa-256/384/521 and rsa host keys', () {
+      final ed = PinnedHostKey.tryParse('$fakeSshHostKey comment')!;
+      expect(ed.type, 'ssh-ed25519');
+      expect(ed.canonical, fakeSshHostKey);
+      expect(ed.verifyFingerprint('ssh-ed25519', fpOf(ed.blob)), isTrue);
+      expect(ed.verifyFingerprint('rsa-sha2-512', fpOf(ed.blob)), isFalse);
+      expect(ed.verifyFingerprint('ssh-ed25519', Uint8List(50)), isFalse);
+
+      for (final (curve, pointLen) in [
+        ('nistp256', 65),
+        ('nistp384', 97),
+        ('nistp521', 133),
+      ]) {
+        final type = 'ecdsa-sha2-$curve';
+        final blob = sshBlob([
+          utf8.encode(type),
+          utf8.encode(curve),
+          [0x04, ...List<int>.filled(pointLen - 1, 1)],
+        ]);
+        final pinned = PinnedHostKey.tryParse('$type ${base64.encode(blob)}')!;
+        expect(pinned.verifyFingerprint(type, fpOf(blob)), isTrue);
+        expect(pinned.matchesBlob(blob), isTrue);
+      }
+
+      final rsaBlob = sshBlob([
+        utf8.encode('ssh-rsa'),
+        [0x01, 0x00, 0x01],
+        List<int>.filled(256, 0x55),
+      ]);
+      final rsa = PinnedHostKey.tryParse('ssh-rsa ${base64.encode(rsaBlob)}')!;
+      expect(rsa.verifyFingerprint('rsa-sha2-512', fpOf(rsaBlob)), isTrue);
+      expect(rsa.verifyFingerprint('rsa-sha2-256', fpOf(rsaBlob)), isTrue);
+      expect(rsa.verifyFingerprint('ssh-ed25519', fpOf(rsaBlob)), isFalse);
+    });
+
+    test('rejects malformed or mismatched host keys', () {
+      expect(PinnedHostKey.tryParse(''), isNull);
+      expect(PinnedHostKey.tryParse('ssh-dss AAAA'), isNull);
+      expect(PinnedHostKey.tryParse('ssh-ed25519 not!base64'), isNull);
+      expect(PinnedHostKey.tryParse('$fakeSshHostKey\nextra'), isNull);
+      final wrongType = sshBlob([
+        utf8.encode('ssh-ed25519'),
+        List<int>.filled(32, 1),
+      ]);
+      expect(
+        PinnedHostKey.tryParse('ssh-rsa ${base64.encode(wrongType)}'),
+        isNull,
+      );
     });
   });
 }

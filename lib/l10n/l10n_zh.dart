@@ -4402,4 +4402,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String panelLineNotApplied(String message) {
     return '面板已保存更改，但没能生效：$message';
   }
+
+  @override
+  String get panelOneStepHint => '用 mintyx-deploy 选择 Myntra 一键部署配对';
+
+  @override
+  String get panelManualConnect => '手动直连已公开的面板';
+
+  @override
+  String panelServerAdded(String name) {
+    return '已添加服务器 $name';
+  }
+
+  @override
+  String get panelSshHostKeyChanged =>
+      '服务器 SSH 主机密钥与配对时不同，已拒绝连接。请用 mintyx-deploy 重新配对。';
+
+  @override
+  String get panelSshAuthFailed => 'SSH 密钥认证被服务器拒绝，请重新配对';
+
+  @override
+  String get panelSshChannelFailed => '无法通过 SSH 隧道连到服务器上的面板';
+
+  @override
+  String get panelSshConnectFailed => '无法建立到服务器的 SSH 连接';
+
+  @override
+  String get panelSshKeyInvalid => '这台设备上保存的 SSH 密钥无效，请重新配对';
+
+  @override
+  String get refreshSubscription => '刷新本地订阅';
+
+  @override
+  String get refreshSubscriptions => '刷新全部本地订阅';
+
+  @override
+  String refreshVisitorTip(String name) {
+    return '通过隧道重新拉取 $name 的订阅内容？';
+  }
+
+  @override
+  String get subscriptionRefreshed => '已刷新本地订阅';
 }

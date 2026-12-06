@@ -1340,5 +1340,17 @@
   "panelListSaveFailed": "Impossible d'enregistrer la liste des serveurs",
   "panelLineMissing": "Cette ligne n'existe plus sur le panneau",
   "panelLineRefused": "Le panneau ne peut pas modifier cette ligne : {message}",
-  "panelLineNotApplied": "Le panneau a enregistré la modification mais n'a pas pu l'appliquer : {message}"
+  "panelLineNotApplied": "Le panneau a enregistré la modification mais n'a pas pu l'appliquer : {message}",
+  "panelOneStepHint": "Choisissez Myntra dans mintyx-deploy pour déployer et jumeler en une étape.",
+  "panelManualConnect": "Se connecter manuellement à un panneau public",
+  "panelServerAdded": "Serveur {name} ajouté",
+  "panelSshHostKeyChanged": "La clé d'hôte SSH du serveur ne correspond pas à la clé épinglée. Jumelez-le à nouveau avec mintyx-deploy.",
+  "panelSshAuthFailed": "L'authentification par clé SSH a été refusée ; jumelez le serveur à nouveau",
+  "panelSshChannelFailed": "Le tunnel SSH n'a pas pu joindre le panneau sur le serveur",
+  "panelSshConnectFailed": "Impossible de se connecter au serveur en SSH",
+  "panelSshKeyInvalid": "La clé SSH enregistrée pour ce serveur est invalide ; jumelez-le à nouveau",
+  "refreshSubscription": "Actualiser l'abonnement",
+  "refreshSubscriptions": "Actualiser les abonnements",
+  "refreshVisitorTip": "Récupérer le dernier abonnement de {name} via le tunnel ?",
+  "subscriptionRefreshed": "Abonnement actualisé"
 }

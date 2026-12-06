@@ -1340,5 +1340,17 @@
   "panelListSaveFailed": "サーバーの一覧を保存できませんでした",
   "panelLineMissing": "このラインはパネルにもうありません",
   "panelLineRefused": "パネルはこのラインを変更できません: {message}",
-  "panelLineNotApplied": "パネルは変更を保存しましたが、適用できませんでした: {message}"
+  "panelLineNotApplied": "パネルは変更を保存しましたが、適用できませんでした: {message}",
+  "panelOneStepHint": "mintyx-deploy で Myntra を選ぶと、ワンステップで構築とペアリングができます。",
+  "panelManualConnect": "公開パネルに手動で直接接続",
+  "panelServerAdded": "サーバー {name} を追加しました",
+  "panelSshHostKeyChanged": "サーバーの SSH ホスト鍵がペアリング時と一致しません。mintyx-deploy で再ペアリングしてください。",
+  "panelSshAuthFailed": "SSH 鍵認証がサーバーに拒否されました。再ペアリングしてください",
+  "panelSshChannelFailed": "SSH トンネル経由でサーバー上のパネルに接続できませんでした",
+  "panelSshConnectFailed": "サーバーへの SSH 接続を確立できませんでした",
+  "panelSshKeyInvalid": "このサーバー用に保存された SSH 鍵が無効です。再ペアリングしてください",
+  "refreshSubscription": "サブスクリプションを更新",
+  "refreshSubscriptions": "ローカル購読を更新",
+  "refreshVisitorTip": "トンネル経由で {name} の最新サブスクリプションを取得しますか？",
+  "subscriptionRefreshed": "サブスクリプションを更新しました"
 }

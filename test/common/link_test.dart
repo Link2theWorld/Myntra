@@ -111,6 +111,32 @@ void main() {
     expect(received, isEmpty);
   });
 
+  test('a pair link fires pairCallBack, ignores query params and logs only '
+      'scheme and host', () async {
+    var pairs = 0;
+    final panels = <String>[];
+    final printed = <String>[];
+    final original = debugPrint;
+    debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
+    addTearDown(() => debugPrint = original);
+    await linkManager.initAppLinksListen(
+      received.add,
+      panelCallBack: panels.add,
+      pairCallBack: () => pairs++,
+    );
+
+    await emit('myntra://pair');
+    await emit('myntra://pair?token=mtx_should_never_be_read&secret=123');
+
+    expect(pairs, 2);
+    expect(panels, isEmpty);
+    expect(received, isEmpty);
+    expect(printed, [
+      '[APP] onAppLink: myntra://pair',
+      '[APP] onAppLink: myntra://pair',
+    ]);
+  });
+
   test('a link with a scheme the app does not claim is ignored', () async {
     await listen();
 

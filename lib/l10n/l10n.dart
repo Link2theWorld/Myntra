@@ -8159,6 +8159,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The panel saved the change but could not apply it: {message}'**
   String panelLineNotApplied(String message);
+
+  /// No description provided for @panelOneStepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Deploy and pair in one step by choosing Myntra in mintyx-deploy.'**
+  String get panelOneStepHint;
+
+  /// No description provided for @panelManualConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to a public panel manually'**
+  String get panelManualConnect;
+
+  /// No description provided for @panelServerAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added server {name}'**
+  String panelServerAdded(String name);
+
+  /// No description provided for @panelSshHostKeyChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s SSH host key does not match the pinned key. Pair again with mintyx-deploy.'**
+  String get panelSshHostKeyChanged;
+
+  /// No description provided for @panelSshAuthFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH key authentication was rejected; pair the server again'**
+  String get panelSshAuthFailed;
+
+  /// No description provided for @panelSshChannelFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The SSH tunnel could not reach the panel on the server'**
+  String get panelSshChannelFailed;
+
+  /// No description provided for @panelSshConnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to the server over SSH'**
+  String get panelSshConnectFailed;
+
+  /// No description provided for @panelSshKeyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The SSH key stored for this server is invalid; pair it again'**
+  String get panelSshKeyInvalid;
+
+  /// No description provided for @refreshSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh subscription'**
+  String get refreshSubscription;
+
+  /// No description provided for @refreshSubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh subscriptions'**
+  String get refreshSubscriptions;
+
+  /// No description provided for @refreshVisitorTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch the latest subscription for {name} through the tunnel?'**
+  String refreshVisitorTip(String name);
+
+  /// No description provided for @subscriptionRefreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription refreshed'**
+  String get subscriptionRefreshed;
 }
 
 class _AppLocalizationsDelegate

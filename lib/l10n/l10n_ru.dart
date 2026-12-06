@@ -4709,4 +4709,50 @@ class AppLocalizationsRu extends AppLocalizations {
   String panelLineNotApplied(String message) {
     return 'Панель сохранила изменение, но не смогла его применить: $message';
   }
+
+  @override
+  String get panelOneStepHint =>
+      'Выберите Myntra в mintyx-deploy, чтобы развернуть и подключить сервер за один шаг.';
+
+  @override
+  String get panelManualConnect => 'Подключиться к открытой панели вручную';
+
+  @override
+  String panelServerAdded(String name) {
+    return 'Сервер $name добавлен';
+  }
+
+  @override
+  String get panelSshHostKeyChanged =>
+      'Ключ SSH-хоста сервера не совпадает с закреплённым. Выполните сопряжение снова через mintyx-deploy.';
+
+  @override
+  String get panelSshAuthFailed =>
+      'Сервер отклонил SSH-ключ; выполните сопряжение снова';
+
+  @override
+  String get panelSshChannelFailed =>
+      'Не удалось открыть SSH-туннель к панели на сервере';
+
+  @override
+  String get panelSshConnectFailed =>
+      'Не удалось установить SSH-подключение к серверу';
+
+  @override
+  String get panelSshKeyInvalid =>
+      'Сохранённый SSH-ключ этого сервера повреждён; выполните сопряжение снова';
+
+  @override
+  String get refreshSubscription => 'Обновить подписку';
+
+  @override
+  String get refreshSubscriptions => 'Обновить локальные подписки';
+
+  @override
+  String refreshVisitorTip(String name) {
+    return 'Загрузить свежую подписку для $name через туннель?';
+  }
+
+  @override
+  String get subscriptionRefreshed => 'Подписка обновлена';
 }

@@ -83,13 +83,15 @@ class LinkManager {
       Platform.isAndroid ? androidLinks() : desktopLinks();
 
   /// [panelCallBack] gets a `myntra://panel` link whole, token included.
+  /// [pairCallBack] fires for `myntra://pair` with all query parameters ignored.
   Future<void> initAppLinksListen(
     Function(String url) installConfigCallBack, {
     void Function(String link)? panelCallBack,
+    void Function()? pairCallBack,
   }) async {
     destroy();
     subscription = uriLinkStream().listen((uri) {
-      _handle(uri, installConfigCallBack, panelCallBack);
+      _handle(uri, installConfigCallBack, panelCallBack, pairCallBack);
     });
   }
 
@@ -97,11 +99,16 @@ class LinkManager {
     Uri uri,
     Function(String url) installConfigCallBack,
     void Function(String link)? panelCallBack,
+    void Function()? pairCallBack,
   ) {
     if (!protocolSchemes.contains(uri.scheme)) {
       return;
     }
     commonPrint.log('onAppLink: ${uri.scheme}://${uri.host}');
+    if (uri.isScheme('myntra') && uri.host == 'pair') {
+      pairCallBack?.call();
+      return;
+    }
     if (uri.isScheme('myntra') && uri.host == 'panel') {
       panelCallBack?.call(uri.toString());
       return;

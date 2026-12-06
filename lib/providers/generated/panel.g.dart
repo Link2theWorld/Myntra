@@ -50,6 +50,47 @@ final class SecretStoreProvider
 
 String _$secretStoreHash() => r'b280f809d05583ecb9e20c366360af88c510cb35';
 
+@ProviderFor(pairingInboxDir)
+final pairingInboxDirProvider = PairingInboxDirProvider._();
+
+final class PairingInboxDirProvider
+    extends $FunctionalProvider<Directory?, Directory?, Directory?>
+    with $Provider<Directory?> {
+  PairingInboxDirProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'pairingInboxDirProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$pairingInboxDirHash();
+
+  @$internal
+  @override
+  $ProviderElement<Directory?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  Directory? create(Ref ref) {
+    return pairingInboxDir(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Directory? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Directory?>(value),
+    );
+  }
+}
+
+String _$pairingInboxDirHash() => r'6c4942186757ece312ee11c05874f24a9ee68561';
+
 @ProviderFor(panelApiFactory)
 final panelApiFactoryProvider = PanelApiFactoryProvider._();
 
@@ -90,7 +131,7 @@ final class PanelApiFactoryProvider
   }
 }
 
-String _$panelApiFactoryHash() => r'09b898caf85f3813daf3612756e29d16ee0db898';
+String _$panelApiFactoryHash() => r'617301615bdfc457a532589308837c3ae4678c48';
 
 @ProviderFor(PanelServers)
 final panelServersProvider = PanelServersProvider._();
@@ -124,7 +165,7 @@ final class PanelServersProvider
   }
 }
 
-String _$panelServersHash() => r'48e1444b880f4fa18e3466e76716210f5df84e8a';
+String _$panelServersHash() => r'0a12ccb7e967c49e94488a48cfec274aeb57621a';
 
 abstract class _$PanelServers extends $Notifier<List<PanelServer>> {
   List<PanelServer> build();
@@ -271,7 +312,7 @@ final class PanelApiProvider
   }
 }
 
-String _$panelApiHash() => r'693357ba0521d6fd4b3f45dfcfaea11085382383';
+String _$panelApiHash() => r'5923dc00feb961abbce17d1e33f3975d6ae17add';
 
 final class PanelApiFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<PanelApi>, String> {
@@ -549,7 +590,7 @@ final class PanelActionsProvider extends $NotifierProvider<PanelActions, void> {
   }
 }
 
-String _$panelActionsHash() => r'f8480c531db8826a712f0b2db2a4b07427671eec';
+String _$panelActionsHash() => r'9fa9d939d7999850ff5b506926ee15d0ae49a312';
 
 abstract class _$PanelActions extends $Notifier<void> {
   void build();

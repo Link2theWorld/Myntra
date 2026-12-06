@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:collection/collection.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/pairing_inbox.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/common/secret_store.dart';
@@ -15,19 +17,36 @@ part 'generated/panel.g.dart';
 
 Duration? _noRetry(int retryCount, Object error) => null;
 
-typedef PanelApiFactory = PanelApi Function(PanelServer server, String token);
+typedef PanelApiFactory =
+    PanelApi Function(PanelServer server, PanelSecrets secrets);
+
+typedef PanelInboxResult = ({PanelServer server, int importedLinks});
 
 @Riverpod(keepAlive: true)
 SecretStore? secretStore(Ref ref) => platformSecretStore();
 
 @Riverpod(keepAlive: true)
+Directory? pairingInboxDir(Ref ref) => defaultPairingInboxDir();
+
+@Riverpod(keepAlive: true)
 PanelApiFactory panelApiFactory(Ref ref) =>
-    (server, token) => PanelApi(
-      url: server.url,
-      token: token,
-      fingerprint: server.fingerprint,
-      findProxy: request.proxyFor,
-    );
+    (server, secrets) => server.isSsh
+    ? PanelApi.ssh(
+        host: server.sshHost,
+        port: server.sshPort,
+        user: server.sshUser,
+        hostKey: server.sshHostKey,
+        privateKey: secrets.privateKey,
+        panelAddress: server.panelAddress,
+        token: secrets.token,
+        findProxy: request.proxyFor,
+      )
+    : PanelApi(
+        url: server.url,
+        token: secrets.token,
+        fingerprint: server.fingerprint,
+        findProxy: request.proxyFor,
+      );
 
 @Riverpod(keepAlive: true)
 class PanelServers extends _$PanelServers with AutoDisposeNotifierMixin {
@@ -42,6 +61,11 @@ class PanelServers extends _$PanelServers with AutoDisposeNotifierMixin {
   Future<void> _restore() async {
     final saved = await preferences.getPanelServers();
     if (ref.mounted) value = saved;
+  }
+
+  Future<List<PanelServer>> ensureLoaded() async {
+    await _last;
+    return state;
   }
 
   /// Changes the list only once it is saved, and throws when it is not.
@@ -83,16 +107,32 @@ PanelServer? panelServer(Ref ref, String id) => ref.watch(
 
 @Riverpod(keepAlive: true, retry: _noRetry)
 Future<PanelApi> panelApi(Ref ref, String id) async {
-  final server = ref.watch(panelServerProvider(id));
+  final endpoint = ref.watch(
+    panelServerProvider(id).select(
+      (server) => server == null
+          ? null
+          : (
+              transport: server.transport,
+              url: server.url,
+              fingerprint: server.fingerprint,
+              sshHost: server.sshHost,
+              sshPort: server.sshPort,
+              sshUser: server.sshUser,
+              sshHostKey: server.sshHostKey,
+              panelAddress: server.panelAddress,
+            ),
+    ),
+  );
   final store = ref.watch(secretStoreProvider);
+  final server = endpoint == null ? null : ref.read(panelServerProvider(id));
   if (server == null || store == null) {
     throw const PanelTokenMissingException();
   }
-  final token = await store.read(id);
-  if (token == null || token.isEmpty) {
+  final secrets = PanelSecrets.decode(await store.read(id));
+  if (secrets == null || (server.isSsh && secrets.privateKey.isEmpty)) {
     throw const PanelTokenMissingException();
   }
-  final api = ref.watch(panelApiFactoryProvider)(server, token);
+  final api = ref.watch(panelApiFactoryProvider)(server, secrets);
   ref.onDispose(api.close);
   return api;
 }
@@ -138,36 +178,133 @@ class PanelActions extends _$PanelActions {
     required PanelCertificatePrompt trustCertificate,
   }) async {
     final store = _store;
-    final existing = ref
-        .read(panelServersProvider)
-        .firstWhereOrNull((server) => server.url == pairing.url);
+    final servers = await ref
+        .read(panelServersProvider.notifier)
+        .ensureLoaded();
+    final existing = servers.firstWhereOrNull(
+      (server) => !server.isSsh && server.url == pairing.url,
+    );
     var server = PanelServer(
       id: existing?.id ?? uniqueId,
       name: pairing.name,
       url: pairing.url,
       fingerprint: pairing.fingerprint,
     );
+    final secrets = PanelSecrets(token: pairing.token);
     try {
-      await _probe(server, pairing.token);
+      await _probe(server, secrets);
     } on PanelCertificateException catch (e) {
       if (e.changed || e.presented.isEmpty) rethrow;
       if (!await trustCertificate(e.presented)) return null;
       server = server.copyWith(fingerprint: e.presented);
-      await _probe(server, pairing.token);
+      await _probe(server, secrets);
     }
     final previous = existing == null ? null : await store.read(server.id);
-    await store.write(server.id, pairing.token);
+    await store.write(server.id, secrets.encode());
     try {
       await ref.read(panelServersProvider.notifier).put(server);
     } catch (_) {
-      await _restoreToken(store, server.id, previous);
+      await _restoreSecret(store, server.id, previous);
       rethrow;
     }
     ref.invalidate(panelApiProvider(server.id));
     return server;
   }
 
-  Future<void> _restoreToken(
+  /// Pairs or updates an SSH-tunneled server from a validated inbox request,
+  /// rolling back stored credentials and server metadata if node import fails.
+  Future<PanelInboxResult> pairFromInbox(PairingRequest request) async {
+    final store = _store;
+    final servers = await ref
+        .read(panelServersProvider.notifier)
+        .ensureLoaded();
+    final hostLower = request.sshHost.toLowerCase();
+    final existing = servers.firstWhereOrNull(
+      (server) =>
+          server.isSsh &&
+          server.sshHost.toLowerCase() == hostLower &&
+          server.sshPort == request.sshPort,
+    );
+    final server = PanelServer(
+      id: existing?.id ?? uniqueId,
+      name: request.name,
+      transport: PanelTransport.ssh,
+      sshHost: request.sshHost,
+      sshPort: request.sshPort,
+      sshUser: request.sshUser,
+      sshHostKey: request.sshHostKey,
+      panelAddress: request.panelAddress,
+      visitorProfiles: existing?.visitorProfiles ?? const {},
+    );
+    final secrets = PanelSecrets(
+      token: request.panelToken,
+      privateKey: request.sshPrivateKey,
+    );
+    await _probe(server, secrets);
+    final previousSecret = existing == null
+        ? null
+        : await store.read(server.id);
+    try {
+      await store.write(server.id, secrets.encode());
+    } on Exception {
+      throw const PairingInboxException(
+        PairingErrorCode.store,
+        'Could not save credentials to system secret store',
+      );
+    }
+    try {
+      await ref.read(panelServersProvider.notifier).put(server);
+    } catch (_) {
+      await _restoreSecret(store, server.id, previousSecret);
+      throw const PairingInboxException(
+        PairingErrorCode.store,
+        'Could not save server list',
+      );
+    }
+    var importedLinks = 0;
+    if (request.links.isNotEmpty) {
+      try {
+        importedLinks = await ref
+            .read(profilesActionProvider.notifier)
+            .importShareLinks(request.links);
+      } catch (error) {
+        await _rollbackServer(store, server.id, existing, previousSecret);
+        final message = error is MessageException
+            ? error.message
+            : 'Could not import server links';
+        throw PairingInboxException(PairingErrorCode.import, message);
+      }
+    }
+    ref
+      ..invalidate(panelApiProvider(server.id))
+      ..invalidate(panelOverviewProvider(server.id))
+      ..invalidate(panelLinesProvider(server.id))
+      ..invalidate(panelVisitorsProvider(server.id));
+    return (server: server, importedLinks: importedLinks);
+  }
+
+  Future<void> _rollbackServer(
+    SecretStore store,
+    String id,
+    PanelServer? existing,
+    String? previousSecret,
+  ) async {
+    await _restoreSecret(store, id, previousSecret);
+    try {
+      if (existing == null) {
+        await ref.read(panelServersProvider.notifier).remove(id);
+      } else {
+        await ref.read(panelServersProvider.notifier).put(existing);
+      }
+    } catch (e) {
+      commonPrint.log(
+        'panel list rollback failed: $e',
+        logLevel: LogLevel.warning,
+      );
+    }
+  }
+
+  Future<void> _restoreSecret(
     SecretStore store,
     String id,
     String? previous,
@@ -180,14 +317,14 @@ class PanelActions extends _$PanelActions {
       }
     } on Exception catch (e) {
       commonPrint.log(
-        'panel token rollback failed: $e',
+        'panel secret rollback failed: $e',
         logLevel: LogLevel.warning,
       );
     }
   }
 
-  Future<void> _probe(PanelServer server, String token) async {
-    final api = ref.read(panelApiFactoryProvider)(server, token);
+  Future<void> _probe(PanelServer server, PanelSecrets secrets) async {
+    final api = ref.read(panelApiFactoryProvider)(server, secrets);
     try {
       await api.status();
     } finally {
@@ -202,6 +339,13 @@ class PanelActions extends _$PanelActions {
   }
 
   Future<PanelApi> _api(String id) => ref.read(panelApiProvider(id).future);
+
+  Future<Uri> openInBrowser(PanelServer server) async {
+    if (!server.isSsh) {
+      return Uri.parse(server.url);
+    }
+    return (await _api(server.id)).openBrowserUrl();
+  }
 
   Future<void> restartEngine(String id) async {
     await (await _api(id)).restartEngine();
@@ -227,17 +371,148 @@ class PanelActions extends _$PanelActions {
 
   /// False when this device already has the visitor's subscription.
   Future<bool> importVisitor(PanelServer server, PanelVisitor visitor) async {
-    final url = await (await _api(server.id)).subscriptionUrl(visitor.id);
-    if (ref.read(profilesProvider).any((profile) => profile.url == url)) {
+    final api = await _api(server.id);
+    if (!server.isSsh) {
+      final url = await api.subscriptionUrl(visitor.id);
+      if (ref.read(profilesProvider).any((profile) => profile.url == url)) {
+        return false;
+      }
+      await ref
+          .read(profilesActionProvider.notifier)
+          .addProfileFromLink(
+            url,
+            label: '${server.name} · ${visitor.name}',
+            navigate: false,
+          );
+      return true;
+    }
+    var baseUrl = '';
+    try {
+      baseUrl = (await api.settings()).subscriptionBaseUrl;
+    } on PanelException {
+      baseUrl = '';
+    }
+    final rawShare = await api.rawShareSubscriptionUrl(visitor.id);
+    if (isPublicBaseUrl(baseUrl)) {
+      final publicUrl = panelPublicSubscriptionUrl(baseUrl, rawShare);
+      if (publicUrl != null) {
+        if (ref
+            .read(profilesProvider)
+            .any((profile) => profile.url == publicUrl)) {
+          return false;
+        }
+        await ref
+            .read(profilesActionProvider.notifier)
+            .addProfileFromLink(
+              publicUrl,
+              label: '${server.name} · ${visitor.name}',
+              navigate: false,
+            );
+        return true;
+      }
+    }
+    final latest = ref.read(panelServerProvider(server.id)) ?? server;
+    final existingId = latest.visitorProfiles[visitor.id];
+    if (existingId != null &&
+        ref.read(profilesProvider).getProfile(existingId) != null) {
       return false;
     }
+    final saved = await _fetchAndSaveLocalSubscription(
+      api,
+      server: latest,
+      visitorId: visitor.id,
+      visitorName: visitor.name,
+      rawShare: rawShare,
+    );
     await ref
-        .read(profilesActionProvider.notifier)
-        .addProfileFromLink(
-          url,
-          label: '${server.name} · ${visitor.name}',
-          navigate: false,
+        .read(panelServersProvider.notifier)
+        .put(
+          latest.copyWith(
+            visitorProfiles: {...latest.visitorProfiles, visitor.id: saved.id},
+          ),
         );
     return true;
+  }
+
+  Future<void> refreshVisitorSubscription(
+    PanelServer server,
+    PanelVisitor visitor,
+  ) async {
+    final api = await _api(server.id);
+    final rawShare = await api.rawShareSubscriptionUrl(visitor.id);
+    final latest = ref.read(panelServerProvider(server.id)) ?? server;
+    final existingId = latest.visitorProfiles[visitor.id];
+    final saved = await _fetchAndSaveLocalSubscription(
+      api,
+      server: latest,
+      visitorId: visitor.id,
+      visitorName: visitor.name,
+      rawShare: rawShare,
+      existingId: existingId,
+    );
+    if (existingId != saved.id) {
+      await ref
+          .read(panelServersProvider.notifier)
+          .put(
+            latest.copyWith(
+              visitorProfiles: {
+                ...latest.visitorProfiles,
+                visitor.id: saved.id,
+              },
+            ),
+          );
+    }
+  }
+
+  Future<int> refreshLocalSubscriptions(PanelServer server) async {
+    final latest = ref.read(panelServerProvider(server.id)) ?? server;
+    final profiles = ref.read(profilesProvider);
+    final entries = [
+      for (final MapEntry(key: visitorId, value: profileId)
+          in latest.visitorProfiles.entries)
+        if (profiles.getProfile(profileId) case final profile?)
+          (visitorId: visitorId, profile: profile),
+    ];
+    if (entries.isEmpty) {
+      return 0;
+    }
+    final api = await _api(latest.id);
+    for (final entry in entries) {
+      final rawShare = await api.rawShareSubscriptionUrl(entry.visitorId);
+      await _fetchAndSaveLocalSubscription(
+        api,
+        server: latest,
+        visitorId: entry.visitorId,
+        visitorName: entry.profile.realLabel,
+        rawShare: rawShare,
+        existingId: entry.profile.id,
+      );
+    }
+    return entries.length;
+  }
+
+  Future<Profile> _fetchAndSaveLocalSubscription(
+    PanelApi api, {
+    required PanelServer server,
+    required int visitorId,
+    required String visitorName,
+    required String rawShare,
+    int? existingId,
+  }) async {
+    final path = panelSubscriptionPath(rawShare);
+    if (path == null) {
+      throw const PanelException.notPanel();
+    }
+    final payload = await api.fetchSubscription(path);
+    return ref
+        .read(profilesActionProvider.notifier)
+        .saveLocalProfileBytes(
+          payload.bytes,
+          label: '${server.name} · $visitorName',
+          existingId: existingId,
+          subscriptionInfo: payload.subscriptionUserInfo == null
+              ? null
+              : SubscriptionInfo.formHString(payload.subscriptionUserInfo),
+        );
   }
 }

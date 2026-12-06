@@ -4759,4 +4759,51 @@ class AppLocalizationsFr extends AppLocalizations {
   String panelLineNotApplied(String message) {
     return 'Le panneau a enregistré la modification mais n\'a pas pu l\'appliquer : $message';
   }
+
+  @override
+  String get panelOneStepHint =>
+      'Choisissez Myntra dans mintyx-deploy pour déployer et jumeler en une étape.';
+
+  @override
+  String get panelManualConnect =>
+      'Se connecter manuellement à un panneau public';
+
+  @override
+  String panelServerAdded(String name) {
+    return 'Serveur $name ajouté';
+  }
+
+  @override
+  String get panelSshHostKeyChanged =>
+      'La clé d\'hôte SSH du serveur ne correspond pas à la clé épinglée. Jumelez-le à nouveau avec mintyx-deploy.';
+
+  @override
+  String get panelSshAuthFailed =>
+      'L\'authentification par clé SSH a été refusée ; jumelez le serveur à nouveau';
+
+  @override
+  String get panelSshChannelFailed =>
+      'Le tunnel SSH n\'a pas pu joindre le panneau sur le serveur';
+
+  @override
+  String get panelSshConnectFailed =>
+      'Impossible de se connecter au serveur en SSH';
+
+  @override
+  String get panelSshKeyInvalid =>
+      'La clé SSH enregistrée pour ce serveur est invalide ; jumelez-le à nouveau';
+
+  @override
+  String get refreshSubscription => 'Actualiser l\'abonnement';
+
+  @override
+  String get refreshSubscriptions => 'Actualiser les abonnements';
+
+  @override
+  String refreshVisitorTip(String name) {
+    return 'Récupérer le dernier abonnement de $name via le tunnel ?';
+  }
+
+  @override
+  String get subscriptionRefreshed => 'Abonnement actualisé';
 }

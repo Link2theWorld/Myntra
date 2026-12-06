@@ -181,6 +181,15 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
           appLocalizations.panelLineNotApplied(message),
         PanelTokenMissingException() => appLocalizations.panelTokenMissing,
         PanelListSaveException() => appLocalizations.panelListSaveFailed,
+        PanelSshException(issue: PanelSshIssue.hostKeyMismatch) =>
+          appLocalizations.panelSshHostKeyChanged,
+        PanelSshException(issue: PanelSshIssue.authFailed) =>
+          appLocalizations.panelSshAuthFailed,
+        PanelSshException(issue: PanelSshIssue.channelFailed) =>
+          appLocalizations.panelSshChannelFailed,
+        PanelSshException(issue: PanelSshIssue.invalidKey) =>
+          appLocalizations.panelSshKeyInvalid,
+        PanelSshException() => appLocalizations.panelSshConnectFailed,
         SecretStoreException() => appLocalizations.panelSecretStoreFailed,
         _ => error.toString(),
       };

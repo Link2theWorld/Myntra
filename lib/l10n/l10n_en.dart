@@ -4705,4 +4705,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String panelLineNotApplied(String message) {
     return 'The panel saved the change but could not apply it: $message';
   }
+
+  @override
+  String get panelOneStepHint =>
+      'Deploy and pair in one step by choosing Myntra in mintyx-deploy.';
+
+  @override
+  String get panelManualConnect => 'Connect to a public panel manually';
+
+  @override
+  String panelServerAdded(String name) {
+    return 'Added server $name';
+  }
+
+  @override
+  String get panelSshHostKeyChanged =>
+      'The server\'s SSH host key does not match the pinned key. Pair again with mintyx-deploy.';
+
+  @override
+  String get panelSshAuthFailed =>
+      'SSH key authentication was rejected; pair the server again';
+
+  @override
+  String get panelSshChannelFailed =>
+      'The SSH tunnel could not reach the panel on the server';
+
+  @override
+  String get panelSshConnectFailed =>
+      'Could not connect to the server over SSH';
+
+  @override
+  String get panelSshKeyInvalid =>
+      'The SSH key stored for this server is invalid; pair it again';
+
+  @override
+  String get refreshSubscription => 'Refresh subscription';
+
+  @override
+  String get refreshSubscriptions => 'Refresh subscriptions';
+
+  @override
+  String refreshVisitorTip(String name) {
+    return 'Fetch the latest subscription for $name through the tunnel?';
+  }
+
+  @override
+  String get subscriptionRefreshed => 'Subscription refreshed';
 }

@@ -4756,4 +4756,49 @@ class AppLocalizationsEs extends AppLocalizations {
   String panelLineNotApplied(String message) {
     return 'El panel guardó el cambio pero no pudo aplicarlo: $message';
   }
+
+  @override
+  String get panelOneStepHint =>
+      'Elige Myntra en mintyx-deploy para desplegar y emparejar en un paso.';
+
+  @override
+  String get panelManualConnect => 'Conectar manualmente a un panel público';
+
+  @override
+  String panelServerAdded(String name) {
+    return 'Servidor $name añadido';
+  }
+
+  @override
+  String get panelSshHostKeyChanged =>
+      'La clave de host SSH del servidor no coincide con la fijada. Vuelve a emparejar con mintyx-deploy.';
+
+  @override
+  String get panelSshAuthFailed =>
+      'El servidor rechazó la clave SSH; vuelve a emparejar el servidor';
+
+  @override
+  String get panelSshChannelFailed =>
+      'El túnel SSH no pudo llegar al panel del servidor';
+
+  @override
+  String get panelSshConnectFailed => 'No se pudo conectar al servidor por SSH';
+
+  @override
+  String get panelSshKeyInvalid =>
+      'La clave SSH guardada para este servidor no es válida; vuelve a emparejarlo';
+
+  @override
+  String get refreshSubscription => 'Actualizar suscripción';
+
+  @override
+  String get refreshSubscriptions => 'Actualizar suscripciones';
+
+  @override
+  String refreshVisitorTip(String name) {
+    return '¿Obtener la última suscripción de $name a través del túnel?';
+  }
+
+  @override
+  String get subscriptionRefreshed => 'Suscripción actualizada';
 }

@@ -4532,4 +4532,45 @@ class AppLocalizationsKo extends AppLocalizations {
   String panelLineNotApplied(String message) {
     return '패널이 변경 사항을 저장했지만 적용하지 못했습니다: $message';
   }
+
+  @override
+  String get panelOneStepHint => 'mintyx-deploy에서 Myntra를 선택해 한 번에 배포하고 연결하세요.';
+
+  @override
+  String get panelManualConnect => '공개 패널에 직접 수동 연결';
+
+  @override
+  String panelServerAdded(String name) {
+    return '서버 $name을(를) 추가했습니다';
+  }
+
+  @override
+  String get panelSshHostKeyChanged =>
+      '서버의 SSH 호스트 키가 고정된 키와 일치하지 않습니다. mintyx-deploy로 다시 연결하세요.';
+
+  @override
+  String get panelSshAuthFailed => '서버가 SSH 키 인증을 거부했습니다. 서버를 다시 연결하세요';
+
+  @override
+  String get panelSshChannelFailed => 'SSH 터널로 서버의 패널에 연결할 수 없습니다';
+
+  @override
+  String get panelSshConnectFailed => '서버에 SSH로 연결할 수 없습니다';
+
+  @override
+  String get panelSshKeyInvalid => '이 서버에 저장된 SSH 키가 올바르지 않습니다. 다시 연결하세요';
+
+  @override
+  String get refreshSubscription => '구독 새로 고침';
+
+  @override
+  String get refreshSubscriptions => '로컬 구독 새로 고침';
+
+  @override
+  String refreshVisitorTip(String name) {
+    return '터널을 통해 $name의 최신 구독을 가져올까요?';
+  }
+
+  @override
+  String get subscriptionRefreshed => '구독을 새로 고쳤습니다';
 }

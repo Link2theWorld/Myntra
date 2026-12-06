@@ -1340,5 +1340,17 @@
   "panelListSaveFailed": "Не удалось сохранить список серверов",
   "panelLineMissing": "Этой линии на панели больше нет",
   "panelLineRefused": "Панель не может изменить эту линию: {message}",
-  "panelLineNotApplied": "Панель сохранила изменение, но не смогла его применить: {message}"
+  "panelLineNotApplied": "Панель сохранила изменение, но не смогла его применить: {message}",
+  "panelOneStepHint": "Выберите Myntra в mintyx-deploy, чтобы развернуть и подключить сервер за один шаг.",
+  "panelManualConnect": "Подключиться к открытой панели вручную",
+  "panelServerAdded": "Сервер {name} добавлен",
+  "panelSshHostKeyChanged": "Ключ SSH-хоста сервера не совпадает с закреплённым. Выполните сопряжение снова через mintyx-deploy.",
+  "panelSshAuthFailed": "Сервер отклонил SSH-ключ; выполните сопряжение снова",
+  "panelSshChannelFailed": "Не удалось открыть SSH-туннель к панели на сервере",
+  "panelSshConnectFailed": "Не удалось установить SSH-подключение к серверу",
+  "panelSshKeyInvalid": "Сохранённый SSH-ключ этого сервера повреждён; выполните сопряжение снова",
+  "refreshSubscription": "Обновить подписку",
+  "refreshSubscriptions": "Обновить локальные подписки",
+  "refreshVisitorTip": "Загрузить свежую подписку для {name} через туннель?",
+  "subscriptionRefreshed": "Подписка обновлена"
 }
