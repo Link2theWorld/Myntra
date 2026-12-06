@@ -1054,7 +1054,7 @@ final class NodeSpeedsProvider
   }
 }
 
-String _$nodeSpeedsHash() => r'0a081fde918307cded47700bc03a0c688b78e3ba';
+String _$nodeSpeedsHash() => r'a50b49e211aa2411b8087dd52e8bd768a5f38dd7';
 
 /// Each node's rates over the Core's last second; idle nodes are absent.
 
