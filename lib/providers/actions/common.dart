@@ -840,6 +840,20 @@ class CommonAction extends _$CommonAction {
     final failure = system.isMacOS
         ? await takeMacosInstallFailure(await macosInstallFailurePath)
         : null;
+    if (macosAppUpdate case final macos?) {
+      try {
+        await dropRetainedAppBefore(
+          rollbackFloor,
+          await macosPreviousAppPath,
+          macos.bundle,
+        );
+      } catch (error) {
+        commonPrint.log(
+          'Removing the kept app failed: ${compactError(error)}',
+          logLevel: LogLevel.warning,
+        );
+      }
+    }
     await clearUpdateDownloads();
     if (failure == null) return;
     commonPrint.log(
