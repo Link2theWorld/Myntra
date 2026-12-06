@@ -1,3 +1,7 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/models.dart';
@@ -9,6 +13,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/app_paths.dart';
 import '../helpers/context_menu.dart';
 import '../helpers/test_app.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -40,6 +45,36 @@ class _SlowIconSets extends _TestIconSets {
   Stream<List<IconSet>> build() => Stream.fromFuture(
     Future.delayed(const Duration(milliseconds: 100), () => initial),
   );
+}
+
+class _IconSetFilePicker extends FilePickerPlatform {
+  @override
+  Future<PlatformFile?> pickFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async => _UnreadableIconSetFile();
+}
+
+final class _UnreadableIconSetFile extends PlatformFile {
+  @override
+  String get name => 'unreadable.json';
+
+  @override
+  Future<Uint8List> readAsBytes() async {
+    throw const FileSystemException('Could not read selected icon set');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _RecordingIconSetsAction extends IconSetsAction {
@@ -173,6 +208,32 @@ void main() {
 
     expect(find.text('Not a valid icon set'), findsOne);
     expect(action.imported, isEmpty);
+  });
+
+  group('file import', () {
+    setUp(() => useAppPaths(Directory.systemTemp));
+
+    testWidgets(
+      'shows an error when the selected icon-set file cannot be read',
+      (tester) async {
+        final previousPicker = FilePickerPlatform.instance;
+        FilePickerPlatform.instance = _IconSetFilePicker();
+        addTearDown(() => FilePickerPlatform.instance = previousPicker);
+        final iconSets = _TestIconSets(const []);
+        await _pumpView(tester, iconSets: iconSets);
+
+        await tester.tap(find.byTooltip('Add'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Import from file'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('Could not read selected icon set'),
+          findsOne,
+        );
+        expect(iconSets.saved, isEmpty);
+      },
+    );
   });
 
   testWidgets('a set is deleted only after confirming', (tester) async {
