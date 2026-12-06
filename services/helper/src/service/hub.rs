@@ -273,12 +273,16 @@ enum StopDecision {
     SessionMismatch,
 }
 
-fn core_path() -> Result<PathBuf, Error> {
+pub(super) fn beside_helper(name: &str) -> Result<PathBuf, Error> {
     let helper_path = std::env::current_exe()?;
     let directory = helper_path
         .parent()
         .ok_or_else(|| Error::other("helper executable has no parent directory"))?;
-    Ok(directory.join(env!("CORE_NAME")))
+    Ok(directory.join(name))
+}
+
+fn core_path() -> Result<PathBuf, Error> {
+    beside_helper(env!("CORE_NAME"))
 }
 
 fn open_core(path: &Path) -> Result<File, Error> {

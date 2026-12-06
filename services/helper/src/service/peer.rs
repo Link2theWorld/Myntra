@@ -1,12 +1,14 @@
 use crate::service::hub::{
-    ensure_core_sha256_configured, log_message, release_managed_core_on_shutdown, routes,
+    beside_helper, ensure_core_sha256_configured, log_message, release_managed_core_on_shutdown,
+    routes,
 };
-use crate::service::owner::{client_pid, same_sid, TcpConnection};
+use crate::service::owner::{client_pid, same_image_path, same_sid, TcpConnection};
 
 use std::ffi::c_void;
 use std::future::Future;
 use std::io::{Error, Result as IoResult};
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
+use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::ptr::{null, null_mut};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -28,7 +30,8 @@ use windows_sys::Win32::System::Registry::{
     KEY_SET_VALUE, REG_DWORD, REG_OPTION_VOLATILE,
 };
 use windows_sys::Win32::System::Threading::{
-    OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
+    OpenProcess, OpenProcessToken, QueryFullProcessImageNameW, PROCESS_NAME_WIN32,
+    PROCESS_QUERY_LIMITED_INFORMATION,
 };
 
 const AF_INET: u32 = 2;
@@ -38,6 +41,7 @@ const PORT_KEY: &str = r"SYSTEM\CurrentControlSet\Services\MyntraHelperService\R
 const PORT_VALUE: &str = "Port";
 const TABLE_ATTEMPTS: usize = 5;
 const ACCEPT_RETRY_DELAY: Duration = Duration::from_secs(1);
+const MAX_IMAGE_PATH: usize = 32_768;
 
 static REJECTION_LOGGED: AtomicBool = AtomicBool::new(false);
 
@@ -52,16 +56,22 @@ impl Drop for Handle {
     }
 }
 
+fn open_process(pid: u32) -> IoResult<Handle> {
+    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    if process == 0 {
+        return Err(Error::last_os_error());
+    }
+    Ok(Handle(process))
+}
+
 pub fn process_sid(pid: u32) -> IoResult<String> {
+    process_account(&open_process(pid)?)
+}
+
+fn process_account(process: &Handle) -> IoResult<String> {
     // SAFETY: both handles are owned by a Handle; the u64 buffer gives the
     // pointer-bearing TOKEN_USER the alignment it needs.
     unsafe {
-        let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
-        if process == 0 {
-            return Err(Error::last_os_error());
-        }
-        let process = Handle(process);
-
         let mut token: HANDLE = 0;
         if OpenProcessToken(process.0, TOKEN_QUERY, &mut token) == 0 {
             return Err(Error::last_os_error());
@@ -87,6 +97,34 @@ pub fn process_sid(pid: u32) -> IoResult<String> {
         let user = &*(buffer.as_ptr() as *const TOKEN_USER);
         sid_to_string(user.User.Sid)
     }
+}
+
+fn process_image(process: &Handle) -> IoResult<String> {
+    let mut buffer = vec![0u16; MAX_IMAGE_PATH];
+    let mut length = buffer.len() as u32;
+    // SAFETY: `length` is the buffer's capacity in UTF-16 units, which bounds the write.
+    let status = unsafe {
+        QueryFullProcessImageNameW(
+            process.0,
+            PROCESS_NAME_WIN32,
+            buffer.as_mut_ptr(),
+            &mut length,
+        )
+    };
+    if status == 0 {
+        return Err(Error::last_os_error());
+    }
+    String::from_utf16(&buffer[..length as usize]).map_err(Error::other)
+}
+
+/// The client's path is compared as reported, never opened: an image on a share
+/// would otherwise make SYSTEM authenticate to it.
+fn is_app_image(image: &str, app_image: &Path) -> bool {
+    let matches = |path: &Path| {
+        path.to_str()
+            .is_some_and(|path| same_image_path(image, path))
+    };
+    matches(app_image) || std::fs::canonicalize(app_image).is_ok_and(|resolved| matches(&resolved))
 }
 
 unsafe fn sid_to_string(sid: *mut c_void) -> IoResult<String> {
@@ -148,7 +186,7 @@ fn socket_address(address: u32, port: u32) -> SocketAddrV4 {
     )
 }
 
-fn is_owner_connection(stream: &TcpStream, owner_sid: &str) -> bool {
+fn is_owner_connection(stream: &TcpStream, owner_sid: &str, app_image: &Path) -> bool {
     let (Ok(SocketAddr::V4(client)), Ok(SocketAddr::V4(server))) =
         (stream.peer_addr(), stream.local_addr())
     else {
@@ -160,15 +198,20 @@ fn is_owner_connection(stream: &TcpStream, owner_sid: &str) -> bool {
     let Some(pid) = client_pid(&connections, client, server) else {
         return false;
     };
-    matches!(process_sid(pid), Ok(sid) if same_sid(&sid, owner_sid))
+    let Ok(process) = open_process(pid) else {
+        return false;
+    };
+    matches!(process_account(&process), Ok(sid) if same_sid(&sid, owner_sid))
+        && matches!(process_image(&process), Ok(image) if is_app_image(&image, app_image))
 }
 
 /// Loopback TCP has no peer credential, so the TCP table names the process
 /// holding the client end, and that process must run as the account the Helper
-/// was installed for.
+/// was installed for and be the app installed beside it.
 struct AuthorizedIncoming {
     listener: TcpListener,
     owner_sid: String,
+    app_image: PathBuf,
     retry: Option<Pin<Box<Sleep>>>,
 }
 
@@ -186,12 +229,12 @@ impl Stream for AuthorizedIncoming {
             }
             match self.listener.poll_accept(context) {
                 Poll::Ready(Ok((stream, _))) => {
-                    if is_owner_connection(&stream, &self.owner_sid) {
+                    if is_owner_connection(&stream, &self.owner_sid, &self.app_image) {
                         return Poll::Ready(Some(Ok(stream)));
                     }
                     if !REJECTION_LOGGED.swap(true, Ordering::Relaxed) {
                         log_message(
-                            "Helper refused a connection from an account other than its owner"
+                            "Helper refused a connection from a process other than its owner's app"
                                 .to_string(),
                         );
                     }
@@ -271,6 +314,8 @@ where
     S: FnOnce() -> anyhow::Result<()>,
 {
     ensure_core_sha256_configured()?;
+    let app_image = beside_helper(env!("APP_NAME"))
+        .map_err(|error| anyhow::anyhow!("locate the app beside the helper: {error}"))?;
 
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
         .await
@@ -285,6 +330,7 @@ where
     let incoming = AuthorizedIncoming {
         listener,
         owner_sid,
+        app_image,
         retry: None,
     };
     warp::serve(routes())
@@ -331,14 +377,33 @@ mod tests {
         assert!(process_sid(u32::MAX - 3).is_err());
     }
 
+    #[test]
+    fn reads_the_image_of_a_process() {
+        let image = process_image(&open_process(std::process::id()).unwrap()).unwrap();
+        let own_image = std::env::current_exe().unwrap();
+
+        assert!(is_app_image(&image, &own_image), "{image}");
+        assert!(
+            is_app_image(&image, &std::fs::canonicalize(&own_image).unwrap()),
+            "{image}"
+        );
+    }
+
     #[tokio::test]
-    async fn admits_the_owner_and_refuses_any_other_account() {
+    async fn admits_only_the_owners_app() {
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
         let _client = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
         let (accepted, _) = listener.accept().await.unwrap();
         let owner = process_sid(std::process::id()).unwrap();
+        let own_image = std::env::current_exe().unwrap();
+        let app_image = beside_helper(env!("APP_NAME")).unwrap();
 
-        assert!(is_owner_connection(&accepted, &owner));
-        assert!(!is_owner_connection(&accepted, "S-1-5-21-1-2-3-1001"));
+        assert!(is_owner_connection(&accepted, &owner, &own_image));
+        assert!(!is_owner_connection(
+            &accepted,
+            "S-1-5-21-1-2-3-1001",
+            &own_image
+        ));
+        assert!(!is_owner_connection(&accepted, &owner, &app_image));
     }
 }
