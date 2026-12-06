@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/common/release_signature.dart';
 import 'package:fl_clash/common/release_version.dart';
@@ -21,6 +22,7 @@ class Request {
 
   late final Dio dio;
   late final Dio _clashDio;
+  final _pinnedDios = <String, Dio>{};
 
   /// Refuses an untrusted certificate even with the certificate check turned
   /// off, because what it fetches is installed, on Windows as administrator.
@@ -38,17 +40,7 @@ class Request {
 
   Request() {
     dio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
-    _clashDio = Dio();
-    _clashDio.httpClientAdapter = IOHttpClientAdapter(
-      createHttpClient: () {
-        final client = HttpClient();
-        client.findProxy = (Uri uri) {
-          client.userAgent = globalState.ua;
-          return _findProxy(uri);
-        };
-        return client;
-      },
-    );
+    _clashDio = _downloadDio(HttpClient.new);
     releaseDio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
     releaseDio.httpClientAdapter = IOHttpClientAdapter(
       createHttpClient: () {
@@ -56,6 +48,41 @@ class Request {
           ..badCertificateCallback = ((_, _, _) => false)
           ..findProxy = _findProxy;
       },
+    );
+  }
+
+  /// The route subscription downloads take, through the tunnel when it runs.
+  String proxyFor(Uri uri) => _findProxy(uri);
+
+  Dio _downloadDio(
+    HttpClient Function() createHttpClient, {
+    ValidateCertificate? validateCertificate,
+  }) {
+    return Dio()
+      ..httpClientAdapter = IOHttpClientAdapter(
+        createHttpClient: () {
+          final client = createHttpClient();
+          client.findProxy = (Uri uri) {
+            client.userAgent = globalState.ua;
+            return _findProxy(uri);
+          };
+          return client;
+        },
+        validateCertificate: validateCertificate,
+      );
+  }
+
+  /// A paired panel's subscriptions come from behind the certificate pinned
+  /// for it, which the system may not trust.
+  Future<Dio> _downloaderFor(Uri uri) async {
+    final pin = panelPinFor(await preferences.getPanelServers(), uri);
+    if (pin.isEmpty) {
+      return _clashDio;
+    }
+    return _pinnedDios[pin] ??= _downloadDio(
+      () => panelHttpClient(pin),
+      validateCertificate: (certificate, _, _) =>
+          certificateMatchesPin(certificate, pin),
     );
   }
 
@@ -67,10 +94,14 @@ class Request {
     return FlClashHttpOverrides.findProxyForReader(read, uri);
   }
 
-  Future<Response<T>> _download<T>(String url, ResponseType responseType) {
+  Future<Response<T>> _download<T>(
+    String url,
+    ResponseType responseType,
+  ) async {
     final target = downloadTarget(url);
     final cancelToken = CancelToken();
-    return _clashDio
+    final downloader = await _downloaderFor(target.uri);
+    return downloader
         .getUri<T>(
           target.uri,
           options: Options(responseType: responseType, headers: target.headers),
@@ -227,12 +258,15 @@ class Request {
     return {'tag_name': segments[tagIndex]};
   }
 
+  /// [keepSignedChecksums] leaves the signed listing beside the file, for
+  /// the Windows Helper to check again before it runs the installer.
   Future<String> downloadVerifiedRelease({
     required String tag,
     required String name,
     required String directory,
     ProgressCallback? onReceiveProgress,
     CancelToken? cancelToken,
+    bool keepSignedChecksums = false,
   }) async {
     final checksums = updateChecksumsName(tag);
     final sums = await _releaseFile(
@@ -244,10 +278,16 @@ class Request {
       ),
     );
     final sumsBytes = sums.data ?? const <int>[];
-    await _verifyChecksums(tag, sumsBytes, cancelToken);
+    final signature = await _verifyChecksums(tag, sumsBytes, cancelToken);
     final expected = releaseChecksum(utf8.decode(sumsBytes), name);
     if (expected == null) {
       throw ReleaseFileMissingException(name);
+    }
+    if (keepSignedChecksums) {
+      await File(join(directory, checksums)).writeAsBytes(sumsBytes);
+      await File(
+        join(directory, updateSignatureName(tag)),
+      ).writeAsString(signature);
     }
     final path = join(directory, name);
     final uri = releaseAssetUri(tag, name);
@@ -276,7 +316,7 @@ class Request {
   }
 
   // Not ReleaseFileMissing: its release page link serves the unverified file.
-  Future<void> _verifyChecksums(
+  Future<String> _verifyChecksums(
     String tag,
     List<int> sums,
     CancelToken? cancelToken,
@@ -295,14 +335,16 @@ class Request {
       }
       rethrow;
     }
+    final text = signature.data ?? '';
     final verified = await verifyReleaseChecksums(
       sums,
-      signature.data ?? '',
+      text,
       publicKey: updatePublicKey,
     );
     if (!verified) {
       throw ReleaseNotVerifiedException(name);
     }
+    return text;
   }
 }
 

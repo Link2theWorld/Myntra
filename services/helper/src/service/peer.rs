@@ -45,7 +45,7 @@ const MAX_IMAGE_PATH: usize = 32_768;
 
 static REJECTION_LOGGED: AtomicBool = AtomicBool::new(false);
 
-struct Handle(HANDLE);
+pub(super) struct Handle(pub(super) HANDLE);
 
 impl Drop for Handle {
     fn drop(&mut self) {
@@ -69,23 +69,29 @@ pub fn process_sid(pid: u32) -> IoResult<String> {
 }
 
 fn process_account(process: &Handle) -> IoResult<String> {
-    // SAFETY: both handles are owned by a Handle; the u64 buffer gives the
-    // pointer-bearing TOKEN_USER the alignment it needs.
+    // SAFETY: the token is owned by a Handle.
     unsafe {
         let mut token: HANDLE = 0;
         if OpenProcessToken(process.0, TOKEN_QUERY, &mut token) == 0 {
             return Err(Error::last_os_error());
         }
         let token = Handle(token);
+        token_sid(token.0)
+    }
+}
 
+pub(super) fn token_sid(token: HANDLE) -> IoResult<String> {
+    // SAFETY: the caller owns the token; the u64 buffer gives the
+    // pointer-bearing TOKEN_USER the alignment it needs.
+    unsafe {
         let mut length = 0u32;
-        GetTokenInformation(token.0, TokenUser, null_mut(), 0, &mut length);
+        GetTokenInformation(token, TokenUser, null_mut(), 0, &mut length);
         if length == 0 {
             return Err(Error::last_os_error());
         }
         let mut buffer = vec![0u64; (length as usize).div_ceil(8)];
         if GetTokenInformation(
-            token.0,
+            token,
             TokenUser,
             buffer.as_mut_ptr() as *mut c_void,
             length,
@@ -127,7 +133,7 @@ fn is_app_image(image: &str, app_image: &Path) -> bool {
     matches(app_image) || std::fs::canonicalize(app_image).is_ok_and(|resolved| matches(&resolved))
 }
 
-unsafe fn sid_to_string(sid: *mut c_void) -> IoResult<String> {
+pub(super) unsafe fn sid_to_string(sid: *mut c_void) -> IoResult<String> {
     let mut wide: *mut u16 = null_mut();
     if ConvertSidToStringSidW(sid, &mut wide) == 0 {
         return Err(Error::last_os_error());

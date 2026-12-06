@@ -27,6 +27,9 @@ class _RecordingListener with WindowListener {
 
   @override
   void onWindowScreensSeen() => log.add('screensSeen');
+
+  @override
+  void onWindowEndSession() => log.add('endSession');
 }
 
 class _SelfRemovingListener with WindowListener {
@@ -73,7 +76,8 @@ void main() {
       ..emit(WindowEvent.shouldTerminate)
       ..emit(WindowEvent.activate)
       ..emit(WindowEvent.screensUnseen)
-      ..emit(WindowEvent.screensSeen);
+      ..emit(WindowEvent.screensSeen)
+      ..emit(WindowEvent.endSession);
 
     expect(listener.log, [
       'event:close',
@@ -88,6 +92,8 @@ void main() {
       'screensUnseen',
       'event:screensSeen',
       'screensSeen',
+      'event:endSession',
+      'endSession',
     ]);
   });
 

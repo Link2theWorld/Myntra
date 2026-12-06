@@ -186,9 +186,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logcatDesc => 'Turning off Logcat hides the logs entry.';
 
   @override
-  String get autoCheckUpdate => 'Auto check for updates';
-
-  @override
   String get updateChannel => 'Update channel';
 
   @override
@@ -4141,6 +4138,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'The update file is not in the release. Download it from the release page.';
 
   @override
+  String updateRestartCountdown(Object version) {
+    return '$version is ready. Myntra restarts in a few seconds to install it. Tap to wait until you quit.';
+  }
+
+  @override
+  String get updateOnExitTip => 'The update installs when you quit Myntra.';
+
+  @override
+  String get rollback => 'Roll back';
+
+  @override
+  String rollbackTo(Object version) {
+    return 'Roll back to $version';
+  }
+
+  @override
+  String rollbackConfirm(Object version) {
+    return 'Myntra closes, puts $version back and opens again. Automatic updates skip the version you leave until a newer one is out.';
+  }
+
+  @override
+  String get rollbackFailed => 'Could not roll back to the earlier version.';
+
+  @override
   String get defaultNameserverDesc =>
       'Resolves the hostnames of the other DNS servers. Use IP addresses only.';
 
@@ -4568,4 +4589,241 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showHomeTipsAgain => 'Show the tips again';
+
+  @override
+  String get panelServers => 'Servers';
+
+  @override
+  String get mintyxPanel => 'Mintyx panel';
+
+  @override
+  String get addPanelServer => 'Add Mintyx panel';
+
+  @override
+  String get addPanelServerHint =>
+      'Paste the connection code from the panel, or enter its address and API token.';
+
+  @override
+  String get panelNameHint => 'Name (optional)';
+
+  @override
+  String get panelAddressHint => 'Address, https://…';
+
+  @override
+  String get panelTokenHint => 'API token, mtx_…';
+
+  @override
+  String panelPinnedCertificate(String fingerprint) {
+    return 'Pinned certificate, SHA-256: $fingerprint';
+  }
+
+  @override
+  String get panelPlainHttpWarning =>
+      'Plain HTTP: the token and everything the panel sends travel unencrypted.';
+
+  @override
+  String get panelTrustCertificate => 'Trust this certificate?';
+
+  @override
+  String panelTrustCertificateDesc(String host, String fingerprint) {
+    return 'The system does not trust the certificate of $host. Trust it only if this SHA-256 fingerprint matches the one on your server:\n\n$fingerprint';
+  }
+
+  @override
+  String get trust => 'Trust';
+
+  @override
+  String get panelLinkNotPanel => 'Not a Mintyx panel connection code';
+
+  @override
+  String get panelLinkInvalidUrl =>
+      'Enter the panel\'s http:// or https:// address';
+
+  @override
+  String get panelLinkInvalidToken => 'The API token starts with mtx_';
+
+  @override
+  String get panelLinkInvalidFingerprint =>
+      'The certificate fingerprint should be 64 hexadecimal characters';
+
+  @override
+  String get panelCertificateChanged =>
+      'The panel\'s certificate is not the one it was added with. If it was renewed, add the panel again with a new connection code.';
+
+  @override
+  String get panelCertificateUntrusted =>
+      'The panel\'s certificate is not trusted';
+
+  @override
+  String get panelNotMintyx => 'No Mintyx panel answered at this address';
+
+  @override
+  String get panelUnauthorized =>
+      'The panel rejected the token; it may have been revoked';
+
+  @override
+  String get panelReadOnly => 'This token is read-only';
+
+  @override
+  String get panelRateLimited => 'Too many requests; try again shortly';
+
+  @override
+  String panelRequestFailed(int status) {
+    return 'The panel refused the request (HTTP $status)';
+  }
+
+  @override
+  String get panelTokenMissing =>
+      'This device no longer holds the token for this panel; add it again';
+
+  @override
+  String get panelSecretStoreFailed =>
+      'The system credential store could not be used';
+
+  @override
+  String get panelUnreachable => 'Unreachable';
+
+  @override
+  String get xrayRunning => 'Xray running';
+
+  @override
+  String get xrayStopped => 'Xray stopped';
+
+  @override
+  String panelLinesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelVisitorsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count visitors',
+      one: '1 visitor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelLines => 'Lines';
+
+  @override
+  String get panelVisitors => 'Visitors';
+
+  @override
+  String get restartXray => 'Restart Xray';
+
+  @override
+  String get restartXrayTip =>
+      'Connections through this server drop while Xray restarts.';
+
+  @override
+  String get openInBrowser => 'Open in browser';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String removePanelServerTip(String name) {
+    return 'Remove $name? Its token is deleted from this device; the panel itself is not changed.';
+  }
+
+  @override
+  String get importAsProfile => 'Import as profile';
+
+  @override
+  String importVisitorTip(String name) {
+    return 'Add $name\'s subscription to your profiles?';
+  }
+
+  @override
+  String get profileAlreadyAdded => 'Already in your profiles';
+
+  @override
+  String get visitorQuotaReached => 'Over quota';
+
+  @override
+  String get visitorExpired => 'Expired';
+
+  @override
+  String panelUsage(String used, String quota) {
+    return '$used of $quota';
+  }
+
+  @override
+  String get panelUnsupported =>
+      'Mintyx panels can be managed on Windows and macOS';
+
+  @override
+  String get panelOutdated =>
+      'Update Mintyx on this server to switch its lines from Myntra';
+
+  @override
+  String get panelListSaveFailed => 'The server list could not be saved';
+
+  @override
+  String get panelLineMissing => 'This line is no longer on the panel';
+
+  @override
+  String panelLineRefused(String message) {
+    return 'The panel can\'t change this line: $message';
+  }
+
+  @override
+  String panelLineNotApplied(String message) {
+    return 'The panel saved the change but could not apply it: $message';
+  }
+
+  @override
+  String get panelOneStepHint =>
+      'Deploy and pair in one step by choosing Myntra in mintyx-deploy.';
+
+  @override
+  String get panelManualConnect => 'Connect to a public panel manually';
+
+  @override
+  String panelServerAdded(String name) {
+    return 'Added server $name';
+  }
+
+  @override
+  String get panelSshHostKeyChanged =>
+      'The server\'s SSH host key does not match the pinned key. Pair again with mintyx-deploy.';
+
+  @override
+  String get panelSshAuthFailed =>
+      'SSH key authentication was rejected; pair the server again';
+
+  @override
+  String get panelSshChannelFailed =>
+      'The SSH tunnel could not reach the panel on the server';
+
+  @override
+  String get panelSshConnectFailed =>
+      'Could not connect to the server over SSH';
+
+  @override
+  String get panelSshKeyInvalid =>
+      'The SSH key stored for this server is invalid; pair it again';
+
+  @override
+  String get refreshSubscription => 'Refresh subscription';
+
+  @override
+  String get refreshSubscriptions => 'Refresh subscriptions';
+
+  @override
+  String refreshVisitorTip(String name) {
+    return 'Fetch the latest subscription for $name through the tunnel?';
+  }
+
+  @override
+  String get subscriptionRefreshed => 'Subscription refreshed';
 }

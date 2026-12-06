@@ -47,19 +47,28 @@ typedef MacosInstallFailure = ({String tag, String reason});
 /// volume, where a rename cannot leave half an app.
 @visibleForTesting
 const macosSwapScript = r'''
-pid=$1 app=$2 staged=$3 marker=$4 tag=$5 opener=$6 ticks=$7
+pid=$1 app=$2 staged=$3 marker=$4 tag=$5 opener=$6 ticks=$7 retain=$8 installed=$9
 dir=$(dirname "$app")
 name=$(basename "$app")
 new="$dir/.$name.new.$$"
 old="$dir/.$name.old.$$"
 lock="$marker.lock"
 mkdir "$lock" 2>/dev/null || exit 0
+: > "$marker.started"
 fail() {
   printf '%s\n%s\n' "$tag" "$1" > "$marker"
 }
 reopen() {
   rmdir "$lock"
   "$opener" "$app"
+}
+keep() {
+  if [ -n "$retain" ] && rm -rf "$retain" 2>/dev/null && mkdir -p "$retain" &&
+    mv "$1" "$retain/$name" 2>/dev/null; then
+    printf '%s\n' "$installed" > "$retain/version"
+  else
+    rm -rf "$1" 2>/dev/null
+  fi
 }
 running() {
   case $(ps -p "$pid" -o comm= 2>/dev/null) in
@@ -103,7 +112,7 @@ if ! error=$(mv "$new" "$app" 2>&1); then
   reopen
   exit 1
 fi
-rm -rf "$old" 2>/dev/null
+keep "$old"
 reopen
 ''';
 
@@ -112,14 +121,18 @@ class MacosAppUpdate {
     this.bundle, {
     @visibleForTesting ProcessRunner? runProcess,
     @visibleForTesting String opener = '/usr/bin/open',
+    @visibleForTesting Duration startTimeout = const Duration(seconds: 5),
   }) : _runProcess = runProcess ?? Process.run,
-       _opener = opener;
+       _opener = opener,
+       _startTimeout = startTimeout;
 
   final String bundle;
 
   final ProcessRunner _runProcess;
 
   final String _opener;
+
+  final Duration _startTimeout;
 
   var _installing = false;
 
@@ -172,14 +185,21 @@ class MacosAppUpdate {
     await probe.delete();
   }
 
+  /// [reopen] is false when the app installs as the user quits it.
   Future<bool> install({
     required String staged,
     required String tag,
     required String marker,
+    String retain = '',
+    String installed = '',
+    bool reopen = true,
   }) async {
     if (_installing) return false;
     _installing = true;
     try {
+      await Directory(dirname(marker)).create(recursive: true);
+      final started = File('$marker.started');
+      if (await started.exists()) await started.delete();
       await checkWritable();
       await Process.start('/bin/sh', [
         '-c',
@@ -190,12 +210,27 @@ class MacosAppUpdate {
         staged,
         marker,
         tag,
-        _opener,
+        reopen ? _opener : '/usr/bin/true',
         '300',
+        retain,
+        installed,
       ], mode: ProcessStartMode.detached);
+      if (!await _appears(started)) {
+        throw const MacosUpdateException('the update script did not start');
+      }
+      await started.delete();
     } catch (_) {
       _installing = false;
       rethrow;
+    }
+    return true;
+  }
+
+  Future<bool> _appears(File file) async {
+    final deadline = DateTime.now().add(_startTimeout);
+    while (!await file.exists()) {
+      if (DateTime.now().isAfter(deadline)) return false;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
     }
     return true;
   }
@@ -222,6 +257,16 @@ class MacosAppUpdate {
     }
     return result;
   }
+}
+
+typedef RetainedMacosApp = ({String tag, String app});
+
+Future<RetainedMacosApp?> retainedMacosApp(String retain, String bundle) async {
+  final version = File(join(retain, 'version'));
+  final app = join(retain, basename(bundle));
+  if (!await version.exists() || !await Directory(app).exists()) return null;
+  final tag = (await version.readAsLines()).firstOrNull?.trim() ?? '';
+  return tag.isEmpty ? null : (tag: tag, app: app);
 }
 
 Future<MacosInstallFailure?> takeMacosInstallFailure(String marker) async {

@@ -39,6 +39,22 @@ void main() {
       expect(info.total, 100);
     });
 
+    test('ignores expiry timestamps outside the supported date range', () {
+      final info = SubscriptionInfo.formHString(
+        'total=100; expire=8640000000001',
+      );
+
+      expect(info.expireDate, isNull);
+      expect(
+        const SubscriptionInfo(expire: 9223372036854775807).expireDate,
+        isNull,
+      );
+      expect(
+        const SubscriptionInfo(expire: 8640000000000).expireDate,
+        DateTime.fromMillisecondsSinceEpoch(8640000000000000),
+      );
+    });
+
     test('truncates decimal and exponent counts', () {
       final info = SubscriptionInfo.formHString(
         'Upload=1.5; download=2.4e3; total=1.073741824E10; expire=Infinity',

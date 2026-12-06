@@ -8,8 +8,16 @@ const MAX_SID_SUBAUTHORITIES: usize = 15;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ServiceCommand {
-    Run { owner_sid: String },
-    Install { owner_pid: u32 },
+    Run {
+        owner_sid: String,
+    },
+    Install {
+        owner_pid: u32,
+    },
+    /// The installer names the owner of the registration it replaced.
+    Reinstall {
+        owner_sid: String,
+    },
     Uninstall,
 }
 
@@ -31,6 +39,17 @@ pub fn service_command(args: impl IntoIterator<Item = OsString>) -> Result<Servi
             })
         }
         [command] if *command == OsStr::new("uninstall") => Ok(ServiceCommand::Uninstall),
+        [command, flag, sid]
+            if *command == OsStr::new("install") && *flag == OsStr::new(OWNER_SID_FLAG) =>
+        {
+            let sid = sid
+                .to_str()
+                .filter(|sid| is_sid_string(sid))
+                .ok_or_else(|| anyhow!("{OWNER_SID_FLAG} is not a SID"))?;
+            Ok(ServiceCommand::Reinstall {
+                owner_sid: sid.to_string(),
+            })
+        }
         [command, flag, pid]
             if *command == OsStr::new("install") && *flag == OsStr::new(OWNER_PID_FLAG) =>
         {
@@ -42,7 +61,7 @@ pub fn service_command(args: impl IntoIterator<Item = OsString>) -> Result<Servi
             Ok(ServiceCommand::Install { owner_pid })
         }
         [command, ..] if *command == OsStr::new("install") => {
-            bail!("install takes exactly {OWNER_PID_FLAG} <pid>")
+            bail!("install takes exactly {OWNER_PID_FLAG} <pid> or {OWNER_SID_FLAG} <sid>")
         }
         [value, ..] => bail!("unknown helper command: {}", value.to_string_lossy()),
     }
@@ -135,6 +154,23 @@ mod tests {
             service_command(os(&["uninstall"])).unwrap(),
             ServiceCommand::Uninstall
         );
+    }
+
+    #[test]
+    fn the_installer_reinstalls_for_the_owner_it_read() {
+        assert_eq!(
+            service_command(os(&["install", "--owner-sid", SID])).unwrap(),
+            ServiceCommand::Reinstall {
+                owner_sid: SID.to_string()
+            }
+        );
+        for value in ["", "alice", "S-1-5-x", "S-1-5-18 --owner-pid 4"] {
+            assert!(
+                service_command(os(&["install", "--owner-sid", value])).is_err(),
+                "{value:?}"
+            );
+        }
+        assert!(service_command(os(&["install", "--owner-sid", SID, "extra"])).is_err());
     }
 
     #[test]

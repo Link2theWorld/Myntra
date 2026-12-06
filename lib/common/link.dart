@@ -35,8 +35,12 @@ String? _installConfigUrl(Uri uri) {
   if (uri.host != 'install-config') {
     return null;
   }
-  final url = uri.queryParameters['url']?.trim();
-  return url == null || url.isEmpty ? null : url;
+  try {
+    final url = uri.queryParameters['url']?.trim();
+    return url == null || url.isEmpty ? null : url;
+  } on FormatException {
+    return null;
+  }
 }
 
 const _linkChannel = MethodChannel('$packageName/link');
@@ -82,20 +86,37 @@ class LinkManager {
   Stream<Uri> Function() uriLinkStream = () =>
       Platform.isAndroid ? androidLinks() : desktopLinks();
 
+  /// [panelCallBack] gets a `myntra://panel` link whole, token included.
+  /// [pairCallBack] fires for `myntra://pair` with all query parameters ignored.
   Future<void> initAppLinksListen(
-    Function(String url) installConfigCallBack,
-  ) async {
+    Function(String url) installConfigCallBack, {
+    void Function(String link)? panelCallBack,
+    void Function()? pairCallBack,
+  }) async {
     destroy();
     subscription = uriLinkStream().listen((uri) {
-      _handle(uri, installConfigCallBack);
+      _handle(uri, installConfigCallBack, panelCallBack, pairCallBack);
     });
   }
 
-  void _handle(Uri uri, Function(String url) installConfigCallBack) {
+  void _handle(
+    Uri uri,
+    Function(String url) installConfigCallBack,
+    void Function(String link)? panelCallBack,
+    void Function()? pairCallBack,
+  ) {
     if (!protocolSchemes.contains(uri.scheme)) {
       return;
     }
-    commonPrint.log('onAppLink: $uri');
+    commonPrint.log('onAppLink: ${uri.scheme}://${uri.host}');
+    if (uri.isScheme('myntra') && uri.host == 'pair') {
+      pairCallBack?.call();
+      return;
+    }
+    if (uri.isScheme('myntra') && uri.host == 'panel') {
+      panelCallBack?.call(uri.toString());
+      return;
+    }
     final url = _installConfigUrl(uri);
     if (url != null) {
       installConfigCallBack(url);

@@ -73,6 +73,26 @@ void main() {
     );
   });
 
+  testWidgets('shows no expiry for an out-of-range timestamp', (tester) async {
+    const info = SubscriptionInfo(total: 1024, expire: 8640000000001);
+    await tester.pumpWidget(
+      HostApp(
+        builder: (context, child) => wrapAppScopes(context, child!),
+        home: const HostScaffold(
+          body: Column(
+            children: [
+              SubscriptionInfoView(subscriptionInfo: info),
+              SubscriptionInfoDetailView(subscriptionInfo: info),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.text(currentAppLocalizations.infiniteTime), findsNWidgets(2));
+  });
+
   testWidgets('shows full subscription details in information rows', (
     tester,
   ) async {

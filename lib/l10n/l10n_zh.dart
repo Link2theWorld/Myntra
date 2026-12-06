@@ -186,9 +186,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get logcatDesc => '关闭日志捕获会隐藏日志入口。';
 
   @override
-  String get autoCheckUpdate => '自动检查更新';
-
-  @override
   String get updateChannel => '更新渠道';
 
   @override
@@ -3896,6 +3893,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get updateFileMissing => '未找到更新文件，请在发布页手动下载。';
 
   @override
+  String updateRestartCountdown(Object version) {
+    return '$version 已就绪，Myntra 几秒后重启完成更新。点按可改为退出时再装。';
+  }
+
+  @override
+  String get updateOnExitTip => '更新将在退出 Myntra 时安装。';
+
+  @override
+  String get rollback => '回退';
+
+  @override
+  String rollbackTo(Object version) {
+    return '回退到 $version';
+  }
+
+  @override
+  String rollbackConfirm(Object version) {
+    return 'Myntra 将关闭，换回 $version 后重新打开。在更新的版本发布前，自动更新会跳过当前这个版本。';
+  }
+
+  @override
+  String get rollbackFailed => '无法回退到之前的版本。';
+
+  @override
   String get defaultNameserverDesc => '用于解析其他 DNS 服务器的域名，只能填写 IP 地址。';
 
   @override
@@ -4286,4 +4307,212 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get showHomeTipsAgain => '重新显示新手提示';
+
+  @override
+  String get panelServers => '服务器';
+
+  @override
+  String get mintyxPanel => 'Mintyx 面板';
+
+  @override
+  String get addPanelServer => '添加 Mintyx 面板';
+
+  @override
+  String get addPanelServerHint => '粘贴面板给出的连接码，或填写面板地址和 API 令牌。';
+
+  @override
+  String get panelNameHint => '名称（可选）';
+
+  @override
+  String get panelAddressHint => '地址，https://…';
+
+  @override
+  String get panelTokenHint => 'API 令牌，mtx_…';
+
+  @override
+  String panelPinnedCertificate(String fingerprint) {
+    return '已固定证书，SHA-256：$fingerprint';
+  }
+
+  @override
+  String get panelPlainHttpWarning => '明文 HTTP：令牌和面板返回的内容都不加密传输。';
+
+  @override
+  String get panelTrustCertificate => '信任这个证书？';
+
+  @override
+  String panelTrustCertificateDesc(String host, String fingerprint) {
+    return '系统不信任 $host 的证书。只有在这个 SHA-256 指纹与你服务器上的一致时才信任它：\n\n$fingerprint';
+  }
+
+  @override
+  String get trust => '信任';
+
+  @override
+  String get panelLinkNotPanel => '这不是 Mintyx 面板的连接码';
+
+  @override
+  String get panelLinkInvalidUrl => '请填写面板的 http:// 或 https:// 地址';
+
+  @override
+  String get panelLinkInvalidToken => 'API 令牌以 mtx_ 开头';
+
+  @override
+  String get panelLinkInvalidFingerprint => '证书指纹应为 64 位十六进制字符';
+
+  @override
+  String get panelCertificateChanged => '面板的证书与添加时的不同。如果证书已更新，请用新的连接码重新添加。';
+
+  @override
+  String get panelCertificateUntrusted => '面板的证书不受信任';
+
+  @override
+  String get panelNotMintyx => '这个地址上没有 Mintyx 面板应答';
+
+  @override
+  String get panelUnauthorized => '面板拒绝了令牌，它可能已被撤销';
+
+  @override
+  String get panelReadOnly => '这个令牌只读，不能做修改';
+
+  @override
+  String get panelRateLimited => '请求过于频繁，请稍后再试';
+
+  @override
+  String panelRequestFailed(int status) {
+    return '面板拒绝了请求（HTTP $status）';
+  }
+
+  @override
+  String get panelTokenMissing => '这台设备上已没有这个面板的令牌，请重新添加';
+
+  @override
+  String get panelSecretStoreFailed => '无法使用系统的凭据存储';
+
+  @override
+  String get panelUnreachable => '无法连接';
+
+  @override
+  String get xrayRunning => 'Xray 运行中';
+
+  @override
+  String get xrayStopped => 'Xray 已停止';
+
+  @override
+  String panelLinesCount(int count) {
+    return '$count 条线路';
+  }
+
+  @override
+  String panelVisitorsCount(int count) {
+    return '$count 位访客';
+  }
+
+  @override
+  String get panelLines => '线路';
+
+  @override
+  String get panelVisitors => '访客';
+
+  @override
+  String get restartXray => '重启 Xray';
+
+  @override
+  String get restartXrayTip => 'Xray 重启期间，经过这台服务器的连接会断开。';
+
+  @override
+  String get openInBrowser => '在浏览器中打开';
+
+  @override
+  String get refresh => '刷新';
+
+  @override
+  String removePanelServerTip(String name) {
+    return '移除 $name？这台设备上的令牌会一并删除，面板本身不受影响。';
+  }
+
+  @override
+  String get importAsProfile => '导入为订阅';
+
+  @override
+  String importVisitorTip(String name) {
+    return '把 $name 的订阅添加到订阅列表？';
+  }
+
+  @override
+  String get profileAlreadyAdded => '已在订阅列表中';
+
+  @override
+  String get visitorQuotaReached => '流量已用尽';
+
+  @override
+  String get visitorExpired => '已到期';
+
+  @override
+  String panelUsage(String used, String quota) {
+    return '已用 $used / $quota';
+  }
+
+  @override
+  String get panelUnsupported => '目前只能在 Windows 和 macOS 上管理 Mintyx 面板';
+
+  @override
+  String get panelOutdated => '这台服务器上的 Mintyx 版本较旧，更新后才能在 Myntra 里开关线路';
+
+  @override
+  String get panelListSaveFailed => '服务器列表保存失败';
+
+  @override
+  String get panelLineMissing => '面板上已经没有这条线路';
+
+  @override
+  String panelLineRefused(String message) {
+    return '面板无法更改这条线路：$message';
+  }
+
+  @override
+  String panelLineNotApplied(String message) {
+    return '面板已保存更改，但没能生效：$message';
+  }
+
+  @override
+  String get panelOneStepHint => '用 mintyx-deploy 选择 Myntra 一键部署配对';
+
+  @override
+  String get panelManualConnect => '手动直连已公开的面板';
+
+  @override
+  String panelServerAdded(String name) {
+    return '已添加服务器 $name';
+  }
+
+  @override
+  String get panelSshHostKeyChanged =>
+      '服务器 SSH 主机密钥与配对时不同，已拒绝连接。请用 mintyx-deploy 重新配对。';
+
+  @override
+  String get panelSshAuthFailed => 'SSH 密钥认证被服务器拒绝，请重新配对';
+
+  @override
+  String get panelSshChannelFailed => '无法通过 SSH 隧道连到服务器上的面板';
+
+  @override
+  String get panelSshConnectFailed => '无法建立到服务器的 SSH 连接';
+
+  @override
+  String get panelSshKeyInvalid => '这台设备上保存的 SSH 密钥无效，请重新配对';
+
+  @override
+  String get refreshSubscription => '刷新本地订阅';
+
+  @override
+  String get refreshSubscriptions => '刷新全部本地订阅';
+
+  @override
+  String refreshVisitorTip(String name) {
+    return '通过隧道重新拉取 $name 的订阅内容？';
+  }
+
+  @override
+  String get subscriptionRefreshed => '已刷新本地订阅';
 }

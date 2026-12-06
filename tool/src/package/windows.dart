@@ -53,6 +53,7 @@ Map<String, String> innoVariables(
     'APP_ID': config['app_id'] as String,
     'APP_NAME': appName,
     'APP_VERSION': context.pubspecVersion,
+    'RELEASE_VERSION': context.version,
     'DISPLAY_NAME': config['display_name'] as String,
     'PUBLISHER_NAME': config['publisher'] as String,
     'PUBLISHER_URL': config['publisher_url'] as String,

@@ -227,6 +227,10 @@ Object? _readSidebarExpanded(Map<dynamic, dynamic> json, String key) {
   return json.containsKey(key) ? json[key] : json['showLabel'];
 }
 
+Object? _readAutoUpdate(Map<dynamic, dynamic> json, String key) {
+  return json.containsKey(key) ? json[key] : json['autoCheckUpdate'];
+}
+
 Object? _readTabAnimation(Map<dynamic, dynamic> json, String key) {
   if (json.containsKey(key)) {
     return json[key];
@@ -281,7 +285,7 @@ abstract class AppSettingProps with _$AppSettingProps {
     @JsonKey(readValue: _readTabAnimation)
     TabAnimation tabAnimation,
     @Default(true) bool floatingNavigationBar,
-    @Default(true) bool autoCheckUpdate,
+    @Default(true) @JsonKey(readValue: _readAutoUpdate) bool autoUpdate,
     @Default(UpdateChannel.stable) UpdateChannel updateChannel,
     @Default(false)
     @JsonKey(readValue: _readSidebarExpanded)

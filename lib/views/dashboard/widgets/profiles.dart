@@ -32,11 +32,6 @@ _Usage? _usageOf(Profile? profile) {
   );
 }
 
-DateTime? _expiryOf(Profile? profile) {
-  final expire = profile?.subscriptionInfo?.expire ?? 0;
-  return expire > 0 ? DateTime.fromMillisecondsSinceEpoch(expire * 1000) : null;
-}
-
 int _daysLeft(DateTime expiry) =>
     math.max(0, expiry.difference(DateTime.now()).inDays);
 
@@ -80,7 +75,7 @@ class ProfilesCard extends ConsumerWidget {
       profilesProvider.select((profiles) => profiles.length > 1),
     );
     final usage = _usageOf(profile);
-    final expiry = _expiryOf(profile);
+    final expiry = profile?.subscriptionInfo?.expireDate;
     final updatedAt = profile?.lastUpdateDate;
     final label = DashboardText.label(context);
     final figure = mobile

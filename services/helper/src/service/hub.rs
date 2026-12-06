@@ -1,4 +1,5 @@
-use once_cell::sync::Lazy;
+use super::update::{run_update, update_status, UpdateError, UpdateHost, UpdateParams};
+use once_cell::sync::{Lazy, OnceCell};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::VecDeque;
@@ -59,6 +60,9 @@ const MAX_REQUEST_BODY_BYTES: u64 = 4096;
 const CORE_EXIT_TIMEOUT: Duration = Duration::from_millis(1500);
 const CORE_GRACEFUL_EXIT_TIMEOUT: Duration = Duration::from_millis(3000);
 const CORE_EXIT_POLL_INTERVAL: Duration = Duration::from_millis(20);
+/// The installer stops this Helper within seconds of starting; a second
+/// request meanwhile would start a second installer.
+const UPDATE_LAUNCH_HOLD: Duration = Duration::from_secs(10 * 60);
 
 #[derive(Debug, Deserialize, Serialize, Clone)]
 #[serde(deny_unknown_fields)]
@@ -353,6 +357,9 @@ fn stop_decision(current: Option<&str>, requested: &str) -> StopDecision {
     }
 }
 
+static UPDATE_HOST: OnceCell<Box<dyn UpdateHost>> = OnceCell::new();
+static UPDATE_LAUNCHED_AT: Mutex<Option<Instant>> = Mutex::new(None);
+
 static LOGS: Lazy<Mutex<VecDeque<String>>> =
     Lazy::new(|| Mutex::new(VecDeque::with_capacity(LOG_CAPACITY)));
 static MANAGED_CORE: Lazy<Mutex<Option<ManagedCore>>> = Lazy::new(|| Mutex::new(None));
@@ -579,6 +586,91 @@ fn stop_core(stop_params: StopParams) -> warp::reply::Response {
     }
 }
 
+/// Only the Windows service updates; elsewhere `/update` answers as an
+/// endpoint this Helper does not have.
+#[cfg_attr(not(feature = "windows-service"), allow(dead_code))]
+pub(super) fn register_update_host(host: Box<dyn UpdateHost>) {
+    let _ = UPDATE_HOST.set(host);
+}
+
+fn endpoint_not_found() -> warp::reply::Response {
+    error_response(
+        "notFound",
+        "Helper endpoint not found",
+        StatusCode::NOT_FOUND,
+    )
+}
+
+fn update_error_response(error: &UpdateError) -> warp::reply::Response {
+    let status = match error {
+        UpdateError::InvalidRequest(_) => StatusCode::BAD_REQUEST,
+        UpdateError::Failed(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        _ => StatusCode::CONFLICT,
+    };
+    error_response(error.code(), error.message(), status)
+}
+
+fn update(host: &dyn UpdateHost, params: UpdateParams) -> warp::reply::Response {
+    let mut launched_at = lock_surviving_poison(&UPDATE_LAUNCHED_AT);
+    if launched_at.is_some_and(|at| at.elapsed() < UPDATE_LAUNCH_HOLD) {
+        return error_response(
+            "updateInProgress",
+            "an installer is already running",
+            StatusCode::CONFLICT,
+        );
+    }
+    match run_update(host, params) {
+        Ok(response) => {
+            *launched_at = Some(Instant::now());
+            log_message(format!(
+                "Helper started the installer of {} ({:?})",
+                response.version, response.kind
+            ));
+            json_response(&response, StatusCode::OK)
+        }
+        Err(error) => {
+            log_message(format!(
+                "Helper refused an update ({}): {}",
+                error.code(),
+                error.message()
+            ));
+            update_error_response(&error)
+        }
+    }
+}
+
+async fn update_request(params: UpdateParams) -> Result<warp::reply::Response, Infallible> {
+    let Some(host) = UPDATE_HOST.get() else {
+        return Ok(endpoint_not_found());
+    };
+    Ok(
+        match tokio::task::spawn_blocking(move || update(host.as_ref(), params)).await {
+            Ok(response) => response,
+            Err(error) => error_response(
+                "internalError",
+                format!("update task failed: {error}"),
+                StatusCode::INTERNAL_SERVER_ERROR,
+            ),
+        },
+    )
+}
+
+async fn update_status_request() -> Result<warp::reply::Response, Infallible> {
+    let Some(host) = UPDATE_HOST.get() else {
+        return Ok(endpoint_not_found());
+    };
+    Ok(
+        match tokio::task::spawn_blocking(move || update_status(host.as_ref())).await {
+            Ok(status) => json_response(&status, StatusCode::OK),
+            Err(error) => error_response(
+                "internalError",
+                format!("update status task failed: {error}"),
+                StatusCode::INTERNAL_SERVER_ERROR,
+            ),
+        },
+    )
+}
+
 pub(super) fn log_message(message: String) {
     let mut log_buffer = lock_surviving_poison(&LOGS);
     while log_buffer.len() >= LOG_CAPACITY {
@@ -736,11 +828,7 @@ async fn handle_rejection(rejection: Rejection) -> Result<warp::reply::Response,
         ));
     }
     if rejection.is_not_found() {
-        return Ok(error_response(
-            "notFound",
-            "Helper endpoint not found",
-            StatusCode::NOT_FOUND,
-        ));
+        return Ok(endpoint_not_found());
     }
     if rejection.find::<warp::reject::InvalidHeader>().is_some() {
         return Ok(error_response(
@@ -813,8 +901,27 @@ pub(super) fn routes() -> impl Filter<Extract = (impl Reply,), Error = Infallibl
         .and(warp::get())
         .map(get_logs);
 
+    let api_update_status = warp::path("update")
+        .and(warp::path::end())
+        .and(warp::get())
+        .and_then(update_status_request);
+
+    let api_update = warp::path("update")
+        .and(warp::path::end())
+        .and(warp::post())
+        .and(warp::body::content_length_limit(MAX_REQUEST_BODY_BYTES))
+        .and(warp::body::json())
+        .and_then(update_request);
+
     native_client
-        .and(api_ping.or(api_start).or(api_stop).or(api_logs))
+        .and(
+            api_ping
+                .or(api_start)
+                .or(api_stop)
+                .or(api_logs)
+                .or(api_update_status)
+                .or(api_update),
+        )
         .recover(handle_rejection)
 }
 
@@ -1534,5 +1641,101 @@ mod tests {
         assert!(lock_surviving_poison(&LOGS)
             .iter()
             .any(|entry| entry == "helper still logs after poisoning"));
+    }
+
+    struct UnrecordedHost;
+
+    impl UpdateHost for UnrecordedHost {
+        fn installed_version(&self) -> Option<crate::service::update::ReleaseVersion> {
+            None
+        }
+
+        fn store(&self) -> io::Result<crate::service::update::UpdateStore> {
+            Err(io::Error::other("no store"))
+        }
+
+        fn existing_store(&self) -> Option<crate::service::update::UpdateStore> {
+            None
+        }
+
+        fn requester_session(&self, _pid: u32) -> io::Result<u32> {
+            Ok(1)
+        }
+
+        fn open_as(&self, _pid: u32, path: &Path) -> io::Result<File> {
+            File::open(path)
+        }
+
+        fn launch(
+            &self,
+            _installer: &crate::service::update::VerifiedInstaller,
+            _arguments: &[String],
+        ) -> io::Result<u32> {
+            Err(io::Error::other("never launches"))
+        }
+
+        fn log(&self, message: String) {
+            log_message(message);
+        }
+    }
+
+    fn update_params(version: &str) -> UpdateParams {
+        serde_json::from_value(serde_json::json!({ "version": version, "pid": 4242 })).unwrap()
+    }
+
+    async fn error_code(response: warp::reply::Response) -> (StatusCode, String) {
+        let status = response.status();
+        let bytes = warp::hyper::body::to_bytes(response.into_body())
+            .await
+            .unwrap();
+        let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        (
+            status,
+            body["code"].as_str().unwrap_or_default().to_string(),
+        )
+    }
+
+    #[tokio::test]
+    async fn update_is_not_found_without_the_windows_service() {
+        for method in ["GET", "POST"] {
+            let response = warp::test::request()
+                .method(method)
+                .path("/update")
+                .json(&serde_json::json!({ "version": "1.0.1", "pid": 4242 }))
+                .reply(&routes())
+                .await;
+
+            assert_eq!(response.status(), StatusCode::NOT_FOUND, "{method}");
+        }
+    }
+
+    #[tokio::test]
+    async fn update_refuses_while_an_installer_was_just_started() {
+        let _state = lock_process_state();
+        *lock_surviving_poison(&UPDATE_LAUNCHED_AT) = Some(Instant::now());
+
+        let refused = error_code(update(&UnrecordedHost, update_params("1.0.1"))).await;
+
+        *lock_surviving_poison(&UPDATE_LAUNCHED_AT) = None;
+        assert_eq!(
+            refused,
+            (StatusCode::CONFLICT, "updateInProgress".to_string())
+        );
+    }
+
+    #[tokio::test]
+    async fn update_answers_why_it_refused() {
+        let _state = lock_process_state();
+        *lock_surviving_poison(&UPDATE_LAUNCHED_AT) = None;
+
+        assert_eq!(
+            error_code(update(&UnrecordedHost, update_params("1.0.1"))).await,
+            (StatusCode::CONFLICT, "updateUnavailable".to_string())
+        );
+        assert_eq!(
+            error_code(update(&UnrecordedHost, update_params("v1.0.1"))).await,
+            (StatusCode::BAD_REQUEST, "invalidRequest".to_string())
+        );
+        assert!(lock_surviving_poison(&UPDATE_LAUNCHED_AT).is_none());
     }
 }

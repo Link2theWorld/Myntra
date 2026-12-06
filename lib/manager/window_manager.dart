@@ -32,6 +32,7 @@ class _WindowContainerState extends ConsumerState<WindowManager>
     with WindowListener {
   Timer? _windowGeometryTimer;
   StreamSubscription<ProcessSignal>? _terminateSubscription;
+  WindowPort? _hidingPort;
   int _windowGeometryRevision = 0;
   int _windowBlurRevision = 0;
 
@@ -62,6 +63,7 @@ class _WindowContainerState extends ConsumerState<WindowManager>
     _terminateSubscription = widget.terminateSignals?.listen(
       (_) => unawaited(onWindowShouldTerminate()),
     );
+    _hidingPort = windowPort?..beforeHide = _captureBeforeHide;
   }
 
   Future<void> _applyWindowBlur(WindowBlurRequest request) async {
@@ -123,6 +125,25 @@ class _WindowContainerState extends ConsumerState<WindowManager>
     super.onWindowShouldTerminate();
   }
 
+  @override
+  void onWindowEndSession() {
+    super.onWindowEndSession();
+    unawaited(_saveForEndSession());
+  }
+
+  Future<void> _saveForEndSession() async {
+    try {
+      await ref.read(systemActionProvider.notifier).handleEndSession();
+    } finally {
+      await desktopWindow.endSessionSaved().catchError((Object error) {
+        commonPrint.log(
+          'Ending the session failed: ${compactError(error)}',
+          logLevel: LogLevel.warning,
+        );
+      });
+    }
+  }
+
   void _scheduleWindowGeometryCapture() {
     final revision = ++_windowGeometryRevision;
     _windowGeometryTimer?.cancel();
@@ -158,6 +179,11 @@ class _WindowContainerState extends ConsumerState<WindowManager>
     _windowGeometryRevision++;
     _windowGeometryTimer?.cancel();
     _windowGeometryTimer = null;
+  }
+
+  Future<void> _captureBeforeHide() {
+    _invalidateWindowGeometryCapture();
+    return _captureWindowGeometry(_windowGeometryRevision);
   }
 
   @override
@@ -212,6 +238,9 @@ class _WindowContainerState extends ConsumerState<WindowManager>
   @override
   void dispose() {
     _invalidateWindowGeometryCapture();
+    if (_hidingPort?.beforeHide == _captureBeforeHide) {
+      _hidingPort?.beforeHide = null;
+    }
     unawaited(_terminateSubscription?.cancel());
     desktopWindow.removeListener(this);
     super.dispose();

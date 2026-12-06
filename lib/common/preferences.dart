@@ -98,6 +98,30 @@ class Preferences {
     await preferences?.setString(serverQuotasKey, json.encode(quotas));
   }
 
+  Future<List<PanelServer>> getPanelServers() async {
+    try {
+      final preferences = await _store.value;
+      final servers = preferences?.getString(panelServersKey);
+      if (servers == null) return const [];
+      return [
+        for (final item in json.decode(servers) as List<dynamic>)
+          PanelServer.fromJson(item as Map<String, Object?>),
+      ];
+    } catch (e) {
+      commonPrint.log('getPanelServers error $e', logLevel: LogLevel.warning);
+      return const [];
+    }
+  }
+
+  Future<bool> savePanelServers(List<PanelServer> servers) async {
+    final preferences = await _store.value;
+    return await preferences?.setString(
+          panelServersKey,
+          json.encode(servers),
+        ) ??
+        false;
+  }
+
   Future<void> saveShareState(SharedState shareState) async {
     final preferences = await _store.value;
     await preferences?.setString('sharedState', json.encode(shareState));
@@ -132,6 +156,29 @@ class Preferences {
   Future<void> clearResumeAfterUpdate() async {
     final preferences = await _store.value;
     await preferences?.remove(resumeAfterUpdateKey);
+  }
+
+  Future<void> saveRelaunchHidden() async {
+    final preferences = await _store.value;
+    await preferences?.setBool(relaunchHiddenKey, true);
+  }
+
+  Future<bool> takeRelaunchHidden() async {
+    final preferences = await _store.value;
+    final hidden = preferences?.getBool(relaunchHiddenKey) ?? false;
+    await preferences?.remove(relaunchHiddenKey);
+    return hidden;
+  }
+
+  /// The tag of the release a rollback left.
+  Future<String?> getSkippedUpdate() async {
+    final preferences = await _store.value;
+    return preferences?.getString(skippedUpdateKey);
+  }
+
+  Future<void> saveSkippedUpdate(String tag) async {
+    final preferences = await _store.value;
+    await preferences?.setString(skippedUpdateKey, tag);
   }
 
   Future<Map<String, Object?>?> getConfigMap() async {

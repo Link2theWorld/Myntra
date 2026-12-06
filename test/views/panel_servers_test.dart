@@ -1,0 +1,230 @@
+import 'dart:convert';
+
+import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/panel.dart';
+import 'package:fl_clash/common/panel_client.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/panel.dart';
+import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/state.dart';
+import 'package:fl_clash/views/profiles/panel_server.dart';
+import 'package:fl_clash/views/profiles/profiles.dart';
+import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/fake_panel.dart';
+import '../helpers/preferences.dart';
+import '../helpers/test_app.dart';
+import '../helpers/test_profiles.dart';
+
+const _tokyo = PanelServer(
+  id: 'tokyo',
+  name: 'Tokyo',
+  url: 'https://tokyo.example.com/mintyx',
+  fingerprint: fakePanelCertificate,
+);
+const _osaka = PanelServer(
+  id: 'osaka',
+  name: 'Osaka',
+  url: 'https://osaka.example.com',
+  fingerprint: fakePanelCertificate,
+);
+
+PanelServer _sshTokyo({Map<int, int> visitorProfiles = const {}}) =>
+    PanelServer(
+      id: 'ssh-tokyo',
+      name: 'Tokyo SSH',
+      transport: PanelTransport.ssh,
+      sshHost: '203.0.113.7',
+      sshPort: 22,
+      sshUser: 'mintyx-link',
+      sshHostKey: fakeSshHostKey,
+      panelAddress: '127.0.0.1:8088',
+      visitorProfiles: visitorProfiles,
+    );
+
+void main() {
+  late FakeSecretStore store;
+  late FakePanels panels;
+
+  setUp(() {
+    store = FakeSecretStore()
+      ..secrets.addAll({
+        _tokyo.id: fakePanelToken,
+        _osaka.id: fakePanelToken,
+        'ssh-tokyo': PanelSecrets(
+          token: fakePanelToken,
+          privateKey: fakeSshPrivateKey,
+        ).encode(),
+      });
+    panels = FakePanels();
+  });
+
+  Future<ProviderContainer> pumpProfiles(
+    WidgetTester tester, {
+    List<Profile> profiles = const [],
+    List<PanelServer> servers = const [_tokyo, _osaka],
+  }) async {
+    await mockPreferences({'panel_servers': json.encode(servers)});
+    tester.view.physicalSize = const Size(900, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: [
+        profilesProvider.overrideWith(() => TestProfiles(profiles)),
+        currentProfileIdProvider.overrideWithBuild(
+          (_, _) => profiles.firstOrNull?.id,
+        ),
+        ...panels.overrides(store),
+      ],
+    );
+    addTearDown(container.dispose);
+    globalState.container = container;
+    container.read(viewSizeProvider.notifier).value = const Size(900, 800);
+    container.read(panelServersProvider);
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: HostApp(
+          navigatorKey: globalState.navigatorKey,
+          locale: const Locale('en'),
+          builder: (context, child) => wrapAppScopes(context, child!),
+          home: const ProfilesView(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  testWidgets('each panel shows Xray, its lines, visitors and traffic, or '
+      'why it cannot be reached', (tester) async {
+    panels.failures[_osaka.name] = const PanelException(
+      status: 401,
+      code: 'unauthorized',
+    );
+    await pumpProfiles(tester, profiles: [Profile.normal(label: 'mine')]);
+    final l = currentAppLocalizations;
+
+    expect(find.text(l.panelServers), findsOneWidget);
+    expect(find.text('mine'), findsOneWidget);
+    expect(find.text('Tokyo'), findsOneWidget);
+    expect(
+      find.textContaining(
+        '${l.xrayRunning} · ${l.panelLinesCount(2)} · '
+        '${l.panelVisitorsCount(5)} · ',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Osaka'), findsOneWidget);
+    expect(
+      find.text('${l.panelUnreachable} · ${l.panelUnauthorized}'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('panels alone keep the page out of its empty state', (
+    tester,
+  ) async {
+    await pumpProfiles(tester, servers: const [_tokyo]);
+
+    expect(find.byType(NullStatus), findsNothing);
+    expect(find.text('Tokyo'), findsOneWidget);
+  });
+
+  testWidgets('without panels the section is not shown', (tester) async {
+    await pumpProfiles(
+      tester,
+      profiles: [Profile.normal(label: 'mine')],
+      servers: const [],
+    );
+
+    expect(find.text(currentAppLocalizations.panelServers), findsNothing);
+  });
+
+  testWidgets('a panel opens its lines and visitors, each with a switch', (
+    tester,
+  ) async {
+    panels
+      ..lines = const [
+        PanelLine(
+          id: 1,
+          name: 'Tokyo REALITY',
+          protocol: 'vless-reality',
+          port: 443,
+        ),
+      ]
+      ..visitors = const [
+        PanelVisitor(id: 3, name: 'Alice', usedUp: 512, usedDown: 512),
+        PanelVisitor(id: 4, name: 'Bob', disabled: 'quota'),
+      ];
+    await pumpProfiles(tester, servers: const [_tokyo]);
+
+    await tester.tap(find.text('Tokyo'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PanelServerView), findsOneWidget);
+    expect(find.text('Tokyo REALITY'), findsOneWidget);
+    expect(find.text('Alice'), findsOneWidget);
+    expect(find.text('Bob'), findsOneWidget);
+
+    Switch switchOf(String name) => tester.widget<Switch>(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text(name),
+          matching: find.byType(DecorationListItem),
+        ),
+        matching: find.byType(Switch),
+      ),
+    );
+    expect(switchOf('Tokyo REALITY').value, isTrue);
+    expect(switchOf('Alice').value, isTrue);
+    expect(switchOf('Bob').value, isFalse);
+    expect(switchOf('Bob').onChanged, isNull);
+
+    switchOf('Tokyo REALITY').onChanged!(false);
+    switchOf('Alice').onChanged!(false);
+    await tester.pumpAndSettle();
+
+    expect(panels.calls, containsAll(['line 1 false', 'visitor 3 false']));
+  });
+
+  testWidgets('empty profiles screen on desktop leads with the one-step hint', (
+    tester,
+  ) async {
+    await pumpProfiles(tester, profiles: const [], servers: const []);
+
+    expect(find.text(currentAppLocalizations.panelOneStepHint), findsOneWidget);
+  });
+
+  testWidgets('an SSH server runs lines and visitors over the tunnel, hides '
+      'plain-HTTP warnings, and refreshes imported local visitor profiles', (
+    tester,
+  ) async {
+    final localProfile = Profile.normal(label: 'Tokyo SSH · Myntra');
+    final sshServer = _sshTokyo(visitorProfiles: {3: localProfile.id});
+    panels
+      ..lines = const [
+        PanelLine(id: 1, name: 'Tokyo Naive', protocol: 'naive', port: 443),
+      ]
+      ..visitors = const [PanelVisitor(id: 3, name: 'Myntra')];
+    await pumpProfiles(tester, profiles: [localProfile], servers: [sshServer]);
+
+    await tester.tap(find.text('Tokyo SSH'));
+    await tester.pumpAndSettle();
+
+    final l = currentAppLocalizations;
+    expect(find.byType(PanelServerView), findsOneWidget);
+    expect(find.text(l.panelPlainHttpWarning), findsNothing);
+    expect(find.text('Tokyo Naive'), findsOneWidget);
+
+    await tester.tap(find.text('Myntra'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l.refreshSubscription), findsOneWidget);
+    expect(find.text(l.refreshVisitorTip('Myntra')), findsOneWidget);
+  });
+}

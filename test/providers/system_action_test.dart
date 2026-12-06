@@ -143,6 +143,9 @@ class _GeometryWindowPort implements WindowPort {
   _GeometryWindowPort(this.geometry, {this.error});
 
   @override
+  Future<void> Function()? beforeHide;
+
+  @override
   Future<WindowProps?> captureNormalGeometry(WindowProps current) async {
     final failure = error;
     if (failure != null) {
@@ -564,6 +567,27 @@ void main() {
       expect((await preferences.getConfig())?.windowProps, geometry);
     },
   );
+
+  test('ending the session saves at once and leaves the app running', () async {
+    await mockPreferences();
+    const geometry = WindowProps(width: 420, height: 760, left: 40, top: 32);
+    windowPort = _GeometryWindowPort(geometry);
+    final action = TestSystemAction();
+    final container = ProviderContainer(
+      overrides: [systemActionProvider.overrideWith(() => action)],
+    );
+    globalState.container = container;
+    addTearDown(() {
+      windowPort = null;
+      container.dispose();
+    });
+
+    container.read(systemActionProvider.notifier);
+    await action.handleEndSession();
+
+    expect((await preferences.getConfig())?.windowProps, geometry);
+    expect(action.calls, isEmpty);
+  });
 
   test(
     'a geometry failure does not prevent saving the current config',

@@ -25,12 +25,19 @@ final class ReleaseVersion implements Comparable<ReleaseVersion> {
   static ReleaseVersion? tryParse(String tag) {
     final match = _pattern.firstMatch(tag.trim());
     if (match == null) return null;
+    final major = int.tryParse(match[1]!);
+    final minor = int.tryParse(match[2]!);
+    final patch = int.tryParse(match[3]!);
+    final build = int.tryParse(match[5] ?? '0');
+    if (major == null || minor == null || patch == null || build == null) {
+      return null;
+    }
     return ReleaseVersion(
-      int.parse(match[1]!),
-      int.parse(match[2]!),
-      int.parse(match[3]!),
+      major,
+      minor,
+      patch,
       prerelease: match[4]?.split('.') ?? const [],
-      build: match[5] == null ? 0 : int.parse(match[5]!),
+      build: build,
     );
   }
 

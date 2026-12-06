@@ -7,12 +7,14 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/release_asset.dart';
+import 'package:fl_clash/common/release_signature.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:prism_ui/common_button.dart';
@@ -22,9 +24,14 @@ import '../helpers/test_app.dart';
 import '../helpers/host_scaffold.dart';
 
 class _ReleaseAdapter implements HttpClientAdapter {
-  _ReleaseAdapter({required this.sums, required this.asset});
+  _ReleaseAdapter({
+    required this.sums,
+    required this.signature,
+    required this.asset,
+  });
 
   final String sums;
+  final String signature;
   final ResponseBody Function() asset;
 
   @override
@@ -33,14 +40,32 @@ class _ReleaseAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    if (options.uri.path.endsWith('/${updateChecksumsName('v0.8.96')}')) {
+    final path = options.uri.path;
+    if (path.endsWith('/${updateChecksumsName('v0.8.96')}')) {
       return ResponseBody.fromString(sums, 200);
+    }
+    if (path.endsWith('/${updateSignatureName('v0.8.96')}')) {
+      return ResponseBody.fromString(signature, 200);
     }
     return asset();
   }
 
   @override
   void close({bool force = false}) {}
+}
+
+class _RecordingCommonAction extends CommonAction {
+  final installs = <UpdateReady>[];
+
+  @override
+  Future<bool> startInstall(
+    UpdateReady download, {
+    required bool relaunch,
+    required bool unattended,
+  }) async {
+    if (relaunch && !unattended) installs.add(download);
+    return false;
+  }
 }
 
 const _runningVersion = '0.8.95';
@@ -66,8 +91,12 @@ Map<String, dynamic> release(String? body) => <String, dynamic>{
   'body': body,
 };
 
-Future<ProviderContainer> pumpApp(WidgetTester tester, {Locale? locale}) async {
-  final container = ProviderContainer();
+Future<ProviderContainer> pumpApp(
+  WidgetTester tester, {
+  Locale? locale,
+  List<Override> overrides = const [],
+}) async {
+  final container = ProviderContainer(overrides: overrides);
   addTearDown(container.dispose);
   globalState.container = container;
   // appSettingProvider is autoDispose; in the app `configProvider` keeps it
@@ -171,7 +200,7 @@ void main() {
     await tapCancel(tester);
     await shown;
 
-    expect(container.read(appSettingProvider).autoCheckUpdate, isFalse);
+    expect(container.read(appSettingProvider).autoUpdate, isFalse);
   });
 
   group('a build that updates itself', () {
@@ -183,11 +212,36 @@ void main() {
     late HttpClientAdapter adapter;
     late Future<bool> Function(Uri) launch;
     late List<Uri> launched;
+    late String publicKey;
+    late ({String privateKeySeed, String publicKey}) key;
+    final sumsOfAsset = '$digest  $asset\n';
+    final sumsWithoutAsset = '$digest  Myntra-0.8.96-windows-arm64-setup.exe\n';
+    final signatures = <String, String>{};
+
+    setUpAll(() async {
+      key = await newReleaseSigningKey();
+      for (final sums in [sumsOfAsset, sumsWithoutAsset]) {
+        signatures[sums] = await signReleaseChecksums(
+          utf8.encode(sums),
+          key.privateKeySeed,
+        );
+      }
+    });
+
+    _ReleaseAdapter serve(String sums, ResponseBody Function() asset) {
+      return _ReleaseAdapter(
+        sums: sums,
+        signature: signatures[sums]!,
+        asset: asset,
+      );
+    }
 
     setUp(() async {
       home = await Directory.systemTemp.createTemp('self_update');
       await useAppPaths(home);
       resolveAsset = resolveSelfUpdateAsset;
+      publicKey = request.updatePublicKey;
+      request.updatePublicKey = key.publicKey;
       adapter = request.releaseDio.httpClientAdapter;
       launch = launchReleasePage;
       launched = [];
@@ -205,6 +259,7 @@ void main() {
 
     tearDown(() async {
       resolveSelfUpdateAsset = resolveAsset;
+      request.updatePublicKey = publicKey;
       request.releaseDio.httpClientAdapter = adapter;
       launchReleasePage = launch;
       await home.delete(recursive: true);
@@ -223,8 +278,13 @@ void main() {
 
     bool shows(String text) => find.text(text).evaluate().isNotEmpty;
 
-    Future<ProviderContainer> startUpdate(WidgetTester tester) async {
-      final container = await pumpApp(tester);
+    Future<ProviderContainer> startUpdate(
+      WidgetTester tester, {
+      List<Override> overrides = const [],
+      UpdateDownload? download,
+    }) async {
+      final container = await pumpApp(tester, overrides: overrides);
+      container.read(updateDownloadStateProvider.notifier).value = download;
       final shown = container
           .read(commonActionProvider.notifier)
           .checkUpdateResultHandle(data: release(_bulletsOnly), isUser: true);
@@ -236,9 +296,9 @@ void main() {
     }
 
     testWidgets('reports a file that fails its check', (tester) async {
-      request.releaseDio.httpClientAdapter = _ReleaseAdapter(
-        sums: '$digest  $asset\n',
-        asset: () => ResponseBody.fromBytes(utf8.encode('tampered'), 200),
+      request.releaseDio.httpClientAdapter = serve(
+        sumsOfAsset,
+        () => ResponseBody.fromBytes(utf8.encode('tampered'), 200),
       );
 
       final container = await startUpdate(tester);
@@ -262,9 +322,9 @@ void main() {
     testWidgets('opens the release page for a file the release lacks', (
       tester,
     ) async {
-      request.releaseDio.httpClientAdapter = _ReleaseAdapter(
-        sums: '$digest  Myntra-0.8.96-windows-arm64-setup.exe\n',
-        asset: () => ResponseBody.fromBytes(package, 200),
+      request.releaseDio.httpClientAdapter = serve(
+        sumsWithoutAsset,
+        () => ResponseBody.fromBytes(package, 200),
       );
 
       final printed = <String>[];
@@ -294,9 +354,9 @@ void main() {
     testWidgets('downloads without blocking and waits to install', (
       tester,
     ) async {
-      request.releaseDio.httpClientAdapter = _ReleaseAdapter(
-        sums: '$digest  $asset\n',
-        asset: () => ResponseBody.fromBytes(package, 200),
+      request.releaseDio.httpClientAdapter = serve(
+        sumsOfAsset,
+        () => ResponseBody.fromBytes(package, 200),
       );
 
       final container = await startUpdate(tester);
@@ -319,13 +379,31 @@ void main() {
       await tester.pump(const Duration(seconds: 10));
     });
 
+    testWidgets('confirming a release already downloaded installs it', (
+      tester,
+    ) async {
+      final action = _RecordingCommonAction();
+      const ready = UpdateReady('v0.8.96', 'setup.exe');
+
+      final container = await startUpdate(
+        tester,
+        overrides: [commonActionProvider.overrideWith(() => action)],
+        download: ready,
+      );
+      await tester.pump();
+
+      expect(action.installs, [same(ready)]);
+      expect(container.read(updateDownloadStateProvider), same(ready));
+      await tester.pump(const Duration(seconds: 10));
+    });
+
     testWidgets('cancelling the download reports nothing', (tester) async {
       final partial = '${home.path}/update/$asset';
       final body = StreamController<Uint8List>();
       addTearDown(body.close);
-      request.releaseDio.httpClientAdapter = _ReleaseAdapter(
-        sums: '$digest  $asset\n',
-        asset: () => ResponseBody(body.stream, 200),
+      request.releaseDio.httpClientAdapter = serve(
+        sumsOfAsset,
+        () => ResponseBody(body.stream, 200),
       );
 
       final container = await startUpdate(tester);
@@ -356,6 +434,6 @@ void main() {
 
     await tapCancel(tester);
     await shown;
-    expect(container.read(appSettingProvider).autoCheckUpdate, isTrue);
+    expect(container.read(appSettingProvider).autoUpdate, isTrue);
   });
 }

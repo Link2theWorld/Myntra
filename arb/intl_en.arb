@@ -58,7 +58,6 @@
   "autoRunDesc": "Auto run starts the proxy when the app opens.",
   "logcat": "Logcat",
   "logcatDesc": "Turning off Logcat hides the logs entry.",
-  "autoCheckUpdate": "Auto check for updates",
   "updateChannel": "Update channel",
   "updateChannelStable": "Stable",
   "updateChannelPre": "Prerelease",
@@ -1354,6 +1353,12 @@
   "updateRestartTip": "Myntra closes to install the update and opens again when it is done.",
   "updateDownloadFailed": "The update could not be downloaded.",
   "updateFileMissing": "The update file is not in the release. Download it from the release page.",
+  "updateRestartCountdown": "{version} is ready. Myntra restarts in a few seconds to install it. Tap to wait until you quit.",
+  "updateOnExitTip": "The update installs when you quit Myntra.",
+  "rollback": "Roll back",
+  "rollbackTo": "Roll back to {version}",
+  "rollbackConfirm": "Myntra closes, puts {version} back and opens again. Automatic updates skip the version you leave until a newer one is out.",
+  "rollbackFailed": "Could not roll back to the earlier version.",
   "defaultNameserverDesc": "Resolves the hostnames of the other DNS servers. Use IP addresses only.",
   "nameserverDesc": "The default DNS servers, such as 223.5.5.5, tls://1.1.1.1 or https://dns.google/dns-query.",
   "fallbackDesc": "Used instead of Nameserver when the fallback filter treats its answer as polluted.",
@@ -1578,5 +1583,156 @@
   "homeTipNext": "Next",
   "homeTipSkip": "Skip",
   "homeTipDone": "Got it",
-  "showHomeTipsAgain": "Show the tips again"
+  "showHomeTipsAgain": "Show the tips again",
+  "panelServers": "Servers",
+  "mintyxPanel": "Mintyx panel",
+  "addPanelServer": "Add Mintyx panel",
+  "addPanelServerHint": "Paste the connection code from the panel, or enter its address and API token.",
+  "panelNameHint": "Name (optional)",
+  "panelAddressHint": "Address, https://…",
+  "panelTokenHint": "API token, mtx_…",
+  "panelPinnedCertificate": "Pinned certificate, SHA-256: {fingerprint}",
+  "@panelPinnedCertificate": {
+    "placeholders": {
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
+  "panelPlainHttpWarning": "Plain HTTP: the token and everything the panel sends travel unencrypted.",
+  "panelTrustCertificate": "Trust this certificate?",
+  "panelTrustCertificateDesc": "The system does not trust the certificate of {host}. Trust it only if this SHA-256 fingerprint matches the one on your server:\n\n{fingerprint}",
+  "@panelTrustCertificateDesc": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      },
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
+  "trust": "Trust",
+  "panelLinkNotPanel": "Not a Mintyx panel connection code",
+  "panelLinkInvalidUrl": "Enter the panel's http:// or https:// address",
+  "panelLinkInvalidToken": "The API token starts with mtx_",
+  "panelLinkInvalidFingerprint": "The certificate fingerprint should be 64 hexadecimal characters",
+  "panelCertificateChanged": "The panel's certificate is not the one it was added with. If it was renewed, add the panel again with a new connection code.",
+  "panelCertificateUntrusted": "The panel's certificate is not trusted",
+  "panelNotMintyx": "No Mintyx panel answered at this address",
+  "panelUnauthorized": "The panel rejected the token; it may have been revoked",
+  "panelReadOnly": "This token is read-only",
+  "panelRateLimited": "Too many requests; try again shortly",
+  "panelRequestFailed": "The panel refused the request (HTTP {status})",
+  "@panelRequestFailed": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "panelTokenMissing": "This device no longer holds the token for this panel; add it again",
+  "panelSecretStoreFailed": "The system credential store could not be used",
+  "panelUnreachable": "Unreachable",
+  "xrayRunning": "Xray running",
+  "xrayStopped": "Xray stopped",
+  "panelLinesCount": "{count, plural, =1{1 line} other{{count} lines}}",
+  "@panelLinesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelVisitorsCount": "{count, plural, =1{1 visitor} other{{count} visitors}}",
+  "@panelVisitorsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelLines": "Lines",
+  "panelVisitors": "Visitors",
+  "restartXray": "Restart Xray",
+  "restartXrayTip": "Connections through this server drop while Xray restarts.",
+  "openInBrowser": "Open in browser",
+  "refresh": "Refresh",
+  "removePanelServerTip": "Remove {name}? Its token is deleted from this device; the panel itself is not changed.",
+  "@removePanelServerTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "importAsProfile": "Import as profile",
+  "importVisitorTip": "Add {name}'s subscription to your profiles?",
+  "@importVisitorTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "profileAlreadyAdded": "Already in your profiles",
+  "visitorQuotaReached": "Over quota",
+  "visitorExpired": "Expired",
+  "panelUsage": "{used} of {quota}",
+  "@panelUsage": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "quota": {
+        "type": "String"
+      }
+    }
+  },
+  "panelUnsupported": "Mintyx panels can be managed on Windows and macOS",
+  "panelOutdated": "Update Mintyx on this server to switch its lines from Myntra",
+  "panelListSaveFailed": "The server list could not be saved",
+  "panelLineMissing": "This line is no longer on the panel",
+  "panelLineRefused": "The panel can't change this line: {message}",
+  "@panelLineRefused": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineNotApplied": "The panel saved the change but could not apply it: {message}",
+  "@panelLineNotApplied": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "panelOneStepHint": "Deploy and pair in one step by choosing Myntra in mintyx-deploy.",
+  "panelManualConnect": "Connect to a public panel manually",
+  "panelServerAdded": "Added server {name}",
+  "@panelServerAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelSshHostKeyChanged": "The server's SSH host key does not match the pinned key. Pair again with mintyx-deploy.",
+  "panelSshAuthFailed": "SSH key authentication was rejected; pair the server again",
+  "panelSshChannelFailed": "The SSH tunnel could not reach the panel on the server",
+  "panelSshConnectFailed": "Could not connect to the server over SSH",
+  "panelSshKeyInvalid": "The SSH key stored for this server is invalid; pair it again",
+  "refreshSubscription": "Refresh subscription",
+  "refreshSubscriptions": "Refresh subscriptions",
+  "refreshVisitorTip": "Fetch the latest subscription for {name} through the tunnel?",
+  "@refreshVisitorTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "subscriptionRefreshed": "Subscription refreshed"
 }

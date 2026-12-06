@@ -1823,11 +1823,60 @@ rewritten; each owner reads the flag where it would otherwise act:
 - Trust store: `MitmTrustState` neither installs a CA nor removes the one a new CA replaces, and the HTTPS
   decryption page offers no install row, so no CA reaches or leaves the keychain, the Windows root store, the Linux
   anchors and NSS databases, or Android's installer; the read-only trust check and the export still work.
+- Pairing inbox: `ApplicationState._initPairingInbox` and `myntra://pair` consult `safeModeProvider` so a safe mode
+  build never consumes pairing requests out of the user's inbox while the installed app runs.
 - Presentation: `AppEnvManager` shows a `SAFE MODE` banner ahead of the channel banner, and `TrayState.safeMode` gives
   the tray the `status_4` bug icon and a suffixed tooltip; the menu and the macOS traffic title are the normal ones.
 
 A new host integration, anything that changes the OS's routes, proxy, DNS, login items, privileges or VPN state, or
 that asks the OS for a permission, a global shortcut or a registration, must consult the flag at its owner in the same way and get a test that overrides `safeModeProvider`.
+
+## Mintyx Panel Servers
+
+On Windows and macOS, the Profiles screen lists paired Mintyx panel servers (`PanelServer` in `lib/models/panel.dart`,
+managed by `lib/providers/panel.dart`). Each server uses one of two transports (`PanelTransport`):
+
+- **SSH transport (`ssh`, default for one-step pairing)**: `lib/common/panel_ssh.dart` (`PanelSshSession` and
+  `SshHttpClientAdapter`, built on `dartssh2`) connects to `sshHost:sshPort` as `sshUser` with an unencrypted OpenSSH
+  ed25519 private key, pins the server host key (`ssh-ed25519`, `ecdsa-sha2-nistp256/384/521`, or `ssh-rsa` negotiating
+  `rsa-sha2-512/256`) by restricting advertised host-key algorithms and comparing the SHA-256 fingerprint in constant
+  time (mismatch is a hard error, never a prompt), opens a `direct-tcpip` channel to `panelAddress` (plain HTTP on
+  loopback, supporting bracketed IPv6), and speaks HTTP/1.1 with `Authorization: Bearer <token>` directly over the
+  channel via a Dio `HttpClientAdapter` without binding a local listening port. One SSH connection is reused per server
+  with coalesced connect, a 60-second idle disconnect, and a single reconnect on stale failure. Outbound SSH sockets
+  consult `request.proxyFor`: when the tunnel is active they dial through mihomo's mixed port via HTTP `CONNECT` (with
+  Basic proxy auth when configured), and otherwise use the system route — there is no direct bypass. "Open in browser"
+  for an SSH server starts a temporary `127.0.0.1`-only TCP forward closed on idle, server close, and application exit
+  (`closeAllPanelBrowserForwards` in `SystemAction.cleanupExitResources`). Visitor subscription import reads
+  `GET /api/settings` (`subscriptionBaseUrl`): if it gives a public base URL it imports a normal URL profile; otherwise
+  it fetches `format=myntra` through the tunnel into a local file profile tracked by `PanelServer.visitorProfiles` so
+  the server page can refresh it in place.
+- **Direct fallback (`direct`)**: retains the URL + Bearer token + optional SHA-256 leaf-certificate pin path
+  (`PanelApi` in `lib/common/panel_client.dart`) for panels exposed publicly, with the same certificate pin applied to
+  subscription downloads under that panel's origin and path prefix (`request.dart`).
+
+### Pairing Inbox
+
+`lib/common/pairing_inbox.dart` (`PairingInbox`) implements v1 handoff from local `mintyx-deploy` on Windows
+(`%LOCALAPPDATA%\Myntra\pairing\`) and macOS (`~/Library/Application Support/Myntra/pairing/`, created with mode `0700`
+and result files at `0600`). The inbox is scanned at startup, when `myntra://pair` arrives through `LinkManager` (all
+query parameters are ignored and never logged), and on directory watch events, with scans serialized so concurrent
+triggers never race. Each `<32-hex>.json` entry is checked with `followLinks: false` (rejecting symlinks and
+non-regular files), bounded-read to 64 KiB + 1 byte, deleted immediately, validated (`version == 1`, `createdAt` within
+10 minutes past / 5 minutes future, well-formed SSH/panel/links fields), probed over SSH, persisted (updating an
+existing SSH server with matching `host` + `port` in place), and its `links` imported deduped through
+`ProfilesAction.importShareLinks` (rolling back credentials and server list if import fails). Every consumed request
+writes `<id>.result.json` atomically (`.tmp` then rename) with either `ok: true` or a contract error code
+(`invalid|expired|unsupported|ssh|panel|store|import`) and no secrets.
+
+### Panel Secrets And Redaction
+
+`lib/common/secret_store.dart` stores per-server credentials only in Windows Credential Manager (`Myntra panel/<id>`)
+or macOS Keychain (service `Myntra panel`, account `<id>`). `PanelSecrets` encodes a direct server's bare token or an
+SSH server's `{token, privateKey}` JSON in that single entry; preferences (`panel_servers`) hold only non-secret server
+fields. `redactPanelTokens` in `lib/common/diagnostics.dart` strips both `mtx_` tokens and PEM private keys from
+`commonPrint.log`, `redactDiagnostics`, and pairing result messages, and panel exceptions never include secret values
+in `toString()` or user-facing error banners.
 
 ## Build System
 
@@ -1968,6 +2017,38 @@ and step without building, for any platform.
   instead of releasing it. The Windows installer kills the Core (filters stay) and relaunches the app; the macOS
   swap script reopens it, and the swapped Core asks for the administrator password again. Until a privileged Core
   engages or releases, everything but the Core (Windows) or root (macOS) stays blocked.
+- Automatic updates (`AppSettingProps.autoUpdate`, which reads a saved `autoCheckUpdate`) check at startup and every
+  six hours (`CommonAction.startAutoUpdate`); the decisions are the pure functions in `lib/common/auto_update.dart`.
+  A build the updater can replace downloads the release without a word; a portable or unreplaceable one keeps the
+  prompt that leads to the release page. A ready update installs at once while the window is hidden, and while it is
+  in view after a 15 s banner countdown; tapping the banner defers it to the next quit, where
+  `SystemAction.handleExit` starts it without a relaunch. Where installing needs the user (Windows without the Helper)
+  it waits for their tap, which asks for elevation through `runas` as before. `exitForUpdate(hidden: true)` records
+  `relaunch_hidden`, so an app updated from the tray comes back in the tray.
+- On Windows the Helper installs without UAC (`GET`/`POST /update`, `services/helper/src/service/update.rs`, Win32 side
+  in `updater.rs`). The request names a version, the download folder, the app's pid and whether to relaunch, never a
+  path to run or an argument. The installed version is what the installer wrote to
+  `HKLM\SOFTWARE\Link2theWorld\Myntra\ReleaseVersion`, never the caller's word, and the Helper accepts only a newer
+  release or the one older release it kept. It copies the installer, `SHA256SUMS` and `.sig` out of the folder while
+  impersonating the requesting process (so a path cannot reach what only SYSTEM may read) into
+  `%ProgramData%\Myntra\Update\<version>`, a SYSTEM/Administrators-only folder with a protected DACL whose owner it
+  checks and whose links it removes; it verifies the Ed25519 signature with its embedded key (a test keeps it equal to
+  `updateSigningPublicKey`) and the installer against its exact SHA256SUMS entry, and runs that copy, held open without
+  write or delete sharing, detached and breaking away from any job, as `/VERYSILENT … /updatefrom=<pid>
+  /relaunch=helper`. A second request within ten minutes is refused. It keeps at most the installed and the target
+  release; a Helper that kept nothing yet gets the installed release from the app too, when the build carries its tag.
+- The installer reads the owner SID from the old service's `ImagePath` before it unregisters the Helper and runs
+  `MyntraHelperService.exe install --owner-sid <SID>` at `ssPostInstall`, or from `DeinitializeSetup` after a failure,
+  so the Helper comes back for the same account without elevation. A SYSTEM installer cannot start the app in the
+  user's desktop, so `relaunch=helper` skips `[Run]`: before the installer stops it, the Helper records the requesting
+  session and the installer pid in `relaunch.json`, and the re-registered Helper waits for that installer to exit and
+  starts `Myntra.exe` in that session with `WTSQueryUserToken`, only when the session's user is the owner and the
+  record is under 30 minutes old. `relaunch=none` (an update as the user quits) reopens nothing.
+- Rollback: About offers "Roll back to vX" when an older release is kept. Windows asks the Helper for it by version
+  alone, and the Helper verifies its kept copy again; on macOS the swap script moves the app it replaces into
+  `<app support>/previous-app` with a `version` file instead of deleting it, and a rollback stages that copy, which
+  keeps the newer app there in turn. `skipped_update` then keeps automatic updates off the version left until a newer
+  release. The uninstaller removes `%ProgramData%\Myntra\Update` and the registry value.
 - Once the user confirms a removal (`usUninstall`), the Windows uninstaller kills the app and runs
   `MyntraCore.exe --release-kill-switch` and then `--remove-wsl-guard`, because the persistent WFP filters and the WSL
   policies outlive the Core and a restart (see Kill Switch Across Restarts).
@@ -2101,8 +2182,8 @@ the `window` plugin, itself the successor of the `window_manager` fork. `lib/com
 (`test/helpers/fake_desktop_window.dart`) through `DesktopWindow.instance`. Coordinates and sizes are logical pixels with
 a top-left origin on every platform; Windows converts with `GetDpiForWindow`. Events reach `WindowListener`s as
 `WindowEvent`s: `close`, `maximize`, `unmaximize`, `minimize`, `restore`, `geometryChanged`, `enterFullScreen`,
-`leaveFullScreen`, `shouldTerminate` (macOS) and `activate` (another launch or a Dock reopen asked for the window;
-nothing is shown natively).
+`leaveFullScreen`, `shouldTerminate` (macOS), `activate` (another launch or a Dock reopen asked for the window;
+nothing is shown natively) and `endSession` (Windows).
 
 - Threading: every `api/window.rs` function is an ordinary asynchronous bridge call that hands its work to the
   platform's main thread and waits for it there: a job posted to the top-level window (a registered `flclash.window.job`
@@ -2140,7 +2221,19 @@ nothing is shown natively).
   `isOpaque`/effect views on macOS have one writer. Add a visual setting to that record, never a second code path.
 - Position and size changes surface as one `geometryChanged` that each platform coalesces natively (150 ms after the
   last `WM_WINDOWPOSCHANGED`, did-move/did-resize, or configure-event); `WindowManager` only debounces the capture on
-  top of it.
+  top of it. The event fires for a hidden window too, so `captureNormalGeometry` records nothing until `Window.shown`:
+  a sign-in that starts the app to the tray resizes the window and may change the display under it before anyone
+  sees it, and the saved geometry has to stay the one the user left. For the same reason a show of a hidden window in
+  its normal state first puts back the geometry `Window` restored at start or last recorded, where the window has
+  drifted from it and the position still passes `restoredWindowPosition`. A hide from any path (close to tray, tray
+  menu, hotkey) first runs `WindowPort.beforeHide`, where `WindowManager` drops its pending capture and records the
+  window while it is still shown, so a hide inside the capture delay keeps the size just left.
+- Ending the session on Windows (sign-out, shutdown, restart) ends the process after `WM_ENDSESSION` without the Dart
+  exit path, and the engine forwards neither message. The module raises `endSession` at `WM_QUERYENDSESSION`, leaving
+  the answer to `DefWindowProc`, and `WindowManager` saves the preferences at once instead of after the debounce, then
+  calls `endSessionSaved`. A `WM_ENDSESSION` that ends the session (`wParam` true) dispatches the thread's messages,
+  which runs engine tasks and so Dart, until that call lands or 2 s pass; a cancelled end returns at once. macOS and
+  Linux ask the app to quit instead (`shouldTerminate`, `SIGTERM`).
 - `getDisplays` and `getCursorPosition` replace `screen_retriever`. Coordinates have a top-left origin at the primary
   display, in the units `getBounds` uses. On Windows that is physical pixels over the window's current scale for the
   displays, the cursor and the window alike, so they compare directly; a display's own `scaleFactor` only tells what

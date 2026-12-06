@@ -1,6 +1,9 @@
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/network_error.dart';
+import 'package:fl_clash/common/panel.dart';
+import 'package:fl_clash/common/panel_client.dart';
+import 'package:fl_clash/common/secret_store.dart';
 import 'package:fl_clash/core/desktop/launch_policy.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -156,6 +159,38 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
         CoreMethodException(code: 'rule_set_invalid') =>
           appLocalizations.ruleSetInvalidTip,
         CoreMethodException(:final message) => message,
+        PanelCertificateException(changed: true) =>
+          appLocalizations.panelCertificateChanged,
+        PanelCertificateException() =>
+          appLocalizations.panelCertificateUntrusted,
+        PanelException(isNotPanel: true) => appLocalizations.panelNotMintyx,
+        PanelException(status: 401) => appLocalizations.panelUnauthorized,
+        PanelException(status: 403) => appLocalizations.panelReadOnly,
+        PanelException(status: 429) => appLocalizations.panelRateLimited,
+        PanelException(:final message) when message.isNotEmpty => message,
+        PanelException(:final status) => appLocalizations.panelRequestFailed(
+          status,
+        ),
+        PanelLineException(issue: PanelLineIssue.outdated) =>
+          appLocalizations.panelOutdated,
+        PanelLineException(issue: PanelLineIssue.missing) =>
+          appLocalizations.panelLineMissing,
+        PanelLineException(issue: PanelLineIssue.refused, :final message) =>
+          appLocalizations.panelLineRefused(message),
+        PanelLineException(:final message) =>
+          appLocalizations.panelLineNotApplied(message),
+        PanelTokenMissingException() => appLocalizations.panelTokenMissing,
+        PanelListSaveException() => appLocalizations.panelListSaveFailed,
+        PanelSshException(issue: PanelSshIssue.hostKeyMismatch) =>
+          appLocalizations.panelSshHostKeyChanged,
+        PanelSshException(issue: PanelSshIssue.authFailed) =>
+          appLocalizations.panelSshAuthFailed,
+        PanelSshException(issue: PanelSshIssue.channelFailed) =>
+          appLocalizations.panelSshChannelFailed,
+        PanelSshException(issue: PanelSshIssue.invalidKey) =>
+          appLocalizations.panelSshKeyInvalid,
+        PanelSshException() => appLocalizations.panelSshConnectFailed,
+        SecretStoreException() => appLocalizations.panelSecretStoreFailed,
         _ => error.toString(),
       };
 }

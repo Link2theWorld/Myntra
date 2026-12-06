@@ -112,6 +112,11 @@ Future<void> windowSetEffect({
 Future<void> windowStartDragging() =>
     RustLib.instance.api.crateApiWindowWindowStartDragging();
 
+/// Lets Windows end the session once the preferences are written; a no-op
+/// elsewhere.
+Future<void> windowEndSessionSaved() =>
+    RustLib.instance.api.crateApiWindowWindowEndSessionSaved();
+
 enum TitleBarStyle { normal, hidden }
 
 class WindowBounds {
@@ -211,4 +216,5 @@ enum WindowSignal {
   lifecycleResumed,
   screensUnseen,
   screensSeen,
+  endSession,
 }

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:fl_clash/common/preferences.dart';
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -13,11 +13,32 @@ import 'package:fl_clash/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:riverpod/misc.dart' show Override;
 import 'package:riverpod/riverpod.dart';
 
 import '../helpers/preferences.dart';
 
 class MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
+
+typedef _Install = ({String tag, bool relaunch, bool unattended});
+
+class _RecordingCommonAction extends CommonAction {
+  final installs = <_Install>[];
+
+  @override
+  Future<bool> startInstall(
+    UpdateReady download, {
+    required bool relaunch,
+    required bool unattended,
+  }) async {
+    installs.add((
+      tag: download.tag,
+      relaunch: relaunch,
+      unattended: unattended,
+    ));
+    return false;
+  }
+}
 
 const runningVersion = '0.8.96';
 
@@ -38,10 +59,11 @@ void main() {
 
   setUp(() => reset(core));
 
-  ProviderContainer buildContainer() {
+  ProviderContainer buildContainer({List<Override> overrides = const []}) {
     final container = ProviderContainer(
       overrides: [
         coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+        ...overrides,
       ],
     );
     addTearDown(container.dispose);
@@ -236,15 +258,15 @@ void main() {
     );
   });
 
-  group('CommonAction.autoCheckUpdate', () {
+  group('CommonAction.autoUpdate', () {
     test('returns without a network call when the setting is off', () async {
       final container = buildContainer();
       container
           .read(appSettingProvider.notifier)
-          .update((state) => state.copyWith(autoCheckUpdate: false));
+          .update((state) => state.copyWith(autoUpdate: false));
 
       await expectLater(
-        container.read(commonActionProvider.notifier).autoCheckUpdate(),
+        container.read(commonActionProvider.notifier).autoUpdate(),
         completion(isFalse),
       );
     });
@@ -272,6 +294,70 @@ void main() {
 
     test('keeps a pause the Core already took', () async {
       expect(await syncRefused(const GuardStatus(paused: true)), isTrue);
+    });
+  });
+
+  group('CommonAction ready update', () {
+    late _RecordingCommonAction action;
+    late ProviderContainer container;
+
+    setUp(() {
+      action = _RecordingCommonAction();
+      container = buildContainer(
+        overrides: [commonActionProvider.overrideWith(() => action)],
+      );
+      container.read(commonActionProvider);
+      container.read(updateDownloadStateProvider.notifier).value =
+          const UpdateReady('v9.9.9', 'setup.exe');
+    });
+
+    void setAutoUpdate(bool enabled) => container
+        .read(appSettingProvider.notifier)
+        .update((state) => state.copyWith(autoUpdate: enabled));
+
+    test('a deferred update installs as the app quits', () async {
+      action.deferUpdateToExit();
+      await action.startDeferredUpdate();
+
+      expect(action.installs, [
+        (tag: 'v9.9.9', relaunch: false, unattended: true),
+      ]);
+    });
+
+    test('quitting installs nothing once automatic updates are off', () async {
+      action.deferUpdateToExit();
+      setAutoUpdate(false);
+      await action.startDeferredUpdate();
+
+      expect(action.installs, isEmpty);
+    });
+
+    test('turning automatic updates off cancels the deferral', () async {
+      action.deferUpdateToExit();
+      setAutoUpdate(false);
+      setAutoUpdate(true);
+      await action.startDeferredUpdate();
+
+      expect(action.installs, isEmpty);
+    });
+
+    test('quitting installs nothing after the download is gone', () async {
+      action.deferUpdateToExit();
+      container.read(updateDownloadStateProvider.notifier).value = null;
+      await action.startDeferredUpdate();
+
+      expect(action.installs, isEmpty);
+    });
+
+    test('without automatic updates only the user installs', () async {
+      setAutoUpdate(false);
+      await action.installUpdate(unattended: true);
+      expect(action.installs, isEmpty);
+
+      await action.installUpdate();
+      expect(action.installs, [
+        (tag: 'v9.9.9', relaunch: true, unattended: false),
+      ]);
     });
   });
 }

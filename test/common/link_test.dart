@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/link.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -59,6 +60,15 @@ void main() {
     expect(received, isEmpty);
   });
 
+  test('a malformed install-config link does not interrupt delivery', () async {
+    await listen();
+
+    await emit('myntra://install-config?url=%FF');
+    await emit('myntra://install-config?url=https://example.com/a.yaml');
+
+    expect(received, ['https://example.com/a.yaml']);
+  });
+
   test('a link for another host is ignored', () async {
     await listen();
 
@@ -78,6 +88,62 @@ void main() {
     await emit('myntra://install-config?url=https://example.com/a.yaml');
 
     expect(received, ['https://example.com/a.yaml']);
+  });
+
+  test('a panel link reaches the panel callback whole, and the log keeps '
+      'only its scheme and host', () async {
+    const link =
+        'myntra://panel?url=https%3A%2F%2Fpanel.example.com'
+        '&token=mtx_Q2hhbmdlTWVJbkNsZWFyVGV4dE5ldmVyX0V2ZXI';
+    final panels = <String>[];
+    final printed = <String>[];
+    final original = debugPrint;
+    debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
+    addTearDown(() => debugPrint = original);
+    await linkManager.initAppLinksListen(
+      received.add,
+      panelCallBack: panels.add,
+    );
+
+    await emit(link);
+
+    expect(panels, [link]);
+    expect(received, isEmpty);
+    expect(printed, ['[APP] onAppLink: myntra://panel']);
+  });
+
+  test('a panel link without a panel callback is dropped', () async {
+    await listen();
+
+    await emit('myntra://panel?url=https%3A%2F%2Fpanel.example.com');
+
+    expect(received, isEmpty);
+  });
+
+  test('a pair link fires pairCallBack, ignores query params and logs only '
+      'scheme and host', () async {
+    var pairs = 0;
+    final panels = <String>[];
+    final printed = <String>[];
+    final original = debugPrint;
+    debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
+    addTearDown(() => debugPrint = original);
+    await linkManager.initAppLinksListen(
+      received.add,
+      panelCallBack: panels.add,
+      pairCallBack: () => pairs++,
+    );
+
+    await emit('myntra://pair');
+    await emit('myntra://pair?token=mtx_should_never_be_read&secret=123');
+
+    expect(pairs, 2);
+    expect(panels, isEmpty);
+    expect(received, isEmpty);
+    expect(printed, [
+      '[APP] onAppLink: myntra://pair',
+      '[APP] onAppLink: myntra://pair',
+    ]);
   });
 
   test('a link with a scheme the app does not claim is ignored', () async {
@@ -167,6 +233,16 @@ void main() {
           'other://install-config?url=https://example.com/a.yaml',
         ]),
         isNull,
+      );
+    });
+
+    test('skips an install-config link with invalid UTF-8', () {
+      expect(
+        profileUrlFromQrCodes([
+          'myntra://install-config?url=%FF',
+          'https://example.com/valid.yaml',
+        ]),
+        'https://example.com/valid.yaml',
       );
     });
 
