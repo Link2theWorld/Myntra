@@ -4,8 +4,9 @@
 
 # Myntra
 
-**A leak-proof NaiveProxy client for Windows and macOS.** Every connection leaves through the tunnel or not at all,
-so neither a misbehaving app nor an AI agent can expose your real IP.
+**A leak-proof NaiveProxy client for Windows and macOS.** While it is connected, every connection leaves through the
+tunnel or not at all, so neither a misbehaving app nor an AI agent can route around it to your real IP.
+[Limitations](#limitations) lists what it does not cover.
 
 **Use in mainland China and any fraud or abuse are prohibited.** See [Prohibited use](#prohibited-use).
 
@@ -39,7 +40,13 @@ go through the tunnel is blocked by the operating system's firewall.
 - **NaiveProxy client.** Connects to a NaiveProxy server over HTTPS (HTTP/2) or QUIC, using Chromium's network stack
   through [cronet-go](https://github.com/SagerNet/cronet-go), so the traffic looks like a browser's.
 - **Kill switch at the firewall.** Windows Filtering Platform on Windows and pf on macOS block everything outside the
-  TUN. The block stays in place if the core crashes and lifts only when you disconnect or quit Myntra.
+  TUN. The block holds from boot until Myntra takes over and stays in place if the core crashes. Disconnecting or
+  quitting lifts it until the next restart; pausing protection lifts it entirely and asks for an administrator.
+- **Local network blocked by default.** The router's admin page, NAS, printers and screen casting are blocked too.
+  Add the devices you use to the LAN allowlist in Settings › General.
+- **WSL 2 covered on Windows.** A machine policy pins WSL 2 to VirtioProxy networking, so Linux programs connect
+  through Windows and meet the same block (ping does not work inside WSL), and the Hyper-V firewall holds back WSL
+  guests that still come up in NAT. Myntra warns when the installed WSL is too old for either; run `wsl --update`.
 - **TUN always on, strict route forced.** There is no system-proxy-only mode to fall back to.
 - **IPv6 blocked.** No IPv6 path exists for traffic to escape by.
 - **DNS resolved on the server side.** Lookups go into the tunnel; TCP connections hand the domain to the server, and
@@ -65,8 +72,8 @@ go through the tunnel is blocked by the operating system's firewall.
 | WebRTC, STUN and other UDP | Carried by the paired UDP node on the same server, or refused. |
 | The core crashing | The firewall rules outlive the core, so the machine stays offline instead of exposed. |
 
-What may still leave outside the tunnel: loopback, the local network (private and link-local ranges, DHCP), and the
-core's own connection to your server.
+What may still leave outside the tunnel: loopback, DHCP and neighbour discovery, the devices on your LAN allowlist,
+and the core's own connections, to your server and the few listed under [Limitations](#limitations).
 
 ## Supported links
 
@@ -130,6 +137,17 @@ build. The Windows installer needs [Inno Setup](https://jrsoftware.org/isinfo.ph
 - On macOS the pf rules let connections owned by root pass, because the core runs as root. A program running as root
   can therefore bypass the kill switch.
 - In China direct mode, mainland-China destinations see your real IP by design. Use Global mode when that matters.
+- Disconnecting, quitting, or starting Myntra without auto-connect lets traffic out directly until the next restart,
+  with no administrator prompt. A program that can click Myntra's own buttons can do the same.
+- Servers, profiles and the LAN allowlist are yours to edit, so an agent running as you can edit them too: it can add
+  a server it controls, which then sees your real IP, or allow your router, which tells any program your public IP
+  over UPnP or NAT-PMP.
+- Connections accepted from outside, and their replies, are not blocked. Health checks of a group's `DIRECT` members,
+  and geodata downloads the core makes before the tunnel is up, go out directly.
+- Windows Sandbox, Hyper-V VMs on the Default Switch and bridged VMware or VirtualBox guests are not covered.
+- Removing Myntra without its uninstaller leaves the boot block and the WSL policy in place, and downgrading to a
+  version without the WSL guard leaves the policy. Run `MyntraCore.exe --release-kill-switch` and then
+  `MyntraCore.exe --remove-wsl-guard` as an administrator to undo them.
 
 ## Credits
 
