@@ -359,6 +359,12 @@ void main() {
     await tester.pumpAndSettle();
     await pumpUntilFound(tester, fileSize(2345));
     expect(fileSize(123), findsNothing);
+
+    scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    scrollable.position.jumpTo(0);
+    await tester.pump();
+    expect(fileSize(2345), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

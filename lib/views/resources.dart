@@ -393,7 +393,8 @@ class _ResourceItem extends StatelessWidget {
 }
 
 /// An update can rewrite the file without changing [source], so the file is
-/// read again once [updatingKey] settles.
+/// read again once [updatingKey] settles. What a row reads goes back into
+/// [preloaded], so the row shows it at once when it scrolls back into view.
 class _FileInfoBuilder extends ConsumerStatefulWidget {
   final Object source;
   final String updatingKey;
@@ -421,7 +422,7 @@ class _FileInfoBuilderState extends ConsumerState<_FileInfoBuilder> {
   void initState() {
     super.initState();
     if (!widget.preloaded.containsKey(widget.updatingKey)) {
-      _fileInfoFuture = widget.load();
+      _fileInfoFuture = _load();
     }
   }
 
@@ -429,8 +430,19 @@ class _FileInfoBuilderState extends ConsumerState<_FileInfoBuilder> {
   void didUpdateWidget(covariant _FileInfoBuilder oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.source != widget.source) {
-      _fileInfoFuture = widget.load();
+      _fileInfoFuture = _load();
     }
+  }
+
+  Future<FileInfo?> _load() {
+    late final Future<FileInfo?> future;
+    future = widget.load().then((fileInfo) {
+      if (mounted && identical(_fileInfoFuture, future)) {
+        widget.preloaded[widget.updatingKey] = fileInfo;
+      }
+      return fileInfo;
+    });
+    return future;
   }
 
   @override
@@ -438,7 +450,7 @@ class _FileInfoBuilderState extends ConsumerState<_FileInfoBuilder> {
     ref.listen(isUpdatingProvider(widget.updatingKey), (previous, next) {
       if (previous == true && !next) {
         setState(() {
-          _fileInfoFuture = widget.load();
+          _fileInfoFuture = _load();
         });
       }
     });
