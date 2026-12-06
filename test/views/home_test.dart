@@ -870,6 +870,37 @@ void main() {
         expect(find.byType(HomeTipBubble), findsNothing);
       }
     });
+
+    testWidgets('the first tip names the LAN block and its allowlist on '
+        'desktop only', (tester) async {
+      late String desktop;
+      late String android;
+      await tester.pumpWidget(
+        TestApp(
+          locale: const Locale('en'),
+          child: Builder(
+            builder: (context) {
+              desktop = homeTipMessage(
+                context,
+                HomeTip.purpose,
+                isDesktop: true,
+              );
+              android = homeTipMessage(
+                context,
+                HomeTip.purpose,
+                isDesktop: false,
+              );
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+
+      final l10n = currentAppLocalizations;
+      expect(desktop, contains(l10n.lanAllowList));
+      expect(android, isNot(contains(l10n.lanAllowList)));
+      expect(android, l10n.homeTipPurpose);
+    });
   });
 }
 

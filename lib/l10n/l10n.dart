@@ -8079,8 +8079,14 @@ abstract class AppLocalizations {
   /// No description provided for @homeTipPurpose.
   ///
   /// In en, this message translates to:
-  /// **'Myntra is built for computers that run AI agents: while it is connected, every connection either goes through the proxy or is blocked outright, and neither agents nor other programs can get around it. Devices on your local network are blocked by default as well: the router\'s admin page, NAS and shared folders, printers, screen casting and AirPlay. To use one, add it to the LAN allowlist in Settings › General, which says what to add.'**
+  /// **'Myntra is built for computers that run AI agents: while it is connected, every connection either goes through the proxy or is blocked outright, and neither agents nor other programs can get around it.'**
   String get homeTipPurpose;
+
+  /// No description provided for @homeTipPurposeLanBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'{purpose} Devices on your local network are blocked by default as well: the router\'s admin page, NAS and shared folders, printers, screen casting and AirPlay. To use one, add it to the LAN allowlist in Settings › General, which says what to add.'**
+  String homeTipPurposeLanBlocked(String purpose);
 
   /// No description provided for @homeTipPurposeWithWsl.
   ///
