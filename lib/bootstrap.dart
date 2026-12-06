@@ -3,13 +3,13 @@ import 'dart:io';
 
 import 'package:fl_clash/common/boot_guard.dart';
 import 'package:fl_clash/common/boot_record.dart';
+import 'package:fl_clash/common/color_seeds.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/launch.dart';
 import 'package:fl_clash/common/migration.dart';
 import 'package:fl_clash/common/tray.dart';
 import 'package:fl_clash/common/window.dart';
 import 'package:fl_clash/database/database.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -17,7 +17,6 @@ import 'package:fl_clash/views/disclaimer.dart';
 import 'package:fl_clash/views/navigation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
-import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -45,38 +44,6 @@ class Bootstrap {
     return _initData(version);
   }
 
-  Future<DynamicColorSeeds> _initDynamicColor() async {
-    final (systemSeeds, accentColor) = await (
-      () async {
-        try {
-          return await DynamicColorPlugin.getSystemSeeds();
-        } catch (error) {
-          commonPrint.log(
-            'Failed to get core palette: $error',
-            logLevel: LogLevel.warning,
-          );
-          return null;
-        }
-      }(),
-      () async {
-        try {
-          return await DynamicColorPlugin.getAccentColor();
-        } catch (error) {
-          commonPrint.log(
-            'Failed to get accent color: $error',
-            logLevel: LogLevel.warning,
-          );
-          return null;
-        }
-      }(),
-    ).wait;
-    return (
-      lightSeed: systemSeeds?.light,
-      darkSeed: systemSeeds?.dark,
-      accentColor: accentColor ?? const Color(defaultPrimaryColor),
-    );
-  }
-
   /// Runs before migration and the database: a copy started from another
   /// install path gets past the platform's single-instance hand-off.
   Future<void> _claimDataDirectory() async {
@@ -90,7 +57,7 @@ class Bootstrap {
   Future<ProviderContainer> _initData(int version) async {
     await _claimDataDirectory();
     final (dynamicColor, packageInfo, storedConfig) = await (
-      _initDynamicColor(),
+      readColorSeeds(),
       PackageInfo.fromPlatform(),
       preferences.getConfigMap(),
     ).wait;
