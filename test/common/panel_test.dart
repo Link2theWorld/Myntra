@@ -299,7 +299,7 @@ void main() {
       expect(v6.hostHeader, '[::1]:8088');
 
       final named = PanelAddress.tryParse('LocalHost:9000')!;
-      expect(named.host, 'localhost');
+      expect(named.host, 'LocalHost');
       expect(named.port, 9000);
 
       for (final bad in [
@@ -319,6 +319,7 @@ void main() {
     test('validates SSH hosts and public subscription base URLs', () {
       expect(normalizeSshHost('203.0.113.7'), '203.0.113.7');
       expect(normalizeSshHost('Example.COM.'), 'example.com');
+      expect(normalizeSshHost('vps_1.example.com'), 'vps_1.example.com');
       expect(normalizeSshHost('[2001:db8::1]'), '2001:db8::1');
       expect(normalizeSshHost('2001:db8::1'), '2001:db8::1');
       expect(normalizeSshHost('user@host'), isNull);

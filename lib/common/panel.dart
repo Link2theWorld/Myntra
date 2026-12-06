@@ -128,7 +128,7 @@ class PanelAddress {
     if (port == null) {
       return null;
     }
-    return PanelAddress(host: hostPart.toLowerCase(), port: port);
+    return PanelAddress(host: hostPart, port: port);
   }
 }
 
@@ -274,7 +274,7 @@ bool _validHostKeyBlob(String expectedType, Uint8List blob) {
 }
 
 final _hostname = RegExp(
-  r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$',
+  r'^[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?(?:\.[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?)*$',
 );
 
 bool _isValidHostOrIpv4(String value) {
