@@ -414,3 +414,19 @@ func TestGuardStatusReportsStrictMode(t *testing.T) {
 		t.Fatal("strict reported while off")
 	}
 }
+
+func TestGuardStatusReadsTheStateAfterTheWSLWait(t *testing.T) {
+	fakeKillSwitch(t, nil)
+	previous := wslGuardState
+	t.Cleanup(func() { wslGuardState = previous })
+	setGuardStatus(GuardStatus{State: guardBlocked})
+	wslGuardState = func() killswitch.WSLState {
+		setGuardStatus(GuardStatus{State: guardProtected})
+		return killswitch.WSLState{Coverage: "covered"}
+	}
+
+	status := handleGuardStatus()
+	if status.State != guardProtected || status.WSL != "covered" {
+		t.Fatalf("reply %+v carries the state from before the wait", status)
+	}
+}
