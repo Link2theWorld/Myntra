@@ -39,7 +39,7 @@ func TestSetGuardStatusPublishesOnlyAChange(t *testing.T) {
 
 func fakeKillSwitch(t *testing.T, openErr error) *[]string {
 	var calls []string
-	previousOpen, previousRelease, previousInstalled := openKillSwitch, releaseKillSwitch, killSwitchInstalled
+	previousOpen, previousReopen, previousRelease, previousInstalled := openKillSwitch, reopenKillSwitch, releaseKillSwitch, killSwitchInstalled
 	previousPublish, previousStatus := publishGuard, guardStatus
 	previousPaused, previousRunning := guardPaused.Load(), isRunning.Load()
 	previousLockdown := lockdownOn.Load()
@@ -48,6 +48,10 @@ func fakeKillSwitch(t *testing.T, openErr error) *[]string {
 		calls = append(calls, "open")
 		return openErr
 	}
+	reopenKillSwitch = func([]netip.Prefix) error {
+		calls = append(calls, "reopen")
+		return nil
+	}
 	releaseKillSwitch = func() error {
 		calls = append(calls, "release")
 		return nil
@@ -55,7 +59,7 @@ func fakeKillSwitch(t *testing.T, openErr error) *[]string {
 	killSwitchInstalled = func() (bool, error) { return false, nil }
 	publishGuard = func(GuardStatus) {}
 	t.Cleanup(func() {
-		openKillSwitch, releaseKillSwitch, killSwitchInstalled = previousOpen, previousRelease, previousInstalled
+		openKillSwitch, reopenKillSwitch, releaseKillSwitch, killSwitchInstalled = previousOpen, previousReopen, previousRelease, previousInstalled
 		publishGuard, guardStatus = previousPublish, previousStatus
 		guardPaused.Store(previousPaused)
 		isRunning.Store(previousRunning)
@@ -146,5 +150,19 @@ func TestLANAllowListRefusesAnythingOffTheLAN(t *testing.T) {
 	}
 	if got := lanAllowList(); !slices.Equal(got, []netip.Prefix{netip.MustParsePrefix("192.168.1.10/32")}) {
 		t.Fatalf("stored %v", got)
+	}
+}
+
+func TestAStoppedCoreCarriesANewLANListIntoTheBootBlock(t *testing.T) {
+	calls := fakeKillSwitch(t, nil)
+	previous := allowedLAN.Load()
+	t.Cleanup(func() { allowedLAN.Store(previous) })
+
+	isRunning.Store(false)
+	if err := handleLANAllowList([]string{"192.168.1.10"}); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(*calls, []string{"reopen"}) {
+		t.Fatalf("calls = %v, want the stopped core to reopen with the new list", *calls)
 	}
 }

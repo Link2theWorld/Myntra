@@ -163,6 +163,21 @@ func Open(lan []netip.Prefix) error {
 	return err
 }
 
+// Reopen carries a changed LAN list into the block a restart brings back.
+func Reopen(lan []netip.Prefix) error {
+	mu.Lock()
+	defer mu.Unlock()
+	if engaged != opened || lanKey(lan) == engagedLAN {
+		return nil
+	}
+	err := open(lan)
+	if err != nil && !Partial(err) {
+		return err
+	}
+	engagedLAN = lanKey(lan)
+	return err
+}
+
 func Release() error {
 	mu.Lock()
 	defer mu.Unlock()

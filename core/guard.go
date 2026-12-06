@@ -50,6 +50,7 @@ var (
 		sendMessage(GuardMessage, status)
 	}
 	openKillSwitch      = killswitch.Open
+	reopenKillSwitch    = killswitch.Reopen
 	releaseKillSwitch   = killswitch.Release
 	killSwitchInstalled = killswitch.Installed
 )
@@ -189,6 +190,16 @@ func handleLANAllowList(entries []string) error {
 	if isRunning.Load() {
 		killswitch.Forget()
 		guard()
+		return nil
+	}
+	if !guardEnabled() {
+		return nil
+	}
+	if err := reopenKillSwitch(lan); err != nil {
+		if !killswitch.Partial(err) {
+			return err
+		}
+		log.Warnln("[Guard] %s", err)
 	}
 	return nil
 }
