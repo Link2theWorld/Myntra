@@ -57,6 +57,7 @@ dependencies:
     path: plugins/prism_ui
   setup:
     path: plugins/setup
+  dartssh2: ^4.3.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

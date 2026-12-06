@@ -4384,4 +4384,214 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get showHomeTipsAgain => '도움말 다시 보기';
+
+  @override
+  String get panelServers => '서버';
+
+  @override
+  String get mintyxPanel => 'Mintyx 패널';
+
+  @override
+  String get addPanelServer => 'Mintyx 패널 추가';
+
+  @override
+  String get addPanelServerHint => '패널의 연결 코드를 붙여 넣거나 주소와 API 토큰을 입력하세요.';
+
+  @override
+  String get panelNameHint => '이름(선택)';
+
+  @override
+  String get panelAddressHint => '주소, https://…';
+
+  @override
+  String get panelTokenHint => 'API 토큰, mtx_…';
+
+  @override
+  String panelPinnedCertificate(String fingerprint) {
+    return '고정된 인증서 SHA-256: $fingerprint';
+  }
+
+  @override
+  String get panelPlainHttpWarning =>
+      '암호화되지 않은 HTTP입니다. 토큰과 패널 응답이 평문으로 전송됩니다.';
+
+  @override
+  String get panelTrustCertificate => '이 인증서를 신뢰할까요?';
+
+  @override
+  String panelTrustCertificateDesc(String host, String fingerprint) {
+    return '시스템이 $host의 인증서를 신뢰하지 않습니다. 이 SHA-256 지문이 서버의 지문과 같을 때만 신뢰하세요:\n\n$fingerprint';
+  }
+
+  @override
+  String get trust => '신뢰';
+
+  @override
+  String get panelLinkNotPanel => 'Mintyx 패널 연결 코드가 아닙니다';
+
+  @override
+  String get panelLinkInvalidUrl => '패널의 http:// 또는 https:// 주소를 입력하세요';
+
+  @override
+  String get panelLinkInvalidToken => 'API 토큰은 mtx_로 시작합니다';
+
+  @override
+  String get panelLinkInvalidFingerprint => '인증서 지문은 16진수 64자여야 합니다';
+
+  @override
+  String get panelCertificateChanged =>
+      '패널의 인증서가 추가할 때와 다릅니다. 갱신되었다면 새 연결 코드로 패널을 다시 추가하세요.';
+
+  @override
+  String get panelCertificateUntrusted => '패널의 인증서를 신뢰할 수 없습니다';
+
+  @override
+  String get panelNotMintyx => '이 주소에서 Mintyx 패널이 응답하지 않습니다';
+
+  @override
+  String get panelUnauthorized => '패널이 토큰을 거부했습니다. 취소되었을 수 있습니다';
+
+  @override
+  String get panelReadOnly => '이 토큰은 읽기 전용입니다';
+
+  @override
+  String get panelRateLimited => '요청이 너무 많습니다. 잠시 후 다시 시도하세요';
+
+  @override
+  String panelRequestFailed(int status) {
+    return '패널이 요청을 거부했습니다(HTTP $status)';
+  }
+
+  @override
+  String get panelTokenMissing => '이 기기에 이 패널의 토큰이 없습니다. 다시 추가하세요';
+
+  @override
+  String get panelSecretStoreFailed => '시스템 자격 증명 저장소를 사용할 수 없습니다';
+
+  @override
+  String get panelUnreachable => '연결할 수 없음';
+
+  @override
+  String get xrayRunning => 'Xray 실행 중';
+
+  @override
+  String get xrayStopped => 'Xray 중지됨';
+
+  @override
+  String panelLinesCount(int count) {
+    return '라인 $count개';
+  }
+
+  @override
+  String panelVisitorsCount(int count) {
+    return '방문자 $count명';
+  }
+
+  @override
+  String get panelLines => '라인';
+
+  @override
+  String get panelVisitors => '방문자';
+
+  @override
+  String get restartXray => 'Xray 재시작';
+
+  @override
+  String get restartXrayTip => 'Xray가 재시작되는 동안 이 서버를 거치는 연결이 끊깁니다.';
+
+  @override
+  String get openInBrowser => '브라우저에서 열기';
+
+  @override
+  String get refresh => '새로 고침';
+
+  @override
+  String removePanelServerTip(String name) {
+    return '$name을(를) 제거할까요? 이 기기의 토큰도 삭제되며 패널 자체는 바뀌지 않습니다.';
+  }
+
+  @override
+  String get importAsProfile => '프로필로 가져오기';
+
+  @override
+  String importVisitorTip(String name) {
+    return '$name의 구독을 프로필에 추가할까요?';
+  }
+
+  @override
+  String get profileAlreadyAdded => '이미 프로필에 있습니다';
+
+  @override
+  String get visitorQuotaReached => '한도 초과';
+
+  @override
+  String get visitorExpired => '만료됨';
+
+  @override
+  String panelUsage(String used, String quota) {
+    return '$used / $quota';
+  }
+
+  @override
+  String get panelUnsupported => 'Mintyx 패널은 Windows와 macOS에서 관리할 수 있습니다';
+
+  @override
+  String get panelOutdated => 'Myntra에서 라인을 켜고 끄려면 이 서버의 Mintyx를 업데이트하세요';
+
+  @override
+  String get panelListSaveFailed => '서버 목록을 저장하지 못했습니다';
+
+  @override
+  String get panelLineMissing => '이 라인은 패널에 더 이상 없습니다';
+
+  @override
+  String panelLineRefused(String message) {
+    return '패널이 이 라인을 변경할 수 없습니다: $message';
+  }
+
+  @override
+  String panelLineNotApplied(String message) {
+    return '패널이 변경 사항을 저장했지만 적용하지 못했습니다: $message';
+  }
+
+  @override
+  String get panelOneStepHint => 'mintyx-deploy에서 Myntra를 선택해 한 번에 배포하고 연결하세요.';
+
+  @override
+  String get panelManualConnect => '공개 패널에 직접 수동 연결';
+
+  @override
+  String panelServerAdded(String name) {
+    return '서버 $name을(를) 추가했습니다';
+  }
+
+  @override
+  String get panelSshHostKeyChanged =>
+      '서버의 SSH 호스트 키가 고정된 키와 일치하지 않습니다. mintyx-deploy로 다시 연결하세요.';
+
+  @override
+  String get panelSshAuthFailed => '서버가 SSH 키 인증을 거부했습니다. 서버를 다시 연결하세요';
+
+  @override
+  String get panelSshChannelFailed => 'SSH 터널로 서버의 패널에 연결할 수 없습니다';
+
+  @override
+  String get panelSshConnectFailed => '서버에 SSH로 연결할 수 없습니다';
+
+  @override
+  String get panelSshKeyInvalid => '이 서버에 저장된 SSH 키가 올바르지 않습니다. 다시 연결하세요';
+
+  @override
+  String get refreshSubscription => '구독 새로 고침';
+
+  @override
+  String get refreshSubscriptions => '로컬 구독 새로 고침';
+
+  @override
+  String refreshVisitorTip(String name) {
+    return '터널을 통해 $name의 최신 구독을 가져올까요?';
+  }
+
+  @override
+  String get subscriptionRefreshed => '구독을 새로 고쳤습니다';
 }

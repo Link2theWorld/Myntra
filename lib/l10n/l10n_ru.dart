@@ -4538,4 +4538,243 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get showHomeTipsAgain => 'Показать подсказки снова';
+
+  @override
+  String get panelServers => 'Серверы';
+
+  @override
+  String get mintyxPanel => 'Панель Mintyx';
+
+  @override
+  String get addPanelServer => 'Добавить панель Mintyx';
+
+  @override
+  String get addPanelServerHint =>
+      'Вставьте код подключения из панели или введите её адрес и API-токен.';
+
+  @override
+  String get panelNameHint => 'Название (необязательно)';
+
+  @override
+  String get panelAddressHint => 'Адрес, https://…';
+
+  @override
+  String get panelTokenHint => 'API-токен, mtx_…';
+
+  @override
+  String panelPinnedCertificate(String fingerprint) {
+    return 'Закреплённый сертификат, SHA-256: $fingerprint';
+  }
+
+  @override
+  String get panelPlainHttpWarning =>
+      'Обычный HTTP: токен и ответы панели передаются без шифрования.';
+
+  @override
+  String get panelTrustCertificate => 'Доверять этому сертификату?';
+
+  @override
+  String panelTrustCertificateDesc(String host, String fingerprint) {
+    return 'Система не доверяет сертификату $host. Доверяйте ему, только если этот отпечаток SHA-256 совпадает с отпечатком на вашем сервере:\n\n$fingerprint';
+  }
+
+  @override
+  String get trust => 'Доверять';
+
+  @override
+  String get panelLinkNotPanel => 'Это не код подключения панели Mintyx';
+
+  @override
+  String get panelLinkInvalidUrl =>
+      'Введите адрес панели с http:// или https://';
+
+  @override
+  String get panelLinkInvalidToken => 'API-токен начинается с mtx_';
+
+  @override
+  String get panelLinkInvalidFingerprint =>
+      'Отпечаток сертификата должен состоять из 64 шестнадцатеричных символов';
+
+  @override
+  String get panelCertificateChanged =>
+      'Сертификат панели отличается от того, с которым она была добавлена. Если его обновили, добавьте панель заново с новым кодом подключения.';
+
+  @override
+  String get panelCertificateUntrusted =>
+      'Сертификат панели не является доверенным';
+
+  @override
+  String get panelNotMintyx => 'По этому адресу не отвечает панель Mintyx';
+
+  @override
+  String get panelUnauthorized =>
+      'Панель отклонила токен; возможно, он отозван';
+
+  @override
+  String get panelReadOnly => 'Этот токен только для чтения';
+
+  @override
+  String get panelRateLimited => 'Слишком много запросов; повторите чуть позже';
+
+  @override
+  String panelRequestFailed(int status) {
+    return 'Панель отклонила запрос (HTTP $status)';
+  }
+
+  @override
+  String get panelTokenMissing =>
+      'На этом устройстве больше нет токена этой панели; добавьте её заново';
+
+  @override
+  String get panelSecretStoreFailed =>
+      'Не удалось воспользоваться системным хранилищем учётных данных';
+
+  @override
+  String get panelUnreachable => 'Недоступен';
+
+  @override
+  String get xrayRunning => 'Xray работает';
+
+  @override
+  String get xrayStopped => 'Xray остановлен';
+
+  @override
+  String panelLinesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count линий',
+      few: '$count линии',
+      one: '$count линия',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelVisitorsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count посетителей',
+      few: '$count посетителя',
+      one: '$count посетитель',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelLines => 'Линии';
+
+  @override
+  String get panelVisitors => 'Посетители';
+
+  @override
+  String get restartXray => 'Перезапустить Xray';
+
+  @override
+  String get restartXrayTip =>
+      'Пока Xray перезапускается, соединения через этот сервер обрываются.';
+
+  @override
+  String get openInBrowser => 'Открыть в браузере';
+
+  @override
+  String get refresh => 'Обновить';
+
+  @override
+  String removePanelServerTip(String name) {
+    return 'Удалить $name? Токен будет удалён с этого устройства; сама панель не изменится.';
+  }
+
+  @override
+  String get importAsProfile => 'Импортировать как профиль';
+
+  @override
+  String importVisitorTip(String name) {
+    return 'Добавить подписку $name в профили?';
+  }
+
+  @override
+  String get profileAlreadyAdded => 'Уже есть в профилях';
+
+  @override
+  String get visitorQuotaReached => 'Лимит исчерпан';
+
+  @override
+  String get visitorExpired => 'Срок истёк';
+
+  @override
+  String panelUsage(String used, String quota) {
+    return '$used из $quota';
+  }
+
+  @override
+  String get panelUnsupported =>
+      'Панелями Mintyx можно управлять в Windows и macOS';
+
+  @override
+  String get panelOutdated =>
+      'Обновите Mintyx на этом сервере, чтобы включать и выключать линии из Myntra';
+
+  @override
+  String get panelListSaveFailed => 'Не удалось сохранить список серверов';
+
+  @override
+  String get panelLineMissing => 'Этой линии на панели больше нет';
+
+  @override
+  String panelLineRefused(String message) {
+    return 'Панель не может изменить эту линию: $message';
+  }
+
+  @override
+  String panelLineNotApplied(String message) {
+    return 'Панель сохранила изменение, но не смогла его применить: $message';
+  }
+
+  @override
+  String get panelOneStepHint =>
+      'Выберите Myntra в mintyx-deploy, чтобы развернуть и подключить сервер за один шаг.';
+
+  @override
+  String get panelManualConnect => 'Подключиться к открытой панели вручную';
+
+  @override
+  String panelServerAdded(String name) {
+    return 'Сервер $name добавлен';
+  }
+
+  @override
+  String get panelSshHostKeyChanged =>
+      'Ключ SSH-хоста сервера не совпадает с закреплённым. Выполните сопряжение снова через mintyx-deploy.';
+
+  @override
+  String get panelSshAuthFailed =>
+      'Сервер отклонил SSH-ключ; выполните сопряжение снова';
+
+  @override
+  String get panelSshChannelFailed =>
+      'Не удалось открыть SSH-туннель к панели на сервере';
+
+  @override
+  String get panelSshConnectFailed =>
+      'Не удалось установить SSH-подключение к серверу';
+
+  @override
+  String get panelSshKeyInvalid =>
+      'Сохранённый SSH-ключ этого сервера повреждён; выполните сопряжение снова';
+
+  @override
+  String get refreshSubscription => 'Обновить подписку';
+
+  @override
+  String get refreshSubscriptions => 'Обновить локальные подписки';
+
+  @override
+  String refreshVisitorTip(String name) {
+    return 'Загрузить свежую подписку для $name через туннель?';
+  }
+
+  @override
+  String get subscriptionRefreshed => 'Подписка обновлена';
 }

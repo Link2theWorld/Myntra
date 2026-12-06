@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/common/release_signature.dart';
 import 'package:fl_clash/common/release_version.dart';
@@ -21,6 +22,7 @@ class Request {
 
   late final Dio dio;
   late final Dio _clashDio;
+  final _pinnedDios = <String, Dio>{};
 
   /// Refuses an untrusted certificate even with the certificate check turned
   /// off, because what it fetches is installed, on Windows as administrator.
@@ -38,17 +40,7 @@ class Request {
 
   Request() {
     dio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
-    _clashDio = Dio();
-    _clashDio.httpClientAdapter = IOHttpClientAdapter(
-      createHttpClient: () {
-        final client = HttpClient();
-        client.findProxy = (Uri uri) {
-          client.userAgent = globalState.ua;
-          return _findProxy(uri);
-        };
-        return client;
-      },
-    );
+    _clashDio = _downloadDio(HttpClient.new);
     releaseDio = Dio(BaseOptions(headers: {'User-Agent': browserUa}));
     releaseDio.httpClientAdapter = IOHttpClientAdapter(
       createHttpClient: () {
@@ -56,6 +48,41 @@ class Request {
           ..badCertificateCallback = ((_, _, _) => false)
           ..findProxy = _findProxy;
       },
+    );
+  }
+
+  /// The route subscription downloads take, through the tunnel when it runs.
+  String proxyFor(Uri uri) => _findProxy(uri);
+
+  Dio _downloadDio(
+    HttpClient Function() createHttpClient, {
+    ValidateCertificate? validateCertificate,
+  }) {
+    return Dio()
+      ..httpClientAdapter = IOHttpClientAdapter(
+        createHttpClient: () {
+          final client = createHttpClient();
+          client.findProxy = (Uri uri) {
+            client.userAgent = globalState.ua;
+            return _findProxy(uri);
+          };
+          return client;
+        },
+        validateCertificate: validateCertificate,
+      );
+  }
+
+  /// A paired panel's subscriptions come from behind the certificate pinned
+  /// for it, which the system may not trust.
+  Future<Dio> _downloaderFor(Uri uri) async {
+    final pin = panelPinFor(await preferences.getPanelServers(), uri);
+    if (pin.isEmpty) {
+      return _clashDio;
+    }
+    return _pinnedDios[pin] ??= _downloadDio(
+      () => panelHttpClient(pin),
+      validateCertificate: (certificate, _, _) =>
+          certificateMatchesPin(certificate, pin),
     );
   }
 
@@ -67,10 +94,14 @@ class Request {
     return FlClashHttpOverrides.findProxyForReader(read, uri);
   }
 
-  Future<Response<T>> _download<T>(String url, ResponseType responseType) {
+  Future<Response<T>> _download<T>(
+    String url,
+    ResponseType responseType,
+  ) async {
     final target = downloadTarget(url);
     final cancelToken = CancelToken();
-    return _clashDio
+    final downloader = await _downloaderFor(target.uri);
+    return downloader
         .getUri<T>(
           target.uri,
           options: Options(responseType: responseType, headers: target.headers),

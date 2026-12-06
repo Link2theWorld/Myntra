@@ -7895,6 +7895,372 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show the tips again'**
   String get showHomeTipsAgain;
+
+  /// No description provided for @panelServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get panelServers;
+
+  /// No description provided for @mintyxPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Mintyx panel'**
+  String get mintyxPanel;
+
+  /// No description provided for @addPanelServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Mintyx panel'**
+  String get addPanelServer;
+
+  /// No description provided for @addPanelServerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the connection code from the panel, or enter its address and API token.'**
+  String get addPanelServerHint;
+
+  /// No description provided for @panelNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get panelNameHint;
+
+  /// No description provided for @panelAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Address, https://…'**
+  String get panelAddressHint;
+
+  /// No description provided for @panelTokenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'API token, mtx_…'**
+  String get panelTokenHint;
+
+  /// No description provided for @panelPinnedCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned certificate, SHA-256: {fingerprint}'**
+  String panelPinnedCertificate(String fingerprint);
+
+  /// No description provided for @panelPlainHttpWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain HTTP: the token and everything the panel sends travel unencrypted.'**
+  String get panelPlainHttpWarning;
+
+  /// No description provided for @panelTrustCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust this certificate?'**
+  String get panelTrustCertificate;
+
+  /// No description provided for @panelTrustCertificateDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The system does not trust the certificate of {host}. Trust it only if this SHA-256 fingerprint matches the one on your server:\n\n{fingerprint}'**
+  String panelTrustCertificateDesc(String host, String fingerprint);
+
+  /// No description provided for @trust.
+  ///
+  /// In en, this message translates to:
+  /// **'Trust'**
+  String get trust;
+
+  /// No description provided for @panelLinkNotPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a Mintyx panel connection code'**
+  String get panelLinkNotPanel;
+
+  /// No description provided for @panelLinkInvalidUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the panel\'s http:// or https:// address'**
+  String get panelLinkInvalidUrl;
+
+  /// No description provided for @panelLinkInvalidToken.
+  ///
+  /// In en, this message translates to:
+  /// **'The API token starts with mtx_'**
+  String get panelLinkInvalidToken;
+
+  /// No description provided for @panelLinkInvalidFingerprint.
+  ///
+  /// In en, this message translates to:
+  /// **'The certificate fingerprint should be 64 hexadecimal characters'**
+  String get panelLinkInvalidFingerprint;
+
+  /// No description provided for @panelCertificateChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The panel\'s certificate is not the one it was added with. If it was renewed, add the panel again with a new connection code.'**
+  String get panelCertificateChanged;
+
+  /// No description provided for @panelCertificateUntrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'The panel\'s certificate is not trusted'**
+  String get panelCertificateUntrusted;
+
+  /// No description provided for @panelNotMintyx.
+  ///
+  /// In en, this message translates to:
+  /// **'No Mintyx panel answered at this address'**
+  String get panelNotMintyx;
+
+  /// No description provided for @panelUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'The panel rejected the token; it may have been revoked'**
+  String get panelUnauthorized;
+
+  /// No description provided for @panelReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This token is read-only'**
+  String get panelReadOnly;
+
+  /// No description provided for @panelRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests; try again shortly'**
+  String get panelRateLimited;
+
+  /// No description provided for @panelRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The panel refused the request (HTTP {status})'**
+  String panelRequestFailed(int status);
+
+  /// No description provided for @panelTokenMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This device no longer holds the token for this panel; add it again'**
+  String get panelTokenMissing;
+
+  /// No description provided for @panelSecretStoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The system credential store could not be used'**
+  String get panelSecretStoreFailed;
+
+  /// No description provided for @panelUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unreachable'**
+  String get panelUnreachable;
+
+  /// No description provided for @xrayRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Xray running'**
+  String get xrayRunning;
+
+  /// No description provided for @xrayStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Xray stopped'**
+  String get xrayStopped;
+
+  /// No description provided for @panelLinesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 line} other{{count} lines}}'**
+  String panelLinesCount(int count);
+
+  /// No description provided for @panelVisitorsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 visitor} other{{count} visitors}}'**
+  String panelVisitorsCount(int count);
+
+  /// No description provided for @panelLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Lines'**
+  String get panelLines;
+
+  /// No description provided for @panelVisitors.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitors'**
+  String get panelVisitors;
+
+  /// No description provided for @restartXray.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart Xray'**
+  String get restartXray;
+
+  /// No description provided for @restartXrayTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections through this server drop while Xray restarts.'**
+  String get restartXrayTip;
+
+  /// No description provided for @openInBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get openInBrowser;
+
+  /// No description provided for @refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refresh;
+
+  /// No description provided for @removePanelServerTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}? Its token is deleted from this device; the panel itself is not changed.'**
+  String removePanelServerTip(String name);
+
+  /// No description provided for @importAsProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Import as profile'**
+  String get importAsProfile;
+
+  /// No description provided for @importVisitorTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {name}\'s subscription to your profiles?'**
+  String importVisitorTip(String name);
+
+  /// No description provided for @profileAlreadyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in your profiles'**
+  String get profileAlreadyAdded;
+
+  /// No description provided for @visitorQuotaReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Over quota'**
+  String get visitorQuotaReached;
+
+  /// No description provided for @visitorExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get visitorExpired;
+
+  /// No description provided for @panelUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {quota}'**
+  String panelUsage(String used, String quota);
+
+  /// No description provided for @panelUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Mintyx panels can be managed on Windows and macOS'**
+  String get panelUnsupported;
+
+  /// No description provided for @panelOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Mintyx on this server to switch its lines from Myntra'**
+  String get panelOutdated;
+
+  /// No description provided for @panelListSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The server list could not be saved'**
+  String get panelListSaveFailed;
+
+  /// No description provided for @panelLineMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This line is no longer on the panel'**
+  String get panelLineMissing;
+
+  /// No description provided for @panelLineRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The panel can\'t change this line: {message}'**
+  String panelLineRefused(String message);
+
+  /// No description provided for @panelLineNotApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'The panel saved the change but could not apply it: {message}'**
+  String panelLineNotApplied(String message);
+
+  /// No description provided for @panelOneStepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Deploy and pair in one step by choosing Myntra in mintyx-deploy.'**
+  String get panelOneStepHint;
+
+  /// No description provided for @panelManualConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to a public panel manually'**
+  String get panelManualConnect;
+
+  /// No description provided for @panelServerAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added server {name}'**
+  String panelServerAdded(String name);
+
+  /// No description provided for @panelSshHostKeyChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s SSH host key does not match the pinned key. Pair again with mintyx-deploy.'**
+  String get panelSshHostKeyChanged;
+
+  /// No description provided for @panelSshAuthFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH key authentication was rejected; pair the server again'**
+  String get panelSshAuthFailed;
+
+  /// No description provided for @panelSshChannelFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The SSH tunnel could not reach the panel on the server'**
+  String get panelSshChannelFailed;
+
+  /// No description provided for @panelSshConnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to the server over SSH'**
+  String get panelSshConnectFailed;
+
+  /// No description provided for @panelSshKeyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The SSH key stored for this server is invalid; pair it again'**
+  String get panelSshKeyInvalid;
+
+  /// No description provided for @refreshSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh subscription'**
+  String get refreshSubscription;
+
+  /// No description provided for @refreshSubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh subscriptions'**
+  String get refreshSubscriptions;
+
+  /// No description provided for @refreshVisitorTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch the latest subscription for {name} through the tunnel?'**
+  String refreshVisitorTip(String name);
+
+  /// No description provided for @subscriptionRefreshed.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription refreshed'**
+  String get subscriptionRefreshed;
 }
 
 class _AppLocalizationsDelegate

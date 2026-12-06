@@ -1,0 +1,572 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:archive/archive.dart';
+import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/pairing_inbox.dart';
+import 'package:fl_clash/common/panel.dart';
+import 'package:fl_clash/common/panel_client.dart';
+import 'package:fl_clash/common/secret_store.dart';
+import 'package:fl_clash/core/controller.dart';
+import 'package:fl_clash/core/interface.dart';
+import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/action.dart';
+import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/database.dart';
+import 'package:fl_clash/providers/panel.dart';
+import 'package:fl_clash/state.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yaml/yaml.dart';
+
+import '../helpers/app_paths.dart';
+import '../helpers/fake_panel.dart';
+import '../helpers/preferences.dart';
+import '../helpers/test_profiles.dart';
+
+class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
+
+class _RecordingSetupAction extends SetupAction {
+  var applies = 0;
+
+  @override
+  void applyProfileDebounce({bool silence = false, bool force = false}) =>
+      applies++;
+}
+
+const _token = fakePanelToken;
+const _otherToken = 'mtx_U2Vjb25kVG9rZW5Gb3JUaGVTYW1lUGFuZWxfX18';
+const _presented = fakePanelCertificate;
+
+PanelPairing _pairing({String token = _token, String fingerprint = ''}) =>
+    PanelPairing(
+      url: 'https://panel.example.com/mintyx',
+      token: token,
+      name: 'Tokyo',
+      fingerprint: fingerprint,
+    );
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late Directory home;
+  late FakeSecretStore store;
+  late FakePanels panels;
+  late _MockCoreHandlerInterface core;
+
+  setUpAll(() async {
+    home = Directory.systemTemp.createTempSync('myntra-panel-provider-');
+    await useAppPaths(home);
+  });
+
+  tearDownAll(() {
+    if (home.existsSync()) {
+      home.deleteSync(recursive: true);
+    }
+  });
+
+  ProviderContainer buildContainer({List<Profile> profiles = const []}) {
+    final container = ProviderContainer(
+      overrides: [
+        ...panels.overrides(store),
+        profilesProvider.overrideWith(() => TestProfiles(profiles)),
+        coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+        setupActionProvider.overrideWith(_RecordingSetupAction.new),
+      ],
+    );
+    addTearDown(container.dispose);
+    globalState.container = container;
+    return container;
+  }
+
+  setUp(() async {
+    store = FakeSecretStore();
+    panels = FakePanels();
+    core = _MockCoreHandlerInterface();
+    when(() => core.validateConfig(any())).thenAnswer((_) async => null);
+    await mockPreferences();
+  });
+
+  Future<String> savedPreferences() async {
+    final raw = await SharedPreferences.getInstance();
+    return [for (final key in raw.getKeys()) '$key=${raw.get(key)}'].join('\n');
+  }
+
+  test('a pinned panel is saved without its token, which goes to the '
+      'credential store', () async {
+    final container = buildContainer();
+    container.read(panelServersProvider);
+    await pumpEventQueue();
+
+    final server = await container
+        .read(panelActionsProvider.notifier)
+        .pair(
+          _pairing(fingerprint: _presented),
+          trustCertificate: (_) => fail('a pinned panel asks nothing'),
+        );
+    await pumpEventQueue();
+
+    expect(server, isNotNull);
+    expect(server!.fingerprint, _presented);
+    expect(store.secrets, {server.id: _token});
+    expect(container.read(panelServersProvider), [server]);
+    expect(await preferences.getPanelServers(), [server]);
+    final saved = await savedPreferences();
+    expect(saved, contains('panel.example.com'));
+    expect(saved, isNot(contains('mtx_')));
+    expect(panels.apis.single.closed, isTrue);
+  });
+
+  test('an untrusted certificate is pinned once the user trusts it', () async {
+    final container = buildContainer();
+    final asked = <String>[];
+
+    final server = await container
+        .read(panelActionsProvider.notifier)
+        .pair(
+          _pairing(),
+          trustCertificate: (fingerprint) async {
+            asked.add(fingerprint);
+            return true;
+          },
+        );
+
+    expect(asked, [_presented]);
+    expect(server?.fingerprint, _presented);
+    expect(store.secrets.values, [_token]);
+  });
+
+  test('declining the certificate stores nothing', () async {
+    final container = buildContainer();
+
+    final server = await container
+        .read(panelActionsProvider.notifier)
+        .pair(_pairing(), trustCertificate: (_) async => false);
+
+    expect(server, isNull);
+    expect(store.secrets, isEmpty);
+    expect(container.read(panelServersProvider), isEmpty);
+  });
+
+  test('a certificate other than the pinned one is refused without '
+      'asking', () async {
+    final container = buildContainer();
+
+    await expectLater(
+      container
+          .read(panelActionsProvider.notifier)
+          .pair(
+            _pairing(fingerprint: 'a' * 64),
+            trustCertificate: (_) => fail('a pin is never overridden'),
+          ),
+      throwsA(
+        isA<PanelCertificateException>().having(
+          (e) => e.changed,
+          'changed',
+          true,
+        ),
+      ),
+    );
+    expect(store.secrets, isEmpty);
+    expect(container.read(panelServersProvider), isEmpty);
+  });
+
+  test('a token the panel refuses is not stored', () async {
+    panels.failures['Tokyo'] = const PanelException(
+      status: 401,
+      code: 'unauthorized',
+    );
+    final container = buildContainer();
+
+    await expectLater(
+      container
+          .read(panelActionsProvider.notifier)
+          .pair(
+            _pairing(fingerprint: _presented),
+            trustCertificate: (_) async => true,
+          ),
+      throwsA(isA<PanelException>()),
+    );
+    expect(store.secrets, isEmpty);
+    expect(container.read(panelServersProvider), isEmpty);
+  });
+
+  test('pairing the same address again replaces its token in place', () async {
+    final container = buildContainer();
+    final actions = container.read(panelActionsProvider.notifier);
+    final first = await actions.pair(
+      _pairing(fingerprint: _presented),
+      trustCertificate: (_) async => true,
+    );
+    final second = await actions.pair(
+      _pairing(token: _otherToken, fingerprint: _presented),
+      trustCertificate: (_) async => true,
+    );
+
+    expect(second!.id, first!.id);
+    expect(store.secrets, {first.id: _otherToken});
+    expect(container.read(panelServersProvider), hasLength(1));
+  });
+
+  test('a pairing the panel list cannot save leaves the credential store as '
+      'it was', () async {
+    final saving = await mockRefusingPreferences();
+    final container = buildContainer();
+    final actions = container.read(panelActionsProvider.notifier);
+    final first = await actions.pair(
+      _pairing(fingerprint: _presented),
+      trustCertificate: (_) async => true,
+    );
+    saving.refuse = true;
+
+    await expectLater(
+      actions.pair(
+        _pairing(token: _otherToken, fingerprint: _presented),
+        trustCertificate: (_) async => true,
+      ),
+      throwsA(isA<PanelListSaveException>()),
+    );
+    await expectLater(
+      actions.pair(
+        const PanelPairing(
+          url: 'https://osaka.example.com',
+          token: _otherToken,
+          name: 'Osaka',
+          fingerprint: _presented,
+        ),
+        trustCertificate: (_) async => true,
+      ),
+      throwsA(isA<PanelListSaveException>()),
+    );
+
+    expect(store.secrets, {first!.id: _token});
+    expect(container.read(panelServersProvider), [first]);
+  });
+
+  test('removing a panel deletes its token too', () async {
+    final container = buildContainer();
+    container.read(panelServersProvider);
+    await pumpEventQueue();
+    final actions = container.read(panelActionsProvider.notifier);
+    final server = await actions.pair(
+      _pairing(fingerprint: _presented),
+      trustCertificate: (_) async => true,
+    );
+
+    await actions.remove(server!);
+    await pumpEventQueue();
+
+    expect(store.secrets, isEmpty);
+    expect(container.read(panelServersProvider), isEmpty);
+    expect(await preferences.getPanelServers(), isEmpty);
+  });
+
+  test('the overview reads the token from the credential store', () async {
+    final container = buildContainer();
+    final server = await container
+        .read(panelActionsProvider.notifier)
+        .pair(
+          _pairing(fingerprint: _presented),
+          trustCertificate: (_) async => true,
+        );
+
+    final overview = await container.read(
+      panelOverviewProvider(server!.id).future,
+    );
+
+    expect(overview.status.lineCount, 2);
+    expect(overview.engine.running, isTrue);
+    expect(panels.apis.last.token, _token);
+  });
+
+  test('a server whose token is gone reports it', () async {
+    final container = buildContainer();
+    final server = await container
+        .read(panelActionsProvider.notifier)
+        .pair(
+          _pairing(fingerprint: _presented),
+          trustCertificate: (_) async => true,
+        );
+    store.secrets.clear();
+    container.invalidate(panelApiProvider(server!.id));
+
+    await expectLater(
+      container.read(panelOverviewProvider(server.id).future),
+      throwsA(isA<PanelTokenMissingException>()),
+    );
+  });
+
+  group('SSH inbox pairing and tunnel subscriptions', () {
+    const linkA = 'vless://aaa@203.0.113.7:443#Tokyo-VLESS';
+    const linkB = 'hysteria2://bbb@203.0.113.7:8443#Tokyo-HY2';
+
+    PairingRequest sshRequest({
+      String name = 'Tokyo',
+      String host = '203.0.113.7',
+      int port = 22,
+      String token = _token,
+      String? privateKey,
+      List<String> links = const [linkA],
+    }) => PairingRequest(
+      id: '0123456789abcdef0123456789abcdef',
+      createdAt: DateTime.utc(2026, 12, 6, 10, 0, 0),
+      name: name,
+      sshHost: host,
+      sshPort: port,
+      sshUser: 'mintyx-link',
+      sshHostKey: fakeSshHostKey,
+      sshPrivateKey: privateKey ?? fakeSshPrivateKey,
+      panelAddress: '127.0.0.1:8088',
+      panelToken: token,
+      links: links,
+    );
+
+    test('pairs an SSH server, stores token and private key together, keeps '
+        'preferences secret-free, updates same host+port in place, and dedupes '
+        'nodes', () async {
+      when(() => core.decodeShareLinks([linkA])).thenAnswer(
+        (_) async => [
+          [
+            {
+              'name': 'Tokyo-VLESS',
+              'type': 'vless',
+              'server': '203.0.113.7',
+              'port': 443,
+            },
+          ],
+        ],
+      );
+      when(() => core.decodeShareLinks([linkA, linkB])).thenAnswer(
+        (_) async => [
+          [
+            {
+              'name': 'Tokyo-Renamed',
+              'type': 'vless',
+              'server': '203.0.113.7',
+              'port': 443,
+            },
+          ],
+          [
+            {
+              'name': 'Tokyo-HY2',
+              'type': 'hysteria2',
+              'server': '203.0.113.7',
+              'port': 8443,
+            },
+          ],
+        ],
+      );
+
+      final container = buildContainer();
+      final actions = container.read(panelActionsProvider.notifier);
+
+      final first = await actions.pairFromInbox(sshRequest());
+      expect(first.server.isSsh, isTrue);
+      expect(first.importedLinks, 1);
+
+      final savedPrefs = await savedPreferences();
+      expect(savedPrefs, contains('203.0.113.7'));
+      expect(savedPrefs, isNot(contains('mtx_')));
+      expect(savedPrefs, isNot(contains('PRIVATE KEY')));
+
+      final stored = PanelSecrets.decode(store.secrets[first.server.id])!;
+      expect(stored.token, _token);
+      expect(stored.privateKey, fakeSshPrivateKey);
+
+      final second = await actions.pairFromInbox(
+        sshRequest(
+          name: 'Tokyo New',
+          token: _otherToken,
+          privateKey: fakeSshOtherPrivateKey,
+          links: const [linkA, linkB],
+        ),
+      );
+      expect(second.server.id, first.server.id);
+      expect(second.server.name, 'Tokyo New');
+      expect(second.importedLinks, 1);
+      expect(container.read(panelServersProvider), hasLength(1));
+
+      final replaced = PanelSecrets.decode(store.secrets[first.server.id])!;
+      expect(replaced.token, _otherToken);
+      expect(replaced.privateKey, fakeSshOtherPrivateKey);
+
+      final profile = container.read(profilesProvider).single;
+      final yaml = loadYaml(await (await profile.file).readAsString()) as Map;
+      expect(yaml['proxies'] as List, hasLength(2));
+    });
+
+    test('rolls back secrets and server list when node import fails', () async {
+      when(
+        () => core.decodeShareLinks([linkA]),
+      ).thenAnswer((_) async => const [[]]);
+      final container = buildContainer();
+      final actions = container.read(panelActionsProvider.notifier);
+
+      await expectLater(
+        actions.pairFromInbox(sshRequest()),
+        throwsA(
+          isA<PairingInboxException>().having(
+            (e) => e.code,
+            'code',
+            PairingErrorCode.import,
+          ),
+        ),
+      );
+      expect(store.secrets, isEmpty);
+      expect(container.read(panelServersProvider), isEmpty);
+    });
+
+    test('imports SSH visitor subscription through tunnel as a local profile '
+        'and refreshes it in place when no public base URL is set', () async {
+      final container = buildContainer();
+      final actions = container.read(panelActionsProvider.notifier);
+      final paired = await actions.pairFromInbox(sshRequest(links: const []));
+      const visitor = PanelVisitor(id: 3, name: 'Myntra');
+
+      final added = await actions.importVisitor(paired.server, visitor);
+      expect(added, isTrue);
+      final profile = container.read(profilesProvider).single;
+      expect(profile.type, ProfileType.file);
+      expect(profile.url, isEmpty);
+      expect(profile.label, 'Tokyo · Myntra');
+      expect(await (await profile.file).readAsString(), contains('Tokyo'));
+
+      final updatedServer = container.read(
+        panelServerProvider(paired.server.id),
+      )!;
+      expect(updatedServer.visitorProfiles, {3: profile.id});
+      expect(await actions.importVisitor(updatedServer, visitor), isFalse);
+
+      panels.subscriptionBody =
+          'proxies:\n  - name: Tokyo-V2\n    type: vless\n';
+      await actions.refreshVisitorSubscription(updatedServer, visitor);
+      expect(container.read(profilesProvider), hasLength(1));
+      expect(await (await profile.file).readAsString(), contains('Tokyo-V2'));
+
+      panels.subscriptionBody =
+          'proxies:\n  - name: Tokyo-V3\n    type: vless\n';
+      expect(await actions.refreshLocalSubscriptions(updatedServer), 1);
+      expect(await (await profile.file).readAsString(), contains('Tokyo-V3'));
+    });
+
+    test(
+      'uses public URL import when panel settings set subscriptionBaseUrl',
+      () async {
+        final addedLinks = <String>[];
+        final container = ProviderContainer(
+          overrides: [
+            ...panels.overrides(store),
+            profilesProvider.overrideWith(TestProfiles.new),
+            coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+            profilesActionProvider.overrideWith(
+              () => _CapturingProfilesAction(addedLinks),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        globalState.container = container;
+        panels.settings = const PanelSettings(
+          subscriptionBaseUrl: 'https://sub.example.com',
+        );
+        final actions = container.read(panelActionsProvider.notifier);
+        final paired = await actions.pairFromInbox(sshRequest(links: const []));
+
+        final added = await actions.importVisitor(
+          paired.server,
+          const PanelVisitor(id: 7, name: 'Alice'),
+        );
+        expect(added, isTrue);
+        expect(addedLinks, ['https://sub.example.com/sub/t7?format=myntra']);
+      },
+    );
+  });
+
+  group('the token and private key stay out of', () {
+    test('the app log', () {
+      final printed = <String>[];
+      final original = debugPrint;
+      debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
+      addTearDown(() => debugPrint = original);
+
+      commonPrint.log('request Authorization: Bearer $_token');
+      commonPrint.log(
+        'pair myntra://panel?url=https%3A%2F%2Fa.b&token=$_token',
+      );
+      commonPrint.log('ssh key: $fakeSshPrivateKey');
+
+      expect(printed, hasLength(3));
+      final joined = printed.join('\n');
+      expect(joined, isNot(contains(_token.substring(4))));
+      expect(joined, isNot(contains('OPENSSH PRIVATE KEY')));
+      expect(joined, isNot(contains('b3BlbnNzaC1rZXktdjE')));
+    });
+
+    test('the diagnostics export', () {
+      final bytes = diagnosticsArchive((
+        summary: 'Myntra panel token $_token\n$fakeSshPrivateKey',
+        logs:
+            '[APP] Bearer $_token\n[APP] myntra://panel?token=$_token\n'
+            '[APP] key=$fakeSshPrivateKey',
+        home: null,
+      ));
+      final archive = ZipDecoder().decodeBytes(bytes);
+      for (final name in [diagnosticsSummaryName, diagnosticsLogsName]) {
+        final text = utf8.decode(archive.findFile(name)!.content);
+        expect(text, isNot(contains(_token.substring(4))), reason: name);
+        expect(text, isNot(contains('OPENSSH PRIVATE KEY')), reason: name);
+        expect(text, isNot(contains('b3BlbnNzaC1rZXktdjE')), reason: name);
+      }
+    });
+
+    test('the error banners', () {
+      final appLocalizations = currentAppLocalizations;
+      const errors = <Object>[
+        PanelException(status: 401, code: 'unauthorized'),
+        PanelException(status: 403, code: 'forbidden'),
+        PanelException(status: 502, code: 'engine', message: 'xray exited'),
+        PanelException(status: 404, code: 'not_found'),
+        PanelException.notPanel(),
+        PanelCertificateException(presented: _presented, pinned: 'ab'),
+        PanelCertificateException(presented: _presented),
+        PanelTokenMissingException(),
+        PanelListSaveException(),
+        PanelLineException(PanelLineIssue.outdated),
+        PanelLineException(PanelLineIssue.missing),
+        PanelLineException(PanelLineIssue.refused, 'Caddy is not installed'),
+        PanelLineException(PanelLineIssue.notApplied, 'xray exited'),
+        PanelSshException(PanelSshIssue.hostKeyMismatch),
+        PanelSshException(PanelSshIssue.authFailed),
+        PanelSshException(PanelSshIssue.channelFailed),
+        PanelSshException(PanelSshIssue.invalidKey),
+        PanelSshException(PanelSshIssue.connection),
+        SecretStoreException('CredWrite', 0),
+      ];
+      for (final error in errors) {
+        final message = userFacingErrorMessage(error, appLocalizations);
+        expect(message, isNotEmpty);
+        expect(message, isNot(contains('mtx_')), reason: '$error');
+        expect(message, isNot(contains('PRIVATE KEY')), reason: '$error');
+      }
+    });
+  });
+}
+
+class _CapturingProfilesAction extends ProfilesAction {
+  _CapturingProfilesAction(this.links);
+
+  final List<String> links;
+
+  @override
+  Future<void> addProfileFromLink(
+    String link, {
+    String? label,
+    String ageSecretKey = '',
+    bool navigate = true,
+  }) async {
+    links.add(link);
+  }
+}
