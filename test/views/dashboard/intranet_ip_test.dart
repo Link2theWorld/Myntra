@@ -97,6 +97,13 @@ void main() {
     await tester.tap(find.byTooltip('Copy'));
     await tester.pump();
     expect(copied, '192.168.1.23:7890');
+
+    container.read(localIpProvider.notifier).update((_) => '2001:db8::23');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Copy'));
+    await tester.pump();
+    expect(copied, '[2001:db8::23]:7890');
+
     await tester.pumpAndSettle();
   });
 
