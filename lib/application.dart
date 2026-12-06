@@ -9,9 +9,11 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/manager/hotkey_manager.dart';
 import 'package:fl_clash/manager/manager.dart';
 import 'package:fl_clash/plugins/app.dart';
+import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
+import 'package:fl_clash/views/profiles/add_panel_server.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
@@ -84,7 +86,7 @@ class ApplicationState extends ConsumerState<Application> {
   }
 
   void _initLink() {
-    linkManager.initAppLinksListen((url) async {
+    linkManager.initAppLinksListen(panelCallBack: _openPanelLink, (url) async {
       unawaited(window?.show());
       final message = currentAppLocalizations.createProfileFromUrlTip(url);
       final parts = message.split(url);
@@ -110,6 +112,17 @@ class ApplicationState extends ConsumerState<Application> {
         ref.read(profilesActionProvider.notifier).addProfileFromLink(url),
       );
     });
+  }
+
+  void _openPanelLink(String link) {
+    final context = globalState.navigatorKey.currentContext;
+    if (context == null) return;
+    unawaited(window?.show());
+    if (ref.read(secretStoreProvider) == null) {
+      dialogs.showBanner(currentAppLocalizations.panelUnsupported);
+      return;
+    }
+    openPanelLink(context, link);
   }
 
   void _autoUpdateProfilesTask() {

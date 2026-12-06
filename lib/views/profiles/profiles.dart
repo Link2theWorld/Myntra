@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'add.dart';
 import 'edit.dart';
+import 'panel_servers.dart';
 import 'preview.dart';
 
 double get _profileItemHeight {
@@ -71,6 +73,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
             IconButtonData(
               glyph: AppGlyphs.sync,
               onPressed: () {
+                ref.invalidate(panelOverviewProvider);
                 _updateProfiles(profiles);
               },
               tooltip: context.appLocalizations.update,
@@ -100,12 +103,17 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
         final state = ref.watch(profilesStateProvider);
         final spacing = cardSpacingOf(context, ref.watch(viewModeProvider));
         final picker = widget.picker;
+        final hasServers =
+            !picker &&
+            ref.watch(secretStoreProvider) != null &&
+            ref.watch(panelServersProvider).isNotEmpty;
+        final isEmpty = state.profiles.isEmpty && !hasServers;
         final scaffold = Scaffold(
           isLoading: isLoading,
           backgroundColor: picker ? null : SkyColors.of(context).clear,
           title: appLocalizations.profiles,
           iconActions: picker ? const [] : _buildActions(state.profiles),
-          actions: state.profiles.isEmpty || picker
+          actions: isEmpty || picker
               ? null
               : [
                   AddProfileMenu(
@@ -117,7 +125,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
                   ),
                 ],
           body: NullStatusSwitcher(
-            isEmpty: state.profiles.isEmpty,
+            isEmpty: isEmpty,
             nullStatus: NullStatus(
               label: appLocalizations.nullTip(appLocalizations.profiles),
               description: appLocalizations.nullProfileDesc,
@@ -136,6 +144,7 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
               currentProfileId: state.currentProfileId,
               spacing: spacing,
               revealsSelected: !picker,
+              showsServers: hasServers,
             ),
           ),
         );
@@ -159,12 +168,14 @@ class _ProfilesGrid extends ConsumerStatefulWidget {
     required this.currentProfileId,
     required this.spacing,
     required this.revealsSelected,
+    required this.showsServers,
   });
 
   final List<Profile> profiles;
   final int? currentProfileId;
   final double spacing;
   final bool revealsSelected;
+  final bool showsServers;
 
   @override
   ConsumerState<_ProfilesGrid> createState() => _ProfilesGridState();
@@ -269,30 +280,50 @@ class _ProfilesGridState extends ConsumerState<_ProfilesGrid> {
   @override
   Widget build(BuildContext context) {
     final profiles = widget.profiles;
+    final padding = _padding;
     final grid = WidthBuilder(
       builder: (_, width) {
-        return GridView.builder(
+        final columns = _columnsFor(width);
+        return CustomScrollView(
           key: profilesStoreKey,
           controller: _controller,
-          padding: _padding,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: _columnsFor(width),
-            mainAxisSpacing: widget.spacing,
-            crossAxisSpacing: widget.spacing,
-            mainAxisExtent: _profileItemHeight,
-          ),
-          itemCount: profiles.length,
-          itemBuilder: (context, index) {
-            final profile = profiles[index];
-            return ProfileItem(
-              key: ValueKey(profile.id),
-              profile: profile,
-              groupValue: widget.currentProfileId,
-              onChanged: (profileId) {
-                ref.read(currentProfileIdProvider.notifier).value = profileId;
-              },
-            );
-          },
+          slivers: [
+            SliverPadding(
+              padding: widget.showsServers
+                  ? padding.copyWith(bottom: 0)
+                  : padding,
+              sliver: SliverGrid.builder(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  mainAxisSpacing: widget.spacing,
+                  crossAxisSpacing: widget.spacing,
+                  mainAxisExtent: _profileItemHeight,
+                ),
+                itemCount: profiles.length,
+                itemBuilder: (context, index) {
+                  final profile = profiles[index];
+                  return ProfileItem(
+                    key: ValueKey(profile.id),
+                    profile: profile,
+                    groupValue: widget.currentProfileId,
+                    onChanged: (profileId) {
+                      ref.read(currentProfileIdProvider.notifier).value =
+                          profileId;
+                    },
+                  );
+                },
+              ),
+            ),
+            if (widget.showsServers)
+              SliverPadding(
+                padding: padding.copyWith(top: 0),
+                sliver: PanelServersSliver(
+                  columns: columns,
+                  spacing: widget.spacing,
+                  itemExtent: _profileItemHeight,
+                ),
+              ),
+          ],
         );
       },
     );
