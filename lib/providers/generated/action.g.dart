@@ -592,7 +592,7 @@ final class MitmModulesActionProvider
   }
 }
 
-String _$mitmModulesActionHash() => r'74c01a53bc54860dc52bb599e6b9ce14f783857c';
+String _$mitmModulesActionHash() => r'6ef6689e0daca1a02b69eaf75ca42a985110173c';
 
 abstract class _$MitmModulesAction extends $Notifier<void> {
   void build();
@@ -717,58 +717,6 @@ abstract class _$IconSetsAction extends $Notifier<void> {
   }
 }
 
-@ProviderFor(GeoResourceAction)
-final geoResourceActionProvider = GeoResourceActionProvider._();
-
-final class GeoResourceActionProvider
-    extends $NotifierProvider<GeoResourceAction, void> {
-  GeoResourceActionProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'geoResourceActionProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$geoResourceActionHash();
-
-  @$internal
-  @override
-  GeoResourceAction create() => GeoResourceAction();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(void value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<void>(value),
-    );
-  }
-}
-
-String _$geoResourceActionHash() => r'4f458c4fef46e8fd345d92fdbe0109f2a82f3c86';
-
-abstract class _$GeoResourceAction extends $Notifier<void> {
-  void build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<void, void>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<void, void>,
-              void,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
 @ProviderFor(ResourcesAction)
 final resourcesActionProvider = ResourcesActionProvider._();
 
@@ -801,7 +749,7 @@ final class ResourcesActionProvider
   }
 }
 
-String _$resourcesActionHash() => r'de9d405a1a9f18f14fcab06bc048e1f804a1e338';
+String _$resourcesActionHash() => r'f2ad141c553dbc0bddfb0f2c1454a69978b58d7e';
 
 abstract class _$ResourcesAction extends $Notifier<void> {
   void build();

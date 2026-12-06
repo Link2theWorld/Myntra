@@ -115,14 +115,9 @@ const ruleTypes = {
   'DOMAIN-KEYWORD': 'example',
   'DOMAIN-WILDCARD': '*.example.com',
   'DOMAIN-REGEX': r'^.*\.example\.com$',
-  'GEOSITE': 'cn',
   'IP-CIDR': '192.168.0.0/16',
   'IP-CIDR6': 'fc00::/7',
   'IP-SUFFIX': '8.8.8.8/24',
-  'IP-ASN': '13335',
-  'GEOIP': 'CN',
-  'SRC-GEOIP': 'CN',
-  'SRC-IP-ASN': '13335',
   'SRC-IP-CIDR': '192.168.1.0/24',
   'SRC-IP-SUFFIX': '192.168.1.1/24',
   'DST-PORT': '443',
@@ -150,51 +145,9 @@ const ruleTypes = {
 };
 
 /// Rules that take the options after their policy.
-const noResolveRuleTypes = {
-  'IP-CIDR',
-  'IP-CIDR6',
-  'IP-SUFFIX',
-  'IP-ASN',
-  'GEOIP',
-  'RULE-SET',
-};
+const noResolveRuleTypes = {'IP-CIDR', 'IP-CIDR6', 'IP-SUFFIX', 'RULE-SET'};
 
 const rulePayloadValues = {
-  'GEOSITE': [
-    'cn',
-    'geolocation-!cn',
-    'geolocation-cn',
-    'private',
-    'category-ads-all',
-    'gfw',
-    'google',
-    'youtube',
-    'github',
-    'microsoft',
-    'apple',
-    'openai',
-    'anthropic',
-    'telegram',
-    'twitter',
-    'facebook',
-    'netflix',
-    'spotify',
-    'steam',
-    'tiktok',
-    'bilibili',
-  ],
-  'GEOIP': [
-    'CN',
-    'private',
-    'LAN',
-    'telegram',
-    'google',
-    'netflix',
-    'facebook',
-    'twitter',
-    'cloudflare',
-  ],
-  'SRC-GEOIP': ['CN', 'private', 'LAN'],
   'NETWORK': ['tcp', 'udp'],
   'IN-TYPE': [
     'HTTP',
@@ -1948,14 +1901,6 @@ const clashConfigSchema = YamlSchema.map({
   'geodata-mode': _bool,
   'geodata-loader': YamlSchema.scalar(['memconservative', 'standard']),
   'geosite-matcher': YamlSchema.scalar(['succinct', 'mph']),
-  'geo-auto-update': _bool,
-  'geo-update-interval': _str,
-  'geox-url': YamlSchema.map({
-    'geoip': _str,
-    'geosite': _str,
-    'mmdb': _str,
-    'asn': _str,
-  }),
   'hosts': YamlSchema.dict(_str),
   'tls': YamlSchema.map({..._serverTls, 'custom-certifactes': _strList}),
   'experimental': YamlSchema.map({

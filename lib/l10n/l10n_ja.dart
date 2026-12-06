@@ -1762,9 +1762,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get destination => '宛先';
 
   @override
-  String get destinationGeoIP => '宛先GeoIP';
-
-  @override
   String get destinationIPASN => '宛先IP ASN';
 
   @override
@@ -2382,29 +2379,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get suspended => '一時停止中…';
 
   @override
-  String get resourceUpdateInterval => '自動更新間隔';
-
-  @override
-  String get resourceUpdateIntervalTip => '自動更新間隔は0より大きくしてください';
-
-  @override
-  String get hours => '時間';
-
-  @override
   String get minutes => '分';
-
-  @override
-  String get geoResources => 'Geo';
-
-  @override
-  String geoSkipped(Object name) {
-    return '$name はすでに最新です';
-  }
-
-  @override
-  String geoUpdated(Object name) {
-    return '$name を更新しました';
-  }
 
   @override
   String secondsCount(num count) {

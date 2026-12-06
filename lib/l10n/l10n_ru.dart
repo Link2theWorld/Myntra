@@ -1802,9 +1802,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get destination => 'Назначение';
 
   @override
-  String get destinationGeoIP => 'GeoIP назначения';
-
-  @override
   String get destinationIPASN => 'ASN IP назначения';
 
   @override
@@ -2500,30 +2497,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get suspended => 'Приостановлено…';
 
   @override
-  String get resourceUpdateInterval => 'Интервал автообновления';
-
-  @override
-  String get resourceUpdateIntervalTip =>
-      'Интервал автообновления должен быть больше 0';
-
-  @override
-  String get hours => 'часов';
-
-  @override
   String get minutes => 'минут';
-
-  @override
-  String get geoResources => 'Geo';
-
-  @override
-  String geoSkipped(Object name) {
-    return '$name: уже последняя версия';
-  }
-
-  @override
-  String geoUpdated(Object name) {
-    return '$name: обновлено';
-  }
 
   @override
   String secondsCount(num count) {

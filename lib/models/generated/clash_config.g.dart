@@ -922,9 +922,6 @@ _PatchClashConfig _$PatchClashConfigFromJson(Map<String, dynamic> json) =>
       tunOverrideKeys: json['tun-override-keys'] == null
           ? const {}
           : _tunOverrideKeysFromJson(json['tun-override-keys'] as List),
-      geoXUrl: json['geox-url'] == null
-          ? defaultGeoXUrl
-          : _geoXUrlFromJson(json['geox-url'] as Map<String, Object?>?),
       geodataLoader:
           $enumDecodeNullable(_$GeodataLoaderEnumMap, json['geodata-loader']) ??
           GeodataLoader.memconservative,
@@ -941,8 +938,6 @@ _PatchClashConfig _$PatchClashConfigFromJson(Map<String, dynamic> json) =>
             (k, e) => MapEntry(k, e as String),
           ) ??
           const {},
-      geoAutoUpdate: json['geo-auto-update'] as bool? ?? true,
-      geoUpdateInterval: (json['geo-update-interval'] as num?)?.toInt() ?? 24,
       testUrl: json['test-url'] as String? ?? defaultTestUrl,
       generalOverrideKeys: json['general-override-keys'] == null
           ? const {}
@@ -982,15 +977,12 @@ Map<String, dynamic> _$PatchClashConfigToJson(_PatchClashConfig instance) =>
       'tun-override-keys': instance.tunOverrideKeys
           .map((e) => _$TunOverrideKeyEnumMap[e]!)
           .toList(),
-      'geox-url': _geoXUrlToJson(instance.geoXUrl),
       'geodata-loader': _$GeodataLoaderEnumMap[instance.geodataLoader]!,
       'global-ua': instance.globalUa,
       'external-controller':
           _$ExternalControllerStatusEnumMap[instance.externalController]!,
       'secret': instance.secret,
       'hosts': instance.hosts,
-      'geo-auto-update': instance.geoAutoUpdate,
-      'geo-update-interval': instance.geoUpdateInterval,
       'test-url': instance.testUrl,
       'general-override-keys': instance.generalOverrideKeys
           .map((e) => _$GeneralOverrideKeyEnumMap[e]!)

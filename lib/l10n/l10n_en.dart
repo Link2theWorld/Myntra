@@ -1801,9 +1801,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get destination => 'Destination';
 
   @override
-  String get destinationGeoIP => 'Destination GeoIP';
-
-  @override
   String get destinationIPASN => 'Destination IP ASN';
 
   @override
@@ -2494,30 +2491,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get suspended => 'Suspended…';
 
   @override
-  String get resourceUpdateInterval => 'Auto-update interval';
-
-  @override
-  String get resourceUpdateIntervalTip =>
-      'The auto-update interval must be greater than 0';
-
-  @override
-  String get hours => 'hours';
-
-  @override
   String get minutes => 'minutes';
-
-  @override
-  String get geoResources => 'Geo';
-
-  @override
-  String geoSkipped(Object name) {
-    return '$name is already up to date';
-  }
-
-  @override
-  String geoUpdated(Object name) {
-    return '$name updated';
-  }
 
   @override
   String secondsCount(num count) {

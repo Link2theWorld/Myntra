@@ -17,97 +17,7 @@ T roundTrip<T>(
 }
 
 void main() {
-  group('GeoResource JSON', () {
-    test('exposes mihomo raw config keys', () {
-      expect(GeoResource.MMDB.configKey, 'mmdb');
-      expect(GeoResource.ASN.configKey, 'asn');
-      expect(GeoResource.GEOIP.configKey, 'geoip');
-      expect(GeoResource.GEOSITE.configKey, 'geosite');
-    });
-
-    test('parses canonical GeoResource keys from config JSON', () {
-      final config = PatchClashConfig.fromJson({
-        'geox-url': {
-          'mmdb': 'https://example.com/mmdb',
-          'asn': 'https://example.com/asn.mmdb',
-          'geoip': 'https://example.com/geoip.dat',
-          'geosite': 'https://example.com/geosite.dat',
-        },
-      });
-
-      expect(config.geoXUrl, {
-        GeoResource.MMDB: 'https://example.com/mmdb',
-        GeoResource.ASN: 'https://example.com/asn.mmdb',
-        GeoResource.GEOIP: 'https://example.com/geoip.dat',
-        GeoResource.GEOSITE: 'https://example.com/geosite.dat',
-      });
-    });
-
-    test('parses hyphenated GeoResource keys from config JSON', () {
-      final config = PatchClashConfig.fromJson({
-        'geox-url': {
-          'geo-ip': 'https://example.com/legacy-geoip.dat',
-          'geo-site': 'https://example.com/legacy-geosite.dat',
-        },
-      });
-
-      expect(config.geoXUrl, {
-        GeoResource.GEOIP: 'https://example.com/legacy-geoip.dat',
-        GeoResource.GEOSITE: 'https://example.com/legacy-geosite.dat',
-      });
-    });
-
-    test('GeoXUrl defaults use GeoResource keys', () {
-      expect(defaultGeoXUrl.keys, GeoResource.values);
-    });
-
-    test('PatchClashConfig serializes geoXUrl map with lowercase keys', () {
-      final json = const PatchClashConfig(
-        geoXUrl: {GeoResource.GEOIP: 'https://example.com/geoip.dat'},
-      ).toJson();
-
-      expect(json['geox-url'], {'geoip': 'https://example.com/geoip.dat'});
-    });
-
-    test('converts geoXUrl map to raw config map', () {
-      const geoXUrl = {
-        GeoResource.MMDB: 'https://example.com/mmdb',
-        GeoResource.GEOSITE: 'https://example.com/geosite.dat',
-      };
-
-      expect(geoXUrl.raw, {
-        'mmdb': 'https://example.com/mmdb',
-        'geosite': 'https://example.com/geosite.dat',
-      });
-    });
-
-    test('PatchClashConfig parses geoXUrl map with GeoResource keys', () {
-      final config = PatchClashConfig.fromJson({
-        'geox-url': {'mmdb': 'https://example.com/mmdb'},
-      });
-
-      expect(config.geoXUrl, {GeoResource.MMDB: 'https://example.com/mmdb'});
-    });
-
-    test('toUpdateParams sends geoXUrl to the Core under geox-url', () {
-      final params =
-          const PatchClashConfig(
-            geoXUrl: {
-              GeoResource.MMDB: 'https://example.com/geoip.metadb',
-              GeoResource.GEOSITE: 'https://example.com/geosite.dat',
-            },
-          ).toUpdateParams(
-            authentication: const [],
-            options: const CoreOptions(testUrl: ''),
-          );
-
-      final json = jsonDecode(jsonEncode(params)) as Map<String, Object?>;
-      expect(json['geox-url'], {
-        'mmdb': 'https://example.com/geoip.metadb',
-        'geosite': 'https://example.com/geosite.dat',
-      });
-    });
-
+  group('UpdateParams JSON', () {
     test('toUpdateParams sends the Core options under options', () {
       final params = const PatchClashConfig().toUpdateParams(
         authentication: const [],
@@ -622,39 +532,17 @@ void main() {
       expect(config.geodataLoader, GeodataLoader.memconservative);
       expect(config.interfaceNameMode, InterfaceNameMode.clear);
       expect(config.interfaceName, '');
-      expect(config.geoAutoUpdate, isTrue);
-      expect(config.geoUpdateInterval, 24);
     });
 
-    test(
-      'missing geo auto-update uses the default and saved false stays off',
-      () {
-        expect(PatchClashConfig.fromJson({}).geoAutoUpdate, isTrue);
-        expect(PatchClashConfig.safeFormJson(null).geoAutoUpdate, isTrue);
-        final saved = PatchClashConfig.fromJson({'geo-auto-update': false});
-        expect(saved.geoAutoUpdate, isFalse);
-        expect(
-          roundTrip(saved.toJson, PatchClashConfig.fromJson).geoAutoUpdate,
-          isFalse,
-        );
-      },
-    );
-
-    test(
-      'live update params default geo auto-update on and preserve false',
-      () {
-        final params = const PatchClashConfig().toUpdateParams(
-          authentication: const [],
-          options: const CoreOptions(testUrl: ''),
-        );
-        final json = jsonDecode(jsonEncode(params)) as Map<String, Object?>;
-        expect(json.remove('geo-auto-update'), isTrue);
-        expect(UpdateParams.fromJson(json).geoAutoUpdate, isTrue);
-        expect(UpdateParams.fromJson(json).geoUpdateInterval, 24);
-        json['geo-auto-update'] = false;
-        expect(UpdateParams.fromJson(json).geoAutoUpdate, isFalse);
-      },
-    );
+    test('live update params always keep geo auto-update off', () {
+      final params = const PatchClashConfig().toUpdateParams(
+        authentication: const [],
+        options: const CoreOptions(testUrl: ''),
+      );
+      final json = jsonDecode(jsonEncode(params)) as Map<String, Object?>;
+      expect(json.remove('geo-auto-update'), isFalse);
+      expect(UpdateParams.fromJson(json).geoAutoUpdate, isFalse);
+    });
 
     test('custom values survive round-trip', () {
       const config = PatchClashConfig(
@@ -880,9 +768,6 @@ void main() {
         externalController: ExternalControllerStatus.open,
         secret: 'secret',
         unifiedDelay: false,
-        geoAutoUpdate: false,
-        geoUpdateInterval: 6,
-        geoXUrl: {...defaultGeoXUrl, GeoResource.MMDB: 'https://mmdb.test'},
         testUrl: 'https://probe.test/204',
       );
 

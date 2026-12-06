@@ -1820,9 +1820,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get destination => 'Destination';
 
   @override
-  String get destinationGeoIP => 'GeoIP de destination';
-
-  @override
   String get destinationIPASN => 'ASN de l’IP de destination';
 
   @override
@@ -2528,30 +2525,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get suspended => 'Suspendu…';
 
   @override
-  String get resourceUpdateInterval => 'Intervalle de mise à jour automatique';
-
-  @override
-  String get resourceUpdateIntervalTip =>
-      'L’intervalle de mise à jour automatique doit être supérieur à 0';
-
-  @override
-  String get hours => 'heures';
-
-  @override
   String get minutes => 'minutes';
-
-  @override
-  String get geoResources => 'Geo';
-
-  @override
-  String geoSkipped(Object name) {
-    return '$name est déjà à jour';
-  }
-
-  @override
-  String geoUpdated(Object name) {
-    return '$name mis à jour';
-  }
 
   @override
   String secondsCount(num count) {

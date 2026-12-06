@@ -30,16 +30,6 @@ const baselineDns = Dns(
   enhancedMode: DnsMode.fakeIp,
   nameserver: ['https://doh.pub/dns-query', 'https://dns.alidns.com/dns-query'],
 );
-const defaultGeoXUrl = {
-  GeoResource.MMDB:
-      'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.metadb',
-  GeoResource.ASN:
-      'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/GeoLite2-ASN.mmdb',
-  GeoResource.GEOIP:
-      'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.dat',
-  GeoResource.GEOSITE:
-      'https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geosite.dat',
-};
 
 const defaultMixedPort = 7890;
 const defaultKeepAliveInterval = 30;
@@ -2088,24 +2078,6 @@ abstract class ClashConfig with _$ClashConfig {
       _$ClashConfigFromJson(json);
 }
 
-extension GeoResourceUrlMapExt on Map<GeoResource, String> {
-  Map<String, String> get raw =>
-      map((key, value) => MapEntry(key.configKey, value));
-}
-
-Map<GeoResource, String> _geoXUrlFromJson(Map<String, Object?>? json) {
-  if (json == null) {
-    return defaultGeoXUrl;
-  }
-  return json.map(
-    (key, value) => MapEntry(GeoResource.fromJson(key), value as String),
-  );
-}
-
-Map<String, String> _geoXUrlToJson(Map<GeoResource, String> value) {
-  return value.raw;
-}
-
 const _generalOverrideKeysJsonKey = 'general-override-keys';
 
 Set<GeneralOverrideKey> _generalOverrideKeysFromJson(List<Object?> json) => {
@@ -2182,13 +2154,6 @@ abstract class PatchClashConfig with _$PatchClashConfig {
     @Default({})
     @JsonKey(name: _tunOverrideKeysJsonKey, fromJson: _tunOverrideKeysFromJson)
     Set<TunOverrideKey> tunOverrideKeys,
-    @Default(defaultGeoXUrl)
-    @JsonKey(
-      name: 'geox-url',
-      fromJson: _geoXUrlFromJson,
-      toJson: _geoXUrlToJson,
-    )
-    Map<GeoResource, String> geoXUrl,
     @Default(GeodataLoader.memconservative)
     @JsonKey(name: 'geodata-loader')
     GeodataLoader geodataLoader,
@@ -2198,8 +2163,6 @@ abstract class PatchClashConfig with _$PatchClashConfig {
     ExternalControllerStatus externalController,
     @Default('') String secret,
     @Default({}) Map<String, String> hosts,
-    @Default(true) @JsonKey(name: 'geo-auto-update') bool geoAutoUpdate,
-    @Default(24) @JsonKey(name: 'geo-update-interval') int geoUpdateInterval,
     @Default(defaultTestUrl) @JsonKey(name: 'test-url') String testUrl,
     @Default({})
     @JsonKey(
@@ -2395,9 +2358,6 @@ extension PatchClashConfigExt on PatchClashConfig {
       secret: secret,
       unifiedDelay: _picked(GeneralOverrideKey.unifiedDelay, unifiedDelay),
       mixedPort: mixedPort,
-      geoAutoUpdate: geoAutoUpdate,
-      geoUpdateInterval: geoUpdateInterval,
-      geoXUrl: geoXUrl.raw,
       options: options,
     );
   }
@@ -2416,9 +2376,6 @@ extension PatchClashConfigExt on PatchClashConfig {
     externalController: defaultClashConfig.externalController,
     secret: defaultClashConfig.secret,
     unifiedDelay: defaultClashConfig.unifiedDelay,
-    geoAutoUpdate: defaultClashConfig.geoAutoUpdate,
-    geoUpdateInterval: defaultClashConfig.geoUpdateInterval,
-    geoXUrl: defaultClashConfig.geoXUrl,
     testUrl: defaultClashConfig.testUrl,
     mitm: mitm.copyWith(capture: defaultClashConfig.mitm.capture),
   );

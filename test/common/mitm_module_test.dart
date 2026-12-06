@@ -103,9 +103,6 @@ CELLULAR-RADIO,LTE,DIRECT
 ''';
       final content = parseMitmModule(module);
       expect(content.rules, [
-        'GEOIP,CN,DIRECT,no-resolve',
-        'IP-ASN,13335,REJECT,no-resolve',
-        'GEOSITE,category-ads-all,REJECT',
         r'DOMAIN-REGEX,^ad\d+\.example\.com$,REJECT',
         'NETWORK,UDP,REJECT',
         'PROCESS-PATH,/usr/bin/curl,DIRECT',
@@ -116,16 +113,22 @@ CELLULAR-RADIO,LTE,DIRECT
         'IP-CIDR,10.1.0.0/16,DIRECT,no-resolve',
       ]);
       expect(content.skipped.map((skip) => (skip.line, skip.reason)), [
+        ('GEOIP,CN,DIRECT,no-resolve', MitmModuleSkipReason.rule),
+        ('IP-ASN,13335,REJECT,no-resolve', MitmModuleSkipReason.rule),
+        ('GEOSITE,category-ads-all,REJECT', MitmModuleSkipReason.rule),
         ('PROTOCOL,QUIC,REJECT', MitmModuleSkipReason.rule),
         ('FINAL,DIRECT', MitmModuleSkipReason.finalRule),
         ('CELLULAR-RADIO,LTE,DIRECT', MitmModuleSkipReason.deviceRule),
       ]);
-      expect(
-        parseMitmModule(
-          'geoip, cn, direct\nip-asn, 4134, reject\nfinal, proxy',
-        ).rules,
-        ['GEOIP,cn,DIRECT', 'IP-ASN,4134,REJECT'],
+      final qx = parseMitmModule(
+        'geoip, cn, direct\nip-asn, 4134, reject\nfinal, proxy',
       );
+      expect(qx.rules, isEmpty);
+      expect(qx.skipped.map((skip) => (skip.line, skip.reason)), [
+        ('geoip, cn, direct', MitmModuleSkipReason.rule),
+        ('ip-asn, 4134, reject', MitmModuleSkipReason.rule),
+        ('final, proxy', MitmModuleSkipReason.finalRule),
+      ]);
     });
 
     test('keep a line whose requirement holds and name one that does not', () {
@@ -754,7 +757,9 @@ DOMAIN,c.example,DIRECT
         'DOMAIN-SUFFIX,a.test,PROXY',
       ]);
       expect(parseMitmModule('[Rule]\nDOMAIN,x,PROXY').exits, {'PROXY'});
-      expect(parseMitmModule('[Rule]\nGEOSITE,nope,Proxy').exits, {'Proxy'});
+      final skippedGeo = parseMitmModule('[Rule]\nGEOSITE,nope,Proxy');
+      expect(skippedGeo.exits, isEmpty);
+      expect(skippedGeo.skipped.single.reason, MitmModuleSkipReason.rule);
     });
 
     test('are replaced by where the profile sends them', () {

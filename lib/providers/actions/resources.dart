@@ -37,11 +37,8 @@ class ResourcesAction extends _$ResourcesAction {
     }
   }
 
-  /// A geo file fails here only when the Core turns the request down; a
-  /// download that fails later reaches the user from [GeoResourceAction].
   Future<List<UpdatingMessage>> updateAll() async {
     final appLocalizations = currentAppLocalizations;
-    final geoResourceAction = ref.read(geoResourceActionProvider.notifier);
     final failures = <UpdatingMessage>[];
     Future<void> update(
       String key,
@@ -70,15 +67,6 @@ class ResourcesAction extends _$ResourcesAction {
       database.mitmModulesDao.query().get(),
     ).wait;
     await Future.wait([
-      for (final geoResource in GeoResource.values)
-        update(
-          geoResource.updatingKey,
-          geoResource.name,
-          () => geoResourceAction.updateGeoResource(
-            geoResource,
-            announceSuccess: false,
-          ),
-        ),
       for (final iconSet in iconSets)
         if (iconSet.isRemote)
           update(
@@ -109,17 +97,14 @@ class ResourcesAction extends _$ResourcesAction {
     return failures;
   }
 
-  /// Geo files are left to the Core, which reads the same two settings.
   Future<void> autoUpdate() async {
-    final setting = ref.read(patchClashConfigProvider);
-    if (!setting.geoAutoUpdate || _autoUpdating) {
+    if (_autoUpdating) {
       return;
     }
     _autoUpdating = true;
     try {
-      final interval = Duration(hours: setting.geoUpdateInterval);
       bool isDue(DateTime? lastUpdateTime) =>
-          lastUpdateTime?.add(interval).isBeforeNow ?? true;
+          lastUpdateTime?.add(defaultUpdateDuration).isBeforeNow ?? true;
       for (final iconSet in await database.iconSetsDao.query().get()) {
         if (iconSet.isRemote && isDue(iconSet.lastUpdateTime)) {
           await _tryUpdate(iconSet.name, () => updateIconSet(iconSet));

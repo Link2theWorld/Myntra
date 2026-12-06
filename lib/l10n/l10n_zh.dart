@@ -1752,9 +1752,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get destination => '目标地址';
 
   @override
-  String get destinationGeoIP => '目标地理定位';
-
-  @override
   String get destinationIPASN => '目标IP ASN';
 
   @override
@@ -2360,29 +2357,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get suspended => '挂起中…';
 
   @override
-  String get resourceUpdateInterval => '自动更新间隔';
-
-  @override
-  String get resourceUpdateIntervalTip => '自动更新间隔必须大于0';
-
-  @override
-  String get hours => '小时';
-
-  @override
   String get minutes => '分钟';
-
-  @override
-  String get geoResources => 'Geo';
-
-  @override
-  String geoSkipped(Object name) {
-    return '$name 已是最新版本';
-  }
-
-  @override
-  String geoUpdated(Object name) {
-    return '$name 已更新';
-  }
 
   @override
   String secondsCount(num count) {
