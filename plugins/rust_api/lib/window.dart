@@ -28,6 +28,10 @@ enum WindowEvent {
   /// is shown; a menu bar item can't be seen either.
   screensUnseen,
   screensSeen,
+
+  /// Windows is ending the session, which ends the process without the app's
+  /// exit path; the other platforms ask to terminate instead.
+  endSession,
 }
 
 /// [bounds] and [workArea] are in the units of [DesktopWindow.getBounds]: on
@@ -75,6 +79,8 @@ abstract mixin class WindowListener {
   void onWindowScreensUnseen() {}
 
   void onWindowScreensSeen() {}
+
+  void onWindowEndSession() {}
 
   void onWindowEvent(WindowEvent event) {}
 }
@@ -134,6 +140,8 @@ abstract class DesktopWindow {
           listener.onWindowScreensUnseen();
         case WindowEvent.screensSeen:
           listener.onWindowScreensSeen();
+        case WindowEvent.endSession:
+          listener.onWindowEndSession();
       }
     }
   }
@@ -219,6 +227,10 @@ abstract class DesktopWindow {
   });
 
   Future<void> startDragging();
+
+  /// Windows holds the end of the session, for at most two seconds, until
+  /// this reports the preferences written; a no-op elsewhere.
+  Future<void> endSessionSaved();
 }
 
 DesktopWindow get desktopWindow => DesktopWindow.instance;
@@ -398,4 +410,7 @@ class _NativeDesktopWindow extends DesktopWindow {
 
   @override
   Future<void> startDragging() => native.windowStartDragging();
+
+  @override
+  Future<void> endSessionSaved() => native.windowEndSessionSaved();
 }

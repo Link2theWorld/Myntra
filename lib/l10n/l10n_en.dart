@@ -186,9 +186,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logcatDesc => 'Turning off Logcat hides the logs entry.';
 
   @override
-  String get autoCheckUpdate => 'Auto check for updates';
-
-  @override
   String get updateChannel => 'Update channel';
 
   @override
@@ -4139,6 +4136,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateFileMissing =>
       'The update file is not in the release. Download it from the release page.';
+
+  @override
+  String updateRestartCountdown(Object version) {
+    return '$version is ready. Myntra restarts in a few seconds to install it. Tap to wait until you quit.';
+  }
+
+  @override
+  String get updateOnExitTip => 'The update installs when you quit Myntra.';
+
+  @override
+  String get rollback => 'Roll back';
+
+  @override
+  String rollbackTo(Object version) {
+    return 'Roll back to $version';
+  }
+
+  @override
+  String rollbackConfirm(Object version) {
+    return 'Myntra closes, puts $version back and opens again. Automatic updates skip the version you leave until a newer one is out.';
+  }
+
+  @override
+  String get rollbackFailed => 'Could not roll back to the earlier version.';
 
   @override
   String get defaultNameserverDesc =>

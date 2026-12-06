@@ -187,9 +187,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get logcatDesc => 'Désactiver Logcat masque l’entrée Journaux.';
 
   @override
-  String get autoCheckUpdate => 'Rechercher les mises à jour automatiquement';
-
-  @override
   String get updateChannel => 'Canal de mise à jour';
 
   @override
@@ -4189,6 +4186,31 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get updateFileMissing =>
       'La publication ne contient pas le fichier de mise à jour. Téléchargez-le depuis la page de publication.';
+
+  @override
+  String updateRestartCountdown(Object version) {
+    return '$version est prête. Myntra redémarre dans quelques secondes pour l\'installer. Touchez pour attendre la fermeture.';
+  }
+
+  @override
+  String get updateOnExitTip =>
+      'La mise à jour s\'installera à la fermeture de Myntra.';
+
+  @override
+  String get rollback => 'Revenir en arrière';
+
+  @override
+  String rollbackTo(Object version) {
+    return 'Revenir à $version';
+  }
+
+  @override
+  String rollbackConfirm(Object version) {
+    return 'Myntra se ferme, réinstalle $version puis se rouvre. Les mises à jour automatiques ignoreront la version actuelle jusqu\'à la sortie d\'une plus récente.';
+  }
+
+  @override
+  String get rollbackFailed => 'Impossible de revenir à la version précédente.';
 
   @override
   String get defaultNameserverDesc =>

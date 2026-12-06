@@ -258,12 +258,15 @@ class Request {
     return {'tag_name': segments[tagIndex]};
   }
 
+  /// [keepSignedChecksums] leaves the signed listing beside the file, for
+  /// the Windows Helper to check again before it runs the installer.
   Future<String> downloadVerifiedRelease({
     required String tag,
     required String name,
     required String directory,
     ProgressCallback? onReceiveProgress,
     CancelToken? cancelToken,
+    bool keepSignedChecksums = false,
   }) async {
     final checksums = updateChecksumsName(tag);
     final sums = await _releaseFile(
@@ -275,10 +278,16 @@ class Request {
       ),
     );
     final sumsBytes = sums.data ?? const <int>[];
-    await _verifyChecksums(tag, sumsBytes, cancelToken);
+    final signature = await _verifyChecksums(tag, sumsBytes, cancelToken);
     final expected = releaseChecksum(utf8.decode(sumsBytes), name);
     if (expected == null) {
       throw ReleaseFileMissingException(name);
+    }
+    if (keepSignedChecksums) {
+      await File(join(directory, checksums)).writeAsBytes(sumsBytes);
+      await File(
+        join(directory, updateSignatureName(tag)),
+      ).writeAsString(signature);
     }
     final path = join(directory, name);
     final uri = releaseAssetUri(tag, name);
@@ -307,7 +316,7 @@ class Request {
   }
 
   // Not ReleaseFileMissing: its release page link serves the unverified file.
-  Future<void> _verifyChecksums(
+  Future<String> _verifyChecksums(
     String tag,
     List<int> sums,
     CancelToken? cancelToken,
@@ -326,14 +335,16 @@ class Request {
       }
       rethrow;
     }
+    final text = signature.data ?? '';
     final verified = await verifyReleaseChecksums(
       sums,
-      signature.data ?? '',
+      text,
       publicKey: updatePublicKey,
     );
     if (!verified) {
       throw ReleaseNotVerifiedException(name);
     }
+    return text;
   }
 }
 

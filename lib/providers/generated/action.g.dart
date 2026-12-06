@@ -40,7 +40,7 @@ final class CommonActionProvider extends $NotifierProvider<CommonAction, void> {
   }
 }
 
-String _$commonActionHash() => r'e3718ceb67c27285b8f4a9f2cc23100bf178818f';
+String _$commonActionHash() => r'68769b3569477085e4952df8b3f697e698e5a090';
 
 abstract class _$CommonAction extends $Notifier<void> {
   void build();
@@ -59,6 +59,44 @@ abstract class _$CommonAction extends $Notifier<void> {
     return element.handleCreate(ref, build);
   }
 }
+
+/// The release About offers to roll back to, read again each time it opens.
+
+@ProviderFor(rollbackRelease)
+final rollbackReleaseProvider = RollbackReleaseProvider._();
+
+/// The release About offers to roll back to, read again each time it opens.
+
+final class RollbackReleaseProvider
+    extends $FunctionalProvider<AsyncValue<String?>, String?, FutureOr<String?>>
+    with $FutureModifier<String?>, $FutureProvider<String?> {
+  /// The release About offers to roll back to, read again each time it opens.
+  RollbackReleaseProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'rollbackReleaseProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$rollbackReleaseHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<String?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<String?> create(Ref ref) {
+    return rollbackRelease(ref);
+  }
+}
+
+String _$rollbackReleaseHash() => r'28903b37e07fe44ad6582a45a20e171ebdf3aa0f';
 
 @ProviderFor(SetupAction)
 final setupActionProvider = SetupActionProvider._();
@@ -244,7 +282,7 @@ final class SystemActionProvider extends $NotifierProvider<SystemAction, void> {
   }
 }
 
-String _$systemActionHash() => r'df0ab84de5c98a94cac702160e8e8283dc131eea';
+String _$systemActionHash() => r'c8f7350885a6feef254f0be00a441414a7ba5e2d';
 
 abstract class _$SystemAction extends $Notifier<void> {
   void build();

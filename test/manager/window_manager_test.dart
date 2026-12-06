@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/app_ports.dart';
+import 'package:fl_clash/common/window.dart' show Window;
 import 'package:fl_clash/manager/window_manager.dart';
 import 'package:fl_clash/models/config.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -23,6 +24,7 @@ import '../helpers/test_profiles.dart';
 
 class _RecordingSystemAction extends SystemAction {
   static final calls = <String>[];
+  static Completer<void>? endSessionSave;
 
   @override
   Future<void> handleClose([bool exit = true]) async {
@@ -32,6 +34,12 @@ class _RecordingSystemAction extends SystemAction {
   @override
   Future<void> handleExit([bool needSave = true]) async {
     calls.add('exit');
+  }
+
+  @override
+  Future<void> handleEndSession() async {
+    calls.add('endSession');
+    await endSessionSave?.future;
   }
 }
 
@@ -45,6 +53,9 @@ class _RecordingWindowPort implements WindowPort {
   bool supportsPosition = true;
   bool supportsBlur = true;
   final blurRequests = <_BlurRequest>[];
+
+  @override
+  Future<void> Function()? beforeHide;
 
   @override
   Future<double?> setBlur({
@@ -100,6 +111,7 @@ void main() {
   late bool isAlwaysOnTop;
   late bool isMaximized;
   late bool isFullScreen;
+  late Rect windowBounds;
 
   setUpAll(() async {
     loadAppLocalizations(const Locale('en'));
@@ -107,9 +119,11 @@ void main() {
 
   setUp(() {
     _RecordingSystemAction.calls.clear();
+    _RecordingSystemAction.endSessionSave = null;
     isAlwaysOnTop = false;
     isMaximized = false;
     isFullScreen = false;
+    windowBounds = Rect.zero;
     window = _RecordingWindowPort();
     windowPort = window;
     container = ProviderContainer(
@@ -127,6 +141,7 @@ void main() {
         'isAlwaysOnTop' => isAlwaysOnTop,
         'isMaximized' => isMaximized,
         'isFullScreen' => isFullScreen,
+        'getBounds' => windowBounds,
         _ => null,
       };
     }).install();
@@ -203,6 +218,25 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     expect(signals.hasListener, isFalse);
+  });
+
+  testWidgets('ending the session saves at once and then lets Windows go on', (
+    tester,
+  ) async {
+    final save = Completer<void>();
+    _RecordingSystemAction.endSessionSave = save;
+    await pumpWindowManager(tester);
+
+    fakeWindow.emit(WindowEvent.endSession);
+    await tester.pump();
+
+    expect(_RecordingSystemAction.calls, ['endSession']);
+    expect(fakeWindow.methods, isNot(contains('endSessionSaved')));
+
+    save.complete();
+    await tester.pump();
+
+    expect(fakeWindow.methods, contains('endSessionSaved'));
   });
 
   testWidgets('the screens going dark and lighting up are recorded', (
@@ -377,6 +411,95 @@ void main() {
     await settleWindowGeometry(tester);
 
     expect(container.read(windowSettingProvider).width, isNot(1920));
+  });
+
+  group('through the desktop window', () {
+    const portrait = WindowProps(width: 420, height: 760, left: 40, top: 32);
+
+    setUp(() {
+      windowPort = Window();
+      windowBounds = const Rect.fromLTWH(10, 10, 900, 640);
+    });
+
+    testWidgets('a hidden window keeps the size the user left', (tester) async {
+      await Window().hide();
+      container.read(windowSettingProvider.notifier).value = portrait;
+      await pumpWindowManager(tester);
+
+      fakeWindow.emit(WindowEvent.geometryChanged);
+      await settleWindowGeometry(tester);
+
+      expect(container.read(windowSettingProvider), portrait);
+    });
+
+    testWidgets('a shown window records its new size', (tester) async {
+      await Window().show();
+      container.read(windowSettingProvider.notifier).value = portrait;
+      await pumpWindowManager(tester);
+
+      fakeWindow.emit(WindowEvent.geometryChanged);
+      await settleWindowGeometry(tester);
+
+      expect(container.read(windowSettingProvider).size, const Size(900, 640));
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('a window resized while hidden at start shows at the size '
+        'the user left', (tester) async {
+      final answer = fakeWindow.responder!;
+      Size? shownSize;
+      fakeWindow.responder = (call) {
+        if (call.method == 'setBounds') {
+          final arguments = call.arguments as Map<String, Object?>;
+          windowBounds = Rect.fromLTWH(
+            arguments['x'] as double? ?? windowBounds.left,
+            arguments['y'] as double? ?? windowBounds.top,
+            arguments['width'] as double? ?? windowBounds.width,
+            arguments['height'] as double? ?? windowBounds.height,
+          );
+        }
+        if (call.method == 'show') {
+          shownSize = windowBounds.size;
+        }
+        return answer(call);
+      };
+      await Window().hide();
+      container.read(windowSettingProvider.notifier).value = portrait;
+      await Window().restoreGeometry(portrait);
+      await pumpWindowManager(tester);
+
+      windowBounds = const Rect.fromLTWH(10, 10, 900, 640);
+      fakeWindow.emit(WindowEvent.geometryChanged);
+      await settleWindowGeometry(tester);
+      await Window().show();
+      fakeWindow.emit(WindowEvent.geometryChanged);
+      await settleWindowGeometry(tester);
+
+      expect(shownSize, const Size(420, 760));
+      expect(container.read(windowSettingProvider), portrait);
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('a hide before the capture still keeps the new size', (
+      tester,
+    ) async {
+      await Window().show();
+      container.read(windowSettingProvider.notifier).value = portrait;
+      await pumpWindowManager(tester);
+
+      windowBounds = const Rect.fromLTWH(10, 10, 900, 640);
+      fakeWindow.emit(WindowEvent.geometryChanged);
+      await Window().hide();
+      await settleWindowGeometry(tester);
+
+      expect(container.read(windowSettingProvider).size, const Size(900, 640));
+
+      fakeWindow.calls.clear();
+      await Window().show();
+
+      expect(fakeWindow.methods, isNot(contains('setBounds')));
+      await tester.pump(const Duration(seconds: 1));
+    });
   });
 
   testWidgets('Wayland geometry keeps compositor-owned position', (

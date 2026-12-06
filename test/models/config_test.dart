@@ -144,7 +144,7 @@ void main() {
       expect(restored.openLogs, false);
       expect(restored.closeConnections, true);
       expect(restored.tabAnimation, TabAnimation.fade);
-      expect(restored.autoCheckUpdate, true);
+      expect(restored.autoUpdate, true);
       expect(restored.sidebarExpanded, false);
       expect(restored.homeTipsShown, false);
       expect(restored.minimizeOnExit, true);
@@ -338,6 +338,21 @@ void main() {
         true,
       );
       expect(AppSettingProps.fromJson({}).sidebarExpanded, false);
+    });
+
+    test('a legacy autoCheckUpdate carries over to autoUpdate', () {
+      expect(
+        AppSettingProps.fromJson({'autoCheckUpdate': false}).autoUpdate,
+        false,
+      );
+      expect(
+        AppSettingProps.fromJson({
+          'autoCheckUpdate': false,
+          'autoUpdate': true,
+        }).autoUpdate,
+        true,
+      );
+      expect(AppSettingProps.fromJson({}).autoUpdate, true);
     });
 
     test('safeFromJson returns default on null', () {

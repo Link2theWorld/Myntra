@@ -188,9 +188,6 @@ class AppLocalizationsRu extends AppLocalizations {
       'При отключении захвата логов раздел логов скрывается.';
 
   @override
-  String get autoCheckUpdate => 'Автопроверка обновлений';
-
-  @override
   String get updateChannel => 'Канал обновлений';
 
   @override
@@ -4138,6 +4135,31 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get updateFileMissing =>
       'В релизе нет файла обновления. Скачайте его вручную со страницы релиза.';
+
+  @override
+  String updateRestartCountdown(Object version) {
+    return '$version готова. Через несколько секунд Myntra перезапустится, чтобы установить её. Нажмите, чтобы установить при выходе.';
+  }
+
+  @override
+  String get updateOnExitTip =>
+      'Обновление установится, когда вы закроете Myntra.';
+
+  @override
+  String get rollback => 'Откатить';
+
+  @override
+  String rollbackTo(Object version) {
+    return 'Откатить до $version';
+  }
+
+  @override
+  String rollbackConfirm(Object version) {
+    return 'Myntra закроется, вернёт $version и откроется снова. Автообновление пропустит текущую версию, пока не выйдет более новая.';
+  }
+
+  @override
+  String get rollbackFailed => 'Не удалось вернуться к прежней версии.';
 
   @override
   String get defaultNameserverDesc =>
