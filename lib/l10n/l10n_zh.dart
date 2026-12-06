@@ -186,9 +186,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get logcatDesc => '关闭日志捕获会隐藏日志入口。';
 
   @override
-  String get autoCheckUpdate => '自动检查更新';
-
-  @override
   String get updateChannel => '更新渠道';
 
   @override
@@ -3894,6 +3891,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get updateFileMissing => '未找到更新文件，请在发布页手动下载。';
+
+  @override
+  String updateRestartCountdown(Object version) {
+    return '$version 已就绪，Myntra 几秒后重启完成更新。点按可改为退出时再装。';
+  }
+
+  @override
+  String get updateOnExitTip => '更新将在退出 Myntra 时安装。';
+
+  @override
+  String get rollback => '回退';
+
+  @override
+  String rollbackTo(Object version) {
+    return '回退到 $version';
+  }
+
+  @override
+  String rollbackConfirm(Object version) {
+    return 'Myntra 将关闭，换回 $version 后重新打开。在更新的版本发布前，自动更新会跳过当前这个版本。';
+  }
+
+  @override
+  String get rollbackFailed => '无法回退到之前的版本。';
 
   @override
   String get defaultNameserverDesc => '用于解析其他 DNS 服务器的域名，只能填写 IP 地址。';

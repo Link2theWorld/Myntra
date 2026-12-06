@@ -190,6 +190,65 @@ void main() {
     expect(markerOf(bundle), 'new');
   }, skip: macosOnly('install runs the swap script on the inherited PATH'));
 
+  group('install', () {
+    late String bundle;
+    late String staged;
+    late String marker;
+    late String opened;
+    final Object posixOnly = Platform.isWindows
+        ? 'install runs /bin/sh'
+        : false;
+
+    setUp(() async {
+      bundle = await makeApp(p.join(temp.path, 'Apps', 'FlClash.app'), 'old');
+      staged = await makeApp(
+        p.join(temp.path, 'previous-app', 'FlClash.app'),
+        'older',
+      );
+      marker = p.join(temp.path, 'update', 'install-failed');
+      opened = p.join(temp.path, 'opened');
+    });
+
+    Future<void> scriptDone() async {
+      for (var tries = 0; !File(opened).existsSync() && tries < 100; tries++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      expect(File(opened).existsSync(), isTrue);
+    }
+
+    test('a rollback starts after the update folder was cleared', () async {
+      final update = MacosAppUpdate(bundle, opener: await writeOpener(opened));
+
+      expect(
+        await update.install(staged: staged, tag: 'v0.9.0', marker: marker),
+        isTrue,
+      );
+
+      expect(Directory(p.dirname(marker)).existsSync(), isTrue);
+      expect(File('$marker.started').existsSync(), isFalse);
+      await scriptDone();
+    }, skip: posixOnly);
+
+    test('throws and keeps the app when the script cannot start', () async {
+      await Directory('$marker.lock').create(recursive: true);
+      final update = MacosAppUpdate(
+        bundle,
+        opener: await writeOpener(opened),
+        startTimeout: const Duration(milliseconds: 500),
+      );
+      Future<bool> install() =>
+          update.install(staged: staged, tag: 'v0.9.0', marker: marker);
+
+      await expectLater(install(), throwsA(isA<MacosUpdateException>()));
+      expect(markerOf(bundle), 'old');
+      expect(File(opened).existsSync(), isFalse);
+
+      await Directory('$marker.lock').delete();
+      expect(await install(), isTrue);
+      await scriptDone();
+    }, skip: posixOnly);
+  });
+
   group('swap script', () {
     late String folder;
     late String app;
@@ -198,6 +257,7 @@ void main() {
     late String opened;
     late String opener;
     late String fakeBin;
+    late String retain;
 
     Future<void> fakeCommand(String name, String body) async {
       final command = p.join(fakeBin, name);
@@ -213,6 +273,7 @@ void main() {
         'new',
       );
       marker = p.join(temp.path, 'update', 'install-failed');
+      retain = p.join(temp.path, 'support', 'previous-app');
       opened = p.join(temp.path, 'opened');
       opener = await writeOpener(opened);
       fakeBin = p.join(temp.path, 'bin');
@@ -248,6 +309,8 @@ void main() {
           'v1.0.0',
           opener,
           '$ticks',
+          retain,
+          'v0.9.0',
         ],
         environment: {'PATH': '$fakeBin:/usr/bin:/bin:/usr/sbin:/sbin'},
       );
@@ -276,6 +339,31 @@ void main() {
       expect(Directory('$marker.lock').existsSync(), isFalse);
       expect(openedApp(), app);
     });
+
+    test('keeps the app it replaced for a rollback', () async {
+      await makeApp(p.join(retain, 'FlClash RS.app'), 'older');
+
+      expect((await swap()).exitCode, 0);
+
+      expect(markerOf(app), 'new');
+      final kept = await retainedMacosApp(retain, app);
+      expect(kept?.tag, 'v0.9.0');
+      expect(markerOf(kept!.app), 'old');
+    });
+
+    test(
+      'a rollback stages the kept app and keeps the one it leaves',
+      () async {
+        staged = await makeApp(p.join(retain, 'FlClash RS.app'), 'older');
+        await File(p.join(retain, 'version')).writeAsString('v0.9.0\n');
+
+        expect((await swap()).exitCode, 0);
+
+        expect(markerOf(app), 'older');
+        final kept = await retainedMacosApp(retain, app);
+        expect(markerOf(kept!.app), 'old');
+      },
+    );
 
     test('updates past a leftover it cannot delete', () async {
       final stuck = p.join(folder, '.FlClash RS.app.old.1', 'Contents');
@@ -382,6 +470,20 @@ void main() {
       expect(File(marker).existsSync(), isFalse);
       expect(openedApp(), isNull);
     });
+  });
+
+  test('retainedMacosApp needs both the app and its version', () async {
+    final retain = p.join(temp.path, 'previous-app');
+    const bundle = '/Applications/FlClash RS.app';
+
+    expect(await retainedMacosApp(retain, bundle), isNull);
+    await makeApp(p.join(retain, 'FlClash RS.app'), 'old');
+    expect(await retainedMacosApp(retain, bundle), isNull);
+    await File(p.join(retain, 'version')).writeAsString('v0.9.0\n');
+    expect(await retainedMacosApp(retain, bundle), (
+      tag: 'v0.9.0',
+      app: p.join(retain, 'FlClash RS.app'),
+    ));
   });
 
   test('takeMacosInstallFailure answers null without a marker', () async {

@@ -23,6 +23,9 @@ ArchitecturesInstallIn64BitMode={{ARCH}}
 [Code]
 const
   SYNCHRONIZE = $00100000;
+  FileAttributeReparsePoint = $400;
+  HelperServiceKey = 'SYSTEM\CurrentControlSet\Services\MyntraHelperService';
+  HelperOwnerFlag = ' --owner-sid ';
   WindowColorIndex = 5;
   // SkyColors.light in lib/widgets/sky.dart, as $BBGGRR.
   SkyInk = $38271B;
@@ -37,6 +40,11 @@ function CloseHandle(hObject: THandle): BOOL;
   external 'CloseHandle@kernel32.dll stdcall';
 function GetSysColor(nIndex: Integer): DWORD;
   external 'GetSysColor@user32.dll stdcall';
+
+var
+  HelperOwnerSid: String;
+  HelperUnregistered: Boolean;
+  HelperRestored: Boolean;
 
 // These colors, and the small image's white corners, suit only the default
 // white window, which a high-contrast theme replaces.
@@ -77,9 +85,17 @@ begin
   Result := (User = '') or (CompareText(User, GetUserNameString) = 0);
 end;
 
+// relaunch=helper: the Helper runs this installer as SYSTEM, which cannot
+// start the app in the user's desktop, and reopens it itself (updater.rs).
+// relaunch=none: the app installed as the user quit it.
+function IsHelperUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:relaunch|}') = 'helper';
+end;
+
 function RelaunchAfterUpdate: Boolean;
 begin
-  Result := IsAppUpdate and IsUpdatingUser;
+  Result := IsAppUpdate and IsUpdatingUser and (ExpandConstant('{param:relaunch|}') = '');
 end;
 
 procedure WaitForUpdatingApp;
@@ -111,6 +127,11 @@ begin
     '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
+function PointsIntoApp(Value: String): Boolean;
+begin
+  Result := Pos(Lowercase(AddBackslash(ExpandConstant('{app}'))), Lowercase(Value)) > 0;
+end;
+
 procedure UnregisterHelperService;
 var
   HelperPath: String;
@@ -120,6 +141,51 @@ begin
   if FileExists(HelperPath) then
   begin
     Exec(HelperPath, 'uninstall', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    HelperUnregistered := True;
+  end;
+end;
+
+function IsSidString(Value: String): Boolean;
+var
+  i: Integer;
+begin
+  Result := (Pos('S-1-', Value) = 1) and (Length(Value) <= 184);
+  for i := 2 to Length(Value) do
+    if not (((Value[i] >= '0') and (Value[i] <= '9')) or (Value[i] = '-')) then
+      Result := False;
+end;
+
+// The registration names its owner as owner_sid_arguments in the Helper
+// writes it; registering this install's Helper for the same account spares
+// that user an elevation prompt after the update.
+function ReadHelperOwnerSid: String;
+var
+  ImagePath: String;
+  Index: Integer;
+begin
+  Result := '';
+  if not RegQueryStringValue(HKLM, HelperServiceKey, 'ImagePath', ImagePath) or not PointsIntoApp(ImagePath) then
+    Exit;
+  Index := Pos(HelperOwnerFlag, ImagePath);
+  if Index = 0 then
+    Exit;
+  Result := Trim(Copy(ImagePath, Index + Length(HelperOwnerFlag), MaxInt));
+  if not IsSidString(Result) then
+    Result := '';
+end;
+
+procedure RestoreHelperService;
+var
+  HelperPath: String;
+  ResultCode: Integer;
+begin
+  if (HelperOwnerSid = '') or HelperRestored then
+    Exit;
+  HelperRestored := True;
+  HelperPath := ExpandConstant('{app}\\MyntraHelperService.exe');
+  if FileExists(HelperPath) then
+  begin
+    Exec(HelperPath, 'install --owner-sid ' + HelperOwnerSid, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   end;
 end;
 
@@ -146,11 +212,6 @@ begin
   begin
     Exec(AppPath, '--clear-stale-proxy', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   end;
-end;
-
-function PointsIntoApp(Value: String): Boolean;
-begin
-  Result := Pos(Lowercase(AddBackslash(ExpandConstant('{app}'))), Lowercase(Value)) > 0;
 end;
 
 // The value name is appName, which DISPLAY_NAME follows, and the schemes are
@@ -180,6 +241,7 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   WaitForUpdatingApp;
+  HelperOwnerSid := ReadHelperOwnerSid;
   UnregisterHelperService;
   KillProcesses;
   Result := '';
@@ -189,8 +251,42 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
   begin
-    ClearStaleProxy;
+    if not IsHelperUpdate then
+      ClearStaleProxy;
+    RestoreHelperService;
   end;
+end;
+
+// A failed or cancelled install still leaves a Helper for the next update to
+// go through, and for this one's relaunch.
+procedure DeinitializeSetup;
+begin
+  if HelperUnregistered then
+    RestoreHelperService;
+end;
+
+function IsReparsePoint(Path: String): Boolean;
+var
+  Found: TFindRec;
+begin
+  Result := False;
+  if FindFirst(Path, Found) then
+  begin
+    Result := (Found.Attributes and FileAttributeReparsePoint) <> 0;
+    FindClose(Found);
+  end;
+end;
+
+// The installers the Helper kept for a rollback (updater.rs).
+procedure RemoveUpdateStore;
+var
+  Dir: String;
+begin
+  Dir := ExpandConstant('{commonappdata}\Myntra');
+  if IsReparsePoint(Dir) or IsReparsePoint(Dir + '\Update') then
+    Exit;
+  DelTree(Dir + '\Update', True, True, True);
+  RemoveDir(Dir);
 end;
 
 function InitializeUninstall(): Boolean;
@@ -217,6 +313,7 @@ begin
   if CurUninstallStep = usPostUninstall then
   begin
     RemoveUserRegistrations;
+    RemoveUpdateStore;
     if not UninstallSilent and (MsgBox(CustomMessage('RemoveUserData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES) then
     begin
       RemoveUserData;
@@ -236,6 +333,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "{{SOURCE_DIR}}\\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
+
+[Registry]
+Root: HKLM; Subkey: "SOFTWARE\Link2theWorld\Myntra"; ValueType: string; ValueName: "ReleaseVersion"; ValueData: "{{RELEASE_VERSION}}"; Flags: uninsdeletevalue uninsdeletekeyifempty
 
 [Icons]
 Name: "{autoprograms}\\{{DISPLAY_NAME}}"; Filename: "{app}\\{{EXECUTABLE_NAME}}"

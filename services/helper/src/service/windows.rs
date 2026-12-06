@@ -1,5 +1,7 @@
+use crate::service::hub::register_update_host;
 use crate::service::owner::{owner_sid_arguments, service_command, ServiceCommand};
 use crate::service::peer::{process_sid, serve_until};
+use crate::service::updater::{relaunch_after_update, WindowsUpdateHost};
 
 use anyhow::{bail, Context, Result};
 use once_cell::sync::OnceCell;
@@ -42,6 +44,7 @@ pub fn main() -> Result<()> {
     match service_command(std::env::args_os().skip(1))? {
         ServiceCommand::Run { owner_sid } => start_service(owner_sid).map_err(Into::into),
         ServiceCommand::Install { owner_pid } => install_service(owner_pid),
+        ServiceCommand::Reinstall { owner_sid } => register_service(owner_sid),
         ServiceCommand::Uninstall => uninstall_service(),
     }
 }
@@ -102,6 +105,8 @@ fn run_windows_service() -> Result<()> {
         }
     };
 
+    register_update_host(Box::new(WindowsUpdateHost::new(owner_sid.clone())));
+    let relaunch_owner = owner_sid.clone();
     let shutdown_status_handle = status_handle;
     let running_status_handle = status_handle;
     let service_result = runtime.block_on(serve_until(
@@ -127,7 +132,11 @@ fn run_windows_service() -> Result<()> {
                     Duration::default(),
                     0,
                 ))
-                .context("report helper service running")
+                .context("report helper service running")?;
+            // The installer that re-registered this Helper waits for it to
+            // run, so the app is reopened only once that installer is done.
+            std::thread::spawn(move || relaunch_after_update(&relaunch_owner));
+            Ok(())
         },
     ));
     let exit_code = u32::from(service_result.is_err());
@@ -147,6 +156,10 @@ fn run_windows_service() -> Result<()> {
 fn install_service(owner_pid: u32) -> Result<()> {
     let owner_sid = process_sid(owner_pid)
         .with_context(|| format!("read the account of process {owner_pid}"))?;
+    register_service(owner_sid)
+}
+
+fn register_service(owner_sid: String) -> Result<()> {
     let manager = ServiceManager::local_computer(
         None::<&str>,
         ServiceManagerAccess::CONNECT | ServiceManagerAccess::CREATE_SERVICE,

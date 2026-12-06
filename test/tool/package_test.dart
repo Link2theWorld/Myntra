@@ -268,6 +268,7 @@ hooks:
 
       expect(variables['ARCH'], 'arm64');
       expect(variables['APP_VERSION'], '0.9.4+2026111612');
+      expect(variables['RELEASE_VERSION'], '0.9.4-pre.2');
       expect(
         RegExp(r'\{\{([A-Z_]+)\}\}')
             .allMatches(template)

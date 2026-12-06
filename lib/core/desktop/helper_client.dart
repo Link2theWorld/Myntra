@@ -33,6 +33,18 @@ final class HelperStopResponse {
   });
 }
 
+final class HelperUpdateStatus {
+  final String? installed;
+  final String? previous;
+  final bool installedRetained;
+
+  const HelperUpdateStatus({
+    this.installed,
+    this.previous,
+    this.installedRetained = false,
+  });
+}
+
 final class HelperException implements Exception {
   final String code;
   final String message;
@@ -321,6 +333,67 @@ final class HelperClient {
       throw HelperException(
         code: 'transportError',
         message: 'Unable to stop Core through Helper',
+        details: error.toString(),
+      );
+    }
+  }
+
+  /// Covers copying and hashing two installers before the Helper answers.
+  static const updateTimeout = Duration(seconds: 90);
+
+  /// Null where no Helper of this install can update it.
+  Future<HelperUpdateStatus?> updateStatus() async {
+    if (await readiness(logFailure: false) != HelperReadiness.ready) {
+      return null;
+    }
+    try {
+      final response = await _dio.get<Object?>(
+        '$baseUrl/update',
+        options: _options(ResponseType.json, acceptAnyStatus: true),
+      );
+      if (response.statusCode != HttpStatus.ok) return null;
+      final data = _mapFrom(response.data);
+      if (data == null) return null;
+      return HelperUpdateStatus(
+        installed: data['installed'] as String?,
+        previous: data['previous'] as String?,
+        installedRetained: data['installedRetained'] == true,
+      );
+    } catch (error) {
+      commonPrint.log(
+        'helper update status failed: $error',
+        logLevel: LogLevel.warning,
+      );
+      return null;
+    }
+  }
+
+  Future<void> update({
+    required String version,
+    required int pid,
+    String? source,
+    bool relaunch = true,
+  }) async {
+    try {
+      final response = await _dio.post<Object?>(
+        '$baseUrl/update',
+        data: {
+          'version': version,
+          'pid': pid,
+          'source': ?source,
+          'relaunch': relaunch,
+        },
+        options: _options(ResponseType.json, receiveTimeout: updateTimeout),
+      );
+      _responseMap(response, operation: 'update');
+    } on HelperException {
+      rethrow;
+    } on DioException catch (error) {
+      throw _mapDioException(error, operation: 'update');
+    } catch (error) {
+      throw HelperException(
+        code: 'transportError',
+        message: 'Unable to update through Helper',
         details: error.toString(),
       );
     }

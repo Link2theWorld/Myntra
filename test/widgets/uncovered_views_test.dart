@@ -293,10 +293,10 @@ void main() {
     expect(update.top, greaterThan(tester.getRect(hero).bottom));
     expect(
       update.bottom,
-      lessThan(tester.getRect(find.text(l10n.autoCheckUpdate)).top),
+      lessThan(tester.getRect(find.text(l10n.autoUpdate)).top),
     );
     expect(
-      tester.getRect(find.text(l10n.autoCheckUpdate)).top,
+      tester.getRect(find.text(l10n.autoUpdate)).top,
       lessThan(tester.getRect(find.text(l10n.updateChannel)).top),
     );
     expect(
@@ -306,7 +306,7 @@ void main() {
     expect(find.byGlyph(AppGlyphs.autoCheckUpdate), findsOneWidget);
     expect(find.byGlyph(AppGlyphs.updateChannel), findsOneWidget);
     final titleStart = tester.getRect(find.text(l10n.project)).left;
-    expect(tester.getRect(find.text(l10n.autoCheckUpdate)).left, titleStart);
+    expect(tester.getRect(find.text(l10n.autoUpdate)).left, titleStart);
     expect(tester.getRect(find.text(l10n.updateChannel)).left, titleStart);
     final linkRowHeight = tester
         .getSize(find.widgetWithText(ListItem, l10n.project))
@@ -317,15 +317,15 @@ void main() {
       linkRowHeight,
     );
 
-    expect(container.read(appSettingProvider).autoCheckUpdate, isTrue);
+    expect(container.read(appSettingProvider).autoUpdate, isTrue);
     await tester.tap(
       find.descendant(
-        of: find.widgetWithText(ListItem, l10n.autoCheckUpdate),
+        of: find.widgetWithText(ListItem, l10n.autoUpdate),
         matching: find.byType(Switch),
       ),
     );
     await tester.pumpAndSettle();
-    expect(container.read(appSettingProvider).autoCheckUpdate, isFalse);
+    expect(container.read(appSettingProvider).autoUpdate, isFalse);
 
     expect(
       container.read(appSettingProvider).updateChannel,

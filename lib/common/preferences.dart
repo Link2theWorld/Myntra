@@ -134,6 +134,29 @@ class Preferences {
     await preferences?.remove(resumeAfterUpdateKey);
   }
 
+  Future<void> saveRelaunchHidden() async {
+    final preferences = await _store.value;
+    await preferences?.setBool(relaunchHiddenKey, true);
+  }
+
+  Future<bool> takeRelaunchHidden() async {
+    final preferences = await _store.value;
+    final hidden = preferences?.getBool(relaunchHiddenKey) ?? false;
+    await preferences?.remove(relaunchHiddenKey);
+    return hidden;
+  }
+
+  /// The tag of the release a rollback left.
+  Future<String?> getSkippedUpdate() async {
+    final preferences = await _store.value;
+    return preferences?.getString(skippedUpdateKey);
+  }
+
+  Future<void> saveSkippedUpdate(String tag) async {
+    final preferences = await _store.value;
+    await preferences?.setString(skippedUpdateKey, tag);
+  }
+
   Future<Map<String, Object?>?> getConfigMap() async {
     try {
       final preferences = await _store.value;

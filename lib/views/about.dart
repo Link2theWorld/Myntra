@@ -63,6 +63,7 @@ class AboutView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final isLoading = ref.watch(loadingProvider(LoadingTag.checkUpdate));
+    final rollback = ref.watch(rollbackReleaseProvider).value;
     final badgeRowHeight = _GlyphBadge.rowHeightOf(context);
     return Scaffold(
       isLoading: isLoading,
@@ -95,13 +96,13 @@ class AboutView extends ConsumerWidget {
               ConfigToggleItem(
                 leading: const _GlyphBadge(glyph: AppGlyphs.autoCheckUpdate),
                 minHeight: badgeRowHeight,
-                title: (l) => l.autoCheckUpdate,
+                title: (l) => l.autoUpdate,
                 selector: appSettingProvider.select(
-                  (state) => state.autoCheckUpdate,
+                  (state) => state.autoUpdate,
                 ),
                 onChanged: (ref, value) => ref
                     .read(appSettingProvider.notifier)
-                    .update((state) => state.copyWith(autoCheckUpdate: value)),
+                    .update((state) => state.copyWith(autoUpdate: value)),
               ),
               ConfigOptionsItem<UpdateChannel>(
                 leading: const _GlyphBadge(glyph: AppGlyphs.updateChannel),
@@ -116,6 +117,15 @@ class AboutView extends ConsumerWidget {
                     .read(appSettingProvider.notifier)
                     .update((state) => state.copyWith(updateChannel: value)),
               ),
+              if (rollback != null)
+                ListItem(
+                  leading: const _GlyphBadge(glyph: AppGlyphs.undo),
+                  minTileHeight: badgeRowHeight,
+                  title: Text(appLocalizations.rollbackTo(rollback)),
+                  onTap: () => unawaited(
+                    ref.read(commonActionProvider.notifier).rollback(rollback),
+                  ),
+                ),
             ],
           ),
           generateSection(

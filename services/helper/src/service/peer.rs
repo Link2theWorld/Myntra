@@ -41,7 +41,7 @@ const ACCEPT_RETRY_DELAY: Duration = Duration::from_secs(1);
 
 static REJECTION_LOGGED: AtomicBool = AtomicBool::new(false);
 
-struct Handle(HANDLE);
+pub(super) struct Handle(pub(super) HANDLE);
 
 impl Drop for Handle {
     fn drop(&mut self) {
@@ -53,8 +53,7 @@ impl Drop for Handle {
 }
 
 pub fn process_sid(pid: u32) -> IoResult<String> {
-    // SAFETY: both handles are owned by a Handle; the u64 buffer gives the
-    // pointer-bearing TOKEN_USER the alignment it needs.
+    // SAFETY: both handles are owned by a Handle.
     unsafe {
         let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
         if process == 0 {
@@ -67,15 +66,22 @@ pub fn process_sid(pid: u32) -> IoResult<String> {
             return Err(Error::last_os_error());
         }
         let token = Handle(token);
+        token_sid(token.0)
+    }
+}
 
+pub(super) fn token_sid(token: HANDLE) -> IoResult<String> {
+    // SAFETY: the caller owns the token; the u64 buffer gives the
+    // pointer-bearing TOKEN_USER the alignment it needs.
+    unsafe {
         let mut length = 0u32;
-        GetTokenInformation(token.0, TokenUser, null_mut(), 0, &mut length);
+        GetTokenInformation(token, TokenUser, null_mut(), 0, &mut length);
         if length == 0 {
             return Err(Error::last_os_error());
         }
         let mut buffer = vec![0u64; (length as usize).div_ceil(8)];
         if GetTokenInformation(
-            token.0,
+            token,
             TokenUser,
             buffer.as_mut_ptr() as *mut c_void,
             length,
@@ -89,7 +95,7 @@ pub fn process_sid(pid: u32) -> IoResult<String> {
     }
 }
 
-unsafe fn sid_to_string(sid: *mut c_void) -> IoResult<String> {
+pub(super) unsafe fn sid_to_string(sid: *mut c_void) -> IoResult<String> {
     let mut wide: *mut u16 = null_mut();
     if ConvertSidToStringSidW(sid, &mut wide) == 0 {
         return Err(Error::last_os_error());

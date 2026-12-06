@@ -40,7 +40,7 @@ final class CommonActionProvider extends $NotifierProvider<CommonAction, void> {
   }
 }
 
-String _$commonActionHash() => r'5df312f8c29e19679c9febbf4695b74692731bf2';
+String _$commonActionHash() => r'edd61599288e6aa315fadbad3965459388b5b323';
 
 abstract class _$CommonAction extends $Notifier<void> {
   void build();
@@ -59,6 +59,44 @@ abstract class _$CommonAction extends $Notifier<void> {
     return element.handleCreate(ref, build);
   }
 }
+
+/// The release About offers to roll back to, read again each time it opens.
+
+@ProviderFor(rollbackRelease)
+final rollbackReleaseProvider = RollbackReleaseProvider._();
+
+/// The release About offers to roll back to, read again each time it opens.
+
+final class RollbackReleaseProvider
+    extends $FunctionalProvider<AsyncValue<String?>, String?, FutureOr<String?>>
+    with $FutureModifier<String?>, $FutureProvider<String?> {
+  /// The release About offers to roll back to, read again each time it opens.
+  RollbackReleaseProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'rollbackReleaseProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$rollbackReleaseHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<String?> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<String?> create(Ref ref) {
+    return rollbackRelease(ref);
+  }
+}
+
+String _$rollbackReleaseHash() => r'28903b37e07fe44ad6582a45a20e171ebdf3aa0f';
 
 @ProviderFor(SetupAction)
 final setupActionProvider = SetupActionProvider._();
@@ -91,7 +129,7 @@ final class SetupActionProvider extends $NotifierProvider<SetupAction, void> {
   }
 }
 
-String _$setupActionHash() => r'1491642300c6104cfdfe91f5491191bb87195f7a';
+String _$setupActionHash() => r'b2618fe9df006aa224546fccf7e28b8a4a43738b';
 
 abstract class _$SetupAction extends $Notifier<void> {
   void build();
@@ -193,7 +231,7 @@ final class CoreActionProvider extends $NotifierProvider<CoreAction, void> {
   }
 }
 
-String _$coreActionHash() => r'758feb45ab8a94aa25cc667afd1285b4c18aa729';
+String _$coreActionHash() => r'841e8d80cf0c52188d5f3ac1128acda0f64b6c5d';
 
 abstract class _$CoreAction extends $Notifier<void> {
   void build();
@@ -244,7 +282,7 @@ final class SystemActionProvider extends $NotifierProvider<SystemAction, void> {
   }
 }
 
-String _$systemActionHash() => r'e78253991e0a1cc2842113ad3d99b23dbad07edb';
+String _$systemActionHash() => r'ae18c16a9c3348ac031f159f024289cd72ab157c';
 
 abstract class _$SystemAction extends $Notifier<void> {
   void build();

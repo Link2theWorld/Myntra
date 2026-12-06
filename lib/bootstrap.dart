@@ -160,11 +160,12 @@ class Bootstrap {
     unawaited(
       _container.read(commonActionProvider.notifier).settleUpdateDownloads(),
     );
-    unawaited(_container.read(commonActionProvider.notifier).autoCheckUpdate());
+    _container.read(commonActionProvider.notifier).startAutoUpdate();
     unawaited(
       autoLaunch?.updateStatus(_container.read(appSettingProvider).autoLaunch),
     );
-    if (!_container.read(appSettingProvider).silentLaunch) {
+    final relaunchHidden = await preferences.takeRelaunchHidden();
+    if (!_container.read(appSettingProvider).silentLaunch && !relaunchHidden) {
       unawaited(window?.show());
     } else {
       unawaited(window?.hide());

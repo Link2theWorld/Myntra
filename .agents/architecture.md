@@ -1844,6 +1844,38 @@ and step without building, for any platform.
   instead of releasing it. The Windows installer kills the Core (filters stay) and relaunches the app; the macOS
   swap script reopens it, and the swapped Core asks for the administrator password again. Until a privileged Core
   engages or releases, everything but the Core (Windows) or root (macOS) stays blocked.
+- Automatic updates (`AppSettingProps.autoUpdate`, which reads a saved `autoCheckUpdate`) check at startup and every
+  six hours (`CommonAction.startAutoUpdate`); the decisions are the pure functions in `lib/common/auto_update.dart`.
+  A build the updater can replace downloads the release without a word; a portable or unreplaceable one keeps the
+  prompt that leads to the release page. A ready update installs at once while the window is hidden, and while it is
+  in view after a 15 s banner countdown; tapping the banner defers it to the next quit, where
+  `SystemAction.handleExit` starts it without a relaunch. Where installing needs the user (Windows without the Helper)
+  it waits for their tap, which asks for elevation through `runas` as before. `exitForUpdate(hidden: true)` records
+  `relaunch_hidden`, so an app updated from the tray comes back in the tray.
+- On Windows the Helper installs without UAC (`GET`/`POST /update`, `services/helper/src/service/update.rs`, Win32 side
+  in `updater.rs`). The request names a version, the download folder, the app's pid and whether to relaunch, never a
+  path to run or an argument. The installed version is what the installer wrote to
+  `HKLM\SOFTWARE\Link2theWorld\Myntra\ReleaseVersion`, never the caller's word, and the Helper accepts only a newer
+  release or the one older release it kept. It copies the installer, `SHA256SUMS` and `.sig` out of the folder while
+  impersonating the requesting process (so a path cannot reach what only SYSTEM may read) into
+  `%ProgramData%\Myntra\Update\<version>`, a SYSTEM/Administrators-only folder with a protected DACL whose owner it
+  checks and whose links it removes; it verifies the Ed25519 signature with its embedded key (a test keeps it equal to
+  `updateSigningPublicKey`) and the installer against its exact SHA256SUMS entry, and runs that copy, held open without
+  write or delete sharing, detached and breaking away from any job, as `/VERYSILENT … /updatefrom=<pid>
+  /relaunch=helper`. A second request within ten minutes is refused. It keeps at most the installed and the target
+  release; a Helper that kept nothing yet gets the installed release from the app too, when the build carries its tag.
+- The installer reads the owner SID from the old service's `ImagePath` before it unregisters the Helper and runs
+  `MyntraHelperService.exe install --owner-sid <SID>` at `ssPostInstall`, or from `DeinitializeSetup` after a failure,
+  so the Helper comes back for the same account without elevation. A SYSTEM installer cannot start the app in the
+  user's desktop, so `relaunch=helper` skips `[Run]`: before the installer stops it, the Helper records the requesting
+  session and the installer pid in `relaunch.json`, and the re-registered Helper waits for that installer to exit and
+  starts `Myntra.exe` in that session with `WTSQueryUserToken`, only when the session's user is the owner and the
+  record is under 30 minutes old. `relaunch=none` (an update as the user quits) reopens nothing.
+- Rollback: About offers "Roll back to vX" when an older release is kept. Windows asks the Helper for it by version
+  alone, and the Helper verifies its kept copy again; on macOS the swap script moves the app it replaces into
+  `<app support>/previous-app` with a `version` file instead of deleting it, and a rollback stages that copy, which
+  keeps the newer app there in turn. `skipped_update` then keeps automatic updates off the version left until a newer
+  release. The uninstaller removes `%ProgramData%\Myntra\Update` and the registry value.
 - The Windows uninstaller runs `MyntraCore.exe --release-kill-switch` after it kills the app, because the persistent
   WFP filters outlive the Core and a restart (see Kill Switch Across Restarts).
 - Kept from the fork's patches: package trees normalized to 0755/0644 before `dpkg-deb`, `rpmbuild` and

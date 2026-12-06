@@ -54,6 +54,10 @@ Future<String> get macosInstallFailurePath async {
   return join(await appPath.updateDirPath, 'install-failed');
 }
 
+Future<String> get macosPreviousAppPath async {
+  return join(await appPath.homeDirPath, 'previous-app');
+}
+
 SelfUpdateAsset? get selfUpdateAsset => resolveSelfUpdateAsset();
 
 @visibleForTesting
@@ -62,6 +66,9 @@ Future<bool> Function(Uri uri) launchReleasePage = launchUrl;
 const appReleaseLine = ReleaseLine.dev;
 
 const _builtReleaseTag = String.fromEnvironment('RELEASE_TAG');
+
+String? get builtReleaseTag =>
+    _builtReleaseTag.isEmpty ? null : _builtReleaseTag;
 
 /// A prerelease build carries only `X.Y.Z` as its version name, so the tag
 /// tool/package.dart writes into env.json is what tells it apart.

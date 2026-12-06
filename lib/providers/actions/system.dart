@@ -6,6 +6,7 @@ class SystemAction extends _$SystemAction {
 
   SystemExitCoordinator? _exitCoordinator;
   bool _holdKillSwitch = false;
+  bool _exitingForUpdate = false;
 
   @override
   void build() {}
@@ -30,7 +31,10 @@ class SystemAction extends _$SystemAction {
     return await app?.requestInstalledAppsPermission() ?? false;
   }
 
-  Future<void> handleExit([bool needSave = true]) {
+  Future<void> handleExit([bool needSave = true]) async {
+    if (!_exitingForUpdate) {
+      await ref.read(commonActionProvider.notifier).startDeferredUpdate();
+    }
     final coordinator = _exitCoordinator ??= SystemExitCoordinator(
       watchdogDuration: exitWatchdogDuration,
       closeWindow: closeWindow,
@@ -106,7 +110,12 @@ class SystemAction extends _$SystemAction {
   }
 
   /// A run keeps its kill switch engaged until the relaunched app resumes it.
-  Future<void> exitForUpdate() async {
+  /// [hidden] reopens the app the way it was, in the tray.
+  Future<void> exitForUpdate({bool hidden = false}) async {
+    _exitingForUpdate = true;
+    if (hidden) {
+      await preferences.saveRelaunchHidden();
+    }
     if (system.isDesktop && ref.read(isStartProvider)) {
       try {
         await preferences.saveResumeAfterUpdate();
