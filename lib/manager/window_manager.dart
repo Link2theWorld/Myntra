@@ -116,7 +116,12 @@ class _WindowContainerState extends ConsumerState<WindowManager>
 
   @override
   Future<void> onWindowShouldTerminate() async {
-    await ref.read(systemActionProvider.notifier).handleExit();
+    final systemAction = ref.read(systemActionProvider.notifier);
+    if (await system.isSessionEnding) {
+      await systemAction.handleExit();
+    } else {
+      await systemAction.requestExit();
+    }
     super.onWindowShouldTerminate();
   }
 

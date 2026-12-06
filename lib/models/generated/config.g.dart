@@ -284,6 +284,11 @@ _NetworkProps _$NetworkPropsFromJson(Map<String, dynamic> json) =>
           : AuthenticationProps.fromJson(
               json['authentication'] as Map<String, dynamic>?,
             ),
+      lanAllowList:
+          (json['lanAllowList'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
     );
 
 Map<String, dynamic> _$NetworkPropsToJson(_NetworkProps instance) =>
@@ -295,6 +300,7 @@ Map<String, dynamic> _$NetworkPropsToJson(_NetworkProps instance) =>
       'bypassPrivateRoute': instance.bypassPrivateRoute,
       'appendSystemDns': instance.appendSystemDns,
       'authentication': instance.authentication,
+      'lanAllowList': instance.lanAllowList,
     };
 
 _ProxiesStyleProps _$ProxiesStylePropsFromJson(Map<String, dynamic> json) =>

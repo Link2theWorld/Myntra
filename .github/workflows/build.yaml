@@ -195,13 +195,15 @@ jobs:
             echo 'No Go tests found in core/; the test step would pass vacuously.' >&2
             exit 1
           fi
-          test -z "$(gofmt -l ./*.go ./cmd ./mobile ./platform ./timezone ./tun)" || {
-            gofmt -l ./*.go ./cmd ./mobile ./platform ./timezone ./tun >&2
+          test -z "$(gofmt -l ./*.go ./cmd ./killswitch ./mobile ./platform ./timezone ./tun)" || {
+            gofmt -l ./*.go ./cmd ./killswitch ./mobile ./platform ./timezone ./tun >&2
             exit 1
           }
-          go test -count=1 .
-          go vet . ./cmd/...
+          go test -count=1 . ./killswitch
+          go vet . ./cmd/... ./killswitch
           GOOS=linux go vet ./platform
+          GOOS=windows go vet . ./killswitch
+          GOOS=darwin go vet . ./killswitch
 
       - name: Validate the Android core library
         working-directory: core
@@ -320,7 +322,9 @@ jobs:
       - name: Setup Rust cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          workspaces: services/helper
+          workspaces: |
+            services/helper
+            plugins/rust_api/rust
           save-if: ${{ env.BRANCH_CACHE }}
 
       - name: Check format
@@ -328,6 +332,9 @@ jobs:
 
       - name: Run Windows service tests
         run: cargo test --manifest-path services/helper/Cargo.toml --features windows-service
+
+      - name: Run Windows IPC tests
+        run: cargo test --manifest-path plugins/rust_api/rust/Cargo.toml --lib ipc
 
   version:
     name: Version

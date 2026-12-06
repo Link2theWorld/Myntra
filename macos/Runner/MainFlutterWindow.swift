@@ -11,6 +11,17 @@ class MainFlutterWindow: NSWindow {
         self.setFrame(windowFrame, display: true)
         
         RegisterGeneratedPlugins(registry: flutterViewController)
+        let sessionChannel = FlutterMethodChannel(
+            name: "com.follow.clash/session",
+            binaryMessenger: flutterViewController.engine.binaryMessenger
+        )
+        sessionChannel.setMethodCallHandler { call, result in
+            guard call.method == "isSessionEnding" else {
+                result(FlutterMethodNotImplemented)
+                return
+            }
+            result((NSApp.delegate as? AppDelegate)?.isSessionEnding ?? false)
+        }
         super.awakeFromNib()
     }
     override public func order(_ place: NSWindow.OrderingMode, relativeTo otherWin: Int) {

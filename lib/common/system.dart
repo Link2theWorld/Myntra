@@ -1,5 +1,6 @@
 import 'dart:ffi';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:ffi/ffi.dart';
 import 'package:fl_clash/common/boot_record.dart';
@@ -46,6 +47,20 @@ class System {
   /// up front and skip the first-run tips.
   bool get isUnattended =>
       isDesktop && Platform.environment['FLCLASH_ACCEPT_DISCLAIMER'] == '1';
+
+  static const _sessionChannel = MethodChannel('$packageName/session');
+
+  /// Whether macOS is asking every app to quit for a log out, restart or shut
+  /// down, which nothing may hold up. An unanswered ask counts as one.
+  Future<bool> get isSessionEnding async {
+    if (!isMacOS) return false;
+    try {
+      return await _sessionChannel.invokeMethod<bool>('isSessionEnding') ??
+          true;
+    } catch (_) {
+      return true;
+    }
+  }
 
   /// The OS major version: the API level on Android, the macOS major
   /// version, 10 on Windows 10 and 11 alike, and 0 elsewhere.
@@ -199,6 +214,39 @@ class System {
     return "'${value.replaceAll("'", "'\\''")}'";
   }
 
+  static String _appleScriptString(String value) {
+    return '"${value.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
+  }
+
+  @visibleForTesting
+  static String macOSReleaseScript(String corePath, String prompt) {
+    final shell = '${_shellEscape(corePath)} $releaseKillSwitchFlag';
+    return 'do shell script ${_appleScriptString(shell)} '
+        'with prompt ${_appleScriptString(prompt)} '
+        'with administrator privileges';
+  }
+
+  /// The Core lifts the block only for a real administrator: UAC on Windows,
+  /// the admin password on macOS, where its setuid bit alone is refused.
+  /// Linux has no kill switch to lift.
+  Future<bool> releaseKillSwitchAsAdministrator(String prompt) async {
+    if (isWindows) {
+      final exitCode = await windows?.runasAndWait(
+        appPath.corePath,
+        releaseKillSwitchFlag,
+      );
+      return exitCode == 0;
+    }
+    if (isMacOS) {
+      final result = await runProcess('osascript', [
+        '-e',
+        macOSReleaseScript(appPath.corePath, prompt),
+      ]);
+      return result.exitCode == 0;
+    }
+    return true;
+  }
+
   Future<AuthorizeCode> authorizeCore() async {
     if (system.isAndroid) {
       return AuthorizeCode.error;
@@ -329,6 +377,12 @@ class Windows {
     return true;
   }
 
+  /// The exit code of [command] run elevated, or null when UAC was declined
+  /// or it did not finish in time. The wait runs off the UI isolate.
+  Future<int?> runasAndWait(String command, String arguments) {
+    return Isolate.run(() => _runElevatedAndWait(command, arguments));
+  }
+
   /// The installer may be another administrator, so this process names the owner.
   @visibleForTesting
   static String installArguments(int ownerPid) =>
@@ -405,6 +459,94 @@ Future<bool> _waitForHelperService({
     final delay = timeout - stopwatch.elapsed;
     if (delay <= Duration.zero) return false;
     await Future.delayed(delay < interval ? delay : interval);
+  }
+}
+
+final class _ShellExecuteInfo extends Struct {
+  @Uint32()
+  external int cbSize;
+  @Uint32()
+  external int fMask;
+  external Pointer<Void> hwnd;
+  external Pointer<Utf16> lpVerb;
+  external Pointer<Utf16> lpFile;
+  external Pointer<Utf16> lpParameters;
+  external Pointer<Utf16> lpDirectory;
+  @Int32()
+  external int nShow;
+  external Pointer<Void> hInstApp;
+  external Pointer<Void> lpIDList;
+  external Pointer<Utf16> lpClass;
+  external Pointer<Void> hkeyClass;
+  @Uint32()
+  external int dwHotKey;
+  external Pointer<Void> hIconOrMonitor;
+  external Pointer<Void> hProcess;
+}
+
+const _seeMaskNoCloseProcess = 0x40;
+const _seeMaskNoAsync = 0x100;
+const _seeMaskFlagNoUi = 0x400;
+const _elevatedWaitMilliseconds = 60000;
+const _waitObject0 = 0;
+
+int? _runElevatedAndWait(String command, String arguments) {
+  final shell32 = DynamicLibrary.open('shell32.dll');
+  final kernel32 = DynamicLibrary.open('kernel32.dll');
+  final shellExecuteEx = shell32
+      .lookupFunction<
+        Int32 Function(Pointer<_ShellExecuteInfo>),
+        int Function(Pointer<_ShellExecuteInfo>)
+      >('ShellExecuteExW');
+  final waitForSingleObject = kernel32
+      .lookupFunction<
+        Uint32 Function(Pointer<Void>, Uint32),
+        int Function(Pointer<Void>, int)
+      >('WaitForSingleObject');
+  final getExitCodeProcess = kernel32
+      .lookupFunction<
+        Int32 Function(Pointer<Void>, Pointer<Uint32>),
+        int Function(Pointer<Void>, Pointer<Uint32>)
+      >('GetExitCodeProcess');
+  final closeHandle = kernel32
+      .lookupFunction<
+        Int32 Function(Pointer<Void>),
+        int Function(Pointer<Void>)
+      >('CloseHandle');
+
+  final info = calloc<_ShellExecuteInfo>();
+  final verb = 'runas'.toNativeUtf16();
+  final file = command.toNativeUtf16();
+  final parameters = arguments.toNativeUtf16();
+  final exitCode = calloc<Uint32>();
+  try {
+    info.ref
+      ..cbSize = sizeOf<_ShellExecuteInfo>()
+      ..fMask = _seeMaskNoCloseProcess | _seeMaskNoAsync | _seeMaskFlagNoUi
+      ..lpVerb = verb
+      ..lpFile = file
+      ..lpParameters = parameters
+      ..nShow = Windows._swHide;
+    if (shellExecuteEx(info) == 0) return null;
+    final process = info.ref.hProcess;
+    if (process == nullptr) return null;
+    try {
+      if (waitForSingleObject(process, _elevatedWaitMilliseconds) !=
+              _waitObject0 ||
+          getExitCodeProcess(process, exitCode) == 0) {
+        return null;
+      }
+      return exitCode.value;
+    } finally {
+      closeHandle(process);
+    }
+  } finally {
+    calloc
+      ..free(info)
+      ..free(verb)
+      ..free(file)
+      ..free(parameters)
+      ..free(exitCode);
   }
 }
 

@@ -127,6 +127,10 @@ abstract class CoreHandlerInterface {
     return _command(CoreMethod.coreGuardPause, arguments: paused);
   }
 
+  Future<void> setLanAllowList(List<String> cidrs) {
+    return _command(CoreMethod.coreLanAllowList, arguments: cidrs);
+  }
+
   Future<void> setupConfig(SetupParams params) {
     return _command(CoreMethod.configSetup, arguments: params.toJson());
   }

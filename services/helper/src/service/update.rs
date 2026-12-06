@@ -36,6 +36,10 @@ const MAX_CHECKSUMS_BYTES: u64 = 64 << 10;
 const MAX_SIGNATURE_BYTES: u64 = 1024;
 const MAX_SOURCE_LENGTH: usize = 1024;
 pub const RELAUNCH_WINDOW: Duration = Duration::from_secs(30 * 60);
+/// Releases before this one lack protections a silent rollback must not undo:
+/// the Helper admitting only Myntra.exe, the Core only its app, admin-gated
+/// pause, and the WFP permit limited to SYSTEM and administrators.
+const ROLLBACK_FLOOR: &str = "0.9.9";
 
 /// A release file version: a tag without its `v`, with a rebuild's `+M`
 /// already turned into `.M` as the release file names carry it.
@@ -233,7 +237,11 @@ fn failed(context: &str) -> impl Fn(io::Error) -> UpdateError + '_ {
     move |error| UpdateError::Failed(format!("{context}: {error}"))
 }
 
-/// Only a newer release, or the one kept from before the last update, may run:
+fn may_roll_back_to(version: &ReleaseVersion) -> bool {
+    ReleaseVersion::parse(ROLLBACK_FLOOR).is_some_and(|floor| *version >= floor)
+}
+
+/// Only a newer release, or the kept one at or above [ROLLBACK_FLOOR], may run:
 /// the Helper must not be a way to install an arbitrary older signed release.
 pub fn decide(
     target: &ReleaseVersion,
@@ -244,6 +252,11 @@ pub fn decide(
         return Ok(UpdateKind::Upgrade);
     }
     if target != installed && previous == Some(target) {
+        if !may_roll_back_to(target) {
+            return Err(UpdateError::VersionRejected(format!(
+                "{target} is older than {ROLLBACK_FLOOR}, the oldest release to roll back to"
+            )));
+        }
         return Ok(UpdateKind::Rollback);
     }
     Err(UpdateError::VersionRejected(format!(
@@ -598,7 +611,7 @@ pub fn update_status(host: &dyn UpdateHost) -> UpdateStatus {
     let installed = host.installed_version();
     let store = host.existing_store();
     let previous = match (&installed, &store) {
-        (Some(installed), Some(store)) => store.previous(installed),
+        (Some(installed), Some(store)) => store.previous(installed).filter(may_roll_back_to),
         _ => None,
     };
     UpdateStatus {
@@ -643,7 +656,7 @@ pub fn run_update(
     match (&source, kind) {
         (Some(source), UpdateKind::Upgrade) => {
             store.ingest(source, &target, &open)?;
-            if !store.holds(&installed) {
+            if may_roll_back_to(&installed) && !store.holds(&installed) {
                 if let Err(error) = store.ingest(source, &installed, &open) {
                     host.log(format!(
                         "Helper keeps no release to roll back to: {}",
@@ -958,7 +971,7 @@ mod tests {
     #[test]
     fn allows_a_newer_release_or_the_kept_one_and_nothing_else() {
         let installed = version("1.0.0");
-        let kept = version("0.9.9");
+        let kept = version("0.9.10");
 
         assert_eq!(
             decide(&version("1.0.1"), &installed, Some(&kept)),
@@ -968,7 +981,7 @@ mod tests {
             decide(&kept, &installed, Some(&kept)),
             Ok(UpdateKind::Rollback)
         );
-        for refused in ["0.9.8", "1.0.0", "1.0.0-pre.3"] {
+        for refused in ["0.9.9", "1.0.0", "1.0.0-pre.3"] {
             assert!(
                 matches!(
                     decide(&version(refused), &installed, Some(&kept)),
@@ -978,6 +991,34 @@ mod tests {
             );
         }
         assert!(decide(&kept, &installed, None).is_err());
+    }
+
+    #[test]
+    fn rolls_back_to_no_release_older_than_the_floor() {
+        let installed = version("1.0.0");
+
+        for older in ["0.9.8", "0.9.9-pre.3"] {
+            let kept = version(older);
+            assert!(
+                matches!(
+                    decide(&kept, &installed, Some(&kept)),
+                    Err(UpdateError::VersionRejected(_))
+                ),
+                "{older}"
+            );
+        }
+        for allowed in ["0.9.9", "0.9.10"] {
+            let kept = version(allowed);
+            assert_eq!(
+                decide(&kept, &installed, Some(&kept)),
+                Ok(UpdateKind::Rollback),
+                "{allowed}"
+            );
+        }
+        assert_eq!(
+            decide(&version("0.9.8"), &version("0.9.7"), None),
+            Ok(UpdateKind::Upgrade)
+        );
     }
 
     #[test]
@@ -1128,7 +1169,7 @@ mod tests {
         );
         let host = FakeHost::new(&store_root, Some("1.0.1"));
 
-        let refused = run_update(&host, params("0.9.0", None)).unwrap_err();
+        let refused = run_update(&host, params("0.9.9", None)).unwrap_err();
         let response = run_update(&host, params("1.0.0", None)).unwrap();
 
         assert!(
@@ -1141,14 +1182,38 @@ mod tests {
     }
 
     #[test]
+    fn neither_offers_nor_runs_a_kept_release_older_than_the_floor() {
+        let temp = TempDir::new("below-floor");
+        let store_root = temp.0.join("store");
+        let old = version("0.9.8");
+        write_release(
+            &store_root.join("0.9.8"),
+            &old,
+            &release(&old, b"old installer"),
+        );
+        let host = FakeHost::new(&store_root, Some("0.9.9"));
+
+        let error = run_update(&host, params("0.9.8", None)).unwrap_err();
+
+        assert!(
+            matches!(error, UpdateError::VersionRejected(_)),
+            "{error:?}"
+        );
+        assert!(host.launched().is_empty());
+        let kept = UpdateStore::with_key(store_root, &test_key());
+        assert_eq!(kept.previous(&version("0.9.9")), Some(old));
+        assert!(update_status(&host).previous.is_none());
+    }
+
+    #[test]
     fn an_older_release_the_app_hands_over_is_never_kept_or_run() {
         let temp = TempDir::new("downgrade");
         let source = temp.0.join("source");
-        let older = version("0.9.0");
+        let older = version("0.9.9");
         write_release(&source, &older, &release(&older, b"older installer"));
         let host = FakeHost::new(&temp.0.join("store"), Some("1.0.0"));
 
-        let error = run_update(&host, params("0.9.0", Some(&source))).unwrap_err();
+        let error = run_update(&host, params("0.9.9", Some(&source))).unwrap_err();
 
         assert!(
             matches!(error, UpdateError::VersionRejected(_)),
@@ -1171,6 +1236,24 @@ mod tests {
         assert_eq!(host.launched().len(), 1);
         assert_eq!(host.logs.lock().unwrap().len(), 1);
         assert!(update_status(&host).previous.is_none());
+    }
+
+    #[test]
+    fn upgrades_from_a_release_older_than_the_floor_without_keeping_it() {
+        let temp = TempDir::new("from-below-floor");
+        let source = temp.0.join("source");
+        let store = temp.0.join("store");
+        let (old, new) = (version("0.9.8"), version("0.9.9"));
+        write_release(&source, &new, &release(&new, b"new installer"));
+        write_release(&source, &old, &release(&old, b"old installer"));
+        let host = FakeHost::new(&store, Some("0.9.8"));
+
+        let response = run_update(&host, params("0.9.9", Some(&source))).unwrap();
+
+        assert_eq!(response.kind, UpdateKind::Upgrade);
+        assert_eq!(host.launched().len(), 1);
+        let kept = UpdateStore::with_key(store, &test_key());
+        assert_eq!(kept.retained(), vec![new]);
     }
 
     #[test]

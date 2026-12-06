@@ -8,8 +8,11 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"core/killswitch"
+
 	"github.com/metacubex/mihomo/config"
 	C "github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/constant/features"
 	LC "github.com/metacubex/mihomo/listener/config"
 	R "github.com/metacubex/mihomo/rules"
 	RC "github.com/metacubex/mihomo/rules/common"
@@ -84,12 +87,25 @@ func keepLocalPrefixes(prefixes []netip.Prefix) []netip.Prefix {
 	})
 }
 
+// Android has neither the filters nor an allowlist to reopen a device with.
+var lanRejected = !features.Android
+
 func lockdownRules(r routing) []string {
 	rules := []string{"IP-CIDR6,::/0,REJECT,no-resolve"}
-	for _, prefix := range localPrefixes {
+	for _, prefix := range lanAllowList() {
 		if prefix.Addr().Is4() {
 			rules = append(rules, fmt.Sprintf("IP-CIDR,%s,DIRECT,no-resolve", prefix))
 		}
+	}
+	for _, prefix := range localPrefixes {
+		if !prefix.Addr().Is4() {
+			continue
+		}
+		target := "DIRECT"
+		if lanRejected && slices.Contains(killswitch.LocalPrefixes, prefix) {
+			target = "REJECT"
+		}
+		rules = append(rules, fmt.Sprintf("IP-CIDR,%s,%s,no-resolve", prefix, target))
 	}
 	if r == routingChina {
 		rules = append(rules, "GEOSITE,cn,DIRECT", "GEOIP,CN,DIRECT,no-resolve")
@@ -205,11 +221,16 @@ func lockdownRaw(raw *config.RawConfig) {
 
 	raw.DNS = lockdownDNS()
 	raw.Sniffer = config.RawSniffer{}
+	// The NTP client dials from the Core straight through the NIC, outside every
+	// rule; the system's own clock sync goes through the TUN instead.
+	raw.NTP = config.RawNTP{}
 
 	tun := &raw.Tun
 	tun.Enable = true
 	tun.AutoRoute = true
 	tun.StrictRoute = true
+	// A forwarded ping leaves the Core straight from the NIC, outside every rule.
+	tun.DisableICMPForwarding = true
 	tun.AutoDetectInterface = true
 	tun.DNSHijack = []string{"any:53", "tcp://any:53"}
 	tun.Inet6Address = []netip.Prefix{tunInet6}
@@ -256,6 +277,7 @@ func lockdownTun(tun *LC.Tun) {
 	tun.Enable = true
 	tun.AutoRoute = true
 	tun.StrictRoute = true
+	tun.DisableICMPForwarding = true
 	if len(tun.Inet6Address) == 0 {
 		tun.Inet6Address = []netip.Prefix{tunInet6}
 	}

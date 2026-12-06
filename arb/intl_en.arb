@@ -1443,9 +1443,21 @@
   "guardOffDesc": "Once connected, all traffic can only leave through the tunnel.",
   "pauseProtection": "Pause protection",
   "pauseProtectionTitle": "Pause protection?",
-  "pauseProtectionDesc": "While paused, Myntra blocks nothing, not even at startup: traffic goes out directly and your real IP shows. Turn it off or connect to resume. Otherwise, after startup only the local network is reachable until Myntra takes over.",
+  "pauseProtectionDesc": "While paused, Myntra blocks nothing, not even at startup: traffic goes out directly and your real IP shows. Turn it off or connect to resume. Otherwise, after startup only devices on the LAN allowlist are reachable until Myntra takes over.",
   "pauseProtectionConfirm": "Myntra disconnects and lifts every block, including the one at startup. All traffic then goes out over your local network, and your real IP may be exposed.",
   "pauseProtectionFailed": "The block could not be lifted. Try again; if it still fails, reinstall Myntra and pause again.",
+  "exitConfirmTitle": "Quit Myntra?",
+  "exitConfirmMessage": "Once Myntra quits, traffic goes out directly instead of through the proxy until the computer restarts, and your real IP may be exposed. Keep Myntra running to stay protected.",
+  "pauseProtectionAdminPrompt": "Myntra needs an administrator password to pause protection.",
+  "pauseProtectionNeedsAdmin": "Protection is still on: pausing it needs administrator approval.",
+  "lanAllowList": "LAN allowlist",
+  "lanAllowListDesc": "Devices on your local network are blocked too. Add the ones you use, such as a NAS at 192.168.1.10 or a whole subnet like 192.168.1.0/24. Finding screen casting targets, AirPlay devices and printers also needs 224.0.0.251 and 239.255.255.250, and AirDrop needs fe80::/10. Allowing the router, or a subnet that includes it, also lets programs ask it for your real public IP.",
+  "lanAllowListInvalid": "Enter a local network address or subnet, such as 192.168.1.10 or 192.168.1.0/24",
+  "wslRestart": "Restart WSL",
+  "wslRestartMessage": "WSL may still be running with its old networking, which gets around the protection whenever the tunnel is down, such as when Myntra closes unexpectedly. After a restart, Windows carries its traffic and it is protected like any other program. Restarting ends every program running in WSL. If WSL has no network after the restart, update it with wsl --update.",
+  "wslRestartPending": "WSL is taking a while to stop and keeps its old networking until it restarts. Myntra asks again the next time it connects.",
+  "wslOutdatedTitle": "Update WSL",
+  "wslOutdatedMessage": "The WSL on this computer is too old for Myntra to cover, so programs in WSL 2 can get around the protection and expose your real IP. Run wsl --update to update it, then wsl --shutdown to restart it.",
   "protectionPaused": "Protection paused",
   "protectionPausedDesc": "Traffic goes out directly, even after a restart. Connect to resume protection.",
   "connect": "Connect",
@@ -1549,7 +1561,23 @@
   },
   "quotaLocalOnly": "This device only",
   "quotaLocalOnlyDesc": "Counts only what this computer sends through Myntra. Other devices are not counted, and your provider may bill differently: some count both directions, some count double.",
-  "homeTipPurpose": "Myntra is built for computers that run AI agents: every connection either goes through the proxy or is blocked outright. Neither agents nor other programs can get around it, so your real IP is never exposed.",
+  "homeTipPurpose": "Myntra is built for computers that run AI agents: while it is connected, every connection either goes through the proxy or is blocked outright, and neither agents nor other programs can get around it. Devices on your local network are blocked by default as well: the router's admin page, NAS and shared folders, printers, screen casting and AirPlay. To use one, add it to the LAN allowlist in Settings › General, which says what to add.",
+  "homeTipPurposeWithWsl": "{purpose} WSL 2 is covered too: Windows carries its traffic, so ping does not work inside WSL.",
+  "@homeTipPurposeWithWsl": {
+    "placeholders": {
+      "purpose": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTipPurposeWslOutdated": "{purpose} The WSL on this computer is too old to be covered: programs in WSL 2 can get around the protection until you update it with wsl --update.",
+  "@homeTipPurposeWslOutdated": {
+    "placeholders": {
+      "purpose": {
+        "type": "String"
+      }
+    }
+  },
   "homeTipRouting": "Global: all traffic is forced through the proxy.\nChina direct: local apps use your local network, such as WeChat, KakaoTalk, Naver, VK and Yandex in Russia, Rubika and Digikala in Iran; everything else goes through the proxy.",
   "homeTipServers": "Paste a share link to add a server, or import a subscription in Profiles. Tap a server to switch to it.",
   "homeTipNext": "Next",

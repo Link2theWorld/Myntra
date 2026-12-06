@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fl_clash/common/macos_update.dart';
+import 'package:fl_clash/common/release_version.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -351,6 +352,25 @@ void main() {
       expect(markerOf(kept!.app), 'old');
     });
 
+    test('the kept app holds no setuid program', () async {
+      final core = p.join(app, 'Contents', 'MacOS', 'Core');
+      await File(core).create(recursive: true);
+      expect((await Process.run('chmod', ['4755', core])).exitCode, 0);
+
+      expect((await swap()).exitCode, 0);
+
+      final kept = await retainedMacosApp(retain, app);
+      final keptCore = p.join(kept!.app, 'Contents', 'MacOS', 'Core');
+      expect(File(keptCore).existsSync(), isTrue);
+      final setuid = await Process.run('/bin/sh', [
+        '-c',
+        r'test -u "$1"',
+        'sh',
+        keptCore,
+      ]);
+      expect(setuid.exitCode, isNot(0));
+    });
+
     test(
       'a rollback stages the kept app and keeps the one it leaves',
       () async {
@@ -484,6 +504,28 @@ void main() {
       tag: 'v0.9.0',
       app: p.join(retain, 'FlClash RS.app'),
     ));
+  });
+
+  test('a kept app from before the floor is dropped', () async {
+    final retain = p.join(temp.path, 'previous-app');
+    const bundle = '/Applications/FlClash RS.app';
+    const floor = ReleaseVersion(0, 9, 9);
+
+    for (final version in ['v0.9.8\n', 'v0.9.9-pre.1\n', 'garbled\n', null]) {
+      await makeApp(p.join(retain, 'FlClash RS.app'), 'old');
+      if (version != null) {
+        await File(p.join(retain, 'version')).writeAsString(version);
+      }
+      await dropRetainedAppBefore(floor, retain, bundle);
+      expect(Directory(retain).existsSync(), isFalse, reason: version);
+    }
+
+    await makeApp(p.join(retain, 'FlClash RS.app'), 'old');
+    await File(p.join(retain, 'version')).writeAsString('v0.9.9\n');
+    await dropRetainedAppBefore(floor, retain, bundle);
+    expect(await retainedMacosApp(retain, bundle), isNotNull);
+
+    await dropRetainedAppBefore(floor, p.join(temp.path, 'none'), bundle);
   });
 
   test('takeMacosInstallFailure answers null without a marker', () async {

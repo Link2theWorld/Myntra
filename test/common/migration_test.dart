@@ -397,6 +397,25 @@ void main() {
         ]);
       });
 
+      test('shows the first-run tips again once, for the LAN block', () async {
+        Future<bool> upgrade(int from) async {
+          final configMap = _createConfigMap();
+          (configMap['appSettingProps']!
+                  as Map<String, Object?>)['homeTipsShown'] =
+              true;
+          final store = _FakeMigrationStore(
+            configMap: configMap,
+            version: Migration.currentVersion,
+            upgradeVersion: from,
+          );
+          final config = await Migration(store: store).run();
+          return config.appSettingProps.homeTipsShown;
+        }
+
+        expect(await upgrade(5), isFalse);
+        expect(await upgrade(6), isTrue);
+      });
+
       test('a new install only records it', () async {
         final store = _FakeMigrationStore(
           configMap: null,

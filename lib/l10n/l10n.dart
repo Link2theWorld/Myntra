@@ -7659,7 +7659,7 @@ abstract class AppLocalizations {
   /// No description provided for @pauseProtectionDesc.
   ///
   /// In en, this message translates to:
-  /// **'While paused, Myntra blocks nothing, not even at startup: traffic goes out directly and your real IP shows. Turn it off or connect to resume. Otherwise, after startup only the local network is reachable until Myntra takes over.'**
+  /// **'While paused, Myntra blocks nothing, not even at startup: traffic goes out directly and your real IP shows. Turn it off or connect to resume. Otherwise, after startup only devices on the LAN allowlist are reachable until Myntra takes over.'**
   String get pauseProtectionDesc;
 
   /// No description provided for @pauseProtectionConfirm.
@@ -7673,6 +7673,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The block could not be lifted. Try again; if it still fails, reinstall Myntra and pause again.'**
   String get pauseProtectionFailed;
+
+  /// No description provided for @exitConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit Myntra?'**
+  String get exitConfirmTitle;
+
+  /// No description provided for @exitConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Once Myntra quits, traffic goes out directly instead of through the proxy until the computer restarts, and your real IP may be exposed. Keep Myntra running to stay protected.'**
+  String get exitConfirmMessage;
+
+  /// No description provided for @pauseProtectionAdminPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Myntra needs an administrator password to pause protection.'**
+  String get pauseProtectionAdminPrompt;
+
+  /// No description provided for @pauseProtectionNeedsAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Protection is still on: pausing it needs administrator approval.'**
+  String get pauseProtectionNeedsAdmin;
+
+  /// No description provided for @lanAllowList.
+  ///
+  /// In en, this message translates to:
+  /// **'LAN allowlist'**
+  String get lanAllowList;
+
+  /// No description provided for @lanAllowListDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices on your local network are blocked too. Add the ones you use, such as a NAS at 192.168.1.10 or a whole subnet like 192.168.1.0/24. Finding screen casting targets, AirPlay devices and printers also needs 224.0.0.251 and 239.255.255.250, and AirDrop needs fe80::/10. Allowing the router, or a subnet that includes it, also lets programs ask it for your real public IP.'**
+  String get lanAllowListDesc;
+
+  /// No description provided for @lanAllowListInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a local network address or subnet, such as 192.168.1.10 or 192.168.1.0/24'**
+  String get lanAllowListInvalid;
+
+  /// No description provided for @wslRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart WSL'**
+  String get wslRestart;
+
+  /// No description provided for @wslRestartMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'WSL may still be running with its old networking, which gets around the protection whenever the tunnel is down, such as when Myntra closes unexpectedly. After a restart, Windows carries its traffic and it is protected like any other program. Restarting ends every program running in WSL. If WSL has no network after the restart, update it with wsl --update.'**
+  String get wslRestartMessage;
+
+  /// No description provided for @wslRestartPending.
+  ///
+  /// In en, this message translates to:
+  /// **'WSL is taking a while to stop and keeps its old networking until it restarts. Myntra asks again the next time it connects.'**
+  String get wslRestartPending;
+
+  /// No description provided for @wslOutdatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update WSL'**
+  String get wslOutdatedTitle;
+
+  /// No description provided for @wslOutdatedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The WSL on this computer is too old for Myntra to cover, so programs in WSL 2 can get around the protection and expose your real IP. Run wsl --update to update it, then wsl --shutdown to restart it.'**
+  String get wslOutdatedMessage;
 
   /// No description provided for @protectionPaused.
   ///
@@ -7857,8 +7929,20 @@ abstract class AppLocalizations {
   /// No description provided for @homeTipPurpose.
   ///
   /// In en, this message translates to:
-  /// **'Myntra is built for computers that run AI agents: every connection either goes through the proxy or is blocked outright. Neither agents nor other programs can get around it, so your real IP is never exposed.'**
+  /// **'Myntra is built for computers that run AI agents: while it is connected, every connection either goes through the proxy or is blocked outright, and neither agents nor other programs can get around it. Devices on your local network are blocked by default as well: the router\'s admin page, NAS and shared folders, printers, screen casting and AirPlay. To use one, add it to the LAN allowlist in Settings › General, which says what to add.'**
   String get homeTipPurpose;
+
+  /// No description provided for @homeTipPurposeWithWsl.
+  ///
+  /// In en, this message translates to:
+  /// **'{purpose} WSL 2 is covered too: Windows carries its traffic, so ping does not work inside WSL.'**
+  String homeTipPurposeWithWsl(String purpose);
+
+  /// No description provided for @homeTipPurposeWslOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'{purpose} The WSL on this computer is too old to be covered: programs in WSL 2 can get around the protection until you update it with wsl --update.'**
+  String homeTipPurposeWslOutdated(String purpose);
 
   /// No description provided for @homeTipRouting.
   ///

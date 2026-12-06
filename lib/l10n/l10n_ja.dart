@@ -4156,7 +4156,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pauseProtectionDesc =>
-      '一時停止中は Myntra は何も遮断せず、起動時も遮断しません。通信は直接出ていき、実際の IP が見えます。オフにするか接続すると再開します。一時停止していないときは、起動後 Myntra が引き継ぐまでローカルネットワークにだけ通信できます。';
+      '一時停止中は Myntra は何も遮断せず、起動時も遮断しません。通信は直接出ていき、実際の IP が見えます。オフにするか接続すると再開します。一時停止していないときは、起動後 Myntra が引き継ぐまで LAN 許可リストの機器にだけ通信できます。';
 
   @override
   String get pauseProtectionConfirm =>
@@ -4165,6 +4165,48 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get pauseProtectionFailed =>
       '遮断を解除できませんでした。もう一度お試しください。それでも失敗する場合は Myntra を再インストールしてから一時停止してください。';
+
+  @override
+  String get exitConfirmTitle => 'Myntra を終了しますか？';
+
+  @override
+  String get exitConfirmMessage =>
+      '終了すると、次にコンピューターを再起動するまで通信はプロキシを通らずに直接出ていき、実際の IP が露出する可能性があります。保護を続けるには Myntra を起動したままにしてください。';
+
+  @override
+  String get pauseProtectionAdminPrompt => '保護を一時停止するには管理者パスワードが必要です。';
+
+  @override
+  String get pauseProtectionNeedsAdmin => '管理者の承認が得られなかったため、保護は有効のままです。';
+
+  @override
+  String get lanAllowList => 'LAN 許可リスト';
+
+  @override
+  String get lanAllowListDesc =>
+      'ローカルネットワーク上の機器も既定で遮断されます。使う機器を追加してください。例：NAS の 192.168.1.10、サブネット全体なら 192.168.1.0/24。画面のキャスト先、AirPlay 機器、プリンターを見つけるには 224.0.0.251 と 239.255.255.250 も、AirDrop には fe80::/10 も必要です。ルーター（またはルーターを含むサブネット）を許可すると、プログラムがルーターに実際のグローバル IP を問い合わせられるようになります。';
+
+  @override
+  String get lanAllowListInvalid =>
+      '192.168.1.10 や 192.168.1.0/24 のような、ローカルネットワークのアドレスまたはサブネットを入力してください';
+
+  @override
+  String get wslRestart => 'WSL を再起動';
+
+  @override
+  String get wslRestartMessage =>
+      'WSL がまだ以前のネットワーク方式で動いている可能性があります。この方式では、Myntra が予期せず終了したときなど、トンネルが切れている間は保護をすり抜けてしまいます。再起動すると通信は Windows 経由になり、ほかのプログラムと同じように保護されます。再起動すると WSL で実行中のプログラムはすべて終了します。再起動後に WSL がネットワークにつながらない場合は、wsl --update で WSL を更新してください。';
+
+  @override
+  String get wslRestartPending =>
+      'WSL の停止に時間がかかっています。再起動するまでは以前のネットワーク方式のままです。次に接続したときにもう一度確認します。';
+
+  @override
+  String get wslOutdatedTitle => 'WSL を更新';
+
+  @override
+  String get wslOutdatedMessage =>
+      'このコンピューターの WSL は古いため、Myntra では保護できません。WSL 2 のプログラムが保護をすり抜けて、実際の IP が露出するおそれがあります。wsl --update で更新してから、wsl --shutdown で再起動してください。';
 
   @override
   String get protectionPaused => '保護を一時停止中';
@@ -4285,7 +4327,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get homeTipPurpose =>
-      'Myntra は AI エージェントを動かすコンピューターのために作られています。すべての接続はプロキシを通るか、そのまま遮断されます。エージェントもほかのプログラムも回避できないので、本当の IP が漏れることはありません。';
+      'Myntra は AI エージェントを動かすコンピューターのために作られています。接続中は、すべての接続がプロキシを通るか、そのまま遮断され、エージェントもほかのプログラムもこれを回避できません。ローカルネットワーク上の機器も既定で遮断されます（ルーターの管理画面、NAS や共有フォルダ、プリンター、画面のキャスト、AirPlay など）。使う場合は「設定」→「一般」の LAN 許可リストに追加してください。何を追加すればよいかはそこに書いてあります。';
+
+  @override
+  String homeTipPurposeWithWsl(String purpose) {
+    return '${purpose}WSL 2 も同じように保護されます。通信は Windows が代わりに送受信するため、WSL の中では ping が通りません。';
+  }
+
+  @override
+  String homeTipPurposeWslOutdated(String purpose) {
+    return '$purposeただし、このコンピューターの WSL は古いため保護の対象外です。wsl --update で更新するまで、WSL 2 のプログラムは保護をすり抜けられます。';
+  }
 
   @override
   String get homeTipRouting =>

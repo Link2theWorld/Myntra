@@ -33,10 +33,18 @@ bool skipsRelease(ReleaseVersion release, ReleaseVersion? skipped) {
   return skipped != null && release.compareTo(skipped) <= 0;
 }
 
+/// Older releases let any program of the user's drive the core, and on macOS
+/// kept it setuid root where the user can write. The Helper holds the same floor.
+const rollbackFloor = ReleaseVersion(0, 9, 9);
+
 ReleaseVersion? rollbackTarget({
   required ReleaseVersion installed,
   required ReleaseVersion? retained,
 }) {
-  if (retained == null || retained.compareTo(installed) >= 0) return null;
+  if (retained == null ||
+      retained.compareTo(installed) >= 0 ||
+      retained < rollbackFloor) {
+    return null;
+  }
   return retained;
 }

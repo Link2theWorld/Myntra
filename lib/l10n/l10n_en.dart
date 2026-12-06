@@ -4364,7 +4364,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pauseProtectionDesc =>
-      'While paused, Myntra blocks nothing, not even at startup: traffic goes out directly and your real IP shows. Turn it off or connect to resume. Otherwise, after startup only the local network is reachable until Myntra takes over.';
+      'While paused, Myntra blocks nothing, not even at startup: traffic goes out directly and your real IP shows. Turn it off or connect to resume. Otherwise, after startup only devices on the LAN allowlist are reachable until Myntra takes over.';
 
   @override
   String get pauseProtectionConfirm =>
@@ -4373,6 +4373,50 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pauseProtectionFailed =>
       'The block could not be lifted. Try again; if it still fails, reinstall Myntra and pause again.';
+
+  @override
+  String get exitConfirmTitle => 'Quit Myntra?';
+
+  @override
+  String get exitConfirmMessage =>
+      'Once Myntra quits, traffic goes out directly instead of through the proxy until the computer restarts, and your real IP may be exposed. Keep Myntra running to stay protected.';
+
+  @override
+  String get pauseProtectionAdminPrompt =>
+      'Myntra needs an administrator password to pause protection.';
+
+  @override
+  String get pauseProtectionNeedsAdmin =>
+      'Protection is still on: pausing it needs administrator approval.';
+
+  @override
+  String get lanAllowList => 'LAN allowlist';
+
+  @override
+  String get lanAllowListDesc =>
+      'Devices on your local network are blocked too. Add the ones you use, such as a NAS at 192.168.1.10 or a whole subnet like 192.168.1.0/24. Finding screen casting targets, AirPlay devices and printers also needs 224.0.0.251 and 239.255.255.250, and AirDrop needs fe80::/10. Allowing the router, or a subnet that includes it, also lets programs ask it for your real public IP.';
+
+  @override
+  String get lanAllowListInvalid =>
+      'Enter a local network address or subnet, such as 192.168.1.10 or 192.168.1.0/24';
+
+  @override
+  String get wslRestart => 'Restart WSL';
+
+  @override
+  String get wslRestartMessage =>
+      'WSL may still be running with its old networking, which gets around the protection whenever the tunnel is down, such as when Myntra closes unexpectedly. After a restart, Windows carries its traffic and it is protected like any other program. Restarting ends every program running in WSL. If WSL has no network after the restart, update it with wsl --update.';
+
+  @override
+  String get wslRestartPending =>
+      'WSL is taking a while to stop and keeps its old networking until it restarts. Myntra asks again the next time it connects.';
+
+  @override
+  String get wslOutdatedTitle => 'Update WSL';
+
+  @override
+  String get wslOutdatedMessage =>
+      'The WSL on this computer is too old for Myntra to cover, so programs in WSL 2 can get around the protection and expose your real IP. Run wsl --update to update it, then wsl --shutdown to restart it.';
 
   @override
   String get protectionPaused => 'Protection paused';
@@ -4514,7 +4558,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeTipPurpose =>
-      'Myntra is built for computers that run AI agents: every connection either goes through the proxy or is blocked outright. Neither agents nor other programs can get around it, so your real IP is never exposed.';
+      'Myntra is built for computers that run AI agents: while it is connected, every connection either goes through the proxy or is blocked outright, and neither agents nor other programs can get around it. Devices on your local network are blocked by default as well: the router\'s admin page, NAS and shared folders, printers, screen casting and AirPlay. To use one, add it to the LAN allowlist in Settings › General, which says what to add.';
+
+  @override
+  String homeTipPurposeWithWsl(String purpose) {
+    return '$purpose WSL 2 is covered too: Windows carries its traffic, so ping does not work inside WSL.';
+  }
+
+  @override
+  String homeTipPurposeWslOutdated(String purpose) {
+    return '$purpose The WSL on this computer is too old to be covered: programs in WSL 2 can get around the protection until you update it with wsl --update.';
+  }
 
   @override
   String get homeTipRouting =>

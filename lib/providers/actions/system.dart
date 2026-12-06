@@ -7,6 +7,9 @@ class SystemAction extends _$SystemAction {
   SystemExitCoordinator? _exitCoordinator;
   bool _holdKillSwitch = false;
   bool _exitingForUpdate = false;
+  Future<bool>? _exitConfirmation;
+  Future<void>? _wslOffer;
+  bool _wslSettled = false;
 
   @override
   void build() {}
@@ -42,6 +45,116 @@ class SystemAction extends _$SystemAction {
       exitApplication: exitApplication,
     );
     return coordinator.exit(cleanup: () => cleanupExitResources(needSave));
+  }
+
+  /// Quitting opens the block until the next restart, so a user quit confirms.
+  Future<void> requestExit() async {
+    if (_exitCoordinator != null) return handleExit();
+    final confirmation = _exitConfirmation ??= _confirmExit().whenComplete(
+      () => _exitConfirmation = null,
+    );
+    if (await confirmation) await handleExit();
+  }
+
+  /// Only a kill switch holds traffic back, and Linux has none.
+  @protected
+  bool get quitOpensTheBlock => system.isWindows || system.isMacOS;
+
+  Future<bool> _confirmExit() async {
+    if (!quitOpensTheBlock ||
+        system.isUnattended ||
+        !ref.read(isStartProvider) ||
+        ref.read(appSettingProvider).protectionPaused) {
+      return true;
+    }
+    return await showExitConfirmation() == true;
+  }
+
+  @protected
+  Future<bool?> showExitConfirmation() async {
+    await windowPort?.show();
+    return dialogs.showMessage(
+      title: currentAppLocalizations.exitConfirmTitle,
+      message: TextSpan(text: currentAppLocalizations.exitConfirmMessage),
+      confirmText: currentAppLocalizations.exit,
+    );
+  }
+
+  /// A guest started before WSL's mode was pinned keeps NAT until it restarts.
+  /// Settled once the run has an answer; a probe WSL did not answer is tried
+  /// again at the next engage.
+  Future<void> offerWslRestart() {
+    if (!system.isWindows || system.isUnattended || _wslSettled) {
+      return Future.value();
+    }
+    return _wslOffer ??= _offerWslRestart().whenComplete(
+      () => _wslOffer = null,
+    );
+  }
+
+  Future<void> _offerWslRestart() async {
+    final GuardStatus status;
+    try {
+      status = await wslGuardStatus();
+    } catch (error) {
+      commonPrint.log(
+        'Reading the WSL guard failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+      return;
+    }
+    ref.read(wslCoverageProvider.notifier).value = status.wsl;
+    if (status.wsl == wslOutdated) {
+      _wslSettled = true;
+      await showWslOutdated();
+      return;
+    }
+    // A mode pinned before this boot is the one every VM came up with.
+    if (status.wsl != wslCovered || status.wslPinnedAt == 0) {
+      _wslSettled = status.wsl == wslCovered;
+      return;
+    }
+    final String? mode;
+    try {
+      mode = await wsl.runningNetworkingMode();
+    } on WslUnanswered {
+      return;
+    }
+    _wslSettled = true;
+    if (mode == null || wslGuardedModes.contains(mode)) return;
+    if (await showWslRestart() != true) return;
+    if (!await wsl.shutdown()) {
+      _wslSettled = false;
+      dialogs.showBanner(
+        currentAppLocalizations.wslRestartPending,
+        level: BannerLevel.warning,
+      );
+    }
+  }
+
+  @protected
+  Future<GuardStatus> wslGuardStatus() => _core.getGuardStatus();
+
+  @protected
+  Wsl get wsl => const Wsl();
+
+  @protected
+  Future<void> showWslOutdated() async {
+    await windowPort?.show();
+    await dialogs.showMessage(
+      title: currentAppLocalizations.wslOutdatedTitle,
+      message: TextSpan(text: currentAppLocalizations.wslOutdatedMessage),
+    );
+  }
+
+  @protected
+  Future<bool?> showWslRestart() async {
+    await windowPort?.show();
+    return dialogs.showMessage(
+      title: currentAppLocalizations.wslRestart,
+      message: TextSpan(text: currentAppLocalizations.wslRestartMessage),
+      confirmText: currentAppLocalizations.wslRestart,
+    );
   }
 
   @protected
@@ -169,7 +282,7 @@ class SystemAction extends _$SystemAction {
       await system.back();
       await windowPort?.hide();
     } else {
-      await handleExit();
+      await requestExit();
     }
   }
 

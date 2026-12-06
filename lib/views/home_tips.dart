@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/wsl.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/gestures.dart';
@@ -19,10 +20,18 @@ enum HomeTip {
   final bool prefersAbove;
 }
 
-String homeTipMessage(BuildContext context, HomeTip tip) {
+/// [wsl] is the Core's word on WSL, as [wslCoverageProvider] holds it: none
+/// yet, or a guard that failed, promises nothing about WSL.
+String homeTipMessage(BuildContext context, HomeTip tip, {String wsl = ''}) {
   final appLocalizations = context.appLocalizations;
+  final purpose = appLocalizations.homeTipPurpose;
   return switch (tip) {
-    HomeTip.purpose => appLocalizations.homeTipPurpose,
+    HomeTip.purpose when !system.isWindows => purpose,
+    HomeTip.purpose when wsl == wslCovered =>
+      appLocalizations.homeTipPurposeWithWsl(purpose),
+    HomeTip.purpose when wsl == wslOutdated =>
+      appLocalizations.homeTipPurposeWslOutdated(purpose),
+    HomeTip.purpose => purpose,
     HomeTip.routing => appLocalizations.homeTipRouting,
     HomeTip.servers => appLocalizations.homeTipServers,
   };
@@ -287,7 +296,11 @@ class _HomeTipsLayerState extends ConsumerState<HomeTipsLayer> {
                   ignoring: !placement.measured,
                   child: HomeTipBubble(
                     key: _bubbleKey,
-                    message: homeTipMessage(context, tip),
+                    message: homeTipMessage(
+                      context,
+                      tip,
+                      wsl: ref.watch(wslCoverageProvider),
+                    ),
                     index: _step,
                     count: HomeTip.values.length,
                     pointsUp: !placement.above,

@@ -20,19 +20,52 @@ class CoreAction extends _$CoreAction {
       await ref.read(proxiesActionProvider.notifier).updateGroups();
       await ref.read(providersProvider.notifier).syncProviders();
     }
+    await syncLanAllowList();
     await syncProtectionPaused();
+  }
+
+  Future<void> syncLanAllowList() async {
+    if (!system.isDesktop) return;
+    final cidrs = ref
+        .read(networkSettingProvider)
+        .lanAllowList
+        .map(lanAllowCidr)
+        .nonNulls
+        .toList();
+    try {
+      await _core.setLanAllowList(cidrs);
+    } catch (error) {
+      commonPrint.log(
+        'setLanAllowList failed: ${compactError(error)}',
+        logLevel: coreFailureLogLevel(error),
+      );
+    }
   }
 
   /// A stop releases the block outright only while protection is paused.
   Future<void> syncProtectionPaused() async {
+    final paused = ref.read(appSettingProvider).protectionPaused;
     try {
-      await _core.pauseGuard(ref.read(appSettingProvider).protectionPaused);
+      await _core.pauseGuard(paused);
     } catch (error) {
       commonPrint.log(
         'pauseGuard failed: ${compactError(error)}',
         logLevel: coreFailureLogLevel(error),
       );
+      if (paused) await _dropRefusedPause();
     }
+  }
+
+  /// The Core refuses a pause while its block holds; the setting must agree.
+  Future<void> _dropRefusedPause() async {
+    try {
+      if ((await _core.getGuardStatus()).paused) return;
+    } catch (_) {
+      return;
+    }
+    ref
+        .read(appSettingProvider.notifier)
+        .update((state) => state.copyWith(protectionPaused: false));
   }
 
   Future<void> startCore() async {
