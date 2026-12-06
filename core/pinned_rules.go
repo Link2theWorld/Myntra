@@ -206,6 +206,23 @@ func downloadThroughServer(providers map[string]map[string]any) {
 	}
 }
 
+func usesExternalGeoRule(tp, payload string) bool {
+	switch strings.ToUpper(tp) {
+	case "GEOSITE", "IP-ASN", "SRC-IP-ASN":
+		return true
+	case "GEOIP", "SRC-GEOIP":
+		return !strings.EqualFold(strings.TrimSpace(payload), "lan")
+	case "AND", "OR", "NOT":
+		upper := strings.ToUpper(payload)
+		return strings.Contains(upper, "GEOSITE,") ||
+			strings.Contains(upper, "GEOIP,") ||
+			strings.Contains(upper, "SRC-GEOIP,") ||
+			strings.Contains(upper, "IP-ASN,") ||
+			strings.Contains(upper, "SRC-IP-ASN,")
+	}
+	return false
+}
+
 func pinProfileRules(raw *config.RawConfig) []string {
 	o := pinTargetsOf(raw)
 	rules := raw.Rule
@@ -221,7 +238,7 @@ func pinProfileRules(raw *config.RawConfig) []string {
 	usable, used, reached := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	for _, line := range rules {
 		tp, payload, target, params := RC.ParseRulePayload(line, true)
-		if tp == "SUB-RULE" || !o.keeps(target, catchAll) {
+		if tp == "SUB-RULE" || usesExternalGeoRule(tp, payload) || !o.keeps(target, catchAll) {
 			continue
 		}
 		rule, err := R.ParseRule(tp, payload, target, params, nil)

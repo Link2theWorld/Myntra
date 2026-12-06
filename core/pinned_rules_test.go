@@ -313,3 +313,28 @@ func TestLockdownLeavesRulesThatFollowTheProfilesMainPickToTheSelectedServer(t *
 		}
 	}
 }
+
+func TestLockdownSkipsExternalGeoPinnedRulesWithoutDiskFiles(t *testing.T) {
+	withEmptyHomeDir(t)
+	profile := `
+mode: rule
+proxies:
+  - {name: Tokyo, type: http, server: 192.0.2.1, port: 443}
+  - {name: Seattle, type: http, server: 192.0.2.3, port: 443}
+proxy-groups:
+  - {name: AI, type: select, proxies: [Seattle]}
+rules:
+  - GEOSITE,ads,REJECT
+  - GEOIP,US,AI
+  - IP-ASN,13335,REJECT
+  - AND,((GEOSITE,ads),(NETWORK,TCP)),REJECT
+  - GEOIP,LAN,REJECT
+  - DOMAIN-SUFFIX,example.com,AI
+  - MATCH,Tokyo
+`
+	loadPinningProfile(t, profile)
+	want := []string{"GEOIP,LAN,REJECT", "DOMAIN-SUFFIX,example.com,AI"}
+	if got := currentPins(); !slices.Equal(got, want) {
+		t.Errorf("pinned rules = %q, want %q", got, want)
+	}
+}

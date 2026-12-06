@@ -113,6 +113,7 @@ func loadConfig(path string) (*config.Config, error) {
 		return nil, err
 	}
 	noteNodeWarnings(raw.Proxy)
+	stripGeoConfig(raw)
 	lockdownRaw(raw)
 	cfg, err := config.ParseRawConfig(raw)
 	if err != nil {
@@ -164,6 +165,7 @@ func applyConfig(params *SetupParams) error {
 		)
 		fallbackRaw := config.DefaultRawConfig()
 		fallbackRaw.Mode = tunnel.Global
+		stripGeoConfig(fallbackRaw)
 		lockdownRaw(fallbackRaw)
 		fallback, fallbackErr := config.ParseRawConfig(fallbackRaw)
 		if fallbackErr != nil {

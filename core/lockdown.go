@@ -187,6 +187,7 @@ func lockdownRaw(raw *config.RawConfig) {
 
 	raw.Mode = tunnel.Rule
 	raw.IPv6 = false
+	stripGeoConfig(raw)
 	raw.ExternalController = ""
 	raw.ExternalControllerTLS = ""
 	raw.ExternalControllerUnix = ""

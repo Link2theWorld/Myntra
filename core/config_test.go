@@ -10,13 +10,11 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/metacubex/mihomo/adapter/inbound"
 	"github.com/metacubex/mihomo/adapter/provider"
-	"github.com/metacubex/mihomo/component/updater"
 	"github.com/metacubex/mihomo/config"
 	"github.com/metacubex/mihomo/constant"
 	cp "github.com/metacubex/mihomo/constant/provider"
@@ -134,55 +132,6 @@ func TestUpdateConfigAppliesAllowLan(t *testing.T) {
 
 	if !currentConfig.General.AllowLan {
 		t.Error("AllowLan stayed false; the patched value never reached the general config")
-	}
-}
-
-func TestUpdateConfigAppliesGeoResourceUrls(t *testing.T) {
-	withCurrentConfig(t, &config.Config{General: &config.General{}, Controller: &config.Controller{}})
-	requested := map[string]string{
-		"mmdb":    "https://example.test/geoip.metadb",
-		"asn":     "https://example.test/GeoLite2-ASN.mmdb",
-		"geoip":   "https://example.test/geoip.dat",
-		"geosite": "https://example.test/geosite.dat",
-	}
-	for _, resource := range geoResources {
-		resource, previous := resource, resource.url()
-		t.Cleanup(func() { resource.setUrl(previous) })
-	}
-
-	if err := updateConfig(&UpdateParams{GeoXUrl: requested}); err != nil {
-		t.Fatalf("updateConfig error: %v", err)
-	}
-
-	for key, want := range requested {
-		if got := geoResources[strings.ToUpper(key)].url(); got != want {
-			t.Errorf("%s url = %q, want %q; sync and the auto updater would keep the old link", key, got, want)
-		}
-	}
-}
-
-func TestSetGeoResourceUrlWritesOnlyAChangedLink(t *testing.T) {
-	const current = "https://example.test/geosite.dat"
-	var writes []string
-	previous := geoResources
-	geoResources = map[string]geoResource{
-		"GEOSITE": {
-			url:    func() string { return current },
-			setUrl: func(link string) { writes = append(writes, link) },
-		},
-	}
-	t.Cleanup(func() { geoResources = previous })
-
-	setGeoResourceUrl("geosite", current)
-	setGeoResourceUrl("geosite", "")
-	setGeoResourceUrl("nope", "https://example.test/nope.dat")
-	if len(writes) != 0 {
-		t.Fatalf("writes = %q, want none for an unchanged, empty or unknown link", writes)
-	}
-
-	setGeoResourceUrl("geosite", "https://example.test/next.dat")
-	if len(writes) != 1 || writes[0] != "https://example.test/next.dat" {
-		t.Errorf("writes = %q, want the changed link once", writes)
 	}
 }
 
@@ -335,109 +284,6 @@ func TestUpdateConfigServesTheControllerBehindTheSecretItWasGiven(t *testing.T) 
 	}
 }
 
-// geoUpdaterCalls counts the reconciliation the code under test asked for. The
-// real calls spawn a goroutine that downloads the GEO databases, which is not
-// something a unit test should reach for.
-type geoUpdaterCalls struct {
-	registered int
-	stopped    int
-}
-
-func stubGeoUpdater(t *testing.T) *geoUpdaterCalls {
-	t.Helper()
-	calls := &geoUpdaterCalls{}
-	previousRegister, previousStop := registerGeoUpdater, stopGeoUpdater
-	previousAuto, previousInterval := updater.GeoAutoUpdate(), updater.GeoUpdateInterval()
-	registerGeoUpdater = func() { calls.registered++ }
-	stopGeoUpdater = func() { calls.stopped++ }
-	t.Cleanup(func() {
-		registerGeoUpdater, stopGeoUpdater = previousRegister, previousStop
-		updater.SetGeoAutoUpdate(previousAuto)
-		updater.SetGeoUpdateInterval(previousInterval)
-	})
-	return calls
-}
-
-func TestSyncGeoUpdaterStopsTheUpdaterWhenDisabled(t *testing.T) {
-	calls := stubGeoUpdater(t)
-
-	updater.SetGeoAutoUpdate(true)
-	updater.SetGeoUpdateInterval(24)
-	disabled := false
-
-	syncGeoUpdater(&disabled, nil)
-
-	if updater.GeoAutoUpdate() {
-		t.Error("GeoAutoUpdate stayed on after the setting was turned off")
-	}
-	if updater.GeoUpdateInterval() != 24 {
-		t.Errorf("GeoUpdateInterval = %d, want the configured 24 left untouched by the stop", updater.GeoUpdateInterval())
-	}
-	if calls.stopped != 1 || calls.registered != 0 {
-		t.Errorf(
-			"updater calls = %d registered/%d stopped, want the running updater cancelled",
-			calls.registered, calls.stopped,
-		)
-	}
-}
-
-func TestSyncGeoUpdaterIgnoresUnchangedParameters(t *testing.T) {
-	calls := stubGeoUpdater(t)
-
-	updater.SetGeoAutoUpdate(false)
-	updater.SetGeoUpdateInterval(12)
-	stillDisabled := false
-	sameInterval := 12
-
-	syncGeoUpdater(&stillDisabled, &sameInterval)
-
-	if updater.GeoAutoUpdate() || updater.GeoUpdateInterval() != 12 {
-		t.Errorf(
-			"geo settings = %v/%d, want them untouched",
-			updater.GeoAutoUpdate(), updater.GeoUpdateInterval(),
-		)
-	}
-	if calls.registered != 0 || calls.stopped != 0 {
-		t.Errorf(
-			"updater calls = %d registered/%d stopped, want the running updater left alone",
-			calls.registered, calls.stopped,
-		)
-	}
-}
-
-// A profile apply reloads the setting out of config.yaml, so the core can end
-// up with the updater running while the flag reads off, and syncGeoUpdater sees
-// nothing to change because the flag already matches what the app sends next.
-func TestReconcileGeoUpdaterStopsAnUpdaterTheProfileTurnedOff(t *testing.T) {
-	calls := stubGeoUpdater(t)
-
-	updater.SetGeoAutoUpdate(false)
-
-	reconcileGeoUpdater()
-
-	if calls.stopped != 1 || calls.registered != 0 {
-		t.Errorf(
-			"updater calls = %d registered/%d stopped, want the updater cancelled",
-			calls.registered, calls.stopped,
-		)
-	}
-}
-
-func TestReconcileGeoUpdaterRegistersWhenTheSettingIsOn(t *testing.T) {
-	calls := stubGeoUpdater(t)
-
-	updater.SetGeoAutoUpdate(true)
-
-	reconcileGeoUpdater()
-
-	if calls.registered != 1 || calls.stopped != 0 {
-		t.Errorf(
-			"updater calls = %d registered/%d stopped, want the updater registered",
-			calls.registered, calls.stopped,
-		)
-	}
-}
-
 func TestCurrentTestURLFallsBackToTheBuiltInProbe(t *testing.T) {
 	previous := testURL.Load()
 	t.Cleanup(func() { testURL.Store(previous) })
@@ -495,15 +341,6 @@ func TestDelayTestSlotsBoundConcurrency(t *testing.T) {
 	}
 }
 
-func TestHandleUpdateGeoDataRejectsAnUnknownResource(t *testing.T) {
-	if err := handleUpdateGeoData(GeoUpdateParams{Type: "NOPE"}); err == nil {
-		t.Error("an unknown geo resource reported success and silently did nothing")
-	}
-	if _, exists := geoResources["MMDB"]; !exists {
-		t.Error("MMDB is missing from the geo resource table")
-	}
-}
-
 func TestSetTestURLIgnoresAnEmptyValue(t *testing.T) {
 	const configured = "https://example.test/generate_204"
 	previousDefault := constant.DefaultTestURL
@@ -547,158 +384,6 @@ func TestTestDelayRejectsAnUnknownProxyWithoutWaitingForASlot(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("an unknown proxy queued behind a saturated delay-test semaphore")
 	}
-}
-
-func settleMessageBatcher() {
-	time.Sleep(3 * messageBatchInterval)
-}
-
-func withGeoResourceUpdaters(t *testing.T, updaters map[string]func() error) {
-	t.Helper()
-	previous := geoResources
-	geoResources = make(map[string]geoResource, len(updaters))
-	for name, update := range updaters {
-		geoResources[name] = geoResource{update: update}
-	}
-	t.Cleanup(func() {
-		geoResources = previous
-		for name := range updaters {
-			releaseGeoUpdate(name)
-		}
-	})
-}
-
-func TestHandleUpdateGeoDataRunsOneUpdatePerResource(t *testing.T) {
-	const resource = "TEST"
-	started := make(chan struct{}, 2)
-	release := make(chan struct{})
-	var calls atomic.Int32
-
-	withGeoResourceUpdaters(t, map[string]func() error{
-		resource: func() error {
-			calls.Add(1)
-			started <- struct{}{}
-			<-release
-			return nil
-		},
-	})
-
-	if err := handleUpdateGeoData(GeoUpdateParams{Type: resource}); err != nil {
-		t.Fatalf("handleUpdateGeoData = %v, want no error", err)
-	}
-	select {
-	case <-started:
-	case <-time.After(time.Second):
-		t.Fatal("the first update never started")
-	}
-
-	if err := handleUpdateGeoData(GeoUpdateParams{Type: resource}); err == nil {
-		t.Fatal("the duplicate request reported no error while an update was already in flight")
-	}
-	select {
-	case <-started:
-		t.Fatal("a second update started while the first was still running; both close the mmap'd database")
-	case <-time.After(100 * time.Millisecond):
-	}
-	close(release)
-
-	if got := calls.Load(); got != 1 {
-		t.Errorf("the updater ran %d times, want 1", got)
-	}
-
-	deadline := time.Now().Add(time.Second)
-	for !claimGeoUpdate(resource) {
-		if time.Now().After(deadline) {
-			t.Fatal("the in-flight claim was never released, so the resource can never be updated again")
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	releaseGeoUpdate(resource)
-}
-
-func TestGeoUpdateHookBlocksAManualUpdateOfTheSameResource(t *testing.T) {
-	const resource = "MMDB"
-	ran := make(chan struct{}, 1)
-
-	withGeoResourceUpdaters(t, map[string]func() error{
-		resource: func() error {
-			ran <- struct{}{}
-			return nil
-		},
-	})
-
-	updater.GeoUpdateHook(resource, true, false, nil)
-
-	if err := handleUpdateGeoData(GeoUpdateParams{Type: resource}); err == nil {
-		t.Fatal("handleUpdateGeoData reported no error while the hook already claimed this resource")
-	}
-	select {
-	case <-ran:
-		t.Fatal("a manual update ran while the auto updater was already updating the same resource")
-	case <-time.After(100 * time.Millisecond):
-	}
-
-	updater.GeoUpdateHook(resource, false, false, nil)
-
-	if !claimGeoUpdate(resource) {
-		t.Fatal("the hook never cleared the claim, so the resource stays blocked for the rest of the process")
-	}
-	releaseGeoUpdate(resource)
-	settleMessageBatcher()
-}
-
-// The hook fires for the automatic updater, which can start and finish inside a
-// manual update of the same resource. Releasing the manual claim there lets a
-// second manual update run alongside the first.
-func TestGeoUpdateHookDoesNotReleaseAManualClaim(t *testing.T) {
-	const resource = "GEOIP"
-	started := make(chan struct{}, 2)
-	release := make(chan struct{})
-	var calls atomic.Int32
-
-	withGeoResourceUpdaters(t, map[string]func() error{
-		resource: func() error {
-			calls.Add(1)
-			started <- struct{}{}
-			<-release
-			return nil
-		},
-	})
-
-	if err := handleUpdateGeoData(GeoUpdateParams{Type: resource}); err != nil {
-		t.Fatalf("handleUpdateGeoData = %v, want no error", err)
-	}
-	select {
-	case <-started:
-	case <-time.After(time.Second):
-		t.Fatal("the manual update never started")
-	}
-
-	updater.GeoUpdateHook(resource, true, false, nil)
-	updater.GeoUpdateHook(resource, false, false, nil)
-
-	if err := handleUpdateGeoData(GeoUpdateParams{Type: resource}); err == nil {
-		t.Fatal("the duplicate request reported no error while the manual claim was still held")
-	}
-	select {
-	case <-started:
-		t.Fatal("a second manual update started while the first was still running")
-	case <-time.After(100 * time.Millisecond):
-	}
-	close(release)
-
-	deadline := time.Now().Add(time.Second)
-	for !claimGeoUpdate(resource) {
-		if time.Now().After(deadline) {
-			t.Fatal("the manual claim was never released")
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	releaseGeoUpdate(resource)
-	if got := calls.Load(); got != 1 {
-		t.Errorf("the updater ran %d times, want 1", got)
-	}
-	settleMessageBatcher()
 }
 
 // An empty config.yaml is how the app expresses "no profile selected". mihomo's
