@@ -301,6 +301,67 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('reads updated file info for a row rebuilt after scrolling', (
+    tester,
+  ) async {
+    const size = Size(1000, 900);
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final providers = [
+      for (var i = 0; i < 40; i++)
+        ClashProvider(
+          id: 100 + i,
+          label: 'Remote set $i',
+          url: 'https://example.com/set-$i.yaml',
+        ),
+    ];
+    final provider = providers.first;
+    final path = await tester.runAsync(() => provider.path);
+    final file = File(path!)
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(List.filled(123, 0));
+    addTearDown(file.deleteSync);
+
+    final container = createContainer(ruleProviders: providers);
+    container.read(viewSizeProvider.notifier).update((_) => size);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(child: ResourcesView()),
+      ),
+    );
+    final row = find.ancestor(
+      of: find.text(provider.label),
+      matching: find.byType(DecorationListItem),
+    );
+    Finder fileSize(int bytes) => find.descendant(
+      of: row,
+      matching: find.widgetWithText(TonalChip, bytes.traffic.show),
+    );
+    await pumpUntilFound(tester, fileSize(123));
+
+    final scrollable = tester.state<ScrollableState>(find.byType(Scrollable));
+    scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(find.text(provider.label, skipOffstage: false), findsNothing);
+
+    final updatingKeys = container.read(updatingKeysProvider.notifier);
+    final operation = updatingKeys.start(provider.updatingKey);
+    file.writeAsBytesSync(List.filled(2345, 0));
+    updatingKeys.stop(provider.updatingKey, operation);
+    await tester.pump();
+
+    scrollable.position.jumpTo(0);
+    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, fileSize(2345));
+    expect(fileSize(123), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('a row opens its actions from a context menu', (tester) async {
     const size = Size(1000, 1000);
     tester.view.physicalSize = size;

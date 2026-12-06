@@ -41,7 +41,8 @@ class ResourcesView extends ConsumerStatefulWidget {
 
 class _ResourcesViewState extends ConsumerState<ResourcesView> {
   _RemoteResources? _resources;
-  var _fileInfos = const <String, FileInfo?>{};
+  final _fileInfos = <String, FileInfo?>{};
+  final _updatesDuringLoad = <String>{};
 
   @override
   void initState() {
@@ -50,6 +51,18 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     ref.listenManual(clashProvidersProvider, (_, _) => _refreshResources());
     ref.listenManual(scriptsProvider, (_, _) => _refreshResources());
     ref.listenManual(mitmModulesProvider, (_, _) => _refreshResources());
+    ref.listenManual(updatingKeysProvider, (previous, next) {
+      if (previous == null) {
+        return;
+      }
+      final finished = previous.difference(next);
+      if (_resources == null) {
+        _updatesDuringLoad.addAll(finished);
+      }
+      for (final key in finished) {
+        _fileInfos.remove(key);
+      }
+    });
     unawaited(_load());
   }
 
@@ -72,7 +85,12 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     }
     setState(() {
       _resources = _readResources();
-      _fileInfos = fileInfos;
+      _fileInfos.addEntries(
+        fileInfos.entries.where(
+          (entry) => !_updatesDuringLoad.contains(entry.key),
+        ),
+      );
+      _updatesDuringLoad.clear();
     });
   }
 
