@@ -54,9 +54,18 @@ type WSLState struct {
 
 var wsl WSLState
 
+// Open while a check that decides wsl runs off mu.
+var wslSettling chan struct{}
+
 var Background = func(run func() error) { go func() { _ = run() }() }
 
 func WSL() WSLState {
+	mu.Lock()
+	settling := wslSettling
+	mu.Unlock()
+	if settling != nil {
+		<-settling
+	}
 	mu.Lock()
 	defer mu.Unlock()
 	return wsl

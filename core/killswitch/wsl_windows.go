@@ -124,12 +124,13 @@ func guardWSL() error {
 	return nil
 }
 
-// PowerShell takes seconds and every guard call and status read waits on mu,
-// so the check runs off it; until it lands, the last recorded block stands.
+// PowerShell takes seconds and every guard call waits on mu, so the check runs
+// off it; until it lands, the last recorded block holds the ban and WSL() waits.
 func guardFirewall(backup backupKey) bool {
 	switch firewall {
 	case firewallUnchecked:
 		firewall = firewallChecking
+		wslSettling = make(chan struct{})
 		Background(func() error { return settleFirewall(checkRecordedFirewall, guardWSL) })
 	case firewallOpen, firewallHeld:
 		return firewall == firewallHeld
@@ -138,6 +139,7 @@ func guardFirewall(backup backupKey) bool {
 }
 
 func settleFirewall(check func() (bool, error), reguard func() error) error {
+	defer settledFirewall()
 	held, err := check()
 	mu.Lock()
 	defer mu.Unlock()
@@ -146,6 +148,15 @@ func settleFirewall(check func() (bool, error), reguard func() error) error {
 		firewall = firewallHeld
 	}
 	return errors.Join(err, reguard())
+}
+
+func settledFirewall() {
+	mu.Lock()
+	defer mu.Unlock()
+	if wslSettling != nil {
+		close(wslSettling)
+		wslSettling = nil
+	}
 }
 
 func checkRecordedFirewall() (bool, error) {

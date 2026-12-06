@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 	"unicode/utf16"
 
 	"golang.org/x/sys/windows/registry"
@@ -201,7 +202,7 @@ func TestEachCoreRechecksTheBlockItRecorded(t *testing.T) {
 
 func TestTheFirstGuardStartsTheOnlyFirewallCheck(t *testing.T) {
 	previous, background := firewall, Background
-	t.Cleanup(func() { firewall, Background = previous, background })
+	t.Cleanup(func() { firewall, Background, wslSettling = previous, background, nil })
 	for _, recorded := range []bool{true, false} {
 		firewall = firewallUnchecked
 		started := 0
@@ -256,6 +257,48 @@ func TestTheFirewallCheckRunsOffTheLockAndItsAnswerStands(t *testing.T) {
 		if blocked := guardFirewall(recorded); blocked != held {
 			t.Errorf("held %v: blocked = %v once the check landed", held, blocked)
 		}
+	}
+}
+
+func TestStatusReadsWaitForTheFirewallCheck(t *testing.T) {
+	previous, background, state := firewall, Background, wsl
+	t.Cleanup(func() { firewall, Background, wsl, wslSettling = previous, background, state, nil })
+	Background = func(func() error) {}
+
+	firewall = firewallUnchecked
+	wsl = WSLState{Coverage: WSLOutdated}
+	guardFirewall(fakeBackup{})
+	read := make(chan WSLState)
+	go func() { read <- WSL() }()
+	select {
+	case early := <-read:
+		t.Fatalf("WSL() answered %q while the check ran", early.Coverage)
+	case <-time.After(50 * time.Millisecond):
+	}
+	err := settleFirewall(func() (bool, error) { return true, nil }, func() error {
+		wsl = WSLState{Coverage: WSLCovered}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case landed := <-read:
+		if landed.Coverage != WSLCovered {
+			t.Errorf("WSL() = %q once the check landed, want %q", landed.Coverage, WSLCovered)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("WSL() still waits after the check landed")
+	}
+
+	firewall = firewallUnchecked
+	guardFirewall(fakeBackup{})
+	func() {
+		defer func() { _ = recover() }()
+		_ = settleFirewall(func() (bool, error) { panic("PowerShell") }, nil)
+	}()
+	if wslSettling != nil {
+		t.Error("a check that panicked left status reads waiting")
 	}
 }
 
