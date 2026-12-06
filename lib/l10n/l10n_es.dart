@@ -4371,7 +4371,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pauseProtectionDesc =>
-      'Mientras está en pausa, Myntra no bloquea nada, ni siquiera al arrancar: el tráfico sale directamente y tu IP real es visible. Desactívalo o conéctate para reanudar. Si no, tras el arranque solo se puede usar la red local hasta que Myntra tome el control.';
+      'Mientras está en pausa, Myntra no bloquea nada, ni siquiera al arrancar: el tráfico sale directamente y tu IP real es visible. Desactívalo o conéctate para reanudar. Si no, tras el arranque solo se puede llegar a los dispositivos de la lista permitida de la red local hasta que Myntra tome el control.';
 
   @override
   String get pauseProtectionConfirm =>
@@ -4380,6 +4380,50 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get pauseProtectionFailed =>
       'No se pudo levantar el bloqueo. Inténtalo de nuevo; si sigue fallando, reinstala Myntra y vuelve a pausar.';
+
+  @override
+  String get exitConfirmTitle => '¿Salir de Myntra?';
+
+  @override
+  String get exitConfirmMessage =>
+      'Al salir de Myntra, el tráfico sale directamente sin pasar por el proxy hasta que reinicies el equipo, y tu IP real puede quedar expuesta. Deja Myntra abierto para seguir protegido.';
+
+  @override
+  String get pauseProtectionAdminPrompt =>
+      'Myntra necesita una contraseña de administrador para pausar la protección.';
+
+  @override
+  String get pauseProtectionNeedsAdmin =>
+      'La protección sigue activa: pausarla requiere la aprobación de un administrador.';
+
+  @override
+  String get lanAllowList => 'Lista permitida de la red local';
+
+  @override
+  String get lanAllowListDesc =>
+      'Los dispositivos de la red local también se bloquean. Añade los que uses, por ejemplo un NAS en 192.168.1.10 o una subred entera como 192.168.1.0/24. Para encontrar destinos de transmisión de pantalla, dispositivos AirPlay e impresoras, añade también 224.0.0.251 y 239.255.255.250, y AirDrop necesita fe80::/10. Si permites el router, o una subred que lo incluya, los programas también podrán pedirle tu IP pública real.';
+
+  @override
+  String get lanAllowListInvalid =>
+      'Introduce una dirección o subred de la red local, como 192.168.1.10 o 192.168.1.0/24';
+
+  @override
+  String get wslRestart => 'Reiniciar WSL';
+
+  @override
+  String get wslRestartMessage =>
+      'Puede que WSL siga funcionando con su red anterior, que se salta la protección siempre que el túnel está caído, por ejemplo si Myntra se cierra de forma inesperada. Tras reiniciarlo, Windows lleva su tráfico y queda protegido como cualquier otro programa. Reiniciar cierra todos los programas que se ejecutan en WSL. Si después WSL no tiene red, actualízalo con wsl --update.';
+
+  @override
+  String get wslRestartPending =>
+      'WSL está tardando en detenerse y mantiene su red anterior hasta que se reinicie. Myntra volverá a preguntar la próxima vez que se conecte.';
+
+  @override
+  String get wslOutdatedTitle => 'Actualizar WSL';
+
+  @override
+  String get wslOutdatedMessage =>
+      'La versión de WSL de este equipo es demasiado antigua para que Myntra la proteja, así que los programas de WSL 2 pueden saltarse la protección y exponer tu IP real. Ejecuta wsl --update para actualizarla y después wsl --shutdown para reiniciarla.';
 
   @override
   String get protectionPaused => 'Protección en pausa';
@@ -4522,7 +4566,17 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get homeTipPurpose =>
-      'Myntra está pensado para equipos que ejecutan agentes de IA: cada conexión pasa por el proxy o se bloquea directamente. Ni los agentes ni otros programas pueden saltárselo, así que tu IP real nunca queda expuesta.';
+      'Myntra está pensado para equipos que ejecutan agentes de IA: mientras está conectado, cada conexión pasa por el proxy o se bloquea directamente, y ni los agentes ni otros programas pueden saltárselo. Los dispositivos de tu red local también se bloquean por defecto: la página de administración del router, el NAS y las carpetas compartidas, las impresoras, la transmisión de pantalla y AirPlay. Para usar alguno, añádelo a la lista permitida de la red local en Ajustes › General, donde se indica qué añadir.';
+
+  @override
+  String homeTipPurposeWithWsl(String purpose) {
+    return '$purpose WSL 2 queda protegido igual: Windows lleva su tráfico, así que ping no funciona dentro de WSL.';
+  }
+
+  @override
+  String homeTipPurposeWslOutdated(String purpose) {
+    return '$purpose La versión de WSL de este equipo es demasiado antigua para quedar protegida: los programas de WSL 2 pueden saltarse la protección hasta que la actualices con wsl --update.';
+  }
 
   @override
   String get homeTipRouting =>

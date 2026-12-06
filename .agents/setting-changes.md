@@ -167,7 +167,15 @@ For a new or moved setting, answer each question. More than one answer can be ye
 4. Does only Flutter read it? Then it takes no path.
 
 `protectionPaused` takes none of them either: pausing and resuming are actions in `CommonAction` that call
-`core.guardPause` themselves, and `CoreAction.initCore` sends it again to every Core that connects.
+`core.guardPause` themselves, and `CoreAction.initCore` sends it again to every Core that connects. A Core refuses a
+pause while its boot block holds, and `initCore` then clears the setting rather than show a pause that is not there.
+
+`NetworkProps.lanAllowList` (desktop, General → Protection) takes none of them as well. `CoreAction.syncLanAllowList`
+sends it through `core.lanAllowList` as CIDRs, a bare address widened by `lanAllowCidr` to a single-host block: from
+`initCore` before `core.guardPause`, and from `CoreManager` whenever the list changes while a Core is connected. The
+editor refuses anything outside `lanPrefixes`, which mirrors `killswitch.LocalPrefixes`, so the list can open the LAN
+and never a route to the internet. The router is the exception in effect: once allowed, any program can ask it for
+the public IP over UPnP IGD or NAT-PMP, which `lanAllowListDesc` warns about.
 
 Tests that hold these rules:
 

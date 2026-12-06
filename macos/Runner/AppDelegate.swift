@@ -5,6 +5,7 @@ import FlutterMacOS
 class AppDelegate: FlutterAppDelegate {
     private var pendingLinks: [String] = []
     private var linksTaken = false
+    private(set) var isSessionEnding = false
 
     override func applicationWillFinishLaunching(_ notification: Notification) {
         NSAppleEventManager.shared().setEventHandler(
@@ -41,6 +42,12 @@ class AppDelegate: FlutterAppDelegate {
     }
 
     override func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // Log out, restart and shut down ask with a reason; Cmd+Q and the Dock do not.
+        let quitReason = NSAppleEventManager.shared().currentAppleEvent?
+            .attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason))
+        if quitReason != nil {
+            isSessionEnding = true
+        }
         NotificationCenter.default.post(name: .flClashApplicationShouldTerminate, object: nil)
         return .terminateCancel
     }

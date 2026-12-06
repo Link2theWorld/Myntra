@@ -2,6 +2,7 @@ package killswitch
 
 import (
 	"encoding/xml"
+	"net/netip"
 	"os/exec"
 	"strings"
 	"testing"
@@ -34,8 +35,30 @@ func TestShellQuoteSurvivesTheShell(t *testing.T) {
 }
 
 func TestBootRulesBlockWithoutATun(t *testing.T) {
-	block := rules(nil)
+	block := rules(nil, nil)
 	if strings.Contains(block, "pass out quick on utun") || !strings.HasSuffix(block, "block return out quick all\n") {
 		t.Fatalf("boot rules do not end in a block:\n%s", block)
+	}
+}
+
+func TestRulesPassDHCPOnlyToLocalServers(t *testing.T) {
+	block := rules(nil, nil)
+	if strings.Contains(block, "to any port 67") || strings.Contains(block, "to any port 547") {
+		t.Fatalf("DHCP passes to any address:\n%s", block)
+	}
+	if !strings.Contains(block, "from any port 68 to 255.255.255.255/32 port 67\n") {
+		t.Fatalf("DHCP broadcast missing:\n%s", block)
+	}
+}
+
+func TestRulesPassOnlyTheAllowedLAN(t *testing.T) {
+	block := rules(nil, []netip.Prefix{netip.MustParsePrefix("192.168.1.10/32")})
+	if !strings.Contains(block, "pass out quick to 192.168.1.10/32\n") {
+		t.Fatalf("allowed LAN host missing:\n%s", block)
+	}
+	for _, prefix := range LocalPrefixes {
+		if strings.Contains(block, "pass out quick to "+prefix.String()+"\n") {
+			t.Fatalf("%s passes without being allowed:\n%s", prefix, block)
+		}
 	}
 }

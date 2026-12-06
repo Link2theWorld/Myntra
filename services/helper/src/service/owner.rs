@@ -86,6 +86,21 @@ pub fn same_sid(left: &str, right: &str) -> bool {
     left.eq_ignore_ascii_case(right)
 }
 
+/// Resolving a path on Windows yields its verbatim `\\?\` form, which names the
+/// same file as the plain one.
+pub fn same_image_path(left: &str, right: &str) -> bool {
+    let left = plain_path(left);
+    !left.is_empty() && left.eq_ignore_ascii_case(&plain_path(right))
+}
+
+fn plain_path(path: &str) -> String {
+    if let Some(share) = path.strip_prefix(r"\\?\UNC\") {
+        format!(r"\\{share}")
+    } else {
+        path.strip_prefix(r"\\?\").unwrap_or(path).to_string()
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TcpConnection {
     pub local: SocketAddrV4,
@@ -218,6 +233,43 @@ mod tests {
     fn compares_sids_regardless_of_case() {
         assert!(same_sid("S-1-5-21-1-2-3-1001", "s-1-5-21-1-2-3-1001"));
         assert!(!same_sid("S-1-5-21-1-2-3-1001", "S-1-5-21-1-2-3-1002"));
+    }
+
+    #[test]
+    fn matches_the_app_image_in_any_case_or_verbatim_form() {
+        let app = r"C:\Program Files\Myntra\Myntra.exe";
+
+        for image in [
+            app,
+            r"c:\program files\myntra\MYNTRA.EXE",
+            r"\\?\C:\Program Files\Myntra\Myntra.exe",
+        ] {
+            assert!(same_image_path(image, app), "{image}");
+            assert!(same_image_path(app, image), "{image}");
+        }
+        assert!(same_image_path(
+            r"\\?\UNC\server\share\Myntra.exe",
+            r"\\server\share\Myntra.exe"
+        ));
+    }
+
+    #[test]
+    fn refuses_any_other_image() {
+        let app = r"C:\Program Files\Myntra\Myntra.exe";
+
+        for image in [
+            "",
+            r"C:\Program Files\Myntra\MyntraCore.exe",
+            r"C:\Program Files\Myntra\Myntra.exe.bak",
+            r"C:\Users\alice\Myntra\Myntra.exe",
+            r"D:\Program Files\Myntra\Myntra.exe",
+            r"\\server\share\Program Files\Myntra\Myntra.exe",
+            r"\\?\UNC\C:\Program Files\Myntra\Myntra.exe",
+        ] {
+            assert!(!same_image_path(image, app), "{image}");
+        }
+        assert!(!same_image_path("", ""));
+        assert!(!same_image_path(r"\\?\", ""));
     }
 
     #[test]

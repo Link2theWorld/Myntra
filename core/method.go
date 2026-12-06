@@ -182,12 +182,13 @@ func action(run func()) methodHandler {
 }
 
 var methodHandlers = map[CoreMethod]methodHandler{
-	coreInitMethod:        command(handleInit),
-	coreInitializedMethod: withoutArguments(handleInitialized),
-	coreGCMethod:          action(handleForceGC),
-	coreMemoryMethod:      withoutArguments(handleGetMemoryStats),
-	coreGuardMethod:       withoutArguments(handleGuardStatus),
-	coreGuardPauseMethod:  command(handlePauseGuard),
+	coreInitMethod:         command(handleInit),
+	coreInitializedMethod:  withoutArguments(handleInitialized),
+	coreGCMethod:           action(handleForceGC),
+	coreMemoryMethod:       withoutArguments(handleGetMemoryStats),
+	coreGuardMethod:        withoutArguments(handleGuardStatus),
+	coreGuardPauseMethod:   command(handlePauseGuard),
+	coreLanAllowListMethod: command(handleLANAllowList),
 
 	configSetupMethod:    command(handleSetupConfig),
 	configUpdateMethod:   command(updateConfig),

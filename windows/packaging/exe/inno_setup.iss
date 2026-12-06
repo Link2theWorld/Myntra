@@ -189,7 +189,9 @@ begin
   end;
 end;
 
-// The Core's filters outlive it, and no app is left to lift them.
+// The Core's filters outlive it, and no app is left to lift them. The WSL
+// guard outlives every pause and quit, so only removing the app returns WSL
+// to the settings it had.
 procedure ReleaseKillSwitch;
 var
   CorePath: String;
@@ -199,6 +201,7 @@ begin
   if FileExists(CorePath) then
   begin
     Exec(CorePath, '--release-kill-switch', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    Exec(CorePath, '--remove-wsl-guard', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   end;
 end;
 
@@ -289,15 +292,6 @@ begin
   RemoveDir(Dir);
 end;
 
-function InitializeUninstall(): Boolean;
-begin
-  UnregisterHelperService;
-  KillProcesses;
-  ReleaseKillSwitch;
-  ClearStaleProxy;
-  Result := True;
-end;
-
 // path_provider names these folders after CompanyName and ProductName in
 // windows/runner/Runner.rc.
 procedure RemoveUserData;
@@ -308,8 +302,17 @@ begin
   RemoveDir(ExpandConstant('{localappdata}\Link2theWorld'));
 end;
 
+// usUninstall comes after the user confirms and before the files go, so a user
+// who answers No keeps every protection.
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
+  if CurUninstallStep = usUninstall then
+  begin
+    UnregisterHelperService;
+    KillProcesses;
+    ReleaseKillSwitch;
+    ClearStaleProxy;
+  end;
   if CurUninstallStep = usPostUninstall then
   begin
     RemoveUserRegistrations;

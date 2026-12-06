@@ -214,6 +214,24 @@ ConfigToggleItem _appSettingToggle({
   );
 }
 
+class LanAllowListItem extends ConsumerWidget {
+  const LanAllowListItem({super.key});
+
+  @override
+  Widget build(BuildContext context, ref) {
+    return ConfigListEditItem(
+      title: (l) => l.lanAllowList,
+      description: (l) => l.lanAllowListDesc,
+      itemMaxLength: TextInputLimits.cidr,
+      itemValidator: validateLanAllowEntry,
+      selector: networkSettingProvider.select((state) => state.lanAllowList),
+      onChanged: (ref, value) => ref
+          .read(networkSettingProvider.notifier)
+          .update((state) => state.copyWith(lanAllowList: value)),
+    );
+  }
+}
+
 class GeneralView extends ConsumerWidget {
   const GeneralView({super.key});
 
@@ -350,6 +368,7 @@ class GeneralView extends ConsumerWidget {
                       .read(commonActionProvider.notifier)
                       .setProtectionPaused(value),
                 ),
+                const LanAllowListItem(),
               ],
               footer: appLocalizations.pauseProtectionDesc,
             ),

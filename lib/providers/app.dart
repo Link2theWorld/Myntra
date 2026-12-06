@@ -80,6 +80,14 @@ class CoreGuardState extends _$CoreGuardState with AutoDisposeNotifierMixin {
   }
 }
 
+/// How far the block reaches into WSL, as the Core last reported it: '' until
+/// it does.
+@Riverpod(keepAlive: true)
+class WslCoverage extends _$WslCoverage with AutoDisposeNotifierMixin {
+  @override
+  String build() => '';
+}
+
 @Riverpod(keepAlive: true)
 class Logs extends _$Logs with AutoDisposeNotifierMixin {
   @override

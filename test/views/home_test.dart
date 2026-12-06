@@ -761,7 +761,7 @@ void main() {
     }
 
     Finder bubbleWith(String message) => find.ancestor(
-      of: find.text(message),
+      of: find.textContaining(message),
       matching: find.byType(HomeTipBubble),
     );
 

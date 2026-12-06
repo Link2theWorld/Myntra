@@ -11,6 +11,7 @@ enum CoreMethod {
   coreCrash('core.crash'),
   coreGuard('core.guard'),
   coreGuardPause('core.guardPause'),
+  coreLanAllowList('core.lanAllowList'),
   configSetup('config.setup'),
   configUpdate('config.update'),
   configValidate('config.validate'),

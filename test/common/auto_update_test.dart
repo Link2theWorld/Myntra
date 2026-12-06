@@ -108,5 +108,21 @@ void main() {
         isNull,
       );
     });
+
+    test('offers nothing from before the floor', () {
+      final installed = _v('v1.0.1');
+
+      for (final tag in ['v0.9.8', 'v0.9.9-pre.1']) {
+        expect(
+          rollbackTarget(installed: installed, retained: _v(tag)),
+          isNull,
+          reason: tag,
+        );
+      }
+      expect(
+        rollbackTarget(installed: installed, retained: rollbackFloor),
+        rollbackFloor,
+      );
+    });
   });
 }

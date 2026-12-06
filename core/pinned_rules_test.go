@@ -6,6 +6,8 @@ import (
 	"slices"
 	"testing"
 
+	"core/killswitch"
+
 	"github.com/metacubex/mihomo/adapter/outboundgroup"
 	"github.com/metacubex/mihomo/config"
 	C "github.com/metacubex/mihomo/constant"
@@ -122,9 +124,11 @@ func TestLockdownKeepsTheRulesThatPinSitesToTheProfilesGroups(t *testing.T) {
 	if want := targetsOf(routedRules(routingGlobal, pinnedByProfile)); !slices.Equal(got, want) {
 		t.Errorf("rule targets = %v, want the IPv6 and LAN rules, the pins, then the UDP carrier and %s: %v", got, lockdownGroup, want)
 	}
-	lan := slices.DeleteFunc(slices.Clone(localPrefixes), func(prefix netip.Prefix) bool { return !prefix.Addr().Is4() })
-	if direct := slices.DeleteFunc(got, func(target string) bool { return target != "DIRECT" }); len(direct) != len(lan) {
-		t.Errorf("%d rules go DIRECT, want only the %d IPv4 LAN ranges", len(direct), len(lan))
+	machine := slices.DeleteFunc(slices.Clone(localPrefixes), func(prefix netip.Prefix) bool {
+		return !prefix.Addr().Is4() || slices.Contains(killswitch.LocalPrefixes, prefix)
+	})
+	if direct := slices.DeleteFunc(got, func(target string) bool { return target != "DIRECT" }); len(direct) != len(machine) {
+		t.Errorf("%d rules go DIRECT, want only the %d IPv4 ranges of this machine", len(direct), len(machine))
 	}
 }
 
@@ -341,6 +345,11 @@ rules:
 
 func TestLockdownKeepsLogicPinsThatNeedNoGeoDatabase(t *testing.T) {
 	withEmptyHomeDir(t)
+	// With the LAN open, as on Android, the lockdown's own rule sends it DIRECT,
+	// which tells it apart from the REJECT pin below.
+	previous := lanRejected
+	t.Cleanup(func() { lanRejected = previous })
+	lanRejected = false
 	profile := `
 mode: rule
 proxies:

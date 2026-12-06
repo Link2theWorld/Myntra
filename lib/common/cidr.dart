@@ -78,6 +78,49 @@ bool isCidr(String value) {
   return int.parse(prefix) <= bits;
 }
 
+/// Mirrors `killswitch.LocalPrefixes` in `core/killswitch/killswitch.go`.
+const lanPrefixes = [
+  '10.0.0.0/8',
+  '172.16.0.0/12',
+  '192.168.0.0/16',
+  '169.254.0.0/16',
+  '224.0.0.0/4',
+  '255.255.255.255/32',
+  'fe80::/10',
+  'fc00::/7',
+  'ff00::/8',
+];
+
+String? lanAllowCidr(String entry) {
+  final value = entry.trim();
+  final String cidr;
+  if (isCidr(value)) {
+    cidr = value;
+  } else {
+    final address = value.contains('%')
+        ? null
+        : InternetAddress.tryParse(value);
+    if (address == null) {
+      return null;
+    }
+    cidr = '${address.address}/${address.rawAddress.length * 8}';
+  }
+  final parsed = _parse(cidr);
+  if (parsed == null) {
+    return null;
+  }
+  final inside = lanPrefixes
+      .map(_parse)
+      .any(
+        (lan) =>
+            lan != null &&
+            lan.bits == parsed.bits &&
+            lan.range.start <= parsed.range.start &&
+            parsed.range.end <= lan.range.end,
+      );
+  return inside ? cidr : null;
+}
+
 Map<int, List<_Range>> _parseAll(Iterable<String> cidrs) {
   final ranges = <int, List<_Range>>{};
   for (final cidr in cidrs) {

@@ -272,6 +272,31 @@ void main() {
     });
   });
 
+  group('CoreAction.syncProtectionPaused', () {
+    Future<bool> syncRefused(GuardStatus status) async {
+      final container = buildContainer();
+      container
+          .read(appSettingProvider.notifier)
+          .update((state) => state.copyWith(protectionPaused: true));
+      when(
+        () => core.pauseGuard(true),
+      ).thenAnswer((_) async => throw StateError('refused'));
+      when(core.getGuardStatus).thenAnswer((_) async => status);
+
+      await container.read(coreActionProvider.notifier).syncProtectionPaused();
+
+      return container.read(appSettingProvider).protectionPaused;
+    }
+
+    test('drops a pause the Core refuses while the block holds', () async {
+      expect(await syncRefused(const GuardStatus()), isFalse);
+    });
+
+    test('keeps a pause the Core already took', () async {
+      expect(await syncRefused(const GuardStatus(paused: true)), isTrue);
+    });
+  });
+
   group('CommonAction ready update', () {
     late _RecordingCommonAction action;
     late ProviderContainer container;

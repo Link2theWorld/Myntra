@@ -4068,7 +4068,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pauseProtectionDesc =>
-      '暂停期间 Myntra 不拦截任何流量，开机也不拦，网络直接连出，真实 IP 可见。关掉开关或点「连接」即恢复。不暂停时，开机后在 Myntra 接手之前只放行局域网。';
+      '暂停期间 Myntra 不拦截任何流量，开机也不拦，网络直接连出，真实 IP 可见。关掉开关或点「连接」即恢复。不暂停时，开机后在 Myntra 接手之前只放行局域网白名单里的设备。';
 
   @override
   String get pauseProtectionConfirm =>
@@ -4076,6 +4076,47 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pauseProtectionFailed => '没能撤掉拦截。请重试；仍不行就重新安装 Myntra 后再暂停。';
+
+  @override
+  String get exitConfirmTitle => '退出 Myntra？';
+
+  @override
+  String get exitConfirmMessage =>
+      '退出后，流量不再经过代理，直接连出，真实 IP 可能暴露，直到下次重启电脑。想一直受保护，就让 Myntra 保持运行。';
+
+  @override
+  String get pauseProtectionAdminPrompt => 'Myntra 需要管理员密码才能暂停保护。';
+
+  @override
+  String get pauseProtectionNeedsAdmin => '没有拿到管理员授权，保护仍然开着。';
+
+  @override
+  String get lanAllowList => '局域网白名单';
+
+  @override
+  String get lanAllowListDesc =>
+      '局域网设备默认也会被拦下。把要用的设备加进来，比如 NAS 192.168.1.10，或者整个网段 192.168.1.0/24。要搜到投屏、AirPlay 设备和打印机，还得加 224.0.0.251 和 239.255.255.250，AirDrop 要加 fe80::/10。放行路由器（或包含路由器的网段）后，程序就能向路由器查到你的真实公网 IP。';
+
+  @override
+  String get lanAllowListInvalid =>
+      '请输入局域网地址或网段，如 192.168.1.10 或 192.168.1.0/24';
+
+  @override
+  String get wslRestart => '重启 WSL';
+
+  @override
+  String get wslRestartMessage =>
+      'WSL 可能还在用旧的联网方式运行，隧道一断（比如 Myntra 意外退出），它就会绕过保护。重启后它的网络改由 Windows 代为收发，和其他程序一样受保护。重启会结束 WSL 里正在运行的所有程序。重启后如果 WSL 没有网络，先运行 wsl --update 更新 WSL。';
+
+  @override
+  String get wslRestartPending => 'WSL 还没停下来，重启前会一直用旧的联网方式。下次连接时 Myntra 会再问一次。';
+
+  @override
+  String get wslOutdatedTitle => '更新 WSL';
+
+  @override
+  String get wslOutdatedMessage =>
+      '这台电脑上的 WSL 版本太旧，Myntra 保护不了它，WSL 2 里的程序可以绕过保护、暴露你的真实 IP。先运行 wsl --update 更新，再运行 wsl --shutdown 重启 WSL。';
 
   @override
   String get protectionPaused => '保护已暂停';
@@ -4196,7 +4237,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get homeTipPurpose =>
-      'Myntra 是为跑 AI agent 的电脑设计的：所有连接要么走代理，要么被直接拦下，agent 和其他程序都绕不过去，不会暴露你的真实 IP。';
+      'Myntra 是为跑 AI agent 的电脑设计的：连接期间，所有连接要么走代理，要么被直接拦下，agent 和其他程序都绕不过去。局域网设备默认也会被拦下，比如路由器后台、NAS 和共享文件夹、打印机、投屏和 AirPlay。要用的话，在「设置」→「常规」的局域网白名单里添加，那里写了该加什么。';
+
+  @override
+  String homeTipPurposeWithWsl(String purpose) {
+    return '${purpose}WSL 2 也受同样的保护：它的网络由 Windows 代为收发，所以在 WSL 里 ping 不通。';
+  }
+
+  @override
+  String homeTipPurposeWslOutdated(String purpose) {
+    return '$purpose不过这台电脑上的 WSL 版本太旧，不在保护范围内：用 wsl --update 更新之前，WSL 2 里的程序可以绕过保护。';
+  }
 
   @override
   String get homeTipRouting =>

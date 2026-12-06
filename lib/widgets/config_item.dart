@@ -20,6 +20,15 @@ String? validateCidr(String? value, AppLocalizations appLocalizations) {
   return isCidr(value ?? '') ? null : appLocalizations.invalidCidrContent;
 }
 
+String? validateLanAllowEntry(
+  String? value,
+  AppLocalizations appLocalizations,
+) {
+  return lanAllowCidr(value ?? '') == null
+      ? appLocalizations.lanAllowListInvalid
+      : null;
+}
+
 /// The sniffer's address lists also take mihomo's geoip: and rule-set: items.
 String? validateIpMatcher(String? value, AppLocalizations appLocalizations) {
   final lower = value?.toLowerCase() ?? '';

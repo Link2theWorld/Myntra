@@ -2,6 +2,7 @@ import 'dart:ffi';
 import 'dart:io';
 
 import 'package:ffi/ffi.dart';
+import 'package:fl_clash/common/release_version.dart';
 import 'package:fl_clash/common/system.dart' show ProcessRunner;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart';
@@ -62,12 +63,20 @@ reopen() {
   rmdir "$lock"
   "$opener" "$app"
 }
+unprivilege() {
+  for program in "$1"/Contents/MacOS/*; do
+    if [ -u "$program" ]; then
+      cp "$program" "$program.copy" && chmod ug-s "$program.copy" &&
+        mv -f "$program.copy" "$program" || return 1
+    fi
+  done
+}
 keep() {
   if [ -n "$retain" ] && rm -rf "$retain" 2>/dev/null && mkdir -p "$retain" &&
-    mv "$1" "$retain/$name" 2>/dev/null; then
+    mv "$1" "$retain/$name" 2>/dev/null && unprivilege "$retain/$name"; then
     printf '%s\n' "$installed" > "$retain/version"
   else
-    rm -rf "$1" 2>/dev/null
+    rm -rf "$retain" "$1" 2>/dev/null
   fi
 }
 running() {
@@ -260,6 +269,20 @@ class MacosAppUpdate {
 }
 
 typedef RetainedMacosApp = ({String tag, String app});
+
+/// Releases before [floor] kept the app they replaced with its core setuid root.
+Future<void> dropRetainedAppBefore(
+  ReleaseVersion floor,
+  String retain,
+  String bundle,
+) async {
+  final directory = Directory(retain);
+  if (!await directory.exists()) return;
+  final kept = await retainedMacosApp(retain, bundle);
+  final version = ReleaseVersion.tryParse(kept?.tag ?? '');
+  if (version != null && version.compareTo(floor) >= 0) return;
+  await directory.delete(recursive: true);
+}
 
 Future<RetainedMacosApp?> retainedMacosApp(String retain, String bundle) async {
   final version = File(join(retain, 'version'));

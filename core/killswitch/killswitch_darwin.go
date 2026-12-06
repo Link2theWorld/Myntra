@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -42,32 +43,37 @@ func pfctl(stdin string, args ...string) (string, error) {
 
 // The core runs setuid root, which is what lets its own sockets pass; an agent
 // running as the user does not.
-func rules(tun *net.Interface) string {
+func rules(tun *net.Interface, lan []netip.Prefix) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "pass quick on lo0 all\n")
 	if tun != nil {
 		fmt.Fprintf(&b, "pass out quick on %s all\n", tun.Name)
 	}
 	fmt.Fprintf(&b, "pass out quick proto { tcp udp } user root\n")
-	fmt.Fprintf(&b, "pass out quick inet proto udp from any port 68 to any port 67\n")
-	fmt.Fprintf(&b, "pass out quick inet6 proto udp from any port 546 to any port 547\n")
+	for _, server := range dhcpServers {
+		if server.Addr().Is6() {
+			fmt.Fprintf(&b, "pass out quick inet6 proto udp from any port 546 to %s port 547\n", server)
+		} else {
+			fmt.Fprintf(&b, "pass out quick inet proto udp from any port 68 to %s port 67\n", server)
+		}
+	}
 	fmt.Fprintf(&b, "pass out quick inet6 proto icmp6 icmp6-type { 133, 135, 136 }\n")
 	fmt.Fprintf(&b, "block return out quick proto { tcp udp } to any port 53\n")
-	for _, prefix := range LocalPrefixes {
+	for _, prefix := range lan {
 		fmt.Fprintf(&b, "pass out quick to %s\n", prefix)
 	}
 	fmt.Fprintf(&b, "block return out quick all\n")
 	return b.String()
 }
 
-func engage(tun *net.Interface) error {
-	if _, err := pfctl(rules(tun), "-a", anchor, "-f", "-"); err != nil {
+func engage(tun *net.Interface, lan []netip.Prefix) error {
+	if _, err := pfctl(rules(tun, lan), "-a", anchor, "-f", "-"); err != nil {
 		return err
 	}
 	if err := enable(); err != nil {
 		return err
 	}
-	return installBootGuard()
+	return installBootGuard(lan)
 }
 
 func enable() error {
@@ -85,29 +91,37 @@ func enable() error {
 	return os.WriteFile(tokenFile, []byte(match[1]), 0o600)
 }
 
-func open() error {
+func open(lan []netip.Prefix) error {
 	if _, err := pfctl("", "-a", anchor, "-F", "all"); err != nil {
 		return err
 	}
-	return installBootGuard()
+	return installBootGuard(lan)
 }
 
 // pf forgets every rule at a restart, so launchd loads the block back at boot.
 // It skips a Core that is gone, since a deleted app has no way to lift it.
-func installBootGuard() error {
+func installBootGuard(lan []netip.Prefix) error {
 	core, err := os.Executable()
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrNoBootGuard, err)
 	}
 	script := fmt.Sprintf("[ -e %s ] || exit 0\n/sbin/pfctl -E -f /etc/pf.conf\n/sbin/pfctl -a %s -f %s\n",
 		shellQuote(core), anchor, shellQuote(bootRules))
-	if err := writeRootFile(bootRules, rules(nil)); err != nil {
+	if err := writeRootFile(bootRules, rules(nil, lan)); err != nil {
 		return fmt.Errorf("%w: %v", ErrNoBootGuard, err)
 	}
 	if err := writeRootFile(bootDaemon, launchDaemon(script)); err != nil {
 		return fmt.Errorf("%w: %v", ErrNoBootGuard, err)
 	}
 	return nil
+}
+
+func installed() (bool, error) {
+	_, err := os.Stat(bootDaemon)
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 func removeBootGuard() error {

@@ -1,0 +1,245 @@
+package killswitch
+
+import (
+	"encoding/base64"
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+	"unicode/utf16"
+
+	"golang.org/x/sys/windows/registry"
+)
+
+func TestCoverageNeedsAWSLThatHonoursThePolicyOrTheFirewall(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		version   string
+		installed bool
+		blocked   bool
+		want      string
+	}{
+		{name: "no WSL", want: WSLCovered},
+		{name: "current", version: "2.6.3.0", installed: true, want: WSLCovered},
+		{name: "first with the policy", version: "2.5.1.0", installed: true, want: WSLCovered},
+		{name: "older, no firewall", version: "2.4.13.0", installed: true, want: WSLOutdated},
+		{name: "older behind the firewall", version: "2.4.13.0", installed: true, blocked: true, want: WSLCovered},
+		{name: "inbox", installed: true, blocked: true, want: WSLOutdated},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if got := coverage(parseVersion(test.version), test.installed, test.blocked); got != test.want {
+				t.Fatalf("coverage = %q, want %q", got, test.want)
+			}
+		})
+	}
+}
+
+func TestParseVersionTakesThreeNumbers(t *testing.T) {
+	for text, want := range map[string][3]int{
+		"2.6.3.0":  {2, 6, 3},
+		"2.5":      {2, 5, 0},
+		"10.0.1.2": {10, 0, 1},
+		"":         {},
+		"2.x.1":    {},
+	} {
+		if got := parseVersion(text); got != want {
+			t.Errorf("parseVersion(%q) = %v, want %v", text, got, want)
+		}
+	}
+}
+
+func TestPowerShellIgnoresTheCallersModulePath(t *testing.T) {
+	modules := t.TempDir()
+	module := filepath.Join(modules, "NetSecurity")
+	if err := os.Mkdir(module, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	fake := "function Get-NetFirewallHyperVVMCreator { 'hijacked' }\nExport-ModuleMember -Function *"
+	if err := os.WriteFile(filepath.Join(module, "NetSecurity.psm1"), []byte(fake), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PSModulePath", modules)
+	out, err := powershell(`(Get-Command NetSecurity\Get-NetFirewallHyperVVMCreator).Module.ModuleBase`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if filepath.Clean(out) == filepath.Clean(module) {
+		t.Fatalf("the cmdlet came from the caller's %s", out)
+	}
+}
+
+func TestFirewallStateTakesOnlyTheCmdletValues(t *testing.T) {
+	if enabled, outbound, err := parseFirewallState("NotConfigured,Allow\r\n"); err != nil || enabled != "NotConfigured" || outbound != "Allow" {
+		t.Fatalf("got %q %q %v", enabled, outbound, err)
+	}
+	for _, state := range []string{"", "True", "True,Block,Allow", "True; Remove-Item C:\\,Block", "True,Block; calc"} {
+		if _, _, err := parseFirewallState(state); err == nil {
+			t.Errorf("%q accepted", state)
+		}
+	}
+}
+
+func TestPowerShellReturnsTheOutputAlone(t *testing.T) {
+	out, err := powershell(`Write-Progress -Activity 'Preparing modules'; Write-Warning 'noise'; 'NotConfigured,Block'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out != "NotConfigured,Block" {
+		t.Errorf("output = %q, want the value alone", out)
+	}
+}
+
+func TestPowerShellFailsWhenACmdletFails(t *testing.T) {
+	if out, err := powershell(`Get-Item -LiteralPath 'HKLM:\SOFTWARE\Myntra\NoSuchKey'; 'reached'`); err == nil {
+		t.Errorf("a failed cmdlet read as success with %q", out)
+	}
+}
+
+func TestEncodedCommandIsUTF16LittleEndian(t *testing.T) {
+	script := `"$($s.Enabled),中"`
+	raw, err := base64.StdEncoding.DecodeString(encodeCommand(script))
+	if err != nil {
+		t.Fatal(err)
+	}
+	units := make([]uint16, len(raw)/2)
+	for i := range units {
+		units[i] = uint16(raw[2*i]) | uint16(raw[2*i+1])<<8
+	}
+	if got := string(utf16.Decode(units)); got != script {
+		t.Fatalf("decoded %q, want %q", got, script)
+	}
+}
+
+func TestRemoveTakesBackOnlyTheFieldsTheGuardStillHolds(t *testing.T) {
+	for _, test := range []struct {
+		original, current string
+		want              []string
+	}{
+		{"NotConfigured,NotConfigured", "True,Block", []string{"-Enabled", "NotConfigured", "-DefaultOutboundAction", "NotConfigured"}},
+		{"NotConfigured,NotConfigured", "True,Allow", []string{"-Enabled", "NotConfigured"}},
+		{"NotConfigured,NotConfigured", "False,Block", []string{"-DefaultOutboundAction", "NotConfigured"}},
+		{"NotConfigured,NotConfigured", "False,Allow", nil},
+		{"False,Allow", "True,Allow", []string{"-Enabled", "False"}},
+		{"True,Block", "True,Block", nil},
+	} {
+		if got, err := creatorRestore(test.original, test.current); err != nil || !slices.Equal(got, test.want) {
+			t.Errorf("creatorRestore(%q, %q) = %q, %v, want %q", test.original, test.current, got, err, test.want)
+		}
+	}
+	for _, state := range []string{"", "True", "True,Block; calc"} {
+		if _, err := creatorRestore(state, "True,Block"); err == nil {
+			t.Errorf("original %q accepted", state)
+		}
+		if _, err := creatorRestore("NotConfigured,NotConfigured", state); err == nil {
+			t.Errorf("current %q accepted", state)
+		}
+	}
+}
+
+func TestRemoveSetsTheFirewallOnlyWhenAFieldNeedsIt(t *testing.T) {
+	read := readCreator("PersistentStore")
+	set := `NetSecurity\Set-NetFirewallHyperVVMSetting -PolicyStore PersistentStore -Name '` + wslCreator + `'`
+	for current, want := range map[string][]string{
+		"True,Block":  {read, set + " -Enabled NotConfigured -DefaultOutboundAction NotConfigured"},
+		"False,Block": {read, set + " -DefaultOutboundAction NotConfigured"},
+		"False,Allow": {read},
+	} {
+		t.Run(current, func(t *testing.T) {
+			ran := fakeFirewall(t, "", func(script string) (string, error) {
+				if script == read {
+					return current, nil
+				}
+				return "", nil
+			})
+			if err := restoreFirewall("NotConfigured,NotConfigured"); err != nil || !slices.Equal(*ran, want) {
+				t.Errorf("err = %v, ran %q, want %q", err, *ran, want)
+			}
+		})
+	}
+}
+
+func TestEachCoreRechecksTheBlockItRecorded(t *testing.T) {
+	check := readCreator("ActiveStore")
+	for _, test := range []struct {
+		name    string
+		missing string
+		replies map[string]string
+		ran     []string
+		blocked bool
+	}{
+		{name: "still blocked", replies: map[string]string{check: "True,Block"}, ran: []string{check}, blocked: true},
+		{name: "outbound allowed since", replies: map[string]string{check: "True,Allow", blockCreator: "True,Allow"}, ran: []string{check, blockCreator}},
+		{name: "PowerShell fails", ran: []string{check, blockCreator}},
+		{name: "blocked again", replies: map[string]string{check: "False,Block", blockCreator: "True,Block"}, ran: []string{check, blockCreator}, blocked: true},
+		{name: "firewall turned off", missing: "the Hyper-V firewall is turned off"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ran := fakeFirewall(t, test.missing, func(script string) (string, error) {
+				if out, ok := test.replies[script]; ok {
+					return out, nil
+				}
+				return "", errors.New("access denied")
+			})
+			backup := fakeBackup{firewallOriginal: "NotConfigured,NotConfigured", firewallBlocked: uint32(1)}
+			blocked, err := guardFirewall(backup)
+			if blocked != test.blocked || (err == nil) != test.blocked || err != nil && !errors.Is(err, ErrNoWSLFirewall) {
+				t.Fatalf("blocked = %v, err = %v", blocked, err)
+			}
+			if marked := hasValue(backup, firewallBlocked); marked != test.blocked {
+				t.Errorf("marker kept = %v, want %v", marked, test.blocked)
+			}
+			if original := backup[firewallOriginal]; original != "NotConfigured,NotConfigured" {
+				t.Errorf("FirewallOriginal became %v", original)
+			}
+			if !slices.Equal(*ran, test.ran) {
+				t.Errorf("ran %q, want %q", *ran, test.ran)
+			}
+			*ran = nil
+			if again, err := guardFirewall(backup); again != test.blocked || err != nil || len(*ran) > 0 {
+				t.Errorf("second guard: blocked = %v, err = %v, ran %q", again, err, *ran)
+			}
+		})
+	}
+}
+
+type fakeBackup map[string]any
+
+func (b fakeBackup) GetValue(name string, _ []byte) (int, uint32, error) {
+	if _, ok := b[name]; !ok {
+		return 0, 0, registry.ErrNotExist
+	}
+	return 0, 0, nil
+}
+
+func (b fakeBackup) SetStringValue(name, value string) error {
+	b[name] = value
+	return nil
+}
+
+func (b fakeBackup) SetDWordValue(name string, value uint32) error {
+	b[name] = value
+	return nil
+}
+
+func (b fakeBackup) DeleteValue(name string) error {
+	if _, ok := b[name]; !ok {
+		return registry.ErrNotExist
+	}
+	delete(b, name)
+	return nil
+}
+
+func fakeFirewall(t *testing.T, missing string, answer func(script string) (string, error)) *[]string {
+	t.Helper()
+	shell, check, tried, held := powershell, firewallMissing, firewallTried, firewallHeld
+	t.Cleanup(func() { powershell, firewallMissing, firewallTried, firewallHeld = shell, check, tried, held })
+	var ran []string
+	powershell = func(script string) (string, error) {
+		ran = append(ran, script)
+		return answer(script)
+	}
+	firewallMissing = func() string { return missing }
+	firewallTried = false
+	return &ran
+}

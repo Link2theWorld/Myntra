@@ -14,6 +14,7 @@ import 'package:fl_clash/common/mitm_module.dart';
 import 'package:fl_clash/common/panel_ssh.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/common/release_version.dart';
+import 'package:fl_clash/common/wsl.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/core/desktop/helper_client.dart';
 import 'package:fl_clash/database/database.dart';
