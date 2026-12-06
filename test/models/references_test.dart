@@ -150,14 +150,15 @@ void main() {
   });
 
   group('DNS servers', () {
-    test('name the last fragment part without a value, decoded, and a ts or '
-        'et host', () {
+    test('name the last fragment part without a value, decoded, and a ts '
+        'host', () {
       expect(dnsServerProxies('1.1.1.1'), isEmpty);
       expect(dnsServerProxies('tls://1.1.1.1#a&ecs=1.2.3.4/24&b'), ['b']);
       expect(dnsServerProxies('1.1.1.1#Proxy%201'), ['Proxy 1']);
       expect(dnsServerProxies('1.1.1.1#'), isEmpty);
       expect(dnsServerProxies('ts://Tail#Out'), ['Tail', 'Out']);
-      expect(dnsServerProxies('EasyTier://net/path'), ['net']);
+      expect(dnsServerProxies('Tailscale://net/path'), ['net']);
+      expect(dnsServerProxies('et://net'), isEmpty);
     });
 
     test('a renamed proxy is escaped where the app splits a policy', () {

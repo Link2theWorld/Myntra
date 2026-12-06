@@ -29,6 +29,7 @@ import (
 	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/mihomo/config"
 	"github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/constant/features"
 	cp "github.com/metacubex/mihomo/constant/provider"
 	"github.com/metacubex/mihomo/dns"
 	rp "github.com/metacubex/mihomo/rules/provider"
@@ -401,34 +402,70 @@ func (answeringDNSClient) ExchangeContext(_ context.Context, m *D.Msg) (*D.Msg, 
 	return new(D.Msg).SetReply(m), nil
 }
 
-func TestHandleValidateProxiesLeavesARunningProxysResolverInPlace(t *testing.T) {
-	t.Cleanup(dns.RegisterEasyTierDnsClient("mesh", answeringDNSClient{}))
-	easyTier := func(name string) map[string]any {
-		return map[string]any{
-			"name":         name,
-			"type":         "easytier",
-			"network-name": "net",
-			"peers":        []any{"tcp://127.0.0.1:11010"},
-		}
+func easyTierProxy(name string) map[string]any {
+	return map[string]any{
+		"name":         name,
+		"type":         "easytier",
+		"network-name": "net",
+		"peers":        []any{"tcp://127.0.0.1:11010"},
 	}
+}
+
+func TestHandleValidateProxiesLeavesARunningProxysResolverInPlace(t *testing.T) {
+	for _, mesh := range []struct {
+		kind     string
+		built    bool
+		register func() func()
+		proxy    map[string]any
+	}{
+		{
+			kind:     "tailscale",
+			built:    features.WithGVisor && !features.NoTailscale,
+			register: func() func() { return dns.RegisterTailscaleDnsClient("mesh", answeringDNSClient{}) },
+			proxy:    map[string]any{"name": "mesh", "type": "tailscale"},
+		},
+		{
+			kind:     "easytier",
+			built:    !features.NoEasyTier,
+			register: func() func() { return dns.RegisterEasyTierDnsClient("mesh", answeringDNSClient{}) },
+			proxy:    easyTierProxy("mesh"),
+		},
+	} {
+		t.Run(mesh.kind, func(t *testing.T) {
+			if !mesh.built {
+				t.Skipf("%s is not built into this core", mesh.kind)
+			}
+			withEmptyHomeDir(t)
+			t.Cleanup(mesh.register())
+
+			got := issueAt(handleValidateProxies(ProxiesParams{Proxies: []map[string]any{mesh.proxy}}), 1)
+
+			if got[0] != "" {
+				t.Fatalf("%s proxy reported %q", mesh.kind, got[0])
+			}
+			resolvers := dns.NewResolver(dns.Config{
+				Main: []dns.NameServer{{Net: mesh.kind, Addr: "mesh"}},
+			})
+			query := new(D.Msg).SetQuestion("host.mesh.", D.TypeA)
+			if _, err := resolvers.ExchangeContext(context.Background(), query); err != nil {
+				t.Fatalf("the running proxy lost its resolver: %v", err)
+			}
+		})
+	}
+}
+
+func TestHandleValidateProxiesReportsAnEasyTierProxyByItsOwnName(t *testing.T) {
+	if features.NoEasyTier {
+		t.Skip("EasyTier disabled by no_easytier build tag")
+	}
+	withEmptyHomeDir(t)
 
 	got := issueAt(handleValidateProxies(ProxiesParams{Proxies: []map[string]any{
-		easyTier("mesh"),
-		easyTier("../../../../../../../../../../outside"),
-	}}), 2)
+		easyTierProxy("../../../../../../../../../../outside"),
+	}}), 1)
 
-	if got[0] != "" {
-		t.Fatalf("easytier proxy reported %q", got[0])
-	}
-	if !strings.Contains(got[1], "/outside") || strings.Contains(got[1], "\x00") {
-		t.Errorf("unsafe state dir reported %q, want the proxy's own name", got[1])
-	}
-	resolvers := dns.NewResolver(dns.Config{
-		Main: []dns.NameServer{{Net: "easytier", Addr: "mesh"}},
-	})
-	query := new(D.Msg).SetQuestion("host.mesh.", D.TypeA)
-	if _, err := resolvers.ExchangeContext(context.Background(), query); err != nil {
-		t.Fatalf("the running proxy lost its resolver: %v", err)
+	if !strings.Contains(got[0], filepath.FromSlash("/outside")) || strings.Contains(got[0], "\x00") {
+		t.Errorf("unsafe state dir reported %q, want the proxy's own name", got[0])
 	}
 }
 

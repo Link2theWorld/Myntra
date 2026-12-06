@@ -494,35 +494,28 @@ DOMAIN,c.example,REJECT
   // profile apply and adopts whatever it finds, so a subscription that ships
   // them would otherwise decide whether GEO databases auto-update — including
   // switching the updater back on after the user turned it off.
-  test(
-    'makeRealProfileTask lets the app setting own the geo updater',
-    () async {
-      final rawConfig = await decodeJSONTask<Map<String, dynamic>>(
-        jsonEncode({'geo-auto-update': true, 'geo-update-interval': 6}),
-      );
+  test('makeRealProfileTask always disables the geo updater', () async {
+    final rawConfig = await decodeJSONTask<Map<String, dynamic>>(
+      jsonEncode({'geo-auto-update': true}),
+    );
 
-      final result = await makeRealProfileTask(
-        MakeRealProfileState(
-          profilesPath: '/profiles',
-          profileId: 11,
-          rawConfig: rawConfig,
-          realPatchConfig: const PatchClashConfig(
-            geoAutoUpdate: false,
-            geoUpdateInterval: 48,
-          ),
-          appendSystemDns: false,
-          proxyGroups: const [],
-          rules: const [],
-          addedRules: const [],
-          defaultUA: 'FlClash-Test',
-        ),
-      );
-      final config = loadYaml(result.yaml) as YamlMap;
+    final result = await makeRealProfileTask(
+      MakeRealProfileState(
+        profilesPath: '/profiles',
+        profileId: 11,
+        rawConfig: rawConfig,
+        realPatchConfig: const PatchClashConfig(),
+        appendSystemDns: false,
+        proxyGroups: const [],
+        rules: const [],
+        addedRules: const [],
+        defaultUA: 'FlClash-Test',
+      ),
+    );
+    final config = loadYaml(result.yaml) as YamlMap;
 
-      expect(config['geo-auto-update'], false);
-      expect(config['geo-update-interval'], 48);
-    },
-  );
+    expect(config['geo-auto-update'], false);
+  });
 
   // A profile-shipped loopback skip-auth-prefixes would bypass the credentials.
   test('makeRealProfileTask lets the app own local authentication', () async {

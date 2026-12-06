@@ -275,6 +275,7 @@ void main() {
     expect(find.text(l10n.guardOff), findsOneWidget);
     expect(find.text(l10n.udpBlocked), findsNothing);
     expect(_line(l10n.currentNode('Tokyo')), findsNothing);
+    await tester.pump(const Duration(seconds: 6));
     verifyNever(() => core.getGuardStatus());
 
     await tester.tap(find.text(l10n.connect));
@@ -327,6 +328,69 @@ void main() {
       expect(find.text(l10n.guardAllowedUntilRestart), findsOneWidget);
       expect(find.text(l10n.allowDirect), findsNothing);
     });
+  });
+
+  testWidgets('changing selection rebuilds only the two affected server rows', (
+    tester,
+  ) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.protected));
+    const manyServers = Group(
+      name: myntraGroup,
+      type: GroupType.Selector,
+      now: 'Tokyo',
+      hidden: false,
+      all: [
+        Proxy(name: 'Tokyo', type: 'Naive'),
+        Proxy(name: 'Osaka', type: 'Naive'),
+        Proxy(name: 'Seoul', type: 'Naive'),
+        Proxy(name: 'Singapore', type: 'Naive'),
+      ],
+    );
+    final profiles = _MutableProfiles([
+      _profile.copyWith(selectedMap: const {myntraGroup: 'Tokyo'}),
+    ]);
+    final container = ProviderContainer(
+      overrides: [
+        isStartProvider.overrideWithValue(true),
+        profilesProvider.overrideWith(() => profiles),
+        currentProfileIdProvider.overrideWithBuild((_, _) => _profile.id),
+        coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+        outboundIpProbeProvider.overrideWith(_Ips.new),
+        groupsProvider.overrideWithValue(const [manyServers]),
+        _settings(_seenTips),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(locale: Locale('en'), child: HomeView()),
+      ),
+    );
+    await tester.pump();
+
+    var listRebuilds = 0;
+    final rebuiltRows = <String>[];
+    debugOnRebuildDirtyWidget = (element, _) {
+      final widget = element.widget;
+      if (widget is ServerList) {
+        listRebuilds++;
+      } else if (widget is ServerRow) {
+        rebuiltRows.add(widget.name);
+      }
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+
+    profiles.setProfiles([
+      _profile.copyWith(selectedMap: const {myntraGroup: 'Osaka'}),
+    ]);
+    await tester.pump();
+    debugOnRebuildDirtyWidget = null;
+
+    expect(listRebuilds, 0);
+    expect(rebuiltRows, unorderedEquals(['Tokyo', 'Osaka']));
   });
 
   testWidgets('lists the servers without the built-in outbounds', (
@@ -878,4 +942,15 @@ class _RecordingSetupAction extends SetupAction {
 
   @override
   void changeMode(Mode mode) => modes.add(mode);
+}
+
+class _MutableProfiles extends Profiles {
+  _MutableProfiles(this._initial);
+
+  final List<Profile> _initial;
+
+  @override
+  List<Profile> build() => _initial;
+
+  void setProfiles(List<Profile> profiles) => state = profiles;
 }

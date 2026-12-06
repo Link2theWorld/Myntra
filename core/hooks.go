@@ -7,7 +7,6 @@ import (
 	"github.com/metacubex/mihomo/adapter"
 	mihomoHttp "github.com/metacubex/mihomo/component/http"
 	"github.com/metacubex/mihomo/component/proxydialer"
-	"github.com/metacubex/mihomo/component/updater"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/dns"
 	"github.com/metacubex/mihomo/hub/executor"
@@ -44,7 +43,6 @@ func init() {
 		scheduleLoadMemoryRelease()
 		sendMessage(LoadedMessage, providerName)
 	}
-	updater.GeoUpdateHook = onGeoUpdate
 	proxydialer.DefaultLoopNotify = reportDialerLoop
 }
 

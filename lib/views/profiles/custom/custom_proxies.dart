@@ -1382,53 +1382,6 @@ class _EditCustomProxyViewState extends ConsumerState<_EditCustomProxyView> {
     );
   }
 
-  Widget _buildEasyTierSection(CustomProxy proxy) {
-    final appLocalizations = context.appLocalizations;
-    final definition = proxy.definition;
-    return generateSection(
-      title: appLocalizations.network,
-      items: [
-        _buildTextItem(
-          title: appLocalizations.networkName,
-          key: 'network-name',
-          value: definition['network-name']?.toString(),
-          maxLength: TextInputLimits.name,
-          hintText: appLocalizations.networkName,
-        ),
-        _buildSecretItem(
-          title: appLocalizations.networkSecret,
-          key: 'network-secret',
-          value: definition['network-secret']?.toString(),
-        ),
-        _buildListItem(
-          proxy,
-          title: appLocalizations.peers,
-          path: const ['peers'],
-          itemMaxLength: TextInputLimits.uri,
-        ),
-        _buildTextItem(
-          title: appLocalizations.virtualIpv4,
-          key: 'ipv4',
-          value: definition['ipv4']?.toString(),
-          maxLength: TextInputLimits.cidr,
-          hintText: 'DHCP',
-        ),
-        _buildTextItem(
-          title: appLocalizations.hostname,
-          key: 'hostname',
-          value: definition['hostname']?.toString(),
-          maxLength: TextInputLimits.domain,
-        ),
-        _buildListItem(
-          proxy,
-          title: appLocalizations.exitNodes,
-          path: const ['exit-nodes'],
-          itemMaxLength: TextInputLimits.cidr,
-        ),
-      ],
-    );
-  }
-
   Future<void> _handleDelete() async {
     final appLocalizations = context.appLocalizations;
     final id = ref.read(customProxyProvider).id;
@@ -1495,7 +1448,6 @@ class _EditCustomProxyViewState extends ConsumerState<_EditCustomProxyView> {
           issue is ReservedNameIssue ||
           issue is DuplicateNameIssue,
     );
-    final easyTier = proxy.type == 'easytier';
     final fields = proxy.fields;
     return Scaffold(
       iconActions: [
@@ -1524,23 +1476,21 @@ class _EditCustomProxyViewState extends ConsumerState<_EditCustomProxyView> {
                       invalid: nameInvalid,
                     ),
                     _buildTypeItem(proxy.type),
-                    if (!easyTier) ...[
-                      _buildTextItem(
-                        title: appLocalizations.server,
-                        key: 'server',
-                        value: proxy.server,
-                        maxLength: TextInputLimits.domain,
-                        hintText: _requiredHint(proxy, 'server'),
-                      ),
-                      _buildTextItem(
-                        title: appLocalizations.port,
-                        key: 'port',
-                        value: proxy.port?.toString(),
-                        maxLength: TextInputLimits.port,
-                        hintText: _requiredHint(proxy, 'port'),
-                        digitsOnly: true,
-                      ),
-                    ],
+                    _buildTextItem(
+                      title: appLocalizations.server,
+                      key: 'server',
+                      value: proxy.server,
+                      maxLength: TextInputLimits.domain,
+                      hintText: _requiredHint(proxy, 'server'),
+                    ),
+                    _buildTextItem(
+                      title: appLocalizations.port,
+                      key: 'port',
+                      value: proxy.port?.toString(),
+                      maxLength: TextInputLimits.port,
+                      hintText: _requiredHint(proxy, 'port'),
+                      digitsOnly: true,
+                    ),
                     for (final field in fields)
                       if (!field.isCredential) _buildField(proxy, field),
                     _buildSwitchItem(
@@ -1550,7 +1500,6 @@ class _EditCustomProxyViewState extends ConsumerState<_EditCustomProxyView> {
                     ),
                   ],
                 ),
-                if (easyTier) _buildEasyTierSection(proxy),
                 generateSection(
                   title: appLocalizations.authentication,
                   items: [

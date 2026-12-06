@@ -125,6 +125,9 @@ class _StatusCardState extends ConsumerState<StatusCard>
   Duration get pollInterval => const Duration(seconds: 2);
 
   @override
+  bool get canPoll => super.canPoll && ref.read(isStartProvider);
+
+  @override
   void initState() {
     super.initState();
     _probe = ref.read(outboundIpProbeProvider.notifier)..watch(routedOutbound);
@@ -148,7 +151,12 @@ class _StatusCardState extends ConsumerState<StatusCard>
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(isStartProvider, (_, _) => restartPolling());
+    ref.listen(isStartProvider, (_, next) {
+      if (!next && _status != const GuardStatus()) {
+        setState(() => _status = const GuardStatus());
+      }
+      restartPolling();
+    });
     final appLocalizations = context.appLocalizations;
     final colors = SkyColors.of(context);
     final isStart = ref.watch(isStartProvider);
@@ -432,7 +440,6 @@ class ServerList extends ConsumerWidget {
             for (final proxy in allServers)
               if (serverProtocolOf(proxy) == filter) proxy,
           ];
-    final selected = ref.watch(selectedProxyNameProvider(myntraGroup));
     final quotaHosts = ref.watch(
       serverQuotasProvider.select((quotas) => _Hosts(quotas.keys)),
     );
@@ -495,24 +502,13 @@ class ServerList extends ConsumerWidget {
                 itemExtent: _rowExtent,
                 itemBuilder: (_, index) => switch (entries[index]) {
                   final String host => ContextMenuRegion(
+                    key: ValueKey('quota:$host'),
                     menuBuilder: (_) => _quotaMenu(appLocalizations, host),
                     child: ServerQuotaRow(host: host),
                   ),
-                  final Proxy proxy => ContextMenuRegion(
-                    menuBuilder: (_) =>
-                        _serverMenu(appLocalizations, ref, proxy),
-                    child: ServerRow(
-                      name: proxy.name,
-                      type: proxy.type,
-                      warning: proxy.warning,
-                      selected: proxy.name == selected,
-                      onTap: () {
-                        tips?.targetTapped(HomeTip.servers);
-                        ref
-                            .read(proxiesActionProvider.notifier)
-                            .changeProxyDebounce(myntraGroup, proxy.name);
-                      },
-                    ),
+                  final Proxy proxy => _SelectableServerRow(
+                    key: ValueKey('server:${proxy.name}'),
+                    proxy: proxy,
                   ),
                   _ => const SizedBox.shrink(),
                 },
@@ -666,6 +662,36 @@ class NodeTrafficText extends ConsumerWidget {
         style: style.copyWith(
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
+      ),
+    );
+  }
+}
+
+class _SelectableServerRow extends ConsumerWidget {
+  const _SelectableServerRow({super.key, required this.proxy});
+
+  final Proxy proxy;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selected = ref.watch(
+      selectedProxyNameProvider(
+        myntraGroup,
+      ).select((name) => name == proxy.name),
+    );
+    return ContextMenuRegion(
+      menuBuilder: (_) => _serverMenu(context.appLocalizations, ref, proxy),
+      child: ServerRow(
+        name: proxy.name,
+        type: proxy.type,
+        warning: proxy.warning,
+        selected: selected,
+        onTap: () {
+          HomeTipScope.maybeOf(context)?.targetTapped(HomeTip.servers);
+          ref
+              .read(proxiesActionProvider.notifier)
+              .changeProxyDebounce(myntraGroup, proxy.name);
+        },
       ),
     );
   }

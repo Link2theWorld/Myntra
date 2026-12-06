@@ -538,3 +538,23 @@ func TestStopRouteWatchOutranksEarlierWatches(t *testing.T) {
 		t.Error("a watch issued after the stop was ignored")
 	}
 }
+
+func TestRefreshRouteSkipsMapAllocationsWhenUnchanged(t *testing.T) {
+	recordRoutes(t)
+	group := selectorGroup(t, "Myntra", "node-a", "node-b")
+	tunnel.UpdateProxies(map[string]constant.Proxy{"Myntra": group}, nil)
+	t.Cleanup(func() { tunnel.UpdateProxies(nil, nil) })
+	refreshRoute()
+
+	nowAllocs := testing.AllocsPerRun(100, func() {
+		if pickable, ok := adapterAs[pickableGroup](group); ok {
+			_ = pickable.Now()
+		}
+	})
+	refreshAllocs := testing.AllocsPerRun(100, func() {
+		refreshRoute()
+	})
+	if refreshAllocs > nowAllocs {
+		t.Errorf("unchanged refreshRoute allocated %.1f times per call (Now() = %.1f), want <= %.1f", refreshAllocs, nowAllocs, nowAllocs)
+	}
+}

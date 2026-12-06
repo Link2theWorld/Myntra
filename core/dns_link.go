@@ -79,10 +79,7 @@ const (
 var currentDnsTrail = newDnsTrail()
 
 func newDnsTrail() *dnsTrail {
-	return &dnsTrail{
-		byHost: lru.New[string, *hostLookups](lru.WithSize[string, *hostLookups](dnsTrailHosts)),
-		byIP:   lru.New[netip.Addr, appQuery](lru.WithSize[netip.Addr, appQuery](dnsTrailIPs)),
-	}
+	return &dnsTrail{}
 }
 
 func (t *dnsTrail) note(record dns.QueryRecord) uint64 {
@@ -104,10 +101,18 @@ func (t *dnsTrail) note(record dns.QueryRecord) uint64 {
 	id := t.nextID
 	switch record.Initiator {
 	case resolver.InitiatorApp:
-		for _, ip := range answers {
-			t.byIP.Set(ip, appQuery{id: id, host: host, start: record.Start})
+		if len(answers) > 0 {
+			if t.byIP == nil {
+				t.byIP = lru.New[netip.Addr, appQuery](lru.WithSize[netip.Addr, appQuery](dnsTrailIPs))
+			}
+			for _, ip := range answers {
+				t.byIP.Set(ip, appQuery{id: id, host: host, start: record.Start})
+			}
 		}
 	case resolver.InitiatorRule, resolver.InitiatorDirect:
+		if t.byHost == nil {
+			t.byHost = lru.New[string, *hostLookups](lru.WithSize[string, *hostLookups](dnsTrailHosts))
+		}
 		lookups, ok := t.byHost.Get(host)
 		if !ok {
 			lookups = &hostLookups{}
@@ -147,6 +152,9 @@ func (t *dnsTrail) linkedQueries(metadata *C.Metadata, opened time.Time, dialed 
 	case C.DNSFakeIP:
 		return nil
 	case C.DNSMapping:
+		if t.byIP == nil {
+			return nil
+		}
 		// The fork names the connection after the host last answered with its address, which a
 		// lookup of another host can replace while it dials.
 		if query, ok := t.byIP.Get(metadata.DstIP.Unmap()); ok && query.host == dnsName(metadata.Host) && !query.start.After(opened) {
@@ -154,7 +162,7 @@ func (t *dnsTrail) linkedQueries(metadata *C.Metadata, opened time.Time, dialed 
 		}
 		return nil
 	}
-	if metadata.Host == "" {
+	if metadata.Host == "" || t.byHost == nil {
 		return nil
 	}
 	lookups, ok := t.byHost.Get(dnsName(metadata.Host))

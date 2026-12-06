@@ -137,22 +137,36 @@ Map<String, Map<String, int>> trayDelays(Ref ref) {
   }
   final groups = ref.watch(currentGroupsStateProvider).value;
   final allGroups = ref.watch(groupsProvider);
+  final groupsByName = ref.watch(groupsByNameProvider);
   final selectedMap = ref.watch(selectedMapProvider);
   final defaultTestUrl = ref.watch(
     patchClashConfigProvider.select((state) => state.testUrl),
   );
+  final realStates = <String, SelectedProxyState>{};
+  final trimmedDefaultUrl = defaultTestUrl.trim();
   final delays = <String, Map<String, int>>{};
   for (final group in groups) {
-    final testUrl = group.testUrl.takeFirstValid([defaultTestUrl]);
+    final groupTestUrl = group.testUrl?.trim();
+    final testUrl = groupTestUrl != null && groupTestUrl.isNotEmpty
+        ? groupTestUrl
+        : trimmedDefaultUrl;
+    final defaultDelays = delayMap[testUrl] ?? const <String, int?>{};
     final groupDelays = <String, int>{};
     for (final proxy in group.all) {
-      final delay = computeProxyDelayState(
-        proxyName: proxy.name,
-        testUrl: testUrl,
-        groups: allGroups,
-        selectedMap: selectedMap,
-        delayMap: delayMap,
-      ).delay;
+      final int delay;
+      if (proxy.name.isEmpty || !groupsByName.containsKey(proxy.name)) {
+        delay = defaultDelays[proxy.name] ?? 0;
+      } else {
+        delay = computeProxyDelayState(
+          proxyName: proxy.name,
+          testUrl: testUrl,
+          groups: allGroups,
+          selectedMap: selectedMap,
+          delayMap: delayMap,
+          groupsByName: groupsByName,
+          realStates: realStates,
+        ).delay;
+      }
       if (delay != 0) {
         groupDelays[proxy.name] = delay;
       }

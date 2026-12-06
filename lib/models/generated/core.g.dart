@@ -92,13 +92,7 @@ _UpdateParams _$UpdateParamsFromJson(Map<String, dynamic> json) =>
               ?.map((e) => e as String)
               .toList() ??
           const [],
-      geoAutoUpdate: json['geo-auto-update'] as bool? ?? true,
-      geoUpdateInterval: (json['geo-update-interval'] as num?)?.toInt() ?? 24,
-      geoXUrl:
-          (json['geox-url'] as Map<String, dynamic>?)?.map(
-            (k, e) => MapEntry(k, e as String),
-          ) ??
-          const {},
+      geoAutoUpdate: json['geo-auto-update'] as bool? ?? false,
       options: CoreOptions.fromJson(json['options'] as Map<String, dynamic>),
     );
 
@@ -118,8 +112,6 @@ Map<String, dynamic> _$UpdateParamsToJson(_UpdateParams instance) =>
       'unified-delay': instance.unifiedDelay,
       'authentication': instance.authentication,
       'geo-auto-update': instance.geoAutoUpdate,
-      'geo-update-interval': instance.geoUpdateInterval,
-      'geox-url': instance.geoXUrl,
       'options': instance.options,
     };
 

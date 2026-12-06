@@ -240,14 +240,20 @@ class ProxyGroupView extends ConsumerWidget {
     required this.cardType,
   });
 
+  static const _maxPageStorageKeys = 128;
+
   PageStorageKey _getPageStorageKey(WidgetRef ref) {
     final profile = ref.read(currentProfileProvider);
     final key =
         '${profile?.id}_${ScrollPositionCacheKey.proxiesTabList.name}_${group.name}';
-    return ProxiesTabView.pageListStoreMap.updateCacheValue(
-      key,
-      () => PageStorageKey(key),
-    );
+    final map = ProxiesTabView.pageListStoreMap;
+    final existing = map.remove(key);
+    final storageKey = existing ?? PageStorageKey(key);
+    map[key] = storageKey;
+    while (map.length > _maxPageStorageKeys) {
+      map.remove(map.keys.first);
+    }
+    return storageKey;
   }
 
   @override
