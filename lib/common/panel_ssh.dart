@@ -837,7 +837,6 @@ class SshHttpClientAdapter implements HttpClientAdapter {
     );
     try {
       channel.sink.add(payload);
-      await channel.flush();
     } catch (_) {
       if (reused && !cancelled) {
         throw const _StaleSshException();

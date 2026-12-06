@@ -66,7 +66,10 @@ class _LoopbackChannel implements SSHSocket {
   }
 
   @override
-  Future<void> flush() async {}
+  Future<void> flush() async {
+    // dart:io's Socket.flush locks the sink, so a channel write racing it throws.
+    throw StateError('StreamSink is bound to a stream');
+  }
 }
 
 class _FakeSshClient implements PanelSshClientHandle {
