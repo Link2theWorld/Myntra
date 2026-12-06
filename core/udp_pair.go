@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -165,15 +164,33 @@ func affinityTo(words nodeWords, name string) nameAffinity {
 	}
 }
 
-var (
-	protocolWords = map[string]bool{
-		"naive": true, "http": true, "https": true, "socks": true, "socks5": true,
-		"ss": true, "ssr": true, "shadowsocks": true, "vmess": true, "vless": true,
-		"trojan": true, "tuic": true, "hysteria": true, "hysteria2": true, "hy2": true,
-		"reality": true, "anytls": true, "wireguard": true, "wg": true,
+var protocolWords = map[string]bool{
+	"naive": true, "http": true, "https": true, "socks": true, "socks5": true,
+	"ss": true, "ssr": true, "shadowsocks": true, "vmess": true, "vless": true,
+	"trojan": true, "tuic": true, "hysteria": true, "hysteria2": true, "hy2": true,
+	"reality": true, "anytls": true, "wireguard": true, "wg": true,
+}
+
+func isRateWord(word string) bool {
+	if len(word) < 2 {
+		return false
 	}
-	rateWord = regexp.MustCompile(`^(\d+x|x\d+)$`)
-)
+	digits := ""
+	switch {
+	case word[0] == 'x':
+		digits = word[1:]
+	case word[len(word)-1] == 'x':
+		digits = word[:len(word)-1]
+	default:
+		return false
+	}
+	for i := 0; i < len(digits); i++ {
+		if digits[i] < '0' || digits[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
 
 func nodeWordsOf(name string) nodeWords {
 	words := nodeWords{line: map[string]bool{}, rest: map[string]bool{}}
@@ -181,7 +198,7 @@ func nodeWordsOf(name string) nodeWords {
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
 	}) {
 		switch {
-		case protocolWords[word] || rateWord.MatchString(word):
+		case protocolWords[word] || isRateWord(word):
 		case strings.ContainsFunc(word, unicode.IsDigit):
 			words.line[word] = true
 		default:
