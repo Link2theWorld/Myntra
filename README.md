@@ -165,11 +165,11 @@ build. The Windows installer needs [Inno Setup](https://jrsoftware.org/isinfo.ph
 - The Windows uninstaller removes the helper service, lifts the block, turns strict mode off, and, where it can, gives
   WSL back the policies and Hyper-V firewall settings it had before Myntra, except those an administrator has changed
   since. Removing Myntra without it, the only way to remove the portable zip, leaves all of these in place; to undo
-  them, run `MyntraHelperService.exe uninstall`, then `MyntraCore.exe --release-kill-switch`, which turns strict mode
-  off too, and then `MyntraCore.exe --remove-wsl-guard` as an administrator. Downgrading to a version without the WSL
-  guard leaves the WSL policies and firewall settings, which only a version that has the guard can undo: run its
-  `MyntraCore.exe --remove-wsl-guard` as an administrator, from its portable zip for example. On macOS, turn strict mode
-  off before deleting the app, or run its `MyntraCore --release-kill-switch` with `sudo`.
+  them, run as an administrator `MyntraHelperService.exe uninstall`, then `MyntraCore.exe --release-kill-switch`,
+  which turns strict mode off too, and then `MyntraCore.exe --remove-wsl-guard`. Downgrading to a version without the
+  WSL guard leaves the WSL policies and firewall settings, which the older version cannot undo: run, as an
+  administrator, `MyntraCore.exe --remove-wsl-guard` from a version that has the guard, its portable zip for example.
+  On macOS, turn strict mode off before deleting the app, or run its `MyntraCore --release-kill-switch` with `sudo`.
 
 ## Credits
 
