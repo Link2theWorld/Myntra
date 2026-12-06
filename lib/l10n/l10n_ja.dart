@@ -4180,6 +4180,92 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pauseProtectionNeedsAdmin => '管理者の承認が得られなかったため、保護は有効のままです。';
 
   @override
+  String get strictMode => '厳格モード';
+
+  @override
+  String get strictModeDesc =>
+      '厳格モードでは、Myntra が未接続の間はインターネットに一切出られず、通信の許可やモードのオフは管理者しかできません。';
+
+  @override
+  String get strictModeTitle => '厳格モードをオンにしますか？';
+
+  @override
+  String strictModeConfirm(Object lan) {
+    return 'オンにすると、Myntra が未接続の間は、再起動後も含めてインターネットに出られません。切断や終了のときは遮断を保つことを選べ、これには管理者は不要です。Myntra を介さない直接接続と、厳格モードのオフには管理者の承認が必要です。保護の一時停止は使えません。ローカルネットワークは次の範囲だけに限られ、あとから広げることはできません：$lan。Mac では Myntra を削除する前に厳格モードをオフにしてください。';
+  }
+
+  @override
+  String get strictModeNoLan => 'なし';
+
+  @override
+  String get strictModeUnavailable =>
+      '厳格モードには、管理者権限で動作する Myntra コアが必要です。一度接続して承認してから、もう一度お試しください。';
+
+  @override
+  String get strictModeOffAdminPrompt => '厳格モードをオフにするには、Myntra に管理者パスワードが必要です。';
+
+  @override
+  String get allowDirectAdminPrompt =>
+      'Myntra が再び接続または起動するか、コンピュータが再起動するまで、このコンピュータが Myntra を介さずにインターネットに出られるようにするには、管理者パスワードが必要です。';
+
+  @override
+  String get strictNeedsAdmin => '変更はありません。厳格モードではこの操作に管理者の承認が必要です。';
+
+  @override
+  String get guardHeld => '接続するまで遮断中';
+
+  @override
+  String get guardHeldDesc => '厳格モードでは、Myntra が未接続の間は何も外に出しません。';
+
+  @override
+  String get allowDirect => '直接接続を許可…';
+
+  @override
+  String get guardAllowedUntilRestart => '直接接続を許可中';
+
+  @override
+  String get guardAllowedDesc =>
+      '管理者が、Myntra が再び接続または起動するか、コンピュータが再起動するまで、Myntra を介さない接続を許可しました。';
+
+  @override
+  String get strictDisconnectTitle => '切断しますか？';
+
+  @override
+  String get strictDisconnectMessage =>
+      '厳格モードがオンです。切断すると、管理者が直接接続を許可しない限り、このコンピュータはオフラインのままです。';
+
+  @override
+  String get strictDisconnectKeepBlocked => '切断して遮断を保つ';
+
+  @override
+  String get strictDisconnectAllow => '切断して直接接続を許可…';
+
+  @override
+  String get strictQuitTitle => 'Myntra を終了しますか？';
+
+  @override
+  String get strictQuitMessage =>
+      '厳格モードがオンです。終了すると、管理者が直接接続を許可しない限り、このコンピュータはオフラインのままです。';
+
+  @override
+  String get strictQuitKeepBlocked => '終了して遮断を保つ';
+
+  @override
+  String get strictQuitAllow => '終了して直接接続を許可…';
+
+  @override
+  String get allowDirectFailed =>
+      '直接接続を許可できなかったため、このコンピュータはオフラインのままです。もう一度「直接接続を許可」をお試しください。';
+
+  @override
+  String get strictPauseBlocked => '厳格モードでは保護を一時停止できません。先に厳格モードをオフにしてください。';
+
+  @override
+  String strictLanRefused(Object entries) {
+    return '厳格モードでは、オンにしたときのローカルネットワークにしか接続できません。追加されなかった項目：$entries';
+  }
+
+  @override
   String get lanAllowList => 'LAN 許可リスト';
 
   @override

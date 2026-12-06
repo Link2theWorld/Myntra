@@ -129,6 +129,8 @@ enum Mode { rule, global, direct }
 /// Whether traffic can leave outside the TUN, as the Core's kill switch reports it.
 enum GuardState { off, protected, blocked, exposed }
 
+enum StrictChoice { keepBlocked, allowDirect }
+
 enum ViewMode { mobile, laptop, desktop }
 
 enum LogLevel { debug, info, warning, error, silent }

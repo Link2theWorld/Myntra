@@ -598,6 +598,7 @@ abstract class GuardStatus with _$GuardStatus {
 
     /// Unix seconds, set only when WSL's mode was pinned after this boot.
     @Default(0) int wslPinnedAt,
+    @Default(false) bool strict,
   }) = _GuardStatus;
 
   factory GuardStatus.fromJson(Map<String, Object?> json) =>

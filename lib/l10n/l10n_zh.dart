@@ -4131,6 +4131,87 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pauseProtectionNeedsAdmin => '没有拿到管理员授权，保护仍然开着。';
 
   @override
+  String get strictMode => '严格模式';
+
+  @override
+  String get strictModeDesc => '严格模式下，Myntra 没连接时一律断网；只有管理员能放行或关掉它。';
+
+  @override
+  String get strictModeTitle => '开启严格模式？';
+
+  @override
+  String strictModeConfirm(Object lan) {
+    return '开启后，只要 Myntra 没连接，电脑就上不了网，重启后也一样。断开或退出时可以选择保持阻断，这不需要管理员；不经 Myntra 直接上网、关闭严格模式，都要管理员批准。暂停保护不可用。局域网只能访问下面这些范围，以后也不能再扩大：$lan。在 Mac 上，删除 Myntra 前请先关掉严格模式。';
+  }
+
+  @override
+  String get strictModeNoLan => '无';
+
+  @override
+  String get strictModeUnavailable => '严格模式需要 Myntra 核心以管理员权限运行。先连接一次完成授权，再试。';
+
+  @override
+  String get strictModeOffAdminPrompt => 'Myntra 需要管理员密码才能关闭严格模式。';
+
+  @override
+  String get allowDirectAdminPrompt =>
+      'Myntra 需要管理员密码，才能让这台电脑不经 Myntra 直接上网，直到 Myntra 再次连接或启动，或电脑重启。';
+
+  @override
+  String get strictNeedsAdmin => '没有改动：严格模式下这一步要管理员批准。';
+
+  @override
+  String get guardHeld => '连接前全部拦截';
+
+  @override
+  String get guardHeldDesc => '严格模式下，Myntra 没连接时不放任何流量出去。';
+
+  @override
+  String get allowDirect => '允许直连…';
+
+  @override
+  String get guardAllowedUntilRestart => '已允许直连';
+
+  @override
+  String get guardAllowedDesc =>
+      '管理员已允许这台电脑不经 Myntra 直接上网，直到 Myntra 再次连接或启动，或电脑重启。';
+
+  @override
+  String get strictDisconnectTitle => '要断开吗？';
+
+  @override
+  String get strictDisconnectMessage => '严格模式已开启。断开后这台电脑不能上网，除非管理员允许直连。';
+
+  @override
+  String get strictDisconnectKeepBlocked => '断开，保持阻断';
+
+  @override
+  String get strictDisconnectAllow => '断开并允许直连…';
+
+  @override
+  String get strictQuitTitle => '要退出 Myntra 吗？';
+
+  @override
+  String get strictQuitMessage => '严格模式已开启。退出后这台电脑不能上网，除非管理员允许直连。';
+
+  @override
+  String get strictQuitKeepBlocked => '退出，保持阻断';
+
+  @override
+  String get strictQuitAllow => '退出并允许直连…';
+
+  @override
+  String get allowDirectFailed => '没能允许直连，这台电脑仍不能上网。可以再点一次「允许直连」。';
+
+  @override
+  String get strictPauseBlocked => '严格模式下不能暂停保护，先关闭严格模式。';
+
+  @override
+  String strictLanRefused(Object entries) {
+    return '严格模式只能访问开启时选定的局域网范围。没有加入：$entries';
+  }
+
+  @override
   String get lanAllowList => '局域网白名单';
 
   @override

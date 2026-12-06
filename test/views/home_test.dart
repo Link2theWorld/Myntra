@@ -66,9 +66,13 @@ class _Ips extends OutboundIpProbe {
 
 class _RecordingCommonAction extends CommonAction {
   var toggles = 0;
+  var directs = 0;
 
   @override
   void toggleRunning() => toggles++;
+
+  @override
+  void allowDirect() => directs++;
 }
 
 class _RecordingProxiesAction extends ProxiesAction {
@@ -275,6 +279,54 @@ void main() {
 
     await tester.tap(find.text(l10n.connect));
     expect(common.toggles, 1);
+  });
+
+  group('strict mode', () {
+    Future<_RecordingCommonAction> pumpStopped(
+      WidgetTester tester,
+      GuardState state, {
+      bool opened = false,
+    }) async {
+      _useTallView(tester);
+      final common = _RecordingCommonAction();
+      await tester.pumpWidget(
+        _app(
+          core: core,
+          running: false,
+          extra: [
+            commonActionProvider.overrideWith(() => common),
+            strictHoldsProvider.overrideWithValue(true),
+            strictOpenedProvider.overrideWithValue(opened),
+            coreGuardStateProvider.overrideWithBuild((_, _) => state),
+          ],
+        ),
+      );
+      await tester.pump();
+      return common;
+    }
+
+    testWidgets('held, the card offers to let traffic out besides connecting', (
+      tester,
+    ) async {
+      final common = await pumpStopped(tester, GuardState.blocked);
+
+      final l10n = currentAppLocalizations;
+      expect(find.text(l10n.guardHeld), findsOneWidget);
+      await tester.tap(find.text(l10n.allowDirect));
+      await tester.tap(find.text(l10n.connect));
+      expect(common.directs, 1);
+      expect(common.toggles, 1);
+    });
+
+    testWidgets('opened by an administrator, the card says until when', (
+      tester,
+    ) async {
+      await pumpStopped(tester, GuardState.off, opened: true);
+
+      final l10n = currentAppLocalizations;
+      expect(find.text(l10n.guardAllowedUntilRestart), findsOneWidget);
+      expect(find.text(l10n.allowDirect), findsNothing);
+    });
   });
 
   testWidgets('lists the servers without the built-in outbounds', (

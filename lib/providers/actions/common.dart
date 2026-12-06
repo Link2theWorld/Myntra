@@ -9,6 +9,7 @@ class CommonAction extends _$CommonAction {
   bool _installOnExit = false;
   bool _countingDown = false;
   bool _installing = false;
+  Future<void>? _disconnecting;
 
   @override
   void build() {
@@ -24,6 +25,10 @@ class CommonAction extends _$CommonAction {
 
   void toggleRunning() {
     final running = !ref.read(isStartProvider);
+    if (!running && ref.read(strictHoldsProvider)) {
+      unawaited(globalState.safeRun(disconnectInStrictMode));
+      return;
+    }
     if (running && ref.read(coreStatusProvider) == CoreStatus.disconnected) {
       ref.read(setupActionProvider.notifier).resumeOnRestart();
       unawaited(
@@ -149,6 +154,134 @@ class CommonAction extends _$CommonAction {
     }
   }
 
+  void allowDirect() {
+    unawaited(
+      globalState.safeRun(
+        () => ref
+            .read(systemActionProvider.notifier)
+            .allowDirect(stopFirst: false),
+      ),
+    );
+  }
+
+  /// A strict disconnect holds the block unless an administrator lets traffic
+  /// out with it.
+  Future<void> disconnectInStrictMode() {
+    return _disconnecting ??= _disconnectInStrictMode().whenComplete(
+      () => _disconnecting = null,
+    );
+  }
+
+  Future<void> _disconnectInStrictMode() async {
+    switch (await showStrictDisconnectChoice()) {
+      case StrictChoice.keepBlocked:
+        await ref.read(setupActionProvider.notifier).setRunning(false);
+      case StrictChoice.allowDirect:
+        await ref
+            .read(systemActionProvider.notifier)
+            .allowDirect(stopFirst: true);
+      case null:
+    }
+  }
+
+  @protected
+  Future<StrictChoice?> showStrictDisconnectChoice() async {
+    await windowPort?.show();
+    return dialogs.showChoices(
+      title: currentAppLocalizations.strictDisconnectTitle,
+      message: TextSpan(text: currentAppLocalizations.strictDisconnectMessage),
+      choices: [
+        (
+          StrictChoice.allowDirect,
+          currentAppLocalizations.strictDisconnectAllow,
+        ),
+        (
+          StrictChoice.keepBlocked,
+          currentAppLocalizations.strictDisconnectKeepBlocked,
+        ),
+      ],
+    );
+  }
+
+  Future<void> setStrictMode(bool on) async {
+    if (!ref.read(strictModeSupportedProvider)) return;
+    if (on) {
+      final lan = ref
+          .read(networkSettingProvider)
+          .lanAllowList
+          .map(lanAllowCidr)
+          .nonNulls
+          .toList();
+      if (await confirmStrictMode(lan) != true) return;
+      try {
+        // The Core keeps the list it holds as the cap, so it gets the one shown.
+        await _core.setLanAllowList(lan);
+        await _core.setGuardStrict(true);
+        if (ref.read(appSettingProvider).protectionPaused) {
+          ref
+              .read(appSettingProvider.notifier)
+              .update((state) => state.copyWith(protectionPaused: false));
+        }
+      } catch (error) {
+        commonPrint.log(
+          'Turning strict mode on failed: ${compactError(error)}',
+          logLevel: LogLevel.warning,
+        );
+        dialogs.showBanner(
+          currentAppLocalizations.strictModeUnavailable,
+          level: BannerLevel.error,
+        );
+      }
+    } else if (!await strictOffAsAdministrator()) {
+      dialogs.showBanner(
+        currentAppLocalizations.strictNeedsAdmin,
+        level: BannerLevel.warning,
+      );
+    }
+    await readStrictMode();
+    // Off, a stopped run lets traffic out again as any disconnect does.
+    if (!on &&
+        ref.read(strictModeProvider) == false &&
+        !ref.read(isStartProvider)) {
+      await ref.read(setupActionProvider.notifier).setRunning(false);
+    }
+  }
+
+  @protected
+  Future<bool> strictOffAsAdministrator() => system.runCoreAsAdministrator(
+    strictOffFlag,
+    currentAppLocalizations.strictModeOffAdminPrompt,
+  );
+
+  /// The LAN list goes into strict mode as the most it may ever reach.
+  @protected
+  Future<bool?> confirmStrictMode(List<String> lan) async {
+    await windowPort?.show();
+    return dialogs.showMessage(
+      title: currentAppLocalizations.strictModeTitle,
+      message: TextSpan(
+        text: currentAppLocalizations.strictModeConfirm(
+          lan.isEmpty
+              ? currentAppLocalizations.strictModeNoLan
+              : lan.join(', '),
+        ),
+      ),
+      confirmText: currentAppLocalizations.turnOn,
+    );
+  }
+
+  Future<void> readStrictMode() async {
+    try {
+      final status = await _core.getGuardStatus();
+      ref.read(strictModeProvider.notifier).value = status.strict;
+    } catch (error) {
+      commonPrint.log(
+        'Reading strict mode failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+  }
+
   Future<void> setProtectionPaused(bool paused) async {
     if (!paused) {
       await ref.read(setupActionProvider.notifier).resumeProtection();
@@ -156,6 +289,13 @@ class CommonAction extends _$CommonAction {
       return;
     }
     if (ref.read(appSettingProvider).protectionPaused) return;
+    if (ref.read(strictHoldsProvider)) {
+      dialogs.showBanner(
+        currentAppLocalizations.strictPauseBlocked,
+        level: BannerLevel.warning,
+      );
+      return;
+    }
     await windowPort?.show();
     final confirmed = await dialogs.showMessage(
       title: currentAppLocalizations.pauseProtectionTitle,
@@ -221,7 +361,8 @@ class CommonAction extends _$CommonAction {
   }
 
   Future<bool> _releaseAsAdministrator() {
-    return system.releaseKillSwitchAsAdministrator(
+    return system.runCoreAsAdministrator(
+      releaseKillSwitchFlag,
       currentAppLocalizations.pauseProtectionAdminPrompt,
     );
   }

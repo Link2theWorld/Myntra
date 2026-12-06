@@ -347,6 +347,8 @@ class GeneralView extends ConsumerWidget {
     final authentication = ref.watch(
       networkSettingProvider.select((state) => state.authentication.enable),
     );
+    final strictSupported = ref.watch(strictModeSupportedProvider);
+    final strictHolds = ref.watch(strictHoldsProvider);
     return BaseScaffold(
       title: appLocalizations.general,
       body: ListView(
@@ -359,8 +361,19 @@ class GeneralView extends ConsumerWidget {
             generateSection(
               title: appLocalizations.protection,
               items: [
+                if (strictSupported)
+                  ConfigToggleItem(
+                    title: (l) => l.strictMode,
+                    selector: strictModeProvider.select((on) => on ?? false),
+                    enabled: ref.watch(strictModeProvider) != null,
+                    onChanged: (ref, value) => ref
+                        .read(commonActionProvider.notifier)
+                        .setStrictMode(value),
+                  ),
                 ConfigToggleItem(
                   title: (l) => l.pauseProtection,
+                  subtitle: strictHolds ? (l) => l.strictPauseBlocked : null,
+                  enabled: !strictHolds,
                   selector: appSettingProvider.select(
                     (state) => state.protectionPaused,
                   ),
@@ -370,7 +383,10 @@ class GeneralView extends ConsumerWidget {
                 ),
                 const LanAllowListItem(),
               ],
-              footer: appLocalizations.pauseProtectionDesc,
+              footer: [
+                if (strictSupported) appLocalizations.strictModeDesc,
+                appLocalizations.pauseProtectionDesc,
+              ].join('\n'),
             ),
           generateSection(
             title: appLocalizations.startupAndBackground,

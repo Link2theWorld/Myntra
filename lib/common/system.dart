@@ -219,28 +219,25 @@ class System {
   }
 
   @visibleForTesting
-  static String macOSReleaseScript(String corePath, String prompt) {
-    final shell = '${_shellEscape(corePath)} $releaseKillSwitchFlag';
+  static String macOSAdminScript(String corePath, String flag, String prompt) {
+    final shell = '${_shellEscape(corePath)} $flag';
     return 'do shell script ${_appleScriptString(shell)} '
         'with prompt ${_appleScriptString(prompt)} '
         'with administrator privileges';
   }
 
-  /// The Core lifts the block only for a real administrator: UAC on Windows,
-  /// the admin password on macOS, where its setuid bit alone is refused.
-  /// Linux has no kill switch to lift.
-  Future<bool> releaseKillSwitchAsAdministrator(String prompt) async {
+  /// The Core runs [flag] only for a real administrator: UAC on Windows, the
+  /// admin password on macOS, where its setuid bit alone is refused. Linux has
+  /// no kill switch to guard.
+  Future<bool> runCoreAsAdministrator(String flag, String prompt) async {
     if (isWindows) {
-      final exitCode = await windows?.runasAndWait(
-        appPath.corePath,
-        releaseKillSwitchFlag,
-      );
+      final exitCode = await windows?.runasAndWait(appPath.corePath, flag);
       return exitCode == 0;
     }
     if (isMacOS) {
       final result = await runProcess('osascript', [
         '-e',
-        macOSReleaseScript(appPath.corePath, prompt),
+        macOSAdminScript(appPath.corePath, flag, prompt),
       ]);
       return result.exitCode == 0;
     }

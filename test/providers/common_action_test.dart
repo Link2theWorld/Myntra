@@ -9,6 +9,7 @@ import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -38,6 +39,45 @@ class _RecordingCommonAction extends CommonAction {
     ));
     return false;
   }
+}
+
+class _StrictSystemAction extends SystemAction {
+  final allowCalls = <bool>[];
+
+  @override
+  Future<bool> allowDirect({required bool stopFirst}) async {
+    allowCalls.add(stopFirst);
+    return true;
+  }
+}
+
+class _RecordingSetupAction extends SetupAction {
+  final runs = <bool>[];
+
+  @override
+  Future<bool> setRunning(bool running, {bool initialize = false}) async {
+    runs.add(running);
+    return true;
+  }
+}
+
+class _StrictCommonAction extends CommonAction {
+  bool offAllowed = false;
+  bool? confirmed = true;
+  StrictChoice? choice;
+  int asked = 0;
+
+  @override
+  Future<StrictChoice?> showStrictDisconnectChoice() async {
+    asked++;
+    return choice;
+  }
+
+  @override
+  Future<bool> strictOffAsAdministrator() async => offAllowed;
+
+  @override
+  Future<bool?> confirmStrictMode(List<String> lan) async => confirmed;
 }
 
 const runningVersion = '0.8.96';
@@ -294,6 +334,136 @@ void main() {
 
     test('keeps a pause the Core already took', () async {
       expect(await syncRefused(const GuardStatus(paused: true)), isTrue);
+    });
+  });
+
+  group('CommonAction strict mode', () {
+    late _StrictSystemAction systemAction;
+    late _RecordingSetupAction setupAction;
+
+    ProviderContainer strictContainer({
+      required bool running,
+      bool strict = true,
+      CommonAction? common,
+    }) {
+      systemAction = _StrictSystemAction();
+      setupAction = _RecordingSetupAction();
+      return buildContainer(
+        overrides: [
+          systemActionProvider.overrideWith(() => systemAction),
+          setupActionProvider.overrideWith(() => setupAction),
+          isStartProvider.overrideWithValue(running),
+          strictHoldsProvider.overrideWithValue(strict),
+          strictModeSupportedProvider.overrideWithValue(true),
+          if (common != null) commonActionProvider.overrideWith(() => common),
+        ],
+      );
+    }
+
+    Future<_StrictCommonAction> disconnect(
+      StrictChoice? choice, {
+      bool strict = true,
+    }) async {
+      final common = _StrictCommonAction()..choice = choice;
+      final container = strictContainer(
+        running: true,
+        strict: strict,
+        common: common,
+      );
+      globalState.container = container;
+      container.read(commonActionProvider.notifier).toggleRunning();
+      await pumpEventQueue();
+      return common;
+    }
+
+    test('a strict disconnect can keep the block without asking', () async {
+      await disconnect(StrictChoice.keepBlocked);
+
+      expect(setupAction.runs, [false]);
+      expect(systemAction.allowCalls, isEmpty);
+    });
+
+    test(
+      'a strict disconnect lets traffic out through the allowance',
+      () async {
+        await disconnect(StrictChoice.allowDirect);
+
+        expect(systemAction.allowCalls, [true]);
+        expect(setupAction.runs, isEmpty);
+      },
+    );
+
+    test('a cancelled strict disconnect keeps the run', () async {
+      final common = await disconnect(null);
+
+      expect(common.asked, 1);
+      expect(setupAction.runs, isEmpty);
+      expect(systemAction.allowCalls, isEmpty);
+    });
+
+    test('outside strict mode a disconnect asks nobody', () async {
+      final common = await disconnect(null, strict: false);
+
+      expect(common.asked, 0);
+      expect(setupAction.runs, [false]);
+    });
+
+    test('strict mode refuses a pause before asking anyone', () async {
+      final container = strictContainer(running: false);
+
+      await container
+          .read(commonActionProvider.notifier)
+          .setProtectionPaused(true);
+
+      expect(container.read(appSettingProvider).protectionPaused, isFalse);
+      verifyNever(() => core.pauseGuard(any()));
+    });
+
+    test('strict mode turns off only through an administrator', () async {
+      final common = _StrictCommonAction();
+      final container = strictContainer(running: false, common: common);
+      when(
+        core.getGuardStatus,
+      ).thenAnswer((_) async => const GuardStatus(strict: true));
+
+      await container.read(commonActionProvider.notifier).setStrictMode(false);
+
+      expect(container.read(strictModeProvider), isTrue);
+      expect(setupAction.runs, isEmpty);
+
+      common.offAllowed = true;
+      when(core.getGuardStatus).thenAnswer((_) async => const GuardStatus());
+      await container.read(commonActionProvider.notifier).setStrictMode(false);
+
+      expect(container.read(strictModeProvider), isFalse);
+      expect(setupAction.runs, [false]);
+    });
+
+    test('strict mode turns on over IPC once the user confirms', () async {
+      final common = _StrictCommonAction()..confirmed = false;
+      final container = strictContainer(running: false, common: common);
+      when(() => core.setLanAllowList(const [])).thenAnswer((_) async {});
+      when(() => core.setGuardStrict(true)).thenAnswer((_) async {});
+      when(
+        core.getGuardStatus,
+      ).thenAnswer((_) async => const GuardStatus(strict: true));
+
+      await container.read(commonActionProvider.notifier).setStrictMode(true);
+
+      verifyNever(() => core.setGuardStrict(true));
+
+      common.confirmed = true;
+      container
+          .read(appSettingProvider.notifier)
+          .update((state) => state.copyWith(protectionPaused: true));
+      await container.read(commonActionProvider.notifier).setStrictMode(true);
+
+      verifyInOrder([
+        () => core.setLanAllowList(const []),
+        () => core.setGuardStrict(true),
+      ]);
+      expect(container.read(strictModeProvider), isTrue);
+      expect(container.read(appSettingProvider).protectionPaused, isFalse);
     });
   });
 

@@ -59,10 +59,11 @@ class AppTray implements TrayPort {
     required bool safeMode,
     bool monochrome = true,
     GuardState guardState = GuardState.off,
+    bool strict = false,
   }) {
     final status = switch ((
       safeMode,
-      isStart ? guardState : GuardState.off,
+      isStart || strict ? guardState : GuardState.off,
       _isTemplate(monochrome) || !isStart,
       tunEnable,
     )) {
@@ -106,6 +107,7 @@ class AppTray implements TrayPort {
             safeMode: trayState.safeMode,
             monochrome: trayState.monochromeTrayIcon,
             guardState: trayState.guardState,
+            strict: trayState.strict,
           ),
           isTemplate: _isTemplate(trayState.monochromeTrayIcon),
           size: isMacOS ? 18 : 16,
@@ -125,7 +127,11 @@ class AppTray implements TrayPort {
     if (trayState.protectionPaused && !isStart) {
       return '$appName - ${appLocalizations.protectionPaused}';
     }
-    return switch (isStart ? trayState.guardState : GuardState.off) {
+    return switch (isStart || trayState.strict
+        ? trayState.guardState
+        : GuardState.off) {
+      GuardState.blocked when !isStart =>
+        '$appName - ${appLocalizations.guardHeld}',
       GuardState.blocked => '$appName - ${appLocalizations.guardBlocked}',
       GuardState.exposed => '$appName - ${appLocalizations.guardExposed}',
       _ => appName,
@@ -181,13 +187,22 @@ class AppTray implements TrayPort {
           },
         ),
       const TrayMenuSeparator(),
-      TrayMenuCheckbox(
-        label: appLocalizations.pauseProtection,
-        checked: trayState.protectionPaused,
-        onSelected: () =>
-            commonAction.setProtectionPaused(!trayState.protectionPaused),
-      ),
-      const TrayMenuSeparator(),
+      if (!trayState.strict) ...[
+        TrayMenuCheckbox(
+          label: appLocalizations.pauseProtection,
+          checked: trayState.protectionPaused,
+          onSelected: () =>
+              commonAction.setProtectionPaused(!trayState.protectionPaused),
+        ),
+        const TrayMenuSeparator(),
+      ] else if (!trayState.isStart &&
+          trayState.guardState == GuardState.blocked) ...[
+        TrayMenuAction(
+          label: appLocalizations.allowDirect,
+          onSelected: commonAction.allowDirect,
+        ),
+        const TrayMenuSeparator(),
+      ],
       TrayMenuAction(
         label: appLocalizations.exit,
         detail: shortcut(HotAction.exit),
