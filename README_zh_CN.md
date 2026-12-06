@@ -144,10 +144,12 @@ dart tool/package.dart --targets=zip      # 只出 Windows 便携版，不需要
   都会直接连出。
 - Windows 沙盒、接在默认交换机上的 Hyper-V 虚拟机、桥接模式的 VMware 或 VirtualBox 虚拟机不在保护范围内。
 - Windows 卸载程序会删掉 Helper 服务、撤掉拦截、关掉严格模式，并尽量把 WSL 策略和 WSL 的 Hyper-V 防火墙设置恢复成
-  Myntra 改动之前的样子，管理员之后改过的除外。不经卸载程序直接删掉 Myntra（便携版只能这样删），这些都会留下；降级到
-  没有 WSL 防护的版本，WSL 策略和防火墙设置也会留下。用管理员身份依次运行 `MyntraHelperService.exe uninstall`、
-  `MyntraCore.exe --release-kill-switch`（它会一并关掉严格模式）和 `MyntraCore.exe --remove-wsl-guard` 即可撤销。
-  macOS 上请先关掉严格模式再删应用，或者用 `sudo` 运行应用里的 `MyntraCore --release-kill-switch`。
+  Myntra 改动之前的样子，管理员之后改过的除外。不经卸载程序直接删掉 Myntra（便携版只能这样删），这些都会留下，
+  用管理员身份依次运行 `MyntraHelperService.exe uninstall`、`MyntraCore.exe --release-kill-switch`（它会一并
+  关掉严格模式）和 `MyntraCore.exe --remove-wsl-guard` 即可撤销。降级到没有 WSL 防护的版本，WSL 策略和防火墙设置
+  会留下，而旧版本撤销不了，要用管理员身份运行带 WSL 防护的版本里的 `MyntraCore.exe --remove-wsl-guard`，
+  比如它便携版里的那个。macOS 上请先关掉严格模式再删应用，或者用 `sudo` 运行应用里的
+  `MyntraCore --release-kill-switch`。
 
 ## 致谢
 
