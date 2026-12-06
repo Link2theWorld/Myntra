@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 import 'package:fl_clash/common/panel.dart';
+import 'package:fl_clash/common/panel_ssh.dart';
 import 'package:fl_clash/models/models.dart';
 
 typedef PanelProxyResolver = String Function(Uri uri);
@@ -83,6 +85,9 @@ bool certificateMatchesPin(X509Certificate? certificate, String fingerprint) =>
 String panelPinFor(Iterable<PanelServer> servers, Uri uri) {
   PanelServer? covering;
   for (final server in servers) {
+    if (server.isSsh) {
+      continue;
+    }
     if (panelCovers(server.url, uri) &&
         server.url.length > (covering?.url.length ?? -1)) {
       covering = server;
@@ -91,7 +96,12 @@ String panelPinFor(Iterable<PanelServer> servers, Uri uri) {
   return covering?.fingerprint ?? '';
 }
 
-/// One Mintyx panel's HTTP API, reached the way subscription updates are.
+typedef PanelSubscriptionPayload = ({
+  Uint8List bytes,
+  String? subscriptionUserInfo,
+});
+
+/// One Mintyx panel's HTTP API, reached directly or over an SSH tunnel.
 class PanelApi {
   PanelApi({
     required this.url,
@@ -99,22 +109,10 @@ class PanelApi {
     required PanelProxyResolver findProxy,
     this.fingerprint = '',
     HttpClientAdapter? adapter,
-  }) : _findProxy = findProxy {
-    _dio = Dio(
-      BaseOptions(
-        baseUrl: '$url/',
-        connectTimeout: const Duration(seconds: 10),
-        sendTimeout: const Duration(seconds: 10),
-        receiveTimeout: const Duration(seconds: 20),
-        followRedirects: false,
-        validateStatus: (status) =>
-            status != null && status >= 200 && status < 300,
-        headers: {
-          HttpHeaders.authorizationHeader: 'Bearer $token',
-          HttpHeaders.acceptHeader: 'application/json',
-        },
-      ),
-    );
+  }) : _findProxy = findProxy,
+       _sshSession = null,
+       _panelAddress = null {
+    _dio = _createDio('$url/', token);
     _dio.httpClientAdapter =
         adapter ??
         IOHttpClientAdapter(
@@ -123,11 +121,84 @@ class PanelApi {
         );
   }
 
+  factory PanelApi.ssh({
+    required String host,
+    required int port,
+    required String user,
+    required String hostKey,
+    required String privateKey,
+    required String panelAddress,
+    required String token,
+    required PanelProxyResolver findProxy,
+    PanelSshSession? session,
+    HttpClientAdapter? adapter,
+  }) {
+    final address =
+        PanelAddress.tryParse(panelAddress) ??
+        (throw const PanelSshException(PanelSshIssue.invalidKey));
+    final ownedSession =
+        session ??
+        (adapter == null
+            ? PanelSshSession(
+                host: host,
+                port: port,
+                user: user,
+                hostKey: hostKey,
+                privateKey: privateKey,
+                findProxy: findProxy,
+              )
+            : null);
+    final httpAdapter =
+        adapter ??
+        SshHttpClientAdapter(panelAddress: address, session: ownedSession);
+    return PanelApi._ssh(
+      url: 'http://${address.hostHeader}',
+      token: token,
+      findProxy: findProxy,
+      panelAddress: address,
+      sshSession: ownedSession,
+      adapter: httpAdapter,
+    );
+  }
+
+  PanelApi._ssh({
+    required this.url,
+    required String token,
+    required PanelProxyResolver findProxy,
+    required PanelAddress panelAddress,
+    required PanelSshSession? sshSession,
+    required HttpClientAdapter adapter,
+  }) : fingerprint = '',
+       _findProxy = findProxy,
+       _panelAddress = panelAddress,
+       _sshSession = sshSession {
+    _dio = _createDio('$url/', token);
+    _dio.httpClientAdapter = adapter;
+  }
+
   final String url;
   final String fingerprint;
   final PanelProxyResolver _findProxy;
+  final PanelAddress? _panelAddress;
+  final PanelSshSession? _sshSession;
   late final Dio _dio;
   String? _rejected;
+
+  static Dio _createDio(String baseUrl, String token) => Dio(
+    BaseOptions(
+      baseUrl: baseUrl,
+      connectTimeout: const Duration(seconds: 10),
+      sendTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 20),
+      followRedirects: false,
+      validateStatus: (status) =>
+          status != null && status >= 200 && status < 300,
+      headers: {
+        HttpHeaders.authorizationHeader: 'Bearer $token',
+        HttpHeaders.acceptHeader: 'application/json',
+      },
+    ),
+  );
 
   HttpClient _createHttpClient() => panelHttpClient(
     fingerprint,
@@ -200,7 +271,12 @@ class PanelApi {
   Future<void> setVisitorEnabled(int id, bool enabled) =>
       _request('POST', 'api/clients/$id/${enabled ? 'enable' : 'disable'}');
 
-  Future<String> subscriptionUrl(int visitorId) async {
+  Future<PanelSettings> settings() async {
+    final data = await _request('GET', 'api/settings');
+    return _parse(() => PanelSettings.fromJson(_object(data)));
+  }
+
+  Future<String> rawShareSubscriptionUrl(int visitorId) async {
     final data = _object(await _request('GET', 'api/clients/$visitorId/share'));
     final subscriptions = [
       for (final item in _list(data['subscriptions'])) _object(item),
@@ -211,14 +287,60 @@ class PanelApi {
           ? throw const PanelException.notPanel()
           : subscriptions.first,
     );
-    final shareUrl = panelSubscriptionUrl(url, '${chosen['url']}');
+    final raw = '${chosen['url'] ?? ''}'.trim();
+    if (raw.isEmpty) {
+      throw const PanelException.notPanel();
+    }
+    return raw;
+  }
+
+  Future<String> subscriptionUrl(int visitorId) async {
+    final raw = await rawShareSubscriptionUrl(visitorId);
+    final shareUrl = panelSubscriptionUrl(url, raw);
     if (shareUrl == null) {
       throw const PanelException.notPanel();
     }
     return shareUrl;
   }
 
-  void close() => _dio.close(force: true);
+  Future<PanelSubscriptionPayload> fetchSubscription(
+    String pathAndQuery,
+  ) async {
+    _rejected = null;
+    try {
+      final response = await _dio.get<List<int>>(
+        pathAndQuery,
+        options: Options(
+          responseType: ResponseType.bytes,
+          headers: {
+            HttpHeaders.authorizationHeader: null,
+            HttpHeaders.acceptHeader: '*/*',
+          },
+        ),
+      );
+      final bytes = response.data;
+      return (
+        bytes: bytes is Uint8List
+            ? bytes
+            : Uint8List.fromList(bytes ?? const []),
+        subscriptionUserInfo: response.headers.value('subscription-userinfo'),
+      );
+    } on DioException catch (e) {
+      throw _translate(e);
+    }
+  }
+
+  Future<Uri> openBrowserUrl() {
+    if (_sshSession case final session?) {
+      return session.openBrowserForward(_panelAddress!);
+    }
+    return Future.value(Uri.parse(url));
+  }
+
+  void close() {
+    _dio.close(force: true);
+    _sshSession?.close();
+  }
 
   Future<Object?> _request(String method, String path, {Object? data}) async {
     _rejected = null;
@@ -235,6 +357,9 @@ class PanelApi {
   }
 
   Exception _translate(DioException e) {
+    if (e.error case final PanelSshException ssh) {
+      return ssh;
+    }
     final rejected = _rejected;
     if (rejected != null) {
       return PanelCertificateException(

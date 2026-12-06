@@ -7,7 +7,7 @@ const diagnosticsSummaryName = 'summary.txt';
 const diagnosticsLogsName = 'logs.txt';
 
 final _secret = RegExp(
-  r'''("?)\b(password|passwd|token|secret|private-key|auth-str|psk|uuid)\1(\s*[:=]\s*)("[^"]*"|[^\s,}]+)''',
+  r'''("?)\b(password|passwd|token|secret|private[-_]?key|auth-str|psk|uuid)\1(\s*[:=]\s*)("[^"]*"|[^\s,}]+)''',
   caseSensitive: false,
 );
 final _url = RegExp(
@@ -19,10 +19,24 @@ final _uuid = RegExp(
 final _ipv4 = RegExp(r'\b\d{1,3}(?:\.\d{1,3}){3}\b');
 final _ipv6 = RegExp(r'[0-9a-fA-F]*:[0-9a-fA-F:.]*:[0-9a-fA-F:.]*');
 final _panelToken = RegExp(r'mtx_[A-Za-z0-9_-]+');
+final _privateKeyBlock = RegExp(
+  r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----',
+);
+final _privateKeyTail = RegExp(r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*');
 
-/// A Mintyx panel API token keeps only its prefix.
-String redactPanelTokens(String text) =>
-    text.contains('mtx_') ? text.replaceAll(_panelToken, 'mtx_…') : text;
+/// Redacts Mintyx panel tokens and PEM private keys from logs and exports.
+String redactPanelTokens(String text) {
+  var result = text;
+  if (result.contains('PRIVATE KEY-----')) {
+    result = result
+        .replaceAll(_privateKeyBlock, '<private-key>')
+        .replaceAll(_privateKeyTail, '<private-key>');
+  }
+  if (result.contains('mtx_')) {
+    result = result.replaceAll(_panelToken, 'mtx_…');
+  }
+  return result;
+}
 
 /// Domains stay, since a support request needs them.
 String redactDiagnostics(String text, {String? home}) {

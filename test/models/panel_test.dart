@@ -7,23 +7,58 @@ Map<String, Object?> _json(String text) =>
     json.decode(text) as Map<String, Object?>;
 
 void main() {
-  test('PanelServer keeps its name, address and pin, and nothing else', () {
-    const server = PanelServer(
-      id: '1',
-      name: 'Tokyo',
-      url: 'https://panel.example.com/mintyx',
-      fingerprint: 'ab',
-    );
-    final encoded = server.toJson();
-    expect(encoded.keys, unorderedEquals(['id', 'name', 'url', 'fingerprint']));
-    expect(PanelServer.fromJson(encoded), server);
-    expect(server.host, 'panel.example.com');
-    expect(server.isPlainHttp, isFalse);
-    expect(server.isPinned, isTrue);
+  test(
+    'PanelServer keeps only non-secret fields for direct and ssh servers',
+    () {
+      const direct = PanelServer(
+        id: '1',
+        name: 'Tokyo',
+        url: 'https://panel.example.com/mintyx',
+        fingerprint: 'ab',
+      );
+      final decodedDirect = PanelServer.fromJson(
+        _json(json.encode(direct.toJson())),
+      );
+      expect(decodedDirect, direct);
+      expect(direct.isSsh, isFalse);
+      expect(direct.host, 'panel.example.com');
+      expect(direct.isPlainHttp, isFalse);
+      expect(direct.isPinned, isTrue);
+      expect(
+        PanelServer.fromJson(const {'id': '2', 'name': 'a', 'url': 'http://h'}),
+        const PanelServer(id: '2', name: 'a', url: 'http://h'),
+      );
+
+      const ssh = PanelServer(
+        id: '3',
+        name: 'Osaka',
+        transport: PanelTransport.ssh,
+        sshHost: '203.0.113.7',
+        sshPort: 2222,
+        sshUser: 'mintyx-link',
+        sshHostKey: 'ssh-ed25519 AAAA',
+        panelAddress: '127.0.0.1:8088',
+        visitorProfiles: {5: 9001},
+      );
+      final encodedSsh = _json(json.encode(ssh.toJson()));
+      expect(encodedSsh.keys, isNot(contains('token')));
+      expect(encodedSsh.keys, isNot(contains('privateKey')));
+      expect(PanelServer.fromJson(encodedSsh), ssh);
+      expect(ssh.isSsh, isTrue);
+      expect(ssh.isPlainHttp, isFalse);
+      expect(ssh.isPinned, isTrue);
+      expect(ssh.host, '203.0.113.7');
+    },
+  );
+
+  test('PanelSettings reads GET /api/settings', () {
     expect(
-      PanelServer.fromJson(const {'id': '2', 'name': 'a', 'url': 'http://h'}),
-      const PanelServer(id: '2', name: 'a', url: 'http://h'),
+      PanelSettings.fromJson(
+        _json('{"subscriptionBaseUrl": "https://sub.example.com"}'),
+      ).subscriptionBaseUrl,
+      'https://sub.example.com',
     );
+    expect(PanelSettings.fromJson(const {}).subscriptionBaseUrl, isEmpty);
   });
 
   test('PanelStatus reads GET /api/status', () {

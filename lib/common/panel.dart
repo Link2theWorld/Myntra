@@ -1,12 +1,34 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:crypto/crypto.dart';
 
 enum PanelLinkIssue { notPanelLink, url, token, fingerprint }
+
+enum PanelSshIssue {
+  connection,
+  hostKeyMismatch,
+  authFailed,
+  channelFailed,
+  invalidKey,
+}
 
 class PanelListSaveException implements Exception {
   const PanelListSaveException();
 
   @override
   String toString() => 'PanelListSaveException';
+}
+
+class PanelSshException implements Exception {
+  const PanelSshException(this.issue, [this.detail = '']);
+
+  final PanelSshIssue issue;
+  final String detail;
+
+  @override
+  String toString() => 'PanelSshException(${issue.name})';
 }
 
 class PanelLinkException implements Exception {
@@ -16,6 +38,360 @@ class PanelLinkException implements Exception {
 
   @override
   String toString() => 'PanelLinkException(${issue.name})';
+}
+
+class PanelSecrets {
+  const PanelSecrets({required this.token, this.privateKey = ''});
+
+  final String token;
+  final String privateKey;
+
+  String encode() {
+    if (privateKey.isEmpty) {
+      return token;
+    }
+    return json.encode({'token': token, 'privateKey': privateKey});
+  }
+
+  static PanelSecrets? decode(String? raw) {
+    if (raw == null || raw.isEmpty) {
+      return null;
+    }
+    if (!raw.startsWith('{')) {
+      return PanelSecrets(token: raw);
+    }
+    try {
+      final decoded = json.decode(raw);
+      if (decoded is! Map) {
+        return null;
+      }
+      final token = decoded['token'];
+      final privateKey = decoded['privateKey'];
+      if (token is! String || token.isEmpty) {
+        return null;
+      }
+      if (privateKey != null && privateKey is! String) {
+        return null;
+      }
+      return PanelSecrets(token: token, privateKey: privateKey ?? '');
+    } on FormatException {
+      return null;
+    }
+  }
+
+  @override
+  String toString() => 'PanelSecrets(hasKey: ${privateKey.isNotEmpty})';
+}
+
+class PanelAddress {
+  const PanelAddress({required this.host, required this.port});
+
+  final String host;
+  final int port;
+
+  bool get isIpv6 => host.contains(':');
+
+  String get hostHeader => isIpv6 ? '[$host]:$port' : '$host:$port';
+
+  static PanelAddress? tryParse(String raw) {
+    final value = raw.trim();
+    if (value.isEmpty ||
+        value.contains(RegExp(r'[\s/\\?#\x00-\x1f\x7f]')) ||
+        value.contains('://')) {
+      return null;
+    }
+    final String hostPart;
+    final String portPart;
+    if (value.startsWith('[')) {
+      final end = value.indexOf(']:');
+      if (end <= 1) {
+        return null;
+      }
+      hostPart = value.substring(1, end);
+      portPart = value.substring(end + 2);
+      final ip = InternetAddress.tryParse(hostPart);
+      if (ip == null || ip.type != InternetAddressType.IPv6) {
+        return null;
+      }
+    } else {
+      final colon = value.indexOf(':');
+      if (colon <= 0 || colon != value.lastIndexOf(':')) {
+        return null;
+      }
+      hostPart = value.substring(0, colon);
+      portPart = value.substring(colon + 1);
+      if (!_isValidHostOrIpv4(hostPart)) {
+        return null;
+      }
+    }
+    final port = _parsePort(portPart);
+    if (port == null) {
+      return null;
+    }
+    return PanelAddress(host: hostPart.toLowerCase(), port: port);
+  }
+}
+
+class PinnedHostKey {
+  PinnedHostKey._({
+    required this.type,
+    required this.blob,
+    required this.canonical,
+    required this.sha256FingerprintBytes,
+  });
+
+  static const supportedTypes = {
+    'ssh-ed25519',
+    'ecdsa-sha2-nistp256',
+    'ecdsa-sha2-nistp384',
+    'ecdsa-sha2-nistp521',
+    'ssh-rsa',
+  };
+
+  final String type;
+  final Uint8List blob;
+  final String canonical;
+  final Uint8List sha256FingerprintBytes;
+
+  List<String> get allowedNegotiatedTypes => switch (type) {
+    'ssh-rsa' => const ['rsa-sha2-512', 'rsa-sha2-256'],
+    _ => [type],
+  };
+
+  bool verifyFingerprint(String negotiatedType, Uint8List presented) =>
+      allowedNegotiatedTypes.contains(negotiatedType) &&
+      constantTimeBytesEqual(sha256FingerprintBytes, presented);
+
+  bool matchesBlob(Uint8List presented) =>
+      constantTimeBytesEqual(blob, presented);
+
+  static PinnedHostKey? tryParse(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty || trimmed.contains('\n') || trimmed.contains('\r')) {
+      return null;
+    }
+    final parts = trimmed.split(RegExp(r'\s+'));
+    if (parts.length < 2) {
+      return null;
+    }
+    final type = parts[0];
+    if (!supportedTypes.contains(type)) {
+      return null;
+    }
+    final Uint8List blob;
+    try {
+      blob = base64.decode(parts[1]);
+    } on FormatException {
+      return null;
+    }
+    if (!_validHostKeyBlob(type, blob)) {
+      return null;
+    }
+    final digest = sha256.convert(blob).bytes;
+    final encodedDigest = base64.encode(digest).replaceAll('=', '');
+    return PinnedHostKey._(
+      type: type,
+      blob: blob,
+      canonical: '$type ${base64.encode(blob)}',
+      sha256FingerprintBytes: Uint8List.fromList(
+        utf8.encode('SHA256:$encodedDigest'),
+      ),
+    );
+  }
+}
+
+bool constantTimeBytesEqual(List<int> a, List<int> b) {
+  if (a.length != b.length) {
+    return false;
+  }
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff == 0;
+}
+
+bool _validHostKeyBlob(String expectedType, Uint8List blob) {
+  final view = ByteData.sublistView(blob);
+  var offset = 0;
+
+  Uint8List? readField() {
+    if (offset + 4 > blob.length) {
+      return null;
+    }
+    final length = view.getUint32(offset);
+    offset += 4;
+    if (length > blob.length - offset) {
+      return null;
+    }
+    final field = Uint8List.sublistView(blob, offset, offset + length);
+    offset += length;
+    return field;
+  }
+
+  final typeBytes = readField();
+  if (typeBytes == null) {
+    return false;
+  }
+  final embeddedType = utf8.decode(typeBytes, allowMalformed: true);
+  if (embeddedType != expectedType) {
+    return false;
+  }
+  switch (expectedType) {
+    case 'ssh-ed25519':
+      final key = readField();
+      return key != null && key.length == 32 && offset == blob.length;
+    case 'ecdsa-sha2-nistp256':
+    case 'ecdsa-sha2-nistp384':
+    case 'ecdsa-sha2-nistp521':
+      final curveBytes = readField();
+      final point = readField();
+      if (curveBytes == null || point == null || offset != blob.length) {
+        return false;
+      }
+      final curve = utf8.decode(curveBytes, allowMalformed: true);
+      final expectedCurve = expectedType.substring('ecdsa-sha2-'.length);
+      final expectedPointLength = switch (expectedCurve) {
+        'nistp256' => 65,
+        'nistp384' => 97,
+        'nistp521' => 133,
+        _ => 0,
+      };
+      return curve == expectedCurve &&
+          point.length == expectedPointLength &&
+          point.first == 0x04;
+    case 'ssh-rsa':
+      final e = readField();
+      final n = readField();
+      return e != null &&
+          e.isNotEmpty &&
+          n != null &&
+          n.length >= 64 &&
+          offset == blob.length;
+    default:
+      return false;
+  }
+}
+
+final _hostname = RegExp(
+  r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$',
+);
+
+bool _isValidHostOrIpv4(String value) {
+  if (value.isEmpty || value.length > 253) {
+    return false;
+  }
+  final ip = InternetAddress.tryParse(value);
+  if (ip != null) {
+    return ip.type == InternetAddressType.IPv4;
+  }
+  return _hostname.hasMatch(value);
+}
+
+int? _parsePort(String value) {
+  if (!RegExp(r'^[0-9]+$').hasMatch(value)) {
+    return null;
+  }
+  final port = int.tryParse(value);
+  return port != null && port >= 1 && port <= 65535 ? port : null;
+}
+
+String? normalizeSshHost(String raw) {
+  final value = raw.trim();
+  if (value.isEmpty || value.contains(RegExp(r'[\s/\\?#@\x00-\x1f\x7f]'))) {
+    return null;
+  }
+  if (value.startsWith('[') && value.endsWith(']')) {
+    final inner = value.substring(1, value.length - 1);
+    final ip = InternetAddress.tryParse(inner);
+    return ip != null && ip.type == InternetAddressType.IPv6
+        ? inner.toLowerCase()
+        : null;
+  }
+  final ip = InternetAddress.tryParse(value);
+  if (ip != null) {
+    return value.toLowerCase();
+  }
+  final normalized = value.endsWith('.')
+      ? value.substring(0, value.length - 1)
+      : value;
+  if (normalized.isEmpty ||
+      normalized.length > 253 ||
+      !_hostname.hasMatch(normalized)) {
+    return null;
+  }
+  return normalized.toLowerCase();
+}
+
+bool isPublicBaseUrl(String raw) {
+  final base = normalizePanelUrl(raw);
+  if (base == null) {
+    return false;
+  }
+  final host = Uri.parse(base).host.toLowerCase();
+  if (host == 'localhost' || host == '127.0.0.1' || host == '::1') {
+    return false;
+  }
+  final ip = InternetAddress.tryParse(host);
+  return ip == null || !ip.isLoopback;
+}
+
+/// Relative path and query (without leading slash) for fetching a visitor's
+/// `format=myntra` subscription through an SSH panel tunnel.
+String? panelSubscriptionPath(String shareUrl) {
+  final trimmed = shareUrl.trim();
+  if (trimmed.isEmpty) {
+    return null;
+  }
+  final uri = Uri.tryParse(trimmed);
+  if (uri == null || uri.path.isEmpty) {
+    return null;
+  }
+  if (uri.hasScheme && !(uri.isScheme('http') || uri.isScheme('https'))) {
+    return null;
+  }
+  final path = uri.path.startsWith('/') ? uri.path.substring(1) : uri.path;
+  if (path.isEmpty) {
+    return null;
+  }
+  final query = Uri(
+    queryParameters: {...uri.queryParameters, 'format': 'myntra'},
+  ).query;
+  return '$path?$query';
+}
+
+/// Resolves [shareUrl] onto a public [subscriptionBaseUrl] when the panel
+/// advertises one, always requesting `format=myntra`.
+String? panelPublicSubscriptionUrl(
+  String subscriptionBaseUrl,
+  String shareUrl,
+) {
+  final base = normalizePanelUrl(subscriptionBaseUrl);
+  if (base == null || !isPublicBaseUrl(base)) {
+    return null;
+  }
+  final baseUri = Uri.parse(base);
+  final share = Uri.tryParse(shareUrl.trim());
+  if (share == null || share.path.isEmpty) {
+    return null;
+  }
+  if (share.hasScheme &&
+      (share.isScheme('http') || share.isScheme('https')) &&
+      share.host.isNotEmpty &&
+      isPublicBaseUrl(share.origin)) {
+    return panelSubscriptionUrl(base, share.toString());
+  }
+  final prefix = baseUri.path;
+  final rawPath = share.path.startsWith('/') ? share.path : '/${share.path}';
+  final fullPath = prefix.isNotEmpty && !rawPath.startsWith('$prefix/')
+      ? '$prefix$rawPath'
+      : rawPath;
+  return baseUri
+      .replace(
+        path: fullPath,
+        queryParameters: {...share.queryParameters, 'format': 'myntra'},
+      )
+      .toString();
 }
 
 /// What a `myntra://panel` connection code carries.

@@ -58,6 +58,7 @@ class SystemAction extends _$SystemAction {
     await Future.wait([
       ?saveOperation,
       bootGuard.markClosed(),
+      closeAllPanelBrowserForwards(),
       ?systemProxyQueue?.close(),
     ]);
   }

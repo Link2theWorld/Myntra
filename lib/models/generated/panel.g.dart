@@ -9,17 +9,52 @@ part of '../panel.dart';
 _PanelServer _$PanelServerFromJson(Map<String, dynamic> json) => _PanelServer(
   id: json['id'] as String,
   name: json['name'] as String,
-  url: json['url'] as String,
+  transport:
+      $enumDecodeNullable(_$PanelTransportEnumMap, json['transport']) ??
+      PanelTransport.direct,
+  url: json['url'] as String? ?? '',
   fingerprint: json['fingerprint'] as String? ?? '',
+  sshHost: json['sshHost'] as String? ?? '',
+  sshPort: (json['sshPort'] as num?)?.toInt() ?? 22,
+  sshUser: json['sshUser'] as String? ?? '',
+  sshHostKey: json['sshHostKey'] as String? ?? '',
+  panelAddress: json['panelAddress'] as String? ?? '',
+  visitorProfiles:
+      (json['visitorProfiles'] as Map<String, dynamic>?)?.map(
+        (k, e) => MapEntry(int.parse(k), (e as num).toInt()),
+      ) ??
+      const {},
 );
 
 Map<String, dynamic> _$PanelServerToJson(_PanelServer instance) =>
     <String, dynamic>{
       'id': instance.id,
       'name': instance.name,
+      'transport': _$PanelTransportEnumMap[instance.transport]!,
       'url': instance.url,
       'fingerprint': instance.fingerprint,
+      'sshHost': instance.sshHost,
+      'sshPort': instance.sshPort,
+      'sshUser': instance.sshUser,
+      'sshHostKey': instance.sshHostKey,
+      'panelAddress': instance.panelAddress,
+      'visitorProfiles': instance.visitorProfiles.map(
+        (k, e) => MapEntry(k.toString(), e),
+      ),
     };
+
+const _$PanelTransportEnumMap = {
+  PanelTransport.direct: 'direct',
+  PanelTransport.ssh: 'ssh',
+};
+
+_PanelSettings _$PanelSettingsFromJson(Map<String, dynamic> json) =>
+    _PanelSettings(
+      subscriptionBaseUrl: json['subscriptionBaseUrl'] as String? ?? '',
+    );
+
+Map<String, dynamic> _$PanelSettingsToJson(_PanelSettings instance) =>
+    <String, dynamic>{'subscriptionBaseUrl': instance.subscriptionBaseUrl};
 
 _PanelStatus _$PanelStatusFromJson(Map<String, dynamic> json) => _PanelStatus(
   lineCount: (json['lineCount'] as num).toInt(),

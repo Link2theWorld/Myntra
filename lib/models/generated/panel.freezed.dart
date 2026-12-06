@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PanelServer {
 
- String get id; String get name; String get url; String get fingerprint;
+ String get id; String get name; PanelTransport get transport; String get url; String get fingerprint; String get sshHost; int get sshPort; String get sshUser; String get sshHostKey; String get panelAddress; Map<int, int> get visitorProfiles;
 /// Create a copy of PanelServer
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $PanelServerCopyWith<PanelServer> get copyWith => _$PanelServerCopyWithImpl<Pane
 @override
 bool operator ==(Object other) {
   final _this = this as PanelServer;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PanelServer&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.url, _this.url) || other.url == _this.url)&&(identical(other.fingerprint, _this.fingerprint) || other.fingerprint == _this.fingerprint));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PanelServer&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.transport, _this.transport) || other.transport == _this.transport)&&(identical(other.url, _this.url) || other.url == _this.url)&&(identical(other.fingerprint, _this.fingerprint) || other.fingerprint == _this.fingerprint)&&(identical(other.sshHost, _this.sshHost) || other.sshHost == _this.sshHost)&&(identical(other.sshPort, _this.sshPort) || other.sshPort == _this.sshPort)&&(identical(other.sshUser, _this.sshUser) || other.sshUser == _this.sshUser)&&(identical(other.sshHostKey, _this.sshHostKey) || other.sshHostKey == _this.sshHostKey)&&(identical(other.panelAddress, _this.panelAddress) || other.panelAddress == _this.panelAddress)&&const DeepCollectionEquality().equals(other.visitorProfiles, _this.visitorProfiles));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PanelServer;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.url,_this.fingerprint);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.transport,_this.url,_this.fingerprint,_this.sshHost,_this.sshPort,_this.sshUser,_this.sshHostKey,_this.panelAddress,const DeepCollectionEquality().hash(_this.visitorProfiles));
 }
 
 @override
 String toString() {
   final _this = this as PanelServer;
-  return 'PanelServer(id: ${_this.id}, name: ${_this.name}, url: ${_this.url}, fingerprint: ${_this.fingerprint})';
+  return 'PanelServer(id: ${_this.id}, name: ${_this.name}, transport: ${_this.transport}, url: ${_this.url}, fingerprint: ${_this.fingerprint}, sshHost: ${_this.sshHost}, sshPort: ${_this.sshPort}, sshUser: ${_this.sshUser}, sshHostKey: ${_this.sshHostKey}, panelAddress: ${_this.panelAddress}, visitorProfiles: ${_this.visitorProfiles})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $PanelServerCopyWith<$Res>  {
   factory $PanelServerCopyWith(PanelServer value, $Res Function(PanelServer) _then) = _$PanelServerCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, String url, String fingerprint
+ String id, String name, PanelTransport transport, String url, String fingerprint, String sshHost, int sshPort, String sshUser, String sshHostKey, String panelAddress, Map<int, int> visitorProfiles
 });
 
 
@@ -71,13 +71,20 @@ class _$PanelServerCopyWithImpl<$Res>
 
 /// Create a copy of PanelServer
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? url = null,Object? fingerprint = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? transport = null,Object? url = null,Object? fingerprint = null,Object? sshHost = null,Object? sshPort = null,Object? sshUser = null,Object? sshHostKey = null,Object? panelAddress = null,Object? visitorProfiles = null,}) {
   return _then(PanelServer(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,transport: null == transport ? _self.transport : transport // ignore: cast_nullable_to_non_nullable
+as PanelTransport,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
 as String,fingerprint: null == fingerprint ? _self.fingerprint : fingerprint // ignore: cast_nullable_to_non_nullable
-as String,
+as String,sshHost: null == sshHost ? _self.sshHost : sshHost // ignore: cast_nullable_to_non_nullable
+as String,sshPort: null == sshPort ? _self.sshPort : sshPort // ignore: cast_nullable_to_non_nullable
+as int,sshUser: null == sshUser ? _self.sshUser : sshUser // ignore: cast_nullable_to_non_nullable
+as String,sshHostKey: null == sshHostKey ? _self.sshHostKey : sshHostKey // ignore: cast_nullable_to_non_nullable
+as String,panelAddress: null == panelAddress ? _self.panelAddress : panelAddress // ignore: cast_nullable_to_non_nullable
+as String,visitorProfiles: null == visitorProfiles ? _self.visitorProfiles : visitorProfiles // ignore: cast_nullable_to_non_nullable
+as Map<int, int>,
   ));
 }
 
@@ -162,10 +169,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String url,  String fingerprint)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  PanelTransport transport,  String url,  String fingerprint,  String sshHost,  int sshPort,  String sshUser,  String sshHostKey,  String panelAddress,  Map<int, int> visitorProfiles)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PanelServer() when $default != null:
-return $default(_that.id,_that.name,_that.url,_that.fingerprint);case _:
+return $default(_that.id,_that.name,_that.transport,_that.url,_that.fingerprint,_that.sshHost,_that.sshPort,_that.sshUser,_that.sshHostKey,_that.panelAddress,_that.visitorProfiles);case _:
   return orElse();
 
 }
@@ -183,10 +190,10 @@ return $default(_that.id,_that.name,_that.url,_that.fingerprint);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String url,  String fingerprint)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  PanelTransport transport,  String url,  String fingerprint,  String sshHost,  int sshPort,  String sshUser,  String sshHostKey,  String panelAddress,  Map<int, int> visitorProfiles)  $default,) {final _that = this;
 switch (_that) {
 case _PanelServer():
-return $default(_that.id,_that.name,_that.url,_that.fingerprint);case _:
+return $default(_that.id,_that.name,_that.transport,_that.url,_that.fingerprint,_that.sshHost,_that.sshPort,_that.sshUser,_that.sshHostKey,_that.panelAddress,_that.visitorProfiles);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -203,10 +210,10 @@ return $default(_that.id,_that.name,_that.url,_that.fingerprint);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String url,  String fingerprint)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  PanelTransport transport,  String url,  String fingerprint,  String sshHost,  int sshPort,  String sshUser,  String sshHostKey,  String panelAddress,  Map<int, int> visitorProfiles)?  $default,) {final _that = this;
 switch (_that) {
 case _PanelServer() when $default != null:
-return $default(_that.id,_that.name,_that.url,_that.fingerprint);case _:
+return $default(_that.id,_that.name,_that.transport,_that.url,_that.fingerprint,_that.sshHost,_that.sshPort,_that.sshUser,_that.sshHostKey,_that.panelAddress,_that.visitorProfiles);case _:
   return null;
 
 }
@@ -218,13 +225,26 @@ return $default(_that.id,_that.name,_that.url,_that.fingerprint);case _:
 @JsonSerializable()
 
 class _PanelServer implements PanelServer {
-  const _PanelServer({required this.id, required this.name, required this.url, this.fingerprint = ''});
+  const _PanelServer({required this.id, required this.name, this.transport = PanelTransport.direct, this.url = '', this.fingerprint = '', this.sshHost = '', this.sshPort = 22, this.sshUser = '', this.sshHostKey = '', this.panelAddress = '',  Map<int, int> visitorProfiles = const {}}): _visitorProfiles = visitorProfiles;
   factory _PanelServer.fromJson(Map<String, dynamic> json) => _$PanelServerFromJson(json);
 
 @override final  String id;
 @override final  String name;
-@override final  String url;
+@override@JsonKey() final  PanelTransport transport;
+@override@JsonKey() final  String url;
 @override@JsonKey() final  String fingerprint;
+@override@JsonKey() final  String sshHost;
+@override@JsonKey() final  int sshPort;
+@override@JsonKey() final  String sshUser;
+@override@JsonKey() final  String sshHostKey;
+@override@JsonKey() final  String panelAddress;
+ final  Map<int, int> _visitorProfiles;
+@override@JsonKey() Map<int, int> get visitorProfiles {
+  if (_visitorProfiles is EqualUnmodifiableMapView) return _visitorProfiles;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_visitorProfiles);
+}
+
 
 /// Create a copy of PanelServer
 /// with the given fields replaced by the non-null parameter values.
@@ -239,18 +259,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PanelServer&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.url, url) || other.url == url)&&(identical(other.fingerprint, fingerprint) || other.fingerprint == fingerprint));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PanelServer&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.transport, transport) || other.transport == transport)&&(identical(other.url, url) || other.url == url)&&(identical(other.fingerprint, fingerprint) || other.fingerprint == fingerprint)&&(identical(other.sshHost, sshHost) || other.sshHost == sshHost)&&(identical(other.sshPort, sshPort) || other.sshPort == sshPort)&&(identical(other.sshUser, sshUser) || other.sshUser == sshUser)&&(identical(other.sshHostKey, sshHostKey) || other.sshHostKey == sshHostKey)&&(identical(other.panelAddress, panelAddress) || other.panelAddress == panelAddress)&&const DeepCollectionEquality().equals(other.visitorProfiles, _visitorProfiles));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,url,fingerprint);
+    return Object.hash(runtimeType,id,name,transport,url,fingerprint,sshHost,sshPort,sshUser,sshHostKey,panelAddress,const DeepCollectionEquality().hash(_visitorProfiles));
 }
 
 @override
 String toString() {
-    return 'PanelServer(id: $id, name: $name, url: $url, fingerprint: $fingerprint)';
+    return 'PanelServer(id: $id, name: $name, transport: $transport, url: $url, fingerprint: $fingerprint, sshHost: $sshHost, sshPort: $sshPort, sshUser: $sshUser, sshHostKey: $sshHostKey, panelAddress: $panelAddress, visitorProfiles: $visitorProfiles)';
 }
 
 
@@ -261,7 +281,7 @@ abstract mixin class _$PanelServerCopyWith<$Res> implements $PanelServerCopyWith
   factory _$PanelServerCopyWith(_PanelServer value, $Res Function(_PanelServer) _then) = __$PanelServerCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, String url, String fingerprint
+ String id, String name, PanelTransport transport, String url, String fingerprint, String sshHost, int sshPort, String sshUser, String sshHostKey, String panelAddress, Map<int, int> visitorProfiles
 });
 
 
@@ -278,12 +298,289 @@ class __$PanelServerCopyWithImpl<$Res>
 
 /// Create a copy of PanelServer
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? url = null,Object? fingerprint = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? transport = null,Object? url = null,Object? fingerprint = null,Object? sshHost = null,Object? sshPort = null,Object? sshUser = null,Object? sshHostKey = null,Object? panelAddress = null,Object? visitorProfiles = null,}) {
   return _then(_PanelServer(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
+as String,transport: null == transport ? _self.transport : transport // ignore: cast_nullable_to_non_nullable
+as PanelTransport,url: null == url ? _self.url : url // ignore: cast_nullable_to_non_nullable
 as String,fingerprint: null == fingerprint ? _self.fingerprint : fingerprint // ignore: cast_nullable_to_non_nullable
+as String,sshHost: null == sshHost ? _self.sshHost : sshHost // ignore: cast_nullable_to_non_nullable
+as String,sshPort: null == sshPort ? _self.sshPort : sshPort // ignore: cast_nullable_to_non_nullable
+as int,sshUser: null == sshUser ? _self.sshUser : sshUser // ignore: cast_nullable_to_non_nullable
+as String,sshHostKey: null == sshHostKey ? _self.sshHostKey : sshHostKey // ignore: cast_nullable_to_non_nullable
+as String,panelAddress: null == panelAddress ? _self.panelAddress : panelAddress // ignore: cast_nullable_to_non_nullable
+as String,visitorProfiles: null == visitorProfiles ? _self._visitorProfiles : visitorProfiles // ignore: cast_nullable_to_non_nullable
+as Map<int, int>,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$PanelSettings {
+
+ String get subscriptionBaseUrl;
+/// Create a copy of PanelSettings
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PanelSettingsCopyWith<PanelSettings> get copyWith => _$PanelSettingsCopyWithImpl<PanelSettings>(this as PanelSettings, _$identity);
+
+  /// Serializes this PanelSettings to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as PanelSettings;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PanelSettings&&(identical(other.subscriptionBaseUrl, _this.subscriptionBaseUrl) || other.subscriptionBaseUrl == _this.subscriptionBaseUrl));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as PanelSettings;
+  return Object.hash(runtimeType,_this.subscriptionBaseUrl);
+}
+
+@override
+String toString() {
+  final _this = this as PanelSettings;
+  return 'PanelSettings(subscriptionBaseUrl: ${_this.subscriptionBaseUrl})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PanelSettingsCopyWith<$Res>  {
+  factory $PanelSettingsCopyWith(PanelSettings value, $Res Function(PanelSettings) _then) = _$PanelSettingsCopyWithImpl;
+@useResult
+$Res call({
+ String subscriptionBaseUrl
+});
+
+
+
+
+}
+/// @nodoc
+class _$PanelSettingsCopyWithImpl<$Res>
+    implements $PanelSettingsCopyWith<$Res> {
+  _$PanelSettingsCopyWithImpl(this._self, this._then);
+
+  final PanelSettings _self;
+  final $Res Function(PanelSettings) _then;
+
+/// Create a copy of PanelSettings
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? subscriptionBaseUrl = null,}) {
+  return _then(PanelSettings(
+subscriptionBaseUrl: null == subscriptionBaseUrl ? _self.subscriptionBaseUrl : subscriptionBaseUrl // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [PanelSettings].
+extension PanelSettingsPatterns on PanelSettings {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PanelSettings value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PanelSettings() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PanelSettings value)  $default,){
+final _that = this;
+switch (_that) {
+case _PanelSettings():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PanelSettings value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PanelSettings() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String subscriptionBaseUrl)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PanelSettings() when $default != null:
+return $default(_that.subscriptionBaseUrl);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String subscriptionBaseUrl)  $default,) {final _that = this;
+switch (_that) {
+case _PanelSettings():
+return $default(_that.subscriptionBaseUrl);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String subscriptionBaseUrl)?  $default,) {final _that = this;
+switch (_that) {
+case _PanelSettings() when $default != null:
+return $default(_that.subscriptionBaseUrl);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _PanelSettings implements PanelSettings {
+  const _PanelSettings({this.subscriptionBaseUrl = ''});
+  factory _PanelSettings.fromJson(Map<String, dynamic> json) => _$PanelSettingsFromJson(json);
+
+@override@JsonKey() final  String subscriptionBaseUrl;
+
+/// Create a copy of PanelSettings
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PanelSettingsCopyWith<_PanelSettings> get copyWith => __$PanelSettingsCopyWithImpl<_PanelSettings>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$PanelSettingsToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PanelSettings&&(identical(other.subscriptionBaseUrl, subscriptionBaseUrl) || other.subscriptionBaseUrl == subscriptionBaseUrl));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,subscriptionBaseUrl);
+}
+
+@override
+String toString() {
+    return 'PanelSettings(subscriptionBaseUrl: $subscriptionBaseUrl)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PanelSettingsCopyWith<$Res> implements $PanelSettingsCopyWith<$Res> {
+  factory _$PanelSettingsCopyWith(_PanelSettings value, $Res Function(_PanelSettings) _then) = __$PanelSettingsCopyWithImpl;
+@override @useResult
+$Res call({
+ String subscriptionBaseUrl
+});
+
+
+
+
+}
+/// @nodoc
+class __$PanelSettingsCopyWithImpl<$Res>
+    implements _$PanelSettingsCopyWith<$Res> {
+  __$PanelSettingsCopyWithImpl(this._self, this._then);
+
+  final _PanelSettings _self;
+  final $Res Function(_PanelSettings) _then;
+
+/// Create a copy of PanelSettings
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? subscriptionBaseUrl = null,}) {
+  return _then(_PanelSettings(
+subscriptionBaseUrl: null == subscriptionBaseUrl ? _self.subscriptionBaseUrl : subscriptionBaseUrl // ignore: cast_nullable_to_non_nullable
 as String,
   ));
 }

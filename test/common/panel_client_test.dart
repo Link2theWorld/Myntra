@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -304,14 +305,41 @@ void main() {
     );
   });
 
-  test('errors never carry the token', () {
+  test(
+    'reads settings and fetches subscriptions without management auth',
+    () async {
+      final adapter = _Adapter({
+        'GET /mintyx/api/settings': _ok({
+          'subscriptionBaseUrl': 'https://sub.example.com',
+        }),
+        'GET /mintyx/sub/t0k': (
+          status: 200,
+          body: 'proxies:\n  - name: Tokyo\n',
+          contentType: 'text/plain',
+        ),
+      });
+      final api = _api(adapter);
+      expect(
+        (await api.settings()).subscriptionBaseUrl,
+        'https://sub.example.com',
+      );
+      final payload = await api.fetchSubscription('sub/t0k?format=myntra');
+      expect(utf8.decode(payload.bytes), contains('Tokyo'));
+      expect(adapter.requests.last.headers['authorization'], isNull);
+    },
+  );
+
+  test('errors never carry the token or private key', () {
     const errors = [
       PanelException(status: 401, code: 'unauthorized', message: 'bad token'),
       PanelCertificateException(presented: 'ab', pinned: 'cd'),
       PanelTokenMissingException(),
+      PanelSshException(PanelSshIssue.hostKeyMismatch),
+      PanelSshException(PanelSshIssue.authFailed),
     ];
     for (final error in errors) {
       expect('$error', isNot(contains('mtx_')));
+      expect('$error', isNot(contains('PRIVATE KEY')));
     }
   });
 }

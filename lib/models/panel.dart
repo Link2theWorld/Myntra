@@ -3,14 +3,23 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'generated/panel.freezed.dart';
 part 'generated/panel.g.dart';
 
-/// A Mintyx panel; its API token lives only in the system credential store.
+enum PanelTransport { direct, ssh }
+
+/// A Mintyx panel; its API token and SSH key live only in the system secret store.
 @freezed
 abstract class PanelServer with _$PanelServer {
   const factory PanelServer({
     required String id,
     required String name,
-    required String url,
+    @Default(PanelTransport.direct) PanelTransport transport,
+    @Default('') String url,
     @Default('') String fingerprint,
+    @Default('') String sshHost,
+    @Default(22) int sshPort,
+    @Default('') String sshUser,
+    @Default('') String sshHostKey,
+    @Default('') String panelAddress,
+    @Default({}) Map<int, int> visitorProfiles,
   }) = _PanelServer;
 
   factory PanelServer.fromJson(Map<String, Object?> json) =>
@@ -18,11 +27,23 @@ abstract class PanelServer with _$PanelServer {
 }
 
 extension PanelServerExt on PanelServer {
-  bool get isPlainHttp => Uri.tryParse(url)?.isScheme('http') ?? false;
+  bool get isSsh => transport == PanelTransport.ssh;
 
-  bool get isPinned => fingerprint.isNotEmpty;
+  bool get isPlainHttp =>
+      !isSsh && (Uri.tryParse(url)?.isScheme('http') ?? false);
 
-  String get host => Uri.tryParse(url)?.host ?? url;
+  bool get isPinned => isSsh ? sshHostKey.isNotEmpty : fingerprint.isNotEmpty;
+
+  String get host => isSsh ? sshHost : (Uri.tryParse(url)?.host ?? url);
+}
+
+@freezed
+abstract class PanelSettings with _$PanelSettings {
+  const factory PanelSettings({@Default('') String subscriptionBaseUrl}) =
+      _PanelSettings;
+
+  factory PanelSettings.fromJson(Map<String, Object?> json) =>
+      _$PanelSettingsFromJson(json);
 }
 
 /// Every field is required: a Mintyx panel always sends them, and pairing
