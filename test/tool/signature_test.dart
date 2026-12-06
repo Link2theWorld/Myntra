@@ -15,9 +15,9 @@ void main() {
   tearDown(() => temp.deleteSync(recursive: true));
 
   void writeRelease() {
-    File(p.join(temp.path, 'Myntra-1.2.3-SHA256SUMS')).writeAsStringSync(
-      '${'a' * 64}  Myntra-1.2.3-macos-arm64.dmg\n',
-    );
+    File(
+      p.join(temp.path, 'Myntra-1.2.3-SHA256SUMS'),
+    ).writeAsStringSync('${'a' * 64}  Myntra-1.2.3-macos-arm64.dmg\n');
     File(p.join(temp.path, manifestName)).writeAsStringSync(
       '{"artifacts": [{"name": "Myntra-1.2.3-macos-arm64.dmg", '
       '"sha256": "${'a' * 64}", "size": 1, "line": "dev", '
@@ -71,10 +71,9 @@ void main() {
 
     final publicKey = await writeSigningKey(path, root: Directory.current.path);
 
-    final signature = await signReleaseChecksums(
-      const [1],
-      File(path).readAsStringSync(),
-    );
+    final signature = await signReleaseChecksums(const [
+      1,
+    ], File(path).readAsStringSync());
     expect(
       await verifyReleaseChecksums(const [1], signature, publicKey: publicKey),
       isTrue,
