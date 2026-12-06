@@ -190,8 +190,8 @@ own files, which the Windows portable zip, a folder the user picked and the self
 user. On Windows, where those files are an administrator's, a same-account process can therefore no longer start a Core
 against a pipe of its own and drive it, which is how it could lift the kill switch or read any path through `core.init`,
 `config.read`, `profile.base`, `profile.outbounds` and a `config.setup` or `profile.build` base. macOS has no such case:
-the check there compares names, not the files the two processes run, so it turns away a host that is not trying to pass
-it, not a same-account program that is, wherever the app is installed. `MyntraCore --release-kill-switch`,
+the check there does not hold against a same-account program, wherever the app is installed.
+`MyntraCore --release-kill-switch`,
 `--allow-direct` and `--strict-off` on macOS run only with a real uid of 0, so the setuid bit alone does not release the
 block or loosen strict mode; the app asks for an administrator through `osascript` instead. What no per-connection check
 closes is code running inside the app itself (injection, a debugger, the app driven by its arguments or its window),
