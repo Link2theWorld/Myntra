@@ -127,6 +127,32 @@ void main() {
     expect(find.text('SSIDs are empty'), findsNothing);
   });
 
+  testWidgets('editing an excluded SSID keeps its list position', (
+    tester,
+  ) async {
+    await pumpView(tester, ssids: ['Home', 'Office', 'Guest']);
+
+    await tester.tap(find.text('Office'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit SSID'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField), 'New Office');
+    final labels = AppLocalizations.of(
+      tester.element(find.byType(OnDemandView)),
+    );
+    await tester.tap(find.text(labels.submit));
+    await tester.pumpAndSettle();
+
+    expect(container.read(excludeSSIDsProvider), [
+      'Home',
+      'New Office',
+      'Guest',
+    ]);
+    expect(
+      tester.getTopLeft(find.text('New Office')).dy,
+      lessThan(tester.getTopLeft(find.text('Guest')).dy),
+    );
+  }, timeout: const Timeout(Duration(seconds: 15)));
+
   testWidgets('selecting an item swaps the header into selection mode', (
     tester,
   ) async {
