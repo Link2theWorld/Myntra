@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:fl_clash/common/cidr.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,6 +70,20 @@ void main() {
     ]) {
       expect(lanAllowCidr(value), isNull, reason: value);
     }
+  });
+
+  test('the LAN ranges are the ones the core blocks', () {
+    final source = File('core/killswitch/killswitch.go').readAsStringSync();
+    final block = RegExp(
+      r'var LocalPrefixes = \[\]netip\.Prefix\{(.*?)\n\}',
+      dotAll: true,
+    ).firstMatch(source)!.group(1)!;
+    expect(
+      RegExp(
+        r'MustParsePrefix\("([^"]+)"\)',
+      ).allMatches(block).map((match) => match.group(1)),
+      lanPrefixes,
+    );
   });
 
   test('merges overlapping blocks and ignores what does not parse', () {
