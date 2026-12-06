@@ -176,6 +176,9 @@ the file's header:
 bash tool/update_as132203.sh
 ```
 
+China-direct domain (`cn` + `tencent`) and CN IP rules are embedded as compact `.mrs` files in `core/geodata/`; refresh
+them from `MetaCubeX/meta-rules-dat` with `bash tool/update_china_geodata.sh` (or `go generate ./core`).
+
 ## Testing
 
 Tests use `package:test/test.dart` for pure Dart logic and `flutter_test` for provider and widget tests. `mocktail` is the mocking framework.

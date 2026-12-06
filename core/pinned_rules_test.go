@@ -255,7 +255,7 @@ func TestLockdownDownloadsTheKeptProvidersThroughTheSelectedServer(t *testing.T)
 }
 
 func TestLockdownKeepsThePinsAcrossARoutingSwitch(t *testing.T) {
-	withShippedGeodata(t)
+	withEmptyHomeDir(t)
 	loadPinningProfile(t, pinningProfile)
 
 	global := parsedLockdownRules(t, routingGlobal)

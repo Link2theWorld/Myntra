@@ -7,7 +7,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/metacubex/mihomo/component/mmdb"
 	"github.com/metacubex/mihomo/config"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/tunnel"
@@ -142,9 +141,13 @@ func TestLockdownRoutingFollowsTheHostMode(t *testing.T) {
 	if routingOf(tunnel.Rule) != routingChina {
 		t.Error("rule mode is Myntra's China-direct routing")
 	}
-	china := lockdownRules(routingChina)
-	if !slices.Contains(china, "GEOSITE,cn,DIRECT") || china[len(china)-1] != "MATCH,"+lockdownGroup {
-		t.Errorf("china rules = %v", china)
+	china := parsedLockdownRules(t, routingChina)
+	hasGeoSite := slices.ContainsFunc(china, func(rule C.Rule) bool {
+		return rule.RuleType() == C.GEOSITE && rule.Payload() == "cn" && rule.Adapter() == "DIRECT"
+	})
+	last := china[len(china)-1]
+	if !hasGeoSite || last.RuleType() != C.MATCH || last.Adapter() != lockdownGroup {
+		t.Errorf("china rules missing embedded cn geosite or trailing MATCH,%s", lockdownGroup)
 	}
 }
 
@@ -172,45 +175,33 @@ func TestLockdownChinaRoutingListsTencentOverseasDirect(t *testing.T) {
 	if len(as132203Prefixes) == 0 {
 		t.Fatal("no AS132203 prefixes")
 	}
-	want := []string{"GEOSITE,tencent,DIRECT"}
 	for _, text := range as132203Prefixes {
 		prefix, err := netip.ParsePrefix(text)
 		if err != nil || !prefix.Addr().Is4() || prefix != prefix.Masked() {
 			t.Errorf("AS132203 prefix %q is not a masked IPv4 prefix", text)
 		}
-		want = append(want, "IP-CIDR,"+text+",DIRECT,no-resolve")
 	}
 
-	china := lockdownRules(routingChina)
+	china := parsedLockdownRules(t, routingChina)
 
-	udp := slices.Index(china, "NETWORK,UDP,"+udpCarrierName)
-	for _, rule := range want {
-		if at := slices.Index(china, rule); at < 0 || at > udp {
-			t.Errorf("%s sits at %d, want it before the UDP carrier at %d", rule, at, udp)
-		}
+	udp := slices.IndexFunc(china, func(rule C.Rule) bool {
+		return rule.RuleType() == C.Network && rule.Adapter() == udpCarrierName
+	})
+	asIdx := slices.IndexFunc(china, func(rule C.Rule) bool {
+		return rule.RuleType() == C.IPCIDR && rule.Payload() == "AS132203" && rule.Adapter() == "DIRECT"
+	})
+	if asIdx < 0 || asIdx > udp {
+		t.Errorf("AS132203 rule sits at %d, want it before the UDP carrier at %d", asIdx, udp)
 	}
 }
 
-func withShippedGeodata(t *testing.T) {
+func withEmptyHomeDir(t *testing.T) string {
 	t.Helper()
 	home := t.TempDir()
-	for _, name := range []string{"GEOSITE.dat", "GEOIP.metadb"} {
-		data, err := os.ReadFile(filepath.Join("..", "assets", "data", name))
-		if err != nil {
-			t.Fatalf("shipped geodata: %v", err)
-		}
-		if err := os.WriteFile(filepath.Join(home, name), data, 0o600); err != nil {
-			t.Fatalf("copy geodata: %v", err)
-		}
-		if name == "GEOIP.metadb" {
-			// Loaded from a path, the reader keeps the file mapped for the rest
-			// of the process, and Windows then cannot remove the temp dir.
-			mmdb.LoadFromBytes(data)
-		}
-	}
 	previous := C.Path.HomeDir()
 	C.SetHomeDir(home)
 	t.Cleanup(func() { C.SetHomeDir(previous) })
+	return home
 }
 
 func parsedLockdownRules(t *testing.T, r routing) []C.Rule {
@@ -232,10 +223,9 @@ func routeOf(rules []C.Rule, metadata *C.Metadata) string {
 }
 
 func TestLockdownChinaRoutingDialsTencentOverseasDirect(t *testing.T) {
-	withShippedGeodata(t)
+	withEmptyHomeDir(t)
 	china := parsedLockdownRules(t, routingChina)
 	global := parsedLockdownRules(t, routingGlobal)
-	// The shipped geosite lists rumt-sg.com under tencent and not under cn.
 	tencent := []*C.Metadata{{NetWork: C.TCP, Host: "rumt-sg.com", DstPort: 443}}
 	for _, text := range as132203Prefixes {
 		addr := netip.MustParsePrefix(text).Addr()

@@ -118,7 +118,11 @@ func loadConfig(path string) (*config.Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	return withPlatformLimits(lockdownParsed(cfg)), nil
+	cfg, err = lockdownParsed(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return withPlatformLimits(cfg), nil
 }
 
 func withPlatformLimits(cfg *config.Config) *config.Config {
@@ -165,7 +169,11 @@ func applyConfig(params *SetupParams) error {
 		if fallbackErr != nil {
 			return err
 		}
-		cfg = lockdownParsed(fallback)
+		fallback, fallbackErr = lockdownParsed(fallback)
+		if fallbackErr != nil {
+			return err
+		}
+		cfg = fallback
 	}
 
 	currentConfig = cfg
