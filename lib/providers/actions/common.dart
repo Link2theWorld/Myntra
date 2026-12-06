@@ -868,6 +868,7 @@ class CommonAction extends _$CommonAction {
         tag: tag,
         name: updateAssetName(tag, asset),
         directory: source,
+        timeout: installedReleaseTimeout,
         keepSignedChecksums: true,
       );
     } catch (error) {

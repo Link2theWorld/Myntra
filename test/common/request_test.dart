@@ -607,6 +607,42 @@ void main() {
 
       await expectLater(download(request), throwsA(isA<DioException>()));
     });
+
+    test('drops a download that outlasts its timeout', () async {
+      final stopped = Completer<void>();
+      final stalled = StreamController<Uint8List>(onCancel: stopped.complete);
+      addTearDown(stalled.close);
+      final sums = '$digest  $name\n';
+      final signature = await signReleaseChecksums(
+        utf8.encode(sums),
+        key.privateKeySeed,
+      );
+      final request = requestAt({
+        sumsPath: () => ResponseBody.fromString(sums, 200),
+        signaturePath: () => ResponseBody.fromString(signature, 200),
+        '$release/$name': () => ResponseBody(stalled.stream, 200),
+      });
+
+      await expectLater(
+        request.downloadVerifiedRelease(
+          tag: 'v1.2.3',
+          name: name,
+          directory: directory.path,
+          timeout: const Duration(milliseconds: 100),
+        ),
+        throwsA(
+          isA<DioException>().having(
+            (error) => error.type,
+            'type',
+            DioExceptionType.receiveTimeout,
+          ),
+        ),
+      );
+      await stopped.future;
+      while (directory.listSync().isNotEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
   });
 
   group('downloadTarget', () {

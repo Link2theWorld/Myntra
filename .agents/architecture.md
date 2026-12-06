@@ -2114,7 +2114,8 @@ and step without building, for any platform.
   `updateSigningPublicKey`) and the installer against its exact SHA256SUMS entry, and runs that copy, held open without
   write or delete sharing, detached and breaking away from any job, as `/VERYSILENT … /updatefrom=<pid>
   /relaunch=helper`. A second request within ten minutes is refused. It keeps at most the installed and the target
-  release; a Helper that kept nothing yet gets the installed release from the app too, when the build carries its tag.
+  release; a Helper that kept nothing yet gets the installed release from the app too, when the build carries its tag
+  and the download ends within `installedReleaseTimeout`, since a quit waits on it.
 - The installer reads the owner SID from the old service's `ImagePath` before it unregisters the Helper and runs
   `MyntraHelperService.exe install --owner-sid <SID>` at `ssPostInstall`, or from `DeinitializeSetup` after a failure,
   so the Helper comes back for the same account without elevation. A SYSTEM installer cannot start the app in the
