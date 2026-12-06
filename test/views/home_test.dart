@@ -678,6 +678,41 @@ void main() {
       expect(fill.width, greaterThan(0));
     });
 
+    testWidgets('shows a small positive server quota without rounding it to '
+        'zero', (tester) async {
+      _useTallView(tester);
+      guard(const GuardStatus(state: GuardState.protected));
+      await tester.pumpWidget(
+        _app(
+          core: core,
+          groups: const [
+            Group(
+              name: myntraGroup,
+              type: GroupType.Selector,
+              now: 'T1',
+              hidden: false,
+              all: [Proxy(name: 'T1', type: 'Naive', server: 'tokyo')],
+            ),
+          ],
+          extra: [
+            serverQuotasProvider.overrideWithBuild(
+              (_, _) => const {
+                'tokyo': ServerQuota(resetDay: 1, limitGb: 0.025),
+              },
+            ),
+          ],
+        ),
+      );
+      await tester.pump();
+
+      final quotaRow = tester.widget<ServerQuotaRow>(
+        find.byType(ServerQuotaRow),
+      );
+      expect(quotaRow.host, 'tokyo');
+      final l10n = currentAppLocalizations;
+      expect(find.textContaining(l10n.quotaUsed('0', '0.025')), findsOneWidget);
+    }, timeout: const Timeout(Duration(seconds: 15)));
+
     test('an edited limit starts from every digit it was saved with', () {
       expect(editableGb(2.25), '2.25');
       expect(editableGb(100), '100');

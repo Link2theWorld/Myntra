@@ -210,7 +210,7 @@ class ServerQuotaRow extends ConsumerWidget {
                     [
                       appLocalizations.quotaUsed(
                         formatGb(quota.usedGbAt(at)),
-                        formatGb(quota.limitGb),
+                        editableGb(quota.limitGb),
                       ),
                       appLocalizations.quotaResetsIn(quota.daysToReset(at)),
                     ].join('  ·  '),
