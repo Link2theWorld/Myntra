@@ -288,7 +288,12 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
       fileName.fileStem,
       fallback: context.appLocalizations.script,
     );
-    final script = await Script.create(label: label, url: url).save(content);
+    final script = await globalState.safeRun(
+      () => Script.create(label: label, url: url).save(content),
+    );
+    if (script == null || !mounted) {
+      return;
+    }
     _scriptsAction.putScript(script);
   }
 
