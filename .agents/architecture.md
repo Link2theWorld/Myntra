@@ -1699,11 +1699,60 @@ rewritten; each owner reads the flag where it would otherwise act:
 - Trust store: `MitmTrustState` neither installs a CA nor removes the one a new CA replaces, and the HTTPS
   decryption page offers no install row, so no CA reaches or leaves the keychain, the Windows root store, the Linux
   anchors and NSS databases, or Android's installer; the read-only trust check and the export still work.
+- Pairing inbox: `ApplicationState._initPairingInbox` and `myntra://pair` consult `safeModeProvider` so a safe mode
+  build never consumes pairing requests out of the user's inbox while the installed app runs.
 - Presentation: `AppEnvManager` shows a `SAFE MODE` banner ahead of the channel banner, and `TrayState.safeMode` gives
   the tray the `status_4` bug icon and a suffixed tooltip; the menu and the macOS traffic title are the normal ones.
 
 A new host integration, anything that changes the OS's routes, proxy, DNS, login items, privileges or VPN state, or
 that asks the OS for a permission, a global shortcut or a registration, must consult the flag at its owner in the same way and get a test that overrides `safeModeProvider`.
+
+## Mintyx Panel Servers
+
+On Windows and macOS, the Profiles screen lists paired Mintyx panel servers (`PanelServer` in `lib/models/panel.dart`,
+managed by `lib/providers/panel.dart`). Each server uses one of two transports (`PanelTransport`):
+
+- **SSH transport (`ssh`, default for one-step pairing)**: `lib/common/panel_ssh.dart` (`PanelSshSession` and
+  `SshHttpClientAdapter`, built on `dartssh2`) connects to `sshHost:sshPort` as `sshUser` with an unencrypted OpenSSH
+  ed25519 private key, pins the server host key (`ssh-ed25519`, `ecdsa-sha2-nistp256/384/521`, or `ssh-rsa` negotiating
+  `rsa-sha2-512/256`) by restricting advertised host-key algorithms and comparing the SHA-256 fingerprint in constant
+  time (mismatch is a hard error, never a prompt), opens a `direct-tcpip` channel to `panelAddress` (plain HTTP on
+  loopback, supporting bracketed IPv6), and speaks HTTP/1.1 with `Authorization: Bearer <token>` directly over the
+  channel via a Dio `HttpClientAdapter` without binding a local listening port. One SSH connection is reused per server
+  with coalesced connect, a 60-second idle disconnect, and a single reconnect on stale failure. Outbound SSH sockets
+  consult `request.proxyFor`: when the tunnel is active they dial through mihomo's mixed port via HTTP `CONNECT` (with
+  Basic proxy auth when configured), and otherwise use the system route — there is no direct bypass. "Open in browser"
+  for an SSH server starts a temporary `127.0.0.1`-only TCP forward closed on idle, server close, and application exit
+  (`closeAllPanelBrowserForwards` in `SystemAction.cleanupExitResources`). Visitor subscription import reads
+  `GET /api/settings` (`subscriptionBaseUrl`): if it gives a public base URL it imports a normal URL profile; otherwise
+  it fetches `format=myntra` through the tunnel into a local file profile tracked by `PanelServer.visitorProfiles` so
+  the server page can refresh it in place.
+- **Direct fallback (`direct`)**: retains the URL + Bearer token + optional SHA-256 leaf-certificate pin path
+  (`PanelApi` in `lib/common/panel_client.dart`) for panels exposed publicly, with the same certificate pin applied to
+  subscription downloads under that panel's origin and path prefix (`request.dart`).
+
+### Pairing Inbox
+
+`lib/common/pairing_inbox.dart` (`PairingInbox`) implements v1 handoff from local `mintyx-deploy` on Windows
+(`%LOCALAPPDATA%\Myntra\pairing\`) and macOS (`~/Library/Application Support/Myntra/pairing/`, created with mode `0700`
+and result files at `0600`). The inbox is scanned at startup, when `myntra://pair` arrives through `LinkManager` (all
+query parameters are ignored and never logged), and on directory watch events, with scans serialized so concurrent
+triggers never race. Each `<32-hex>.json` entry is checked with `followLinks: false` (rejecting symlinks and
+non-regular files), bounded-read to 64 KiB + 1 byte, deleted immediately, validated (`version == 1`, `createdAt` within
+10 minutes past / 5 minutes future, well-formed SSH/panel/links fields), probed over SSH, persisted (updating an
+existing SSH server with matching `host` + `port` in place), and its `links` imported deduped through
+`ProfilesAction.importShareLinks` (rolling back credentials and server list if import fails). Every consumed request
+writes `<id>.result.json` atomically (`.tmp` then rename) with either `ok: true` or a contract error code
+(`invalid|expired|unsupported|ssh|panel|store|import`) and no secrets.
+
+### Panel Secrets And Redaction
+
+`lib/common/secret_store.dart` stores per-server credentials only in Windows Credential Manager (`Myntra panel/<id>`)
+or macOS Keychain (service `Myntra panel`, account `<id>`). `PanelSecrets` encodes a direct server's bare token or an
+SSH server's `{token, privateKey}` JSON in that single entry; preferences (`panel_servers`) hold only non-secret server
+fields. `redactPanelTokens` in `lib/common/diagnostics.dart` strips both `mtx_` tokens and PEM private keys from
+`commonPrint.log`, `redactDiagnostics`, and pairing result messages, and panel exceptions never include secret values
+in `toString()` or user-facing error banners.
 
 ## Build System
 
