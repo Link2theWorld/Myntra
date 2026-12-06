@@ -1,5 +1,9 @@
+import 'dart:io';
 import 'dart:math';
 
+// ignore: depend_on_referenced_packages
+import 'package:android_file_picker/android_file_picker.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -12,6 +16,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/app_paths.dart';
 import '../helpers/route_cover.dart';
 import '../helpers/scrollbar.dart';
 import '../helpers/test_app.dart';
@@ -390,4 +395,50 @@ void main() {
       0,
     );
   });
+
+  testWidgets('a failed log export removes its temporary file', (tester) async {
+    final directory = Directory.systemTemp.createTempSync('log_export_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    await tester.runAsync(() => useAppPaths(directory));
+
+    final previousPicker = FilePickerPlatform.instance;
+    final androidPicker = FilePickerAndroid();
+    FilePickerPlatform.instance = androidPicker;
+    addTearDown(() => FilePickerPlatform.instance = previousPicker);
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const failure = 'Could not save the exported logs';
+    String? stagedLogs;
+    messenger.setMockMethodCallHandler(androidPicker.methodChannel, (
+      call,
+    ) async {
+      expect(call.method, 'save');
+      stagedLogs = directory
+          .listSync()
+          .whereType<File>()
+          .single
+          .readAsStringSync();
+      throw PlatformException(code: 'export_failed', message: failure);
+    });
+    addTearDown(
+      () =>
+          messenger.setMockMethodCallHandler(androidPicker.methodChannel, null),
+    );
+
+    await pumpLogsView(tester);
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(currentAppLocalizations.exportLogs));
+    await tester.pumpAndSettle();
+    final error = find.textContaining(failure);
+    for (var i = 0; i < 40 && error.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+
+    expect(stagedLogs, contains('log 199'));
+    expect(error, findsOneWidget);
+    expect(directory.listSync(), isEmpty);
+  }, timeout: const Timeout(Duration(seconds: 15)));
 }
