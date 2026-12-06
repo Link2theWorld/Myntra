@@ -16,13 +16,14 @@ type CoreMethod string
 // Named area.verb. A method's arguments are an object or nothing, and a
 // command answers null: whatever goes wrong is a MethodError.
 const (
-	coreInitMethod        CoreMethod = "core.init"
-	coreInitializedMethod CoreMethod = "core.initialized"
-	coreGCMethod          CoreMethod = "core.gc"
-	coreMemoryMethod      CoreMethod = "core.memory"
-	coreCrashMethod       CoreMethod = "core.crash"
-	coreGuardMethod       CoreMethod = "core.guard"
-	coreGuardPauseMethod  CoreMethod = "core.guardPause"
+	coreInitMethod         CoreMethod = "core.init"
+	coreInitializedMethod  CoreMethod = "core.initialized"
+	coreGCMethod           CoreMethod = "core.gc"
+	coreMemoryMethod       CoreMethod = "core.memory"
+	coreCrashMethod        CoreMethod = "core.crash"
+	coreGuardMethod        CoreMethod = "core.guard"
+	coreGuardPauseMethod   CoreMethod = "core.guardPause"
+	coreLanAllowListMethod CoreMethod = "core.lanAllowList"
 
 	configSetupMethod    CoreMethod = "config.setup"
 	configUpdateMethod   CoreMethod = "config.update"

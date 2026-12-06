@@ -173,6 +173,11 @@ func StartServer(arg string) {
 	if err != nil {
 		panic(err.Error())
 	}
+	if err := verifyHost(dialed); err != nil {
+		_ = dialed.Close()
+		fmt.Fprintf(os.Stderr, "[ERROR] refusing host: %v\n", err)
+		os.Exit(1)
+	}
 	serve(dialed)
 }
 

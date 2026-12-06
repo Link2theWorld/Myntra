@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"os"
 	"unsafe"
 
@@ -38,6 +39,23 @@ func interfaceLUID(index int) (uint64, error) {
 	return luid, nil
 }
 
+const (
+	errFilterNotFound   = windows.Errno(0x80320003)
+	errProviderNotFound = windows.Errno(0x80320005)
+	errSublayerNotFound = windows.Errno(0x80320007)
+	errAlreadyExists    = windows.Errno(0x80320009)
+)
+
+type ruleSession interface {
+	Rules() ([]*wf.Rule, error)
+	AddProvider(*wf.Provider) error
+	AddSublayer(*wf.Sublayer) error
+	AddRule(*wf.Rule) error
+	DeleteRule(wf.RuleID) error
+	DeleteSublayer(wf.SublayerID) error
+	DeleteProvider(wf.ProviderID) error
+}
+
 // Not dynamic, so the filters outlive the core; the persistent ones outlive a restart.
 func openSession() (*wf.Session, error) {
 	return wf.New(&wf.Options{Name: "Myntra kill switch", Dynamic: false})
@@ -52,36 +70,89 @@ func release() error {
 	return clear(session)
 }
 
-func clear(session *wf.Session) error {
+func installed() (bool, error) {
+	session, err := openSession()
+	if err != nil {
+		return false, err
+	}
+	defer session.Close()
+	ids, err := ownRules(session)
+	return len(ids) > 0, err
+}
+
+func ownRules(session ruleSession) ([]wf.RuleID, error) {
 	rules, err := session.Rules()
+	if err != nil {
+		return nil, err
+	}
+	var ids []wf.RuleID
+	for _, rule := range rules {
+		if rule.Sublayer == sublayerID {
+			ids = append(ids, rule.ID)
+		}
+	}
+	return ids, nil
+}
+
+func clear(session ruleSession) error {
+	ids, err := ownRules(session)
 	if err != nil {
 		return err
 	}
-	for _, rule := range rules {
-		if rule.Sublayer == sublayerID {
-			if err := session.DeleteRule(rule.ID); err != nil {
-				return err
-			}
+	for _, id := range ids {
+		if err := session.DeleteRule(id); err != nil {
+			return err
 		}
 	}
-	if err := session.DeleteSublayer(sublayerID); err != nil && !errors.Is(err, windows.Errno(0x80320007)) {
+	if err := session.DeleteSublayer(sublayerID); err != nil && !errors.Is(err, errSublayerNotFound) {
 		return err
 	}
-	if err := session.DeleteProvider(providerID); err != nil && !errors.Is(err, windows.Errno(0x80320005)) {
+	if err := session.DeleteProvider(providerID); err != nil && !errors.Is(err, errProviderNotFound) {
 		return err
 	}
 	return nil
 }
 
-func engage(tun *net.Interface) error {
-	return install(tun, false)
+// The new rules go in before the old ones come out, so at every moment a whole
+// set with its block is in place, and a set that fails to go in leaves the old.
+func swap(session ruleSession, add func(*filters)) error {
+	stale, err := ownRules(session)
+	if err != nil {
+		return err
+	}
+	if err := session.AddProvider(&wf.Provider{ID: providerID, Name: "Myntra", Persistent: true}); err != nil && !errors.Is(err, errAlreadyExists) {
+		return err
+	}
+	if err := session.AddSublayer(&wf.Sublayer{ID: sublayerID, Name: "Myntra kill switch", Provider: providerID, Weight: 0xFFFF, Persistent: true}); err != nil && !errors.Is(err, errAlreadyExists) {
+		return err
+	}
+	f := &filters{session: session}
+	add(f)
+	if f.err != nil {
+		for _, id := range f.added {
+			_ = session.DeleteRule(id)
+		}
+		return f.err
+	}
+	for _, id := range stale {
+		if err := session.DeleteRule(id); err != nil && !errors.Is(err, errFilterNotFound) {
+			return err
+		}
+	}
+	return nil
 }
 
-func open() error {
-	return install(nil, true)
+func engage(tun *net.Interface, lan []netip.Prefix) error {
+	return install(tun, false, lan)
 }
 
-func install(tun *net.Interface, open bool) error {
+func open(lan []netip.Prefix) error {
+	return install(nil, true, lan)
+}
+
+const coreUsers = "O:SYD:(A;;CCRC;;;SY)(A;;CCRC;;;BA)"
+
+func install(tun *net.Interface, open bool, lan []netip.Prefix) error {
 	var luid uint64
 	if tun != nil {
 		var err error
@@ -97,53 +168,59 @@ func install(tun *net.Interface, open bool) error {
 	if err != nil {
 		return fmt.Errorf("app id of %s: %w", exe, err)
 	}
+	users, err := windows.SecurityDescriptorFromString(coreUsers)
+	if err == nil {
+		// wf makes its own self-relative copy and refuses one that already is.
+		users, err = users.ToAbsolute()
+	}
+	if err != nil {
+		return err
+	}
 
 	session, err := openSession()
 	if err != nil {
 		return err
 	}
 	defer session.Close()
-	if err := clear(session); err != nil {
-		return err
-	}
-	if err := session.AddProvider(&wf.Provider{ID: providerID, Name: "Myntra", Persistent: true}); err != nil {
-		return err
-	}
-	if err := session.AddSublayer(&wf.Sublayer{ID: sublayerID, Name: "Myntra kill switch", Provider: providerID, Weight: 0xFFFF, Persistent: true}); err != nil {
-		return err
-	}
-	f := filters{session: session}
-	f.add("core", weightOwn, wf.ActionPermit, both, match(wf.FieldALEAppID, appID))
-	if tun != nil {
-		f.addUntilRestart("tun", weightOwn, wf.ActionPermit, both, match(wf.FieldIPLocalInterface, luid))
-	}
-	if open {
-		f.addUntilRestart("open", weightOwn, wf.ActionPermit, both)
-	}
-	f.add("loopback", weightOwn, wf.ActionPermit, both, &wf.Match{Field: wf.FieldFlags, Op: wf.MatchTypeFlagsAllSet, Value: wf.ConditionFlagIsLoopback})
-	f.add("dns outside the tun", weightDNS, wf.ActionBlock, both, match(wf.FieldIPRemotePort, uint16(53)))
-	f.add("dhcp", weightKnown, wf.ActionPermit, v4,
-		match(wf.FieldIPProtocol, wf.IPProtoUDP), match(wf.FieldIPLocalPort, uint16(68)), match(wf.FieldIPRemotePort, uint16(67)))
-	f.add("dhcpv6", weightKnown, wf.ActionPermit, v6,
-		match(wf.FieldIPProtocol, wf.IPProtoUDP), match(wf.FieldIPLocalPort, uint16(546)), match(wf.FieldIPRemotePort, uint16(547)))
-	for _, icmpType := range []uint16{133, 135, 136} {
-		// WFP carries the ICMP type in the local port field.
-		f.add(fmt.Sprintf("ndp %d", icmpType), weightKnown, wf.ActionPermit, v6,
-			match(wf.FieldIPProtocol, wf.IPProtoICMPV6), match(wf.FieldIPLocalPort, icmpType))
-	}
-	for _, prefix := range LocalPrefixes {
-		family := v4
-		if prefix.Addr().Is6() {
-			family = v6
+	err = swap(session, func(f *filters) {
+		f.add("core", weightOwn, wf.ActionPermit, both, match(wf.FieldALEAppID, appID), match(wf.FieldALEUserID, users))
+		if tun != nil {
+			f.addUntilRestart("tun", weightOwn, wf.ActionPermit, both, match(wf.FieldIPLocalInterface, luid))
 		}
-		f.add("local "+prefix.String(), weightKnown, wf.ActionPermit, family, match(wf.FieldIPRemoteAddress, prefix))
+		if open {
+			f.addUntilRestart("open", weightOwn, wf.ActionPermit, both)
+		}
+		f.add("loopback", weightOwn, wf.ActionPermit, both, &wf.Match{Field: wf.FieldFlags, Op: wf.MatchTypeFlagsAllSet, Value: wf.ConditionFlagIsLoopback})
+		f.add("dns outside the tun", weightDNS, wf.ActionBlock, both, match(wf.FieldIPRemotePort, uint16(53)))
+		for _, server := range dhcpServers {
+			client, port := uint16(68), uint16(67)
+			if server.Addr().Is6() {
+				client, port = 546, 547
+			}
+			f.add("dhcp "+server.String(), weightKnown, wf.ActionPermit, familyOf(server), match(wf.FieldIPProtocol, wf.IPProtoUDP),
+				match(wf.FieldIPLocalPort, client), match(wf.FieldIPRemotePort, port), match(wf.FieldIPRemoteAddress, server))
+		}
+		for _, icmpType := range []uint16{133, 135, 136} {
+			// WFP carries the ICMP type in the local port field.
+			f.add(fmt.Sprintf("ndp %d", icmpType), weightKnown, wf.ActionPermit, v6,
+				match(wf.FieldIPProtocol, wf.IPProtoICMPV6), match(wf.FieldIPLocalPort, icmpType))
+		}
+		for _, prefix := range lan {
+			f.add("lan "+prefix.String(), weightKnown, wf.ActionPermit, familyOf(prefix), match(wf.FieldIPRemoteAddress, prefix))
+		}
+		f.add("everything else", weightBlock, wf.ActionBlock, both)
+	})
+	if err != nil {
+		return err
 	}
-	f.add("everything else", weightBlock, wf.ActionBlock, both)
-	if f.err != nil {
-		_ = clear(session)
-		return f.err
+	return guardWSL()
+}
+
+func familyOf(prefix netip.Prefix) family {
+	if prefix.Addr().Is6() {
+		return v6
 	}
-	return nil
+	return v4
 }
 
 type family int
@@ -169,7 +246,8 @@ func match(field wf.FieldID, value any) *wf.Match {
 }
 
 type filters struct {
-	session *wf.Session
+	session ruleSession
+	added   []wf.RuleID
 	err     error
 }
 
@@ -206,5 +284,6 @@ func (f *filters) addRule(name string, weight uint64, action wf.Action, fam fami
 			f.err = fmt.Errorf("add %s: %w", name, err)
 			return
 		}
+		f.added = append(f.added, rule.ID)
 	}
 }

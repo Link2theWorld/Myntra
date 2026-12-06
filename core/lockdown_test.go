@@ -5,11 +5,15 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
+
+	"core/killswitch"
 
 	"github.com/metacubex/mihomo/component/mmdb"
 	"github.com/metacubex/mihomo/config"
 	C "github.com/metacubex/mihomo/constant"
+	LC "github.com/metacubex/mihomo/listener/config"
 	"github.com/metacubex/mihomo/tunnel"
 )
 
@@ -36,6 +40,7 @@ dns:
   enable: true
   enhanced-mode: redir-host
   nameserver: [system://]
+ntp: {enable: true, server: 203.0.113.11, write-to-system: true}
 tun:
   enable: false
   strict-route: false
@@ -85,6 +90,9 @@ func TestLockdownReplacesEverythingButTheNodes(t *testing.T) {
 	if cfg.DNS.EnhancedMode != C.DNSFakeIP {
 		t.Errorf("dns = %v, want fake-ip so proxied names reach the server unresolved", cfg.DNS.EnhancedMode)
 	}
+	if cfg.NTP.Enable || cfg.NTP.WriteToSystem {
+		t.Errorf("ntp enable %v write-to-system %v, want both off", cfg.NTP.Enable, cfg.NTP.WriteToSystem)
+	}
 }
 
 func TestLockdownForcesTheTunAndCapturesIPv6(t *testing.T) {
@@ -95,6 +103,9 @@ func TestLockdownForcesTheTunAndCapturesIPv6(t *testing.T) {
 	if !tun.Enable || !tun.AutoRoute || !tun.StrictRoute {
 		t.Errorf("tun enable %v auto-route %v strict-route %v, want all on", tun.Enable, tun.AutoRoute, tun.StrictRoute)
 	}
+	if !tun.DisableICMPForwarding {
+		t.Error("ICMP forwarding is on, so a ping to a real address leaves the Core directly")
+	}
 	if !slices.Contains(tun.Inet6Address, tunInet6) {
 		t.Errorf("inet6 = %v, want %s so IPv6 enters the TUN", tun.Inet6Address, tunInet6)
 	}
@@ -103,6 +114,17 @@ func TestLockdownForcesTheTunAndCapturesIPv6(t *testing.T) {
 	}
 	if len(tun.ExcludeInterface) != 0 {
 		t.Errorf("exclude-interface = %v, want none", tun.ExcludeInterface)
+	}
+}
+
+func TestLockdownKeepsICMPForwardingOffWhenTheTunIsPatched(t *testing.T) {
+	withLockdown(t)
+
+	tun := LC.Tun{Enable: true}
+	lockdownTun(&tun)
+
+	if !tun.DisableICMPForwarding {
+		t.Error("a live TUN patch turned ICMP forwarding back on")
 	}
 }
 
@@ -148,23 +170,63 @@ func TestLockdownRoutingFollowsTheHostMode(t *testing.T) {
 	}
 }
 
-func TestLockdownGlobalRoutingIsTheLANThenTheProxy(t *testing.T) {
+func TestLockdownGlobalRoutingRejectsTheLANThenTakesTheProxy(t *testing.T) {
 	want := []string{
 		"IP-CIDR6,::/0,REJECT,no-resolve",
 		"IP-CIDR,0.0.0.0/8,DIRECT,no-resolve",
-		"IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
+		"IP-CIDR,10.0.0.0/8,REJECT,no-resolve",
 		"IP-CIDR,127.0.0.0/8,DIRECT,no-resolve",
-		"IP-CIDR,169.254.0.0/16,DIRECT,no-resolve",
-		"IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
-		"IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
-		"IP-CIDR,224.0.0.0/4,DIRECT,no-resolve",
-		"IP-CIDR,255.255.255.255/32,DIRECT,no-resolve",
+		"IP-CIDR,169.254.0.0/16,REJECT,no-resolve",
+		"IP-CIDR,172.16.0.0/12,REJECT,no-resolve",
+		"IP-CIDR,192.168.0.0/16,REJECT,no-resolve",
+		"IP-CIDR,224.0.0.0/4,REJECT,no-resolve",
+		"IP-CIDR,255.255.255.255/32,REJECT,no-resolve",
 		"NETWORK,UDP," + udpCarrierName,
 		"MATCH," + lockdownGroup,
 	}
 
 	if got := lockdownRules(routingGlobal); !slices.Equal(got, want) {
 		t.Errorf("global rules = %v, want %v", got, want)
+	}
+}
+
+func TestLockdownSendsTheAllowedLANDirectBeforeRejectingTheRest(t *testing.T) {
+	previous := allowedLAN.Load()
+	t.Cleanup(func() { allowedLAN.Store(previous) })
+	lan, err := killswitch.ParseLAN([]string{"192.168.1.10", "fd00::/8"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	allowedLAN.Store(&lan)
+
+	rules := lockdownRules(routingGlobal)
+	direct := slices.Index(rules, "IP-CIDR,192.168.1.10/32,DIRECT,no-resolve")
+	reject := slices.Index(rules, "IP-CIDR,192.168.0.0/16,REJECT,no-resolve")
+	if direct < 0 || reject < 0 || direct > reject {
+		t.Errorf("rules = %v, want the allowed host DIRECT ahead of its range's REJECT", rules)
+	}
+	if slices.ContainsFunc(rules, func(rule string) bool { return strings.Contains(rule, "fd00::") }) {
+		t.Errorf("rules = %v, want IPv6 entries left to the IPv6 REJECT", rules)
+	}
+}
+
+func TestLANAllowListTakesOnlyLocalNetworks(t *testing.T) {
+	for _, entry := range []string{"8.8.8.8", "1.0.0.0/8", "0.0.0.0/0", "::/0", "2001:db8::1", "nonsense", "10.0.0.0/7"} {
+		if _, err := killswitch.ParseLAN([]string{entry}); err == nil {
+			t.Errorf("%q was accepted", entry)
+		}
+	}
+	lan, err := killswitch.ParseLAN([]string{" 192.168.1.10 ", "192.168.1.10/32", "10.1.2.3/16", "fe80::1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []netip.Prefix{
+		netip.MustParsePrefix("192.168.1.10/32"),
+		netip.MustParsePrefix("10.1.0.0/16"),
+		netip.MustParsePrefix("fe80::1/128"),
+	}
+	if !slices.Equal(lan, want) {
+		t.Errorf("lan = %v, want %v", lan, want)
 	}
 }
 

@@ -2,10 +2,15 @@
 
 package killswitch
 
-import "net"
+import (
+	"net"
+	"net/netip"
+)
 
-func engage(*net.Interface) error { return nil }
+func engage(*net.Interface, []netip.Prefix) error { return nil }
 
-func open() error { return nil }
+func open([]netip.Prefix) error { return nil }
 
 func release() error { return nil }
+
+func installed() (bool, error) { return false, nil }
