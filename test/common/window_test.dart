@@ -62,6 +62,23 @@ void main() {
     );
   });
 
+  testWidgets('only a shown window is recorded before it hides', (
+    tester,
+  ) async {
+    final shownWhenRecorded = <bool>[];
+    Window().beforeHide = () async {
+      shownWhenRecorded.add(Window().shown.value);
+    };
+    addTearDown(() => Window().beforeHide = null);
+    await Window().show();
+
+    await Window().hide();
+    await Window().hide();
+
+    expect(shownWhenRecorded, [true]);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('shown follows the last show or hide', (tester) async {
     await Window().show();
     expect(Window().shown.value, isTrue);
@@ -448,20 +465,94 @@ void main() {
     });
   });
 
-  test('maximized geometry is not captured', () async {
-    isMaximized = true;
+  testWidgets('a shown window records its normal size', (tester) async {
+    await Window().show();
+    bounds = const Rect.fromLTWH(20, 30, 420, 760);
+
+    expect(
+      await Window().captureNormalGeometry(const WindowProps()),
+      const WindowProps(width: 420, height: 760),
+    );
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  test('a hidden window records nothing', () async {
+    await Window().hide();
+    bounds = const Rect.fromLTWH(10, 10, 900, 640);
 
     expect(await Window().captureNormalGeometry(const WindowProps()), isNull);
     expect(fake.methods, isNot(contains('getBounds')));
   });
 
-  test('fullscreen and minimized geometry are not captured', () async {
+  group('a show of a hidden window', () {
+    Future<void> leaveAtPortraitAndHide() async {
+      await Window().show();
+      bounds = const Rect.fromLTWH(20, 30, 420, 760);
+      await Window().captureNormalGeometry(const WindowProps());
+      await Window().hide();
+    }
+
+    testWidgets('puts back the size the system changed while it was hidden', (
+      tester,
+    ) async {
+      await leaveAtPortraitAndHide();
+      bounds = const Rect.fromLTWH(20, 30, 900, 640);
+      fake.calls.clear();
+
+      await Window().show();
+
+      expect(fake.methods, containsAllInOrder(<String>['setBounds', 'show']));
+      expect(
+        fake.calls.singleWhere((call) => call.method == 'setBounds').arguments,
+        {'width': 420.0, 'height': 760.0},
+      );
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('leaves a window where it was left', (tester) async {
+      await leaveAtPortraitAndHide();
+      fake.calls.clear();
+
+      await Window().show();
+
+      expect(fake.methods, isNot(contains('setBounds')));
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('leaves a maximized window as it is', (tester) async {
+      await leaveAtPortraitAndHide();
+      bounds = const Rect.fromLTWH(0, 0, 1920, 1040);
+      isMaximized = true;
+      fake.calls.clear();
+
+      await Window().show();
+
+      expect(fake.methods, isNot(contains('setBounds')));
+      await tester.pump(const Duration(seconds: 1));
+    });
+  });
+
+  testWidgets('maximized geometry is not captured', (tester) async {
+    await Window().show();
+    fake.calls.clear();
+    isMaximized = true;
+
+    expect(await Window().captureNormalGeometry(const WindowProps()), isNull);
+    expect(fake.methods, isNot(contains('getBounds')));
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('fullscreen and minimized geometry are not captured', (
+    tester,
+  ) async {
+    await Window().show();
     isFullScreen = true;
     expect(await Window().captureNormalGeometry(const WindowProps()), isNull);
 
     isFullScreen = false;
     isMinimized = true;
     expect(await Window().captureNormalGeometry(const WindowProps()), isNull);
+    await tester.pump(const Duration(seconds: 1));
   });
 
   test('the init failure window closes and quits through onExit', () async {

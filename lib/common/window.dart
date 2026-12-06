@@ -26,6 +26,10 @@ class Window implements WindowPort {
       );
 
   final _shown = ValueNotifier(false);
+  WindowProps? _userGeometry;
+
+  @override
+  Future<void> Function()? beforeHide;
 
   Window._internal();
 
@@ -51,10 +55,16 @@ class Window implements WindowPort {
     if (!system.isMacOS || version > 10) {
       await desktopWindow.setTitleBarStyle(TitleBarStyle.hidden);
     }
+    await restoreGeometry(props);
+    await desktopWindow.setPreventClose(true);
+  }
+
+  @visibleForTesting
+  Future<void> restoreGeometry(WindowProps props) async {
     await desktopWindow.setSize(props.savedSize ?? await _defaultSize());
     await desktopWindow.setMinimumSize(const Size(380, 400));
     await _windowPosition(props);
-    await desktopWindow.setPreventClose(true);
+    _userGeometry = props.savedSize == null ? null : props;
   }
 
   Future<Size> _defaultSize() async {
@@ -72,18 +82,23 @@ class Window implements WindowPort {
     if (!_supportsPosition) {
       return;
     }
-    final position = props.left == null || props.top == null
-        ? null
-        : restoredWindowPosition(
-            props,
-            displays: await desktopWindow.getDisplays(),
-            currentScale: system.isWindows ? _windowScale : null,
-          );
+    final position = await _restoredPosition(props);
     if (position == null) {
       await _center();
     } else {
       await desktopWindow.setPosition(position);
     }
+  }
+
+  Future<Offset?> _restoredPosition(WindowProps props) async {
+    if (!_supportsPosition || props.left == null || props.top == null) {
+      return null;
+    }
+    return restoredWindowPosition(
+      props,
+      displays: await desktopWindow.getDisplays(),
+      currentScale: system.isWindows ? _windowScale : null,
+    );
   }
 
   Future<void> _center() async {
@@ -100,14 +115,18 @@ class Window implements WindowPort {
   double get _windowScale =>
       PlatformDispatcher.instance.implicitView?.devicePixelRatio ?? 1;
 
-  @override
-  Future<WindowProps?> captureNormalGeometry(WindowProps current) async {
+  Future<bool> _isNormal() async {
     final states = await Future.wait<bool>([
       desktopWindow.isMaximized(),
       desktopWindow.isFullScreen(),
       desktopWindow.isMinimized(),
     ]);
-    if (states.any((state) => state)) {
+    return !states.any((state) => state);
+  }
+
+  @override
+  Future<WindowProps?> captureNormalGeometry(WindowProps current) async {
+    if (!_shown.value || !await _isNormal()) {
       return null;
     }
 
@@ -120,7 +139,7 @@ class Window implements WindowPort {
     }
     final hasValidPosition =
         bounds.left.isFinite && bounds.top.isFinite && _supportsPosition;
-    return current.copyWith(
+    return _userGeometry = current.copyWith(
       width: bounds.width,
       height: bounds.height,
       left: hasValidPosition ? bounds.left : current.left,
@@ -129,6 +148,26 @@ class Window implements WindowPort {
           ? _windowScale
           : current.scale,
     );
+  }
+
+  /// The system can resize or move a hidden window, as at a sign-in that
+  /// starts it to the tray; it shows where the user left it instead.
+  Future<void> _restoreUserGeometry() async {
+    final geometry = _userGeometry;
+    final size = geometry?.savedSize;
+    if (geometry == null || size == null || !await _isNormal()) {
+      return;
+    }
+    final position = await _restoredPosition(geometry);
+    final bounds = await desktopWindow.getBounds();
+    final sameSize =
+        (bounds.width - size.width).abs() < 1 &&
+        (bounds.height - size.height).abs() < 1;
+    if (sameSize &&
+        (position == null || (bounds.topLeft - position).distance < 1)) {
+      return;
+    }
+    await desktopWindow.setBounds(position: position, size: size);
   }
 
   /// A probe that finds no effect is not cached, so a failure at startup
@@ -209,11 +248,33 @@ class Window implements WindowPort {
   Future<void> toggle() => _visibility.toggle();
 
   Future<void> _showWindow() async {
+    if (!_shown.value) {
+      try {
+        await _restoreUserGeometry();
+      } catch (error) {
+        commonPrint.log(
+          'Window geometry restore failed: ${compactError(error)}',
+          logLevel: LogLevel.warning,
+        );
+      }
+    }
     await _turn(true, desktopWindow.show);
     await desktopWindow.focus();
   }
 
-  Future<void> _hideWindow() => _turn(false, desktopWindow.hide);
+  Future<void> _hideWindow() async {
+    if (_shown.value) {
+      try {
+        await beforeHide?.call();
+      } catch (error) {
+        commonPrint.log(
+          'Recording the window before hiding failed: ${compactError(error)}',
+          logLevel: LogLevel.warning,
+        );
+      }
+    }
+    await _turn(false, desktopWindow.hide);
+  }
 
   /// Turns [shown] ahead of the platform, so focus goes before the window
   /// does, and back where the platform refuses.

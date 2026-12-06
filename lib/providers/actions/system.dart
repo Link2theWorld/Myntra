@@ -62,6 +62,10 @@ class SystemAction extends _$SystemAction {
     ]);
   }
 
+  /// Saves now rather than after the debounce: the process is ended once the
+  /// session is, without running [handleExit].
+  Future<void> handleEndSession() => _savePreferencesSafely();
+
   Future<void> _savePreferencesSafely() async {
     try {
       await savePreferences();

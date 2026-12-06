@@ -163,4 +163,7 @@ class FakeDesktopWindow extends DesktopWindow {
 
   @override
   Future<void> startDragging() => _call('startDragging');
+
+  @override
+  Future<void> endSessionSaved() => _call('endSessionSaved');
 }
