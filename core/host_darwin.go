@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"os"
+	"path/filepath"
 
 	"golang.org/x/sys/unix"
 )
@@ -48,4 +50,44 @@ func processPath(pid int) (string, error) {
 	}
 	path, _, _ := bytes.Cut(args[4:], []byte{0})
 	return string(path), nil
+}
+
+func coreDir() (string, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	if isElevated() {
+		if err := checkSoleLink(exe); err != nil {
+			return "", err
+		}
+	}
+	return filepath.Dir(exe), nil
+}
+
+// A setuid core run through a link would look for its host beside the link.
+func checkSoleLink(exe string) error {
+	resolved, err := filepath.EvalSymlinks(exe)
+	if err != nil {
+		return err
+	}
+	if resolved != filepath.Clean(exe) {
+		return fmt.Errorf("privileged core %s runs through %s", resolved, exe)
+	}
+	var stat unix.Stat_t
+	if err := unix.Stat(exe, &stat); err != nil {
+		return err
+	}
+	if stat.Nlink != 1 {
+		return fmt.Errorf("privileged core %s has %d links", exe, stat.Nlink)
+	}
+	return nil
+}
+
+func sameHostPath(path, want string) bool {
+	return filepath.Clean(path) == want
+}
+
+func localHostPath(path string) (string, bool) {
+	return path, filepath.IsAbs(path)
 }

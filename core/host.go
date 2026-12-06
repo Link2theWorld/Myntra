@@ -9,16 +9,29 @@ import (
 )
 
 func matchHost(path string) error {
-	exe, err := os.Executable()
+	dir, err := coreDir()
 	if err != nil {
 		return err
 	}
-	want := filepath.Join(filepath.Dir(exe), hostName)
+	return matchHostIn(dir, path)
+}
+
+// matchHostIn touches the file system only for a path that names the local
+// disk, so a host cannot make the privileged core reach out to a share.
+func matchHostIn(dir, path string) error {
+	want := filepath.Join(dir, hostName)
+	if sameHostPath(path, want) {
+		return nil
+	}
+	local, ok := localHostPath(path)
+	if !ok {
+		return fmt.Errorf("host %s is not %s", path, want)
+	}
 	wantInfo, err := os.Stat(want)
 	if err != nil {
 		return err
 	}
-	gotInfo, err := os.Stat(path)
+	gotInfo, err := os.Stat(local)
 	if err != nil {
 		return err
 	}
