@@ -29,7 +29,15 @@ func strict() (bool, []netip.Prefix, error) {
 	return true, lan, err
 }
 
+// A record whose block a restart would drop is no strict mode, so the boot
+// block is written first.
 func enableStrict(lan []netip.Prefix) error {
+	mu.Lock()
+	err := installBootGuard(lan, false)
+	mu.Unlock()
+	if err != nil {
+		return err
+	}
 	return writeRootFile(strictFlag, strings.Join(append(strictLANLines(lan), ""), "\n"))
 }
 
