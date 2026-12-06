@@ -400,7 +400,7 @@ func encodeHysteria2(f proxyFields) string {
 		return ""
 	}
 	host := hostPort(f)
-	if ports := f.str("ports"); ports != "" {
+	if ports := strings.TrimSpace(f.str("ports")); ports != "" {
 		ports = strings.ReplaceAll(strings.ReplaceAll(ports, " ", ""), "/", ",")
 		host = net.JoinHostPort(f.str("server"), ports)
 	}
