@@ -49,14 +49,19 @@ class SystemAction extends _$SystemAction {
 
   /// Quitting opens the block until the next restart, so a user quit confirms.
   Future<void> requestExit() async {
+    if (_exitCoordinator != null) return handleExit();
     final confirmation = _exitConfirmation ??= _confirmExit().whenComplete(
       () => _exitConfirmation = null,
     );
     if (await confirmation) await handleExit();
   }
 
+  /// Only a kill switch holds traffic back, and Linux has none.
+  @protected
+  bool get quitOpensTheBlock => system.isWindows || system.isMacOS;
+
   Future<bool> _confirmExit() async {
-    if (!system.isDesktop ||
+    if (!quitOpensTheBlock ||
         system.isUnattended ||
         !ref.read(isStartProvider) ||
         ref.read(appSettingProvider).protectionPaused) {

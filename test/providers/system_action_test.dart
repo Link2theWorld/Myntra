@@ -65,6 +65,18 @@ class _ConfirmingSystemAction extends TestSystemAction {
   bool? answer;
   int asked = 0;
   Completer<bool?>? pending;
+  bool blocks = true;
+  bool closeEchoes = false;
+
+  @override
+  bool get quitOpensTheBlock => blocks;
+
+  /// The platform answers a window close with a close event, as a click does.
+  @override
+  Future<void> closeWindow() async {
+    await super.closeWindow();
+    if (closeEchoes) unawaited(handleClose());
+  }
 
   @override
   Future<bool?> showExitConfirmation() async {
@@ -436,6 +448,32 @@ void main() {
         expect(action.asked, 0);
         expect(action.calls, ['cleanup', 'window', 'core', 'exit']);
       }
+    });
+
+    test('a platform without a kill switch quits without asking', () async {
+      final systemAction = notifier();
+      action.blocks = false;
+
+      await systemAction.requestExit();
+
+      expect(action.asked, 0);
+      expect(action.calls, ['cleanup', 'window', 'core', 'exit']);
+    });
+
+    test('the close a quitting window raises does not ask again', () async {
+      final systemAction = notifier();
+      action
+        ..answer = true
+        ..closeEchoes = true;
+      globalState.container
+          .read(appSettingProvider.notifier)
+          .update((state) => state.copyWith(minimizeOnExit: false));
+
+      await systemAction.requestExit();
+      await pumpEventQueue();
+
+      expect(action.asked, 1);
+      expect(action.calls, ['cleanup', 'window', 'core', 'exit']);
     });
 
     test('a second quit while asking shares the one dialog', () async {
