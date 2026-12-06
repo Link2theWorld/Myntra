@@ -9,9 +9,11 @@ import (
 	"sync/atomic"
 
 	"github.com/metacubex/mihomo/config"
+	C "github.com/metacubex/mihomo/constant"
 	R "github.com/metacubex/mihomo/rules"
 	RB "github.com/metacubex/mihomo/rules/bundle"
 	RC "github.com/metacubex/mihomo/rules/common"
+	"github.com/metacubex/mihomo/rules/logic"
 	RP "github.com/metacubex/mihomo/rules/provider"
 )
 
@@ -213,12 +215,12 @@ func usesExternalGeoRule(tp, payload string) bool {
 	case "GEOIP", "SRC-GEOIP":
 		return !strings.EqualFold(strings.TrimSpace(payload), "lan")
 	case "AND", "OR", "NOT":
-		upper := strings.ToUpper(payload)
-		return strings.Contains(upper, "GEOSITE,") ||
-			strings.Contains(upper, "GEOIP,") ||
-			strings.Contains(upper, "SRC-GEOIP,") ||
-			strings.Contains(upper, "IP-ASN,") ||
-			strings.Contains(upper, "SRC-IP-ASN,")
+		external := false
+		_, _ = logic.NewAND(payload, "", func(tp, payload, _ string, _ []string, _ map[string][]C.Rule) (C.Rule, error) {
+			external = external || usesExternalGeoRule(tp, payload)
+			return nil, nil
+		})
+		return external
 	}
 	return false
 }

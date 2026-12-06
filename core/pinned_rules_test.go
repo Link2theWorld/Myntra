@@ -338,3 +338,40 @@ rules:
 		t.Errorf("pinned rules = %q, want %q", got, want)
 	}
 }
+
+func TestLockdownKeepsLogicPinsThatNeedNoGeoDatabase(t *testing.T) {
+	withEmptyHomeDir(t)
+	profile := `
+mode: rule
+proxies:
+  - {name: Tokyo, type: http, server: 192.0.2.1, port: 443}
+  - {name: Seattle, type: http, server: 192.0.2.3, port: 443}
+proxy-groups:
+  - {name: AI, type: select, proxies: [Seattle]}
+rules:
+  - AND,((GEOIP,LAN,no-resolve),(NETWORK,UDP)),REJECT
+  - OR,((SRC-GEOIP,lan),(DOMAIN,lan.example)),AI
+  - NOT,((NOT,((GEOIP,LAN)))),REJECT
+  - OR,((DOMAIN,a.example),(AND,((NETWORK,TCP),(GEOSITE,ads)))),REJECT
+  - NOT,((OR,((DOMAIN,b.example),(SRC-IP-ASN,13335)))),AI
+  - AND,((DOMAIN,c.example),(GEOIP,CN)),AI
+  - OR,((DOMAIN,d.example),(IP-ASN,13335,no-resolve)),REJECT
+  - MATCH,Tokyo
+`
+	cfg := loadPinningProfile(t, profile)
+	want := []string{
+		"AND,((GEOIP,LAN,no-resolve),(NETWORK,UDP)),REJECT",
+		"OR,((SRC-GEOIP,lan),(DOMAIN,lan.example)),AI",
+		"NOT,((NOT,((GEOIP,LAN)))),REJECT",
+	}
+	if got := currentPins(); !slices.Equal(got, want) {
+		t.Errorf("pinned rules = %q, want %q", got, want)
+	}
+	udpToLAN := &C.Metadata{NetWork: C.UDP, DstIP: netip.MustParseAddr("192.168.1.2"), DstPort: 53}
+	if got := routeOf(cfg.Rules, udpToLAN); got != "DIRECT" {
+		t.Errorf("UDP to the LAN goes to %q, want the lockdown's own DIRECT ahead of the pins", got)
+	}
+	if got := routeOf(cfg.Rules, tcpTo("lan.example")); got != "AI" {
+		t.Errorf("lan.example goes to %q, want the kept OR pin's AI", got)
+	}
+}
