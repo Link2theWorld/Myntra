@@ -61,7 +61,7 @@ func allowanceFresh(at, now time.Time) bool {
 
 func WithinStrict(entries, allowed []netip.Prefix) (within, beyond []netip.Prefix) {
 	for _, entry := range entries {
-		if containsPrefix(allowed, entry) {
+		if covered(allowed, entry.Masked()) {
 			within = append(within, entry)
 		} else {
 			beyond = append(beyond, entry)
@@ -70,13 +70,31 @@ func WithinStrict(entries, allowed []netip.Prefix) (within, beyond []netip.Prefi
 	return within, beyond
 }
 
-func containsPrefix(allowed []netip.Prefix, entry netip.Prefix) bool {
+// One network joining two allowed ones adds no address, so it stays within.
+func covered(allowed []netip.Prefix, entry netip.Prefix) bool {
+	inside := false
 	for _, prefix := range allowed {
-		if prefix.Addr().Is4() == entry.Addr().Is4() && prefix.Bits() <= entry.Bits() && prefix.Contains(entry.Addr()) {
+		switch {
+		case prefix.Addr().Is4() != entry.Addr().Is4():
+		case prefix.Bits() <= entry.Bits() && prefix.Contains(entry.Addr()):
 			return true
+		case prefix.Bits() > entry.Bits() && entry.Contains(prefix.Addr()):
+			inside = true
 		}
 	}
-	return false
+	if !inside {
+		return false
+	}
+	low, high := halves(entry)
+	return covered(allowed, low) && covered(allowed, high)
+}
+
+func halves(prefix netip.Prefix) (netip.Prefix, netip.Prefix) {
+	bits := prefix.Bits()
+	raw := prefix.Addr().AsSlice()
+	raw[bits/8] |= 0x80 >> (bits % 8)
+	high, _ := netip.AddrFromSlice(raw)
+	return netip.PrefixFrom(prefix.Addr(), bits+1), netip.PrefixFrom(high, bits+1)
 }
 
 func parseStrictLAN(lines []string) ([]netip.Prefix, error) {

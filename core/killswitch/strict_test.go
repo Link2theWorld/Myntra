@@ -39,6 +39,34 @@ func TestStrictModeTakesOnlyLANInsideWhatItWasTurnedOnWith(t *testing.T) {
 	}
 }
 
+func TestStrictModeTakesANetworkTheAllowedOnesCoverTogether(t *testing.T) {
+	allowed := []netip.Prefix{
+		netip.MustParsePrefix("192.168.1.0/25"),
+		netip.MustParsePrefix("192.168.1.128/26"),
+		netip.MustParsePrefix("192.168.1.192/26"),
+		netip.MustParsePrefix("10.0.0.0/24"),
+		netip.MustParsePrefix("10.0.1.0/25"),
+		netip.MustParsePrefix("fd00::/9"),
+		netip.MustParsePrefix("fd80::/9"),
+	}
+	for entry, want := range map[string]bool{
+		"192.168.1.0/24":      true,
+		"192.168.1.64/26":     true,
+		"192.168.0.0/23":      false,
+		"10.0.0.0/23":         false,
+		"10.0.1.0/25":         true,
+		"fd00::/8":            true,
+		"fc00::/7":            false,
+		"192.168.1.7/32":      true,
+		"::ffff:10.0.0.1/128": false,
+	} {
+		_, beyond := WithinStrict([]netip.Prefix{netip.MustParsePrefix(entry)}, allowed)
+		if got := len(beyond) == 0; got != want {
+			t.Errorf("%s within: %v, want %v", entry, got, want)
+		}
+	}
+}
+
 func TestAStrictLANThatCannotBeReadAllowsNone(t *testing.T) {
 	if lan, err := parseStrictLAN([]string{"192.168.1.0/24", "8.8.8.8/32"}); lan != nil || err == nil {
 		t.Fatalf("a public address in the record gave %v, %v", lan, err)
