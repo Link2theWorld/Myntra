@@ -54,6 +54,7 @@ new="$dir/.$name.new.$$"
 old="$dir/.$name.old.$$"
 lock="$marker.lock"
 mkdir "$lock" 2>/dev/null || exit 0
+: > "$marker.started"
 fail() {
   printf '%s\n%s\n' "$tag" "$1" > "$marker"
 }
@@ -120,14 +121,18 @@ class MacosAppUpdate {
     this.bundle, {
     @visibleForTesting ProcessRunner? runProcess,
     @visibleForTesting String opener = '/usr/bin/open',
+    @visibleForTesting Duration startTimeout = const Duration(seconds: 5),
   }) : _runProcess = runProcess ?? Process.run,
-       _opener = opener;
+       _opener = opener,
+       _startTimeout = startTimeout;
 
   final String bundle;
 
   final ProcessRunner _runProcess;
 
   final String _opener;
+
+  final Duration _startTimeout;
 
   var _installing = false;
 
@@ -192,6 +197,9 @@ class MacosAppUpdate {
     if (_installing) return false;
     _installing = true;
     try {
+      await Directory(dirname(marker)).create(recursive: true);
+      final started = File('$marker.started');
+      if (await started.exists()) await started.delete();
       await checkWritable();
       await Process.start('/bin/sh', [
         '-c',
@@ -207,9 +215,22 @@ class MacosAppUpdate {
         retain,
         installed,
       ], mode: ProcessStartMode.detached);
+      if (!await _appears(started)) {
+        throw const MacosUpdateException('the update script did not start');
+      }
+      await started.delete();
     } catch (_) {
       _installing = false;
       rethrow;
+    }
+    return true;
+  }
+
+  Future<bool> _appears(File file) async {
+    final deadline = DateTime.now().add(_startTimeout);
+    while (!await file.exists()) {
+      if (DateTime.now().isAfter(deadline)) return false;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
     }
     return true;
   }

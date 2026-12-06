@@ -190,6 +190,65 @@ void main() {
     expect(markerOf(bundle), 'new');
   }, skip: macosOnly('install runs the swap script on the inherited PATH'));
 
+  group('install', () {
+    late String bundle;
+    late String staged;
+    late String marker;
+    late String opened;
+    final Object posixOnly = Platform.isWindows
+        ? 'install runs /bin/sh'
+        : false;
+
+    setUp(() async {
+      bundle = await makeApp(p.join(temp.path, 'Apps', 'FlClash.app'), 'old');
+      staged = await makeApp(
+        p.join(temp.path, 'previous-app', 'FlClash.app'),
+        'older',
+      );
+      marker = p.join(temp.path, 'update', 'install-failed');
+      opened = p.join(temp.path, 'opened');
+    });
+
+    Future<void> scriptDone() async {
+      for (var tries = 0; !File(opened).existsSync() && tries < 100; tries++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      expect(File(opened).existsSync(), isTrue);
+    }
+
+    test('a rollback starts after the update folder was cleared', () async {
+      final update = MacosAppUpdate(bundle, opener: await writeOpener(opened));
+
+      expect(
+        await update.install(staged: staged, tag: 'v0.9.0', marker: marker),
+        isTrue,
+      );
+
+      expect(Directory(p.dirname(marker)).existsSync(), isTrue);
+      expect(File('$marker.started').existsSync(), isFalse);
+      await scriptDone();
+    }, skip: posixOnly);
+
+    test('throws and keeps the app when the script cannot start', () async {
+      await Directory('$marker.lock').create(recursive: true);
+      final update = MacosAppUpdate(
+        bundle,
+        opener: await writeOpener(opened),
+        startTimeout: const Duration(milliseconds: 500),
+      );
+      Future<bool> install() =>
+          update.install(staged: staged, tag: 'v0.9.0', marker: marker);
+
+      await expectLater(install(), throwsA(isA<MacosUpdateException>()));
+      expect(markerOf(bundle), 'old');
+      expect(File(opened).existsSync(), isFalse);
+
+      await Directory('$marker.lock').delete();
+      expect(await install(), isTrue);
+      await scriptDone();
+    }, skip: posixOnly);
+  });
+
   group('swap script', () {
     late String folder;
     late String app;
