@@ -68,7 +68,11 @@ void main() {
   });
 
   test('refuses a malformed signature instead of throwing', () async {
-    for (final signature in ['', 'not base64!', base64.encode([1, 2, 3])]) {
+    for (final signature in [
+      '',
+      'not base64!',
+      base64.encode([1, 2, 3]),
+    ]) {
       expect(
         await verifyReleaseChecksums(sums, signature, publicKey: key.publicKey),
         isFalse,
