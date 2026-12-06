@@ -222,7 +222,9 @@ class _AddOrEditRuleViewState extends ConsumerState<_AddOrEditRuleView> {
             SelectionSection(
               items: [
                 for (final action in RuleAction.values)
-                  if (action != RuleAction.SUB_RULE) action,
+                  if (action != RuleAction.SUB_RULE &&
+                      !RuleAction.geoRuleActions.contains(action))
+                    action,
               ],
               subtitleBuilder: (context, item) => item.getDesc(context),
             ),

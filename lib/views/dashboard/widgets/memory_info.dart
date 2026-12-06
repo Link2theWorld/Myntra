@@ -57,6 +57,18 @@ class MemorySnapshot {
     }
     return MemorySnapshot(app: rss, coreTotal: core.rss, core: core);
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MemorySnapshot &&
+          other.app == app &&
+          other.coreTotal == coreTotal &&
+          other.core == core &&
+          other.coreInProcess == coreInProcess;
+
+  @override
+  int get hashCode => Object.hash(app, coreTotal, core, coreInProcess);
 }
 
 typedef MemoryReader = Future<MemorySnapshot> Function();
@@ -308,7 +320,7 @@ class _MemoryDetailSheetState extends ConsumerState<MemoryDetailSheet>
   @override
   Future<void> poll(PollGuard isCurrent) async {
     final memory = await _readMemory(ref, widget.memoryReader);
-    if (memory == null || !isCurrent()) {
+    if (memory == null || !isCurrent() || memory == _snapshot) {
       return;
     }
     setState(() => _snapshot = memory);

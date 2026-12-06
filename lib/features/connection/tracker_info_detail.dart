@@ -224,10 +224,6 @@ class TrackerInfoDetailView extends ConsumerWidget {
         ]),
         ..._buildRows(copyable: true, [(appLocalizations.host, metadata.host)]),
         ..._buildRows([
-          (
-            appLocalizations.destinationGeoIP,
-            metadata.destinationGeoIP.join(' '),
-          ),
           (appLocalizations.destinationIPASN, metadata.destinationIPASN),
           (appLocalizations.networkType, metadata.network),
           (appLocalizations.dnsMode, metadata.dnsMode?.name ?? ''),

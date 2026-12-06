@@ -566,10 +566,10 @@ and types `profile.outbounds` lists; a script extension still needs the whole co
 
 Go event delivery is intentionally non-blocking:
 
-- Loaded-provider, geo-update, route-changed, and guard events use a state queue that never evicts; the rules for it are under
-  Core API Safety in `.agents/rules.md`. Every other event except the bulk kinds, delay included, uses a 256-entry
-  priority queue. Desktop process crashes are generated locally by `CoreService` from lifecycle failures rather than
-  sent through the Go queue.
+- Loaded-provider, route-changed, and guard events (and the geo-update kind, which nothing sends now) use a state queue
+  that never evicts; the rules for it are under Core API Safety in `.agents/rules.md`. Every other event except the
+  bulk kinds, delay included, uses a 256-entry priority queue. Desktop process crashes are generated locally by
+  `CoreService` from lifecycle failures rather than sent through the Go queue.
 - High-volume log, request/connection, and DNS query events use a separate 256-entry bulk queue, so bulk floods cannot
   evict state.
 - A full priority or bulk queue evicts only its own oldest event and retries the newest; DNS events never evict. Core
@@ -646,8 +646,8 @@ force or is being asked again. The mechanism has three parts.
   with them), and a new network, whose report on Android closes every connection. The epoch moves once that work
   is done, so a probe that left while the listeners or the TUN were changing, or over the network just left,
   carries the older epoch and its failure goes with it. The route version is a move, which may send a host to another exit: a Selector, URLTest or Fallback
-  pick changing, a proxy provider whose version changed, a rule set that loaded new content, a GeoIP or GeoSite
-  update, and a mode switch. `handleChangeProxy` re-reads the picks under `selectMu` and answers
+  pick changing, a proxy provider whose version changed, a rule set that loaded new content, and a mode switch.
+  `handleChangeProxy` re-reads the picks under `selectMu` and answers
   `ChangeProxyResult{changed}`, so the connection reset only runs when the pick moved. A health check moving a
   URLTest pick has no mihomo hook, so the picks are polled every second while the host watches (`watchRoute(true)`)
   and the listeners are up; the same poll notices a provider or rule set that updated in the background, which in
@@ -1784,7 +1784,6 @@ directives, so consumers continue to import the same public API:
 - `ThemeAction`: theme state updates.
 - `ProxiesAction`: group management and proxy selection.
 - `ProfilesAction`: profile CRUD, auto-update, import.
-- `GeoResourceAction`: geo resource updates and URL configuration.
 - `UpdatingAction`: stale sweep over `UpdatingKeys`.
 
 `UpdatingKeys` in `lib/providers/app.dart` owns every per-entity updating flag; `isUpdatingProvider(key)` is the
@@ -1997,6 +1996,18 @@ Windows helper integrity/version check:
 
 Build configuration defaults live in `plugins/setup/setup_hooks/lib/src/options.dart` and can be overridden via the root
 `build_config.yaml`.
+
+Its `tags` leave EasyTier, ZeroTier and FakeTCP out of the Core (`no_easytier`, `no_zerotier`, `no_fake_tcp`). mihomo
+rejects a whole profile over one node of a left-out type, and a hysteria node that dials over faketcp would load, fail
+every dial and still be taken as the UDP carrier of its server. So `skipCompiledOutNodes` in `core/compiled_out.go`
+drops such a node (for hysteria, a non-empty `obfs-protocol` counts before `protocol`, as mihomo reads them), and every
+node whose `dialer-proxy` names a dropped node, with a warning in the log, before the profile is parsed. A group it
+leaves without members holds `REJECT` unless it takes members at runtime (`use` or an `include-all` key). Once any node
+is dropped, a group that collects the profile's nodes (`include-all` or `include-all-proxies`) and names no
+`empty-fallback` gets `REJECT` as its fallback, so collecting nothing leaves it rejecting rather than on the direct
+`COMPATIBLE`. A node whose `dialer-proxy` names a group stays and dials through what that group has left, so with no
+member left each of its dials fails rather than the node being dropped. A proxy provider whose payload holds a left-out
+node still fails as a whole in mihomo's own parser.
 
 `core_version` in `build_config.yaml` is the mihomo release tag the `core/Clash.Meta` fork is based on. Upstream injects
 its version only from its own CI, so the fork alone reports the placeholder `1.10.0` in `/version` and in protocol

@@ -136,10 +136,9 @@ void main() {
 
     test('completes rule payloads, policies and options', () {
       const rules = '${_profile}rules:\n';
-      expect(
-        _labels(_complete('$rules  - GEOSITE,geolocation|')),
-        unorderedEquals(['geolocation-!cn', 'geolocation-cn']),
-      );
+      expect(_labels(_complete('$rules  - GEO|')), isEmpty);
+      expect(_labels(_complete('$rules  - IP-ASN|')), isEmpty);
+      expect(_labels(_complete('$rules  - SRC-GEOIP|')), isEmpty);
       expect(_labels(_complete('$rules  - RULE-SET,a|')), ['ads']);
       final policy = _complete('$rules  - DOMAIN,example.com,Pr|');
       expect(_labels(policy).first, 'Proxy');
@@ -147,7 +146,7 @@ void main() {
       expect(_labels(_complete('$rules  - MATCH,DI|')), ['DIRECT']);
       expect(_labels(_complete('$rules  - MATCH,GL|')), ['GLOBAL']);
       expect(_labels(_complete('$rules  - MATCH,COM|')), ['COMPATIBLE']);
-      expect(_labels(_complete('$rules  - GEOIP,CN,DIRECT,no|')), [
+      expect(_labels(_complete('$rules  - IP-CIDR,10.0.0.0/8,DIRECT,no|')), [
         'no-resolve',
       ]);
       expect(_labels(_complete('$rules  - AND,((DOMAIN,a),(NET|')), [

@@ -233,13 +233,18 @@ Set<String> unfoldSet(Ref ref) {
 }
 
 @riverpod
+Map<String, Group> groupsByName(Ref ref) =>
+    indexGroupsByName(ref.watch(groupsProvider));
+
+@riverpod
 SelectedProxyState realSelectedProxyState(Ref ref, String proxyName) {
-  final groups = ref.watch(groupsProvider);
+  final groupsByName = ref.watch(groupsByNameProvider);
   final selectedMap = ref.watch(selectedMapProvider);
   return computeRealSelectedProxyState(
     proxyName,
-    groups: groups,
+    groups: const [],
     selectedMap: selectedMap,
+    groupsByName: groupsByName,
   );
 }
 
@@ -255,7 +260,7 @@ String? proxyName(Ref ref, String groupName) {
 String? selectedProxyName(Ref ref, String groupName) {
   final proxyName = ref.watch(proxyNameProvider(groupName));
   final group = ref.watch(
-    groupsProvider.select((state) => state.getGroup(groupName)),
+    groupsByNameProvider.select((state) => state[groupName]),
   );
   return group?.getCurrentSelectedName(proxyName ?? '');
 }

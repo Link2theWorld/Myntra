@@ -50,6 +50,12 @@ void main() {
       expect(RuleAction.addedRuleActions, isNot(contains(RuleAction.RULE_SET)));
       expect(RuleAction.addedRuleActions, isNot(contains(RuleAction.SUB_RULE)));
       expect(RuleAction.addedRuleActions, contains(RuleAction.DOMAIN));
+      expect(
+        RuleAction.addedRuleActions.toSet().intersection(
+          RuleAction.geoRuleActions,
+        ),
+        isEmpty,
+      );
     });
 
     test('identifies actions with extra params', () {

@@ -430,12 +430,8 @@ Sample = type=http-response,pattern=$pattern,script-path=${urlOf('/sample.js')}
           final ads = await accepted();
           bodies['/sample.js'] = 'two';
           action().putModule(ads.copyWith(lastUpdateTime: DateTime.utc(2000)));
-          container
-              .read(patchClashConfigProvider.notifier)
-              .value = const PatchClashConfig(
-            mitm: Mitm(enable: true),
-            geoAutoUpdate: true,
-          );
+          container.read(patchClashConfigProvider.notifier).value =
+              const PatchClashConfig(mitm: Mitm(enable: true));
 
           await action().autoUpdate();
 
@@ -591,10 +587,7 @@ Sample = type=http-response,pattern=$pattern,script-path=${urlOf('/sample.js')}
   );
 
   group('auto update follows the resources settings', () {
-    Future<DateTime> updatedAfter({
-      required bool autoUpdate,
-      required Duration age,
-    }) async {
+    Future<DateTime> updatedAfter({required Duration age}) async {
       bodies = {'/sample.sgmodule': module('Sample'), '/blank.json': '{}'};
       final added = await action().addFromUrl(urlOf('/sample.sgmodule'));
       final last = DateTime.now().subtract(age);
@@ -603,11 +596,7 @@ Sample = type=http-response,pattern=$pattern,script-path=${urlOf('/sample.js')}
       container
           .read(patchClashConfigProvider.notifier)
           .update(
-            (state) => state.copyWith(
-              geoAutoUpdate: autoUpdate,
-              geoUpdateInterval: 24,
-              mitm: state.mitm.copyWith(enable: true),
-            ),
+            (state) => state.copyWith(mitm: state.mitm.copyWith(enable: true)),
           );
       await action().autoUpdate();
       final updated = (await stored()).single.lastUpdateTime;
@@ -621,42 +610,26 @@ Sample = type=http-response,pattern=$pattern,script-path=${urlOf('/sample.js')}
 
     if (rsFeature) {
       test('a module past the interval updates', () async {
-        final time = await updatedAfter(
-          autoUpdate: true,
-          age: const Duration(hours: 25),
-        );
+        final time = await updatedAfter(age: const Duration(hours: 25));
         expect(recent(time), isTrue);
       });
     }
 
     test('a module within the interval waits', () async {
-      final time = await updatedAfter(
-        autoUpdate: true,
-        age: const Duration(hours: 23),
-      );
-      expect(recent(time), isFalse);
-    });
-
-    test('auto update off leaves a module with its content alone', () async {
-      final time = await updatedAfter(
-        autoUpdate: false,
-        age: const Duration(hours: 25),
-      );
+      final time = await updatedAfter(age: const Duration(hours: 23));
       expect(recent(time), isFalse);
     });
 
     if (rsFeature) {
-      test('auto update off still brings back missing content', () async {
+      test('restores missing content even within the interval', () async {
         bodies = {'/sample.sgmodule': module('Sample'), '/blank.json': '{}'};
         final added = await action().addFromUrl(urlOf('/sample.sgmodule'));
         await stored();
         container
             .read(patchClashConfigProvider.notifier)
             .update(
-              (state) => state.copyWith(
-                geoAutoUpdate: false,
-                mitm: state.mitm.copyWith(enable: true),
-              ),
+              (state) =>
+                  state.copyWith(mitm: state.mitm.copyWith(enable: true)),
             );
         final file = File(
           join(await appPath.mitmModulesDirPath, added.fileName),

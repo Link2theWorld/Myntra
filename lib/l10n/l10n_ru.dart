@@ -1802,9 +1802,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get destination => 'Назначение';
 
   @override
-  String get destinationGeoIP => 'GeoIP назначения';
-
-  @override
   String get destinationIPASN => 'ASN IP назначения';
 
   @override
@@ -2500,30 +2497,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get suspended => 'Приостановлено…';
 
   @override
-  String get resourceUpdateInterval => 'Интервал автообновления';
-
-  @override
-  String get resourceUpdateIntervalTip =>
-      'Интервал автообновления должен быть больше 0';
-
-  @override
-  String get hours => 'часов';
-
-  @override
   String get minutes => 'минут';
-
-  @override
-  String get geoResources => 'Geo';
-
-  @override
-  String geoSkipped(Object name) {
-    return '$name: уже последняя версия';
-  }
-
-  @override
-  String geoUpdated(Object name) {
-    return '$name: обновлено';
-  }
 
   @override
   String secondsCount(num count) {
@@ -3168,22 +3142,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Импорт заменит текущие группы прокси, правила и настройки этого профиля';
 
   @override
-  String get networkName => 'Имя сети';
-
-  @override
-  String get networkSecret => 'Секрет сети';
-
-  @override
-  String get peers => 'Пиры';
-
-  @override
-  String get virtualIpv4 => 'Виртуальный IPv4';
-
-  @override
   String get hostname => 'Имя хоста';
-
-  @override
-  String get exitNodes => 'Выходные узлы';
 
   @override
   String get cipher => 'Шифр';

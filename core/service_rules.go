@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/metacubex/http"
 )
@@ -14,27 +15,35 @@ import (
 // visitor; the device and token calls below are rejected without it.
 const disneyAuthHeader = "Bearer ZGlzbmV5JmJyb3dzZXImMS4wLjA.Cu56AgSfBTDag5NiRA81oLHkDZfu5L3CKadnefEAY84"
 
+func lazyRegexp(expr string) func() *regexp.Regexp {
+	return sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(expr)
+	})
+}
+
 var (
-	youTubeRegionPatterns = []*regexp.Regexp{
-		regexp.MustCompile(`(?i)id=["']country-code["'][^>]*>\s*([A-Za-z]{2,3})\s*<`),
-		regexp.MustCompile(`"GL"\s*:\s*"([A-Za-z]{2})"`),
-		regexp.MustCompile(`"countryCode"\s*:\s*"([A-Za-z]{2})"`),
-		regexp.MustCompile(`"country_code"\s*:\s*"([A-Za-z]{2})"`),
-	}
-	tikTokRegionPattern    = regexp.MustCompile(`"webapp\.app-context"\s*:\s*\{[^{}]*?"region"\s*:\s*"([^"]*)"`)
-	primeRegionPattern     = regexp.MustCompile(`"currentTerritory":"([^"]+)"`)
-	disneyAssertionPattern = regexp.MustCompile(`"assertion"\s*:\s*"([^"]+)"`)
-	disneyRefreshPattern   = regexp.MustCompile(`"refresh_token"\s*:\s*"([^"]+)"`)
-	disneyCountryPattern   = regexp.MustCompile(`"countryCode"\s*:\s*"([^"]+)"`)
-	disneySupportedPattern = regexp.MustCompile(`"inSupportedLocation"\s*:\s*(false|true)`)
-	spotifyCountryPattern  = regexp.MustCompile(`"countryCode"\s*:\s*"([^"]+)"`)
-	discordCountryPattern  = regexp.MustCompile(`"country_code"\s*:\s*"([^"]+)"`)
+	youTubeRegionPatterns = sync.OnceValue(func() []*regexp.Regexp {
+		return []*regexp.Regexp{
+			regexp.MustCompile(`(?i)id=["']country-code["'][^>]*>\s*([A-Za-z]{2,3})\s*<`),
+			regexp.MustCompile(`"GL"\s*:\s*"([A-Za-z]{2})"`),
+			regexp.MustCompile(`"countryCode"\s*:\s*"([A-Za-z]{2})"`),
+			regexp.MustCompile(`"country_code"\s*:\s*"([A-Za-z]{2})"`),
+		}
+	})
+	tikTokRegionPattern    = lazyRegexp(`"webapp\.app-context"\s*:\s*\{[^{}]*?"region"\s*:\s*"([^"]*)"`)
+	primeRegionPattern     = lazyRegexp(`"currentTerritory":"([^"]+)"`)
+	disneyAssertionPattern = lazyRegexp(`"assertion"\s*:\s*"([^"]+)"`)
+	disneyRefreshPattern   = lazyRegexp(`"refresh_token"\s*:\s*"([^"]+)"`)
+	disneyCountryPattern   = lazyRegexp(`"countryCode"\s*:\s*"([^"]+)"`)
+	disneySupportedPattern = lazyRegexp(`"inSupportedLocation"\s*:\s*(false|true)`)
+	spotifyCountryPattern  = disneyCountryPattern
+	discordCountryPattern  = lazyRegexp(`"country_code"\s*:\s*"([^"]+)"`)
 	geminiRegionMarker     = `,2,1,200,"`
 	claudeBlockedRegions   = []string{"AF", "BY", "CN", "CU", "HK", "IR", "KP", "MO", "RU", "SY"}
 	geminiBlockedRegions   = []string{"CHN", "RUS", "BLR", "CUB", "IRN", "PRK", "SYR"}
 
 	// A playable episode runs past the small body cap; only its leading code is read.
-	bilibiliCodePattern = regexp.MustCompile(`^\s*\{\s*"code"\s*:\s*(-?\d+)`)
+	bilibiliCodePattern = lazyRegexp(`^\s*\{\s*"code"\s*:\s*(-?\d+)`)
 )
 
 func firstSubmatch(pattern *regexp.Regexp, body string) string {
@@ -147,7 +156,7 @@ func checkYouTubePremium(env serviceEnv) ServiceCheckItem {
 	if !answered(item, result) {
 		return item
 	}
-	for _, pattern := range youTubeRegionPatterns {
+	for _, pattern := range youTubeRegionPatterns() {
 		if code := firstSubmatch(pattern, result.Body); code != "" {
 			item.Region = normalizeRegion(code)
 			break
@@ -201,12 +210,12 @@ func spotifyRegion(result *ProbeResult) string {
 			return strings.Split(first, "-")[0]
 		}
 	}
-	return firstSubmatch(spotifyCountryPattern, result.Body)
+	return firstSubmatch(spotifyCountryPattern(), result.Body)
 }
 
 // TikTok is not behind Cloudflare: /cdn-cgi/trace redirects to a 404 page.
 func checkTikTok(env serviceEnv) ServiceCheckItem {
-	result := env.scan("https://www.tiktok.com/", tikTokRegionPattern.MatchString)
+	result := env.scan("https://www.tiktok.com/", tikTokRegionPattern().MatchString)
 	item := itemFrom(result)
 	if !answered(item, result) {
 		return item
@@ -233,7 +242,7 @@ func tikTokStatus(result *ProbeResult) string {
 // The page names its serving cluster "region" too ("EU-TTP2"); the visitor's
 // country is the one in the web app's context.
 func tikTokRegion(body string) string {
-	return normalizeRegion(firstSubmatch(tikTokRegionPattern, body))
+	return normalizeRegion(firstSubmatch(tikTokRegionPattern(), body))
 }
 
 func checkBilibili(env serviceEnv) ServiceCheckItem {
@@ -262,7 +271,7 @@ func bilibiliEpisode(env serviceEnv, url string) ServiceCheckItem {
 }
 
 func bilibiliStatus(body string) string {
-	switch firstSubmatch(bilibiliCodePattern, body) {
+	switch firstSubmatch(bilibiliCodePattern(), body) {
 	case "0":
 		return serviceAvailable
 	case "-10403":
@@ -280,14 +289,15 @@ func checkDiscord(env serviceEnv) ServiceCheckItem {
 	}
 	item.Status = statusFromCode(result.StatusCode)
 	if item.Status == serviceAvailable {
-		item.Region = normalizeRegion(firstSubmatch(discordCountryPattern, result.Body))
+		item.Region = normalizeRegion(firstSubmatch(discordCountryPattern(), result.Body))
 	}
 	return item
 }
 
 func checkPrimeVideo(env serviceEnv) ServiceCheckItem {
+	pattern := primeRegionPattern()
 	result := env.scan("https://www.primevideo.com", func(tail string) bool {
-		return strings.Contains(tail, "isServiceRestricted") || primeRegionPattern.MatchString(tail)
+		return strings.Contains(tail, "isServiceRestricted") || pattern.MatchString(tail)
 	})
 	item := itemFrom(result)
 	if !answered(item, result) {
@@ -297,7 +307,7 @@ func checkPrimeVideo(env serviceEnv) ServiceCheckItem {
 		item.Status = serviceUnsupportedRegion
 		return item
 	}
-	region := firstSubmatch(primeRegionPattern, result.Body)
+	region := firstSubmatch(pattern, result.Body)
 	if region == "" {
 		item.Status = serviceFailed
 		return item
@@ -409,7 +419,7 @@ func checkDisneyPlus(env serviceEnv) ServiceCheckItem {
 		item.Status = serviceBlocked
 		return item
 	}
-	assertion := firstSubmatch(disneyAssertionPattern, device.Body)
+	assertion := firstSubmatch(disneyAssertionPattern(), device.Body)
 	if assertion == "" {
 		item.Status = serviceFailed
 		return item
@@ -438,7 +448,7 @@ func checkDisneyPlus(env serviceEnv) ServiceCheckItem {
 		item.Status = serviceBlocked
 		return item
 	}
-	refresh := firstSubmatch(disneyRefreshPattern, token.Body)
+	refresh := firstSubmatch(disneyRefreshPattern(), token.Body)
 	if refresh == "" {
 		item.Status = serviceFailed
 		return item
@@ -461,13 +471,13 @@ func checkDisneyPlus(env serviceEnv) ServiceCheckItem {
 		item.Status = serviceFailed
 		return item
 	}
-	region := normalizeRegion(firstSubmatch(disneyCountryPattern, session.Body))
+	region := normalizeRegion(firstSubmatch(disneyCountryPattern(), session.Body))
 	if region == "" {
 		item.Status = serviceUnavailable
 		return item
 	}
 	item.Region = region
-	switch firstSubmatch(disneySupportedPattern, session.Body) {
+	switch firstSubmatch(disneySupportedPattern(), session.Body) {
 	case "true":
 		item.Status = serviceAvailable
 	case "false":
