@@ -35,8 +35,12 @@ String? _installConfigUrl(Uri uri) {
   if (uri.host != 'install-config') {
     return null;
   }
-  final url = uri.queryParameters['url']?.trim();
-  return url == null || url.isEmpty ? null : url;
+  try {
+    final url = uri.queryParameters['url']?.trim();
+    return url == null || url.isEmpty ? null : url;
+  } on FormatException {
+    return null;
+  }
 }
 
 const _linkChannel = MethodChannel('$packageName/link');

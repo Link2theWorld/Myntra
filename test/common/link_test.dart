@@ -60,6 +60,15 @@ void main() {
     expect(received, isEmpty);
   });
 
+  test('a malformed install-config link does not interrupt delivery', () async {
+    await listen();
+
+    await emit('myntra://install-config?url=%FF');
+    await emit('myntra://install-config?url=https://example.com/a.yaml');
+
+    expect(received, ['https://example.com/a.yaml']);
+  });
+
   test('a link for another host is ignored', () async {
     await listen();
 
@@ -224,6 +233,16 @@ void main() {
           'other://install-config?url=https://example.com/a.yaml',
         ]),
         isNull,
+      );
+    });
+
+    test('skips an install-config link with invalid UTF-8', () {
+      expect(
+        profileUrlFromQrCodes([
+          'myntra://install-config?url=%FF',
+          'https://example.com/valid.yaml',
+        ]),
+        'https://example.com/valid.yaml',
       );
     });
 
