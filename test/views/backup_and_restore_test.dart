@@ -1,3 +1,9 @@
+import 'dart:io';
+
+// ignore: depend_on_referenced_packages
+import 'package:android_file_picker/android_file_picker.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/models.dart';
@@ -8,10 +14,12 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/backup_and_restore.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/app_paths.dart';
 import '../helpers/glyph_finders.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
@@ -76,6 +84,57 @@ void main() {
     await tester.tap(find.widgetWithText(TextButton, 'Save'));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('local restore shows an Android file picker failure', (
+    tester,
+  ) async {
+    final directory = Directory.systemTemp.createTempSync('local_restore_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    await tester.runAsync(() => useAppPaths(directory));
+    tester.view.physicalSize = const Size(1200, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final previousPicker = FilePickerPlatform.instance;
+    final androidPicker = FilePickerAndroid();
+    FilePickerPlatform.instance = androidPicker;
+    addTearDown(() => FilePickerPlatform.instance = previousPicker);
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const message =
+        'Can\'t find a valid activity to handle the request. '
+        'Make sure you have a file explorer installed.';
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(androidPicker.methodChannel, (
+      call,
+    ) async {
+      calls.add(call.method);
+      throw PlatformException(code: 'explorer_not_found', message: message);
+    });
+    addTearDown(
+      () =>
+          messenger.setMockMethodCallHandler(androidPicker.methodChannel, null),
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(child: BackupAndRestore()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final l10n = currentAppLocalizations;
+    await tester.tap(find.text(l10n.restore));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.restoreAllData));
+    await tester.pumpAndSettle();
+
+    expect(calls, ['any']);
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining(message, findRichText: true), findsOne);
+    expect(find.text(l10n.restoreSuccess), findsNothing);
+  }, timeout: const Timeout(Duration(seconds: 15)));
 
   group('RestoreOptionsDialog', () {
     Future<RestoreOption?> openAndChoose(

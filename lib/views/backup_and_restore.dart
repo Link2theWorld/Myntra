@@ -130,7 +130,11 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
   Future<void> _restoreOnLocal() async {
     final option = await _pickRestoreOption();
     if (option == null || !mounted) return;
-    final file = await picker.pickerFile();
+    final file = await globalState.safeRun(
+      picker.pickerFile,
+      title: context.appLocalizations.restore,
+      silence: false,
+    );
     final path = file?.path;
     if (path == null || !mounted) return;
     await _restore(option, (_) async => path);
