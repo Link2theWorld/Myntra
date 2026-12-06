@@ -54,6 +54,8 @@ type WSLState struct {
 
 var wsl WSLState
 
+var Background = func(run func() error) { go func() { _ = run() }() }
+
 func WSL() WSLState {
 	mu.Lock()
 	defer mu.Unlock()

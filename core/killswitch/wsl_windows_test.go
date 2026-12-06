@@ -182,7 +182,7 @@ func TestEachCoreRechecksTheBlockItRecorded(t *testing.T) {
 				return "", errors.New("access denied")
 			})
 			backup := fakeBackup{firewallOriginal: "NotConfigured,NotConfigured", firewallBlocked: uint32(1)}
-			blocked, err := guardFirewall(backup)
+			blocked, err := checkFirewall(backup)
 			if blocked != test.blocked || (err == nil) != test.blocked || err != nil && !errors.Is(err, ErrNoWSLFirewall) {
 				t.Fatalf("blocked = %v, err = %v", blocked, err)
 			}
@@ -195,11 +195,67 @@ func TestEachCoreRechecksTheBlockItRecorded(t *testing.T) {
 			if !slices.Equal(*ran, test.ran) {
 				t.Errorf("ran %q, want %q", *ran, test.ran)
 			}
-			*ran = nil
-			if again, err := guardFirewall(backup); again != test.blocked || err != nil || len(*ran) > 0 {
-				t.Errorf("second guard: blocked = %v, err = %v, ran %q", again, err, *ran)
-			}
 		})
+	}
+}
+
+func TestTheFirstGuardStartsTheOnlyFirewallCheck(t *testing.T) {
+	previous, background := firewall, Background
+	t.Cleanup(func() { firewall, Background = previous, background })
+	for _, recorded := range []bool{true, false} {
+		firewall = firewallUnchecked
+		started := 0
+		Background = func(func() error) { started++ }
+		backup := fakeBackup{}
+		if recorded {
+			backup[firewallBlocked] = uint32(1)
+		}
+		for range 3 {
+			if blocked := guardFirewall(backup); blocked != recorded {
+				t.Errorf("recorded %v: blocked = %v while the check runs", recorded, blocked)
+			}
+		}
+		if started != 1 {
+			t.Errorf("recorded %v: %d checks started, want 1", recorded, started)
+		}
+	}
+}
+
+func TestTheFirewallCheckRunsOffTheLockAndItsAnswerStands(t *testing.T) {
+	previous, background := firewall, Background
+	t.Cleanup(func() { firewall, Background = previous, background })
+	Background = func(func() error) { t.Error("a second check started") }
+	for _, held := range []bool{true, false} {
+		firewall = firewallChecking
+		guarded := 0
+		err := settleFirewall(func() (bool, error) {
+			if !mu.TryLock() {
+				t.Error("the check ran under mu")
+			} else {
+				mu.Unlock()
+			}
+			if held {
+				return true, nil
+			}
+			return false, ErrNoWSLFirewall
+		}, func() error {
+			if mu.TryLock() {
+				mu.Unlock()
+				t.Error("the guard ran again without mu")
+			}
+			guarded++
+			return nil
+		})
+		if guarded != 1 || (err == nil) != held || err != nil && !errors.Is(err, ErrNoWSLFirewall) {
+			t.Errorf("held %v: guarded %d times, err = %v", held, guarded, err)
+		}
+		recorded := fakeBackup{}
+		if !held {
+			recorded[firewallBlocked] = uint32(1)
+		}
+		if blocked := guardFirewall(recorded); blocked != held {
+			t.Errorf("held %v: blocked = %v once the check landed", held, blocked)
+		}
 	}
 }
 
@@ -232,14 +288,13 @@ func (b fakeBackup) DeleteValue(name string) error {
 
 func fakeFirewall(t *testing.T, missing string, answer func(script string) (string, error)) *[]string {
 	t.Helper()
-	shell, check, tried, held := powershell, firewallMissing, firewallTried, firewallHeld
-	t.Cleanup(func() { powershell, firewallMissing, firewallTried, firewallHeld = shell, check, tried, held })
+	shell, check := powershell, firewallMissing
+	t.Cleanup(func() { powershell, firewallMissing = shell, check })
 	var ran []string
 	powershell = func(script string) (string, error) {
 		ran = append(ran, script)
 		return answer(script)
 	}
 	firewallMissing = func() string { return missing }
-	firewallTried = false
 	return &ran
 }

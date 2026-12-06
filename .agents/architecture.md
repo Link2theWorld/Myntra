@@ -432,7 +432,9 @@ not yet started a NAT or mirrored guest, which is when WSL registers it; sets `E
 That holds back a guest that still comes up in NAT, from a WSL container or a WSL too old for the policies, and leaves
 VirtioProxy alone, whose traffic leaves through host sockets; a VM already running keeps its old setting until it
 restarts. Each Core checks this once, a block an earlier Core recorded included: that counts only while the active store
-still reads it, and is set again otherwise. Where it does not hold, the error is `ErrNoWSLFirewall` and
+still reads it, and is set again otherwise. The check takes seconds, so the first install starts it through
+`killswitch.Background` and returns without it; until it lands, the block the last check recorded decides the container
+ban and `GuardStatus.wsl`. Where it does not hold, the error is `ErrNoWSLFirewall`, logged when the check lands, and
 `AllowWSLContainer` 0 turns WSL containers off, since they pick their own networking whatever the policies say; the ban
 is lifted once the block holds, and only if the guard wrote it.
 

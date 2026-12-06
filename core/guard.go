@@ -70,6 +70,16 @@ var (
 	takeOpenAllowance      = func() bool { return killswitch.TakeAllowance(time.Now()) }
 )
 
+func init() {
+	killswitch.Background = func(run func() error) {
+		safeGo("kill switch", func() {
+			if err := run(); err != nil {
+				log.Warnln("[Guard] %s", err)
+			}
+		})
+	}
+}
+
 func setGuardStatus(status GuardStatus) {
 	guardMu.Lock()
 	changed := status != guardStatus

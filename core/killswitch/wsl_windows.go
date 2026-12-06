@@ -58,6 +58,15 @@ const (
 	creatorBlocked      = "True,Block"
 )
 
+type firewallCheck int
+
+const (
+	firewallUnchecked firewallCheck = iota
+	firewallChecking
+	firewallOpen
+	firewallHeld
+)
+
 var (
 	// The first WSL that takes DefaultNetworkingMode from policy, and the first
 	// that puts its NAT guests behind the Hyper-V firewall.
@@ -66,8 +75,7 @@ var (
 
 	// A recorded block can be lifted between runs, and a firewall that cannot hold
 	// NAT guests back will not start to, so each Core checks the firewall once.
-	firewallTried bool
-	firewallHeld  bool
+	firewall firewallCheck
 )
 
 type backupKey interface {
@@ -102,7 +110,7 @@ func guardWSL() error {
 		}
 	}
 
-	blocked, firewallErr := guardFirewall(backup)
+	blocked := guardFirewall(backup)
 	if blocked {
 		err = liftContainerBan(policy, backup)
 	} else {
@@ -113,17 +121,40 @@ func guardWSL() error {
 	}
 	version, installed := wslVersion()
 	wsl = WSLState{Coverage: coverage(version, installed, blocked), PinnedAt: pinTime(backup)}
-	return firewallErr
+	return nil
 }
 
-func guardFirewall(backup backupKey) (bool, error) {
-	if firewallTried {
-		return firewallHeld, nil
+// PowerShell takes seconds and every guard call and status read waits on mu,
+// so the check runs off it; until it lands, the last recorded block stands.
+func guardFirewall(backup backupKey) bool {
+	switch firewall {
+	case firewallUnchecked:
+		firewall = firewallChecking
+		Background(func() error { return settleFirewall(checkRecordedFirewall, guardWSL) })
+	case firewallOpen, firewallHeld:
+		return firewall == firewallHeld
 	}
-	firewallTried = true
-	var err error
-	firewallHeld, err = checkFirewall(backup)
-	return firewallHeld, err
+	return hasValue(backup, firewallBlocked)
+}
+
+func settleFirewall(check func() (bool, error), reguard func() error) error {
+	held, err := check()
+	mu.Lock()
+	defer mu.Unlock()
+	firewall = firewallOpen
+	if held {
+		firewall = firewallHeld
+	}
+	return errors.Join(err, reguard())
+}
+
+func checkRecordedFirewall() (bool, error) {
+	backup, _, err := registry.CreateKey(registry.LOCAL_MACHINE, wslBackupKey, registry.QUERY_VALUE|registry.SET_VALUE)
+	if err != nil {
+		return false, fmt.Errorf("%w: %v", ErrNoWSLFirewall, err)
+	}
+	defer backup.Close()
+	return checkFirewall(backup)
 }
 
 func checkFirewall(backup backupKey) (bool, error) {
