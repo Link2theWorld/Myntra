@@ -269,10 +269,10 @@ class PanelActions extends _$PanelActions {
             .importShareLinks(request.links);
       } catch (error) {
         await _rollbackServer(store, server.id, existing, previousSecret);
-        final message = error is MessageException
-            ? error.message
-            : 'Could not import server links';
-        throw PairingInboxException(PairingErrorCode.import, message);
+        throw const PairingInboxException(
+          PairingErrorCode.import,
+          'Could not import server links',
+        );
       }
     }
     ref

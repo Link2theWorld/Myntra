@@ -268,6 +268,41 @@ void main() {
     });
 
     test(
+      'removes abandoned temp and result files but keeps fresh ones',
+      () async {
+        final inbox = PairingInbox(
+          directory: inboxDir,
+          now: () => fixedNow,
+          restrictPosixMode: false,
+          onRequest: (request) async => (serverId: 'srv-1', importedLinks: 0),
+        );
+        addTearDown(inbox.close);
+        final old = DateTime.now().subtract(const Duration(minutes: 11));
+        final abandonedTemp = File(p.join(inboxDir.path, '$_id.json.tmp'))
+          ..writeAsStringSync('{"ssh":{"privateKey":"x"}}')
+          ..setLastModifiedSync(old);
+        final abandonedResult = File(p.join(inboxDir.path, '$_id.result.json'))
+          ..writeAsStringSync('{}')
+          ..setLastModifiedSync(old);
+        final freshTemp = File(p.join(inboxDir.path, '$_id2.json.tmp'))
+          ..writeAsStringSync('partial')
+          ..setLastModifiedSync(
+            DateTime.now().subtract(const Duration(minutes: 1)),
+          );
+        final unrelated = File(p.join(inboxDir.path, 'notes.txt'))
+          ..writeAsStringSync('keep')
+          ..setLastModifiedSync(old);
+
+        await inbox.scan();
+
+        expect(abandonedTemp.existsSync(), isFalse);
+        expect(abandonedResult.existsSync(), isFalse);
+        expect(freshTemp.existsSync(), isTrue);
+        expect(unrelated.existsSync(), isTrue);
+      },
+    );
+
+    test(
       'processes files dropped while watching, serializing concurrent scans',
       () async {
         final done = Completer<void>();

@@ -76,6 +76,10 @@ typedef PairingHandler =
 
 final _requestFileName = RegExp(r'^([0-9a-f]{32})\.json$');
 final _hexId = RegExp(r'^[0-9a-f]{32}$');
+final _leftoverFileName = RegExp(
+  r'^[0-9a-f]{32}\.(?:json\.tmp|result\.json(?:\.tmp)?)$',
+);
+const _leftoverAge = Duration(minutes: 10);
 final _rfc3339 = RegExp(
   r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$',
 );
@@ -405,11 +409,15 @@ class PairingInbox {
       return;
     }
     final entries = <({String id, String path})>[];
+    final leftovers = <FileSystemEntity>[];
     try {
       await for (final entity in directory.list(followLinks: false)) {
-        final match = _requestFileName.firstMatch(p.basename(entity.path));
+        final name = p.basename(entity.path);
+        final match = _requestFileName.firstMatch(name);
         if (match != null) {
           entries.add((id: match[1]!, path: entity.path));
+        } else if (_leftoverFileName.hasMatch(name)) {
+          leftovers.add(entity);
         }
       }
     } on FileSystemException catch (error) {
@@ -418,6 +426,9 @@ class PairingInbox {
         logLevel: LogLevel.warning,
       );
       return;
+    }
+    for (final leftover in leftovers) {
+      await _deleteIfAbandoned(leftover);
     }
     entries.sort((a, b) => a.id.compareTo(b.id));
     for (final entry in entries) {
@@ -510,6 +521,22 @@ class PairingInbox {
         'pairing inbox cleanup failed: ${compactError(error)}',
         logLevel: LogLevel.warning,
       );
+    }
+  }
+
+  /// A half-written request left by a crashed deployer still holds the key and
+  /// token, and a result nobody collected only clutters the inbox.
+  Future<void> _deleteIfAbandoned(FileSystemEntity entity) async {
+    try {
+      if (entity is File) {
+        final age = DateTime.now().difference(await entity.lastModified());
+        if (age < _leftoverAge) {
+          return;
+        }
+      }
+      await entity.delete();
+    } on FileSystemException {
+      return;
     }
   }
 
