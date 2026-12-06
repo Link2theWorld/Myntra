@@ -132,11 +132,10 @@ class _OnDemandViewState extends ConsumerState<OnDemandView>
       return;
     }
     ref.read(excludeSSIDsProvider.notifier).update((state) {
-      final newSSIDS = state.toSet();
-      if (ssid != null) {
-        newSSIDS.remove(ssid);
-      }
-      return [...newSSIDS, newSSID];
+      return {
+        for (final item in state) item == ssid ? newSSID : item,
+        if (ssid == null) newSSID,
+      }.toList();
     });
   }
 
