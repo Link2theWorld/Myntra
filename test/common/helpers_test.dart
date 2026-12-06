@@ -354,6 +354,26 @@ void main() {
       );
     });
 
+    test('falls back to filename when filename* does not decode', () {
+      for (final encoded in [
+        "UTF-8''%C4%E3%BA%C3.yaml",
+        "ISO-8859-1''%A3%20rates.yaml",
+        "UTF-8''100%.yaml",
+      ]) {
+        expect(
+          getFileNameForDisposition(
+            'attachment; filename="fallback.yaml"; filename*=$encoded',
+          ),
+          'fallback.yaml',
+          reason: encoded,
+        );
+      }
+      expect(
+        getFileNameForDisposition("attachment; filename*=UTF-8''%FF.yaml"),
+        isNull,
+      );
+    });
+
     test('returns null when no filename parameter is present', () {
       expect(getFileNameForDisposition('attachment'), isNull);
     });

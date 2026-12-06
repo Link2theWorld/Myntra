@@ -631,6 +631,16 @@ void main() {
         );
       }
     });
+
+    test('keeps credentials that do not decode to UTF-8 as written', () {
+      final target = downloadTarget('https://me:%FF@dav.example.com/a.yaml');
+
+      expect(target.uri.toString(), 'https://dav.example.com/a.yaml');
+      expect(
+        target.headers[HttpHeaders.authorizationHeader],
+        'Basic ${base64.encode(utf8.encode('me:%FF'))}',
+      );
+    });
   });
 
   group('decompressUnlabeled', () {
