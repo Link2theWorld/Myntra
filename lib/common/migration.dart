@@ -101,10 +101,14 @@ class Migration {
     5: _fixFormerDefaultHosts,
   };
 
-  Future<Config> run() async {
-    final configMap = await _store.getConfigMap();
-    final config = await _migrate(configMap);
-    return _upgrade(config, installed: configMap != null);
+  static const _unset = Object();
+
+  Future<Config> run({Object? configMap = _unset}) async {
+    final resolvedMap = identical(configMap, _unset)
+        ? await _store.getConfigMap()
+        : configMap as Map<String, Object?>?;
+    final config = await _migrate(resolvedMap);
+    return _upgrade(config, installed: resolvedMap != null);
   }
 
   Future<Config> _upgrade(Config config, {required bool installed}) async {

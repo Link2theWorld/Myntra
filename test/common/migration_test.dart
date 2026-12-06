@@ -30,6 +30,28 @@ void main() {
     });
 
     test(
+      'reuses a preloaded config map without reading storage again',
+      () async {
+        final configMap = _createConfigMap(
+          davProps: const DAVProps(
+            uri: 'https://example.com/dav',
+            user: 'user',
+            password: 'secret',
+          ),
+        );
+        final store = _FakeMigrationStore(
+          configMap: configMap,
+          version: Migration.currentVersion,
+        );
+
+        final config = await Migration(store: store).run(configMap: configMap);
+
+        expect(config, Config.realFromJson(configMap));
+        expect(store.events, ['getVersion']);
+      },
+    );
+
+    test(
       'obfuscates a compatible DAV password without a version migration',
       () async {
         final configMap = _createConfigMap(

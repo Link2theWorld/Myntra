@@ -42,29 +42,34 @@ class Bootstrap {
     windowPort = window;
     trayPort = appTray;
     navigationPort = navigation;
-    final dynamicColor = await _initDynamicColor();
-    return _initData(version, dynamicColor);
+    return _initData(version);
   }
 
   Future<DynamicColorSeeds> _initDynamicColor() async {
-    ({Color light, Color dark})? systemSeeds;
-    Color? accentColor;
-    try {
-      systemSeeds = await DynamicColorPlugin.getSystemSeeds();
-    } catch (error) {
-      commonPrint.log(
-        'Failed to get core palette: $error',
-        logLevel: LogLevel.warning,
-      );
-    }
-    try {
-      accentColor = await DynamicColorPlugin.getAccentColor();
-    } catch (error) {
-      commonPrint.log(
-        'Failed to get accent color: $error',
-        logLevel: LogLevel.warning,
-      );
-    }
+    final (systemSeeds, accentColor) = await (
+      () async {
+        try {
+          return await DynamicColorPlugin.getSystemSeeds();
+        } catch (error) {
+          commonPrint.log(
+            'Failed to get core palette: $error',
+            logLevel: LogLevel.warning,
+          );
+          return null;
+        }
+      }(),
+      () async {
+        try {
+          return await DynamicColorPlugin.getAccentColor();
+        } catch (error) {
+          commonPrint.log(
+            'Failed to get accent color: $error',
+            logLevel: LogLevel.warning,
+          );
+          return null;
+        }
+      }(),
+    ).wait;
     return (
       lightSeed: systemSeeds?.light,
       darkSeed: systemSeeds?.dark,
@@ -82,28 +87,30 @@ class Bootstrap {
     exit(0);
   }
 
-  Future<ProviderContainer> _initData(
-    int version,
-    DynamicColorSeeds dynamicColor,
-  ) async {
+  Future<ProviderContainer> _initData(int version) async {
     await _claimDataDirectory();
-    globalState.packageInfo = await PackageInfo.fromPlatform();
-    final storedConfig = await preferences.getConfigMap();
+    final (dynamicColor, packageInfo, storedConfig) = await (
+      _initDynamicColor(),
+      PackageInfo.fromPlatform(),
+      preferences.getConfigMap(),
+    ).wait;
+    globalState.packageInfo = packageInfo;
     _resetMixedPort = unusableMixedPort(storedConfig?['patchClashConfig']);
-    var config = await migration.run();
-    if (_resetMixedPort != null) {
-      await preferences.saveConfig(config);
-    }
+    var config = await migration.run(configMap: storedConfig);
+    var shouldSaveConfig = _resetMixedPort != null;
     _bootDecision = await bootGuard.evaluate(
       profileId: config.currentProfileId,
     );
     if (_bootDecision.recovery == BootRecovery.clearProfile) {
       config = config.copyWith(currentProfileId: null);
-      await preferences.saveConfig(config);
+      shouldSaveConfig = true;
     }
     final patchClashConfig = config.patchClashConfig.ensureControllerSecret();
     if (patchClashConfig != config.patchClashConfig) {
       config = config.copyWith(patchClashConfig: patchClashConfig);
+      shouldSaveConfig = true;
+    }
+    if (shouldSaveConfig) {
       await preferences.saveConfig(config);
     }
     final appState = AppState(
