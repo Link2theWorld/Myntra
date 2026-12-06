@@ -190,6 +190,26 @@ func TestLockdownGlobalRoutingRejectsTheLANThenTakesTheProxy(t *testing.T) {
 	}
 }
 
+func TestLockdownRejectsTheLANOnlyWhereAnAllowListCanReopenIt(t *testing.T) {
+	previous := lanRejected
+	t.Cleanup(func() { lanRejected = previous })
+	nas := &C.Metadata{NetWork: C.TCP, DstIP: netip.MustParseAddr("192.168.1.10"), DstPort: 445}
+
+	for _, test := range []struct {
+		rejected bool
+		want     string
+	}{{rejected: true, want: "REJECT"}, {rejected: false, want: "DIRECT"}} {
+		lanRejected = test.rejected
+
+		if got := routeOf(parsedLockdownRules(t, routingGlobal), nas); got != test.want {
+			t.Errorf("lanRejected %t: %s goes %q, want %q", test.rejected, nas.RemoteAddress(), got, test.want)
+		}
+		if rules := lockdownRules(routingGlobal); rules[0] != "IP-CIDR6,::/0,REJECT,no-resolve" {
+			t.Errorf("lanRejected %t: rules = %v, want IPv6 rejected first", test.rejected, rules)
+		}
+	}
+}
+
 func TestLockdownSendsTheAllowedLANDirectBeforeRejectingTheRest(t *testing.T) {
 	previous := allowedLAN.Load()
 	t.Cleanup(func() { allowedLAN.Store(previous) })

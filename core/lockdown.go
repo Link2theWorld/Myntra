@@ -12,6 +12,7 @@ import (
 
 	"github.com/metacubex/mihomo/config"
 	C "github.com/metacubex/mihomo/constant"
+	"github.com/metacubex/mihomo/constant/features"
 	LC "github.com/metacubex/mihomo/listener/config"
 	R "github.com/metacubex/mihomo/rules"
 	RC "github.com/metacubex/mihomo/rules/common"
@@ -86,6 +87,9 @@ func keepLocalPrefixes(prefixes []netip.Prefix) []netip.Prefix {
 	})
 }
 
+// Android has neither the filters nor an allowlist to reopen a device with.
+var lanRejected = !features.Android
+
 func lockdownRules(r routing) []string {
 	rules := []string{"IP-CIDR6,::/0,REJECT,no-resolve"}
 	for _, prefix := range lanAllowList() {
@@ -98,7 +102,7 @@ func lockdownRules(r routing) []string {
 			continue
 		}
 		target := "DIRECT"
-		if slices.Contains(killswitch.LocalPrefixes, prefix) {
+		if lanRejected && slices.Contains(killswitch.LocalPrefixes, prefix) {
 			target = "REJECT"
 		}
 		rules = append(rules, fmt.Sprintf("IP-CIDR,%s,%s,no-resolve", prefix, target))
