@@ -481,7 +481,8 @@ void main() {
       );
       return requestAt({
         sumsPath: () => ResponseBody.fromString(sums, 200),
-        if (signed) signaturePath: () => ResponseBody.fromString(signature, 200),
+        if (signed)
+          signaturePath: () => ResponseBody.fromString(signature, 200),
         if (asset != null)
           '$release/$name': () => ResponseBody.fromBytes(asset, 200),
       });
