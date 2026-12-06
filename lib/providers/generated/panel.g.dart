@@ -312,7 +312,7 @@ final class PanelApiProvider
   }
 }
 
-String _$panelApiHash() => r'5923dc00feb961abbce17d1e33f3975d6ae17add';
+String _$panelApiHash() => r'02b76ccefe4ea829f6a8638ee48f6113b5f7ce70';
 
 final class PanelApiFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<PanelApi>, String> {
@@ -590,7 +590,7 @@ final class PanelActionsProvider extends $NotifierProvider<PanelActions, void> {
   }
 }
 
-String _$panelActionsHash() => r'9fa9d939d7999850ff5b506926ee15d0ae49a312';
+String _$panelActionsHash() => r'1be6a4395a82d2bc9b78daaa95d4437cb44e26eb';
 
 abstract class _$PanelActions extends $Notifier<void> {
   void build();
