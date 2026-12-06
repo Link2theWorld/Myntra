@@ -180,6 +180,24 @@ void main() {
       expect(find.byType(WebDAVForm), findsOneWidget);
     });
 
+    testWidgets('does not save an FTP address for WebDAV', (tester) async {
+      await pumpForm(tester, const WebDAVForm());
+
+      await tester.enterText(field('Address'), 'ftp://dav.example.com/remote');
+      await tester.enterText(field('Account'), 'alice');
+      await tester.enterText(field('Password'), 'secret');
+      await save(tester);
+
+      expect(container.read(davSettingProvider), isNull);
+      expect(
+        find.descendant(
+          of: find.byType(ErrorBanner),
+          matching: find.text('Please enter a valid WebDAV address'),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('stores a valid binding with the default file name', (
       tester,
     ) async {
