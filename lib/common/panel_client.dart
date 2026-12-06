@@ -24,6 +24,18 @@ class PanelException implements Exception {
   String toString() => 'PanelException(HTTP $status, $code)';
 }
 
+enum PanelLineIssue { outdated, missing, refused, notApplied }
+
+class PanelLineException implements Exception {
+  const PanelLineException(this.issue, [this.message = '']);
+
+  final PanelLineIssue issue;
+  final String message;
+
+  @override
+  String toString() => 'PanelLineException(${issue.name})';
+}
+
 class PanelTokenMissingException implements Exception {
   const PanelTokenMissingException();
 
@@ -140,18 +152,39 @@ class PanelApi {
   Future<void> restartEngine() => _request('POST', 'api/engine/restart');
 
   Future<List<PanelLine>> lines() async {
-    final lines = await _rawLines();
-    return _parse(() => [for (final line in lines) PanelLine.fromJson(line)]);
+    final data = _object(await _request('GET', 'api/lines'));
+    return _parse(
+      () => [
+        for (final line in _list(data['lines']))
+          PanelLine.fromJson(_object(line)),
+      ],
+    );
   }
 
-  /// Puts the line back whole, as read, since the panel takes no partial
-  /// update and a field left out is cleared.
+  /// Every Mintyx answers a route it lacks through a catch-all whose message
+  /// is the only thing telling it from a missing line.
   Future<void> setLineEnabled(int id, bool enabled) async {
-    final line = (await _rawLines()).firstWhere(
-      (line) => line['id'] == id,
-      orElse: () => throw const PanelException(status: 404, code: 'not_found'),
-    );
-    await _request('PUT', 'api/lines/$id', data: {...line, 'enabled': enabled});
+    try {
+      await _request('POST', 'api/lines/$id/${enabled ? 'enable' : 'disable'}');
+    } on PanelException catch (e) {
+      throw switch (e) {
+        PanelException(isNotPanel: true) => e,
+        PanelException(status: 404, message: 'no such endpoint') =>
+          const PanelLineException(PanelLineIssue.outdated),
+        PanelException(status: 404) => const PanelLineException(
+          PanelLineIssue.missing,
+        ),
+        PanelException(status: 400 || 409) => PanelLineException(
+          PanelLineIssue.refused,
+          e.message,
+        ),
+        PanelException(status: 502) => PanelLineException(
+          PanelLineIssue.notApplied,
+          e.message,
+        ),
+        _ => e,
+      };
+    }
   }
 
   Future<List<PanelVisitor>> visitors() async {
@@ -186,11 +219,6 @@ class PanelApi {
   }
 
   void close() => _dio.close(force: true);
-
-  Future<List<Map<String, Object?>>> _rawLines() async {
-    final data = _object(await _request('GET', 'api/lines'));
-    return [for (final line in _list(data['lines'])) _object(line)];
-  }
 
   Future<Object?> _request(String method, String path, {Object? data}) async {
     _rejected = null;

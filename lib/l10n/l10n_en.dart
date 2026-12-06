@@ -4687,5 +4687,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'Mintyx panels can be managed on Windows and macOS';
 
   @override
+  String get panelOutdated =>
+      'Update Mintyx on this server to switch its lines from Myntra';
+
+  @override
   String get panelListSaveFailed => 'The server list could not be saved';
+
+  @override
+  String get panelLineMissing => 'This line is no longer on the panel';
+
+  @override
+  String panelLineRefused(String message) {
+    return 'The panel can\'t change this line: $message';
+  }
+
+  @override
+  String panelLineNotApplied(String message) {
+    return 'The panel saved the change but could not apply it: $message';
+  }
 }

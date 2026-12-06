@@ -4385,5 +4385,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelUnsupported => '目前只能在 Windows 和 macOS 上管理 Mintyx 面板';
 
   @override
+  String get panelOutdated => '这台服务器上的 Mintyx 版本较旧，更新后才能在 Myntra 里开关线路';
+
+  @override
   String get panelListSaveFailed => '服务器列表保存失败';
+
+  @override
+  String get panelLineMissing => '面板上已经没有这条线路';
+
+  @override
+  String panelLineRefused(String message) {
+    return '面板无法更改这条线路：$message';
+  }
+
+  @override
+  String panelLineNotApplied(String message) {
+    return '面板已保存更改，但没能生效：$message';
+  }
 }

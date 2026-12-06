@@ -8130,11 +8130,35 @@ abstract class AppLocalizations {
   /// **'Mintyx panels can be managed on Windows and macOS'**
   String get panelUnsupported;
 
+  /// No description provided for @panelOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Mintyx on this server to switch its lines from Myntra'**
+  String get panelOutdated;
+
   /// No description provided for @panelListSaveFailed.
   ///
   /// In en, this message translates to:
   /// **'The server list could not be saved'**
   String get panelListSaveFailed;
+
+  /// No description provided for @panelLineMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This line is no longer on the panel'**
+  String get panelLineMissing;
+
+  /// No description provided for @panelLineRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The panel can\'t change this line: {message}'**
+  String panelLineRefused(String message);
+
+  /// No description provided for @panelLineNotApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'The panel saved the change but could not apply it: {message}'**
+  String panelLineNotApplied(String message);
 }
 
 class _AppLocalizationsDelegate

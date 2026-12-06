@@ -1657,5 +1657,23 @@
     }
   },
   "panelUnsupported": "Mintyx panels can be managed on Windows and macOS",
-  "panelListSaveFailed": "The server list could not be saved"
+  "panelOutdated": "Update Mintyx on this server to switch its lines from Myntra",
+  "panelListSaveFailed": "The server list could not be saved",
+  "panelLineMissing": "This line is no longer on the panel",
+  "panelLineRefused": "The panel can't change this line: {message}",
+  "@panelLineRefused": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineNotApplied": "The panel saved the change but could not apply it: {message}",
+  "@panelLineNotApplied": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  }
 }

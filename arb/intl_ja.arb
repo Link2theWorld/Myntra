@@ -1336,5 +1336,9 @@
   "visitorExpired": "期限切れ",
   "panelUsage": "{used} / {quota}",
   "panelUnsupported": "Mintyx パネルは Windows と macOS で管理できます",
-  "panelListSaveFailed": "サーバーの一覧を保存できませんでした"
+  "panelOutdated": "Myntra からラインを切り替えるには、このサーバーの Mintyx を更新してください",
+  "panelListSaveFailed": "サーバーの一覧を保存できませんでした",
+  "panelLineMissing": "このラインはパネルにもうありません",
+  "panelLineRefused": "パネルはこのラインを変更できません: {message}",
+  "panelLineNotApplied": "パネルは変更を保存しましたが、適用できませんでした: {message}"
 }

@@ -55,7 +55,7 @@ class _Adapter implements HttpClientAdapter {
     );
     final reply =
         replies['${options.method} ${options.uri.path}'] ??
-        _error(404, 'not_found', 'missing');
+        _error(404, 'not_found', 'no such endpoint');
     final body = reply.body;
     return ResponseBody.fromString(
       body is String ? body : json.encode(body),
@@ -175,35 +175,82 @@ void main() {
     expect((await _api(empty).status()).lineCount, 0);
   });
 
-  test('puts a line back whole with only enabled changed', () async {
-    final line = {
-      'id': 2,
-      'name': 'Tokyo',
-      'protocol': 'vless-reality',
-      'port': 443,
-      'enabled': true,
-      'listen': '10.0.0.2',
-      'reality': {
-        'serverName': 'example.com',
-        'shortIds': ['ab'],
-      },
-      'exitId': 4,
-      'firewall': 'open',
-    };
+  test('switches a line on its own route, without reading it first', () async {
+    const done = (status: 204, body: '', contentType: 'text/plain');
     final adapter = _Adapter({
-      'GET /mintyx/api/lines': _ok({
-        'lines': [
-          {'id': 1, 'name': 'other', 'enabled': true},
-          line,
-        ],
-        'firewall': 'ufw',
-      }),
-      'PUT /mintyx/api/lines/2': _ok({...line, 'enabled': false}),
+      'POST /mintyx/api/lines/2/disable': done,
+      'POST /mintyx/api/lines/2/enable': done,
     });
-    await _api(adapter).setLineEnabled(2, false);
-    final put = adapter.requests.last;
-    expect(put.method, 'PUT');
-    expect(put.body, {...line, 'enabled': false});
+    final api = _api(adapter);
+
+    await api.setLineEnabled(2, false);
+    await api.setLineEnabled(2, true);
+
+    expect(
+      [for (final request in adapter.requests) request.uri.path],
+      ['/mintyx/api/lines/2/disable', '/mintyx/api/lines/2/enable'],
+    );
+    expect(adapter.requests.map((request) => request.method), ['POST', 'POST']);
+  });
+
+  test('a line the panel cannot switch says why', () async {
+    final adapter = _Adapter({
+      'POST /mintyx/api/lines/2/enable': _error(404, 'not_found', 'not found'),
+      'POST /mintyx/api/lines/3/disable': _error(
+        409,
+        'conflict',
+        'an enabled REALITY line points to this line',
+      ),
+      'POST /mintyx/api/lines/4/enable': _error(
+        400,
+        'invalid',
+        'the target Naive line is disabled',
+      ),
+      'POST /mintyx/api/lines/5/enable': _error(
+        502,
+        'engine',
+        'xray: failed to start',
+      ),
+      'POST /mintyx/api/lines/6/enable': _error(403, 'forbidden', 'read-only'),
+    });
+    final api = _api(adapter);
+    Matcher line(PanelLineIssue issue, [String message = '']) => throwsA(
+      isA<PanelLineException>()
+          .having((e) => e.issue, 'issue', issue)
+          .having((e) => e.message, 'message', message),
+    );
+
+    await expectLater(
+      api.setLineEnabled(1, true),
+      line(PanelLineIssue.outdated),
+    );
+    await expectLater(
+      api.setLineEnabled(2, true),
+      line(PanelLineIssue.missing),
+    );
+    await expectLater(
+      api.setLineEnabled(3, false),
+      line(
+        PanelLineIssue.refused,
+        'an enabled REALITY line points to this line',
+      ),
+    );
+    await expectLater(
+      api.setLineEnabled(4, true),
+      line(PanelLineIssue.refused, 'the target Naive line is disabled'),
+    );
+    await expectLater(
+      api.setLineEnabled(5, true),
+      line(PanelLineIssue.notApplied, 'xray: failed to start'),
+    );
+    await expectLater(
+      api.setLineEnabled(6, true),
+      throwsA(isA<PanelException>().having((e) => e.status, 'status', 403)),
+    );
+    expect(
+      adapter.requests.map((request) => request.method),
+      everyElement('POST'),
+    );
   });
 
   test('enables and disables a visitor', () async {

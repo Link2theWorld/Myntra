@@ -4691,5 +4691,22 @@ class AppLocalizationsRu extends AppLocalizations {
       'Панелями Mintyx можно управлять в Windows и macOS';
 
   @override
+  String get panelOutdated =>
+      'Обновите Mintyx на этом сервере, чтобы включать и выключать линии из Myntra';
+
+  @override
   String get panelListSaveFailed => 'Не удалось сохранить список серверов';
+
+  @override
+  String get panelLineMissing => 'Этой линии на панели больше нет';
+
+  @override
+  String panelLineRefused(String message) {
+    return 'Панель не может изменить эту линию: $message';
+  }
+
+  @override
+  String panelLineNotApplied(String message) {
+    return 'Панель сохранила изменение, но не смогла его применить: $message';
+  }
 }

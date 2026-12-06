@@ -294,6 +294,10 @@ void main() {
         PanelCertificateException(presented: _presented),
         PanelTokenMissingException(),
         PanelListSaveException(),
+        PanelLineException(PanelLineIssue.outdated),
+        PanelLineException(PanelLineIssue.missing),
+        PanelLineException(PanelLineIssue.refused, 'Caddy is not installed'),
+        PanelLineException(PanelLineIssue.notApplied, 'xray exited'),
         SecretStoreException('CredWrite', 0),
       ];
       for (final error in errors) {

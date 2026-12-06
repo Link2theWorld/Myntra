@@ -1336,5 +1336,9 @@
   "visitorExpired": "Expiré",
   "panelUsage": "{used} sur {quota}",
   "panelUnsupported": "Les panneaux Mintyx se gèrent sous Windows et macOS",
-  "panelListSaveFailed": "Impossible d'enregistrer la liste des serveurs"
+  "panelOutdated": "Mettez à jour Mintyx sur ce serveur pour activer ou désactiver ses lignes depuis Myntra",
+  "panelListSaveFailed": "Impossible d'enregistrer la liste des serveurs",
+  "panelLineMissing": "Cette ligne n'existe plus sur le panneau",
+  "panelLineRefused": "Le panneau ne peut pas modifier cette ligne : {message}",
+  "panelLineNotApplied": "Le panneau a enregistré la modification mais n'a pas pu l'appliquer : {message}"
 }

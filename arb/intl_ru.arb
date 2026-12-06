@@ -1336,5 +1336,9 @@
   "visitorExpired": "Срок истёк",
   "panelUsage": "{used} из {quota}",
   "panelUnsupported": "Панелями Mintyx можно управлять в Windows и macOS",
-  "panelListSaveFailed": "Не удалось сохранить список серверов"
+  "panelOutdated": "Обновите Mintyx на этом сервере, чтобы включать и выключать линии из Myntra",
+  "panelListSaveFailed": "Не удалось сохранить список серверов",
+  "panelLineMissing": "Этой линии на панели больше нет",
+  "panelLineRefused": "Панель не может изменить эту линию: {message}",
+  "panelLineNotApplied": "Панель сохранила изменение, но не смогла его применить: {message}"
 }

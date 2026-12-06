@@ -4515,5 +4515,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelUnsupported => 'Mintyx 패널은 Windows와 macOS에서 관리할 수 있습니다';
 
   @override
+  String get panelOutdated => 'Myntra에서 라인을 켜고 끄려면 이 서버의 Mintyx를 업데이트하세요';
+
+  @override
   String get panelListSaveFailed => '서버 목록을 저장하지 못했습니다';
+
+  @override
+  String get panelLineMissing => '이 라인은 패널에 더 이상 없습니다';
+
+  @override
+  String panelLineRefused(String message) {
+    return '패널이 이 라인을 변경할 수 없습니다: $message';
+  }
+
+  @override
+  String panelLineNotApplied(String message) {
+    return '패널이 변경 사항을 저장했지만 적용하지 못했습니다: $message';
+  }
 }

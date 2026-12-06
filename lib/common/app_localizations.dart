@@ -171,6 +171,14 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
         PanelException(:final status) => appLocalizations.panelRequestFailed(
           status,
         ),
+        PanelLineException(issue: PanelLineIssue.outdated) =>
+          appLocalizations.panelOutdated,
+        PanelLineException(issue: PanelLineIssue.missing) =>
+          appLocalizations.panelLineMissing,
+        PanelLineException(issue: PanelLineIssue.refused, :final message) =>
+          appLocalizations.panelLineRefused(message),
+        PanelLineException(:final message) =>
+          appLocalizations.panelLineNotApplied(message),
         PanelTokenMissingException() => appLocalizations.panelTokenMissing,
         PanelListSaveException() => appLocalizations.panelListSaveFailed,
         SecretStoreException() => appLocalizations.panelSecretStoreFailed,
