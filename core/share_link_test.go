@@ -217,6 +217,46 @@ func TestShareLinksReadBackThroughTheConverter(t *testing.T) {
 		},
 		{
 			proxy: map[string]any{
+				"name": "hy2 IPv6 hop", "type": "hysteria2", "server": "2001:db8::1",
+				"port": 443, "ports": "443,1000-2000", "password": "pw",
+			},
+			prefix: "hysteria2://pw@[2001:db8::1]:443,1000-2000",
+			want: map[string]string{
+				"server": "2001:db8::1", "port": "443", "ports": "443,1000-2000",
+			},
+		},
+		{
+			proxy: map[string]any{
+				"name": "hy2 IPv6 hop with space", "type": "hysteria2", "server": "2001:db8::1",
+				"port": 443, "ports": "443, 1000-2000", "password": "pw",
+			},
+			prefix: "hysteria2://pw@[2001:db8::1]:443,1000-2000",
+			want: map[string]string{
+				"server": "2001:db8::1", "port": "443", "ports": "443,1000-2000",
+			},
+		},
+		{
+			proxy: map[string]any{
+				"name": "hy2 IPv6 hop with slash", "type": "hysteria2", "server": "2001:db8::1",
+				"port": 443, "ports": "443/1000-2000", "password": "pw",
+			},
+			prefix: "hysteria2://pw@[2001:db8::1]:443,1000-2000",
+			want: map[string]string{
+				"server": "2001:db8::1", "port": "443", "ports": "443,1000-2000",
+			},
+		},
+		{
+			proxy: map[string]any{
+				"name": "hy2 IPv6 hop with blank ports", "type": "hysteria2", "server": "2001:db8::1",
+				"port": 8443, "ports": "   ", "password": "pw",
+			},
+			prefix: "hysteria2://pw@[2001:db8::1]:8443",
+			want: map[string]string{
+				"server": "2001:db8::1", "port": "8443", "ports": "<nil>",
+			},
+		},
+		{
+			proxy: map[string]any{
 				"name": "tuic", "type": "tuic", "server": "h.example", "port": 443,
 				"uuid": "u-3", "password": "pw", "congestion-controller": "bbr",
 				"udp-relay-mode": "quic", "alpn": []string{"h3"},
