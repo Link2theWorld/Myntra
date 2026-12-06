@@ -186,9 +186,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get logcatDesc => 'ログキャプチャを無効にすると、ログの入り口が非表示になります。';
 
   @override
-  String get autoCheckUpdate => '更新の自動チェック';
-
-  @override
   String get updateChannel => 'アップデートチャンネル';
 
   @override
@@ -3939,6 +3936,30 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get updateFileMissing => 'リリースに更新ファイルがありません。リリースページから手動でダウンロードしてください。';
+
+  @override
+  String updateRestartCountdown(Object version) {
+    return '$version の準備ができました。数秒後に Myntra を再起動して更新します。タップすると終了時まで待ちます。';
+  }
+
+  @override
+  String get updateOnExitTip => '更新は Myntra の終了時にインストールされます。';
+
+  @override
+  String get rollback => 'ロールバック';
+
+  @override
+  String rollbackTo(Object version) {
+    return '$version に戻す';
+  }
+
+  @override
+  String rollbackConfirm(Object version) {
+    return 'Myntra を閉じて $version に戻し、もう一度開きます。新しいリリースが出るまで、自動更新は今のバージョンをスキップします。';
+  }
+
+  @override
+  String get rollbackFailed => '以前のバージョンに戻せませんでした。';
 
   @override
   String get defaultNameserverDesc =>

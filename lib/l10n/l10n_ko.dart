@@ -186,9 +186,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get logcatDesc => 'Logcat을 끄면 로그 항목이 숨겨집니다.';
 
   @override
-  String get autoCheckUpdate => '업데이트 자동 확인';
-
-  @override
   String get updateChannel => '업데이트 채널';
 
   @override
@@ -4017,6 +4014,30 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get updateFileMissing => '릴리스에 업데이트 파일이 없습니다. 릴리스 페이지에서 직접 다운로드하세요.';
+
+  @override
+  String updateRestartCountdown(Object version) {
+    return '$version 준비가 끝났습니다. 몇 초 후 Myntra가 다시 시작되며 업데이트를 설치합니다. 탭하면 종료할 때까지 기다립니다.';
+  }
+
+  @override
+  String get updateOnExitTip => '업데이트는 Myntra를 종료할 때 설치됩니다.';
+
+  @override
+  String get rollback => '롤백';
+
+  @override
+  String rollbackTo(Object version) {
+    return '$version(으)로 롤백';
+  }
+
+  @override
+  String rollbackConfirm(Object version) {
+    return 'Myntra를 닫고 $version(으)로 되돌린 뒤 다시 엽니다. 더 새로운 버전이 나올 때까지 자동 업데이트는 지금 버전을 건너뜁니다.';
+  }
+
+  @override
+  String get rollbackFailed => '이전 버전으로 롤백하지 못했습니다.';
 
   @override
   String get defaultNameserverDesc =>

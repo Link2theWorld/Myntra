@@ -5,6 +5,10 @@ class CommonAction extends _$CommonAction {
   CoreController get _core => ref.read(coreHandlerProvider);
   bool _isUpdatingTraffic = false;
   CancelToken? _updateCancelToken;
+  Timer? _autoUpdateTimer;
+  bool _installOnExit = false;
+  bool _countingDown = false;
+  bool _installing = false;
 
   @override
   void build() {}
@@ -240,12 +244,28 @@ class CommonAction extends _$CommonAction {
     ].join('\n');
   }
 
-  Future<bool> autoCheckUpdate() async {
+  void startAutoUpdate() {
+    _autoUpdateTimer?.cancel();
+    _autoUpdateTimer = Timer.periodic(
+      autoUpdateInterval,
+      (_) => unawaited(autoUpdate()),
+    );
+    unawaited(autoUpdate());
+  }
+
+  /// True when a newer release was found.
+  Future<bool> autoUpdate() async {
     final setting = ref.read(appSettingProvider);
-    if (!setting.autoCheckUpdate) return false;
-    final Map<String, dynamic>? res;
+    if (ref.read(updateDownloadStateProvider) != null) return false;
+    final asset = setting.autoUpdate ? selfUpdateAsset : null;
+    final step = autoUpdateStep(
+      enabled: setting.autoUpdate,
+      selfUpdatable: asset != null,
+    );
+    if (step == AutoUpdateStep.none) return false;
+    final Map<String, dynamic>? release;
     try {
-      res = await request.checkForUpdate(setting.updateChannel);
+      release = await request.checkForUpdate(setting.updateChannel);
     } catch (error) {
       commonPrint.log(
         'checkForUpdate failed: ${compactError(error)}',
@@ -253,8 +273,20 @@ class CommonAction extends _$CommonAction {
       );
       return false;
     }
-    await checkUpdateResultHandle(data: res);
-    return res != null;
+    if (release == null) return false;
+    final tag = release['tag_name'] as String;
+    if (asset == null) {
+      await checkUpdateResultHandle(data: release);
+      return true;
+    }
+    final skipped = await preferences.getSkippedUpdate();
+    final version = ReleaseVersion.tryParse(tag);
+    if (version == null ||
+        skipsRelease(version, ReleaseVersion.tryParse(skipped ?? ''))) {
+      return true;
+    }
+    await _downloadUpdate(tag, updateAssetName(tag, asset), unattended: true);
+    return true;
   }
 
   TextSpan _releaseSpan(BuildContext context, String tagName, String? body) {
@@ -326,7 +358,7 @@ class CommonAction extends _$CommonAction {
       } else if (!isUser && res == false) {
         ref
             .read(appSettingProvider.notifier)
-            .update((state) => state.copyWith(autoCheckUpdate: false));
+            .update((state) => state.copyWith(autoUpdate: false));
       }
     } else if (isUser) {
       unawaited(
@@ -359,13 +391,21 @@ class CommonAction extends _$CommonAction {
     await _downloadUpdate(tag, updateAssetName(tag, asset));
   }
 
-  Future<void> _downloadUpdate(String tag, String name) async {
+  /// [unattended] downloads without a word and installs on its own where
+  /// that needs nobody, failing only into the log.
+  Future<void> _downloadUpdate(
+    String tag,
+    String name, {
+    bool unattended = false,
+  }) async {
     final download = ref.read(updateDownloadStateProvider.notifier);
     if (download.value != null) return;
     final cancelToken = CancelToken();
     _updateCancelToken = cancelToken;
     download.value = UpdateDownloading(tag);
-    dialogs.showBanner(currentAppLocalizations.updateDownloadStarted);
+    if (!unattended) {
+      dialogs.showBanner(currentAppLocalizations.updateDownloadStarted);
+    }
     try {
       final directory = await appPath.updateDirPath;
       await clearUpdateDownloads();
@@ -376,6 +416,7 @@ class CommonAction extends _$CommonAction {
         name: name,
         directory: directory,
         cancelToken: cancelToken,
+        keepSignedChecksums: system.isWindows,
         onReceiveProgress: (received, total) {
           // Every chunk would otherwise rebuild the status on its own frame.
           final step = total > 0 ? total / 100 : 1 << 20;
@@ -394,15 +435,22 @@ class CommonAction extends _$CommonAction {
       };
       if (cancelToken.cancelError case final cancelled?) throw cancelled;
       download.value = UpdateReady(tag, ready);
-      dialogs.showBanner(
-        currentAppLocalizations.updateReadyTip,
-        level: BannerLevel.success,
-        onTap: () => unawaited(installUpdate()),
-      );
+      if (unattended) {
+        unawaited(_settleUnattendedUpdate(tag));
+      } else {
+        _showUpdateReady();
+      }
     } catch (error) {
       download.value = null;
       await clearUpdateDownloads();
       if (error is DioException && CancelToken.isCancel(error)) {
+        return;
+      }
+      if (unattended) {
+        commonPrint.log(
+          'Automatic update download failed: ${compactError(error)}',
+          logLevel: LogLevel.warning,
+        );
         return;
       }
       if (error is ReleaseFileMissingException) {
@@ -425,6 +473,82 @@ class CommonAction extends _$CommonAction {
     }
   }
 
+  void _showUpdateReady() {
+    dialogs.showBanner(
+      currentAppLocalizations.updateReadyTip,
+      level: BannerLevel.success,
+      onTap: () => unawaited(installUpdate()),
+    );
+  }
+
+  Future<bool> _installsUnattended() async {
+    if (macosAppUpdate != null) return true;
+    return system.isWindows && await helperClient.updateStatus() != null;
+  }
+
+  Future<void> _settleUnattendedUpdate(String tag) async {
+    final step = readyUpdateStep(
+      unattended: await _installsUnattended(),
+      windowVisible: ref.read(appVisibleProvider),
+      deferred: _installOnExit,
+    );
+    switch (step) {
+      case ReadyUpdateStep.ask:
+        _showUpdateReady();
+      case ReadyUpdateStep.installNow:
+        await installUpdate(unattended: true);
+      case ReadyUpdateStep.countDown:
+        await _countDownToInstall(tag);
+      case ReadyUpdateStep.onExit:
+        return;
+    }
+  }
+
+  /// A banner holds a few seconds, so it is posted again until the time is up.
+  Future<void> _countDownToInstall(String tag) async {
+    if (_countingDown) return;
+    _countingDown = true;
+    try {
+      final text = currentAppLocalizations.updateRestartCountdown(tag);
+      for (
+        var waited = Duration.zero;
+        waited < autoInstallCountdown;
+        waited += autoInstallReminder
+      ) {
+        if (_installOnExit) return;
+        dialogs.showBanner(text, onTap: deferUpdateToExit);
+        await Future<void>.delayed(autoInstallReminder);
+      }
+      if (_installOnExit) return;
+      await installUpdate(unattended: true);
+    } finally {
+      _countingDown = false;
+    }
+  }
+
+  void deferUpdateToExit() {
+    if (_installOnExit) return;
+    _installOnExit = true;
+    dialogs.showBanner(currentAppLocalizations.updateOnExitTip);
+  }
+
+  /// Runs as the user quits: the update installs and the app stays closed.
+  Future<void> startDeferredUpdate() async {
+    if (!_installOnExit) return;
+    _installOnExit = false;
+    final download = ref.read(updateDownloadStateProvider);
+    if (download is! UpdateReady) return;
+    await windowPort?.hide();
+    try {
+      await _startInstall(download, relaunch: false, unattended: true);
+    } catch (error) {
+      commonPrint.log(
+        'Update on quit failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+  }
+
   void cancelUpdateDownload() {
     _updateCancelToken?.cancel();
   }
@@ -435,9 +559,9 @@ class CommonAction extends _$CommonAction {
     await clearUpdateDownloads();
   }
 
-  Future<void> installUpdate() async {
+  Future<void> installUpdate({bool unattended = false}) async {
     final download = ref.read(updateDownloadStateProvider);
-    if (download is! UpdateReady) return;
+    if (download is! UpdateReady || _installing) return;
     if (system.isAndroid) {
       ref.read(updateDownloadStateProvider.notifier).value = null;
       final status = await app?.installPackage(download.path);
@@ -450,47 +574,215 @@ class CommonAction extends _$CommonAction {
       }
       return;
     }
+    final hidden = !ref.read(appVisibleProvider);
+    _installing = true;
+    final bool started;
+    try {
+      started = await _startInstall(
+        download,
+        relaunch: true,
+        unattended: unattended,
+      );
+    } finally {
+      _installing = false;
+    }
+    if (started) {
+      await ref
+          .read(systemActionProvider.notifier)
+          .exitForUpdate(hidden: hidden);
+    }
+  }
+
+  /// An unattended install that cannot go ahead without the user waits for
+  /// their tap instead of asking for elevation.
+  Future<bool> _startInstall(
+    UpdateReady download, {
+    required bool relaunch,
+    required bool unattended,
+  }) async {
     if (macosAppUpdate case final macos?) {
-      await _installMacosUpdate(macos, download);
-      return;
+      return _startMacosInstall(macos, download, relaunch: relaunch);
+    }
+    if (await _startHelperInstall(download, relaunch: relaunch)
+        case final started?) {
+      if (!started && !unattended) {
+        await _showUpdateFailure(
+          download.tag,
+          currentAppLocalizations.updateInstallFailed,
+        );
+      }
+      return started;
+    }
+    if (unattended) {
+      if (relaunch) _showUpdateReady();
+      return false;
     }
     final started = windows?.runas(
       download.path,
       windowsUpdateArguments(pid, user: Platform.environment['USERNAME'] ?? ''),
     );
-    if (started == true) {
-      await ref.read(systemActionProvider.notifier).exitForUpdate();
-    } else if (started == false) {
+    if (started == false) {
       await _showUpdateFailure(
         download.tag,
         currentAppLocalizations.updateInstallFailed,
       );
     }
+    return started == true;
   }
 
-  Future<void> _installMacosUpdate(
-    MacosAppUpdate macos,
-    UpdateReady download,
-  ) async {
+  /// Null where no Helper can install, which leaves the elevated installer.
+  Future<bool?> _startHelperInstall(
+    UpdateReady download, {
+    required bool relaunch,
+  }) async {
+    if (!system.isWindows) return null;
+    final status = await helperClient.updateStatus();
+    if (status == null) return null;
+    final source = dirname(download.path);
+    if (!status.installedRetained) {
+      await _fetchInstalledRelease(source, status);
+    }
     try {
-      final started = await macos.install(
+      await helperClient.update(
+        version: releaseVersionOfTag(download.tag),
+        source: source,
+        pid: pid,
+        relaunch: relaunch,
+      );
+      return true;
+    } on HelperException catch (error) {
+      commonPrint.log(
+        'Helper update failed: ${error.code} ${error.message}',
+        logLevel: LogLevel.warning,
+      );
+      return switch (error.code) {
+        'notFound' || 'updateUnavailable' => null,
+        _ => false,
+      };
+    }
+  }
+
+  Future<void> _fetchInstalledRelease(
+    String source,
+    HelperUpdateStatus status,
+  ) async {
+    final tag = builtReleaseTag;
+    final asset = selfUpdateAsset;
+    if (tag == null ||
+        asset == null ||
+        releaseVersionOfTag(tag) != status.installed) {
+      return;
+    }
+    try {
+      await request.downloadVerifiedRelease(
+        tag: tag,
+        name: updateAssetName(tag, asset),
+        directory: source,
+        keepSignedChecksums: true,
+      );
+    } catch (error) {
+      commonPrint.log(
+        'Keeping the installed release failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+  }
+
+  Future<bool> _startMacosInstall(
+    MacosAppUpdate macos,
+    UpdateReady download, {
+    required bool relaunch,
+  }) async {
+    try {
+      return await macos.install(
         staged: download.path,
         tag: download.tag,
         marker: await macosInstallFailurePath,
+        retain: await macosPreviousAppPath,
+        installed: installedVersionLabel(globalState.packageInfo.version),
+        reopen: relaunch,
       );
-      if (!started) return;
     } catch (error) {
       commonPrint.log(
         'Update install failed: ${compactError(error)}',
         logLevel: LogLevel.warning,
       );
-      await _showUpdateFailure(
-        download.tag,
-        currentAppLocalizations.updateInstallFailed,
+      if (relaunch) {
+        await _showUpdateFailure(
+          download.tag,
+          currentAppLocalizations.updateInstallFailed,
+        );
+      }
+      return false;
+    }
+  }
+
+  Future<String?> rollbackRelease() async {
+    final installed = installedVersionLabel(globalState.packageInfo.version);
+    if (macosAppUpdate case final macos?) {
+      final kept = await retainedMacosApp(
+        await macosPreviousAppPath,
+        macos.bundle,
+      );
+      final target = rollbackTarget(
+        installed: installedReleaseVersion(globalState.packageInfo.version),
+        retained: ReleaseVersion.tryParse(kept?.tag ?? ''),
+      );
+      return target == null ? null : kept!.tag;
+    }
+    if (!system.isWindows) return null;
+    final previous = (await helperClient.updateStatus())?.previous;
+    final target = rollbackTarget(
+      installed:
+          ReleaseVersion.tryParse(releaseVersionOfTag(installed)) ??
+          const ReleaseVersion(0, 0, 0),
+      retained: ReleaseVersion.tryParse(previous ?? ''),
+    );
+    return target == null ? null : 'v$previous';
+  }
+
+  Future<void> rollback(String tag) async {
+    final confirmed = await dialogs.showMessage(
+      title: currentAppLocalizations.rollbackTo(tag),
+      message: TextSpan(text: currentAppLocalizations.rollbackConfirm(tag)),
+      confirmText: currentAppLocalizations.rollback,
+    );
+    if (confirmed != true) return;
+    final leaving = installedVersionLabel(globalState.packageInfo.version);
+    if (!await _startRollback(tag, leaving)) {
+      dialogs.showBanner(
+        currentAppLocalizations.rollbackFailed,
+        level: BannerLevel.error,
       );
       return;
     }
+    await preferences.saveSkippedUpdate(leaving);
     await ref.read(systemActionProvider.notifier).exitForUpdate();
+  }
+
+  Future<bool> _startRollback(String tag, String leaving) async {
+    try {
+      if (macosAppUpdate case final macos?) {
+        final retain = await macosPreviousAppPath;
+        final kept = await retainedMacosApp(retain, macos.bundle);
+        if (kept == null || kept.tag != tag) return false;
+        return await macos.install(
+          staged: kept.app,
+          tag: tag,
+          marker: await macosInstallFailurePath,
+          retain: retain,
+          installed: leaving,
+        );
+      }
+      await helperClient.update(version: releaseVersionOfTag(tag), pid: pid);
+      return true;
+    } catch (error) {
+      commonPrint.log(
+        'Rollback failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+      return false;
+    }
   }
 
   /// Clears what an earlier update left behind and reports a macOS install
@@ -521,4 +813,10 @@ class CommonAction extends _$CommonAction {
       _openReleasePage(tag);
     }
   }
+}
+
+/// The release About offers to roll back to, read again each time it opens.
+@riverpod
+Future<String?> rollbackRelease(Ref ref) {
+  return ref.read(commonActionProvider.notifier).rollbackRelease();
 }

@@ -171,7 +171,7 @@ void main() {
     await tapCancel(tester);
     await shown;
 
-    expect(container.read(appSettingProvider).autoCheckUpdate, isFalse);
+    expect(container.read(appSettingProvider).autoUpdate, isFalse);
   });
 
   group('a build that updates itself', () {
@@ -356,6 +356,6 @@ void main() {
 
     await tapCancel(tester);
     await shown;
-    expect(container.read(appSettingProvider).autoCheckUpdate, isTrue);
+    expect(container.read(appSettingProvider).autoUpdate, isTrue);
   });
 }

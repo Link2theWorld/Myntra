@@ -188,9 +188,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Si desactivas Logcat, se oculta la entrada de registros.';
 
   @override
-  String get autoCheckUpdate => 'Buscar actualizaciones automáticamente';
-
-  @override
   String get updateChannel => 'Canal de actualización';
 
   @override
@@ -4186,6 +4183,31 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get updateFileMissing =>
       'La versión no incluye el archivo de actualización. Descárgalo desde la página de la versión.';
+
+  @override
+  String updateRestartCountdown(Object version) {
+    return '$version está lista. Myntra se reiniciará en unos segundos para instalarla. Toca para esperar a que salgas.';
+  }
+
+  @override
+  String get updateOnExitTip =>
+      'La actualización se instalará al salir de Myntra.';
+
+  @override
+  String get rollback => 'Revertir';
+
+  @override
+  String rollbackTo(Object version) {
+    return 'Volver a $version';
+  }
+
+  @override
+  String rollbackConfirm(Object version) {
+    return 'Myntra se cerrará, restaurará $version y se volverá a abrir. Las actualizaciones automáticas omitirán la versión actual hasta que salga una más reciente.';
+  }
+
+  @override
+  String get rollbackFailed => 'No se pudo volver a la versión anterior.';
 
   @override
   String get defaultNameserverDesc =>

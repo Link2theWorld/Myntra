@@ -236,15 +236,15 @@ void main() {
     );
   });
 
-  group('CommonAction.autoCheckUpdate', () {
+  group('CommonAction.autoUpdate', () {
     test('returns without a network call when the setting is off', () async {
       final container = buildContainer();
       container
           .read(appSettingProvider.notifier)
-          .update((state) => state.copyWith(autoCheckUpdate: false));
+          .update((state) => state.copyWith(autoUpdate: false));
 
       await expectLater(
-        container.read(commonActionProvider.notifier).autoCheckUpdate(),
+        container.read(commonActionProvider.notifier).autoUpdate(),
         completion(isFalse),
       );
     });

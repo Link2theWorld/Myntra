@@ -462,12 +462,6 @@ abstract class AppLocalizations {
   /// **'Turning off Logcat hides the logs entry.'**
   String get logcatDesc;
 
-  /// No description provided for @autoCheckUpdate.
-  ///
-  /// In en, this message translates to:
-  /// **'Auto check for updates'**
-  String get autoCheckUpdate;
-
   /// No description provided for @updateChannel.
   ///
   /// In en, this message translates to:
@@ -7277,6 +7271,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The update file is not in the release. Download it from the release page.'**
   String get updateFileMissing;
+
+  /// No description provided for @updateRestartCountdown.
+  ///
+  /// In en, this message translates to:
+  /// **'{version} is ready. Myntra restarts in a few seconds to install it. Tap to wait until you quit.'**
+  String updateRestartCountdown(Object version);
+
+  /// No description provided for @updateOnExitTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The update installs when you quit Myntra.'**
+  String get updateOnExitTip;
+
+  /// No description provided for @rollback.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll back'**
+  String get rollback;
+
+  /// No description provided for @rollbackTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Roll back to {version}'**
+  String rollbackTo(Object version);
+
+  /// No description provided for @rollbackConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Myntra closes, puts {version} back and opens again. Automatic updates skip the version you leave until a newer one is out.'**
+  String rollbackConfirm(Object version);
+
+  /// No description provided for @rollbackFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not roll back to the earlier version.'**
+  String get rollbackFailed;
 
   /// No description provided for @defaultNameserverDesc.
   ///
