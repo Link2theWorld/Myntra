@@ -429,6 +429,42 @@ void main() {
       expect(container.read(windowSettingProvider).size, const Size(900, 640));
       await tester.pump(const Duration(seconds: 1));
     });
+
+    testWidgets('a window resized while hidden at start shows at the size '
+        'the user left', (tester) async {
+      final answer = fakeWindow.responder!;
+      Size? shownSize;
+      fakeWindow.responder = (call) {
+        if (call.method == 'setBounds') {
+          final arguments = call.arguments as Map<String, Object?>;
+          windowBounds = Rect.fromLTWH(
+            arguments['x'] as double? ?? windowBounds.left,
+            arguments['y'] as double? ?? windowBounds.top,
+            arguments['width'] as double? ?? windowBounds.width,
+            arguments['height'] as double? ?? windowBounds.height,
+          );
+        }
+        if (call.method == 'show') {
+          shownSize = windowBounds.size;
+        }
+        return answer(call);
+      };
+      await Window().hide();
+      container.read(windowSettingProvider.notifier).value = portrait;
+      await Window().restoreGeometry(portrait);
+      await pumpWindowManager(tester);
+
+      windowBounds = const Rect.fromLTWH(10, 10, 900, 640);
+      fakeWindow.emit(WindowEvent.geometryChanged);
+      await settleWindowGeometry(tester);
+      await Window().show();
+      fakeWindow.emit(WindowEvent.geometryChanged);
+      await settleWindowGeometry(tester);
+
+      expect(shownSize, const Size(420, 760));
+      expect(container.read(windowSettingProvider), portrait);
+      await tester.pump(const Duration(seconds: 1));
+    });
   });
 
   testWidgets('Wayland geometry keeps compositor-owned position', (

@@ -467,8 +467,57 @@ void main() {
     expect(fake.methods, isNot(contains('getBounds')));
   });
 
+  group('a show of a hidden window', () {
+    Future<void> leaveAtPortraitAndHide() async {
+      await Window().show();
+      bounds = const Rect.fromLTWH(20, 30, 420, 760);
+      await Window().captureNormalGeometry(const WindowProps());
+      await Window().hide();
+    }
+
+    testWidgets('puts back the size the system changed while it was hidden', (
+      tester,
+    ) async {
+      await leaveAtPortraitAndHide();
+      bounds = const Rect.fromLTWH(20, 30, 900, 640);
+      fake.calls.clear();
+
+      await Window().show();
+
+      expect(fake.methods, containsAllInOrder(<String>['setBounds', 'show']));
+      expect(
+        fake.calls.singleWhere((call) => call.method == 'setBounds').arguments,
+        {'width': 420.0, 'height': 760.0},
+      );
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('leaves a window where it was left', (tester) async {
+      await leaveAtPortraitAndHide();
+      fake.calls.clear();
+
+      await Window().show();
+
+      expect(fake.methods, isNot(contains('setBounds')));
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('leaves a maximized window as it is', (tester) async {
+      await leaveAtPortraitAndHide();
+      bounds = const Rect.fromLTWH(0, 0, 1920, 1040);
+      isMaximized = true;
+      fake.calls.clear();
+
+      await Window().show();
+
+      expect(fake.methods, isNot(contains('setBounds')));
+      await tester.pump(const Duration(seconds: 1));
+    });
+  });
+
   testWidgets('maximized geometry is not captured', (tester) async {
     await Window().show();
+    fake.calls.clear();
     isMaximized = true;
 
     expect(await Window().captureNormalGeometry(const WindowProps()), isNull);

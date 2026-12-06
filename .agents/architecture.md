@@ -2017,7 +2017,9 @@ nothing is shown natively) and `endSession` (Windows).
   last `WM_WINDOWPOSCHANGED`, did-move/did-resize, or configure-event); `WindowManager` only debounces the capture on
   top of it. The event fires for a hidden window too, so `captureNormalGeometry` records nothing until `Window.shown`:
   a sign-in that starts the app to the tray resizes the window and may change the display under it before anyone
-  sees it, and the saved geometry has to stay the one the user left.
+  sees it, and the saved geometry has to stay the one the user left. For the same reason a show of a hidden window in
+  its normal state first puts back the geometry `Window` restored at start or last recorded, where the window has
+  drifted from it and the position still passes `restoredWindowPosition`.
 - Ending the session on Windows (sign-out, shutdown, restart) ends the process after `WM_ENDSESSION` without the Dart
   exit path, and the engine forwards neither message. The module raises `endSession` at `WM_QUERYENDSESSION`, leaving
   the answer to `DefWindowProc`, and `WindowManager` saves the preferences at once instead of after the debounce.
