@@ -278,10 +278,8 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
     );
     if (res == true) {
       unawaited(_handleConfirm());
-    } else {
-      if (mounted) {
-        Navigator.of(context).pop();
-      }
+    } else if (res == false && mounted) {
+      Navigator.of(context).pop();
     }
   }
 

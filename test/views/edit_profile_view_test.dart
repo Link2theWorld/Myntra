@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -6,6 +7,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/ui/ui.dart' show AlertDialog;
 import 'package:fl_clash/views/profiles/edit.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +26,10 @@ class _NoopSetupAction extends SetupAction {
 }
 
 class _ProfileFilePicker extends FilePickerPlatform {
+  _ProfileFilePicker({this.file});
+
+  final PlatformFile? file;
+
   @override
   Future<PlatformFile?> pickFile({
     String? dialogTitle,
@@ -37,7 +43,7 @@ class _ProfileFilePicker extends FilePickerPlatform {
     WindowsOptions windowsOptions = const WindowsOptions(),
     LinuxOptions linuxOptions = const LinuxOptions(),
     WebOptions webOptions = const WebOptions(),
-  }) async => _UnreadableProfileFile();
+  }) async => file ?? _UnreadableProfileFile();
 }
 
 final class _UnreadableProfileFile extends PlatformFile {
@@ -48,6 +54,21 @@ final class _UnreadableProfileFile extends PlatformFile {
   Future<Uint8List> readAsBytes() async {
     throw const FileSystemException('Could not read selected profile');
   }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+final class _PickedProfileFile extends PlatformFile {
+  _PickedProfileFile(this.bytes);
+
+  final Uint8List bytes;
+
+  @override
+  String get name => 'config.yaml';
+
+  @override
+  Future<Uint8List> readAsBytes() async => bytes;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -119,5 +140,85 @@ void main() {
     expect(find.textContaining('Could not read selected profile'), findsOne);
     expect(fileSize, findsOne);
     expect(tester.takeException(), null);
+  }, timeout: const Timeout(Duration(seconds: 15)));
+
+  testWidgets('dismissing the save prompt keeps the uploaded draft', (
+    tester,
+  ) async {
+    const size = Size(900, 800);
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const content = 'proxies: []\n';
+    final replacement = Uint8List.fromList(
+      'proxies: []\nrules: []\n'.codeUnits,
+    );
+    final previousPicker = FilePickerPlatform.instance;
+    FilePickerPlatform.instance = _ProfileFilePicker(
+      file: _PickedProfileFile(replacement),
+    );
+    addTearDown(() => FilePickerPlatform.instance = previousPicker);
+
+    final container = ProviderContainer(
+      overrides: [setupActionProvider.overrideWith(() => _NoopSetupAction())],
+    );
+    addTearDown(container.dispose);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    globalState.container = container;
+    container.read(viewSizeProvider.notifier).value = size;
+
+    final profile = Profile.normal(label: 'local');
+    await tester.runAsync(() async {
+      await (await profile.file).writeAsString(content);
+    });
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(child: HostScaffold()),
+      ),
+    );
+    final navigator = globalState.navigatorKey.currentState!;
+    unawaited(
+      navigator.push<void>(
+        PageRouteBuilder<void>(
+          pageBuilder: (_, _, _) => EditProfileView(profile: profile),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final fileSize = find.text(content.length.traffic.show);
+    for (var i = 0; i < 40 && fileSize.evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(fileSize, findsOne);
+
+    await rightClick(tester, fileSize);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(currentAppLocalizations.upload));
+    await tester.pumpAndSettle();
+    final stagedFileSize = find.text(replacement.length.traffic.show);
+    expect(stagedFileSize, findsOne);
+
+    await navigator.maybePop();
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOne);
+    await tester.tapAt(const Offset(20, 20));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(EditProfileView), findsOne);
+    expect(stagedFileSize, findsOne);
+
+    await navigator.maybePop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(currentAppLocalizations.cancel));
+    await tester.pumpAndSettle();
+    expect(find.byType(EditProfileView), findsNothing);
   }, timeout: const Timeout(Duration(seconds: 15)));
 }
