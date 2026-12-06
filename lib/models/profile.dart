@@ -57,8 +57,11 @@ extension SubscriptionInfoExt on SubscriptionInfo {
   double? get usage =>
       total > 0 ? ((upload + download) / total).clamp(0.0, 1.0) : null;
 
-  DateTime? get expireDate =>
-      expire > 0 ? DateTime.fromMillisecondsSinceEpoch(expire * 1000) : null;
+  DateTime? get expireDate {
+    const maxEpochSeconds = 8640000000000;
+    if (expire <= 0 || expire > maxEpochSeconds) return null;
+    return DateTime.fromMillisecondsSinceEpoch(expire * 1000);
+  }
 }
 
 @freezed
