@@ -176,8 +176,24 @@ the file's header:
 bash tool/update_as132203.sh
 ```
 
-China-direct domain (`cn` + `tencent`) and CN IP rules are embedded as compact `.mrs` files in `core/geodata/`; refresh
-them from `MetaCubeX/meta-rules-dat` with `bash tool/update_china_geodata.sh` (or `go generate ./core`).
+The China-direct domain set (geosite `cn` and `tencent`) and CN IP set are embedded as compact `.mrs` files in
+`core/geodata/`, built from the `GEOSITE.dat` and `GEOIP.metadb` that `core/geodata/SOURCE` pins by location (an
+https URL, or `git:<commit>:<path>` in this repository) and sha256. The script below rebuilds them from those inputs;
+`cd core && go generate .` runs the same rebuild. It needs `git`, Go and, for an https input, `curl`, refuses an input
+whose sha256 differs from the pin, records the outputs' sha256 in `SOURCE`, and then runs the core's China-direct tests
+against the inputs. Given a `geosite.dat` and a `geoip.metadb` URL, it pins those instead; name a commit or a dated
+release in them, never a branch or the moving `latest` release:
+
+```bash
+bash tool/update_china_geodata.sh
+bash tool/update_china_geodata.sh <geosite.dat URL> <geoip.metadb URL>
+```
+
+`TestEmbeddedChinaRulesMatchTheGoldenCorpus` holds the embedded sets to the verdicts in `core/testdata/china_direct.txt`
+on every run. The comparisons with the databases themselves — the whole of both sets, and
+`TestChinaGoldenCorpusFollowsTheGeoDatabases`, which rederives each golden verdict from the rules the sets replaced —
+skip unless `MYNTRA_GEODATA_DIR` names a directory holding the pinned `GEOSITE.dat` and `GEOIP.metadb`, as the script
+sets it. A new pin that changes a verdict fails them until `china_direct.txt` carries the new one.
 
 ## Testing
 
