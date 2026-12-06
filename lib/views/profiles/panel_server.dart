@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -11,8 +12,19 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-void openPanelInBrowser(PanelServer server) {
-  unawaited(launchUrl(Uri.parse(server.url)));
+void openPanelInBrowser(WidgetRef ref, PanelServer server) {
+  if (!server.isSsh) {
+    unawaited(launchUrl(Uri.parse(server.url)));
+    return;
+  }
+  unawaited(
+    globalState.safeRun(() async {
+      final uri = await ref
+          .read(panelActionsProvider.notifier)
+          .openInBrowser(server);
+      await launchUrl(uri);
+    }),
+  );
 }
 
 /// True once the server and its token are gone.
@@ -72,11 +84,39 @@ class PanelServerView extends ConsumerWidget {
     }
   }
 
+  Future<void> _refreshLocalSubscriptions(
+    WidgetRef ref,
+    PanelServer server,
+  ) async {
+    final refreshed = await globalState.safeRun(
+      () => ref
+          .read(panelActionsProvider.notifier)
+          .refreshLocalSubscriptions(server),
+    );
+    if (refreshed != null && refreshed > 0) {
+      dialogs.showBanner(
+        currentAppLocalizations.subscriptionRefreshed,
+        level: BannerLevel.success,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final server = ref.watch(panelServerProvider(serverId));
     final overview = ref.watch(panelOverviewProvider(serverId));
+    final hasLocalSubscriptions =
+        server != null &&
+        server.isSsh &&
+        server.visitorProfiles.isNotEmpty &&
+        ref.watch(
+          profilesProvider.select(
+            (profiles) => server.visitorProfiles.values.any(
+              (profileId) => profiles.getProfile(profileId) != null,
+            ),
+          ),
+        );
     final scaffold = Scaffold(
       backgroundColor: SkyColors.of(context).clear,
       title: server?.name ?? '',
@@ -94,8 +134,14 @@ class PanelServerView extends ConsumerWidget {
               PopupMenuItem(
                 glyph: AppGlyphs.openExternal,
                 label: appLocalizations.openInBrowser,
-                onPressed: () => openPanelInBrowser(server),
+                onPressed: () => openPanelInBrowser(ref, server),
               ),
+              if (hasLocalSubscriptions)
+                PopupMenuItem(
+                  glyph: AppGlyphs.sync,
+                  label: appLocalizations.refreshSubscriptions,
+                  onPressed: () => _refreshLocalSubscriptions(ref, server),
+                ),
               PopupMenuItem(
                 glyph: AppGlyphs.reset,
                 label: appLocalizations.restartXray,
@@ -369,16 +415,57 @@ class _VisitorItem extends ConsumerWidget {
     }
   }
 
+  Future<void> _refreshSubscription(WidgetRef ref) async {
+    final appLocalizations = currentAppLocalizations;
+    final confirmed = await dialogs.showMessage(
+      title: appLocalizations.refreshSubscription,
+      message: TextSpan(text: appLocalizations.refreshVisitorTip(visitor.name)),
+      confirmText: appLocalizations.refresh,
+    );
+    if (confirmed != true) {
+      return;
+    }
+    final ok = await globalState.safeRun(() async {
+      await ref
+          .read(panelActionsProvider.notifier)
+          .refreshVisitorSubscription(server, visitor);
+      return true;
+    });
+    if (ok == true) {
+      dialogs.showBanner(
+        appLocalizations.subscriptionRefreshed,
+        level: BannerLevel.success,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
+    final localProfileId = server.isSsh
+        ? server.visitorProfiles[visitor.id]
+        : null;
+    final hasLocalProfile =
+        localProfileId != null &&
+        ref.watch(
+          profilesProvider.select(
+            (profiles) => profiles.getProfile(localProfileId) != null,
+          ),
+        );
     return ContextMenuRegion(
       menuItems: [
-        PopupMenuItem(
-          glyph: AppGlyphs.cloudDownload,
-          label: appLocalizations.importAsProfile,
-          onPressed: () => _import(ref),
-        ),
+        if (hasLocalProfile)
+          PopupMenuItem(
+            glyph: AppGlyphs.sync,
+            label: appLocalizations.refreshSubscription,
+            onPressed: () => _refreshSubscription(ref),
+          )
+        else
+          PopupMenuItem(
+            glyph: AppGlyphs.cloudDownload,
+            label: appLocalizations.importAsProfile,
+            onPressed: () => _import(ref),
+          ),
       ],
       child: DecorationListItem(
         title: Text(visitor.name, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -390,7 +477,9 @@ class _VisitorItem extends ConsumerWidget {
               ? (enabled) => _toggle(ref, enabled)
               : null,
         ),
-        onPressed: () => _import(ref),
+        onPressed: hasLocalProfile
+            ? () => _refreshSubscription(ref)
+            : () => _import(ref),
       ),
     );
   }

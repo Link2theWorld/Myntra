@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
@@ -31,13 +32,33 @@ const _osaka = PanelServer(
   fingerprint: fakePanelCertificate,
 );
 
+PanelServer _sshTokyo({Map<int, int> visitorProfiles = const {}}) =>
+    PanelServer(
+      id: 'ssh-tokyo',
+      name: 'Tokyo SSH',
+      transport: PanelTransport.ssh,
+      sshHost: '203.0.113.7',
+      sshPort: 22,
+      sshUser: 'mintyx-link',
+      sshHostKey: fakeSshHostKey,
+      panelAddress: '127.0.0.1:8088',
+      visitorProfiles: visitorProfiles,
+    );
+
 void main() {
   late FakeSecretStore store;
   late FakePanels panels;
 
   setUp(() {
     store = FakeSecretStore()
-      ..secrets.addAll({_tokyo.id: fakePanelToken, _osaka.id: fakePanelToken});
+      ..secrets.addAll({
+        _tokyo.id: fakePanelToken,
+        _osaka.id: fakePanelToken,
+        'ssh-tokyo': PanelSecrets(
+          token: fakePanelToken,
+          privateKey: fakeSshPrivateKey,
+        ).encode(),
+      });
     panels = FakePanels();
   });
 
@@ -169,5 +190,41 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(panels.calls, containsAll(['line 1 false', 'visitor 3 false']));
+  });
+
+  testWidgets('empty profiles screen on desktop leads with the one-step hint', (
+    tester,
+  ) async {
+    await pumpProfiles(tester, profiles: const [], servers: const []);
+
+    expect(find.text(currentAppLocalizations.panelOneStepHint), findsOneWidget);
+  });
+
+  testWidgets('an SSH server runs lines and visitors over the tunnel, hides '
+      'plain-HTTP warnings, and refreshes imported local visitor profiles', (
+    tester,
+  ) async {
+    final localProfile = Profile.normal(label: 'Tokyo SSH · Myntra');
+    final sshServer = _sshTokyo(visitorProfiles: {3: localProfile.id});
+    panels
+      ..lines = const [
+        PanelLine(id: 1, name: 'Tokyo Naive', protocol: 'naive', port: 443),
+      ]
+      ..visitors = const [PanelVisitor(id: 3, name: 'Myntra')];
+    await pumpProfiles(tester, profiles: [localProfile], servers: [sshServer]);
+
+    await tester.tap(find.text('Tokyo SSH'));
+    await tester.pumpAndSettle();
+
+    final l = currentAppLocalizations;
+    expect(find.byType(PanelServerView), findsOneWidget);
+    expect(find.text(l.panelPlainHttpWarning), findsNothing);
+    expect(find.text('Tokyo Naive'), findsOneWidget);
+
+    await tester.tap(find.text('Myntra'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l.refreshSubscription), findsOneWidget);
+    expect(find.text(l.refreshVisitorTip('Myntra')), findsOneWidget);
   });
 }

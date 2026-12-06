@@ -103,10 +103,10 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
         final state = ref.watch(profilesStateProvider);
         final spacing = cardSpacingOf(context, ref.watch(viewModeProvider));
         final picker = widget.picker;
+        final supportsPanels =
+            !picker && ref.watch(secretStoreProvider) != null;
         final hasServers =
-            !picker &&
-            ref.watch(secretStoreProvider) != null &&
-            ref.watch(panelServersProvider).isNotEmpty;
+            supportsPanels && ref.watch(panelServersProvider).isNotEmpty;
         final isEmpty = state.profiles.isEmpty && !hasServers;
         final scaffold = Scaffold(
           isLoading: isLoading,
@@ -128,7 +128,9 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
             isEmpty: isEmpty,
             nullStatus: NullStatus(
               label: appLocalizations.nullTip(appLocalizations.profiles),
-              description: appLocalizations.nullProfileDesc,
+              description: supportsPanels
+                  ? appLocalizations.panelOneStepHint
+                  : appLocalizations.nullProfileDesc,
               illustration: NullStatusIllustration.profile,
               action: AddProfileMenu(
                 builder: (open) => TonalButton(

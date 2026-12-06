@@ -64,6 +64,7 @@ class _AddPanelServerFormState extends ConsumerState<AddPanelServerForm> {
   var _fingerprintUrl = '';
   String? _error;
   var _busy = false;
+  late var _showManual = widget.pairing != null;
 
   @override
   void initState() {
@@ -254,79 +255,127 @@ class _AddPanelServerFormState extends ConsumerState<AddPanelServerForm> {
           20 + context.bottomInset,
         ),
         children: [
-          Text(
-            appLocalizations.addPanelServerHint,
-            style: AppTextStyle.footnote
-                .of(context)
-                .copyWith(color: colors.inkMuted),
-          ),
-          const SizedBox(height: 14),
-          _field(_name, hint: appLocalizations.panelNameHint),
-          const SizedBox(height: 10),
-          _field(
-            _url,
-            hint: appLocalizations.panelAddressHint,
-            keyboardType: TextInputType.url,
-          ),
-          const SizedBox(height: 10),
-          _field(_token, hint: appLocalizations.panelTokenHint, obscure: true),
-          if (pinned.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            _note(
-              AppGlyphs.lock,
-              appLocalizations.panelPinnedCertificate(
-                formatFingerprint(pinned),
+          DecoratedBox(
+            decoration: ShapeDecoration(color: colors.well, shape: AppShape.lg),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Text(
+                appLocalizations.panelOneStepHint,
+                style: AppTextStyle.callout
+                    .of(context)
+                    .copyWith(color: colors.ink),
               ),
-              colors.inkMuted,
             ),
-          ],
-          if (_isPlainHttp) ...[
-            const SizedBox(height: 10),
-            _note(
-              AppGlyphs.warning,
-              appLocalizations.panelPlainHttpWarning,
-              colors.danger,
-            ),
-          ],
-          if (error != null) ...[
-            const SizedBox(height: 10),
-            _note(AppGlyphs.error, error, colors.danger),
-          ],
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              SizedBox(
-                height: 34,
-                child: PressSurface(
-                  fill: colors.well,
-                  shape: AppShape.full,
-                  look: PressLook.tint,
-                  foreground: colors.ink,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  onPressed: _busy ? null : _paste,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 6,
-                    children: [
-                      GlyphIcon(AppGlyphs.paste, size: 16, color: colors.ink),
-                      Text(
-                        appLocalizations.paste,
-                        style: AppTextStyle.footnote
-                            .of(context)
-                            .copyWith(color: colors.ink),
-                      ),
-                    ],
+          ),
+          const SizedBox(height: 12),
+          PressSurface(
+            fill: const Color(0x00000000),
+            shape: AppShape.lg,
+            look: PressLook.tint,
+            foreground: colors.inkMuted,
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+            onPressed: _busy
+                ? null
+                : () => setState(() => _showManual = !_showManual),
+            child: Row(
+              spacing: 6,
+              children: [
+                Expanded(
+                  child: Text(
+                    appLocalizations.panelManualConnect,
+                    style: AppTextStyle.footnote
+                        .of(context, emphasized: true)
+                        .copyWith(color: colors.inkMuted),
                   ),
                 ),
-              ),
-              const Spacer(),
-              SkyButton(
-                label: appLocalizations.add,
-                loading: _busy,
-                onPressed: _submit,
+                GlyphIcon(
+                  _showManual ? AppGlyphs.chevronUp : AppGlyphs.chevronDown,
+                  size: 16,
+                  color: colors.inkMuted,
+                ),
+              ],
+            ),
+          ),
+          if (_showManual) ...[
+            const SizedBox(height: 8),
+            Text(
+              appLocalizations.addPanelServerHint,
+              style: AppTextStyle.footnote
+                  .of(context)
+                  .copyWith(color: colors.inkMuted),
+            ),
+            const SizedBox(height: 12),
+            _field(_name, hint: appLocalizations.panelNameHint),
+            const SizedBox(height: 10),
+            _field(
+              _url,
+              hint: appLocalizations.panelAddressHint,
+              keyboardType: TextInputType.url,
+            ),
+            const SizedBox(height: 10),
+            _field(
+              _token,
+              hint: appLocalizations.panelTokenHint,
+              obscure: true,
+            ),
+            if (pinned.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              _note(
+                AppGlyphs.lock,
+                appLocalizations.panelPinnedCertificate(
+                  formatFingerprint(pinned),
+                ),
+                colors.inkMuted,
               ),
             ],
-          ),
+            if (_isPlainHttp) ...[
+              const SizedBox(height: 10),
+              _note(
+                AppGlyphs.warning,
+                appLocalizations.panelPlainHttpWarning,
+                colors.danger,
+              ),
+            ],
+            if (error != null) ...[
+              const SizedBox(height: 10),
+              _note(AppGlyphs.error, error, colors.danger),
+            ],
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                SizedBox(
+                  height: 34,
+                  child: PressSurface(
+                    fill: colors.well,
+                    shape: AppShape.full,
+                    look: PressLook.tint,
+                    foreground: colors.ink,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    onPressed: _busy ? null : _paste,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 6,
+                      children: [
+                        GlyphIcon(AppGlyphs.paste, size: 16, color: colors.ink),
+                        Text(
+                          appLocalizations.paste,
+                          style: AppTextStyle.footnote
+                              .of(context)
+                              .copyWith(color: colors.ink),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                SkyButton(
+                  label: appLocalizations.add,
+                  loading: _busy,
+                  onPressed: _submit,
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

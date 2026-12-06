@@ -32,7 +32,10 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  Future<ProviderContainer> open(WidgetTester tester) async {
+  Future<ProviderContainer> open(
+    WidgetTester tester, {
+    bool expandManual = true,
+  }) async {
     desktop(tester);
     await tester.pumpWidget(
       TestApp(
@@ -50,6 +53,10 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+    if (expandManual) {
+      await tester.tap(find.text(currentAppLocalizations.panelManualConnect));
+      await tester.pumpAndSettle();
+    }
     return ProviderScope.containerOf(tester.element(find.text('open')));
   }
 
@@ -72,6 +79,21 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
     }
   }
+
+  testWidgets('leads with the one-step mintyx-deploy hint and keeps the manual '
+      'direct form collapsed until expanded', (tester) async {
+    await open(tester, expandManual: false);
+    final l = currentAppLocalizations;
+
+    expect(find.text(l.panelOneStepHint), findsOneWidget);
+    expect(find.text(l.panelManualConnect), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+
+    await tester.tap(find.text(l.panelManualConnect));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TextField), findsNWidgets(3));
+  });
 
   testWidgets('the clipboard is read only on paste, and a pasted code is '
       'added with its pin', (tester) async {

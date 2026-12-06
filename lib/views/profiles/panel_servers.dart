@@ -159,7 +159,7 @@ List<PopupMenuItem> panelServerMenuItems(
     PopupMenuItem(
       glyph: AppGlyphs.openExternal,
       label: appLocalizations.openInBrowser,
-      onPressed: () => openPanelInBrowser(server),
+      onPressed: () => openPanelInBrowser(ref, server),
     ),
     PopupMenuItem(
       danger: true,
