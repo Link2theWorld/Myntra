@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
@@ -179,6 +181,39 @@ void main() {
       Filter(label: 'B', regex: 'b'),
     ]);
   });
+
+  testWidgets('editing while validation runs does not save the old draft', (
+    tester,
+  ) async {
+    await pumpView(tester);
+    final validation = Completer<Map<int, String>>();
+    when(
+      () => core.validateFilters(['first']),
+    ).thenAnswer((_) => validation.future);
+
+    await tester.tap(find.byTooltip(currentAppLocalizations.add));
+    await tester.pumpAndSettle();
+    await tester.enterText(dialogField(0), 'My filter');
+    await tester.enterText(dialogField(1), 'first');
+    await tester.tap(
+      find.widgetWithText(TextButton, currentAppLocalizations.save),
+    );
+    await tester.pump();
+    verify(() => core.validateFilters(['first'])).called(1);
+
+    await tester.enterText(dialogField(1), 'second');
+    validation.complete({});
+    await tester.pumpAndSettle();
+
+    expect(saved(), defaultFilters);
+    expect(
+      tester.widget<TextFormField>(dialogField(1)).controller?.text,
+      'second',
+    );
+    await save(tester);
+    verify(() => core.validateFilters(['second'])).called(1);
+    expect(saved().last, const Filter(label: 'My filter', regex: 'second'));
+  }, timeout: const Timeout(Duration(seconds: 15)));
 
   testWidgets('deleting the last filter saves an empty list', (tester) async {
     await pumpView(
