@@ -62,6 +62,7 @@ pub enum WindowSignal {
     LifecycleResumed,
     ScreensUnseen,
     ScreensSeen,
+    EndSession,
 }
 
 #[frb]

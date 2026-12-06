@@ -118,6 +118,12 @@ class _WindowContainerState extends ConsumerState<WindowManager>
     super.onWindowShouldTerminate();
   }
 
+  @override
+  void onWindowEndSession() {
+    super.onWindowEndSession();
+    unawaited(ref.read(systemActionProvider.notifier).handleEndSession());
+  }
+
   void _scheduleWindowGeometryCapture() {
     final revision = ++_windowGeometryRevision;
     _windowGeometryTimer?.cancel();

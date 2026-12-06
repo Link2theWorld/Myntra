@@ -1976,8 +1976,8 @@ the `window` plugin, itself the successor of the `window_manager` fork. `lib/com
 (`test/helpers/fake_desktop_window.dart`) through `DesktopWindow.instance`. Coordinates and sizes are logical pixels with
 a top-left origin on every platform; Windows converts with `GetDpiForWindow`. Events reach `WindowListener`s as
 `WindowEvent`s: `close`, `maximize`, `unmaximize`, `minimize`, `restore`, `geometryChanged`, `enterFullScreen`,
-`leaveFullScreen`, `shouldTerminate` (macOS) and `activate` (another launch or a Dock reopen asked for the window;
-nothing is shown natively).
+`leaveFullScreen`, `shouldTerminate` (macOS), `activate` (another launch or a Dock reopen asked for the window;
+nothing is shown natively) and `endSession` (Windows).
 
 - Threading: every `api/window.rs` function is an ordinary asynchronous bridge call that hands its work to the
   platform's main thread and waits for it there: a job posted to the top-level window (a registered `flclash.window.job`
@@ -2015,7 +2015,13 @@ nothing is shown natively).
   `isOpaque`/effect views on macOS have one writer. Add a visual setting to that record, never a second code path.
 - Position and size changes surface as one `geometryChanged` that each platform coalesces natively (150 ms after the
   last `WM_WINDOWPOSCHANGED`, did-move/did-resize, or configure-event); `WindowManager` only debounces the capture on
-  top of it.
+  top of it. The event fires for a hidden window too, so `captureNormalGeometry` records nothing until `Window.shown`:
+  a sign-in that starts the app to the tray resizes the window and may change the display under it before anyone
+  sees it, and the saved geometry has to stay the one the user left.
+- Ending the session on Windows (sign-out, shutdown, restart) ends the process after `WM_ENDSESSION` without the Dart
+  exit path, and the engine forwards neither message. The module raises `endSession` at `WM_QUERYENDSESSION`, leaving
+  the answer to `DefWindowProc`, and `WindowManager` saves the preferences at once instead of after the debounce.
+  macOS and Linux ask the app to quit instead (`shouldTerminate`, `SIGTERM`).
 - `getDisplays` and `getCursorPosition` replace `screen_retriever`. Coordinates have a top-left origin at the primary
   display, in the units `getBounds` uses. On Windows that is physical pixels over the window's current scale for the
   displays, the cursor and the window alike, so they compare directly; a display's own `scaleFactor` only tells what

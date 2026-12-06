@@ -3871,6 +3871,7 @@ impl SseDecode for crate::api::window::WindowSignal {
             12 => crate::api::window::WindowSignal::LifecycleResumed,
             13 => crate::api::window::WindowSignal::ScreensUnseen,
             14 => crate::api::window::WindowSignal::ScreensSeen,
+            15 => crate::api::window::WindowSignal::EndSession,
             _ => unreachable!("Invalid variant for WindowSignal: {}", inner),
         };
     }
@@ -4645,6 +4646,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::window::WindowSignal {
             Self::LifecycleResumed => 12.into_dart(),
             Self::ScreensUnseen => 13.into_dart(),
             Self::ScreensSeen => 14.into_dart(),
+            Self::EndSession => 15.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -5314,6 +5316,7 @@ impl SseEncode for crate::api::window::WindowSignal {
                 crate::api::window::WindowSignal::LifecycleResumed => 12,
                 crate::api::window::WindowSignal::ScreensUnseen => 13,
                 crate::api::window::WindowSignal::ScreensSeen => 14,
+                crate::api::window::WindowSignal::EndSession => 15,
                 _ => {
                     unimplemented!("");
                 }

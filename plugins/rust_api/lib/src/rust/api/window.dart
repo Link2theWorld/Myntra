@@ -211,4 +211,5 @@ enum WindowSignal {
   lifecycleResumed,
   screensUnseen,
   screensSeen,
+  endSession,
 }

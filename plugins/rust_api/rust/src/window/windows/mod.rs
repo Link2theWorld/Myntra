@@ -33,8 +33,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SIZE_MINIMIZED, SIZE_RESTORED, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER,
     SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_MAXIMIZE, SW_NORMAL, SW_SHOW, SW_SHOWMINIMIZED,
     WINDOWPLACEMENT, WINDOWPOS, WM_CLOSE, WM_COPYDATA, WM_DESTROY, WM_GETMINMAXINFO, WM_NCACTIVATE,
-    WM_NCCALCSIZE, WM_NCHITTEST, WM_PAINT, WM_SIZE, WM_SYSCOMMAND, WM_TIMER, WM_WINDOWPOSCHANGED,
-    WS_EX_TOPMOST, WS_MAXIMIZEBOX, WS_OVERLAPPEDWINDOW, WS_THICKFRAME,
+    WM_NCCALCSIZE, WM_NCHITTEST, WM_PAINT, WM_QUERYENDSESSION, WM_SIZE, WM_SYSCOMMAND, WM_TIMER,
+    WM_WINDOWPOSCHANGED, WS_EX_TOPMOST, WS_MAXIMIZEBOX, WS_OVERLAPPEDWINDOW, WS_THICKFRAME,
 };
 
 const GEOMETRY_TIMER: usize = 0x5749_4E47;
@@ -396,6 +396,12 @@ fn handle_message(
         WM_CLOSE => {
             emit(WindowSignal::Close);
             state.prevent_close.get().then_some(-1)
+        }
+        // Dart has to run before WM_ENDSESSION, after which Windows may end the
+        // process at any time; DefWindowProc still lets the session end.
+        WM_QUERYENDSESSION => {
+            emit(WindowSignal::EndSession);
+            None
         }
         WM_COPYDATA => {
             let data = unsafe { &*(lparam as *const COPYDATASTRUCT) };

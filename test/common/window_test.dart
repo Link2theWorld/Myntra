@@ -448,20 +448,45 @@ void main() {
     });
   });
 
-  test('maximized geometry is not captured', () async {
-    isMaximized = true;
+  testWidgets('a shown window records its normal size', (tester) async {
+    await Window().show();
+    bounds = const Rect.fromLTWH(20, 30, 420, 760);
+
+    expect(
+      await Window().captureNormalGeometry(const WindowProps()),
+      const WindowProps(width: 420, height: 760),
+    );
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  test('a hidden window records nothing', () async {
+    await Window().hide();
+    bounds = const Rect.fromLTWH(10, 10, 900, 640);
 
     expect(await Window().captureNormalGeometry(const WindowProps()), isNull);
     expect(fake.methods, isNot(contains('getBounds')));
   });
 
-  test('fullscreen and minimized geometry are not captured', () async {
+  testWidgets('maximized geometry is not captured', (tester) async {
+    await Window().show();
+    isMaximized = true;
+
+    expect(await Window().captureNormalGeometry(const WindowProps()), isNull);
+    expect(fake.methods, isNot(contains('getBounds')));
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('fullscreen and minimized geometry are not captured', (
+    tester,
+  ) async {
+    await Window().show();
     isFullScreen = true;
     expect(await Window().captureNormalGeometry(const WindowProps()), isNull);
 
     isFullScreen = false;
     isMinimized = true;
     expect(await Window().captureNormalGeometry(const WindowProps()), isNull);
+    await tester.pump(const Duration(seconds: 1));
   });
 
   test('the init failure window closes and quits through onExit', () async {

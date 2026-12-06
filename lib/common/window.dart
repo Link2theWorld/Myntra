@@ -102,6 +102,9 @@ class Window implements WindowPort {
 
   @override
   Future<WindowProps?> captureNormalGeometry(WindowProps current) async {
+    if (!_shown.value) {
+      return null;
+    }
     final states = await Future.wait<bool>([
       desktopWindow.isMaximized(),
       desktopWindow.isFullScreen(),

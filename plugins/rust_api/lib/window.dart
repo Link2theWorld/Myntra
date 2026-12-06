@@ -28,6 +28,10 @@ enum WindowEvent {
   /// is shown; a menu bar item can't be seen either.
   screensUnseen,
   screensSeen,
+
+  /// Windows is ending the session, which ends the process without the app's
+  /// exit path; the other platforms ask to terminate instead.
+  endSession,
 }
 
 /// [bounds] and [workArea] are in the units of [DesktopWindow.getBounds]: on
@@ -75,6 +79,8 @@ abstract mixin class WindowListener {
   void onWindowScreensUnseen() {}
 
   void onWindowScreensSeen() {}
+
+  void onWindowEndSession() {}
 
   void onWindowEvent(WindowEvent event) {}
 }
@@ -134,6 +140,8 @@ abstract class DesktopWindow {
           listener.onWindowScreensUnseen();
         case WindowEvent.screensSeen:
           listener.onWindowScreensSeen();
+        case WindowEvent.endSession:
+          listener.onWindowEndSession();
       }
     }
   }
