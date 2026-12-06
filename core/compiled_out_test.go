@@ -2,7 +2,6 @@ package core
 
 import (
 	"context"
-	"runtime"
 	"slices"
 	"testing"
 	"time"
@@ -18,6 +17,13 @@ func withCompiledOut(t *testing.T, types ...string) {
 	previous := compiledOutTypes
 	compiledOutTypes = types
 	t.Cleanup(func() { compiledOutTypes = previous })
+}
+
+func withCompiledOutFakeTCP(t *testing.T, leftOut bool) {
+	t.Helper()
+	previous := compiledOutFakeTCP
+	compiledOutFakeTCP = leftOut
+	t.Cleanup(func() { compiledOutFakeTCP = previous })
 }
 
 func memberNames(t *testing.T, name string) []string {
@@ -39,6 +45,9 @@ func TestCompiledOutTypesFollowTheBuildTags(t *testing.T) {
 	}
 	if got := slices.Contains(compiledOutTypes, "zerotier"); got != features.NoZeroTier {
 		t.Errorf("zerotier left out = %v, want %v under no_zerotier", got, features.NoZeroTier)
+	}
+	if compiledOutFakeTCP != features.NoFakeTCP {
+		t.Errorf("faketcp left out = %v, want %v under no_fake_tcp", compiledOutFakeTCP, features.NoFakeTCP)
 	}
 }
 
@@ -113,28 +122,64 @@ rules:
 	}
 }
 
-func TestLoadKeepsAFakeTCPHysteriaNodeThatCannotDial(t *testing.T) {
-	profile := `
+const fakeTCPProfile = `
 mode: global
 proxies:
+  - {name: Tokyo 01 HTTP, type: http, server: 192.0.2.6, port: 443}
+  - {name: Tokyo 01 Hysteria, type: hysteria, server: 192.0.2.6, port: 443, protocol: faketcp, auth-str: a, up: 10, down: 50}
+  - {name: Tokyo 01 Obfs, type: hysteria, server: 192.0.2.6, port: 443, protocol: udp, obfs-protocol: faketcp, auth-str: a, up: 10, down: 50}
+  - {name: Tokyo 01 UDP, type: hysteria, server: 192.0.2.7, port: 443, protocol: faketcp, obfs-protocol: udp, auth-str: a, up: 10, down: 50}
+  - {name: Tokyo 02 Hy2, type: hysteria2, server: 192.0.2.6, port: 443, password: a}
+rules:
+  - MATCH,Tokyo 01 HTTP
+`
+
+func TestLoadSkipsTheFakeTCPNodesThisCoreLeavesOut(t *testing.T) {
+	withCompiledOutFakeTCP(t, true)
+	routeThroughProfile(t, fakeTCPProfile, map[string]string{lockdownGroup: "Tokyo 01 HTTP"})
+
+	want := []string{"Tokyo 01 HTTP", "Tokyo 01 UDP", "Tokyo 02 Hy2"}
+	if got := memberNames(t, lockdownGroup); !slices.Equal(got, want) {
+		t.Errorf("%s holds %v, want %v without the nodes that dial over faketcp", lockdownGroup, got, want)
+	}
+	carrier, err := currentUDPCarrier()
+	if err != nil {
+		t.Fatalf("no UDP carrier: %v", err)
+	}
+	if carrier.Name() != "Tokyo 02 Hy2" {
+		t.Errorf("UDP is carried by %s, want Tokyo 02 Hy2 of the selected server", carrier.Name())
+	}
+}
+
+func TestLoadKeepsTheFakeTCPNodesWhenTheCoreHasFakeTCP(t *testing.T) {
+	withCompiledOutFakeTCP(t, false)
+	routeThroughProfile(t, fakeTCPProfile, nil)
+
+	if got := memberNames(t, lockdownGroup); len(got) != 5 {
+		t.Errorf("%s holds %v, want all five nodes", lockdownGroup, got)
+	}
+}
+
+func TestLoadRejectsInAGroupThatCollectedOnlyLeftOutNodes(t *testing.T) {
+	withCompiledOut(t, "easytier")
+	profile := `
+mode: rule
+proxies:
   - {name: Tokyo, type: http, server: 192.0.2.1, port: 443}
-  - {name: fake, type: hysteria, server: 192.0.2.4, port: 443, protocol: faketcp, auth-str: a, up: 10, down: 50}
+  - {name: mesh, type: easytier, network-name: net, peers: [tcp://127.0.0.1:11010]}
+  - {name: Nara, type: http, server: 192.0.2.5, port: 443, dialer-proxy: Mesh}
+proxy-groups:
+  - {name: Mesh, type: select, include-all-proxies: true, filter: mesh}
+  - {name: Open, type: select, include-all: true, filter: mesh, empty-fallback: DIRECT}
 rules:
   - MATCH,Tokyo
 `
 	routeThroughProfile(t, profile, nil)
 
-	if got := memberNames(t, lockdownGroup); !slices.Equal(got, []string{"Tokyo", "fake"}) {
-		t.Errorf("%s holds %v, want both nodes", lockdownGroup, got)
+	if got := memberNames(t, "Mesh"); !slices.Equal(got, []string{"REJECT"}) {
+		t.Errorf("Mesh holds %v, want REJECT rather than a direct dial", got)
 	}
-	if !features.NoFakeTCP && runtime.GOOS == "linux" {
-		return
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	conn, err := tunnel.Proxies()["fake"].DialContext(ctx, tcpTo("example.com"))
-	if err == nil {
-		_ = conn.Close()
-		t.Error("the faketcp node dialed, want an error without faketcp")
+	if got := memberNames(t, "Open"); !slices.Equal(got, []string{"DIRECT"}) {
+		t.Errorf("Open holds %v, want the DIRECT its profile names", got)
 	}
 }
