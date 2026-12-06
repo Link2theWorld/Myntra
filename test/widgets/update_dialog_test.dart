@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/release_asset.dart';
+import 'package:fl_clash/common/release_signature.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -22,9 +23,14 @@ import '../helpers/test_app.dart';
 import '../helpers/host_scaffold.dart';
 
 class _ReleaseAdapter implements HttpClientAdapter {
-  _ReleaseAdapter({required this.sums, required this.asset});
+  _ReleaseAdapter({
+    required this.sums,
+    required this.signature,
+    required this.asset,
+  });
 
   final String sums;
+  final String signature;
   final ResponseBody Function() asset;
 
   @override
@@ -33,8 +39,12 @@ class _ReleaseAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    if (options.uri.path.endsWith('/${updateChecksumsName('v0.8.96')}')) {
+    final path = options.uri.path;
+    if (path.endsWith('/${updateChecksumsName('v0.8.96')}')) {
       return ResponseBody.fromString(sums, 200);
+    }
+    if (path.endsWith('/${updateSignatureName('v0.8.96')}')) {
+      return ResponseBody.fromString(signature, 200);
     }
     return asset();
   }
@@ -183,11 +193,36 @@ void main() {
     late HttpClientAdapter adapter;
     late Future<bool> Function(Uri) launch;
     late List<Uri> launched;
+    late String publicKey;
+    late ({String privateKeySeed, String publicKey}) key;
+    final sumsOfAsset = '$digest  $asset\n';
+    final sumsWithoutAsset = '$digest  Myntra-0.8.96-windows-arm64-setup.exe\n';
+    final signatures = <String, String>{};
+
+    setUpAll(() async {
+      key = await newReleaseSigningKey();
+      for (final sums in [sumsOfAsset, sumsWithoutAsset]) {
+        signatures[sums] = await signReleaseChecksums(
+          utf8.encode(sums),
+          key.privateKeySeed,
+        );
+      }
+    });
+
+    _ReleaseAdapter serve(String sums, ResponseBody Function() asset) {
+      return _ReleaseAdapter(
+        sums: sums,
+        signature: signatures[sums]!,
+        asset: asset,
+      );
+    }
 
     setUp(() async {
       home = await Directory.systemTemp.createTemp('self_update');
       await useAppPaths(home);
       resolveAsset = resolveSelfUpdateAsset;
+      publicKey = request.updatePublicKey;
+      request.updatePublicKey = key.publicKey;
       adapter = request.releaseDio.httpClientAdapter;
       launch = launchReleasePage;
       launched = [];
@@ -205,6 +240,7 @@ void main() {
 
     tearDown(() async {
       resolveSelfUpdateAsset = resolveAsset;
+      request.updatePublicKey = publicKey;
       request.releaseDio.httpClientAdapter = adapter;
       launchReleasePage = launch;
       await home.delete(recursive: true);
@@ -236,9 +272,9 @@ void main() {
     }
 
     testWidgets('reports a file that fails its check', (tester) async {
-      request.releaseDio.httpClientAdapter = _ReleaseAdapter(
-        sums: '$digest  $asset\n',
-        asset: () => ResponseBody.fromBytes(utf8.encode('tampered'), 200),
+      request.releaseDio.httpClientAdapter = serve(
+        sumsOfAsset,
+        () => ResponseBody.fromBytes(utf8.encode('tampered'), 200),
       );
 
       final container = await startUpdate(tester);
@@ -262,9 +298,9 @@ void main() {
     testWidgets('opens the release page for a file the release lacks', (
       tester,
     ) async {
-      request.releaseDio.httpClientAdapter = _ReleaseAdapter(
-        sums: '$digest  Myntra-0.8.96-windows-arm64-setup.exe\n',
-        asset: () => ResponseBody.fromBytes(package, 200),
+      request.releaseDio.httpClientAdapter = serve(
+        sumsWithoutAsset,
+        () => ResponseBody.fromBytes(package, 200),
       );
 
       final printed = <String>[];
@@ -294,9 +330,9 @@ void main() {
     testWidgets('downloads without blocking and waits to install', (
       tester,
     ) async {
-      request.releaseDio.httpClientAdapter = _ReleaseAdapter(
-        sums: '$digest  $asset\n',
-        asset: () => ResponseBody.fromBytes(package, 200),
+      request.releaseDio.httpClientAdapter = serve(
+        sumsOfAsset,
+        () => ResponseBody.fromBytes(package, 200),
       );
 
       final container = await startUpdate(tester);
@@ -323,9 +359,9 @@ void main() {
       final partial = '${home.path}/update/$asset';
       final body = StreamController<Uint8List>();
       addTearDown(body.close);
-      request.releaseDio.httpClientAdapter = _ReleaseAdapter(
-        sums: '$digest  $asset\n',
-        asset: () => ResponseBody(body.stream, 200),
+      request.releaseDio.httpClientAdapter = serve(
+        sumsOfAsset,
+        () => ResponseBody(body.stream, 200),
       );
 
       final container = await startUpdate(tester);
