@@ -1,4 +1,9 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/database.dart';
@@ -9,10 +14,41 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/app_paths.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 import '../helpers/host_scaffold.dart';
 import 'package:prism_ui/prism_ui.dart';
+
+class _ProfileFilePicker extends FilePickerPlatform {
+  @override
+  Future<PlatformFile?> pickFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async => _UnreadableProfileFile();
+}
+
+final class _UnreadableProfileFile extends PlatformFile {
+  @override
+  String get name => 'config.yaml';
+
+  @override
+  Future<Uint8List> readAsBytes() async {
+    throw const FileSystemException('Could not read selected profile');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 ProviderContainer _containerFor(
   WidgetTester tester, {
@@ -54,6 +90,19 @@ Future<void> _openMenu(WidgetTester tester, ProviderContainer container) async {
 }
 
 void main() {
+  late Directory tempDir;
+
+  setUpAll(() async {
+    tempDir = Directory.systemTemp.createTempSync('add_profile_view_test');
+    await useAppPaths(tempDir);
+  });
+
+  tearDownAll(() {
+    try {
+      tempDir.deleteSync(recursive: true);
+    } catch (_) {}
+  });
+
   testWidgets('offers the QR code, file and link entries', (tester) async {
     final container = _containerFor(tester);
 
@@ -77,4 +126,23 @@ void main() {
     expect(find.byType(AddServerForm), findsOne);
     expect(tester.takeException(), null);
   });
+
+  testWidgets('an unreadable file shows an error and adds no profile', (
+    tester,
+  ) async {
+    final previousPicker = FilePickerPlatform.instance;
+    FilePickerPlatform.instance = _ProfileFilePicker();
+    addTearDown(() => FilePickerPlatform.instance = previousPicker);
+    final container = _containerFor(tester);
+
+    await _openMenu(tester, container);
+    await tester.tap(find.text(currentAppLocalizations.file));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Could not read selected profile'), findsOne);
+    expect(container.read(profilesProvider), isEmpty);
+    // The read fails before the menu hands over to the profiles page.
+    expect(container.read(currentPageLabelProvider), PageLabel.dashboard);
+    expect(tester.takeException(), null);
+  }, timeout: const Timeout(Duration(seconds: 15)));
 }
