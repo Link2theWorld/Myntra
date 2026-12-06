@@ -425,10 +425,10 @@ and types `profile.outbounds` lists; a script extension still needs the whole co
 
 Go event delivery is intentionally non-blocking:
 
-- Loaded-provider, geo-update, route-changed, and guard events use a state queue that never evicts; the rules for it are under
-  Core API Safety in `.agents/rules.md`. Every other event except the bulk kinds, delay included, uses a 256-entry
-  priority queue. Desktop process crashes are generated locally by `CoreService` from lifecycle failures rather than
-  sent through the Go queue.
+- Loaded-provider, route-changed, and guard events (and the geo-update kind, which nothing sends now) use a state queue
+  that never evicts; the rules for it are under Core API Safety in `.agents/rules.md`. Every other event except the
+  bulk kinds, delay included, uses a 256-entry priority queue. Desktop process crashes are generated locally by
+  `CoreService` from lifecycle failures rather than sent through the Go queue.
 - High-volume log, request/connection, and DNS query events use a separate 256-entry bulk queue, so bulk floods cannot
   evict state.
 - A full priority or bulk queue evicts only its own oldest event and retries the newest; DNS events never evict. Core
@@ -505,8 +505,8 @@ force or is being asked again. The mechanism has three parts.
   with them), and a new network, whose report on Android closes every connection. The epoch moves once that work
   is done, so a probe that left while the listeners or the TUN were changing, or over the network just left,
   carries the older epoch and its failure goes with it. The route version is a move, which may send a host to another exit: a Selector, URLTest or Fallback
-  pick changing, a proxy provider whose version changed, a rule set that loaded new content, a GeoIP or GeoSite
-  update, and a mode switch. `handleChangeProxy` re-reads the picks under `selectMu` and answers
+  pick changing, a proxy provider whose version changed, a rule set that loaded new content, and a mode switch.
+  `handleChangeProxy` re-reads the picks under `selectMu` and answers
   `ChangeProxyResult{changed}`, so the connection reset only runs when the pick moved. A health check moving a
   URLTest pick has no mihomo hook, so the picks are polled every second while the host watches (`watchRoute(true)`)
   and the listeners are up; the same poll notices a provider or rule set that updated in the background, which in

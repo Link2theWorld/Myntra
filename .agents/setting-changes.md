@@ -31,6 +31,10 @@ The update path carries these fields:
   `mitm-capture`, which `setupOnly` resets and `coreJson` leaves out of the `mitm` section.
   `SetupParams.options` carries the same object, so a Core holds them from its first config.
 
+The core ignores `geo-auto-update`, `geo-update-interval` and `geox-url`, here and in a profile: `core/geo.go` keeps
+mihomo's Geo updater stopped and its download URLs empty whatever they say, and `stripGeoConfig` turns a profile's
+`geo-auto-update` off and empties its `geox-url` before the profile is parsed.
+
 On desktop, `updateListeners` rebuilds the TUN from the patched `tun`. Enabling TUN may need authorization first. When
 `requestAdmin` gets it newly granted, `updateConfig` restarts the Core instead of patching it. On Android,
 `updateListeners` skips TUN, so a `tun` update reaches the VPN only through a restart.

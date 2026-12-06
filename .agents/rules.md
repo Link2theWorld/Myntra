@@ -188,11 +188,13 @@ leaving a repo-wide policy as a comment reaches only the reader of that one file
 - Keep the shared `CoreMethodCall`/`CoreMethodResponse` JSON envelope structurally identical across Dart, Go, the
   gomobile binding, and desktop IPC. Do not double-encode `arguments`, `result`, or event batches. A response whose
   `file` is set was spilled to disk; a transport resolves it with `resolveSpilledResponse` before reading `result`.
-- `core/message.go` carries three event queues, and the split is load-bearing: state (loaded, geo-update,
-  route-changed, guard), priority (every other event), and bulk (log, request, DNS). Priority and bulk evict their own oldest
+- `core/message.go` carries three event queues, and the split is load-bearing: state (loaded, route-changed, guard, and
+  the geo-update kind, which nothing sends now that the core ships no Geo databases), priority (every other event), and
+  bulk (log, request, DNS). Priority and bulk evict their own oldest
   entry under backpressure, except DNS, which enters the bulk queue through `enqueueState` so a lookup burst cannot push
-  out the request events the connection list is built from; state uses `enqueueState`, which never evicts, because a dropped `geoUpdate{updating:false}` leaves `isUpdatingProvider` stuck at true in the UI until
-  `UpdatingAction` sweeps it as stale minutes later. Do not merge the tiers or give state eviction semantics. `enqueueState` drops silently on a full
+  out the request events the connection list is built from; state uses `enqueueState`, which never evicts, because each
+  state event is sent once per change, and a dropped one leaves the UI on the previous provider content, route or guard
+  status until the next change. Do not merge the tiers or give state eviction semantics. `enqueueState` drops silently on a full
   queue and must stay that way: reaching it means the host stopped reading, which `logDeliveryError` already reports,
   and reporting it from the message layer feeds the same batcher.
 - Every method of the callback interfaces in `core/mobile` (`TunHandler`, `ResultHandler`) returns an `error`. gobind
@@ -217,11 +219,11 @@ leaving a repo-wide policy as a comment reaches only the reader of that one file
   rather than `os.ErrDeadlineExceeded`, which is why `send` checks `Timeout()`. The wait has no cap on purpose, and
   `send` holds `writeMu` throughout, so every other frame — method responses and the single batcher goroutine behind
   the event queues — waits behind the stalled one. Memory is bounded by the queues; what gives is delivery: the state
-  queue fills and `enqueueState` starts dropping, which is the case the `UpdatingAction` sweep above exists for. Nothing
-  on the Dart side restarts the Core over a stall: `CoreRpcClient` times each pending request out on its own and hands
-  the caller `null` (a `no_response` exception for message methods), and the sweep clears core-scope updating state
-  minutes later. Only a half-written frame that fails outright desynchronizes the stream, and that is the one case
-  `send` closes on.
+  queue fills and `enqueueState` starts dropping, which leaves the UI on the previous provider content, route or guard
+  status until the next change. Nothing on the Dart side restarts the Core over a stall: `CoreRpcClient` times each
+  pending request out on its own and hands the caller `null` (a `no_response` exception for message methods), and the
+  `UpdatingAction` sweep clears core-scope updating state minutes later. Only a half-written frame that fails outright
+  desynchronizes the stream, and that is the one case `send` closes on.
 - Core method handlers are plain functions that return their answer, registered in the `methodHandlers` table in
   `core/method.go` through the adapter matching their shape. `dispatchMethodCall` already runs every call on its own
   goroutine and `handleMethodCall` turns a panic into an `internal_error` answer, so a handler blocks for as long as its
@@ -267,9 +269,10 @@ leaving a repo-wide policy as a comment reaches only the reader of that one file
   `downloadTimeoutDuration` matches mihomo's `resource.DefaultHttpTimeout`, which bounds the Core's provider downloads
   end to end. `shareLinkSchemes` are the schemes mihomo's `ConvertsV2Ray` reads, less http(s), which is a subscription.
 - Anything on the mihomo side that is reached from both a user-triggered core method and mihomo's own background
-  scheduler needs its in-flight guard on the FlClash side. `updater.UpdateMMDB` and its siblings have none — only the
-  batch `UpdateGeoDatabases` does — and two concurrent runs close the mmap'd database twice, so `handleUpdateGeoData`
-  claims per resource and `updater.GeoUpdateHook` releases.
+  scheduler needs its in-flight guard on the FlClash side; `updateExternalProvider` claims each provider through
+  `claimUpdate`. The Geo databases are out of that picture: the core ships none, `core/geo.go` keeps mihomo's Geo
+  updater stopped and its download URLs empty, and `handleUpdateGeoData` answers `not_implemented` instead of calling
+  `updater.UpdateMMDB` and its siblings, which have no in-flight guard of their own.
 - A failed `applyConfig` rolls the tunnel back to the default config, and that rollback is the whole recovery:
   `handleSetupConfig` returns the error and stops there. Do not add a teardown on top of it — stopping the listeners
   takes the app offline over a profile the user can still switch away from, and the error already reaches the host,
@@ -460,7 +463,7 @@ collection for code under `core/`. CI still runs `CGO_ENABLED=0 go test .` and `
 plus a `GOOS=android` vet that covers the `android` files the first two exclude; verify cross-language
 protocol behavior through shared Dart contract tests under `test/core/` and native platform build checks.
 
-A Go test in `core/` that reaches `sendMessage` — directly, or through `handleStartLog` or `updater.GeoUpdateHook` —
+A Go test in `core/` that reaches `sendMessage` — directly, or through `handleStartLog`, `publishRoute` or `publishGuard` —
 leaves events in the process-wide batcher, which flushes them up to `messageBatchInterval` later into whichever
 connection `captureFrames` has installed by then. Either keep the event out of the batcher or end the test with
 `settleMessageBatcher`. That batcher runs for the whole test binary and reads `conn` under `connMu`, so install a test
