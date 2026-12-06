@@ -431,7 +431,14 @@ class PanelPairing {
     if (uri == null || !uri.isScheme(scheme) || uri.host != host) {
       throw const PanelLinkException(PanelLinkIssue.notPanelLink);
     }
-    final query = uri.queryParameters;
+    final Map<String, String> query;
+    try {
+      query = uri.queryParameters;
+    } on FormatException {
+      // An escape that is not UTF-8, as in a code cut off mid-character.
+      // Its fingerprint may be missing too, so none of it is used.
+      throw const PanelLinkException(PanelLinkIssue.notPanelLink);
+    }
     return fromFields(
       url: query['url'] ?? '',
       token: query['token'] ?? '',

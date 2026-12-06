@@ -420,6 +420,9 @@ String _decodeUserInfo(String value) {
     return Uri.decodeComponent(value);
   } on ArgumentError {
     return value;
+  } on FormatException {
+    // Bytes that are not UTF-8: Uri.parse has already escaped stray '%'.
+    return value;
   }
 }
 
