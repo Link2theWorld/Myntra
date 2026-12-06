@@ -203,22 +203,16 @@ func TestEachCoreRechecksTheBlockItRecorded(t *testing.T) {
 func TestTheFirstGuardStartsTheOnlyFirewallCheck(t *testing.T) {
 	previous, background := firewall, Background
 	t.Cleanup(func() { firewall, Background, wslSettling = previous, background, nil })
-	for _, recorded := range []bool{true, false} {
-		firewall = firewallUnchecked
-		started := 0
-		Background = func(func() error) { started++ }
-		backup := fakeBackup{}
-		if recorded {
-			backup[firewallBlocked] = uint32(1)
+	firewall = firewallUnchecked
+	started := 0
+	Background = func(func() error) { started++ }
+	for range 3 {
+		if answer := guardFirewall(); answer != firewallChecking {
+			t.Errorf("answer = %v while the check runs, so the container policy changes", answer)
 		}
-		for range 3 {
-			if blocked := guardFirewall(backup); blocked != recorded {
-				t.Errorf("recorded %v: blocked = %v while the check runs", recorded, blocked)
-			}
-		}
-		if started != 1 {
-			t.Errorf("recorded %v: %d checks started, want 1", recorded, started)
-		}
+	}
+	if started != 1 {
+		t.Errorf("%d checks started, want 1", started)
 	}
 }
 
@@ -250,13 +244,32 @@ func TestTheFirewallCheckRunsOffTheLockAndItsAnswerStands(t *testing.T) {
 		if guarded != 1 || (err == nil) != held || err != nil && !errors.Is(err, ErrNoWSLFirewall) {
 			t.Errorf("held %v: guarded %d times, err = %v", held, guarded, err)
 		}
-		recorded := fakeBackup{}
-		if !held {
-			recorded[firewallBlocked] = uint32(1)
+		want := firewallOpen
+		if held {
+			want = firewallHeld
 		}
-		if blocked := guardFirewall(recorded); blocked != held {
-			t.Errorf("held %v: blocked = %v once the check landed", held, blocked)
+		if answer := guardFirewall(); answer != want {
+			t.Errorf("held %v: answer = %v once the check landed, want %v", held, answer, want)
 		}
+	}
+}
+
+func TestACheckThatPanicsCountsAsOneTheFirewallFailed(t *testing.T) {
+	previous, background := firewall, Background
+	t.Cleanup(func() { firewall, Background, wslSettling = previous, background, nil })
+	Background = func(func() error) {}
+	firewall = firewallUnchecked
+	guardFirewall()
+	guarded := 0
+	err := settleFirewall(func() (bool, error) { panic("PowerShell") }, func() error {
+		guarded++
+		return nil
+	})
+	if !errors.Is(err, ErrNoWSLFirewall) || guarded != 1 {
+		t.Errorf("err = %v, guarded %d times, want ErrNoWSLFirewall and one guard", err, guarded)
+	}
+	if firewall != firewallOpen || wslSettling != nil {
+		t.Errorf("answer = %v, status reads waiting = %v", firewall, wslSettling != nil)
 	}
 }
 
@@ -267,7 +280,7 @@ func TestStatusReadsWaitForTheFirewallCheck(t *testing.T) {
 
 	firewall = firewallUnchecked
 	wsl = WSLState{Coverage: WSLOutdated}
-	guardFirewall(fakeBackup{})
+	guardFirewall()
 	read := make(chan WSLState)
 	go func() { read <- WSL() }()
 	select {
@@ -292,13 +305,13 @@ func TestStatusReadsWaitForTheFirewallCheck(t *testing.T) {
 	}
 
 	firewall = firewallUnchecked
-	guardFirewall(fakeBackup{})
+	guardFirewall()
 	func() {
 		defer func() { _ = recover() }()
-		_ = settleFirewall(func() (bool, error) { panic("PowerShell") }, nil)
+		_ = settleFirewall(func() (bool, error) { return true, nil }, func() error { panic("registry") })
 	}()
 	if wslSettling != nil {
-		t.Error("a check that panicked left status reads waiting")
+		t.Error("a guard that panicked left status reads waiting")
 	}
 }
 

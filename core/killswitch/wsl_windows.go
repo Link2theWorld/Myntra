@@ -110,37 +110,35 @@ func guardWSL() error {
 		}
 	}
 
-	blocked := guardFirewall(backup)
-	if blocked {
+	answer := guardFirewall()
+	switch answer {
+	case firewallHeld:
 		err = liftContainerBan(policy, backup)
-	} else {
+	case firewallOpen:
 		err = banContainers(policy, backup)
 	}
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrNoWSLGuard, err)
 	}
 	version, installed := wslVersion()
-	wsl = WSLState{Coverage: coverage(version, installed, blocked), PinnedAt: pinTime(backup)}
+	wsl = WSLState{Coverage: coverage(version, installed, answer == firewallHeld), PinnedAt: pinTime(backup)}
 	return nil
 }
 
 // PowerShell takes seconds and every guard call waits on mu, so the check runs
-// off it; until it lands, the last recorded block holds the ban and WSL() waits.
-func guardFirewall(backup backupKey) bool {
-	switch firewall {
-	case firewallUnchecked:
+// off it; until it lands, the container policy stays as it was and WSL() waits.
+func guardFirewall() firewallCheck {
+	if firewall == firewallUnchecked {
 		firewall = firewallChecking
 		wslSettling = make(chan struct{})
 		Background(func() error { return settleFirewall(checkRecordedFirewall, guardWSL) })
-	case firewallOpen, firewallHeld:
-		return firewall == firewallHeld
 	}
-	return hasValue(backup, firewallBlocked)
+	return firewall
 }
 
 func settleFirewall(check func() (bool, error), reguard func() error) error {
 	defer settledFirewall()
-	held, err := check()
+	held, err := checkOnce(check)
 	mu.Lock()
 	defer mu.Unlock()
 	firewall = firewallOpen
@@ -148,6 +146,15 @@ func settleFirewall(check func() (bool, error), reguard func() error) error {
 		firewall = firewallHeld
 	}
 	return errors.Join(err, reguard())
+}
+
+func checkOnce(check func() (bool, error)) (held bool, err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			held, err = false, fmt.Errorf("%w: %v", ErrNoWSLFirewall, p)
+		}
+	}()
+	return check()
 }
 
 func settledFirewall() {
