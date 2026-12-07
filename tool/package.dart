@@ -10,6 +10,7 @@ import 'src/package/android.dart';
 import 'src/package/context.dart';
 import 'src/package/linux.dart';
 import 'src/package/macos.dart';
+import 'src/package/macos_signing.dart';
 import 'src/package/manifest.dart';
 import 'src/package/release_contract.dart';
 import 'src/package/signature.dart';
@@ -284,6 +285,9 @@ Future<int> _package(ArgResults results) async {
     pubspecVersion: pubspecVersionOf(root),
     description: pubspecDescriptionOf(root),
     outputDirectory: p.absolute(results['out'] as String),
+    macosSigning: os == ReleaseOs.macos
+        ? MacosSigning.fromEnvironment(Platform.environment)
+        : null,
   );
   final verbose = results['verbose'] as bool;
   final plans = [

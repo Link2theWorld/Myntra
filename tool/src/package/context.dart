@@ -4,6 +4,7 @@ import 'package:fl_clash/common/release_asset.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
+import 'macos_signing.dart';
 import 'steps.dart';
 
 class PackageContext {
@@ -18,6 +19,7 @@ class PackageContext {
     required this.pubspecVersion,
     required this.description,
     required this.outputDirectory,
+    this.macosSigning,
   });
 
   final String root;
@@ -32,6 +34,9 @@ class PackageContext {
   final String pubspecVersion;
   final String description;
   final String outputDirectory;
+
+  /// Null keeps the macOS app ad hoc signed and its disk image unnotarized.
+  final MacosSigning? macosSigning;
 
   String get buildName => pubspecVersion.split('+').first;
 
