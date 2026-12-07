@@ -139,8 +139,10 @@ build. The Windows installer needs [Inno Setup](https://jrsoftware.org/isinfo.ph
   agents and untrusted tools as a standard user.
 - On macOS the pf rules let connections owned by root pass, because the core runs as root. A program running as root
   can therefore bypass the kill switch.
-- The core takes commands only from the Myntra app installed beside it, which it recognises by its file, so that check
-  is only as strong as the permissions on the app's files. The Windows portable zip, a folder you can write to, and
+- On macOS the kill switch needs an administrator account and the app in Applications, not run from its disk image.
+- The core takes commands only from the Myntra app installed beside it, or on macOS the app its administrator copy
+  was installed from, which it recognises by its file, so that check is only as strong as the permissions on the app's
+  files. The Windows portable zip, a folder you can write to, and
   the macOS app, which updates itself in place, leave those files to you. On Windows those files include the helper,
   a service Windows starts as SYSTEM at every boot, so any program running as you, even as a standard user, can gain
   SYSTEM rights through them. Install to Program Files when that matters, and do not run the portable zip on the same
@@ -170,6 +172,9 @@ build. The Windows installer needs [Inno Setup](https://jrsoftware.org/isinfo.ph
   WSL guard leaves the WSL policies and firewall settings, which the older version cannot undo: run, as an
   administrator, `MyntraCore.exe --remove-wsl-guard` from a version that has the guard, its portable zip for example.
   On macOS, turn strict mode off before deleting the app, or run its `MyntraCore --release-kill-switch` with `sudo`.
+  Deleting the app leaves the copy of the core that runs as root in `/Library/Application Support/Myntra/Core`, and a
+  program an administrator account puts where the app was can command that copy, so delete it with the app:
+  `sudo rm -rf "/Library/Application Support/Myntra/Core"`.
 
 ## Credits
 
