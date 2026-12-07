@@ -266,8 +266,29 @@ class Request {
     required String directory,
     ProgressCallback? onReceiveProgress,
     CancelToken? cancelToken,
+    Duration? timeout,
     bool keepSignedChecksums = false,
   }) async {
+    if (timeout != null) {
+      final token = cancelToken ?? CancelToken();
+      return downloadVerifiedRelease(
+        tag: tag,
+        name: name,
+        directory: directory,
+        onReceiveProgress: onReceiveProgress,
+        cancelToken: token,
+        keepSignedChecksums: keepSignedChecksums,
+      ).timeout(
+        timeout,
+        onTimeout: () {
+          token.cancel();
+          throw DioException.receiveTimeout(
+            timeout: timeout,
+            requestOptions: RequestOptions(path: name),
+          );
+        },
+      );
+    }
     final checksums = updateChecksumsName(tag);
     final sums = await _releaseFile(
       checksums,

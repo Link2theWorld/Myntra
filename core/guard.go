@@ -68,7 +68,18 @@ var (
 	strictMode             = killswitch.Strict
 	enableStrictMode       = killswitch.EnableStrict
 	takeOpenAllowance      = func() bool { return killswitch.TakeAllowance(time.Now()) }
+	wslGuardState          = killswitch.WSL
 )
+
+func init() {
+	killswitch.Background = func(run func() error) {
+		safeGo("kill switch", func() {
+			if err := run(); err != nil {
+				log.Warnln("[Guard] %s", err)
+			}
+		})
+	}
+}
 
 func setGuardStatus(status GuardStatus) {
 	guardMu.Lock()
@@ -80,7 +91,10 @@ func setGuardStatus(status GuardStatus) {
 	}
 }
 
+// The WSL read can wait seconds for the firewall check, so the rest is read
+// after it: a state copied before would overwrite one pushed meanwhile.
 func handleGuardStatus() GuardStatus {
+	wsl := wslGuardState()
 	guardMu.Lock()
 	status := guardStatus
 	guardMu.Unlock()
@@ -88,7 +102,6 @@ func handleGuardStatus() GuardStatus {
 		status.UDP = udpCarrierFor()
 	}
 	status.Paused = guardPaused.Load()
-	wsl := killswitch.WSL()
 	status.WSL = wsl.Coverage
 	if !wsl.PinnedAt.IsZero() {
 		status.WSLPinnedAt = wsl.PinnedAt.Unix()

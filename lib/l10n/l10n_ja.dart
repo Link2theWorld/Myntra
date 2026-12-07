@@ -4373,7 +4373,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get homeTipPurpose =>
-      'Myntra は AI エージェントを動かすコンピューターのために作られています。接続中は、すべての接続がプロキシを通るか、そのまま遮断され、エージェントもほかのプログラムもこれを回避できません。ローカルネットワーク上の機器も既定で遮断されます（ルーターの管理画面、NAS や共有フォルダ、プリンター、画面のキャスト、AirPlay など）。使う場合は「設定」→「一般」の LAN 許可リストに追加してください。何を追加すればよいかはそこに書いてあります。';
+      'Myntra は AI エージェントを動かすコンピューターのために作られています。接続中は、すべての接続がプロキシを通るか、そのまま遮断され、エージェントもほかのプログラムもこれを回避できません。';
+
+  @override
+  String homeTipPurposeLanBlocked(String purpose) {
+    return '$purposeローカルネットワーク上の機器も既定で遮断されます（ルーターの管理画面、NAS や共有フォルダ、プリンター、画面のキャスト、AirPlay など）。使う場合は「設定」→「一般」の LAN 許可リストに追加してください。何を追加すればよいかはそこに書いてあります。';
+  }
 
   @override
   String homeTipPurposeWithWsl(String purpose) {

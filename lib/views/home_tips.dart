@@ -22,9 +22,17 @@ enum HomeTip {
 
 /// [wsl] is the Core's word on WSL, as [wslCoverageProvider] holds it: none
 /// yet, or a guard that failed, promises nothing about WSL.
-String homeTipMessage(BuildContext context, HomeTip tip, {String wsl = ''}) {
+String homeTipMessage(
+  BuildContext context,
+  HomeTip tip, {
+  required bool isDesktop,
+  String wsl = '',
+}) {
   final appLocalizations = context.appLocalizations;
-  final purpose = appLocalizations.homeTipPurpose;
+  final base = appLocalizations.homeTipPurpose;
+  final purpose = isDesktop
+      ? appLocalizations.homeTipPurposeLanBlocked(base)
+      : base;
   return switch (tip) {
     HomeTip.purpose when !system.isWindows => purpose,
     HomeTip.purpose when wsl == wslCovered =>
@@ -299,6 +307,7 @@ class _HomeTipsLayerState extends ConsumerState<HomeTipsLayer> {
                     message: homeTipMessage(
                       context,
                       tip,
+                      isDesktop: system.isDesktop,
                       wsl: ref.watch(wslCoverageProvider),
                     ),
                     index: _step,

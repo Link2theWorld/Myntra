@@ -141,8 +141,13 @@ build. The Windows installer needs [Inno Setup](https://jrsoftware.org/isinfo.ph
   can therefore bypass the kill switch.
 - The core takes commands only from the Myntra app installed beside it, which it recognises by its file, so that check
   is only as strong as the permissions on the app's files. The Windows portable zip, a folder you can write to, and
-  the macOS app, which updates itself in place, leave those files to you. On Windows, install to Program Files when
-  that matters.
+  the macOS app, which updates itself in place, leave those files to you. On Windows those files include the helper,
+  a service Windows starts as SYSTEM at every boot, so any program running as you, even as a standard user, can gain
+  SYSTEM rights through them. Install to Program Files when that matters, and do not run the portable zip on the same
+  computer: approving its administrator prompt switches the helper service to the copy in the zip's folder. Even in
+  Program Files, the check sees which program is asking, not what code runs inside it, so a program running as you can
+  still run its own code inside Myntra and command the core, which has administrator rights, from there. On macOS no
+  install location makes the check hold against a program running as you.
 - In China direct mode, mainland-China destinations see your real IP by design. Use Global mode when that matters.
 - Without strict mode, disconnecting, quitting, or starting Myntra without auto-connect lets traffic out directly until
   the next restart, with no administrator prompt. A program that can click Myntra's own buttons can do the same.
@@ -157,10 +162,14 @@ build. The Windows installer needs [Inno Setup](https://jrsoftware.org/isinfo.ph
 - Connections accepted from outside, and their replies, are not blocked. Health checks of a group's `DIRECT` members,
   and geodata downloads the core makes before the tunnel is up, go out directly.
 - Windows Sandbox, Hyper-V VMs on the Default Switch and bridged VMware or VirtualBox guests are not covered.
-- Removing Myntra without its uninstaller leaves the boot block, strict mode and the WSL policy in place, and
-  downgrading to a version without the WSL guard leaves the policy. Run `MyntraCore.exe --release-kill-switch`, which
-  turns strict mode off too, and then `MyntraCore.exe --remove-wsl-guard` as an administrator to undo them. On macOS,
-  turn strict mode off before deleting the app, or run its `MyntraCore --release-kill-switch` with `sudo`.
+- The Windows uninstaller removes the helper service, lifts the block, turns strict mode off, and, where it can, gives
+  WSL back the policies and Hyper-V firewall settings it had before Myntra, except those an administrator has changed
+  since. Removing Myntra without it, the only way to remove the portable zip, leaves all of these in place; to undo
+  them, run as an administrator `MyntraHelperService.exe uninstall`, then `MyntraCore.exe --release-kill-switch`,
+  which turns strict mode off too, and then `MyntraCore.exe --remove-wsl-guard`. Downgrading to a version without the
+  WSL guard leaves the WSL policies and firewall settings, which the older version cannot undo: run, as an
+  administrator, `MyntraCore.exe --remove-wsl-guard` from a version that has the guard, its portable zip for example.
+  On macOS, turn strict mode off before deleting the app, or run its `MyntraCore --release-kill-switch` with `sudo`.
 
 ## Credits
 

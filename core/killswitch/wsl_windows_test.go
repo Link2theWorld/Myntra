@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 	"unicode/utf16"
 
 	"golang.org/x/sys/windows/registry"
@@ -182,7 +183,7 @@ func TestEachCoreRechecksTheBlockItRecorded(t *testing.T) {
 				return "", errors.New("access denied")
 			})
 			backup := fakeBackup{firewallOriginal: "NotConfigured,NotConfigured", firewallBlocked: uint32(1)}
-			blocked, err := guardFirewall(backup)
+			blocked, err := checkFirewall(backup)
 			if blocked != test.blocked || (err == nil) != test.blocked || err != nil && !errors.Is(err, ErrNoWSLFirewall) {
 				t.Fatalf("blocked = %v, err = %v", blocked, err)
 			}
@@ -195,11 +196,122 @@ func TestEachCoreRechecksTheBlockItRecorded(t *testing.T) {
 			if !slices.Equal(*ran, test.ran) {
 				t.Errorf("ran %q, want %q", *ran, test.ran)
 			}
-			*ran = nil
-			if again, err := guardFirewall(backup); again != test.blocked || err != nil || len(*ran) > 0 {
-				t.Errorf("second guard: blocked = %v, err = %v, ran %q", again, err, *ran)
-			}
 		})
+	}
+}
+
+func TestTheFirstGuardStartsTheOnlyFirewallCheck(t *testing.T) {
+	previous, background := firewall, Background
+	t.Cleanup(func() { firewall, Background, wslSettling = previous, background, nil })
+	firewall = firewallUnchecked
+	started := 0
+	Background = func(func() error) { started++ }
+	for range 3 {
+		if answer := guardFirewall(); answer != firewallChecking {
+			t.Errorf("answer = %v while the check runs, so the container policy changes", answer)
+		}
+	}
+	if started != 1 {
+		t.Errorf("%d checks started, want 1", started)
+	}
+}
+
+func TestTheFirewallCheckRunsOffTheLockAndItsAnswerStands(t *testing.T) {
+	previous, background := firewall, Background
+	t.Cleanup(func() { firewall, Background = previous, background })
+	Background = func(func() error) { t.Error("a second check started") }
+	for _, held := range []bool{true, false} {
+		firewall = firewallChecking
+		guarded := 0
+		err := settleFirewall(func() (bool, error) {
+			if !mu.TryLock() {
+				t.Error("the check ran under mu")
+			} else {
+				mu.Unlock()
+			}
+			if held {
+				return true, nil
+			}
+			return false, ErrNoWSLFirewall
+		}, func() error {
+			if mu.TryLock() {
+				mu.Unlock()
+				t.Error("the guard ran again without mu")
+			}
+			guarded++
+			return nil
+		})
+		if guarded != 1 || (err == nil) != held || err != nil && !errors.Is(err, ErrNoWSLFirewall) {
+			t.Errorf("held %v: guarded %d times, err = %v", held, guarded, err)
+		}
+		want := firewallOpen
+		if held {
+			want = firewallHeld
+		}
+		if answer := guardFirewall(); answer != want {
+			t.Errorf("held %v: answer = %v once the check landed, want %v", held, answer, want)
+		}
+	}
+}
+
+func TestACheckThatPanicsCountsAsOneTheFirewallFailed(t *testing.T) {
+	previous, background := firewall, Background
+	t.Cleanup(func() { firewall, Background, wslSettling = previous, background, nil })
+	Background = func(func() error) {}
+	firewall = firewallUnchecked
+	guardFirewall()
+	guarded := 0
+	err := settleFirewall(func() (bool, error) { panic("PowerShell") }, func() error {
+		guarded++
+		return nil
+	})
+	if !errors.Is(err, ErrNoWSLFirewall) || guarded != 1 {
+		t.Errorf("err = %v, guarded %d times, want ErrNoWSLFirewall and one guard", err, guarded)
+	}
+	if firewall != firewallOpen || wslSettling != nil {
+		t.Errorf("answer = %v, status reads waiting = %v", firewall, wslSettling != nil)
+	}
+}
+
+func TestStatusReadsWaitForTheFirewallCheck(t *testing.T) {
+	previous, background, state := firewall, Background, wsl
+	t.Cleanup(func() { firewall, Background, wsl, wslSettling = previous, background, state, nil })
+	Background = func(func() error) {}
+
+	firewall = firewallUnchecked
+	wsl = WSLState{Coverage: WSLOutdated}
+	guardFirewall()
+	read := make(chan WSLState)
+	go func() { read <- WSL() }()
+	select {
+	case early := <-read:
+		t.Fatalf("WSL() answered %q while the check ran", early.Coverage)
+	case <-time.After(50 * time.Millisecond):
+	}
+	err := settleFirewall(func() (bool, error) { return true, nil }, func() error {
+		wsl = WSLState{Coverage: WSLCovered}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case landed := <-read:
+		if landed.Coverage != WSLCovered {
+			t.Errorf("WSL() = %q once the check landed, want %q", landed.Coverage, WSLCovered)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("WSL() still waits after the check landed")
+	}
+
+	firewall = firewallUnchecked
+	guardFirewall()
+	func() {
+		defer func() { _ = recover() }()
+		_ = settleFirewall(func() (bool, error) { return true, nil }, func() error { panic("registry") })
+	}()
+	if wslSettling != nil {
+		t.Error("a guard that panicked left status reads waiting")
 	}
 }
 
@@ -232,14 +344,13 @@ func (b fakeBackup) DeleteValue(name string) error {
 
 func fakeFirewall(t *testing.T, missing string, answer func(script string) (string, error)) *[]string {
 	t.Helper()
-	shell, check, tried, held := powershell, firewallMissing, firewallTried, firewallHeld
-	t.Cleanup(func() { powershell, firewallMissing, firewallTried, firewallHeld = shell, check, tried, held })
+	shell, check := powershell, firewallMissing
+	t.Cleanup(func() { powershell, firewallMissing = shell, check })
 	var ran []string
 	powershell = func(script string) (string, error) {
 		ran = append(ran, script)
 		return answer(script)
 	}
 	firewallMissing = func() string { return missing }
-	firewallTried = false
 	return &ran
 }

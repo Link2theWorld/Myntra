@@ -38,7 +38,9 @@ const MAX_SOURCE_LENGTH: usize = 1024;
 pub const RELAUNCH_WINDOW: Duration = Duration::from_secs(30 * 60);
 /// Releases before this one lack protections a silent rollback must not undo:
 /// the Helper admitting only Myntra.exe, the Core only its app, admin-gated
-/// pause, and the WFP permit limited to SYSTEM and administrators.
+/// pause, and the WFP permit limited to SYSTEM and administrators. The app
+/// holds it as `rollbackFloor` in lib/common/auto_update.dart; a test below
+/// keeps the two equal.
 const ROLLBACK_FLOOR: &str = "0.9.9";
 
 /// A release file version: a tag without its `v`, with a rebuild's `+M`
@@ -850,6 +852,16 @@ mod tests {
 
         assert!(dart.contains(&format!(
             "const updateSigningPublicKey = '{UPDATE_SIGNING_PUBLIC_KEY}';"
+        )));
+    }
+
+    #[test]
+    fn the_helper_holds_the_rollback_floor_the_app_holds() {
+        let dart = include_str!("../../../../lib/common/auto_update.dart");
+
+        assert!(dart.contains(&format!(
+            "const rollbackFloor = ReleaseVersion({});",
+            ROLLBACK_FLOOR.replace('.', ", ")
         )));
     }
 
