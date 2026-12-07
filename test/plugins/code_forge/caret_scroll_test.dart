@@ -134,7 +134,11 @@ void main() {
     expect(horizontal.position.maxScrollExtent, 0);
 
     vertical.jumpTo(140 * editorLineHeight);
-    await settle(tester, 2);
+    // A paint shapes lines for a time budget and leaves the rest to the next
+    // frame, so a slow machine reaches line 150 a few frames later.
+    for (var i = 0; i < 20 && horizontal.position.maxScrollExtent == 0; i++) {
+      await settle(tester, 1);
+    }
 
     expect(
       horizontal.position.maxScrollExtent,

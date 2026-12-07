@@ -528,6 +528,11 @@ void main() {
         );
         expect(uri.host, '127.0.0.1');
 
+        // A widget test that ran earlier in the same isolate leaves the
+        // binding's mock HttpClient behind, which answers 400 with no body.
+        final bindingOverrides = HttpOverrides.current;
+        HttpOverrides.global = null;
+        addTearDown(() => HttpOverrides.global = bindingOverrides);
         final http = HttpClient();
         addTearDown(http.close);
         final req = await http.getUrl(uri);
