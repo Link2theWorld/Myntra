@@ -2394,5 +2394,79 @@
         "type": "String"
       }
     }
-  }
+  },
+  "panelRuleAdd": "Add rule",
+  "panelRuleNew": "New routing rule",
+  "panelRuleEdit": "Edit routing rule",
+  "panelRuleEmpty": "No rules yet; traffic follows the visitors' and lines' exits.",
+  "panelRuleOrderTip": "From the top down, the first rule whose conditions all hold decides. The traffic blocks in Panel settings (mainland China, BitTorrent, IPv6) and the private-network block always come first.",
+  "panelRuleAnyVisitor": "Every visitor",
+  "panelRuleAnyLine": "Every line",
+  "panelRuleVisitorsGone": "Its visitors were all deleted; this rule matches no one",
+  "panelRuleLinesGone": "Its lines were all deleted; this rule matches nothing",
+  "panelRuleViaLines": "via {names}",
+  "@panelRuleViaLines": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "panelRuleFrom": "from {list}",
+  "@panelRuleFrom": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "panelRuleListSeparator": ", ",
+  "panelRuleDirect": "Direct",
+  "panelRuleBlock": "Block",
+  "panelRuleToExit": "Exit {name}",
+  "@panelRuleToExit": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelRuleDeleteTip": "Delete the rule “{name}”? The traffic it matches goes on to the rules after it.",
+  "@panelRuleDeleteTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelRuleFallbackTitle": "Traffic no rule matches",
+  "panelRuleFallback": "Fallback exit",
+  "panelRuleFallbackDirect": "Straight out of this server",
+  "panelRuleFallbackTip": "A visitor with its own exit leaves through it, and a line wired to an exit leaves through that; everything else takes the fallback exit.",
+  "panelRuleEnabled": "On",
+  "panelRuleVisitors": "Which visitors",
+  "panelRuleLines": "Arriving on which lines",
+  "panelRuleChosen": "Chosen",
+  "panelRulePickVisitor": "Pick at least one visitor",
+  "panelRulePickLine": "Pick at least one line",
+  "panelRuleDomains": "Destination domains",
+  "panelRuleDomainsTip": "One per line. geosite:openai is a list of domains; domain:example.com includes subdomains; full:api.example.com matches only that name; regexp: takes a regular expression. A bare domain means domain:.",
+  "panelRuleIps": "Destination IPs",
+  "panelRuleIpsTip": "One per line: an IP, a range such as 203.0.113.0/24, or a list such as geoip:telegram.",
+  "panelRuleSources": "Source IPs",
+  "panelRuleSourcesTip": "The address or range a visitor connects from, one per line. On Naive lines the source is always this server, so these never match there.",
+  "panelRuleNetwork": "Transport",
+  "panelRuleNetworkAny": "Any",
+  "panelRuleNetworkBoth": "TCP and UDP",
+  "panelRuleProtocols": "Protocols",
+  "panelRuleProtocolsTip": "Matched on the protocol Xray sniffs.",
+  "panelRuleSendTo": "Send to",
+  "panelRuleChooseExit": "Choose an exit",
+  "panelRulePickExit": "Pick an exit",
+  "panelRuleNoExits": "No exits yet; add one under Exits & routing first.",
+  "panelRuleNeedCondition": "Set at least one condition. To send all other traffic through an exit, use the fallback exit on the rules page.",
+  "panelRuleChooseVisitors": "Choose visitors",
+  "panelRuleChooseLines": "Choose lines",
+  "panelRuleNameTip": "For you, e.g. “AI sites via the US”.",
+  "panelRuleChecked": "Xray checks the rule before it is saved; one it refuses is not saved."
 }
