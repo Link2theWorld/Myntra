@@ -2,6 +2,7 @@ package killswitch
 
 import (
 	"encoding/xml"
+	"errors"
 	"net/netip"
 	"os/exec"
 	"strings"
@@ -76,5 +77,54 @@ func TestTheHoldLetsNoRootProcessThrough(t *testing.T) {
 func TestApplicationSupportIsRootOnly(t *testing.T) {
 	if err := rootOnly("/Library/Application Support"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestBundledCoreOfACoreInsideTheAppIsItself(t *testing.T) {
+	exe := "/Applications/Myntra.app/Contents/MacOS/MyntraCore"
+	if core, err := BundledCore(exe); err != nil || core != exe {
+		t.Fatalf("BundledCore(%q) = %q, %v", exe, core, err)
+	}
+}
+
+func TestInstalledCoreTrustsOnlyAnAbsoluteBundledSource(t *testing.T) {
+	source := "/Applications/My App.app/Contents/MacOS/MyntraCore"
+	if core, err := bundledSource(source); err != nil || core != source {
+		t.Fatalf("bundledSource(%q) = %q, %v", source, core, err)
+	}
+	for _, bad := range []string{
+		"", "MyntraCore", "/Applications/../tmp/MyntraCore", installedCore, installedSource,
+		"/Volumes/Myntra/Myntra.app/Contents/MacOS/MyntraCore",
+		"/private/var/folders/x/T/AppTranslocation/0A/d/Myntra.app/Contents/MacOS/MyntraCore",
+	} {
+		if _, err := bundledSource(bad); err == nil {
+			t.Errorf("bundledSource(%q) accepted", bad)
+		}
+	}
+}
+
+func TestInstalledCoreKeepsTheBundledCoreItFirstRead(t *testing.T) {
+	read, kept := readSource, bundled
+	t.Cleanup(func() { readSource, bundled = read, kept })
+	bundled = ""
+	readSource = func() (string, error) { return "", errors.New("not yet") }
+	if _, err := BundledCore(installedCore); err == nil {
+		t.Fatal("BundledCore accepted an unreadable record")
+	}
+	first := "/Applications/Myntra.app/Contents/MacOS/MyntraCore"
+	readSource = func() (string, error) { return first, nil }
+	if core, err := BundledCore(installedCore); err != nil || core != first {
+		t.Fatalf("BundledCore = %q, %v", core, err)
+	}
+	readSource = func() (string, error) { return "/Users/a/Debug/Myntra.app/Contents/MacOS/MyntraCore", nil }
+	if core, err := BundledCore(installedCore); err != nil || core != first {
+		t.Fatalf("a rewritten record moved a running core to %q, %v", core, err)
+	}
+}
+
+func TestBootScriptSkipsTheAppOnceItsCoreIsGone(t *testing.T) {
+	script := bootScript("/Applications/Myntra.app/Contents/MacOS/MyntraCore")
+	if !strings.HasPrefix(script, "[ -e '/Applications/Myntra.app/Contents/MacOS/MyntraCore' ] || ") {
+		t.Fatalf("boot script does not test the bundled core first:\n%s", script)
 	}
 }

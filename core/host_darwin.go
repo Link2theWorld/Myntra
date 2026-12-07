@@ -2,6 +2,7 @@ package core
 
 import (
 	"bytes"
+	"core/killswitch"
 	"errors"
 	"fmt"
 	"net"
@@ -57,31 +58,20 @@ func coreDir() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if isElevated() {
-		if err := checkSoleLink(exe); err != nil {
-			return "", err
-		}
-	}
-	return filepath.Dir(exe), nil
+	return coreDirOf(exe, isElevated())
 }
 
-// A setuid core run through a link would look for its host beside the link.
-func checkSoleLink(exe string) error {
-	resolved, err := filepath.EvalSymlinks(exe)
+// A setuid core anywhere but the installed copy is a link to it, or to a copy
+// it replaced, and would look for its host beside that link.
+func coreDirOf(exe string, elevated bool) (string, error) {
+	if elevated && !killswitch.IsInstalledCore(exe) {
+		return "", fmt.Errorf("privileged core runs from %s, not the installed copy", exe)
+	}
+	bundled, err := killswitch.BundledCore(exe)
 	if err != nil {
-		return err
+		return "", err
 	}
-	if resolved != filepath.Clean(exe) {
-		return fmt.Errorf("privileged core %s runs through %s", resolved, exe)
-	}
-	var stat unix.Stat_t
-	if err := unix.Stat(exe, &stat); err != nil {
-		return err
-	}
-	if stat.Nlink != 1 {
-		return fmt.Errorf("privileged core %s has %d links", exe, stat.Nlink)
-	}
-	return nil
+	return filepath.Dir(bundled), nil
 }
 
 func sameHostPath(path, want string) bool {
