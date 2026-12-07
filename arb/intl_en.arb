@@ -1843,5 +1843,197 @@
         "type": "String"
       }
     }
-  }
+  },
+  "panelLineNew": "New line",
+  "panelLineEdit": "Edit line",
+  "panelLineType": "Line type",
+  "panelLineTypeLocked": "The line type can't be changed after creation.",
+  "panelLineForward": "Port forward",
+  "panelLineRealityDesc": "The easy choice: no domain or certificate needed; it looks like a visit to a big website.",
+  "panelLineXhttpDesc": "Plain HTTPS that can sit behind a CDN. Needs a domain.",
+  "panelLineHysteria2Desc": "UDP-based and quicker on poor networks. Needs a domain and certificate.",
+  "panelLineNaiveDesc": "HTTPS through Chrome's own network stack, so it looks like browsing. Needs a domain and certificate.",
+  "panelLineForwardDesc": "Passes whatever reaches this port on to a port on another machine, say to reach a service there through this server's public IP. No visitors or subscriptions.",
+  "panelLineRegion": "Server region",
+  "panelLineRegionHelp": "Where this server is. The panel picks the quickest large site of that region as the cover website, which can take up to a minute.",
+  "panelLineRegionAuto": "Not sure (pick automatically)",
+  "panelLineRegionJp": "Japan",
+  "panelLineRegionKr": "South Korea",
+  "panelLineRegionHk": "Hong Kong",
+  "panelLineRegionTw": "Taiwan",
+  "panelLineRegionSg": "Singapore",
+  "panelLineRegionUs": "United States",
+  "panelLineRegionEu": "Europe",
+  "panelLineRegionOther": "Elsewhere",
+  "panelLinePortInvalid": "Enter a port from 1 to 65535",
+  "panelLineHost": "Connect address",
+  "panelLineHostHelp": "Leave the connect address empty to use the public address from the panel settings.",
+  "panelLineAdvanced": "Advanced",
+  "panelLineListen": "Listen address",
+  "panelLineListenAll": "All addresses",
+  "panelLineListenHelp": "A listen address keeps the line to that one IP address of the server, such as its public IPv4 address to keep it off IPv6; it must be an address of a network interface (on a cloud server behind NAT, the private one).",
+  "panelLineRealityPortHelp": "REALITY uses port 443. If another program holds 443, the panel stops it when you save (a system service is also disabled so it stays off after a reboot) and notes it under Activity.",
+  "panelLineRealityPortRisk": "Not 443: a TLS server posing as a big website on an unusual port stands out, so it is easier to spot and block. Use another port only when 443 already has a line, or when only your own relays dial this one.",
+  "panelLineEnabled": "Line is on",
+  "panelLineCoverSite": "Cover website",
+  "panelLineServerNamesHelp": "Onlookers see your device visit the cover website: a large site close to the server that supports TLS 1.3 and HTTP/2, not necessarily yours. Separate several with commas; share links use the first.",
+  "panelLineTargetKind": "Unrecognised connections",
+  "panelLineTargetSite": "A website",
+  "panelLineTargetNaive": "Naive line “{name}” ({domain})",
+  "@panelLineTargetNaive": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineTargetNaiveHelp": "With a Naive line taking unrecognised connections, the two lines share this port: the Naive line then listens on this server only, its visitors dial this line's port, and share links and subscriptions say so. The cover websites must include the Naive line's domain.",
+  "panelLineTarget": "Forward target",
+  "panelLineTargetHelp": "Connections that aren't from your devices are passed to the forward target unchanged, so the server looks like that site; usually “cover website:443”.",
+  "panelLineShortIds": "Short ID",
+  "panelLineShortIdHelp": "The short ID is generated for you; usually leave it as is. Separate several with commas; share links use the first.",
+  "panelLineShortIdInvalid": "A short ID is up to 16 hex digits, an even number of them",
+  "panelLineAllowNoShortId": "Also accept clients that send no short ID",
+  "panelLineGenerate": "Generate",
+  "panelLineKeepCurrent": "Keep current",
+  "panelLinePrivateKeyHelp": "Left empty, a key pair is made. Moving a line from another panel? Enter its private key as xray x25519 prints it; the public key is worked out from it and clients need no change.",
+  "panelLinePrivateKeyHelpEdit": "Left empty, the current private key stays. A key entered here replaces it, and the public key with it.",
+  "panelLinePublicKeyPending": "Generated when you save",
+  "panelLineSecurity": "Encryption",
+  "panelLineSecurityTls": "HTTPS on this server",
+  "panelLineSecurityNone": "Let the CDN handle it",
+  "panelLineSecurityHelp": "If the domain is proxied by a CDN such as Cloudflare, let the CDN handle encryption: it does HTTPS and this server receives plain HTTP. Without a CDN, choose HTTPS on this server and fill in the certificate.",
+  "panelLineCertFile": "Certificate file path",
+  "panelLineKeyFile": "Private key file path",
+  "panelLinePath": "Path",
+  "panelLineObfsPassword": "Obfuscation password",
+  "panelLineObfsHelp": "With an obfuscation password, traffic no longer looks like Hysteria2, which helps on networks that block UDP by its fingerprint. Leave it empty for none; share links include it.",
+  "panelLineCoverHelp": "The cover website is what anyone without a valid account sees, such as someone opening this address in a browser: an https:// address with no path, such as https://www.example.com. Leave it empty for a blank page.",
+  "panelLineForwardHost": "Target address",
+  "panelLineForwardPort": "Target port",
+  "panelLineForwardNetwork": "Network",
+  "panelLineForwardSources": "Only from these addresses",
+  "panelLineForwardHostHelp": "The target address is the target machine's IP or domain, one on the server's own network included, but never this server itself (127.0.0.1, localhost): that would open services listening only there, Xray's API among them, to the internet.",
+  "panelLineForwardNetworkHelp": "A line forwards one network; to forward both TCP and UDP, make a second line, which may use the same port number.",
+  "panelLineForwardSourcesHelp": "Only these IP addresses or ranges, such as 203.0.113.0/24, may use the port, up to 64 of them, one per line or separated by commas; anyone else is cut off. Leave it empty to let anyone use the port.",
+  "panelLineCoverCdn": "The cover site is behind a CDN. Its CDN headers are taken off, so the line does not give away that it proxies the site.",
+  "panelLineCoverCdnNamed": "The cover site is behind {cdn}. The {cdn} headers are taken off, so the line does not give away that it proxies the site.",
+  "@panelLineCoverCdnNamed": {
+    "placeholders": {
+      "cdn": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineDeleteTip": "Delete the line “{name}”? Visitors lose it from their share links and subscriptions, and devices connected through it are cut off at once.",
+  "@panelLineDeleteTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineDeleteForwardTip": "Delete the port forward “{name}”? Its port stops passing traffic on at once, and connections through it are cut off.",
+  "@panelLineDeleteForwardTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineViaExit": "Leaves through “{name}”",
+  "@panelLineViaExit": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineFirewallClosed": "The server firewall does not let {rule} in. Open it yourself, or save the line once for the panel to do it.",
+  "@panelLineFirewallClosed": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineFirewallUnknown": "The panel found no firewall it knows, so it did not open {rule}. If the server has a firewall, open it yourself.",
+  "@panelLineFirewallUnknown": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineSources": "{count, plural, =1{1 source only} other{{count} sources only}}",
+  "@panelLineSources": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelLineNaiveFront": "Reached through REALITY line “{name}” on port {port}",
+  "@panelLineNaiveFront": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineNaiveFrontOff": "REALITY line “{name}” is off, so this line can't be reached",
+  "@panelLineNaiveFrontOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineNameHelp": "The name is just for you, e.g. “Tokyo direct”.",
+  "panelLinePortHelp": "A free port was picked for you. Make sure the server firewall allows it.",
+  "panelLinePortHelpNaive": "A free port was picked for you (443 is kept for REALITY). Make sure the server firewall allows this TCP port.",
+  "panelLinePortHelpForward": "The port on this server that takes the traffic; a free one was picked. The panel opens it in the firewall for the network chosen below.",
+  "panelLineXhttpDomainHelp": "The domain points at this server (or at your CDN).",
+  "panelLinePathHelp": "The path is the URL path requests use. It was generated at random; usually leave it as is.",
+  "panelLineCertHelp": "Give the full paths on the server to the certificate (fullchain) file and its matching private key file.",
+  "panelLineHysteria2DomainHelp": "The domain is the one on the certificate; clients use it to verify the server.",
+  "panelLineNaiveDomainHelp": "The domain points at this server and matches the certificate. Clients connect to it and check the server against it, so these lines have no separate connect address.",
+  "panelLineCreated": "Line created",
+  "panelLineSaved": "Line saved",
+  "panelLineDeleted": "Line deleted",
+  "panelLineFrontedDelete": "REALITY line “{name}” hands the connections it does not recognise to this line. Set its Unrecognised connections to something else first, then delete this line.",
+  "@panelLineFrontedDelete": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineFrontedDisable": "REALITY line “{name}” hands the connections it does not recognise to this line. Switch it off or set its Unrecognised connections to something else before switching this line off.",
+  "@panelLineFrontedDisable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineFrontedDomain": "REALITY line “{name}” hands connections to this line but does not answer to {domain}. Add that domain to its cover websites first.",
+  "@panelLineFrontedDomain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineNaiveRecheck": "Tap to check again.",
+  "panelLineRegionReplaces": "Picking another region picks again and replaces the cover website and forward target below."
 }
