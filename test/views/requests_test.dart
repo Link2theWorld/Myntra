@@ -713,10 +713,40 @@ void main() {
     await tester.tap(find.text('Hide this host'));
     await tester.pumpAndSettle();
     expect(targetOf('alpha.test'), findsNothing);
-    expect(inBlock(find.text('Excludes alpha.test')), findsOneWidget);
+    expect(inBlock(find.text('Not equal alpha.test')), findsOneWidget);
 
     await teardownView(tester);
   });
+
+  testWidgets('Hide this host keeps connections to other hosts', (
+    tester,
+  ) async {
+    seedRequests([
+      _tracker(id: 'selected', host: 'example.test'),
+      _tracker(id: 'same', host: 'EXAMPLE.TEST'),
+      _tracker(id: 'subdomain', host: 'cdn.example.test'),
+      _tracker(id: 'other', host: 'example.test.other.test'),
+    ]);
+    await pumpRequests(tester);
+    expect(rowOf('same'), findsOneWidget);
+    expect(rowOf('subdomain'), findsOneWidget);
+    expect(rowOf('other'), findsOneWidget);
+
+    await tester.tap(
+      inRow('selected', find.textContaining('example.test')),
+      buttons: kSecondaryMouseButton,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hide this host'));
+    await tester.pumpAndSettle();
+
+    expect(rowOf('selected'), findsNothing);
+    expect(rowOf('same'), findsNothing);
+    expect(rowOf('subdomain'), findsOneWidget);
+    expect(rowOf('other'), findsOneWidget);
+    await teardownView(tester);
+  }, timeout: const Timeout(Duration(seconds: 15)));
 
   testWidgets('a row shows its connection\'s latest traffic, and leaves its '
       'speed blank once it closes', (tester) async {
