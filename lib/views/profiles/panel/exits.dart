@@ -57,8 +57,10 @@ class _PanelExitsViewState extends ConsumerState<PanelExitsView>
   }
 
   void _refresh() {
+    if (ref.read(panelApiProvider(_serverId)).hasError) {
+      ref.invalidate(panelApiProvider(_serverId));
+    }
     ref
-      ..invalidate(panelApiProvider(_serverId))
       ..invalidate(panelExitsProvider(_serverId))
       ..invalidate(panelRoutingProvider(_serverId))
       ..invalidate(panelLineListProvider(_serverId))
@@ -383,7 +385,10 @@ class _ExitsBody extends StatelessWidget {
                       names: names,
                       title: line.name,
                       details: [
-                        '${line.protocol} · ${line.port}',
+                        if (line.protocol.isNotEmpty) ...[
+                          panelProtocolLabel(line.protocol, appLocalizations),
+                          '${line.port}',
+                        ],
                         if (!line.enabled) appLocalizations.disabled,
                       ],
                       chain: draft.chainFrom(draft.lineExit[line.id]),

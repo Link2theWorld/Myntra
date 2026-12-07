@@ -5,6 +5,7 @@ import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
+import 'package:fl_clash/providers/panel_admin.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/profiles/panel/exits.dart';
@@ -70,7 +71,7 @@ const _local = PanelExit(
 const _reality = PanelLine(
   id: 10,
   name: 'Reality',
-  protocol: 'reality',
+  protocol: PanelProtocols.reality,
   port: 443,
 );
 
@@ -225,6 +226,62 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining(l.panelExitRoutingPending), findsNothing);
+    expect(
+      find.descendant(
+        of: _route('Reality'),
+        matching: find.textContaining('VLESS + REALITY · 443'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: _route('Hysteria'),
+        matching: find.textContaining('Hysteria2 · 8443'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a routed line the line list does not have yet shows no '
+      'protocol or port', (tester) async {
+    await pumpExits(tester);
+    await tester.pumpAndSettle();
+
+    panels.lines = [
+      ...panels.lines,
+      const PanelLine(
+        id: 12,
+        name: 'Naive',
+        protocol: PanelProtocols.naive,
+        port: 9443,
+      ),
+    ];
+    ProviderScope.containerOf(
+      tester.element(find.byType(PanelExitsView)),
+    ).invalidate(panelRoutingProvider(_tokyo.id));
+    await tester.pumpAndSettle();
+
+    final placeholder = _route('#12');
+    await _reveal(tester, placeholder);
+    expect(
+      find.descendant(of: placeholder, matching: find.textContaining('·')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('refreshing reloads the page over the connection it has', (
+    tester,
+  ) async {
+    await pumpExits(tester);
+    await tester.pumpAndSettle();
+    panels.calls.clear();
+
+    await tester.tap(find.byTooltip(currentAppLocalizations.refresh));
+    await tester.pumpAndSettle();
+
+    expect(panels.calls, containsAll(['exits', 'routing', 'lines']));
+    expect(panels.apis, hasLength(1));
+    expect(panels.apis.single.closed, isFalse);
   });
 
   testWidgets('measuring times every exit now and shows why one failed', (
@@ -398,6 +455,34 @@ void main() {
       },
     });
     expect(find.byType(PanelExitForm), findsNothing);
+  });
+
+  testWidgets('an IPv6 exit sets its port apart in the list and its form', (
+    tester,
+  ) async {
+    panels.exits = [
+      _relay.copyWith(summary: _relay.summary.copyWith(host: '2001:db8::8')),
+    ];
+    await pumpExits(tester);
+    await tester.pumpAndSettle();
+    final l = currentAppLocalizations;
+
+    expect(
+      find.text('${l.panelExitRegionJp} · VLESS · REALITY · [2001:db8::8]:443'),
+      findsOneWidget,
+    );
+
+    await openEditor(tester, exit: 'Osaka relay');
+    final address = find.text('[2001:db8::8]:443');
+    await _reveal(tester, address);
+
+    expect(
+      find.ancestor(
+        of: address,
+        matching: find.widgetWithText(FormRow, l.address),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('renaming an exit leaves its parameters alone', (tester) async {

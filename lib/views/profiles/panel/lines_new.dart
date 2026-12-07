@@ -163,7 +163,7 @@ class _NewLinePageState extends ConsumerState<_NewLinePage> with _LineDrafting {
               _choice(
                 row: protocol,
                 glyph: _protocolGlyph(protocol),
-                title: _protocolLabel(protocol, appLocalizations),
+                title: panelProtocolLabel(protocol, appLocalizations),
                 subtitle:
                     '${appLocalizations.panelNoCaddy} '
                     '${appLocalizations.panelLineNaiveRecheck}',
@@ -177,7 +177,7 @@ class _NewLinePageState extends ConsumerState<_NewLinePage> with _LineDrafting {
               _choice(
                 row: protocol,
                 glyph: _protocolGlyph(protocol),
-                title: _protocolLabel(protocol, appLocalizations),
+                title: panelProtocolLabel(protocol, appLocalizations),
                 subtitle: _protocolDescription(protocol, appLocalizations),
                 onPressed: () => unawaited(_pick(protocol)),
               ),

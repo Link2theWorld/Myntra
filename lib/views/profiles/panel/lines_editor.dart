@@ -1162,7 +1162,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
           items: [
             FormRow(
               title: appLocalizations.panelLineType,
-              trailing: Text(_protocolLabel(_protocol, appLocalizations)),
+              trailing: Text(panelProtocolLabel(_protocol, appLocalizations)),
             ),
             _field(
               title: appLocalizations.name,

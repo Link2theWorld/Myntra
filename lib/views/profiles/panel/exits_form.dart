@@ -179,7 +179,7 @@ List<Widget> _summaryRows(AppLocalizations l, PanelExitSummary summary) {
         if (summary.flow.isNotEmpty) summary.flow,
       ].join(' · '),
     ),
-    row(l.address, '${summary.host}:${summary.port}'),
+    row(l.address, _hostPort(summary.host, summary.port)),
     row(
       l.panelExitSecurity,
       [

@@ -42,16 +42,6 @@ Future<void> openPanelLineEditor(
   );
 }
 
-String _protocolLabel(String protocol, AppLocalizations appLocalizations) =>
-    switch (protocol) {
-      PanelProtocols.reality => 'VLESS + REALITY',
-      PanelProtocols.xhttp => 'VLESS + XHTTP',
-      PanelProtocols.hysteria2 => 'Hysteria2',
-      PanelProtocols.naive => 'NaiveProxy',
-      PanelProtocols.forward => appLocalizations.panelLineForward,
-      _ => protocol,
-    };
-
 Glyph _protocolGlyph(String protocol) =>
     ProtocolGlyphs.of(protocol.startsWith('vless') ? 'vless' : protocol);
 
@@ -238,7 +228,7 @@ class PanelLineItem extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${_protocolLabel(line.protocol, appLocalizations)} · '
+              '${panelProtocolLabel(line.protocol, appLocalizations)} · '
               '${appLocalizations.port} ${_boundTo(line)}',
             ),
             ..._details(context, ref, appLocalizations),

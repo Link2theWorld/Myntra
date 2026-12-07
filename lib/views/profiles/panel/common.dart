@@ -1,5 +1,7 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/panel_client.dart';
+import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -63,6 +65,16 @@ String panelErrorMessage(Object error) {
   }
   return userFacingErrorMessage(error, currentAppLocalizations);
 }
+
+String panelProtocolLabel(String protocol, AppLocalizations appLocalizations) =>
+    switch (protocol) {
+      PanelProtocols.reality => 'VLESS + REALITY',
+      PanelProtocols.xhttp => 'VLESS + XHTTP',
+      PanelProtocols.hysteria2 => 'Hysteria2',
+      PanelProtocols.naive => 'NaiveProxy',
+      PanelProtocols.forward => appLocalizations.panelLineForward,
+      _ => protocol,
+    };
 
 /// The request field a refused save names, such as `port`; "" for none.
 String panelErrorField(Object? error) =>
