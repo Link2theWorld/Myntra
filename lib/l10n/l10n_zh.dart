@@ -4678,4 +4678,25 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get panelFeatureOutdated =>
       '这台服务器上的 Mintyx 版本较旧，还没有这项功能。更新 Mintyx 后再试。';
+
+  @override
+  String panelLinesSummary(int total, int enabled, int chained) {
+    return '$total 条 · 已启用 $enabled · 经出口 $chained';
+  }
+
+  @override
+  String get panelLinesEmpty => '还没有线路。先建一条，再给访客分享。';
+
+  @override
+  String get panelVisitorsEmpty => '还没有访客。新建一个，然后把订阅发给对方。';
+
+  @override
+  String panelLinesFirewallUnknown(String rules) {
+    return '面板没认出服务器的防火墙（没有开着的 ufw 或 firewalld，可能用的是自己写的 nftables 规则），所以没有替你放行端口。服务器有防火墙的话，请自己放行：$rules。';
+  }
+
+  @override
+  String panelLinesFirewallClosed(String rules) {
+    return '服务器防火墙没有放行这些端口：$rules。可能是放行失败了（见操作记录），或线路是以前建的。请自己放行，或者打开线路点一次保存，让面板去放行。';
+  }
 }

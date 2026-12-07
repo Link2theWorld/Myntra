@@ -5052,4 +5052,27 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get panelFeatureOutdated =>
       'El Mintyx de este servidor es demasiado antiguo para esto. Actualiza Mintyx e inténtalo de nuevo.';
+
+  @override
+  String panelLinesSummary(int total, int enabled, int chained) {
+    return '$total · $enabled activas · $chained por una salida';
+  }
+
+  @override
+  String get panelLinesEmpty =>
+      'Aún no hay líneas. Crea una y luego compártela con tus visitantes.';
+
+  @override
+  String get panelVisitorsEmpty =>
+      'Aún no hay visitantes. Añade uno y envíale su suscripción.';
+
+  @override
+  String panelLinesFirewallUnknown(String rules) {
+    return 'El panel no encontró ningún cortafuegos que conozca (ni ufw ni firewalld en marcha; puede haber reglas nftables propias), así que no abrió ningún puerto. Si el servidor tiene cortafuegos, ábrelos tú: $rules.';
+  }
+
+  @override
+  String panelLinesFirewallClosed(String rules) {
+    return 'El cortafuegos del servidor no deja pasar estos puertos: $rules. Puede que abrirlos fallara (ver el registro de actividad) o que la línea sea anterior a este panel. Ábrelos tú o abre la línea y guárdala una vez para que lo haga el panel.';
+  }
 }

@@ -195,14 +195,60 @@ class PanelServerView extends ConsumerWidget {
 
 const _sshKeyGuideUrl = 'https://fand.dev/go/mintyx-ssh-key';
 
-class _PanelServerBody extends ConsumerWidget {
+String? _firewallReminder(
+  AppLocalizations appLocalizations,
+  List<PanelLine> lines,
+) {
+  final blocked = lines
+      .where(
+        (line) =>
+            line.enabled &&
+            (line.firewall == 'closed' || line.firewall == 'unknown'),
+      )
+      .toList();
+  if (blocked.isEmpty) {
+    return null;
+  }
+  final rules = blocked.map((line) => '${line.port}/${line.network}').join('、');
+  return blocked.any((line) => line.firewall == 'unknown')
+      ? appLocalizations.panelLinesFirewallUnknown(rules)
+      : appLocalizations.panelLinesFirewallClosed(rules);
+}
+
+class _PanelServerBody extends ConsumerStatefulWidget {
   const _PanelServerBody({required this.server, required this.overview});
 
   final PanelServer server;
   final PanelOverview? overview;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_PanelServerBody> createState() => _PanelServerBodyState();
+}
+
+class _PanelServerBodyState extends ConsumerState<_PanelServerBody> {
+  static const _visitorsRefresh = Duration(seconds: 30);
+
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(
+      _visitorsRefresh,
+      (_) => ref.invalidate(panelVisitorsProvider(widget.server.id)),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final server = widget.server;
+    final overview = widget.overview;
     final appLocalizations = context.appLocalizations;
     final lines = ref.watch(panelLinesProvider(server.id));
     final visitors = ref.watch(panelVisitorsProvider(server.id));
@@ -220,7 +266,11 @@ class _PanelServerBody extends ConsumerWidget {
             slivers: [
               if (overview case final overview?)
                 SliverToBoxAdapter(
-                  child: _Overview(server: server, overview: overview),
+                  child: _Overview(
+                    server: server,
+                    overview: overview,
+                    lines: lines.value,
+                  ),
                 ),
               if (sshPasswordLogin == 'on')
                 const SliverToBoxAdapter(child: _SshPasswordWarning()),
@@ -228,6 +278,11 @@ class _PanelServerBody extends ConsumerWidget {
                 context,
                 title: appLocalizations.panelLines,
                 value: lines,
+                empty: appLocalizations.panelLinesEmpty,
+                footer: switch (lines.value) {
+                  final lines? => _firewallReminder(appLocalizations, lines),
+                  null => null,
+                },
                 actions: [
                   IconButtonData(
                     glyph: AppGlyphs.add,
@@ -245,6 +300,7 @@ class _PanelServerBody extends ConsumerWidget {
                 context,
                 title: appLocalizations.panelVisitors,
                 value: visitors,
+                empty: appLocalizations.panelVisitorsEmpty,
                 actions: [
                   IconButtonData(
                     glyph: AppGlyphs.add,
@@ -270,8 +326,10 @@ class _PanelServerBody extends ConsumerWidget {
     BuildContext context, {
     required String title,
     required AsyncValue<List<T>> value,
+    required String empty,
     required List<IconButtonData> actions,
     required Widget Function(T item) itemBuilder,
+    String? footer,
   }) {
     final items = value.value;
     if (items == null) {
@@ -294,7 +352,7 @@ class _PanelServerBody extends ConsumerWidget {
             items: [
               DecorationListItem(
                 title: Text(
-                  context.appLocalizations.noData,
+                  empty,
                   style: AppTextStyle.body.of(context).toLight,
                 ),
               ),
@@ -307,6 +365,7 @@ class _PanelServerBody extends ConsumerWidget {
       generateSliverSection(
         title: title,
         actions: actions,
+        footer: footer,
         items: items,
         itemBuilder: itemBuilder,
       ),
@@ -315,10 +374,15 @@ class _PanelServerBody extends ConsumerWidget {
 }
 
 class _Overview extends StatelessWidget {
-  const _Overview({required this.server, required this.overview});
+  const _Overview({
+    required this.server,
+    required this.overview,
+    required this.lines,
+  });
 
   final PanelServer server;
   final PanelOverview overview;
+  final List<PanelLine>? lines;
 
   String _xray(AppLocalizations appLocalizations, PanelEngine engine) {
     if (!engine.binaryFound && !engine.running) {
@@ -381,7 +445,14 @@ class _Overview extends StatelessWidget {
           ),
         DecorationListItem(
           title: Text(appLocalizations.panelLines),
-          trailing: value('${status.lineCount}'),
+          trailing: value(switch (lines) {
+            final lines? => appLocalizations.panelLinesSummary(
+              lines.length,
+              lines.where((line) => line.enabled).length,
+              lines.where((line) => line.exitId != null).length,
+            ),
+            null => '${status.lineCount}',
+          }),
         ),
         DecorationListItem(
           title: Text(appLocalizations.panelVisitors),

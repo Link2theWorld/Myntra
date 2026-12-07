@@ -192,6 +192,59 @@ void main() {
     expect(panels.calls, containsAll(['line 1 false', 'visitor 3 false']));
   });
 
+  testWidgets('a panel sums up its lines, names the ports its firewall '
+      'blocks, and reloads visitors every 30 seconds', (tester) async {
+    panels
+      ..lines = const [
+        PanelLine(
+          id: 1,
+          name: 'Tokyo REALITY',
+          protocol: 'vless-reality',
+          port: 443,
+          exitId: 5,
+          firewall: 'closed',
+        ),
+        PanelLine(
+          id: 2,
+          name: 'Tokyo Hysteria2',
+          protocol: 'hysteria2',
+          port: 8443,
+          firewall: 'closed',
+        ),
+        PanelLine(
+          id: 3,
+          name: 'Spare',
+          protocol: 'vless-reality',
+          port: 2053,
+          enabled: false,
+          firewall: 'closed',
+        ),
+      ]
+      ..visitors = const [];
+    await pumpProfiles(tester, servers: const [_tokyo]);
+    tester.view.physicalSize = const Size(900, 1600);
+
+    await tester.tap(find.text('Tokyo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('3 · 2 on · 1 via an exit'), findsOneWidget);
+    final reminder = find.textContaining(
+      'does not let these ports in: 443/tcp、8443/udp.',
+    );
+    expect(reminder, findsOneWidget);
+    expect(find.textContaining('2053/tcp'), findsNothing);
+    expect(
+      find.text('No visitors yet. Add one, then send them their subscription.'),
+      findsOneWidget,
+    );
+
+    int visitorLoads() => panels.calls.where((c) => c == 'visitors').length;
+    final loads = visitorLoads();
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(visitorLoads(), loads + 1);
+  });
+
   testWidgets('empty profiles screen on desktop leads with the one-step hint', (
     tester,
   ) async {

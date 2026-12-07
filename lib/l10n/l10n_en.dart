@@ -5001,4 +5001,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get panelFeatureOutdated =>
       'The Mintyx on this server is too old for this. Update Mintyx and try again.';
+
+  @override
+  String panelLinesSummary(int total, int enabled, int chained) {
+    return '$total · $enabled on · $chained via an exit';
+  }
+
+  @override
+  String get panelLinesEmpty =>
+      'No lines yet. Create one, then share it with your visitors.';
+
+  @override
+  String get panelVisitorsEmpty =>
+      'No visitors yet. Add one, then send them their subscription.';
+
+  @override
+  String panelLinesFirewallUnknown(String rules) {
+    return 'The panel found no firewall it knows (no ufw or firewalld running; there may be nftables rules of your own), so it opened no ports. If the server has a firewall, open these yourself: $rules.';
+  }
+
+  @override
+  String panelLinesFirewallClosed(String rules) {
+    return 'The server firewall does not let these ports in: $rules. Opening one may have failed (see Activity), or the line is older than this panel. Open them yourself, or open the line and save it once for the panel to do it.';
+  }
 }

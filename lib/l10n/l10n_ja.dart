@@ -4739,4 +4739,25 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get panelFeatureOutdated =>
       'このサーバーの Mintyx は古いため、この機能がありません。Mintyx を更新してからもう一度お試しください。';
+
+  @override
+  String panelLinesSummary(int total, int enabled, int chained) {
+    return '$total 件 · 有効 $enabled · 出口経由 $chained';
+  }
+
+  @override
+  String get panelLinesEmpty => 'ラインはまだありません。まず作成してから、ゲストに共有してください。';
+
+  @override
+  String get panelVisitorsEmpty => 'ゲストはまだいません。追加してから、サブスクリプションを送ってください。';
+
+  @override
+  String panelLinesFirewallUnknown(String rules) {
+    return 'パネルは対応するファイアウォールを見つけられませんでした（ufw も firewalld も動いていません。独自の nftables ルールかもしれません）。そのためポートは開放していません。サーバーにファイアウォールがある場合は、次を自分で開放してください：$rules。';
+  }
+
+  @override
+  String panelLinesFirewallClosed(String rules) {
+    return 'サーバーのファイアウォールが次のポートを通していません：$rules。開放に失敗したか（操作記録を参照）、このパネルより前に作られたラインの可能性があります。自分で開放するか、ラインを開いて一度保存し、パネルに開放させてください。';
+  }
 }

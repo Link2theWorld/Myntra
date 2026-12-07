@@ -5059,4 +5059,27 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get panelFeatureOutdated =>
       'Le Mintyx de ce serveur est trop ancien pour cela. Mettez Mintyx à jour et réessayez.';
+
+  @override
+  String panelLinesSummary(int total, int enabled, int chained) {
+    return '$total · $enabled actives · $chained via une sortie';
+  }
+
+  @override
+  String get panelLinesEmpty =>
+      'Aucune ligne pour l\'instant. Créez-en une, puis partagez-la avec vos visiteurs.';
+
+  @override
+  String get panelVisitorsEmpty =>
+      'Aucun visiteur pour l\'instant. Ajoutez-en un, puis envoyez-lui son abonnement.';
+
+  @override
+  String panelLinesFirewallUnknown(String rules) {
+    return 'Le panneau n\'a trouvé aucun pare-feu qu\'il connaît (ni ufw ni firewalld actifs ; il peut y avoir vos propres règles nftables), il n\'a donc ouvert aucun port. Si le serveur a un pare-feu, ouvrez-les vous-même : $rules.';
+  }
+
+  @override
+  String panelLinesFirewallClosed(String rules) {
+    return 'Le pare-feu du serveur ne laisse pas entrer ces ports : $rules. L\'ouverture a peut-être échoué (voir le journal), ou la ligne est plus ancienne que ce panneau. Ouvrez-les vous-même, ou ouvrez la ligne et enregistrez-la une fois pour que le panneau s\'en charge.';
+  }
 }

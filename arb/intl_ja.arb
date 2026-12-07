@@ -1420,5 +1420,10 @@
   "panelSshKeyGuide": "変更方法を見る",
   "panelAccount": "アカウントとセキュリティ",
   "panelLoadFailed": "読み込めませんでした",
-  "panelFeatureOutdated": "このサーバーの Mintyx は古いため、この機能がありません。Mintyx を更新してからもう一度お試しください。"
+  "panelFeatureOutdated": "このサーバーの Mintyx は古いため、この機能がありません。Mintyx を更新してからもう一度お試しください。",
+  "panelLinesSummary": "{total} 件 · 有効 {enabled} · 出口経由 {chained}",
+  "panelLinesEmpty": "ラインはまだありません。まず作成してから、ゲストに共有してください。",
+  "panelVisitorsEmpty": "ゲストはまだいません。追加してから、サブスクリプションを送ってください。",
+  "panelLinesFirewallUnknown": "パネルは対応するファイアウォールを見つけられませんでした（ufw も firewalld も動いていません。独自の nftables ルールかもしれません）。そのためポートは開放していません。サーバーにファイアウォールがある場合は、次を自分で開放してください：{rules}。",
+  "panelLinesFirewallClosed": "サーバーのファイアウォールが次のポートを通していません：{rules}。開放に失敗したか（操作記録を参照）、このパネルより前に作られたラインの可能性があります。自分で開放するか、ラインを開いて一度保存し、パネルに開放させてください。"
 }

@@ -5006,4 +5006,27 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get panelFeatureOutdated =>
       'Mintyx на этом сервере слишком старый для этого. Обновите Mintyx и попробуйте снова.';
+
+  @override
+  String panelLinesSummary(int total, int enabled, int chained) {
+    return '$total · включено $enabled · через выход $chained';
+  }
+
+  @override
+  String get panelLinesEmpty =>
+      'Линий пока нет. Создайте линию, а затем поделитесь ею с гостями.';
+
+  @override
+  String get panelVisitorsEmpty =>
+      'Гостей пока нет. Добавьте гостя и отправьте ему подписку.';
+
+  @override
+  String panelLinesFirewallUnknown(String rules) {
+    return 'Панель не нашла знакомый ей файрвол (ufw и firewalld не запущены; возможно, у вас свои правила nftables), поэтому порты не открыты. Если на сервере есть файрвол, откройте их сами: $rules.';
+  }
+
+  @override
+  String panelLinesFirewallClosed(String rules) {
+    return 'Файрвол сервера не пропускает эти порты: $rules. Возможно, открыть их не удалось (см. журнал действий) или линия старше этой панели. Откройте их сами или откройте линию и сохраните её один раз, чтобы это сделала панель.';
+  }
 }

@@ -8639,6 +8639,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The Mintyx on this server is too old for this. Update Mintyx and try again.'**
   String get panelFeatureOutdated;
+
+  /// No description provided for @panelLinesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{total} · {enabled} on · {chained} via an exit'**
+  String panelLinesSummary(int total, int enabled, int chained);
+
+  /// No description provided for @panelLinesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No lines yet. Create one, then share it with your visitors.'**
+  String get panelLinesEmpty;
+
+  /// No description provided for @panelVisitorsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No visitors yet. Add one, then send them their subscription.'**
+  String get panelVisitorsEmpty;
+
+  /// No description provided for @panelLinesFirewallUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'The panel found no firewall it knows (no ufw or firewalld running; there may be nftables rules of your own), so it opened no ports. If the server has a firewall, open these yourself: {rules}.'**
+  String panelLinesFirewallUnknown(String rules);
+
+  /// No description provided for @panelLinesFirewallClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The server firewall does not let these ports in: {rules}. Opening one may have failed (see Activity), or the line is older than this panel. Open them yourself, or open the line and save it once for the panel to do it.'**
+  String panelLinesFirewallClosed(String rules);
 }
 
 class _AppLocalizationsDelegate

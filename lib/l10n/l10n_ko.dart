@@ -4818,4 +4818,25 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get panelFeatureOutdated =>
       '이 서버의 Mintyx가 오래되어 이 기능이 없습니다. Mintyx를 업데이트한 뒤 다시 시도하세요.';
+
+  @override
+  String panelLinesSummary(int total, int enabled, int chained) {
+    return '$total개 · 사용 중 $enabled · 출구 경유 $chained';
+  }
+
+  @override
+  String get panelLinesEmpty => '아직 라인이 없습니다. 먼저 하나 만든 다음 방문자에게 공유하세요.';
+
+  @override
+  String get panelVisitorsEmpty => '아직 방문자가 없습니다. 추가한 뒤 구독을 보내 주세요.';
+
+  @override
+  String panelLinesFirewallUnknown(String rules) {
+    return '패널이 아는 방화벽을 찾지 못했습니다(실행 중인 ufw나 firewalld가 없으며, 직접 작성한 nftables 규칙일 수 있습니다). 그래서 포트를 열지 않았습니다. 서버에 방화벽이 있다면 다음을 직접 여세요: $rules.';
+  }
+
+  @override
+  String panelLinesFirewallClosed(String rules) {
+    return '서버 방화벽이 다음 포트를 허용하지 않습니다: $rules. 포트 열기에 실패했거나(작업 기록 참고) 이 패널보다 먼저 만든 라인일 수 있습니다. 직접 열거나, 라인을 열어 한 번 저장해 패널이 열게 하세요.';
+  }
 }
