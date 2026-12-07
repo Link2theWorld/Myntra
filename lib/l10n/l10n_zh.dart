@@ -4665,7 +4665,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelSshKeyGuide => '看看怎么改';
 
   @override
-  String get panelAccount => '账户与安全';
+  String get panelAccount => '账号与安全';
 
   @override
   String get panelLoadFailed => '加载失败';
@@ -4735,31 +4735,31 @@ class AppLocalizationsZh extends AppLocalizations {
       '这台服务器在哪里，面板就从当地的大站里挑一个响应最快的当伪装网站，可能要等上一分钟。';
 
   @override
-  String get panelLineRegionAuto => '不确定（自动选择）';
+  String get panelRegionAuto => '不确定（自动选择）';
 
   @override
-  String get panelLineRegionJp => '日本';
+  String get panelRegionJp => '日本';
 
   @override
-  String get panelLineRegionKr => '韩国';
+  String get panelRegionKr => '韩国';
 
   @override
-  String get panelLineRegionHk => '香港';
+  String get panelRegionHk => '香港';
 
   @override
-  String get panelLineRegionTw => '台湾';
+  String get panelRegionTw => '台湾';
 
   @override
-  String get panelLineRegionSg => '新加坡';
+  String get panelRegionSg => '新加坡';
 
   @override
-  String get panelLineRegionUs => '美国';
+  String get panelRegionUs => '美国';
 
   @override
-  String get panelLineRegionEu => '欧洲';
+  String get panelRegionEu => '欧洲';
 
   @override
-  String get panelLineRegionOther => '其他地区';
+  String get panelRegionOther => '其他地区';
 
   @override
   String get panelLinePortInvalid => '端口要在 1 到 65535 之间';
@@ -4839,7 +4839,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelLineGenerate => '自动生成';
 
   @override
-  String get panelLineKeepCurrent => '保持现有';
+  String get panelKeepCurrent => '保持不变';
 
   @override
   String get panelLinePrivateKeyHelp =>
@@ -5167,13 +5167,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelVisitorRemoteLinkRequired => '请粘贴另一台服务器给这位访客的分享链接';
 
   @override
-  String get panelVisitorRemoteNameHint => '可不填';
-
-  @override
   String get panelVisitorRemoteNameHelp => '名称不填就用链接 # 后面的备注。';
-
-  @override
-  String get panelVisitorKeepCurrent => '保持不变';
 
   @override
   String get panelVisitorResetTraffic => '清零流量';
@@ -5459,30 +5453,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelExitRegionNone => '不标注';
 
   @override
-  String get panelExitRegionJp => '日本';
-
-  @override
-  String get panelExitRegionKr => '韩国';
-
-  @override
-  String get panelExitRegionHk => '香港';
-
-  @override
-  String get panelExitRegionTw => '台湾';
-
-  @override
-  String get panelExitRegionSg => '新加坡';
-
-  @override
-  String get panelExitRegionUs => '美国';
-
-  @override
-  String get panelExitRegionEu => '欧洲';
-
-  @override
-  String get panelExitRegionOther => '其他地区';
-
-  @override
   String get panelExitSecurity => '加密';
 
   @override
@@ -5529,9 +5499,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelExitWgPrivateKeyKeep => '留空则保留原来的私钥。';
-
-  @override
-  String get panelExitKeepCurrent => '不变';
 
   @override
   String get panelExitWgAddresses => '本机地址（Address）';
@@ -5590,7 +5557,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelExitFreedomDomainStrategyHelp =>
-      '比如 UseIPv4：先在本机把域名解析成 IPv4 再连。开着「只用 IPv4 连出去」时，不选就自动用 ForceIPv4。';
+      '比如 UseIPv4：先在本机把域名解析成 IPv4 再连。开着「出站只用 IPv4」时，不选就自动用 ForceIPv4。';
 
   @override
   String get panelExitFreedomStrategyDefault => '默认（AsIs，交给系统）';
@@ -6672,34 +6639,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelSettingsRegion => '服务器所在地区';
 
   @override
-  String get panelSettingsRegionTip => '线路图上“本机”标的地区；新建 REALITY 线路时也按它挑伪装站点。';
-
-  @override
-  String get panelSettingsRegionAuto => '不确定（自动选择）';
-
-  @override
-  String get panelSettingsRegionJp => '日本';
-
-  @override
-  String get panelSettingsRegionKr => '韩国';
-
-  @override
-  String get panelSettingsRegionHk => '香港';
-
-  @override
-  String get panelSettingsRegionTw => '台湾';
-
-  @override
-  String get panelSettingsRegionSg => '新加坡';
-
-  @override
-  String get panelSettingsRegionUs => '美国';
-
-  @override
-  String get panelSettingsRegionEu => '欧洲';
-
-  @override
-  String get panelSettingsRegionOther => '其他地区';
+  String get panelSettingsRegionTip => '新建 REALITY 线路时，面板按这个地区挑伪装站点。';
 
   @override
   String get panelSettingsTimeZone => '时区';
@@ -6990,12 +6930,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String panelAccountRevokeTip(String name) {
-    return '撤销“$name”？使用它的程序将无法再访问面板。如果本机 Myntra 正用它连接，在重新配对前将无法管理此服务器。';
+    return '撤销「$name」？使用它的程序将无法再访问面板。如果本机 Myntra 正用它连接，在重新配对前将无法管理此服务器。';
   }
 
   @override
   String panelAccountTokenRevoked(String name) {
-    return '已撤销“$name”';
+    return '已撤销「$name」';
   }
 
   @override
@@ -7006,7 +6946,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelAccountConnectNote =>
-      '会生成一个新的读写令牌。在另一台设备上扫描二维码，或把连接码粘贴到“添加 Mintyx 面板”。';
+      '会生成一个新的读写令牌。在另一台设备上扫描二维码，或把连接码粘贴到「添加 Mintyx 面板」。';
 
   @override
   String get panelAccountSshOnly =>
@@ -7020,7 +6960,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String panelAccountConnectOnce(String name) {
-    return '连接码包含新令牌“$name”，只显示这一次。在 API 令牌中撤销该令牌即可断开那台设备。';
+    return '连接码包含新令牌「$name」，只显示这一次。在 API 令牌中撤销该令牌即可断开那台设备。';
   }
 
   @override
@@ -7029,7 +6969,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String panelAccountConnectLoopback(String host) {
-    return '这台面板是通过本机地址（$host）配对的，比如经 SSH 隧道。连接码里也是这个地址，只有在这台电脑上、隧道开着时才连得上。';
+    return '这个面板是通过本机地址（$host）配对的，比如经 SSH 隧道。连接码里也是这个地址，只有在这台电脑上、隧道开着时才连得上。';
   }
 
   @override

@@ -5075,7 +5075,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String panelLinesFirewallClosed(String rules) {
-    return 'Le pare-feu du serveur ne laisse pas entrer ces ports : $rules. L\'ouverture a peut-être échoué (voir le journal), ou la ligne est plus ancienne que ce panneau. Ouvrez-les vous-même, ou ouvrez la ligne et enregistrez-la une fois pour que le panneau s\'en charge.';
+    return 'Le pare-feu du serveur ne laisse pas entrer ces ports : $rules. L\'ouverture a peut-être échoué (voir l\'activité), ou la ligne est plus ancienne que ce panneau. Ouvrez-les vous-même, ou ouvrez la ligne et enregistrez-la une fois pour que le panneau s\'en charge.';
   }
 
   @override
@@ -5122,31 +5122,31 @@ class AppLocalizationsFr extends AppLocalizations {
       'Où se trouve ce serveur. Le panneau choisit comme site de couverture le grand site le plus rapide de cette région, ce qui peut prendre jusqu’à une minute.';
 
   @override
-  String get panelLineRegionAuto => 'Je ne sais pas (choix automatique)';
+  String get panelRegionAuto => 'Je ne sais pas (choix automatique)';
 
   @override
-  String get panelLineRegionJp => 'Japon';
+  String get panelRegionJp => 'Japon';
 
   @override
-  String get panelLineRegionKr => 'Corée du Sud';
+  String get panelRegionKr => 'Corée du Sud';
 
   @override
-  String get panelLineRegionHk => 'Hong Kong';
+  String get panelRegionHk => 'Hong Kong';
 
   @override
-  String get panelLineRegionTw => 'Taïwan';
+  String get panelRegionTw => 'Taïwan';
 
   @override
-  String get panelLineRegionSg => 'Singapour';
+  String get panelRegionSg => 'Singapour';
 
   @override
-  String get panelLineRegionUs => 'États-Unis';
+  String get panelRegionUs => 'États-Unis';
 
   @override
-  String get panelLineRegionEu => 'Europe';
+  String get panelRegionEu => 'Europe';
 
   @override
-  String get panelLineRegionOther => 'Ailleurs';
+  String get panelRegionOther => 'Ailleurs';
 
   @override
   String get panelLinePortInvalid => 'Saisissez un port entre 1 et 65535';
@@ -5230,7 +5230,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get panelLineGenerate => 'Générer';
 
   @override
-  String get panelLineKeepCurrent => 'Garder l’actuelle';
+  String get panelKeepCurrent => 'Sans changement';
 
   @override
   String get panelLinePrivateKeyHelp =>
@@ -5581,14 +5581,8 @@ class AppLocalizationsFr extends AppLocalizations {
       'Collez le lien de partage que l\'autre serveur a créé pour ce visiteur';
 
   @override
-  String get panelVisitorRemoteNameHint => 'Facultatif';
-
-  @override
   String get panelVisitorRemoteNameHelp =>
       'Laissez le nom vide pour utiliser la note après # dans le lien.';
-
-  @override
-  String get panelVisitorKeepCurrent => 'Inchangé';
 
   @override
   String get panelVisitorResetTraffic => 'Remettre les données à zéro';
@@ -5895,30 +5889,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get panelExitRegionNone => 'Non indiquée';
 
   @override
-  String get panelExitRegionJp => 'Japon';
-
-  @override
-  String get panelExitRegionKr => 'Corée du Sud';
-
-  @override
-  String get panelExitRegionHk => 'Hong Kong';
-
-  @override
-  String get panelExitRegionTw => 'Taïwan';
-
-  @override
-  String get panelExitRegionSg => 'Singapour';
-
-  @override
-  String get panelExitRegionUs => 'États-Unis';
-
-  @override
-  String get panelExitRegionEu => 'Europe';
-
-  @override
-  String get panelExitRegionOther => 'Ailleurs';
-
-  @override
   String get panelExitSecurity => 'Chiffrement';
 
   @override
@@ -5968,9 +5938,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get panelExitWgPrivateKeyKeep =>
       'Vide, la clé privée actuelle est conservée.';
-
-  @override
-  String get panelExitKeepCurrent => 'Inchangée';
 
   @override
   String get panelExitWgAddresses => 'Adresses de l’interface (Address)';
@@ -6032,7 +5999,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelExitFreedomDomainStrategyHelp =>
-      'UseIPv4, par exemple, résout d’abord les noms en IPv4 sur ce serveur. Avec « Sortir en IPv4 uniquement » activé, le défaut devient ForceIPv4.';
+      'UseIPv4, par exemple, résout d’abord les noms en IPv4 sur ce serveur. Avec « Sortir uniquement en IPv4 » activé, le défaut devient ForceIPv4.';
 
   @override
   String get panelExitFreedomStrategyDefault => 'Par défaut (AsIs)';
@@ -6658,7 +6625,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String panelAttackOriginsNote(int done, int pending) {
-    return '$done sources recherchées, $pending en attente. Le pays est celui où la plage d’adresses est enregistrée, pas forcément là où se trouve la machine.';
+    String _temp0 = intl.Intl.pluralLogic(
+      done,
+      locale: localeName,
+      other: '$done sources recherchées',
+      one: '$done source recherchée',
+    );
+    return '$_temp0, $pending en attente. Le pays est celui où la plage d’adresses est enregistrée, pas forcément là où se trouve la machine.';
   }
 
   @override
@@ -7206,34 +7179,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelSettingsRegionTip =>
-      'Affiché pour ce serveur sur le schéma des itinéraires, et utilisé pour choisir un site de couverture pour les nouvelles lignes REALITY.';
-
-  @override
-  String get panelSettingsRegionAuto => 'Je ne sais pas (choix automatique)';
-
-  @override
-  String get panelSettingsRegionJp => 'Japon';
-
-  @override
-  String get panelSettingsRegionKr => 'Corée du Sud';
-
-  @override
-  String get panelSettingsRegionHk => 'Hong Kong';
-
-  @override
-  String get panelSettingsRegionTw => 'Taïwan';
-
-  @override
-  String get panelSettingsRegionSg => 'Singapour';
-
-  @override
-  String get panelSettingsRegionUs => 'États-Unis';
-
-  @override
-  String get panelSettingsRegionEu => 'Europe';
-
-  @override
-  String get panelSettingsRegionOther => 'Ailleurs';
+      'Sert à choisir un site de couverture pour les nouvelles lignes REALITY.';
 
   @override
   String get panelSettingsTimeZone => 'Fuseau horaire';

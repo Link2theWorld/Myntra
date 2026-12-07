@@ -77,7 +77,7 @@ void main() {
 
     expect(find.text('vpn.example.com'), findsOneWidget);
     expect(find.text(l.panelSettingsNotSet), findsOneWidget);
-    expect(find.text(l.panelSettingsRegionKr), findsOneWidget);
+    expect(find.text(l.panelRegionKr), findsOneWidget);
     expect(find.text('Asia/Seoul'), findsOneWidget);
     expect(find.text(l.enabled), findsNWidgets(3));
     expect(find.text(l.disabled), findsOneWidget);

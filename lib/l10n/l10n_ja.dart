@@ -4741,10 +4741,10 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get panelLinesEmpty => 'ラインはまだありません。まず作成してから、ゲストに共有してください。';
+  String get panelLinesEmpty => 'ラインはまだありません。まず作成してから、訪問者に共有してください。';
 
   @override
-  String get panelVisitorsEmpty => 'ゲストはまだいません。追加してから、サブスクリプションを送ってください。';
+  String get panelVisitorsEmpty => '訪問者はまだいません。追加してから、サブスクリプションを送ってください。';
 
   @override
   String panelLinesFirewallUnknown(String rules) {
@@ -4796,31 +4796,31 @@ class AppLocalizationsJa extends AppLocalizations {
       'このサーバーがある場所です。パネルはその地域の大きなサイトからいちばん速いものを偽装サイトに選びます。1 分ほどかかることがあります。';
 
   @override
-  String get panelLineRegionAuto => 'わからない（自動で選ぶ）';
+  String get panelRegionAuto => 'わからない（自動で選ぶ）';
 
   @override
-  String get panelLineRegionJp => '日本';
+  String get panelRegionJp => '日本';
 
   @override
-  String get panelLineRegionKr => '韓国';
+  String get panelRegionKr => '韓国';
 
   @override
-  String get panelLineRegionHk => '香港';
+  String get panelRegionHk => '香港';
 
   @override
-  String get panelLineRegionTw => '台湾';
+  String get panelRegionTw => '台湾';
 
   @override
-  String get panelLineRegionSg => 'シンガポール';
+  String get panelRegionSg => 'シンガポール';
 
   @override
-  String get panelLineRegionUs => 'アメリカ';
+  String get panelRegionUs => 'アメリカ';
 
   @override
-  String get panelLineRegionEu => 'ヨーロッパ';
+  String get panelRegionEu => 'ヨーロッパ';
 
   @override
-  String get panelLineRegionOther => 'その他の地域';
+  String get panelRegionOther => 'その他の地域';
 
   @override
   String get panelLinePortInvalid => 'ポートは 1〜65535 で入力してください';
@@ -4901,7 +4901,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelLineGenerate => '自動生成';
 
   @override
-  String get panelLineKeepCurrent => '現在のまま';
+  String get panelKeepCurrent => '変更なし';
 
   @override
   String get panelLinePrivateKeyHelp =>
@@ -5140,7 +5140,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get panelVisitorExitHelp =>
-      'この訪問者の通信はどのラインでもこの出口から出て、ライン自身の出口より優先されます。一致するルーティングルールはさらに優先されます。';
+      'この訪問者の通信はどのラインでもこの出口から出て、ライン自身の出口より優先されます。一致する振り分けルールはさらに優先されます。';
 
   @override
   String get panelVisitorLines => '使えるライン';
@@ -5238,13 +5238,7 @@ class AppLocalizationsJa extends AppLocalizations {
       '別のサーバーがこの訪問者用に作った共有リンクを貼り付けてください';
 
   @override
-  String get panelVisitorRemoteNameHint => '任意';
-
-  @override
   String get panelVisitorRemoteNameHelp => '名前を空欄にすると、リンクの # の後のメモを使います。';
-
-  @override
-  String get panelVisitorKeepCurrent => '変更しない';
 
   @override
   String get panelVisitorResetTraffic => '使用量をリセット';
@@ -5373,7 +5367,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String panelVisitorLinesNote(String names) {
-    return '利用できる回線：$names';
+    return '利用できるライン：$names';
   }
 
   @override
@@ -5539,30 +5533,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelExitRegionNone => '未設定';
 
   @override
-  String get panelExitRegionJp => '日本';
-
-  @override
-  String get panelExitRegionKr => '韓国';
-
-  @override
-  String get panelExitRegionHk => '香港';
-
-  @override
-  String get panelExitRegionTw => '台湾';
-
-  @override
-  String get panelExitRegionSg => 'シンガポール';
-
-  @override
-  String get panelExitRegionUs => 'アメリカ';
-
-  @override
-  String get panelExitRegionEu => 'ヨーロッパ';
-
-  @override
-  String get panelExitRegionOther => 'その他の地域';
-
-  @override
   String get panelExitSecurity => '暗号化';
 
   @override
@@ -5610,9 +5580,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get panelExitWgPrivateKeyKeep => '空欄なら今の秘密鍵のままです。';
-
-  @override
-  String get panelExitKeepCurrent => '変更なし';
 
   @override
   String get panelExitWgAddresses => 'インターフェースのアドレス（Address）';
@@ -5671,7 +5638,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get panelExitFreedomDomainStrategyHelp =>
-      'たとえば UseIPv4 は、先にこのサーバーで名前を IPv4 に解決してから接続します。「IPv4 だけで外に出る」がオンのとき、既定は ForceIPv4 になります。';
+      'たとえば UseIPv4 は、先にこのサーバーで名前を IPv4 に解決してから接続します。「外向きの接続は IPv4 のみ」がオンのとき、既定は ForceIPv4 になります。';
 
   @override
   String get panelExitFreedomStrategyDefault => '既定（AsIs）';
@@ -6775,35 +6742,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelSettingsRegion => 'サーバーの所在地';
 
   @override
-  String get panelSettingsRegionTip =>
-      '経路図でこのサーバーの地域として表示され、新しい REALITY ラインのカバーサイト選びにも使われます。';
-
-  @override
-  String get panelSettingsRegionAuto => 'わからない（自動で選ぶ）';
-
-  @override
-  String get panelSettingsRegionJp => '日本';
-
-  @override
-  String get panelSettingsRegionKr => '韓国';
-
-  @override
-  String get panelSettingsRegionHk => '香港';
-
-  @override
-  String get panelSettingsRegionTw => '台湾';
-
-  @override
-  String get panelSettingsRegionSg => 'シンガポール';
-
-  @override
-  String get panelSettingsRegionUs => 'アメリカ';
-
-  @override
-  String get panelSettingsRegionEu => 'ヨーロッパ';
-
-  @override
-  String get panelSettingsRegionOther => 'その他の地域';
+  String get panelSettingsRegionTip => '新しい REALITY ラインのカバーサイト選びに使われます。';
 
   @override
   String get panelSettingsTimeZone => 'タイムゾーン';

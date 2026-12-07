@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/features/form/form.dart';
-import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -22,19 +21,6 @@ final _hostLabel = RegExp(r'^[A-Za-z0-9-]{1,63}$');
 final _digits = RegExp(r'^[0-9]+$');
 
 typedef _Issue = ({String field, String message});
-
-String panelRegionLabel(AppLocalizations l, String region) => switch (region) {
-  '' => l.panelSettingsRegionAuto,
-  'jp' => l.panelSettingsRegionJp,
-  'kr' => l.panelSettingsRegionKr,
-  'hk' => l.panelSettingsRegionHk,
-  'tw' => l.panelSettingsRegionTw,
-  'sg' => l.panelSettingsRegionSg,
-  'us' => l.panelSettingsRegionUs,
-  'eu' => l.panelSettingsRegionEu,
-  'other' => l.panelSettingsRegionOther,
-  _ => region,
-};
 
 bool _validHostname(String host) {
   if (host.isEmpty || host.length > 253 || host.endsWith('.')) {

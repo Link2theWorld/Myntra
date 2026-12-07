@@ -11,19 +11,6 @@ String _protocolDescription(
   _ => appLocalizations.panelLineForwardDesc,
 };
 
-String _regionLabel(String region, AppLocalizations appLocalizations) =>
-    switch (region) {
-      'jp' => appLocalizations.panelLineRegionJp,
-      'kr' => appLocalizations.panelLineRegionKr,
-      'hk' => appLocalizations.panelLineRegionHk,
-      'tw' => appLocalizations.panelLineRegionTw,
-      'sg' => appLocalizations.panelLineRegionSg,
-      'us' => appLocalizations.panelLineRegionUs,
-      'eu' => appLocalizations.panelLineRegionEu,
-      'other' => appLocalizations.panelLineRegionOther,
-      _ => appLocalizations.panelLineRegionAuto,
-    };
-
 /// Fetches a REALITY draft for [region], "" standing for automatic, and
 /// remembers the region once the panel answered for it.
 Future<PanelLineInput> _draftReality(
@@ -213,7 +200,7 @@ class _RegionPageState extends ConsumerState<_RegionPage> with _LineDrafting {
           for (final region in ['', ...panelRegions])
             _choice(
               row: region,
-              title: _regionLabel(region, appLocalizations),
+              title: panelRegionLabel(appLocalizations, region),
               onPressed: () => unawaited(
                 _draft(region, PanelProtocols.reality, region: region),
               ),

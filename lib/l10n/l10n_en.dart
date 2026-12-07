@@ -5064,31 +5064,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'Where this server is. The panel picks the quickest large site of that region as the cover website, which can take up to a minute.';
 
   @override
-  String get panelLineRegionAuto => 'Not sure (pick automatically)';
+  String get panelRegionAuto => 'Not sure (pick automatically)';
 
   @override
-  String get panelLineRegionJp => 'Japan';
+  String get panelRegionJp => 'Japan';
 
   @override
-  String get panelLineRegionKr => 'South Korea';
+  String get panelRegionKr => 'South Korea';
 
   @override
-  String get panelLineRegionHk => 'Hong Kong';
+  String get panelRegionHk => 'Hong Kong';
 
   @override
-  String get panelLineRegionTw => 'Taiwan';
+  String get panelRegionTw => 'Taiwan';
 
   @override
-  String get panelLineRegionSg => 'Singapore';
+  String get panelRegionSg => 'Singapore';
 
   @override
-  String get panelLineRegionUs => 'United States';
+  String get panelRegionUs => 'United States';
 
   @override
-  String get panelLineRegionEu => 'Europe';
+  String get panelRegionEu => 'Europe';
 
   @override
-  String get panelLineRegionOther => 'Elsewhere';
+  String get panelRegionOther => 'Elsewhere';
 
   @override
   String get panelLinePortInvalid => 'Enter a port from 1 to 65535';
@@ -5172,7 +5172,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get panelLineGenerate => 'Generate';
 
   @override
-  String get panelLineKeepCurrent => 'Keep current';
+  String get panelKeepCurrent => 'Unchanged';
 
   @override
   String get panelLinePrivateKeyHelp =>
@@ -5521,14 +5521,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Paste the share link the other server made for this visitor';
 
   @override
-  String get panelVisitorRemoteNameHint => 'Optional';
-
-  @override
   String get panelVisitorRemoteNameHelp =>
       'Leave the name empty to use the note after # in the link.';
-
-  @override
-  String get panelVisitorKeepCurrent => 'Unchanged';
 
   @override
   String get panelVisitorResetTraffic => 'Reset data usage';
@@ -5831,30 +5825,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get panelExitRegionNone => 'Not set';
 
   @override
-  String get panelExitRegionJp => 'Japan';
-
-  @override
-  String get panelExitRegionKr => 'South Korea';
-
-  @override
-  String get panelExitRegionHk => 'Hong Kong';
-
-  @override
-  String get panelExitRegionTw => 'Taiwan';
-
-  @override
-  String get panelExitRegionSg => 'Singapore';
-
-  @override
-  String get panelExitRegionUs => 'United States';
-
-  @override
-  String get panelExitRegionEu => 'Europe';
-
-  @override
-  String get panelExitRegionOther => 'Elsewhere';
-
-  @override
   String get panelExitSecurity => 'Encryption';
 
   @override
@@ -5904,9 +5874,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get panelExitWgPrivateKeyKeep =>
       'Empty keeps the current private key.';
-
-  @override
-  String get panelExitKeepCurrent => 'Unchanged';
 
   @override
   String get panelExitWgAddresses => 'Interface addresses (Address)';
@@ -5967,7 +5934,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get panelExitFreedomDomainStrategyHelp =>
-      'UseIPv4, for example, resolves names to IPv4 on this server first. With “Reach out over IPv4 only” on, the default means ForceIPv4.';
+      'UseIPv4, for example, resolves names to IPv4 on this server first. With “Connect out over IPv4 only” on, the default means ForceIPv4.';
 
   @override
   String get panelExitFreedomStrategyDefault => 'Default (AsIs)';
@@ -6595,7 +6562,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String panelAttackOriginsNote(int done, int pending) {
-    return '$done sources looked up, $pending waiting. The country is where the address range is registered, which is not always where the machine is.';
+    String _temp0 = intl.Intl.pluralLogic(
+      done,
+      locale: localeName,
+      other: '$done sources looked up',
+      one: '1 source looked up',
+    );
+    return '$_temp0, $pending waiting. The country is where the address range is registered, which is not always where the machine is.';
   }
 
   @override
@@ -7128,34 +7101,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get panelSettingsRegionTip =>
-      'Shown for this server on the route graph, and used to pick a cover site for new REALITY lines.';
-
-  @override
-  String get panelSettingsRegionAuto => 'Not sure (pick automatically)';
-
-  @override
-  String get panelSettingsRegionJp => 'Japan';
-
-  @override
-  String get panelSettingsRegionKr => 'South Korea';
-
-  @override
-  String get panelSettingsRegionHk => 'Hong Kong';
-
-  @override
-  String get panelSettingsRegionTw => 'Taiwan';
-
-  @override
-  String get panelSettingsRegionSg => 'Singapore';
-
-  @override
-  String get panelSettingsRegionUs => 'United States';
-
-  @override
-  String get panelSettingsRegionEu => 'Europe';
-
-  @override
-  String get panelSettingsRegionOther => 'Elsewhere';
+      'Used to pick a cover site for new REALITY lines.';
 
   @override
   String get panelSettingsTimeZone => 'Time zone';

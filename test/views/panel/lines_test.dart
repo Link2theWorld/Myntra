@@ -354,7 +354,7 @@ void main() {
 
     await startLine(tester, 'VLESS + REALITY');
     expect(find.text(l.panelLineRegionHelp), findsOneWidget);
-    await tapText(tester, l.panelLineRegionJp);
+    await tapText(tester, l.panelRegionJp);
     expect(panels.calls, contains('draftLine vless-reality jp'));
     expect(typed(tester, l.panelLineCoverSite), 'www.example.com');
     expect(typed(tester, l.panelLineTarget), 'www.example.com:443');
@@ -590,7 +590,7 @@ void main() {
     expect(typed(tester, l.panelLineCoverSite), 'www.jp.example.com');
 
     await type(tester, l.name, 'Seoul edge');
-    await choose(tester, l.panelLineRegion, l.panelLineRegionKr);
+    await choose(tester, l.panelLineRegion, l.panelRegionKr);
     expect(panels.calls, contains('draftLine vless-reality kr'));
     expect(typed(tester, l.name), 'Seoul edge');
     expect(typed(tester, l.panelLineCoverSite), 'www.kr.example.com');

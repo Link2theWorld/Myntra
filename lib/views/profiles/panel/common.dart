@@ -80,6 +80,19 @@ String panelProtocolLabel(String protocol, AppLocalizations appLocalizations) =>
 String panelErrorField(Object? error) =>
     error is PanelException ? error.field : '';
 
+String panelRegionLabel(AppLocalizations l, String region) => switch (region) {
+  '' => l.panelRegionAuto,
+  'jp' => l.panelRegionJp,
+  'kr' => l.panelRegionKr,
+  'hk' => l.panelRegionHk,
+  'tw' => l.panelRegionTw,
+  'sg' => l.panelRegionSg,
+  'us' => l.panelRegionUs,
+  'eu' => l.panelRegionEu,
+  'other' => l.panelRegionOther,
+  _ => region,
+};
+
 void showPanelNotApplied(PanelException error) {
   dialogs.showBanner(
     userFacingErrorMessage(error, currentAppLocalizations),

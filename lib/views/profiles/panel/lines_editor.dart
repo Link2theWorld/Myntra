@@ -803,7 +803,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
               title: appLocalizations.panelLineRegion,
               options: ['', ...panelRegions],
               value: region,
-              label: (region) => _regionLabel(region, appLocalizations),
+              label: (region) => panelRegionLabel(appLocalizations, region),
               busy: _redrafting,
               onChanged: (region) => unawaited(_changeRegion(region)),
             ),
@@ -879,7 +879,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
             field: 'reality.privateKey',
             invalid: invalid,
             hintText: _isEditing
-                ? appLocalizations.panelLineKeepCurrent
+                ? appLocalizations.panelKeepCurrent
                 : appLocalizations.panelLineGenerate,
           ),
           DecorationListItem(

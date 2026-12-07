@@ -29,18 +29,7 @@ String _kindLabel(AppLocalizations l, _ExitKind kind) => switch (kind) {
 };
 
 String panelExitRegionLabel(AppLocalizations l, String region) =>
-    switch (region) {
-      '' => l.panelExitRegionNone,
-      'jp' => l.panelExitRegionJp,
-      'kr' => l.panelExitRegionKr,
-      'hk' => l.panelExitRegionHk,
-      'tw' => l.panelExitRegionTw,
-      'sg' => l.panelExitRegionSg,
-      'us' => l.panelExitRegionUs,
-      'eu' => l.panelExitRegionEu,
-      'other' => l.panelExitRegionOther,
-      _ => region,
-    };
+    region.isEmpty ? l.panelExitRegionNone : panelRegionLabel(l, region);
 
 String _hostPort(String host, int port) =>
     '${host.contains(':') ? '[$host]' : host}:$port';
@@ -968,7 +957,7 @@ class _PanelExitFormState extends ConsumerState<PanelExitForm> {
             title: l.panelExitWgPrivateKey,
             controller: _wgPrivateKey,
             block: _Block.wireguard,
-            hint: _editingWireGuard ? l.panelExitKeepCurrent : l.required,
+            hint: _editingWireGuard ? l.panelKeepCurrent : l.required,
             secret: true,
           ),
           _textRow(

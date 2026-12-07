@@ -8736,59 +8736,59 @@ abstract class AppLocalizations {
   /// **'Where this server is. The panel picks the quickest large site of that region as the cover website, which can take up to a minute.'**
   String get panelLineRegionHelp;
 
-  /// No description provided for @panelLineRegionAuto.
+  /// No description provided for @panelRegionAuto.
   ///
   /// In en, this message translates to:
   /// **'Not sure (pick automatically)'**
-  String get panelLineRegionAuto;
+  String get panelRegionAuto;
 
-  /// No description provided for @panelLineRegionJp.
+  /// No description provided for @panelRegionJp.
   ///
   /// In en, this message translates to:
   /// **'Japan'**
-  String get panelLineRegionJp;
+  String get panelRegionJp;
 
-  /// No description provided for @panelLineRegionKr.
+  /// No description provided for @panelRegionKr.
   ///
   /// In en, this message translates to:
   /// **'South Korea'**
-  String get panelLineRegionKr;
+  String get panelRegionKr;
 
-  /// No description provided for @panelLineRegionHk.
+  /// No description provided for @panelRegionHk.
   ///
   /// In en, this message translates to:
   /// **'Hong Kong'**
-  String get panelLineRegionHk;
+  String get panelRegionHk;
 
-  /// No description provided for @panelLineRegionTw.
+  /// No description provided for @panelRegionTw.
   ///
   /// In en, this message translates to:
   /// **'Taiwan'**
-  String get panelLineRegionTw;
+  String get panelRegionTw;
 
-  /// No description provided for @panelLineRegionSg.
+  /// No description provided for @panelRegionSg.
   ///
   /// In en, this message translates to:
   /// **'Singapore'**
-  String get panelLineRegionSg;
+  String get panelRegionSg;
 
-  /// No description provided for @panelLineRegionUs.
+  /// No description provided for @panelRegionUs.
   ///
   /// In en, this message translates to:
   /// **'United States'**
-  String get panelLineRegionUs;
+  String get panelRegionUs;
 
-  /// No description provided for @panelLineRegionEu.
+  /// No description provided for @panelRegionEu.
   ///
   /// In en, this message translates to:
   /// **'Europe'**
-  String get panelLineRegionEu;
+  String get panelRegionEu;
 
-  /// No description provided for @panelLineRegionOther.
+  /// No description provided for @panelRegionOther.
   ///
   /// In en, this message translates to:
   /// **'Elsewhere'**
-  String get panelLineRegionOther;
+  String get panelRegionOther;
 
   /// No description provided for @panelLinePortInvalid.
   ///
@@ -8928,11 +8928,11 @@ abstract class AppLocalizations {
   /// **'Generate'**
   String get panelLineGenerate;
 
-  /// No description provided for @panelLineKeepCurrent.
+  /// No description provided for @panelKeepCurrent.
   ///
   /// In en, this message translates to:
-  /// **'Keep current'**
-  String get panelLineKeepCurrent;
+  /// **'Unchanged'**
+  String get panelKeepCurrent;
 
   /// No description provided for @panelLinePrivateKeyHelp.
   ///
@@ -9486,23 +9486,11 @@ abstract class AppLocalizations {
   /// **'Paste the share link the other server made for this visitor'**
   String get panelVisitorRemoteLinkRequired;
 
-  /// No description provided for @panelVisitorRemoteNameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional'**
-  String get panelVisitorRemoteNameHint;
-
   /// No description provided for @panelVisitorRemoteNameHelp.
   ///
   /// In en, this message translates to:
   /// **'Leave the name empty to use the note after # in the link.'**
   String get panelVisitorRemoteNameHelp;
-
-  /// No description provided for @panelVisitorKeepCurrent.
-  ///
-  /// In en, this message translates to:
-  /// **'Unchanged'**
-  String get panelVisitorKeepCurrent;
 
   /// No description provided for @panelVisitorResetTraffic.
   ///
@@ -10002,54 +9990,6 @@ abstract class AppLocalizations {
   /// **'Not set'**
   String get panelExitRegionNone;
 
-  /// No description provided for @panelExitRegionJp.
-  ///
-  /// In en, this message translates to:
-  /// **'Japan'**
-  String get panelExitRegionJp;
-
-  /// No description provided for @panelExitRegionKr.
-  ///
-  /// In en, this message translates to:
-  /// **'South Korea'**
-  String get panelExitRegionKr;
-
-  /// No description provided for @panelExitRegionHk.
-  ///
-  /// In en, this message translates to:
-  /// **'Hong Kong'**
-  String get panelExitRegionHk;
-
-  /// No description provided for @panelExitRegionTw.
-  ///
-  /// In en, this message translates to:
-  /// **'Taiwan'**
-  String get panelExitRegionTw;
-
-  /// No description provided for @panelExitRegionSg.
-  ///
-  /// In en, this message translates to:
-  /// **'Singapore'**
-  String get panelExitRegionSg;
-
-  /// No description provided for @panelExitRegionUs.
-  ///
-  /// In en, this message translates to:
-  /// **'United States'**
-  String get panelExitRegionUs;
-
-  /// No description provided for @panelExitRegionEu.
-  ///
-  /// In en, this message translates to:
-  /// **'Europe'**
-  String get panelExitRegionEu;
-
-  /// No description provided for @panelExitRegionOther.
-  ///
-  /// In en, this message translates to:
-  /// **'Elsewhere'**
-  String get panelExitRegionOther;
-
   /// No description provided for @panelExitSecurity.
   ///
   /// In en, this message translates to:
@@ -10139,12 +10079,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Empty keeps the current private key.'**
   String get panelExitWgPrivateKeyKeep;
-
-  /// No description provided for @panelExitKeepCurrent.
-  ///
-  /// In en, this message translates to:
-  /// **'Unchanged'**
-  String get panelExitKeepCurrent;
 
   /// No description provided for @panelExitWgAddresses.
   ///
@@ -10251,7 +10185,7 @@ abstract class AppLocalizations {
   /// No description provided for @panelExitFreedomDomainStrategyHelp.
   ///
   /// In en, this message translates to:
-  /// **'UseIPv4, for example, resolves names to IPv4 on this server first. With “Reach out over IPv4 only” on, the default means ForceIPv4.'**
+  /// **'UseIPv4, for example, resolves names to IPv4 on this server first. With “Connect out over IPv4 only” on, the default means ForceIPv4.'**
   String get panelExitFreedomDomainStrategyHelp;
 
   /// No description provided for @panelExitFreedomStrategyDefault.
@@ -11259,7 +11193,7 @@ abstract class AppLocalizations {
   /// No description provided for @panelAttackOriginsNote.
   ///
   /// In en, this message translates to:
-  /// **'{done} sources looked up, {pending} waiting. The country is where the address range is registered, which is not always where the machine is.'**
+  /// **'{done, plural, =1{1 source looked up} other{{done} sources looked up}}, {pending} waiting. The country is where the address range is registered, which is not always where the machine is.'**
   String panelAttackOriginsNote(int done, int pending);
 
   /// No description provided for @panelAttackSources.
@@ -12189,62 +12123,8 @@ abstract class AppLocalizations {
   /// No description provided for @panelSettingsRegionTip.
   ///
   /// In en, this message translates to:
-  /// **'Shown for this server on the route graph, and used to pick a cover site for new REALITY lines.'**
+  /// **'Used to pick a cover site for new REALITY lines.'**
   String get panelSettingsRegionTip;
-
-  /// No description provided for @panelSettingsRegionAuto.
-  ///
-  /// In en, this message translates to:
-  /// **'Not sure (pick automatically)'**
-  String get panelSettingsRegionAuto;
-
-  /// No description provided for @panelSettingsRegionJp.
-  ///
-  /// In en, this message translates to:
-  /// **'Japan'**
-  String get panelSettingsRegionJp;
-
-  /// No description provided for @panelSettingsRegionKr.
-  ///
-  /// In en, this message translates to:
-  /// **'South Korea'**
-  String get panelSettingsRegionKr;
-
-  /// No description provided for @panelSettingsRegionHk.
-  ///
-  /// In en, this message translates to:
-  /// **'Hong Kong'**
-  String get panelSettingsRegionHk;
-
-  /// No description provided for @panelSettingsRegionTw.
-  ///
-  /// In en, this message translates to:
-  /// **'Taiwan'**
-  String get panelSettingsRegionTw;
-
-  /// No description provided for @panelSettingsRegionSg.
-  ///
-  /// In en, this message translates to:
-  /// **'Singapore'**
-  String get panelSettingsRegionSg;
-
-  /// No description provided for @panelSettingsRegionUs.
-  ///
-  /// In en, this message translates to:
-  /// **'United States'**
-  String get panelSettingsRegionUs;
-
-  /// No description provided for @panelSettingsRegionEu.
-  ///
-  /// In en, this message translates to:
-  /// **'Europe'**
-  String get panelSettingsRegionEu;
-
-  /// No description provided for @panelSettingsRegionOther.
-  ///
-  /// In en, this message translates to:
-  /// **'Elsewhere'**
-  String get panelSettingsRegionOther;
 
   /// No description provided for @panelSettingsTimeZone.
   ///

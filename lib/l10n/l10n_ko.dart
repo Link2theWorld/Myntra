@@ -4877,31 +4877,31 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 서버가 있는 곳입니다. 패널이 그 지역의 큰 사이트 중 가장 빠른 곳을 위장 사이트로 고르며, 1분쯤 걸릴 수 있습니다.';
 
   @override
-  String get panelLineRegionAuto => '모름 (자동 선택)';
+  String get panelRegionAuto => '모름(자동 선택)';
 
   @override
-  String get panelLineRegionJp => '일본';
+  String get panelRegionJp => '일본';
 
   @override
-  String get panelLineRegionKr => '한국';
+  String get panelRegionKr => '한국';
 
   @override
-  String get panelLineRegionHk => '홍콩';
+  String get panelRegionHk => '홍콩';
 
   @override
-  String get panelLineRegionTw => '대만';
+  String get panelRegionTw => '대만';
 
   @override
-  String get panelLineRegionSg => '싱가포르';
+  String get panelRegionSg => '싱가포르';
 
   @override
-  String get panelLineRegionUs => '미국';
+  String get panelRegionUs => '미국';
 
   @override
-  String get panelLineRegionEu => '유럽';
+  String get panelRegionEu => '유럽';
 
   @override
-  String get panelLineRegionOther => '기타 지역';
+  String get panelRegionOther => '기타 지역';
 
   @override
   String get panelLinePortInvalid => '포트는 1~65535 사이로 입력하세요';
@@ -4982,7 +4982,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelLineGenerate => '자동 생성';
 
   @override
-  String get panelLineKeepCurrent => '현재 유지';
+  String get panelKeepCurrent => '변경 안 함';
 
   @override
   String get panelLinePrivateKeyHelp =>
@@ -5222,7 +5222,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get panelVisitorExitHelp =>
-      '이 방문자의 트래픽은 모든 라인에서 이 출구로 나가며 라인 자체의 출구보다 우선합니다. 일치하는 라우팅 규칙은 여전히 가장 먼저 적용됩니다.';
+      '이 방문자의 트래픽은 모든 라인에서 이 출구로 나가며 라인 자체의 출구보다 우선합니다. 일치하는 분류 규칙은 여전히 가장 먼저 적용됩니다.';
 
   @override
   String get panelVisitorLines => '사용 가능한 라인';
@@ -5320,13 +5320,7 @@ class AppLocalizationsKo extends AppLocalizations {
       '다른 서버가 이 방문자용으로 만든 공유 링크를 붙여 넣으세요';
 
   @override
-  String get panelVisitorRemoteNameHint => '선택 사항';
-
-  @override
   String get panelVisitorRemoteNameHelp => '이름을 비워 두면 링크의 # 뒤 메모를 사용합니다.';
-
-  @override
-  String get panelVisitorKeepCurrent => '변경 안 함';
 
   @override
   String get panelVisitorResetTraffic => '사용량 초기화';
@@ -5455,7 +5449,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String panelVisitorLinesNote(String names) {
-    return '사용 가능한 회선: $names';
+    return '사용 가능한 라인: $names';
   }
 
   @override
@@ -5623,30 +5617,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelExitRegionNone => '지정 안 함';
 
   @override
-  String get panelExitRegionJp => '일본';
-
-  @override
-  String get panelExitRegionKr => '한국';
-
-  @override
-  String get panelExitRegionHk => '홍콩';
-
-  @override
-  String get panelExitRegionTw => '대만';
-
-  @override
-  String get panelExitRegionSg => '싱가포르';
-
-  @override
-  String get panelExitRegionUs => '미국';
-
-  @override
-  String get panelExitRegionEu => '유럽';
-
-  @override
-  String get panelExitRegionOther => '기타 지역';
-
-  @override
   String get panelExitSecurity => '암호화';
 
   @override
@@ -5694,9 +5664,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get panelExitWgPrivateKeyKeep => '비워 두면 현재 개인 키를 유지합니다.';
-
-  @override
-  String get panelExitKeepCurrent => '변경 안 함';
 
   @override
   String get panelExitWgAddresses => '인터페이스 주소(Address)';
@@ -5755,7 +5722,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get panelExitFreedomDomainStrategyHelp =>
-      '예를 들어 UseIPv4는 이 서버에서 먼저 이름을 IPv4로 풀고 연결합니다. ‘IPv4로만 나가기’가 켜져 있으면 기본값은 ForceIPv4입니다.';
+      '예를 들어 UseIPv4는 이 서버에서 먼저 이름을 IPv4로 풀고 연결합니다. ‘외부 연결은 IPv4만 사용’이 켜져 있으면 기본값은 ForceIPv4입니다.';
 
   @override
   String get panelExitFreedomStrategyDefault => '기본값(AsIs)';
@@ -6860,35 +6827,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelSettingsRegion => '서버 위치';
 
   @override
-  String get panelSettingsRegionTip =>
-      '경로도에서 이 서버의 지역으로 표시되며, 새 REALITY 라인의 위장 사이트를 고를 때도 사용됩니다.';
-
-  @override
-  String get panelSettingsRegionAuto => '모름(자동 선택)';
-
-  @override
-  String get panelSettingsRegionJp => '일본';
-
-  @override
-  String get panelSettingsRegionKr => '한국';
-
-  @override
-  String get panelSettingsRegionHk => '홍콩';
-
-  @override
-  String get panelSettingsRegionTw => '대만';
-
-  @override
-  String get panelSettingsRegionSg => '싱가포르';
-
-  @override
-  String get panelSettingsRegionUs => '미국';
-
-  @override
-  String get panelSettingsRegionEu => '유럽';
-
-  @override
-  String get panelSettingsRegionOther => '기타 지역';
+  String get panelSettingsRegionTip => '새 REALITY 라인의 위장 사이트를 고를 때 사용됩니다.';
 
   @override
   String get panelSettingsTimeZone => '시간대';

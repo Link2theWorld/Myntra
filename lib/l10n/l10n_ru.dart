@@ -5009,11 +5009,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get panelLinesEmpty =>
-      'Линий пока нет. Создайте линию, а затем поделитесь ею с гостями.';
+      'Линий пока нет. Создайте линию, а затем поделитесь ею с посетителями.';
 
   @override
   String get panelVisitorsEmpty =>
-      'Гостей пока нет. Добавьте гостя и отправьте ему подписку.';
+      'Посетителей пока нет. Добавьте посетителя и отправьте ему подписку.';
 
   @override
   String panelLinesFirewallUnknown(String rules) {
@@ -5068,31 +5068,31 @@ class AppLocalizationsRu extends AppLocalizations {
       'Где находится этот сервер. Панель выберет самый быстрый крупный сайт этого региона в качестве маскировочного; это может занять до минуты.';
 
   @override
-  String get panelLineRegionAuto => 'Не знаю (выбрать автоматически)';
+  String get panelRegionAuto => 'Не знаю (выбрать автоматически)';
 
   @override
-  String get panelLineRegionJp => 'Япония';
+  String get panelRegionJp => 'Япония';
 
   @override
-  String get panelLineRegionKr => 'Южная Корея';
+  String get panelRegionKr => 'Южная Корея';
 
   @override
-  String get panelLineRegionHk => 'Гонконг';
+  String get panelRegionHk => 'Гонконг';
 
   @override
-  String get panelLineRegionTw => 'Тайвань';
+  String get panelRegionTw => 'Тайвань';
 
   @override
-  String get panelLineRegionSg => 'Сингапур';
+  String get panelRegionSg => 'Сингапур';
 
   @override
-  String get panelLineRegionUs => 'США';
+  String get panelRegionUs => 'США';
 
   @override
-  String get panelLineRegionEu => 'Европа';
+  String get panelRegionEu => 'Европа';
 
   @override
-  String get panelLineRegionOther => 'Другой регион';
+  String get panelRegionOther => 'Другой регион';
 
   @override
   String get panelLinePortInvalid => 'Укажите порт от 1 до 65535';
@@ -5175,7 +5175,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get panelLineGenerate => 'Сгенерировать';
 
   @override
-  String get panelLineKeepCurrent => 'Оставить текущий';
+  String get panelKeepCurrent => 'Без изменений';
 
   @override
   String get panelLinePrivateKeyHelp =>
@@ -5526,14 +5526,8 @@ class AppLocalizationsRu extends AppLocalizations {
       'Вставьте ссылку, которую другой сервер создал для этого посетителя';
 
   @override
-  String get panelVisitorRemoteNameHint => 'Необязательно';
-
-  @override
   String get panelVisitorRemoteNameHelp =>
       'Если имя не указано, берётся пометка после # в ссылке.';
-
-  @override
-  String get panelVisitorKeepCurrent => 'Без изменений';
 
   @override
   String get panelVisitorResetTraffic => 'Обнулить трафик';
@@ -5839,30 +5833,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get panelExitRegionNone => 'Не указан';
 
   @override
-  String get panelExitRegionJp => 'Япония';
-
-  @override
-  String get panelExitRegionKr => 'Южная Корея';
-
-  @override
-  String get panelExitRegionHk => 'Гонконг';
-
-  @override
-  String get panelExitRegionTw => 'Тайвань';
-
-  @override
-  String get panelExitRegionSg => 'Сингапур';
-
-  @override
-  String get panelExitRegionUs => 'США';
-
-  @override
-  String get panelExitRegionEu => 'Европа';
-
-  @override
-  String get panelExitRegionOther => 'Другой регион';
-
-  @override
   String get panelExitSecurity => 'Шифрование';
 
   @override
@@ -5912,9 +5882,6 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get panelExitWgPrivateKeyKeep =>
       'Если оставить пустым, текущий закрытый ключ сохранится.';
-
-  @override
-  String get panelExitKeepCurrent => 'Без изменений';
 
   @override
   String get panelExitWgAddresses => 'Адреса интерфейса (Address)';
@@ -5975,7 +5942,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get panelExitFreedomDomainStrategyHelp =>
-      'Например, UseIPv4 сначала разрешает имена в IPv4 на этом сервере. Если включено «Выходить только по IPv4», по умолчанию используется ForceIPv4.';
+      'Например, UseIPv4 сначала разрешает имена в IPv4 на этом сервере. Если включено «Исходящие соединения только по IPv4», по умолчанию используется ForceIPv4.';
 
   @override
   String get panelExitFreedomStrategyDefault => 'По умолчанию (AsIs)';
@@ -7137,34 +7104,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get panelSettingsRegionTip =>
-      'Показывается для этого сервера на схеме маршрутов и используется при выборе сайта-прикрытия для новых линий REALITY.';
-
-  @override
-  String get panelSettingsRegionAuto => 'Не знаю (выбрать автоматически)';
-
-  @override
-  String get panelSettingsRegionJp => 'Япония';
-
-  @override
-  String get panelSettingsRegionKr => 'Южная Корея';
-
-  @override
-  String get panelSettingsRegionHk => 'Гонконг';
-
-  @override
-  String get panelSettingsRegionTw => 'Тайвань';
-
-  @override
-  String get panelSettingsRegionSg => 'Сингапур';
-
-  @override
-  String get panelSettingsRegionUs => 'США';
-
-  @override
-  String get panelSettingsRegionEu => 'Европа';
-
-  @override
-  String get panelSettingsRegionOther => 'Другое место';
+      'Используется при выборе сайта-прикрытия для новых линий REALITY.';
 
   @override
   String get panelSettingsTimeZone => 'Часовой пояс';

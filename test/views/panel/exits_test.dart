@@ -211,7 +211,7 @@ void main() {
 
     expect(find.text(l.panelExitsAndRouting), findsOneWidget);
     expect(
-      find.text('${l.panelExitRegionJp} · VLESS · REALITY · 198.51.100.8:443'),
+      find.text('${l.panelRegionJp} · VLESS · REALITY · 198.51.100.8:443'),
       findsOneWidget,
     );
     expect(find.text('WireGuard · 162.159.192.1:2408'), findsOneWidget);
@@ -492,7 +492,7 @@ void main() {
     await openEditor(tester, exit: 'Local WARP');
 
     await _type(tester, l.name, 'Home WARP');
-    await choose(tester, find.text(l.panelExitRegion), l.panelExitRegionHk);
+    await choose(tester, find.text(l.panelExitRegion), l.panelRegionHk);
     await save(tester);
 
     expect(panels.bodies['updateExit 3'], {

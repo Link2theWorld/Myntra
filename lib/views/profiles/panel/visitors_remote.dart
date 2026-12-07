@@ -316,7 +316,7 @@ class _RemoteLineFormState extends ConsumerState<_RemoteLineForm> {
                   border: const NoInputBorder(),
                   hintText: adding
                       ? 'vless://… / hysteria2://…'
-                      : appLocalizations.panelVisitorKeepCurrent,
+                      : appLocalizations.panelKeepCurrent,
                 ),
               ),
             ),
@@ -333,7 +333,7 @@ class _RemoteLineFormState extends ConsumerState<_RemoteLineForm> {
               invalid: invalid == _RemoteField.name,
               trailing: FormRowTextField(
                 controller: _name,
-                hintText: appLocalizations.panelVisitorRemoteNameHint,
+                hintText: appLocalizations.optional,
                 textInputAction: TextInputAction.done,
                 inputFormatters: TextInputLimits.limit(TextInputLimits.name),
                 onChanged: _changed,

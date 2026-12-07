@@ -5115,31 +5115,31 @@ class AppLocalizationsEs extends AppLocalizations {
       'Dónde está este servidor. El panel elige como sitio de camuflaje el sitio grande más rápido de esa región, lo que puede tardar hasta un minuto.';
 
   @override
-  String get panelLineRegionAuto => 'No lo sé (elegir automáticamente)';
+  String get panelRegionAuto => 'No lo sé (elegir automáticamente)';
 
   @override
-  String get panelLineRegionJp => 'Japón';
+  String get panelRegionJp => 'Japón';
 
   @override
-  String get panelLineRegionKr => 'Corea del Sur';
+  String get panelRegionKr => 'Corea del Sur';
 
   @override
-  String get panelLineRegionHk => 'Hong Kong';
+  String get panelRegionHk => 'Hong Kong';
 
   @override
-  String get panelLineRegionTw => 'Taiwán';
+  String get panelRegionTw => 'Taiwán';
 
   @override
-  String get panelLineRegionSg => 'Singapur';
+  String get panelRegionSg => 'Singapur';
 
   @override
-  String get panelLineRegionUs => 'Estados Unidos';
+  String get panelRegionUs => 'Estados Unidos';
 
   @override
-  String get panelLineRegionEu => 'Europa';
+  String get panelRegionEu => 'Europa';
 
   @override
-  String get panelLineRegionOther => 'Otro lugar';
+  String get panelRegionOther => 'Otro lugar';
 
   @override
   String get panelLinePortInvalid => 'Introduce un puerto entre 1 y 65535';
@@ -5222,7 +5222,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get panelLineGenerate => 'Generar';
 
   @override
-  String get panelLineKeepCurrent => 'Mantener la actual';
+  String get panelKeepCurrent => 'Sin cambios';
 
   @override
   String get panelLinePrivateKeyHelp =>
@@ -5572,14 +5572,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'Pega el enlace que el otro servidor creó para este visitante';
 
   @override
-  String get panelVisitorRemoteNameHint => 'Opcional';
-
-  @override
   String get panelVisitorRemoteNameHelp =>
       'Deja el nombre vacío para usar la nota que sigue a # en el enlace.';
-
-  @override
-  String get panelVisitorKeepCurrent => 'Sin cambios';
 
   @override
   String get panelVisitorResetTraffic => 'Reiniciar uso de datos';
@@ -5886,30 +5880,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get panelExitRegionNone => 'Sin indicar';
 
   @override
-  String get panelExitRegionJp => 'Japón';
-
-  @override
-  String get panelExitRegionKr => 'Corea del Sur';
-
-  @override
-  String get panelExitRegionHk => 'Hong Kong';
-
-  @override
-  String get panelExitRegionTw => 'Taiwán';
-
-  @override
-  String get panelExitRegionSg => 'Singapur';
-
-  @override
-  String get panelExitRegionUs => 'Estados Unidos';
-
-  @override
-  String get panelExitRegionEu => 'Europa';
-
-  @override
-  String get panelExitRegionOther => 'Otra región';
-
-  @override
   String get panelExitSecurity => 'Cifrado';
 
   @override
@@ -5960,9 +5930,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get panelExitWgPrivateKeyKeep =>
       'Si lo dejas vacío, se conserva la clave privada actual.';
-
-  @override
-  String get panelExitKeepCurrent => 'Sin cambios';
 
   @override
   String get panelExitWgAddresses => 'Direcciones de la interfaz (Address)';
@@ -6650,7 +6617,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String panelAttackOriginsNote(int done, int pending) {
-    return '$done fuentes consultadas, $pending en espera. El país es donde está registrado el rango de direcciones, que no siempre es donde está la máquina.';
+    String _temp0 = intl.Intl.pluralLogic(
+      done,
+      locale: localeName,
+      other: '$done fuentes consultadas',
+      one: '$done fuente consultada',
+    );
+    return '$_temp0, $pending en espera. El país es donde está registrado el rango de direcciones, que no siempre es donde está la máquina.';
   }
 
   @override
@@ -7198,34 +7171,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get panelSettingsRegionTip =>
-      'Se muestra para este servidor en el gráfico de rutas y sirve para elegir un sitio de camuflaje para las nuevas líneas REALITY.';
-
-  @override
-  String get panelSettingsRegionAuto => 'No lo sé (elegir automáticamente)';
-
-  @override
-  String get panelSettingsRegionJp => 'Japón';
-
-  @override
-  String get panelSettingsRegionKr => 'Corea del Sur';
-
-  @override
-  String get panelSettingsRegionHk => 'Hong Kong';
-
-  @override
-  String get panelSettingsRegionTw => 'Taiwán';
-
-  @override
-  String get panelSettingsRegionSg => 'Singapur';
-
-  @override
-  String get panelSettingsRegionUs => 'Estados Unidos';
-
-  @override
-  String get panelSettingsRegionEu => 'Europa';
-
-  @override
-  String get panelSettingsRegionOther => 'Otro lugar';
+      'Sirve para elegir un sitio de camuflaje para las nuevas líneas REALITY.';
 
   @override
   String get panelSettingsTimeZone => 'Zona horaria';

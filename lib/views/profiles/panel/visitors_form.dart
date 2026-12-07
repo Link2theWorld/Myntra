@@ -549,7 +549,7 @@ class _PanelVisitorFormState extends ConsumerState<PanelVisitorForm> {
                 controller: _secret,
                 hintText: visitor == null
                     ? appLocalizations.panelVisitorRandom
-                    : appLocalizations.panelVisitorKeepCurrent,
+                    : appLocalizations.panelKeepCurrent,
                 autocorrect: false,
                 inputFormatters: TextInputLimits.limit(_uuidLength),
                 onChanged: _changed,
@@ -562,7 +562,7 @@ class _PanelVisitorFormState extends ConsumerState<PanelVisitorForm> {
                 trailing: FormRowSecretTextField(
                   controller: _hy2Secret,
                   hintText: _hasHy2Secret
-                      ? appLocalizations.panelVisitorKeepCurrent
+                      ? appLocalizations.panelKeepCurrent
                       : null,
                   inputFormatters: TextInputLimits.limit(_hy2SecretMaxLength),
                   onChanged: _changed,
