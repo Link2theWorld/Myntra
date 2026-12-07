@@ -11,7 +11,6 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
-import 'package:prism_ui/banner.dart';
 import 'package:rust_api/rust_api.dart' as rust_api;
 
 typedef ProcessRunner =
@@ -105,10 +104,32 @@ class System {
         mode[9] != 't';
   }
 
+  static const macOSInstalledCore = '$macOSInstalledCoreDir/MyntraCore';
+  static const _macOSInstalledSource = '$macOSInstalledCoreDir/source';
+
+  /// A Developer ID app refuses every change to its files, root's included, so
+  /// the setuid Core is a copy outside it, swapped in whole under a Core it runs.
+  /// The copy it replaces loses its mode, so a hard link cannot keep it setuid.
+  /// Root writes nothing until only root can have placed what it writes into.
   @visibleForTesting
-  static String macOSElevationShell(String corePath) {
-    final path = _shellEscape(corePath);
-    return 'chown root:admin $path && chmod 4750 $path';
+  static String macOSInstallShell(String corePath) {
+    final source = _shellEscape(corePath);
+    String dirs(Iterable<String> paths) => paths.map(_shellEscape).join(' ');
+    return 'umask 022 && '
+        '[ -z "\$(find ${dirs(macOSInstalledDirs.skip(2))} -maxdepth 0 '
+        r'\( ! -type d -o ! -user root -o -perm +022 \))" ] && '
+        '[ -z "\$(find ${dirs(macOSInstalledDirs.take(2))} '
+        r'-maxdepth 0 \( ! -type d -o ! -user root \) 2>/dev/null)" ] && '
+        'mkdir -p ${_shellEscape(macOSInstalledCoreDir)} && '
+        'cd ${_shellEscape(macOSInstalledCoreDir)} && '
+        'chown root:wheel . .. && chmod 755 . .. && '
+        'rm -f MyntraCore.new source.new && '
+        'cp -X $source MyntraCore.new && '
+        'chown root:admin MyntraCore.new && chmod 4750 MyntraCore.new && '
+        'printf %s $source > source.new && '
+        'mv -f source.new source && '
+        '{ [ ! -e MyntraCore ] || chmod 0 MyntraCore; } && '
+        'mv -f MyntraCore.new MyntraCore';
   }
 
   @visibleForTesting
@@ -147,14 +168,7 @@ class System {
       return await helperClient.readiness() == HelperReadiness.ready;
     }
     if (system.isMacOS) {
-      final result = await runProcess(
-        'stat',
-        statArguments(appPath.corePath, isMacOS: true),
-      );
-      return isPrivilegedStatOutput(
-        result.stdout.toString(),
-        ownerPrefix: 'root:admin',
-      );
+      return macOSCoreInstalled(appPath.corePath);
     }
     if (system.isLinux) {
       final result = await runProcess(
@@ -168,6 +182,78 @@ class System {
     }
     return true;
   }
+
+  @visibleForTesting
+  static const macOSInstalledDirs = [
+    macOSInstalledCoreDir,
+    '/Library/Application Support/Myntra',
+    '/Library/Application Support',
+    '/Library',
+    '/',
+  ];
+
+  /// `rootOnly` in core/killswitch: the copy refuses its record otherwise.
+  @visibleForTesting
+  static bool isRootOnlyDirsOutput(String output) {
+    const groupOrOtherWrite = 0x12;
+    final lines = output.trim().split('\n');
+    return lines.length == macOSInstalledDirs.length &&
+        lines.every(
+          (line) => switch (line.trim().split(' ')) {
+            [final uid, final mode, ...final type] =>
+              uid == '0' &&
+                  type.join(' ') == 'Directory' &&
+                  (int.tryParse(mode, radix: 8) ?? groupOrOtherWrite) &
+                          groupOrOtherWrite ==
+                      0,
+            _ => false,
+          },
+        );
+  }
+
+  /// The copy looks for its host beside the bundled Core it records.
+  @visibleForTesting
+  Future<bool> macOSCoreInstalled(String corePath) async {
+    try {
+      final stat = await runProcess(
+        'stat',
+        statArguments(macOSInstalledCore, isMacOS: true),
+      );
+      if (!isPrivilegedStatOutput(
+        stat.stdout.toString(),
+        ownerPrefix: 'root:admin',
+      )) {
+        return false;
+      }
+      final dirs = await runProcess('stat', [
+        '-f',
+        '%u %OLp %HT',
+        ...macOSInstalledDirs,
+      ]);
+      if (dirs.exitCode != 0 || !isRootOnlyDirsOutput(dirs.stdout.toString())) {
+        return false;
+      }
+      final source = await runProcess('cat', [_macOSInstalledSource]);
+      if (source.exitCode != 0 || source.stdout.toString() != corePath) {
+        return false;
+      }
+      final same = await runProcess('cmp', [
+        '-s',
+        corePath,
+        macOSInstalledCore,
+      ]);
+      return same.exitCode == 0;
+    } on ProcessException {
+      return false;
+    }
+  }
+
+  Future<String> coreLaunchPath() async =>
+      isMacOS ? macOSLaunchPath(appPath.corePath) : appPath.corePath;
+
+  @visibleForTesting
+  Future<String> macOSLaunchPath(String corePath) async =>
+      await macOSCoreInstalled(corePath) ? macOSInstalledCore : corePath;
 
   static const _inheritedAclPermissions =
       'list,search,add_file,add_subdirectory,delete,delete_child,'
@@ -220,10 +306,18 @@ class System {
 
   @visibleForTesting
   static String macOSAdminScript(String corePath, String flag, String prompt) {
-    final shell = '${_shellEscape(corePath)} $flag';
+    return _macOSAdminShell('${_shellEscape(corePath)} $flag', prompt);
+  }
+
+  static String _macOSAdminShell(String shell, String prompt) {
     return 'do shell script ${_appleScriptString(shell)} '
         'with prompt ${_appleScriptString(prompt)} '
         'with administrator privileges';
+  }
+
+  @visibleForTesting
+  static String macOSInstallScript(String corePath, String prompt) {
+    return _macOSAdminShell(macOSInstallShell(corePath), prompt);
   }
 
   /// The Core runs [flag] only for a real administrator: UAC on Windows, the
@@ -244,9 +338,9 @@ class System {
     return true;
   }
 
-  Future<AuthorizeCode> authorizeCore() async {
+  Future<AuthorizeCode> authorizeCore({required String prompt}) async {
     if (system.isAndroid) {
-      return AuthorizeCode.error;
+      return AuthorizeCode.unavailable;
     }
     if (system.isWindows) {
       return await windows?.registerService() ?? AuthorizeCode.error;
@@ -260,7 +354,7 @@ class System {
         'the bundled Core is on a read-only nosuid mount',
         logLevel: LogLevel.error,
       );
-      return AuthorizeCode.error;
+      return AuthorizeCode.unavailable;
     }
     final isAdmin = await checkIsAdmin();
     if (isAdmin) {
@@ -268,24 +362,7 @@ class System {
     }
 
     if (system.isMacOS) {
-      if (!await _isInAdminGroup()) {
-        commonPrint.log(
-          'TUN needs an administrator account: only the admin group may run '
-          'the elevated Core',
-          logLevel: LogLevel.error,
-        );
-        return AuthorizeCode.error;
-      }
-      final shell = macOSElevationShell(appPath.corePath);
-      final arguments = [
-        '-e',
-        'do shell script "$shell" with administrator privileges',
-      ];
-      final result = await runProcess('osascript', arguments);
-      if (result.exitCode != 0) {
-        return AuthorizeCode.error;
-      }
-      return AuthorizeCode.success;
+      return installMacOSCore(appPath.corePath, prompt);
     } else if (system.isLinux) {
       final elevated = await linuxElevation.elevate([
         '/bin/sh',
@@ -295,6 +372,54 @@ class System {
       return elevated ? AuthorizeCode.success : AuthorizeCode.error;
     }
     return AuthorizeCode.error;
+  }
+
+  /// Neither is there at boot, when the boot guard looks for the app.
+  @visibleForTesting
+  static bool onStartupDisk(String corePath) =>
+      !corePath.startsWith('/Volumes/') &&
+      !corePath.contains('/AppTranslocation/');
+
+  @visibleForTesting
+  Future<AuthorizeCode> installMacOSCore(String corePath, String prompt) async {
+    if (!onStartupDisk(corePath)) {
+      commonPrint.log(
+        'TUN is not installed for an app run from $corePath',
+        logLevel: LogLevel.warning,
+      );
+      return AuthorizeCode.notInApplications;
+    }
+    if (!await _isInAdminGroup()) {
+      commonPrint.log(
+        'TUN needs an administrator account: only the admin group may run '
+        'the elevated Core',
+        logLevel: LogLevel.error,
+      );
+      return AuthorizeCode.notAdmin;
+    }
+    final ProcessResult result;
+    try {
+      result = await runProcess('osascript', [
+        '-e',
+        macOSInstallScript(corePath, prompt),
+      ]);
+    } on ProcessException catch (error) {
+      commonPrint.log(
+        'Installing the Core failed: ${compactError(error)}',
+        logLevel: LogLevel.error,
+      );
+      return AuthorizeCode.error;
+    }
+    if (result.exitCode != 0) {
+      commonPrint.log(
+        'Installing the Core failed: ${result.stderr.toString().trim()}',
+        logLevel: LogLevel.warning,
+      );
+      return AuthorizeCode.error;
+    }
+    return await macOSCoreInstalled(corePath)
+        ? AuthorizeCode.success
+        : AuthorizeCode.error;
   }
 
   Future<void> back() async {
@@ -410,11 +535,7 @@ Future<AuthorizeCode> registerHelperService(
         'falling back to direct Core',
         logLevel: LogLevel.warning,
       );
-      dialogs.showBanner(
-        currentAppLocalizations.helperCorruptTip,
-        level: BannerLevel.error,
-      );
-      return AuthorizeCode.error;
+      return AuthorizeCode.unavailable;
     case HelperReadiness.notReady:
       break;
   }

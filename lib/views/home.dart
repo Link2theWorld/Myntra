@@ -170,6 +170,16 @@ class _StatusCardState extends ConsumerState<StatusCard>
         : strictStopped
         ? ref.watch(coreGuardStateProvider)
         : GuardState.off;
+    final authorization = ref.watch(authorizedTunEnableProvider);
+    final unauthorized =
+        state == GuardState.exposed &&
+        system.isDesktop &&
+        !ref.watch(safeModeProvider) &&
+        authorization != TunAuthorizationState.authorized;
+    final askAgain = unauthorized && authorization.canAskAgain;
+    final blocker = unauthorized
+        ? authorization.blocker(appLocalizations)
+        : null;
     final opened = ref.watch(strictOpenedProvider);
     final paused = ref.watch(
       appSettingProvider.select((state) => state.protectionPaused),
@@ -320,7 +330,13 @@ class _StatusCardState extends ConsumerState<StatusCard>
                   .copyWith(color: colors.danger),
             ),
           ],
-          if (_status.message.isNotEmpty && isStart) ...[
+          if (blocker != null || askAgain) ...[
+            const SizedBox(height: 8),
+            Text(
+              blocker ?? appLocalizations.coreNotAuthorized,
+              style: lineStyle.copyWith(color: colors.ink),
+            ),
+          ] else if (_status.message.isNotEmpty && isStart) ...[
             const SizedBox(height: 8),
             Text(
               _status.message,
@@ -338,6 +354,14 @@ class _StatusCardState extends ConsumerState<StatusCard>
               alignment: WrapAlignment.end,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
+                if (askAgain)
+                  TonalButton(
+                    size: TonalButtonSize.bar,
+                    label: appLocalizations.reauthorizeCore,
+                    onPressed: ref
+                        .read(setupActionProvider.notifier)
+                        .reauthorizeCore,
+                  ),
                 if (strictStopped && state == GuardState.blocked)
                   TonalButton(
                     size: TonalButtonSize.bar,

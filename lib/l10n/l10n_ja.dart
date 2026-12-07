@@ -2068,7 +2068,8 @@ class AppLocalizationsJa extends AppLocalizations {
       'Helper サービスが利用できないため、TUN モードを有効にできません。Myntra を再インストールしてください。';
 
   @override
-  String get tunAuthorizationFailed => 'TUN の権限を取得できなかったため、オフにしました。';
+  String get tunAuthorizationFailed =>
+      'Myntra コアに管理者権限がないため、保護が機能していません。タップしてもう一度承認します。';
 
   @override
   String get sudoPasswordTitle => 'sudo のパスワードを入力';
@@ -4159,10 +4160,29 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get strictModeUnavailable =>
-      '厳格モードには、管理者権限で動作する Myntra コアが必要です。一度接続して承認してから、もう一度お試しください。';
+      '厳格モードには管理者権限のある Myntra コアが必要です。タップして承認してから、もう一度厳格モードをオンにしてください。';
 
   @override
   String get strictModeOffAdminPrompt => '厳格モードをオフにするには、Myntra に管理者パスワードが必要です。';
+
+  @override
+  String get coreAuthorizePrompt =>
+      'キルスイッチでこの Mac を保護するには、Myntra に管理者パスワードが必要です。';
+
+  @override
+  String get reauthorizeCore => 'もう一度承認';
+
+  @override
+  String get coreNotAuthorized =>
+      'Myntra コアに管理者権限がありません。「もう一度承認」を選び、システムの指示に従ってください。';
+
+  @override
+  String get coreNeedsAdminAccount =>
+      '保護には管理者アカウントが必要です。このアカウントを管理者にするか管理者でログインしてから、Myntra を終了してもう一度開いてください。';
+
+  @override
+  String get coreNeedsApplicationsFolder =>
+      'Myntra を終了して「アプリケーション」フォルダに移動し、そこから開いてください。そうすると、この Mac を保護できます。';
 
   @override
   String get allowDirectAdminPrompt =>

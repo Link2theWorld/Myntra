@@ -20,6 +20,7 @@ final windowsPipeName = '\\\\.\\pipe\\MyntraCore_${_randomPipeId()}';
 const releaseKillSwitchFlag = '--release-kill-switch';
 const allowDirectFlag = '--allow-direct';
 const strictOffFlag = '--strict-off';
+const macOSInstalledCoreDir = '/Library/Application Support/Myntra/Core';
 const helperPort = 47890;
 const helperPortKey =
     'SYSTEM\\CurrentControlSet\\Services\\$appHelperService\\Runtime';

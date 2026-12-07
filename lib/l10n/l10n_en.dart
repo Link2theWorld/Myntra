@@ -2169,7 +2169,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tunAuthorizationFailed =>
-      'TUN could not be authorized, so it was turned off.';
+      'Myntra\'s core has no administrator rights, so protection isn\'t working. Tap to authorize it again.';
 
   @override
   String get sudoPasswordTitle => 'Enter your password for sudo';
@@ -4368,11 +4368,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get strictModeUnavailable =>
-      'Strict mode needs Myntra\'s core running with administrator rights. Connect once to authorize it, then try again.';
+      'Strict mode needs Myntra\'s core to have administrator rights. Tap to authorize it, then turn strict mode on again.';
 
   @override
   String get strictModeOffAdminPrompt =>
       'Myntra needs an administrator password to turn strict mode off.';
+
+  @override
+  String get coreAuthorizePrompt =>
+      'Myntra needs an administrator password so its kill switch can protect this Mac.';
+
+  @override
+  String get reauthorizeCore => 'Authorize again';
+
+  @override
+  String get coreNotAuthorized =>
+      'Myntra\'s core doesn\'t have administrator rights. Choose Authorize again and follow the system prompt.';
+
+  @override
+  String get coreNeedsAdminAccount =>
+      'Protection needs an administrator account. Make this account an administrator or log in as one, then exit Myntra and open it again.';
+
+  @override
+  String get coreNeedsApplicationsFolder =>
+      'Exit Myntra, move it to the Applications folder, then open it from there so it can protect this Mac.';
 
   @override
   String get allowDirectAdminPrompt =>

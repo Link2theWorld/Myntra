@@ -177,15 +177,17 @@ privileged Core's control or filesystem APIs is a vulnerability.
 
 The Core checks that its host is the app installed beside it: once connected, `verifyHost` (`core/host_*.go`) reads the
 host's process (the named pipe's server process on Windows, `LOCAL_PEERPID` and `kern.procargs2` on macOS) and exits
-unless its image is `Myntra.exe` or `Myntra` next to the Core. The path is compared as the platform compares paths
-first; only a path on a local disk (a drive letter on Windows, an absolute path on macOS) is then opened to compare file
+unless its image is `Myntra.exe` or `Myntra` next to the Core; for the macOS copy installed outside the app, next to
+the bundled Core it records (see the setuid Core below). The path is compared as the platform compares paths first; only a path on a local disk (a drive letter on Windows, an absolute path on macOS) is then opened to compare file
 identity, so a host cannot make the privileged Core open a share. The pipe's server process is whoever created the
 pipe's first instance, so the app creates it with `first_pipe_instance` and a limit of one instance (`listen` in
 `plugins/rust_api/rust/src/ipc/server.rs`) and serves each Core on that instance in turn, leaving no other process room
 to add one; a second client meanwhile gets `ERROR_PIPE_BUSY`, which the Core's dial retries. The server process tells
-which program created the pipe, not whose code runs in it. A setuid Core on macOS also serves no host when it runs
-through a symbolic link or from a file with more than one hard link (`checkSoleLink`), since it would then look for its
-host beside the link. The check names a file, not who wrote it, so it is no stronger than the permissions on the app's
+which program created the pipe, not whose code runs in it. A setuid Core on macOS serves a host only when it runs as
+the installed copy (`coreDirOf`), whose host comes from its root-only record: run through a link, to the copy or to
+one it replaced, it would look for its host beside the link. Extra hard links to the copy, which any account can
+make, are harmless for the same reason, and the copy a reinstall replaces loses its mode first, so a link cannot keep
+it setuid. The check names a file, not who wrote it, so it is no stronger than the permissions on the app's
 own files, which the Windows portable zip, a folder the user picked and the self-updating macOS app all leave to the
 user. On Windows, where those files are an administrator's, a same-account process can therefore no longer start a Core
 against a pipe of its own and drive it, which is how it could lift the kill switch or read any path through `core.init`,
@@ -275,7 +277,9 @@ callers must not try to reuse a closed platform implementation.
   startup error publishes `disconnected` and displays the error.
 - `restartCore()` coalesces overlapping callers behind one worker. `_requestedRestartRevision` records newer requests.
   After the lifecycle restart, the worker reapplies running state or the profile, rereading `isStartProvider` on every
-  pass, until it has consumed the latest revision, so the newest start intent wins.
+  pass, until it has consumed the latest revision, so the newest start intent wins. A caller that just authorized the
+  Core passes `relaunch`, and a worker it joins starts the Core process again before its next pass, since the launch
+  path it resolved can predate the installed copy.
 - The provider is an orchestration and presentation layer, not a process owner. Platform lifecycle code remains responsible
   for determining whether a Core process/service is actually running.
 
@@ -339,7 +343,8 @@ The kill switch (`core/killswitch`) also holds the machine from boot until Myntr
 - pf forgets every rule at a restart, so engaging or opening on macOS also writes `boot-guard.conf` (the block without
   a TUN) under `/Library/Application Support/Myntra` and a LaunchDaemon that loads it with `pfctl` at boot. Both are
   written root-owned, and refused in a directory another account can write, since launchd runs the script as root.
-  The script skips a Core path that is gone, so a deleted app cannot leave the machine blocked at every boot.
+  The script skips once the app's Core is gone (for the installed copy, the bundled Core it records), so a deleted
+  app cannot leave the machine blocked at every boot.
 - A deliberate stop (`listener.stop`, also sent as the app starts without a run and as it quits) calls
   `killswitch.Open`: traffic flows until a restart, which comes up blocked again. A Core that dies still leaves the
   block in place. An open that fails reports `blocked` and leaves the block as it is, never falling back to a release.
@@ -1872,7 +1877,8 @@ rewritten; each owner reads the flag where it would otherwise act:
   listener registers the build's executable or removes the installed app's entry, which on Windows is the same
   `FlClash` value in the user's Run key.
 - Privileged Core: `CoreService` resolves the launcher with `hasHelper: false`, which is the direct child-process path
-  on every desktop platform; the Helper keeps managing the installed app's Core.
+  on every desktop platform, and starts the bundled Core, never the macOS copy installed outside the app; the Helper
+  keeps managing the installed app's Core.
 - Core listeners: `SetupAction` never calls `startListener` or `stopListener`, for a run or for an on-demand
   suspension, so the Core's `isRunning` stays false and `updateListeners` binds nothing, while `isStartProvider`
   and `applyProfile` behave as usual. The installed app keeps the mixed, DNS and other loopback ports.
@@ -2093,7 +2099,8 @@ and step without building, for any platform.
 - An in-app update quits through `SystemAction.exitForUpdate`, which leaves a run's kill switch engaged and records
   `resume_after_update`, so the installer works behind the block and the relaunched app starts the run again
   instead of releasing it. The Windows installer kills the Core (filters stay) and relaunches the app; the macOS
-  swap script reopens it, and the swapped Core asks for the administrator password again. Until a privileged Core
+  swap script reopens it, and since the installed Core no longer matches the swapped one, the app asks for the
+  administrator password again before it runs it. Until a privileged Core
   engages or releases, everything but the Core (Windows) or root (macOS) stays blocked.
 - Automatic updates (`AppSettingProps.autoUpdate`, which reads a saved `autoCheckUpdate`) check at startup and every
   six hours (`CommonAction.startAutoUpdate`); the decisions are the pure functions in `lib/common/auto_update.dart`.
@@ -2569,15 +2576,31 @@ password the app asks for and hands to `sudo -S` on stdin. A 126 means the user 
   It is the signal `core/ownership_unix.go` uses to hand the files it created back to the user; without it a root
   service would leave a root-owned config tree in the owner's home.
 - An AppImage has neither a stable executable path nor a writable Core, and its FUSE mount is `nosuid`, so
-  `system.isAppImage` reports TUN authorization as unavailable instead of prompting for a password that cannot help.
+  `system.isAppImage` reports TUN authorization as unavailable (`AuthorizeCode.unavailable`) instead of prompting for
+  a password that cannot help.
 - A Linux host without systemd (`/run/systemd/system` absent) has no Helper: `system.hasHelperService` is false there,
   readiness is the `stat` check, and the same elevation sets the setuid bit on the bundled Core as before.
 
 A setuid Core is a root process for whoever gives it an address to dial (`argv[1]`), so its mode never lets others
-execute it: macOS runs `chown root:admin` and `chmod 4750` (and refuses an account outside the `admin` group, which
-could not run the result), and a Linux host without systemd hands it to the primary group of the user that
-`PKEXEC_UID` or `SUDO_UID` names. `System.isPrivilegedStatOutput` reads a Core that others can execute as unauthorized, so one that an earlier
-version marked `+sx` is re-authorized on the next TUN enable.
+execute it. A Developer ID app refuses every change to its own files, root's included, so macOS
+(`System.macOSInstallShell`) copies the bundled Core to `/Library/Application Support/Myntra/Core/MyntraCore` and runs
+`chown root:admin` and `chmod 4750` on the copy, refusing an account outside the `admin` group, which could not run the
+result, and refuses an app run from a disk image or translocated (`System.onStartupDisk`), whose Core is not there at
+boot for the boot guard to find. The copy goes in under a temporary name and is renamed over the old one, so a running
+Core keeps its file, and `source` beside it records the bundled Core it came from. Root writes nothing until every
+directory above the copy is root's alone and the two it reuses are root's directories rather than links, and it drops
+leftover temporary names first, so nothing another account placed can redirect a write. The Core reads that record
+through `killswitch.BundledCore`, only from a file and directories only root can write, and keeps the first one it
+reads, so a build that installs its own copy meanwhile moves neither the host it serves nor the Core its boot guard
+tests for the app. `System.macOSCoreInstalled` trusts the copy only while it is setuid root for the admin group, every
+directory above it passes the same root-only check, it records this app's Core and matches it byte for byte, and
+`DirectCoreLauncher` resolves its path on every start (`System.coreLaunchPath`), so after an update, or from a build at
+another path, the app runs its bundled Core unprivileged until it installs its own. A restart rechecks this first
+(`SetupAction.coreStillAuthorized`) and asks again once the copy stopped matching. The copy outlives a deleted app and
+then serves whatever an admin account puts at the recorded path, so the README has it deleted along with the app. A
+Linux host without systemd hands the bundled Core to the primary group of the user that `PKEXEC_UID` or `SUDO_UID`
+names. `System.isPrivilegedStatOutput` reads a Core that others can execute as unauthorized, so one that an earlier
+version marked `+sx` is re-authorized.
 
 In every Flutter build mode `/start` opens the fixed Core executable beside the Helper without write/delete sharing,
 validates it against the SHA256 embedded only in the Helper, and keeps that handle open through process creation.

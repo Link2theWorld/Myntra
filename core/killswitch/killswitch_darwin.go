@@ -110,9 +110,13 @@ func open(lan []netip.Prefix, strict bool) error {
 }
 
 // pf forgets every rule at a restart, so launchd loads the block back at boot.
-// It skips a Core that is gone, since a deleted app has no way to lift it.
+// It skips an app that is gone, since a deleted app has no way to lift it.
 func installBootGuard(lan []netip.Prefix, root bool) error {
-	core, err := os.Executable()
+	exe, err := os.Executable()
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrNoBootGuard, err)
+	}
+	core, err := BundledCore(exe)
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrNoBootGuard, err)
 	}

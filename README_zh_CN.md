@@ -123,7 +123,8 @@ dart tool/package.dart --targets=zip      # 只出 Windows 便携版，不需要
 
 - 安装防火墙规则需要管理员权限，拥有同样权限的进程也能删掉它们。请用普通用户身份运行 Agent 和不可信的工具。
 - macOS 上的 pf 规则会放行 root 拥有的连接，因为核心以 root 运行。所以以 root 运行的程序能绕过断网保护。
-- 核心只听装在它旁边的 Myntra 应用的指令，靠文件认出这个应用，所以这道检查只和应用文件的权限一样牢。Windows 便携版
+- macOS 上的断网保护需要管理员账户，而且应用要放在「应用程序」里运行，不能直接从安装包镜像里打开。
+- 核心只听装在它旁边的 Myntra 应用的指令（macOS 上是安装它那份管理员副本的应用），靠文件认出这个应用，所以这道检查只和应用文件的权限一样牢。Windows 便携版
   zip、装在你自己能写的目录，以及会原地自我更新的 macOS 应用，这些文件你自己就能改。Windows 上这些文件还包括
   Helper，它是每次开机都以 SYSTEM 身份启动的服务，所以以你的身份运行的程序，哪怕是普通用户，也能借这些文件拿到
   SYSTEM 权限。在意这点的话，Windows 上请装到 Program Files，并且别在同一台电脑上运行便携版：批准它的管理员提示后，
@@ -149,7 +150,9 @@ dart tool/package.dart --targets=zip      # 只出 Windows 便携版，不需要
   关掉严格模式）和 `MyntraCore.exe --remove-wsl-guard` 即可撤销。降级到没有 WSL 防护的版本，WSL 策略和防火墙设置
   会留下，而旧版本撤销不了，要用管理员身份运行带 WSL 防护的版本里的 `MyntraCore.exe --remove-wsl-guard`，
   比如它便携版里的那个。macOS 上请先关掉严格模式再删应用，或者用 `sudo` 运行应用里的
-  `MyntraCore --release-kill-switch`。
+  `MyntraCore --release-kill-switch`。删掉应用后，`/Library/Application Support/Myntra/Core` 里以 root 运行的
+  核心副本会留下，管理员账户下的程序只要放到应用原来的位置就能指挥它，所以删应用时要一并用
+  `sudo rm -rf "/Library/Application Support/Myntra/Core"` 删掉它。
 
 ## 致谢
 

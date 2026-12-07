@@ -35,8 +35,15 @@ The core ignores `geo-auto-update`, `geo-update-interval` and `geox-url`, here a
 mihomo's Geo updater stopped and its download URLs empty whatever they say, and `stripGeoConfig` turns a profile's
 `geo-auto-update` off and empties its `geox-url` before the profile is parsed.
 
-On desktop, `updateListeners` rebuilds the TUN from the patched `tun`. Enabling TUN may need authorization first. When
-`requestAdmin` gets it newly granted, `updateConfig` restarts the Core instead of patching it. On Android,
+On desktop, `updateListeners` rebuilds the TUN from the patched `tun`. The desktop Core opens TUN whatever `tun.enable`
+says (`core/lockdown.go`), so `SetupAction.needsTun` asks for authorization there either way. When `requestAdmin` gets
+it newly granted, `updateConfig` restarts the Core instead of patching it. A refused or failed authorization is not
+asked for again in that run until the user picks Authorize again on the home card, connected or held by strict mode,
+or on the failure banner (`SetupAction.reauthorizeCore`), which restarts the Core into the new rights and, while disconnected, lifts the block
+the unprivileged Core could not, even when the profile then fails to apply. An account outside the admin group, an app
+run from a disk image and a missing Helper manifest get their own `TunAuthorizationState`, which names what to change
+instead of offering a password that cannot help (`TunAuthorizationStateExt.blocker`); an AppImage is `unavailable`
+too, with only a log line, and Android with neither banner nor log. On Android,
 `updateListeners` skips TUN, so a `tun` update reaches the VPN only through a restart.
 
 To move a setting onto this path:

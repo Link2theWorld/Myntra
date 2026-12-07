@@ -248,13 +248,101 @@ void main() {
   testWidgets('a failed kill switch reads as a failure', (tester) async {
     _useTallView(tester);
     guard(const GuardStatus(state: GuardState.exposed, message: 'wfp'));
-    await tester.pumpWidget(_app(core: core));
+    await tester.pumpWidget(
+      _app(
+        core: core,
+        extra: [
+          authorizedTunEnableProvider.overrideWithBuild(
+            (_, _) => TunAuthorizationState.authorized,
+          ),
+        ],
+      ),
+    );
     await tester.pump();
     await tester.pump();
 
     final l10n = currentAppLocalizations;
     expect(find.text(l10n.guardExposed), findsOneWidget);
     expect(find.text('wfp'), findsOneWidget);
+    expect(find.text(l10n.reauthorizeCore), findsNothing);
+  });
+
+  testWidgets('a Core without administrator rights offers to authorize it '
+      'again instead of showing the raw error', (tester) async {
+    _useTallView(tester);
+    guard(
+      const GuardStatus(
+        state: GuardState.exposed,
+        message: 'pfctl: /dev/pf: Permission denied',
+      ),
+    );
+    final setup = _RecordingSetupAction();
+    await tester.pumpWidget(
+      _app(
+        core: core,
+        extra: [
+          setupActionProvider.overrideWith(() => setup),
+          authorizedTunEnableProvider.overrideWithBuild(
+            (_, _) => TunAuthorizationState.unauthorized,
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    final l10n = currentAppLocalizations;
+    expect(find.text(l10n.coreNotAuthorized), findsOneWidget);
+    expect(find.text('pfctl: /dev/pf: Permission denied'), findsNothing);
+
+    await tester.tap(find.text(l10n.reauthorizeCore));
+    expect(setup.reauthorizations, 1);
+  });
+
+  testWidgets('a Core no password can authorize says what to change and '
+      'offers no retry', (tester) async {
+    _useTallView(tester);
+    guard(
+      const GuardStatus(
+        state: GuardState.exposed,
+        message: 'pfctl: /dev/pf: Permission denied',
+      ),
+    );
+    await tester.pumpWidget(
+      _app(
+        core: core,
+        extra: [
+          authorizedTunEnableProvider.overrideWithBuild(
+            (_, _) => TunAuthorizationState.notAdmin,
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    final l10n = currentAppLocalizations;
+    expect(find.text(l10n.coreNeedsAdminAccount), findsOneWidget);
+    expect(find.text(l10n.coreNotAuthorized), findsNothing);
+    expect(find.text(l10n.reauthorizeCore), findsNothing);
+    expect(find.text('pfctl: /dev/pf: Permission denied'), findsNothing);
+  });
+
+  testWidgets('safe mode leaves the raw error and offers no authorization', (
+    tester,
+  ) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.exposed, message: 'wfp'));
+    await tester.pumpWidget(
+      _app(core: core, extra: [safeModeProvider.overrideWithValue(true)]),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    final l10n = currentAppLocalizations;
+    expect(find.text('wfp'), findsOneWidget);
+    expect(find.text(l10n.coreNotAuthorized), findsNothing);
+    expect(find.text(l10n.reauthorizeCore), findsNothing);
   });
 
   testWidgets('stopped, the card offers to connect and asks the core nothing', (
@@ -287,6 +375,7 @@ void main() {
       WidgetTester tester,
       GuardState state, {
       bool opened = false,
+      List<Override> extra = const [],
     }) async {
       _useTallView(tester);
       final common = _RecordingCommonAction();
@@ -299,6 +388,7 @@ void main() {
             strictHoldsProvider.overrideWithValue(true),
             strictOpenedProvider.overrideWithValue(opened),
             coreGuardStateProvider.overrideWithBuild((_, _) => state),
+            ...extra,
           ],
         ),
       );
@@ -327,6 +417,39 @@ void main() {
       final l10n = currentAppLocalizations;
       expect(find.text(l10n.guardAllowedUntilRestart), findsOneWidget);
       expect(find.text(l10n.allowDirect), findsNothing);
+    });
+
+    testWidgets('a block the unprivileged Core cannot hold offers to '
+        'authorize it again', (tester) async {
+      for (final (authorization, offered) in [
+        (TunAuthorizationState.unauthorized, 1),
+        (TunAuthorizationState.authorized, 0),
+      ]) {
+        final setup = _RecordingSetupAction();
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpStopped(
+          tester,
+          GuardState.exposed,
+          extra: [
+            setupActionProvider.overrideWith(() => setup),
+            authorizedTunEnableProvider.overrideWithBuild(
+              (_, _) => authorization,
+            ),
+          ],
+        );
+
+        final l10n = currentAppLocalizations;
+        expect(find.text(l10n.guardExposed), findsOneWidget);
+        expect(
+          find.text(l10n.coreNotAuthorized),
+          findsNWidgets(offered),
+          reason: '$authorization',
+        );
+        final retry = find.text(l10n.reauthorizeCore);
+        expect(retry, findsNWidgets(offered), reason: '$authorization');
+        if (offered > 0) await tester.tap(retry);
+        expect(setup.reauthorizations, offered, reason: '$authorization');
+      }
     });
   });
 
@@ -1005,9 +1128,13 @@ void main() {
 
 class _RecordingSetupAction extends SetupAction {
   final modes = <Mode>[];
+  var reauthorizations = 0;
 
   @override
   void changeMode(Mode mode) => modes.add(mode);
+
+  @override
+  Future<void> reauthorizeCore() async => reauthorizations++;
 }
 
 class _MutableProfiles extends Profiles {

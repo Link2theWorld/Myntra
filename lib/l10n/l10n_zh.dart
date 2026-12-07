@@ -2052,7 +2052,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get helperCorruptTip => 'Helper 服务不可用，无法启用 TUN 模式，请重新安装 Myntra。';
 
   @override
-  String get tunAuthorizationFailed => '虚拟网卡授权失败，已关闭。';
+  String get tunAuthorizationFailed => 'Myntra 核心没拿到管理员权限，断网保护没有生效，点击重新授权。';
 
   @override
   String get sudoPasswordTitle => '输入 sudo 密码';
@@ -4108,10 +4108,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get strictModeNoLan => '无';
 
   @override
-  String get strictModeUnavailable => '严格模式需要 Myntra 核心以管理员权限运行。先连接一次完成授权，再试。';
+  String get strictModeUnavailable =>
+      '严格模式需要 Myntra 核心有管理员权限。点击重新授权，然后再打开严格模式。';
 
   @override
   String get strictModeOffAdminPrompt => 'Myntra 需要管理员密码才能关闭严格模式。';
+
+  @override
+  String get coreAuthorizePrompt => 'Myntra 需要管理员密码，断网保护才能保护这台 Mac。';
+
+  @override
+  String get reauthorizeCore => '重新授权';
+
+  @override
+  String get coreNotAuthorized => 'Myntra 核心没有管理员权限。点「重新授权」，按系统提示完成授权。';
+
+  @override
+  String get coreNeedsAdminAccount =>
+      '断网保护需要管理员账户。请把当前账户设为管理员，或换管理员账户登录，然后退出 Myntra 再重新打开。';
+
+  @override
+  String get coreNeedsApplicationsFolder =>
+      '请先退出 Myntra，把它拖到「应用程序」文件夹，再从那里打开，断网保护才能生效。';
 
   @override
   String get allowDirectAdminPrompt =>

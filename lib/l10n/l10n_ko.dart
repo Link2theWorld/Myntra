@@ -2117,7 +2117,8 @@ class AppLocalizationsKo extends AppLocalizations {
       '헬퍼 서비스를 사용할 수 없어 TUN 모드를 켤 수 없습니다. Myntra를 다시 설치하여 복구하세요.';
 
   @override
-  String get tunAuthorizationFailed => 'TUN 권한을 얻지 못해 끄기로 되돌렸습니다.';
+  String get tunAuthorizationFailed =>
+      'Myntra 코어에 관리자 권한이 없어 보호가 작동하지 않습니다. 눌러서 다시 승인하세요.';
 
   @override
   String get sudoPasswordTitle => 'sudo 비밀번호를 입력하세요';
@@ -4237,10 +4238,29 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get strictModeUnavailable =>
-      '엄격 모드를 쓰려면 Myntra 코어가 관리자 권한으로 실행되어야 합니다. 한 번 연결해 권한을 부여한 뒤 다시 시도하세요.';
+      '엄격 모드를 쓰려면 Myntra 코어에 관리자 권한이 있어야 합니다. 눌러서 승인한 뒤 엄격 모드를 다시 켜세요.';
 
   @override
   String get strictModeOffAdminPrompt => '엄격 모드를 끄려면 Myntra에 관리자 암호가 필요합니다.';
+
+  @override
+  String get coreAuthorizePrompt =>
+      '킬 스위치로 이 Mac을 보호하려면 Myntra에 관리자 암호가 필요합니다.';
+
+  @override
+  String get reauthorizeCore => '다시 승인';
+
+  @override
+  String get coreNotAuthorized =>
+      'Myntra 코어에 관리자 권한이 없습니다. \'다시 승인\'을 누르고 시스템 안내를 따르세요.';
+
+  @override
+  String get coreNeedsAdminAccount =>
+      '보호에는 관리자 계정이 필요합니다. 이 계정을 관리자로 바꾸거나 관리자 계정으로 로그인한 뒤 Myntra를 종료하고 다시 여세요.';
+
+  @override
+  String get coreNeedsApplicationsFolder =>
+      'Myntra를 종료하고 \'응용 프로그램\' 폴더로 옮긴 뒤 그곳에서 열어야 이 Mac을 보호할 수 있습니다.';
 
   @override
   String get allowDirectAdminPrompt =>

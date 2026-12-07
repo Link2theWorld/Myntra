@@ -2192,7 +2192,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get tunAuthorizationFailed =>
-      'No se pudo autorizar TUN, por lo que se desactivó.';
+      'El núcleo de Myntra no tiene permisos de administrador, así que la protección no funciona. Toca para autorizarlo de nuevo.';
 
   @override
   String get sudoPasswordTitle => 'Introduce tu contraseña para sudo';
@@ -4416,11 +4416,30 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get strictModeUnavailable =>
-      'El modo estricto necesita que el núcleo de Myntra se ejecute con permisos de administrador. Conéctate una vez para autorizarlo y vuelve a intentarlo.';
+      'El modo estricto necesita permisos de administrador para el núcleo de Myntra. Toca para autorizarlo y vuelve a activarlo.';
 
   @override
   String get strictModeOffAdminPrompt =>
       'Myntra necesita una contraseña de administrador para desactivar el modo estricto.';
+
+  @override
+  String get coreAuthorizePrompt =>
+      'Myntra necesita una contraseña de administrador para que su interruptor de corte proteja este Mac.';
+
+  @override
+  String get reauthorizeCore => 'Autorizar de nuevo';
+
+  @override
+  String get coreNotAuthorized =>
+      'El núcleo de Myntra no tiene permisos de administrador. Elige «Autorizar de nuevo» y sigue las indicaciones del sistema.';
+
+  @override
+  String get coreNeedsAdminAccount =>
+      'La protección necesita una cuenta de administrador. Haz que esta cuenta sea administradora o inicia sesión como administrador; luego sal de Myntra y vuelve a abrirlo.';
+
+  @override
+  String get coreNeedsApplicationsFolder =>
+      'Sal de Myntra, muévelo a la carpeta Aplicaciones y ábrelo desde allí para que pueda proteger este Mac.';
 
   @override
   String get allowDirectAdminPrompt =>

@@ -20,7 +20,7 @@ void main() {
         arguments = valueArguments;
         return process;
       },
-      corePath: 'FlClashCore',
+      corePath: () async => 'FlClashCore',
     );
 
     final lease = await launcher.start(
@@ -40,11 +40,32 @@ void main() {
     );
   });
 
+  test('direct launcher finds the Core anew for every start', () async {
+    final paths = ['/Applications/Myntra.app/Core', '/Library/Core'];
+    final started = <String>[];
+    final launcher = DirectCoreLauncher(
+      startProcess: (executable, _) async {
+        started.add(executable);
+        return _FakeProcess(pid: 42, exitCode: Future.value(0));
+      },
+      corePath: () async => paths.removeAt(0),
+    );
+
+    for (var i = 0; i < 2; i++) {
+      await launcher.start(
+        sessionId: '0123456789abcdef0123456789abcdef',
+        address: 'test-address',
+      );
+    }
+
+    expect(started, ['/Applications/Myntra.app/Core', '/Library/Core']);
+  });
+
   test('direct lease reports an unconfirmed exit after timeout', () async {
     final process = _FakeProcess(pid: 42, exitCode: Completer<int>().future);
     final launcher = DirectCoreLauncher(
       startProcess: (_, _) async => process,
-      corePath: 'FlClashCore',
+      corePath: () async => 'FlClashCore',
     );
     final lease = await launcher.start(
       sessionId: '0123456789abcdef0123456789abcdef',
@@ -62,7 +83,7 @@ void main() {
     final process = _FakeProcess(pid: 42, exitCode: exitCode.future);
     final launcher = DirectCoreLauncher(
       startProcess: (_, _) async => process,
-      corePath: 'FlClashCore',
+      corePath: () async => 'FlClashCore',
     );
     final lease = await launcher.start(
       sessionId: '0123456789abcdef0123456789abcdef',
