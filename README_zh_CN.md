@@ -81,6 +81,33 @@ hysteria2://password@example.com:443#东京-UDP
 Hysteria2（`hy2://`、`hysteria2://`）、TUIC、VLESS、VMess、Trojan、Shadowsocks、AnyTLS 和 SOCKS 链接也都能用。
 NaiveProxy 节点和它的 UDP 节点填同一个服务器地址，Myntra 会自动配对。
 
+## 常见问题
+
+### 怎么防止 AI Agent 泄露我的真实 IP？
+
+在连着 Myntra 的电脑上、用标准用户账户运行 Agent。Claude Code、Codex、Cursor 或者脚本就算无视代理设置、绑定物理网卡、
+自己开 UDP 套接字，不走隧道的包照样被防火墙丢掉。
+
+### Myntra 能防 DNS 泄露、IPv6 泄露和 WebRTC 泄露吗？
+
+能。隧道外的明文 DNS 被拦截，解析在服务端完成；IPv6 直接拒绝；WebRTC / STUN 走同一服务器上配对的 UDP 节点，
+没有就拒绝。细节见[防泄露是怎么做到的](#防泄露是怎么做到的)。
+
+### 断线或者核心崩溃了会怎样？
+
+机器保持断网。断网保护做在 Windows 筛选平台（WFP）或 pf 里，不在 App 里，所以核心崩了它还在，从开机一直守到
+Myntra 接手。
+
+### Myntra 是 VPN 吗？需要自己的服务器吗？
+
+它是代理客户端，用 TUN 接管全部流量，效果上相当于带断网保护的全局 VPN。它不提供服务器：你需要一台 NaiveProxy
+服务器，最好在同一台机器上再开一个 Hysteria2 或 TUIC 节点承载 UDP。
+
+### 和 FlClash 等 Clash 客户端有什么不同？
+
+Myntra 从 FlClash 分叉而来，只做一件事。没有系统代理模式，TUN 和严格路由关不掉，漏出 TUN 的流量被防火墙拦下，
+局域网默认拦截，NaiveProxy 内置。
+
 ## 禁止用途
 
 Myntra 只为个人在自己的电脑上保护隐私而做。以下用途一律禁止：
@@ -96,13 +123,14 @@ Myntra 只为个人在自己的电脑上保护隐私而做。以下用途一律�
 
 ## 下载
 
-目前还没有发布正式版本，请按下面的步骤从源码构建。正式版本发布后会出现在
-[GitHub Releases](https://github.com/Link2theWorld/Myntra/releases)。
+到 [GitHub Releases](https://github.com/Link2theWorld/Myntra/releases/latest) 下载最新版本。
 
-| 平台 | 状态 |
+| 平台 | 文件 |
 | --- | --- |
-| Windows 10 及以上，x64 | 可构建安装包（`.exe`）和便携版（`.zip`）；正在用真实服务器测试。 |
-| macOS 12 及以上 | 已用 pf 实现断网保护；构建尚未验证。 |
+| Windows 10 及以上，x64 或 ARM64 | `Myntra-<版本>-windows-<架构>-setup.exe`，或 `-portable.zip` 便携版 |
+| macOS 12 及以上，Apple 芯片或 Intel | `Myntra-<版本>-macos-arm64.dmg` 或 `-macos-amd64.dmg` |
+
+Windows 优先用安装包，便携版少了哪些保护见[局限](#局限)。每个版本都附带 `SHA256SUMS` 文件和它的签名。
 
 ## 从源码构建
 
