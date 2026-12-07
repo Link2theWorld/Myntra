@@ -134,6 +134,11 @@ class Preferences {
     await preferences?.setString('$panelLineRegionKey.$serverId', region);
   }
 
+  Future<void> clearPanelLineRegion(String serverId) async {
+    final preferences = await _store.value;
+    await preferences?.remove('$panelLineRegionKey.$serverId');
+  }
+
   Future<void> saveShareState(SharedState shareState) async {
     final preferences = await _store.value;
     await preferences?.setString('sharedState', json.encode(shareState));

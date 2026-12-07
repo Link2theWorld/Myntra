@@ -209,7 +209,9 @@ String? _firewallReminder(
   if (blocked.isEmpty) {
     return null;
   }
-  final rules = blocked.map((line) => '${line.port}/${line.network}').join('、');
+  final rules = blocked
+      .map((line) => '${line.port}/${line.network}')
+      .join(appLocalizations.panelRuleListSeparator);
   return blocked.any((line) => line.firewall == 'unknown')
       ? appLocalizations.panelLinesFirewallUnknown(rules)
       : appLocalizations.panelLinesFirewallClosed(rules);
@@ -225,24 +227,22 @@ class _PanelServerBody extends ConsumerStatefulWidget {
   ConsumerState<_PanelServerBody> createState() => _PanelServerBodyState();
 }
 
-class _PanelServerBodyState extends ConsumerState<_PanelServerBody> {
-  static const _visitorsRefresh = Duration(seconds: 30);
-
-  late final Timer _timer;
+class _PanelServerBodyState extends ConsumerState<_PanelServerBody>
+    with WidgetsBindingObserver, ActivePollingMixin<_PanelServerBody> {
+  @override
+  Duration get pollInterval => const Duration(seconds: 30);
 
   @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(
-      _visitorsRefresh,
-      (_) => ref.invalidate(panelVisitorsProvider(widget.server.id)),
-    );
-  }
+  bool get pollOnStart => false;
 
   @override
-  void dispose() {
-    _timer.cancel();
-    super.dispose();
+  Future<void> poll(PollGuard isCurrent) {
+    final provider = panelVisitorsProvider(widget.server.id);
+    final visitors = ref.read(provider);
+    if (!visitors.hasValue || visitors.isLoading) {
+      return Future.value();
+    }
+    return ref.refresh(provider.future);
   }
 
   @override
@@ -270,6 +270,7 @@ class _PanelServerBodyState extends ConsumerState<_PanelServerBody> {
                     server: server,
                     overview: overview,
                     lines: lines.value,
+                    visitors: visitors.value,
                   ),
                 ),
               if (sshPasswordLogin == 'on')
@@ -378,11 +379,15 @@ class _Overview extends StatelessWidget {
     required this.server,
     required this.overview,
     required this.lines,
+    required this.visitors,
   });
 
   final PanelServer server;
   final PanelOverview overview;
   final List<PanelLine>? lines;
+
+  /// Fresher than the status, whose counts and traffic sum these visitors.
+  final List<PanelVisitor>? visitors;
 
   String _xray(AppLocalizations appLocalizations, PanelEngine engine) {
     if (!engine.binaryFound && !engine.running) {
@@ -418,6 +423,13 @@ class _Overview extends StatelessWidget {
     final error = TextStyle(color: context.colorScheme.error);
     Widget value(String text, {TextStyle? style}) =>
         Text(text, style: secondary.merge(style));
+    final (totalUp, totalDown) = switch (visitors) {
+      final visitors? => (
+        visitors.fold(0, (sum, visitor) => sum + visitor.usedUp),
+        visitors.fold(0, (sum, visitor) => sum + visitor.usedDown),
+      ),
+      null => (status.totalUp, status.totalDown),
+    };
     final startedAt = status.panelStartedAt;
     final footer = [
       if (startedAt != null)
@@ -456,14 +468,17 @@ class _Overview extends StatelessWidget {
         ),
         DecorationListItem(
           title: Text(appLocalizations.panelVisitors),
-          trailing: value(
-            '${status.activeClientCount} / ${status.clientCount}',
-          ),
+          trailing: value(switch (visitors) {
+            final visitors? =>
+              '${visitors.where((visitor) => visitor.isEnabled).length} / '
+                  '${visitors.length}',
+            null => '${status.activeClientCount} / ${status.clientCount}',
+          }),
         ),
         DecorationListItem(
           title: Text(appLocalizations.totalTraffic),
           trailing: value(
-            '↑ ${status.totalUp.traffic.show}  ↓ ${status.totalDown.traffic.show}',
+            '↑ ${totalUp.traffic.show}  ↓ ${totalDown.traffic.show}',
           ),
         ),
       ],

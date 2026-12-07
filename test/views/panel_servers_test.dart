@@ -230,7 +230,7 @@ void main() {
 
     expect(find.text('3 · 2 on · 1 via an exit'), findsOneWidget);
     final reminder = find.textContaining(
-      'does not let these ports in: 443/tcp、8443/udp.',
+      'does not let these ports in: 443/tcp, 8443/udp.',
     );
     expect(reminder, findsOneWidget);
     expect(find.textContaining('2053/tcp'), findsNothing);
@@ -244,6 +244,50 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
     await tester.pumpAndSettle();
     expect(visitorLoads(), loads + 1);
+  });
+
+  testWidgets('the visitor count and total traffic follow the visitor list, '
+      'which reloads only while the page is in view', (tester) async {
+    panels.visitors = const [
+      PanelVisitor(id: 3, name: 'Alice', usedUp: 1024, usedDown: 2048),
+      PanelVisitor(id: 4, name: 'Bob', disabled: 'manual', usedUp: 1024),
+    ];
+    await pumpProfiles(tester, servers: const [_tokyo]);
+    tester.view.physicalSize = const Size(900, 1600);
+
+    await tester.tap(find.text('Tokyo'));
+    await tester.pumpAndSettle();
+
+    String traffic(int up, int down) =>
+        '↑ ${up.traffic.show}  ↓ ${down.traffic.show}';
+    expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.text(traffic(2048, 2048)), findsOneWidget);
+
+    panels.visitors = const [
+      PanelVisitor(
+        id: 3,
+        name: 'Alice',
+        disabled: 'quota',
+        usedUp: 4096,
+        usedDown: 2048,
+      ),
+      PanelVisitor(id: 4, name: 'Bob', disabled: 'manual', usedUp: 1024),
+    ];
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+
+    expect(find.text('0 / 2'), findsOneWidget);
+    expect(find.text(traffic(5120, 2048)), findsOneWidget);
+
+    int visitorLoads() => panels.calls.where((c) => c == 'visitors').length;
+    await tester.tap(find.text('Alice'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PanelVisitorView), findsOneWidget);
+    final loads = visitorLoads();
+    await tester.pump(const Duration(seconds: 90));
+    await tester.pumpAndSettle();
+
+    expect(visitorLoads(), loads);
   });
 
   testWidgets('empty profiles screen on desktop leads with the one-step hint', (

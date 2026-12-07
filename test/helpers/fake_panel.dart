@@ -213,7 +213,12 @@ class FakePanelApi extends Fake implements PanelApi {
 
   @override
   Future<void> setLineEnabled(int id, bool enabled) =>
-      _answer('line $id $enabled', () {});
+      _answer('line $id $enabled', () {
+        _panels.lines = [
+          for (final item in _panels.lines)
+            item.id == id ? item.copyWith(enabled: enabled) : item,
+        ];
+      });
 
   @override
   Future<List<PanelVisitor>> visitors() =>
@@ -361,11 +366,29 @@ class FakePanelApi extends Fake implements PanelApi {
 
   @override
   Future<void> deleteLine(int id) => _change('deleteLine $id', null, () {
-    _panels.lines = [
-      for (final item in _panels.lines)
-        if (item.id != id) item,
-    ];
+    _panels
+      ..lines = [
+        for (final item in _panels.lines)
+          if (item.id != id) item,
+      ]
+      ..visitors = [
+        for (final item in _panels.visitors)
+          item.copyWith(lineIds: _without(item.lineIds, id)),
+      ]
+      ..rules = _panels.rules.copyWith(
+        rules: [
+          for (final item in _panels.rules.rules)
+            item.copyWith(lineIds: _without(item.lineIds, id)),
+        ],
+      );
   });
+
+  static List<int>? _without(List<int>? ids, int id) => ids == null
+      ? null
+      : [
+          for (final item in ids)
+            if (item != id) item,
+        ];
 
   PanelVisitor _visitorFrom(int id, PanelVisitorInput input) =>
       (_panels.visitors.where((item) => item.id == id).firstOrNull ??
@@ -399,10 +422,17 @@ class FakePanelApi extends Fake implements PanelApi {
   @override
   Future<void> deleteVisitor(int id) => _change('deleteVisitor $id', null, () {
     _panels.deletedVisitors.add(id);
-    _panels.visitors = [
-      for (final item in _panels.visitors)
-        if (item.id != id) item,
-    ];
+    _panels
+      ..visitors = [
+        for (final item in _panels.visitors)
+          if (item.id != id) item,
+      ]
+      ..rules = _panels.rules.copyWith(
+        rules: [
+          for (final item in _panels.rules.rules)
+            item.copyWith(clientIds: _without(item.clientIds, id)),
+        ],
+      );
   });
 
   @override
@@ -521,10 +551,35 @@ class FakePanelApi extends Fake implements PanelApi {
   @override
   Future<void> deleteExit(int id, {bool unlink = false}) =>
       _change('deleteExit $id${unlink ? ' unlink' : ''}', null, () {
-        _panels.exits = [
-          for (final item in _panels.exits)
-            if (item.id != id) item,
-        ];
+        _panels
+          ..exits = [
+            for (final item in _panels.exits)
+              if (item.id != id)
+                item.nextId == id ? item.copyWith(nextId: null) : item,
+          ]
+          ..lines = [
+            for (final item in _panels.lines)
+              item.exitId == id ? item.copyWith(exitId: null) : item,
+          ]
+          ..visitors = [
+            for (final item in _panels.visitors)
+              item.exitId == id ? item.copyWith(exitId: null) : item,
+          ]
+          ..rules = PanelRules(
+            rules: [
+              for (final item in _panels.rules.rules)
+                item.exitId == id
+                    ? item.copyWith(
+                        enabled: false,
+                        action: 'direct',
+                        exitId: null,
+                      )
+                    : item,
+            ],
+            fallbackExitId: _panels.rules.fallbackExitId == id
+                ? null
+                : _panels.rules.fallbackExitId,
+          );
       });
 
   PanelRouting get _routing => PanelRouting(
