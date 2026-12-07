@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.10 (2026-12-07)
+
+**Features**
+
+- **macos** The macOS disk images are signed with a Developer ID and notarized, so macOS opens them without a security warning (f5d18b1)
+
 ## v0.9.9 (2026-12-07)
 
 **Breaking Changes**
