@@ -171,11 +171,13 @@ class _StatusCardState extends ConsumerState<StatusCard>
         ? ref.watch(coreGuardStateProvider)
         : GuardState.off;
     final authorization = ref.watch(authorizedTunEnableProvider);
+    final unprotected = ref.watch(unprotectedProvider);
     final unauthorized =
-        state == GuardState.exposed &&
-        system.isDesktop &&
-        !ref.watch(safeModeProvider) &&
-        authorization != TunAuthorizationState.authorized;
+        authorization != TunAuthorizationState.authorized &&
+        (unprotected && authorization != TunAuthorizationState.none ||
+            state == GuardState.exposed &&
+                system.isDesktop &&
+                !ref.watch(safeModeProvider));
     final askAgain = unauthorized && authorization.canAskAgain;
     final blocker = unauthorized
         ? authorization.blocker(appLocalizations)
@@ -204,7 +206,7 @@ class _StatusCardState extends ConsumerState<StatusCard>
         colors.ink,
       ),
       GuardState.exposed => (
-        AppGlyphs.lockOpen,
+        AppGlyphs.warning,
         appLocalizations.guardExposed,
         appLocalizations.guardExposedDesc,
         colors.danger,
@@ -219,6 +221,12 @@ class _StatusCardState extends ConsumerState<StatusCard>
         AppGlyphs.lockOpen,
         appLocalizations.protectionPaused,
         appLocalizations.protectionPausedDesc,
+        colors.danger,
+      ),
+      GuardState.off when unprotected => (
+        AppGlyphs.warning,
+        appLocalizations.guardOff,
+        appLocalizations.guardOffUnprotectedDesc,
         colors.danger,
       ),
       GuardState.off => (

@@ -4368,6 +4368,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Une fois connecté, tout le trafic ne sortira que par le tunnel.';
 
   @override
+  String get guardOffUnprotectedDesc =>
+      'Myntra ne prend pas le trafic en charge : il peut sortir directement, hors du tunnel. Connectez-vous pour reprendre la protection, ou suspendez la protection si vous voulez sortir en direct.';
+
+  @override
   String get pauseProtection => 'Suspendre la protection';
 
   @override

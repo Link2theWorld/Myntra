@@ -1243,6 +1243,7 @@
   "guardBlockedDesc": "隧道还没就绪，先拦下所有流量。",
   "guardExposedDesc": "断网保护没有生效，流量可能绕过隧道。",
   "guardOffDesc": "连接后，所有流量都只能经隧道出去。",
+  "guardOffUnprotectedDesc": "Myntra 没有接管流量，流量可能直接连出、不经过隧道。点「连接」恢复保护；有意直连请先暂停保护。",
   "pauseProtection": "暂停保护",
   "pauseProtectionTitle": "暂停保护？",
   "pauseProtectionDesc": "暂停期间 Myntra 不拦截任何流量，开机也不拦，网络直接连出，真实 IP 可见。关掉开关或点「连接」即恢复。不暂停时，开机后在 Myntra 接手之前只放行局域网白名单里的设备。",

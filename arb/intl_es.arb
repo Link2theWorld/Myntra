@@ -1243,6 +1243,7 @@
   "guardBlockedDesc": "El túnel no está listo, así que se retiene todo el tráfico.",
   "guardExposedDesc": "El interruptor de corte no funciona. El tráfico puede saltarse el túnel.",
   "guardOffDesc": "Al conectarte, todo el tráfico solo podrá salir por el túnel.",
+  "guardOffUnprotectedDesc": "Myntra no está llevando el tráfico, así que puede salir directamente, fuera del túnel. Conéctate para reanudar la protección o pausa la protección si quieres salir en directo.",
   "pauseProtection": "Pausar la protección",
   "pauseProtectionTitle": "¿Pausar la protección?",
   "pauseProtectionDesc": "Mientras está en pausa, Myntra no bloquea nada, ni siquiera al arrancar: el tráfico sale directamente y tu IP real es visible. Desactívalo o conéctate para reanudar. Si no, tras el arranque solo se puede llegar a los dispositivos de la lista permitida de la red local hasta que Myntra tome el control.",

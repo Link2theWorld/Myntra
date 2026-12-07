@@ -103,6 +103,7 @@ TrayState trayState(Ref ref) {
     monochromeTrayIcon: appSetting.monochromeTrayIcon,
     guardState: ref.watch(coreGuardStateProvider),
     protectionPaused: appSetting.protectionPaused,
+    unprotected: ref.watch(unprotectedProvider),
     strict: ref.watch(strictHoldsProvider),
     safeMode: safeMode,
     hotKeys: hotKeys,
@@ -116,6 +117,17 @@ bool strictOpened(Ref ref) =>
     !ref.watch(isStartProvider) &&
     ref.watch(coreStatusProvider) == CoreStatus.connected &&
     ref.watch(coreGuardStateProvider) == GuardState.off;
+
+/// Off the TUN without the pause the user chose. A strict block holding a
+/// stopped run lets nothing out, and before init the start-up run is undecided.
+@riverpod
+bool unprotected(Ref ref) =>
+    system.isDesktop &&
+    !ref.watch(safeModeProvider) &&
+    ref.watch(initProvider) &&
+    !ref.watch(isStartProvider) &&
+    !ref.watch(strictHoldsProvider) &&
+    !ref.watch(appSettingProvider.select((state) => state.protectionPaused));
 
 Map<HotAction, HotKeyAction> _trayHotKeys(Ref ref) {
   final failures = ref.watch(hotKeyFailuresProvider);

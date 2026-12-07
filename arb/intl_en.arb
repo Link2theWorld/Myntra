@@ -1429,6 +1429,7 @@
   "guardBlockedDesc": "The tunnel isn't ready, so everything is held back.",
   "guardExposedDesc": "The kill switch isn't working. Traffic may bypass the tunnel.",
   "guardOffDesc": "Once connected, all traffic can only leave through the tunnel.",
+  "guardOffUnprotectedDesc": "Myntra isn't carrying traffic, so it may go out directly, outside the tunnel. Connect to protect it again, or pause protection if you mean to go direct.",
   "pauseProtection": "Pause protection",
   "pauseProtectionTitle": "Pause protection?",
   "pauseProtectionDesc": "While paused, Myntra blocks nothing, not even at startup: traffic goes out directly and your real IP shows. Turn it off or connect to resume. Otherwise, after startup only devices on the LAN allowlist are reachable until Myntra takes over.",

@@ -4364,6 +4364,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Al conectarte, todo el tráfico solo podrá salir por el túnel.';
 
   @override
+  String get guardOffUnprotectedDesc =>
+      'Myntra no está llevando el tráfico, así que puede salir directamente, fuera del túnel. Conéctate para reanudar la protección o pausa la protección si quieres salir en directo.';
+
+  @override
   String get pauseProtection => 'Pausar la protección';
 
   @override

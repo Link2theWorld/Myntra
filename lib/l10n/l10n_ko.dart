@@ -4188,6 +4188,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get guardOffDesc => '연결하면 모든 트래픽은 터널을 통해서만 나갑니다.';
 
   @override
+  String get guardOffUnprotectedDesc =>
+      'Myntra가 트래픽을 맡고 있지 않아 트래픽이 터널을 거치지 않고 바로 나갈 수 있습니다. 연결하면 보호를 다시 시작합니다. 직접 연결하려면 보호를 일시 중지하세요.';
+
+  @override
   String get pauseProtection => '보호 일시 중지';
 
   @override
