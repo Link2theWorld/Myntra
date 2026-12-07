@@ -269,6 +269,39 @@ void main() {
       expect(tester.takeException(), null);
     });
 
+    testWidgets('auto-repeat does not replace the recorded shortcut', (
+      tester,
+    ) async {
+      final container = _containerFor(tester);
+      await _pumpView(tester, container);
+      await tester.tap(find.text(HotAction.view.label));
+      await tester.pumpAndSettle();
+      expect(find.byType(HotKeyRecorder), findsOneWidget);
+
+      const control = LogicalKeyboardKey.controlLeft;
+      const key = LogicalKeyboardKey.keyA;
+      final save = currentAppLocalizations.save;
+      await tester.sendKeyDownEvent(control);
+      await tester.sendKeyDownEvent(key);
+      await tester.sendKeyUpEvent(control);
+      await tester.pumpAndSettle();
+      final canSaveBeforeRepeat = _button(tester, save).onPressed != null;
+
+      await tester.sendKeyRepeatEvent(key);
+      await tester.sendKeyUpEvent(key);
+      await tester.pumpAndSettle();
+
+      expect(canSaveBeforeRepeat, isTrue);
+      expect(_button(tester, save).onPressed, isNotNull);
+      await tester.tap(find.text(save));
+      await tester.pumpAndSettle();
+
+      final stored = container.read(hotKeyActionsProvider).single;
+      expect(stored.action, HotAction.view);
+      expect(stored.key, _keyA);
+      expect(stored.modifiers, {KeyboardModifier.control});
+    }, timeout: const Timeout(Duration(seconds: 15)));
+
     testWidgets('save stores a modifier plus key combination', (tester) async {
       final container = _containerFor(tester);
       await _pumpRecorder(
