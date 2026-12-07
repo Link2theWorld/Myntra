@@ -343,13 +343,15 @@ class PanelAdmin extends _$PanelAdmin {
       ..invalidate(panelAttackersProvider),
   );
 
-  /// The public host and subscription prefix are in every share link.
+  /// The public host and subscription prefix are in every share link, and a
+  /// new time zone moves each monthly visitor's next reset.
   Future<PanelSettings> updateSettings(String id, PanelSettings settings) =>
       _change(id, (api) => api.updateSettings(settings), () {
         ref
           ..invalidate(panelSettingsProvider(id))
           ..invalidate(panelShareProvider)
-          ..invalidate(panelReachStatusProvider(id));
+          ..invalidate(panelReachStatusProvider(id))
+          ..invalidate(panelVisitorsProvider(id));
       });
 
   Future<PanelTrafficPolicy> updateTrafficPolicy(

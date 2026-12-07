@@ -2727,5 +2727,310 @@
   "panelAttackLookup": "Look up where attack sources are from and their abuse contacts",
   "panelAttackLookupDisclosure": "Attack records come from this server's own logs and need no network access. With this on, the panel also finds out which country and network each source belongs to, and where to report it. Lookups use the public RDAP service of the regional internet registries: the panel connects to IANA (data.iana.org) and to registries such as APNIC, ARIN, RIPE NCC, LACNIC and AFRINIC, and sends them the attackers' IP addresses; they also see this server's address. No other third party is involved, and nothing goes through the Mintyx project's servers.",
   "panelAttackCopyIp": "Copy IP",
-  "panelAttackReportNoMailApp": "No mail app opened the report. Copy everything and paste it into your mail instead."
+  "panelAttackReportNoMailApp": "No mail app opened the report. Copy everything and paste it into your mail instead.",
+  "panelAppCategoryWeb": "Web servers",
+  "panelAppCategoryContainer": "Containers",
+  "panelAppCategoryTools": "Tools",
+  "panelAppDescNginx": "A web server that also works as a reverse proxy. Uses port 80 once installed.",
+  "panelAppDescCaddy": "An easy-to-configure web server that gets HTTPS certificates by itself. Uses port 80 once installed.",
+  "panelAppDescDocker": "Runs ready-made services in containers.",
+  "panelAppDescVnstat": "Keeps daily and monthly traffic totals for the whole server.",
+  "panelAppDescIperf3": "Measures the bandwidth between this server and another machine.",
+  "panelAppDescHtop": "Shows CPU, memory and process usage in a terminal.",
+  "panelAppStatusNotInstalled": "Not installed",
+  "panelAppStatusInstalled": "Installed",
+  "panelAppStatusStopped": "Stopped",
+  "panelAppStatusFailed": "Failed to start",
+  "panelAppVersion": "Version",
+  "panelAppInstall": "Install",
+  "panelAppUninstall": "Uninstall",
+  "panelAppStart": "Start",
+  "panelAppStop": "Stop",
+  "panelAppBusyInstall": "Installing…",
+  "panelAppBusyRemove": "Uninstalling…",
+  "panelAppBusyStart": "Starting…",
+  "panelAppBusyStop": "Stopping…",
+  "panelAppBusyRestart": "Restarting…",
+  "panelAppDoneInstall": "{name} is installed",
+  "@panelAppDoneInstall": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppDoneRemove": "{name} was uninstalled",
+  "@panelAppDoneRemove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppDoneStart": "{name} was started",
+  "@panelAppDoneStart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppDoneStop": "{name} was stopped",
+  "@panelAppDoneStop": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppDoneRestart": "{name} was restarted",
+  "@panelAppDoneRestart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppFailedInstall": "Installing {name} failed",
+  "@panelAppFailedInstall": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppFailedRemove": "Uninstalling {name} failed",
+  "@panelAppFailedRemove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppFailedStart": "Starting {name} failed",
+  "@panelAppFailedStart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppFailedStop": "Stopping {name} failed",
+  "@panelAppFailedStop": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppFailedRestart": "Restarting {name} failed",
+  "@panelAppFailedRestart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppStopConfirm": "Stop {name}? It will not start at boot either, until you start it again.",
+  "@panelAppStopConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppRemoveConfirm": "Uninstall {name}? The program is removed from the server; its configuration files stay.",
+  "@panelAppRemoveConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppUnsupported": "Apps cannot be managed on this server",
+  "panelAppUnsupportedOs": "The panel is not running on Linux.",
+  "panelAppUnsupportedRoot": "The panel is not running as root, so it cannot install software.",
+  "panelAppUnsupportedSystemd": "This server does not use systemd.",
+  "panelAppUnsupportedApt": "Only apt-based systems (Debian, Ubuntu) are supported for now.",
+  "panelAppPortTaken": "Port {port} is already in use, perhaps by a line or other software. Free it before installing.",
+  "@panelAppPortTaken": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "panelAppJobBusy": "The previous action is still running. Try again when it finishes.",
+  "panelAppStateChanged": "The app changed in the meantime. Check its status and try again.",
+  "panelAppSource": "Packages come from the system's own package sources (apt). The server downloads them itself; no third party is involved.",
+  "panelAppLog": "Command output",
+  "panelAppLastAction": "Last action",
+  "panelAuditEmpty": "Nothing recorded yet",
+  "panelAuditLoadMore": "Load earlier entries",
+  "panelAuditNoMore": "No earlier entries",
+  "panelAuditByToken": "Token: {name}",
+  "@panelAuditByToken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAuditByCli": "Server command line",
+  "panelAuditByServer": "On the server",
+  "panelAuditActionSetup": "Admin account created",
+  "panelAuditActionLoginOk": "Signed in",
+  "panelAuditActionLoginFail": "Failed sign-in",
+  "panelAuditActionLogout": "Signed out",
+  "panelAuditActionPasswordChange": "Password changed",
+  "panelAuditActionPasswordReset": "Password reset on the server",
+  "panelAuditActionTotpEnable": "Turned on two-step sign-in",
+  "panelAuditActionTotpDisable": "Turned off two-step sign-in",
+  "panelAuditActionTokenCreate": "Made an API token",
+  "panelAuditActionTokenRevoke": "Revoked an API token",
+  "panelAuditActionTokenRefused": "Refused a token's call",
+  "panelAuditActionApiCall": "API call with a token",
+  "panelAuditActionFirewallOpen": "Opened a line's port in the firewall",
+  "panelAuditActionFirewallOpenFail": "Could not open a port in the firewall",
+  "panelAuditActionFirewallClose": "Closed a line's port in the firewall",
+  "panelAuditActionFirewallCloseFail": "Could not close a port in the firewall",
+  "panelAuditActionLineCreate": "Line created",
+  "panelAuditActionLineUpdate": "Line changed",
+  "panelAuditActionLineDelete": "Line deleted",
+  "panelAuditActionLineEnable": "Line switched on",
+  "panelAuditActionLineDisable": "Line switched off",
+  "panelAuditActionPortFree": "Program holding a port stopped",
+  "panelAuditActionLineCoverSwitch": "Cover site replaced automatically",
+  "panelAuditActionClientCreate": "Visitor created",
+  "panelAuditActionClientUpdate": "Visitor changed",
+  "panelAuditActionClientDelete": "Visitor deleted",
+  "panelAuditActionClientDisable": "Visitor paused",
+  "panelAuditActionClientEnable": "Visitor resumed",
+  "panelAuditActionClientResetTraffic": "Visitor data reset",
+  "panelAuditActionClientRotate": "Visitor keys replaced",
+  "panelAuditActionClientCycleReset": "Visitor data reset for the month",
+  "panelAuditActionClientRemoteLineCreate": "Line from another server merged",
+  "panelAuditActionClientRemoteLineUpdate": "Merged line changed",
+  "panelAuditActionClientRemoteLineDelete": "Merged line removed",
+  "panelAuditActionExitCreate": "Exit added",
+  "panelAuditActionExitUpdate": "Exit changed",
+  "panelAuditActionExitDelete": "Exit deleted",
+  "panelAuditActionRoutingUpdate": "Routes rewired",
+  "panelAuditActionRuleCreate": "Routing rule added",
+  "panelAuditActionRuleUpdate": "Routing rule changed",
+  "panelAuditActionRuleDelete": "Routing rule deleted",
+  "panelAuditActionRuleReorder": "Routing rules reordered",
+  "panelAuditActionRuleFallback": "Fallback exit changed",
+  "panelAuditActionEngineRestart": "Engine restarted",
+  "panelAuditActionSettingsUpdate": "Settings changed",
+  "panelAuditActionSettingsTraffic": "Traffic rules changed",
+  "panelAuditActionSettingsConnection": "Connection timeouts changed",
+  "panelAuditActionReachConfigure": "Reachability check settings changed",
+  "panelAuditActionReachCheck": "Reachability checked by hand",
+  "panelAuditActionReachTestEmail": "Test email sent",
+  "panelAuditActionAttackConfigure": "Attack origin lookup changed",
+  "panelAuditActionAttackClear": "Attack records cleared",
+  "panelAuditActionAppInstall": "App installed",
+  "panelAuditActionAppInstallFail": "App install failed",
+  "panelAuditActionAppRemove": "App uninstalled",
+  "panelAuditActionAppRemoveFail": "App uninstall failed",
+  "panelAuditActionAppStart": "App started",
+  "panelAuditActionAppStartFail": "App start failed",
+  "panelAuditActionAppStop": "App stopped",
+  "panelAuditActionAppStopFail": "App stop failed",
+  "panelAuditActionAppRestart": "App restarted",
+  "panelAuditActionAppRestartFail": "App restart failed",
+  "panelSettingsGeneral": "Connection & subscriptions",
+  "panelSettingsPublicHost": "Public address",
+  "panelSettingsPublicHostTip": "The domain or IP clients use to reach this server. It goes into share links.",
+  "panelSettingsSubscriptionBaseUrl": "Subscription URL prefix",
+  "panelSettingsSubscriptionBaseUrlTip": "The start of every subscription URL, such as https://example.com:8443. Leave empty to derive it from the address the panel is reached at.",
+  "panelSettingsRegion": "Server location",
+  "panelSettingsRegionTip": "Shown for this server on the route graph, and used to pick a cover site for new REALITY lines.",
+  "panelSettingsRegionAuto": "Not sure (pick automatically)",
+  "panelSettingsRegionJp": "Japan",
+  "panelSettingsRegionKr": "South Korea",
+  "panelSettingsRegionHk": "Hong Kong",
+  "panelSettingsRegionTw": "Taiwan",
+  "panelSettingsRegionSg": "Singapore",
+  "panelSettingsRegionUs": "United States",
+  "panelSettingsRegionEu": "Europe",
+  "panelSettingsRegionOther": "Elsewhere",
+  "panelSettingsTimeZone": "Time zone",
+  "panelSettingsTimeZoneTip": "Visitors' monthly data resets happen at midnight in this time zone. Changing it moves each visitor's next reset to midnight in the new zone without clearing usage.",
+  "panelSettingsPublicHostInvalid": "Enter a domain or IP address, without a scheme or port",
+  "panelSettingsSubscriptionBaseUrlInvalid": "Enter an http:// or https:// address with a host and no query, such as https://example.com:8443",
+  "panelSettingsTimeZoneInvalid": "Choose a time zone the server recognizes, such as Asia/Shanghai",
+  "panelSettingsNotSet": "Not set",
+  "panelSettingsTraffic": "Traffic rules",
+  "panelSettingsTrafficTip": "These apply to every line. Saving restarts Xray with the new rules, which briefly drops open connections.",
+  "panelSettingsBlockChina": "Block traffic to mainland China",
+  "panelSettingsBlockChinaTip": "Matches geosite:cn and geoip:cn, so which sites are blocked depends on the geo files Xray reads.",
+  "panelSettingsBlockBitTorrent": "Block BitTorrent",
+  "panelSettingsBlockBitTorrentTip": "BitTorrent is what most often draws copyright complaints to a server.",
+  "panelSettingsBlockIpv6": "Block IPv6 destinations",
+  "panelSettingsBlockIpv6Tip": "No IPv6 address is let through.",
+  "panelSettingsIpv4Only": "Connect out over IPv4 only",
+  "panelSettingsIpv4OnlyTip": "This server and the exits it dials connect over IPv4 only and resolve names to IPv4 addresses. Sites with only IPv6 addresses will not open.",
+  "panelSettingsDnsServers": "DNS servers",
+  "panelSettingsDnsServersTip": "Xray resolves names with these while IPv4 only is on. One per line, such as https+local://1.1.1.1/dns-query, tcp://8.8.8.8:53 or an IP address; up to 8.",
+  "panelSettingsDnsDefault": "Use the defaults",
+  "panelSettingsDnsInvalid": "Not a valid DNS server address: {server}",
+  "@panelSettingsDnsInvalid": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "panelSettingsDnsDuplicate": "Listed twice: {server}",
+  "@panelSettingsDnsDuplicate": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "panelSettingsDnsTooMany": "Enter at most 8 DNS servers",
+  "panelSettingsDnsRequired": "Enter at least one DNS server while IPv4 only is on",
+  "panelSettingsDnsCount": "{count, plural, =1{1 server} other{{count} servers}}",
+  "@panelSettingsDnsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelSettingsConnection": "Connection timeouts",
+  "panelSettingsConnectionTip": "These apply to every line. Saving restarts Xray, which briefly drops open connections.",
+  "panelSettingsConnIdle": "Idle timeout",
+  "panelSettingsConnIdleTip": "How many seconds a connection may carry no data before it is closed. Empty uses the default of {n} seconds. Raise it if long-lived chat or game connections keep dropping; lower it to free the server's connections sooner. 10 to 86400.",
+  "@panelSettingsConnIdleTip": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "panelSettingsHandshake": "Handshake time limit",
+  "panelSettingsHandshakeTip": "How many seconds a new connection has to finish its handshake before it is closed. Empty uses Xray's default of {n} seconds. Raise it if clients on very poor networks cannot connect. 1 to 60.",
+  "@panelSettingsHandshakeTip": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "panelSettingsConnIdleRange": "Enter a number from 10 to 86400, or leave it empty",
+  "panelSettingsHandshakeRange": "Enter a number from 1 to 60, or leave it empty",
+  "panelSettingsDefaultValue": "Default ({value})",
+  "@panelSettingsDefaultValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLogEmpty": "No log lines yet",
+  "panelLogCopyAll": "Copy all"
 }
