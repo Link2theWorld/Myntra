@@ -5,6 +5,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:prism_ui/color.dart';
 
 import 'preferences.dart';
+import 'system.dart';
 import 'task.dart';
 
 typedef MigrationTransform =
@@ -288,10 +289,13 @@ List<String> _replacing(List<String> hosts, Map<String, List<String>> former) {
   ];
 }
 
-// The first-run tips explain the LAN block, new since this step.
-Config _replayTipsForTheLanBlock(Config config) => config.copyWith(
-  appSettingProps: config.appSettingProps.copyWith(homeTipsShown: false),
-);
+// Since this step the first-run tips explain the LAN block, which only the
+// desktop has.
+Config _replayTipsForTheLanBlock(Config config) => system.isDesktop
+    ? config.copyWith(
+        appSettingProps: config.appSettingProps.copyWith(homeTipsShown: false),
+      )
+    : config;
 
 bool _isV0(Map<String, Object?>? configMap) =>
     configMap?['proxiesStyle'] != null;

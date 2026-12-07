@@ -58,6 +58,15 @@ const (
 	creatorBlocked      = "True,Block"
 )
 
+type firewallCheck int
+
+const (
+	firewallUnchecked firewallCheck = iota
+	firewallChecking
+	firewallOpen
+	firewallHeld
+)
+
 var (
 	// The first WSL that takes DefaultNetworkingMode from policy, and the first
 	// that puts its NAT guests behind the Hyper-V firewall.
@@ -66,8 +75,7 @@ var (
 
 	// A recorded block can be lifted between runs, and a firewall that cannot hold
 	// NAT guests back will not start to, so each Core checks the firewall once.
-	firewallTried bool
-	firewallHeld  bool
+	firewall firewallCheck
 )
 
 type backupKey interface {
@@ -102,28 +110,69 @@ func guardWSL() error {
 		}
 	}
 
-	blocked, firewallErr := guardFirewall(backup)
-	if blocked {
+	answer := guardFirewall()
+	switch answer {
+	case firewallHeld:
 		err = liftContainerBan(policy, backup)
-	} else {
+	case firewallOpen:
 		err = banContainers(policy, backup)
 	}
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrNoWSLGuard, err)
 	}
 	version, installed := wslVersion()
-	wsl = WSLState{Coverage: coverage(version, installed, blocked), PinnedAt: pinTime(backup)}
-	return firewallErr
+	wsl = WSLState{Coverage: coverage(version, installed, answer == firewallHeld), PinnedAt: pinTime(backup)}
+	return nil
 }
 
-func guardFirewall(backup backupKey) (bool, error) {
-	if firewallTried {
-		return firewallHeld, nil
+// PowerShell takes seconds and every guard call waits on mu, so the check runs
+// off it; until it lands, the container policy stays as it was and WSL() waits.
+func guardFirewall() firewallCheck {
+	if firewall == firewallUnchecked {
+		firewall = firewallChecking
+		wslSettling = make(chan struct{})
+		Background(func() error { return settleFirewall(checkRecordedFirewall, guardWSL) })
 	}
-	firewallTried = true
-	var err error
-	firewallHeld, err = checkFirewall(backup)
-	return firewallHeld, err
+	return firewall
+}
+
+func settleFirewall(check func() (bool, error), reguard func() error) error {
+	defer settledFirewall()
+	held, err := checkOnce(check)
+	mu.Lock()
+	defer mu.Unlock()
+	firewall = firewallOpen
+	if held {
+		firewall = firewallHeld
+	}
+	return errors.Join(err, reguard())
+}
+
+func checkOnce(check func() (bool, error)) (held bool, err error) {
+	defer func() {
+		if p := recover(); p != nil {
+			held, err = false, fmt.Errorf("%w: %v", ErrNoWSLFirewall, p)
+		}
+	}()
+	return check()
+}
+
+func settledFirewall() {
+	mu.Lock()
+	defer mu.Unlock()
+	if wslSettling != nil {
+		close(wslSettling)
+		wslSettling = nil
+	}
+}
+
+func checkRecordedFirewall() (bool, error) {
+	backup, _, err := registry.CreateKey(registry.LOCAL_MACHINE, wslBackupKey, registry.QUERY_VALUE|registry.SET_VALUE)
+	if err != nil {
+		return false, fmt.Errorf("%w: %v", ErrNoWSLFirewall, err)
+	}
+	defer backup.Close()
+	return checkFirewall(backup)
 }
 
 func checkFirewall(backup backupKey) (bool, error) {

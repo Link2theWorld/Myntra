@@ -4607,7 +4607,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeTipPurpose =>
-      'Myntra is built for computers that run AI agents: while it is connected, every connection either goes through the proxy or is blocked outright, and neither agents nor other programs can get around it. Devices on your local network are blocked by default as well: the router\'s admin page, NAS and shared folders, printers, screen casting and AirPlay. To use one, add it to the LAN allowlist in Settings › General, which says what to add.';
+      'Myntra is built for computers that run AI agents: while it is connected, every connection either goes through the proxy or is blocked outright, and neither agents nor other programs can get around it.';
+
+  @override
+  String homeTipPurposeLanBlocked(String purpose) {
+    return '$purpose Devices on your local network are blocked by default as well: the router\'s admin page, NAS and shared folders, printers, screen casting and AirPlay. To use one, add it to the LAN allowlist in Settings › General, which says what to add.';
+  }
 
   @override
   String homeTipPurposeWithWsl(String purpose) {

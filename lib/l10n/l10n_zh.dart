@@ -4318,7 +4318,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get homeTipPurpose =>
-      'Myntra 是为跑 AI agent 的电脑设计的：连接期间，所有连接要么走代理，要么被直接拦下，agent 和其他程序都绕不过去。局域网设备默认也会被拦下，比如路由器后台、NAS 和共享文件夹、打印机、投屏和 AirPlay。要用的话，在「设置」→「常规」的局域网白名单里添加，那里写了该加什么。';
+      'Myntra 是为跑 AI agent 的电脑设计的：连接期间，所有连接要么走代理，要么被直接拦下，agent 和其他程序都绕不过去。';
+
+  @override
+  String homeTipPurposeLanBlocked(String purpose) {
+    return '$purpose局域网设备默认也会被拦下，比如路由器后台、NAS 和共享文件夹、打印机、投屏和 AirPlay。要用的话，在「设置」→「常规」的局域网白名单里添加，那里写了该加什么。';
+  }
 
   @override
   String homeTipPurposeWithWsl(String purpose) {

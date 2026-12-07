@@ -90,6 +90,10 @@ const probeConfirmDelay = Duration(seconds: 1);
 
 const downloadTimeoutDuration = Duration(seconds: 20);
 
+/// A quit can wait on fetching the installed release for the Helper to keep,
+/// which only adds a release to roll back to, so a slow fetch is dropped.
+const installedReleaseTimeout = Duration(minutes: 1);
+
 /// A healthy source answers within a second; past this the outbound is down.
 const outboundIpTimeoutDuration = Duration(seconds: 6);
 

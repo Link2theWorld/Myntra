@@ -4451,7 +4451,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get homeTipPurpose =>
-      'Myntra는 AI 에이전트를 실행하는 컴퓨터를 위해 만들어졌습니다. 연결되어 있는 동안 모든 연결은 프록시를 거치거나 바로 차단되며, 에이전트도 다른 프로그램도 이를 우회할 수 없습니다. 로컬 네트워크 기기도 기본적으로 차단됩니다. 공유기 관리 페이지, NAS와 공유 폴더, 프린터, 화면 미러링, AirPlay 등이 해당됩니다. 사용하려면 설정 › 일반의 LAN 허용 목록에 추가하세요. 무엇을 추가할지는 그곳에 안내되어 있습니다.';
+      'Myntra는 AI 에이전트를 실행하는 컴퓨터를 위해 만들어졌습니다. 연결되어 있는 동안 모든 연결은 프록시를 거치거나 바로 차단되며, 에이전트도 다른 프로그램도 이를 우회할 수 없습니다.';
+
+  @override
+  String homeTipPurposeLanBlocked(String purpose) {
+    return '$purpose 로컬 네트워크 기기도 기본적으로 차단됩니다. 공유기 관리 페이지, NAS와 공유 폴더, 프린터, 화면 미러링, AirPlay 등이 해당됩니다. 사용하려면 설정 › 일반의 LAN 허용 목록에 추가하세요. 무엇을 추가할지는 그곳에 안내되어 있습니다.';
+  }
 
   @override
   String homeTipPurposeWithWsl(String purpose) {

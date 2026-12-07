@@ -4656,7 +4656,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get homeTipPurpose =>
-      'Myntra está pensado para equipos que ejecutan agentes de IA: mientras está conectado, cada conexión pasa por el proxy o se bloquea directamente, y ni los agentes ni otros programas pueden saltárselo. Los dispositivos de tu red local también se bloquean por defecto: la página de administración del router, el NAS y las carpetas compartidas, las impresoras, la transmisión de pantalla y AirPlay. Para usar alguno, añádelo a la lista permitida de la red local en Ajustes › General, donde se indica qué añadir.';
+      'Myntra está pensado para equipos que ejecutan agentes de IA: mientras está conectado, cada conexión pasa por el proxy o se bloquea directamente, y ni los agentes ni otros programas pueden saltárselo.';
+
+  @override
+  String homeTipPurposeLanBlocked(String purpose) {
+    return '$purpose Los dispositivos de tu red local también se bloquean por defecto: la página de administración del router, el NAS y las carpetas compartidas, las impresoras, la transmisión de pantalla y AirPlay. Para usar alguno, añádelo a la lista permitida de la red local en Ajustes › General, donde se indica qué añadir.';
+  }
 
   @override
   String homeTipPurposeWithWsl(String purpose) {

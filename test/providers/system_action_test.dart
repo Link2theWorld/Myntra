@@ -3,6 +3,7 @@ import 'dart:io' show ProcessResult;
 import 'dart:ui' show Brightness, Color;
 
 import 'package:fl_clash/common/app_ports.dart';
+import 'package:fl_clash/common/app_update.dart';
 import 'package:fl_clash/common/preferences.dart';
 import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/common/wsl.dart';
@@ -100,6 +101,21 @@ class _ConfirmingSystemAction extends TestSystemAction {
     asked++;
     final gate = pending;
     return gate != null ? gate.future : answer;
+  }
+}
+
+class _HandingOverCommonAction extends CommonAction {
+  final handover = Completer<bool>();
+  int installs = 0;
+
+  @override
+  Future<bool> startInstall(
+    UpdateReady download, {
+    required bool relaunch,
+    required bool unattended,
+  }) {
+    installs++;
+    return handover.future;
   }
 }
 
@@ -442,6 +458,7 @@ void main() {
       bool paused = false,
       bool strict = false,
       bool opened = false,
+      CommonAction? common,
     }) {
       action = _ConfirmingSystemAction();
       final container = ProviderContainer(
@@ -450,6 +467,7 @@ void main() {
           isStartProvider.overrideWithValue(running),
           strictHoldsProvider.overrideWithValue(strict),
           strictOpenedProvider.overrideWithValue(opened),
+          if (common != null) commonActionProvider.overrideWith(() => common),
         ],
       );
       addTearDown(container.dispose);
@@ -583,6 +601,53 @@ void main() {
       expect(action.asked, 1);
       expect(action.calls, ['cleanup', 'window', 'core', 'exit']);
     });
+
+    test('a second quit waits while the update is handed over', () async {
+      final common = _HandingOverCommonAction();
+      final systemAction = notifier(common: common);
+      final container = globalState.container;
+      container.read(commonActionProvider);
+      container.read(updateDownloadStateProvider.notifier).value =
+          const UpdateReady('v9.9.9', 'setup.exe');
+      common.deferUpdateToExit();
+      action.answer = true;
+
+      final first = systemAction.requestExit();
+      await pumpEventQueue();
+      final second = systemAction.requestExit();
+      await pumpEventQueue();
+
+      expect(action.asked, 1);
+      expect(action.calls, isEmpty);
+
+      common.handover.complete(true);
+      await Future.wait([first, second]);
+
+      expect(common.installs, 1);
+      expect(action.calls, ['cleanup', 'window', 'core', 'exit']);
+    });
+
+    test(
+      'clearing data during a handover keeps the quit from saving',
+      () async {
+        final common = _HandingOverCommonAction();
+        final systemAction = notifier(common: common);
+        final container = globalState.container;
+        container.read(commonActionProvider);
+        container.read(updateDownloadStateProvider.notifier).value =
+            const UpdateReady('v9.9.9', 'setup.exe');
+        common.deferUpdateToExit();
+        action.answer = true;
+
+        final quit = systemAction.requestExit();
+        await pumpEventQueue();
+        final cleared = systemAction.handleExit(false);
+        common.handover.complete(true);
+        await Future.wait([quit, cleared]);
+
+        expect(action.cleanupNeedSave, [false]);
+      },
+    );
   }, skip: system.isDesktop ? false : 'desktop only');
 
   group('SystemAction WSL restart offer', () {

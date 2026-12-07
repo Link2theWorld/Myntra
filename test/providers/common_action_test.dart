@@ -21,6 +21,8 @@ import '../helpers/preferences.dart';
 
 class MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
 
+class _MockWindowPort extends Mock implements WindowPort {}
+
 typedef _Install = ({String tag, bool relaunch, bool unattended});
 
 class _RecordingCommonAction extends CommonAction {
@@ -492,6 +494,15 @@ void main() {
       expect(action.installs, [
         (tag: 'v9.9.9', relaunch: false, unattended: true),
       ]);
+    });
+
+    test('a window that will not hide still lets the app quit', () async {
+      final port = windowPort = _MockWindowPort();
+      addTearDown(() => windowPort = null);
+      when(port.hide).thenAnswer((_) async => throw StateError('refused'));
+      action.deferUpdateToExit();
+
+      await expectLater(action.startDeferredUpdate(), completes);
     });
 
     test('quitting installs nothing once automatic updates are off', () async {

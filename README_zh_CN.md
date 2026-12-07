@@ -124,8 +124,12 @@ dart tool/package.dart --targets=zip      # 只出 Windows 便携版，不需要
 - 安装防火墙规则需要管理员权限，拥有同样权限的进程也能删掉它们。请用普通用户身份运行 Agent 和不可信的工具。
 - macOS 上的 pf 规则会放行 root 拥有的连接，因为核心以 root 运行。所以以 root 运行的程序能绕过断网保护。
 - 核心只听装在它旁边的 Myntra 应用的指令，靠文件认出这个应用，所以这道检查只和应用文件的权限一样牢。Windows 便携版
-  zip、装在你自己能写的目录，以及会原地自我更新的 macOS 应用，这些文件你自己就能改。在意这点的话，Windows 上请装到
-  Program Files。
+  zip、装在你自己能写的目录，以及会原地自我更新的 macOS 应用，这些文件你自己就能改。Windows 上这些文件还包括
+  Helper，它是每次开机都以 SYSTEM 身份启动的服务，所以以你的身份运行的程序，哪怕是普通用户，也能借这些文件拿到
+  SYSTEM 权限。在意这点的话，Windows 上请装到 Program Files，并且别在同一台电脑上运行便携版：批准它的管理员提示后，
+  Helper 服务就会改用便携版目录里的那一份。即便装在 Program Files，这道检查也只认得发指令的是哪个程序，认不出程序里
+  跑的是谁的代码，所以以你的身份运行的程序仍然可以把自己的代码放进 Myntra 里运行，再从那里指挥拥有管理员权限的核心。
+  macOS 上不管装在哪里，这道检查都挡不住以你的身份运行的程序。
 - 国内直连模式下，中国大陆的目标会看到你的真实 IP，这是这个模式本来的设计。介意的话请用全局模式。
 - 不开严格模式时，断开连接、退出，或者没开自动连接时启动 Myntra，流量都会直接连出，直到下次重启，而且不需要
   管理员授权。能点 Myntra 自己按钮的程序也能这么做。
@@ -139,9 +143,12 @@ dart tool/package.dart --targets=zip      # 只出 Windows 便携版，不需要
 - 从外面连进来并被接受的连接及其回包不拦。策略组里 `DIRECT` 成员的健康检查，以及隧道建立前核心下载 geodata，
   都会直接连出。
 - Windows 沙盒、接在默认交换机上的 Hyper-V 虚拟机、桥接模式的 VMware 或 VirtualBox 虚拟机不在保护范围内。
-- 不经卸载程序直接删掉 Myntra，开机拦截、严格模式和 WSL 策略都会留下；降级到没有 WSL 防护的版本，WSL 策略会留下。
-  用管理员身份先后运行 `MyntraCore.exe --release-kill-switch`（它会一并关掉严格模式）和
-  `MyntraCore.exe --remove-wsl-guard` 即可撤销。macOS 上请先关掉严格模式再删应用，或者用 `sudo` 运行应用里的
+- Windows 卸载程序会删掉 Helper 服务、撤掉拦截、关掉严格模式，并尽量把 WSL 策略和 WSL 的 Hyper-V 防火墙设置恢复成
+  Myntra 改动之前的样子，管理员之后改过的除外。不经卸载程序直接删掉 Myntra（便携版只能这样删），这些都会留下，
+  用管理员身份依次运行 `MyntraHelperService.exe uninstall`、`MyntraCore.exe --release-kill-switch`（它会一并
+  关掉严格模式）和 `MyntraCore.exe --remove-wsl-guard` 即可撤销。降级到没有 WSL 防护的版本，WSL 策略和防火墙设置
+  会留下，而旧版本撤销不了，要用管理员身份运行带 WSL 防护的版本里的 `MyntraCore.exe --remove-wsl-guard`，
+  比如它便携版里的那个。macOS 上请先关掉严格模式再删应用，或者用 `sudo` 运行应用里的
   `MyntraCore --release-kill-switch`。
 
 ## 致谢

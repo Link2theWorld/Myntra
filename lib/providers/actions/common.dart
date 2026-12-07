@@ -724,8 +724,8 @@ class CommonAction extends _$CommonAction {
     _installOnExit = false;
     final download = ref.read(updateDownloadStateProvider);
     if (download is! UpdateReady || !_autoUpdateOn) return;
-    await windowPort?.hide();
     try {
+      await windowPort?.hide();
       await startInstall(download, relaunch: false, unattended: true);
     } catch (error) {
       commonPrint.log(
@@ -868,6 +868,7 @@ class CommonAction extends _$CommonAction {
         tag: tag,
         name: updateAssetName(tag, asset),
         directory: source,
+        timeout: installedReleaseTimeout,
         keepSignedChecksums: true,
       );
     } catch (error) {
