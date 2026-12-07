@@ -257,7 +257,7 @@ class PanelAdmin extends _$PanelAdmin {
         () => _exitsChanged(id),
       );
 
-  Future<void> copyExit(String id, int exitId) =>
+  Future<PanelExit> copyExit(String id, int exitId) =>
       _change(id, (api) => api.copyExit(exitId), () => _exitsChanged(id));
 
   /// With [unlink], whatever used the exit goes straight out and rules that

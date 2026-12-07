@@ -507,16 +507,15 @@ class FakePanelApi extends Fake implements PanelApi {
       });
 
   @override
-  Future<void> copyExit(int id) => _change('copyExit $id', null, () {
+  Future<PanelExit> copyExit(int id) => _change('copyExit $id', null, () {
     final source = _panels.exits.firstWhere((item) => item.id == id);
-    _panels.exits = [
-      ..._panels.exits,
-      source.copyWith(
-        id: _panels.nextId(),
-        name: '${source.name} (2)',
-        nextId: null,
-      ),
-    ];
+    final copy = source.copyWith(
+      id: _panels.nextId(),
+      name: '${source.name} (2)',
+      nextId: null,
+    );
+    _panels.exits = [..._panels.exits, copy];
+    return copy;
   });
 
   @override

@@ -479,7 +479,10 @@ class PanelApi {
   Future<void> updateExit(int id, PanelExitInput exit) =>
       _request('PUT', 'api/exits/$id', data: exit.toJson());
 
-  Future<void> copyExit(int id) => _request('POST', 'api/exits/$id/copy');
+  Future<PanelExit> copyExit(int id) async {
+    final data = await _request('POST', 'api/exits/$id/copy');
+    return _parse(() => PanelExit.fromJson(_object(data)));
+  }
 
   /// Without [unlink] the panel refuses, with 409 `conflict` naming them, an
   /// exit that lines, exits, visitors, rules or the fallback still use.

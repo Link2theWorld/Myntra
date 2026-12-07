@@ -2225,5 +2225,174 @@
   "panelVisitorRotateDoneHere": "Keys replaced, and this device's profile now uses the new ones. Send them the new links",
   "panelVisitorRotateDoneStale": "Keys replaced, but this device's profile still has the old ones: update it, or delete it and import it again",
   "panelVisitorRemoteNameHelpEdit": "Left empty, the name comes from the note after # in a new link; with no new link it becomes the protocol and address, such as “VLESS 198.51.100.8”.",
-  "panelVisitorQuotaInvalid": "Enter the data limit as a number of GB, without thousands separators"
+  "panelVisitorQuotaInvalid": "Enter the data limit as a number of GB, without thousands separators",
+  "panelExitList": "Exits",
+  "panelExitAdd": "Add exit",
+  "panelExitMeasure": "Measure latency",
+  "panelExitEmpty": "No exits yet. Add one by pasting another server's share link, then choose it for a line.",
+  "panelExitShareLink": "Share link",
+  "panelExitKindFreedom": "This server",
+  "panelExitAnyInterface": "Default route",
+  "panelExitLatencyUdp": "UDP, not measured",
+  "panelExitLatencyLocal": "Local",
+  "panelExitLatencyInner": "Via previous hop",
+  "panelExitLatencyFailed": "Unreachable",
+  "panelExitLatencyMeasuring": "Measuring",
+  "panelExitLatencyRtt": "TCP handshake from this server: {ms} ms",
+  "@panelExitLatencyRtt": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "panelExitLatencyLocalHelp": "Traffic leaves from this server itself, so there is nothing to measure.",
+  "panelExitLatencyInnerHelp": "This exit is only used behind another exit; this server never dials it directly, so it is not measured.",
+  "panelExitLatencyError": "Unreachable: {error}",
+  "@panelExitLatencyError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "panelExitDuplicate": "Duplicate",
+  "panelExitDuplicateHelp": "To use one server both as a last hop and as a middle hop, duplicate it and wire each copy.",
+  "panelExitDuplicated": "Duplicated as “{name}”",
+  "@panelExitDuplicated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelExitCreated": "Exit added; choose it for a line to use it",
+  "panelExitDelete": "Delete exit",
+  "panelExitDeleteTip": "Delete the exit “{name}”? Its stored settings go with it; to use it again you have to add it anew.",
+  "@panelExitDeleteTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelExitDeleted": "Exit deleted",
+  "panelExitInUse": "This exit is still in use",
+  "panelExitUnlinkTip": "Deleting it anyway sends the lines and exits that use it straight out, puts its visitors back on their lines' exits, sets the fallback back to direct, and turns off the rules that send traffic to it.",
+  "panelExitDeleteAnyway": "Delete and unlink",
+  "panelExitEditTitle": "Exit: {name}",
+  "@panelExitEditTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelExitKind": "Kind",
+  "panelExitLinkHelp": "vless, trojan, hysteria2, ss, socks and wireguard links work, and so does a whole WireGuard config file. Credentials stay on the server and are never shown again.",
+  "panelExitLinkKeep": "Leave empty to keep the current link; pasting a new one replaces it.",
+  "panelExitLinkRequired": "Paste the exit server's share link",
+  "panelExitPreview": "What the panel read",
+  "panelExitNameHelp": "Empty uses the note after # in the link, or a name made up from the exit.",
+  "panelExitRegion": "Region",
+  "panelExitRegionNone": "Not set",
+  "panelExitRegionJp": "Japan",
+  "panelExitRegionKr": "South Korea",
+  "panelExitRegionHk": "Hong Kong",
+  "panelExitRegionTw": "Taiwan",
+  "panelExitRegionSg": "Singapore",
+  "panelExitRegionUs": "United States",
+  "panelExitRegionEu": "Europe",
+  "panelExitRegionOther": "Elsewhere",
+  "panelExitSecurity": "Encryption",
+  "panelExitSecurityNone": "None",
+  "panelExitPinned": "certificate pinned",
+  "panelExitPlaintext": "Traffic between this server and the exit is not encrypted; only use it inside one private network.",
+  "panelExitUdp": "Over UDP (Hysteria2, WireGuard). A hop in front of it must be able to carry UDP.",
+  "panelExitWithPsk": "with pre-shared key",
+  "panelExitWgPasteHint": "Got a WireGuard config file (starting with [Interface])? Switch to Share link and paste the whole file.",
+  "panelExitWgEndpoint": "Server (Endpoint)",
+  "panelExitWgEndpointHelp": "An IP is best. A name is resolved to an IP when you save: left for Xray to resolve while starting, WARP sometimes fails to connect.",
+  "panelExitWgEndpointRequired": "Enter host:port",
+  "panelExitWgPeerPublicKey": "Server public key (PublicKey)",
+  "panelExitWgKeyRequired": "Enter the key",
+  "panelExitWgPrivateKey": "Private key (PrivateKey)",
+  "panelExitWgPrivateKeyHelp": "Keys stay on the server and are never shown again.",
+  "panelExitWgPrivateKeyKeep": "Empty keeps the current private key.",
+  "panelExitKeepCurrent": "Unchanged",
+  "panelExitWgAddresses": "Interface addresses (Address)",
+  "panelExitWgAddressesHelp": "Separate addresses with commas, such as 172.16.0.2/32; IPv4 alone is fine.",
+  "panelExitWgAddressesRequired": "Enter at least one address",
+  "panelExitWgReserved": "Reserved",
+  "panelExitWgReservedHelp": "Reserved is needed for Cloudflare WARP: three numbers, or WARP's client_id. Empty for other servers.",
+  "panelExitWgReservedBad": "Three numbers from 0 to 255, such as 12,34,56",
+  "panelExitWgMtuRange": "MTU is 576 to 9000; empty uses 1420",
+  "panelExitWgKeepAlive": "Keepalive (seconds)",
+  "panelExitWgKeepAliveRange": "Keepalive is 0 to 65535 seconds; empty sends none",
+  "panelExitWgPreSharedKey": "Pre-shared key (PresharedKey)",
+  "panelExitWgPskKeep": "Set; empty keeps it",
+  "panelExitWgRemovePsk": "Remove the pre-shared key",
+  "panelExitFreedomHelp": "Leaves from this server another way instead of through another server: another network interface or address, such as a WARP interface installed here.",
+  "panelExitFreedomInterface": "Interface",
+  "panelExitFreedomInterfaceHelp": "An interface name such as warp0 or wg0; empty uses the default route. The source address picks which IP of this server to send from; empty picks one.",
+  "panelExitFreedomSendThrough": "Source address",
+  "panelExitFreedomDomainStrategy": "Name resolution",
+  "panelExitFreedomDomainStrategyHelp": "UseIPv4, for example, resolves names to IPv4 on this server first. With “Reach out over IPv4 only” on, the default means ForceIPv4.",
+  "panelExitFreedomStrategyDefault": "Default (AsIs)",
+  "panelExitTcpTitle": "TCP tuning (optional)",
+  "panelExitTcpHelp": "Only applies when this server connects to the exit directly, not when the exit is a later hop in a chain. Leave it alone if unsure.",
+  "panelExitTcpFastOpen": "TCP Fast Open",
+  "panelExitTcpKeepAliveIdle": "Keepalive idle (seconds)",
+  "panelExitTcpKeepAliveInterval": "Keepalive interval (seconds)",
+  "panelExitTcpSystem": "System default",
+  "panelExitTcpKeepAliveRange": "Keepalive is 1 to 32767 seconds; empty uses the system's setting",
+  "panelExitTcpCongestion": "Congestion control",
+  "panelExitTcpCongestionHelp": "bbr needs kernel support. If the kernel lacks the one chosen, every connection to this exit fails.",
+  "panelExitRoutingLines": "Where lines leave",
+  "panelExitRoutingLinesHelp": "Each line's traffic leaves through the exit chosen here, then through that exit's next hop, until one goes straight out.",
+  "panelExitRoutingNext": "Next hops",
+  "panelExitRoutingNextHelp": "An exit with a next hop hands its traffic on to it, so one line can pass through up to four exits.",
+  "panelExitRoutingDirect": "Straight out",
+  "panelExitRoutingPending": "Not applied",
+  "panelExitRoutingApply": "Apply changes ({count})",
+  "@panelExitRoutingApply": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelExitRoutingApplyHint": "Applying restarts Xray once; open connections drop and reconnect.",
+  "panelExitRoutingApplied": "Applied; Xray restarted with the new routes",
+  "panelExitRoutingDiscard": "Discard changes",
+  "panelExitRoutingLoop": "That would go round in a loop: {path}",
+  "@panelExitRoutingLoop": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "panelExitRoutingTooLong": "A line can pass through at most {count} exits",
+  "@panelExitRoutingTooLong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelExitRoutingLeaveTip": "These routing changes are not applied yet. Applying restarts Xray once; open connections drop and reconnect.",
+  "panelExitSaved": "Exit saved",
+  "panelExitTcpFastOpenHelp": "TCP Fast Open saves one round trip when connecting. The exit server needs it on too.",
+  "panelExitTcpKeepAliveHelp": "Keepalive: how long a connection sits idle before keepalives start, and how often they go after that. Empty uses the system's setting.",
+  "panelExitRoutingLive": "Carries line traffic",
+  "panelExitRoutingIdle": "No line passes through",
+  "panelExitRoutingBroken": "Exit unreachable: {names}",
+  "@panelExitRoutingBroken": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  }
 }
