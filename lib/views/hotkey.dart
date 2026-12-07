@@ -348,6 +348,9 @@ class _HotKeyRecorderState extends ConsumerState<HotKeyRecorder> {
   }
 
   bool _handleKeyEvent(KeyEvent event) {
+    if (event is KeyRepeatEvent) {
+      return false;
+    }
     final physicalKey = event.physicalKey;
     if (isModifierKey(physicalKey)) {
       if (event is KeyDownEvent || (event is KeyUpEvent && _key == null)) {
