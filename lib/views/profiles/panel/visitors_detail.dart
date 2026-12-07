@@ -242,8 +242,6 @@ class _VisitorBody extends ConsumerWidget {
   }
 }
 
-String _dateTime(DateTime time) => time.toLocal().toString().substring(0, 16);
-
 class _Usage extends ConsumerWidget {
   const _Usage({required this.server, required this.visitor});
 
@@ -351,7 +349,7 @@ class _Usage extends ConsumerWidget {
               ? null
               : Text(
                   appLocalizations.panelVisitorNextReset(
-                    _dateTime(nextResetAt),
+                    nextResetAt.showMinute,
                   ),
                 ),
           trailing: value(
@@ -419,7 +417,7 @@ class _Access extends ConsumerWidget {
         if (createdAt != null)
           DecorationListItem(
             title: Text(appLocalizations.panelVisitorCreatedAt),
-            trailing: Text(_dateTime(createdAt), style: secondary),
+            trailing: Text(createdAt.showMinute, style: secondary),
           ),
       ],
     );

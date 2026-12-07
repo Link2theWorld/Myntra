@@ -58,8 +58,7 @@ List<T> sortAttackKinds<T>(Iterable<T> items, String Function(T) kindOf) {
 
 String attackCount(int count) => count >= 10000 ? count.compact : '$count';
 
-String attackTimeText(DateTime? time) =>
-    time == null ? '—' : time.showFull.substring(0, 16);
+String attackTimeText(DateTime? time) => time?.showMinute ?? '—';
 
 /// A registry's two-letter code as its flag and name; other text as it came.
 String attackCountryText(AppLocalizations appLocalizations, String country) {

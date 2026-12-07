@@ -31,8 +31,6 @@ _ReachState _stateOf(PanelReachStatus status) {
   return _ReachState.list;
 }
 
-String _minuteText(DateTime time) => time.showFull.substring(0, 16);
-
 String _verdictLabel(AppLocalizations appLocalizations, String verdict) {
   return switch (verdict) {
     'ok' => appLocalizations.panelReachVerdictOk,
@@ -244,12 +242,12 @@ class _PanelReachViewState extends ConsumerState<PanelReachView>
                         title: appLocalizations.panelReachLastCheck,
                         value: lastCheckAt == null
                             ? appLocalizations.panelReachNever
-                            : _minuteText(lastCheckAt),
+                            : lastCheckAt.showMinute,
                       ),
                       if (nextCheckAt != null)
                         _ReachTimeItem(
                           title: appLocalizations.panelReachNextCheck,
-                          value: _minuteText(nextCheckAt),
+                          value: nextCheckAt.showMinute,
                         ),
                     ],
                     if (config.value case final config?)
@@ -412,7 +410,7 @@ class _ReachTargetItem extends StatelessWidget {
                   target.controlAnswered,
                 ),
                 if (since != null && target.verdict != 'unknown')
-                  appLocalizations.panelReachSince(_minuteText(since)),
+                  appLocalizations.panelReachSince(since.showMinute),
               ].join(' · '),
               style: context.listCaptionStyle,
             ),

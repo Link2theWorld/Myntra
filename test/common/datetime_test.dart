@@ -26,6 +26,7 @@ void main() {
 
       expect(dateTime.show, '2026-05-27');
       expect(dateTime.showFull, '2026-05-27 14:03:09');
+      expect(dateTime.showMinute, '2026-05-27 14:03');
       expect(dateTime.showTime, '14:03:09');
     });
 
@@ -37,6 +38,7 @@ void main() {
 
       expect(parsed.isUtc, isTrue);
       expect(parsed.showFull, local.toString().substring(0, 19));
+      expect(parsed.showMinute, local.toString().substring(0, 16));
       expect(parsed.show, local.toString().substring(0, 10));
     });
 
