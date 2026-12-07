@@ -1,10 +1,12 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/features/form/form.dart';
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/profiles/panel/common.dart';
 import 'package:fl_clash/views/profiles/panel/settings.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -291,5 +293,23 @@ void main() {
     expect(find.text(l.panelFeatureOutdated), findsOneWidget);
     expect(find.text('vpn.example.com'), findsOneWidget);
     expect(find.text(l.secondsCount(300)), findsOneWidget);
+  });
+
+  test('a region reads by its code, "" as automatic', () {
+    final l = lookupAppLocalizations(const Locale('zh'));
+
+    expect(panelRegionLabel(l, 'jp'), l.panelRegionJp);
+    expect(panelRegionLabel(l, 'other'), l.panelRegionOther);
+    expect(panelRegionLabel(l, ''), l.panelRegionAuto);
+    expect(panelRegionLabel(l, 'mars'), 'mars');
+  });
+
+  testWidgets('a server region the panel leaves out reads as automatic', (
+    tester,
+  ) async {
+    panels.settings = const PanelSettings(publicHost: 'vpn.example.com');
+    await pumpSettings(tester);
+
+    expect(find.text(currentAppLocalizations.panelRegionAuto), findsOneWidget);
   });
 }

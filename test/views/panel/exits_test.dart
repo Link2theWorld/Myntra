@@ -468,7 +468,7 @@ void main() {
     final l = currentAppLocalizations;
 
     expect(
-      find.text('${l.panelExitRegionJp} · VLESS · REALITY · [2001:db8::8]:443'),
+      find.text('${l.panelRegionJp} · VLESS · REALITY · [2001:db8::8]:443'),
       findsOneWidget,
     );
 
