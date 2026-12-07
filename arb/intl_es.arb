@@ -2121,5 +2121,6 @@
   "panelAccountCopyCode": "Copiar código",
   "panelAccountConnectOnce": "El código lleva el token nuevo «{name}» y solo se muestra esta vez. Revoca ese token en Tokens de API para desconectar el dispositivo.",
   "panelAccountConnectPinned": "El código también lleva el certificado propio del panel, el único que aceptará el otro dispositivo. Si delante del panel hay un proxy inverso HTTPS con otro certificado, ese dispositivo rechazará la conexión: haz que el proxy envíe la cabecera X-Forwarded-Proto y vuelve a crear el código.",
-  "panelAccountConnectLoopback": "Este panel está emparejado en una dirección local ({host}), por ejemplo a través de un túnel SSH. El código lleva esa misma dirección, así que solo funciona en este ordenador mientras el túnel esté abierto."
+  "panelAccountConnectLoopback": "Este panel está emparejado en una dirección local ({host}), por ejemplo a través de un túnel SSH. El código lleva esa misma dirección, así que solo funciona en este ordenador mientras el túnel esté abierto.",
+  "panelAccountPlainHttpWarning": "HTTP sin cifrar: la contraseña y la sesión iniciada viajan sin cifrar. Mejor empareja el panel por HTTPS o SSH."
 }

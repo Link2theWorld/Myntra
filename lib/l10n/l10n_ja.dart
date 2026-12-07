@@ -7152,4 +7152,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String panelAccountConnectLoopback(String host) {
     return 'このパネルはローカルアドレス（$host）でペアリングされています（SSH トンネル経由など）。コードにもこのアドレスが入るため、このコンピューターでトンネルが開いている間しか接続できません。';
   }
+
+  @override
+  String get panelAccountPlainHttpWarning =>
+      '平文の HTTP です。パスワードとサインイン後のセッションは暗号化されずに送られます。HTTPS か SSH でペアリングし直してください。';
 }

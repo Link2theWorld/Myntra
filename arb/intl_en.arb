@@ -3141,5 +3141,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "panelAccountPlainHttpWarning": "Plain HTTP: the password and the signed-in session travel unencrypted. Pair the panel over HTTPS or SSH instead."
 }

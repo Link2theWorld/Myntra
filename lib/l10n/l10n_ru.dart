@@ -7539,4 +7539,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String panelAccountConnectLoopback(String host) {
     return 'Эта панель подключена по локальному адресу ($host), например через SSH-туннель. Код содержит тот же адрес, поэтому подключиться по нему можно только с этого компьютера, пока туннель открыт.';
   }
+
+  @override
+  String get panelAccountPlainHttpWarning =>
+      'Обычный HTTP: пароль и сеанс после входа передаются без шифрования. Лучше подключите панель по HTTPS или SSH.';
 }

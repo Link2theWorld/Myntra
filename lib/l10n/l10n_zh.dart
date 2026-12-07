@@ -7036,4 +7036,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String panelAccountConnectLoopback(String host) {
     return '这台面板是通过本机地址（$host）配对的，比如经 SSH 隧道。连接码里也是这个地址，只有在这台电脑上、隧道开着时才连得上。';
   }
+
+  @override
+  String get panelAccountPlainHttpWarning =>
+      '明文 HTTP：密码和登录后的会话都不加密传输，建议改用 HTTPS 或 SSH 配对。';
 }

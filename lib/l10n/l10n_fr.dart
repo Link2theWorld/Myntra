@@ -7609,4 +7609,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String panelAccountConnectLoopback(String host) {
     return 'Ce panneau est appairé à une adresse locale ($host), via un tunnel SSH par exemple. Le code contient aussi cette adresse : il ne fonctionne donc que sur cet ordinateur, tant que le tunnel est ouvert.';
   }
+
+  @override
+  String get panelAccountPlainHttpWarning =>
+      'HTTP en clair : le mot de passe et la session ouverte circulent sans chiffrement. Appairez plutôt le panneau en HTTPS ou par SSH.';
 }

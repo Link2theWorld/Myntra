@@ -7602,4 +7602,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String panelAccountConnectLoopback(String host) {
     return 'Este panel está emparejado en una dirección local ($host), por ejemplo a través de un túnel SSH. El código lleva esa misma dirección, así que solo funciona en este ordenador mientras el túnel esté abierto.';
   }
+
+  @override
+  String get panelAccountPlainHttpWarning =>
+      'HTTP sin cifrar: la contraseña y la sesión iniciada viajan sin cifrar. Mejor empareja el panel por HTTPS o SSH.';
 }

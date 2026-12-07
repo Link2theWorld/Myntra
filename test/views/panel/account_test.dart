@@ -221,6 +221,50 @@ void main() {
     expect(find.text(l.panelAccountSignedIn), findsNothing);
   });
 
+  testWidgets('a plain HTTP panel warns that the password goes unencrypted', (
+    tester,
+  ) async {
+    final l = currentAppLocalizations;
+    const plain = PanelServer(
+      id: 'plain',
+      name: 'Plain',
+      url: 'http://203.0.113.7:8088',
+    );
+    store.secrets[plain.id] = fakePanelToken;
+    await pumpAccount(tester, server: plain);
+
+    expect(
+      find.text(
+        '${l.panelAccountSignInNote}\n${l.panelAccountPlainHttpWarning}',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  for (final (label, server) in [
+    ('HTTPS', _tokyo),
+    ('SSH', _sshTokyo),
+    (
+      'local plain HTTP',
+      const PanelServer(
+        id: 'local-plain',
+        name: 'Local',
+        url: 'http://127.0.0.1:8088',
+      ),
+    ),
+  ]) {
+    testWidgets('a $label panel signs in without the plain HTTP warning', (
+      tester,
+    ) async {
+      final l = currentAppLocalizations;
+      store.secrets.putIfAbsent(server.id, () => fakePanelToken);
+      await pumpAccount(tester, server: server);
+
+      expect(find.text(l.panelAccountSignInNote), findsOneWidget);
+      expect(find.textContaining(l.panelAccountPlainHttpWarning), findsNothing);
+    });
+  }
+
   testWidgets('changes the password', (tester) async {
     final l = currentAppLocalizations;
     await pumpAccount(tester);

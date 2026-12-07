@@ -7524,4 +7524,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String panelAccountConnectLoopback(String host) {
     return 'This panel is paired at a local address ($host), through an SSH tunnel for instance. The code carries that address too, so it works only on this computer while the tunnel is open.';
   }
+
+  @override
+  String get panelAccountPlainHttpWarning =>
+      'Plain HTTP: the password and the signed-in session travel unencrypted. Pair the panel over HTTPS or SSH instead.';
 }

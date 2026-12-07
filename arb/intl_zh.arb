@@ -2121,5 +2121,6 @@
   "panelAccountCopyCode": "复制连接码",
   "panelAccountConnectOnce": "连接码包含新令牌“{name}”，只显示这一次。在 API 令牌中撤销该令牌即可断开那台设备。",
   "panelAccountConnectPinned": "连接码还记下了面板自己的证书，另一台设备只认它。面板前面还有换了证书的 HTTPS 反向代理时，那台设备会拒绝连接：让代理带上 X-Forwarded-Proto 请求头，再生成一次。",
-  "panelAccountConnectLoopback": "这台面板是通过本机地址（{host}）配对的，比如经 SSH 隧道。连接码里也是这个地址，只有在这台电脑上、隧道开着时才连得上。"
+  "panelAccountConnectLoopback": "这台面板是通过本机地址（{host}）配对的，比如经 SSH 隧道。连接码里也是这个地址，只有在这台电脑上、隧道开着时才连得上。",
+  "panelAccountPlainHttpWarning": "明文 HTTP：密码和登录后的会话都不加密传输，建议改用 HTTPS 或 SSH 配对。"
 }

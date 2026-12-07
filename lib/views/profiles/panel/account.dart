@@ -172,7 +172,11 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
     unawaited(ref.read(panelAccountProvider(_id).notifier).signOut());
   }
 
-  Widget _buildSignIn(BuildContext context, {required bool expired}) {
+  Widget _buildSignIn(
+    BuildContext context,
+    PanelServer server, {
+    required bool expired,
+  }) {
     final appLocalizations = context.appLocalizations;
     final refused = _refused;
     final issue =
@@ -182,6 +186,11 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
     final message =
         issue?.message ??
         (expired ? appLocalizations.panelAccountSessionEnded : null);
+    final footer = [
+      appLocalizations.panelAccountSignInNote,
+      if (server.isPlainHttp && isPublicBaseUrl(server.url))
+        appLocalizations.panelAccountPlainHttpWarning,
+    ].join('\n');
     return ListView(
       padding: context.listInsets.page().copyWith(
         top: context.sectionsTopPadding,
@@ -191,7 +200,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
         ErrorBanner(message: message),
         if (_challenge == null)
           generateSection(
-            footer: appLocalizations.panelAccountSignInNote,
+            footer: footer,
             items: [
               FormRow(
                 title: appLocalizations.username,
@@ -298,7 +307,11 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
             server: server,
             session: session,
           ),
-          _ => _buildSignIn(context, expired: account.expired),
+          (final server?, null) => _buildSignIn(
+            context,
+            server,
+            expired: account.expired,
+          ),
         },
       ),
     );

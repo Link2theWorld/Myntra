@@ -7242,4 +7242,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String panelAccountConnectLoopback(String host) {
     return '이 패널은 로컬 주소($host)로 페어링되어 있습니다(예: SSH 터널). 코드에도 이 주소가 들어가므로 이 컴퓨터에서 터널이 열려 있을 때만 연결할 수 있습니다.';
   }
+
+  @override
+  String get panelAccountPlainHttpWarning =>
+      '암호화되지 않은 HTTP입니다. 비밀번호와 로그인 세션이 평문으로 전송됩니다. HTTPS나 SSH로 다시 페어링하세요.';
 }

@@ -2121,5 +2121,6 @@
   "panelAccountCopyCode": "코드 복사",
   "panelAccountConnectOnce": "이 코드에는 새 토큰 “{name}”이(가) 들어 있으며 지금 한 번만 표시됩니다. 기기 연결을 끊으려면 API 토큰에서 이 토큰을 폐기하세요.",
   "panelAccountConnectPinned": "코드에는 패널 자체 인증서도 들어 있으며, 다른 기기는 이 인증서만 받아들입니다. 다른 인증서를 쓰는 HTTPS 리버스 프록시가 패널 앞에 있으면 그 기기는 연결을 거부합니다. 프록시가 X-Forwarded-Proto 헤더를 보내도록 설정한 뒤 코드를 다시 만드세요.",
-  "panelAccountConnectLoopback": "이 패널은 로컬 주소({host})로 페어링되어 있습니다(예: SSH 터널). 코드에도 이 주소가 들어가므로 이 컴퓨터에서 터널이 열려 있을 때만 연결할 수 있습니다."
+  "panelAccountConnectLoopback": "이 패널은 로컬 주소({host})로 페어링되어 있습니다(예: SSH 터널). 코드에도 이 주소가 들어가므로 이 컴퓨터에서 터널이 열려 있을 때만 연결할 수 있습니다.",
+  "panelAccountPlainHttpWarning": "암호화되지 않은 HTTP입니다. 비밀번호와 로그인 세션이 평문으로 전송됩니다. HTTPS나 SSH로 다시 페어링하세요."
 }
