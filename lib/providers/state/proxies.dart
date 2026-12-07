@@ -173,7 +173,11 @@ ProxiesTabControllerState proxiesTabControllerState(Ref ref) {
 @riverpod
 bool currentGroupDelayTesting(Ref ref) {
   final currentGroupName = ref.watch(
-    proxiesTabControllerStateProvider.select((state) => state.currentGroupName),
+    proxiesTabControllerStateProvider.select(
+      (state) => state.groupNames.contains(state.currentGroupName)
+          ? state.currentGroupName
+          : state.groupNames.firstOrNull,
+    ),
   );
   return ref.watch(
     delayTestingGroupsProvider.select(
