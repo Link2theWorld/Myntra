@@ -31,9 +31,18 @@ import '../helpers/test_profiles.dart';
 
 class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
 
+/// The real setup without the system's TUN authorization. TUN is on by
+/// default, and the real authorization probes the helper service on Linux and
+/// asks for an administrator password through osascript on macOS. It answers
+/// as CI's helper probe does, so TUN stays unauthorized.
+class _RealSetupAction extends SetupAction {
+  @override
+  Future<AuthorizeCode> authorizeCore() async => AuthorizeCode.error;
+}
+
 // checkAndUpdateAndCopy checks the file system before it refreshes, so its
 // failure tests need appPath to resolve to a real, writable directory.
-class _ListenerHandoffFailureSetupAction extends SetupAction {
+class _ListenerHandoffFailureSetupAction extends _RealSetupAction {
   final List<bool> coreRunningCalls = [];
 
   @override
@@ -45,7 +54,7 @@ class _ListenerHandoffFailureSetupAction extends SetupAction {
   }
 }
 
-class _MessageFailureSetupAction extends SetupAction {
+class _MessageFailureSetupAction extends _RealSetupAction {
   final List<bool> coreRunningCalls = [];
 
   @override
@@ -54,7 +63,7 @@ class _MessageFailureSetupAction extends SetupAction {
   }
 }
 
-class _UnflooredDebounceSetupAction extends SetupAction {
+class _UnflooredDebounceSetupAction extends _RealSetupAction {
   @override
   Duration get minApplyDebounce => Duration.zero;
 }
@@ -1407,7 +1416,7 @@ void main() {
             currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
             setupStateProvider.overrideWith((_, _) => nullProfileSetupState),
             coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-            setupActionProvider.overrideWith(SetupAction.new),
+            setupActionProvider.overrideWith(_RealSetupAction.new),
           ],
         );
         addTearDown(scoped.dispose);
@@ -1446,7 +1455,7 @@ void main() {
             currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
             setupStateProvider.overrideWith((_, _) => nullProfileSetupState),
             coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-            setupActionProvider.overrideWith(SetupAction.new),
+            setupActionProvider.overrideWith(_RealSetupAction.new),
           ],
         );
         addTearDown(scoped.dispose);
@@ -1476,7 +1485,7 @@ void main() {
           currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
           setupStateProvider.overrideWith((_, _) => nullProfileSetupState),
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -1514,7 +1523,7 @@ void main() {
                   nullProfileSetupState.copyWith(profileId: profileId),
             ),
             coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-            setupActionProvider.overrideWith(SetupAction.new),
+            setupActionProvider.overrideWith(_RealSetupAction.new),
           ],
         );
         addTearDown(scoped.dispose);
@@ -1547,7 +1556,7 @@ void main() {
             currentProfileProvider.overrideWithValue(null),
             setupStateProvider.overrideWith((_, _) => nullProfileSetupState),
             coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-            setupActionProvider.overrideWith(SetupAction.new),
+            setupActionProvider.overrideWith(_RealSetupAction.new),
           ],
         );
         addTearDown(scoped.dispose);
@@ -1587,7 +1596,7 @@ void main() {
                   nullProfileSetupState.copyWith(profileId: profileId),
             ),
             coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-            setupActionProvider.overrideWith(SetupAction.new),
+            setupActionProvider.overrideWith(_RealSetupAction.new),
             safeModeProvider.overrideWithValue(true),
           ],
         );
@@ -1625,7 +1634,7 @@ void main() {
           currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
           setupStateProvider.overrideWith((_, _) => setupState),
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -1740,7 +1749,7 @@ void main() {
             (_, _) => nullProfileSetupState.copyWith(profileId: profile.id),
           ),
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -1819,7 +1828,7 @@ void main() {
                 nullProfileSetupState.copyWith(profileId: profileId),
           ),
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -1901,7 +1910,7 @@ void main() {
             ),
           ),
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -1961,7 +1970,7 @@ void main() {
             ),
           ),
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -2018,7 +2027,7 @@ void main() {
                 nullProfileSetupState.copyWith(profileId: profileId),
           ),
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -2182,7 +2191,7 @@ void main() {
       final scoped = ProviderContainer(
         overrides: [
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -2252,7 +2261,7 @@ void main() {
       final scoped = ProviderContainer(
         overrides: [
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -2309,7 +2318,7 @@ void main() {
       final scoped = ProviderContainer(
         overrides: [
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -2335,7 +2344,7 @@ void main() {
       final scoped = ProviderContainer(
         overrides: [
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -2373,7 +2382,7 @@ void main() {
       final scoped = ProviderContainer(
         overrides: [
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -2419,7 +2428,7 @@ void main() {
       final scoped = ProviderContainer(
         overrides: [
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(SetupAction.new),
+          setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
       );
       addTearDown(scoped.dispose);
@@ -2459,7 +2468,7 @@ void main() {
             currentProfileProvider.overrideWithValue(null),
             setupStateProvider.overrideWith((_, _) => nullProfileSetupState),
             coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-            setupActionProvider.overrideWith(SetupAction.new),
+            setupActionProvider.overrideWith(_RealSetupAction.new),
           ],
         );
         addTearDown(scoped.dispose);
