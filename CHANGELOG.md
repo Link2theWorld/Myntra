@@ -1,5 +1,63 @@
 # Changelog
 
+## v0.9.9 (2026-12-07)
+
+**Breaking Changes**
+
+- **core** Drop EasyTier, ZeroTier and Hysteria FakeTCP; nodes of these types in a profile are skipped (a308f00)
+- **home** The local network is blocked by default. Allow the devices you use in Settings › General › LAN allowlist (8a6a9bf)
+
+**Features**
+
+- **app** Offer strict mode and ask before letting traffic out (b4142a1)
+- **core** Add a strict mode that holds the kill switch without a run (563492f)
+- **geo** Remove the bundled Geo databases and their Resources entries, which makes the installer about 43 MiB smaller (7a2ac3d)
+- **app** Pausing protection asks for administrator rights, quitting while connected asks first, and a LAN allowlist lets chosen devices through (afcc66b)
+- **core** Agents running as your user can no longer lift or slip around the kill switch: only Myntra drives the Core, and the LAN and WSL 2 stay blocked unless allowed (623e215)
+- **core** Keep all servers when subscription names collide with generated suffixes (3ff5ee9)
+- **servers** Guide new desktop setups to one-step mintyx-deploy pairing and add refresh actions for tunneled visitor subscriptions (7685742)
+- **servers** Support one-step pairing from mintyx-deploy via the desktop pairing inbox and tunnel subscription imports (0ab1c31)
+- **servers** Manage Mintyx panels over a pinned SSH tunnel with private keys stored in the system credential store (a7b8c16)
+- **servers** Profiles can pair Mintyx panels and manage their Xray, lines and visitors (d96ab2d)
+- **update** Myntra updates itself in the background, restarts into the new version without a UAC prompt, and can roll back to the previous version from About (1e132a7)
+- **core,guard** block traffic from boot until Myntra connects, and add a pause protection switch (f8e2807)
+- **update,tray,about** Verify signed releases and show the guard in the tray (18df78e)
+
+**Bug Fixes**
+
+- **connections** Hide only the selected host (c487fb4)
+- **hotkeys** Ignore repeat events while recording (c8ca1e0)
+- **logs** Clean up failed exports (6ede883)
+- **scripts** Show import write errors (b20b0d6)
+- **rules** Disable delete when all selected rules are hidden (ae2fa71)
+- **profiles** Open the uploaded draft in the editor (a23c672)
+- **backup** Show local restore file picker errors (7f895f6)
+- **profiles** Keep uploads when dismissing the save prompt (15a013b)
+- **quota** Show the configured server quota limit (ee293d7)
+- **profiles** Adding a profile from a file, or uploading one into a profile, now says why when the file cannot be read (5ecf451)
+- **filters** Preserve edits made during validation (55e33f6)
+- **installer** Take strict mode away with the app (53390bb)
+- **rule-sets** Report unreadable files during import (0c31a20)
+- **on-demand** Keep edited Wi-Fi exclusions in place (22a8550)
+- **update** Updating on macOS no longer leaves a privileged copy of the previous version behind, and rollback stops at 0.9.9 (45890df)
+- **access** Ignore clipboard imports after leaving the page (1d5d095)
+- Show icon set file read errors (de5dc89)
+- **resources** Refresh file info when updated rows remount (74c9638)
+- **dashboard** Copy valid IPv6 LAN proxy endpoints (2c23ad4)
+- **profiles** Clean up staging files after failed saves (558c648)
+- **backup** Reject FTP addresses in WebDAV setup (e0e45f4)
+- **quota** Count calendar days until the next reset (ac4d096)
+- **core** Keep the configured port for blank Hysteria 2 lists (97f3b9f)
+- **request** Fall back to filename when filename* does not decode (ba0ab54)
+- **core** Normalize Hysteria 2 share link port lists (f24a717)
+- **installer** Uninstalling lifts Myntra's block only once you confirm, and gives WSL back its own network settings (5ba458c)
+- **core** Preserve IPv6 Hysteria 2 port ranges in share links (00a9cc7)
+- **panel** Refuse connection codes with escapes that are not UTF-8 (b437d30)
+- **import** Skip malformed install-config links (feb0fd8)
+- **profiles** Ignore invalid subscription expiry timestamps (a9b88c2)
+- **update** Skip out-of-range release versions (80dfd58)
+- **window** The window keeps the size and position you left after a shutdown or restart, even when Myntra starts in the tray (f752aee)
+
 ## v0.9.8 (2026-12-05)
 
 **Features**

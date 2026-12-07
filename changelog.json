@@ -2,6 +2,263 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "0.9.9",
+      "tag": "v0.9.9",
+      "date": "2026-12-07",
+      "prerelease": false,
+      "groups": [
+        {
+          "type": "breaking",
+          "entries": [
+            {
+              "id": "a308f00",
+              "scope": "core",
+              "text": "Drop EasyTier, ZeroTier and Hysteria FakeTCP; nodes of these types in a profile are skipped"
+            },
+            {
+              "id": "8a6a9bf",
+              "scope": "home",
+              "text": "The local network is blocked by default. Allow the devices you use in Settings › General › LAN allowlist"
+            }
+          ]
+        },
+        {
+          "type": "feat",
+          "entries": [
+            {
+              "id": "b4142a1",
+              "scope": "app",
+              "text": "Offer strict mode and ask before letting traffic out"
+            },
+            {
+              "id": "563492f",
+              "scope": "core",
+              "text": "Add a strict mode that holds the kill switch without a run"
+            },
+            {
+              "id": "7a2ac3d",
+              "scope": "geo",
+              "text": "Remove the bundled Geo databases and their Resources entries, which makes the installer about 43 MiB smaller"
+            },
+            {
+              "id": "afcc66b",
+              "scope": "app",
+              "text": "Pausing protection asks for administrator rights, quitting while connected asks first, and a LAN allowlist lets chosen devices through"
+            },
+            {
+              "id": "623e215",
+              "scope": "core",
+              "text": "Agents running as your user can no longer lift or slip around the kill switch: only Myntra drives the Core, and the LAN and WSL 2 stay blocked unless allowed"
+            },
+            {
+              "id": "3ff5ee9",
+              "scope": "core",
+              "text": "Keep all servers when subscription names collide with generated suffixes"
+            },
+            {
+              "id": "7685742",
+              "scope": "servers",
+              "text": "Guide new desktop setups to one-step mintyx-deploy pairing and add refresh actions for tunneled visitor subscriptions"
+            },
+            {
+              "id": "0ab1c31",
+              "scope": "servers",
+              "text": "Support one-step pairing from mintyx-deploy via the desktop pairing inbox and tunnel subscription imports"
+            },
+            {
+              "id": "a7b8c16",
+              "scope": "servers",
+              "text": "Manage Mintyx panels over a pinned SSH tunnel with private keys stored in the system credential store"
+            },
+            {
+              "id": "d96ab2d",
+              "scope": "servers",
+              "text": "Profiles can pair Mintyx panels and manage their Xray, lines and visitors"
+            },
+            {
+              "id": "1e132a7",
+              "scope": "update",
+              "text": "Myntra updates itself in the background, restarts into the new version without a UAC prompt, and can roll back to the previous version from About"
+            },
+            {
+              "id": "f8e2807",
+              "scope": "core,guard",
+              "text": "block traffic from boot until Myntra connects, and add a pause protection switch"
+            },
+            {
+              "id": "18df78e",
+              "scope": "update,tray,about",
+              "text": "Verify signed releases and show the guard in the tray"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "entries": [
+            {
+              "id": "c487fb4",
+              "scope": "connections",
+              "text": "Hide only the selected host"
+            },
+            {
+              "id": "c8ca1e0",
+              "scope": "hotkeys",
+              "text": "Ignore repeat events while recording"
+            },
+            {
+              "id": "6ede883",
+              "scope": "logs",
+              "text": "Clean up failed exports"
+            },
+            {
+              "id": "b20b0d6",
+              "scope": "scripts",
+              "text": "Show import write errors"
+            },
+            {
+              "id": "ae2fa71",
+              "scope": "rules",
+              "text": "Disable delete when all selected rules are hidden"
+            },
+            {
+              "id": "a23c672",
+              "scope": "profiles",
+              "text": "Open the uploaded draft in the editor"
+            },
+            {
+              "id": "7f895f6",
+              "scope": "backup",
+              "text": "Show local restore file picker errors"
+            },
+            {
+              "id": "15a013b",
+              "scope": "profiles",
+              "text": "Keep uploads when dismissing the save prompt"
+            },
+            {
+              "id": "ee293d7",
+              "scope": "quota",
+              "text": "Show the configured server quota limit"
+            },
+            {
+              "id": "5ecf451",
+              "scope": "profiles",
+              "text": "Adding a profile from a file, or uploading one into a profile, now says why when the file cannot be read"
+            },
+            {
+              "id": "55e33f6",
+              "scope": "filters",
+              "text": "Preserve edits made during validation"
+            },
+            {
+              "id": "53390bb",
+              "scope": "installer",
+              "text": "Take strict mode away with the app"
+            },
+            {
+              "id": "0c31a20",
+              "scope": "rule-sets",
+              "text": "Report unreadable files during import"
+            },
+            {
+              "id": "22a8550",
+              "scope": "on-demand",
+              "text": "Keep edited Wi-Fi exclusions in place"
+            },
+            {
+              "id": "45890df",
+              "scope": "update",
+              "text": "Updating on macOS no longer leaves a privileged copy of the previous version behind, and rollback stops at 0.9.9"
+            },
+            {
+              "id": "1d5d095",
+              "scope": "access",
+              "text": "Ignore clipboard imports after leaving the page"
+            },
+            {
+              "id": "de5dc89",
+              "text": "Show icon set file read errors"
+            },
+            {
+              "id": "74c9638",
+              "scope": "resources",
+              "text": "Refresh file info when updated rows remount"
+            },
+            {
+              "id": "2c23ad4",
+              "scope": "dashboard",
+              "text": "Copy valid IPv6 LAN proxy endpoints"
+            },
+            {
+              "id": "558c648",
+              "scope": "profiles",
+              "text": "Clean up staging files after failed saves"
+            },
+            {
+              "id": "e0e45f4",
+              "scope": "backup",
+              "text": "Reject FTP addresses in WebDAV setup"
+            },
+            {
+              "id": "ac4d096",
+              "scope": "quota",
+              "text": "Count calendar days until the next reset"
+            },
+            {
+              "id": "97f3b9f",
+              "scope": "core",
+              "text": "Keep the configured port for blank Hysteria 2 lists"
+            },
+            {
+              "id": "ba0ab54",
+              "scope": "request",
+              "text": "Fall back to filename when filename* does not decode"
+            },
+            {
+              "id": "f24a717",
+              "scope": "core",
+              "text": "Normalize Hysteria 2 share link port lists"
+            },
+            {
+              "id": "5ba458c",
+              "scope": "installer",
+              "text": "Uninstalling lifts Myntra's block only once you confirm, and gives WSL back its own network settings"
+            },
+            {
+              "id": "00a9cc7",
+              "scope": "core",
+              "text": "Preserve IPv6 Hysteria 2 port ranges in share links"
+            },
+            {
+              "id": "b437d30",
+              "scope": "panel",
+              "text": "Refuse connection codes with escapes that are not UTF-8"
+            },
+            {
+              "id": "feb0fd8",
+              "scope": "import",
+              "text": "Skip malformed install-config links"
+            },
+            {
+              "id": "a9b88c2",
+              "scope": "profiles",
+              "text": "Ignore invalid subscription expiry timestamps"
+            },
+            {
+              "id": "80dfd58",
+              "scope": "update",
+              "text": "Skip out-of-range release versions"
+            },
+            {
+              "id": "f752aee",
+              "scope": "window",
+              "text": "The window keeps the size and position you left after a shutdown or restart, even when Myntra starts in the tray"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.9.8",
       "tag": "v0.9.8",
       "date": "2026-12-05",
