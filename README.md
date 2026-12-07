@@ -92,6 +92,36 @@ hysteria2://password@example.com:443#Tokyo-UDP
 Hysteria2 (`hy2://`, `hysteria2://`), TUIC, VLESS, VMess, Trojan, Shadowsocks, AnyTLS and SOCKS links work too.
 Give the NaiveProxy node and its UDP node the same server address and Myntra pairs them automatically.
 
+## FAQ
+
+### How do I stop an AI agent from leaking my real IP?
+
+Run the agent on a computer where Myntra is connected, under a standard user account. Claude Code, Codex, Cursor or a
+script can ignore proxy settings, bind the physical adapter or open its own UDP sockets, and the firewall still drops
+every packet that does not leave through the tunnel.
+
+### Does Myntra stop DNS, IPv6 and WebRTC leaks?
+
+Yes. Plain DNS outside the tunnel is blocked and lookups happen on the server, IPv6 is rejected, and WebRTC/STUN goes
+through the paired UDP node on the same server or is refused. [How the leak protection works](#how-the-leak-protection-works)
+has the details.
+
+### What happens if the connection drops or the core crashes?
+
+The machine stays offline. The kill switch lives in Windows Filtering Platform or pf, not in the app, so it outlives
+the core and holds from boot until Myntra takes over.
+
+### Is Myntra a VPN? Do I need my own server?
+
+It is a proxy client that captures all traffic in a TUN, so it covers the whole computer the way a VPN with a kill
+switch does. It brings no servers: you need a NaiveProxy server, ideally with a Hysteria2 or TUIC node on the same
+host for UDP.
+
+### How is it different from FlClash or other Clash clients?
+
+Myntra is a fork of FlClash cut down to one job. There is no system-proxy mode, TUN and strict route cannot be turned
+off, the firewall blocks what escapes the TUN, the LAN is blocked by default, and NaiveProxy is built in.
+
 ## Prohibited use
 
 Myntra is built for one person protecting their privacy on their own computer. The following uses are prohibited:
@@ -110,13 +140,15 @@ responsibility; the project and its developers have nothing to do with it.
 
 ## Download
 
-There is no published release yet. Build Myntra from source as described below; releases will appear on
-[GitHub Releases](https://github.com/Link2theWorld/Myntra/releases).
+Get the latest build from [GitHub Releases](https://github.com/Link2theWorld/Myntra/releases/latest).
 
-| Platform | Status |
+| Platform | File |
 | --- | --- |
-| Windows 10 and later, x64 | Builds as an installer (`.exe`) or a portable `.zip`; testing against live servers is under way. |
-| macOS 12 and later | Kill switch implemented with pf; builds are not verified yet. |
+| Windows 10 and later, x64 or ARM64 | `Myntra-<version>-windows-<arch>-setup.exe`, or the `-portable.zip` |
+| macOS 12 and later, Apple silicon or Intel | `Myntra-<version>-macos-arm64.dmg` or `-macos-amd64.dmg` |
+
+Prefer the Windows installer: [Limitations](#limitations) explains what the portable zip gives up. Every release
+carries a `SHA256SUMS` file and its signature.
 
 ## Build from source
 
