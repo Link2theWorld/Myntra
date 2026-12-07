@@ -42,7 +42,8 @@ go through the tunnel is blocked by the operating system's firewall.
 - **Kill switch at the firewall.** Windows Filtering Platform on Windows and pf on macOS block everything outside the
   TUN. The block holds from boot until Myntra takes over and stays in place if the core crashes. Disconnecting or
   quitting lifts it until the next restart; pausing protection lifts it entirely and asks for an administrator.
-  Strict mode, in Settings › General, keeps the block whenever Myntra is not connected; then only an administrator can
+  Only a pause goes unflagged: disconnected, or with a core that has no administrator rights, the home card and the
+  tray icon show a red warning. Strict mode, in Settings › General, keeps the block whenever Myntra is not connected; then only an administrator can
   let traffic out directly or turn strict mode off.
 - **Local network blocked by default.** The router's admin page, NAS, printers and screen casting are blocked too.
   Add the devices you use to the LAN allowlist in Settings › General. Finding screen casting targets, AirPlay devices
