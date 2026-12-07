@@ -220,7 +220,7 @@ final class TrayStateProvider
   }
 }
 
-String _$trayStateHash() => r'259b27ac2102c5c926876cbd8ae5eb0fc78ea840';
+String _$trayStateHash() => r'1b153ec886734a0220de5abfcd53172303075317';
 
 /// An administrator let traffic out past the strict block, as the Core says.
 
@@ -266,6 +266,54 @@ final class StrictOpenedProvider extends $FunctionalProvider<bool, bool, bool>
 }
 
 String _$strictOpenedHash() => r'38218f8df3c3c4f562cc83a02d873d4ec98f813a';
+
+/// Off the TUN without the pause the user chose. A strict block holding a
+/// stopped run lets nothing out, and before init the start-up run is undecided.
+
+@ProviderFor(unprotected)
+final unprotectedProvider = UnprotectedProvider._();
+
+/// Off the TUN without the pause the user chose. A strict block holding a
+/// stopped run lets nothing out, and before init the start-up run is undecided.
+
+final class UnprotectedProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Off the TUN without the pause the user chose. A strict block holding a
+  /// stopped run lets nothing out, and before init the start-up run is undecided.
+  UnprotectedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'unprotectedProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$unprotectedHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return unprotected(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$unprotectedHash() => r'ff7d0b9217b4f263977592c8bf67d7f43d9180b5';
 
 /// Measured delays of the proxies the tray lists, by group and then proxy
 /// name. Resolved like a proxy card, so a nested group shows its selection.

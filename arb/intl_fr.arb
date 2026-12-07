@@ -1243,6 +1243,7 @@
   "guardBlockedDesc": "Le tunnel n’est pas prêt : tout le trafic est retenu.",
   "guardExposedDesc": "Le coupe-circuit ne fonctionne pas. Le trafic peut contourner le tunnel.",
   "guardOffDesc": "Une fois connecté, tout le trafic ne sortira que par le tunnel.",
+  "guardOffUnprotectedDesc": "Myntra ne prend pas le trafic en charge : il peut sortir directement, hors du tunnel. Connectez-vous pour reprendre la protection, ou suspendez la protection si vous voulez sortir en direct.",
   "pauseProtection": "Suspendre la protection",
   "pauseProtectionTitle": "Suspendre la protection ?",
   "pauseProtectionDesc": "Pendant la pause, Myntra ne bloque rien, pas même au démarrage : le trafic sort directement et votre IP réelle est visible. Désactivez l’option ou connectez-vous pour reprendre. Sinon, après le démarrage, seuls les appareils de la liste d’autorisation du réseau local sont accessibles jusqu’à ce que Myntra prenne le relais.",

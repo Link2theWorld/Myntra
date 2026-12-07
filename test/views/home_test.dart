@@ -263,6 +263,7 @@ void main() {
 
     final l10n = currentAppLocalizations;
     expect(find.text(l10n.guardExposed), findsOneWidget);
+    expect(find.byGlyph(AppGlyphs.warning), findsOneWidget);
     expect(find.text('wfp'), findsOneWidget);
     expect(find.text(l10n.reauthorizeCore), findsNothing);
   });
@@ -368,6 +369,88 @@ void main() {
 
     await tester.tap(find.text(l10n.connect));
     expect(common.toggles, 1);
+  });
+
+  group('stopped once started up', () {
+    Future<_RecordingCommonAction> pumpStopped(
+      WidgetTester tester, {
+      AppSettingProps settings = _seenTips,
+      List<Override> extra = const [],
+    }) async {
+      _useTallView(tester);
+      final common = _RecordingCommonAction();
+      await tester.pumpWidget(
+        _app(
+          core: core,
+          running: false,
+          settings: settings,
+          extra: [
+            commonActionProvider.overrideWith(() => common),
+            initProvider.overrideWithBuild((_, _) => true),
+            ...extra,
+          ],
+        ),
+      );
+      await tester.pump();
+      return common;
+    }
+
+    testWidgets('with no pause, the card warns that traffic may leave '
+        'outside the tunnel', (tester) async {
+      final common = await pumpStopped(
+        tester,
+        extra: [
+          authorizedTunEnableProvider.overrideWithBuild(
+            (_, _) => TunAuthorizationState.authorized,
+          ),
+        ],
+      );
+
+      final l10n = currentAppLocalizations;
+      expect(find.byGlyph(AppGlyphs.warning), findsOneWidget);
+      expect(find.text(l10n.guardOff), findsOneWidget);
+      expect(find.text(l10n.guardOffUnprotectedDesc), findsOneWidget);
+      expect(find.text(l10n.reauthorizeCore), findsNothing);
+      await tester.tap(find.text(l10n.connect));
+      expect(common.toggles, 1);
+    });
+
+    testWidgets('with no pause and a Core without administrator rights, the '
+        'card offers to authorize it again', (tester) async {
+      final setup = _RecordingSetupAction();
+      await pumpStopped(
+        tester,
+        extra: [
+          setupActionProvider.overrideWith(() => setup),
+          authorizedTunEnableProvider.overrideWithBuild(
+            (_, _) => TunAuthorizationState.unauthorized,
+          ),
+        ],
+      );
+
+      final l10n = currentAppLocalizations;
+      expect(find.byGlyph(AppGlyphs.warning), findsOneWidget);
+      expect(find.text(l10n.coreNotAuthorized), findsOneWidget);
+      await tester.tap(find.text(l10n.reauthorizeCore));
+      expect(setup.reauthorizations, 1);
+    });
+
+    testWidgets('a pause the user chose raises no warning', (tester) async {
+      await pumpStopped(
+        tester,
+        settings: _seenTips.copyWith(protectionPaused: true),
+        extra: [
+          authorizedTunEnableProvider.overrideWithBuild(
+            (_, _) => TunAuthorizationState.unauthorized,
+          ),
+        ],
+      );
+
+      final l10n = currentAppLocalizations;
+      expect(find.text(l10n.protectionPaused), findsOneWidget);
+      expect(find.byGlyph(AppGlyphs.warning), findsNothing);
+      expect(find.text(l10n.reauthorizeCore), findsNothing);
+    });
   });
 
   group('strict mode', () {

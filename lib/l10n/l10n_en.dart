@@ -4316,6 +4316,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Once connected, all traffic can only leave through the tunnel.';
 
   @override
+  String get guardOffUnprotectedDesc =>
+      'Myntra isn\'t carrying traffic, so it may go out directly, outside the tunnel. Connect to protect it again, or pause protection if you mean to go direct.';
+
+  @override
   String get pauseProtection => 'Pause protection';
 
   @override

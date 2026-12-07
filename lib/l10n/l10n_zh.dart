@@ -4061,6 +4061,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get guardOffDesc => '连接后，所有流量都只能经隧道出去。';
 
   @override
+  String get guardOffUnprotectedDesc =>
+      'Myntra 没有接管流量，流量可能直接连出、不经过隧道。点「连接」恢复保护；有意直连请先暂停保护。';
+
+  @override
   String get pauseProtection => '暂停保护';
 
   @override

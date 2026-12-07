@@ -7572,6 +7572,12 @@ abstract class AppLocalizations {
   /// **'Once connected, all traffic can only leave through the tunnel.'**
   String get guardOffDesc;
 
+  /// No description provided for @guardOffUnprotectedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Myntra isn\'t carrying traffic, so it may go out directly, outside the tunnel. Connect to protect it again, or pause protection if you mean to go direct.'**
+  String get guardOffUnprotectedDesc;
+
   /// No description provided for @pauseProtection.
   ///
   /// In en, this message translates to:

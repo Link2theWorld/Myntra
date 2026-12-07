@@ -158,6 +158,36 @@ void main() {
       );
     });
 
+    test('a stopped run that nobody paused shows the exposed badge on every '
+        'icon set', () {
+      String icon(AppTray tray, {bool monochrome = true}) {
+        return tray.getTrayIcon(
+          isStart: false,
+          tunEnable: true,
+          safeMode: false,
+          monochrome: monochrome,
+          unprotected: true,
+        );
+      }
+
+      expect(icon(windows), 'assets/images/tray/windows/status_6.ico');
+      expect(icon(linux), 'assets/images/tray/unix/status_6.png');
+      expect(icon(macOS), 'assets/images/tray/macos/status_6.png');
+      expect(
+        icon(macOS, monochrome: false),
+        'assets/images/tray/unix/status_6.png',
+      );
+      expect(
+        windows.getTrayIcon(
+          isStart: false,
+          tunEnable: true,
+          safeMode: true,
+          unprotected: true,
+        ),
+        'assets/images/tray/windows/status_4.ico',
+      );
+    });
+
     test('safe mode keeps its icon over an exposed guard', () {
       expect(
         windows.getTrayIcon(

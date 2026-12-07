@@ -606,6 +606,45 @@ void main() {
     expect(vpnOptions.systemProxy, isFalse);
   });
 
+  test('only a pause the user chose leaves a stopped desktop run unwarned', () {
+    ({bool provider, bool tray}) unprotected({
+      bool init = true,
+      bool running = false,
+      bool paused = false,
+      bool strict = false,
+      bool safeMode = false,
+    }) {
+      final scoped = ProviderContainer(
+        overrides: [
+          profilesProvider.overrideWith(TestProfiles.new),
+          initProvider.overrideWithBuild((_, _) => init),
+          isStartProvider.overrideWithValue(running),
+          strictHoldsProvider.overrideWithValue(strict),
+          safeModeProvider.overrideWithValue(safeMode),
+          appSettingProvider.overrideWithBuild(
+            (_, _) => AppSettingProps(protectionPaused: paused),
+          ),
+        ],
+      );
+      addTearDown(scoped.dispose);
+      return (
+        provider: scoped.read(unprotectedProvider),
+        tray: scoped.read(trayStateProvider).unprotected,
+      );
+    }
+
+    expect(unprotected(), (provider: system.isDesktop, tray: system.isDesktop));
+    for (final (reason, value) in [
+      ('before start-up decides', unprotected(init: false)),
+      ('running', unprotected(running: true)),
+      ('paused', unprotected(paused: true)),
+      ('held by strict mode', unprotected(strict: true)),
+      ('in safe mode', unprotected(safeMode: true)),
+    ]) {
+      expect(value, (provider: false, tray: false), reason: reason);
+    }
+  });
+
   test('the shared state tells the service whether MITM is on', () {
     loadAppLocalizations(const Locale('en'));
     final scoped = ProviderContainer(

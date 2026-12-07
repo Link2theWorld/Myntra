@@ -60,6 +60,7 @@ class AppTray implements TrayPort {
     bool monochrome = true,
     GuardState guardState = GuardState.off,
     bool strict = false,
+    bool unprotected = false,
   }) {
     final status = switch ((
       safeMode,
@@ -69,6 +70,7 @@ class AppTray implements TrayPort {
     )) {
       (true, _, _, _) => 4,
       (false, GuardState.exposed, _, _) => 6,
+      (false, _, _, _) when unprotected => 6,
       (false, GuardState.blocked, _, _) => 5,
       (false, _, true, _) => 1,
       (false, _, false, false) => 2,
@@ -108,6 +110,7 @@ class AppTray implements TrayPort {
             monochrome: trayState.monochromeTrayIcon,
             guardState: trayState.guardState,
             strict: trayState.strict,
+            unprotected: trayState.unprotected,
           ),
           isTemplate: _isTemplate(trayState.monochromeTrayIcon),
           size: isMacOS ? 18 : 16,
@@ -126,6 +129,9 @@ class AppTray implements TrayPort {
     }
     if (trayState.protectionPaused && !isStart) {
       return '$appName - ${appLocalizations.protectionPaused}';
+    }
+    if (trayState.unprotected) {
+      return '$appName - ${appLocalizations.guardOff}';
     }
     return switch (isStart || trayState.strict
         ? trayState.guardState

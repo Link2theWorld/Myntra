@@ -4110,6 +4110,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get guardOffDesc => '接続すると、すべての通信がトンネル経由でしか外に出られなくなります。';
 
   @override
+  String get guardOffUnprotectedDesc =>
+      'Myntra が通信を引き受けていないため、通信がトンネルを通らず直接出ている可能性があります。接続すると保護を再開します。意図して直接通信する場合は保護を一時停止してください。';
+
+  @override
   String get pauseProtection => '保護を一時停止';
 
   @override

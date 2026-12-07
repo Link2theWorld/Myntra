@@ -4314,6 +4314,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'После подключения весь трафик будет выходить только через туннель.';
 
   @override
+  String get guardOffUnprotectedDesc =>
+      'Myntra не пропускает трафик через себя, поэтому он может идти напрямую, в обход туннеля. Подключитесь, чтобы возобновить защиту, или приостановите защиту, если прямое подключение нужно намеренно.';
+
+  @override
   String get pauseProtection => 'Приостановить защиту';
 
   @override
