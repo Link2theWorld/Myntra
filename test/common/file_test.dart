@@ -43,6 +43,18 @@ void main() {
     });
   });
 
+  group('safeDelete', () {
+    test('lets two deletes of one file run at once', () async {
+      final file = File(join(root.path, 'shared'))..writeAsStringSync('x');
+
+      await expectLater(
+        Future.wait([file.safeDelete(), file.safeDelete()]),
+        completes,
+      );
+      expect(file.existsSync(), isFalse);
+    });
+  });
+
   group('writeAsStringAtomically', () {
     test('replaces the file and leaves nothing beside it', () async {
       final file = File(join(root.path, 'config.yaml'))
