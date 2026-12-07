@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/l10n_labels.dart';
+import 'package:fl_clash/common/path.dart';
 import 'package:fl_clash/common/request.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
@@ -27,6 +30,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../helpers/app_paths.dart';
 import '../helpers/context_menu.dart';
 import '../helpers/glyph_finders.dart';
 import '../helpers/test_app.dart';
@@ -65,6 +69,35 @@ class _TestScripts extends Scripts {
   void order(int oldIndex, int newIndex) {
     orders.add((oldIndex, newIndex));
   }
+}
+
+class _ScriptFilePicker extends FilePickerPlatform {
+  @override
+  Future<PlatformFile?> pickFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async => _ScriptImportFile();
+}
+
+final class _ScriptImportFile extends PlatformFile {
+  @override
+  String get name => 'rules.js';
+
+  @override
+  Future<Uint8List> readAsBytes() async =>
+      utf8.encode('function main(config) { return config; }');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _RecordingScriptsAction extends ScriptsAction {
@@ -587,6 +620,39 @@ void main() {
     expect(find.text('Script 0'), findsNothing);
     expect(tester.takeException(), null);
   });
+
+  testWidgets('scripts view shows a script import write error', (tester) async {
+    final directory = Directory.systemTemp.createTempSync('script_import_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    await tester.runAsync(() async {
+      await useAppPaths(directory);
+      File(await appPath.scriptsDirPath).writeAsStringSync('not a directory');
+    });
+    final previousPicker = FilePickerPlatform.instance;
+    FilePickerPlatform.instance = _ScriptFilePicker();
+    addTearDown(() => FilePickerPlatform.instance = previousPicker);
+    final container = _containerFor(
+      tester,
+      overrides: [scriptsProvider.overrideWith(() => _TestScripts(const []))],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(child: ScriptsView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import from file'));
+    await tester.pumpAndSettle();
+    await settle(tester);
+
+    expect(find.textContaining('FileSystemException'), findsOneWidget);
+    expect(find.text('rules'), findsNothing);
+    expect(tester.takeException(), isNull);
+  }, timeout: const Timeout(Duration(seconds: 15)));
 
   testWidgets('standard extension renders added rules and selection state', (
     tester,
