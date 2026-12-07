@@ -130,21 +130,8 @@ class _PanelRulesViewState extends ConsumerState<PanelRulesView> {
   }
 }
 
-typedef _Names = ({
-  List<PanelVisitor>? visitors,
-  List<PanelLine>? lines,
-  List<PanelExit>? exits,
-});
-
-String _visitorName(_Names names, int id) =>
-    names.visitors?.firstWhereOrNull((visitor) => visitor.id == id)?.name ??
-    '#$id';
-
-String _lineName(_Names names, int id) =>
-    names.lines?.firstWhereOrNull((line) => line.id == id)?.name ?? '#$id';
-
-String _exitName(_Names names, int id) =>
-    names.exits?.firstWhereOrNull((exit) => exit.id == id)?.name ?? '#$id';
+/// Text, not lists, so a reload that renames nothing keeps the rule's row.
+typedef _RuleNames = ({String visitors, String lines, String exit});
 
 class _RulesBody extends ConsumerWidget {
   const _RulesBody({
@@ -162,13 +149,28 @@ class _RulesBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
-    final _Names names = (
-      visitors: ref.watch(panelVisitorsProvider(serverId)).value,
-      lines: ref.watch(panelLinesProvider(serverId)).value,
-      exits: ref.watch(panelExitsProvider(serverId)).value,
-    );
+    final visitors =
+        ref.watch(panelVisitorsProvider(serverId)).value ?? const [];
+    final lines = ref.watch(panelLinesProvider(serverId)).value ?? const [];
+    final exits = ref.watch(panelExitsProvider(serverId)).value ?? const [];
+    final visitorNames = {
+      for (final visitor in visitors) visitor.id: visitor.name,
+    };
+    final lineNames = {for (final line in lines) line.id: line.name};
+    final exitNames = {for (final exit in exits) exit.id: exit.name};
+    final separator = appLocalizations.panelRuleListSeparator;
+    String named(Map<int, String> names, List<int>? ids) =>
+        (ids ?? const []).map((id) => names[id] ?? '#$id').join(separator);
     Widget rowAt(int index) {
       final rule = rules[index];
+      final _RuleNames names = (
+        visitors: named(visitorNames, rule.clientIds),
+        lines: named(lineNames, rule.lineIds),
+        exit: switch (rule.exitId) {
+          null => '?',
+          final id => exitNames[id] ?? '#$id',
+        },
+      );
       return MemoBuilder(
         key: ValueKey(rule.id),
         inputs: [appLocalizations, rule, index, rules.length, names],
@@ -261,7 +263,7 @@ class _RuleRow extends ConsumerWidget {
   final PanelRule rule;
   final int index;
   final int count;
-  final _Names names;
+  final _RuleNames names;
 
   String get _label => rule.name.isNotEmpty ? rule.name : '#${index + 1}';
 
@@ -294,7 +296,6 @@ class _RuleRow extends ConsumerWidget {
     required bool withConditions,
   }) {
     final error = TextStyle(color: _tone(context.colorScheme.error));
-    final separator = appLocalizations.panelRuleListSeparator;
     final conditions = withConditions
         ? _conditions(rule, appLocalizations)
         : '';
@@ -303,10 +304,8 @@ class _RuleRow extends ConsumerWidget {
         text: appLocalizations.panelRuleBlock,
         style: error,
       ),
-      PanelRule(action: 'exit', :final exitId) => TextSpan(
-        text: appLocalizations.panelRuleToExit(
-          exitId == null ? '?' : _exitName(names, exitId),
-        ),
+      PanelRule(action: 'exit') => TextSpan(
+        text: appLocalizations.panelRuleToExit(names.exit),
         style: TextStyle(color: _tone(context.colorScheme.primary)),
       ),
       _ => TextSpan(text: appLocalizations.panelRuleDirect),
@@ -318,18 +317,12 @@ class _RuleRow extends ConsumerWidget {
           text: appLocalizations.panelRuleVisitorsGone,
           style: error,
         ),
-        final ids => TextSpan(
-          text: ids.map((id) => _visitorName(names, id)).join(separator),
-        ),
+        _ => TextSpan(text: names.visitors),
       },
       if (rule.lineIds case final ids?)
         ids.isEmpty
             ? TextSpan(text: appLocalizations.panelRuleLinesGone, style: error)
-            : TextSpan(
-                text: appLocalizations.panelRuleViaLines(
-                  ids.map((id) => _lineName(names, id)).join(separator),
-                ),
-              ),
+            : TextSpan(text: appLocalizations.panelRuleViaLines(names.lines)),
       if (conditions.isNotEmpty) TextSpan(text: conditions),
       TextSpan(
         children: [

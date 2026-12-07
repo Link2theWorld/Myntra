@@ -228,6 +228,39 @@ void main() {
     expect(find.text(l.panelRuleFallbackDirect), findsOneWidget);
   });
 
+  testWidgets('a reload rebuilds only the rows whose names changed', (
+    tester,
+  ) async {
+    await pumpRules(tester);
+    final l = currentAppLocalizations;
+    DecorationListItem row(Finder text) => tester.widget(
+      find.ancestor(of: text, matching: find.byType(DecorationListItem)).first,
+    );
+    Future<void> reload() async {
+      await tester.tap(find.byTooltip(l.refresh));
+      await tester.pumpAndSettle();
+    }
+
+    final ai = row(find.text('AI'));
+    final phone = row(_rich('Phone  → ${l.panelRuleBlock}'));
+    panels
+      ..visitors = [...panels.visitors]
+      ..lines = [...panels.lines]
+      ..exits = [...panels.exits];
+    await reload();
+    expect(row(find.text('AI')), same(ai));
+    expect(row(_rich('Phone  → ${l.panelRuleBlock}')), same(phone));
+
+    panels.visitors = const [
+      PanelVisitor(id: 3, name: 'Tablet'),
+      PanelVisitor(id: 4, name: 'Laptop'),
+    ];
+    await reload();
+    expect(row(find.text('AI')), same(ai));
+    expect(_rich('Phone  → ${l.panelRuleBlock}'), findsNothing);
+    expect(_rich('Tablet  → ${l.panelRuleBlock}'), findsOneWidget);
+  });
+
   testWidgets('without rules the page says where traffic goes', (tester) async {
     panels.rules = const PanelRules();
     await pumpRules(tester);
