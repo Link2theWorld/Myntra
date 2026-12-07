@@ -302,6 +302,31 @@ void main() {
     expect(find.text(l().panelAttackShown(60)), findsOneWidget);
   });
 
+  testWidgets('an address a newer attack pushes onto the next page shows '
+      'once, and the source it pushed out still loads', (tester) async {
+    panels
+      ..attackSummary = _summary(sources: 100)
+      ..attackers = [for (var i = 1; i <= 100; i++) _attacker(i)];
+    await pumpAttacks(tester);
+
+    panels.attackers = [_attacker(200), ...panels.attackers];
+    await scrollTo(tester, find.text(l().panelAttackLoadMore));
+    await tester.tap(find.text(l().panelAttackLoadMore));
+    await tester.pumpAndSettle();
+
+    expect(panels.calls, contains('attackers   50 50'));
+    await scrollTo(tester, find.text('198.51.100.51'));
+    expect(find.text('198.51.100.50'), findsOneWidget);
+
+    await scrollTo(tester, find.text(l().panelAttackLoadMore));
+    await tester.tap(find.text(l().panelAttackLoadMore));
+    await tester.pumpAndSettle();
+
+    expect(panels.calls, contains('attackers   50 100'));
+    await scrollTo(tester, find.text('198.51.100.100'));
+    expect(find.text(l().panelAttackLoadMore), findsNothing);
+  });
+
   testWidgets('clearing asks first, says how much goes, then empties the '
       'page', (tester) async {
     await pumpAttacks(tester);

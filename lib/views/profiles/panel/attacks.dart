@@ -375,6 +375,8 @@ class _PanelAttacksViewState extends ConsumerState<PanelAttacksView>
     final appLocalizations = context.appLocalizations;
     final pages = [for (var i = 0; i < _pages; i++) ref.watch(_page(i))];
     final attackers = <PanelAttacker>[];
+    final shownIps = <String>{};
+    var loaded = 0;
     AsyncValue<PanelAttackers>? waiting;
     var waitingIndex = 0;
     for (final (index, page) in pages.indexed) {
@@ -384,7 +386,12 @@ class _PanelAttacksViewState extends ConsumerState<PanelAttacksView>
         waitingIndex = index;
         break;
       }
-      attackers.addAll(value.attackers);
+      loaded += value.attackers.length;
+      // Each page is read when it is asked for, and newer attacks push an
+      // address already shown onto the next page.
+      attackers.addAll(
+        value.attackers.where((attacker) => shownIps.add(attacker.ip)),
+      );
     }
     final waitingError = waiting != null && !waiting.isLoading
         ? waiting.error
@@ -395,7 +402,7 @@ class _PanelAttacksViewState extends ConsumerState<PanelAttacksView>
         waiting == null &&
         last != null &&
         last.attackers.length == _attackPageSize &&
-        attackers.length < total;
+        loaded < last.total;
     final filtered = _kind.isNotEmpty || _country.isNotEmpty;
     final entries = <Object>[
       if (filtered) _SourcesRow.filters,
