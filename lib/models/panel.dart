@@ -37,17 +37,23 @@ extension PanelServerExt on PanelServer {
   String get host => isSsh ? sshHost : (Uri.tryParse(url)?.host ?? url);
 }
 
+const panelRegions = ['jp', 'kr', 'hk', 'tw', 'sg', 'us', 'eu', 'other'];
+
 @freezed
 abstract class PanelSettings with _$PanelSettings {
-  const factory PanelSettings({@Default('') String subscriptionBaseUrl}) =
-      _PanelSettings;
+  const factory PanelSettings({
+    @Default('') String publicHost,
+    @Default('') String subscriptionBaseUrl,
+    @Default('') String timeZone,
+    @Default('') String serverRegion,
+  }) = _PanelSettings;
 
   factory PanelSettings.fromJson(Map<String, Object?> json) =>
       _$PanelSettingsFromJson(json);
 }
 
-/// Every field is required: a Mintyx panel always sends them, and pairing
-/// takes them as the sign that one answered.
+/// The required fields are the ones every Mintyx panel sends; pairing takes
+/// them as the sign that one answered.
 @freezed
 abstract class PanelStatus with _$PanelStatus {
   const factory PanelStatus({
@@ -56,6 +62,7 @@ abstract class PanelStatus with _$PanelStatus {
     required int activeClientCount,
     required int totalUp,
     required int totalDown,
+    DateTime? panelStartedAt,
   }) = _PanelStatus;
 
   factory PanelStatus.fromJson(Map<String, Object?> json) =>
@@ -67,6 +74,22 @@ extension PanelStatusExt on PanelStatus {
 }
 
 @freezed
+abstract class PanelProcess with _$PanelProcess {
+  const factory PanelProcess({
+    @Default(false) bool running,
+    @Default(0) int pid,
+    DateTime? startedAt,
+    @Default('') String lastExit,
+    @Default(0) int restarts,
+    @Default('') String version,
+    @Default(false) bool binaryFound,
+  }) = _PanelProcess;
+
+  factory PanelProcess.fromJson(Map<String, Object?> json) =>
+      _$PanelProcessFromJson(json);
+}
+
+@freezed
 abstract class PanelEngine with _$PanelEngine {
   const factory PanelEngine({
     @Default(false) bool running,
@@ -74,12 +97,106 @@ abstract class PanelEngine with _$PanelEngine {
     @Default('') String version,
     @Default(0) int restarts,
     DateTime? startedAt,
+    @Default(0) int pid,
+    @Default('') String lastExit,
+    PanelProcess? naive,
   }) = _PanelEngine;
 
   factory PanelEngine.fromJson(Map<String, Object?> json) =>
       _$PanelEngineFromJson(json);
 }
 
+extension PanelEngineExt on PanelEngine {
+  bool get canServeNaive => naive?.binaryFound ?? false;
+}
+
+abstract final class PanelProtocols {
+  static const reality = 'vless-reality';
+  static const xhttp = 'vless-xhttp';
+  static const hysteria2 = 'hysteria2';
+  static const naive = 'naive';
+  static const forward = 'forward';
+
+  static const all = [reality, xhttp, hysteria2, naive, forward];
+}
+
+/// [shortIds] and [serverNames] are every value clients may use; [shortId]
+/// and [serverName] repeat the first of each. [privateKey] is write-only, and
+/// [targetLineId] hands what REALITY does not recognise to a Naive line.
+@freezed
+abstract class PanelReality with _$PanelReality {
+  const factory PanelReality({
+    @Default('') String publicKey,
+    @Default('') String shortId,
+    @Default('') String serverName,
+    @Default([]) List<String> shortIds,
+    @Default([]) List<String> serverNames,
+    @Default('') String target,
+    @JsonKey(includeIfNull: false) int? targetLineId,
+    @JsonKey(includeIfNull: false) String? privateKey,
+  }) = _PanelReality;
+
+  factory PanelReality.fromJson(Map<String, Object?> json) =>
+      _$PanelRealityFromJson(json);
+}
+
+@freezed
+abstract class PanelXhttp with _$PanelXhttp {
+  const factory PanelXhttp({
+    @Default('') String path,
+    @Default('') String domain,
+    @Default('tls') String security,
+    @Default('') String certFile,
+    @Default('') String keyFile,
+  }) = _PanelXhttp;
+
+  factory PanelXhttp.fromJson(Map<String, Object?> json) =>
+      _$PanelXhttpFromJson(json);
+}
+
+@freezed
+abstract class PanelHysteria2 with _$PanelHysteria2 {
+  const factory PanelHysteria2({
+    @Default('') String domain,
+    @Default('') String certFile,
+    @Default('') String keyFile,
+    @Default('') String obfsPassword,
+  }) = _PanelHysteria2;
+
+  factory PanelHysteria2.fromJson(Map<String, Object?> json) =>
+      _$PanelHysteria2FromJson(json);
+}
+
+/// [frontLineId] is the REALITY line that hands this one its connections.
+@freezed
+abstract class PanelNaive with _$PanelNaive {
+  const factory PanelNaive({
+    @Default('') String domain,
+    @Default('') String certFile,
+    @Default('') String keyFile,
+    @Default('') String cover,
+    @JsonKey(includeIfNull: false) int? frontLineId,
+  }) = _PanelNaive;
+
+  factory PanelNaive.fromJson(Map<String, Object?> json) =>
+      _$PanelNaiveFromJson(json);
+}
+
+@freezed
+abstract class PanelForward with _$PanelForward {
+  const factory PanelForward({
+    @Default('') String host,
+    @Default(0) int port,
+    @Default('tcp') String network,
+    @Default([]) List<String> sources,
+  }) = _PanelForward;
+
+  factory PanelForward.fromJson(Map<String, Object?> json) =>
+      _$PanelForwardFromJson(json);
+}
+
+/// [exitId] is read-only, null for straight out. [firewall] is `open`,
+/// `closed`, `unknown` or "" when the panel left it out.
 @freezed
 abstract class PanelLine with _$PanelLine {
   const factory PanelLine({
@@ -88,10 +205,91 @@ abstract class PanelLine with _$PanelLine {
     @Default('') String protocol,
     @Default(0) int port,
     @Default(true) bool enabled,
+    @Default('') String host,
+    @Default('') String listen,
+    DateTime? createdAt,
+    int? exitId,
+    @Default('') String firewall,
+    PanelReality? reality,
+    PanelXhttp? xhttp,
+    PanelHysteria2? hysteria2,
+    PanelNaive? naive,
+    PanelForward? forward,
   }) = _PanelLine;
 
   factory PanelLine.fromJson(Map<String, Object?> json) =>
       _$PanelLineFromJson(json);
+}
+
+@freezed
+abstract class PanelLineInput with _$PanelLineInput {
+  @JsonSerializable(explicitToJson: true)
+  const factory PanelLineInput({
+    @Default('') String name,
+    required String protocol,
+    @Default(0) int port,
+    @Default(true) bool enabled,
+    @Default('') String host,
+    @Default('') String listen,
+    @JsonKey(includeIfNull: false) PanelReality? reality,
+    @JsonKey(includeIfNull: false) PanelXhttp? xhttp,
+    @JsonKey(includeIfNull: false) PanelHysteria2? hysteria2,
+    @JsonKey(includeIfNull: false) PanelNaive? naive,
+    @JsonKey(includeIfNull: false) PanelForward? forward,
+  }) = _PanelLineInput;
+
+  factory PanelLineInput.fromJson(Map<String, Object?> json) =>
+      _$PanelLineInputFromJson(json);
+}
+
+extension PanelLineInputExt on PanelLineInput {
+  PanelLineInput get onlyOwnBlock => PanelLineInput(
+    name: name,
+    protocol: protocol,
+    port: port,
+    enabled: enabled,
+    host: host,
+    listen: listen,
+    reality: protocol == PanelProtocols.reality ? reality : null,
+    xhttp: protocol == PanelProtocols.xhttp ? xhttp : null,
+    hysteria2: protocol == PanelProtocols.hysteria2 ? hysteria2 : null,
+    naive: protocol == PanelProtocols.naive
+        ? naive?.copyWith(frontLineId: null)
+        : null,
+    forward: protocol == PanelProtocols.forward ? forward : null,
+  );
+}
+
+extension PanelLineExt on PanelLine {
+  bool get isForward => protocol == PanelProtocols.forward;
+
+  String get network => switch (protocol) {
+    PanelProtocols.hysteria2 => 'udp',
+    PanelProtocols.forward => forward?.network ?? 'tcp',
+    _ => 'tcp',
+  };
+
+  PanelLineInput toInput() => PanelLineInput(
+    name: name,
+    protocol: protocol,
+    port: port,
+    enabled: enabled,
+    host: host,
+    listen: listen,
+    reality: reality,
+    xhttp: xhttp,
+    hysteria2: hysteria2,
+    naive: naive,
+    forward: forward,
+  ).onlyOwnBlock;
+}
+
+/// What a line save answers besides the line: the CDN a new Naive cover site
+/// sits behind, "" for one not named, null when it is not behind one.
+@freezed
+abstract class PanelLineSaved with _$PanelLineSaved {
+  const factory PanelLineSaved({required PanelLine line, String? coverCdn}) =
+      _PanelLineSaved;
 }
 
 /// A panel `client`; [disabled] is empty, `manual`, `quota` or `expired`.
@@ -105,6 +303,12 @@ abstract class PanelVisitor with _$PanelVisitor {
     DateTime? expiresAt,
     @Default(0) int usedUp,
     @Default(0) int usedDown,
+    DateTime? createdAt,
+    @Default(0) int quotaResetDay,
+    DateTime? nextResetAt,
+    int? exitId,
+    @Default(false) bool hasHy2Secret,
+    List<int>? lineIds,
   }) = _PanelVisitor;
 
   factory PanelVisitor.fromJson(Map<String, Object?> json) =>
@@ -117,6 +321,84 @@ extension PanelVisitorExt on PanelVisitor {
   bool get canToggle => disabled.isEmpty || disabled == 'manual';
 
   int get used => usedUp + usedDown;
+
+  PanelVisitorInput toInput() => PanelVisitorInput(
+    name: name,
+    quotaBytes: quotaBytes,
+    expiresAt: expiresAt,
+    quotaResetDay: quotaResetDay,
+    exitId: exitId,
+    lineIds: lineIds,
+  );
+}
+
+/// PUT replaces the visitor: [exitId] null hands its traffic back to each
+/// line's exit and [lineIds] null puts it on every line. [secret] left null
+/// keeps the visitor's UUID; [hy2Secret] null keeps it and "" drops it.
+@freezed
+abstract class PanelVisitorInput with _$PanelVisitorInput {
+  const factory PanelVisitorInput({
+    @Default('') String name,
+    @Default(0) int quotaBytes,
+    @JsonKey(toJson: panelTimeToJson) DateTime? expiresAt,
+    @Default(0) int quotaResetDay,
+    int? exitId,
+    List<int>? lineIds,
+    @JsonKey(includeIfNull: false) String? secret,
+    @JsonKey(includeIfNull: false) String? hy2Secret,
+  }) = _PanelVisitorInput;
+
+  factory PanelVisitorInput.fromJson(Map<String, Object?> json) =>
+      _$PanelVisitorInputFromJson(json);
+}
+
+String? panelTimeToJson(DateTime? time) => time?.toUtc().toIso8601String();
+
+@freezed
+abstract class PanelOmittedLine with _$PanelOmittedLine {
+  const factory PanelOmittedLine({
+    @Default(0) int lineId,
+    @Default('') String lineName,
+    @Default('') String reason,
+  }) = _PanelOmittedLine;
+
+  factory PanelOmittedLine.fromJson(Map<String, Object?> json) =>
+      _$PanelOmittedLineFromJson(json);
+}
+
+@freezed
+abstract class PanelShareSubscription with _$PanelShareSubscription {
+  const factory PanelShareSubscription({
+    @Default('') String format,
+    @Default('') String url,
+    @Default([]) List<PanelOmittedLine> omitted,
+  }) = _PanelShareSubscription;
+
+  factory PanelShareSubscription.fromJson(Map<String, Object?> json) =>
+      _$PanelShareSubscriptionFromJson(json);
+}
+
+@freezed
+abstract class PanelShareLink with _$PanelShareLink {
+  const factory PanelShareLink({
+    @Default(0) int lineId,
+    @Default('') String lineName,
+    @Default('') String uri,
+  }) = _PanelShareLink;
+
+  factory PanelShareLink.fromJson(Map<String, Object?> json) =>
+      _$PanelShareLinkFromJson(json);
+}
+
+@freezed
+abstract class PanelShare with _$PanelShare {
+  const factory PanelShare({
+    @Default([]) List<PanelShareSubscription> subscriptions,
+    @Default([]) List<PanelShareLink> links,
+  }) = _PanelShare;
+
+  factory PanelShare.fromJson(Map<String, Object?> json) =>
+      _$PanelShareFromJson(json);
 }
 
 typedef PanelOverview = ({PanelStatus status, PanelEngine engine});

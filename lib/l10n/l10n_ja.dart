@@ -4639,4 +4639,104 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get subscriptionRefreshed => 'サブスクリプションを更新しました';
+
+  @override
+  String panelNotApplied(String message) {
+    return '保存しましたが、Xray が新しい設定を適用できませんでした: $message';
+  }
+
+  @override
+  String get panelPortTaken => 'このポートは使用中です。別のポートを試してください';
+
+  @override
+  String get panelNameTaken => 'この名前はすでに使われています';
+
+  @override
+  String get panelSecretTaken => 'この UUID は別の訪問者が使っています。自動生成した場合はもう一度お試しください。';
+
+  @override
+  String get panelHy2SecretTaken =>
+      'この Hysteria2 パスワードは別の訪問者が使っています（Hysteria2 はパスワードだけで訪問者を区別します）';
+
+  @override
+  String get panelSubTokenTaken => 'サブスクリプショントークンが別の訪問者と重複しました。もう一度お試しください。';
+
+  @override
+  String get panelNoCaddy =>
+      'このサーバーには Naive ラインに必要な Caddy がありません。デプロイツールをもう一度実行するとインストールされます。';
+
+  @override
+  String panelInvalid(String message) {
+    return '入力内容に誤りがあります（$message）';
+  }
+
+  @override
+  String get panelNotFound => '対象はもう存在しません';
+
+  @override
+  String get panelInternalError => 'パネルで内部エラーが発生しました';
+
+  @override
+  String get panelManage => '管理';
+
+  @override
+  String get panelExitsAndRouting => '出口と経路';
+
+  @override
+  String get panelRules => '振り分けルール';
+
+  @override
+  String get panelReach => '中国本土からの到達性';
+
+  @override
+  String get panelAttacks => '攻撃記録';
+
+  @override
+  String get panelApps => 'アプリ';
+
+  @override
+  String get panelAudit => '操作記録';
+
+  @override
+  String get panelEngineLogs => 'Xray ログ';
+
+  @override
+  String get panelSettingsTitle => 'パネル設定';
+
+  @override
+  String get panelAddLine => 'ラインを追加';
+
+  @override
+  String get panelAddVisitor => '訪問者を追加';
+
+  @override
+  String get xrayNotFound => 'Xray が見つかりません';
+
+  @override
+  String get panelCaddyMissing => '未インストール';
+
+  @override
+  String get panelCaddyIdle => '停止中: 有効な Naive ラインがありません';
+
+  @override
+  String panelStartedAt(String time) {
+    return 'パネル起動: $time';
+  }
+
+  @override
+  String get panelSshPasswordWarning =>
+      'このサーバーの SSH はまだパスワードでログインできます。パスワードは常に自動で推測されています。鍵ログインにすれば推測の余地がなくなります。';
+
+  @override
+  String get panelSshKeyGuide => '変更方法を見る';
+
+  @override
+  String get panelAccount => 'アカウントとセキュリティ';
+
+  @override
+  String get panelLoadFailed => '読み込めませんでした';
+
+  @override
+  String get panelFeatureOutdated =>
+      'このサーバーの Mintyx は古いため、この機能がありません。Mintyx を更新してからもう一度お試しください。';
 }

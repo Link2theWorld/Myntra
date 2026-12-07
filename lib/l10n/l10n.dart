@@ -8459,6 +8459,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Subscription refreshed'**
   String get subscriptionRefreshed;
+
+  /// No description provided for @panelNotApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved, but Xray failed to apply the new configuration: {message}'**
+  String panelNotApplied(String message);
+
+  /// No description provided for @panelPortTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This port is already in use; try another'**
+  String get panelPortTaken;
+
+  /// No description provided for @panelNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'That name is already taken'**
+  String get panelNameTaken;
+
+  /// No description provided for @panelSecretTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another visitor already has this UUID. If it was generated, please try again.'**
+  String get panelSecretTaken;
+
+  /// No description provided for @panelHy2SecretTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another visitor already uses this Hysteria2 password (Hysteria2 tells visitors apart by password alone)'**
+  String get panelHy2SecretTaken;
+
+  /// No description provided for @panelSubTokenTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'The subscription token clashed with another visitor. Please try again.'**
+  String get panelSubTokenTaken;
+
+  /// No description provided for @panelNoCaddy.
+  ///
+  /// In en, this message translates to:
+  /// **'This server does not have the Caddy that Naive lines need. Run the deployer again to install it.'**
+  String get panelNoCaddy;
+
+  /// No description provided for @panelInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Something in the form isn\'t right ({message})'**
+  String panelInvalid(String message);
+
+  /// No description provided for @panelNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'That item no longer exists'**
+  String get panelNotFound;
+
+  /// No description provided for @panelInternalError.
+  ///
+  /// In en, this message translates to:
+  /// **'The panel hit an internal error'**
+  String get panelInternalError;
+
+  /// No description provided for @panelManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get panelManage;
+
+  /// No description provided for @panelExitsAndRouting.
+  ///
+  /// In en, this message translates to:
+  /// **'Exits & routing'**
+  String get panelExitsAndRouting;
+
+  /// No description provided for @panelRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Routing rules'**
+  String get panelRules;
+
+  /// No description provided for @panelReach.
+  ///
+  /// In en, this message translates to:
+  /// **'Reachability from mainland China'**
+  String get panelReach;
+
+  /// No description provided for @panelAttacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Attacks'**
+  String get panelAttacks;
+
+  /// No description provided for @panelApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps'**
+  String get panelApps;
+
+  /// No description provided for @panelAudit.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get panelAudit;
+
+  /// No description provided for @panelEngineLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Xray logs'**
+  String get panelEngineLogs;
+
+  /// No description provided for @panelSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Panel settings'**
+  String get panelSettingsTitle;
+
+  /// No description provided for @panelAddLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add line'**
+  String get panelAddLine;
+
+  /// No description provided for @panelAddVisitor.
+  ///
+  /// In en, this message translates to:
+  /// **'Add visitor'**
+  String get panelAddVisitor;
+
+  /// No description provided for @xrayNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Xray not found'**
+  String get xrayNotFound;
+
+  /// No description provided for @panelCaddyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get panelCaddyMissing;
+
+  /// No description provided for @panelCaddyIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Idle: no Naive line is on'**
+  String get panelCaddyIdle;
+
+  /// No description provided for @panelStartedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Panel started {time}'**
+  String panelStartedAt(String time);
+
+  /// No description provided for @panelSshPasswordWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH on this server still accepts password logins. Bots guess passwords around the clock; with key login there is nothing to guess.'**
+  String get panelSshPasswordWarning;
+
+  /// No description provided for @panelSshKeyGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'See how to switch'**
+  String get panelSshKeyGuide;
+
+  /// No description provided for @panelAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account & security'**
+  String get panelAccount;
+
+  /// No description provided for @panelLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load'**
+  String get panelLoadFailed;
+
+  /// No description provided for @panelFeatureOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'The Mintyx on this server is too old for this. Update Mintyx and try again.'**
+  String get panelFeatureOutdated;
 }
 
 class _AppLocalizationsDelegate

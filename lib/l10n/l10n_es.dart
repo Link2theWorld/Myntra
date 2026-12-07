@@ -4950,4 +4950,106 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get subscriptionRefreshed => 'Suscripción actualizada';
+
+  @override
+  String panelNotApplied(String message) {
+    return 'Guardado, pero Xray no pudo aplicar la nueva configuración: $message';
+  }
+
+  @override
+  String get panelPortTaken => 'Este puerto ya está en uso; prueba otro';
+
+  @override
+  String get panelNameTaken => 'Ese nombre ya está en uso';
+
+  @override
+  String get panelSecretTaken =>
+      'Otro visitante ya tiene este UUID. Si se generó automáticamente, inténtalo de nuevo.';
+
+  @override
+  String get panelHy2SecretTaken =>
+      'Otro visitante ya usa esta contraseña de Hysteria2 (Hysteria2 distingue a los visitantes solo por la contraseña)';
+
+  @override
+  String get panelSubTokenTaken =>
+      'El token de suscripción coincidió con el de otro visitante. Inténtalo de nuevo.';
+
+  @override
+  String get panelNoCaddy =>
+      'Este servidor no tiene el Caddy que necesitan las líneas Naive. Vuelve a ejecutar el instalador para instalarlo.';
+
+  @override
+  String panelInvalid(String message) {
+    return 'Algo del formulario no es correcto ($message)';
+  }
+
+  @override
+  String get panelNotFound => 'Ese elemento ya no existe';
+
+  @override
+  String get panelInternalError => 'El panel tuvo un error interno';
+
+  @override
+  String get panelManage => 'Gestionar';
+
+  @override
+  String get panelExitsAndRouting => 'Salidas y rutas';
+
+  @override
+  String get panelRules => 'Reglas de enrutamiento';
+
+  @override
+  String get panelReach => 'Accesibilidad desde China continental';
+
+  @override
+  String get panelAttacks => 'Ataques';
+
+  @override
+  String get panelApps => 'Aplicaciones';
+
+  @override
+  String get panelAudit => 'Actividad';
+
+  @override
+  String get panelEngineLogs => 'Registros de Xray';
+
+  @override
+  String get panelSettingsTitle => 'Ajustes del panel';
+
+  @override
+  String get panelAddLine => 'Añadir línea';
+
+  @override
+  String get panelAddVisitor => 'Añadir visitante';
+
+  @override
+  String get xrayNotFound => 'No se encuentra Xray';
+
+  @override
+  String get panelCaddyMissing => 'No instalado';
+
+  @override
+  String get panelCaddyIdle => 'Inactivo: no hay ninguna línea Naive activada';
+
+  @override
+  String panelStartedAt(String time) {
+    return 'Panel iniciado el $time';
+  }
+
+  @override
+  String get panelSshPasswordWarning =>
+      'El SSH de este servidor todavía acepta inicios de sesión con contraseña. Los bots adivinan contraseñas sin parar; con inicio por clave no hay nada que adivinar.';
+
+  @override
+  String get panelSshKeyGuide => 'Ver cómo cambiarlo';
+
+  @override
+  String get panelAccount => 'Cuenta y seguridad';
+
+  @override
+  String get panelLoadFailed => 'No se pudo cargar';
+
+  @override
+  String get panelFeatureOutdated =>
+      'El Mintyx de este servidor es demasiado antiguo para esto. Actualiza Mintyx e inténtalo de nuevo.';
 }

@@ -4717,4 +4717,105 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get subscriptionRefreshed => '구독을 새로 고쳤습니다';
+
+  @override
+  String panelNotApplied(String message) {
+    return '저장했지만 Xray가 새 설정을 적용하지 못했습니다: $message';
+  }
+
+  @override
+  String get panelPortTaken => '이 포트는 이미 사용 중입니다. 다른 포트를 사용해 보세요';
+
+  @override
+  String get panelNameTaken => '이미 사용 중인 이름입니다';
+
+  @override
+  String get panelSecretTaken =>
+      '다른 방문자가 이미 이 UUID를 사용하고 있습니다. 자동 생성된 경우 다시 시도하세요.';
+
+  @override
+  String get panelHy2SecretTaken =>
+      '다른 방문자가 이미 이 Hysteria2 비밀번호를 사용합니다 (Hysteria2는 비밀번호만으로 방문자를 구분합니다)';
+
+  @override
+  String get panelSubTokenTaken => '구독 토큰이 다른 방문자와 겹쳤습니다. 다시 시도하세요.';
+
+  @override
+  String get panelNoCaddy =>
+      '이 서버에는 Naive 라인에 필요한 Caddy가 없습니다. 배포 프로그램을 다시 실행하면 설치됩니다.';
+
+  @override
+  String panelInvalid(String message) {
+    return '입력한 내용에 문제가 있습니다 ($message)';
+  }
+
+  @override
+  String get panelNotFound => '해당 항목이 더 이상 없습니다';
+
+  @override
+  String get panelInternalError => '패널에서 내부 오류가 발생했습니다';
+
+  @override
+  String get panelManage => '관리';
+
+  @override
+  String get panelExitsAndRouting => '출구와 경로';
+
+  @override
+  String get panelRules => '분류 규칙';
+
+  @override
+  String get panelReach => '중국 본토에서의 연결성';
+
+  @override
+  String get panelAttacks => '공격 기록';
+
+  @override
+  String get panelApps => '앱';
+
+  @override
+  String get panelAudit => '작업 기록';
+
+  @override
+  String get panelEngineLogs => 'Xray 로그';
+
+  @override
+  String get panelSettingsTitle => '패널 설정';
+
+  @override
+  String get panelAddLine => '라인 추가';
+
+  @override
+  String get panelAddVisitor => '방문자 추가';
+
+  @override
+  String get xrayNotFound => 'Xray를 찾을 수 없음';
+
+  @override
+  String get panelCaddyMissing => '설치되지 않음';
+
+  @override
+  String get panelCaddyIdle => '대기 중: 켜진 Naive 라인이 없음';
+
+  @override
+  String panelStartedAt(String time) {
+    return '패널 시작: $time';
+  }
+
+  @override
+  String get panelSshPasswordWarning =>
+      '이 서버의 SSH는 아직 비밀번호 로그인을 허용합니다. 봇이 쉬지 않고 비밀번호를 추측하므로, 키 로그인으로 바꾸면 추측할 수 없게 됩니다.';
+
+  @override
+  String get panelSshKeyGuide => '바꾸는 방법 보기';
+
+  @override
+  String get panelAccount => '계정 및 보안';
+
+  @override
+  String get panelLoadFailed => '불러오지 못했습니다';
+
+  @override
+  String get panelFeatureOutdated =>
+      '이 서버의 Mintyx가 오래되어 이 기능이 없습니다. Mintyx를 업데이트한 뒤 다시 시도하세요.';
 }

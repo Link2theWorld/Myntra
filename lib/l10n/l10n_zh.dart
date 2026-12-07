@@ -4579,4 +4579,103 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get subscriptionRefreshed => '已刷新本地订阅';
+
+  @override
+  String panelNotApplied(String message) {
+    return '已保存，但 Xray 应用新配置失败：$message';
+  }
+
+  @override
+  String get panelPortTaken => '这个端口已被占用，换一个试试';
+
+  @override
+  String get panelNameTaken => '这个名字已经用过了';
+
+  @override
+  String get panelSecretTaken => '别的访客已经在用这个 UUID；是自动生成的话请重试';
+
+  @override
+  String get panelHy2SecretTaken =>
+      '另一个访客已经在用这个 Hysteria2 密码（Hysteria2 只靠密码区分访客）';
+
+  @override
+  String get panelSubTokenTaken => '订阅令牌与已有访客重复，请重试';
+
+  @override
+  String get panelNoCaddy => '这台服务器没有装 Naive 线路需要的 Caddy。重新运行一次部署程序就会装上。';
+
+  @override
+  String panelInvalid(String message) {
+    return '填写的内容有误（$message）';
+  }
+
+  @override
+  String get panelNotFound => '要操作的对象已不存在';
+
+  @override
+  String get panelInternalError => '面板内部出错';
+
+  @override
+  String get panelManage => '管理';
+
+  @override
+  String get panelExitsAndRouting => '出口与走向';
+
+  @override
+  String get panelRules => '分流规则';
+
+  @override
+  String get panelReach => '中国大陆连通性';
+
+  @override
+  String get panelAttacks => '攻击记录';
+
+  @override
+  String get panelApps => '应用';
+
+  @override
+  String get panelAudit => '操作记录';
+
+  @override
+  String get panelEngineLogs => 'Xray 日志';
+
+  @override
+  String get panelSettingsTitle => '面板设置';
+
+  @override
+  String get panelAddLine => '新建线路';
+
+  @override
+  String get panelAddVisitor => '新建访客';
+
+  @override
+  String get xrayNotFound => '找不到 Xray 程序';
+
+  @override
+  String get panelCaddyMissing => '未安装';
+
+  @override
+  String get panelCaddyIdle => '未运行：没有开启的 Naive 线路';
+
+  @override
+  String panelStartedAt(String time) {
+    return '面板启动于 $time';
+  }
+
+  @override
+  String get panelSshPasswordWarning =>
+      '这台服务器的 SSH 还能用密码登录。网上一直有程序在自动猜密码，改用密钥登录后就猜不进来了。';
+
+  @override
+  String get panelSshKeyGuide => '看看怎么改';
+
+  @override
+  String get panelAccount => '账户与安全';
+
+  @override
+  String get panelLoadFailed => '加载失败';
+
+  @override
+  String get panelFeatureOutdated =>
+      '这台服务器上的 Mintyx 版本较旧，还没有这项功能。更新 Mintyx 后再试。';
 }

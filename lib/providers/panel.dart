@@ -9,6 +9,7 @@ import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/common/secret_store.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/panel_admin.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -148,10 +149,15 @@ Future<PanelOverview> panelOverview(Ref ref, String id) async {
 }
 
 @Riverpod(retry: _noRetry)
-Future<List<PanelLine>> panelLines(Ref ref, String id) async {
+Future<PanelLineList> panelLineList(Ref ref, String id) async {
   final api = await ref.watch(panelApiProvider(id).future);
-  return api.lines();
+  return api.lineList();
 }
+
+/// Reloads with [panelLineListProvider], the one to invalidate.
+@Riverpod(retry: _noRetry)
+Future<List<PanelLine>> panelLines(Ref ref, String id) async =>
+    (await ref.watch(panelLineListProvider(id).future)).lines;
 
 @Riverpod(retry: _noRetry)
 Future<List<PanelVisitor>> panelVisitors(Ref ref, String id) async {
@@ -278,7 +284,7 @@ class PanelActions extends _$PanelActions {
     ref
       ..invalidate(panelApiProvider(server.id))
       ..invalidate(panelOverviewProvider(server.id))
-      ..invalidate(panelLinesProvider(server.id))
+      ..invalidate(panelLineListProvider(server.id))
       ..invalidate(panelVisitorsProvider(server.id));
     return (server: server, importedLinks: importedLinks);
   }
@@ -348,15 +354,23 @@ class PanelActions extends _$PanelActions {
   }
 
   Future<void> restartEngine(String id) async {
-    await (await _api(id)).restartEngine();
-    ref.invalidate(panelOverviewProvider(id));
+    try {
+      await (await _api(id)).restartEngine();
+    } finally {
+      ref
+        ..invalidate(panelOverviewProvider(id))
+        ..invalidate(panelEngineLogsProvider(id));
+    }
   }
 
   Future<void> setLineEnabled(String id, int lineId, bool enabled) async {
     try {
       await (await _api(id)).setLineEnabled(lineId, enabled);
     } finally {
-      ref.invalidate(panelLinesProvider(id));
+      ref
+        ..invalidate(panelLineListProvider(id))
+        ..invalidate(panelRoutingProvider(id))
+        ..invalidate(panelReachStatusProvider(id));
     }
   }
 

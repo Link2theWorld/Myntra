@@ -407,8 +407,87 @@ final class PanelOverviewFamily extends $Family
   String toString() => r'panelOverviewProvider';
 }
 
+@ProviderFor(panelLineList)
+final panelLineListProvider = PanelLineListFamily._();
+
+final class PanelLineListProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<PanelLineList>,
+          PanelLineList,
+          FutureOr<PanelLineList>
+        >
+    with $FutureModifier<PanelLineList>, $FutureProvider<PanelLineList> {
+  PanelLineListProvider._({
+    required PanelLineListFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'panelLineListProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$panelLineListHash();
+
+  @override
+  String toString() {
+    return r'panelLineListProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<PanelLineList> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<PanelLineList> create(Ref ref) {
+    final argument = this.argument as String;
+    return panelLineList(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is PanelLineListProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$panelLineListHash() => r'a199e6265595613268163ecceec5137b2b7d16a3';
+
+final class PanelLineListFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<PanelLineList>, String> {
+  PanelLineListFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'panelLineListProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  PanelLineListProvider call(String id) =>
+      PanelLineListProvider._(argument: id, from: this);
+
+  @override
+  String toString() => r'panelLineListProvider';
+}
+
+/// Reloads with [panelLineListProvider], the one to invalidate.
+
 @ProviderFor(panelLines)
 final panelLinesProvider = PanelLinesFamily._();
+
+/// Reloads with [panelLineListProvider], the one to invalidate.
 
 final class PanelLinesProvider
     extends
@@ -418,6 +497,7 @@ final class PanelLinesProvider
           FutureOr<List<PanelLine>>
         >
     with $FutureModifier<List<PanelLine>>, $FutureProvider<List<PanelLine>> {
+  /// Reloads with [panelLineListProvider], the one to invalidate.
   PanelLinesProvider._({
     required PanelLinesFamily super.from,
     required String super.argument,
@@ -462,7 +542,9 @@ final class PanelLinesProvider
   }
 }
 
-String _$panelLinesHash() => r'018695892570ea456f1910409120646f51d5a8d8';
+String _$panelLinesHash() => r'1ce65e22739b4aee6c9ecec9b049e6fe01e83f91';
+
+/// Reloads with [panelLineListProvider], the one to invalidate.
 
 final class PanelLinesFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<List<PanelLine>>, String> {
@@ -474,6 +556,8 @@ final class PanelLinesFamily extends $Family
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
+
+  /// Reloads with [panelLineListProvider], the one to invalidate.
 
   PanelLinesProvider call(String id) =>
       PanelLinesProvider._(argument: id, from: this);
@@ -590,7 +674,7 @@ final class PanelActionsProvider extends $NotifierProvider<PanelActions, void> {
   }
 }
 
-String _$panelActionsHash() => r'1be6a4395a82d2bc9b78daaa95d4437cb44e26eb';
+String _$panelActionsHash() => r'fc870f35fb887a5134dd4ba9dcfa3b92576ab32b';
 
 abstract class _$PanelActions extends $Notifier<void> {
   void build();

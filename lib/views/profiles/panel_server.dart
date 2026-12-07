@@ -5,8 +5,21 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/panel.dart';
+import 'package:fl_clash/providers/panel_admin.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/profiles/panel/account.dart';
+import 'package:fl_clash/views/profiles/panel/apps.dart';
+import 'package:fl_clash/views/profiles/panel/attacks.dart';
+import 'package:fl_clash/views/profiles/panel/audit.dart';
+import 'package:fl_clash/views/profiles/panel/common.dart';
+import 'package:fl_clash/views/profiles/panel/exits.dart';
+import 'package:fl_clash/views/profiles/panel/lines.dart';
+import 'package:fl_clash/views/profiles/panel/logs.dart';
+import 'package:fl_clash/views/profiles/panel/reach.dart';
+import 'package:fl_clash/views/profiles/panel/rules.dart';
+import 'package:fl_clash/views/profiles/panel/settings.dart';
+import 'package:fl_clash/views/profiles/panel/visitors.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -54,8 +67,9 @@ class PanelServerView extends ConsumerWidget {
     ref
       ..invalidate(panelApiProvider(serverId))
       ..invalidate(panelOverviewProvider(serverId))
-      ..invalidate(panelLinesProvider(serverId))
-      ..invalidate(panelVisitorsProvider(serverId));
+      ..invalidate(panelLineListProvider(serverId))
+      ..invalidate(panelVisitorsProvider(serverId))
+      ..invalidate(panelSshPasswordLoginProvider(serverId));
   }
 
   Future<void> _restartXray(WidgetRef ref) async {
@@ -175,14 +189,11 @@ class PanelServerView extends ConsumerWidget {
               child: _PanelServerBody(server: server, overview: overview.value),
             ),
     );
-    return Stack(
-      children: [
-        const Positioned.fill(child: SkyBackdrop()),
-        scaffold,
-      ],
-    );
+    return PanelBackdrop(child: scaffold);
   }
 }
+
+const _sshKeyGuideUrl = 'https://fand.dev/go/mintyx-ssh-key';
 
 class _PanelServerBody extends ConsumerWidget {
   const _PanelServerBody({required this.server, required this.overview});
@@ -195,6 +206,9 @@ class _PanelServerBody extends ConsumerWidget {
     final appLocalizations = context.appLocalizations;
     final lines = ref.watch(panelLinesProvider(server.id));
     final visitors = ref.watch(panelVisitorsProvider(server.id));
+    final sshPasswordLogin = ref
+        .watch(panelSshPasswordLoginProvider(server.id))
+        .value;
     return CustomScrollView(
       slivers: [
         SliverPadding(
@@ -208,11 +222,20 @@ class _PanelServerBody extends ConsumerWidget {
                 SliverToBoxAdapter(
                   child: _Overview(server: server, overview: overview),
                 ),
+              if (sshPasswordLogin == 'on')
+                const SliverToBoxAdapter(child: _SshPasswordWarning()),
               ..._section(
                 context,
                 title: appLocalizations.panelLines,
                 value: lines,
-                itemBuilder: (line) => _LineItem(
+                actions: [
+                  IconButtonData(
+                    glyph: AppGlyphs.add,
+                    tooltip: appLocalizations.panelAddLine,
+                    onPressed: () => openPanelLineEditor(context, server),
+                  ),
+                ],
+                itemBuilder: (line) => PanelLineItem(
                   key: ValueKey(line.id),
                   server: server,
                   line: line,
@@ -222,12 +245,20 @@ class _PanelServerBody extends ConsumerWidget {
                 context,
                 title: appLocalizations.panelVisitors,
                 value: visitors,
-                itemBuilder: (visitor) => _VisitorItem(
+                actions: [
+                  IconButtonData(
+                    glyph: AppGlyphs.add,
+                    tooltip: appLocalizations.panelAddVisitor,
+                    onPressed: () => openPanelVisitorEditor(context, server),
+                  ),
+                ],
+                itemBuilder: (visitor) => PanelVisitorItem(
                   key: ValueKey(visitor.id),
                   server: server,
                   visitor: visitor,
                 ),
               ),
+              SliverToBoxAdapter(child: _Manage(server: server)),
             ],
           ),
         ),
@@ -239,29 +270,33 @@ class _PanelServerBody extends ConsumerWidget {
     BuildContext context, {
     required String title,
     required AsyncValue<List<T>> value,
+    required List<IconButtonData> actions,
     required Widget Function(T item) itemBuilder,
   }) {
-    final appLocalizations = context.appLocalizations;
     final items = value.value;
-    final note = switch ((items, value.error)) {
-      (null, final error?) => userFacingErrorMessage(error, appLocalizations),
-      (null, _) => '',
-      ([], _) => appLocalizations.noData,
-      _ => null,
-    };
-    if (note != null) {
+    if (items == null) {
       return [
         SliverToBoxAdapter(
           child: generateSection(
             title: title,
+            actions: actions,
+            items: [panelSectionNote(context, error: value.error)],
+          ),
+        ),
+      ];
+    }
+    if (items.isEmpty) {
+      return [
+        SliverToBoxAdapter(
+          child: generateSection(
+            title: title,
+            actions: actions,
             items: [
               DecorationListItem(
-                title: note.isEmpty
-                    ? const Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: ActivityIndicator(size: 20),
-                      )
-                    : Text(note, style: AppTextStyle.body.of(context).toLight),
+                title: Text(
+                  context.appLocalizations.noData,
+                  style: AppTextStyle.body.of(context).toLight,
+                ),
               ),
             ],
           ),
@@ -271,7 +306,8 @@ class _PanelServerBody extends ConsumerWidget {
     return [
       generateSliverSection(
         title: title,
-        items: items!,
+        actions: actions,
+        items: items,
         itemBuilder: itemBuilder,
       ),
     ];
@@ -284,6 +320,32 @@ class _Overview extends StatelessWidget {
   final PanelServer server;
   final PanelOverview overview;
 
+  String _xray(AppLocalizations appLocalizations, PanelEngine engine) {
+    if (!engine.binaryFound && !engine.running) {
+      return appLocalizations.xrayNotFound;
+    }
+    return [
+      if (engine.running)
+        appLocalizations.xrayRunning
+      else
+        appLocalizations.xrayStopped,
+      if (engine.version.isNotEmpty) engine.version,
+    ].join(' · ');
+  }
+
+  String _caddy(AppLocalizations appLocalizations, PanelProcess caddy) {
+    if (!caddy.binaryFound) {
+      return appLocalizations.panelCaddyMissing;
+    }
+    return [
+      if (caddy.running)
+        appLocalizations.running
+      else
+        appLocalizations.panelCaddyIdle,
+      if (caddy.version.isNotEmpty) caddy.version,
+    ].join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
@@ -292,25 +354,31 @@ class _Overview extends StatelessWidget {
     final error = TextStyle(color: context.colorScheme.error);
     Widget value(String text, {TextStyle? style}) =>
         Text(text, style: secondary.merge(style));
+    final startedAt = status.panelStartedAt;
+    final footer = [
+      if (startedAt != null)
+        appLocalizations.panelStartedAt(startedAt.toLocal().showFull),
+      if (server.isPlainHttp) appLocalizations.panelPlainHttpWarning,
+    ].join('\n');
     return generateSection(
       atTop: true,
-      footer: server.isPlainHttp
-          ? appLocalizations.panelPlainHttpWarning
-          : null,
+      footer: footer.isEmpty ? null : footer,
       items: [
         DecorationListItem(
           title: const Text('Xray'),
           trailing: value(
-            [
-              if (engine.running)
-                appLocalizations.xrayRunning
-              else
-                appLocalizations.xrayStopped,
-              if (engine.version.isNotEmpty) engine.version,
-            ].join(' · '),
+            _xray(appLocalizations, engine),
             style: engine.running ? null : error,
           ),
         ),
+        if (engine.naive case final caddy?)
+          DecorationListItem(
+            title: const Text('Caddy'),
+            trailing: value(
+              _caddy(appLocalizations, caddy),
+              style: caddy.binaryFound ? null : error,
+            ),
+          ),
         DecorationListItem(
           title: Text(appLocalizations.panelLines),
           trailing: value('${status.lineCount}'),
@@ -332,155 +400,112 @@ class _Overview extends StatelessWidget {
   }
 }
 
-class _LineItem extends ConsumerWidget {
-  const _LineItem({super.key, required this.server, required this.line});
-
-  final PanelServer server;
-  final PanelLine line;
-
-  void _toggle(WidgetRef ref, bool enabled) {
-    unawaited(
-      globalState.safeRun(
-        () => ref
-            .read(panelActionsProvider.notifier)
-            .setLineEnabled(server.id, line.id, enabled),
-      ),
-    );
-  }
+class _SshPasswordWarning extends StatelessWidget {
+  const _SshPasswordWarning();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return DecorationListItem(
-      leading: GlyphIcon(ProtocolGlyphs.of(line.protocol)),
-      title: Text(line.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text('${line.protocol} · ${line.port}'),
-      trailing: Switch(
-        value: line.enabled,
-        semanticLabel: line.name,
-        onChanged: (enabled) => _toggle(ref, enabled),
-      ),
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    return generateSection(
+      items: [
+        DecorationListItem(
+          leading: GlyphIcon(
+            AppGlyphs.warning,
+            color: context.colorScheme.warning,
+          ),
+          title: Text(appLocalizations.panelSshPasswordWarning),
+          subtitle: Text(
+            appLocalizations.panelSshKeyGuide,
+            style: TextStyle(color: context.colorScheme.primary),
+          ),
+          trailing: const GlyphIcon(AppGlyphs.openExternal),
+          onPressed: () => unawaited(launchUrl(Uri.parse(_sshKeyGuideUrl))),
+        ),
+      ],
     );
   }
 }
 
-class _VisitorItem extends ConsumerWidget {
-  const _VisitorItem({super.key, required this.server, required this.visitor});
+class _Manage extends StatelessWidget {
+  const _Manage({required this.server});
 
   final PanelServer server;
-  final PanelVisitor visitor;
 
-  String _subtitle(AppLocalizations appLocalizations) {
-    final used = visitor.used.traffic.show;
-    return [
-      if (visitor.quotaBytes > 0)
-        appLocalizations.panelUsage(used, visitor.quotaBytes.traffic.show)
-      else
-        used,
-      switch (visitor.disabled) {
-        '' => null,
-        'quota' => appLocalizations.visitorQuotaReached,
-        'expired' => appLocalizations.visitorExpired,
-        _ => appLocalizations.disabled,
-      },
-    ].nonNulls.join(' · ');
-  }
-
-  void _toggle(WidgetRef ref, bool enabled) {
-    unawaited(
-      globalState.safeRun(
-        () => ref
-            .read(panelActionsProvider.notifier)
-            .setVisitorEnabled(server.id, visitor.id, enabled),
-      ),
+  Widget _row(
+    BuildContext context, {
+    required Glyph glyph,
+    required String title,
+    required Widget Function(String serverId) page,
+  }) {
+    return DecorationListItem(
+      leading: GlyphIcon(glyph),
+      title: Text(title),
+      trailing: const DisclosureIndicator(),
+      onPressed: () => unawaited(BaseNavigator.push(context, page(server.id))),
     );
-  }
-
-  Future<void> _import(WidgetRef ref) async {
-    final appLocalizations = currentAppLocalizations;
-    final confirmed = await dialogs.showMessage(
-      title: appLocalizations.importAsProfile,
-      message: TextSpan(text: appLocalizations.importVisitorTip(visitor.name)),
-      confirmText: appLocalizations.import,
-    );
-    if (confirmed != true) {
-      return;
-    }
-    final added = await globalState.safeRun(
-      () => ref
-          .read(panelActionsProvider.notifier)
-          .importVisitor(server, visitor),
-    );
-    if (added == false) {
-      dialogs.showBanner(appLocalizations.profileAlreadyAdded);
-    }
-  }
-
-  Future<void> _refreshSubscription(WidgetRef ref) async {
-    final appLocalizations = currentAppLocalizations;
-    final confirmed = await dialogs.showMessage(
-      title: appLocalizations.refreshSubscription,
-      message: TextSpan(text: appLocalizations.refreshVisitorTip(visitor.name)),
-      confirmText: appLocalizations.refresh,
-    );
-    if (confirmed != true) {
-      return;
-    }
-    final ok = await globalState.safeRun(() async {
-      await ref
-          .read(panelActionsProvider.notifier)
-          .refreshVisitorSubscription(server, visitor);
-      return true;
-    });
-    if (ok == true) {
-      dialogs.showBanner(
-        appLocalizations.subscriptionRefreshed,
-        level: BannerLevel.success,
-      );
-    }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
-    final localProfileId = server.isSsh
-        ? server.visitorProfiles[visitor.id]
-        : null;
-    final hasLocalProfile =
-        localProfileId != null &&
-        ref.watch(
-          profilesProvider.select(
-            (profiles) => profiles.getProfile(localProfileId) != null,
-          ),
-        );
-    return ContextMenuRegion(
-      menuItems: [
-        if (hasLocalProfile)
-          PopupMenuItem(
-            glyph: AppGlyphs.sync,
-            label: appLocalizations.refreshSubscription,
-            onPressed: () => _refreshSubscription(ref),
-          )
-        else
-          PopupMenuItem(
-            glyph: AppGlyphs.cloudDownload,
-            label: appLocalizations.importAsProfile,
-            onPressed: () => _import(ref),
-          ),
-      ],
-      child: DecorationListItem(
-        title: Text(visitor.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Text(_subtitle(appLocalizations)),
-        trailing: Switch(
-          value: visitor.isEnabled,
-          semanticLabel: visitor.name,
-          onChanged: visitor.canToggle
-              ? (enabled) => _toggle(ref, enabled)
-              : null,
+    return generateSection(
+      title: appLocalizations.panelManage,
+      items: [
+        _row(
+          context,
+          glyph: AppGlyphs.split,
+          title: appLocalizations.panelExitsAndRouting,
+          page: (id) => PanelExitsView(serverId: id),
         ),
-        onPressed: hasLocalProfile
-            ? () => _refreshSubscription(ref)
-            : () => _import(ref),
-      ),
+        _row(
+          context,
+          glyph: AppGlyphs.rules,
+          title: appLocalizations.panelRules,
+          page: (id) => PanelRulesView(serverId: id),
+        ),
+        _row(
+          context,
+          glyph: AppGlyphs.radar,
+          title: appLocalizations.panelReach,
+          page: (id) => PanelReachView(serverId: id),
+        ),
+        _row(
+          context,
+          glyph: AppGlyphs.block,
+          title: appLocalizations.panelAttacks,
+          page: (id) => PanelAttacksView(serverId: id),
+        ),
+        _row(
+          context,
+          glyph: AppGlyphs.appsList,
+          title: appLocalizations.panelApps,
+          page: (id) => PanelAppsView(serverId: id),
+        ),
+        _row(
+          context,
+          glyph: AppGlyphs.clock,
+          title: appLocalizations.panelAudit,
+          page: (id) => PanelAuditView(serverId: id),
+        ),
+        _row(
+          context,
+          glyph: AppGlyphs.logs,
+          title: appLocalizations.panelEngineLogs,
+          page: (id) => PanelEngineLogsView(serverId: id),
+        ),
+        _row(
+          context,
+          glyph: AppGlyphs.settings,
+          title: appLocalizations.panelSettingsTitle,
+          page: (id) => PanelSettingsView(serverId: id),
+        ),
+        _row(
+          context,
+          glyph: AppGlyphs.account,
+          title: appLocalizations.panelAccount,
+          page: (id) => PanelAccountView(serverId: id),
+        ),
+      ],
     );
   }
 }

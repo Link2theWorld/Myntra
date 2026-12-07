@@ -9,6 +9,7 @@ export 'connection_query.dart';
 export 'core.dart';
 export 'ip_quality.dart';
 export 'panel.dart';
+export 'panel_admin.dart';
 export 'profile.dart';
 export 'record_filter.dart';
 export 'references.dart';

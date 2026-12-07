@@ -1760,5 +1760,56 @@
       }
     }
   },
-  "subscriptionRefreshed": "Subscription refreshed"
+  "subscriptionRefreshed": "Subscription refreshed",
+  "panelNotApplied": "Saved, but Xray failed to apply the new configuration: {message}",
+  "@panelNotApplied": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "panelPortTaken": "This port is already in use; try another",
+  "panelNameTaken": "That name is already taken",
+  "panelSecretTaken": "Another visitor already has this UUID. If it was generated, please try again.",
+  "panelHy2SecretTaken": "Another visitor already uses this Hysteria2 password (Hysteria2 tells visitors apart by password alone)",
+  "panelSubTokenTaken": "The subscription token clashed with another visitor. Please try again.",
+  "panelNoCaddy": "This server does not have the Caddy that Naive lines need. Run the deployer again to install it.",
+  "panelInvalid": "Something in the form isn't right ({message})",
+  "@panelInvalid": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "panelNotFound": "That item no longer exists",
+  "panelInternalError": "The panel hit an internal error",
+  "panelManage": "Manage",
+  "panelExitsAndRouting": "Exits & routing",
+  "panelRules": "Routing rules",
+  "panelReach": "Reachability from mainland China",
+  "panelAttacks": "Attacks",
+  "panelApps": "Apps",
+  "panelAudit": "Activity",
+  "panelEngineLogs": "Xray logs",
+  "panelSettingsTitle": "Panel settings",
+  "panelAddLine": "Add line",
+  "panelAddVisitor": "Add visitor",
+  "xrayNotFound": "Xray not found",
+  "panelCaddyMissing": "Not installed",
+  "panelCaddyIdle": "Idle: no Naive line is on",
+  "panelStartedAt": "Panel started {time}",
+  "@panelStartedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "panelSshPasswordWarning": "SSH on this server still accepts password logins. Bots guess passwords around the clock; with key login there is nothing to guess.",
+  "panelSshKeyGuide": "See how to switch",
+  "panelAccount": "Account & security",
+  "panelLoadFailed": "Couldn't load",
+  "panelFeatureOutdated": "The Mintyx on this server is too old for this. Update Mintyx and try again."
 }

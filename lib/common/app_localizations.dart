@@ -167,6 +167,26 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
         PanelException(status: 401) => appLocalizations.panelUnauthorized,
         PanelException(status: 403) => appLocalizations.panelReadOnly,
         PanelException(status: 429) => appLocalizations.panelRateLimited,
+        PanelException(isNotApplied: true, :final message) =>
+          appLocalizations.panelNotApplied(message),
+        PanelException(code: 'conflict', field: 'port') =>
+          appLocalizations.panelPortTaken,
+        PanelException(code: 'conflict', field: 'name') =>
+          appLocalizations.panelNameTaken,
+        PanelException(code: 'conflict', field: 'secret') =>
+          appLocalizations.panelSecretTaken,
+        PanelException(code: 'conflict', field: 'hy2Secret') =>
+          appLocalizations.panelHy2SecretTaken,
+        PanelException(code: 'conflict', field: 'subToken') =>
+          appLocalizations.panelSubTokenTaken,
+        PanelException(code: 'conflict', field: 'protocol') =>
+          appLocalizations.panelNoCaddy,
+        PanelException(code: 'invalid', :final message)
+            when message.isNotEmpty =>
+          appLocalizations.panelInvalid(message),
+        PanelException(code: 'not_found', message: 'not found') =>
+          appLocalizations.panelNotFound,
+        PanelException(code: 'internal') => appLocalizations.panelInternalError,
         PanelException(:final message) when message.isNotEmpty => message,
         PanelException(:final status) => appLocalizations.panelRequestFailed(
           status,
