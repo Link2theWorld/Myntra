@@ -186,7 +186,13 @@ class PanelServerView extends ConsumerWidget {
                   onPressed: () => _refresh(ref),
                 ),
               ),
-              child: _PanelServerBody(server: server, overview: overview.value),
+              child: PanelVisitorsPolling(
+                serverId: server.id,
+                child: _PanelServerBody(
+                  server: server,
+                  overview: overview.value,
+                ),
+              ),
             ),
     );
     return PanelBackdrop(child: scaffold);
@@ -217,38 +223,14 @@ String? _firewallReminder(
       : appLocalizations.panelLinesFirewallClosed(rules);
 }
 
-class _PanelServerBody extends ConsumerStatefulWidget {
+class _PanelServerBody extends ConsumerWidget {
   const _PanelServerBody({required this.server, required this.overview});
 
   final PanelServer server;
   final PanelOverview? overview;
 
   @override
-  ConsumerState<_PanelServerBody> createState() => _PanelServerBodyState();
-}
-
-class _PanelServerBodyState extends ConsumerState<_PanelServerBody>
-    with WidgetsBindingObserver, ActivePollingMixin<_PanelServerBody> {
-  @override
-  Duration get pollInterval => const Duration(seconds: 30);
-
-  @override
-  bool get pollOnStart => false;
-
-  @override
-  Future<void> poll(PollGuard isCurrent) {
-    final provider = panelVisitorsProvider(widget.server.id);
-    final visitors = ref.read(provider);
-    if (!visitors.hasValue || visitors.isLoading) {
-      return Future.value();
-    }
-    return ref.refresh(provider.future);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final server = widget.server;
-    final overview = widget.overview;
+  Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final lines = ref.watch(panelLinesProvider(server.id));
     final visitors = ref.watch(panelVisitorsProvider(server.id));

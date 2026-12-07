@@ -247,7 +247,9 @@ void main() {
   });
 
   testWidgets('the visitor count and total traffic follow the visitor list, '
-      'which reloads only while the page is in view', (tester) async {
+      'which reloads every 30 seconds from one page in view at a time', (
+    tester,
+  ) async {
     panels.visitors = const [
       PanelVisitor(id: 3, name: 'Alice', usedUp: 1024, usedDown: 2048),
       PanelVisitor(id: 4, name: 'Bob', disabled: 'manual', usedUp: 1024),
@@ -287,7 +289,7 @@ void main() {
     await tester.pump(const Duration(seconds: 90));
     await tester.pumpAndSettle();
 
-    expect(visitorLoads(), loads);
+    expect(visitorLoads(), loads + 3);
   });
 
   testWidgets('empty profiles screen on desktop leads with the one-step hint', (

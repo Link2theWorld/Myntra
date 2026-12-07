@@ -2,6 +2,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -145,4 +146,42 @@ Widget panelSectionNote(BuildContext context, {Object? error}) {
             style: AppTextStyle.body.of(context).toLight,
           ),
   );
+}
+
+/// Reloads a panel's visitors every 30 seconds while [child] is in view.
+class PanelVisitorsPolling extends ConsumerStatefulWidget {
+  const PanelVisitorsPolling({
+    super.key,
+    required this.serverId,
+    required this.child,
+  });
+
+  final String serverId;
+  final Widget child;
+
+  @override
+  ConsumerState<PanelVisitorsPolling> createState() =>
+      _PanelVisitorsPollingState();
+}
+
+class _PanelVisitorsPollingState extends ConsumerState<PanelVisitorsPolling>
+    with WidgetsBindingObserver, ActivePollingMixin<PanelVisitorsPolling> {
+  @override
+  Duration get pollInterval => const Duration(seconds: 30);
+
+  @override
+  bool get pollOnStart => false;
+
+  @override
+  Future<void> poll(PollGuard isCurrent) {
+    final provider = panelVisitorsProvider(widget.serverId);
+    final visitors = ref.read(provider);
+    if (!visitors.hasValue || visitors.isLoading) {
+      return Future.value();
+    }
+    return ref.refresh(provider.future);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

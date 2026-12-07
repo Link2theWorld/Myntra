@@ -115,7 +115,9 @@ class PanelVisitorView extends ConsumerWidget {
               },
             ),
     );
-    return PanelBackdrop(child: scaffold);
+    return PanelBackdrop(
+      child: PanelVisitorsPolling(serverId: serverId, child: scaffold),
+    );
   }
 }
 
