@@ -110,12 +110,20 @@ class System {
   /// A Developer ID app refuses every change to its files, root's included, so
   /// the setuid Core is a copy outside it, swapped in whole under a Core it runs.
   /// The copy it replaces loses its mode, so a hard link cannot keep it setuid.
+  /// Root writes nothing until only root can have placed what it writes into.
   @visibleForTesting
   static String macOSInstallShell(String corePath) {
     final source = _shellEscape(corePath);
-    return 'umask 022 && mkdir -p ${_shellEscape(macOSInstalledCoreDir)} && '
+    String dirs(Iterable<String> paths) => paths.map(_shellEscape).join(' ');
+    return 'umask 022 && '
+        '[ -z "\$(find ${dirs(macOSInstalledDirs.skip(2))} -maxdepth 0 '
+        r'\( ! -type d -o ! -user root -o -perm +022 \))" ] && '
+        '[ -z "\$(find ${dirs(macOSInstalledDirs.take(2))} '
+        r'-maxdepth 0 \( ! -type d -o ! -user root \) 2>/dev/null)" ] && '
+        'mkdir -p ${_shellEscape(macOSInstalledCoreDir)} && '
         'cd ${_shellEscape(macOSInstalledCoreDir)} && '
         'chown root:wheel . .. && chmod 755 . .. && '
+        'rm -f MyntraCore.new source.new && '
         'cp -X $source MyntraCore.new && '
         'chown root:admin MyntraCore.new && chmod 4750 MyntraCore.new && '
         'printf %s $source > source.new && '

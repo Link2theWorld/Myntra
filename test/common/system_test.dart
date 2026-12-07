@@ -473,6 +473,37 @@ void main() {
       expect(shell, isNot(contains(' -R ')));
     });
 
+    test('macOS writes nothing as root before it trusts the directories it '
+        'writes into', () {
+      final steps = System.macOSInstallShell('/core').split(' && ');
+      final checks = steps
+          .take(steps.indexWhere((step) => step.startsWith('mkdir ')))
+          .join(' && ');
+
+      expect(
+        checks,
+        contains(
+          "find '/Library/Application Support' '/Library' '/' -maxdepth 0 "
+          r'\( ! -type d -o ! -user root -o -perm +022 \)',
+        ),
+      );
+      expect(
+        checks,
+        contains(
+          "find '/Library/Application Support/Myntra/Core' "
+          "'/Library/Application Support/Myntra' -maxdepth 0 "
+          r'\( ! -type d -o ! -user root \)',
+        ),
+      );
+      expect(
+        steps.indexOf('rm -f MyntraCore.new source.new'),
+        allOf(
+          greaterThan(steps.indexOf('chmod 755 . ..')),
+          lessThan(steps.indexWhere((step) => step.startsWith('cp '))),
+        ),
+      );
+    });
+
     test('macOS never changes the app it copies the Core from', () {
       final steps = System.macOSInstallShell(
         '/Apps/Fl Clash/core',
