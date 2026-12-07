@@ -88,7 +88,62 @@ class FakePanels {
   var lines = const <PanelLine>[];
   var visitors = const <PanelVisitor>[];
   var settings = const PanelSettings();
+  var lineFirewall = 'ufw';
+  var trafficPolicy = const PanelTrafficPolicy();
+  var connectionPolicy = const PanelConnectionPolicy();
+  var engineLogs = const <String>[];
+  var sshPasswordLogin = 'off';
+  var shares = <int, PanelShare>{};
+  var remoteLines = <int, List<PanelRemoteLine>>{};
+  var exits = const <PanelExit>[];
+  var latencies = const PanelExitLatencies();
+  var rules = const PanelRules();
+  var reachConfig = const PanelReachConfig();
+  var reachStatus = const PanelReachStatus();
+  var testEmail = const PanelTestEmail(sent: true);
+  var attackSummary = const PanelAttackSummary();
+  var attackers = const <PanelAttacker>[];
+  var attackReports = <String, PanelAttackReport>{};
+  var audit = const <PanelAuditEntry>[];
+  var apps = const PanelApps(supported: true);
+
+  /// The body of each change, by the call it was recorded under.
+  final bodies = <String, Object?>{};
+
+  /// Answers a change with this instead of making it, once.
+  Exception? nextChangeFailure;
+  var _nextId = 100;
+
+  int nextId() => _nextId++;
+
+  PanelLineInput Function(String protocol, String? region) draftLine =
+      (protocol, region) => PanelLineInput(
+        name: protocol,
+        protocol: protocol,
+        port: protocol == PanelProtocols.reality ? 443 : 8443,
+        reality: protocol == PanelProtocols.reality
+            ? const PanelReality(
+                serverName: 'www.example.com',
+                serverNames: ['www.example.com'],
+                target: 'www.example.com:443',
+              )
+            : null,
+        xhttp: protocol == PanelProtocols.xhttp ? const PanelXhttp() : null,
+        hysteria2: protocol == PanelProtocols.hysteria2
+            ? const PanelHysteria2()
+            : null,
+        naive: protocol == PanelProtocols.naive ? const PanelNaive() : null,
+        forward: protocol == PanelProtocols.forward
+            ? const PanelForward()
+            : null,
+      );
   String? rawShareUrlOverride;
+
+  final subTokens = <int, String>{};
+
+  String subToken(int visitorId) => subTokens[visitorId] ?? 't$visitorId';
+
+  final deletedVisitors = <int>{};
   var subscriptionBody = 'proxies:\n  - name: Tokyo\n    type: vless\n';
   String? subscriptionUserInfo;
   Uri? browserUri;
@@ -158,7 +213,12 @@ class FakePanelApi extends Fake implements PanelApi {
 
   @override
   Future<void> setLineEnabled(int id, bool enabled) =>
-      _answer('line $id $enabled', () {});
+      _change('line $id $enabled', null, () {
+        _panels.lines = [
+          for (final item in _panels.lines)
+            item.id == id ? item.copyWith(enabled: enabled) : item,
+        ];
+      });
 
   @override
   Future<List<PanelVisitor>> visitors() =>
@@ -173,15 +233,23 @@ class FakePanelApi extends Fake implements PanelApi {
       _answer('settings', () => _panels.settings);
 
   @override
-  Future<String> rawShareSubscriptionUrl(int visitorId) => _answer(
-    'rawShare $visitorId',
-    () => _panels.rawShareUrlOverride ?? '$url/sub/t$visitorId?format=myntra',
-  );
+  Future<String> rawShareSubscriptionUrl(int visitorId) =>
+      _answer('rawShare $visitorId', () {
+        if (_panels.deletedVisitors.contains(visitorId)) {
+          throw const PanelException(
+            status: 404,
+            code: 'not_found',
+            message: 'not found',
+          );
+        }
+        return _panels.rawShareUrlOverride ??
+            '$url/sub/${_panels.subToken(visitorId)}?format=myntra';
+      });
 
   @override
   Future<String> subscriptionUrl(int visitorId) => _answer(
     'share $visitorId',
-    () => '${server.url}/sub/t$visitorId?format=myntra',
+    () => '${server.url}/sub/${_panels.subToken(visitorId)}?format=myntra',
   );
 
   @override
@@ -204,4 +272,731 @@ class FakePanelApi extends Fake implements PanelApi {
 
   @override
   void close() => closed = true;
+
+  Future<T> _change<T>(String call, Object? body, T Function() apply) =>
+      _answer(call, () {
+        _panels.bodies[call] = body;
+        if (_panels.nextChangeFailure case final failure?) {
+          _panels.nextChangeFailure = null;
+          throw failure;
+        }
+        return apply();
+      });
+
+  @override
+  Future<PanelLineList> lineList() => _answer(
+    'lines',
+    () => (lines: _panels.lines, firewall: _panels.lineFirewall),
+  );
+
+  @override
+  Future<PanelSettings> updateSettings(PanelSettings settings) =>
+      _change('updateSettings', settings.toJson(), () {
+        return _panels.settings = settings;
+      });
+
+  @override
+  Future<PanelTrafficPolicy> trafficPolicy() =>
+      _answer('trafficPolicy', () => _panels.trafficPolicy);
+
+  @override
+  Future<PanelTrafficPolicy> updateTrafficPolicy(PanelTrafficPolicy policy) =>
+      _change('updateTrafficPolicy', policy.toJson(), () {
+        return _panels.trafficPolicy = policy;
+      });
+
+  @override
+  Future<PanelConnectionPolicy> connectionPolicy() =>
+      _answer('connectionPolicy', () => _panels.connectionPolicy);
+
+  @override
+  Future<PanelConnectionPolicy> updateConnectionPolicy(
+    PanelConnectionPolicy policy,
+  ) => _change('updateConnectionPolicy', policy.toJson(), () {
+    return _panels.connectionPolicy = policy;
+  });
+
+  @override
+  Future<List<String>> engineLogs() =>
+      _answer('engineLogs', () => _panels.engineLogs);
+
+  @override
+  Future<String> sshPasswordLogin() =>
+      _answer('sshPasswordLogin', () => _panels.sshPasswordLogin);
+
+  @override
+  Future<PanelLineInput> draftLine(String protocol, {String? region}) =>
+      _answer(
+        'draftLine $protocol ${region ?? ''}'.trim(),
+        () => _panels.draftLine(protocol, region),
+      );
+
+  PanelLine _lineFrom(int id, PanelLineInput input) => PanelLine(
+    id: id,
+    name: input.name,
+    protocol: input.protocol,
+    port: input.port,
+    enabled: input.enabled,
+    host: input.host,
+    listen: input.listen,
+    reality: input.reality,
+    xhttp: input.xhttp,
+    hysteria2: input.hysteria2,
+    naive: input.naive,
+    forward: input.forward,
+  );
+
+  @override
+  Future<PanelLineSaved> createLine(PanelLineInput line) =>
+      _change('createLine', line.onlyOwnBlock.toJson(), () {
+        final saved = _lineFrom(_panels.nextId(), line.onlyOwnBlock);
+        _panels.lines = [..._panels.lines, saved];
+        return PanelLineSaved(line: saved);
+      });
+
+  @override
+  Future<PanelLineSaved> updateLine(int id, PanelLineInput line) =>
+      _change('updateLine $id', line.onlyOwnBlock.toJson(), () {
+        final saved = _lineFrom(id, line.onlyOwnBlock);
+        _panels.lines = [
+          for (final item in _panels.lines) item.id == id ? saved : item,
+        ];
+        return PanelLineSaved(line: saved);
+      });
+
+  @override
+  Future<void> deleteLine(int id) => _change('deleteLine $id', null, () {
+    _panels
+      ..lines = [
+        for (final item in _panels.lines)
+          if (item.id != id) item,
+      ]
+      ..visitors = [
+        for (final item in _panels.visitors)
+          item.copyWith(lineIds: _without(item.lineIds, id)),
+      ]
+      ..rules = _panels.rules.copyWith(
+        rules: [
+          for (final item in _panels.rules.rules)
+            item.copyWith(lineIds: _without(item.lineIds, id)),
+        ],
+      );
+  });
+
+  static List<int>? _without(List<int>? ids, int id) => ids == null
+      ? null
+      : [
+          for (final item in ids)
+            if (item != id) item,
+        ];
+
+  PanelVisitor _visitorFrom(int id, PanelVisitorInput input) =>
+      (_panels.visitors.where((item) => item.id == id).firstOrNull ??
+              PanelVisitor(id: id))
+          .copyWith(
+            name: input.name,
+            quotaBytes: input.quotaBytes,
+            expiresAt: input.expiresAt,
+            quotaResetDay: input.quotaResetDay,
+            exitId: input.exitId,
+            lineIds: input.lineIds,
+          );
+
+  @override
+  Future<PanelVisitor?> createVisitor(PanelVisitorInput visitor) =>
+      _change('createVisitor', visitor.toJson(), () {
+        final saved = _visitorFrom(_panels.nextId(), visitor);
+        _panels.visitors = [..._panels.visitors, saved];
+        return saved;
+      });
+
+  @override
+  Future<void> updateVisitor(int id, PanelVisitorInput visitor) =>
+      _change('updateVisitor $id', visitor.toJson(), () {
+        final saved = _visitorFrom(id, visitor);
+        _panels.visitors = [
+          for (final item in _panels.visitors) item.id == id ? saved : item,
+        ];
+      });
+
+  @override
+  Future<void> deleteVisitor(int id) => _change('deleteVisitor $id', null, () {
+    _panels.deletedVisitors.add(id);
+    _panels
+      ..visitors = [
+        for (final item in _panels.visitors)
+          if (item.id != id) item,
+      ]
+      ..rules = _panels.rules.copyWith(
+        rules: [
+          for (final item in _panels.rules.rules)
+            item.copyWith(clientIds: _without(item.clientIds, id)),
+        ],
+      );
+  });
+
+  @override
+  Future<void> resetVisitorTraffic(int id) =>
+      _change('resetVisitorTraffic $id', null, () {
+        _panels.visitors = [
+          for (final item in _panels.visitors)
+            item.id == id ? item.copyWith(usedUp: 0, usedDown: 0) : item,
+        ];
+      });
+
+  @override
+  Future<void> rotateVisitor(int id) => _change('rotateVisitor $id', null, () {
+    _panels.subTokens[id] = '${_panels.subToken(id)}r';
+  });
+
+  @override
+  Future<PanelShare> share(int visitorId) => _answer(
+    'share $visitorId',
+    () => _panels.shares[visitorId] ?? const PanelShare(),
+  );
+
+  @override
+  Future<List<PanelRemoteLine>> remoteLines(int visitorId) => _answer(
+    'remoteLines $visitorId',
+    () => _panels.remoteLines[visitorId] ?? const [],
+  );
+
+  @override
+  Future<void> createRemoteLine(
+    int visitorId, {
+    required String name,
+    required String link,
+  }) =>
+      _change('createRemoteLine $visitorId', {'name': name, 'link': link}, () {
+        _panels.remoteLines[visitorId] = [
+          ...?_panels.remoteLines[visitorId],
+          PanelRemoteLine(id: _panels.nextId(), name: name),
+        ];
+      });
+
+  @override
+  Future<void> updateRemoteLine(
+    int visitorId,
+    int remoteLineId, {
+    required String name,
+    String link = '',
+  }) => _change(
+    'updateRemoteLine $visitorId $remoteLineId',
+    {'name': name, 'link': link},
+    () {
+      _panels.remoteLines[visitorId] = [
+        for (final item in _panels.remoteLines[visitorId] ?? const [])
+          item.id == remoteLineId ? item.copyWith(name: name) : item,
+      ];
+    },
+  );
+
+  @override
+  Future<void> deleteRemoteLine(int visitorId, int remoteLineId) =>
+      _change('deleteRemoteLine $visitorId $remoteLineId', null, () {
+        _panels.remoteLines[visitorId] = [
+          for (final item in _panels.remoteLines[visitorId] ?? const [])
+            if (item.id != remoteLineId) item,
+        ];
+      });
+
+  @override
+  Future<List<PanelExit>> exits() => _answer('exits', () => _panels.exits);
+
+  @override
+  Future<PanelExitPreview> parseExit(String link) => _answer(
+    'parseExit',
+    () => PanelExitPreview(
+      name: Uri.tryParse(link)?.fragment ?? '',
+      summary: PanelExitSummary(protocol: Uri.tryParse(link)?.scheme ?? ''),
+    ),
+  );
+
+  @override
+  Future<void> createExit(PanelExitInput exit) =>
+      _change('createExit', exit.toJson(), () {
+        _panels.exits = [
+          ..._panels.exits,
+          PanelExit(id: _panels.nextId(), name: exit.name, region: exit.region),
+        ];
+      });
+
+  @override
+  Future<void> updateExit(int id, PanelExitInput exit) =>
+      _change('updateExit $id', exit.toJson(), () {
+        _panels.exits = [
+          for (final item in _panels.exits)
+            item.id == id
+                ? item.copyWith(
+                    name: exit.name,
+                    region: exit.region,
+                    sockopt: exit.sockopt ?? item.sockopt,
+                  )
+                : item,
+        ];
+      });
+
+  @override
+  Future<PanelExit> copyExit(int id) => _change('copyExit $id', null, () {
+    final source = _panels.exits.firstWhere((item) => item.id == id);
+    final copy = source.copyWith(
+      id: _panels.nextId(),
+      name: '${source.name} (2)',
+      nextId: null,
+    );
+    _panels.exits = [..._panels.exits, copy];
+    return copy;
+  });
+
+  @override
+  Future<void> deleteExit(int id, {bool unlink = false}) =>
+      _change('deleteExit $id${unlink ? ' unlink' : ''}', null, () {
+        _panels
+          ..exits = [
+            for (final item in _panels.exits)
+              if (item.id != id)
+                item.nextId == id ? item.copyWith(nextId: null) : item,
+          ]
+          ..lines = [
+            for (final item in _panels.lines)
+              item.exitId == id ? item.copyWith(exitId: null) : item,
+          ]
+          ..visitors = [
+            for (final item in _panels.visitors)
+              item.exitId == id ? item.copyWith(exitId: null) : item,
+          ]
+          ..rules = PanelRules(
+            rules: [
+              for (final item in _panels.rules.rules)
+                item.exitId == id
+                    ? item.copyWith(
+                        enabled: false,
+                        action: 'direct',
+                        exitId: null,
+                      )
+                    : item,
+            ],
+            fallbackExitId: _panels.rules.fallbackExitId == id
+                ? null
+                : _panels.rules.fallbackExitId,
+          );
+      });
+
+  PanelRouting get _routing => PanelRouting(
+    lines: [
+      for (final line in _panels.lines)
+        if (!line.isForward) PanelLineRoute(id: line.id, exitId: line.exitId),
+    ],
+    exits: [
+      for (final exit in _panels.exits)
+        PanelExitRoute(id: exit.id, nextId: exit.nextId),
+    ],
+  );
+
+  @override
+  Future<PanelRouting> routing() => _answer('routing', () => _routing);
+
+  @override
+  Future<PanelRouting> updateRouting(PanelRouting changes) =>
+      _change('updateRouting', changes.toJson(), () {
+        final lineExits = {
+          for (final route in changes.lines) route.id: route.exitId,
+        };
+        final nextHops = {
+          for (final route in changes.exits) route.id: route.nextId,
+        };
+        _panels
+          ..lines = [
+            for (final line in _panels.lines)
+              lineExits.containsKey(line.id)
+                  ? line.copyWith(exitId: lineExits[line.id])
+                  : line,
+          ]
+          ..exits = [
+            for (final exit in _panels.exits)
+              nextHops.containsKey(exit.id)
+                  ? exit.copyWith(nextId: nextHops[exit.id])
+                  : exit,
+          ];
+        return _routing;
+      });
+
+  @override
+  Future<PanelExitLatencies> exitLatencies({bool measure = false}) => measure
+      ? _change('measureExitLatencies', null, () => _panels.latencies)
+      : _answer('exitLatencies', () => _panels.latencies);
+
+  @override
+  Future<PanelRules> rules() => _answer('rules', () => _panels.rules);
+
+  PanelRule _ruleFrom(int id, PanelRuleInput input) => PanelRule(
+    id: id,
+    name: input.name,
+    enabled: input.enabled,
+    clientIds: input.clientIds,
+    lineIds: input.lineIds,
+    domains: input.domains,
+    ips: input.ips,
+    network: input.network,
+    protocols: input.protocols,
+    sources: input.sources,
+    action: input.action,
+    exitId: input.exitId,
+  );
+
+  @override
+  Future<void> createRule(PanelRuleInput rule) =>
+      _change('createRule', rule.toJson(), () {
+        _panels.rules = _panels.rules.copyWith(
+          rules: [..._panels.rules.rules, _ruleFrom(_panels.nextId(), rule)],
+        );
+      });
+
+  @override
+  Future<void> updateRule(int id, PanelRuleInput rule) =>
+      _change('updateRule $id', rule.toJson(), () {
+        _panels.rules = _panels.rules.copyWith(
+          rules: [
+            for (final item in _panels.rules.rules)
+              item.id == id ? _ruleFrom(id, rule) : item,
+          ],
+        );
+      });
+
+  @override
+  Future<void> deleteRule(int id) => _change('deleteRule $id', null, () {
+    _panels.rules = _panels.rules.copyWith(
+      rules: [
+        for (final item in _panels.rules.rules)
+          if (item.id != id) item,
+      ],
+    );
+  });
+
+  @override
+  Future<PanelRules> reorderRules(List<int> ids) =>
+      _change('reorderRules', {'ids': ids}, () {
+        final byId = {for (final rule in _panels.rules.rules) rule.id: rule};
+        return _panels.rules = _panels.rules.copyWith(
+          rules: [for (final id in ids) byId[id]!],
+        );
+      });
+
+  @override
+  Future<PanelRules> setFallbackExit(int? exitId) =>
+      _change('setFallbackExit', {'exitId': exitId}, () {
+        return _panels.rules = _panels.rules.copyWith(fallbackExitId: exitId);
+      });
+
+  @override
+  Future<PanelReachConfig> reachConfig() =>
+      _answer('reachConfig', () => _panels.reachConfig);
+
+  @override
+  Future<PanelReachConfig> updateReachConfig(PanelReachConfig config) =>
+      _change('updateReachConfig', config.toJson(), () {
+        return _panels.reachConfig = config.copyWith(
+          smtp: config.smtp.copyWith(
+            password: '',
+            passwordSet:
+                config.smtp.password.isNotEmpty ||
+                _panels.reachConfig.smtp.passwordSet,
+          ),
+        );
+      });
+
+  @override
+  Future<PanelReachStatus> reachStatus() =>
+      _answer('reachStatus', () => _panels.reachStatus);
+
+  @override
+  Future<PanelReachStatus> checkReach() =>
+      _change('checkReach', null, () => _panels.reachStatus);
+
+  @override
+  Future<PanelTestEmail> sendReachTestEmail(PanelSmtp smtp) =>
+      _change('sendReachTestEmail', smtp.toJson(), () => _panels.testEmail);
+
+  @override
+  Future<PanelAttackSummary> attackSummary() =>
+      _answer('attackSummary', () => _panels.attackSummary);
+
+  @override
+  Future<PanelAttackers> attackers({
+    String kind = '',
+    String country = '',
+    int limit = 50,
+    int offset = 0,
+  }) => _answer('attackers $kind $country $limit $offset', () {
+    final matching = [
+      for (final attacker in _panels.attackers)
+        if ((kind.isEmpty ||
+                attacker.kinds.any((count) => count.kind == kind)) &&
+            (country.isEmpty || attacker.country == country))
+          attacker,
+    ];
+    return PanelAttackers(
+      attackers: matching.skip(offset).take(limit).toList(),
+      total: matching.length,
+    );
+  });
+
+  @override
+  Future<PanelAttackReport> attackReport(String ip) => _answer(
+    'attackReport $ip',
+    () =>
+        _panels.attackReports[ip] ??
+        (throw const PanelException(status: 404, code: 'not_found')),
+  );
+
+  @override
+  Future<void> clearAttacks() => _change('clearAttacks', null, () {
+    _panels
+      ..attackers = const []
+      ..attackSummary = const PanelAttackSummary();
+  });
+
+  @override
+  Future<bool> setAttackLookup(bool lookup) =>
+      _change('setAttackLookup', {'lookup': lookup}, () {
+        _panels.attackSummary = _panels.attackSummary.copyWith(
+          lookup: _panels.attackSummary.lookup.copyWith(enabled: lookup),
+        );
+        return lookup;
+      });
+
+  @override
+  Future<List<PanelAuditEntry>> audit({int limit = 50, int? before}) => _answer(
+    'audit $limit ${before ?? ''}'.trim(),
+    () => _panels.audit
+        .where((entry) => before == null || entry.id < before)
+        .take(limit)
+        .toList(),
+  );
+
+  @override
+  Future<PanelApps> apps() => _answer('apps', () => _panels.apps);
+
+  @override
+  Future<void> runAppAction(String appId, String action) =>
+      _change('app $appId $action', null, () {});
+
+  FakePanelAccount _signedIn(PanelSession session) {
+    final account = _panels.account;
+    if (!account.sessions.contains(session.cookie)) {
+      throw const PanelSessionEndedException();
+    }
+    return account;
+  }
+
+  @override
+  Future<PanelLogin> login(String username, String password) =>
+      _answer('login', () {
+        final account = _panels.account;
+        if (username != account.username || password != account.password) {
+          throw const PanelException(status: 401, code: 'unauthorized');
+        }
+        return account.totp
+            ? PanelTotpRequired(account.challenge)
+            : PanelSignedIn(account._open(username));
+      });
+
+  @override
+  Future<PanelSession> loginTotp(
+    String username, {
+    required String challenge,
+    required String code,
+  }) => _answer('loginTotp', () {
+    final account = _panels.account;
+    if (challenge != account.challenge) {
+      throw const PanelException(
+        status: 401,
+        code: 'unauthorized',
+        field: 'challenge',
+      );
+    }
+    if (code != account.code) {
+      throw const PanelException(
+        status: 401,
+        code: 'unauthorized',
+        field: 'code',
+      );
+    }
+    return account._open(username);
+  });
+
+  @override
+  Future<void> logout(PanelSession session) => _answer('logout', () {
+    _panels.account.sessions.remove(session.cookie);
+  });
+
+  @override
+  Future<void> changePassword(
+    PanelSession session, {
+    required String current,
+    required String next,
+  }) => _change('changePassword', {'current': current, 'new': next}, () {
+    final account = _signedIn(session);
+    if (current != account.password) {
+      throw const PanelException(
+        status: 400,
+        code: 'invalid',
+        field: 'current',
+        message: 'the current password is wrong',
+      );
+    }
+    account
+      ..password = next
+      .._endOthers(session);
+  });
+
+  @override
+  Future<bool> totpEnabled(PanelSession session) =>
+      _answer('totpEnabled', () => _signedIn(session).totp);
+
+  @override
+  Future<PanelTotpSetup> setupTotp(PanelSession session) =>
+      _change('setupTotp', null, () {
+        final account = _signedIn(session);
+        if (account.totp) {
+          throw const PanelException(status: 409, code: 'conflict');
+        }
+        account._pendingTotp = true;
+        return PanelTotpSetup(
+          secret: account.totpSecret,
+          uri:
+              'otpauth://totp/Mintyx:${account.username}'
+              '?secret=${account.totpSecret}&issuer=Mintyx',
+        );
+      });
+
+  @override
+  Future<void> enableTotp(PanelSession session, String code) => _change(
+    'enableTotp',
+    {'code': code},
+    () {
+      final account = _signedIn(session);
+      if (account.totp || !account._pendingTotp) {
+        throw const PanelException(status: 409, code: 'conflict');
+      }
+      if (code != account.code) {
+        throw const PanelException(status: 400, code: 'invalid', field: 'code');
+      }
+      account
+        ..totp = true
+        .._pendingTotp = false
+        .._endOthers(session);
+    },
+  );
+
+  @override
+  Future<void> disableTotp(
+    PanelSession session, {
+    required String password,
+    required String code,
+  }) => _change('disableTotp', {'password': password, 'code': code}, () {
+    final account = _signedIn(session);
+    if (!account.totp) {
+      throw const PanelException(status: 409, code: 'conflict');
+    }
+    if (password != account.password) {
+      throw const PanelException(
+        status: 400,
+        code: 'invalid',
+        field: 'password',
+      );
+    }
+    if (code != account.code) {
+      throw const PanelException(status: 400, code: 'invalid', field: 'code');
+    }
+    account.totp = false;
+  });
+
+  @override
+  Future<List<PanelToken>> tokens(PanelSession session) =>
+      _answer('tokens', () => _signedIn(session).tokens);
+
+  @override
+  Future<PanelNewToken> createToken(
+    PanelSession session, {
+    required String name,
+    required String scope,
+  }) => _change('createToken $name', {'name': name, 'scope': scope}, () {
+    final account = _signedIn(session);
+    if (account.tokens.any((token) => token.name == name)) {
+      throw const PanelException(status: 409, code: 'conflict', field: 'name');
+    }
+    if (account.tokens.length >= 50) {
+      throw const PanelException(
+        status: 400,
+        code: 'invalid',
+        field: 'name',
+        message: 'there are already 50 tokens; revoke some first',
+      );
+    }
+    final token = PanelToken(
+      id: _panels.nextId(),
+      name: name,
+      scope: scope,
+      createdAt: DateTime.now(),
+    );
+    account.tokens = [...account.tokens, token];
+    return PanelNewToken(
+      token: token,
+      secret: 'mtx_FakeNewToken${token.id}abcdefghijklmnop',
+    );
+  });
+
+  @override
+  Future<void> deleteToken(PanelSession session, int id) =>
+      _change('deleteToken $id', null, () {
+        final account = _signedIn(session);
+        if (!account.tokens.any((token) => token.id == id)) {
+          throw const PanelException(
+            status: 404,
+            code: 'not_found',
+            message: 'not found',
+          );
+        }
+        account.tokens = [
+          for (final token in account.tokens)
+            if (token.id != id) token,
+        ];
+      });
+
+  @override
+  Future<String?> tlsFingerprint() =>
+      _answer('tls', () => _panels.account.fingerprint);
+}
+
+/// The one admin of a [FakePanels]' panel; its two-step code never changes.
+class FakePanelAccount {
+  var username = 'admin';
+  var password = 'correct horse battery';
+  var totp = false;
+  var code = '123456';
+  var totpSecret = 'JBSWY3DPEHPK3PXP';
+  var challenge = 'totp-challenge';
+  String? fingerprint = fakePanelCertificate;
+  var tokens = <PanelToken>[];
+
+  /// The cookies of the sessions the panel still knows.
+  final sessions = <String>{};
+  var _pendingTotp = false;
+  var _nextCookie = 1;
+
+  PanelSession _open(String username) {
+    final cookie = 'session-${_nextCookie++}';
+    sessions.add(cookie);
+    return PanelSession(username: username, cookie: cookie);
+  }
+
+  void _endOthers(PanelSession session) =>
+      sessions.retainWhere((cookie) => cookie == session.cookie);
+}
+
+final _accounts = Expando<FakePanelAccount>();
+
+extension FakePanelsAccount on FakePanels {
+  FakePanelAccount get account => _accounts[this] ??= FakePanelAccount();
 }

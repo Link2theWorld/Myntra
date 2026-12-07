@@ -15,11 +15,13 @@ import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/panel.dart';
+import 'package:fl_clash/providers/panel_admin.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:riverpod/misc.dart' show ProviderListenable;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yaml/yaml.dart';
 
@@ -247,7 +249,7 @@ void main() {
     expect(container.read(panelServersProvider), [first]);
   });
 
-  test('removing a panel deletes its token too', () async {
+  test('removing a panel deletes its token and line region too', () async {
     final container = buildContainer();
     container.read(panelServersProvider);
     await pumpEventQueue();
@@ -256,13 +258,17 @@ void main() {
       _pairing(fingerprint: _presented),
       trustCertificate: (_) async => true,
     );
+    await preferences.savePanelLineRegion(server!.id, 'jp');
+    await preferences.savePanelLineRegion('osaka', 'kr');
 
-    await actions.remove(server!);
+    await actions.remove(server);
     await pumpEventQueue();
 
     expect(store.secrets, isEmpty);
     expect(container.read(panelServersProvider), isEmpty);
     expect(await preferences.getPanelServers(), isEmpty);
+    expect(await preferences.getPanelLineRegion(server.id), isNull);
+    expect(await preferences.getPanelLineRegion('osaka'), 'kr');
   });
 
   test('the overview reads the token from the credential store', () async {
@@ -298,6 +304,217 @@ void main() {
       container.read(panelOverviewProvider(server.id).future),
       throwsA(isA<PanelTokenMissingException>()),
     );
+  });
+
+  group('a change reloads every area it reaches', () {
+    late ProviderContainer container;
+    late String id;
+    late List<ProviderListenable<Future<Object?>>> areas;
+
+    Future<void> loadAll() =>
+        Future.wait([for (final area in areas) container.read(area)]);
+
+    Future<Set<String>> callsAfter(Future<Object?> Function() change) async {
+      panels.calls.clear();
+      await change();
+      await loadAll();
+      return panels.calls.toSet();
+    }
+
+    PanelAdmin admin() => container.read(panelAdminProvider.notifier);
+
+    setUp(() async {
+      panels
+        ..lines = const [
+          PanelLine(id: 1, name: 'Tokyo REALITY', exitId: 7),
+          PanelLine(id: 2, name: 'Tokyo Hysteria2'),
+        ]
+        ..visitors = const [
+          PanelVisitor(id: 3, name: 'Alice', lineIds: [1, 2], exitId: 7),
+        ]
+        ..exits = const [PanelExit(id: 7, name: 'Osaka relay')]
+        ..rules = const PanelRules(
+          rules: [
+            PanelRule(
+              id: 9,
+              clientIds: [3],
+              lineIds: [1],
+              action: 'exit',
+              exitId: 7,
+            ),
+          ],
+          fallbackExitId: 7,
+        );
+      container = buildContainer();
+      final server = await container
+          .read(panelActionsProvider.notifier)
+          .pair(
+            _pairing(fingerprint: _presented),
+            trustCertificate: (_) async => true,
+          );
+      id = server!.id;
+      areas = [
+        panelLineListProvider(id).future,
+        panelOverviewProvider(id).future,
+        panelVisitorsProvider(id).future,
+        panelRulesProvider(id).future,
+        panelRoutingProvider(id).future,
+        panelReachStatusProvider(id).future,
+        panelExitsProvider(id).future,
+        panelExitLatenciesProvider(id).future,
+        panelSettingsProvider(id).future,
+        panelShareProvider(id, 3).future,
+        panelRemoteLinesProvider(id, 3).future,
+      ];
+      for (final area in areas) {
+        container.listen(area, (_, _) {});
+      }
+      await loadAll();
+    });
+
+    test('deleting a line takes it off visitors and rules', () async {
+      final calls = await callsAfter(() => admin().deleteLine(id, 1));
+
+      expect(calls, {
+        'deleteLine 1',
+        'lines',
+        'status',
+        'engine',
+        'routing',
+        'reachStatus',
+        'share 3',
+        'visitors',
+        'rules',
+      });
+      final visitors = await container.read(panelVisitorsProvider(id).future);
+      expect(visitors.single.lineIds, [2]);
+      final rules = await container.read(panelRulesProvider(id).future);
+      expect(rules.rules.single.lineIds, isEmpty);
+    });
+
+    test('deleting a visitor takes it off rules', () async {
+      final calls = await callsAfter(() => admin().deleteVisitor(id, 3));
+
+      expect(calls, {
+        'deleteVisitor 3',
+        'visitors',
+        'status',
+        'engine',
+        'share 3',
+        'remoteLines 3',
+        'rules',
+      });
+      final rules = await container.read(panelRulesProvider(id).future);
+      expect(rules.rules.single.clientIds, isEmpty);
+    });
+
+    test('unlinking an exit sends its lines and visitors straight out and '
+        'turns off the rules that used it', () async {
+      final calls = await callsAfter(
+        () => admin().deleteExit(id, 7, unlink: true),
+      );
+
+      expect(calls, {
+        'deleteExit 7 unlink',
+        'exits',
+        'routing',
+        'lines',
+        'exitLatencies',
+        'visitors',
+        'status',
+        'engine',
+        'share 3',
+        'rules',
+      });
+      final (:lines, firewall: _) = await container.read(
+        panelLineListProvider(id).future,
+      );
+      expect(lines.map((line) => line.exitId), [null, null]);
+      final visitors = await container.read(panelVisitorsProvider(id).future);
+      expect(visitors.single.exitId, isNull);
+      final rules = await container.read(panelRulesProvider(id).future);
+      expect(rules.fallbackExitId, isNull);
+      expect(rules.rules.single.enabled, isFalse);
+      expect(rules.rules.single.exitId, isNull);
+    });
+
+    test('routing reloads lines and exits', () async {
+      final calls = await callsAfter(
+        () => admin().updateRouting(
+          id,
+          const PanelRouting(lines: [PanelLineRoute(id: 2, exitId: 7)]),
+        ),
+      );
+
+      expect(calls, {
+        'updateRouting',
+        'exits',
+        'routing',
+        'lines',
+        'exitLatencies',
+      });
+    });
+
+    test(
+      'settings reload share links, reachability and visitor resets',
+      () async {
+        final calls = await callsAfter(
+          () => admin().updateSettings(id, const PanelSettings()),
+        );
+
+        expect(calls, {
+          'updateSettings',
+          'settings',
+          'share 3',
+          'reachStatus',
+          'visitors',
+        });
+      },
+    );
+
+    test('switching a line off reloads what any line change does', () async {
+      final calls = await callsAfter(
+        () => admin().setLineEnabled(id, 2, false),
+      );
+
+      expect(calls, {
+        'line 2 false',
+        'lines',
+        'status',
+        'engine',
+        'routing',
+        'reachStatus',
+        'share 3',
+      });
+      final (:lines, firewall: _) = await container.read(
+        panelLineListProvider(id).future,
+      );
+      expect(lines.last.enabled, isFalse);
+    });
+
+    test('a change the panel refuses still reloads what it may have '
+        'touched', () async {
+      panels
+        ..calls.clear()
+        ..nextChangeFailure = const PanelException(
+          status: 502,
+          code: 'engine',
+          message: 'xray exited',
+        );
+
+      await expectLater(
+        admin().deleteLine(id, 1),
+        throwsA(isA<PanelException>()),
+      );
+      await loadAll();
+
+      expect(
+        panels.calls.toSet(),
+        containsAll(['lines', 'visitors', 'rules', 'routing', 'reachStatus']),
+      );
+      final visitors = await container.read(panelVisitorsProvider(id).future);
+      expect(visitors.single.lineIds, [1, 2]);
+    });
   });
 
   group('SSH inbox pairing and tunnel subscriptions', () {
@@ -537,7 +754,6 @@ void main() {
         PanelLineException(PanelLineIssue.outdated),
         PanelLineException(PanelLineIssue.missing),
         PanelLineException(PanelLineIssue.refused, 'Caddy is not installed'),
-        PanelLineException(PanelLineIssue.notApplied, 'xray exited'),
         PanelSshException(PanelSshIssue.hostKeyMismatch),
         PanelSshException(PanelSshIssue.authFailed),
         PanelSshException(PanelSshIssue.channelFailed),

@@ -9,6 +9,7 @@ import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/common/secret_store.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/panel_admin.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -21,6 +22,14 @@ typedef PanelApiFactory =
     PanelApi Function(PanelServer server, PanelSecrets secrets);
 
 typedef PanelInboxResult = ({PanelServer server, int importedLinks});
+
+String? _subscriptionToken(String url) {
+  final segments = Uri.tryParse(url.trim())?.pathSegments ?? const <String>[];
+  final at = segments.lastIndexOf('sub');
+  return at < 0 || at + 1 >= segments.length || segments[at + 1].isEmpty
+      ? null
+      : segments[at + 1];
+}
 
 @Riverpod(keepAlive: true)
 SecretStore? secretStore(Ref ref) => platformSecretStore();
@@ -148,10 +157,15 @@ Future<PanelOverview> panelOverview(Ref ref, String id) async {
 }
 
 @Riverpod(retry: _noRetry)
-Future<List<PanelLine>> panelLines(Ref ref, String id) async {
+Future<PanelLineList> panelLineList(Ref ref, String id) async {
   final api = await ref.watch(panelApiProvider(id).future);
-  return api.lines();
+  return api.lineList();
 }
+
+/// Reloads with [panelLineListProvider], the one to invalidate.
+@Riverpod(retry: _noRetry)
+Future<List<PanelLine>> panelLines(Ref ref, String id) async =>
+    (await ref.watch(panelLineListProvider(id).future)).lines;
 
 @Riverpod(retry: _noRetry)
 Future<List<PanelVisitor>> panelVisitors(Ref ref, String id) async {
@@ -278,7 +292,7 @@ class PanelActions extends _$PanelActions {
     ref
       ..invalidate(panelApiProvider(server.id))
       ..invalidate(panelOverviewProvider(server.id))
-      ..invalidate(panelLinesProvider(server.id))
+      ..invalidate(panelLineListProvider(server.id))
       ..invalidate(panelVisitorsProvider(server.id));
     return (server: server, importedLinks: importedLinks);
   }
@@ -336,6 +350,14 @@ class PanelActions extends _$PanelActions {
     await _store.delete(server.id);
     await ref.read(panelServersProvider.notifier).remove(server.id);
     ref.invalidate(panelApiProvider(server.id));
+    try {
+      await preferences.clearPanelLineRegion(server.id);
+    } catch (e) {
+      commonPrint.log(
+        'panel line region cleanup failed: $e',
+        logLevel: LogLevel.warning,
+      );
+    }
   }
 
   Future<PanelApi> _api(String id) => ref.read(panelApiProvider(id).future);
@@ -348,15 +370,12 @@ class PanelActions extends _$PanelActions {
   }
 
   Future<void> restartEngine(String id) async {
-    await (await _api(id)).restartEngine();
-    ref.invalidate(panelOverviewProvider(id));
-  }
-
-  Future<void> setLineEnabled(String id, int lineId, bool enabled) async {
     try {
-      await (await _api(id)).setLineEnabled(lineId, enabled);
+      await (await _api(id)).restartEngine();
     } finally {
-      ref.invalidate(panelLinesProvider(id));
+      ref
+        ..invalidate(panelOverviewProvider(id))
+        ..invalidate(panelEngineLogsProvider(id));
     }
   }
 
@@ -464,6 +483,7 @@ class PanelActions extends _$PanelActions {
     }
   }
 
+  /// Skips, and forgets, the profiles of visitors the panel no longer has.
   Future<int> refreshLocalSubscriptions(PanelServer server) async {
     final latest = ref.read(panelServerProvider(server.id)) ?? server;
     final profiles = ref.read(profilesProvider);
@@ -477,8 +497,18 @@ class PanelActions extends _$PanelActions {
       return 0;
     }
     final api = await _api(latest.id);
+    var refreshed = 0;
     for (final entry in entries) {
-      final rawShare = await api.rawShareSubscriptionUrl(entry.visitorId);
+      final String rawShare;
+      try {
+        rawShare = await api.rawShareSubscriptionUrl(entry.visitorId);
+      } on PanelException catch (error) {
+        if (error.status != 404 || error.isOutdated) {
+          rethrow;
+        }
+        await forgetVisitor(latest.id, entry.visitorId);
+        continue;
+      }
       await _fetchAndSaveLocalSubscription(
         api,
         server: latest,
@@ -487,8 +517,124 @@ class PanelActions extends _$PanelActions {
         rawShare: rawShare,
         existingId: entry.profile.id,
       );
+      refreshed++;
     }
-    return entries.length;
+    return refreshed;
+  }
+
+  Future<String> visitorShareUrl(String id, int visitorId) async =>
+      (await _api(id)).rawShareSubscriptionUrl(visitorId);
+
+  /// Includes URL profiles of [shareUrl]'s subscription in any format.
+  List<Profile> visitorProfilesOnDevice(
+    String id,
+    int visitorId, {
+    String? shareUrl,
+  }) {
+    final localId = ref
+        .read(panelServerProvider(id))
+        ?.visitorProfiles[visitorId];
+    final token = shareUrl == null ? null : _subscriptionToken(shareUrl);
+    return [
+      for (final profile in ref.read(profilesProvider))
+        if (profile.id == localId ||
+            (token != null &&
+                profile.type == ProfileType.url &&
+                _subscriptionToken(profile.url) == token))
+          profile,
+    ];
+  }
+
+  Future<void> forgetVisitor(String id, int visitorId) async {
+    final server = ref.read(panelServerProvider(id));
+    if (server == null || !server.visitorProfiles.containsKey(visitorId)) {
+      return;
+    }
+    await ref
+        .read(panelServersProvider.notifier)
+        .put(
+          server.copyWith(
+            visitorProfiles: {...server.visitorProfiles}..remove(visitorId),
+          ),
+        );
+  }
+
+  Future<int> _refreshLocalCopy(
+    PanelServer server,
+    PanelVisitor visitor,
+  ) async {
+    final latest = ref.read(panelServerProvider(server.id)) ?? server;
+    final localId = latest.isSsh ? latest.visitorProfiles[visitor.id] : null;
+    if (localId == null ||
+        ref.read(profilesProvider).getProfile(localId) == null) {
+      return 0;
+    }
+    await refreshVisitorSubscription(latest, visitor);
+    return 1;
+  }
+
+  /// Fetches again every profile this device has of [visitor] under its
+  /// current subscription. How many it fetched.
+  Future<int> refreshVisitorOnDevice(
+    PanelServer server,
+    PanelVisitor visitor,
+  ) async {
+    final refreshed = await _refreshLocalCopy(server, visitor);
+    final subscribed = [
+      for (final profile in ref.read(profilesProvider))
+        if (profile.type == ProfileType.url &&
+            _subscriptionToken(profile.url) != null)
+          profile,
+    ];
+    if (subscribed.isEmpty) {
+      return refreshed;
+    }
+    final token = _subscriptionToken(
+      await visitorShareUrl(server.id, visitor.id),
+    );
+    final followers = [
+      for (final profile in subscribed)
+        if (_subscriptionToken(profile.url) == token) profile,
+    ];
+    for (final profile in followers) {
+      await ref.read(profilesActionProvider.notifier).updateProfile(profile);
+    }
+    return refreshed + followers.length;
+  }
+
+  /// URL profiles of [previousShareUrl] take the new token; an SSH panel's
+  /// local profile is fetched again. How many it moved.
+  Future<int> followVisitorKeys(
+    PanelServer server,
+    PanelVisitor visitor, {
+    String? previousShareUrl,
+  }) async {
+    final moved = await _refreshLocalCopy(server, visitor);
+    final from = previousShareUrl == null
+        ? null
+        : _subscriptionToken(previousShareUrl);
+    if (from == null) {
+      return moved;
+    }
+    final to = _subscriptionToken(await visitorShareUrl(server.id, visitor.id));
+    if (to == null || to == from) {
+      return moved;
+    }
+    final followers = [
+      for (final profile in ref.read(profilesProvider))
+        if (profile.type == ProfileType.url &&
+            _subscriptionToken(profile.url) == from)
+          profile.copyWith(
+            url: profile.url.replaceFirst('/sub/$from', '/sub/$to'),
+          ),
+    ];
+    for (final profile in followers) {
+      ref.read(profilesProvider.notifier).put(profile);
+    }
+    for (final profile in followers) {
+      await ref.read(profilesActionProvider.notifier).updateProfile(profile);
+    }
+    return moved + followers.length;
   }
 
   Future<Profile> _fetchAndSaveLocalSubscription(

@@ -1727,14 +1727,6 @@
       }
     }
   },
-  "panelLineNotApplied": "The panel saved the change but could not apply it: {message}",
-  "@panelLineNotApplied": {
-    "placeholders": {
-      "message": {
-        "type": "String"
-      }
-    }
-  },
   "panelOneStepHint": "Deploy and pair in one step by choosing Myntra in mintyx-deploy.",
   "panelManualConnect": "Connect to a public panel manually",
   "panelServerAdded": "Added server {name}",
@@ -1760,5 +1752,1385 @@
       }
     }
   },
-  "subscriptionRefreshed": "Subscription refreshed"
+  "subscriptionRefreshed": "Subscription refreshed",
+  "panelNotApplied": "Saved, but Xray failed to apply the new configuration: {message}",
+  "@panelNotApplied": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "panelPortTaken": "This port is already in use; try another",
+  "panelNameTaken": "That name is already taken",
+  "panelSecretTaken": "Another visitor already has this UUID. If it was generated, please try again.",
+  "panelHy2SecretTaken": "Another visitor already uses this Hysteria2 password (Hysteria2 tells visitors apart by password alone)",
+  "panelSubTokenTaken": "The subscription token clashed with another visitor. Please try again.",
+  "panelNoCaddy": "This server does not have the Caddy that Naive lines need. Run the deployer again to install it.",
+  "panelInvalid": "Something in the form isn't right ({message})",
+  "@panelInvalid": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "panelNotFound": "That item no longer exists",
+  "panelInternalError": "The panel hit an internal error",
+  "panelManage": "Manage",
+  "panelExitsAndRouting": "Exits & routing",
+  "panelRules": "Routing rules",
+  "panelReach": "Reachability from mainland China",
+  "panelAttacks": "Attacks",
+  "panelApps": "Apps",
+  "panelAudit": "Activity",
+  "panelEngineLogs": "Xray logs",
+  "panelSettingsTitle": "Panel settings",
+  "panelAddLine": "Add line",
+  "panelAddVisitor": "Add visitor",
+  "xrayNotFound": "Xray not found",
+  "panelCaddyMissing": "Not installed",
+  "panelCaddyIdle": "Idle: no Naive line is on",
+  "panelStartedAt": "Panel started {time}",
+  "@panelStartedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "panelSshPasswordWarning": "SSH on this server still accepts password logins. Bots guess passwords around the clock; with key login there is nothing to guess.",
+  "panelSshKeyGuide": "See how to switch",
+  "panelAccount": "Account & security",
+  "panelLoadFailed": "Couldn't load",
+  "panelFeatureOutdated": "The Mintyx on this server is too old for this. Update Mintyx and try again.",
+  "panelLinesSummary": "{total} · {enabled} on · {chained} via an exit",
+  "@panelLinesSummary": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "enabled": {
+        "type": "int"
+      },
+      "chained": {
+        "type": "int"
+      }
+    }
+  },
+  "panelLinesEmpty": "No lines yet. Create one, then share it with your visitors.",
+  "panelVisitorsEmpty": "No visitors yet. Add one, then send them their subscription.",
+  "panelLinesFirewallUnknown": "The panel found no firewall it knows (no ufw or firewalld running; there may be nftables rules of your own), so it opened no ports. If the server has a firewall, open these yourself: {rules}.",
+  "@panelLinesFirewallUnknown": {
+    "placeholders": {
+      "rules": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLinesFirewallClosed": "The server firewall does not let these ports in: {rules}. Opening one may have failed (see Activity), or the line is older than this panel. Open them yourself, or open the line and save it once for the panel to do it.",
+  "@panelLinesFirewallClosed": {
+    "placeholders": {
+      "rules": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineNew": "New line",
+  "panelLineEdit": "Edit line",
+  "panelLineType": "Line type",
+  "panelLineTypeLocked": "The line type can't be changed after creation.",
+  "panelLineForward": "Port forward",
+  "panelLineRealityDesc": "The easy choice: no domain or certificate needed; it looks like a visit to a big website.",
+  "panelLineXhttpDesc": "Plain HTTPS that can sit behind a CDN. Needs a domain.",
+  "panelLineHysteria2Desc": "UDP-based and quicker on poor networks. Needs a domain and certificate.",
+  "panelLineNaiveDesc": "HTTPS through Chrome's own network stack, so it looks like browsing. Needs a domain and certificate.",
+  "panelLineForwardDesc": "Passes whatever reaches this port on to a port on another machine, say to reach a service there through this server's public IP. No visitors or subscriptions.",
+  "panelLineRegion": "Server region",
+  "panelLineRegionHelp": "Where this server is. The panel picks the quickest large site of that region as the cover website, which can take up to a minute.",
+  "panelRegionAuto": "Not sure (pick automatically)",
+  "panelRegionJp": "Japan",
+  "panelRegionKr": "South Korea",
+  "panelRegionHk": "Hong Kong",
+  "panelRegionTw": "Taiwan",
+  "panelRegionSg": "Singapore",
+  "panelRegionUs": "United States",
+  "panelRegionEu": "Europe",
+  "panelRegionOther": "Elsewhere",
+  "panelLinePortInvalid": "Enter a port from 1 to 65535",
+  "panelLineHost": "Connect address",
+  "panelLineHostHelp": "Leave the connect address empty to use the public address from the panel settings.",
+  "panelLineAdvanced": "Advanced",
+  "panelLineListen": "Listen address",
+  "panelLineListenAll": "All addresses",
+  "panelLineListenHelp": "A listen address keeps the line to that one IP address of the server, such as its public IPv4 address to keep it off IPv6; it must be an address of a network interface (on a cloud server behind NAT, the private one).",
+  "panelLineRealityPortHelp": "REALITY uses port 443. If another program holds 443, the panel stops it when you save (a system service is also disabled so it stays off after a reboot) and notes it under Activity.",
+  "panelLineRealityPortRisk": "Not 443: a TLS server posing as a big website on an unusual port stands out, so it is easier to spot and block. Use another port only when 443 already has a line, or when only your own relays dial this one.",
+  "panelLineEnabled": "Line is on",
+  "panelLineCoverSite": "Cover website",
+  "panelLineServerNamesHelp": "Onlookers see your device visit the cover website: a large site close to the server that supports TLS 1.3 and HTTP/2, not necessarily yours. Separate several with commas; share links use the first.",
+  "panelLineTargetKind": "Unrecognised connections",
+  "panelLineTargetSite": "A website",
+  "panelLineTargetNaive": "Naive line “{name}” ({domain})",
+  "@panelLineTargetNaive": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineTargetNaiveHelp": "With a Naive line taking unrecognised connections, the two lines share this port: the Naive line then listens on this server only, its visitors dial this line's port, and share links and subscriptions say so. The cover websites must include the Naive line's domain.",
+  "panelLineTarget": "Forward target",
+  "panelLineTargetHelp": "Connections that aren't from your devices are passed to the forward target unchanged, so the server looks like that site; usually “cover website:443”.",
+  "panelLineShortIds": "Short ID",
+  "panelLineShortIdHelp": "The short ID is generated for you; usually leave it as is. Separate several with commas; share links use the first.",
+  "panelLineShortIdInvalid": "A short ID is up to 16 hex digits, an even number of them",
+  "panelLineAllowNoShortId": "Also accept clients that send no short ID",
+  "panelLineGenerate": "Generate",
+  "panelKeepCurrent": "Unchanged",
+  "panelLinePrivateKeyHelp": "Left empty, a key pair is made. Moving a line from another panel? Enter its private key as xray x25519 prints it; the public key is worked out from it and clients need no change.",
+  "panelLinePrivateKeyHelpEdit": "Left empty, the current private key stays. A key entered here replaces it, and the public key with it.",
+  "panelLinePublicKeyPending": "Generated when you save",
+  "panelLineSecurity": "Encryption",
+  "panelLineSecurityTls": "HTTPS on this server",
+  "panelLineSecurityNone": "Let the CDN handle it",
+  "panelLineSecurityHelp": "If the domain is proxied by a CDN such as Cloudflare, let the CDN handle encryption: it does HTTPS and this server receives plain HTTP. Without a CDN, choose HTTPS on this server and fill in the certificate.",
+  "panelLineCertFile": "Certificate file path",
+  "panelLineKeyFile": "Private key file path",
+  "panelLinePath": "Path",
+  "panelLineObfsPassword": "Obfuscation password",
+  "panelLineObfsHelp": "With an obfuscation password, traffic no longer looks like Hysteria2, which helps on networks that block UDP by its fingerprint. Leave it empty for none; share links include it.",
+  "panelLineCoverHelp": "The cover website is what anyone without a valid account sees, such as someone opening this address in a browser: an https:// address with no path, such as https://www.example.com. Leave it empty for a blank page.",
+  "panelLineForwardHost": "Target address",
+  "panelLineForwardPort": "Target port",
+  "panelLineForwardNetwork": "Network",
+  "panelLineForwardSources": "Only from these addresses",
+  "panelLineForwardHostHelp": "The target address is the target machine's IP or domain, one on the server's own network included, but never this server itself (127.0.0.1, localhost): that would open services listening only there, Xray's API among them, to the internet.",
+  "panelLineForwardNetworkHelp": "A line forwards one network; to forward both TCP and UDP, make a second line, which may use the same port number.",
+  "panelLineForwardSourcesHelp": "Only these IP addresses or ranges, such as 203.0.113.0/24, may use the port, up to 64 of them, one per line or separated by commas; anyone else is cut off. Leave it empty to let anyone use the port.",
+  "panelLineCoverCdn": "The cover site is behind a CDN. Its CDN headers are taken off, so the line does not give away that it proxies the site.",
+  "panelLineCoverCdnNamed": "The cover site is behind {cdn}. The {cdn} headers are taken off, so the line does not give away that it proxies the site.",
+  "@panelLineCoverCdnNamed": {
+    "placeholders": {
+      "cdn": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineDeleteTip": "Delete the line “{name}”? Visitors lose it from their share links and subscriptions, and devices connected through it are cut off at once.",
+  "@panelLineDeleteTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineDeleteForwardTip": "Delete the port forward “{name}”? Its port stops passing traffic on at once, and connections through it are cut off.",
+  "@panelLineDeleteForwardTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineViaExit": "Leaves through “{name}”",
+  "@panelLineViaExit": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineFirewallClosed": "The server firewall does not let {rule} in. Open it yourself, or save the line once for the panel to do it.",
+  "@panelLineFirewallClosed": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineFirewallUnknown": "The panel found no firewall it knows, so it did not open {rule}. If the server has a firewall, open it yourself.",
+  "@panelLineFirewallUnknown": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineSources": "{count, plural, =1{1 source only} other{{count} sources only}}",
+  "@panelLineSources": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelLineNaiveFront": "Reached through REALITY line “{name}” on port {port}",
+  "@panelLineNaiveFront": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineNaiveFrontOff": "REALITY line “{name}” is off, so this line can't be reached",
+  "@panelLineNaiveFrontOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineNameHelp": "The name is just for you, e.g. “Tokyo direct”.",
+  "panelLinePortHelp": "A free port was picked for you. Make sure the server firewall allows it.",
+  "panelLinePortHelpNaive": "A free port was picked for you (443 is kept for REALITY). Make sure the server firewall allows this TCP port.",
+  "panelLinePortHelpForward": "The port on this server that takes the traffic; a free one was picked. The panel opens it in the firewall for the network chosen below.",
+  "panelLineXhttpDomainHelp": "The domain points at this server (or at your CDN).",
+  "panelLinePathHelp": "The path is the URL path requests use. It was generated at random; usually leave it as is.",
+  "panelLineCertHelp": "Give the full paths on the server to the certificate (fullchain) file and its matching private key file.",
+  "panelLineHysteria2DomainHelp": "The domain is the one on the certificate; clients use it to verify the server.",
+  "panelLineNaiveDomainHelp": "The domain points at this server and matches the certificate. Clients connect to it and check the server against it, so these lines have no separate connect address.",
+  "panelLineCreated": "Line created",
+  "panelLineSaved": "Line saved",
+  "panelLineDeleted": "Line deleted",
+  "panelLineFrontedDelete": "REALITY line “{name}” hands the connections it does not recognise to this line. Set its Unrecognised connections to something else first, then delete this line.",
+  "@panelLineFrontedDelete": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineFrontedDisable": "REALITY line “{name}” hands the connections it does not recognise to this line. Switch it off or set its Unrecognised connections to something else before switching this line off.",
+  "@panelLineFrontedDisable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineFrontedDomain": "REALITY line “{name}” hands connections to this line but does not answer to {domain}. Add that domain to its cover websites first.",
+  "@panelLineFrontedDomain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "domain": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineNaiveRecheck": "Tap to check again.",
+  "panelLineRegionReplaces": "Picking another region picks again and replaces the cover website and forward target below.",
+  "panelVisitorActive": "Active",
+  "panelVisitorPausedByYou": "Paused by you",
+  "panelVisitorOn": "On",
+  "panelVisitorNearQuota": "Almost out of data",
+  "panelVisitorNearExpiry": "Ending soon",
+  "panelVisitorEnableHint": "Visitors paused for running out of data or time resume on their own after you extend them or reset their data.",
+  "panelVisitorUsageUnlimited": "{used}, unlimited",
+  "@panelVisitorUsageUnlimited": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorResetDay": "Monthly data reset",
+  "panelVisitorNextReset": "Data resets {date}",
+  "@panelVisitorNextReset": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorResetDayNever": "Never",
+  "panelVisitorResetDayOption": "Day {day} of each month",
+  "@panelVisitorResetDayOption": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "panelVisitorExpiry": "End date",
+  "panelVisitorNever": "Never",
+  "panelVisitorEndsToday": "Ends today",
+  "panelVisitorExit": "Exit",
+  "panelVisitorExitLine": "Same as the line (default)",
+  "panelVisitorExitHelp": "This visitor's traffic leaves through this exit on every line, ahead of the line's own exit; a matching routing rule still comes first.",
+  "panelVisitorLines": "Lines",
+  "panelVisitorLinesAll": "Every line (new ones too)",
+  "panelVisitorLinesSome": "Only the lines I choose",
+  "panelVisitorLinesHelp": "With chosen lines, this visitor is let in only on those lines, and its links and subscription carry only them.",
+  "panelVisitorLinesGone": "The lines it had were all deleted, so it can use none. Choose some again, or every line.",
+  "panelVisitorNoLines": "Its lines were all deleted; it cannot connect",
+  "panelVisitorPickLine": "Pick at least one line",
+  "panelVisitorCreatedAt": "Created",
+  "panelVisitorSubscriptions": "Subscription URLs",
+  "panelVisitorSubscriptionsHint": "Subscriptions are best: add one once in the app and it stays up to date when lines change. Tap one to copy it.",
+  "panelVisitorFormatLinks": "Universal (most apps)",
+  "panelVisitorFormatMyntra": "Myntra (with Naive)",
+  "panelVisitorOmitted": "Leaves out {line}: {reason}",
+  "@panelVisitorOmitted": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorLinks": "Single-line links",
+  "panelVisitorLinksHint": "For importing just one line. Tap one to copy it.",
+  "panelVisitorNoLinks": "No lines are available right now.",
+  "panelVisitorRemoteLines": "Lines on other servers",
+  "panelVisitorRemoteHint": "Create lines for this visitor in another server's panel and paste that panel's share links here. The visitor's subscription then lists this server's lines and these together, so switching servers needs no new import.",
+  "panelVisitorRemoteBalanceHint": "The Clash Meta / mihomo subscription puts every line in a “Load Balance” group and uses it by default: each website stays on one server, and servers that stop answering are skipped. The universal subscription simply lists them all.",
+  "panelVisitorRemoteEmpty": "No lines from other servers yet.",
+  "panelVisitorRemoteAdd": "Add a line",
+  "panelVisitorRemoteEdit": "Edit line",
+  "panelVisitorRemoteAdded": "Added to the subscription",
+  "panelVisitorRemoteDeleteTip": "Remove “{name}” from the subscription?",
+  "@panelVisitorRemoteDeleteTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorRemoteDeleted": "Removed from the subscription",
+  "panelVisitorRemoteLink": "Share link",
+  "panelVisitorRemoteLinkHelp": "VLESS + REALITY, VLESS + XHTTP (TLS) or Hysteria2: the three kinds of line a Mintyx panel makes. When editing, leave it empty to keep the current link.",
+  "panelVisitorRemoteLinkRequired": "Paste the share link the other server made for this visitor",
+  "panelVisitorRemoteNameHelp": "Leave the name empty to use the note after # in the link.",
+  "panelVisitorResetTraffic": "Reset data usage",
+  "panelVisitorResetTip": "Reset the data used by “{name}” to zero?",
+  "@panelVisitorResetTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorResetDone": "Data usage reset",
+  "panelVisitorRotate": "Replace keys",
+  "panelVisitorRotateTitle": "Replace the keys for “{name}”?",
+  "@panelVisitorRotateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorRotateTip": "Their current share links and subscription URL stop working immediately, and they will need to import the new ones. Use this if a device is lost or a link has leaked.",
+  "panelVisitorRotateDone": "Keys replaced. Send them the new links",
+  "panelVisitorDeleteTip": "Delete the visitor “{name}”? Their devices will no longer be able to connect.",
+  "@panelVisitorDeleteTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorDeleted": "Visitor deleted",
+  "panelVisitorNew": "New visitor",
+  "panelVisitorEdit": "Edit visitor",
+  "panelVisitorCreateDone": "Visitor created",
+  "panelVisitorSaved": "Saved",
+  "panelVisitorNameHint": "e.g. Mum's phone",
+  "panelVisitorQuotaGb": "Data limit (GB)",
+  "panelVisitorUnlimited": "Unlimited",
+  "panelVisitorQuotaHelp": "Empty or 0 means unlimited. The visitor pauses when it runs out.",
+  "panelVisitorResetDayHelp": "At midnight on this day (in the panel's time zone) usage goes back to zero, and a visitor paused for running out resumes. Months without this day use their last day.",
+  "panelVisitorExpiryHelp": "YYYY-MM-DD. The visitor pauses after this day ends; empty means never.",
+  "panelVisitorExpiryInvalid": "Enter a date as YYYY-MM-DD",
+  "panelVisitorExpiryPast": "That date has already passed",
+  "panelVisitorClearExpiry": "Never ends",
+  "panelVisitorQuickExpiry": "Quick picks",
+  "panelVisitorIn30Days": "30 days from today",
+  "panelVisitorIn1Year": "1 year from today",
+  "panelVisitorCredentials": "UUID and Hysteria2 password (for visitors moved from another panel)",
+  "panelVisitorSecretHelpNew": "Left empty, a random UUID is made. Moving from another panel? Enter the old UUID so devices keep their links and subscriptions.",
+  "panelVisitorSecretHelpEdit": "Left empty, the UUID stays. A new one stops this visitor's old links and subscriptions.",
+  "panelVisitorSecretInvalid": "Enter a UUID, such as b831381d-6324-4d53-ad4f-8cda48b30811",
+  "panelVisitorRandom": "Random",
+  "panelVisitorHy2Secret": "Hysteria2 password",
+  "panelVisitorHy2SecretHelp": "Left empty, the UUID is the Hysteria2 password. Fill this in when the old panel gave Hysteria2 a password of its own.",
+  "panelVisitorHy2SecretHelpSet": "The Hysteria2 password is set separately; left empty, it stays.",
+  "panelVisitorHy2SecretInvalid": "The Hysteria2 password takes up to 128 characters, with no spaces",
+  "panelVisitorHy2SecretRemove": "Remove it and use the UUID",
+  "panelVisitorExitNote": "→ exit {name}",
+  "@panelVisitorExitNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorLinesNote": "Only on: {names}",
+  "@panelVisitorLinesNote": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorEndedOn": "Ended {date}",
+  "@panelVisitorEndedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorAppsTitle": "No client app yet?",
+  "panelVisitorAppsHint": "Pick the device's system, install any one of these apps (latest version, please), then import the matching subscription URL.",
+  "panelVisitorAppsAndroid": "Android",
+  "panelVisitorAppsUse": "Import the “{format}” subscription URL",
+  "@panelVisitorAppsUse": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorAppsGuide": "Where to download and how to import: read the guide",
+  "panelVisitorDeleteProfilesTip": "Also delete “{names}” from this device's profiles? It used this visitor's keys and can no longer connect.",
+  "@panelVisitorDeleteProfilesTip": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorRotateDoneHere": "Keys replaced, and this device's profile now uses the new ones. Send them the new links",
+  "panelVisitorRotateDoneStale": "Keys replaced, but this device's profile still has the old ones: update it, or delete it and import it again",
+  "panelVisitorRemoteNameHelpEdit": "Left empty, the name comes from the note after # in a new link; with no new link it becomes the protocol and address, such as “VLESS 198.51.100.8”.",
+  "panelVisitorQuotaInvalid": "Enter the data limit as a number of GB, without thousands separators",
+  "panelExitList": "Exits",
+  "panelExitAdd": "Add exit",
+  "panelExitMeasure": "Measure latency",
+  "panelExitEmpty": "No exits yet. Add one by pasting another server's share link, then choose it for a line.",
+  "panelExitShareLink": "Share link",
+  "panelExitKindFreedom": "This server",
+  "panelExitAnyInterface": "Default route",
+  "panelExitLatencyUdp": "UDP, not measured",
+  "panelExitLatencyLocal": "Local",
+  "panelExitLatencyInner": "Via previous hop",
+  "panelExitLatencyFailed": "Unreachable",
+  "panelExitLatencyMeasuring": "Measuring",
+  "panelExitLatencyRtt": "TCP handshake from this server: {ms} ms",
+  "@panelExitLatencyRtt": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "panelExitLatencyLocalHelp": "Traffic leaves from this server itself, so there is nothing to measure.",
+  "panelExitLatencyInnerHelp": "This exit is only used behind another exit; this server never dials it directly, so it is not measured.",
+  "panelExitLatencyError": "Unreachable: {error}",
+  "@panelExitLatencyError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "panelExitDuplicate": "Duplicate",
+  "panelExitDuplicateHelp": "To use one server both as a last hop and as a middle hop, duplicate it and wire each copy.",
+  "panelExitDuplicated": "Duplicated as “{name}”",
+  "@panelExitDuplicated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelExitCreated": "Exit added; choose it for a line to use it",
+  "panelExitDelete": "Delete exit",
+  "panelExitDeleteTip": "Delete the exit “{name}”? Its stored settings go with it; to use it again you have to add it anew.",
+  "@panelExitDeleteTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelExitDeleted": "Exit deleted",
+  "panelExitInUse": "This exit is still in use",
+  "panelExitUnlinkTip": "Deleting it anyway sends the lines and exits that use it straight out, puts its visitors back on their lines' exits, sets the fallback back to direct, and turns off the rules that send traffic to it.",
+  "panelExitDeleteAnyway": "Delete and unlink",
+  "panelExitEditTitle": "Exit: {name}",
+  "@panelExitEditTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelExitKind": "Kind",
+  "panelExitLinkHelp": "vless, trojan, hysteria2, ss, socks and wireguard links work, and so does a whole WireGuard config file. Credentials stay on the server and are never shown again.",
+  "panelExitLinkKeep": "Leave empty to keep the current link; pasting a new one replaces it.",
+  "panelExitLinkRequired": "Paste the exit server's share link",
+  "panelExitPreview": "What the panel read",
+  "panelExitNameHelp": "Empty uses the note after # in the link, or a name made up from the exit.",
+  "panelExitRegion": "Region",
+  "panelExitRegionNone": "Not set",
+  "panelExitSecurity": "Encryption",
+  "panelExitSecurityNone": "None",
+  "panelExitPinned": "certificate pinned",
+  "panelExitPlaintext": "Traffic between this server and the exit is not encrypted; only use it inside one private network.",
+  "panelExitUdp": "Over UDP (Hysteria2, WireGuard). A hop in front of it must be able to carry UDP.",
+  "panelExitWithPsk": "with pre-shared key",
+  "panelExitWgPasteHint": "Got a WireGuard config file (starting with [Interface])? Switch to Share link and paste the whole file.",
+  "panelExitWgEndpoint": "Server (Endpoint)",
+  "panelExitWgEndpointHelp": "An IP is best. A name is resolved to an IP when you save: left for Xray to resolve while starting, WARP sometimes fails to connect.",
+  "panelExitWgEndpointRequired": "Enter host:port",
+  "panelExitWgPeerPublicKey": "Server public key (PublicKey)",
+  "panelExitWgKeyRequired": "Enter the key",
+  "panelExitWgPrivateKey": "Private key (PrivateKey)",
+  "panelExitWgPrivateKeyHelp": "Keys stay on the server and are never shown again.",
+  "panelExitWgPrivateKeyKeep": "Empty keeps the current private key.",
+  "panelExitWgAddresses": "Interface addresses (Address)",
+  "panelExitWgAddressesHelp": "Separate addresses with commas, such as 172.16.0.2/32; IPv4 alone is fine.",
+  "panelExitWgAddressesRequired": "Enter at least one address",
+  "panelExitWgReserved": "Reserved",
+  "panelExitWgReservedHelp": "Reserved is needed for Cloudflare WARP: three numbers, or WARP's client_id. Empty for other servers.",
+  "panelExitWgReservedBad": "Three numbers from 0 to 255, such as 12,34,56",
+  "panelExitWgMtuRange": "MTU is 576 to 9000; empty uses 1420",
+  "panelExitWgKeepAlive": "Keepalive (seconds)",
+  "panelExitWgKeepAliveRange": "Keepalive is 0 to 65535 seconds; empty sends none",
+  "panelExitWgPreSharedKey": "Pre-shared key (PresharedKey)",
+  "panelExitWgPskKeep": "Set; empty keeps it",
+  "panelExitWgRemovePsk": "Remove the pre-shared key",
+  "panelExitFreedomHelp": "Leaves from this server another way instead of through another server: another network interface or address, such as a WARP interface installed here.",
+  "panelExitFreedomInterface": "Interface",
+  "panelExitFreedomInterfaceHelp": "An interface name such as warp0 or wg0; empty uses the default route. The source address picks which IP of this server to send from; empty picks one.",
+  "panelExitFreedomSendThrough": "Source address",
+  "panelExitFreedomDomainStrategy": "Name resolution",
+  "panelExitFreedomDomainStrategyHelp": "UseIPv4, for example, resolves names to IPv4 on this server first. With “Connect out over IPv4 only” on, the default means ForceIPv4.",
+  "panelExitFreedomStrategyDefault": "Default (AsIs)",
+  "panelExitTcpTitle": "TCP tuning (optional)",
+  "panelExitTcpHelp": "Only applies when this server connects to the exit directly, not when the exit is a later hop in a chain. Leave it alone if unsure.",
+  "panelExitTcpFastOpen": "TCP Fast Open",
+  "panelExitTcpKeepAliveIdle": "Keepalive idle (seconds)",
+  "panelExitTcpKeepAliveInterval": "Keepalive interval (seconds)",
+  "panelExitTcpSystem": "System default",
+  "panelExitTcpKeepAliveRange": "Keepalive is 1 to 32767 seconds; empty uses the system's setting",
+  "panelExitTcpCongestion": "Congestion control",
+  "panelExitTcpCongestionHelp": "bbr needs kernel support. If the kernel lacks the one chosen, every connection to this exit fails.",
+  "panelExitRoutingLines": "Where lines leave",
+  "panelExitRoutingLinesHelp": "Each line's traffic leaves through the exit chosen here, then through that exit's next hop, until one goes straight out.",
+  "panelExitRoutingNext": "Next hops",
+  "panelExitRoutingNextHelp": "An exit with a next hop hands its traffic on to it, so one line can pass through up to four exits.",
+  "panelExitRoutingDirect": "Straight out",
+  "panelExitRoutingPending": "Not applied",
+  "panelExitRoutingApply": "Apply changes ({count})",
+  "@panelExitRoutingApply": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelExitRoutingApplyHint": "Applying restarts Xray once; open connections drop and reconnect.",
+  "panelExitRoutingApplied": "Applied; Xray restarted with the new routes",
+  "panelExitRoutingDiscard": "Discard changes",
+  "panelExitRoutingLoop": "That would go round in a loop: {path}",
+  "@panelExitRoutingLoop": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "panelExitRoutingTooLong": "A line can pass through at most {count} exits",
+  "@panelExitRoutingTooLong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelExitRoutingLeaveTip": "These routing changes are not applied yet. Applying restarts Xray once; open connections drop and reconnect.",
+  "panelExitSaved": "Exit saved",
+  "panelExitTcpFastOpenHelp": "TCP Fast Open saves one round trip when connecting. The exit server needs it on too.",
+  "panelExitTcpKeepAliveHelp": "Keepalive: how long a connection sits idle before keepalives start, and how often they go after that. Empty uses the system's setting.",
+  "panelExitRoutingLive": "Carries line traffic",
+  "panelExitRoutingIdle": "No line passes through",
+  "panelExitRoutingBroken": "Exit unreachable: {names}",
+  "@panelExitRoutingBroken": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "panelRuleAdd": "Add rule",
+  "panelRuleNew": "New routing rule",
+  "panelRuleEdit": "Edit routing rule",
+  "panelRuleEmpty": "No rules yet; traffic follows the visitors' and lines' exits.",
+  "panelRuleOrderTip": "From the top down, the first rule whose conditions all hold decides. The traffic blocks in Panel settings (mainland China, BitTorrent, IPv6) and the private-network block always come first.",
+  "panelRuleAnyVisitor": "Every visitor",
+  "panelRuleAnyLine": "Every line",
+  "panelRuleVisitorsGone": "Its visitors were all deleted; this rule matches no one",
+  "panelRuleLinesGone": "Its lines were all deleted; this rule matches nothing",
+  "panelRuleViaLines": "via {names}",
+  "@panelRuleViaLines": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "panelRuleFrom": "from {list}",
+  "@panelRuleFrom": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "panelRuleListSeparator": ", ",
+  "panelRuleDirect": "Direct",
+  "panelRuleBlock": "Block",
+  "panelRuleToExit": "Exit {name}",
+  "@panelRuleToExit": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelRuleDeleteTip": "Delete the rule “{name}”? The traffic it matches goes on to the rules after it.",
+  "@panelRuleDeleteTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelRuleFallbackTitle": "Traffic no rule matches",
+  "panelRuleFallback": "Fallback exit",
+  "panelRuleFallbackDirect": "Straight out of this server",
+  "panelRuleFallbackTip": "A visitor with its own exit leaves through it, and a line wired to an exit leaves through that; everything else takes the fallback exit.",
+  "panelRuleEnabled": "On",
+  "panelRuleVisitors": "Which visitors",
+  "panelRuleLines": "Arriving on which lines",
+  "panelRuleChosen": "Chosen",
+  "panelRulePickVisitor": "Pick at least one visitor",
+  "panelRulePickLine": "Pick at least one line",
+  "panelRuleDomains": "Destination domains",
+  "panelRuleDomainsTip": "One per line. geosite:openai is a list of domains; domain:example.com includes subdomains; full:api.example.com matches only that name; regexp: takes a regular expression. A bare domain means domain:.",
+  "panelRuleIps": "Destination IPs",
+  "panelRuleIpsTip": "One per line: an IP, a range such as 203.0.113.0/24, or a list such as geoip:telegram.",
+  "panelRuleSources": "Source IPs",
+  "panelRuleSourcesTip": "The address or range a visitor connects from, one per line. On Naive lines the source is always this server, so these never match there.",
+  "panelRuleNetwork": "Transport",
+  "panelRuleNetworkAny": "Any",
+  "panelRuleNetworkBoth": "TCP and UDP",
+  "panelRuleProtocols": "Protocols",
+  "panelRuleProtocolsTip": "Matched on the protocol Xray sniffs.",
+  "panelRuleSendTo": "Send to",
+  "panelRuleChooseExit": "Choose an exit",
+  "panelRulePickExit": "Pick an exit",
+  "panelRuleNoExits": "No exits yet; add one under Exits & routing first.",
+  "panelRuleNeedCondition": "Set at least one condition. To send all other traffic through an exit, use the fallback exit on the rules page.",
+  "panelRuleChooseVisitors": "Choose visitors",
+  "panelRuleChooseLines": "Choose lines",
+  "panelRuleNameTip": "For you, e.g. “AI sites via the US”.",
+  "panelRuleChecked": "Xray checks the rule before it is saved; one it refuses is not saved.",
+  "panelReachCheckNow": "Check now",
+  "panelReachChecking": "Probing from several places; this takes about half a minute…",
+  "panelReachChecked": "Check finished",
+  "panelReachCheckTooSoon": "Reachability checks are temporarily rate limited. Try again later.",
+  "panelReachCheckBusy": "Can't check right now: a round may already be running, or there is no line to check yet",
+  "panelReachOff": "Not turned on yet. When it is on, the panel regularly tests from networks inside mainland China whether this server can still be reached, and emails you when it gets blocked.",
+  "panelReachNoHost": "There is no server address to test yet. Fill in the public address in Panel settings.",
+  "panelReachNoLines": "No line is enabled, so there is nothing to check yet.",
+  "panelReachErrorRateLimited": "Globalping's free allowance ran out, so the last round didn't run. It retries by itself when the allowance is back. This doesn't mean a line is blocked.",
+  "panelReachErrorTooManyLines": "There are more lines than one round can cover, so some weren't checked this time.",
+  "panelReachErrorProbeFailed": "The last round couldn't finish and will be retried next time. This doesn't mean a line is blocked.",
+  "panelReachAlertError": "An alert email couldn't be sent and will be retried on the next round. Check the mail server under Schedule & email alerts.",
+  "panelReachIpOnly": "IP only",
+  "panelReachVerdictOk": "Reachable",
+  "panelReachVerdictPortBlocked": "Port looks blocked",
+  "panelReachVerdictIpBlocked": "IP looks blocked",
+  "panelReachVerdictDown": "Line is down",
+  "panelReachVerdictUnknown": "Can't tell yet",
+  "panelReachNotChecked": "Not checked yet.",
+  "panelReachAdvicePortBlocked": "Mainland China can't reach this port while other regions can. Try moving the line to another port first; if the new port stops working soon after, the IP itself is probably blocked.",
+  "panelReachAdviceIpBlocked": "Mainland China can't reach this server at all while other regions can. A new port won't help; ask your provider for a new IP address.",
+  "panelReachAdviceDown": "Other regions can't reach it either, so this is probably not a block: the server or Xray isn't running. Check the engine status and the server firewall first.",
+  "panelReachAdviceUnknown": "The last round didn't return enough data. The next round should settle it.",
+  "panelReachPending": "The latest round said “{result}”. Later rounds have to agree before that counts, so there is nothing to do yet.",
+  "@panelReachPending": {
+    "placeholders": {
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "panelReachIpOnlyHint": "This line uses UDP, and the probes can't test UDP ports. This only tells you whether the server's IP is reachable, not whether the port is blocked.",
+  "panelReachProbes": "{cn} of {cnTotal} mainland probes got through, {ctl} of {ctlTotal} elsewhere",
+  "@panelReachProbes": {
+    "placeholders": {
+      "cn": {
+        "type": "int"
+      },
+      "cnTotal": {
+        "type": "int"
+      },
+      "ctl": {
+        "type": "int"
+      },
+      "ctlTotal": {
+        "type": "int"
+      }
+    }
+  },
+  "panelReachSince": "Since {time}",
+  "@panelReachSince": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "panelReachLastCheck": "Last check",
+  "panelReachNextCheck": "Next check",
+  "panelReachNever": "Never",
+  "panelReachSettings": "Schedule & email alerts",
+  "panelReachEvery": "Every {minutes} minutes",
+  "@panelReachEvery": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "panelReachScheduleOff": "Off",
+  "panelReachEnabled": "Check on a schedule",
+  "panelReachDisclosure": "The check runs through Globalping, a public network measurement service. Once this is on, the panel sends your server's address and line ports to Globalping, which will see them. Apart from that the panel only connects to the mail server you enter below: no other third party, and nothing operated by the Mintyx project.",
+  "panelReachInterval": "Minutes between checks",
+  "panelReachIntervalHelp": "Between 10 and 1440; 30 by default. The free allowance is limited, so with many lines the real interval is stretched automatically.",
+  "panelReachConfirm": "Rounds in a row before alerting",
+  "panelReachConfirmHelp": "2 by default, so one network hiccup doesn't raise a false alarm. Recovery needs the same number of rounds, so a line that keeps flipping doesn't mail you every time.",
+  "panelReachRange": "{label} must be from {min} to {max}",
+  "@panelReachRange": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "panelReachMail": "Email alerts",
+  "panelReachMailHelp": "Mail is sent from your own mailbox. Leave the mail server empty if you don't want email; results still show on this page. The account is usually the full email address; leave it empty if the server needs no sign-in. Many mailboxes need a separately generated app password rather than your sign-in password. Separate several recipients with commas.",
+  "panelReachSmtpHost": "Mail server (SMTP)",
+  "panelReachSecurity": "Encryption",
+  "panelReachSecurityStarttls": "STARTTLS (usually port 587)",
+  "panelReachSecurityTls": "SSL/TLS (usually port 465)",
+  "panelReachSecurityNone": "None (only for servers that need no sign-in)",
+  "panelReachUsername": "Mailbox account",
+  "panelReachPassword": "Password or app password",
+  "panelReachPasswordKeep": "Saved. Leave empty to keep it.",
+  "panelReachFrom": "From address",
+  "panelReachTo": "Send alerts to",
+  "panelReachNoneSignIn": "Signing in needs encryption. Choose STARTTLS or SSL/TLS, or leave the mailbox account empty.",
+  "panelReachPasswordAgain": "Enter the password again after changing the mail server or account",
+  "panelReachTest": "Send a test email",
+  "panelReachTestSent": "Test email sent. Check your inbox, and the spam folder too.",
+  "panelReachTestFailed": "It wasn't sent. The mail server answered: {error}",
+  "@panelReachTestFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAttackSubtitle": "Who is scanning your server, guessing your password and probing your lines. Sources stay for {days} days after they were last seen.",
+  "@panelAttackSubtitle": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "panelAttackClear": "Clear records",
+  "panelAttackClearConfirm": "Clear every attack record? {count, plural, =1{1 recorded source and its history are} other{{count} recorded sources and their history are}} deleted, and recording starts over from now.",
+  "@panelAttackClearConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelAttackCleared": "Cleared",
+  "panelAttackSshUnavailable": "This server has no systemd journal, so SSH login attempts cannot be read. Only probes against your lines are shown.",
+  "panelAttackSshError": "Reading the SSH log failed last time. The panel will start reading again from now.",
+  "panelAttackEmpty": "No attacks recorded yet. A server on the public internet is usually scanned within minutes.",
+  "panelAttackEmptyStarting": "Reading the logs, one moment…",
+  "panelAttackStatHits": "Attacks",
+  "panelAttackStatSources": "Source IPs",
+  "panelAttackKinds": "Attack types",
+  "panelAttackKindSshLogin": "SSH password guessing",
+  "panelAttackKindSshInvalidUser": "SSH user name guessing",
+  "panelAttackKindSshScan": "SSH scan",
+  "panelAttackKindLineProbe": "Line probe",
+  "panelAttackKindLineBadAuth": "Invalid line credentials",
+  "panelAttackKindSshLoginDesc": "Repeated login attempts on accounts that exist, such as root",
+  "panelAttackKindSshInvalidUserDesc": "Trying names like admin or test that the server does not have",
+  "panelAttackKindSshScanDesc": "Connected to the SSH port and left without trying to log in",
+  "panelAttackKindLineProbeDesc": "Reached a line's port with the wrong handshake: scanners and active probes",
+  "panelAttackKindLineBadAuthDesc": "Right protocol, wrong key. May also be a disabled visitor's device",
+  "panelAttackIps": "{count, plural, =1{1 IP} other{{count} IPs}}",
+  "@panelAttackIps": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "panelAttackHits": "{count, plural, =1{1 attack} other{{count} attacks}}",
+  "@panelAttackHits": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "panelAttackTrend": "Last {days} days",
+  "@panelAttackTrend": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "panelAttackTrendUtc": "Counted by UTC date",
+  "panelAttackOrigins": "Where they come from",
+  "panelAttackOriginsOff": "Origin lookup is off, so there are only IP addresses here: no country, network or abuse contact. Turn it on at the bottom of this page.",
+  "panelAttackOriginsPaused": "Too many lookups; the registry asked us to wait. Continuing after {time}.",
+  "@panelAttackOriginsPaused": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAttackOriginsError": "The last lookup failed: {error}",
+  "@panelAttackOriginsError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAttackOriginsWorking": "Looking up origins. Check back in a little while.",
+  "panelAttackOriginsNone": "No origin could be found for any source.",
+  "panelAttackCountries": "By country or region",
+  "panelAttackNetworks": "Networks with the most attacks",
+  "panelAttackNoAbuse": "No abuse contact registered",
+  "panelAttackCopyEmail": "Copy abuse email",
+  "panelAttackOriginsNote": "{done, plural, =1{1 source looked up} other{{done} sources looked up}}, {pending} waiting. The country is where the address range is registered, which is not always where the machine is.",
+  "@panelAttackOriginsNote": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "pending": {
+        "type": "int"
+      }
+    }
+  },
+  "panelAttackSources": "Sources",
+  "panelAttackFilterKind": "Filter by attack type",
+  "panelAttackFilterAll": "All types",
+  "panelAttackClearFilters": "Clear filters",
+  "panelAttackEmptyFiltered": "No source matches the filter",
+  "panelAttackLookupFailed": "Not found",
+  "panelAttackLookupPending": "Waiting for lookup",
+  "panelAttackLastSeen": "Last seen {time}",
+  "@panelAttackLastSeen": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAttackLoadMore": "Load more",
+  "panelAttackShown": "{count, plural, =1{1 source} other{{count} sources}}",
+  "@panelAttackShown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelAttackFirstSeen": "First seen",
+  "panelAttackLastSeenTitle": "Last seen",
+  "panelAttackDid": "What it did",
+  "panelAttackOrigin": "Origin",
+  "panelAttackCountry": "Country or region",
+  "panelAttackNetwork": "Network",
+  "panelAttackNetRange": "Address range",
+  "panelAttackRegistry": "Registry",
+  "panelAttackAbuseContact": "Abuse contact",
+  "panelAttackReport": "Abuse report",
+  "panelAttackReportIntro": "This is a complaint to the operator of the source's network, in English because abuse desks read English. The panel does not send it: mail it from your own mailbox.",
+  "panelAttackReportNoAddress": "This address range has no abuse contact registered, or it has not been looked up yet. Try again later, or look for an abuse contact on the network's website.",
+  "panelAttackReportLookupOff": "Origin lookup is off, so there is no one to address this to. Turn it on on the Attacks page and the network's abuse contact is filled in here.",
+  "panelAttackReportTo": "To",
+  "panelAttackReportSubject": "Subject",
+  "panelAttackReportBody": "Message",
+  "panelAttackReportHint": "With webmail such as Gmail, copy the recipient, subject and message over one by one. Sending it shows the recipient your server's IP and your email address.",
+  "panelAttackReportCopyAll": "Copy everything",
+  "panelAttackReportOpenMail": "Open in mail app",
+  "panelAttackLookupTitle": "Origin lookup",
+  "panelAttackLookup": "Look up where attack sources are from and their abuse contacts",
+  "panelAttackLookupDisclosure": "Attack records come from this server's own logs and need no network access. With this on, the panel also finds out which country and network each source belongs to, and where to report it. Lookups use the public RDAP service of the regional internet registries: the panel connects to IANA (data.iana.org) and to registries such as APNIC, ARIN, RIPE NCC, LACNIC and AFRINIC, and sends them the attackers' IP addresses; they also see this server's address. No other third party is involved, and nothing goes through the Mintyx project's servers.",
+  "panelAttackCopyIp": "Copy IP",
+  "panelAttackReportNoMailApp": "No mail app opened the report. Copy everything and paste it into your mail instead.",
+  "panelAppCategoryWeb": "Web servers",
+  "panelAppCategoryContainer": "Containers",
+  "panelAppCategoryTools": "Tools",
+  "panelAppDescNginx": "A web server that also works as a reverse proxy. Uses port 80 once installed.",
+  "panelAppDescCaddy": "An easy-to-configure web server that gets HTTPS certificates by itself. Uses port 80 once installed.",
+  "panelAppDescDocker": "Runs ready-made services in containers.",
+  "panelAppDescVnstat": "Keeps daily and monthly traffic totals for the whole server.",
+  "panelAppDescIperf3": "Measures the bandwidth between this server and another machine.",
+  "panelAppDescHtop": "Shows CPU, memory and process usage in a terminal.",
+  "panelAppStatusNotInstalled": "Not installed",
+  "panelAppStatusInstalled": "Installed",
+  "panelAppStatusStopped": "Stopped",
+  "panelAppStatusFailed": "Failed to start",
+  "panelAppVersion": "Version",
+  "panelAppInstall": "Install",
+  "panelAppUninstall": "Uninstall",
+  "panelAppStart": "Start",
+  "panelAppStop": "Stop",
+  "panelAppBusyInstall": "Installing…",
+  "panelAppBusyRemove": "Uninstalling…",
+  "panelAppBusyStart": "Starting…",
+  "panelAppBusyStop": "Stopping…",
+  "panelAppBusyRestart": "Restarting…",
+  "panelAppDoneInstall": "{name} is installed",
+  "@panelAppDoneInstall": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppDoneRemove": "{name} was uninstalled",
+  "@panelAppDoneRemove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppDoneStart": "{name} was started",
+  "@panelAppDoneStart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppDoneStop": "{name} was stopped",
+  "@panelAppDoneStop": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppDoneRestart": "{name} was restarted",
+  "@panelAppDoneRestart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppFailedInstall": "Installing {name} failed",
+  "@panelAppFailedInstall": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppFailedRemove": "Uninstalling {name} failed",
+  "@panelAppFailedRemove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppFailedStart": "Starting {name} failed",
+  "@panelAppFailedStart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppFailedStop": "Stopping {name} failed",
+  "@panelAppFailedStop": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppFailedRestart": "Restarting {name} failed",
+  "@panelAppFailedRestart": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppStopConfirm": "Stop {name}? It will not start at boot either, until you start it again.",
+  "@panelAppStopConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppRemoveConfirm": "Uninstall {name}? The program is removed from the server; its configuration files stay.",
+  "@panelAppRemoveConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppUnsupported": "Apps cannot be managed on this server",
+  "panelAppUnsupportedOs": "The panel is not running on Linux.",
+  "panelAppUnsupportedRoot": "The panel is not running as root, so it cannot install software.",
+  "panelAppUnsupportedSystemd": "This server does not use systemd.",
+  "panelAppUnsupportedApt": "Only apt-based systems (Debian, Ubuntu) are supported for now.",
+  "panelAppPortTaken": "Port {port} is already in use, perhaps by a line or other software. Free it before installing.",
+  "@panelAppPortTaken": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "panelAppJobBusy": "The previous action is still running. Try again when it finishes.",
+  "panelAppStateChanged": "The app changed in the meantime. Check its status and try again.",
+  "panelAppSource": "Packages come from the system's own package sources (apt). The server downloads them itself; no third party is involved.",
+  "panelAppLog": "Command output",
+  "panelAppLastAction": "Last action",
+  "panelAuditEmpty": "Nothing recorded yet",
+  "panelAuditLoadMore": "Load earlier entries",
+  "panelAuditNoMore": "No earlier entries",
+  "panelAuditByToken": "Token: {name}",
+  "@panelAuditByToken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAuditByCli": "Server command line",
+  "panelAuditByServer": "On the server",
+  "panelAuditActionSetup": "Admin account created",
+  "panelAuditActionLoginOk": "Signed in",
+  "panelAuditActionLoginFail": "Failed sign-in",
+  "panelAuditActionLogout": "Signed out",
+  "panelAuditActionPasswordChange": "Password changed",
+  "panelAuditActionPasswordReset": "Password reset on the server",
+  "panelAuditActionTotpEnable": "Turned on two-step sign-in",
+  "panelAuditActionTotpDisable": "Turned off two-step sign-in",
+  "panelAuditActionTokenCreate": "Made an API token",
+  "panelAuditActionTokenRevoke": "Revoked an API token",
+  "panelAuditActionTokenRefused": "Refused a token's call",
+  "panelAuditActionApiCall": "API call with a token",
+  "panelAuditActionFirewallOpen": "Opened a line's port in the firewall",
+  "panelAuditActionFirewallOpenFail": "Could not open a port in the firewall",
+  "panelAuditActionFirewallClose": "Closed a line's port in the firewall",
+  "panelAuditActionFirewallCloseFail": "Could not close a port in the firewall",
+  "panelAuditActionLineCreate": "Line created",
+  "panelAuditActionLineUpdate": "Line changed",
+  "panelAuditActionLineDelete": "Line deleted",
+  "panelAuditActionLineEnable": "Line switched on",
+  "panelAuditActionLineDisable": "Line switched off",
+  "panelAuditActionPortFree": "Program holding a port stopped",
+  "panelAuditActionLineCoverSwitch": "Cover site replaced automatically",
+  "panelAuditActionClientCreate": "Visitor created",
+  "panelAuditActionClientUpdate": "Visitor changed",
+  "panelAuditActionClientDelete": "Visitor deleted",
+  "panelAuditActionClientDisable": "Visitor paused",
+  "panelAuditActionClientEnable": "Visitor resumed",
+  "panelAuditActionClientResetTraffic": "Visitor data reset",
+  "panelAuditActionClientRotate": "Visitor keys replaced",
+  "panelAuditActionClientCycleReset": "Visitor data reset for the month",
+  "panelAuditActionClientRemoteLineCreate": "Line from another server merged",
+  "panelAuditActionClientRemoteLineUpdate": "Merged line changed",
+  "panelAuditActionClientRemoteLineDelete": "Merged line removed",
+  "panelAuditActionExitCreate": "Exit added",
+  "panelAuditActionExitUpdate": "Exit changed",
+  "panelAuditActionExitDelete": "Exit deleted",
+  "panelAuditActionRoutingUpdate": "Routes rewired",
+  "panelAuditActionRuleCreate": "Routing rule added",
+  "panelAuditActionRuleUpdate": "Routing rule changed",
+  "panelAuditActionRuleDelete": "Routing rule deleted",
+  "panelAuditActionRuleReorder": "Routing rules reordered",
+  "panelAuditActionRuleFallback": "Fallback exit changed",
+  "panelAuditActionEngineRestart": "Engine restarted",
+  "panelAuditActionSettingsUpdate": "Settings changed",
+  "panelAuditActionSettingsTraffic": "Traffic rules changed",
+  "panelAuditActionSettingsConnection": "Connection timeouts changed",
+  "panelAuditActionReachConfigure": "Reachability check settings changed",
+  "panelAuditActionReachCheck": "Reachability checked by hand",
+  "panelAuditActionReachTestEmail": "Test email sent",
+  "panelAuditActionAttackConfigure": "Attack origin lookup changed",
+  "panelAuditActionAttackClear": "Attack records cleared",
+  "panelAuditActionAppInstall": "App installed",
+  "panelAuditActionAppInstallFail": "App install failed",
+  "panelAuditActionAppRemove": "App uninstalled",
+  "panelAuditActionAppRemoveFail": "App uninstall failed",
+  "panelAuditActionAppStart": "App started",
+  "panelAuditActionAppStartFail": "App start failed",
+  "panelAuditActionAppStop": "App stopped",
+  "panelAuditActionAppStopFail": "App stop failed",
+  "panelAuditActionAppRestart": "App restarted",
+  "panelAuditActionAppRestartFail": "App restart failed",
+  "panelSettingsGeneral": "Connection & subscriptions",
+  "panelSettingsPublicHost": "Public address",
+  "panelSettingsPublicHostTip": "The domain or IP clients use to reach this server. It goes into share links.",
+  "panelSettingsSubscriptionBaseUrl": "Subscription URL prefix",
+  "panelSettingsSubscriptionBaseUrlTip": "The start of every subscription URL, such as https://example.com:8443. Leave empty to derive it from the address the panel is reached at.",
+  "panelSettingsRegion": "Server location",
+  "panelSettingsRegionTip": "Used to pick a cover site for new REALITY lines.",
+  "panelSettingsTimeZone": "Time zone",
+  "panelSettingsTimeZoneTip": "Visitors' monthly data resets happen at midnight in this time zone. Changing it moves each visitor's next reset to midnight in the new zone without clearing usage.",
+  "panelSettingsPublicHostInvalid": "Enter a domain or IP address, without a scheme or port",
+  "panelSettingsSubscriptionBaseUrlInvalid": "Enter an http:// or https:// address with a host and no query, such as https://example.com:8443",
+  "panelSettingsTimeZoneInvalid": "Choose a time zone the server recognizes, such as Asia/Shanghai",
+  "panelSettingsNotSet": "Not set",
+  "panelSettingsTraffic": "Traffic rules",
+  "panelSettingsTrafficTip": "These apply to every line. Saving restarts Xray with the new rules, which briefly drops open connections.",
+  "panelSettingsBlockChina": "Block traffic to mainland China",
+  "panelSettingsBlockChinaTip": "Matches geosite:cn and geoip:cn, so which sites are blocked depends on the geo files Xray reads.",
+  "panelSettingsBlockBitTorrent": "Block BitTorrent",
+  "panelSettingsBlockBitTorrentTip": "BitTorrent is what most often draws copyright complaints to a server.",
+  "panelSettingsBlockIpv6": "Block IPv6 destinations",
+  "panelSettingsBlockIpv6Tip": "No IPv6 address is let through.",
+  "panelSettingsIpv4Only": "Connect out over IPv4 only",
+  "panelSettingsIpv4OnlyTip": "This server and the exits it dials connect over IPv4 only and resolve names to IPv4 addresses. Sites with only IPv6 addresses will not open.",
+  "panelSettingsDnsServers": "DNS servers",
+  "panelSettingsDnsServersTip": "Xray resolves names with these while IPv4 only is on. One per line, such as https+local://1.1.1.1/dns-query, tcp://8.8.8.8:53 or an IP address; up to 8.",
+  "panelSettingsDnsDefault": "Use the defaults",
+  "panelSettingsDnsInvalid": "Not a valid DNS server address: {server}",
+  "@panelSettingsDnsInvalid": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "panelSettingsDnsDuplicate": "Listed twice: {server}",
+  "@panelSettingsDnsDuplicate": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "panelSettingsDnsTooMany": "Enter at most 8 DNS servers",
+  "panelSettingsDnsRequired": "Enter at least one DNS server while IPv4 only is on",
+  "panelSettingsDnsCount": "{count, plural, =1{1 server} other{{count} servers}}",
+  "@panelSettingsDnsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelSettingsConnection": "Connection timeouts",
+  "panelSettingsConnectionTip": "These apply to every line. Saving restarts Xray, which briefly drops open connections.",
+  "panelSettingsConnIdle": "Idle timeout",
+  "panelSettingsConnIdleTip": "How many seconds a connection may carry no data before it is closed. Empty uses the default of {n} seconds. Raise it if long-lived chat or game connections keep dropping; lower it to free the server's connections sooner. 10 to 86400.",
+  "@panelSettingsConnIdleTip": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "panelSettingsHandshake": "Handshake time limit",
+  "panelSettingsHandshakeTip": "How many seconds a new connection has to finish its handshake before it is closed. Empty uses Xray's default of {n} seconds. Raise it if clients on very poor networks cannot connect. 1 to 60.",
+  "@panelSettingsHandshakeTip": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "panelSettingsConnIdleRange": "Enter a number from 10 to 86400, or leave it empty",
+  "panelSettingsHandshakeRange": "Enter a number from 1 to 60, or leave it empty",
+  "panelSettingsDefaultValue": "Default ({value})",
+  "@panelSettingsDefaultValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLogEmpty": "No log lines yet",
+  "panelLogCopyAll": "Copy all",
+  "panelAccountSignIn": "Sign in",
+  "panelAccountSignInNote": "Sign in with the panel's admin account. Myntra never saves the password.",
+  "panelAccountCode": "Code",
+  "panelAccountCodeNote": "Enter the 6-digit code from your authenticator app.",
+  "panelAccountCodeSixDigits": "The code is 6 digits",
+  "panelAccountPasswordAgain": "Enter the password again",
+  "panelAccountWrongLogin": "Wrong username or password",
+  "panelAccountWrongCode": "Wrong code. Check that the phone's clock is right.",
+  "panelAccountSignInExpired": "The sign-in timed out. Enter the password again.",
+  "panelAccountLocked": "Too many failed attempts. Wait 15 minutes and try again.",
+  "panelAccountSessionEnded": "The panel ended the session. Sign in again.",
+  "panelAccountSignedIn": "Signed in to the panel",
+  "panelAccountSessionNote": "Myntra signs out when you leave this page.",
+  "panelAccountSignOut": "Sign out",
+  "panelAccountChangePassword": "Change password",
+  "panelAccountPasswordNote": "Changing it signs out every other browser and device.",
+  "panelAccountCurrentPassword": "Current password",
+  "panelAccountNewPassword": "New password",
+  "panelAccountRepeatPassword": "Repeat password",
+  "panelAccountPasswordRule": "At least 10 characters",
+  "panelAccountPasswordShort": "The new password needs at least 10 characters",
+  "panelAccountPasswordTooLong": "The new password is too long: at most 72 bytes",
+  "panelAccountPasswordMismatch": "The passwords don't match",
+  "panelAccountWrongPassword": "The password is wrong",
+  "panelAccountPasswordChanged": "Password changed",
+  "panelAccountTotp": "Two-step sign-in",
+  "panelAccountTotpTurnOn": "Turn on two-step sign-in",
+  "panelAccountTotpTurnOff": "Turn off two-step sign-in",
+  "panelAccountTotpOffNote": "With two-step sign-in, signing in also asks for a code from an authenticator app on your phone.",
+  "panelAccountTotpOnNote": "If you lose the phone, run mintyx reset-password -disable-totp on the server to turn it off.",
+  "panelAccountTotpScan": "Scan the code with an authenticator app, such as Google Authenticator or 1Password.",
+  "panelAccountTotpKey": "Key",
+  "panelAccountTotpKeyNote": "Or enter the key in the app by hand.",
+  "panelAccountTotpConfirmNote": "Enter the code the app shows to confirm. Other browsers and devices will be signed out.",
+  "panelAccountTotpEnabled": "Two-step sign-in is on",
+  "panelAccountTotpDisabled": "Two-step sign-in is off",
+  "panelAccountTotpSetupExpired": "The key expired. Start again.",
+  "panelAccountTotpDisableNote": "Enter the password and a current code to turn it off.",
+  "panelAccountTokens": "API tokens",
+  "panelAccountTokensNote": "Myntra and scripts reach the panel with these tokens. Hold or right-click a token to revoke it.",
+  "panelAccountNoTokens": "No tokens yet",
+  "panelAccountNewToken": "New token",
+  "panelAccountTokenScope": "Access",
+  "panelAccountTokenRead": "Read only",
+  "panelAccountTokenWrite": "Read and write",
+  "panelAccountTokenScopeNote": "A read-only token can look but not change anything. No token can manage the account.",
+  "panelAccountTokenNameNote": "A name that says where the token is used, such as the device or script.",
+  "panelAccountTokenLimit": "A panel keeps at most 50 tokens. Revoke one first.",
+  "panelAccountTokenCreated": "Token created",
+  "panelAccountTokenOnce": "Copy the token now: the panel keeps only a hash of it and can't show it again.",
+  "panelAccountTokenUsed": "Created {created}, last used {used}",
+  "@panelAccountTokenUsed": {
+    "placeholders": {
+      "created": {
+        "type": "String"
+      },
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAccountTokenUnused": "Created {created}, never used",
+  "@panelAccountTokenUnused": {
+    "placeholders": {
+      "created": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAccountRevoke": "Revoke",
+  "panelAccountRevokeTip": "Revoke “{name}”? Whatever uses it can no longer reach the panel. If this Myntra connects with it, Myntra can no longer manage this server until you pair it again.",
+  "@panelAccountRevokeTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAccountTokenRevoked": "Revoked “{name}”",
+  "@panelAccountTokenRevoked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAccountConnect": "Connect another device",
+  "panelAccountCreateCode": "Create a connection code",
+  "panelAccountConnectNote": "Makes a new read-and-write token. On the other device, scan the code or paste it into Add Mintyx panel.",
+  "panelAccountSshOnly": "This panel is reachable only through SSH, so a connection code can't carry it. Pair the other device with mintyx-deploy.",
+  "panelAccountConnectionCode": "Connection code",
+  "panelAccountCopyCode": "Copy code",
+  "panelAccountConnectOnce": "The code carries the new token “{name}” and is shown only this once. Revoke that token under API tokens to disconnect the device.",
+  "@panelAccountConnectOnce": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAccountConnectPinned": "The code also carries the panel's own certificate, the only one the other device will accept. If an HTTPS reverse proxy with another certificate sits in front of the panel, that device will refuse to connect: have the proxy send an X-Forwarded-Proto header, then make a new code.",
+  "panelAccountConnectLoopback": "This panel is paired at a local address ({host}), through an SSH tunnel for instance. The code carries that address too, so it works only on this computer while the tunnel is open.",
+  "@panelAccountConnectLoopback": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAccountPlainHttpWarning": "Plain HTTP: the password and the signed-in session travel unencrypted. Pair the panel over HTTPS or SSH instead.",
+  "panelVisitorSavedHere": "Saved, and this device's profile now uses the new settings",
+  "panelVisitorSavedStale": "Saved, but this device's profile still has the old settings: update it",
+  "panelVisitorDeleteProfilesTipMany": "Also delete {names} from this device's profiles? They used this visitor's keys and can no longer connect.",
+  "@panelVisitorDeleteProfilesTipMany": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "panelQuotedName": "“{name}”",
+  "@panelQuotedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

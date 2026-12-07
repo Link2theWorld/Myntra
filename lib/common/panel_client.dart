@@ -10,7 +10,12 @@ import 'package:fl_clash/models/models.dart';
 typedef PanelProxyResolver = String Function(Uri uri);
 
 class PanelException implements Exception {
-  const PanelException({this.status = 0, this.code = '', this.message = ''});
+  const PanelException({
+    this.status = 0,
+    this.code = '',
+    this.message = '',
+    this.field = '',
+  });
 
   const PanelException.notPanel() : this(code: notPanelCode);
 
@@ -20,13 +25,22 @@ class PanelException implements Exception {
   final String code;
   final String message;
 
+  /// The request field the panel blames, such as `port` or `reality.target`.
+  final String field;
+
   bool get isNotPanel => code == notPanelCode;
+
+  /// Saved, but Xray did not take the new configuration.
+  bool get isNotApplied => status == 502 && code == 'engine';
+
+  /// The panel is older than the endpoint.
+  bool get isOutdated => status == 404 && message == 'no such endpoint';
 
   @override
   String toString() => 'PanelException(HTTP $status, $code)';
 }
 
-enum PanelLineIssue { outdated, missing, refused, notApplied }
+enum PanelLineIssue { outdated, missing, refused }
 
 class PanelLineException implements Exception {
   const PanelLineException(this.issue, [this.message = '']);
@@ -95,6 +109,9 @@ String panelPinFor(Iterable<PanelServer> servers, Uri uri) {
   }
   return covering?.fingerprint ?? '';
 }
+
+/// [firewall] is `ufw`, `firewalld`, or "" when neither runs on the server.
+typedef PanelLineList = ({List<PanelLine> lines, String firewall});
 
 typedef PanelSubscriptionPayload = ({
   Uint8List bytes,
@@ -226,15 +243,7 @@ class PanelApi {
 
   Future<void> restartEngine() => _request('POST', 'api/engine/restart');
 
-  Future<List<PanelLine>> lines() async {
-    final data = _object(await _request('GET', 'api/lines'));
-    return _parse(
-      () => [
-        for (final line in _list(data['lines']))
-          PanelLine.fromJson(_object(line)),
-      ],
-    );
-  }
+  Future<List<PanelLine>> lines() async => (await lineList()).lines;
 
   /// Every Mintyx answers a route it lacks through a catch-all whose message
   /// is the only thing telling it from a missing line.
@@ -251,10 +260,6 @@ class PanelApi {
         ),
         PanelException(status: 400 || 409) => PanelLineException(
           PanelLineIssue.refused,
-          e.message,
-        ),
-        PanelException(status: 502) => PanelLineException(
-          PanelLineIssue.notApplied,
           e.message,
         ),
         _ => e,
@@ -279,6 +284,368 @@ class PanelApi {
     final data = await _request('GET', 'api/settings');
     return _parse(() => PanelSettings.fromJson(_object(data)));
   }
+
+  Future<PanelSettings> updateSettings(PanelSettings settings) async {
+    final data = await _request('PUT', 'api/settings', data: settings.toJson());
+    return _parse(() => PanelSettings.fromJson(_object(data)));
+  }
+
+  Future<PanelTrafficPolicy> trafficPolicy() async {
+    final data = await _request('GET', 'api/settings/traffic');
+    return _parse(() => PanelTrafficPolicy.fromJson(_object(data)));
+  }
+
+  Future<PanelTrafficPolicy> updateTrafficPolicy(
+    PanelTrafficPolicy policy,
+  ) async {
+    final data = await _request(
+      'PUT',
+      'api/settings/traffic',
+      data: policy.toJson(),
+    );
+    return _parse(() => PanelTrafficPolicy.fromJson(_object(data)));
+  }
+
+  Future<PanelConnectionPolicy> connectionPolicy() async {
+    final data = await _request('GET', 'api/settings/connection');
+    return _parse(() => PanelConnectionPolicy.fromJson(_object(data)));
+  }
+
+  Future<PanelConnectionPolicy> updateConnectionPolicy(
+    PanelConnectionPolicy policy,
+  ) async {
+    final data = await _request(
+      'PUT',
+      'api/settings/connection',
+      data: policy.toJson(),
+    );
+    return _parse(() => PanelConnectionPolicy.fromJson(_object(data)));
+  }
+
+  Future<List<String>> engineLogs() async {
+    final data = _object(await _request('GET', 'api/engine/logs'));
+    return _parse(
+      () => [for (final line in _list(data['lines'])) line! as String],
+    );
+  }
+
+  /// `on`, `off` or `unknown`: whether the server's sshd takes passwords.
+  Future<String> sshPasswordLogin() async {
+    final data = _object(await _request('GET', 'api/host/ssh'));
+    return _parse(() => data['passwordLogin']! as String);
+  }
+
+  Future<PanelLineList> lineList() async {
+    final data = _object(await _request('GET', 'api/lines'));
+    return _parse(
+      () => (
+        lines: [
+          for (final line in _list(data['lines']))
+            PanelLine.fromJson(_object(line)),
+        ],
+        firewall: data['firewall'] as String? ?? '',
+      ),
+    );
+  }
+
+  /// The panel picks the port and, for REALITY, a cover site near [region];
+  /// that can take it tens of seconds.
+  Future<PanelLineInput> draftLine(String protocol, {String? region}) async {
+    final data = await _request(
+      'POST',
+      'api/lines/draft',
+      data: {'protocol': protocol, 'region': ?region},
+      receiveTimeout: _slowReceiveTimeout,
+    );
+    return _parse(() => PanelLineInput.fromJson(_object(data)));
+  }
+
+  Future<PanelLineSaved> createLine(PanelLineInput line) =>
+      _saveLine('POST', 'api/lines', line);
+
+  Future<PanelLineSaved> updateLine(int id, PanelLineInput line) =>
+      _saveLine('PUT', 'api/lines/$id', line);
+
+  Future<PanelLineSaved> _saveLine(
+    String method,
+    String path,
+    PanelLineInput line,
+  ) async {
+    final data = _object(
+      await _request(
+        method,
+        path,
+        data: line.onlyOwnBlock.toJson(),
+        receiveTimeout: _slowReceiveTimeout,
+      ),
+    );
+    return _parse(
+      () => PanelLineSaved(
+        line: PanelLine.fromJson(data),
+        coverCdn: data['coverCdn'] as String?,
+      ),
+    );
+  }
+
+  Future<void> deleteLine(int id) => _request('DELETE', 'api/lines/$id');
+
+  Future<PanelVisitor?> createVisitor(PanelVisitorInput visitor) async {
+    final data = await _request('POST', 'api/clients', data: visitor.toJson());
+    return data is Map
+        ? _parse(() => PanelVisitor.fromJson(_object(data)))
+        : null;
+  }
+
+  Future<void> updateVisitor(int id, PanelVisitorInput visitor) =>
+      _request('PUT', 'api/clients/$id', data: visitor.toJson());
+
+  Future<void> deleteVisitor(int id) => _request('DELETE', 'api/clients/$id');
+
+  Future<void> resetVisitorTraffic(int id) =>
+      _request('POST', 'api/clients/$id/reset-traffic');
+
+  /// New secret and subscription token; the old links stop working at once.
+  Future<void> rotateVisitor(int id) =>
+      _request('POST', 'api/clients/$id/rotate');
+
+  Future<PanelShare> share(int visitorId) async {
+    final data = await _request('GET', 'api/clients/$visitorId/share');
+    return _parse(() => PanelShare.fromJson(_object(data)));
+  }
+
+  Future<List<PanelRemoteLine>> remoteLines(int visitorId) async {
+    final data = _object(
+      await _request('GET', 'api/clients/$visitorId/remote-lines'),
+    );
+    return _parse(
+      () => [
+        for (final line in _list(data['remoteLines']))
+          PanelRemoteLine.fromJson(_object(line)),
+      ],
+    );
+  }
+
+  Future<void> createRemoteLine(
+    int visitorId, {
+    required String name,
+    required String link,
+  }) => _request(
+    'POST',
+    'api/clients/$visitorId/remote-lines',
+    data: {'name': name, 'link': link},
+  );
+
+  /// An empty [link] keeps the stored one.
+  Future<void> updateRemoteLine(
+    int visitorId,
+    int remoteLineId, {
+    required String name,
+    String link = '',
+  }) => _request(
+    'PUT',
+    'api/clients/$visitorId/remote-lines/$remoteLineId',
+    data: {'name': name, 'link': link},
+  );
+
+  Future<void> deleteRemoteLine(int visitorId, int remoteLineId) =>
+      _request('DELETE', 'api/clients/$visitorId/remote-lines/$remoteLineId');
+
+  Future<List<PanelExit>> exits() async {
+    final data = _object(await _request('GET', 'api/exits'));
+    return _parse(
+      () => [
+        for (final exit in _list(data['exits']))
+          PanelExit.fromJson(_object(exit)),
+      ],
+    );
+  }
+
+  Future<PanelExitPreview> parseExit(String link) async {
+    final data = await _request(
+      'POST',
+      'api/exits/parse',
+      data: {'link': link},
+    );
+    return _parse(() => PanelExitPreview.fromJson(_object(data)));
+  }
+
+  Future<void> createExit(PanelExitInput exit) =>
+      _request('POST', 'api/exits', data: exit.toJson());
+
+  Future<void> updateExit(int id, PanelExitInput exit) =>
+      _request('PUT', 'api/exits/$id', data: exit.toJson());
+
+  Future<PanelExit> copyExit(int id) async {
+    final data = await _request('POST', 'api/exits/$id/copy');
+    return _parse(() => PanelExit.fromJson(_object(data)));
+  }
+
+  /// Without [unlink] the panel refuses, with 409 `conflict` naming them, an
+  /// exit that lines, exits, visitors, rules or the fallback still use.
+  Future<void> deleteExit(int id, {bool unlink = false}) => _request(
+    'DELETE',
+    'api/exits/$id',
+    query: unlink ? const {'unlink': '1'} : null,
+  );
+
+  Future<PanelRouting> routing() async {
+    final data = await _request('GET', 'api/routing');
+    return _parse(() => PanelRouting.fromJson(_object(data)));
+  }
+
+  /// Sends only the routes in [changes]; answers with every route.
+  Future<PanelRouting> updateRouting(PanelRouting changes) async {
+    final data = await _request('PUT', 'api/routing', data: changes.toJson());
+    return _parse(() => PanelRouting.fromJson(_object(data)));
+  }
+
+  /// [measure] times the exits again; the panel allows that every 30 seconds.
+  Future<PanelExitLatencies> exitLatencies({bool measure = false}) async {
+    final data = await _request(
+      measure ? 'POST' : 'GET',
+      'api/exits/latency',
+      receiveTimeout: measure ? _slowReceiveTimeout : null,
+    );
+    return _parse(() => PanelExitLatencies.fromJson(_object(data)));
+  }
+
+  Future<PanelRules> rules() async {
+    final data = await _request('GET', 'api/rules');
+    return _parse(() => PanelRules.fromJson(_object(data)));
+  }
+
+  Future<void> createRule(PanelRuleInput rule) =>
+      _request('POST', 'api/rules', data: rule.toJson());
+
+  Future<void> updateRule(int id, PanelRuleInput rule) =>
+      _request('PUT', 'api/rules/$id', data: rule.toJson());
+
+  Future<void> deleteRule(int id) => _request('DELETE', 'api/rules/$id');
+
+  Future<PanelRules> reorderRules(List<int> ids) async {
+    final data = await _request('PUT', 'api/rules/order', data: {'ids': ids});
+    return _parse(() => PanelRules.fromJson(_object(data)));
+  }
+
+  /// Null sends what nothing else claims straight out.
+  Future<PanelRules> setFallbackExit(int? exitId) async {
+    final data = await _request(
+      'PUT',
+      'api/rules/fallback',
+      data: {'exitId': exitId},
+    );
+    return _parse(() => PanelRules.fromJson(_object(data)));
+  }
+
+  Future<PanelReachConfig> reachConfig() async {
+    final data = await _request('GET', 'api/reach/config');
+    return _parse(() => PanelReachConfig.fromJson(_object(data)));
+  }
+
+  Future<PanelReachConfig> updateReachConfig(PanelReachConfig config) async {
+    final data = await _request(
+      'PUT',
+      'api/reach/config',
+      data: config.toJson(),
+    );
+    return _parse(() => PanelReachConfig.fromJson(_object(data)));
+  }
+
+  Future<PanelReachStatus> reachStatus() async {
+    final data = await _request('GET', 'api/reach/status');
+    return _parse(() => PanelReachStatus.fromJson(_object(data)));
+  }
+
+  /// Runs one round from the probes in mainland China, which takes up to
+  /// tens of seconds.
+  Future<PanelReachStatus> checkReach() async {
+    final data = await _request(
+      'POST',
+      'api/reach/check',
+      receiveTimeout: _reachCheckTimeout,
+    );
+    return _parse(() => PanelReachStatus.fromJson(_object(data)));
+  }
+
+  Future<PanelTestEmail> sendReachTestEmail(PanelSmtp smtp) async {
+    final data = await _request(
+      'POST',
+      'api/reach/test-email',
+      data: smtp.toJson(),
+      receiveTimeout: _slowReceiveTimeout,
+    );
+    return _parse(() => PanelTestEmail.fromJson(_object(data)));
+  }
+
+  Future<PanelAttackSummary> attackSummary() async {
+    final data = await _request('GET', 'api/attacks/summary');
+    return _parse(() => PanelAttackSummary.fromJson(_object(data)));
+  }
+
+  Future<PanelAttackers> attackers({
+    String kind = '',
+    String country = '',
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final data = await _request(
+      'GET',
+      'api/attacks',
+      query: {
+        if (kind.isNotEmpty) 'kind': kind,
+        if (country.isNotEmpty) 'country': country,
+        'limit': '$limit',
+        'offset': '$offset',
+      },
+    );
+    return _parse(() => PanelAttackers.fromJson(_object(data)));
+  }
+
+  Future<PanelAttackReport> attackReport(String ip) async {
+    final data = await _request(
+      'GET',
+      'api/attacks/${Uri.encodeComponent(ip)}/report',
+    );
+    return _parse(() => PanelAttackReport.fromJson(_object(data)));
+  }
+
+  Future<void> clearAttacks() => _request('DELETE', 'api/attacks');
+
+  /// Whether the panel looks up who each attacking address is registered to.
+  Future<bool> setAttackLookup(bool lookup) async {
+    final data = _object(
+      await _request('PUT', 'api/attacks/config', data: {'lookup': lookup}),
+    );
+    return _parse(() => data['lookup']! as bool);
+  }
+
+  /// Newest first; [before] is the id of the oldest entry already shown.
+  Future<List<PanelAuditEntry>> audit({int limit = 50, int? before}) async {
+    final data = _object(
+      await _request(
+        'GET',
+        'api/audit',
+        query: {'limit': '$limit', if (before != null) 'before': '$before'},
+      ),
+    );
+    return _parse(
+      () => [
+        for (final entry in _list(data['entries']))
+          PanelAuditEntry.fromJson(_object(entry)),
+      ],
+    );
+  }
+
+  Future<PanelApps> apps() async {
+    final data = await _request('GET', 'api/apps');
+    return _parse(() => PanelApps.fromJson(_object(data)));
+  }
+
+  /// Accepted at once; the job's progress comes from [apps].
+  Future<void> runAppAction(String appId, String action) => _request(
+    'POST',
+    'api/apps/${Uri.encodeComponent(appId)}/${Uri.encodeComponent(action)}',
+  );
 
   Future<String> rawShareSubscriptionUrl(int visitorId) async {
     final data = _object(await _request('GET', 'api/clients/$visitorId/share'));
@@ -341,18 +708,204 @@ class PanelApi {
     return Future.value(Uri.parse(url));
   }
 
+  Future<PanelLogin> login(String username, String password) async {
+    final response = await _sessionRequest(
+      'POST',
+      'api/login',
+      data: {'username': username, 'password': password},
+    );
+    final data = response.data;
+    if (data is Map && data['totpRequired'] == true) {
+      return PanelTotpRequired(_parse(() => data['challenge']! as String));
+    }
+    return PanelSignedIn(_sessionOf(response, username));
+  }
+
+  /// A wrong code fails with field `code`; a challenge that expired or took
+  /// three wrong codes with field `challenge`, and the password is due again.
+  Future<PanelSession> loginTotp(
+    String username, {
+    required String challenge,
+    required String code,
+  }) async {
+    final response = await _sessionRequest(
+      'POST',
+      'api/login/totp',
+      data: {'challenge': challenge, 'code': code},
+    );
+    return _sessionOf(response, username);
+  }
+
+  Future<void> logout(PanelSession session) =>
+      _sessionRequest('POST', 'api/logout', session: session);
+
+  Future<void> changePassword(
+    PanelSession session, {
+    required String current,
+    required String next,
+  }) => _sessionRequest(
+    'PUT',
+    'api/password',
+    session: session,
+    data: {'current': current, 'new': next},
+  );
+
+  Future<bool> totpEnabled(PanelSession session) async {
+    final data = _object(
+      (await _sessionRequest('GET', 'api/totp', session: session)).data,
+    );
+    return _parse(() => data['enabled']! as bool);
+  }
+
+  Future<PanelTotpSetup> setupTotp(PanelSession session) async {
+    final data = _object(
+      (await _sessionRequest('POST', 'api/totp/setup', session: session)).data,
+    );
+    return _parse(
+      () => PanelTotpSetup(
+        secret: data['secret']! as String,
+        uri: data['uri']! as String,
+      ),
+    );
+  }
+
+  Future<void> enableTotp(PanelSession session, String code) => _sessionRequest(
+    'POST',
+    'api/totp/enable',
+    session: session,
+    data: {'code': code},
+  );
+
+  Future<void> disableTotp(
+    PanelSession session, {
+    required String password,
+    required String code,
+  }) => _sessionRequest(
+    'POST',
+    'api/totp/disable',
+    session: session,
+    data: {'password': password, 'code': code},
+  );
+
+  Future<List<PanelToken>> tokens(PanelSession session) async {
+    final data = (await _sessionRequest(
+      'GET',
+      'api/tokens',
+      session: session,
+    )).data;
+    return _parse(
+      () => [
+        for (final token in _list(data)) PanelToken.fromJson(_object(token)),
+      ],
+    );
+  }
+
+  Future<PanelNewToken> createToken(
+    PanelSession session, {
+    required String name,
+    required String scope,
+  }) async {
+    final data = _object(
+      (await _sessionRequest(
+        'POST',
+        'api/tokens',
+        session: session,
+        data: {'name': name, 'scope': scope},
+      )).data,
+    );
+    return _parse(
+      () => PanelNewToken(
+        token: PanelToken.fromJson(data),
+        secret: data['token']! as String,
+      ),
+    );
+  }
+
+  Future<void> deleteToken(PanelSession session, int id) =>
+      _sessionRequest('DELETE', 'api/tokens/$id', session: session);
+
+  /// Null unless the panel serves TLS itself and this request reached it
+  /// with no proxy in between.
+  Future<String?> tlsFingerprint() async {
+    final data = _object(await _request('GET', 'api/tls'));
+    return _parse(() => data['fingerprint'] as String?);
+  }
+
+  /// The panel reads a request that carries a token by the token alone, and
+  /// takes a change from a cookie only with `X-Mintyx`.
+  Future<Response<Object?>> _sessionRequest(
+    String method,
+    String path, {
+    PanelSession? session,
+    Object? data,
+  }) async {
+    _rejected = null;
+    try {
+      return await _dio.request<Object?>(
+        path,
+        data: data,
+        options: Options(
+          method: method,
+          headers: {
+            HttpHeaders.authorizationHeader: null,
+            if (method != 'GET') 'X-Mintyx': '1',
+            if (session != null)
+              HttpHeaders.cookieHeader:
+                  '${PanelSession.cookieName}=${session.cookie}',
+          },
+        ),
+      );
+    } on DioException catch (e) {
+      final error = _translate(e);
+      if (session != null &&
+          error is PanelException &&
+          error.status == HttpStatus.unauthorized) {
+        throw const PanelSessionEndedException();
+      }
+      throw error;
+    }
+  }
+
+  static PanelSession _sessionOf(Response<Object?> response, String username) {
+    for (final header in response.headers[HttpHeaders.setCookieHeader] ?? []) {
+      final pair = header.split(';').first;
+      final equals = pair.indexOf('=');
+      if (equals > 0 &&
+          pair.substring(0, equals).trim() == PanelSession.cookieName) {
+        final cookie = pair.substring(equals + 1).trim();
+        if (cookie.isNotEmpty) {
+          return PanelSession(username: username, cookie: cookie);
+        }
+      }
+    }
+    throw const PanelException.notPanel();
+  }
+
   void close() {
     _dio.close(force: true);
     _sshSession?.close();
   }
 
-  Future<Object?> _request(String method, String path, {Object? data}) async {
+  static const _slowReceiveTimeout = Duration(seconds: 120);
+
+  /// The panel gives a round three minutes, then up to half a minute to mail
+  /// the alerts it found.
+  static const _reachCheckTimeout = Duration(minutes: 4);
+
+  Future<Object?> _request(
+    String method,
+    String path, {
+    Object? data,
+    Map<String, String>? query,
+    Duration? receiveTimeout,
+  }) async {
     _rejected = null;
     try {
       final response = await _dio.request<Object?>(
         path,
         data: data,
-        options: Options(method: method),
+        queryParameters: query,
+        options: Options(method: method, receiveTimeout: receiveTimeout),
       );
       return response.data;
     } on DioException catch (e) {
@@ -390,6 +943,7 @@ class PanelApi {
       status: response.statusCode ?? 0,
       code: '${error['code'] ?? ''}',
       message: '${error['message'] ?? ''}',
+      field: '${error['field'] ?? ''}',
     );
   }
 
@@ -416,4 +970,13 @@ class PanelApi {
     }
     throw const PanelException.notPanel();
   }
+}
+
+/// The panel no longer knows the session a request carried: it expired, the
+/// panel restarted, or the password changed elsewhere.
+class PanelSessionEndedException implements Exception {
+  const PanelSessionEndedException();
+
+  @override
+  String toString() => 'PanelSessionEndedException';
 }

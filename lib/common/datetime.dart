@@ -67,6 +67,10 @@ extension DateTimeExtension on DateTime {
     return toLocal().toString().substring(0, 19);
   }
 
+  String get showMinute {
+    return toLocal().toString().substring(0, 16);
+  }
+
   String get showTime {
     return toLocal().toString().substring(11, 19);
   }

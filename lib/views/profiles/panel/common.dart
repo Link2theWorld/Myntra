@@ -1,0 +1,187 @@
+import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/panel_client.dart';
+import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/panel.dart';
+import 'package:fl_clash/state.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+class PanelBackdrop extends StatelessWidget {
+  const PanelBackdrop({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        const Positioned.fill(child: SkyBackdrop()),
+        child,
+      ],
+    );
+  }
+}
+
+class PanelAsyncBody<T> extends StatelessWidget {
+  const PanelAsyncBody({
+    super.key,
+    required this.value,
+    required this.onRetry,
+    required this.builder,
+  });
+
+  final AsyncValue<T> value;
+  final VoidCallback onRetry;
+  final Widget Function(T data) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final error = value.hasValue ? null : value.error;
+    return NullStatusSwitcher(
+      isLoading: value.isLoading && !value.hasValue,
+      isEmpty: error != null && !value.isLoading,
+      nullStatus: NullStatus(
+        illustration: NullStatusIllustration.error,
+        label: appLocalizations.panelLoadFailed,
+        description: error == null ? null : panelErrorMessage(error),
+        action: TonalButton(
+          size: TonalButtonSize.bar,
+          glyph: AppGlyphs.refresh,
+          label: appLocalizations.retry,
+          onPressed: onRetry,
+        ),
+      ),
+      child: value.hasValue ? builder(value.requireValue) : const SizedBox(),
+    );
+  }
+}
+
+String panelErrorMessage(Object error) {
+  if (error is PanelException && error.isOutdated) {
+    return currentAppLocalizations.panelFeatureOutdated;
+  }
+  return userFacingErrorMessage(error, currentAppLocalizations);
+}
+
+String panelProtocolLabel(String protocol, AppLocalizations appLocalizations) =>
+    switch (protocol) {
+      PanelProtocols.reality => 'VLESS + REALITY',
+      PanelProtocols.xhttp => 'VLESS + XHTTP',
+      PanelProtocols.hysteria2 => 'Hysteria2',
+      PanelProtocols.naive => 'NaiveProxy',
+      PanelProtocols.forward => appLocalizations.panelLineForward,
+      _ => protocol,
+    };
+
+/// The request field a refused save names, such as `port`; "" for none.
+String panelErrorField(Object? error) =>
+    error is PanelException ? error.field : '';
+
+String panelRegionLabel(AppLocalizations l, String region) => switch (region) {
+  '' => l.panelRegionAuto,
+  'jp' => l.panelRegionJp,
+  'kr' => l.panelRegionKr,
+  'hk' => l.panelRegionHk,
+  'tw' => l.panelRegionTw,
+  'sg' => l.panelRegionSg,
+  'us' => l.panelRegionUs,
+  'eu' => l.panelRegionEu,
+  'other' => l.panelRegionOther,
+  _ => region,
+};
+
+void showPanelNotApplied(PanelException error) {
+  dialogs.showBanner(
+    userFacingErrorMessage(error, currentAppLocalizations),
+    level: BannerLevel.warning,
+  );
+}
+
+/// Runs a change from a form: null once the panel saved it, else the error
+/// for the form to show. Saved but not applied counts as saved.
+Future<Object?> panelFormChange(Future<void> Function() change) async {
+  try {
+    await change();
+    return null;
+  } on PanelException catch (error) {
+    if (error.isNotApplied) {
+      showPanelNotApplied(error);
+      return null;
+    }
+    return error;
+  } catch (error) {
+    return error;
+  }
+}
+
+/// True once the panel saved [change]; a failure shows as a banner.
+Future<bool> panelRun(Future<void> Function() change) async {
+  final saved = await globalState.safeRun(() async {
+    try {
+      await change();
+    } on PanelException catch (error) {
+      if (!error.isNotApplied) {
+        rethrow;
+      }
+      showPanelNotApplied(error);
+    }
+    return true;
+  });
+  return saved ?? false;
+}
+
+Widget panelSectionNote(BuildContext context, {Object? error}) {
+  return DecorationListItem(
+    title: error == null
+        ? const Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ActivityIndicator(size: 20),
+          )
+        : Text(
+            panelErrorMessage(error),
+            style: AppTextStyle.body.of(context).toLight,
+          ),
+  );
+}
+
+/// Reloads a panel's visitors every 30 seconds while [child] is in view.
+class PanelVisitorsPolling extends ConsumerStatefulWidget {
+  const PanelVisitorsPolling({
+    super.key,
+    required this.serverId,
+    required this.child,
+  });
+
+  final String serverId;
+  final Widget child;
+
+  @override
+  ConsumerState<PanelVisitorsPolling> createState() =>
+      _PanelVisitorsPollingState();
+}
+
+class _PanelVisitorsPollingState extends ConsumerState<PanelVisitorsPolling>
+    with WidgetsBindingObserver, ActivePollingMixin<PanelVisitorsPolling> {
+  @override
+  Duration get pollInterval => const Duration(seconds: 30);
+
+  @override
+  bool get pollOnStart => false;
+
+  @override
+  Future<void> poll(PollGuard isCurrent) {
+    final provider = panelVisitorsProvider(widget.serverId);
+    final visitors = ref.read(provider);
+    if (!visitors.hasValue || visitors.isLoading) {
+      return Future.value();
+    }
+    return ref.refresh(provider.future);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

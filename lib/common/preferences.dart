@@ -122,6 +122,23 @@ class Preferences {
         false;
   }
 
+  /// The server region last picked for [serverId]'s new REALITY lines; ""
+  /// stands for automatic, null for never picked.
+  Future<String?> getPanelLineRegion(String serverId) async {
+    final preferences = await _store.value;
+    return preferences?.getString('$panelLineRegionKey.$serverId');
+  }
+
+  Future<void> savePanelLineRegion(String serverId, String region) async {
+    final preferences = await _store.value;
+    await preferences?.setString('$panelLineRegionKey.$serverId', region);
+  }
+
+  Future<void> clearPanelLineRegion(String serverId) async {
+    final preferences = await _store.value;
+    await preferences?.remove('$panelLineRegionKey.$serverId');
+  }
+
   Future<void> saveShareState(SharedState shareState) async {
     final preferences = await _store.value;
     await preferences?.setString('sharedState', json.encode(shareState));
