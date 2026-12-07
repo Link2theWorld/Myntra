@@ -117,13 +117,14 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
     return groups[index];
   }
 
-  void _tabControllerListener([int? index]) {
-    final group = _getGroup(index ?? _tabController?.index);
+  void _tabControllerListener() {
+    final controller = _tabController;
+    final group = _getGroup(controller?.index);
     if (group == null) {
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
+      if (!mounted || _tabController != controller) {
         return;
       }
       ref
@@ -152,7 +153,10 @@ class ProxiesTabViewState extends ConsumerState<ProxiesTabView>
       vsync: this,
     );
     _tabController = controller;
-    _tabControllerListener(realIndex);
+    final query = ref.read(queryProvider(QueryTag.proxies));
+    if (SearchQuery(query).isEmpty) {
+      _tabControllerListener();
+    }
     controller.addListener(_tabControllerListener);
   }
 

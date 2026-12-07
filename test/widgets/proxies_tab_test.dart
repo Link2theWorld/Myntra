@@ -107,6 +107,70 @@ void main() {
     expect(isTabSelected(tester, 'B'), isFalse);
   });
 
+  testWidgets('clearing a proxy search restores the selected tab', (
+    tester,
+  ) async {
+    final profile = Profile.normal().copyWith(currentGroupName: 'A');
+    final groups = [
+      _group('A').copyWith(
+        all: [const Proxy(name: 'Tokyo', type: 'Direct')],
+      ),
+      _group('B').copyWith(
+        all: [const Proxy(name: 'London', type: 'Direct')],
+      ),
+    ];
+    final container = ProviderContainer(
+      overrides: [
+        currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
+        profilesProvider.overrideWith(() => TestProfiles([profile])),
+        currentGroupsStateProvider.overrideWithValue(
+          GroupsState(value: groups),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    globalState.container = container;
+    addTearDown(() => globalState.container = globalContainer);
+    container
+        .read(proxiesStyleSettingProvider.notifier)
+        .update((state) => state.copyWith(type: ProxiesType.tab));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(child: ProxiesView()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(tabOf('B'));
+    await tester.pumpAndSettle();
+    expect(isTabSelected(tester, 'B'), isTrue);
+    expect(container.read(currentProfileProvider)?.currentGroupName, 'B');
+
+    await tester.tap(find.byTooltip('Search'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Tokyo');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(isTabSelected(tester, 'A'), isTrue);
+    expect(
+      find.descendant(of: find.byType(ProxyCard), matching: find.text('Tokyo')),
+      findsOneWidget,
+    );
+    expect(container.read(currentProfileProvider)?.currentGroupName, 'B');
+    final delayTests = container.read(delayTestingGroupsProvider.notifier);
+    delayTests.start('A');
+    await tester.pump();
+    expect(container.read(currentGroupDelayTestingProvider), isTrue);
+
+    await tester.tap(find.byTooltip('Cancel'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(isTabSelected(tester, 'B'), isTrue);
+    expect(container.read(currentProfileProvider)?.currentGroupName, 'B');
+    expect(container.read(currentGroupDelayTestingProvider), isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, timeout: const Timeout(Duration(seconds: 15)));
+
   testWidgets('keeps the outgoing tabs usable while the empty state enters', (
     tester,
   ) async {
