@@ -2587,17 +2587,20 @@ execute it. A Developer ID app refuses every change to its own files, root's inc
 `chown root:admin` and `chmod 4750` on the copy, refusing an account outside the `admin` group, which could not run the
 result, and refuses an app run from a disk image or translocated (`System.onStartupDisk`), whose Core is not there at
 boot for the boot guard to find. The copy goes in under a temporary name and is renamed over the old one, so a running
-Core keeps its file, and `source` beside it records the bundled Core it came from. The Core reads that record through
-`killswitch.BundledCore`, only from a file and directories only root can write, and keeps the first one it reads, so a
-build that installs its own copy meanwhile moves neither the host it serves nor the Core its boot guard tests for the
-app. `System.macOSCoreInstalled` trusts the copy only while it is setuid root for the admin group, every directory
-above it passes the same root-only check, it records this app's Core and matches it byte for byte, and
+Core keeps its file, and `source` beside it records the bundled Core it came from. Root writes nothing until every
+directory above the copy is root's alone and the two it reuses are root's directories rather than links, and it drops
+leftover temporary names first, so nothing another account placed can redirect a write. The Core reads that record
+through `killswitch.BundledCore`, only from a file and directories only root can write, and keeps the first one it
+reads, so a build that installs its own copy meanwhile moves neither the host it serves nor the Core its boot guard
+tests for the app. `System.macOSCoreInstalled` trusts the copy only while it is setuid root for the admin group, every
+directory above it passes the same root-only check, it records this app's Core and matches it byte for byte, and
 `DirectCoreLauncher` resolves its path on every start (`System.coreLaunchPath`), so after an update, or from a build at
 another path, the app runs its bundled Core unprivileged until it installs its own. A restart rechecks this first
 (`SetupAction.coreStillAuthorized`) and asks again once the copy stopped matching. The copy outlives a deleted app and
-then serves whatever an admin account puts at the recorded path, so the README has it deleted along with the app. A Linux host without systemd hands the bundled Core to the primary group of
-the user that `PKEXEC_UID` or `SUDO_UID` names. `System.isPrivilegedStatOutput` reads a Core that others can execute as
-unauthorized, so one that an earlier version marked `+sx` is re-authorized.
+then serves whatever an admin account puts at the recorded path, so the README has it deleted along with the app. A
+Linux host without systemd hands the bundled Core to the primary group of the user that `PKEXEC_UID` or `SUDO_UID`
+names. `System.isPrivilegedStatOutput` reads a Core that others can execute as unauthorized, so one that an earlier
+version marked `+sx` is re-authorized.
 
 In every Flutter build mode `/start` opens the fixed Core executable beside the Helper without write/delete sharing,
 validates it against the SHA256 embedded only in the Helper, and keeps that handle open through process creation.
