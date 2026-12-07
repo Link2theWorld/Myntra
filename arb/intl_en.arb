@@ -2035,5 +2035,195 @@
     }
   },
   "panelLineNaiveRecheck": "Tap to check again.",
-  "panelLineRegionReplaces": "Picking another region picks again and replaces the cover website and forward target below."
+  "panelLineRegionReplaces": "Picking another region picks again and replaces the cover website and forward target below.",
+  "panelVisitorActive": "Active",
+  "panelVisitorPausedByYou": "Paused by you",
+  "panelVisitorOn": "On",
+  "panelVisitorNearQuota": "Almost out of data",
+  "panelVisitorNearExpiry": "Ending soon",
+  "panelVisitorEnableHint": "Visitors paused for running out of data or time resume on their own after you extend them or reset their data.",
+  "panelVisitorUsageUnlimited": "{used}, unlimited",
+  "@panelVisitorUsageUnlimited": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorResetDay": "Monthly data reset",
+  "panelVisitorNextReset": "Data resets {date}",
+  "@panelVisitorNextReset": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorResetDayNever": "Never",
+  "panelVisitorResetDayOption": "Day {day} of each month",
+  "@panelVisitorResetDayOption": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "panelVisitorExpiry": "End date",
+  "panelVisitorNever": "Never",
+  "panelVisitorEndsToday": "Ends today",
+  "panelVisitorExit": "Exit",
+  "panelVisitorExitLine": "Same as the line (default)",
+  "panelVisitorExitHelp": "This visitor's traffic leaves through this exit on every line, ahead of the line's own exit; a matching routing rule still comes first.",
+  "panelVisitorLines": "Lines",
+  "panelVisitorLinesAll": "Every line (new ones too)",
+  "panelVisitorLinesSome": "Only the lines I choose",
+  "panelVisitorLinesHelp": "With chosen lines, this visitor is let in only on those lines, and its links and subscription carry only them.",
+  "panelVisitorLinesGone": "The lines it had were all deleted, so it can use none. Choose some again, or every line.",
+  "panelVisitorNoLines": "Its lines were all deleted; it cannot connect",
+  "panelVisitorPickLine": "Pick at least one line",
+  "panelVisitorCreatedAt": "Created",
+  "panelVisitorSubscriptions": "Subscription URLs",
+  "panelVisitorSubscriptionsHint": "Subscriptions are best: add one once in the app and it stays up to date when lines change. Tap one to copy it.",
+  "panelVisitorFormatLinks": "Universal (most apps)",
+  "panelVisitorFormatMyntra": "Myntra (with Naive)",
+  "panelVisitorOmitted": "Leaves out {line}: {reason}",
+  "@panelVisitorOmitted": {
+    "placeholders": {
+      "line": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorLinks": "Single-line links",
+  "panelVisitorLinksHint": "For importing just one line. Tap one to copy it.",
+  "panelVisitorNoLinks": "No lines are available right now.",
+  "panelVisitorRemoteLines": "Lines on other servers",
+  "panelVisitorRemoteHint": "Create lines for this visitor in another server's panel and paste that panel's share links here. The visitor's subscription then lists this server's lines and these together, so switching servers needs no new import.",
+  "panelVisitorRemoteBalanceHint": "The Clash Meta / mihomo subscription puts every line in a “Load Balance” group and uses it by default: each website stays on one server, and servers that stop answering are skipped. The universal subscription simply lists them all.",
+  "panelVisitorRemoteEmpty": "No lines from other servers yet.",
+  "panelVisitorRemoteAdd": "Add a line",
+  "panelVisitorRemoteEdit": "Edit line",
+  "panelVisitorRemoteAdded": "Added to the subscription",
+  "panelVisitorRemoteDeleteTip": "Remove “{name}” from the subscription?",
+  "@panelVisitorRemoteDeleteTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorRemoteDeleted": "Removed from the subscription",
+  "panelVisitorRemoteLink": "Share link",
+  "panelVisitorRemoteLinkHelp": "VLESS + REALITY, VLESS + XHTTP (TLS) or Hysteria2: the three kinds of line a Mintyx panel makes. When editing, leave it empty to keep the current link.",
+  "panelVisitorRemoteLinkRequired": "Paste the share link the other server made for this visitor",
+  "panelVisitorRemoteNameHint": "Optional",
+  "panelVisitorRemoteNameHelp": "Leave the name empty to use the note after # in the link.",
+  "panelVisitorKeepCurrent": "Unchanged",
+  "panelVisitorResetTraffic": "Reset data usage",
+  "panelVisitorResetTip": "Reset the data used by “{name}” to zero?",
+  "@panelVisitorResetTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorResetDone": "Data usage reset",
+  "panelVisitorRotate": "Replace keys",
+  "panelVisitorRotateTitle": "Replace the keys for “{name}”?",
+  "@panelVisitorRotateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorRotateTip": "Their current share links and subscription URL stop working immediately, and they will need to import the new ones. Use this if a device is lost or a link has leaked.",
+  "panelVisitorRotateDone": "Keys replaced. Send them the new links",
+  "panelVisitorDeleteTip": "Delete the visitor “{name}”? Their devices will no longer be able to connect.",
+  "@panelVisitorDeleteTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorDeleted": "Visitor deleted",
+  "panelVisitorNew": "New visitor",
+  "panelVisitorEdit": "Edit visitor",
+  "panelVisitorCreateDone": "Visitor created",
+  "panelVisitorSaved": "Saved",
+  "panelVisitorNameHint": "e.g. Mum's phone",
+  "panelVisitorQuotaGb": "Data limit (GB)",
+  "panelVisitorUnlimited": "Unlimited",
+  "panelVisitorQuotaHelp": "Empty or 0 means unlimited. The visitor pauses when it runs out.",
+  "panelVisitorResetDayHelp": "At midnight on this day (in the panel's time zone) usage goes back to zero, and a visitor paused for running out resumes. Months without this day use their last day.",
+  "panelVisitorExpiryHelp": "YYYY-MM-DD. The visitor pauses after this day ends; empty means never.",
+  "panelVisitorExpiryInvalid": "Enter a date as YYYY-MM-DD",
+  "panelVisitorExpiryPast": "That date has already passed",
+  "panelVisitorClearExpiry": "Never ends",
+  "panelVisitorQuickExpiry": "Quick picks",
+  "panelVisitorIn30Days": "30 days from today",
+  "panelVisitorIn1Year": "1 year from today",
+  "panelVisitorCredentials": "UUID and Hysteria2 password (for visitors moved from another panel)",
+  "panelVisitorSecretHelpNew": "Left empty, a random UUID is made. Moving from another panel? Enter the old UUID so devices keep their links and subscriptions.",
+  "panelVisitorSecretHelpEdit": "Left empty, the UUID stays. A new one stops this visitor's old links and subscriptions.",
+  "panelVisitorSecretInvalid": "Enter a UUID, such as b831381d-6324-4d53-ad4f-8cda48b30811",
+  "panelVisitorRandom": "Random",
+  "panelVisitorHy2Secret": "Hysteria2 password",
+  "panelVisitorHy2SecretHelp": "Left empty, the UUID is the Hysteria2 password. Fill this in when the old panel gave Hysteria2 a password of its own.",
+  "panelVisitorHy2SecretHelpSet": "The Hysteria2 password is set separately; left empty, it stays.",
+  "panelVisitorHy2SecretInvalid": "The Hysteria2 password takes up to 128 characters, with no spaces",
+  "panelVisitorHy2SecretRemove": "Remove it and use the UUID",
+  "panelVisitorExitNote": "→ exit {name}",
+  "@panelVisitorExitNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorLinesNote": "Only on: {names}",
+  "@panelVisitorLinesNote": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorEndedOn": "Ended {date}",
+  "@panelVisitorEndedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorAppsTitle": "No client app yet?",
+  "panelVisitorAppsHint": "Pick the device's system, install any one of these apps (latest version, please), then import the matching subscription URL.",
+  "panelVisitorAppsAndroid": "Android",
+  "panelVisitorAppsUse": "Import the “{format}” subscription URL",
+  "@panelVisitorAppsUse": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorAppsGuide": "Where to download and how to import: read the guide",
+  "panelVisitorDeleteProfilesTip": "Also delete “{names}” from this device's profiles? It used this visitor's keys and can no longer connect.",
+  "@panelVisitorDeleteProfilesTip": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "panelVisitorRotateDoneHere": "Keys replaced, and this device's profile now uses the new ones. Send them the new links",
+  "panelVisitorRotateDoneStale": "Keys replaced, but this device's profile still has the old ones: update it, or delete it and import it again",
+  "panelVisitorRemoteNameHelpEdit": "Left empty, the name comes from the note after # in a new link; with no new link it becomes the protocol and address, such as “VLESS 198.51.100.8”.",
+  "panelVisitorQuotaInvalid": "Enter the data limit as a number of GB, without thousands separators"
 }

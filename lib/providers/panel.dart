@@ -23,6 +23,14 @@ typedef PanelApiFactory =
 
 typedef PanelInboxResult = ({PanelServer server, int importedLinks});
 
+String? _subscriptionToken(String url) {
+  final segments = Uri.tryParse(url.trim())?.pathSegments ?? const <String>[];
+  final at = segments.lastIndexOf('sub');
+  return at < 0 || at + 1 >= segments.length || segments[at + 1].isEmpty
+      ? null
+      : segments[at + 1];
+}
+
 @Riverpod(keepAlive: true)
 SecretStore? secretStore(Ref ref) => platformSecretStore();
 
@@ -478,6 +486,7 @@ class PanelActions extends _$PanelActions {
     }
   }
 
+  /// Skips, and forgets, the profiles of visitors the panel no longer has.
   Future<int> refreshLocalSubscriptions(PanelServer server) async {
     final latest = ref.read(panelServerProvider(server.id)) ?? server;
     final profiles = ref.read(profilesProvider);
@@ -491,8 +500,18 @@ class PanelActions extends _$PanelActions {
       return 0;
     }
     final api = await _api(latest.id);
+    var refreshed = 0;
     for (final entry in entries) {
-      final rawShare = await api.rawShareSubscriptionUrl(entry.visitorId);
+      final String rawShare;
+      try {
+        rawShare = await api.rawShareSubscriptionUrl(entry.visitorId);
+      } on PanelException catch (error) {
+        if (error.status != 404 || error.isOutdated) {
+          rethrow;
+        }
+        await forgetVisitor(latest.id, entry.visitorId);
+        continue;
+      }
       await _fetchAndSaveLocalSubscription(
         api,
         server: latest,
@@ -501,8 +520,88 @@ class PanelActions extends _$PanelActions {
         rawShare: rawShare,
         existingId: entry.profile.id,
       );
+      refreshed++;
     }
-    return entries.length;
+    return refreshed;
+  }
+
+  Future<String> visitorShareUrl(String id, int visitorId) async =>
+      (await _api(id)).rawShareSubscriptionUrl(visitorId);
+
+  /// Includes URL profiles of [shareUrl]'s subscription in any format.
+  List<Profile> visitorProfilesOnDevice(
+    String id,
+    int visitorId, {
+    String? shareUrl,
+  }) {
+    final localId = ref
+        .read(panelServerProvider(id))
+        ?.visitorProfiles[visitorId];
+    final token = shareUrl == null ? null : _subscriptionToken(shareUrl);
+    return [
+      for (final profile in ref.read(profilesProvider))
+        if (profile.id == localId ||
+            (token != null &&
+                profile.type == ProfileType.url &&
+                _subscriptionToken(profile.url) == token))
+          profile,
+    ];
+  }
+
+  Future<void> forgetVisitor(String id, int visitorId) async {
+    final server = ref.read(panelServerProvider(id));
+    if (server == null || !server.visitorProfiles.containsKey(visitorId)) {
+      return;
+    }
+    await ref
+        .read(panelServersProvider.notifier)
+        .put(
+          server.copyWith(
+            visitorProfiles: {...server.visitorProfiles}..remove(visitorId),
+          ),
+        );
+  }
+
+  /// URL profiles of [previousShareUrl] take the new token; an SSH panel's
+  /// local profile is fetched again. How many it moved.
+  Future<int> followVisitorKeys(
+    PanelServer server,
+    PanelVisitor visitor, {
+    String? previousShareUrl,
+  }) async {
+    final latest = ref.read(panelServerProvider(server.id)) ?? server;
+    final localId = latest.isSsh ? latest.visitorProfiles[visitor.id] : null;
+    var moved = 0;
+    if (localId != null &&
+        ref.read(profilesProvider).getProfile(localId) != null) {
+      await refreshVisitorSubscription(latest, visitor);
+      moved++;
+    }
+    final from = previousShareUrl == null
+        ? null
+        : _subscriptionToken(previousShareUrl);
+    if (from == null) {
+      return moved;
+    }
+    final to = _subscriptionToken(await visitorShareUrl(server.id, visitor.id));
+    if (to == null || to == from) {
+      return moved;
+    }
+    final followers = [
+      for (final profile in ref.read(profilesProvider))
+        if (profile.type == ProfileType.url &&
+            _subscriptionToken(profile.url) == from)
+          profile.copyWith(
+            url: profile.url.replaceFirst('/sub/$from', '/sub/$to'),
+          ),
+    ];
+    for (final profile in followers) {
+      ref.read(profilesProvider.notifier).put(profile);
+    }
+    for (final profile in followers) {
+      await ref.read(profilesActionProvider.notifier).updateProfile(profile);
+    }
+    return moved + followers.length;
   }
 
   Future<Profile> _fetchAndSaveLocalSubscription(

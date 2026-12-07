@@ -7,6 +7,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/views/profiles/panel/visitors_detail.dart';
 import 'package:fl_clash/views/profiles/panel_server.dart';
 import 'package:fl_clash/views/profiles/profiles.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -277,7 +278,10 @@ void main() {
     await tester.tap(find.text('Myntra'));
     await tester.pumpAndSettle();
 
-    expect(find.text(l.refreshSubscription), findsOneWidget);
+    expect(find.byType(PanelVisitorView), findsOneWidget);
+    await tester.tap(find.text(l.refreshSubscription));
+    await tester.pumpAndSettle();
+
     expect(find.text(l.refreshVisitorTip('Myntra')), findsOneWidget);
   });
 }

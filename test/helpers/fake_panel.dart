@@ -138,6 +138,12 @@ class FakePanels {
             : null,
       );
   String? rawShareUrlOverride;
+
+  final subTokens = <int, String>{};
+
+  String subToken(int visitorId) => subTokens[visitorId] ?? 't$visitorId';
+
+  final deletedVisitors = <int>{};
   var subscriptionBody = 'proxies:\n  - name: Tokyo\n    type: vless\n';
   String? subscriptionUserInfo;
   Uri? browserUri;
@@ -222,15 +228,23 @@ class FakePanelApi extends Fake implements PanelApi {
       _answer('settings', () => _panels.settings);
 
   @override
-  Future<String> rawShareSubscriptionUrl(int visitorId) => _answer(
-    'rawShare $visitorId',
-    () => _panels.rawShareUrlOverride ?? '$url/sub/t$visitorId?format=myntra',
-  );
+  Future<String> rawShareSubscriptionUrl(int visitorId) =>
+      _answer('rawShare $visitorId', () {
+        if (_panels.deletedVisitors.contains(visitorId)) {
+          throw const PanelException(
+            status: 404,
+            code: 'not_found',
+            message: 'not found',
+          );
+        }
+        return _panels.rawShareUrlOverride ??
+            '$url/sub/${_panels.subToken(visitorId)}?format=myntra';
+      });
 
   @override
   Future<String> subscriptionUrl(int visitorId) => _answer(
     'share $visitorId',
-    () => '${server.url}/sub/t$visitorId?format=myntra',
+    () => '${server.url}/sub/${_panels.subToken(visitorId)}?format=myntra',
   );
 
   @override
@@ -384,6 +398,7 @@ class FakePanelApi extends Fake implements PanelApi {
 
   @override
   Future<void> deleteVisitor(int id) => _change('deleteVisitor $id', null, () {
+    _panels.deletedVisitors.add(id);
     _panels.visitors = [
       for (final item in _panels.visitors)
         if (item.id != id) item,
@@ -400,8 +415,9 @@ class FakePanelApi extends Fake implements PanelApi {
       });
 
   @override
-  Future<void> rotateVisitor(int id) =>
-      _change('rotateVisitor $id', null, () {});
+  Future<void> rotateVisitor(int id) => _change('rotateVisitor $id', null, () {
+    _panels.subTokens[id] = '${_panels.subToken(id)}r';
+  });
 
   @override
   Future<PanelShare> share(int visitorId) => _answer(
