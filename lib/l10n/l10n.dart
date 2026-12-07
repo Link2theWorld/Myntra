@@ -12725,6 +12725,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Plain HTTP: the password and the signed-in session travel unencrypted. Pair the panel over HTTPS or SSH instead.'**
   String get panelAccountPlainHttpWarning;
+
+  /// No description provided for @panelVisitorSavedHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved, and this device\'s profile now uses the new settings'**
+  String get panelVisitorSavedHere;
+
+  /// No description provided for @panelVisitorSavedStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved, but this device\'s profile still has the old settings: update it'**
+  String get panelVisitorSavedStale;
+
+  /// No description provided for @panelVisitorDeleteProfilesTipMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Also delete {names} from this device\'s profiles? They used this visitor\'s keys and can no longer connect.'**
+  String panelVisitorDeleteProfilesTipMany(String names);
+
+  /// No description provided for @panelQuotedName.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}”'**
+  String panelQuotedName(String name);
 }
 
 class _AppLocalizationsDelegate

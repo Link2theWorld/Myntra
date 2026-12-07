@@ -7478,4 +7478,22 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get panelAccountPlainHttpWarning =>
       'Обычный HTTP: пароль и сеанс после входа передаются без шифрования. Лучше подключите панель по HTTPS или SSH.';
+
+  @override
+  String get panelVisitorSavedHere =>
+      'Сохранено, профиль на этом устройстве уже использует новые настройки';
+
+  @override
+  String get panelVisitorSavedStale =>
+      'Сохранено, но профиль на этом устройстве остался со старыми настройками: обновите его';
+
+  @override
+  String panelVisitorDeleteProfilesTipMany(String names) {
+    return 'Удалить и профили $names на этом устройстве? Они использовали ключи этого посетителя и больше не смогут подключиться.';
+  }
+
+  @override
+  String panelQuotedName(String name) {
+    return '«$name»';
+  }
 }

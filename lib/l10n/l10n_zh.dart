@@ -6975,4 +6975,20 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get panelAccountPlainHttpWarning =>
       '明文 HTTP：密码和登录后的会话都不加密传输，建议改用 HTTPS 或 SSH 配对。';
+
+  @override
+  String get panelVisitorSavedHere => '已保存，本机的订阅也已换成新的设置';
+
+  @override
+  String get panelVisitorSavedStale => '已保存，但本机的订阅没能跟着更新，还是旧的设置：请手动更新它';
+
+  @override
+  String panelVisitorDeleteProfilesTipMany(String names) {
+    return '同时删除本机订阅里的$names？它们用的是这个访客的密钥，已经连不上了。';
+  }
+
+  @override
+  String panelQuotedName(String name) {
+    return '「$name」';
+  }
 }

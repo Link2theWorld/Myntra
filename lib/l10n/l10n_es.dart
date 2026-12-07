@@ -7547,4 +7547,22 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get panelAccountPlainHttpWarning =>
       'HTTP sin cifrar: la contraseña y la sesión iniciada viajan sin cifrar. Mejor empareja el panel por HTTPS o SSH.';
+
+  @override
+  String get panelVisitorSavedHere =>
+      'Guardado, y el perfil de este dispositivo ya usa la nueva configuración';
+
+  @override
+  String get panelVisitorSavedStale =>
+      'Guardado, pero el perfil de este dispositivo conserva la configuración anterior: actualízalo';
+
+  @override
+  String panelVisitorDeleteProfilesTipMany(String names) {
+    return '¿Eliminar también $names de los perfiles de este dispositivo? Usaban las claves de este visitante y ya no pueden conectarse.';
+  }
+
+  @override
+  String panelQuotedName(String name) {
+    return '«$name»';
+  }
 }

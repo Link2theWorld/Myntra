@@ -7180,4 +7180,21 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get panelAccountPlainHttpWarning =>
       '암호화되지 않은 HTTP입니다. 비밀번호와 로그인 세션이 평문으로 전송됩니다. HTTPS나 SSH로 다시 페어링하세요.';
+
+  @override
+  String get panelVisitorSavedHere => '저장했고 이 기기의 프로필도 새 설정을 사용합니다';
+
+  @override
+  String get panelVisitorSavedStale =>
+      '저장했지만 이 기기의 프로필은 아직 이전 설정을 사용합니다. 업데이트하세요';
+
+  @override
+  String panelVisitorDeleteProfilesTipMany(String names) {
+    return '이 기기의 프로필에서 $names도 삭제할까요? 이 방문자의 키를 사용했기 때문에 더 이상 연결할 수 없습니다.';
+  }
+
+  @override
+  String panelQuotedName(String name) {
+    return '“$name”';
+  }
 }

@@ -7090,4 +7090,20 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get panelAccountPlainHttpWarning =>
       '平文の HTTP です。パスワードとサインイン後のセッションは暗号化されずに送られます。HTTPS か SSH でペアリングし直してください。';
+
+  @override
+  String get panelVisitorSavedHere => '保存しました。この端末のプロファイルも新しい設定に切り替えました';
+
+  @override
+  String get panelVisitorSavedStale => '保存しましたが、この端末のプロファイルは古い設定のままです。更新してください';
+
+  @override
+  String panelVisitorDeleteProfilesTipMany(String names) {
+    return 'この端末のプロファイルから$namesも削除しますか？この訪問者の鍵を使っていたため、もう接続できません。';
+  }
+
+  @override
+  String panelQuotedName(String name) {
+    return '「$name」';
+  }
 }

@@ -7554,4 +7554,22 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get panelAccountPlainHttpWarning =>
       'HTTP en clair : le mot de passe et la session ouverte circulent sans chiffrement. Appairez plutôt le panneau en HTTPS ou par SSH.';
+
+  @override
+  String get panelVisitorSavedHere =>
+      'Enregistré, et le profil de cet appareil utilise déjà les nouveaux réglages';
+
+  @override
+  String get panelVisitorSavedStale =>
+      'Enregistré, mais le profil de cet appareil garde les anciens réglages : mettez-le à jour';
+
+  @override
+  String panelVisitorDeleteProfilesTipMany(String names) {
+    return 'Supprimer aussi $names des profils de cet appareil ? Ils utilisaient les clés de ce visiteur et ne peuvent plus se connecter.';
+  }
+
+  @override
+  String panelQuotedName(String name) {
+    return '« $name »';
+  }
 }

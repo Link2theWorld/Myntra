@@ -473,7 +473,9 @@ void main() {
     );
 
     test('switching a line off reloads what any line change does', () async {
-      final calls = await callsAfter(() => admin().setLineEnabled(id, 2, false));
+      final calls = await callsAfter(
+        () => admin().setLineEnabled(id, 2, false),
+      );
 
       expect(calls, {
         'line 2 false',

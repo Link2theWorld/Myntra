@@ -7469,4 +7469,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get panelAccountPlainHttpWarning =>
       'Plain HTTP: the password and the signed-in session travel unencrypted. Pair the panel over HTTPS or SSH instead.';
+
+  @override
+  String get panelVisitorSavedHere =>
+      'Saved, and this device\'s profile now uses the new settings';
+
+  @override
+  String get panelVisitorSavedStale =>
+      'Saved, but this device\'s profile still has the old settings: update it';
+
+  @override
+  String panelVisitorDeleteProfilesTipMany(String names) {
+    return 'Also delete $names from this device\'s profiles? They used this visitor\'s keys and can no longer connect.';
+  }
+
+  @override
+  String panelQuotedName(String name) {
+    return '“$name”';
+  }
 }
