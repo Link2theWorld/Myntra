@@ -8,7 +8,6 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
-import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -35,6 +34,8 @@ Future<void> openPanelLineEditor(
           NestedPagedSheet(builder: (_) => _NewLinePage(server: server)),
     );
   }
+  // Not Sky paper like the other panel forms: the paged sheet a new line
+  // opens in paints this same editor on the page surface, so edit matches it.
   return showFormSheet<void>(
     context: context,
     builder: (_) =>
@@ -134,12 +135,9 @@ class PanelLineItem extends ConsumerWidget {
       );
       return;
     }
+    final admin = ref.read(panelAdminProvider.notifier);
     unawaited(
-      globalState.safeRun(
-        () => ref
-            .read(panelActionsProvider.notifier)
-            .setLineEnabled(server.id, line.id, enabled),
-      ),
+      panelRun(() => admin.setLineEnabled(server.id, line.id, enabled)),
     );
   }
 

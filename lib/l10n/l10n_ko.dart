@@ -4673,11 +4673,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String panelLineNotApplied(String message) {
-    return '패널이 변경 사항을 저장했지만 적용하지 못했습니다: $message';
-  }
-
-  @override
   String get panelOneStepHint => 'mintyx-deploy에서 Myntra를 선택해 한 번에 배포하고 연결하세요.';
 
   @override

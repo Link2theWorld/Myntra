@@ -1378,7 +1378,6 @@
   "panelListSaveFailed": "Не удалось сохранить список серверов",
   "panelLineMissing": "Этой линии на панели больше нет",
   "panelLineRefused": "Панель не может изменить эту линию: {message}",
-  "panelLineNotApplied": "Панель сохранила изменение, но не смогла его применить: {message}",
   "panelOneStepHint": "Выберите Myntra в mintyx-deploy, чтобы развернуть и подключить сервер за один шаг.",
   "panelManualConnect": "Подключиться к открытой панели вручную",
   "panelServerAdded": "Сервер {name} добавлен",

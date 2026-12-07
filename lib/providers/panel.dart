@@ -379,17 +379,6 @@ class PanelActions extends _$PanelActions {
     }
   }
 
-  Future<void> setLineEnabled(String id, int lineId, bool enabled) async {
-    try {
-      await (await _api(id)).setLineEnabled(lineId, enabled);
-    } finally {
-      ref
-        ..invalidate(panelLineListProvider(id))
-        ..invalidate(panelRoutingProvider(id))
-        ..invalidate(panelReachStatusProvider(id));
-    }
-  }
-
   Future<void> setVisitorEnabled(String id, int visitorId, bool enabled) async {
     try {
       await (await _api(id)).setVisitorEnabled(visitorId, enabled);

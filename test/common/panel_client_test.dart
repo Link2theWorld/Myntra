@@ -242,7 +242,11 @@ void main() {
     );
     await expectLater(
       api.setLineEnabled(5, true),
-      line(PanelLineIssue.notApplied, 'xray: failed to start'),
+      throwsA(
+        isA<PanelException>()
+            .having((e) => e.isNotApplied, 'isNotApplied', isTrue)
+            .having((e) => e.message, 'message', 'xray: failed to start'),
+      ),
     );
     await expectLater(
       api.setLineEnabled(6, true),

@@ -794,7 +794,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
       if (region != null && _targetLineId == 0)
         generateSection(
           footer:
-              '${appLocalizations.panelLineRegionHelp} '
+              '${appLocalizations.panelLineRegionHelp}\n'
               '${appLocalizations.panelLineRegionReplaces}',
           items: [
             _optionsRow<String>(
@@ -815,7 +815,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
           _targetLineId == 0
               ? appLocalizations.panelLineTargetHelp
               : appLocalizations.panelLineTargetNaiveHelp,
-        ].join(' '),
+        ].join('\n'),
         items: [
           _field(
             title: appLocalizations.panelLineCoverSite,
@@ -912,7 +912,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
         appLocalizations,
         invalid,
         footer:
-            '${appLocalizations.panelLineXhttpDomainHelp} '
+            '${appLocalizations.panelLineXhttpDomainHelp}\n'
             '${appLocalizations.panelLineSecurityHelp}',
         more: [
           _optionsRow<String>(
@@ -1081,7 +1081,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
           ? [
               if (_isReality) appLocalizations.panelLineRealityPortHelp,
               appLocalizations.panelLineListenHelp,
-            ].join(' ')
+            ].join('\n')
           : null,
       items: [
         FormRow(
@@ -1158,7 +1158,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
           footer: [
             appLocalizations.panelLineNameHelp,
             if (line != null) appLocalizations.panelLineTypeLocked,
-          ].join(' '),
+          ].join('\n'),
           items: [
             FormRow(
               title: appLocalizations.panelLineType,
@@ -1178,7 +1178,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
           footer: [
             if (!_isReality) portHelp,
             if (_hasHost) appLocalizations.panelLineHostHelp,
-          ].join(' '),
+          ].join('\n'),
           items: [
             if (!_isReality)
               _portField(

@@ -1378,7 +1378,6 @@
   "panelListSaveFailed": "服务器列表保存失败",
   "panelLineMissing": "面板上已经没有这条线路",
   "panelLineRefused": "面板无法更改这条线路：{message}",
-  "panelLineNotApplied": "面板已保存更改，但没能生效：{message}",
   "panelOneStepHint": "用 mintyx-deploy 选择 Myntra 一键部署配对",
   "panelManualConnect": "手动直连已公开的面板",
   "panelServerAdded": "已添加服务器 {name}",

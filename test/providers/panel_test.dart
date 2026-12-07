@@ -472,14 +472,18 @@ void main() {
       },
     );
 
-    test('switching a line off reloads routing and reachability', () async {
-      final calls = await callsAfter(
-        () => container
-            .read(panelActionsProvider.notifier)
-            .setLineEnabled(id, 2, false),
-      );
+    test('switching a line off reloads what any line change does', () async {
+      final calls = await callsAfter(() => admin().setLineEnabled(id, 2, false));
 
-      expect(calls, {'line 2 false', 'lines', 'routing', 'reachStatus'});
+      expect(calls, {
+        'line 2 false',
+        'lines',
+        'status',
+        'engine',
+        'routing',
+        'reachStatus',
+        'share 3',
+      });
       final (:lines, firewall: _) = await container.read(
         panelLineListProvider(id).future,
       );
@@ -748,7 +752,6 @@ void main() {
         PanelLineException(PanelLineIssue.outdated),
         PanelLineException(PanelLineIssue.missing),
         PanelLineException(PanelLineIssue.refused, 'Caddy is not installed'),
-        PanelLineException(PanelLineIssue.notApplied, 'xray exited'),
         PanelSshException(PanelSshIssue.hostKeyMismatch),
         PanelSshException(PanelSshIssue.authFailed),
         PanelSshException(PanelSshIssue.channelFailed),

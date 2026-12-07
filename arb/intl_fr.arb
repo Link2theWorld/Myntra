@@ -1378,7 +1378,6 @@
   "panelListSaveFailed": "Impossible d'enregistrer la liste des serveurs",
   "panelLineMissing": "Cette ligne n'existe plus sur le panneau",
   "panelLineRefused": "Le panneau ne peut pas modifier cette ligne : {message}",
-  "panelLineNotApplied": "Le panneau a enregistré la modification mais n'a pas pu l'appliquer : {message}",
   "panelOneStepHint": "Choisissez Myntra dans mintyx-deploy pour déployer et jumeler en une étape.",
   "panelManualConnect": "Se connecter manuellement à un panneau public",
   "panelServerAdded": "Serveur {name} ajouté",

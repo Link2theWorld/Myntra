@@ -4535,11 +4535,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String panelLineNotApplied(String message) {
-    return '面板已保存更改，但没能生效：$message';
-  }
-
-  @override
   String get panelOneStepHint => '用 mintyx-deploy 选择 Myntra 一键部署配对';
 
   @override

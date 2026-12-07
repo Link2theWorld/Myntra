@@ -8382,12 +8382,6 @@ abstract class AppLocalizations {
   /// **'The panel can\'t change this line: {message}'**
   String panelLineRefused(String message);
 
-  /// No description provided for @panelLineNotApplied.
-  ///
-  /// In en, this message translates to:
-  /// **'The panel saved the change but could not apply it: {message}'**
-  String panelLineNotApplied(String message);
-
   /// No description provided for @panelOneStepHint.
   ///
   /// In en, this message translates to:

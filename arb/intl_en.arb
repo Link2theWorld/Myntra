@@ -1727,14 +1727,6 @@
       }
     }
   },
-  "panelLineNotApplied": "The panel saved the change but could not apply it: {message}",
-  "@panelLineNotApplied": {
-    "placeholders": {
-      "message": {
-        "type": "String"
-      }
-    }
-  },
   "panelOneStepHint": "Deploy and pair in one step by choosing Myntra in mintyx-deploy.",
   "panelManualConnect": "Connect to a public panel manually",
   "panelServerAdded": "Added server {name}",

@@ -4594,11 +4594,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String panelLineNotApplied(String message) {
-    return 'パネルは変更を保存しましたが、適用できませんでした: $message';
-  }
-
-  @override
   String get panelOneStepHint =>
       'mintyx-deploy で Myntra を選ぶと、ワンステップで構築とペアリングができます。';
 

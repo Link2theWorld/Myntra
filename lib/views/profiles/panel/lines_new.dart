@@ -165,7 +165,7 @@ class _NewLinePageState extends ConsumerState<_NewLinePage> with _LineDrafting {
                 glyph: _protocolGlyph(protocol),
                 title: panelProtocolLabel(protocol, appLocalizations),
                 subtitle:
-                    '${appLocalizations.panelNoCaddy} '
+                    '${appLocalizations.panelNoCaddy}\n'
                     '${appLocalizations.panelLineNaiveRecheck}',
                 subtitleStyle: TextStyle(color: context.colorScheme.warning),
                 busy: overview.isLoading,

@@ -303,7 +303,10 @@ void main() {
     await tester.tap(find.byTooltip(l.panelAddLine));
     await tester.pumpAndSettle();
     expect(find.text(l.panelLineType), findsOneWidget);
-    expect(find.textContaining(l.panelNoCaddy), findsOneWidget);
+    expect(
+      find.text('${l.panelNoCaddy}\n${l.panelLineNaiveRecheck}'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('NaiveProxy'));
     await tester.pumpAndSettle();
     expect(panels.calls.where((call) => call.startsWith('draftLine')), isEmpty);
@@ -396,6 +399,10 @@ void main() {
     await tester.tap(find.text('Tokyo REALITY'));
     await tester.pumpAndSettle();
     expect(find.text(l.panelLineEdit), findsWidgets);
+    expect(
+      find.text('${l.panelLineNameHelp}\n${l.panelLineTypeLocked}'),
+      findsOneWidget,
+    );
     await reveal(tester, row(l.panelLineAdvanced));
     expect(row(l.panelLineListen), findsNothing);
 
@@ -695,6 +702,34 @@ void main() {
     expect(panels.calls, contains('deleteLine 1'));
     expect(find.byType(FormPage), findsNothing);
     expect(find.text(l.panelLineDeleted), findsOneWidget);
+  });
+
+  testWidgets('a row switch Xray did not take warns as a save does and '
+      'reloads the summary', (tester) async {
+    await pumpServer(tester);
+    final l = currentAppLocalizations;
+    int summaries() => panels.calls.where((call) => call == 'status').length;
+    final before = summaries();
+
+    panels.nextChangeFailure = const PanelException(
+      status: 502,
+      code: 'engine',
+      message: 'xray exited',
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Tokyo REALITY'),
+          matching: find.byType(DecorationListItem),
+        ),
+        matching: find.byType(Switch),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(panels.calls, contains('line 1 false'));
+    expect(find.text(l.panelNotApplied('xray exited')), findsOneWidget);
+    expect(summaries(), greaterThan(before));
   });
 
   testWidgets('a Naive line a REALITY line hands connections to is neither '

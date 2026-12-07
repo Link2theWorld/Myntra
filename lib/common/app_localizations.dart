@@ -197,8 +197,6 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
           appLocalizations.panelLineMissing,
         PanelLineException(issue: PanelLineIssue.refused, :final message) =>
           appLocalizations.panelLineRefused(message),
-        PanelLineException(:final message) =>
-          appLocalizations.panelLineNotApplied(message),
         PanelTokenMissingException() => appLocalizations.panelTokenMissing,
         PanelSessionEndedException() =>
           appLocalizations.panelAccountSessionEnded,

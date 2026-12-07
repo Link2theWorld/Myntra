@@ -40,7 +40,7 @@ class PanelException implements Exception {
   String toString() => 'PanelException(HTTP $status, $code)';
 }
 
-enum PanelLineIssue { outdated, missing, refused, notApplied }
+enum PanelLineIssue { outdated, missing, refused }
 
 class PanelLineException implements Exception {
   const PanelLineException(this.issue, [this.message = '']);
@@ -260,10 +260,6 @@ class PanelApi {
         ),
         PanelException(status: 400 || 409) => PanelLineException(
           PanelLineIssue.refused,
-          e.message,
-        ),
-        PanelException(status: 502) => PanelLineException(
-          PanelLineIssue.notApplied,
           e.message,
         ),
         _ => e,

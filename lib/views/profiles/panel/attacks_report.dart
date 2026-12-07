@@ -159,7 +159,7 @@ class PanelAttackerView extends ConsumerWidget {
                 ],
               },
               footer:
-                  '${appLocalizations.panelAttackReportIntro} '
+                  '${appLocalizations.panelAttackReportIntro}\n'
                   '${appLocalizations.panelAttackReportHint}',
               last: true,
             ),

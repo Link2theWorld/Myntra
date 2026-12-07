@@ -163,6 +163,12 @@ class PanelAdmin extends _$PanelAdmin {
     () => _linesChanged(id),
   );
 
+  Future<void> setLineEnabled(String id, int lineId, bool enabled) => _change(
+    id,
+    (api) => api.setLineEnabled(lineId, enabled),
+    () => _linesChanged(id),
+  );
+
   /// Visitors and rules drop the line from their lists.
   Future<void> deleteLine(String id, int lineId) =>
       _change(id, (api) => api.deleteLine(lineId), () {

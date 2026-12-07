@@ -4855,11 +4855,6 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String panelLineNotApplied(String message) {
-    return 'Панель сохранила изменение, но не смогла его применить: $message';
-  }
-
-  @override
   String get panelOneStepHint =>
       'Выберите Myntra в mintyx-deploy, чтобы развернуть и подключить сервер за один шаг.';
 

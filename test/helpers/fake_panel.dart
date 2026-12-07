@@ -213,7 +213,7 @@ class FakePanelApi extends Fake implements PanelApi {
 
   @override
   Future<void> setLineEnabled(int id, bool enabled) =>
-      _answer('line $id $enabled', () {
+      _change('line $id $enabled', null, () {
         _panels.lines = [
           for (final item in _panels.lines)
             item.id == id ? item.copyWith(enabled: enabled) : item,

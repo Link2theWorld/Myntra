@@ -1378,7 +1378,6 @@
   "panelListSaveFailed": "サーバーの一覧を保存できませんでした",
   "panelLineMissing": "このラインはパネルにもうありません",
   "panelLineRefused": "パネルはこのラインを変更できません: {message}",
-  "panelLineNotApplied": "パネルは変更を保存しましたが、適用できませんでした: {message}",
   "panelOneStepHint": "mintyx-deploy で Myntra を選ぶと、ワンステップで構築とペアリングができます。",
   "panelManualConnect": "公開パネルに手動で直接接続",
   "panelServerAdded": "サーバー {name} を追加しました",

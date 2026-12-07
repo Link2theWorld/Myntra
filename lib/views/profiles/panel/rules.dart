@@ -20,6 +20,7 @@ Future<void> _openRuleEditor(
   PanelRule? rule,
 }) => showFormSheet<void>(
   context: context,
+  props: SheetProps(backgroundColor: SkyColors.of(context).paper),
   builder: (_) => _RuleForm(serverId: serverId, rule: rule),
 );
 

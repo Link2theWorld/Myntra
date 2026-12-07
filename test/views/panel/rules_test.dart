@@ -336,6 +336,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(l.panelRuleNew), findsOneWidget);
     expect(find.text(l.panelRuleNameTip), findsOneWidget);
+    final paper = SkyColors.of(tester.element(find.byType(FormPage))).paper;
+    expect(
+      find.ancestor(
+        of: find.byType(FormPage),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Surface && widget.color == paper,
+        ),
+      ),
+      findsOneWidget,
+    );
 
     await save(tester);
     expect(_form(tester).error, l.panelRulePickExit);
