@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/pages/editor.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart' show AlertDialog;
@@ -17,6 +18,7 @@ import '../helpers/app_paths.dart';
 import '../helpers/context_menu.dart';
 import '../helpers/host_scaffold.dart';
 import '../helpers/test_app.dart';
+import '../plugins/code_forge/support.dart' show initEditorNative, settle;
 
 /// The edit page disposes the profile by scheduling an auto-apply; keep that a
 /// no-op so the setup machinery never runs in a widget test.
@@ -220,5 +222,70 @@ void main() {
     await tester.tap(find.text(currentAppLocalizations.cancel));
     await tester.pumpAndSettle();
     expect(find.byType(EditProfileView), findsNothing);
+  }, timeout: const Timeout(Duration(seconds: 15)));
+
+  testWidgets('opening the editor shows the uploaded profile draft', (
+    tester,
+  ) async {
+    await tester.runAsync(initEditorNative);
+
+    const size = Size(900, 800);
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const saved = 'mixed-port: 7890\n';
+    const uploaded = 'mixed-port: 9090\nrules: []\n';
+    final previousPicker = FilePickerPlatform.instance;
+    FilePickerPlatform.instance = _ProfileFilePicker(
+      file: _PickedProfileFile(Uint8List.fromList(uploaded.codeUnits)),
+    );
+    addTearDown(() => FilePickerPlatform.instance = previousPicker);
+
+    final container = ProviderContainer(
+      overrides: [setupActionProvider.overrideWith(() => _NoopSetupAction())],
+    );
+    addTearDown(container.dispose);
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
+    globalState.container = container;
+    container.read(viewSizeProvider.notifier).value = size;
+
+    final profile = Profile.normal(label: 'local');
+    final file = (await tester.runAsync(() async {
+      final file = await profile.file;
+      return file.writeAsString(saved);
+    }))!;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: TestApp(
+          child: HostScaffold(body: EditProfileView(profile: profile)),
+        ),
+      ),
+    );
+
+    final fileSize = find.text(saved.length.traffic.show);
+    for (var i = 0; i < 40 && fileSize.evaluate().isEmpty; i++) {
+      await settle(tester, 1);
+    }
+    expect(fileSize, findsOne);
+    await rightClick(tester, fileSize);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(currentAppLocalizations.upload));
+    await tester.pumpAndSettle();
+
+    final draftSize = find.text(uploaded.length.traffic.show);
+    expect(draftSize, findsOne);
+    await tester.tap(draftSize);
+    final editor = find.byType(EditorView);
+    String? editorText() => editor.evaluate().isEmpty
+        ? null
+        : tester.state<EditorViewState>(editor).controller?.text;
+    for (var i = 0; i < 40 && editorText() == null; i++) {
+      await settle(tester, 1);
+    }
+    expect(await tester.runAsync(file.readAsString), saved);
+    expect(editorText(), uploaded);
   }, timeout: const Timeout(Duration(seconds: 15)));
 }
