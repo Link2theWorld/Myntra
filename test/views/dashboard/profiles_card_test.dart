@@ -473,6 +473,27 @@ void main() {
     }
   });
 
+  testWidgets('profile details show the expiry of a subscription without a '
+      'traffic quota', (tester) async {
+    await writeAppliedConfig(tester);
+    final expiry = DateTime.now().add(const Duration(days: 30, hours: 1));
+    final timestamp = expiry.millisecondsSinceEpoch ~/ 1000;
+    final info = SubscriptionInfo.formHString('expire=$timestamp');
+    setUpProfiles([_profile(1, type: ProfileType.url, info: info)]);
+    await pumpCard(tester);
+    expect(find.text('30 days left'), findsOneWidget);
+
+    await openDetail(tester);
+
+    Finder inDetails(Finder matching) => find.descendant(
+      of: find.byType(ProfileDetailSheet),
+      matching: matching,
+    );
+    expect(inDetails(find.text('Expiration time')), findsOneWidget);
+    expect(inDetails(find.text(info.expireDate!.show)), findsOneWidget);
+    expect(inDetails(find.byType(SubscriptionInfoView)), findsNothing);
+  }, timeout: const Timeout(Duration(seconds: 15)));
+
   testWidgets('a long script name ends in an ellipsis beside its label', (
     tester,
   ) async {
