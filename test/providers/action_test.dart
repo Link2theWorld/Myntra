@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/app_localizations.dart';
+import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/common/preferences.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/interface.dart';
@@ -18,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:riverpod/riverpod.dart';
 
+import '../helpers/preferences.dart';
 import '../helpers/test_profiles.dart';
 
 class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
@@ -460,6 +463,97 @@ void main() {
 
       expect(coreAction.lifecycleRestartCount, 1);
       expect(setupAction.applyProfileCount, 2);
+    });
+
+    test('starts the Core again for a request that asks to while a restart '
+        'is applying', () async {
+      final container = ProviderContainer(
+        overrides: [
+          coreActionProvider.overrideWith(_TestCoreAction.new),
+          setupActionProvider.overrideWith(_TestSetupAction.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      final coreAction =
+          container.read(coreActionProvider.notifier) as _TestCoreAction;
+      final setupAction =
+          container.read(setupActionProvider.notifier) as _TestSetupAction;
+      final firstApplyStarted = Completer<void>();
+      final firstApplyCompleter = Completer<void>();
+      setupAction.firstApplyStarted = firstApplyStarted;
+      setupAction.firstApplyCompleter = firstApplyCompleter;
+
+      final first = coreAction.restartCore();
+      await firstApplyStarted.future;
+
+      final second = coreAction.restartCore(relaunch: true);
+      firstApplyCompleter.complete();
+      await Future.wait([first, second]);
+
+      expect(coreAction.lifecycleRestartCount, 2);
+      expect(setupAction.applyProfileCount, 2);
+    });
+
+    test('a restart asks again once the Core it launches lost its rights, '
+        'and only then', () async {
+      for (final stillAuthorized in [false, true]) {
+        late _AuthorizationSetupAction setupAction;
+        final container = ProviderContainer(
+          overrides: [
+            setupActionProvider.overrideWith(() {
+              setupAction = _RestartingAuthorizationSetupAction([
+                AuthorizeCode.success,
+              ])..stillAuthorized = stillAuthorized;
+              return setupAction;
+            }),
+            coreActionProvider.overrideWith(_TestCoreAction.new),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.read(setupActionProvider);
+        container.read(authorizedTunEnableProvider.notifier).value =
+            TunAuthorizationState.authorized;
+
+        await container.read(coreActionProvider.notifier).restartCore();
+
+        expect(
+          setupAction.authorizationRequestCount,
+          stillAuthorized ? 0 : 1,
+          reason: 'still authorized: $stillAuthorized',
+        );
+      }
+    });
+
+    test('a restart that finds the Core stale leaves a request already open '
+        'alone', () async {
+      final check = Completer<bool>();
+      final pending = Completer<AuthorizeCode>();
+      late _AuthorizationSetupAction setupAction;
+      final container = ProviderContainer(
+        overrides: [
+          setupActionProvider.overrideWith(() {
+            setupAction = _RestartingAuthorizationSetupAction(
+              [],
+              pending: pending,
+            )..stillAuthorizedCheck = check;
+            return setupAction;
+          }),
+          coreActionProvider.overrideWith(_TestCoreAction.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(setupActionProvider);
+      container.read(authorizedTunEnableProvider.notifier).value =
+          TunAuthorizationState.authorized;
+
+      final restart = container.read(coreActionProvider.notifier).restartCore();
+      final reauthorize = setupAction.reauthorizeCore();
+      check.complete(false);
+      await pumpEventQueue();
+
+      expect(setupAction.authorizationRequestCount, 1);
+      pending.complete(AuthorizeCode.success);
+      await Future.wait([restart, reauthorize]);
     });
 
     test('surfaces a failed restart to its caller as a rejection', () async {
@@ -930,7 +1024,8 @@ void main() {
       expect(await first, isFalse);
     });
 
-    test('a failed authorization leaves tun and system DNS off', () async {
+    test('a failed authorization keeps tun on and asks again only when '
+        'told to', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
       loadAppLocalizations(const Locale('en'));
       late _AuthorizationSetupAction setupAction;
@@ -943,21 +1038,252 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
-      container
-          .read(patchClashConfigProvider.notifier)
-          .update((state) => state.copyWith.tun(enable: true));
       container.read(setupActionProvider);
 
       expect(await setupAction.requestAdmin(true), isTrue);
+      expect(await setupAction.requestAdmin(true), isTrue);
 
-      expect(container.read(patchClashConfigProvider).tun.enable, isFalse);
-      expect(
-        await setupAction.requestAdmin(
-          container.read(patchClashConfigProvider).tun.enable,
-        ),
-        isTrue,
-      );
+      expect(container.read(patchClashConfigProvider).tun.enable, isTrue);
       expect(setupAction.authorizationRequestCount, 1);
+      expect(
+        container.read(authorizedTunEnableProvider),
+        TunAuthorizationState.unauthorized,
+      );
+    });
+
+    test('a desktop Core asks for authorization although the stored tun is '
+        'off, since it opens TUN anyway', () async {
+      late _AuthorizationSetupAction setupAction;
+      late _RestartRecordingCoreAction coreAction;
+      final container = ProviderContainer(
+        overrides: [
+          setupActionProvider.overrideWith(() {
+            setupAction = _AuthorizationSetupAction([AuthorizeCode.success]);
+            return setupAction;
+          }),
+          coreActionProvider.overrideWith(() {
+            coreAction = _RestartRecordingCoreAction();
+            return coreAction;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+      container
+          .read(patchClashConfigProvider.notifier)
+          .update((state) => state.copyWith.tun(enable: false));
+      container.read(setupActionProvider);
+      container.read(coreActionProvider);
+
+      await setupAction.updateConfig();
+
+      expect(setupAction.authorizationRequestCount, 1);
+      expect(coreAction.restartCount, 1);
+    });
+
+    test('a Core that leaves TUN to the setting is not authorized while it '
+        'is off', () async {
+      late _AuthorizationSetupAction setupAction;
+      final container = ProviderContainer(
+        overrides: [
+          setupActionProvider.overrideWith(() {
+            setupAction = _AuthorizationSetupAction([
+              AuthorizeCode.success,
+            ], forcesTun: false);
+            return setupAction;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+      container
+          .read(patchClashConfigProvider.notifier)
+          .update((state) => state.copyWith.tun(enable: false));
+      container.read(setupActionProvider);
+
+      expect(
+        setupAction.needsTun(container.read(patchClashConfigProvider)),
+        isFalse,
+      );
+    });
+
+    group('reauthorizeCore', () {
+      ({
+        ProviderContainer container,
+        _AuthorizationSetupAction setupAction,
+        _RestartRecordingCoreAction coreAction,
+      })
+      refusedOnce(AuthorizeCode retry) {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        loadAppLocalizations(const Locale('en'));
+        late _AuthorizationSetupAction setupAction;
+        late _RestartRecordingCoreAction coreAction;
+        final container = ProviderContainer(
+          overrides: [
+            setupActionProvider.overrideWith(() {
+              setupAction = _AuthorizationSetupAction([
+                AuthorizeCode.error,
+                retry,
+              ]);
+              return setupAction;
+            }),
+            coreActionProvider.overrideWith(() {
+              coreAction = _RestartRecordingCoreAction();
+              return coreAction;
+            }),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.read(setupActionProvider);
+        container.read(coreActionProvider);
+        return (
+          container: container,
+          setupAction: setupAction,
+          coreAction: coreAction,
+        );
+      }
+
+      test('asks again after a refusal and restarts the Core once '
+          'granted', () async {
+        final (:container, :setupAction, :coreAction) = refusedOnce(
+          AuthorizeCode.success,
+        );
+        await setupAction.requestAdmin(true);
+
+        await setupAction.reauthorizeCore();
+
+        expect(setupAction.authorizationRequestCount, 2);
+        expect(coreAction.relaunches, [true]);
+        expect(
+          container.read(authorizedTunEnableProvider),
+          TunAuthorizationState.authorized,
+        );
+      });
+
+      test('lifts a block the unprivileged Core held while disconnected, '
+          'and leaves a run its own', () async {
+        for (final running in [false, true]) {
+          final (:container, :setupAction, :coreAction) = refusedOnce(
+            AuthorizeCode.success,
+          );
+          setupAction.running = running;
+          await setupAction.requestAdmin(true);
+
+          await setupAction.reauthorizeCore();
+
+          expect(setupAction.releaseCount, running ? 0 : 1, reason: '$running');
+        }
+      });
+
+      test('lifts the block when only the profile failed, and nothing when '
+          'the Core did not come up', () async {
+        for (final (status, releases) in [
+          (CoreStatus.connected, 1),
+          (CoreStatus.connecting, 0),
+          (CoreStatus.disconnected, 0),
+        ]) {
+          final (:container, :setupAction, :coreAction) = refusedOnce(
+            AuthorizeCode.success,
+          );
+          coreAction
+            ..restartResult = false
+            ..statusAfter = status;
+          await setupAction.requestAdmin(true);
+
+          await setupAction.reauthorizeCore();
+
+          expect(setupAction.releaseCount, releases, reason: '$status');
+        }
+      });
+
+      test('settles a resume owed since an update once the Core is '
+          'privileged', () async {
+        addTearDown(mockPreferences);
+        for (final (running, guard, owed) in [
+          (false, GuardState.off, false),
+          (true, GuardState.protected, false),
+          (true, GuardState.exposed, true),
+        ]) {
+          await mockPreferences({resumeAfterUpdateKey: true});
+          final (:container, :setupAction, :coreAction) = refusedOnce(
+            AuthorizeCode.success,
+          );
+          setupAction
+            ..running = running
+            ..guard = guard;
+          await setupAction.requestAdmin(true);
+
+          await setupAction.reauthorizeCore();
+
+          expect(
+            await preferences.hasResumeAfterUpdate(),
+            owed,
+            reason: 'running $running, $guard',
+          );
+        }
+      });
+
+      test('keeps a resume owed when refused again', () async {
+        await mockPreferences({resumeAfterUpdateKey: true});
+        addTearDown(mockPreferences);
+        final (:container, :setupAction, :coreAction) = refusedOnce(
+          AuthorizeCode.error,
+        );
+        await setupAction.requestAdmin(true);
+
+        await setupAction.reauthorizeCore();
+
+        expect(await preferences.hasResumeAfterUpdate(), isTrue);
+      });
+
+      test('restarts onto a Core that was already installed', () async {
+        final (:container, :setupAction, :coreAction) = refusedOnce(
+          AuthorizeCode.none,
+        );
+        await setupAction.requestAdmin(true);
+
+        await setupAction.reauthorizeCore();
+
+        expect(coreAction.restartCount, 1);
+      });
+
+      test('leaves the Core alone when refused again', () async {
+        final (:container, :setupAction, :coreAction) = refusedOnce(
+          AuthorizeCode.error,
+        );
+        await setupAction.requestAdmin(true);
+
+        await setupAction.reauthorizeCore();
+
+        expect(setupAction.authorizationRequestCount, 2);
+        expect(coreAction.restartCount, 0);
+        expect(setupAction.releaseCount, 0);
+        expect(
+          container.read(authorizedTunEnableProvider),
+          TunAuthorizationState.unauthorized,
+        );
+      });
+
+      test('does not ask twice while a request is open', () async {
+        final pending = Completer<AuthorizeCode>();
+        late _AuthorizationSetupAction setupAction;
+        final container = ProviderContainer(
+          overrides: [
+            setupActionProvider.overrideWith(() {
+              setupAction = _AuthorizationSetupAction([], pending: pending);
+              return setupAction;
+            }),
+            coreActionProvider.overrideWith(_RestartRecordingCoreAction.new),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.read(setupActionProvider);
+
+        final first = setupAction.requestAdmin(true);
+        await setupAction.reauthorizeCore();
+
+        expect(setupAction.authorizationRequestCount, 1);
+        pending.complete(AuthorizeCode.none);
+        await first;
+      });
     });
   });
 }
@@ -1047,19 +1373,23 @@ const _restartResult = CoreLifecycleResult(
 );
 
 class _RestartRecordingCoreAction extends CoreAction {
-  int restartCount = 0;
+  final relaunches = <bool>[];
   bool restartResult = true;
+  CoreStatus statusAfter = CoreStatus.connected;
+
+  int get restartCount => relaunches.length;
 
   @override
-  Future<bool> restartCore() async {
-    restartCount++;
+  Future<bool> restartCore({bool relaunch = false}) async {
+    relaunches.add(relaunch);
+    ref.read(coreStatusProvider.notifier).value = statusAfter;
     return restartResult;
   }
 }
 
 class _FailingRestartCoreAction extends CoreAction {
   @override
-  Future<bool> restartCore() async {
+  Future<bool> restartCore({bool relaunch = false}) async {
     throw _restartFailure;
   }
 }
@@ -1069,9 +1399,37 @@ final _restartFailure = Exception('restart failed');
 class _AuthorizationSetupAction extends SetupAction {
   final List<AuthorizeCode> authorizationResults;
   final Completer<AuthorizeCode>? pending;
+  final bool forcesTun;
   int authorizationRequestCount = 0;
+  int releaseCount = 0;
+  bool running = false;
+  bool stillAuthorized = true;
+  Completer<bool>? stillAuthorizedCheck;
+  GuardState guard = GuardState.protected;
 
-  _AuthorizationSetupAction(this.authorizationResults, {this.pending});
+  _AuthorizationSetupAction(
+    this.authorizationResults, {
+    this.pending,
+    this.forcesTun = true,
+  });
+
+  @override
+  bool get coreForcesTun => forcesTun;
+
+  @override
+  bool get wantsRunning => running;
+
+  @override
+  Future<void> releaseKillSwitch() async {
+    releaseCount++;
+  }
+
+  @override
+  Future<bool> coreStillAuthorized() async =>
+      stillAuthorizedCheck?.future ?? stillAuthorized;
+
+  @override
+  Future<GuardState> guardState() async => guard;
 
   @override
   Future<AuthorizeCode> authorizeCore() async {
@@ -1082,6 +1440,20 @@ class _AuthorizationSetupAction extends SetupAction {
     }
     return authorizationResults[index];
   }
+}
+
+class _RestartingAuthorizationSetupAction extends _AuthorizationSetupAction {
+  _RestartingAuthorizationSetupAction(
+    super.authorizationResults, {
+    super.pending,
+  });
+
+  @override
+  Future<bool> applyProfile({
+    bool silence = false,
+    bool force = false,
+    Future<void> Function()? preloadInvoke,
+  }) async => true;
 }
 
 /// Hands off to a Core restart as `_setupConfig` does once TUN was just
@@ -1095,7 +1467,7 @@ class _HandoffSetupAction extends _AuthorizationSetupAction {
     bool force = false,
     Future<void> Function()? preloadInvoke,
   }) async {
-    if (!await requestAdmin(ref.read(patchClashConfigProvider).tun.enable)) {
+    if (!await requestAdmin(needsTun(ref.read(patchClashConfigProvider)))) {
       return ref.read(coreActionProvider.notifier).restartCore();
     }
     return true;

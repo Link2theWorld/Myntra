@@ -92,7 +92,7 @@ class Migration {
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 6;
+  static const upgradeVersion = 7;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
     1: _resetThemeColors,
@@ -101,6 +101,7 @@ class Migration {
     4: _turnOffSidebarBlur,
     5: _fixFormerDefaultHosts,
     6: _replayTipsForTheLanBlock,
+    7: _turnTunBackOn,
   };
 
   static const _unset = Object();
@@ -295,6 +296,13 @@ Config _replayTipsForTheLanBlock(Config config) => system.isDesktop
     ? config.copyWith(
         appSettingProps: config.appSettingProps.copyWith(homeTipsShown: false),
       )
+    : config;
+
+// A refused TUN authorization once saved TUN off, which skipped every later
+// authorization although the desktop Core opens TUN whatever it says.
+Config _turnTunBackOn(Config config) =>
+    system.isDesktop && !config.patchClashConfig.tun.enable
+    ? config.copyWith.patchClashConfig.tun(enable: true)
     : config;
 
 bool _isV0(Map<String, Object?>? configMap) =>

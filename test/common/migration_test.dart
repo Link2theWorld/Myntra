@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/migration.dart';
+import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -436,6 +437,26 @@ void main() {
 
         expect(await upgrade(5), isFalse);
         expect(await upgrade(6), isTrue);
+      });
+
+      test('turns TUN back on once, which a refused authorization saved '
+          'off', () async {
+        Future<bool> upgrade(int from) async {
+          final configMap = _createConfigMap();
+          ((configMap['patchClashConfig']! as Map<String, Object?>)['tun']!
+                  as Map<String, Object?>)['enable'] =
+              false;
+          final store = _FakeMigrationStore(
+            configMap: configMap,
+            version: Migration.currentVersion,
+            upgradeVersion: from,
+          );
+          final config = await Migration(store: store).run();
+          return config.patchClashConfig.tun.enable;
+        }
+
+        expect(await upgrade(6), system.isDesktop);
+        expect(await upgrade(7), isFalse);
       });
 
       test('a new install only records it', () async {

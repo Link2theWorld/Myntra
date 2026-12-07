@@ -23,20 +23,25 @@ abstract interface class DesktopCoreLauncherResolver {
   Future<CoreProcessLauncher> resolve();
 }
 
+typedef CorePathResolver = Future<String> Function();
+
 final class DirectCoreLauncher implements CoreProcessLauncher {
   final CoreProcessStarter _startProcess;
-  final String corePath;
+  final CorePathResolver _corePath;
 
-  DirectCoreLauncher({CoreProcessStarter? startProcess, String? corePath})
-    : _startProcess = startProcess ?? Process.start,
-      corePath = corePath ?? appPath.corePath;
+  /// [corePath] runs on every start, since authorizing can move the Core.
+  DirectCoreLauncher({
+    CoreProcessStarter? startProcess,
+    CorePathResolver? corePath,
+  }) : _startProcess = startProcess ?? Process.start,
+       _corePath = corePath ?? (() async => appPath.corePath);
 
   @override
   Future<CoreProcessLease> start({
     required String sessionId,
     required String address,
   }) async {
-    final process = await _startProcess(corePath, [address]);
+    final process = await _startProcess(await _corePath(), [address]);
     process.stdout.listen((_) {});
     process.stderr.listen((data) {
       final error = utf8.decode(data);

@@ -6,6 +6,7 @@ class CoreAction extends _$CoreAction {
 
   int _requestedRestartRevision = 0;
   Future<bool>? _restartOperation;
+  var _relaunchRequested = false;
 
   @override
   void build() {}
@@ -180,10 +181,13 @@ class CoreAction extends _$CoreAction {
     await _core.crash();
   }
 
-  Future<bool> restartCore() {
+  /// [relaunch] starts the Core process again even when this joins a restart
+  /// past that step, since an authorization can move the Core it launches.
+  Future<bool> restartCore({bool relaunch = false}) {
     _requestedRestartRevision++;
     final activeOperation = _restartOperation;
     if (activeOperation != null) {
+      _relaunchRequested |= relaunch;
       return activeOperation;
     }
 
@@ -198,14 +202,18 @@ class CoreAction extends _$CoreAction {
     try {
       ref.read(coreStatusProvider.notifier).value = CoreStatus.connecting;
       authorizedNow = await setup._authorizeTunBeforeRestart();
-      final result = await restartLifecycle();
-      if (!await _applyLifecycleResult(result, statusFirst: true)) {
-        return false;
-      }
-
+      _relaunchRequested = true;
       var appliedRevision = 0;
       var applied = true;
-      while (appliedRevision < _requestedRestartRevision) {
+      while (_relaunchRequested ||
+          appliedRevision < _requestedRestartRevision) {
+        if (_relaunchRequested) {
+          _relaunchRequested = false;
+          final result = await restartLifecycle();
+          if (!await _applyLifecycleResult(result, statusFirst: true)) {
+            return false;
+          }
+        }
         final revision = _requestedRestartRevision;
         if (ref.read(setupActionProvider.notifier).wantsRunning) {
           applied = await ref

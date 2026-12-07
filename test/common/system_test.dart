@@ -299,16 +299,198 @@ void main() {
     },
     skip: system.hasHelperService
         ? 'the Helper probe replaces stat here'
+        : system.isMacOS
+        ? 'macOS checks the installed copy'
         : false,
   );
 
-  group('elevation shells', () {
-    test('macOS hands the Core to the admin group and nobody else', () {
-      expect(
-        System.macOSElevationShell('/Apps/Fl Clash/core'),
-        "chown root:admin '/Apps/Fl Clash/core' && "
-        "chmod 4750 '/Apps/Fl Clash/core'",
+  const rootDirs =
+      '0 755 Directory\n0 755 Directory\n0 755 Directory\n'
+      '0 755 Directory\n0 755 Directory\n';
+  const copyStat = 'stat -f %Su:%Sg %Sp ${System.macOSInstalledCore}';
+
+  group('macOSCoreInstalled', () {
+    const bundled = '/Applications/My App.app/Contents/MacOS/MyntraCore';
+
+    void installed({
+      String stat = 'root:admin -rwsr-x---',
+      String dirs = rootDirs,
+      String source = bundled,
+      int cmp = 0,
+    }) {
+      processes
+        ..stub(copyStat, stat)
+        ..stub('stat', dirs)
+        ..stub('cat', source)
+        ..stub('cmp', '', exitCode: cmp);
+    }
+
+    test(
+      'trusts a root copy that records and matches this app\'s Core',
+      () async {
+        installed();
+
+        expect(await system.macOSCoreInstalled(bundled), isTrue);
+        expect(processes.argumentsFor('stat').last, System.macOSInstalledCore);
+        expect(processes.argumentsFor('cmp'), [
+          '-s',
+          bundled,
+          System.macOSInstalledCore,
+        ]);
+      },
+    );
+
+    test(
+      'refuses a copy that is not setuid root for the admin group',
+      () async {
+        installed(stat: 'root:admin -rwsr-xr-x');
+
+        expect(await system.macOSCoreInstalled(bundled), isFalse);
+        expect(processes.ran('cmp'), isFalse);
+      },
+    );
+
+    test('refuses a copy installed for another app', () async {
+      installed(source: '/Users/a/Debug/Myntra.app/Contents/MacOS/MyntraCore');
+
+      expect(await system.macOSCoreInstalled(bundled), isFalse);
+      expect(processes.ran('cmp'), isFalse);
+    });
+
+    test('refuses a copy an update left behind', () async {
+      installed(cmp: 1);
+
+      expect(await system.macOSCoreInstalled(bundled), isFalse);
+    });
+
+    test('reads a missing copy as not installed', () async {
+      installed(stat: '');
+
+      expect(await system.macOSCoreInstalled(bundled), isFalse);
+    });
+
+    test('checks every directory above the copy', () async {
+      installed();
+
+      await system.macOSCoreInstalled(bundled);
+
+      expect(processes.runs[1].arguments, [
+        '-f',
+        '%u %OLp %HT',
+        macOSInstalledCoreDir,
+        '/Library/Application Support/Myntra',
+        '/Library/Application Support',
+        '/Library',
+        '/',
+      ]);
+    });
+
+    test('refuses a copy under a directory another account can write, which '
+        'the Core would refuse too', () async {
+      installed(
+        dirs: rootDirs.replaceFirst('0 755 Directory', '0 775 Directory'),
       );
+
+      expect(await system.macOSCoreInstalled(bundled), isFalse);
+      expect(processes.ran('cmp'), isFalse);
+    });
+
+    test('refuses a copy under a link or a directory root does not own', () {
+      for (final line in [
+        '0 755 Symbolic Link',
+        '501 755 Directory',
+        '0 x Directory',
+      ]) {
+        expect(
+          System.isRootOnlyDirsOutput(
+            rootDirs.replaceFirst('0 755 Directory', line),
+          ),
+          isFalse,
+          reason: line,
+        );
+      }
+      expect(System.isRootOnlyDirsOutput('0 755 Directory\n'), isFalse);
+      expect(System.isRootOnlyDirsOutput(rootDirs), isTrue);
+    });
+  });
+
+  group('macOSLaunchPath', () {
+    const bundled = '/Applications/Myntra.app/Contents/MacOS/MyntraCore';
+
+    test('runs the installed copy while it matches this app', () async {
+      processes
+        ..stub(copyStat, 'root:admin -rwsr-x---')
+        ..stub('stat', rootDirs)
+        ..stub('cat', bundled);
+
+      expect(await system.macOSLaunchPath(bundled), System.macOSInstalledCore);
+    });
+
+    test('runs the bundled Core once an update replaced it', () async {
+      processes
+        ..stub(copyStat, 'root:admin -rwsr-x---')
+        ..stub('stat', rootDirs)
+        ..stub('cat', bundled)
+        ..stub('cmp', '', exitCode: 1);
+
+      expect(await system.macOSLaunchPath(bundled), bundled);
+    });
+  });
+
+  test('the installed Core sits where the Core looks for it', () {
+    final go = File('core/killswitch/bundled_darwin.go').readAsStringSync();
+
+    expect(go, contains('"${System.macOSInstalledCore}"'));
+    expect(go, contains('"$macOSInstalledCoreDir/source"'));
+  });
+
+  group('elevation shells', () {
+    test('macOS installs a copy for the admin group and nobody else', () {
+      final shell = System.macOSInstallShell('/Apps/Fl Clash/core');
+
+      expect(
+        shell,
+        contains(
+          "cd '/Library/Application Support/Myntra/Core' && "
+          'chown root:wheel . .. && chmod 755 . .. && ',
+        ),
+      );
+      expect(shell, contains("cp -X '/Apps/Fl Clash/core' MyntraCore.new && "));
+      expect(
+        shell,
+        contains(
+          'chown root:admin MyntraCore.new && chmod 4750 MyntraCore.new',
+        ),
+      );
+      expect(shell, contains("printf %s '/Apps/Fl Clash/core' > source.new"));
+      expect(
+        shell,
+        endsWith(
+          '{ [ ! -e MyntraCore ] || chmod 0 MyntraCore; } && '
+          'mv -f MyntraCore.new MyntraCore',
+        ),
+      );
+      expect(shell, isNot(contains(' -R ')));
+    });
+
+    test('macOS never changes the app it copies the Core from', () {
+      final steps = System.macOSInstallShell(
+        '/Apps/Fl Clash/core',
+      ).split(' && ');
+
+      expect(steps.where((step) => step.contains('/Apps')), [
+        "cp -X '/Apps/Fl Clash/core' MyntraCore.new",
+        "printf %s '/Apps/Fl Clash/core' > source.new",
+      ]);
+      for (final step in steps.where(
+        (step) => step.startsWith('chown ') || step.startsWith('chmod '),
+      )) {
+        expect(
+          step.split(' ').skip(2).join(' '),
+          isIn(['MyntraCore.new', '. ..']),
+          reason: step,
+        );
+      }
     });
 
     test('Linux hands the Core to the requesting user\'s group', () {
@@ -324,7 +506,7 @@ void main() {
 
     test('neither leaves execute to others', () {
       for (final shell in [
-        System.macOSElevationShell('/core'),
+        System.macOSInstallShell('/core'),
         System.linuxElevationShell('/core'),
       ]) {
         expect(shell, isNot(contains('+sx')));
@@ -348,21 +530,84 @@ void main() {
     );
   });
 
-  group('authorizeCore on macOS', () {
+  test('the macOS install asks with the prompt it is given', () {
+    expect(
+      System.macOSInstallScript('/core', 'Enter the "admin" password'),
+      allOf(
+        startsWith('do shell script "umask 022 && '),
+        endsWith(
+          r'with prompt "Enter the \"admin\" password" '
+          'with administrator privileges',
+        ),
+      ),
+    );
+  });
+
+  group('installMacOSCore', () {
+    const bundled = '/Applications/Myntra.app/Contents/MacOS/MyntraCore';
+
     test('refuses an account outside the admin group', () async {
       processes.stub('id', 'alice staff everyone');
 
-      expect(await system.authorizeCore(), AuthorizeCode.error);
+      expect(
+        await system.installMacOSCore(bundled, 'prompt'),
+        AuthorizeCode.notAdmin,
+      );
       expect(processes.ran('osascript'), isFalse);
     });
 
-    test('elevates the Core for an admin account', () async {
+    test('refuses an app run from a disk image or translocated', () async {
       processes.stub('id', 'alice staff admin');
 
-      expect(await system.authorizeCore(), AuthorizeCode.success);
+      for (final core in [
+        '/Volumes/Myntra/Myntra.app/Contents/MacOS/MyntraCore',
+        '/private/var/folders/x/T/AppTranslocation/0A/d/Myntra.app/MyntraCore',
+      ]) {
+        expect(
+          await system.installMacOSCore(core, 'prompt'),
+          AuthorizeCode.notInApplications,
+          reason: core,
+        );
+      }
+      expect(processes.ran('osascript'), isFalse);
+    });
+
+    test('installs the Core for an admin account', () async {
+      processes
+        ..stub('id', 'alice staff admin')
+        ..stub(copyStat, 'root:admin -rwsr-x---')
+        ..stub('stat', rootDirs)
+        ..stub('cat', bundled);
+
+      expect(
+        await system.installMacOSCore(bundled, 'prompt'),
+        AuthorizeCode.success,
+      );
       expect(processes.argumentsFor('osascript').last, contains('chmod 4750'));
     });
-  }, skip: system.isMacOS ? false : 'macOS only');
+
+    test('reports a declined password', () async {
+      processes
+        ..stub('id', 'alice staff admin')
+        ..stub('osascript', '', exitCode: 1);
+
+      expect(
+        await system.installMacOSCore(bundled, 'prompt'),
+        AuthorizeCode.error,
+      );
+    });
+
+    test('reports a copy that did not land', () async {
+      processes
+        ..stub('id', 'alice staff admin')
+        ..stub('stat', 'alice:staff -rwxr-xr-x');
+
+      expect(
+        await system.installMacOSCore(bundled, 'prompt'),
+        AuthorizeCode.error,
+      );
+    });
+  });
 
   group('Windows installArguments', () {
     test('names this process as the account the Helper serves', () {

@@ -2167,7 +2167,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get tunAuthorizationFailed =>
-      'Не удалось получить права для TUN, поэтому он выключен.';
+      'У ядра Myntra нет прав администратора, поэтому защита не работает. Нажмите, чтобы разрешить снова.';
 
   @override
   String get sudoPasswordTitle => 'Введите пароль для sudo';
@@ -4366,11 +4366,30 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get strictModeUnavailable =>
-      'Для строгого режима ядро Myntra должно работать с правами администратора. Подключитесь один раз, чтобы выдать разрешение, и попробуйте снова.';
+      'Строгому режиму нужны права администратора у ядра Myntra. Нажмите, чтобы выдать их, затем снова включите строгий режим.';
 
   @override
   String get strictModeOffAdminPrompt =>
       'Чтобы выключить строгий режим, Myntra нужен пароль администратора.';
+
+  @override
+  String get coreAuthorizePrompt =>
+      'Чтобы аварийный выключатель защищал этот Mac, Myntra нужен пароль администратора.';
+
+  @override
+  String get reauthorizeCore => 'Разрешить снова';
+
+  @override
+  String get coreNotAuthorized =>
+      'У ядра Myntra нет прав администратора. Нажмите «Разрешить снова» и следуйте подсказке системы.';
+
+  @override
+  String get coreNeedsAdminAccount =>
+      'Для защиты нужна учётная запись администратора. Сделайте эту учётную запись администратором или войдите как администратор, затем закройте Myntra и откройте снова.';
+
+  @override
+  String get coreNeedsApplicationsFolder =>
+      'Закройте Myntra, переместите её в папку «Программы» и откройте оттуда, чтобы она могла защищать этот Mac.';
 
   @override
   String get allowDirectAdminPrompt =>

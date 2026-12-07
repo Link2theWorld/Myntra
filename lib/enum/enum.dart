@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:fl_clash/common/context.dart';
 import 'package:fl_clash/common/system.dart';
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -447,9 +448,44 @@ enum EditorFontSize {
   const EditorFontSize(this.value);
 }
 
-enum AuthorizeCode { none, success, error }
+enum AuthorizeCode {
+  none,
+  success,
+  error,
+  notAdmin,
+  notInApplications,
+  unavailable,
+}
 
-enum TunAuthorizationState { none, authorized, unauthorized }
+enum TunAuthorizationState {
+  none,
+  authorized,
+  unauthorized,
+  notAdmin,
+  notInApplications,
+  unavailable,
+}
+
+extension TunAuthorizationStateExt on TunAuthorizationState {
+  bool get canAskAgain => switch (this) {
+    TunAuthorizationState.none ||
+    TunAuthorizationState.authorized ||
+    TunAuthorizationState.unauthorized => true,
+    TunAuthorizationState.notAdmin ||
+    TunAuthorizationState.notInApplications ||
+    TunAuthorizationState.unavailable => false,
+  };
+
+  /// What no password can fix and the user has to change first.
+  String? blocker(AppLocalizations appLocalizations) => switch (this) {
+    TunAuthorizationState.notAdmin => appLocalizations.coreNeedsAdminAccount,
+    TunAuthorizationState.notInApplications =>
+      appLocalizations.coreNeedsApplicationsFolder,
+    TunAuthorizationState.unavailable when system.hasHelperService =>
+      appLocalizations.helperCorruptTip,
+    _ => null,
+  };
+}
 
 enum FunctionTag {
   updateConfig,

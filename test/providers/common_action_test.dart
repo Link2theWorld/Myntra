@@ -11,6 +11,9 @@ import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show UncontrolledProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -18,6 +21,7 @@ import 'package:riverpod/misc.dart' show Override;
 import 'package:riverpod/riverpod.dart';
 
 import '../helpers/preferences.dart';
+import '../helpers/test_app.dart';
 
 class MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
 
@@ -55,12 +59,16 @@ class _StrictSystemAction extends SystemAction {
 
 class _RecordingSetupAction extends SetupAction {
   final runs = <bool>[];
+  var reauthorizations = 0;
 
   @override
   Future<bool> setRunning(bool running, {bool initialize = false}) async {
     runs.add(running);
     return true;
   }
+
+  @override
+  Future<void> reauthorizeCore() async => reauthorizations++;
 }
 
 class _StrictCommonAction extends CommonAction {
@@ -466,6 +474,76 @@ void main() {
       ]);
       expect(container.read(strictModeProvider), isTrue);
       expect(container.read(appSettingProvider).protectionPaused, isFalse);
+    });
+
+    void refuseStrict() {
+      when(() => core.setLanAllowList(const [])).thenAnswer((_) async {});
+      when(
+        () => core.setGuardStrict(true),
+      ).thenThrow(StateError('pfctl: /dev/pf: Permission denied'));
+      when(core.getGuardStatus).thenAnswer((_) async => const GuardStatus());
+    }
+
+    test('a strict mode the Core cannot hold says why', () async {
+      loadAppLocalizations(const Locale('en'));
+      final banners = <String>[];
+      final print = debugPrint;
+      debugPrint = (message, {wrapWidth}) {
+        const prefix = '[APP] banner: ';
+        if (message != null && message.startsWith(prefix)) {
+          banners.add(message.substring(prefix.length));
+        }
+      };
+      addTearDown(() => debugPrint = print);
+      refuseStrict();
+
+      for (final (state, banner) in [
+        (
+          TunAuthorizationState.unauthorized,
+          currentAppLocalizations.strictModeUnavailable,
+        ),
+        (
+          TunAuthorizationState.notAdmin,
+          currentAppLocalizations.coreNeedsAdminAccount,
+        ),
+      ]) {
+        banners.clear();
+        final container = strictContainer(
+          running: false,
+          common: _StrictCommonAction(),
+        );
+        container.read(authorizedTunEnableProvider.notifier).value = state;
+
+        await container.read(commonActionProvider.notifier).setStrictMode(true);
+
+        expect(banners, [banner], reason: '$state');
+      }
+    });
+
+    testWidgets('the strict mode banner authorizes the Core again', (
+      tester,
+    ) async {
+      loadAppLocalizations(const Locale('en'));
+      refuseStrict();
+      final container = strictContainer(
+        running: false,
+        common: _StrictCommonAction(),
+      );
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: SizedBox.shrink()),
+        ),
+      );
+
+      await container.read(commonActionProvider.notifier).setStrictMode(true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(
+        find.text(currentAppLocalizations.strictModeUnavailable),
+      );
+
+      expect(setupAction.reauthorizations, 1);
     });
   });
 

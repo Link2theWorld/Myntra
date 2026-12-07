@@ -59,6 +59,7 @@ class SetupAction extends _$SetupAction {
   _SetupInputs? _appliedInputs;
   var _lastPushDuration = Duration.zero;
   var _pendingForceApply = false;
+  var _authorizing = false;
 
   @override
   void build() {
@@ -442,7 +443,7 @@ class SetupAction extends _$SetupAction {
   Future<void> updateConfig() async {
     await globalState.safeRun(() async {
       final patchConfig = ref.read(patchClashConfigProvider);
-      final shouldContinueSetup = await requestAdmin(patchConfig.tun.enable);
+      final shouldContinueSetup = await requestAdmin(needsTun(patchConfig));
       if (!shouldContinueSetup) {
         await _restartCoreAfterAuthorization();
         return;
@@ -578,7 +579,9 @@ class SetupAction extends _$SetupAction {
 
   Future<bool> _restartCoreAfterAuthorization() async {
     try {
-      return await ref.read(coreActionProvider.notifier).restartCore();
+      return await ref
+          .read(coreActionProvider.notifier)
+          .restartCore(relaunch: true);
     } catch (_) {
       _forgetTunAuthorization();
       rethrow;
@@ -589,8 +592,19 @@ class SetupAction extends _$SetupAction {
   /// the apply inside the restart must not hand off to the restart it runs in.
   /// Returns whether it was granted now.
   Future<bool> _authorizeTunBeforeRestart() async {
-    return !await requestAdmin(ref.read(patchClashConfigProvider).tun.enable);
+    bool authorized() =>
+        ref.read(authorizedTunEnableProvider) ==
+        TunAuthorizationState.authorized;
+    if (authorized() && !await coreStillAuthorized() && authorized()) {
+      _forgetTunAuthorization();
+    }
+    return !await requestAdmin(needsTun(ref.read(patchClashConfigProvider)));
   }
+
+  /// Another build can replace the macOS copy, which the launch then skips.
+  @protected
+  Future<bool> coreStillAuthorized() async =>
+      !system.isMacOS || await system.checkIsAdmin();
 
   void _forgetTunAuthorization() {
     ref.read(authorizedTunEnableProvider.notifier).value =
@@ -798,7 +812,7 @@ class SetupAction extends _$SetupAction {
         TunAuthorizationState.authorized;
     return patchConfig.copyWith(
       tun: patchConfig.tun.copyWith(
-        enable: patchConfig.tun.enable && authorized,
+        enable: needsTun(patchConfig) && authorized,
       ),
       externalController: patchConfig.secret.isEmpty
           ? ExternalControllerStatus.close
@@ -808,7 +822,38 @@ class SetupAction extends _$SetupAction {
 
   @protected
   Future<AuthorizeCode> authorizeCore() {
-    return system.authorizeCore();
+    return system.authorizeCore(
+      prompt: currentAppLocalizations.coreAuthorizePrompt,
+    );
+  }
+
+  /// The desktop Core opens TUN whatever the setting says (`core/lockdown.go`).
+  @protected
+  bool get coreForcesTun => system.isDesktop;
+
+  @visibleForTesting
+  bool needsTun(PatchClashConfig patchConfig) =>
+      coreForcesTun || patchConfig.tun.enable;
+
+  Future<void> reauthorizeCore() async {
+    if (ref.read(safeModeProvider) || _authorizing) return;
+    await globalState.safeRun(() async {
+      _forgetTunAuthorization();
+      await requestAdmin(needsTun(ref.read(patchClashConfigProvider)));
+      if (ref.read(authorizedTunEnableProvider) !=
+          TunAuthorizationState.authorized) {
+        return;
+      }
+      await _restartCoreAfterAuthorization();
+      // A profile that fails to apply leaves the Core privileged all the same.
+      if (ref.read(coreStatusProvider) != CoreStatus.connected) return;
+      if (system.isDesktop && !wantsRunning) {
+        await releaseKillSwitch();
+      } else if (await guardState() != GuardState.protected) {
+        return;
+      }
+      await preferences.clearResumeAfterUpdate();
+    });
   }
 
   @visibleForTesting
@@ -826,7 +871,16 @@ class SetupAction extends _$SetupAction {
     );
     authorizationNotifier.value = TunAuthorizationState.unauthorized;
 
-    final code = await authorizeCore();
+    final AuthorizeCode code;
+    _authorizing = true;
+    try {
+      code = await authorizeCore();
+    } catch (_) {
+      authorizationNotifier.value = TunAuthorizationState.none;
+      rethrow;
+    } finally {
+      _authorizing = false;
+    }
 
     switch (code) {
       case AuthorizeCode.success:
@@ -836,16 +890,25 @@ class SetupAction extends _$SetupAction {
         authorizationNotifier.value = TunAuthorizationState.authorized;
         return true;
       case AuthorizeCode.error:
-        authorizationNotifier.value = TunAuthorizationState.none;
-        if (!await preferences.hasResumeAfterUpdate()) {
-          ref
-              .read(patchClashConfigProvider.notifier)
-              .update((state) => state.copyWith.tun(enable: false));
-        }
         dialogs.showBanner(
           currentAppLocalizations.tunAuthorizationFailed,
           level: BannerLevel.error,
+          onTap: () => unawaited(reauthorizeCore()),
         );
+        return true;
+      case AuthorizeCode.notAdmin ||
+          AuthorizeCode.notInApplications ||
+          AuthorizeCode.unavailable:
+        final state = switch (code) {
+          AuthorizeCode.notAdmin => TunAuthorizationState.notAdmin,
+          AuthorizeCode.notInApplications =>
+            TunAuthorizationState.notInApplications,
+          _ => TunAuthorizationState.unavailable,
+        };
+        authorizationNotifier.value = state;
+        if (state.blocker(currentAppLocalizations) case final reason?) {
+          dialogs.showBanner(reason, level: BannerLevel.error);
+        }
         return true;
     }
   }
@@ -886,7 +949,7 @@ class SetupAction extends _$SetupAction {
     }
     commonPrint.log('setup ===> ${profile?.realLabel}');
     final patchConfig = ref.read(patchClashConfigProvider);
-    final shouldContinueSetup = await requestAdmin(patchConfig.tun.enable);
+    final shouldContinueSetup = await requestAdmin(needsTun(patchConfig));
     if (!shouldContinueSetup) {
       return _SetupTaskResult.handoffToCoreRestart;
     }

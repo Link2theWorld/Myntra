@@ -18,6 +18,8 @@ import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show UncontrolledProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -27,6 +29,7 @@ import 'package:yaml/yaml.dart';
 
 import '../helpers/app_paths.dart';
 import '../helpers/preferences.dart';
+import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 
 class _MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
@@ -103,9 +106,13 @@ class TestSetupAction extends SetupAction {
   int killSwitchReleases = 0;
   int protectionSyncs = 0;
   GuardState guard = GuardState.protected;
+  int reauthorizations = 0;
 
   @override
   Future<void> releaseKillSwitch() async => killSwitchReleases++;
+
+  @override
+  Future<void> reauthorizeCore() async => reauthorizations++;
 
   @override
   Future<void> syncProtectionPaused() async => protectionSyncs++;
@@ -120,9 +127,12 @@ class TestSetupAction extends SetupAction {
   @override
   Duration get minApplyDebounce => const Duration(milliseconds: 100);
 
+  Error? authorizeError;
+
   @override
   Future<AuthorizeCode> authorizeCore() async {
     authorizeCalls++;
+    if (authorizeError case final error?) throw error;
     return authorizeResult;
   }
 
@@ -1048,43 +1058,120 @@ void main() {
       );
     });
 
-    test('a failed authorization turns tun off and asks again on the next '
-        'enable', () async {
+    test('a failed authorization keeps tun on and is not asked again in the '
+        'session', () async {
       loadAppLocalizations(const Locale('en'));
-      container
-          .read(patchClashConfigProvider.notifier)
-          .update((state) => state.copyWith.tun(enable: true));
-      action.authorizeResult = AuthorizeCode.error;
-
-      expect(await action.requestAdmin(true), isTrue);
-      expect(container.read(patchClashConfigProvider).tun.enable, isFalse);
-      expect(
-        container.read(authorizedTunEnableProvider),
-        TunAuthorizationState.none,
-      );
-
-      action.authorizeResult = AuthorizeCode.success;
-
-      expect(await action.requestAdmin(true), isFalse);
-      expect(action.authorizeCalls, 2);
-    });
-
-    test('a refused password keeps tun on while an update block is held, so '
-        'the next start asks again', () async {
-      loadAppLocalizations(const Locale('en'));
-      await mockPreferences({resumeAfterUpdateKey: true});
-      addTearDown(mockPreferences);
-      container
-          .read(patchClashConfigProvider.notifier)
-          .update((state) => state.copyWith.tun(enable: true));
       action.authorizeResult = AuthorizeCode.error;
 
       expect(await action.requestAdmin(true), isTrue);
       expect(container.read(patchClashConfigProvider).tun.enable, isTrue);
       expect(
         container.read(authorizedTunEnableProvider),
+        TunAuthorizationState.unauthorized,
+      );
+
+      action.authorizeResult = AuthorizeCode.success;
+
+      expect(await action.requestAdmin(true), isTrue);
+      expect(action.authorizeCalls, 1);
+    });
+
+    test('an authorization that throws can be asked for again', () async {
+      action.authorizeError = StateError('osascript is gone');
+
+      await expectLater(action.requestAdmin(true), throwsStateError);
+      expect(
+        container.read(authorizedTunEnableProvider),
         TunAuthorizationState.none,
       );
+    });
+
+    test('names what no password can fix instead of offering to ask '
+        'again', () async {
+      loadAppLocalizations(const Locale('en'));
+      final banners = <String>[];
+      final print = debugPrint;
+      debugPrint = (message, {wrapWidth}) {
+        const prefix = '[APP] banner: ';
+        if (message != null && message.startsWith(prefix)) {
+          banners.add(message.substring(prefix.length));
+        }
+      };
+      addTearDown(() => debugPrint = print);
+
+      for (final (code, state, expected) in [
+        (
+          AuthorizeCode.notAdmin,
+          TunAuthorizationState.notAdmin,
+          [currentAppLocalizations.coreNeedsAdminAccount],
+        ),
+        (
+          AuthorizeCode.notInApplications,
+          TunAuthorizationState.notInApplications,
+          [currentAppLocalizations.coreNeedsApplicationsFolder],
+        ),
+        (
+          AuthorizeCode.unavailable,
+          TunAuthorizationState.unavailable,
+          [
+            if (system.hasHelperService)
+              currentAppLocalizations.helperCorruptTip,
+          ],
+        ),
+      ]) {
+        banners.clear();
+        container.read(authorizedTunEnableProvider.notifier).value =
+            TunAuthorizationState.none;
+        action.authorizeResult = code;
+
+        expect(await action.requestAdmin(true), isTrue);
+        expect(container.read(authorizedTunEnableProvider), state);
+        expect(banners, expected, reason: '$code');
+        expect(state.canAskAgain, isFalse);
+      }
+      expect(container.read(patchClashConfigProvider).tun.enable, isTrue);
+    });
+
+    testWidgets('only a refusal a password can answer offers to ask again '
+        'when tapped', (tester) async {
+      loadAppLocalizations(const Locale('en'));
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: SizedBox.shrink()),
+        ),
+      );
+
+      for (final (code, banner, reauthorizations) in [
+        (
+          AuthorizeCode.notAdmin,
+          currentAppLocalizations.coreNeedsAdminAccount,
+          0,
+        ),
+        (
+          AuthorizeCode.notInApplications,
+          currentAppLocalizations.coreNeedsApplicationsFolder,
+          0,
+        ),
+        (
+          AuthorizeCode.error,
+          currentAppLocalizations.tunAuthorizationFailed,
+          1,
+        ),
+      ]) {
+        container.read(authorizedTunEnableProvider.notifier).value =
+            TunAuthorizationState.none;
+        action.authorizeResult = code;
+        await action.requestAdmin(true);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        await tester.tap(find.text(banner));
+
+        expect(action.reauthorizations, reauthorizations, reason: '$code');
+        await tester.pump(const Duration(seconds: 7));
+        await tester.pump(const Duration(milliseconds: 300));
+      }
     });
   });
 

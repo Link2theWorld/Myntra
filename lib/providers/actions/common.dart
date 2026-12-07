@@ -227,9 +227,16 @@ class CommonAction extends _$CommonAction {
           'Turning strict mode on failed: ${compactError(error)}',
           logLevel: LogLevel.warning,
         );
+        final authorization = ref.read(authorizedTunEnableProvider);
         dialogs.showBanner(
-          currentAppLocalizations.strictModeUnavailable,
+          authorization.blocker(currentAppLocalizations) ??
+              currentAppLocalizations.strictModeUnavailable,
           level: BannerLevel.error,
+          onTap: authorization.canAskAgain
+              ? () => unawaited(
+                  ref.read(setupActionProvider.notifier).reauthorizeCore(),
+                )
+              : null,
         );
       }
     } else if (!await strictOffAsAdministrator()) {

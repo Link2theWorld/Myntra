@@ -3993,7 +3993,7 @@ abstract class AppLocalizations {
   /// No description provided for @tunAuthorizationFailed.
   ///
   /// In en, this message translates to:
-  /// **'TUN could not be authorized, so it was turned off.'**
+  /// **'Myntra\'s core has no administrator rights, so protection isn\'t working. Tap to authorize it again.'**
   String get tunAuthorizationFailed;
 
   /// No description provided for @sudoPasswordTitle.
@@ -7659,7 +7659,7 @@ abstract class AppLocalizations {
   /// No description provided for @strictModeUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'Strict mode needs Myntra\'s core running with administrator rights. Connect once to authorize it, then try again.'**
+  /// **'Strict mode needs Myntra\'s core to have administrator rights. Tap to authorize it, then turn strict mode on again.'**
   String get strictModeUnavailable;
 
   /// No description provided for @strictModeOffAdminPrompt.
@@ -7667,6 +7667,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Myntra needs an administrator password to turn strict mode off.'**
   String get strictModeOffAdminPrompt;
+
+  /// No description provided for @coreAuthorizePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Myntra needs an administrator password so its kill switch can protect this Mac.'**
+  String get coreAuthorizePrompt;
+
+  /// No description provided for @reauthorizeCore.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorize again'**
+  String get reauthorizeCore;
+
+  /// No description provided for @coreNotAuthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Myntra\'s core doesn\'t have administrator rights. Choose Authorize again and follow the system prompt.'**
+  String get coreNotAuthorized;
+
+  /// No description provided for @coreNeedsAdminAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Protection needs an administrator account. Make this account an administrator or log in as one, then exit Myntra and open it again.'**
+  String get coreNeedsAdminAccount;
+
+  /// No description provided for @coreNeedsApplicationsFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit Myntra, move it to the Applications folder, then open it from there so it can protect this Mac.'**
+  String get coreNeedsApplicationsFolder;
 
   /// No description provided for @allowDirectAdminPrompt.
   ///
