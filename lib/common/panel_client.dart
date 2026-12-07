@@ -712,6 +712,179 @@ class PanelApi {
     return Future.value(Uri.parse(url));
   }
 
+  Future<PanelLogin> login(String username, String password) async {
+    final response = await _sessionRequest(
+      'POST',
+      'api/login',
+      data: {'username': username, 'password': password},
+    );
+    final data = response.data;
+    if (data is Map && data['totpRequired'] == true) {
+      return PanelTotpRequired(_parse(() => data['challenge']! as String));
+    }
+    return PanelSignedIn(_sessionOf(response, username));
+  }
+
+  /// A wrong code fails with field `code`; a challenge that expired or took
+  /// three wrong codes with field `challenge`, and the password is due again.
+  Future<PanelSession> loginTotp(
+    String username, {
+    required String challenge,
+    required String code,
+  }) async {
+    final response = await _sessionRequest(
+      'POST',
+      'api/login/totp',
+      data: {'challenge': challenge, 'code': code},
+    );
+    return _sessionOf(response, username);
+  }
+
+  Future<void> logout(PanelSession session) =>
+      _sessionRequest('POST', 'api/logout', session: session);
+
+  Future<void> changePassword(
+    PanelSession session, {
+    required String current,
+    required String next,
+  }) => _sessionRequest(
+    'PUT',
+    'api/password',
+    session: session,
+    data: {'current': current, 'new': next},
+  );
+
+  Future<bool> totpEnabled(PanelSession session) async {
+    final data = _object(
+      (await _sessionRequest('GET', 'api/totp', session: session)).data,
+    );
+    return _parse(() => data['enabled']! as bool);
+  }
+
+  Future<PanelTotpSetup> setupTotp(PanelSession session) async {
+    final data = _object(
+      (await _sessionRequest('POST', 'api/totp/setup', session: session)).data,
+    );
+    return _parse(
+      () => PanelTotpSetup(
+        secret: data['secret']! as String,
+        uri: data['uri']! as String,
+      ),
+    );
+  }
+
+  Future<void> enableTotp(PanelSession session, String code) => _sessionRequest(
+    'POST',
+    'api/totp/enable',
+    session: session,
+    data: {'code': code},
+  );
+
+  Future<void> disableTotp(
+    PanelSession session, {
+    required String password,
+    required String code,
+  }) => _sessionRequest(
+    'POST',
+    'api/totp/disable',
+    session: session,
+    data: {'password': password, 'code': code},
+  );
+
+  Future<List<PanelToken>> tokens(PanelSession session) async {
+    final data = (await _sessionRequest(
+      'GET',
+      'api/tokens',
+      session: session,
+    )).data;
+    return _parse(
+      () => [
+        for (final token in _list(data)) PanelToken.fromJson(_object(token)),
+      ],
+    );
+  }
+
+  Future<PanelNewToken> createToken(
+    PanelSession session, {
+    required String name,
+    required String scope,
+  }) async {
+    final data = _object(
+      (await _sessionRequest(
+        'POST',
+        'api/tokens',
+        session: session,
+        data: {'name': name, 'scope': scope},
+      )).data,
+    );
+    return _parse(
+      () => PanelNewToken(
+        token: PanelToken.fromJson(data),
+        secret: data['token']! as String,
+      ),
+    );
+  }
+
+  Future<void> deleteToken(PanelSession session, int id) =>
+      _sessionRequest('DELETE', 'api/tokens/$id', session: session);
+
+  /// Null unless the panel serves TLS itself and this request reached it
+  /// with no proxy in between.
+  Future<String?> tlsFingerprint() async {
+    final data = _object(await _request('GET', 'api/tls'));
+    return _parse(() => data['fingerprint'] as String?);
+  }
+
+  /// The panel reads a request that carries a token by the token alone, and
+  /// takes a change from a cookie only with `X-Mintyx`.
+  Future<Response<Object?>> _sessionRequest(
+    String method,
+    String path, {
+    PanelSession? session,
+    Object? data,
+  }) async {
+    _rejected = null;
+    try {
+      return await _dio.request<Object?>(
+        path,
+        data: data,
+        options: Options(
+          method: method,
+          headers: {
+            HttpHeaders.authorizationHeader: null,
+            if (method != 'GET') 'X-Mintyx': '1',
+            if (session != null)
+              HttpHeaders.cookieHeader:
+                  '${PanelSession.cookieName}=${session.cookie}',
+          },
+        ),
+      );
+    } on DioException catch (e) {
+      final error = _translate(e);
+      if (session != null &&
+          error is PanelException &&
+          error.status == HttpStatus.unauthorized) {
+        throw const PanelSessionEndedException();
+      }
+      throw error;
+    }
+  }
+
+  static PanelSession _sessionOf(Response<Object?> response, String username) {
+    for (final header in response.headers[HttpHeaders.setCookieHeader] ?? []) {
+      final pair = header.split(';').first;
+      final equals = pair.indexOf('=');
+      if (equals > 0 &&
+          pair.substring(0, equals).trim() == PanelSession.cookieName) {
+        final cookie = pair.substring(equals + 1).trim();
+        if (cookie.isNotEmpty) {
+          return PanelSession(username: username, cookie: cookie);
+        }
+      }
+    }
+    throw const PanelException.notPanel();
+  }
+
   void close() {
     _dio.close(force: true);
     _sshSession?.close();
@@ -801,4 +974,13 @@ class PanelApi {
     }
     throw const PanelException.notPanel();
   }
+}
+
+/// The panel no longer knows the session a request carried: it expired, the
+/// panel restarted, or the password changed elsewhere.
+class PanelSessionEndedException implements Exception {
+  const PanelSessionEndedException();
+
+  @override
+  String toString() => 'PanelSessionEndedException';
 }

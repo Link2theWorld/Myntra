@@ -200,6 +200,8 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
         PanelLineException(:final message) =>
           appLocalizations.panelLineNotApplied(message),
         PanelTokenMissingException() => appLocalizations.panelTokenMissing,
+        PanelSessionEndedException() =>
+          appLocalizations.panelAccountSessionEnded,
         PanelListSaveException() => appLocalizations.panelListSaveFailed,
         PanelSshException(issue: PanelSshIssue.hostKeyMismatch) =>
           appLocalizations.panelSshHostKeyChanged,

@@ -725,4 +725,223 @@ class FakePanelApi extends Fake implements PanelApi {
   @override
   Future<void> runAppAction(String appId, String action) =>
       _change('app $appId $action', null, () {});
+
+  FakePanelAccount _signedIn(PanelSession session) {
+    final account = _panels.account;
+    if (!account.sessions.contains(session.cookie)) {
+      throw const PanelSessionEndedException();
+    }
+    return account;
+  }
+
+  @override
+  Future<PanelLogin> login(String username, String password) =>
+      _answer('login', () {
+        final account = _panels.account;
+        if (username != account.username || password != account.password) {
+          throw const PanelException(status: 401, code: 'unauthorized');
+        }
+        return account.totp
+            ? PanelTotpRequired(account.challenge)
+            : PanelSignedIn(account._open(username));
+      });
+
+  @override
+  Future<PanelSession> loginTotp(
+    String username, {
+    required String challenge,
+    required String code,
+  }) => _answer('loginTotp', () {
+    final account = _panels.account;
+    if (challenge != account.challenge) {
+      throw const PanelException(
+        status: 401,
+        code: 'unauthorized',
+        field: 'challenge',
+      );
+    }
+    if (code != account.code) {
+      throw const PanelException(
+        status: 401,
+        code: 'unauthorized',
+        field: 'code',
+      );
+    }
+    return account._open(username);
+  });
+
+  @override
+  Future<void> logout(PanelSession session) => _answer('logout', () {
+    _panels.account.sessions.remove(session.cookie);
+  });
+
+  @override
+  Future<void> changePassword(
+    PanelSession session, {
+    required String current,
+    required String next,
+  }) => _change('changePassword', {'current': current, 'new': next}, () {
+    final account = _signedIn(session);
+    if (current != account.password) {
+      throw const PanelException(
+        status: 400,
+        code: 'invalid',
+        field: 'current',
+        message: 'the current password is wrong',
+      );
+    }
+    account
+      ..password = next
+      .._endOthers(session);
+  });
+
+  @override
+  Future<bool> totpEnabled(PanelSession session) =>
+      _answer('totpEnabled', () => _signedIn(session).totp);
+
+  @override
+  Future<PanelTotpSetup> setupTotp(PanelSession session) =>
+      _change('setupTotp', null, () {
+        final account = _signedIn(session);
+        if (account.totp) {
+          throw const PanelException(status: 409, code: 'conflict');
+        }
+        account._pendingTotp = true;
+        return PanelTotpSetup(
+          secret: account.totpSecret,
+          uri:
+              'otpauth://totp/Mintyx:${account.username}'
+              '?secret=${account.totpSecret}&issuer=Mintyx',
+        );
+      });
+
+  @override
+  Future<void> enableTotp(PanelSession session, String code) => _change(
+    'enableTotp',
+    {'code': code},
+    () {
+      final account = _signedIn(session);
+      if (account.totp || !account._pendingTotp) {
+        throw const PanelException(status: 409, code: 'conflict');
+      }
+      if (code != account.code) {
+        throw const PanelException(status: 400, code: 'invalid', field: 'code');
+      }
+      account
+        ..totp = true
+        .._pendingTotp = false
+        .._endOthers(session);
+    },
+  );
+
+  @override
+  Future<void> disableTotp(
+    PanelSession session, {
+    required String password,
+    required String code,
+  }) => _change('disableTotp', {'password': password, 'code': code}, () {
+    final account = _signedIn(session);
+    if (!account.totp) {
+      throw const PanelException(status: 409, code: 'conflict');
+    }
+    if (password != account.password) {
+      throw const PanelException(
+        status: 400,
+        code: 'invalid',
+        field: 'password',
+      );
+    }
+    if (code != account.code) {
+      throw const PanelException(status: 400, code: 'invalid', field: 'code');
+    }
+    account.totp = false;
+  });
+
+  @override
+  Future<List<PanelToken>> tokens(PanelSession session) =>
+      _answer('tokens', () => _signedIn(session).tokens);
+
+  @override
+  Future<PanelNewToken> createToken(
+    PanelSession session, {
+    required String name,
+    required String scope,
+  }) => _change('createToken $name', {'name': name, 'scope': scope}, () {
+    final account = _signedIn(session);
+    if (account.tokens.any((token) => token.name == name)) {
+      throw const PanelException(status: 409, code: 'conflict', field: 'name');
+    }
+    if (account.tokens.length >= 50) {
+      throw const PanelException(
+        status: 400,
+        code: 'invalid',
+        field: 'name',
+        message: 'there are already 50 tokens; revoke some first',
+      );
+    }
+    final token = PanelToken(
+      id: _panels.nextId(),
+      name: name,
+      scope: scope,
+      createdAt: DateTime.now(),
+    );
+    account.tokens = [...account.tokens, token];
+    return PanelNewToken(
+      token: token,
+      secret: 'mtx_FakeNewToken${token.id}abcdefghijklmnop',
+    );
+  });
+
+  @override
+  Future<void> deleteToken(PanelSession session, int id) =>
+      _change('deleteToken $id', null, () {
+        final account = _signedIn(session);
+        if (!account.tokens.any((token) => token.id == id)) {
+          throw const PanelException(
+            status: 404,
+            code: 'not_found',
+            message: 'not found',
+          );
+        }
+        account.tokens = [
+          for (final token in account.tokens)
+            if (token.id != id) token,
+        ];
+      });
+
+  @override
+  Future<String?> tlsFingerprint() =>
+      _answer('tls', () => _panels.account.fingerprint);
+}
+
+/// The one admin of a [FakePanels]' panel; its two-step code never changes.
+class FakePanelAccount {
+  var username = 'admin';
+  var password = 'correct horse battery';
+  var totp = false;
+  var code = '123456';
+  var totpSecret = 'JBSWY3DPEHPK3PXP';
+  var challenge = 'totp-challenge';
+  String? fingerprint = fakePanelCertificate;
+  var tokens = <PanelToken>[];
+
+  /// The cookies of the sessions the panel still knows.
+  final sessions = <String>{};
+  var _pendingTotp = false;
+  var _nextCookie = 1;
+
+  PanelSession _open(String username) {
+    final cookie = 'session-${_nextCookie++}';
+    sessions.add(cookie);
+    return PanelSession(username: username, cookie: cookie);
+  }
+
+  void _endOthers(PanelSession session) =>
+      sessions.retainWhere((cookie) => cookie == session.cookie);
+}
+
+final _accounts = Expando<FakePanelAccount>();
+
+extension FakePanelsAccount on FakePanels {
+  FakePanelAccount get account => _accounts[this] ??= FakePanelAccount();
 }

@@ -3032,5 +3032,114 @@
     }
   },
   "panelLogEmpty": "No log lines yet",
-  "panelLogCopyAll": "Copy all"
+  "panelLogCopyAll": "Copy all",
+  "panelAccountSignIn": "Sign in",
+  "panelAccountSignInNote": "Sign in with the panel's admin account. Myntra never saves the password.",
+  "panelAccountCode": "Code",
+  "panelAccountCodeNote": "Enter the 6-digit code from your authenticator app.",
+  "panelAccountCodeSixDigits": "The code is 6 digits",
+  "panelAccountPasswordAgain": "Enter the password again",
+  "panelAccountWrongLogin": "Wrong username or password",
+  "panelAccountWrongCode": "Wrong code. Check that the phone's clock is right.",
+  "panelAccountSignInExpired": "The sign-in timed out. Enter the password again.",
+  "panelAccountLocked": "Too many failed attempts. Wait 15 minutes and try again.",
+  "panelAccountSessionEnded": "The panel ended the session. Sign in again.",
+  "panelAccountSignedIn": "Signed in to the panel",
+  "panelAccountSessionNote": "Myntra signs out when you leave this page.",
+  "panelAccountSignOut": "Sign out",
+  "panelAccountChangePassword": "Change password",
+  "panelAccountPasswordNote": "Changing it signs out every other browser and device.",
+  "panelAccountCurrentPassword": "Current password",
+  "panelAccountNewPassword": "New password",
+  "panelAccountRepeatPassword": "Repeat password",
+  "panelAccountPasswordRule": "At least 10 characters",
+  "panelAccountPasswordShort": "The new password needs at least 10 characters",
+  "panelAccountPasswordTooLong": "The new password is too long: at most 72 bytes",
+  "panelAccountPasswordMismatch": "The passwords don't match",
+  "panelAccountWrongPassword": "The password is wrong",
+  "panelAccountPasswordChanged": "Password changed",
+  "panelAccountTotp": "Two-step sign-in",
+  "panelAccountTotpTurnOn": "Turn on two-step sign-in",
+  "panelAccountTotpTurnOff": "Turn off two-step sign-in",
+  "panelAccountTotpOffNote": "With two-step sign-in, signing in also asks for a code from an authenticator app on your phone.",
+  "panelAccountTotpOnNote": "If you lose the phone, run mintyx reset-password -disable-totp on the server to turn it off.",
+  "panelAccountTotpScan": "Scan the code with an authenticator app, such as Google Authenticator or 1Password.",
+  "panelAccountTotpKey": "Key",
+  "panelAccountTotpKeyNote": "Or enter the key in the app by hand.",
+  "panelAccountTotpConfirmNote": "Enter the code the app shows to confirm. Other browsers and devices will be signed out.",
+  "panelAccountTotpEnabled": "Two-step sign-in is on",
+  "panelAccountTotpDisabled": "Two-step sign-in is off",
+  "panelAccountTotpSetupExpired": "The key expired. Start again.",
+  "panelAccountTotpDisableNote": "Enter the password and a current code to turn it off.",
+  "panelAccountTokens": "API tokens",
+  "panelAccountTokensNote": "Myntra and scripts reach the panel with these tokens. Hold or right-click a token to revoke it.",
+  "panelAccountNoTokens": "No tokens yet",
+  "panelAccountNewToken": "New token",
+  "panelAccountTokenScope": "Access",
+  "panelAccountTokenRead": "Read only",
+  "panelAccountTokenWrite": "Read and write",
+  "panelAccountTokenScopeNote": "A read-only token can look but not change anything. No token can manage the account.",
+  "panelAccountTokenNameNote": "A name that says where the token is used, such as the device or script.",
+  "panelAccountTokenLimit": "A panel keeps at most 50 tokens. Revoke one first.",
+  "panelAccountTokenCreated": "Token created",
+  "panelAccountTokenOnce": "Copy the token now: the panel keeps only a hash of it and can't show it again.",
+  "panelAccountTokenUsed": "Created {created}, last used {used}",
+  "@panelAccountTokenUsed": {
+    "placeholders": {
+      "created": {
+        "type": "String"
+      },
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAccountTokenUnused": "Created {created}, never used",
+  "@panelAccountTokenUnused": {
+    "placeholders": {
+      "created": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAccountRevoke": "Revoke",
+  "panelAccountRevokeTip": "Revoke “{name}”? Whatever uses it can no longer reach the panel. If this Myntra connects with it, Myntra can no longer manage this server until you pair it again.",
+  "@panelAccountRevokeTip": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAccountTokenRevoked": "Revoked “{name}”",
+  "@panelAccountTokenRevoked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAccountConnect": "Connect another device",
+  "panelAccountCreateCode": "Create a connection code",
+  "panelAccountConnectNote": "Makes a new read-and-write token. On the other device, scan the code or paste it into Add Mintyx panel.",
+  "panelAccountSshOnly": "This panel is reachable only through SSH, so a connection code can't carry it. Pair the other device with mintyx-deploy.",
+  "panelAccountConnectionCode": "Connection code",
+  "panelAccountCopyCode": "Copy code",
+  "panelAccountConnectOnce": "The code carries the new token “{name}” and is shown only this once. Revoke that token under API tokens to disconnect the device.",
+  "@panelAccountConnectOnce": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAccountConnectPinned": "The code also carries the panel's own certificate, the only one the other device will accept. If an HTTPS reverse proxy with another certificate sits in front of the panel, that device will refuse to connect: have the proxy send an X-Forwarded-Proto header, then make a new code.",
+  "panelAccountConnectLoopback": "This panel is paired at a local address ({host}), through an SSH tunnel for instance. The code carries that address too, so it works only on this computer while the tunnel is open.",
+  "@panelAccountConnectLoopback": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  }
 }
