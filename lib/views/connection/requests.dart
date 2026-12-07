@@ -490,6 +490,7 @@ class _RequestsViewState extends ConsumerState<RequestsView>
         ConnectionField.host,
         host.isNotEmpty ? host : trackerInfo.title,
         excludes: true,
+        match: ConditionMatch.equals,
       ),
     );
   }
