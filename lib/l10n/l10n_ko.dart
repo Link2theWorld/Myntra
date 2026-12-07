@@ -4839,4 +4839,2407 @@ class AppLocalizationsKo extends AppLocalizations {
   String panelLinesFirewallClosed(String rules) {
     return '서버 방화벽이 다음 포트를 허용하지 않습니다: $rules. 포트 열기에 실패했거나(작업 기록 참고) 이 패널보다 먼저 만든 라인일 수 있습니다. 직접 열거나, 라인을 열어 한 번 저장해 패널이 열게 하세요.';
   }
+
+  @override
+  String get panelLineNew => '새 라인';
+
+  @override
+  String get panelLineEdit => '라인 편집';
+
+  @override
+  String get panelLineType => '라인 유형';
+
+  @override
+  String get panelLineTypeLocked => '라인 유형은 만든 뒤에 바꿀 수 없습니다.';
+
+  @override
+  String get panelLineForward => '포트 포워딩';
+
+  @override
+  String get panelLineRealityDesc =>
+      '가장 간편한 선택: 도메인과 인증서가 필요 없고, 큰 웹사이트에 접속하는 것처럼 보입니다.';
+
+  @override
+  String get panelLineXhttpDesc => '일반 HTTPS라 CDN 뒤에 둘 수 있습니다. 도메인이 필요합니다.';
+
+  @override
+  String get panelLineHysteria2Desc =>
+      'UDP 기반이라 네트워크가 나쁠 때 더 빠릅니다. 도메인과 인증서가 필요합니다.';
+
+  @override
+  String get panelLineNaiveDesc =>
+      'Chrome과 똑같은 방식으로 HTTPS에 연결하므로 웹 브라우징처럼 보입니다. 도메인과 인증서가 필요합니다.';
+
+  @override
+  String get panelLineForwardDesc =>
+      '이 포트로 들어온 트래픽을 다른 기기의 포트로 그대로 넘깁니다. 예를 들어 이 서버의 공인 IP로 외부에 열려 있지 않은 서비스에 접속할 수 있습니다. 방문자와 구독은 없습니다.';
+
+  @override
+  String get panelLineRegion => '서버 지역';
+
+  @override
+  String get panelLineRegionHelp =>
+      '이 서버가 있는 곳입니다. 패널이 그 지역의 큰 사이트 중 가장 빠른 곳을 위장 사이트로 고르며, 1분쯤 걸릴 수 있습니다.';
+
+  @override
+  String get panelLineRegionAuto => '모름 (자동 선택)';
+
+  @override
+  String get panelLineRegionJp => '일본';
+
+  @override
+  String get panelLineRegionKr => '한국';
+
+  @override
+  String get panelLineRegionHk => '홍콩';
+
+  @override
+  String get panelLineRegionTw => '대만';
+
+  @override
+  String get panelLineRegionSg => '싱가포르';
+
+  @override
+  String get panelLineRegionUs => '미국';
+
+  @override
+  String get panelLineRegionEu => '유럽';
+
+  @override
+  String get panelLineRegionOther => '기타 지역';
+
+  @override
+  String get panelLinePortInvalid => '포트는 1~65535 사이로 입력하세요';
+
+  @override
+  String get panelLineHost => '접속 주소';
+
+  @override
+  String get panelLineHostHelp => '접속 주소를 비워 두면 패널 설정의 공개 주소를 씁니다.';
+
+  @override
+  String get panelLineAdvanced => '고급 설정';
+
+  @override
+  String get panelLineListen => '수신 주소';
+
+  @override
+  String get panelLineListenAll => '모든 주소';
+
+  @override
+  String get panelLineListenHelp =>
+      '수신 주소를 지정하면 라인은 서버의 그 IP에서만 연결을 받습니다. 예를 들어 공인 IPv4만 지정하면 IPv6에서는 받지 않습니다. 네트워크 인터페이스의 주소여야 합니다 (NAT 뒤의 클라우드 서버라면 사설 주소).';
+
+  @override
+  String get panelLineRealityPortHelp =>
+      'REALITY는 443 포트를 씁니다. 다른 프로그램이 443을 쓰고 있으면 저장할 때 패널이 그 프로그램을 멈추고(시스템 서비스는 재부팅 후에도 꺼져 있도록 비활성화됨) 작업 기록에 남깁니다.';
+
+  @override
+  String get panelLineRealityPortRisk =>
+      '443이 아님: 흔치 않은 포트에서 큰 웹사이트를 흉내 내는 TLS 서버는 눈에 띄어 식별·차단되기 쉽습니다. 443을 이미 다른 라인이 쓰고 있거나, 자신의 중계 서버만 이 라인에 접속할 때만 이렇게 쓰세요.';
+
+  @override
+  String get panelLineEnabled => '이 라인 사용';
+
+  @override
+  String get panelLineCoverSite => '위장 사이트';
+
+  @override
+  String get panelLineServerNamesHelp =>
+      '다른 사람에게는 기기가 위장 사이트에 접속하는 것으로 보입니다. 서버와 가깝고 TLS 1.3과 HTTP/2를 지원하는 큰 사이트의 도메인을 입력하세요(본인 사이트가 아니어도 됩니다). 여러 개는 쉼표로 구분하며, 공유 링크에는 첫 번째가 쓰입니다.';
+
+  @override
+  String get panelLineTargetKind => '인식하지 못한 연결';
+
+  @override
+  String get panelLineTargetSite => '웹사이트';
+
+  @override
+  String panelLineTargetNaive(String name, String domain) {
+    return 'Naive 라인 “$name” ($domain)';
+  }
+
+  @override
+  String get panelLineTargetNaiveHelp =>
+      'Naive 라인에 넘기면 두 라인이 이 포트를 함께 씁니다. Naive 라인은 이 서버 안에서만 수신하고, 그 방문자는 이 라인의 포트로 접속하며, 공유 링크와 구독도 자동으로 맞춰집니다. 위장 사이트에는 Naive 라인의 도메인이 들어가야 합니다.';
+
+  @override
+  String get panelLineTarget => '전달 대상';
+
+  @override
+  String get panelLineTargetHelp =>
+      '내 기기가 아닌 연결은 전달 대상으로 그대로 넘겨져 서버가 그 사이트처럼 보입니다. 보통 “위장 사이트:443”을 입력합니다.';
+
+  @override
+  String get panelLineShortIds => '짧은 ID';
+
+  @override
+  String get panelLineShortIdHelp =>
+      '짧은 ID는 자동으로 만들어졌으니 보통 그대로 두면 됩니다. 여러 개는 쉼표로 구분하며, 공유 링크에는 첫 번째가 쓰입니다.';
+
+  @override
+  String get panelLineShortIdInvalid => '짧은 ID는 최대 16자리, 짝수 자릿수의 16진수입니다';
+
+  @override
+  String get panelLineAllowNoShortId => '짧은 ID를 보내지 않는 클라이언트도 허용';
+
+  @override
+  String get panelLineGenerate => '자동 생성';
+
+  @override
+  String get panelLineKeepCurrent => '현재 유지';
+
+  @override
+  String get panelLinePrivateKeyHelp =>
+      '개인 키를 비워 두면 키 쌍이 만들어집니다. 다른 패널에서 라인을 옮겨 온다면 xray x25519가 출력한 개인 키를 입력하세요. 공개 키는 그로부터 계산되므로 클라이언트를 바꿀 필요가 없습니다.';
+
+  @override
+  String get panelLinePrivateKeyHelpEdit =>
+      '개인 키를 비워 두면 현재 키를 유지합니다. 입력하면 그 키로 바뀌고 공개 키도 함께 바뀝니다.';
+
+  @override
+  String get panelLinePublicKeyPending => '저장할 때 생성';
+
+  @override
+  String get panelLineSecurity => '암호화';
+
+  @override
+  String get panelLineSecurityTls => '이 서버에서 HTTPS';
+
+  @override
+  String get panelLineSecurityNone => 'CDN에 맡기기';
+
+  @override
+  String get panelLineSecurityHelp =>
+      '도메인이 Cloudflare 같은 CDN으로 프록시된다면 암호화를 “CDN에 맡기기”로 고르세요. HTTPS는 CDN이 맡고 이 서버는 일반 HTTP를 받습니다. CDN을 쓰지 않으면 “이 서버에서 HTTPS”를 고르고 인증서를 입력하세요.';
+
+  @override
+  String get panelLineCertFile => '인증서 파일 경로';
+
+  @override
+  String get panelLineKeyFile => '개인 키 파일 경로';
+
+  @override
+  String get panelLinePath => '경로';
+
+  @override
+  String get panelLineObfsPassword => '난독화 비밀번호';
+
+  @override
+  String get panelLineObfsHelp =>
+      '난독화 비밀번호를 설정하면 트래픽이 더 이상 Hysteria2처럼 보이지 않아 특징으로 UDP를 차단하는 네트워크에 대응할 수 있습니다. 비워 두면 난독화하지 않으며, 공유 링크에는 자동으로 들어갑니다.';
+
+  @override
+  String get panelLineCoverHelp =>
+      '올바른 계정 없이 접속한 사람(예: 브라우저로 이 주소를 연 사람)에게는 위장 사이트가 보입니다. https://로 시작하고 도메인까지만 있는 주소(예: https://www.example.com)를 입력하세요. 비워 두면 빈 페이지가 보입니다.';
+
+  @override
+  String get panelLineForwardHost => '대상 주소';
+
+  @override
+  String get panelLineForwardPort => '대상 포트';
+
+  @override
+  String get panelLineForwardNetwork => '전송 프로토콜';
+
+  @override
+  String get panelLineForwardSources => '허용할 출발지';
+
+  @override
+  String get panelLineForwardHostHelp =>
+      '대상 주소에는 대상 기기의 IP나 도메인을 입력합니다(서버와 같은 내부망이어도 됩니다). 단, 127.0.0.1, localhost 같은 이 서버 자신은 안 됩니다. 이 서버에서만 수신하는 서비스(Xray API 등)가 인터넷에 열리기 때문입니다.';
+
+  @override
+  String get panelLineForwardNetworkHelp =>
+      '라인 하나는 프로토콜 하나만 전달합니다. TCP와 UDP를 모두 전달하려면 라인을 하나 더 만드세요. 포트 번호는 같아도 됩니다.';
+
+  @override
+  String get panelLineForwardSourcesHelp =>
+      '이 IP 주소나 대역(예: 203.0.113.0/24)만 포트를 쓸 수 있습니다. 한 줄에 하나씩 또는 쉼표로 구분해 최대 64개까지이며, 그 밖의 주소는 바로 끊어집니다. 비워 두면 누구나 쓸 수 있습니다.';
+
+  @override
+  String get panelLineCoverCdn =>
+      '위장 사이트가 CDN 뒤에 있습니다. CDN 응답 헤더를 제거했으므로 이 라인이 사이트를 중계한다는 것이 드러나지 않습니다.';
+
+  @override
+  String panelLineCoverCdnNamed(String cdn) {
+    return '위장 사이트가 $cdn 뒤에 있습니다. $cdn 응답 헤더를 제거했으므로 이 라인이 사이트를 중계한다는 것이 드러나지 않습니다.';
+  }
+
+  @override
+  String panelLineDeleteTip(String name) {
+    return '라인 “$name”을(를) 삭제할까요? 방문자의 공유 링크와 구독에서 빠지고, 이 라인으로 연결된 기기는 즉시 끊어집니다.';
+  }
+
+  @override
+  String panelLineDeleteForwardTip(String name) {
+    return '포트 포워딩 “$name”을(를) 삭제할까요? 이 포트의 전달이 즉시 멈추고, 이를 거치는 연결은 끊어집니다.';
+  }
+
+  @override
+  String panelLineViaExit(String name) {
+    return '출구 “$name” 경유';
+  }
+
+  @override
+  String panelLineFirewallClosed(String rule) {
+    return '서버 방화벽이 $rule을(를) 허용하지 않습니다. 직접 열거나, 라인을 한 번 저장해 패널이 열도록 하세요.';
+  }
+
+  @override
+  String panelLineFirewallUnknown(String rule) {
+    return '패널이 아는 방화벽을 찾지 못해 $rule을(를) 열지 않았습니다. 서버에 방화벽이 있다면 직접 여세요.';
+  }
+
+  @override
+  String panelLineSources(int count) {
+    return '출발지 $count개만';
+  }
+
+  @override
+  String panelLineNaiveFront(String name, String port) {
+    return 'REALITY 라인 “$name”의 $port 포트로 접속';
+  }
+
+  @override
+  String panelLineNaiveFrontOff(String name) {
+    return 'REALITY 라인 “$name”이(가) 꺼져 있어 이 라인에 접속할 수 없습니다';
+  }
+
+  @override
+  String get panelLineNameHelp => '이름은 나만 보는 것입니다. 예: “도쿄 직결”.';
+
+  @override
+  String get panelLinePortHelp => '비어 있는 포트를 자동으로 골랐습니다. 서버 방화벽에서 허용해야 합니다.';
+
+  @override
+  String get panelLinePortHelpNaive =>
+      '비어 있는 포트를 자동으로 골랐습니다(443은 REALITY용으로 남겨 둡니다). 서버 방화벽에서 이 TCP 포트를 허용해야 합니다.';
+
+  @override
+  String get panelLinePortHelpForward =>
+      '이 서버에서 트래픽을 받는 포트로, 비어 있는 포트를 자동으로 골랐습니다. 패널이 아래에서 고른 TCP 또는 UDP로 방화벽에서 엽니다.';
+
+  @override
+  String get panelLineXhttpDomainHelp => '도메인은 이 서버(또는 CDN)를 가리켜야 합니다.';
+
+  @override
+  String get panelLinePathHelp =>
+      '경로는 요청이 쓰는 URL 경로입니다. 무작위로 만들어졌으니 보통 그대로 두면 됩니다.';
+
+  @override
+  String get panelLineCertHelp =>
+      '서버에 있는 인증서 파일(fullchain)과 짝이 되는 개인 키 파일의 전체 경로를 입력하세요.';
+
+  @override
+  String get panelLineHysteria2DomainHelp =>
+      '도메인은 인증서에 있는 도메인으로, 클라이언트가 서버를 확인하는 데 씁니다.';
+
+  @override
+  String get panelLineNaiveDomainHelp =>
+      '도메인은 이 서버를 가리키고 인증서와 일치해야 합니다. 클라이언트가 이 도메인으로 접속해 서버를 확인하므로 이 라인에는 따로 접속 주소가 없습니다.';
+
+  @override
+  String get panelLineCreated => '라인을 만들었습니다';
+
+  @override
+  String get panelLineSaved => '라인을 저장했습니다';
+
+  @override
+  String get panelLineDeleted => '라인을 삭제했습니다';
+
+  @override
+  String panelLineFrontedDelete(String name) {
+    return 'REALITY 라인 “$name”이(가) 인식하지 못한 연결을 이 라인에 넘기고 있습니다. 먼저 그 라인의 ‘인식하지 못한 연결’을 다른 곳으로 바꾼 뒤 이 라인을 삭제하세요.';
+  }
+
+  @override
+  String panelLineFrontedDisable(String name) {
+    return 'REALITY 라인 “$name”이(가) 인식하지 못한 연결을 이 라인에 넘기고 있습니다. 이 라인을 끄려면 먼저 그 라인을 끄거나 ‘인식하지 못한 연결’을 다른 곳으로 바꾸세요.';
+  }
+
+  @override
+  String panelLineFrontedDomain(String name, String domain) {
+    return 'REALITY 라인 “$name”이(가) 이 라인에 연결을 넘기지만 위장 사이트에 $domain이(가) 없습니다. 먼저 이 도메인을 그 라인의 위장 사이트에 추가하세요.';
+  }
+
+  @override
+  String get panelLineNaiveRecheck => '탭하면 다시 확인합니다.';
+
+  @override
+  String get panelLineRegionReplaces =>
+      '지역을 바꾸면 다시 골라 아래의 위장 사이트와 전달 대상을 바꿉니다.';
+
+  @override
+  String get panelVisitorActive => '정상';
+
+  @override
+  String get panelVisitorPausedByYou => '직접 일시 중지함';
+
+  @override
+  String get panelVisitorOn => '사용';
+
+  @override
+  String get panelVisitorNearQuota => '데이터가 거의 소진됨';
+
+  @override
+  String get panelVisitorNearExpiry => '곧 만료';
+
+  @override
+  String get panelVisitorEnableHint =>
+      '데이터 소진이나 만료로 일시 중지된 방문자는 기간을 연장하거나 사용량을 초기화하면 자동으로 다시 사용됩니다.';
+
+  @override
+  String panelVisitorUsageUnlimited(String used) {
+    return '$used, 무제한';
+  }
+
+  @override
+  String get panelVisitorResetDay => '월간 데이터 초기화';
+
+  @override
+  String panelVisitorNextReset(String date) {
+    return '$date에 초기화';
+  }
+
+  @override
+  String get panelVisitorResetDayNever => '초기화 안 함';
+
+  @override
+  String panelVisitorResetDayOption(int day) {
+    return '매월 $day일';
+  }
+
+  @override
+  String get panelVisitorExpiry => '종료일';
+
+  @override
+  String get panelVisitorNever => '없음';
+
+  @override
+  String get panelVisitorEndsToday => '오늘 만료';
+
+  @override
+  String get panelVisitorExit => '출구';
+
+  @override
+  String get panelVisitorExitLine => '라인과 동일(기본값)';
+
+  @override
+  String get panelVisitorExitHelp =>
+      '이 방문자의 트래픽은 모든 라인에서 이 출구로 나가며 라인 자체의 출구보다 우선합니다. 일치하는 라우팅 규칙은 여전히 가장 먼저 적용됩니다.';
+
+  @override
+  String get panelVisitorLines => '사용 가능한 라인';
+
+  @override
+  String get panelVisitorLinesAll => '모든 라인(새 라인 포함)';
+
+  @override
+  String get panelVisitorLinesSome => '선택한 라인만';
+
+  @override
+  String get panelVisitorLinesHelp =>
+      '라인을 선택하면 이 방문자는 그 라인으로만 접속할 수 있고, 공유 링크와 구독에도 그 라인만 포함됩니다.';
+
+  @override
+  String get panelVisitorLinesGone =>
+      '할당된 라인이 모두 삭제되어 사용할 수 있는 라인이 없습니다. 다시 선택하거나 모든 라인으로 바꾸세요.';
+
+  @override
+  String get panelVisitorNoLines => '라인이 모두 삭제되어 연결할 수 없습니다';
+
+  @override
+  String get panelVisitorPickLine => '라인을 하나 이상 선택하세요';
+
+  @override
+  String get panelVisitorCreatedAt => '생성일';
+
+  @override
+  String get panelVisitorSubscriptions => '구독 주소';
+
+  @override
+  String get panelVisitorSubscriptionsHint =>
+      '구독을 권장합니다. 앱에 한 번 추가하면 라인이 바뀌어도 자동으로 업데이트됩니다. 탭하면 복사됩니다.';
+
+  @override
+  String get panelVisitorFormatLinks => '범용(대부분의 앱)';
+
+  @override
+  String get panelVisitorFormatMyntra => 'Myntra(Naive 포함)';
+
+  @override
+  String panelVisitorOmitted(String line, String reason) {
+    return '$line 제외됨: $reason';
+  }
+
+  @override
+  String get panelVisitorLinks => '라인별 링크';
+
+  @override
+  String get panelVisitorLinksHint => '라인 하나만 가져올 때 사용합니다. 탭하면 복사됩니다.';
+
+  @override
+  String get panelVisitorNoLinks => '지금 사용할 수 있는 라인이 없습니다.';
+
+  @override
+  String get panelVisitorRemoteLines => '다른 서버의 라인';
+
+  @override
+  String get panelVisitorRemoteHint =>
+      '다른 서버의 패널에서 이 방문자용 라인을 만들고 그 패널이 준 공유 링크를 여기에 붙여 넣으세요. 방문자의 구독에 이 서버의 라인과 함께 포함되므로 서버를 바꿔도 다시 가져올 필요가 없습니다.';
+
+  @override
+  String get panelVisitorRemoteBalanceHint =>
+      'Clash Meta / mihomo 구독은 모든 라인을 「Load Balance」 그룹에 넣고 기본으로 사용합니다. 같은 웹사이트는 항상 같은 서버를 거치고, 응답하지 않는 서버는 자동으로 건너뜁니다. 범용 구독은 라인을 함께 나열할 뿐입니다.';
+
+  @override
+  String get panelVisitorRemoteEmpty => '아직 다른 서버의 라인이 없습니다.';
+
+  @override
+  String get panelVisitorRemoteAdd => '라인 추가';
+
+  @override
+  String get panelVisitorRemoteEdit => '라인 편집';
+
+  @override
+  String get panelVisitorRemoteAdded => '구독에 추가했습니다';
+
+  @override
+  String panelVisitorRemoteDeleteTip(String name) {
+    return '구독에서 “$name”을(를) 뺄까요?';
+  }
+
+  @override
+  String get panelVisitorRemoteDeleted => '구독에서 뺐습니다';
+
+  @override
+  String get panelVisitorRemoteLink => '공유 링크';
+
+  @override
+  String get panelVisitorRemoteLinkHelp =>
+      'VLESS + REALITY, VLESS + XHTTP(TLS), Hysteria2를 지원합니다. Mintyx 패널이 만드는 세 가지 라인입니다. 편집할 때 비워 두면 현재 링크가 유지됩니다.';
+
+  @override
+  String get panelVisitorRemoteLinkRequired =>
+      '다른 서버가 이 방문자용으로 만든 공유 링크를 붙여 넣으세요';
+
+  @override
+  String get panelVisitorRemoteNameHint => '선택 사항';
+
+  @override
+  String get panelVisitorRemoteNameHelp => '이름을 비워 두면 링크의 # 뒤 메모를 사용합니다.';
+
+  @override
+  String get panelVisitorKeepCurrent => '변경 안 함';
+
+  @override
+  String get panelVisitorResetTraffic => '사용량 초기화';
+
+  @override
+  String panelVisitorResetTip(String name) {
+    return '“$name”의 사용량을 0으로 초기화할까요?';
+  }
+
+  @override
+  String get panelVisitorResetDone => '사용량을 초기화했습니다';
+
+  @override
+  String get panelVisitorRotate => '키 교체';
+
+  @override
+  String panelVisitorRotateTitle(String name) {
+    return '“$name”의 키를 교체할까요?';
+  }
+
+  @override
+  String get panelVisitorRotateTip =>
+      '현재 공유 링크와 구독 주소는 즉시 작동하지 않게 되며 상대방은 새 것을 다시 가져와야 합니다. 기기를 잃어버렸거나 링크가 유출되었을 때 사용하세요.';
+
+  @override
+  String get panelVisitorRotateDone => '키를 교체했습니다. 새 링크를 보내 주세요';
+
+  @override
+  String panelVisitorDeleteTip(String name) {
+    return '방문자 “$name”을(를) 삭제할까요? 해당 기기는 더 이상 연결할 수 없습니다.';
+  }
+
+  @override
+  String get panelVisitorDeleted => '방문자를 삭제했습니다';
+
+  @override
+  String get panelVisitorNew => '새 방문자';
+
+  @override
+  String get panelVisitorEdit => '방문자 편집';
+
+  @override
+  String get panelVisitorCreateDone => '방문자를 만들었습니다';
+
+  @override
+  String get panelVisitorSaved => '저장했습니다';
+
+  @override
+  String get panelVisitorNameHint => '예: 엄마 휴대폰';
+
+  @override
+  String get panelVisitorQuotaGb => '데이터 한도(GB)';
+
+  @override
+  String get panelVisitorUnlimited => '무제한';
+
+  @override
+  String get panelVisitorQuotaHelp => '비워 두거나 0이면 무제한입니다. 다 쓰면 자동으로 일시 중지됩니다.';
+
+  @override
+  String get panelVisitorResetDayHelp =>
+      '이날 0시(패널 설정의 시간대 기준)에 사용량이 0으로 돌아가고, 다 써서 일시 중지된 방문자는 다시 사용됩니다. 이날이 없는 달은 말일에 초기화됩니다.';
+
+  @override
+  String get panelVisitorExpiryHelp =>
+      '형식은 YYYY-MM-DD입니다. 이날이 끝나면 자동으로 일시 중지되며, 비워 두면 만료되지 않습니다.';
+
+  @override
+  String get panelVisitorExpiryInvalid => '날짜를 YYYY-MM-DD 형식으로 입력하세요';
+
+  @override
+  String get panelVisitorExpiryPast => '이미 지난 날짜입니다';
+
+  @override
+  String get panelVisitorClearExpiry => '만료 없음으로 설정';
+
+  @override
+  String get panelVisitorQuickExpiry => '빠른 선택';
+
+  @override
+  String get panelVisitorIn30Days => '30일 후';
+
+  @override
+  String get panelVisitorIn1Year => '1년 후';
+
+  @override
+  String get panelVisitorCredentials => 'UUID 및 Hysteria2 비밀번호(다른 패널에서 옮겨 올 때)';
+
+  @override
+  String get panelVisitorSecretHelpNew =>
+      'UUID를 비워 두면 무작위로 생성됩니다. 다른 패널에서 옮겨 온다면 기존 UUID를 입력하세요. 기기의 링크와 구독을 그대로 쓸 수 있습니다.';
+
+  @override
+  String get panelVisitorSecretHelpEdit =>
+      'UUID를 비워 두면 그대로 유지됩니다. 새 UUID로 바꾸면 이 방문자의 기존 링크와 구독은 작동하지 않습니다.';
+
+  @override
+  String get panelVisitorSecretInvalid =>
+      'UUID를 입력하세요(예: b831381d-6324-4d53-ad4f-8cda48b30811)';
+
+  @override
+  String get panelVisitorRandom => '무작위';
+
+  @override
+  String get panelVisitorHy2Secret => 'Hysteria2 비밀번호';
+
+  @override
+  String get panelVisitorHy2SecretHelp =>
+      'Hysteria2 비밀번호를 비워 두면 UUID가 비밀번호가 됩니다. 이전 패널에서 Hysteria2에 별도 비밀번호를 설정했다면 여기에 입력하세요.';
+
+  @override
+  String get panelVisitorHy2SecretHelpSet =>
+      'Hysteria2 비밀번호가 별도로 설정되어 있습니다. 비워 두면 그대로 유지됩니다.';
+
+  @override
+  String get panelVisitorHy2SecretInvalid =>
+      'Hysteria2 비밀번호는 최대 128자이며 공백을 넣을 수 없습니다';
+
+  @override
+  String get panelVisitorHy2SecretRemove => '별도 비밀번호를 지우고 UUID 사용';
+
+  @override
+  String panelVisitorExitNote(String name) {
+    return '→ 출구 $name';
+  }
+
+  @override
+  String panelVisitorLinesNote(String names) {
+    return '사용 가능한 회선: $names';
+  }
+
+  @override
+  String panelVisitorEndedOn(String date) {
+    return '$date에 만료됨';
+  }
+
+  @override
+  String get panelVisitorAppsTitle => '아직 클라이언트 앱이 없나요?';
+
+  @override
+  String get panelVisitorAppsHint =>
+      '기기의 시스템을 고르고 위 앱 중 하나(최신 버전)를 설치한 뒤, 맞는 구독 주소를 가져오세요.';
+
+  @override
+  String get panelVisitorAppsAndroid => '안드로이드';
+
+  @override
+  String panelVisitorAppsUse(String format) {
+    return '“$format” 구독 주소를 가져오기';
+  }
+
+  @override
+  String get panelVisitorAppsGuide => '다운로드 위치와 가져오는 방법은 안내서를 보세요';
+
+  @override
+  String panelVisitorDeleteProfilesTip(String names) {
+    return '이 기기의 프로필에서 “$names”도 삭제할까요? 이 방문자의 키를 사용했기 때문에 더 이상 연결할 수 없습니다.';
+  }
+
+  @override
+  String get panelVisitorRotateDoneHere =>
+      '키를 교체했고 이 기기의 프로필도 새 키를 사용합니다. 새 링크를 보내 주세요';
+
+  @override
+  String get panelVisitorRotateDoneStale =>
+      '키를 교체했지만 이 기기의 프로필은 아직 이전 키를 사용합니다. 업데이트하거나 삭제 후 다시 가져오세요';
+
+  @override
+  String get panelVisitorRemoteNameHelpEdit =>
+      '이름을 비우면 새 링크를 붙였을 때는 # 뒤의 메모를 쓰고, 붙이지 않았으면 “VLESS 198.51.100.8”처럼 프로토콜과 주소가 됩니다.';
+
+  @override
+  String get panelVisitorQuotaInvalid =>
+      '데이터 한도는 GB 단위 숫자로, 천 단위 구분 기호 없이 입력하세요';
+
+  @override
+  String get panelExitList => '출구';
+
+  @override
+  String get panelExitAdd => '출구 추가';
+
+  @override
+  String get panelExitMeasure => '지연 시간 측정';
+
+  @override
+  String get panelExitEmpty =>
+      '아직 출구가 없습니다. 다른 서버의 공유 링크를 붙여 넣어 추가한 뒤 라인에 지정하세요.';
+
+  @override
+  String get panelExitShareLink => '공유 링크';
+
+  @override
+  String get panelExitKindFreedom => '이 서버';
+
+  @override
+  String get panelExitAnyInterface => '기본 경로';
+
+  @override
+  String get panelExitLatencyUdp => 'UDP라 측정 안 함';
+
+  @override
+  String get panelExitLatencyLocal => '로컬';
+
+  @override
+  String get panelExitLatencyInner => '이전 홉 경유';
+
+  @override
+  String get panelExitLatencyFailed => '연결 안 됨';
+
+  @override
+  String get panelExitLatencyMeasuring => '측정 중';
+
+  @override
+  String panelExitLatencyRtt(int ms) {
+    return '이 서버에서의 TCP 핸드셰이크: $ms ms';
+  }
+
+  @override
+  String get panelExitLatencyLocalHelp => '이 서버에서 바로 나가므로 측정할 것이 없습니다.';
+
+  @override
+  String get panelExitLatencyInnerHelp =>
+      '이 출구는 다른 출구 뒤에서만 쓰이고 이 서버가 직접 연결하지 않으므로 측정하지 않습니다.';
+
+  @override
+  String panelExitLatencyError(String error) {
+    return '연결 안 됨: $error';
+  }
+
+  @override
+  String get panelExitDuplicate => '복제';
+
+  @override
+  String get panelExitDuplicateHelp =>
+      '같은 서버를 마지막 홉과 중간 홉으로 함께 쓰려면 복제해서 각각 연결하세요.';
+
+  @override
+  String panelExitDuplicated(String name) {
+    return '“$name”(으)로 복제했습니다';
+  }
+
+  @override
+  String get panelExitCreated => '출구를 추가했습니다. 라인에 지정하면 사용됩니다';
+
+  @override
+  String get panelExitDelete => '출구 삭제';
+
+  @override
+  String panelExitDeleteTip(String name) {
+    return '출구 “$name”을(를) 삭제할까요? 저장된 설정도 함께 지워지며, 다시 쓰려면 새로 추가해야 합니다.';
+  }
+
+  @override
+  String get panelExitDeleted => '출구를 삭제했습니다';
+
+  @override
+  String get panelExitInUse => '이 출구는 아직 사용 중입니다';
+
+  @override
+  String get panelExitUnlinkTip =>
+      '그래도 삭제하면 이 출구를 쓰는 라인과 출구는 바로 인터넷으로 나가고, 방문자는 라인의 출구를 따르며, 기본 출구는 직접 연결로 돌아가고, 이 출구로 보내던 분류 규칙은 꺼집니다.';
+
+  @override
+  String get panelExitDeleteAnyway => '삭제하고 연결 해제';
+
+  @override
+  String panelExitEditTitle(String name) {
+    return '출구: $name';
+  }
+
+  @override
+  String get panelExitKind => '종류';
+
+  @override
+  String get panelExitLinkHelp =>
+      'vless, trojan, hysteria2, ss, socks, wireguard 링크를 쓸 수 있고 WireGuard 설정 파일 전체를 붙여 넣어도 됩니다. 인증 정보는 서버에만 저장되며 다시 표시되지 않습니다.';
+
+  @override
+  String get panelExitLinkKeep => '비워 두면 현재 링크를 유지하고, 새 링크를 붙여 넣으면 교체됩니다.';
+
+  @override
+  String get panelExitLinkRequired => '출구 서버의 공유 링크를 붙여 넣으세요';
+
+  @override
+  String get panelExitPreview => '패널이 읽은 내용';
+
+  @override
+  String get panelExitNameHelp => '비워 두면 링크의 # 뒤 메모를 쓰고, 없으면 자동으로 이름을 붙입니다.';
+
+  @override
+  String get panelExitRegion => '지역';
+
+  @override
+  String get panelExitRegionNone => '지정 안 함';
+
+  @override
+  String get panelExitRegionJp => '일본';
+
+  @override
+  String get panelExitRegionKr => '한국';
+
+  @override
+  String get panelExitRegionHk => '홍콩';
+
+  @override
+  String get panelExitRegionTw => '대만';
+
+  @override
+  String get panelExitRegionSg => '싱가포르';
+
+  @override
+  String get panelExitRegionUs => '미국';
+
+  @override
+  String get panelExitRegionEu => '유럽';
+
+  @override
+  String get panelExitRegionOther => '기타 지역';
+
+  @override
+  String get panelExitSecurity => '암호화';
+
+  @override
+  String get panelExitSecurityNone => '없음';
+
+  @override
+  String get panelExitPinned => '인증서 고정됨';
+
+  @override
+  String get panelExitPlaintext =>
+      '이 서버와 출구 사이의 트래픽은 암호화되지 않습니다. 같은 사설 네트워크 안에서만 쓰세요.';
+
+  @override
+  String get panelExitUdp =>
+      'UDP(Hysteria2, WireGuard)로 연결합니다. 앞에 다른 홉이 있으면 그 홉이 UDP를 전달할 수 있어야 합니다.';
+
+  @override
+  String get panelExitWithPsk => '사전 공유 키 사용';
+
+  @override
+  String get panelExitWgPasteHint =>
+      'WireGuard 설정 파일([Interface]로 시작)이 있다면 ‘공유 링크’로 바꿔 파일 전체를 붙여 넣는 편이 쉽습니다.';
+
+  @override
+  String get panelExitWgEndpoint => '서버(Endpoint)';
+
+  @override
+  String get panelExitWgEndpointHelp =>
+      'IP를 쓰는 것이 가장 좋습니다. 도메인은 저장할 때 IP로 바꿔 저장합니다. Xray가 시작하면서 직접 풀게 두면 WARP에 연결되지 않을 때가 있습니다.';
+
+  @override
+  String get panelExitWgEndpointRequired => '호스트:포트를 입력하세요';
+
+  @override
+  String get panelExitWgPeerPublicKey => '서버 공개 키(PublicKey)';
+
+  @override
+  String get panelExitWgKeyRequired => '키를 입력하세요';
+
+  @override
+  String get panelExitWgPrivateKey => '개인 키(PrivateKey)';
+
+  @override
+  String get panelExitWgPrivateKeyHelp => '키는 서버에만 저장되며 다시 표시되지 않습니다.';
+
+  @override
+  String get panelExitWgPrivateKeyKeep => '비워 두면 현재 개인 키를 유지합니다.';
+
+  @override
+  String get panelExitKeepCurrent => '변경 안 함';
+
+  @override
+  String get panelExitWgAddresses => '인터페이스 주소(Address)';
+
+  @override
+  String get panelExitWgAddressesHelp =>
+      '여러 주소는 쉼표로 구분합니다(예: 172.16.0.2/32). IPv4만 써도 됩니다.';
+
+  @override
+  String get panelExitWgAddressesRequired => '주소를 하나 이상 입력하세요';
+
+  @override
+  String get panelExitWgReserved => 'Reserved';
+
+  @override
+  String get panelExitWgReservedHelp =>
+      'Reserved는 Cloudflare WARP에 필요합니다. 숫자 세 개나 WARP의 client_id를 넣고, 다른 서버에서는 비워 두세요.';
+
+  @override
+  String get panelExitWgReservedBad => '0~255 사이의 숫자 세 개를 입력하세요(예: 12,34,56)';
+
+  @override
+  String get panelExitWgMtuRange => 'MTU는 576~9000이며, 비워 두면 1420을 씁니다';
+
+  @override
+  String get panelExitWgKeepAlive => '킵얼라이브(초)';
+
+  @override
+  String get panelExitWgKeepAliveRange => '킵얼라이브는 0~65535초이며, 비워 두면 보내지 않습니다';
+
+  @override
+  String get panelExitWgPreSharedKey => '사전 공유 키(PresharedKey)';
+
+  @override
+  String get panelExitWgPskKeep => '설정됨. 비워 두면 유지';
+
+  @override
+  String get panelExitWgRemovePsk => '사전 공유 키 제거';
+
+  @override
+  String get panelExitFreedomHelp =>
+      '다른 서버를 거치지 않고 이 서버의 다른 네트워크 인터페이스나 주소(여기에 설치한 WARP 인터페이스 등)로 나갑니다.';
+
+  @override
+  String get panelExitFreedomInterface => '인터페이스';
+
+  @override
+  String get panelExitFreedomInterfaceHelp =>
+      'warp0, wg0 같은 인터페이스 이름입니다. 비워 두면 기본 경로를 씁니다. 출발지 주소는 이 서버의 어떤 IP로 보낼지 정하며, 비워 두면 자동으로 고릅니다.';
+
+  @override
+  String get panelExitFreedomSendThrough => '출발지 주소';
+
+  @override
+  String get panelExitFreedomDomainStrategy => '이름 확인';
+
+  @override
+  String get panelExitFreedomDomainStrategyHelp =>
+      '예를 들어 UseIPv4는 이 서버에서 먼저 이름을 IPv4로 풀고 연결합니다. ‘IPv4로만 나가기’가 켜져 있으면 기본값은 ForceIPv4입니다.';
+
+  @override
+  String get panelExitFreedomStrategyDefault => '기본값(AsIs)';
+
+  @override
+  String get panelExitTcpTitle => 'TCP 조정(선택)';
+
+  @override
+  String get panelExitTcpHelp =>
+      '이 서버가 출구에 직접 연결할 때만 적용되고, 체인의 뒤쪽 홉일 때는 적용되지 않습니다. 잘 모르겠다면 그대로 두세요.';
+
+  @override
+  String get panelExitTcpFastOpen => 'TCP Fast Open';
+
+  @override
+  String get panelExitTcpKeepAliveIdle => '킵얼라이브 유휴 시간(초)';
+
+  @override
+  String get panelExitTcpKeepAliveInterval => '킵얼라이브 간격(초)';
+
+  @override
+  String get panelExitTcpSystem => '시스템 기본값';
+
+  @override
+  String get panelExitTcpKeepAliveRange =>
+      '킵얼라이브는 1~32767초이며, 비워 두면 시스템 설정을 씁니다';
+
+  @override
+  String get panelExitTcpCongestion => '혼잡 제어';
+
+  @override
+  String get panelExitTcpCongestionHelp =>
+      'bbr는 커널 지원이 필요합니다. 선택한 알고리즘이 커널에 없으면 이 출구로의 연결이 모두 실패합니다.';
+
+  @override
+  String get panelExitRoutingLines => '라인이 나가는 곳';
+
+  @override
+  String get panelExitRoutingLinesHelp =>
+      '각 라인의 트래픽은 여기서 고른 출구로 나간 뒤 그 출구의 다음 홉을 거치며, 바로 나가는 홉에서 끝납니다.';
+
+  @override
+  String get panelExitRoutingNext => '다음 홉';
+
+  @override
+  String get panelExitRoutingNextHelp =>
+      '다음 홉이 있는 출구는 트래픽을 그 홉으로 넘기므로, 라인 하나가 출구를 최대 네 개까지 거칠 수 있습니다.';
+
+  @override
+  String get panelExitRoutingDirect => '바로 인터넷으로';
+
+  @override
+  String get panelExitRoutingPending => '적용 안 됨';
+
+  @override
+  String panelExitRoutingApply(int count) {
+    return '변경 적용($count)';
+  }
+
+  @override
+  String get panelExitRoutingApplyHint =>
+      '적용하면 Xray가 한 번 재시작되어, 사용 중인 연결이 끊겼다가 다시 연결됩니다.';
+
+  @override
+  String get panelExitRoutingApplied => '적용했습니다. Xray가 새 경로로 재시작했습니다';
+
+  @override
+  String get panelExitRoutingDiscard => '변경 취소';
+
+  @override
+  String panelExitRoutingLoop(String path) {
+    return '이렇게 연결하면 고리가 생깁니다: $path';
+  }
+
+  @override
+  String panelExitRoutingTooLong(int count) {
+    return '라인 하나는 출구를 최대 $count개까지 거칠 수 있습니다';
+  }
+
+  @override
+  String get panelExitRoutingLeaveTip =>
+      '경로 변경이 아직 적용되지 않았습니다. 적용하면 Xray가 한 번 재시작되어, 사용 중인 연결이 끊겼다가 다시 연결됩니다.';
+
+  @override
+  String get panelExitSaved => '출구를 저장했습니다';
+
+  @override
+  String get panelExitTcpFastOpenHelp =>
+      'TCP Fast Open은 연결할 때 왕복을 한 번 줄입니다. 출구 서버에서도 켜져 있어야 효과가 있습니다.';
+
+  @override
+  String get panelExitTcpKeepAliveHelp =>
+      '킵얼라이브: 연결이 얼마나 유휴 상태이면 보내기 시작하고, 그 뒤 얼마 간격으로 보낼지 정합니다. 비워 두면 시스템 설정을 씁니다.';
+
+  @override
+  String get panelExitRoutingLive => '라인 트래픽이 지나가는 중';
+
+  @override
+  String get panelExitRoutingIdle => '지나가는 라인 없음';
+
+  @override
+  String panelExitRoutingBroken(String names) {
+    return '연결 안 되는 출구: $names';
+  }
+
+  @override
+  String get panelRuleAdd => '규칙 추가';
+
+  @override
+  String get panelRuleNew => '새 분류 규칙';
+
+  @override
+  String get panelRuleEdit => '분류 규칙 편집';
+
+  @override
+  String get panelRuleEmpty => '아직 규칙이 없습니다. 트래픽은 방문자와 라인의 출구를 따릅니다.';
+
+  @override
+  String get panelRuleOrderTip =>
+      '위에서부터 조건을 모두 만족하는 첫 번째 규칙이 적용됩니다. 패널 설정의 트래픽 차단(중국 본토, BitTorrent, IPv6)과 사설망 차단은 항상 먼저 적용됩니다.';
+
+  @override
+  String get panelRuleAnyVisitor => '모든 방문자';
+
+  @override
+  String get panelRuleAnyLine => '모든 라인';
+
+  @override
+  String get panelRuleVisitorsGone => '지정한 방문자가 모두 삭제되어 이 규칙은 아무에게도 적용되지 않습니다';
+
+  @override
+  String get panelRuleLinesGone => '지정한 라인이 모두 삭제되어 이 규칙은 아무것에도 적용되지 않습니다';
+
+  @override
+  String panelRuleViaLines(String names) {
+    return '$names 경유';
+  }
+
+  @override
+  String panelRuleFrom(String list) {
+    return '$list에서';
+  }
+
+  @override
+  String get panelRuleListSeparator => ', ';
+
+  @override
+  String get panelRuleDirect => '직접';
+
+  @override
+  String get panelRuleBlock => '차단';
+
+  @override
+  String panelRuleToExit(String name) {
+    return '출구 $name';
+  }
+
+  @override
+  String panelRuleDeleteTip(String name) {
+    return '규칙 \'$name\'을(를) 삭제할까요? 이 규칙에 해당하던 트래픽은 뒤의 규칙이 처리합니다.';
+  }
+
+  @override
+  String get panelRuleFallbackTitle => '규칙에 해당하지 않는 트래픽';
+
+  @override
+  String get panelRuleFallback => '기본 출구';
+
+  @override
+  String get panelRuleFallbackDirect => '이 서버에서 직접';
+
+  @override
+  String get panelRuleFallbackTip =>
+      '자체 출구가 있는 방문자는 그 출구로, 출구에 연결된 라인은 그 출구로 나갑니다. 나머지는 기본 출구로 나갑니다.';
+
+  @override
+  String get panelRuleEnabled => '사용';
+
+  @override
+  String get panelRuleVisitors => '대상 방문자';
+
+  @override
+  String get panelRuleLines => '들어오는 라인';
+
+  @override
+  String get panelRuleChosen => '지정';
+
+  @override
+  String get panelRulePickVisitor => '방문자를 하나 이상 선택하세요';
+
+  @override
+  String get panelRulePickLine => '라인을 하나 이상 선택하세요';
+
+  @override
+  String get panelRuleDomains => '대상 도메인';
+
+  @override
+  String get panelRuleDomainsTip =>
+      '한 줄에 하나씩. geosite:openai는 도메인 목록, domain:example.com은 하위 도메인 포함, full:api.example.com은 그 이름만 일치하며, regexp: 뒤에는 정규식을 씁니다. 도메인만 쓰면 domain:과 같습니다.';
+
+  @override
+  String get panelRuleIps => '대상 IP';
+
+  @override
+  String get panelRuleIpsTip =>
+      '한 줄에 하나씩: IP, 203.0.113.0/24 같은 대역, 또는 geoip:telegram 같은 목록.';
+
+  @override
+  String get panelRuleSources => '출발지 IP';
+
+  @override
+  String get panelRuleSourcesTip =>
+      '방문자가 접속하는 주소나 대역을 한 줄에 하나씩. Naive 라인에서는 출발지가 항상 이 서버이므로 일치하지 않습니다.';
+
+  @override
+  String get panelRuleNetwork => '전송';
+
+  @override
+  String get panelRuleNetworkAny => '모두';
+
+  @override
+  String get panelRuleNetworkBoth => 'TCP 및 UDP';
+
+  @override
+  String get panelRuleProtocols => '프로토콜';
+
+  @override
+  String get panelRuleProtocolsTip => 'Xray가 스니핑한 프로토콜로 일치 여부를 판단합니다.';
+
+  @override
+  String get panelRuleSendTo => '보낼 곳';
+
+  @override
+  String get panelRuleChooseExit => '출구 선택';
+
+  @override
+  String get panelRulePickExit => '출구를 선택하세요';
+
+  @override
+  String get panelRuleNoExits => '아직 출구가 없습니다. 먼저 \'출구와 경로\'에서 추가하세요.';
+
+  @override
+  String get panelRuleNeedCondition =>
+      '조건을 하나 이상 설정하세요. 나머지 트래픽을 모두 한 출구로 보내려면 규칙 페이지의 기본 출구를 사용하세요.';
+
+  @override
+  String get panelRuleChooseVisitors => '방문자 선택';
+
+  @override
+  String get panelRuleChooseLines => '라인 선택';
+
+  @override
+  String get panelRuleNameTip => '내가 알아보기 위한 이름입니다. 예: \'AI 사이트는 미국 경유\'.';
+
+  @override
+  String get panelRuleChecked =>
+      '저장하기 전에 Xray가 규칙을 검사하며, 통과하지 못한 규칙은 저장되지 않습니다.';
+
+  @override
+  String get panelReachCheckNow => '지금 검사';
+
+  @override
+  String get panelReachChecking => '여러 곳에서 확인하는 중입니다. 30초 정도 걸립니다…';
+
+  @override
+  String get panelReachChecked => '검사를 마쳤습니다';
+
+  @override
+  String get panelReachCheckTooSoon => '연결성 검사가 일시적으로 제한되었습니다. 잠시 후 다시 시도하세요.';
+
+  @override
+  String get panelReachCheckBusy =>
+      '지금은 검사할 수 없습니다. 이미 한 회차가 진행 중이거나 아직 검사할 라인이 없습니다';
+
+  @override
+  String get panelReachOff =>
+      '아직 켜져 있지 않습니다. 켜면 패널이 중국 본토 네트워크에서 이 서버에 계속 접속할 수 있는지 정기적으로 검사하고, 차단되면 이메일로 알려 줍니다.';
+
+  @override
+  String get panelReachNoHost =>
+      '아직 검사할 서버 주소가 없습니다. \'패널 설정\'에서 공개 주소를 입력하세요.';
+
+  @override
+  String get panelReachNoLines => '켜진 라인이 없어 아직 검사할 것이 없습니다.';
+
+  @override
+  String get panelReachErrorRateLimited =>
+      'Globalping 무료 한도를 다 써서 지난 회차가 실행되지 않았습니다. 한도가 돌아오면 자동으로 다시 시도합니다. 라인이 차단되었다는 뜻은 아닙니다.';
+
+  @override
+  String get panelReachErrorTooManyLines =>
+      '라인이 너무 많아 한 회차에 모두 검사하지 못해 이번에는 일부 라인을 검사하지 않았습니다.';
+
+  @override
+  String get panelReachErrorProbeFailed =>
+      '지난 회차를 끝내지 못했으며 다음 회차에 다시 시도합니다. 라인이 차단되었다는 뜻은 아닙니다.';
+
+  @override
+  String get panelReachAlertError =>
+      '알림 이메일을 보내지 못했으며 다음 회차에 다시 보냅니다. \'정기 검사 및 이메일 알림\'에서 메일 서버를 확인하세요.';
+
+  @override
+  String get panelReachIpOnly => 'IP만 검사';
+
+  @override
+  String get panelReachVerdictOk => '정상';
+
+  @override
+  String get panelReachVerdictPortBlocked => '포트 차단 의심';
+
+  @override
+  String get panelReachVerdictIpBlocked => 'IP 차단 의심';
+
+  @override
+  String get panelReachVerdictDown => '라인 불통';
+
+  @override
+  String get panelReachVerdictUnknown => '아직 판단할 수 없음';
+
+  @override
+  String get panelReachNotChecked => '아직 검사하지 않았습니다.';
+
+  @override
+  String get panelReachAdvicePortBlocked =>
+      '중국 본토에서는 이 포트에 접속할 수 없지만 다른 지역에서는 됩니다. 먼저 라인의 포트를 바꿔 보세요. 바꾼 포트도 곧 막힌다면 IP 자체가 차단되었을 가능성이 큽니다.';
+
+  @override
+  String get panelReachAdviceIpBlocked =>
+      '중국 본토에서는 이 서버에 전혀 접속할 수 없지만 다른 지역에서는 됩니다. 포트를 바꿔도 소용없으니 서비스 업체에 새 IP 주소를 요청하세요.';
+
+  @override
+  String get panelReachAdviceDown =>
+      '다른 지역에서도 접속할 수 없으므로 차단이 아니라 서버나 Xray가 실행되고 있지 않을 가능성이 큽니다. 먼저 엔진 상태와 서버 방화벽을 확인하세요.';
+
+  @override
+  String get panelReachAdviceUnknown =>
+      '지난 회차에서 충분한 데이터를 얻지 못했습니다. 다음 회차에서 판단될 것입니다.';
+
+  @override
+  String panelReachPending(String result) {
+    return '최근 회차 결과는 \'$result\'였습니다. 이후 회차에서도 같아야 결론이 나므로 아직은 할 일이 없습니다.';
+  }
+
+  @override
+  String get panelReachIpOnlyHint =>
+      '이 라인은 UDP를 사용하며 탐지 지점은 UDP 포트를 검사할 수 없습니다. 서버 IP에 닿는지만 알 수 있고 포트 차단 여부는 확인할 수 없습니다.';
+
+  @override
+  String panelReachProbes(int cn, int cnTotal, int ctl, int ctlTotal) {
+    return '본토 탐지 지점 $cn/$cnTotal, 다른 지역 $ctl/$ctlTotal 접속 성공';
+  }
+
+  @override
+  String panelReachSince(String time) {
+    return '$time부터';
+  }
+
+  @override
+  String get panelReachLastCheck => '마지막 검사';
+
+  @override
+  String get panelReachNextCheck => '다음 검사';
+
+  @override
+  String get panelReachNever => '없음';
+
+  @override
+  String get panelReachSettings => '정기 검사 및 이메일 알림';
+
+  @override
+  String panelReachEvery(int minutes) {
+    return '$minutes분마다';
+  }
+
+  @override
+  String get panelReachScheduleOff => '꺼짐';
+
+  @override
+  String get panelReachEnabled => '정기적으로 검사';
+
+  @override
+  String get panelReachDisclosure =>
+      '검사는 공개 네트워크 측정 서비스인 Globalping을 통해 이루어집니다. 켜면 패널이 서버 주소와 라인 포트를 Globalping에 보내며 Globalping은 이를 볼 수 있습니다. 그 밖에 패널은 아래에 입력한 메일 서버에만 접속하며, 다른 제3자나 Mintyx 프로젝트가 운영하는 서버는 거치지 않습니다.';
+
+  @override
+  String get panelReachInterval => '검사 간격(분)';
+
+  @override
+  String get panelReachIntervalHelp =>
+      '10~1440 사이이며 기본값은 30입니다. 무료 한도가 제한되어 있어 라인이 많으면 실제 간격이 자동으로 늘어납니다.';
+
+  @override
+  String get panelReachConfirm => '알림 전 연속 회차';
+
+  @override
+  String get panelReachConfirmHelp =>
+      '기본값은 2회로, 일시적인 네트워크 흔들림으로 잘못된 알림이 가지 않게 합니다. 복구에도 같은 횟수가 필요해 상태가 오락가락하는 라인 때문에 매번 메일이 오지는 않습니다.';
+
+  @override
+  String panelReachRange(String label, int min, int max) {
+    return '$label은(는) $min~$max 사이여야 합니다';
+  }
+
+  @override
+  String get panelReachMail => '이메일 알림';
+
+  @override
+  String get panelReachMailHelp =>
+      '메일은 본인의 메일함에서 보냅니다. 메일을 받지 않으려면 메일 서버를 비워 두세요. 결과는 이 페이지에서 계속 볼 수 있습니다. 계정은 보통 전체 이메일 주소이며, 로그인이 필요 없는 서버라면 비워 둡니다. 많은 메일 서비스는 로그인 비밀번호가 아니라 따로 만든 앱 비밀번호가 필요합니다. 받는 주소가 여러 개면 쉼표로 구분하세요.';
+
+  @override
+  String get panelReachSmtpHost => '메일 서버(SMTP)';
+
+  @override
+  String get panelReachSecurity => '암호화';
+
+  @override
+  String get panelReachSecurityStarttls => 'STARTTLS(보통 포트 587)';
+
+  @override
+  String get panelReachSecurityTls => 'SSL/TLS(보통 포트 465)';
+
+  @override
+  String get panelReachSecurityNone => '없음(로그인이 필요 없는 서버만)';
+
+  @override
+  String get panelReachUsername => '메일 계정';
+
+  @override
+  String get panelReachPassword => '비밀번호 또는 앱 비밀번호';
+
+  @override
+  String get panelReachPasswordKeep => '저장됨. 비워 두면 유지됩니다';
+
+  @override
+  String get panelReachFrom => '보내는 주소';
+
+  @override
+  String get panelReachTo => '알림 받을 주소';
+
+  @override
+  String get panelReachNoneSignIn =>
+      '로그인하려면 암호화가 필요합니다. STARTTLS 또는 SSL/TLS를 고르거나 메일 계정을 비워 두세요.';
+
+  @override
+  String get panelReachPasswordAgain => '메일 서버나 계정을 바꿨다면 비밀번호를 다시 입력하세요';
+
+  @override
+  String get panelReachTest => '테스트 메일 보내기';
+
+  @override
+  String get panelReachTestSent => '테스트 메일을 보냈습니다. 받은편지함과 스팸함도 확인하세요.';
+
+  @override
+  String panelReachTestFailed(String error) {
+    return '보내지 못했습니다. 메일 서버의 응답: $error';
+  }
+
+  @override
+  String panelAttackSubtitle(int days) {
+    return '누가 서버를 스캔하고 비밀번호를 추측하며 라인을 탐지하는지 보여 줍니다. 출처는 마지막으로 나타난 뒤 $days일 동안 남습니다.';
+  }
+
+  @override
+  String get panelAttackClear => '기록 지우기';
+
+  @override
+  String panelAttackClearConfirm(int count) {
+    return '공격 기록을 모두 지울까요? 기록된 출처 $count개와 그 기록이 삭제되며 지금부터 다시 기록합니다.';
+  }
+
+  @override
+  String get panelAttackCleared => '지웠습니다';
+
+  @override
+  String get panelAttackSshUnavailable =>
+      '이 서버에는 systemd 저널이 없어 SSH 로그인 시도를 읽을 수 없습니다. 라인에 대한 탐지만 표시됩니다.';
+
+  @override
+  String get panelAttackSshError => '지난번에 SSH 로그를 읽지 못했습니다. 패널이 지금부터 다시 읽습니다.';
+
+  @override
+  String get panelAttackEmpty =>
+      '아직 기록된 공격이 없습니다. 인터넷에 공개된 서버는 보통 몇 분 안에 스캔됩니다.';
+
+  @override
+  String get panelAttackEmptyStarting => '로그를 읽는 중입니다. 잠시만 기다려 주세요…';
+
+  @override
+  String get panelAttackStatHits => '공격 횟수';
+
+  @override
+  String get panelAttackStatSources => '출처 IP';
+
+  @override
+  String get panelAttackKinds => '공격 유형';
+
+  @override
+  String get panelAttackKindSshLogin => 'SSH 비밀번호 대입';
+
+  @override
+  String get panelAttackKindSshInvalidUser => 'SSH 사용자 이름 추측';
+
+  @override
+  String get panelAttackKindSshScan => 'SSH 스캔';
+
+  @override
+  String get panelAttackKindLineProbe => '라인 탐지';
+
+  @override
+  String get panelAttackKindLineBadAuth => '잘못된 라인 자격 증명';
+
+  @override
+  String get panelAttackKindSshLoginDesc => 'root처럼 실제로 있는 계정에 반복해서 로그인 시도';
+
+  @override
+  String get panelAttackKindSshInvalidUserDesc =>
+      'admin, test처럼 서버에 없는 이름으로 시도';
+
+  @override
+  String get panelAttackKindSshScanDesc => 'SSH 포트에 접속만 하고 로그인 시도 없이 끊음';
+
+  @override
+  String get panelAttackKindLineProbeDesc =>
+      '라인 포트에 닿았지만 핸드셰이크가 틀림. 스캐너나 능동 탐지';
+
+  @override
+  String get panelAttackKindLineBadAuthDesc =>
+      '프로토콜은 맞지만 키가 틀림. 사용 중지된 방문자의 기기일 수도 있음';
+
+  @override
+  String panelAttackIps(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return 'IP $countString개';
+  }
+
+  @override
+  String panelAttackHits(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString회';
+  }
+
+  @override
+  String panelAttackTrend(int days) {
+    return '최근 $days일';
+  }
+
+  @override
+  String get panelAttackTrendUtc => 'UTC 날짜 기준 집계';
+
+  @override
+  String get panelAttackOrigins => '어디에서 왔는지';
+
+  @override
+  String get panelAttackOriginsOff =>
+      '출처 조회가 꺼져 있어 IP 주소만 있고 국가, 네트워크, 신고 연락처는 없습니다. 이 페이지 맨 아래에서 켤 수 있습니다.';
+
+  @override
+  String panelAttackOriginsPaused(String time) {
+    return '조회가 너무 많아 등록 기관이 기다리라고 했습니다. $time 이후에 계속합니다.';
+  }
+
+  @override
+  String panelAttackOriginsError(String error) {
+    return '지난 조회에 실패했습니다: $error';
+  }
+
+  @override
+  String get panelAttackOriginsWorking => '출처를 조회하는 중입니다. 잠시 후 다시 확인하세요.';
+
+  @override
+  String get panelAttackOriginsNone => '어떤 출처에서도 정보를 찾지 못했습니다.';
+
+  @override
+  String get panelAttackCountries => '국가 또는 지역별';
+
+  @override
+  String get panelAttackNetworks => '공격이 가장 많은 네트워크';
+
+  @override
+  String get panelAttackNoAbuse => '등록된 신고 연락처 없음';
+
+  @override
+  String get panelAttackCopyEmail => '신고 이메일 복사';
+
+  @override
+  String panelAttackOriginsNote(int done, int pending) {
+    return '출처 $done개 조회 완료, $pending개 대기 중. 국가는 IP 대역이 등록된 곳으로, 기기가 실제로 있는 곳과 다를 수 있습니다.';
+  }
+
+  @override
+  String get panelAttackSources => '출처';
+
+  @override
+  String get panelAttackFilterKind => '공격 유형으로 거르기';
+
+  @override
+  String get panelAttackFilterAll => '모든 유형';
+
+  @override
+  String get panelAttackClearFilters => '필터 지우기';
+
+  @override
+  String get panelAttackEmptyFiltered => '조건에 맞는 출처가 없습니다';
+
+  @override
+  String get panelAttackLookupFailed => '찾지 못함';
+
+  @override
+  String get panelAttackLookupPending => '조회 대기 중';
+
+  @override
+  String panelAttackLastSeen(String time) {
+    return '마지막 확인 $time';
+  }
+
+  @override
+  String get panelAttackLoadMore => '더 불러오기';
+
+  @override
+  String panelAttackShown(int count) {
+    return '출처 $count개';
+  }
+
+  @override
+  String get panelAttackFirstSeen => '처음 확인';
+
+  @override
+  String get panelAttackLastSeenTitle => '마지막 확인';
+
+  @override
+  String get panelAttackDid => '한 일';
+
+  @override
+  String get panelAttackOrigin => '출처 정보';
+
+  @override
+  String get panelAttackCountry => '국가 또는 지역';
+
+  @override
+  String get panelAttackNetwork => '네트워크';
+
+  @override
+  String get panelAttackNetRange => '주소 범위';
+
+  @override
+  String get panelAttackRegistry => '등록 기관';
+
+  @override
+  String get panelAttackAbuseContact => '신고 연락처';
+
+  @override
+  String get panelAttackReport => '신고 메일';
+
+  @override
+  String get panelAttackReportIntro =>
+      '출처 네트워크 운영자에게 보내는 신고 메일입니다. 남용 신고 부서는 영어를 읽으므로 영어로 작성됩니다. 패널은 메일을 보내지 않으니 본인의 메일함에서 보내세요.';
+
+  @override
+  String get panelAttackReportNoAddress =>
+      '이 주소 범위에는 등록된 신고 연락처가 없거나 아직 조회되지 않았습니다. 나중에 다시 시도하거나 해당 네트워크의 웹사이트에서 abuse 연락처를 찾아보세요.';
+
+  @override
+  String get panelAttackReportLookupOff =>
+      '출처 조회가 꺼져 있어 보낼 곳을 알 수 없습니다. 공격 기록 페이지에서 켜면 네트워크의 신고 연락처가 여기에 채워집니다.';
+
+  @override
+  String get panelAttackReportTo => '받는 사람';
+
+  @override
+  String get panelAttackReportSubject => '제목';
+
+  @override
+  String get panelAttackReportBody => '본문';
+
+  @override
+  String get panelAttackReportHint =>
+      'Gmail 같은 웹메일이라면 받는 사람, 제목, 본문을 하나씩 복사해 붙여 넣으세요. 보내면 상대방이 서버 IP와 내 이메일 주소를 보게 됩니다.';
+
+  @override
+  String get panelAttackReportCopyAll => '모두 복사';
+
+  @override
+  String get panelAttackReportOpenMail => '메일 앱에서 열기';
+
+  @override
+  String get panelAttackLookupTitle => '출처 조회';
+
+  @override
+  String get panelAttackLookup => '공격 출처의 위치와 신고 연락처 조회';
+
+  @override
+  String get panelAttackLookupDisclosure =>
+      '공격 기록은 이 서버 자체의 로그에서 읽으며 네트워크에 접속하지 않습니다. 이 옵션을 켜면 패널이 각 출처가 어느 국가와 네트워크에 속하는지, 어디에 신고해야 하는지도 알아냅니다. 조회에는 지역 인터넷 레지스트리의 공개 RDAP 서비스를 사용합니다. 패널은 IANA(data.iana.org)와 APNIC, ARIN, RIPE NCC, LACNIC, AFRINIC 같은 레지스트리에 접속해 공격자의 IP 주소를 보내며, 상대방은 이 서버의 주소도 보게 됩니다. 다른 제3자나 Mintyx 프로젝트의 서버는 거치지 않습니다.';
+
+  @override
+  String get panelAttackCopyIp => 'IP 복사';
+
+  @override
+  String get panelAttackReportNoMailApp =>
+      '신고 메일을 열 수 있는 메일 앱이 없습니다. \'모두 복사\'를 눌러 메일에 붙여 넣으세요.';
+
+  @override
+  String get panelAppCategoryWeb => '웹 서버';
+
+  @override
+  String get panelAppCategoryContainer => '컨테이너';
+
+  @override
+  String get panelAppCategoryTools => '도구';
+
+  @override
+  String get panelAppDescNginx =>
+      '리버스 프록시로도 쓸 수 있는 웹 서버입니다. 설치하면 80번 포트를 사용합니다.';
+
+  @override
+  String get panelAppDescCaddy =>
+      '설정이 쉽고 HTTPS 인증서를 알아서 발급받는 웹 서버입니다. 설치하면 80번 포트를 사용합니다.';
+
+  @override
+  String get panelAppDescDocker => '미리 만들어진 서비스를 컨테이너로 실행합니다.';
+
+  @override
+  String get panelAppDescVnstat => '서버 전체의 트래픽을 일별·월별로 집계합니다.';
+
+  @override
+  String get panelAppDescIperf3 => '이 서버와 다른 컴퓨터 사이의 대역폭을 측정합니다.';
+
+  @override
+  String get panelAppDescHtop => '터미널에서 CPU, 메모리, 프로세스 사용량을 보여 줍니다.';
+
+  @override
+  String get panelAppStatusNotInstalled => '설치 안 됨';
+
+  @override
+  String get panelAppStatusInstalled => '설치됨';
+
+  @override
+  String get panelAppStatusStopped => '중지됨';
+
+  @override
+  String get panelAppStatusFailed => '시작 실패';
+
+  @override
+  String get panelAppVersion => '버전';
+
+  @override
+  String get panelAppInstall => '설치';
+
+  @override
+  String get panelAppUninstall => '제거';
+
+  @override
+  String get panelAppStart => '시작';
+
+  @override
+  String get panelAppStop => '중지';
+
+  @override
+  String get panelAppBusyInstall => '설치 중…';
+
+  @override
+  String get panelAppBusyRemove => '제거 중…';
+
+  @override
+  String get panelAppBusyStart => '시작 중…';
+
+  @override
+  String get panelAppBusyStop => '중지 중…';
+
+  @override
+  String get panelAppBusyRestart => '다시 시작 중…';
+
+  @override
+  String panelAppDoneInstall(String name) {
+    return '$name 설치 완료';
+  }
+
+  @override
+  String panelAppDoneRemove(String name) {
+    return '$name 제거 완료';
+  }
+
+  @override
+  String panelAppDoneStart(String name) {
+    return '$name 시작 완료';
+  }
+
+  @override
+  String panelAppDoneStop(String name) {
+    return '$name 중지 완료';
+  }
+
+  @override
+  String panelAppDoneRestart(String name) {
+    return '$name 다시 시작 완료';
+  }
+
+  @override
+  String panelAppFailedInstall(String name) {
+    return '$name 설치 실패';
+  }
+
+  @override
+  String panelAppFailedRemove(String name) {
+    return '$name 제거 실패';
+  }
+
+  @override
+  String panelAppFailedStart(String name) {
+    return '$name 시작 실패';
+  }
+
+  @override
+  String panelAppFailedStop(String name) {
+    return '$name 중지 실패';
+  }
+
+  @override
+  String panelAppFailedRestart(String name) {
+    return '$name 다시 시작 실패';
+  }
+
+  @override
+  String panelAppStopConfirm(String name) {
+    return '$name을(를) 중지할까요? 다시 시작하기 전까지는 서버가 부팅될 때도 자동으로 시작되지 않습니다.';
+  }
+
+  @override
+  String panelAppRemoveConfirm(String name) {
+    return '$name을(를) 제거할까요? 프로그램은 서버에서 삭제되지만 설정 파일은 남습니다.';
+  }
+
+  @override
+  String get panelAppUnsupported => '이 서버에서는 앱을 관리할 수 없습니다';
+
+  @override
+  String get panelAppUnsupportedOs => '패널이 Linux에서 실행되고 있지 않습니다.';
+
+  @override
+  String get panelAppUnsupportedRoot =>
+      '패널이 root 권한으로 실행되고 있지 않아 소프트웨어를 설치할 수 없습니다.';
+
+  @override
+  String get panelAppUnsupportedSystemd => '이 서버는 systemd를 사용하지 않습니다.';
+
+  @override
+  String get panelAppUnsupportedApt =>
+      '현재는 apt를 쓰는 시스템(Debian, Ubuntu)만 지원합니다.';
+
+  @override
+  String panelAppPortTaken(int port) {
+    return '$port번 포트는 이미 사용 중입니다. 라인이나 다른 소프트웨어가 쓰고 있을 수 있으니 먼저 비운 뒤 설치하세요.';
+  }
+
+  @override
+  String get panelAppJobBusy => '이전 작업이 아직 진행 중입니다. 끝난 뒤 다시 시도하세요.';
+
+  @override
+  String get panelAppStateChanged => '앱 상태가 바뀌었습니다. 최신 상태를 확인한 뒤 다시 시도하세요.';
+
+  @override
+  String get panelAppSource =>
+      '소프트웨어는 시스템 기본 패키지 저장소(apt)에서 서버가 직접 내려받으며, 제3자를 거치지 않습니다.';
+
+  @override
+  String get panelAppLog => '명령 출력';
+
+  @override
+  String get panelAppLastAction => '마지막 작업';
+
+  @override
+  String get panelAuditEmpty => '아직 기록이 없습니다';
+
+  @override
+  String get panelAuditLoadMore => '이전 기록 불러오기';
+
+  @override
+  String get panelAuditNoMore => '이전 기록이 없습니다';
+
+  @override
+  String panelAuditByToken(String name) {
+    return '토큰: $name';
+  }
+
+  @override
+  String get panelAuditByCli => '서버 명령줄';
+
+  @override
+  String get panelAuditByServer => '서버에서';
+
+  @override
+  String get panelAuditActionSetup => '관리자 계정 생성';
+
+  @override
+  String get panelAuditActionLoginOk => '로그인';
+
+  @override
+  String get panelAuditActionLoginFail => '로그인 실패';
+
+  @override
+  String get panelAuditActionLogout => '로그아웃';
+
+  @override
+  String get panelAuditActionPasswordChange => '비밀번호 변경';
+
+  @override
+  String get panelAuditActionPasswordReset => '서버에서 비밀번호 재설정';
+
+  @override
+  String get panelAuditActionTotpEnable => '2단계 인증 켜기';
+
+  @override
+  String get panelAuditActionTotpDisable => '2단계 인증 끄기';
+
+  @override
+  String get panelAuditActionTokenCreate => 'API 토큰 생성';
+
+  @override
+  String get panelAuditActionTokenRevoke => 'API 토큰 폐기';
+
+  @override
+  String get panelAuditActionTokenRefused => '토큰 호출 거부';
+
+  @override
+  String get panelAuditActionApiCall => '토큰으로 API 호출';
+
+  @override
+  String get panelAuditActionFirewallOpen => '방화벽에서 라인 포트 열기';
+
+  @override
+  String get panelAuditActionFirewallOpenFail => '방화벽에서 포트 열기 실패';
+
+  @override
+  String get panelAuditActionFirewallClose => '방화벽에서 라인 포트 닫기';
+
+  @override
+  String get panelAuditActionFirewallCloseFail => '방화벽에서 포트 닫기 실패';
+
+  @override
+  String get panelAuditActionLineCreate => '라인 생성';
+
+  @override
+  String get panelAuditActionLineUpdate => '라인 변경';
+
+  @override
+  String get panelAuditActionLineDelete => '라인 삭제';
+
+  @override
+  String get panelAuditActionLineEnable => '라인 켜기';
+
+  @override
+  String get panelAuditActionLineDisable => '라인 끄기';
+
+  @override
+  String get panelAuditActionPortFree => '포트를 쓰던 프로그램 중지';
+
+  @override
+  String get panelAuditActionLineCoverSwitch => '위장 사이트 자동 교체';
+
+  @override
+  String get panelAuditActionClientCreate => '방문자 생성';
+
+  @override
+  String get panelAuditActionClientUpdate => '방문자 변경';
+
+  @override
+  String get panelAuditActionClientDelete => '방문자 삭제';
+
+  @override
+  String get panelAuditActionClientDisable => '방문자 일시 중지';
+
+  @override
+  String get panelAuditActionClientEnable => '방문자 재개';
+
+  @override
+  String get panelAuditActionClientResetTraffic => '방문자 트래픽 초기화';
+
+  @override
+  String get panelAuditActionClientRotate => '방문자 키 교체';
+
+  @override
+  String get panelAuditActionClientCycleReset => '방문자 트래픽 월간 초기화';
+
+  @override
+  String get panelAuditActionClientRemoteLineCreate => '다른 서버의 라인 병합';
+
+  @override
+  String get panelAuditActionClientRemoteLineUpdate => '병합한 라인 변경';
+
+  @override
+  String get panelAuditActionClientRemoteLineDelete => '병합한 라인 제거';
+
+  @override
+  String get panelAuditActionExitCreate => '출구 추가';
+
+  @override
+  String get panelAuditActionExitUpdate => '출구 변경';
+
+  @override
+  String get panelAuditActionExitDelete => '출구 삭제';
+
+  @override
+  String get panelAuditActionRoutingUpdate => '경로 변경';
+
+  @override
+  String get panelAuditActionRuleCreate => '분류 규칙 추가';
+
+  @override
+  String get panelAuditActionRuleUpdate => '분류 규칙 변경';
+
+  @override
+  String get panelAuditActionRuleDelete => '분류 규칙 삭제';
+
+  @override
+  String get panelAuditActionRuleReorder => '분류 규칙 순서 변경';
+
+  @override
+  String get panelAuditActionRuleFallback => '기본 출구 변경';
+
+  @override
+  String get panelAuditActionEngineRestart => '엔진 다시 시작';
+
+  @override
+  String get panelAuditActionSettingsUpdate => '설정 변경';
+
+  @override
+  String get panelAuditActionSettingsTraffic => '트래픽 규칙 변경';
+
+  @override
+  String get panelAuditActionSettingsConnection => '연결 시간 제한 변경';
+
+  @override
+  String get panelAuditActionReachConfigure => '연결성 검사 설정 변경';
+
+  @override
+  String get panelAuditActionReachCheck => '연결성 수동 검사';
+
+  @override
+  String get panelAuditActionReachTestEmail => '테스트 이메일 전송';
+
+  @override
+  String get panelAuditActionAttackConfigure => '공격 출처 조회 설정 변경';
+
+  @override
+  String get panelAuditActionAttackClear => '공격 기록 삭제';
+
+  @override
+  String get panelAuditActionAppInstall => '앱 설치';
+
+  @override
+  String get panelAuditActionAppInstallFail => '앱 설치 실패';
+
+  @override
+  String get panelAuditActionAppRemove => '앱 제거';
+
+  @override
+  String get panelAuditActionAppRemoveFail => '앱 제거 실패';
+
+  @override
+  String get panelAuditActionAppStart => '앱 시작';
+
+  @override
+  String get panelAuditActionAppStartFail => '앱 시작 실패';
+
+  @override
+  String get panelAuditActionAppStop => '앱 중지';
+
+  @override
+  String get panelAuditActionAppStopFail => '앱 중지 실패';
+
+  @override
+  String get panelAuditActionAppRestart => '앱 다시 시작';
+
+  @override
+  String get panelAuditActionAppRestartFail => '앱 다시 시작 실패';
+
+  @override
+  String get panelSettingsGeneral => '연결 및 구독';
+
+  @override
+  String get panelSettingsPublicHost => '공개 주소';
+
+  @override
+  String get panelSettingsPublicHostTip =>
+      '클라이언트가 이 서버에 접속할 때 쓰는 도메인 또는 IP입니다. 공유 링크에 들어갑니다.';
+
+  @override
+  String get panelSettingsSubscriptionBaseUrl => '구독 URL 접두사';
+
+  @override
+  String get panelSettingsSubscriptionBaseUrlTip =>
+      '구독 URL의 앞부분입니다(예: https://example.com:8443). 비워 두면 패널에 접속한 주소로 추정합니다.';
+
+  @override
+  String get panelSettingsRegion => '서버 위치';
+
+  @override
+  String get panelSettingsRegionTip =>
+      '경로도에서 이 서버의 지역으로 표시되며, 새 REALITY 라인의 위장 사이트를 고를 때도 사용됩니다.';
+
+  @override
+  String get panelSettingsRegionAuto => '모름(자동 선택)';
+
+  @override
+  String get panelSettingsRegionJp => '일본';
+
+  @override
+  String get panelSettingsRegionKr => '한국';
+
+  @override
+  String get panelSettingsRegionHk => '홍콩';
+
+  @override
+  String get panelSettingsRegionTw => '대만';
+
+  @override
+  String get panelSettingsRegionSg => '싱가포르';
+
+  @override
+  String get panelSettingsRegionUs => '미국';
+
+  @override
+  String get panelSettingsRegionEu => '유럽';
+
+  @override
+  String get panelSettingsRegionOther => '기타 지역';
+
+  @override
+  String get panelSettingsTimeZone => '시간대';
+
+  @override
+  String get panelSettingsTimeZoneTip =>
+      '방문자 트래픽의 월별 초기화는 이 시간대의 자정에 이루어집니다. 바꾸면 각 방문자의 다음 초기화가 새 시간대의 자정으로 옮겨지며, 사용량은 초기화되지 않습니다.';
+
+  @override
+  String get panelSettingsPublicHostInvalid => '도메인 또는 IP 주소를 스킴이나 포트 없이 입력하세요';
+
+  @override
+  String get panelSettingsSubscriptionBaseUrlInvalid =>
+      '호스트가 있고 쿼리가 없는 http:// 또는 https:// 주소를 입력하세요(예: https://example.com:8443)';
+
+  @override
+  String get panelSettingsTimeZoneInvalid =>
+      '서버가 인식하는 시간대를 선택하세요(예: Asia/Seoul)';
+
+  @override
+  String get panelSettingsNotSet => '설정 안 됨';
+
+  @override
+  String get panelSettingsTraffic => '트래픽 규칙';
+
+  @override
+  String get panelSettingsTrafficTip =>
+      '모든 라인에 적용됩니다. 저장하면 Xray가 새 규칙으로 다시 시작되어 열려 있는 연결이 잠시 끊깁니다.';
+
+  @override
+  String get panelSettingsBlockChina => '중국 본토로 가는 트래픽 차단';
+
+  @override
+  String get panelSettingsBlockChinaTip =>
+      'geosite:cn과 geoip:cn으로 판별하므로 어떤 사이트가 차단되는지는 Xray가 읽는 geo 파일에 따라 달라집니다.';
+
+  @override
+  String get panelSettingsBlockBitTorrent => 'BitTorrent 차단';
+
+  @override
+  String get panelSettingsBlockBitTorrentTip =>
+      'BitTorrent는 서버가 저작권 신고를 받는 가장 흔한 원인입니다.';
+
+  @override
+  String get panelSettingsBlockIpv6 => 'IPv6 목적지 차단';
+
+  @override
+  String get panelSettingsBlockIpv6Tip => 'IPv6 주소로 가는 트래픽은 모두 막습니다.';
+
+  @override
+  String get panelSettingsIpv4Only => '외부 연결은 IPv4만 사용';
+
+  @override
+  String get panelSettingsIpv4OnlyTip =>
+      '이 서버와 이 서버가 연결하는 출구 모두 IPv4로만 접속하고, 도메인도 IPv4 주소로만 해석합니다. IPv6 주소만 있는 사이트는 열리지 않습니다.';
+
+  @override
+  String get panelSettingsDnsServers => 'DNS 서버';
+
+  @override
+  String get panelSettingsDnsServersTip =>
+      'IPv4만 사용할 때 Xray가 이 서버들로 이름을 해석합니다. 한 줄에 하나씩 https+local://1.1.1.1/dns-query, tcp://8.8.8.8:53 또는 IP 주소처럼 입력하세요(최대 8개).';
+
+  @override
+  String get panelSettingsDnsDefault => '기본값 사용';
+
+  @override
+  String panelSettingsDnsInvalid(String server) {
+    return '올바른 DNS 서버 주소가 아닙니다: $server';
+  }
+
+  @override
+  String panelSettingsDnsDuplicate(String server) {
+    return '중복되었습니다: $server';
+  }
+
+  @override
+  String get panelSettingsDnsTooMany => 'DNS 서버는 최대 8개까지 입력할 수 있습니다';
+
+  @override
+  String get panelSettingsDnsRequired => 'IPv4만 사용할 때는 DNS 서버를 하나 이상 입력하세요';
+
+  @override
+  String panelSettingsDnsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelSettingsConnection => '연결 시간 제한';
+
+  @override
+  String get panelSettingsConnectionTip =>
+      '모든 라인에 적용됩니다. 저장하면 Xray가 다시 시작되어 열려 있는 연결이 잠시 끊깁니다.';
+
+  @override
+  String get panelSettingsConnIdle => '유휴 시간 제한';
+
+  @override
+  String panelSettingsConnIdleTip(int n) {
+    return '데이터가 오가지 않는 연결을 몇 초 뒤에 끊을지 정합니다. 비워 두면 기본값 $n초를 씁니다. 오래 켜 두는 채팅이나 게임 연결이 자주 끊기면 늘리고, 서버의 연결을 빨리 정리하려면 줄이세요. 10~86400.';
+  }
+
+  @override
+  String get panelSettingsHandshake => '핸드셰이크 제한 시간';
+
+  @override
+  String panelSettingsHandshakeTip(int n) {
+    return '새 연결이 몇 초 안에 핸드셰이크를 마치지 못하면 끊을지 정합니다. 비워 두면 Xray 기본값 $n초를 씁니다. 네트워크가 아주 나쁜 클라이언트가 접속하지 못하면 늘리세요. 1~60.';
+  }
+
+  @override
+  String get panelSettingsConnIdleRange => '10~86400 사이의 숫자를 입력하거나 비워 두세요';
+
+  @override
+  String get panelSettingsHandshakeRange => '1~60 사이의 숫자를 입력하거나 비워 두세요';
+
+  @override
+  String panelSettingsDefaultValue(String value) {
+    return '기본값($value)';
+  }
+
+  @override
+  String get panelLogEmpty => '아직 로그가 없습니다';
+
+  @override
+  String get panelLogCopyAll => '모두 복사';
+
+  @override
+  String get panelAccountSignIn => '로그인';
+
+  @override
+  String get panelAccountSignInNote =>
+      '패널 관리자 계정으로 로그인합니다. Myntra는 비밀번호를 저장하지 않습니다.';
+
+  @override
+  String get panelAccountCode => '인증 코드';
+
+  @override
+  String get panelAccountCodeNote => '인증 앱에 표시된 6자리 코드를 입력하세요.';
+
+  @override
+  String get panelAccountCodeSixDigits => '코드는 6자리 숫자입니다';
+
+  @override
+  String get panelAccountPasswordAgain => '비밀번호 다시 입력';
+
+  @override
+  String get panelAccountWrongLogin => '사용자 이름 또는 비밀번호가 올바르지 않습니다';
+
+  @override
+  String get panelAccountWrongCode => '코드가 올바르지 않습니다. 휴대폰 시간이 정확한지 확인하세요.';
+
+  @override
+  String get panelAccountSignInExpired => '로그인 시간이 초과되었습니다. 비밀번호를 다시 입력하세요.';
+
+  @override
+  String get panelAccountLocked => '실패 횟수가 너무 많습니다. 15분 후에 다시 시도하세요.';
+
+  @override
+  String get panelAccountSessionEnded => '패널이 세션을 종료했습니다. 다시 로그인하세요.';
+
+  @override
+  String get panelAccountSignedIn => '패널에 로그인됨';
+
+  @override
+  String get panelAccountSessionNote => '이 페이지를 나가면 Myntra가 로그아웃합니다.';
+
+  @override
+  String get panelAccountSignOut => '로그아웃';
+
+  @override
+  String get panelAccountChangePassword => '비밀번호 변경';
+
+  @override
+  String get panelAccountPasswordNote => '변경하면 다른 모든 브라우저와 기기에서 로그아웃됩니다.';
+
+  @override
+  String get panelAccountCurrentPassword => '현재 비밀번호';
+
+  @override
+  String get panelAccountNewPassword => '새 비밀번호';
+
+  @override
+  String get panelAccountRepeatPassword => '새 비밀번호 확인';
+
+  @override
+  String get panelAccountPasswordRule => '10자 이상';
+
+  @override
+  String get panelAccountPasswordShort => '새 비밀번호는 10자 이상이어야 합니다';
+
+  @override
+  String get panelAccountPasswordTooLong => '새 비밀번호가 너무 깁니다(최대 72바이트)';
+
+  @override
+  String get panelAccountPasswordMismatch => '비밀번호가 일치하지 않습니다';
+
+  @override
+  String get panelAccountWrongPassword => '비밀번호가 올바르지 않습니다';
+
+  @override
+  String get panelAccountPasswordChanged => '비밀번호를 변경했습니다';
+
+  @override
+  String get panelAccountTotp => '2단계 인증';
+
+  @override
+  String get panelAccountTotpTurnOn => '2단계 인증 켜기';
+
+  @override
+  String get panelAccountTotpTurnOff => '2단계 인증 끄기';
+
+  @override
+  String get panelAccountTotpOffNote =>
+      '2단계 인증을 켜면 로그인할 때 휴대폰 인증 앱의 코드도 입력해야 합니다.';
+
+  @override
+  String get panelAccountTotpOnNote =>
+      '휴대폰을 잃어버렸다면 서버에서 mintyx reset-password -disable-totp를 실행해 끌 수 있습니다.';
+
+  @override
+  String get panelAccountTotpScan =>
+      'Google Authenticator나 1Password 같은 인증 앱으로 코드를 스캔하세요.';
+
+  @override
+  String get panelAccountTotpKey => '키';
+
+  @override
+  String get panelAccountTotpKeyNote => '또는 앱에 키를 직접 입력하세요.';
+
+  @override
+  String get panelAccountTotpConfirmNote =>
+      '확인을 위해 앱에 표시된 코드를 입력하세요. 다른 브라우저와 기기에서는 로그아웃됩니다.';
+
+  @override
+  String get panelAccountTotpEnabled => '2단계 인증이 켜졌습니다';
+
+  @override
+  String get panelAccountTotpDisabled => '2단계 인증이 꺼졌습니다';
+
+  @override
+  String get panelAccountTotpSetupExpired => '키가 만료되었습니다. 다시 시작하세요.';
+
+  @override
+  String get panelAccountTotpDisableNote => '끄려면 비밀번호와 현재 코드를 입력하세요.';
+
+  @override
+  String get panelAccountTokens => 'API 토큰';
+
+  @override
+  String get panelAccountTokensNote =>
+      'Myntra와 스크립트는 이 토큰으로 패널에 연결합니다. 토큰을 길게 누르거나 오른쪽 클릭하면 폐기할 수 있습니다.';
+
+  @override
+  String get panelAccountNoTokens => '아직 토큰이 없습니다';
+
+  @override
+  String get panelAccountNewToken => '새 토큰';
+
+  @override
+  String get panelAccountTokenScope => '권한';
+
+  @override
+  String get panelAccountTokenRead => '읽기 전용';
+
+  @override
+  String get panelAccountTokenWrite => '읽기 및 쓰기';
+
+  @override
+  String get panelAccountTokenScopeNote =>
+      '읽기 전용 토큰은 볼 수만 있고 아무것도 변경할 수 없습니다. 어떤 토큰도 계정을 관리할 수 없습니다.';
+
+  @override
+  String get panelAccountTokenNameNote =>
+      '기기나 스크립트처럼 토큰을 어디에 쓰는지 알 수 있는 이름을 정하세요.';
+
+  @override
+  String get panelAccountTokenLimit =>
+      '패널에는 토큰을 최대 50개까지 둘 수 있습니다. 먼저 하나를 폐기하세요.';
+
+  @override
+  String get panelAccountTokenCreated => '토큰을 만들었습니다';
+
+  @override
+  String get panelAccountTokenOnce =>
+      '지금 토큰을 복사하세요. 패널은 해시만 저장하므로 다시 표시할 수 없습니다.';
+
+  @override
+  String panelAccountTokenUsed(String created, String used) {
+    return '$created에 생성, 마지막 사용 $used';
+  }
+
+  @override
+  String panelAccountTokenUnused(String created) {
+    return '$created에 생성, 사용한 적 없음';
+  }
+
+  @override
+  String get panelAccountRevoke => '폐기';
+
+  @override
+  String panelAccountRevokeTip(String name) {
+    return '“$name”을(를) 폐기할까요? 이 토큰을 쓰는 곳은 더 이상 패널에 연결할 수 없습니다. 이 Myntra가 이 토큰으로 연결되어 있다면 다시 페어링할 때까지 이 서버를 관리할 수 없습니다.';
+  }
+
+  @override
+  String panelAccountTokenRevoked(String name) {
+    return '“$name”을(를) 폐기했습니다';
+  }
+
+  @override
+  String get panelAccountConnect => '다른 기기 연결';
+
+  @override
+  String get panelAccountCreateCode => '연결 코드 만들기';
+
+  @override
+  String get panelAccountConnectNote =>
+      '읽기 및 쓰기 권한의 새 토큰을 만듭니다. 다른 기기에서 코드를 스캔하거나 “Mintyx 패널 추가”에 붙여 넣으세요.';
+
+  @override
+  String get panelAccountSshOnly =>
+      '이 패널은 SSH로만 연결할 수 있어 연결 코드로 공유할 수 없습니다. 다른 기기는 mintyx-deploy로 페어링하세요.';
+
+  @override
+  String get panelAccountConnectionCode => '연결 코드';
+
+  @override
+  String get panelAccountCopyCode => '코드 복사';
+
+  @override
+  String panelAccountConnectOnce(String name) {
+    return '이 코드에는 새 토큰 “$name”이(가) 들어 있으며 지금 한 번만 표시됩니다. 기기 연결을 끊으려면 API 토큰에서 이 토큰을 폐기하세요.';
+  }
+
+  @override
+  String get panelAccountConnectPinned =>
+      '코드에는 패널 자체 인증서도 들어 있으며, 다른 기기는 이 인증서만 받아들입니다. 다른 인증서를 쓰는 HTTPS 리버스 프록시가 패널 앞에 있으면 그 기기는 연결을 거부합니다. 프록시가 X-Forwarded-Proto 헤더를 보내도록 설정한 뒤 코드를 다시 만드세요.';
+
+  @override
+  String panelAccountConnectLoopback(String host) {
+    return '이 패널은 로컬 주소($host)로 페어링되어 있습니다(예: SSH 터널). 코드에도 이 주소가 들어가므로 이 컴퓨터에서 터널이 열려 있을 때만 연결할 수 있습니다.';
+  }
 }

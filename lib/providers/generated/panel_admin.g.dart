@@ -1486,7 +1486,7 @@ final class PanelAdminProvider extends $NotifierProvider<PanelAdmin, void> {
   }
 }
 
-String _$panelAdminHash() => r'fa0ee2cf0af386719ad47fd3e6eef1c07966fe3e';
+String _$panelAdminHash() => r'7ff3bee2083f5b2d5dd71ae85e167ac6341e151d';
 
 /// Every change a panel takes from Myntra, each followed by a reload of what
 /// it touched, also when the panel saved it but Xray did not take it.

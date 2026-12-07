@@ -4699,4 +4699,2341 @@ class AppLocalizationsZh extends AppLocalizations {
   String panelLinesFirewallClosed(String rules) {
     return '服务器防火墙没有放行这些端口：$rules。可能是放行失败了（见操作记录），或线路是以前建的。请自己放行，或者打开线路点一次保存，让面板去放行。';
   }
+
+  @override
+  String get panelLineNew => '新建线路';
+
+  @override
+  String get panelLineEdit => '编辑线路';
+
+  @override
+  String get panelLineType => '线路类型';
+
+  @override
+  String get panelLineTypeLocked => '线路类型建好后不能再改。';
+
+  @override
+  String get panelLineForward => '端口转发';
+
+  @override
+  String get panelLineRealityDesc => '最省心的选择：不需要域名和证书，伪装成访问一个大网站。';
+
+  @override
+  String get panelLineXhttpDesc => '走普通 HTTPS，可以放在 CDN 后面，需要一个域名。';
+
+  @override
+  String get panelLineHysteria2Desc => '基于 UDP，网络差时更快；需要域名和证书。';
+
+  @override
+  String get panelLineNaiveDesc =>
+      '走 HTTPS，客户端连接的方式和 Chrome 浏览器完全一样，看起来就是在浏览网页；需要域名和证书。';
+
+  @override
+  String get panelLineForwardDesc =>
+      '把这个端口收到的流量原样转给另一台机器的端口，比如从这台服务器的公网 IP 访问一台不对外开放的服务。没有访客和订阅。';
+
+  @override
+  String get panelLineRegion => '服务器所在地区';
+
+  @override
+  String get panelLineRegionHelp =>
+      '这台服务器在哪里，面板就从当地的大站里挑一个响应最快的当伪装网站，可能要等上一分钟。';
+
+  @override
+  String get panelLineRegionAuto => '不确定（自动选择）';
+
+  @override
+  String get panelLineRegionJp => '日本';
+
+  @override
+  String get panelLineRegionKr => '韩国';
+
+  @override
+  String get panelLineRegionHk => '香港';
+
+  @override
+  String get panelLineRegionTw => '台湾';
+
+  @override
+  String get panelLineRegionSg => '新加坡';
+
+  @override
+  String get panelLineRegionUs => '美国';
+
+  @override
+  String get panelLineRegionEu => '欧洲';
+
+  @override
+  String get panelLineRegionOther => '其他地区';
+
+  @override
+  String get panelLinePortInvalid => '端口要在 1 到 65535 之间';
+
+  @override
+  String get panelLineHost => '连接地址';
+
+  @override
+  String get panelLineHostHelp => '连接地址是客户端连这条线路用的域名或 IP，留空就用面板设置里的公共地址。';
+
+  @override
+  String get panelLineAdvanced => '高级设置';
+
+  @override
+  String get panelLineListen => '监听地址';
+
+  @override
+  String get panelLineListenAll => '所有地址';
+
+  @override
+  String get panelLineListenHelp =>
+      '填了监听地址，线路就只在服务器的这个 IP 上接受连接，比如只填本机的公网 IPv4，就不会监听 IPv6；要填网卡上的地址（云主机在 NAT 后面时填内网地址）。';
+
+  @override
+  String get panelLineRealityPortHelp =>
+      'REALITY 默认用 443 端口。443 被别的程序占着时，保存后面板会停掉那个程序（系统服务会被停用、不再开机自启），并记入操作记录。';
+
+  @override
+  String get panelLineRealityPortRisk =>
+      '不是 443：在少见的端口上跑一个冒充大网站的 TLS 服务比较显眼，更容易被识别和封锁。只在 443 已经给了别的线路，或者这条线路只给自己的中转连时这样用。';
+
+  @override
+  String get panelLineEnabled => '启用这条线路';
+
+  @override
+  String get panelLineCoverSite => '伪装网站';
+
+  @override
+  String get panelLineServerNamesHelp =>
+      '别人看到你的设备在访问伪装网站。填一个离服务器近、支持 TLS 1.3 和 HTTP/2 的大站域名，不必是你自己的；多个用逗号分开，分享链接用第一个。';
+
+  @override
+  String get panelLineTargetKind => '认不出的连接交给';
+
+  @override
+  String get panelLineTargetSite => '一个网站';
+
+  @override
+  String panelLineTargetNaive(String name, String domain) {
+    return '本机的 Naive 线路「$name」（$domain）';
+  }
+
+  @override
+  String get panelLineTargetNaiveHelp =>
+      '交给 Naive 线路时，两条线路共用这个端口：Naive 线路改为只在本机监听，它的访客连这条线路的端口，分享链接和订阅会自动改好。伪装网站要包含 Naive 线路的域名。';
+
+  @override
+  String get panelLineTarget => '转发目标';
+
+  @override
+  String get panelLineTargetHelp =>
+      '不是你的设备的连接，会被原样转给转发目标，让服务器看起来就是那个网站；通常填「伪装网站:443」。';
+
+  @override
+  String get panelLineShortIds => '短 ID';
+
+  @override
+  String get panelLineShortIdHelp => '短 ID 已自动生成，一般不用改；多个用逗号分开，分享链接用第一个。';
+
+  @override
+  String get panelLineShortIdInvalid => '短 ID 是最多 16 位、位数为偶数的十六进制数';
+
+  @override
+  String get panelLineAllowNoShortId => '也接受不带短 ID 的客户端';
+
+  @override
+  String get panelLineGenerate => '自动生成';
+
+  @override
+  String get panelLineKeepCurrent => '保持现有';
+
+  @override
+  String get panelLinePrivateKeyHelp =>
+      '私钥空着会自动生成一对密钥。从别的面板搬线路时，填原来的私钥（xray x25519 打印的那串），公钥会自动算出来，客户端不用改。';
+
+  @override
+  String get panelLinePrivateKeyHelpEdit => '私钥空着保持现在的密钥；填了就换成这个私钥，公钥跟着变。';
+
+  @override
+  String get panelLinePublicKeyPending => '保存时自动生成';
+
+  @override
+  String get panelLineSecurity => '加密方式';
+
+  @override
+  String get panelLineSecurityTls => '本机 HTTPS（直连）';
+
+  @override
+  String get panelLineSecurityNone => '交给 CDN（套 CDN 时选）';
+
+  @override
+  String get panelLineSecurityHelp =>
+      '如果域名开了 Cloudflare 这类 CDN 代理，加密方式选「交给 CDN」：HTTPS 由 CDN 负责，本机只收普通 HTTP。没用 CDN 就选「本机 HTTPS」，并填写证书。';
+
+  @override
+  String get panelLineCertFile => '证书文件路径';
+
+  @override
+  String get panelLineKeyFile => '私钥文件路径';
+
+  @override
+  String get panelLinePath => '路径';
+
+  @override
+  String get panelLineObfsPassword => '混淆密码';
+
+  @override
+  String get panelLineObfsHelp =>
+      '设置混淆密码后，流量看起来不再像 Hysteria2，可以应付按特征封锁 UDP 的网络。留空表示不混淆，分享链接会自动带上它。';
+
+  @override
+  String get panelLineCoverHelp =>
+      '没带正确账号的访问（比如有人直接用浏览器打开这个地址）看到的是伪装网站。填 https:// 开头、只到域名的网址，例如 https://www.example.com。留空则显示一个空页面。';
+
+  @override
+  String get panelLineForwardHost => '目标地址';
+
+  @override
+  String get panelLineForwardPort => '目标端口';
+
+  @override
+  String get panelLineForwardNetwork => '传输协议';
+
+  @override
+  String get panelLineForwardSources => '只允许这些来源';
+
+  @override
+  String get panelLineForwardHostHelp =>
+      '目标地址填目标机器的 IP 或域名，在服务器所在内网也可以；不能填 127.0.0.1、localhost 这类本机地址：那会把只在本机监听的服务（比如 Xray 的管理接口）开到公网。';
+
+  @override
+  String get panelLineForwardNetworkHelp =>
+      '一条线路只转一种传输协议；TCP 和 UDP 都要转就再建一条，端口号可以相同。';
+
+  @override
+  String get panelLineForwardSourcesHelp =>
+      '只允许这些 IP 或网段（比如 203.0.113.0/24）使用这个端口，每行一个或用逗号分开，最多 64 个；别的地址连上来会被直接断开。留空则谁都能用这个端口。';
+
+  @override
+  String get panelLineCoverCdn => '伪装网站在 CDN 后面，已去掉 CDN 的响应头：别人访问这条线路时看不出是反代。';
+
+  @override
+  String panelLineCoverCdnNamed(String cdn) {
+    return '伪装网站在 $cdn 后面，已去掉 $cdn 的响应头：别人访问这条线路时看不出是反代。';
+  }
+
+  @override
+  String panelLineDeleteTip(String name) {
+    return '删除线路「$name」？访客的分享链接和订阅里会去掉这条线路，正通过它连接的设备会立刻断开。';
+  }
+
+  @override
+  String panelLineDeleteForwardTip(String name) {
+    return '删除端口转发「$name」？这个端口会立刻停止转发，经过它的连接会断开。';
+  }
+
+  @override
+  String panelLineViaExit(String name) {
+    return '经出口「$name」出网';
+  }
+
+  @override
+  String panelLineFirewallClosed(String rule) {
+    return '服务器防火墙没有放行 $rule。请自己放行，或者打开线路保存一次，让面板去放行。';
+  }
+
+  @override
+  String panelLineFirewallUnknown(String rule) {
+    return '面板没认出服务器的防火墙，没有替你放行 $rule。服务器有防火墙的话，请自己放行。';
+  }
+
+  @override
+  String panelLineSources(int count) {
+    return '限 $count 个来源';
+  }
+
+  @override
+  String panelLineNaiveFront(String name, String port) {
+    return '经 REALITY 线路「$name」的 $port 端口对外';
+  }
+
+  @override
+  String panelLineNaiveFrontOff(String name) {
+    return 'REALITY 线路「$name」已停用，这条线路暂时连不上';
+  }
+
+  @override
+  String get panelLineNameHelp => '名称是给自己看的，比如「东京直连」。';
+
+  @override
+  String get panelLinePortHelp => '已自动挑了一个空闲端口。服务器防火墙要放行它。';
+
+  @override
+  String get panelLinePortHelpNaive =>
+      '已自动挑了一个空闲端口（443 留给 REALITY）。服务器防火墙要放行这个 TCP 端口。';
+
+  @override
+  String get panelLinePortHelpForward =>
+      '这台服务器上接收流量的端口，已自动挑了一个空闲的。面板会按下面选的 TCP 或 UDP 在防火墙放行它。';
+
+  @override
+  String get panelLineXhttpDomainHelp => '域名要指向这台服务器（或 CDN）。';
+
+  @override
+  String get panelLinePathHelp => '路径是请求走的网址路径，已随机生成，一般不用改。';
+
+  @override
+  String get panelLineCertHelp => '填服务器上证书文件（fullchain）和配套私钥文件的完整路径。';
+
+  @override
+  String get panelLineHysteria2DomainHelp => '域名是证书对应的域名，客户端用它校验服务器。';
+
+  @override
+  String get panelLineNaiveDomainHelp =>
+      '域名要指向这台服务器，并和证书对得上。客户端用它连接并校验服务器，所以这类线路不另填连接地址。';
+
+  @override
+  String get panelLineCreated => '线路已建好';
+
+  @override
+  String get panelLineSaved => '线路已保存';
+
+  @override
+  String get panelLineDeleted => '线路已删除';
+
+  @override
+  String panelLineFrontedDelete(String name) {
+    return 'REALITY 线路「$name」把认不出的连接交给这条线路。先把它的「认不出的连接交给」改成别的，再删除这条线路。';
+  }
+
+  @override
+  String panelLineFrontedDisable(String name) {
+    return 'REALITY 线路「$name」正把认不出的连接交给这条线路。先停用它，或把它的「认不出的连接交给」改成别的，才能停用这条线路。';
+  }
+
+  @override
+  String panelLineFrontedDomain(String name, String domain) {
+    return 'REALITY 线路「$name」把连接交给这条线路，但它的伪装网站里没有 $domain。先把这个域名加进它的伪装网站。';
+  }
+
+  @override
+  String get panelLineNaiveRecheck => '点按可重新检查。';
+
+  @override
+  String get panelLineRegionReplaces => '换地区会重新挑选，并替换下面的伪装网站和转发目标。';
+
+  @override
+  String get panelVisitorActive => '正常';
+
+  @override
+  String get panelVisitorPausedByYou => '已手动停用';
+
+  @override
+  String get panelVisitorOn => '启用';
+
+  @override
+  String get panelVisitorNearQuota => '流量快用完';
+
+  @override
+  String get panelVisitorNearExpiry => '快到期';
+
+  @override
+  String get panelVisitorEnableHint => '因流量用完或到期而停用的访客，续期或清零流量后会自动恢复。';
+
+  @override
+  String panelVisitorUsageUnlimited(String used) {
+    return '$used，不限量';
+  }
+
+  @override
+  String get panelVisitorResetDay => '流量每月重置';
+
+  @override
+  String panelVisitorNextReset(String date) {
+    return '$date 重置流量';
+  }
+
+  @override
+  String get panelVisitorResetDayNever => '不重置';
+
+  @override
+  String panelVisitorResetDayOption(int day) {
+    return '每月 $day 号';
+  }
+
+  @override
+  String get panelVisitorExpiry => '到期时间';
+
+  @override
+  String get panelVisitorNever => '永不';
+
+  @override
+  String get panelVisitorEndsToday => '今天到期';
+
+  @override
+  String get panelVisitorExit => '出口';
+
+  @override
+  String get panelVisitorExitLine => '跟线路走（默认）';
+
+  @override
+  String get panelVisitorExitHelp =>
+      '这个访客的流量在每条线路上都走这个出口，优先于线路自己的出口；分流规则里命中的规则仍然优先。';
+
+  @override
+  String get panelVisitorLines => '可用线路';
+
+  @override
+  String get panelVisitorLinesAll => '所有线路（以后新建的也算）';
+
+  @override
+  String get panelVisitorLinesSome => '只用指定线路';
+
+  @override
+  String get panelVisitorLinesHelp => '选了指定线路，这个访客只出现在这些线路的入口上，分享链接和订阅里也只有它们。';
+
+  @override
+  String get panelVisitorLinesGone => '原来给他的线路都被删了，现在哪条线路也用不了。重新选几条，或者改成所有线路。';
+
+  @override
+  String get panelVisitorNoLines => '可用线路都被删了，现在连不上';
+
+  @override
+  String get panelVisitorPickLine => '至少选一条线路';
+
+  @override
+  String get panelVisitorCreatedAt => '创建时间';
+
+  @override
+  String get panelVisitorSubscriptions => '订阅地址';
+
+  @override
+  String get panelVisitorSubscriptionsHint =>
+      '推荐用订阅：在客户端里添加一次，以后线路变化会自动更新。点按即可复制。';
+
+  @override
+  String get panelVisitorFormatLinks => '通用（多数客户端）';
+
+  @override
+  String get panelVisitorFormatMyntra => 'Myntra（含 Naive）';
+
+  @override
+  String panelVisitorOmitted(String line, String reason) {
+    return '未包含 $line：$reason';
+  }
+
+  @override
+  String get panelVisitorLinks => '单条线路链接';
+
+  @override
+  String get panelVisitorLinksHint => '只想导入某一条线路时用。点按即可复制。';
+
+  @override
+  String get panelVisitorNoLinks => '目前没有可用的线路。';
+
+  @override
+  String get panelVisitorRemoteLines => '其他服务器上的线路';
+
+  @override
+  String get panelVisitorRemoteHint =>
+      '在另一台服务器的面板里给这位访客建好线路，把那台服务器给出的分享链接贴到这里。这位访客的订阅会同时包含本机和这些线路，换服务器时不用重新导入。';
+
+  @override
+  String get panelVisitorRemoteBalanceHint =>
+      'Clash Meta / mihomo 订阅会把所有线路放进「Load Balance」组并默认使用它：同一个网站固定走同一台服务器，连不上的服务器自动跳过。通用订阅只是把这些线路一起放进去。';
+
+  @override
+  String get panelVisitorRemoteEmpty => '还没有合并其他服务器的线路。';
+
+  @override
+  String get panelVisitorRemoteAdd => '添加线路';
+
+  @override
+  String get panelVisitorRemoteEdit => '编辑线路';
+
+  @override
+  String get panelVisitorRemoteAdded => '已加入订阅';
+
+  @override
+  String panelVisitorRemoteDeleteTip(String name) {
+    return '从订阅里去掉「$name」？';
+  }
+
+  @override
+  String get panelVisitorRemoteDeleted => '已从订阅里去掉';
+
+  @override
+  String get panelVisitorRemoteLink => '分享链接';
+
+  @override
+  String get panelVisitorRemoteLinkHelp =>
+      '支持 VLESS + REALITY、VLESS + XHTTP（TLS）、Hysteria2，也就是 Mintyx 面板建的三种线路。编辑时空着则保留原来的链接。';
+
+  @override
+  String get panelVisitorRemoteLinkRequired => '请粘贴另一台服务器给这位访客的分享链接';
+
+  @override
+  String get panelVisitorRemoteNameHint => '可不填';
+
+  @override
+  String get panelVisitorRemoteNameHelp => '名称不填就用链接 # 后面的备注。';
+
+  @override
+  String get panelVisitorKeepCurrent => '保持不变';
+
+  @override
+  String get panelVisitorResetTraffic => '清零流量';
+
+  @override
+  String panelVisitorResetTip(String name) {
+    return '把「$name」的已用流量清零？';
+  }
+
+  @override
+  String get panelVisitorResetDone => '流量已清零';
+
+  @override
+  String get panelVisitorRotate => '更换密钥';
+
+  @override
+  String panelVisitorRotateTitle(String name) {
+    return '更换「$name」的密钥？';
+  }
+
+  @override
+  String get panelVisitorRotateTip =>
+      '旧的分享链接和订阅地址会立刻失效，对方需要重新导入新的。适合设备丢失或链接泄露时使用。';
+
+  @override
+  String get panelVisitorRotateDone => '密钥已更换，请把新链接发给对方';
+
+  @override
+  String panelVisitorDeleteTip(String name) {
+    return '删除访客「$name」？对方的设备将无法再连接。';
+  }
+
+  @override
+  String get panelVisitorDeleted => '访客已删除';
+
+  @override
+  String get panelVisitorNew => '新建访客';
+
+  @override
+  String get panelVisitorEdit => '编辑访客';
+
+  @override
+  String get panelVisitorCreateDone => '访客已建好';
+
+  @override
+  String get panelVisitorSaved => '已保存';
+
+  @override
+  String get panelVisitorNameHint => '比如：妈妈的手机';
+
+  @override
+  String get panelVisitorQuotaGb => '流量上限（GB）';
+
+  @override
+  String get panelVisitorUnlimited => '不限';
+
+  @override
+  String get panelVisitorQuotaHelp => '空着或填 0 表示不限。用完后自动停用。';
+
+  @override
+  String get panelVisitorResetDayHelp =>
+      '到这一天的 0 点（按面板设置里的时区），已用流量清零，因流量用完而停用的会自动恢复。没有这一天的月份按月底算。';
+
+  @override
+  String get panelVisitorExpiryHelp => '格式为 YYYY-MM-DD。到期当天结束后自动停用；空着表示永不到期。';
+
+  @override
+  String get panelVisitorExpiryInvalid => '请按 YYYY-MM-DD 填写日期';
+
+  @override
+  String get panelVisitorExpiryPast => '这个日期已经过了';
+
+  @override
+  String get panelVisitorClearExpiry => '改为永不到期';
+
+  @override
+  String get panelVisitorQuickExpiry => '快捷选择';
+
+  @override
+  String get panelVisitorIn30Days => '30 天后';
+
+  @override
+  String get panelVisitorIn1Year => '1 年后';
+
+  @override
+  String get panelVisitorCredentials => 'UUID 和 Hysteria2 密码（从别的面板搬过来时用）';
+
+  @override
+  String get panelVisitorSecretHelpNew =>
+      'UUID 空着会随机生成。从别的面板搬过来时填原来的 UUID，设备上的链接和订阅就不用换。';
+
+  @override
+  String get panelVisitorSecretHelpEdit => 'UUID 空着保持不变。换掉以后，这个访客旧的链接和订阅都会失效。';
+
+  @override
+  String get panelVisitorSecretInvalid =>
+      '要填 UUID，比如 b831381d-6324-4d53-ad4f-8cda48b30811';
+
+  @override
+  String get panelVisitorRandom => '随机生成';
+
+  @override
+  String get panelVisitorHy2Secret => 'Hysteria2 密码';
+
+  @override
+  String get panelVisitorHy2SecretHelp =>
+      'Hysteria2 密码空着就用 UUID 当密码。原来的面板给 Hysteria2 单独设了密码时填在这里。';
+
+  @override
+  String get panelVisitorHy2SecretHelpSet => 'Hysteria2 密码已单独设置，空着保持不变。';
+
+  @override
+  String get panelVisitorHy2SecretInvalid => 'Hysteria2 密码最多 128 个字符，不能有空格';
+
+  @override
+  String get panelVisitorHy2SecretRemove => '删掉单独的密码，改用 UUID';
+
+  @override
+  String panelVisitorExitNote(String name) {
+    return '→ 出口 $name';
+  }
+
+  @override
+  String panelVisitorLinesNote(String names) {
+    return '只能用：$names';
+  }
+
+  @override
+  String panelVisitorEndedOn(String date) {
+    return '$date 已到期';
+  }
+
+  @override
+  String get panelVisitorAppsTitle => '还没装客户端？';
+
+  @override
+  String get panelVisitorAppsHint => '选好设备的系统，装上面任意一个 App（请装最新版），再导入对应的订阅地址。';
+
+  @override
+  String get panelVisitorAppsAndroid => '安卓';
+
+  @override
+  String panelVisitorAppsUse(String format) {
+    return '导入「$format」订阅地址';
+  }
+
+  @override
+  String get panelVisitorAppsGuide => '去哪下载、怎么导入，看这篇指南';
+
+  @override
+  String panelVisitorDeleteProfilesTip(String names) {
+    return '同时删除本机订阅里的「$names」？它用的是这个访客的密钥，已经连不上了。';
+  }
+
+  @override
+  String get panelVisitorRotateDoneHere => '密钥已更换，本机的订阅也已换成新的。请把新链接发给对方';
+
+  @override
+  String get panelVisitorRotateDoneStale => '密钥已更换，但本机的订阅没能跟着换：请更新它，或删掉后重新导入';
+
+  @override
+  String get panelVisitorRemoteNameHelpEdit =>
+      '名称不填时：贴了新链接就用链接 # 后面的备注；没贴新链接就改成「协议 地址」，比如「VLESS 198.51.100.8」。';
+
+  @override
+  String get panelVisitorQuotaInvalid => '流量上限请填 GB 数，不要用千位分隔符';
+
+  @override
+  String get panelExitList => '出口';
+
+  @override
+  String get panelExitAdd => '添加出口';
+
+  @override
+  String get panelExitMeasure => '测延迟';
+
+  @override
+  String get panelExitEmpty => '还没有出口。点“添加出口”，粘贴另一台服务器的分享链接，再给线路选上它。';
+
+  @override
+  String get panelExitShareLink => '分享链接';
+
+  @override
+  String get panelExitKindFreedom => '本机网卡';
+
+  @override
+  String get panelExitAnyInterface => '默认路由';
+
+  @override
+  String get panelExitLatencyUdp => 'UDP 测不了';
+
+  @override
+  String get panelExitLatencyLocal => '本机';
+
+  @override
+  String get panelExitLatencyInner => '经上一跳';
+
+  @override
+  String get panelExitLatencyFailed => '连不上';
+
+  @override
+  String get panelExitLatencyMeasuring => '测量中';
+
+  @override
+  String panelExitLatencyRtt(int ms) {
+    return '从本机连它的 TCP 握手：$ms ms';
+  }
+
+  @override
+  String get panelExitLatencyLocalHelp => '从本机直接出去，不用测延迟。';
+
+  @override
+  String get panelExitLatencyInnerHelp => '这个出口只在别的出口后面用到，本机不直接连它，所以不测。';
+
+  @override
+  String panelExitLatencyError(String error) {
+    return '连不上：$error';
+  }
+
+  @override
+  String get panelExitDuplicate => '复制一份';
+
+  @override
+  String get panelExitDuplicateHelp => '同一台服务器既想当终点、又想当中间一跳时，复制一份分别连。';
+
+  @override
+  String panelExitDuplicated(String name) {
+    return '已复制为「$name」';
+  }
+
+  @override
+  String get panelExitCreated => '出口已添加，给线路选上它就会生效';
+
+  @override
+  String get panelExitDelete => '删除出口';
+
+  @override
+  String panelExitDeleteTip(String name) {
+    return '删除出口「$name」？它保存的设置会一起删掉，要再用只能重新添加。';
+  }
+
+  @override
+  String get panelExitDeleted => '出口已删除';
+
+  @override
+  String get panelExitInUse => '这个出口还在用';
+
+  @override
+  String get panelExitUnlinkTip =>
+      '仍要删除的话：用它的线路和出口改为直接出网，用它的访客改回跟线路走，兜底改回直连，指向它的分流规则会被停用并改成直连。';
+
+  @override
+  String get panelExitDeleteAnyway => '删除并断开';
+
+  @override
+  String panelExitEditTitle(String name) {
+    return '出口：$name';
+  }
+
+  @override
+  String get panelExitKind => '类型';
+
+  @override
+  String get panelExitLinkHelp =>
+      '支持 vless、trojan、hysteria2、ss、socks、wireguard 链接，也可以整段粘贴 WireGuard 配置文件。密钥只存在服务器上，不会再显示出来。';
+
+  @override
+  String get panelExitLinkKeep => '留空则保留原来的链接；粘贴新链接会替换它。';
+
+  @override
+  String get panelExitLinkRequired => '请粘贴出口服务器的分享链接';
+
+  @override
+  String get panelExitPreview => '识别结果';
+
+  @override
+  String get panelExitNameHelp => '留空则用链接里 # 后面的备注，没有就自动起名。';
+
+  @override
+  String get panelExitRegion => '地区';
+
+  @override
+  String get panelExitRegionNone => '不标注';
+
+  @override
+  String get panelExitRegionJp => '日本';
+
+  @override
+  String get panelExitRegionKr => '韩国';
+
+  @override
+  String get panelExitRegionHk => '香港';
+
+  @override
+  String get panelExitRegionTw => '台湾';
+
+  @override
+  String get panelExitRegionSg => '新加坡';
+
+  @override
+  String get panelExitRegionUs => '美国';
+
+  @override
+  String get panelExitRegionEu => '欧洲';
+
+  @override
+  String get panelExitRegionOther => '其他地区';
+
+  @override
+  String get panelExitSecurity => '加密';
+
+  @override
+  String get panelExitSecurityNone => '无';
+
+  @override
+  String get panelExitPinned => '已固定证书';
+
+  @override
+  String get panelExitPlaintext => '本机到这个出口之间的流量不加密，只适合同一内网里的机器。';
+
+  @override
+  String get panelExitUdp =>
+      '走 UDP（Hysteria2、WireGuard）。如果它前面还有一跳，那一跳要能转发 UDP。';
+
+  @override
+  String get panelExitWithPsk => '带预共享密钥';
+
+  @override
+  String get panelExitWgPasteHint =>
+      '手上有 WireGuard 配置文件（[Interface] 开头）的话，切到「分享链接」整段粘贴更省事。';
+
+  @override
+  String get panelExitWgEndpoint => '服务器地址（Endpoint）';
+
+  @override
+  String get panelExitWgEndpointHelp =>
+      '最好填 IP。填域名的话保存时会先解析成 IP 再存：让 Xray 启动时自己解析，WARP 有时会连不上。';
+
+  @override
+  String get panelExitWgEndpointRequired => '请填 地址:端口';
+
+  @override
+  String get panelExitWgPeerPublicKey => '服务器公钥（PublicKey）';
+
+  @override
+  String get panelExitWgKeyRequired => '请填密钥';
+
+  @override
+  String get panelExitWgPrivateKey => '私钥（PrivateKey）';
+
+  @override
+  String get panelExitWgPrivateKeyHelp => '密钥只存在服务器上，不会再显示出来。';
+
+  @override
+  String get panelExitWgPrivateKeyKeep => '留空则保留原来的私钥。';
+
+  @override
+  String get panelExitKeepCurrent => '不变';
+
+  @override
+  String get panelExitWgAddresses => '本机地址（Address）';
+
+  @override
+  String get panelExitWgAddressesHelp =>
+      '多个地址用逗号隔开，比如 172.16.0.2/32；只填 IPv4 也可以。';
+
+  @override
+  String get panelExitWgAddressesRequired => '至少填一个地址';
+
+  @override
+  String get panelExitWgReserved => 'Reserved';
+
+  @override
+  String get panelExitWgReservedHelp =>
+      'Reserved 连 Cloudflare WARP 时要填：三个数字，或 WARP 给的 client_id。别的服务器留空。';
+
+  @override
+  String get panelExitWgReservedBad => '要三个 0 到 255 的数字，比如 12,34,56';
+
+  @override
+  String get panelExitWgMtuRange => 'MTU 要在 576 到 9000 之间；留空用 1420';
+
+  @override
+  String get panelExitWgKeepAlive => '保活间隔（秒）';
+
+  @override
+  String get panelExitWgKeepAliveRange => '保活间隔要在 0 到 65535 秒之间；留空不发保活包';
+
+  @override
+  String get panelExitWgPreSharedKey => '预共享密钥（PresharedKey）';
+
+  @override
+  String get panelExitWgPskKeep => '已设置；留空则保留';
+
+  @override
+  String get panelExitWgRemovePsk => '去掉预共享密钥';
+
+  @override
+  String get panelExitFreedomHelp =>
+      '不经过别的服务器，从本机另一张网卡或另一个地址出去，比如本机另装的 WARP 网卡。';
+
+  @override
+  String get panelExitFreedomInterface => '网卡';
+
+  @override
+  String get panelExitFreedomInterfaceHelp =>
+      '网卡名，比如 warp0、wg0；留空走默认路由。源地址是用本机哪个 IP 发出去；留空自动选。';
+
+  @override
+  String get panelExitFreedomSendThrough => '源地址';
+
+  @override
+  String get panelExitFreedomDomainStrategy => '域名解析';
+
+  @override
+  String get panelExitFreedomDomainStrategyHelp =>
+      '比如 UseIPv4：先在本机把域名解析成 IPv4 再连。开着「只用 IPv4 连出去」时，不选就自动用 ForceIPv4。';
+
+  @override
+  String get panelExitFreedomStrategyDefault => '默认（AsIs，交给系统）';
+
+  @override
+  String get panelExitTcpTitle => 'TCP 调优（可选）';
+
+  @override
+  String get panelExitTcpHelp => '只在本机直接连这个出口时起作用，它在链里当后一跳时不起作用。不清楚就保持默认。';
+
+  @override
+  String get panelExitTcpFastOpen => 'TCP Fast Open';
+
+  @override
+  String get panelExitTcpKeepAliveIdle => '保活空闲时间（秒）';
+
+  @override
+  String get panelExitTcpKeepAliveInterval => '保活间隔（秒）';
+
+  @override
+  String get panelExitTcpSystem => '系统默认';
+
+  @override
+  String get panelExitTcpKeepAliveRange => '保活时间要在 1 到 32767 秒之间；留空用系统的设置';
+
+  @override
+  String get panelExitTcpCongestion => '拥塞控制';
+
+  @override
+  String get panelExitTcpCongestionHelp =>
+      'bbr 需要服务器内核支持。内核里没有选中的算法时，连这个出口会全部失败。';
+
+  @override
+  String get panelExitRoutingLines => '线路从哪出去';
+
+  @override
+  String get panelExitRoutingLinesHelp =>
+      '每条线路的流量从这里选的出口出去，再经这个出口的下一跳，直到某一跳直接出网。';
+
+  @override
+  String get panelExitRoutingNext => '出口的下一跳';
+
+  @override
+  String get panelExitRoutingNextHelp => '设了下一跳的出口会把流量再交给下一跳，一条线路最多经过四个出口。';
+
+  @override
+  String get panelExitRoutingDirect => '直接出网';
+
+  @override
+  String get panelExitRoutingPending => '未应用';
+
+  @override
+  String panelExitRoutingApply(int count) {
+    return '应用更改（$count）';
+  }
+
+  @override
+  String get panelExitRoutingApplyHint => '应用时 Xray 会重启一次，正在用的连接会断开后重连。';
+
+  @override
+  String get panelExitRoutingApplied => '已应用，Xray 已按新线路重启';
+
+  @override
+  String get panelExitRoutingDiscard => '放弃更改';
+
+  @override
+  String panelExitRoutingLoop(String path) {
+    return '这样连会绕成一个圈：$path';
+  }
+
+  @override
+  String panelExitRoutingTooLong(int count) {
+    return '一条线路最多经过 $count 个出口';
+  }
+
+  @override
+  String get panelExitRoutingLeaveTip =>
+      '这些走向更改还没有应用。应用时 Xray 会重启一次，正在用的连接会断开后重连。';
+
+  @override
+  String get panelExitSaved => '出口已保存';
+
+  @override
+  String get panelExitTcpFastOpenHelp =>
+      'TCP Fast Open 建立连接时少等一个来回。出口服务器那边也要开着才有效果。';
+
+  @override
+  String get panelExitTcpKeepAliveHelp =>
+      '保活：连接空闲多久后开始发保活包，之后每隔多久发一次。留空用系统的设置。';
+
+  @override
+  String get panelExitRoutingLive => '正在走线路流量';
+
+  @override
+  String get panelExitRoutingIdle => '没有线路经过';
+
+  @override
+  String panelExitRoutingBroken(String names) {
+    return '出口连不上：$names';
+  }
+
+  @override
+  String get panelRuleAdd => '新建规则';
+
+  @override
+  String get panelRuleNew => '新建分流规则';
+
+  @override
+  String get panelRuleEdit => '编辑分流规则';
+
+  @override
+  String get panelRuleEmpty => '还没有规则，流量按访客和线路的出口走。';
+
+  @override
+  String get panelRuleOrderTip =>
+      '从上往下，第一条条件全部满足的规则说了算。面板设置里的流量拦截（大陆、BT、IPv6）和内网拦截总是最先生效。';
+
+  @override
+  String get panelRuleAnyVisitor => '所有访客';
+
+  @override
+  String get panelRuleAnyLine => '所有线路';
+
+  @override
+  String get panelRuleVisitorsGone => '限定的访客都已删除，这条不生效';
+
+  @override
+  String get panelRuleLinesGone => '限定的线路都已删除，这条不生效';
+
+  @override
+  String panelRuleViaLines(String names) {
+    return '经 $names';
+  }
+
+  @override
+  String panelRuleFrom(String list) {
+    return '来自 $list';
+  }
+
+  @override
+  String get panelRuleListSeparator => '、';
+
+  @override
+  String get panelRuleDirect => '直连';
+
+  @override
+  String get panelRuleBlock => '拦截';
+
+  @override
+  String panelRuleToExit(String name) {
+    return '出口 $name';
+  }
+
+  @override
+  String panelRuleDeleteTip(String name) {
+    return '删除规则「$name」？它匹配的流量会交给后面的规则处理。';
+  }
+
+  @override
+  String get panelRuleFallbackTitle => '没有命中规则的流量';
+
+  @override
+  String get panelRuleFallback => '兜底出口';
+
+  @override
+  String get panelRuleFallbackDirect => '从本机直连';
+
+  @override
+  String get panelRuleFallbackTip => '设了自己出口的访客走访客的出口，连了出口的线路走线路的出口，其余的走兜底出口。';
+
+  @override
+  String get panelRuleEnabled => '启用';
+
+  @override
+  String get panelRuleVisitors => '哪些访客';
+
+  @override
+  String get panelRuleLines => '从哪些线路进来';
+
+  @override
+  String get panelRuleChosen => '指定';
+
+  @override
+  String get panelRulePickVisitor => '至少选一个访客';
+
+  @override
+  String get panelRulePickLine => '至少选一条线路';
+
+  @override
+  String get panelRuleDomains => '目标域名';
+
+  @override
+  String get panelRuleDomainsTip =>
+      '每行一个。geosite:openai 是一组域名；domain:example.com 含子域名；full:api.example.com 只匹配这一个；regexp: 后面写正则。只写域名等于 domain:。';
+
+  @override
+  String get panelRuleIps => '目标 IP';
+
+  @override
+  String get panelRuleIpsTip =>
+      '每行一个：IP、网段（如 203.0.113.0/24），或 geoip:telegram 这样的列表。';
+
+  @override
+  String get panelRuleSources => '来源 IP';
+
+  @override
+  String get panelRuleSourcesTip =>
+      '访客连上来时的 IP 或网段，每行一个。Naive 线路上来源总是本机，按来源匹配不到。';
+
+  @override
+  String get panelRuleNetwork => '传输';
+
+  @override
+  String get panelRuleNetworkAny => '不限';
+
+  @override
+  String get panelRuleNetworkBoth => 'TCP 和 UDP';
+
+  @override
+  String get panelRuleProtocols => '协议';
+
+  @override
+  String get panelRuleProtocolsTip => '按 Xray 嗅探到的协议匹配。';
+
+  @override
+  String get panelRuleSendTo => '去哪';
+
+  @override
+  String get panelRuleChooseExit => '选择出口';
+
+  @override
+  String get panelRulePickExit => '选一个出口';
+
+  @override
+  String get panelRuleNoExits => '还没有出口，先在「出口与走向」里添加。';
+
+  @override
+  String get panelRuleNeedCondition => '至少填一个条件。想让其余流量都走某个出口，用规则页底部的兜底出口。';
+
+  @override
+  String get panelRuleChooseVisitors => '选择访客';
+
+  @override
+  String get panelRuleChooseLines => '选择线路';
+
+  @override
+  String get panelRuleNameTip => '给自己看的，比如「AI 网站走美国」。';
+
+  @override
+  String get panelRuleChecked => '保存前会让 Xray 检查，通不过的不会保存。';
+
+  @override
+  String get panelReachCheckNow => '立即检测';
+
+  @override
+  String get panelReachChecking => '正在从各地探测，大约需要半分钟…';
+
+  @override
+  String get panelReachChecked => '检测完成';
+
+  @override
+  String get panelReachCheckTooSoon => '连通性检测暂时受限，请稍后再试';
+
+  @override
+  String get panelReachCheckBusy => '现在没法检测：可能已有一轮在进行，或者还没有可检测的线路';
+
+  @override
+  String get panelReachOff => '还没有开启。开启后，面板会定时从中国大陆的网络测试这台服务器还能不能连上，被墙时发邮件告诉你。';
+
+  @override
+  String get panelReachNoHost => '还没有填写服务器地址，没法检测。请到「面板设置」里填写公共地址。';
+
+  @override
+  String get panelReachNoLines => '还没有启用的线路，暂时没有可检测的内容。';
+
+  @override
+  String get panelReachErrorRateLimited =>
+      'Globalping 的免费额度暂时用完了，这一轮没测成，额度恢复后会自动重试。这不代表线路被墙。';
+
+  @override
+  String get panelReachErrorTooManyLines => '线路太多，一轮测不完，有些线路这次没有检测。';
+
+  @override
+  String get panelReachErrorProbeFailed => '这一轮检测没能完成，下一轮会自动重试。这不代表线路被墙。';
+
+  @override
+  String get panelReachAlertError =>
+      '有提醒邮件没发出去，下一轮检测时会重发。请在「定时检测与邮件提醒」里检查邮件服务器。';
+
+  @override
+  String get panelReachIpOnly => '只检测了 IP';
+
+  @override
+  String get panelReachVerdictOk => '正常';
+
+  @override
+  String get panelReachVerdictPortBlocked => '端口可能被墙';
+
+  @override
+  String get panelReachVerdictIpBlocked => 'IP 可能被墙';
+
+  @override
+  String get panelReachVerdictDown => '线路不通';
+
+  @override
+  String get panelReachVerdictUnknown => '暂时无法判断';
+
+  @override
+  String get panelReachNotChecked => '还没有检测过。';
+
+  @override
+  String get panelReachAdvicePortBlocked =>
+      '中国大陆连不上这个端口，其他地区正常。可以先给这条线路换一个端口；如果换了很快又连不上，多半是 IP 被墙了。';
+
+  @override
+  String get panelReachAdviceIpBlocked =>
+      '中国大陆完全连不上这台服务器，其他地区正常。换端口没有用，需要找服务商更换 IP。';
+
+  @override
+  String get panelReachAdviceDown =>
+      '其他地区也连不上，多半不是被墙，而是服务器或 Xray 没在运行。请先看看引擎状态和服务器防火墙。';
+
+  @override
+  String get panelReachAdviceUnknown => '这一轮没拿到足够的数据，等下一轮检测就好。';
+
+  @override
+  String panelReachPending(String result) {
+    return '最近一轮的结果是「$result」，还要再确认才会下结论，现在不用着急处理。';
+  }
+
+  @override
+  String get panelReachIpOnlyHint =>
+      '这条线路走 UDP，探测点测不了 UDP 端口。这里只能说明服务器 IP 通不通，端口有没有被封无法确认。';
+
+  @override
+  String panelReachProbes(int cn, int cnTotal, int ctl, int ctlTotal) {
+    return '大陆探测点 $cn/$cnTotal 能连上，其他地区 $ctl/$ctlTotal';
+  }
+
+  @override
+  String panelReachSince(String time) {
+    return '从 $time 起';
+  }
+
+  @override
+  String get panelReachLastCheck => '上次检测';
+
+  @override
+  String get panelReachNextCheck => '下次检测';
+
+  @override
+  String get panelReachNever => '从未';
+
+  @override
+  String get panelReachSettings => '定时检测与邮件提醒';
+
+  @override
+  String panelReachEvery(int minutes) {
+    return '每 $minutes 分钟';
+  }
+
+  @override
+  String get panelReachScheduleOff => '未开启';
+
+  @override
+  String get panelReachEnabled => '开启定时检测';
+
+  @override
+  String get panelReachDisclosure =>
+      '检测借助公开的网络测量服务 Globalping 完成。开启后，面板会把服务器地址和线路端口发给 Globalping，对方会看到这些信息。除此之外，面板只会连接你在下面填写的邮件服务器，不经过其他任何第三方，也不经过 Mintyx 项目方的服务器。';
+
+  @override
+  String get panelReachInterval => '检测间隔（分钟）';
+
+  @override
+  String get panelReachIntervalHelp =>
+      '10 到 1440 之间，默认 30。免费额度有限，线路多时实际间隔会自动拉长。';
+
+  @override
+  String get panelReachConfirm => '连续几轮结果一致才提醒';
+
+  @override
+  String get panelReachConfirmHelp =>
+      '默认 2 轮，避免网络偶尔抖动造成误报。恢复正常也要同样轮数，线路反复跳动时不会每次都发邮件。';
+
+  @override
+  String panelReachRange(String label, int min, int max) {
+    return '$label必须在 $min 到 $max 之间';
+  }
+
+  @override
+  String get panelReachMail => '邮件提醒';
+
+  @override
+  String get panelReachMailHelp =>
+      '用你自己的邮箱发信。不想收邮件就把发信服务器留空，检测结果仍然可以在本页看到。邮箱账号一般就是完整的邮箱地址，服务器不需要登录时留空。很多邮箱要用单独生成的「授权码」，而不是登录密码。多个收件地址用英文逗号隔开。';
+
+  @override
+  String get panelReachSmtpHost => '发信服务器（SMTP）';
+
+  @override
+  String get panelReachSecurity => '加密方式';
+
+  @override
+  String get panelReachSecurityStarttls => 'STARTTLS（常用端口 587）';
+
+  @override
+  String get panelReachSecurityTls => 'SSL/TLS（常用端口 465）';
+
+  @override
+  String get panelReachSecurityNone => '不加密（仅适用于无需登录的服务器）';
+
+  @override
+  String get panelReachUsername => '邮箱账号';
+
+  @override
+  String get panelReachPassword => '密码或授权码';
+
+  @override
+  String get panelReachPasswordKeep => '已保存，留空表示不修改';
+
+  @override
+  String get panelReachFrom => '发件地址';
+
+  @override
+  String get panelReachTo => '收件地址';
+
+  @override
+  String get panelReachNoneSignIn =>
+      '登录邮箱必须加密。请选 STARTTLS 或 SSL/TLS，或者把邮箱账号留空。';
+
+  @override
+  String get panelReachPasswordAgain => '改了发信服务器或邮箱账号后，需要重新填写密码';
+
+  @override
+  String get panelReachTest => '发一封测试邮件';
+
+  @override
+  String get panelReachTestSent => '测试邮件已发出，请查收（也看看垃圾邮件箱）';
+
+  @override
+  String panelReachTestFailed(String error) {
+    return '没发出去。邮件服务器的回复是：$error';
+  }
+
+  @override
+  String panelAttackSubtitle(int days) {
+    return '谁在扫你的服务器、猜你的密码、探测你的线路。只保留最近 $days 天活跃过的来源。';
+  }
+
+  @override
+  String get panelAttackClear => '清空记录';
+
+  @override
+  String panelAttackClearConfirm(int count) {
+    return '清空全部攻击记录？已记录的 $count 个来源及其历史都会删除，之后从现在开始重新记录。';
+  }
+
+  @override
+  String get panelAttackCleared => '已清空';
+
+  @override
+  String get panelAttackSshUnavailable =>
+      '这台服务器没有 systemd 日志，读不到 SSH 的登录记录，下面只有针对线路的探测。';
+
+  @override
+  String get panelAttackSshError => '上一次读取 SSH 日志失败了，面板会从现在起重新读取。';
+
+  @override
+  String get panelAttackEmpty => '还没有记录到攻击。服务器对公网开放后，通常几分钟内就会有人来扫描。';
+
+  @override
+  String get panelAttackEmptyStarting => '正在读取日志，稍等一会儿…';
+
+  @override
+  String get panelAttackStatHits => '攻击次数';
+
+  @override
+  String get panelAttackStatSources => '来源 IP';
+
+  @override
+  String get panelAttackKinds => '攻击类型';
+
+  @override
+  String get panelAttackKindSshLogin => 'SSH 密码爆破';
+
+  @override
+  String get panelAttackKindSshInvalidUser => 'SSH 猜用户名';
+
+  @override
+  String get panelAttackKindSshScan => 'SSH 扫描';
+
+  @override
+  String get panelAttackKindLineProbe => '线路探测';
+
+  @override
+  String get panelAttackKindLineBadAuth => '线路凭证无效';
+
+  @override
+  String get panelAttackKindSshLoginDesc => '对 root 等真实存在的账号反复尝试登录';
+
+  @override
+  String get panelAttackKindSshInvalidUserDesc => '用 admin、test 这类不存在的用户名碰运气';
+
+  @override
+  String get panelAttackKindSshScanDesc => '连上 SSH 端口探一下就走，没有尝试登录';
+
+  @override
+  String get panelAttackKindLineProbeDesc => '连到线路端口但握手不对，多为扫描器或主动探测';
+
+  @override
+  String get panelAttackKindLineBadAuthDesc => '协议对了但密钥不对，也可能是已停用访客的设备';
+
+  @override
+  String panelAttackIps(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString 个 IP';
+  }
+
+  @override
+  String panelAttackHits(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString 次';
+  }
+
+  @override
+  String panelAttackTrend(int days) {
+    return '最近 $days 天';
+  }
+
+  @override
+  String get panelAttackTrendUtc => '按 UTC 日期统计';
+
+  @override
+  String get panelAttackOrigins => '来自哪里';
+
+  @override
+  String get panelAttackOriginsOff =>
+      '归属地查询没有开启，所以这里只有 IP，没有国家、运营商和举报邮箱。可以在本页底部开启。';
+
+  @override
+  String panelAttackOriginsPaused(String time) {
+    return '查询太频繁，注册机构要求稍等。$time 之后继续。';
+  }
+
+  @override
+  String panelAttackOriginsError(String error) {
+    return '上一次查询失败：$error';
+  }
+
+  @override
+  String get panelAttackOriginsWorking => '正在查询归属地，过一会儿再来看。';
+
+  @override
+  String get panelAttackOriginsNone => '没有查到任何来源的归属地。';
+
+  @override
+  String get panelAttackCountries => '按国家或地区';
+
+  @override
+  String get panelAttackNetworks => '攻击最多的网络';
+
+  @override
+  String get panelAttackNoAbuse => '没有登记举报邮箱';
+
+  @override
+  String get panelAttackCopyEmail => '复制举报邮箱';
+
+  @override
+  String panelAttackOriginsNote(int done, int pending) {
+    return '已查到 $done 个来源，还有 $pending 个在排队。国家是 IP 段的注册地，不一定是机器实际所在的位置。';
+  }
+
+  @override
+  String get panelAttackSources => '攻击来源';
+
+  @override
+  String get panelAttackFilterKind => '按攻击类型筛选';
+
+  @override
+  String get panelAttackFilterAll => '全部类型';
+
+  @override
+  String get panelAttackClearFilters => '清除筛选';
+
+  @override
+  String get panelAttackEmptyFiltered => '没有符合筛选条件的来源';
+
+  @override
+  String get panelAttackLookupFailed => '没查到';
+
+  @override
+  String get panelAttackLookupPending => '排队查询中';
+
+  @override
+  String panelAttackLastSeen(String time) {
+    return '最近一次 $time';
+  }
+
+  @override
+  String get panelAttackLoadMore => '加载更多';
+
+  @override
+  String panelAttackShown(int count) {
+    return '共 $count 个来源';
+  }
+
+  @override
+  String get panelAttackFirstSeen => '首次出现';
+
+  @override
+  String get panelAttackLastSeenTitle => '最近一次';
+
+  @override
+  String get panelAttackDid => '做了什么';
+
+  @override
+  String get panelAttackOrigin => '归属';
+
+  @override
+  String get panelAttackCountry => '国家或地区';
+
+  @override
+  String get panelAttackNetwork => '网络';
+
+  @override
+  String get panelAttackNetRange => 'IP 段';
+
+  @override
+  String get panelAttackRegistry => '注册机构';
+
+  @override
+  String get panelAttackAbuseContact => '举报邮箱';
+
+  @override
+  String get panelAttackReport => '举报信';
+
+  @override
+  String get panelAttackReportIntro =>
+      '这是写给对方网络运营商的举报信，用英文是因为各家的滥用投诉部门都看英文。面板不会替你发信，请用你自己的邮箱发出。';
+
+  @override
+  String get panelAttackReportNoAddress =>
+      '这个 IP 段没有登记举报邮箱，或者还没查到。可以稍后再试，或到该网络的官网找 abuse 联系方式。';
+
+  @override
+  String get panelAttackReportLookupOff =>
+      '归属地查询没有开启，所以不知道该发给谁。在攻击记录页开启后，这里会自动填好运营商的举报邮箱。';
+
+  @override
+  String get panelAttackReportTo => '收件人';
+
+  @override
+  String get panelAttackReportSubject => '邮件标题';
+
+  @override
+  String get panelAttackReportBody => '正文';
+
+  @override
+  String get panelAttackReportHint =>
+      '用 Gmail、QQ 邮箱等网页邮箱的话，把收件人、标题、正文分别复制过去即可。发信会让对方看到你的服务器 IP 和你的邮箱地址。';
+
+  @override
+  String get panelAttackReportCopyAll => '复制全部';
+
+  @override
+  String get panelAttackReportOpenMail => '用邮件 App 打开';
+
+  @override
+  String get panelAttackLookupTitle => '攻击来源查询';
+
+  @override
+  String get panelAttackLookup => '查询攻击来源的归属地和举报邮箱';
+
+  @override
+  String get panelAttackLookupDisclosure =>
+      '攻击记录只读取这台服务器自己的日志，默认不联网。开启后，面板会查询每个来源 IP 属于哪个国家、哪家运营商，以及该向谁举报。查询使用各地区互联网注册机构的公开接口（RDAP）：面板会连接 IANA（data.iana.org）以及 APNIC、ARIN、RIPE NCC、LACNIC、AFRINIC 等注册机构的服务器，并把攻击者的 IP 发给它们，对方也会看到这台服务器的地址。不经过其他第三方，也不经过 Mintyx 项目方的服务器。';
+
+  @override
+  String get panelAttackCopyIp => '复制 IP';
+
+  @override
+  String get panelAttackReportNoMailApp =>
+      '没有邮件 App 能打开这封举报信。请点“复制全部”，再粘贴到你的邮箱里发送。';
+
+  @override
+  String get panelAppCategoryWeb => '网站服务';
+
+  @override
+  String get panelAppCategoryContainer => '容器';
+
+  @override
+  String get panelAppCategoryTools => '工具';
+
+  @override
+  String get panelAppDescNginx => '网站服务器，也能做反向代理。装好后占用 80 端口。';
+
+  @override
+  String get panelAppDescCaddy => '配置简单的网站服务器，能自动申请 HTTPS 证书。装好后占用 80 端口。';
+
+  @override
+  String get panelAppDescDocker => '用容器运行各种现成的服务。';
+
+  @override
+  String get panelAppDescVnstat => '按天、按月统计整台服务器网卡的流量。';
+
+  @override
+  String get panelAppDescIperf3 => '测速工具，用来测服务器和另一台机器之间的带宽。';
+
+  @override
+  String get panelAppDescHtop => '在终端里看 CPU、内存和进程的占用。';
+
+  @override
+  String get panelAppStatusNotInstalled => '未安装';
+
+  @override
+  String get panelAppStatusInstalled => '已安装';
+
+  @override
+  String get panelAppStatusStopped => '已停止';
+
+  @override
+  String get panelAppStatusFailed => '启动失败';
+
+  @override
+  String get panelAppVersion => '版本';
+
+  @override
+  String get panelAppInstall => '安装';
+
+  @override
+  String get panelAppUninstall => '卸载';
+
+  @override
+  String get panelAppStart => '启动';
+
+  @override
+  String get panelAppStop => '停止';
+
+  @override
+  String get panelAppBusyInstall => '正在安装…';
+
+  @override
+  String get panelAppBusyRemove => '正在卸载…';
+
+  @override
+  String get panelAppBusyStart => '正在启动…';
+
+  @override
+  String get panelAppBusyStop => '正在停止…';
+
+  @override
+  String get panelAppBusyRestart => '正在重启…';
+
+  @override
+  String panelAppDoneInstall(String name) {
+    return '$name 已安装';
+  }
+
+  @override
+  String panelAppDoneRemove(String name) {
+    return '$name 已卸载';
+  }
+
+  @override
+  String panelAppDoneStart(String name) {
+    return '$name 已启动';
+  }
+
+  @override
+  String panelAppDoneStop(String name) {
+    return '$name 已停止';
+  }
+
+  @override
+  String panelAppDoneRestart(String name) {
+    return '$name 已重启';
+  }
+
+  @override
+  String panelAppFailedInstall(String name) {
+    return '$name 安装失败';
+  }
+
+  @override
+  String panelAppFailedRemove(String name) {
+    return '$name 卸载失败';
+  }
+
+  @override
+  String panelAppFailedStart(String name) {
+    return '$name 启动失败';
+  }
+
+  @override
+  String panelAppFailedStop(String name) {
+    return '$name 停止失败';
+  }
+
+  @override
+  String panelAppFailedRestart(String name) {
+    return '$name 重启失败';
+  }
+
+  @override
+  String panelAppStopConfirm(String name) {
+    return '停止 $name？在你再次启动之前，服务器开机时它也不会自动启动。';
+  }
+
+  @override
+  String panelAppRemoveConfirm(String name) {
+    return '卸载 $name？程序会从服务器上删除，它的配置文件会留在服务器上。';
+  }
+
+  @override
+  String get panelAppUnsupported => '这台服务器上不能管理应用';
+
+  @override
+  String get panelAppUnsupportedOs => '面板没有运行在 Linux 上。';
+
+  @override
+  String get panelAppUnsupportedRoot => '面板不是以 root 身份运行的，没有权限安装软件。';
+
+  @override
+  String get panelAppUnsupportedSystemd => '这台服务器没有使用 systemd。';
+
+  @override
+  String get panelAppUnsupportedApt => '目前只支持用 apt 的系统（Debian、Ubuntu）。';
+
+  @override
+  String panelAppPortTaken(int port) {
+    return '端口 $port 已被占用，可能是某条线路或别的软件在用。先把它让出来再安装。';
+  }
+
+  @override
+  String get panelAppJobBusy => '上一个操作还没结束，等它完成再试。';
+
+  @override
+  String get panelAppStateChanged => '应用的状态刚刚变了，看一下最新状态再试。';
+
+  @override
+  String get panelAppSource => '软件来自系统自带的软件源（apt），由服务器自己下载，不经过任何第三方。';
+
+  @override
+  String get panelAppLog => '命令输出';
+
+  @override
+  String get panelAppLastAction => '最近一次操作';
+
+  @override
+  String get panelAuditEmpty => '还没有记录';
+
+  @override
+  String get panelAuditLoadMore => '加载更早的记录';
+
+  @override
+  String get panelAuditNoMore => '没有更早的记录了';
+
+  @override
+  String panelAuditByToken(String name) {
+    return '令牌：$name';
+  }
+
+  @override
+  String get panelAuditByCli => '服务器命令行';
+
+  @override
+  String get panelAuditByServer => '服务器本机';
+
+  @override
+  String get panelAuditActionSetup => '初始化管理员';
+
+  @override
+  String get panelAuditActionLoginOk => '登录成功';
+
+  @override
+  String get panelAuditActionLoginFail => '登录失败';
+
+  @override
+  String get panelAuditActionLogout => '退出登录';
+
+  @override
+  String get panelAuditActionPasswordChange => '修改密码';
+
+  @override
+  String get panelAuditActionPasswordReset => '在服务器上重置密码';
+
+  @override
+  String get panelAuditActionTotpEnable => '开启两步验证';
+
+  @override
+  String get panelAuditActionTotpDisable => '关闭两步验证';
+
+  @override
+  String get panelAuditActionTokenCreate => '生成 API 令牌';
+
+  @override
+  String get panelAuditActionTokenRevoke => '撤销 API 令牌';
+
+  @override
+  String get panelAuditActionTokenRefused => '拒绝令牌调用';
+
+  @override
+  String get panelAuditActionApiCall => '令牌调用接口';
+
+  @override
+  String get panelAuditActionFirewallOpen => '防火墙放行线路端口';
+
+  @override
+  String get panelAuditActionFirewallOpenFail => '防火墙放行端口失败';
+
+  @override
+  String get panelAuditActionFirewallClose => '撤掉线路端口的放行';
+
+  @override
+  String get panelAuditActionFirewallCloseFail => '撤掉端口放行失败';
+
+  @override
+  String get panelAuditActionLineCreate => '新建线路';
+
+  @override
+  String get panelAuditActionLineUpdate => '修改线路';
+
+  @override
+  String get panelAuditActionLineDelete => '删除线路';
+
+  @override
+  String get panelAuditActionLineEnable => '启用线路';
+
+  @override
+  String get panelAuditActionLineDisable => '停用线路';
+
+  @override
+  String get panelAuditActionPortFree => '停掉占用端口的程序';
+
+  @override
+  String get panelAuditActionLineCoverSwitch => '自动更换伪装站';
+
+  @override
+  String get panelAuditActionClientCreate => '新建访客';
+
+  @override
+  String get panelAuditActionClientUpdate => '修改访客';
+
+  @override
+  String get panelAuditActionClientDelete => '删除访客';
+
+  @override
+  String get panelAuditActionClientDisable => '停用访客';
+
+  @override
+  String get panelAuditActionClientEnable => '恢复访客';
+
+  @override
+  String get panelAuditActionClientResetTraffic => '清零访客流量';
+
+  @override
+  String get panelAuditActionClientRotate => '更换访客密钥';
+
+  @override
+  String get panelAuditActionClientCycleReset => '按月清零访客流量';
+
+  @override
+  String get panelAuditActionClientRemoteLineCreate => '合并其他服务器的线路';
+
+  @override
+  String get panelAuditActionClientRemoteLineUpdate => '修改合并的线路';
+
+  @override
+  String get panelAuditActionClientRemoteLineDelete => '去掉合并的线路';
+
+  @override
+  String get panelAuditActionExitCreate => '添加出口';
+
+  @override
+  String get panelAuditActionExitUpdate => '修改出口';
+
+  @override
+  String get panelAuditActionExitDelete => '删除出口';
+
+  @override
+  String get panelAuditActionRoutingUpdate => '修改线路走向';
+
+  @override
+  String get panelAuditActionRuleCreate => '新建分流规则';
+
+  @override
+  String get panelAuditActionRuleUpdate => '修改分流规则';
+
+  @override
+  String get panelAuditActionRuleDelete => '删除分流规则';
+
+  @override
+  String get panelAuditActionRuleReorder => '调整分流规则顺序';
+
+  @override
+  String get panelAuditActionRuleFallback => '修改兜底出口';
+
+  @override
+  String get panelAuditActionEngineRestart => '重启引擎';
+
+  @override
+  String get panelAuditActionSettingsUpdate => '修改设置';
+
+  @override
+  String get panelAuditActionSettingsTraffic => '修改流量规则';
+
+  @override
+  String get panelAuditActionSettingsConnection => '修改连接超时';
+
+  @override
+  String get panelAuditActionReachConfigure => '修改连通性检测设置';
+
+  @override
+  String get panelAuditActionReachCheck => '手动检测连通性';
+
+  @override
+  String get panelAuditActionReachTestEmail => '发送测试邮件';
+
+  @override
+  String get panelAuditActionAttackConfigure => '修改攻击来源查询设置';
+
+  @override
+  String get panelAuditActionAttackClear => '清空攻击记录';
+
+  @override
+  String get panelAuditActionAppInstall => '安装应用';
+
+  @override
+  String get panelAuditActionAppInstallFail => '安装应用失败';
+
+  @override
+  String get panelAuditActionAppRemove => '卸载应用';
+
+  @override
+  String get panelAuditActionAppRemoveFail => '卸载应用失败';
+
+  @override
+  String get panelAuditActionAppStart => '启动应用';
+
+  @override
+  String get panelAuditActionAppStartFail => '启动应用失败';
+
+  @override
+  String get panelAuditActionAppStop => '停止应用';
+
+  @override
+  String get panelAuditActionAppStopFail => '停止应用失败';
+
+  @override
+  String get panelAuditActionAppRestart => '重启应用';
+
+  @override
+  String get panelAuditActionAppRestartFail => '重启应用失败';
+
+  @override
+  String get panelSettingsGeneral => '连接与订阅';
+
+  @override
+  String get panelSettingsPublicHost => '公共地址';
+
+  @override
+  String get panelSettingsPublicHostTip => '客户端连接这台服务器用的域名或 IP，会写进分享链接里。';
+
+  @override
+  String get panelSettingsSubscriptionBaseUrl => '订阅地址前缀';
+
+  @override
+  String get panelSettingsSubscriptionBaseUrlTip =>
+      '生成订阅地址时用的开头部分，例如 https://example.com:8443。留空则按访问面板的地址推断。';
+
+  @override
+  String get panelSettingsRegion => '服务器所在地区';
+
+  @override
+  String get panelSettingsRegionTip => '线路图上“本机”标的地区；新建 REALITY 线路时也按它挑伪装站点。';
+
+  @override
+  String get panelSettingsRegionAuto => '不确定（自动选择）';
+
+  @override
+  String get panelSettingsRegionJp => '日本';
+
+  @override
+  String get panelSettingsRegionKr => '韩国';
+
+  @override
+  String get panelSettingsRegionHk => '香港';
+
+  @override
+  String get panelSettingsRegionTw => '台湾';
+
+  @override
+  String get panelSettingsRegionSg => '新加坡';
+
+  @override
+  String get panelSettingsRegionUs => '美国';
+
+  @override
+  String get panelSettingsRegionEu => '欧洲';
+
+  @override
+  String get panelSettingsRegionOther => '其他地区';
+
+  @override
+  String get panelSettingsTimeZone => '时区';
+
+  @override
+  String get panelSettingsTimeZoneTip =>
+      '访客流量按月重置时，按这个时区的 0 点算。改了时区，每位访客的下次重置会挪到新时区的 0 点，已用流量不清零。';
+
+  @override
+  String get panelSettingsPublicHostInvalid => '请填写域名或 IP 地址，不要带 http:// 或端口';
+
+  @override
+  String get panelSettingsSubscriptionBaseUrlInvalid =>
+      '请填写 http:// 或 https:// 开头、带主机名、不带查询参数的地址，例如 https://example.com:8443';
+
+  @override
+  String get panelSettingsTimeZoneInvalid => '请选择服务器认得的时区，例如 Asia/Shanghai';
+
+  @override
+  String get panelSettingsNotSet => '未设置';
+
+  @override
+  String get panelSettingsTraffic => '流量规则';
+
+  @override
+  String get panelSettingsTrafficTip => '对所有线路生效。保存后 Xray 会按新规则重启，正在进行的连接会断一下。';
+
+  @override
+  String get panelSettingsBlockChina => '拦截发往中国大陆的流量';
+
+  @override
+  String get panelSettingsBlockChinaTip =>
+      '按 geosite:cn 和 geoip:cn 拦截，拦哪些网站取决于 Xray 读的 geo 文件。';
+
+  @override
+  String get panelSettingsBlockBitTorrent => '拦截 BT';
+
+  @override
+  String get panelSettingsBlockBitTorrentTip => 'BT 下载最容易给服务器招来版权投诉。';
+
+  @override
+  String get panelSettingsBlockIpv6 => '拦截 IPv6 目标';
+
+  @override
+  String get panelSettingsBlockIpv6Tip => '所有 IPv6 地址都不放行。';
+
+  @override
+  String get panelSettingsIpv4Only => '出站只用 IPv4';
+
+  @override
+  String get panelSettingsIpv4OnlyTip =>
+      '这台服务器和它连出去的出口都只用 IPv4，域名只解析出 IPv4 地址。只有 IPv6 地址的网站会打不开。';
+
+  @override
+  String get panelSettingsDnsServers => 'DNS 服务器';
+
+  @override
+  String get panelSettingsDnsServersTip =>
+      '只用 IPv4 时，Xray 用它们解析域名。每行一个，例如 https+local://1.1.1.1/dns-query、tcp://8.8.8.8:53 或一个 IP 地址，最多 8 个。';
+
+  @override
+  String get panelSettingsDnsDefault => '恢复默认';
+
+  @override
+  String panelSettingsDnsInvalid(String server) {
+    return 'DNS 服务器地址无效：$server';
+  }
+
+  @override
+  String panelSettingsDnsDuplicate(String server) {
+    return '重复填写了：$server';
+  }
+
+  @override
+  String get panelSettingsDnsTooMany => '最多填 8 个 DNS 服务器';
+
+  @override
+  String get panelSettingsDnsRequired => '只用 IPv4 时至少要填一个 DNS 服务器';
+
+  @override
+  String panelSettingsDnsCount(int count) {
+    return '$count 个';
+  }
+
+  @override
+  String get panelSettingsConnection => '连接超时';
+
+  @override
+  String get panelSettingsConnectionTip => '对所有线路生效。保存后 Xray 会重启，正在进行的连接会断一下。';
+
+  @override
+  String get panelSettingsConnIdle => '空闲断开时间';
+
+  @override
+  String panelSettingsConnIdleTip(int n) {
+    return '连接多少秒没有数据就断开。留空用默认的 $n 秒。长时间挂着的聊天、游戏连接常被断时可以调大，调小能早点释放服务器的连接。可填 10–86400。';
+  }
+
+  @override
+  String get panelSettingsHandshake => '握手限时';
+
+  @override
+  String panelSettingsHandshakeTip(int n) {
+    return '新连接要在多少秒内完成握手，超时就断开。留空用 Xray 默认的 $n 秒。网络很差的客户端总连不上时可以调大。可填 1–60。';
+  }
+
+  @override
+  String get panelSettingsConnIdleRange => '请填 10–86400 之间的数字，或者留空';
+
+  @override
+  String get panelSettingsHandshakeRange => '请填 1–60 之间的数字，或者留空';
+
+  @override
+  String panelSettingsDefaultValue(String value) {
+    return '默认（$value）';
+  }
+
+  @override
+  String get panelLogEmpty => '暂时没有日志';
+
+  @override
+  String get panelLogCopyAll => '全部复制';
+
+  @override
+  String get panelAccountSignIn => '登录';
+
+  @override
+  String get panelAccountSignInNote => '使用面板的管理员账号登录。Myntra 不会保存密码。';
+
+  @override
+  String get panelAccountCode => '验证码';
+
+  @override
+  String get panelAccountCodeNote => '输入身份验证器 App 中的 6 位验证码。';
+
+  @override
+  String get panelAccountCodeSixDigits => '验证码是 6 位数字';
+
+  @override
+  String get panelAccountPasswordAgain => '返回重新输入密码';
+
+  @override
+  String get panelAccountWrongLogin => '用户名或密码不对';
+
+  @override
+  String get panelAccountWrongCode => '验证码不对，请检查手机时间是否准确';
+
+  @override
+  String get panelAccountSignInExpired => '登录已超时，请重新输入密码';
+
+  @override
+  String get panelAccountLocked => '失败次数过多，请 15 分钟后再试';
+
+  @override
+  String get panelAccountSessionEnded => '面板上的登录已失效，请重新登录';
+
+  @override
+  String get panelAccountSignedIn => '已登录面板';
+
+  @override
+  String get panelAccountSessionNote => '离开此页面时 Myntra 会自动退出登录。';
+
+  @override
+  String get panelAccountSignOut => '退出登录';
+
+  @override
+  String get panelAccountChangePassword => '修改密码';
+
+  @override
+  String get panelAccountPasswordNote => '修改后，其他浏览器和设备上的登录会全部失效。';
+
+  @override
+  String get panelAccountCurrentPassword => '当前密码';
+
+  @override
+  String get panelAccountNewPassword => '新密码';
+
+  @override
+  String get panelAccountRepeatPassword => '确认新密码';
+
+  @override
+  String get panelAccountPasswordRule => '至少 10 个字符';
+
+  @override
+  String get panelAccountPasswordShort => '新密码至少需要 10 个字符';
+
+  @override
+  String get panelAccountPasswordTooLong => '新密码太长，最多 72 字节';
+
+  @override
+  String get panelAccountPasswordMismatch => '两次输入的密码不一样';
+
+  @override
+  String get panelAccountWrongPassword => '密码不对';
+
+  @override
+  String get panelAccountPasswordChanged => '密码已修改';
+
+  @override
+  String get panelAccountTotp => '两步验证';
+
+  @override
+  String get panelAccountTotpTurnOn => '开启两步验证';
+
+  @override
+  String get panelAccountTotpTurnOff => '关闭两步验证';
+
+  @override
+  String get panelAccountTotpOffNote => '开启两步验证后，登录时还需要输入手机身份验证器 App 中的验证码。';
+
+  @override
+  String get panelAccountTotpOnNote =>
+      '如果手机丢失，可以在服务器上运行 mintyx reset-password -disable-totp 关闭它。';
+
+  @override
+  String get panelAccountTotpScan =>
+      '用身份验证器 App（如 Google Authenticator 或 1Password）扫描二维码。';
+
+  @override
+  String get panelAccountTotpKey => '密钥';
+
+  @override
+  String get panelAccountTotpKeyNote => '也可以在 App 中手动输入密钥。';
+
+  @override
+  String get panelAccountTotpConfirmNote => '输入 App 显示的验证码以确认。其他浏览器和设备上的登录会失效。';
+
+  @override
+  String get panelAccountTotpEnabled => '两步验证已开启';
+
+  @override
+  String get panelAccountTotpDisabled => '两步验证已关闭';
+
+  @override
+  String get panelAccountTotpSetupExpired => '密钥已过期，请重新开始';
+
+  @override
+  String get panelAccountTotpDisableNote => '输入密码和当前验证码以关闭。';
+
+  @override
+  String get panelAccountTokens => 'API 令牌';
+
+  @override
+  String get panelAccountTokensNote => 'Myntra 和脚本通过这些令牌访问面板。长按或右键点按令牌可以撤销。';
+
+  @override
+  String get panelAccountNoTokens => '还没有令牌';
+
+  @override
+  String get panelAccountNewToken => '生成令牌';
+
+  @override
+  String get panelAccountTokenScope => '权限';
+
+  @override
+  String get panelAccountTokenRead => '只读';
+
+  @override
+  String get panelAccountTokenWrite => '读写';
+
+  @override
+  String get panelAccountTokenScopeNote => '只读令牌只能查看，不能修改任何内容。任何令牌都不能管理账号。';
+
+  @override
+  String get panelAccountTokenNameNote => '用一个能看出令牌用在哪里的名字，例如设备或脚本名。';
+
+  @override
+  String get panelAccountTokenLimit => '一个面板最多保留 50 个令牌，请先撤销一个。';
+
+  @override
+  String get panelAccountTokenCreated => '已生成令牌';
+
+  @override
+  String get panelAccountTokenOnce => '请现在复制令牌：面板只保存它的哈希值，之后无法再次显示。';
+
+  @override
+  String panelAccountTokenUsed(String created, String used) {
+    return '创建于 $created，上次使用 $used';
+  }
+
+  @override
+  String panelAccountTokenUnused(String created) {
+    return '创建于 $created，从未使用';
+  }
+
+  @override
+  String get panelAccountRevoke => '撤销';
+
+  @override
+  String panelAccountRevokeTip(String name) {
+    return '撤销“$name”？使用它的程序将无法再访问面板。如果本机 Myntra 正用它连接，在重新配对前将无法管理此服务器。';
+  }
+
+  @override
+  String panelAccountTokenRevoked(String name) {
+    return '已撤销“$name”';
+  }
+
+  @override
+  String get panelAccountConnect => '连接其他设备';
+
+  @override
+  String get panelAccountCreateCode => '生成连接码';
+
+  @override
+  String get panelAccountConnectNote =>
+      '会生成一个新的读写令牌。在另一台设备上扫描二维码，或把连接码粘贴到“添加 Mintyx 面板”。';
+
+  @override
+  String get panelAccountSshOnly =>
+      '此面板只能通过 SSH 访问，无法用连接码分享。请用 mintyx-deploy 为另一台设备配对。';
+
+  @override
+  String get panelAccountConnectionCode => '连接码';
+
+  @override
+  String get panelAccountCopyCode => '复制连接码';
+
+  @override
+  String panelAccountConnectOnce(String name) {
+    return '连接码包含新令牌“$name”，只显示这一次。在 API 令牌中撤销该令牌即可断开那台设备。';
+  }
+
+  @override
+  String get panelAccountConnectPinned =>
+      '连接码还记下了面板自己的证书，另一台设备只认它。面板前面还有换了证书的 HTTPS 反向代理时，那台设备会拒绝连接：让代理带上 X-Forwarded-Proto 请求头，再生成一次。';
+
+  @override
+  String panelAccountConnectLoopback(String host) {
+    return '这台面板是通过本机地址（$host）配对的，比如经 SSH 隧道。连接码里也是这个地址，只有在这台电脑上、隧道开着时才连得上。';
+  }
 }

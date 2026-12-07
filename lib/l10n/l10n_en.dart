@@ -5024,4 +5024,2504 @@ class AppLocalizationsEn extends AppLocalizations {
   String panelLinesFirewallClosed(String rules) {
     return 'The server firewall does not let these ports in: $rules. Opening one may have failed (see Activity), or the line is older than this panel. Open them yourself, or open the line and save it once for the panel to do it.';
   }
+
+  @override
+  String get panelLineNew => 'New line';
+
+  @override
+  String get panelLineEdit => 'Edit line';
+
+  @override
+  String get panelLineType => 'Line type';
+
+  @override
+  String get panelLineTypeLocked =>
+      'The line type can\'t be changed after creation.';
+
+  @override
+  String get panelLineForward => 'Port forward';
+
+  @override
+  String get panelLineRealityDesc =>
+      'The easy choice: no domain or certificate needed; it looks like a visit to a big website.';
+
+  @override
+  String get panelLineXhttpDesc =>
+      'Plain HTTPS that can sit behind a CDN. Needs a domain.';
+
+  @override
+  String get panelLineHysteria2Desc =>
+      'UDP-based and quicker on poor networks. Needs a domain and certificate.';
+
+  @override
+  String get panelLineNaiveDesc =>
+      'HTTPS through Chrome\'s own network stack, so it looks like browsing. Needs a domain and certificate.';
+
+  @override
+  String get panelLineForwardDesc =>
+      'Passes whatever reaches this port on to a port on another machine, say to reach a service there through this server\'s public IP. No visitors or subscriptions.';
+
+  @override
+  String get panelLineRegion => 'Server region';
+
+  @override
+  String get panelLineRegionHelp =>
+      'Where this server is. The panel picks the quickest large site of that region as the cover website, which can take up to a minute.';
+
+  @override
+  String get panelLineRegionAuto => 'Not sure (pick automatically)';
+
+  @override
+  String get panelLineRegionJp => 'Japan';
+
+  @override
+  String get panelLineRegionKr => 'South Korea';
+
+  @override
+  String get panelLineRegionHk => 'Hong Kong';
+
+  @override
+  String get panelLineRegionTw => 'Taiwan';
+
+  @override
+  String get panelLineRegionSg => 'Singapore';
+
+  @override
+  String get panelLineRegionUs => 'United States';
+
+  @override
+  String get panelLineRegionEu => 'Europe';
+
+  @override
+  String get panelLineRegionOther => 'Elsewhere';
+
+  @override
+  String get panelLinePortInvalid => 'Enter a port from 1 to 65535';
+
+  @override
+  String get panelLineHost => 'Connect address';
+
+  @override
+  String get panelLineHostHelp =>
+      'Leave the connect address empty to use the public address from the panel settings.';
+
+  @override
+  String get panelLineAdvanced => 'Advanced';
+
+  @override
+  String get panelLineListen => 'Listen address';
+
+  @override
+  String get panelLineListenAll => 'All addresses';
+
+  @override
+  String get panelLineListenHelp =>
+      'A listen address keeps the line to that one IP address of the server, such as its public IPv4 address to keep it off IPv6; it must be an address of a network interface (on a cloud server behind NAT, the private one).';
+
+  @override
+  String get panelLineRealityPortHelp =>
+      'REALITY uses port 443. If another program holds 443, the panel stops it when you save (a system service is also disabled so it stays off after a reboot) and notes it under Activity.';
+
+  @override
+  String get panelLineRealityPortRisk =>
+      'Not 443: a TLS server posing as a big website on an unusual port stands out, so it is easier to spot and block. Use another port only when 443 already has a line, or when only your own relays dial this one.';
+
+  @override
+  String get panelLineEnabled => 'Line is on';
+
+  @override
+  String get panelLineCoverSite => 'Cover website';
+
+  @override
+  String get panelLineServerNamesHelp =>
+      'Onlookers see your device visit the cover website: a large site close to the server that supports TLS 1.3 and HTTP/2, not necessarily yours. Separate several with commas; share links use the first.';
+
+  @override
+  String get panelLineTargetKind => 'Unrecognised connections';
+
+  @override
+  String get panelLineTargetSite => 'A website';
+
+  @override
+  String panelLineTargetNaive(String name, String domain) {
+    return 'Naive line “$name” ($domain)';
+  }
+
+  @override
+  String get panelLineTargetNaiveHelp =>
+      'With a Naive line taking unrecognised connections, the two lines share this port: the Naive line then listens on this server only, its visitors dial this line\'s port, and share links and subscriptions say so. The cover websites must include the Naive line\'s domain.';
+
+  @override
+  String get panelLineTarget => 'Forward target';
+
+  @override
+  String get panelLineTargetHelp =>
+      'Connections that aren\'t from your devices are passed to the forward target unchanged, so the server looks like that site; usually “cover website:443”.';
+
+  @override
+  String get panelLineShortIds => 'Short ID';
+
+  @override
+  String get panelLineShortIdHelp =>
+      'The short ID is generated for you; usually leave it as is. Separate several with commas; share links use the first.';
+
+  @override
+  String get panelLineShortIdInvalid =>
+      'A short ID is up to 16 hex digits, an even number of them';
+
+  @override
+  String get panelLineAllowNoShortId =>
+      'Also accept clients that send no short ID';
+
+  @override
+  String get panelLineGenerate => 'Generate';
+
+  @override
+  String get panelLineKeepCurrent => 'Keep current';
+
+  @override
+  String get panelLinePrivateKeyHelp =>
+      'Left empty, a key pair is made. Moving a line from another panel? Enter its private key as xray x25519 prints it; the public key is worked out from it and clients need no change.';
+
+  @override
+  String get panelLinePrivateKeyHelpEdit =>
+      'Left empty, the current private key stays. A key entered here replaces it, and the public key with it.';
+
+  @override
+  String get panelLinePublicKeyPending => 'Generated when you save';
+
+  @override
+  String get panelLineSecurity => 'Encryption';
+
+  @override
+  String get panelLineSecurityTls => 'HTTPS on this server';
+
+  @override
+  String get panelLineSecurityNone => 'Let the CDN handle it';
+
+  @override
+  String get panelLineSecurityHelp =>
+      'If the domain is proxied by a CDN such as Cloudflare, let the CDN handle encryption: it does HTTPS and this server receives plain HTTP. Without a CDN, choose HTTPS on this server and fill in the certificate.';
+
+  @override
+  String get panelLineCertFile => 'Certificate file path';
+
+  @override
+  String get panelLineKeyFile => 'Private key file path';
+
+  @override
+  String get panelLinePath => 'Path';
+
+  @override
+  String get panelLineObfsPassword => 'Obfuscation password';
+
+  @override
+  String get panelLineObfsHelp =>
+      'With an obfuscation password, traffic no longer looks like Hysteria2, which helps on networks that block UDP by its fingerprint. Leave it empty for none; share links include it.';
+
+  @override
+  String get panelLineCoverHelp =>
+      'The cover website is what anyone without a valid account sees, such as someone opening this address in a browser: an https:// address with no path, such as https://www.example.com. Leave it empty for a blank page.';
+
+  @override
+  String get panelLineForwardHost => 'Target address';
+
+  @override
+  String get panelLineForwardPort => 'Target port';
+
+  @override
+  String get panelLineForwardNetwork => 'Network';
+
+  @override
+  String get panelLineForwardSources => 'Only from these addresses';
+
+  @override
+  String get panelLineForwardHostHelp =>
+      'The target address is the target machine\'s IP or domain, one on the server\'s own network included, but never this server itself (127.0.0.1, localhost): that would open services listening only there, Xray\'s API among them, to the internet.';
+
+  @override
+  String get panelLineForwardNetworkHelp =>
+      'A line forwards one network; to forward both TCP and UDP, make a second line, which may use the same port number.';
+
+  @override
+  String get panelLineForwardSourcesHelp =>
+      'Only these IP addresses or ranges, such as 203.0.113.0/24, may use the port, up to 64 of them, one per line or separated by commas; anyone else is cut off. Leave it empty to let anyone use the port.';
+
+  @override
+  String get panelLineCoverCdn =>
+      'The cover site is behind a CDN. Its CDN headers are taken off, so the line does not give away that it proxies the site.';
+
+  @override
+  String panelLineCoverCdnNamed(String cdn) {
+    return 'The cover site is behind $cdn. The $cdn headers are taken off, so the line does not give away that it proxies the site.';
+  }
+
+  @override
+  String panelLineDeleteTip(String name) {
+    return 'Delete the line “$name”? Visitors lose it from their share links and subscriptions, and devices connected through it are cut off at once.';
+  }
+
+  @override
+  String panelLineDeleteForwardTip(String name) {
+    return 'Delete the port forward “$name”? Its port stops passing traffic on at once, and connections through it are cut off.';
+  }
+
+  @override
+  String panelLineViaExit(String name) {
+    return 'Leaves through “$name”';
+  }
+
+  @override
+  String panelLineFirewallClosed(String rule) {
+    return 'The server firewall does not let $rule in. Open it yourself, or save the line once for the panel to do it.';
+  }
+
+  @override
+  String panelLineFirewallUnknown(String rule) {
+    return 'The panel found no firewall it knows, so it did not open $rule. If the server has a firewall, open it yourself.';
+  }
+
+  @override
+  String panelLineSources(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sources only',
+      one: '1 source only',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelLineNaiveFront(String name, String port) {
+    return 'Reached through REALITY line “$name” on port $port';
+  }
+
+  @override
+  String panelLineNaiveFrontOff(String name) {
+    return 'REALITY line “$name” is off, so this line can\'t be reached';
+  }
+
+  @override
+  String get panelLineNameHelp =>
+      'The name is just for you, e.g. “Tokyo direct”.';
+
+  @override
+  String get panelLinePortHelp =>
+      'A free port was picked for you. Make sure the server firewall allows it.';
+
+  @override
+  String get panelLinePortHelpNaive =>
+      'A free port was picked for you (443 is kept for REALITY). Make sure the server firewall allows this TCP port.';
+
+  @override
+  String get panelLinePortHelpForward =>
+      'The port on this server that takes the traffic; a free one was picked. The panel opens it in the firewall for the network chosen below.';
+
+  @override
+  String get panelLineXhttpDomainHelp =>
+      'The domain points at this server (or at your CDN).';
+
+  @override
+  String get panelLinePathHelp =>
+      'The path is the URL path requests use. It was generated at random; usually leave it as is.';
+
+  @override
+  String get panelLineCertHelp =>
+      'Give the full paths on the server to the certificate (fullchain) file and its matching private key file.';
+
+  @override
+  String get panelLineHysteria2DomainHelp =>
+      'The domain is the one on the certificate; clients use it to verify the server.';
+
+  @override
+  String get panelLineNaiveDomainHelp =>
+      'The domain points at this server and matches the certificate. Clients connect to it and check the server against it, so these lines have no separate connect address.';
+
+  @override
+  String get panelLineCreated => 'Line created';
+
+  @override
+  String get panelLineSaved => 'Line saved';
+
+  @override
+  String get panelLineDeleted => 'Line deleted';
+
+  @override
+  String panelLineFrontedDelete(String name) {
+    return 'REALITY line “$name” hands the connections it does not recognise to this line. Set its Unrecognised connections to something else first, then delete this line.';
+  }
+
+  @override
+  String panelLineFrontedDisable(String name) {
+    return 'REALITY line “$name” hands the connections it does not recognise to this line. Switch it off or set its Unrecognised connections to something else before switching this line off.';
+  }
+
+  @override
+  String panelLineFrontedDomain(String name, String domain) {
+    return 'REALITY line “$name” hands connections to this line but does not answer to $domain. Add that domain to its cover websites first.';
+  }
+
+  @override
+  String get panelLineNaiveRecheck => 'Tap to check again.';
+
+  @override
+  String get panelLineRegionReplaces =>
+      'Picking another region picks again and replaces the cover website and forward target below.';
+
+  @override
+  String get panelVisitorActive => 'Active';
+
+  @override
+  String get panelVisitorPausedByYou => 'Paused by you';
+
+  @override
+  String get panelVisitorOn => 'On';
+
+  @override
+  String get panelVisitorNearQuota => 'Almost out of data';
+
+  @override
+  String get panelVisitorNearExpiry => 'Ending soon';
+
+  @override
+  String get panelVisitorEnableHint =>
+      'Visitors paused for running out of data or time resume on their own after you extend them or reset their data.';
+
+  @override
+  String panelVisitorUsageUnlimited(String used) {
+    return '$used, unlimited';
+  }
+
+  @override
+  String get panelVisitorResetDay => 'Monthly data reset';
+
+  @override
+  String panelVisitorNextReset(String date) {
+    return 'Data resets $date';
+  }
+
+  @override
+  String get panelVisitorResetDayNever => 'Never';
+
+  @override
+  String panelVisitorResetDayOption(int day) {
+    return 'Day $day of each month';
+  }
+
+  @override
+  String get panelVisitorExpiry => 'End date';
+
+  @override
+  String get panelVisitorNever => 'Never';
+
+  @override
+  String get panelVisitorEndsToday => 'Ends today';
+
+  @override
+  String get panelVisitorExit => 'Exit';
+
+  @override
+  String get panelVisitorExitLine => 'Same as the line (default)';
+
+  @override
+  String get panelVisitorExitHelp =>
+      'This visitor\'s traffic leaves through this exit on every line, ahead of the line\'s own exit; a matching routing rule still comes first.';
+
+  @override
+  String get panelVisitorLines => 'Lines';
+
+  @override
+  String get panelVisitorLinesAll => 'Every line (new ones too)';
+
+  @override
+  String get panelVisitorLinesSome => 'Only the lines I choose';
+
+  @override
+  String get panelVisitorLinesHelp =>
+      'With chosen lines, this visitor is let in only on those lines, and its links and subscription carry only them.';
+
+  @override
+  String get panelVisitorLinesGone =>
+      'The lines it had were all deleted, so it can use none. Choose some again, or every line.';
+
+  @override
+  String get panelVisitorNoLines =>
+      'Its lines were all deleted; it cannot connect';
+
+  @override
+  String get panelVisitorPickLine => 'Pick at least one line';
+
+  @override
+  String get panelVisitorCreatedAt => 'Created';
+
+  @override
+  String get panelVisitorSubscriptions => 'Subscription URLs';
+
+  @override
+  String get panelVisitorSubscriptionsHint =>
+      'Subscriptions are best: add one once in the app and it stays up to date when lines change. Tap one to copy it.';
+
+  @override
+  String get panelVisitorFormatLinks => 'Universal (most apps)';
+
+  @override
+  String get panelVisitorFormatMyntra => 'Myntra (with Naive)';
+
+  @override
+  String panelVisitorOmitted(String line, String reason) {
+    return 'Leaves out $line: $reason';
+  }
+
+  @override
+  String get panelVisitorLinks => 'Single-line links';
+
+  @override
+  String get panelVisitorLinksHint =>
+      'For importing just one line. Tap one to copy it.';
+
+  @override
+  String get panelVisitorNoLinks => 'No lines are available right now.';
+
+  @override
+  String get panelVisitorRemoteLines => 'Lines on other servers';
+
+  @override
+  String get panelVisitorRemoteHint =>
+      'Create lines for this visitor in another server\'s panel and paste that panel\'s share links here. The visitor\'s subscription then lists this server\'s lines and these together, so switching servers needs no new import.';
+
+  @override
+  String get panelVisitorRemoteBalanceHint =>
+      'The Clash Meta / mihomo subscription puts every line in a “Load Balance” group and uses it by default: each website stays on one server, and servers that stop answering are skipped. The universal subscription simply lists them all.';
+
+  @override
+  String get panelVisitorRemoteEmpty => 'No lines from other servers yet.';
+
+  @override
+  String get panelVisitorRemoteAdd => 'Add a line';
+
+  @override
+  String get panelVisitorRemoteEdit => 'Edit line';
+
+  @override
+  String get panelVisitorRemoteAdded => 'Added to the subscription';
+
+  @override
+  String panelVisitorRemoteDeleteTip(String name) {
+    return 'Remove “$name” from the subscription?';
+  }
+
+  @override
+  String get panelVisitorRemoteDeleted => 'Removed from the subscription';
+
+  @override
+  String get panelVisitorRemoteLink => 'Share link';
+
+  @override
+  String get panelVisitorRemoteLinkHelp =>
+      'VLESS + REALITY, VLESS + XHTTP (TLS) or Hysteria2: the three kinds of line a Mintyx panel makes. When editing, leave it empty to keep the current link.';
+
+  @override
+  String get panelVisitorRemoteLinkRequired =>
+      'Paste the share link the other server made for this visitor';
+
+  @override
+  String get panelVisitorRemoteNameHint => 'Optional';
+
+  @override
+  String get panelVisitorRemoteNameHelp =>
+      'Leave the name empty to use the note after # in the link.';
+
+  @override
+  String get panelVisitorKeepCurrent => 'Unchanged';
+
+  @override
+  String get panelVisitorResetTraffic => 'Reset data usage';
+
+  @override
+  String panelVisitorResetTip(String name) {
+    return 'Reset the data used by “$name” to zero?';
+  }
+
+  @override
+  String get panelVisitorResetDone => 'Data usage reset';
+
+  @override
+  String get panelVisitorRotate => 'Replace keys';
+
+  @override
+  String panelVisitorRotateTitle(String name) {
+    return 'Replace the keys for “$name”?';
+  }
+
+  @override
+  String get panelVisitorRotateTip =>
+      'Their current share links and subscription URL stop working immediately, and they will need to import the new ones. Use this if a device is lost or a link has leaked.';
+
+  @override
+  String get panelVisitorRotateDone => 'Keys replaced. Send them the new links';
+
+  @override
+  String panelVisitorDeleteTip(String name) {
+    return 'Delete the visitor “$name”? Their devices will no longer be able to connect.';
+  }
+
+  @override
+  String get panelVisitorDeleted => 'Visitor deleted';
+
+  @override
+  String get panelVisitorNew => 'New visitor';
+
+  @override
+  String get panelVisitorEdit => 'Edit visitor';
+
+  @override
+  String get panelVisitorCreateDone => 'Visitor created';
+
+  @override
+  String get panelVisitorSaved => 'Saved';
+
+  @override
+  String get panelVisitorNameHint => 'e.g. Mum\'s phone';
+
+  @override
+  String get panelVisitorQuotaGb => 'Data limit (GB)';
+
+  @override
+  String get panelVisitorUnlimited => 'Unlimited';
+
+  @override
+  String get panelVisitorQuotaHelp =>
+      'Empty or 0 means unlimited. The visitor pauses when it runs out.';
+
+  @override
+  String get panelVisitorResetDayHelp =>
+      'At midnight on this day (in the panel\'s time zone) usage goes back to zero, and a visitor paused for running out resumes. Months without this day use their last day.';
+
+  @override
+  String get panelVisitorExpiryHelp =>
+      'YYYY-MM-DD. The visitor pauses after this day ends; empty means never.';
+
+  @override
+  String get panelVisitorExpiryInvalid => 'Enter a date as YYYY-MM-DD';
+
+  @override
+  String get panelVisitorExpiryPast => 'That date has already passed';
+
+  @override
+  String get panelVisitorClearExpiry => 'Never ends';
+
+  @override
+  String get panelVisitorQuickExpiry => 'Quick picks';
+
+  @override
+  String get panelVisitorIn30Days => '30 days from today';
+
+  @override
+  String get panelVisitorIn1Year => '1 year from today';
+
+  @override
+  String get panelVisitorCredentials =>
+      'UUID and Hysteria2 password (for visitors moved from another panel)';
+
+  @override
+  String get panelVisitorSecretHelpNew =>
+      'Left empty, a random UUID is made. Moving from another panel? Enter the old UUID so devices keep their links and subscriptions.';
+
+  @override
+  String get panelVisitorSecretHelpEdit =>
+      'Left empty, the UUID stays. A new one stops this visitor\'s old links and subscriptions.';
+
+  @override
+  String get panelVisitorSecretInvalid =>
+      'Enter a UUID, such as b831381d-6324-4d53-ad4f-8cda48b30811';
+
+  @override
+  String get panelVisitorRandom => 'Random';
+
+  @override
+  String get panelVisitorHy2Secret => 'Hysteria2 password';
+
+  @override
+  String get panelVisitorHy2SecretHelp =>
+      'Left empty, the UUID is the Hysteria2 password. Fill this in when the old panel gave Hysteria2 a password of its own.';
+
+  @override
+  String get panelVisitorHy2SecretHelpSet =>
+      'The Hysteria2 password is set separately; left empty, it stays.';
+
+  @override
+  String get panelVisitorHy2SecretInvalid =>
+      'The Hysteria2 password takes up to 128 characters, with no spaces';
+
+  @override
+  String get panelVisitorHy2SecretRemove => 'Remove it and use the UUID';
+
+  @override
+  String panelVisitorExitNote(String name) {
+    return '→ exit $name';
+  }
+
+  @override
+  String panelVisitorLinesNote(String names) {
+    return 'Only on: $names';
+  }
+
+  @override
+  String panelVisitorEndedOn(String date) {
+    return 'Ended $date';
+  }
+
+  @override
+  String get panelVisitorAppsTitle => 'No client app yet?';
+
+  @override
+  String get panelVisitorAppsHint =>
+      'Pick the device\'s system, install any one of these apps (latest version, please), then import the matching subscription URL.';
+
+  @override
+  String get panelVisitorAppsAndroid => 'Android';
+
+  @override
+  String panelVisitorAppsUse(String format) {
+    return 'Import the “$format” subscription URL';
+  }
+
+  @override
+  String get panelVisitorAppsGuide =>
+      'Where to download and how to import: read the guide';
+
+  @override
+  String panelVisitorDeleteProfilesTip(String names) {
+    return 'Also delete “$names” from this device\'s profiles? It used this visitor\'s keys and can no longer connect.';
+  }
+
+  @override
+  String get panelVisitorRotateDoneHere =>
+      'Keys replaced, and this device\'s profile now uses the new ones. Send them the new links';
+
+  @override
+  String get panelVisitorRotateDoneStale =>
+      'Keys replaced, but this device\'s profile still has the old ones: update it, or delete it and import it again';
+
+  @override
+  String get panelVisitorRemoteNameHelpEdit =>
+      'Left empty, the name comes from the note after # in a new link; with no new link it becomes the protocol and address, such as “VLESS 198.51.100.8”.';
+
+  @override
+  String get panelVisitorQuotaInvalid =>
+      'Enter the data limit as a number of GB, without thousands separators';
+
+  @override
+  String get panelExitList => 'Exits';
+
+  @override
+  String get panelExitAdd => 'Add exit';
+
+  @override
+  String get panelExitMeasure => 'Measure latency';
+
+  @override
+  String get panelExitEmpty =>
+      'No exits yet. Add one by pasting another server\'s share link, then choose it for a line.';
+
+  @override
+  String get panelExitShareLink => 'Share link';
+
+  @override
+  String get panelExitKindFreedom => 'This server';
+
+  @override
+  String get panelExitAnyInterface => 'Default route';
+
+  @override
+  String get panelExitLatencyUdp => 'UDP, not measured';
+
+  @override
+  String get panelExitLatencyLocal => 'Local';
+
+  @override
+  String get panelExitLatencyInner => 'Via previous hop';
+
+  @override
+  String get panelExitLatencyFailed => 'Unreachable';
+
+  @override
+  String get panelExitLatencyMeasuring => 'Measuring';
+
+  @override
+  String panelExitLatencyRtt(int ms) {
+    return 'TCP handshake from this server: $ms ms';
+  }
+
+  @override
+  String get panelExitLatencyLocalHelp =>
+      'Traffic leaves from this server itself, so there is nothing to measure.';
+
+  @override
+  String get panelExitLatencyInnerHelp =>
+      'This exit is only used behind another exit; this server never dials it directly, so it is not measured.';
+
+  @override
+  String panelExitLatencyError(String error) {
+    return 'Unreachable: $error';
+  }
+
+  @override
+  String get panelExitDuplicate => 'Duplicate';
+
+  @override
+  String get panelExitDuplicateHelp =>
+      'To use one server both as a last hop and as a middle hop, duplicate it and wire each copy.';
+
+  @override
+  String panelExitDuplicated(String name) {
+    return 'Duplicated as “$name”';
+  }
+
+  @override
+  String get panelExitCreated => 'Exit added; choose it for a line to use it';
+
+  @override
+  String get panelExitDelete => 'Delete exit';
+
+  @override
+  String panelExitDeleteTip(String name) {
+    return 'Delete the exit “$name”? Its stored settings go with it; to use it again you have to add it anew.';
+  }
+
+  @override
+  String get panelExitDeleted => 'Exit deleted';
+
+  @override
+  String get panelExitInUse => 'This exit is still in use';
+
+  @override
+  String get panelExitUnlinkTip =>
+      'Deleting it anyway sends the lines and exits that use it straight out, puts its visitors back on their lines\' exits, sets the fallback back to direct, and turns off the rules that send traffic to it.';
+
+  @override
+  String get panelExitDeleteAnyway => 'Delete and unlink';
+
+  @override
+  String panelExitEditTitle(String name) {
+    return 'Exit: $name';
+  }
+
+  @override
+  String get panelExitKind => 'Kind';
+
+  @override
+  String get panelExitLinkHelp =>
+      'vless, trojan, hysteria2, ss, socks and wireguard links work, and so does a whole WireGuard config file. Credentials stay on the server and are never shown again.';
+
+  @override
+  String get panelExitLinkKeep =>
+      'Leave empty to keep the current link; pasting a new one replaces it.';
+
+  @override
+  String get panelExitLinkRequired => 'Paste the exit server\'s share link';
+
+  @override
+  String get panelExitPreview => 'What the panel read';
+
+  @override
+  String get panelExitNameHelp =>
+      'Empty uses the note after # in the link, or a name made up from the exit.';
+
+  @override
+  String get panelExitRegion => 'Region';
+
+  @override
+  String get panelExitRegionNone => 'Not set';
+
+  @override
+  String get panelExitRegionJp => 'Japan';
+
+  @override
+  String get panelExitRegionKr => 'South Korea';
+
+  @override
+  String get panelExitRegionHk => 'Hong Kong';
+
+  @override
+  String get panelExitRegionTw => 'Taiwan';
+
+  @override
+  String get panelExitRegionSg => 'Singapore';
+
+  @override
+  String get panelExitRegionUs => 'United States';
+
+  @override
+  String get panelExitRegionEu => 'Europe';
+
+  @override
+  String get panelExitRegionOther => 'Elsewhere';
+
+  @override
+  String get panelExitSecurity => 'Encryption';
+
+  @override
+  String get panelExitSecurityNone => 'None';
+
+  @override
+  String get panelExitPinned => 'certificate pinned';
+
+  @override
+  String get panelExitPlaintext =>
+      'Traffic between this server and the exit is not encrypted; only use it inside one private network.';
+
+  @override
+  String get panelExitUdp =>
+      'Over UDP (Hysteria2, WireGuard). A hop in front of it must be able to carry UDP.';
+
+  @override
+  String get panelExitWithPsk => 'with pre-shared key';
+
+  @override
+  String get panelExitWgPasteHint =>
+      'Got a WireGuard config file (starting with [Interface])? Switch to Share link and paste the whole file.';
+
+  @override
+  String get panelExitWgEndpoint => 'Server (Endpoint)';
+
+  @override
+  String get panelExitWgEndpointHelp =>
+      'An IP is best. A name is resolved to an IP when you save: left for Xray to resolve while starting, WARP sometimes fails to connect.';
+
+  @override
+  String get panelExitWgEndpointRequired => 'Enter host:port';
+
+  @override
+  String get panelExitWgPeerPublicKey => 'Server public key (PublicKey)';
+
+  @override
+  String get panelExitWgKeyRequired => 'Enter the key';
+
+  @override
+  String get panelExitWgPrivateKey => 'Private key (PrivateKey)';
+
+  @override
+  String get panelExitWgPrivateKeyHelp =>
+      'Keys stay on the server and are never shown again.';
+
+  @override
+  String get panelExitWgPrivateKeyKeep =>
+      'Empty keeps the current private key.';
+
+  @override
+  String get panelExitKeepCurrent => 'Unchanged';
+
+  @override
+  String get panelExitWgAddresses => 'Interface addresses (Address)';
+
+  @override
+  String get panelExitWgAddressesHelp =>
+      'Separate addresses with commas, such as 172.16.0.2/32; IPv4 alone is fine.';
+
+  @override
+  String get panelExitWgAddressesRequired => 'Enter at least one address';
+
+  @override
+  String get panelExitWgReserved => 'Reserved';
+
+  @override
+  String get panelExitWgReservedHelp =>
+      'Reserved is needed for Cloudflare WARP: three numbers, or WARP\'s client_id. Empty for other servers.';
+
+  @override
+  String get panelExitWgReservedBad =>
+      'Three numbers from 0 to 255, such as 12,34,56';
+
+  @override
+  String get panelExitWgMtuRange => 'MTU is 576 to 9000; empty uses 1420';
+
+  @override
+  String get panelExitWgKeepAlive => 'Keepalive (seconds)';
+
+  @override
+  String get panelExitWgKeepAliveRange =>
+      'Keepalive is 0 to 65535 seconds; empty sends none';
+
+  @override
+  String get panelExitWgPreSharedKey => 'Pre-shared key (PresharedKey)';
+
+  @override
+  String get panelExitWgPskKeep => 'Set; empty keeps it';
+
+  @override
+  String get panelExitWgRemovePsk => 'Remove the pre-shared key';
+
+  @override
+  String get panelExitFreedomHelp =>
+      'Leaves from this server another way instead of through another server: another network interface or address, such as a WARP interface installed here.';
+
+  @override
+  String get panelExitFreedomInterface => 'Interface';
+
+  @override
+  String get panelExitFreedomInterfaceHelp =>
+      'An interface name such as warp0 or wg0; empty uses the default route. The source address picks which IP of this server to send from; empty picks one.';
+
+  @override
+  String get panelExitFreedomSendThrough => 'Source address';
+
+  @override
+  String get panelExitFreedomDomainStrategy => 'Name resolution';
+
+  @override
+  String get panelExitFreedomDomainStrategyHelp =>
+      'UseIPv4, for example, resolves names to IPv4 on this server first. With “Reach out over IPv4 only” on, the default means ForceIPv4.';
+
+  @override
+  String get panelExitFreedomStrategyDefault => 'Default (AsIs)';
+
+  @override
+  String get panelExitTcpTitle => 'TCP tuning (optional)';
+
+  @override
+  String get panelExitTcpHelp =>
+      'Only applies when this server connects to the exit directly, not when the exit is a later hop in a chain. Leave it alone if unsure.';
+
+  @override
+  String get panelExitTcpFastOpen => 'TCP Fast Open';
+
+  @override
+  String get panelExitTcpKeepAliveIdle => 'Keepalive idle (seconds)';
+
+  @override
+  String get panelExitTcpKeepAliveInterval => 'Keepalive interval (seconds)';
+
+  @override
+  String get panelExitTcpSystem => 'System default';
+
+  @override
+  String get panelExitTcpKeepAliveRange =>
+      'Keepalive is 1 to 32767 seconds; empty uses the system\'s setting';
+
+  @override
+  String get panelExitTcpCongestion => 'Congestion control';
+
+  @override
+  String get panelExitTcpCongestionHelp =>
+      'bbr needs kernel support. If the kernel lacks the one chosen, every connection to this exit fails.';
+
+  @override
+  String get panelExitRoutingLines => 'Where lines leave';
+
+  @override
+  String get panelExitRoutingLinesHelp =>
+      'Each line\'s traffic leaves through the exit chosen here, then through that exit\'s next hop, until one goes straight out.';
+
+  @override
+  String get panelExitRoutingNext => 'Next hops';
+
+  @override
+  String get panelExitRoutingNextHelp =>
+      'An exit with a next hop hands its traffic on to it, so one line can pass through up to four exits.';
+
+  @override
+  String get panelExitRoutingDirect => 'Straight out';
+
+  @override
+  String get panelExitRoutingPending => 'Not applied';
+
+  @override
+  String panelExitRoutingApply(int count) {
+    return 'Apply changes ($count)';
+  }
+
+  @override
+  String get panelExitRoutingApplyHint =>
+      'Applying restarts Xray once; open connections drop and reconnect.';
+
+  @override
+  String get panelExitRoutingApplied =>
+      'Applied; Xray restarted with the new routes';
+
+  @override
+  String get panelExitRoutingDiscard => 'Discard changes';
+
+  @override
+  String panelExitRoutingLoop(String path) {
+    return 'That would go round in a loop: $path';
+  }
+
+  @override
+  String panelExitRoutingTooLong(int count) {
+    return 'A line can pass through at most $count exits';
+  }
+
+  @override
+  String get panelExitRoutingLeaveTip =>
+      'These routing changes are not applied yet. Applying restarts Xray once; open connections drop and reconnect.';
+
+  @override
+  String get panelExitSaved => 'Exit saved';
+
+  @override
+  String get panelExitTcpFastOpenHelp =>
+      'TCP Fast Open saves one round trip when connecting. The exit server needs it on too.';
+
+  @override
+  String get panelExitTcpKeepAliveHelp =>
+      'Keepalive: how long a connection sits idle before keepalives start, and how often they go after that. Empty uses the system\'s setting.';
+
+  @override
+  String get panelExitRoutingLive => 'Carries line traffic';
+
+  @override
+  String get panelExitRoutingIdle => 'No line passes through';
+
+  @override
+  String panelExitRoutingBroken(String names) {
+    return 'Exit unreachable: $names';
+  }
+
+  @override
+  String get panelRuleAdd => 'Add rule';
+
+  @override
+  String get panelRuleNew => 'New routing rule';
+
+  @override
+  String get panelRuleEdit => 'Edit routing rule';
+
+  @override
+  String get panelRuleEmpty =>
+      'No rules yet; traffic follows the visitors\' and lines\' exits.';
+
+  @override
+  String get panelRuleOrderTip =>
+      'From the top down, the first rule whose conditions all hold decides. The traffic blocks in Panel settings (mainland China, BitTorrent, IPv6) and the private-network block always come first.';
+
+  @override
+  String get panelRuleAnyVisitor => 'Every visitor';
+
+  @override
+  String get panelRuleAnyLine => 'Every line';
+
+  @override
+  String get panelRuleVisitorsGone =>
+      'Its visitors were all deleted; this rule matches no one';
+
+  @override
+  String get panelRuleLinesGone =>
+      'Its lines were all deleted; this rule matches nothing';
+
+  @override
+  String panelRuleViaLines(String names) {
+    return 'via $names';
+  }
+
+  @override
+  String panelRuleFrom(String list) {
+    return 'from $list';
+  }
+
+  @override
+  String get panelRuleListSeparator => ', ';
+
+  @override
+  String get panelRuleDirect => 'Direct';
+
+  @override
+  String get panelRuleBlock => 'Block';
+
+  @override
+  String panelRuleToExit(String name) {
+    return 'Exit $name';
+  }
+
+  @override
+  String panelRuleDeleteTip(String name) {
+    return 'Delete the rule “$name”? The traffic it matches goes on to the rules after it.';
+  }
+
+  @override
+  String get panelRuleFallbackTitle => 'Traffic no rule matches';
+
+  @override
+  String get panelRuleFallback => 'Fallback exit';
+
+  @override
+  String get panelRuleFallbackDirect => 'Straight out of this server';
+
+  @override
+  String get panelRuleFallbackTip =>
+      'A visitor with its own exit leaves through it, and a line wired to an exit leaves through that; everything else takes the fallback exit.';
+
+  @override
+  String get panelRuleEnabled => 'On';
+
+  @override
+  String get panelRuleVisitors => 'Which visitors';
+
+  @override
+  String get panelRuleLines => 'Arriving on which lines';
+
+  @override
+  String get panelRuleChosen => 'Chosen';
+
+  @override
+  String get panelRulePickVisitor => 'Pick at least one visitor';
+
+  @override
+  String get panelRulePickLine => 'Pick at least one line';
+
+  @override
+  String get panelRuleDomains => 'Destination domains';
+
+  @override
+  String get panelRuleDomainsTip =>
+      'One per line. geosite:openai is a list of domains; domain:example.com includes subdomains; full:api.example.com matches only that name; regexp: takes a regular expression. A bare domain means domain:.';
+
+  @override
+  String get panelRuleIps => 'Destination IPs';
+
+  @override
+  String get panelRuleIpsTip =>
+      'One per line: an IP, a range such as 203.0.113.0/24, or a list such as geoip:telegram.';
+
+  @override
+  String get panelRuleSources => 'Source IPs';
+
+  @override
+  String get panelRuleSourcesTip =>
+      'The address or range a visitor connects from, one per line. On Naive lines the source is always this server, so these never match there.';
+
+  @override
+  String get panelRuleNetwork => 'Transport';
+
+  @override
+  String get panelRuleNetworkAny => 'Any';
+
+  @override
+  String get panelRuleNetworkBoth => 'TCP and UDP';
+
+  @override
+  String get panelRuleProtocols => 'Protocols';
+
+  @override
+  String get panelRuleProtocolsTip => 'Matched on the protocol Xray sniffs.';
+
+  @override
+  String get panelRuleSendTo => 'Send to';
+
+  @override
+  String get panelRuleChooseExit => 'Choose an exit';
+
+  @override
+  String get panelRulePickExit => 'Pick an exit';
+
+  @override
+  String get panelRuleNoExits =>
+      'No exits yet; add one under Exits & routing first.';
+
+  @override
+  String get panelRuleNeedCondition =>
+      'Set at least one condition. To send all other traffic through an exit, use the fallback exit on the rules page.';
+
+  @override
+  String get panelRuleChooseVisitors => 'Choose visitors';
+
+  @override
+  String get panelRuleChooseLines => 'Choose lines';
+
+  @override
+  String get panelRuleNameTip => 'For you, e.g. “AI sites via the US”.';
+
+  @override
+  String get panelRuleChecked =>
+      'Xray checks the rule before it is saved; one it refuses is not saved.';
+
+  @override
+  String get panelReachCheckNow => 'Check now';
+
+  @override
+  String get panelReachChecking =>
+      'Probing from several places; this takes about half a minute…';
+
+  @override
+  String get panelReachChecked => 'Check finished';
+
+  @override
+  String get panelReachCheckTooSoon =>
+      'Reachability checks are temporarily rate limited. Try again later.';
+
+  @override
+  String get panelReachCheckBusy =>
+      'Can\'t check right now: a round may already be running, or there is no line to check yet';
+
+  @override
+  String get panelReachOff =>
+      'Not turned on yet. When it is on, the panel regularly tests from networks inside mainland China whether this server can still be reached, and emails you when it gets blocked.';
+
+  @override
+  String get panelReachNoHost =>
+      'There is no server address to test yet. Fill in the public address in Panel settings.';
+
+  @override
+  String get panelReachNoLines =>
+      'No line is enabled, so there is nothing to check yet.';
+
+  @override
+  String get panelReachErrorRateLimited =>
+      'Globalping\'s free allowance ran out, so the last round didn\'t run. It retries by itself when the allowance is back. This doesn\'t mean a line is blocked.';
+
+  @override
+  String get panelReachErrorTooManyLines =>
+      'There are more lines than one round can cover, so some weren\'t checked this time.';
+
+  @override
+  String get panelReachErrorProbeFailed =>
+      'The last round couldn\'t finish and will be retried next time. This doesn\'t mean a line is blocked.';
+
+  @override
+  String get panelReachAlertError =>
+      'An alert email couldn\'t be sent and will be retried on the next round. Check the mail server under Schedule & email alerts.';
+
+  @override
+  String get panelReachIpOnly => 'IP only';
+
+  @override
+  String get panelReachVerdictOk => 'Reachable';
+
+  @override
+  String get panelReachVerdictPortBlocked => 'Port looks blocked';
+
+  @override
+  String get panelReachVerdictIpBlocked => 'IP looks blocked';
+
+  @override
+  String get panelReachVerdictDown => 'Line is down';
+
+  @override
+  String get panelReachVerdictUnknown => 'Can\'t tell yet';
+
+  @override
+  String get panelReachNotChecked => 'Not checked yet.';
+
+  @override
+  String get panelReachAdvicePortBlocked =>
+      'Mainland China can\'t reach this port while other regions can. Try moving the line to another port first; if the new port stops working soon after, the IP itself is probably blocked.';
+
+  @override
+  String get panelReachAdviceIpBlocked =>
+      'Mainland China can\'t reach this server at all while other regions can. A new port won\'t help; ask your provider for a new IP address.';
+
+  @override
+  String get panelReachAdviceDown =>
+      'Other regions can\'t reach it either, so this is probably not a block: the server or Xray isn\'t running. Check the engine status and the server firewall first.';
+
+  @override
+  String get panelReachAdviceUnknown =>
+      'The last round didn\'t return enough data. The next round should settle it.';
+
+  @override
+  String panelReachPending(String result) {
+    return 'The latest round said “$result”. Later rounds have to agree before that counts, so there is nothing to do yet.';
+  }
+
+  @override
+  String get panelReachIpOnlyHint =>
+      'This line uses UDP, and the probes can\'t test UDP ports. This only tells you whether the server\'s IP is reachable, not whether the port is blocked.';
+
+  @override
+  String panelReachProbes(int cn, int cnTotal, int ctl, int ctlTotal) {
+    return '$cn of $cnTotal mainland probes got through, $ctl of $ctlTotal elsewhere';
+  }
+
+  @override
+  String panelReachSince(String time) {
+    return 'Since $time';
+  }
+
+  @override
+  String get panelReachLastCheck => 'Last check';
+
+  @override
+  String get panelReachNextCheck => 'Next check';
+
+  @override
+  String get panelReachNever => 'Never';
+
+  @override
+  String get panelReachSettings => 'Schedule & email alerts';
+
+  @override
+  String panelReachEvery(int minutes) {
+    return 'Every $minutes minutes';
+  }
+
+  @override
+  String get panelReachScheduleOff => 'Off';
+
+  @override
+  String get panelReachEnabled => 'Check on a schedule';
+
+  @override
+  String get panelReachDisclosure =>
+      'The check runs through Globalping, a public network measurement service. Once this is on, the panel sends your server\'s address and line ports to Globalping, which will see them. Apart from that the panel only connects to the mail server you enter below: no other third party, and nothing operated by the Mintyx project.';
+
+  @override
+  String get panelReachInterval => 'Minutes between checks';
+
+  @override
+  String get panelReachIntervalHelp =>
+      'Between 10 and 1440; 30 by default. The free allowance is limited, so with many lines the real interval is stretched automatically.';
+
+  @override
+  String get panelReachConfirm => 'Rounds in a row before alerting';
+
+  @override
+  String get panelReachConfirmHelp =>
+      '2 by default, so one network hiccup doesn\'t raise a false alarm. Recovery needs the same number of rounds, so a line that keeps flipping doesn\'t mail you every time.';
+
+  @override
+  String panelReachRange(String label, int min, int max) {
+    return '$label must be from $min to $max';
+  }
+
+  @override
+  String get panelReachMail => 'Email alerts';
+
+  @override
+  String get panelReachMailHelp =>
+      'Mail is sent from your own mailbox. Leave the mail server empty if you don\'t want email; results still show on this page. The account is usually the full email address; leave it empty if the server needs no sign-in. Many mailboxes need a separately generated app password rather than your sign-in password. Separate several recipients with commas.';
+
+  @override
+  String get panelReachSmtpHost => 'Mail server (SMTP)';
+
+  @override
+  String get panelReachSecurity => 'Encryption';
+
+  @override
+  String get panelReachSecurityStarttls => 'STARTTLS (usually port 587)';
+
+  @override
+  String get panelReachSecurityTls => 'SSL/TLS (usually port 465)';
+
+  @override
+  String get panelReachSecurityNone =>
+      'None (only for servers that need no sign-in)';
+
+  @override
+  String get panelReachUsername => 'Mailbox account';
+
+  @override
+  String get panelReachPassword => 'Password or app password';
+
+  @override
+  String get panelReachPasswordKeep => 'Saved. Leave empty to keep it.';
+
+  @override
+  String get panelReachFrom => 'From address';
+
+  @override
+  String get panelReachTo => 'Send alerts to';
+
+  @override
+  String get panelReachNoneSignIn =>
+      'Signing in needs encryption. Choose STARTTLS or SSL/TLS, or leave the mailbox account empty.';
+
+  @override
+  String get panelReachPasswordAgain =>
+      'Enter the password again after changing the mail server or account';
+
+  @override
+  String get panelReachTest => 'Send a test email';
+
+  @override
+  String get panelReachTestSent =>
+      'Test email sent. Check your inbox, and the spam folder too.';
+
+  @override
+  String panelReachTestFailed(String error) {
+    return 'It wasn\'t sent. The mail server answered: $error';
+  }
+
+  @override
+  String panelAttackSubtitle(int days) {
+    return 'Who is scanning your server, guessing your password and probing your lines. Sources stay for $days days after they were last seen.';
+  }
+
+  @override
+  String get panelAttackClear => 'Clear records';
+
+  @override
+  String panelAttackClearConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recorded sources and their history are',
+      one: '1 recorded source and its history are',
+    );
+    return 'Clear every attack record? $_temp0 deleted, and recording starts over from now.';
+  }
+
+  @override
+  String get panelAttackCleared => 'Cleared';
+
+  @override
+  String get panelAttackSshUnavailable =>
+      'This server has no systemd journal, so SSH login attempts cannot be read. Only probes against your lines are shown.';
+
+  @override
+  String get panelAttackSshError =>
+      'Reading the SSH log failed last time. The panel will start reading again from now.';
+
+  @override
+  String get panelAttackEmpty =>
+      'No attacks recorded yet. A server on the public internet is usually scanned within minutes.';
+
+  @override
+  String get panelAttackEmptyStarting => 'Reading the logs, one moment…';
+
+  @override
+  String get panelAttackStatHits => 'Attacks';
+
+  @override
+  String get panelAttackStatSources => 'Source IPs';
+
+  @override
+  String get panelAttackKinds => 'Attack types';
+
+  @override
+  String get panelAttackKindSshLogin => 'SSH password guessing';
+
+  @override
+  String get panelAttackKindSshInvalidUser => 'SSH user name guessing';
+
+  @override
+  String get panelAttackKindSshScan => 'SSH scan';
+
+  @override
+  String get panelAttackKindLineProbe => 'Line probe';
+
+  @override
+  String get panelAttackKindLineBadAuth => 'Invalid line credentials';
+
+  @override
+  String get panelAttackKindSshLoginDesc =>
+      'Repeated login attempts on accounts that exist, such as root';
+
+  @override
+  String get panelAttackKindSshInvalidUserDesc =>
+      'Trying names like admin or test that the server does not have';
+
+  @override
+  String get panelAttackKindSshScanDesc =>
+      'Connected to the SSH port and left without trying to log in';
+
+  @override
+  String get panelAttackKindLineProbeDesc =>
+      'Reached a line\'s port with the wrong handshake: scanners and active probes';
+
+  @override
+  String get panelAttackKindLineBadAuthDesc =>
+      'Right protocol, wrong key. May also be a disabled visitor\'s device';
+
+  @override
+  String panelAttackIps(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString IPs',
+      one: '1 IP',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelAttackHits(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString attacks',
+      one: '1 attack',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelAttackTrend(int days) {
+    return 'Last $days days';
+  }
+
+  @override
+  String get panelAttackTrendUtc => 'Counted by UTC date';
+
+  @override
+  String get panelAttackOrigins => 'Where they come from';
+
+  @override
+  String get panelAttackOriginsOff =>
+      'Origin lookup is off, so there are only IP addresses here: no country, network or abuse contact. Turn it on at the bottom of this page.';
+
+  @override
+  String panelAttackOriginsPaused(String time) {
+    return 'Too many lookups; the registry asked us to wait. Continuing after $time.';
+  }
+
+  @override
+  String panelAttackOriginsError(String error) {
+    return 'The last lookup failed: $error';
+  }
+
+  @override
+  String get panelAttackOriginsWorking =>
+      'Looking up origins. Check back in a little while.';
+
+  @override
+  String get panelAttackOriginsNone =>
+      'No origin could be found for any source.';
+
+  @override
+  String get panelAttackCountries => 'By country or region';
+
+  @override
+  String get panelAttackNetworks => 'Networks with the most attacks';
+
+  @override
+  String get panelAttackNoAbuse => 'No abuse contact registered';
+
+  @override
+  String get panelAttackCopyEmail => 'Copy abuse email';
+
+  @override
+  String panelAttackOriginsNote(int done, int pending) {
+    return '$done sources looked up, $pending waiting. The country is where the address range is registered, which is not always where the machine is.';
+  }
+
+  @override
+  String get panelAttackSources => 'Sources';
+
+  @override
+  String get panelAttackFilterKind => 'Filter by attack type';
+
+  @override
+  String get panelAttackFilterAll => 'All types';
+
+  @override
+  String get panelAttackClearFilters => 'Clear filters';
+
+  @override
+  String get panelAttackEmptyFiltered => 'No source matches the filter';
+
+  @override
+  String get panelAttackLookupFailed => 'Not found';
+
+  @override
+  String get panelAttackLookupPending => 'Waiting for lookup';
+
+  @override
+  String panelAttackLastSeen(String time) {
+    return 'Last seen $time';
+  }
+
+  @override
+  String get panelAttackLoadMore => 'Load more';
+
+  @override
+  String panelAttackShown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sources',
+      one: '1 source',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelAttackFirstSeen => 'First seen';
+
+  @override
+  String get panelAttackLastSeenTitle => 'Last seen';
+
+  @override
+  String get panelAttackDid => 'What it did';
+
+  @override
+  String get panelAttackOrigin => 'Origin';
+
+  @override
+  String get panelAttackCountry => 'Country or region';
+
+  @override
+  String get panelAttackNetwork => 'Network';
+
+  @override
+  String get panelAttackNetRange => 'Address range';
+
+  @override
+  String get panelAttackRegistry => 'Registry';
+
+  @override
+  String get panelAttackAbuseContact => 'Abuse contact';
+
+  @override
+  String get panelAttackReport => 'Abuse report';
+
+  @override
+  String get panelAttackReportIntro =>
+      'This is a complaint to the operator of the source\'s network, in English because abuse desks read English. The panel does not send it: mail it from your own mailbox.';
+
+  @override
+  String get panelAttackReportNoAddress =>
+      'This address range has no abuse contact registered, or it has not been looked up yet. Try again later, or look for an abuse contact on the network\'s website.';
+
+  @override
+  String get panelAttackReportLookupOff =>
+      'Origin lookup is off, so there is no one to address this to. Turn it on on the Attacks page and the network\'s abuse contact is filled in here.';
+
+  @override
+  String get panelAttackReportTo => 'To';
+
+  @override
+  String get panelAttackReportSubject => 'Subject';
+
+  @override
+  String get panelAttackReportBody => 'Message';
+
+  @override
+  String get panelAttackReportHint =>
+      'With webmail such as Gmail, copy the recipient, subject and message over one by one. Sending it shows the recipient your server\'s IP and your email address.';
+
+  @override
+  String get panelAttackReportCopyAll => 'Copy everything';
+
+  @override
+  String get panelAttackReportOpenMail => 'Open in mail app';
+
+  @override
+  String get panelAttackLookupTitle => 'Origin lookup';
+
+  @override
+  String get panelAttackLookup =>
+      'Look up where attack sources are from and their abuse contacts';
+
+  @override
+  String get panelAttackLookupDisclosure =>
+      'Attack records come from this server\'s own logs and need no network access. With this on, the panel also finds out which country and network each source belongs to, and where to report it. Lookups use the public RDAP service of the regional internet registries: the panel connects to IANA (data.iana.org) and to registries such as APNIC, ARIN, RIPE NCC, LACNIC and AFRINIC, and sends them the attackers\' IP addresses; they also see this server\'s address. No other third party is involved, and nothing goes through the Mintyx project\'s servers.';
+
+  @override
+  String get panelAttackCopyIp => 'Copy IP';
+
+  @override
+  String get panelAttackReportNoMailApp =>
+      'No mail app opened the report. Copy everything and paste it into your mail instead.';
+
+  @override
+  String get panelAppCategoryWeb => 'Web servers';
+
+  @override
+  String get panelAppCategoryContainer => 'Containers';
+
+  @override
+  String get panelAppCategoryTools => 'Tools';
+
+  @override
+  String get panelAppDescNginx =>
+      'A web server that also works as a reverse proxy. Uses port 80 once installed.';
+
+  @override
+  String get panelAppDescCaddy =>
+      'An easy-to-configure web server that gets HTTPS certificates by itself. Uses port 80 once installed.';
+
+  @override
+  String get panelAppDescDocker => 'Runs ready-made services in containers.';
+
+  @override
+  String get panelAppDescVnstat =>
+      'Keeps daily and monthly traffic totals for the whole server.';
+
+  @override
+  String get panelAppDescIperf3 =>
+      'Measures the bandwidth between this server and another machine.';
+
+  @override
+  String get panelAppDescHtop =>
+      'Shows CPU, memory and process usage in a terminal.';
+
+  @override
+  String get panelAppStatusNotInstalled => 'Not installed';
+
+  @override
+  String get panelAppStatusInstalled => 'Installed';
+
+  @override
+  String get panelAppStatusStopped => 'Stopped';
+
+  @override
+  String get panelAppStatusFailed => 'Failed to start';
+
+  @override
+  String get panelAppVersion => 'Version';
+
+  @override
+  String get panelAppInstall => 'Install';
+
+  @override
+  String get panelAppUninstall => 'Uninstall';
+
+  @override
+  String get panelAppStart => 'Start';
+
+  @override
+  String get panelAppStop => 'Stop';
+
+  @override
+  String get panelAppBusyInstall => 'Installing…';
+
+  @override
+  String get panelAppBusyRemove => 'Uninstalling…';
+
+  @override
+  String get panelAppBusyStart => 'Starting…';
+
+  @override
+  String get panelAppBusyStop => 'Stopping…';
+
+  @override
+  String get panelAppBusyRestart => 'Restarting…';
+
+  @override
+  String panelAppDoneInstall(String name) {
+    return '$name is installed';
+  }
+
+  @override
+  String panelAppDoneRemove(String name) {
+    return '$name was uninstalled';
+  }
+
+  @override
+  String panelAppDoneStart(String name) {
+    return '$name was started';
+  }
+
+  @override
+  String panelAppDoneStop(String name) {
+    return '$name was stopped';
+  }
+
+  @override
+  String panelAppDoneRestart(String name) {
+    return '$name was restarted';
+  }
+
+  @override
+  String panelAppFailedInstall(String name) {
+    return 'Installing $name failed';
+  }
+
+  @override
+  String panelAppFailedRemove(String name) {
+    return 'Uninstalling $name failed';
+  }
+
+  @override
+  String panelAppFailedStart(String name) {
+    return 'Starting $name failed';
+  }
+
+  @override
+  String panelAppFailedStop(String name) {
+    return 'Stopping $name failed';
+  }
+
+  @override
+  String panelAppFailedRestart(String name) {
+    return 'Restarting $name failed';
+  }
+
+  @override
+  String panelAppStopConfirm(String name) {
+    return 'Stop $name? It will not start at boot either, until you start it again.';
+  }
+
+  @override
+  String panelAppRemoveConfirm(String name) {
+    return 'Uninstall $name? The program is removed from the server; its configuration files stay.';
+  }
+
+  @override
+  String get panelAppUnsupported => 'Apps cannot be managed on this server';
+
+  @override
+  String get panelAppUnsupportedOs => 'The panel is not running on Linux.';
+
+  @override
+  String get panelAppUnsupportedRoot =>
+      'The panel is not running as root, so it cannot install software.';
+
+  @override
+  String get panelAppUnsupportedSystemd => 'This server does not use systemd.';
+
+  @override
+  String get panelAppUnsupportedApt =>
+      'Only apt-based systems (Debian, Ubuntu) are supported for now.';
+
+  @override
+  String panelAppPortTaken(int port) {
+    return 'Port $port is already in use, perhaps by a line or other software. Free it before installing.';
+  }
+
+  @override
+  String get panelAppJobBusy =>
+      'The previous action is still running. Try again when it finishes.';
+
+  @override
+  String get panelAppStateChanged =>
+      'The app changed in the meantime. Check its status and try again.';
+
+  @override
+  String get panelAppSource =>
+      'Packages come from the system\'s own package sources (apt). The server downloads them itself; no third party is involved.';
+
+  @override
+  String get panelAppLog => 'Command output';
+
+  @override
+  String get panelAppLastAction => 'Last action';
+
+  @override
+  String get panelAuditEmpty => 'Nothing recorded yet';
+
+  @override
+  String get panelAuditLoadMore => 'Load earlier entries';
+
+  @override
+  String get panelAuditNoMore => 'No earlier entries';
+
+  @override
+  String panelAuditByToken(String name) {
+    return 'Token: $name';
+  }
+
+  @override
+  String get panelAuditByCli => 'Server command line';
+
+  @override
+  String get panelAuditByServer => 'On the server';
+
+  @override
+  String get panelAuditActionSetup => 'Admin account created';
+
+  @override
+  String get panelAuditActionLoginOk => 'Signed in';
+
+  @override
+  String get panelAuditActionLoginFail => 'Failed sign-in';
+
+  @override
+  String get panelAuditActionLogout => 'Signed out';
+
+  @override
+  String get panelAuditActionPasswordChange => 'Password changed';
+
+  @override
+  String get panelAuditActionPasswordReset => 'Password reset on the server';
+
+  @override
+  String get panelAuditActionTotpEnable => 'Turned on two-step sign-in';
+
+  @override
+  String get panelAuditActionTotpDisable => 'Turned off two-step sign-in';
+
+  @override
+  String get panelAuditActionTokenCreate => 'Made an API token';
+
+  @override
+  String get panelAuditActionTokenRevoke => 'Revoked an API token';
+
+  @override
+  String get panelAuditActionTokenRefused => 'Refused a token\'s call';
+
+  @override
+  String get panelAuditActionApiCall => 'API call with a token';
+
+  @override
+  String get panelAuditActionFirewallOpen =>
+      'Opened a line\'s port in the firewall';
+
+  @override
+  String get panelAuditActionFirewallOpenFail =>
+      'Could not open a port in the firewall';
+
+  @override
+  String get panelAuditActionFirewallClose =>
+      'Closed a line\'s port in the firewall';
+
+  @override
+  String get panelAuditActionFirewallCloseFail =>
+      'Could not close a port in the firewall';
+
+  @override
+  String get panelAuditActionLineCreate => 'Line created';
+
+  @override
+  String get panelAuditActionLineUpdate => 'Line changed';
+
+  @override
+  String get panelAuditActionLineDelete => 'Line deleted';
+
+  @override
+  String get panelAuditActionLineEnable => 'Line switched on';
+
+  @override
+  String get panelAuditActionLineDisable => 'Line switched off';
+
+  @override
+  String get panelAuditActionPortFree => 'Program holding a port stopped';
+
+  @override
+  String get panelAuditActionLineCoverSwitch =>
+      'Cover site replaced automatically';
+
+  @override
+  String get panelAuditActionClientCreate => 'Visitor created';
+
+  @override
+  String get panelAuditActionClientUpdate => 'Visitor changed';
+
+  @override
+  String get panelAuditActionClientDelete => 'Visitor deleted';
+
+  @override
+  String get panelAuditActionClientDisable => 'Visitor paused';
+
+  @override
+  String get panelAuditActionClientEnable => 'Visitor resumed';
+
+  @override
+  String get panelAuditActionClientResetTraffic => 'Visitor data reset';
+
+  @override
+  String get panelAuditActionClientRotate => 'Visitor keys replaced';
+
+  @override
+  String get panelAuditActionClientCycleReset =>
+      'Visitor data reset for the month';
+
+  @override
+  String get panelAuditActionClientRemoteLineCreate =>
+      'Line from another server merged';
+
+  @override
+  String get panelAuditActionClientRemoteLineUpdate => 'Merged line changed';
+
+  @override
+  String get panelAuditActionClientRemoteLineDelete => 'Merged line removed';
+
+  @override
+  String get panelAuditActionExitCreate => 'Exit added';
+
+  @override
+  String get panelAuditActionExitUpdate => 'Exit changed';
+
+  @override
+  String get panelAuditActionExitDelete => 'Exit deleted';
+
+  @override
+  String get panelAuditActionRoutingUpdate => 'Routes rewired';
+
+  @override
+  String get panelAuditActionRuleCreate => 'Routing rule added';
+
+  @override
+  String get panelAuditActionRuleUpdate => 'Routing rule changed';
+
+  @override
+  String get panelAuditActionRuleDelete => 'Routing rule deleted';
+
+  @override
+  String get panelAuditActionRuleReorder => 'Routing rules reordered';
+
+  @override
+  String get panelAuditActionRuleFallback => 'Fallback exit changed';
+
+  @override
+  String get panelAuditActionEngineRestart => 'Engine restarted';
+
+  @override
+  String get panelAuditActionSettingsUpdate => 'Settings changed';
+
+  @override
+  String get panelAuditActionSettingsTraffic => 'Traffic rules changed';
+
+  @override
+  String get panelAuditActionSettingsConnection =>
+      'Connection timeouts changed';
+
+  @override
+  String get panelAuditActionReachConfigure =>
+      'Reachability check settings changed';
+
+  @override
+  String get panelAuditActionReachCheck => 'Reachability checked by hand';
+
+  @override
+  String get panelAuditActionReachTestEmail => 'Test email sent';
+
+  @override
+  String get panelAuditActionAttackConfigure => 'Attack origin lookup changed';
+
+  @override
+  String get panelAuditActionAttackClear => 'Attack records cleared';
+
+  @override
+  String get panelAuditActionAppInstall => 'App installed';
+
+  @override
+  String get panelAuditActionAppInstallFail => 'App install failed';
+
+  @override
+  String get panelAuditActionAppRemove => 'App uninstalled';
+
+  @override
+  String get panelAuditActionAppRemoveFail => 'App uninstall failed';
+
+  @override
+  String get panelAuditActionAppStart => 'App started';
+
+  @override
+  String get panelAuditActionAppStartFail => 'App start failed';
+
+  @override
+  String get panelAuditActionAppStop => 'App stopped';
+
+  @override
+  String get panelAuditActionAppStopFail => 'App stop failed';
+
+  @override
+  String get panelAuditActionAppRestart => 'App restarted';
+
+  @override
+  String get panelAuditActionAppRestartFail => 'App restart failed';
+
+  @override
+  String get panelSettingsGeneral => 'Connection & subscriptions';
+
+  @override
+  String get panelSettingsPublicHost => 'Public address';
+
+  @override
+  String get panelSettingsPublicHostTip =>
+      'The domain or IP clients use to reach this server. It goes into share links.';
+
+  @override
+  String get panelSettingsSubscriptionBaseUrl => 'Subscription URL prefix';
+
+  @override
+  String get panelSettingsSubscriptionBaseUrlTip =>
+      'The start of every subscription URL, such as https://example.com:8443. Leave empty to derive it from the address the panel is reached at.';
+
+  @override
+  String get panelSettingsRegion => 'Server location';
+
+  @override
+  String get panelSettingsRegionTip =>
+      'Shown for this server on the route graph, and used to pick a cover site for new REALITY lines.';
+
+  @override
+  String get panelSettingsRegionAuto => 'Not sure (pick automatically)';
+
+  @override
+  String get panelSettingsRegionJp => 'Japan';
+
+  @override
+  String get panelSettingsRegionKr => 'South Korea';
+
+  @override
+  String get panelSettingsRegionHk => 'Hong Kong';
+
+  @override
+  String get panelSettingsRegionTw => 'Taiwan';
+
+  @override
+  String get panelSettingsRegionSg => 'Singapore';
+
+  @override
+  String get panelSettingsRegionUs => 'United States';
+
+  @override
+  String get panelSettingsRegionEu => 'Europe';
+
+  @override
+  String get panelSettingsRegionOther => 'Elsewhere';
+
+  @override
+  String get panelSettingsTimeZone => 'Time zone';
+
+  @override
+  String get panelSettingsTimeZoneTip =>
+      'Visitors\' monthly data resets happen at midnight in this time zone. Changing it moves each visitor\'s next reset to midnight in the new zone without clearing usage.';
+
+  @override
+  String get panelSettingsPublicHostInvalid =>
+      'Enter a domain or IP address, without a scheme or port';
+
+  @override
+  String get panelSettingsSubscriptionBaseUrlInvalid =>
+      'Enter an http:// or https:// address with a host and no query, such as https://example.com:8443';
+
+  @override
+  String get panelSettingsTimeZoneInvalid =>
+      'Choose a time zone the server recognizes, such as Asia/Shanghai';
+
+  @override
+  String get panelSettingsNotSet => 'Not set';
+
+  @override
+  String get panelSettingsTraffic => 'Traffic rules';
+
+  @override
+  String get panelSettingsTrafficTip =>
+      'These apply to every line. Saving restarts Xray with the new rules, which briefly drops open connections.';
+
+  @override
+  String get panelSettingsBlockChina => 'Block traffic to mainland China';
+
+  @override
+  String get panelSettingsBlockChinaTip =>
+      'Matches geosite:cn and geoip:cn, so which sites are blocked depends on the geo files Xray reads.';
+
+  @override
+  String get panelSettingsBlockBitTorrent => 'Block BitTorrent';
+
+  @override
+  String get panelSettingsBlockBitTorrentTip =>
+      'BitTorrent is what most often draws copyright complaints to a server.';
+
+  @override
+  String get panelSettingsBlockIpv6 => 'Block IPv6 destinations';
+
+  @override
+  String get panelSettingsBlockIpv6Tip => 'No IPv6 address is let through.';
+
+  @override
+  String get panelSettingsIpv4Only => 'Connect out over IPv4 only';
+
+  @override
+  String get panelSettingsIpv4OnlyTip =>
+      'This server and the exits it dials connect over IPv4 only and resolve names to IPv4 addresses. Sites with only IPv6 addresses will not open.';
+
+  @override
+  String get panelSettingsDnsServers => 'DNS servers';
+
+  @override
+  String get panelSettingsDnsServersTip =>
+      'Xray resolves names with these while IPv4 only is on. One per line, such as https+local://1.1.1.1/dns-query, tcp://8.8.8.8:53 or an IP address; up to 8.';
+
+  @override
+  String get panelSettingsDnsDefault => 'Use the defaults';
+
+  @override
+  String panelSettingsDnsInvalid(String server) {
+    return 'Not a valid DNS server address: $server';
+  }
+
+  @override
+  String panelSettingsDnsDuplicate(String server) {
+    return 'Listed twice: $server';
+  }
+
+  @override
+  String get panelSettingsDnsTooMany => 'Enter at most 8 DNS servers';
+
+  @override
+  String get panelSettingsDnsRequired =>
+      'Enter at least one DNS server while IPv4 only is on';
+
+  @override
+  String panelSettingsDnsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count servers',
+      one: '1 server',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelSettingsConnection => 'Connection timeouts';
+
+  @override
+  String get panelSettingsConnectionTip =>
+      'These apply to every line. Saving restarts Xray, which briefly drops open connections.';
+
+  @override
+  String get panelSettingsConnIdle => 'Idle timeout';
+
+  @override
+  String panelSettingsConnIdleTip(int n) {
+    return 'How many seconds a connection may carry no data before it is closed. Empty uses the default of $n seconds. Raise it if long-lived chat or game connections keep dropping; lower it to free the server\'s connections sooner. 10 to 86400.';
+  }
+
+  @override
+  String get panelSettingsHandshake => 'Handshake time limit';
+
+  @override
+  String panelSettingsHandshakeTip(int n) {
+    return 'How many seconds a new connection has to finish its handshake before it is closed. Empty uses Xray\'s default of $n seconds. Raise it if clients on very poor networks cannot connect. 1 to 60.';
+  }
+
+  @override
+  String get panelSettingsConnIdleRange =>
+      'Enter a number from 10 to 86400, or leave it empty';
+
+  @override
+  String get panelSettingsHandshakeRange =>
+      'Enter a number from 1 to 60, or leave it empty';
+
+  @override
+  String panelSettingsDefaultValue(String value) {
+    return 'Default ($value)';
+  }
+
+  @override
+  String get panelLogEmpty => 'No log lines yet';
+
+  @override
+  String get panelLogCopyAll => 'Copy all';
+
+  @override
+  String get panelAccountSignIn => 'Sign in';
+
+  @override
+  String get panelAccountSignInNote =>
+      'Sign in with the panel\'s admin account. Myntra never saves the password.';
+
+  @override
+  String get panelAccountCode => 'Code';
+
+  @override
+  String get panelAccountCodeNote =>
+      'Enter the 6-digit code from your authenticator app.';
+
+  @override
+  String get panelAccountCodeSixDigits => 'The code is 6 digits';
+
+  @override
+  String get panelAccountPasswordAgain => 'Enter the password again';
+
+  @override
+  String get panelAccountWrongLogin => 'Wrong username or password';
+
+  @override
+  String get panelAccountWrongCode =>
+      'Wrong code. Check that the phone\'s clock is right.';
+
+  @override
+  String get panelAccountSignInExpired =>
+      'The sign-in timed out. Enter the password again.';
+
+  @override
+  String get panelAccountLocked =>
+      'Too many failed attempts. Wait 15 minutes and try again.';
+
+  @override
+  String get panelAccountSessionEnded =>
+      'The panel ended the session. Sign in again.';
+
+  @override
+  String get panelAccountSignedIn => 'Signed in to the panel';
+
+  @override
+  String get panelAccountSessionNote =>
+      'Myntra signs out when you leave this page.';
+
+  @override
+  String get panelAccountSignOut => 'Sign out';
+
+  @override
+  String get panelAccountChangePassword => 'Change password';
+
+  @override
+  String get panelAccountPasswordNote =>
+      'Changing it signs out every other browser and device.';
+
+  @override
+  String get panelAccountCurrentPassword => 'Current password';
+
+  @override
+  String get panelAccountNewPassword => 'New password';
+
+  @override
+  String get panelAccountRepeatPassword => 'Repeat password';
+
+  @override
+  String get panelAccountPasswordRule => 'At least 10 characters';
+
+  @override
+  String get panelAccountPasswordShort =>
+      'The new password needs at least 10 characters';
+
+  @override
+  String get panelAccountPasswordTooLong =>
+      'The new password is too long: at most 72 bytes';
+
+  @override
+  String get panelAccountPasswordMismatch => 'The passwords don\'t match';
+
+  @override
+  String get panelAccountWrongPassword => 'The password is wrong';
+
+  @override
+  String get panelAccountPasswordChanged => 'Password changed';
+
+  @override
+  String get panelAccountTotp => 'Two-step sign-in';
+
+  @override
+  String get panelAccountTotpTurnOn => 'Turn on two-step sign-in';
+
+  @override
+  String get panelAccountTotpTurnOff => 'Turn off two-step sign-in';
+
+  @override
+  String get panelAccountTotpOffNote =>
+      'With two-step sign-in, signing in also asks for a code from an authenticator app on your phone.';
+
+  @override
+  String get panelAccountTotpOnNote =>
+      'If you lose the phone, run mintyx reset-password -disable-totp on the server to turn it off.';
+
+  @override
+  String get panelAccountTotpScan =>
+      'Scan the code with an authenticator app, such as Google Authenticator or 1Password.';
+
+  @override
+  String get panelAccountTotpKey => 'Key';
+
+  @override
+  String get panelAccountTotpKeyNote => 'Or enter the key in the app by hand.';
+
+  @override
+  String get panelAccountTotpConfirmNote =>
+      'Enter the code the app shows to confirm. Other browsers and devices will be signed out.';
+
+  @override
+  String get panelAccountTotpEnabled => 'Two-step sign-in is on';
+
+  @override
+  String get panelAccountTotpDisabled => 'Two-step sign-in is off';
+
+  @override
+  String get panelAccountTotpSetupExpired => 'The key expired. Start again.';
+
+  @override
+  String get panelAccountTotpDisableNote =>
+      'Enter the password and a current code to turn it off.';
+
+  @override
+  String get panelAccountTokens => 'API tokens';
+
+  @override
+  String get panelAccountTokensNote =>
+      'Myntra and scripts reach the panel with these tokens. Hold or right-click a token to revoke it.';
+
+  @override
+  String get panelAccountNoTokens => 'No tokens yet';
+
+  @override
+  String get panelAccountNewToken => 'New token';
+
+  @override
+  String get panelAccountTokenScope => 'Access';
+
+  @override
+  String get panelAccountTokenRead => 'Read only';
+
+  @override
+  String get panelAccountTokenWrite => 'Read and write';
+
+  @override
+  String get panelAccountTokenScopeNote =>
+      'A read-only token can look but not change anything. No token can manage the account.';
+
+  @override
+  String get panelAccountTokenNameNote =>
+      'A name that says where the token is used, such as the device or script.';
+
+  @override
+  String get panelAccountTokenLimit =>
+      'A panel keeps at most 50 tokens. Revoke one first.';
+
+  @override
+  String get panelAccountTokenCreated => 'Token created';
+
+  @override
+  String get panelAccountTokenOnce =>
+      'Copy the token now: the panel keeps only a hash of it and can\'t show it again.';
+
+  @override
+  String panelAccountTokenUsed(String created, String used) {
+    return 'Created $created, last used $used';
+  }
+
+  @override
+  String panelAccountTokenUnused(String created) {
+    return 'Created $created, never used';
+  }
+
+  @override
+  String get panelAccountRevoke => 'Revoke';
+
+  @override
+  String panelAccountRevokeTip(String name) {
+    return 'Revoke “$name”? Whatever uses it can no longer reach the panel. If this Myntra connects with it, Myntra can no longer manage this server until you pair it again.';
+  }
+
+  @override
+  String panelAccountTokenRevoked(String name) {
+    return 'Revoked “$name”';
+  }
+
+  @override
+  String get panelAccountConnect => 'Connect another device';
+
+  @override
+  String get panelAccountCreateCode => 'Create a connection code';
+
+  @override
+  String get panelAccountConnectNote =>
+      'Makes a new read-and-write token. On the other device, scan the code or paste it into Add Mintyx panel.';
+
+  @override
+  String get panelAccountSshOnly =>
+      'This panel is reachable only through SSH, so a connection code can\'t carry it. Pair the other device with mintyx-deploy.';
+
+  @override
+  String get panelAccountConnectionCode => 'Connection code';
+
+  @override
+  String get panelAccountCopyCode => 'Copy code';
+
+  @override
+  String panelAccountConnectOnce(String name) {
+    return 'The code carries the new token “$name” and is shown only this once. Revoke that token under API tokens to disconnect the device.';
+  }
+
+  @override
+  String get panelAccountConnectPinned =>
+      'The code also carries the panel\'s own certificate, the only one the other device will accept. If an HTTPS reverse proxy with another certificate sits in front of the panel, that device will refuse to connect: have the proxy send an X-Forwarded-Proto header, then make a new code.';
+
+  @override
+  String panelAccountConnectLoopback(String host) {
+    return 'This panel is paired at a local address ($host), through an SSH tunnel for instance. The code carries that address too, so it works only on this computer while the tunnel is open.';
+  }
 }
