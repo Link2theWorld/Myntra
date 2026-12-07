@@ -566,7 +566,7 @@ class PanelApi {
     final data = await _request(
       'POST',
       'api/reach/check',
-      receiveTimeout: _slowReceiveTimeout,
+      receiveTimeout: _reachCheckTimeout,
     );
     return _parse(() => PanelReachStatus.fromJson(_object(data)));
   }
@@ -718,6 +718,10 @@ class PanelApi {
   }
 
   static const _slowReceiveTimeout = Duration(seconds: 120);
+
+  /// The panel gives a round three minutes, then up to half a minute to mail
+  /// the alerts it found.
+  static const _reachCheckTimeout = Duration(minutes: 4);
 
   Future<Object?> _request(
     String method,

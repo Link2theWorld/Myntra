@@ -2468,5 +2468,264 @@
   "panelRuleChooseVisitors": "Choose visitors",
   "panelRuleChooseLines": "Choose lines",
   "panelRuleNameTip": "For you, e.g. “AI sites via the US”.",
-  "panelRuleChecked": "Xray checks the rule before it is saved; one it refuses is not saved."
+  "panelRuleChecked": "Xray checks the rule before it is saved; one it refuses is not saved.",
+  "panelReachCheckNow": "Check now",
+  "panelReachChecking": "Probing from several places; this takes about half a minute…",
+  "panelReachChecked": "Check finished",
+  "panelReachCheckTooSoon": "Reachability checks are temporarily rate limited. Try again later.",
+  "panelReachCheckBusy": "Can't check right now: a round may already be running, or there is no line to check yet",
+  "panelReachOff": "Not turned on yet. When it is on, the panel regularly tests from networks inside mainland China whether this server can still be reached, and emails you when it gets blocked.",
+  "panelReachNoHost": "There is no server address to test yet. Fill in the public address in Panel settings.",
+  "panelReachNoLines": "No line is enabled, so there is nothing to check yet.",
+  "panelReachErrorRateLimited": "Globalping's free allowance ran out, so the last round didn't run. It retries by itself when the allowance is back. This doesn't mean a line is blocked.",
+  "panelReachErrorTooManyLines": "There are more lines than one round can cover, so some weren't checked this time.",
+  "panelReachErrorProbeFailed": "The last round couldn't finish and will be retried next time. This doesn't mean a line is blocked.",
+  "panelReachAlertError": "An alert email couldn't be sent and will be retried on the next round. Check the mail server under Schedule & email alerts.",
+  "panelReachIpOnly": "IP only",
+  "panelReachVerdictOk": "Reachable",
+  "panelReachVerdictPortBlocked": "Port looks blocked",
+  "panelReachVerdictIpBlocked": "IP looks blocked",
+  "panelReachVerdictDown": "Line is down",
+  "panelReachVerdictUnknown": "Can't tell yet",
+  "panelReachNotChecked": "Not checked yet.",
+  "panelReachAdvicePortBlocked": "Mainland China can't reach this port while other regions can. Try moving the line to another port first; if the new port stops working soon after, the IP itself is probably blocked.",
+  "panelReachAdviceIpBlocked": "Mainland China can't reach this server at all while other regions can. A new port won't help; ask your provider for a new IP address.",
+  "panelReachAdviceDown": "Other regions can't reach it either, so this is probably not a block: the server or Xray isn't running. Check the engine status and the server firewall first.",
+  "panelReachAdviceUnknown": "The last round didn't return enough data. The next round should settle it.",
+  "panelReachPending": "The latest round said “{result}”. Later rounds have to agree before that counts, so there is nothing to do yet.",
+  "@panelReachPending": {
+    "placeholders": {
+      "result": {
+        "type": "String"
+      }
+    }
+  },
+  "panelReachIpOnlyHint": "This line uses UDP, and the probes can't test UDP ports. This only tells you whether the server's IP is reachable, not whether the port is blocked.",
+  "panelReachProbes": "{cn} of {cnTotal} mainland probes got through, {ctl} of {ctlTotal} elsewhere",
+  "@panelReachProbes": {
+    "placeholders": {
+      "cn": {
+        "type": "int"
+      },
+      "cnTotal": {
+        "type": "int"
+      },
+      "ctl": {
+        "type": "int"
+      },
+      "ctlTotal": {
+        "type": "int"
+      }
+    }
+  },
+  "panelReachSince": "Since {time}",
+  "@panelReachSince": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "panelReachLastCheck": "Last check",
+  "panelReachNextCheck": "Next check",
+  "panelReachNever": "Never",
+  "panelReachSettings": "Schedule & email alerts",
+  "panelReachEvery": "Every {minutes} minutes",
+  "@panelReachEvery": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "panelReachScheduleOff": "Off",
+  "panelReachEnabled": "Check on a schedule",
+  "panelReachDisclosure": "The check runs through Globalping, a public network measurement service. Once this is on, the panel sends your server's address and line ports to Globalping, which will see them. Apart from that the panel only connects to the mail server you enter below: no other third party, and nothing operated by the Mintyx project.",
+  "panelReachInterval": "Minutes between checks",
+  "panelReachIntervalHelp": "Between 10 and 1440; 30 by default. The free allowance is limited, so with many lines the real interval is stretched automatically.",
+  "panelReachConfirm": "Rounds in a row before alerting",
+  "panelReachConfirmHelp": "2 by default, so one network hiccup doesn't raise a false alarm. Recovery needs the same number of rounds, so a line that keeps flipping doesn't mail you every time.",
+  "panelReachRange": "{label} must be from {min} to {max}",
+  "@panelReachRange": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "panelReachMail": "Email alerts",
+  "panelReachMailHelp": "Mail is sent from your own mailbox. Leave the mail server empty if you don't want email; results still show on this page. The account is usually the full email address; leave it empty if the server needs no sign-in. Many mailboxes need a separately generated app password rather than your sign-in password. Separate several recipients with commas.",
+  "panelReachSmtpHost": "Mail server (SMTP)",
+  "panelReachSecurity": "Encryption",
+  "panelReachSecurityStarttls": "STARTTLS (usually port 587)",
+  "panelReachSecurityTls": "SSL/TLS (usually port 465)",
+  "panelReachSecurityNone": "None (only for servers that need no sign-in)",
+  "panelReachUsername": "Mailbox account",
+  "panelReachPassword": "Password or app password",
+  "panelReachPasswordKeep": "Saved. Leave empty to keep it.",
+  "panelReachFrom": "From address",
+  "panelReachTo": "Send alerts to",
+  "panelReachNoneSignIn": "Signing in needs encryption. Choose STARTTLS or SSL/TLS, or leave the mailbox account empty.",
+  "panelReachPasswordAgain": "Enter the password again after changing the mail server or account",
+  "panelReachTest": "Send a test email",
+  "panelReachTestSent": "Test email sent. Check your inbox, and the spam folder too.",
+  "panelReachTestFailed": "It wasn't sent. The mail server answered: {error}",
+  "@panelReachTestFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAttackSubtitle": "Who is scanning your server, guessing your password and probing your lines. Sources stay for {days} days after they were last seen.",
+  "@panelAttackSubtitle": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "panelAttackClear": "Clear records",
+  "panelAttackClearConfirm": "Clear every attack record? {count, plural, =1{1 recorded source and its history are} other{{count} recorded sources and their history are}} deleted, and recording starts over from now.",
+  "@panelAttackClearConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelAttackCleared": "Cleared",
+  "panelAttackSshUnavailable": "This server has no systemd journal, so SSH login attempts cannot be read. Only probes against your lines are shown.",
+  "panelAttackSshError": "Reading the SSH log failed last time. The panel will start reading again from now.",
+  "panelAttackEmpty": "No attacks recorded yet. A server on the public internet is usually scanned within minutes.",
+  "panelAttackEmptyStarting": "Reading the logs, one moment…",
+  "panelAttackStatHits": "Attacks",
+  "panelAttackStatSources": "Source IPs",
+  "panelAttackKinds": "Attack types",
+  "panelAttackKindSshLogin": "SSH password guessing",
+  "panelAttackKindSshInvalidUser": "SSH user name guessing",
+  "panelAttackKindSshScan": "SSH scan",
+  "panelAttackKindLineProbe": "Line probe",
+  "panelAttackKindLineBadAuth": "Invalid line credentials",
+  "panelAttackKindSshLoginDesc": "Repeated login attempts on accounts that exist, such as root",
+  "panelAttackKindSshInvalidUserDesc": "Trying names like admin or test that the server does not have",
+  "panelAttackKindSshScanDesc": "Connected to the SSH port and left without trying to log in",
+  "panelAttackKindLineProbeDesc": "Reached a line's port with the wrong handshake: scanners and active probes",
+  "panelAttackKindLineBadAuthDesc": "Right protocol, wrong key. May also be a disabled visitor's device",
+  "panelAttackIps": "{count, plural, =1{1 IP} other{{count} IPs}}",
+  "@panelAttackIps": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "panelAttackHits": "{count, plural, =1{1 attack} other{{count} attacks}}",
+  "@panelAttackHits": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "panelAttackTrend": "Last {days} days",
+  "@panelAttackTrend": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "panelAttackTrendUtc": "Counted by UTC date",
+  "panelAttackOrigins": "Where they come from",
+  "panelAttackOriginsOff": "Origin lookup is off, so there are only IP addresses here: no country, network or abuse contact. Turn it on at the bottom of this page.",
+  "panelAttackOriginsPaused": "Too many lookups; the registry asked us to wait. Continuing after {time}.",
+  "@panelAttackOriginsPaused": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAttackOriginsError": "The last lookup failed: {error}",
+  "@panelAttackOriginsError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAttackOriginsWorking": "Looking up origins. Check back in a little while.",
+  "panelAttackOriginsNone": "No origin could be found for any source.",
+  "panelAttackCountries": "By country or region",
+  "panelAttackNetworks": "Networks with the most attacks",
+  "panelAttackNoAbuse": "No abuse contact registered",
+  "panelAttackCopyEmail": "Copy abuse email",
+  "panelAttackOriginsNote": "{done} sources looked up, {pending} waiting. The country is where the address range is registered, which is not always where the machine is.",
+  "@panelAttackOriginsNote": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "pending": {
+        "type": "int"
+      }
+    }
+  },
+  "panelAttackSources": "Sources",
+  "panelAttackFilterKind": "Filter by attack type",
+  "panelAttackFilterAll": "All types",
+  "panelAttackClearFilters": "Clear filters",
+  "panelAttackEmptyFiltered": "No source matches the filter",
+  "panelAttackLookupFailed": "Not found",
+  "panelAttackLookupPending": "Waiting for lookup",
+  "panelAttackLastSeen": "Last seen {time}",
+  "@panelAttackLastSeen": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAttackLoadMore": "Load more",
+  "panelAttackShown": "{count, plural, =1{1 source} other{{count} sources}}",
+  "@panelAttackShown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelAttackFirstSeen": "First seen",
+  "panelAttackLastSeenTitle": "Last seen",
+  "panelAttackDid": "What it did",
+  "panelAttackOrigin": "Origin",
+  "panelAttackCountry": "Country or region",
+  "panelAttackNetwork": "Network",
+  "panelAttackNetRange": "Address range",
+  "panelAttackRegistry": "Registry",
+  "panelAttackAbuseContact": "Abuse contact",
+  "panelAttackReport": "Abuse report",
+  "panelAttackReportIntro": "This is a complaint to the operator of the source's network, in English because abuse desks read English. The panel does not send it: mail it from your own mailbox.",
+  "panelAttackReportNoAddress": "This address range has no abuse contact registered, or it has not been looked up yet. Try again later, or look for an abuse contact on the network's website.",
+  "panelAttackReportLookupOff": "Origin lookup is off, so there is no one to address this to. Turn it on on the Attacks page and the network's abuse contact is filled in here.",
+  "panelAttackReportTo": "To",
+  "panelAttackReportSubject": "Subject",
+  "panelAttackReportBody": "Message",
+  "panelAttackReportHint": "With webmail such as Gmail, copy the recipient, subject and message over one by one. Sending it shows the recipient your server's IP and your email address.",
+  "panelAttackReportCopyAll": "Copy everything",
+  "panelAttackReportOpenMail": "Open in mail app",
+  "panelAttackLookupTitle": "Origin lookup",
+  "panelAttackLookup": "Look up where attack sources are from and their abuse contacts",
+  "panelAttackLookupDisclosure": "Attack records come from this server's own logs and need no network access. With this on, the panel also finds out which country and network each source belongs to, and where to report it. Lookups use the public RDAP service of the regional internet registries: the panel connects to IANA (data.iana.org) and to registries such as APNIC, ARIN, RIPE NCC, LACNIC and AFRINIC, and sends them the attackers' IP addresses; they also see this server's address. No other third party is involved, and nothing goes through the Mintyx project's servers.",
+  "panelAttackCopyIp": "Copy IP",
+  "panelAttackReportNoMailApp": "No mail app opened the report. Copy everything and paste it into your mail instead."
 }
