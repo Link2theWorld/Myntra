@@ -243,6 +243,34 @@ void main() {
       expect(find.text('CN'), findsNothing);
     });
 
+    testWidgets('cannot open delete confirmation for hidden selections', (
+      tester,
+    ) async {
+      await pumpRules(tester, [_rule(1, 'a.com'), _rule(2, 'b.net')]);
+      final strings = currentAppLocalizations;
+
+      await search(tester, 'com');
+      await tester.tap(find.byType(Checkbox));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'net');
+      await tester.pumpAndSettle();
+
+      expect(find.text('a.com'), findsNothing);
+      expect(find.text('b.net'), findsOneWidget);
+      await _tapBarAction(tester, strings.delete);
+      expect(find.text(strings.deleteMultipTip(strings.rule)), findsNothing);
+      expect(rules.deleted, isEmpty);
+
+      await tester.enterText(find.byType(TextField), 'com');
+      await tester.pumpAndSettle();
+      await _tapBarAction(tester, strings.delete);
+      await tester.tap(find.text(strings.delete));
+      await tester.pumpAndSettle();
+      expect(rules.deleted, [
+        [1],
+      ]);
+    }, timeout: const Timeout(Duration(seconds: 15)));
+
     testWidgets('select all and delete reach only the matches', (tester) async {
       await pumpRules(tester, [
         _rule(1, 'a.com'),

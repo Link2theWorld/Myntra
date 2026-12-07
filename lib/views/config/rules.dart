@@ -100,10 +100,13 @@ class _AddedRulesViewState extends ConsumerState<AddedRulesView> {
     final isSearching = _query.isNotEmpty;
     final selectedRules = ref.watch(itemsProvider(_key));
     final isSelecting = selectedRules.isNotEmpty;
+    final hasVisibleSelection = rules.any(
+      (rule) => selectedRules.contains(rule.id),
+    );
     final selectionActions = [
       IconButtonData(
         glyph: AppGlyphs.delete,
-        onPressed: _handleDelete,
+        onPressed: hasVisibleSelection ? _handleDelete : null,
         tooltip: appLocalizations.delete,
       ),
       IconButtonData(
