@@ -496,6 +496,48 @@ jobs:
           curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/$CA_BUNDLE"
           echo "$CA_BUNDLE_SHA256  $bundle" | sha256sum -c -
 
+      # A release fails rather than ship an app Gatekeeper refuses; see macOS Signing in .agents/commands.md.
+      - name: Import the Developer ID certificate
+        if: startsWith(matrix.platform, 'macos')
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: |
+          for name in MACOS_CERTIFICATE_P12 MACOS_CERTIFICATE_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::The $name secret is not set; see macOS Signing in .agents/commands.md"
+              exit 1
+            fi
+          done
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(openssl rand -base64 32)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          certificate="$RUNNER_TEMP/certificate.p12"
+          base64 --decode <<< "$MACOS_CERTIFICATE_P12" > "$certificate"
+          security import "$certificate" -k "$keychain" -P "$MACOS_CERTIFICATE_PASSWORD" -f pkcs12 -T /usr/bin/codesign
+          rm -f "$certificate"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity="$(security find-identity -v -p codesigning "$keychain" | awk '/"Developer ID Application: / { print $2; exit }')"
+          name="$(security find-identity -v -p codesigning "$keychain" | grep -m 1 -o '"Developer ID Application: .*"')"
+          team="$(sed -E 's/.*\(([A-Z0-9]{10})\)"$/\1/' <<< "$name")"
+          if [[ -z "$identity" || ! "$team" =~ ^[A-Z0-9]{10}$ ]]; then
+            echo "::error::MACOS_CERTIFICATE_P12 holds no Developer ID Application identity"
+            exit 1
+          fi
+          echo "Signing as $name"
+          xcrun notarytool store-credentials myntra-notary --apple-id "$APPLE_ID" --team-id "$team" \
+            --password "$APPLE_APP_SPECIFIC_PASSWORD" --keychain "$keychain"
+          {
+            echo "MYNTRA_MACOS_SIGNING_IDENTITY=$identity"
+            echo "MYNTRA_MACOS_NOTARY_PROFILE=myntra-notary"
+            echo "MYNTRA_MACOS_KEYCHAIN=$keychain"
+          } >> "$GITHUB_ENV"
+
       - name: Setup
         env:
           # The setup hook builds the Core for the host slice only, so an x86_64 slice in the arm64 app cannot run.
@@ -509,6 +551,10 @@ jobs:
           name: artifact-${{ matrix.platform }}${{ matrix.arch && format('-{0}', matrix.arch) }}
           path: ./dist
           overwrite: true
+
+      - name: Delete the signing keychain
+        if: always() && env.MYNTRA_MACOS_KEYCHAIN != ''
+        run: security delete-keychain "$MYNTRA_MACOS_KEYCHAIN"
 
   upload:
     permissions:

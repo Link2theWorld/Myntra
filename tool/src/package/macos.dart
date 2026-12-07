@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import 'context.dart';
+import 'macos_signing.dart';
 import 'steps.dart';
 
 const macosProductsPath = 'build/macos/Build/Products/Release';
@@ -16,6 +17,7 @@ TargetPlan planDmg(PackageContext context) {
   final stage = context.stagingPath('dmg');
   final spec = p.join(stage, 'appdmg.json');
   final output = context.outputPath(name);
+  final signing = context.macosSigning;
 
   return TargetPlan(
     steps: [
@@ -41,7 +43,37 @@ TargetPlan planDmg(PackageContext context) {
           if (previous.existsSync()) previous.deleteSync();
         },
       ),
+      if (signing != null)
+        Task(
+          'sign the frameworks and helpers of the .app in $stage, then the '
+          '.app with $macosEntitlementsPath, as ${signing.identity}',
+          () async {
+            final app = Directory(
+              stage,
+            ).listSync().singleWhere((entity) => entity.path.endsWith('.app'));
+            await signing.signApp(
+              app.path,
+              entitlements: context.path(macosEntitlementsPath),
+            );
+          },
+        ),
       Command('appdmg', [spec, output]),
+      if (signing != null) ...[
+        signing.sign(output, hardenedRuntime: false),
+        Task('notarize $output as ${signing.notaryProfile}', () {
+          return signing.notarize(output);
+        }),
+        Command('xcrun', ['stapler', 'staple', output]),
+        Command('spctl', [
+          '--assess',
+          '--type',
+          'open',
+          '--context',
+          'context:primary-signature',
+          '--verbose=2',
+          output,
+        ]),
+      ],
     ],
     artifacts: [PlannedArtifact(name: name, arch: context.arch)],
   );

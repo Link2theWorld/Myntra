@@ -426,13 +426,42 @@ gh api --paginate 'repos/Link2theWorld/Myntra/releases?per_page=100' | jq -s add
 dart tool/publish.dart --dry-run prune v0.9.6-pre.1 --releases releases.json
 ```
 
-The build needs no secret: macOS packages are signed ad hoc and not notarized, and Windows packages are unsigned.
+The macOS rows need the secrets under macOS Signing below; Windows packages are unsigned.
 
 The update channel in the general settings picks what the update check offers. Stable asks for `releases/latest`.
 Prerelease reads the release list and takes the highest version among stable and prerelease releases of the app's line,
 counting only releases whose checksum file is uploaded. Once the API's unauthenticated hourly quota is spent, it falls
 back to `releases.atom`, which is not counted but carries no notes and lists bare tags too, so a tag counts there only
 after a HEAD request finds its checksum file.
+
+### macOS Signing
+
+A release signs the macOS app with a Developer ID and notarizes each disk image, so Gatekeeper opens a downloaded copy
+without a warning, and the stable signature lets the Keychain and privacy settings recognize the app after an update.
+The macOS rows fail when one of these repository secrets is missing:
+
+- `MACOS_CERTIFICATE_P12`: the `Developer ID Application` certificate with its private key, exported from Keychain
+  Access as a `.p12`, base64 encoded.
+- `MACOS_CERTIFICATE_PASSWORD`: the password the `.p12` was exported with.
+- `APPLE_ID` and `APPLE_APP_SPECIFIC_PASSWORD`: an Apple Account of the certificate's team and an app-specific password
+  made for it at account.apple.com, which `notarytool` submits with. The team ID is read from the certificate.
+
+```bash
+base64 -i DeveloperID.p12 | gh secret set MACOS_CERTIFICATE_P12 --repo Link2theWorld/Myntra
+```
+
+```bash
+gh secret set MACOS_CERTIFICATE_PASSWORD --repo Link2theWorld/Myntra
+```
+
+The build imports the certificate into a keychain of its own, stores the notary credentials there as the
+`myntra-notary` profile, and hands `tool/package.dart` `MYNTRA_MACOS_SIGNING_IDENTITY`, `MYNTRA_MACOS_NOTARY_PROFILE`
+and `MYNTRA_MACOS_KEYCHAIN`. With them the packager signs each framework and the Core before the app that seals them,
+all with the hardened runtime and a secure timestamp, the app with `macos/Runner/Release.entitlements` (which drops the
+`get-task-allow` an ad hoc `flutter build` adds); then it signs the disk image, notarizes and staples it, and has `spctl`
+assess it. A failed notarization prints the notary log. Without the variables, as in a local build, the app keeps its ad
+hoc signature. A Developer ID certificate expires after five years: renew it in the developer account and replace both
+certificate secrets before then.
 
 ### Release File Names
 

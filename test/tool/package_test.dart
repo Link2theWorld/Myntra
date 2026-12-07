@@ -10,6 +10,8 @@ import 'package:test/test.dart';
 import '../../tool/package.dart' as package;
 import '../../tool/src/package/context.dart';
 import '../../tool/src/package/linux.dart';
+import '../../tool/src/package/macos.dart';
+import '../../tool/src/package/macos_signing.dart';
 import '../../tool/src/package/manifest.dart';
 import '../../tool/src/package/steps.dart';
 import '../../tool/src/package/tools.dart';
@@ -20,6 +22,7 @@ PackageContext _context(
   ReleaseOs os, {
   ReleaseArch arch = ReleaseArch.amd64,
   String output = 'dist',
+  MacosSigning? macosSigning,
 }) {
   return PackageContext(
     root: Directory.current.path,
@@ -32,6 +35,7 @@ PackageContext _context(
     pubspecVersion: '0.9.4+2026111612',
     description: 'A proxy client.',
     outputDirectory: output,
+    macosSigning: macosSigning,
   );
 }
 
@@ -396,6 +400,127 @@ hooks:
       appImageDesktopEntry(context, context.makeConfig('appimage')),
       contains(wmClass),
     );
+  });
+
+  group('macOS signing', () {
+    test(
+      'takes the identity and the notary profile together or not at all',
+      () {
+        expect(MacosSigning.fromEnvironment(const {}), isNull);
+        expect(
+          MacosSigning.fromEnvironment(const {
+            macosSigningIdentityVariable: ' ',
+            macosNotaryProfileVariable: '',
+          }),
+          isNull,
+        );
+        final signing = MacosSigning.fromEnvironment(const {
+          macosSigningIdentityVariable: 'ABC123',
+          macosNotaryProfileVariable: 'notary',
+          macosKeychainVariable: '/tmp/signing.keychain-db',
+        })!;
+        expect(signing.identity, 'ABC123');
+        expect(signing.notaryProfile, 'notary');
+        expect(signing.keychain, '/tmp/signing.keychain-db');
+        expect(
+          () => MacosSigning.fromEnvironment(const {
+            macosSigningIdentityVariable: 'ABC123',
+          }),
+          throwsA(isA<PackageError>()),
+        );
+        expect(
+          () => MacosSigning.fromEnvironment(const {
+            macosNotaryProfileVariable: 'notary',
+          }),
+          throwsA(isA<PackageError>()),
+        );
+      },
+    );
+
+    test('signs code with a timestamp and the hardened runtime', () {
+      const signing = MacosSigning(
+        identity: 'ABC123',
+        notaryProfile: 'notary',
+        keychain: '/tmp/k',
+      );
+      expect(
+        signing.sign('A.app', entitlements: 'R.entitlements').describe(),
+        'codesign --force --timestamp --options runtime '
+        '--entitlements R.entitlements --keychain /tmp/k --sign ABC123 A.app',
+      );
+      expect(
+        signing.sign('a.dmg', hardenedRuntime: false).describe(),
+        'codesign --force --timestamp --keychain /tmp/k --sign ABC123 a.dmg',
+      );
+    });
+
+    test('notarizes and staples the disk image only when signing', () {
+      List<String> steps(MacosSigning? signing) => [
+        for (final step in planDmg(
+          _context(
+            ReleaseOs.macos,
+            arch: ReleaseArch.arm64,
+            macosSigning: signing,
+          ),
+        ).steps)
+          step.describe(),
+      ];
+      const dmg = 'dist/Myntra-0.9.4-pre.2-macos-arm64.dmg';
+
+      expect(steps(null), [
+        startsWith('# copy the .app'),
+        startsWith('appdmg '),
+      ]);
+      expect(
+        steps(const MacosSigning(identity: 'ABC123', notaryProfile: 'n')),
+        [
+          startsWith('# copy the .app'),
+          allOf(startsWith('# sign the frameworks'), endsWith('as ABC123')),
+          startsWith('appdmg '),
+          'codesign --force --timestamp --sign ABC123 $dmg',
+          '# notarize $dmg as n',
+          'xcrun stapler staple $dmg',
+          startsWith('spctl --assess --type open'),
+        ],
+      );
+    });
+
+    test('reads the status of a notarytool submission', () {
+      expect(
+        notarySubmission(
+          'Conducting pre-submission checks\n'
+          '{"id":"2efe2717","status":"Accepted","message":"Processing complete"}',
+        ),
+        (id: '2efe2717', status: 'Accepted'),
+      );
+      expect(
+        notarySubmission('{"id":"1","status":"Invalid"}')?.status,
+        'Invalid',
+      );
+      expect(notarySubmission('Error: HTTP status code: 401'), isNull);
+      expect(notarySubmission(''), isNull);
+    });
+
+    test('signs the frameworks and helpers before the app seals them', () {
+      final app = Directory.systemTemp.createTempSync('package_test').path;
+      addTearDown(() => Directory(app).deleteSync(recursive: true));
+      for (final path in [
+        'Contents/Frameworks/b.framework/Versions/A/b',
+        'Contents/Frameworks/a.dylib',
+        'Contents/MacOS/Myntra',
+        'Contents/MacOS/MyntraCore',
+      ]) {
+        File(p.join(app, path)).createSync(recursive: true);
+      }
+      Directory(p.join(app, 'Contents/MacOS/data')).createSync();
+
+      final code = nestedCode(app, executable: 'Myntra');
+      expect(code.frameworks, [
+        p.join(app, 'Contents/Frameworks/a.dylib'),
+        p.join(app, 'Contents/Frameworks/b.framework'),
+      ]);
+      expect(code.programs, [p.join(app, 'Contents/MacOS/MyntraCore')]);
+    });
   });
 
   group('manifest', () {
