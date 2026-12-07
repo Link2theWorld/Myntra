@@ -580,7 +580,7 @@ class _RouteItem extends ConsumerWidget {
         return [
           for (final id in chain)
             if (failed.contains(id)) _name(id),
-        ].join(', ');
+        ].join(appLocalizations.panelRuleListSeparator);
       }),
     );
     final lines = [

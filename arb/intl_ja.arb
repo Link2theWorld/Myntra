@@ -2122,5 +2122,9 @@
   "panelAccountConnectOnce": "このコードには新しいトークン「{name}」が含まれ、表示されるのは今回だけです。デバイスの接続を切るには、API トークンでこのトークンを無効にします。",
   "panelAccountConnectPinned": "コードにはパネル自身の証明書も含まれ、ほかのデバイスはこの証明書だけを受け入れます。別の証明書を使う HTTPS リバースプロキシがパネルの前にあると、そのデバイスは接続を拒否します。プロキシから X-Forwarded-Proto ヘッダーを送るよう設定してから、コードを作り直してください。",
   "panelAccountConnectLoopback": "このパネルはローカルアドレス（{host}）でペアリングされています（SSH トンネル経由など）。コードにもこのアドレスが入るため、このコンピューターでトンネルが開いている間しか接続できません。",
-  "panelAccountPlainHttpWarning": "平文の HTTP です。パスワードとサインイン後のセッションは暗号化されずに送られます。HTTPS か SSH でペアリングし直してください。"
+  "panelAccountPlainHttpWarning": "平文の HTTP です。パスワードとサインイン後のセッションは暗号化されずに送られます。HTTPS か SSH でペアリングし直してください。",
+  "panelVisitorSavedHere": "保存しました。この端末のプロファイルも新しい設定に切り替えました",
+  "panelVisitorSavedStale": "保存しましたが、この端末のプロファイルは古い設定のままです。更新してください",
+  "panelVisitorDeleteProfilesTipMany": "この端末のプロファイルから{names}も削除しますか？この訪問者の鍵を使っていたため、もう接続できません。",
+  "panelQuotedName": "「{name}」"
 }

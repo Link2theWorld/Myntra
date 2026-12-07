@@ -3142,5 +3142,23 @@
       }
     }
   },
-  "panelAccountPlainHttpWarning": "Plain HTTP: the password and the signed-in session travel unencrypted. Pair the panel over HTTPS or SSH instead."
+  "panelAccountPlainHttpWarning": "Plain HTTP: the password and the signed-in session travel unencrypted. Pair the panel over HTTPS or SSH instead.",
+  "panelVisitorSavedHere": "Saved, and this device's profile now uses the new settings",
+  "panelVisitorSavedStale": "Saved, but this device's profile still has the old settings: update it",
+  "panelVisitorDeleteProfilesTipMany": "Also delete {names} from this device's profiles? They used this visitor's keys and can no longer connect.",
+  "@panelVisitorDeleteProfilesTipMany": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "panelQuotedName": "“{name}”",
+  "@panelQuotedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

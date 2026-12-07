@@ -2122,5 +2122,9 @@
   "panelAccountConnectOnce": "Le code contient le nouveau jeton « {name} » et ne s'affiche qu'une fois. Révoquez ce jeton dans Jetons d'API pour déconnecter l'appareil.",
   "panelAccountConnectPinned": "Le code contient aussi le certificat propre du panneau, le seul que l'autre appareil acceptera. Si un proxy inverse HTTPS avec un autre certificat se trouve devant le panneau, cet appareil refusera de se connecter : faites envoyer l'en-tête X-Forwarded-Proto par le proxy, puis créez un nouveau code.",
   "panelAccountConnectLoopback": "Ce panneau est appairé à une adresse locale ({host}), via un tunnel SSH par exemple. Le code contient aussi cette adresse : il ne fonctionne donc que sur cet ordinateur, tant que le tunnel est ouvert.",
-  "panelAccountPlainHttpWarning": "HTTP en clair : le mot de passe et la session ouverte circulent sans chiffrement. Appairez plutôt le panneau en HTTPS ou par SSH."
+  "panelAccountPlainHttpWarning": "HTTP en clair : le mot de passe et la session ouverte circulent sans chiffrement. Appairez plutôt le panneau en HTTPS ou par SSH.",
+  "panelVisitorSavedHere": "Enregistré, et le profil de cet appareil utilise déjà les nouveaux réglages",
+  "panelVisitorSavedStale": "Enregistré, mais le profil de cet appareil garde les anciens réglages : mettez-le à jour",
+  "panelVisitorDeleteProfilesTipMany": "Supprimer aussi {names} des profils de cet appareil ? Ils utilisaient les clés de ce visiteur et ne peuvent plus se connecter.",
+  "panelQuotedName": "« {name} »"
 }

@@ -570,6 +570,49 @@ class PanelActions extends _$PanelActions {
         );
   }
 
+  Future<int> _refreshLocalCopy(
+    PanelServer server,
+    PanelVisitor visitor,
+  ) async {
+    final latest = ref.read(panelServerProvider(server.id)) ?? server;
+    final localId = latest.isSsh ? latest.visitorProfiles[visitor.id] : null;
+    if (localId == null ||
+        ref.read(profilesProvider).getProfile(localId) == null) {
+      return 0;
+    }
+    await refreshVisitorSubscription(latest, visitor);
+    return 1;
+  }
+
+  /// Fetches again every profile this device has of [visitor] under its
+  /// current subscription. How many it fetched.
+  Future<int> refreshVisitorOnDevice(
+    PanelServer server,
+    PanelVisitor visitor,
+  ) async {
+    final refreshed = await _refreshLocalCopy(server, visitor);
+    final subscribed = [
+      for (final profile in ref.read(profilesProvider))
+        if (profile.type == ProfileType.url &&
+            _subscriptionToken(profile.url) != null)
+          profile,
+    ];
+    if (subscribed.isEmpty) {
+      return refreshed;
+    }
+    final token = _subscriptionToken(
+      await visitorShareUrl(server.id, visitor.id),
+    );
+    final followers = [
+      for (final profile in subscribed)
+        if (_subscriptionToken(profile.url) == token) profile,
+    ];
+    for (final profile in followers) {
+      await ref.read(profilesActionProvider.notifier).updateProfile(profile);
+    }
+    return refreshed + followers.length;
+  }
+
   /// URL profiles of [previousShareUrl] take the new token; an SSH panel's
   /// local profile is fetched again. How many it moved.
   Future<int> followVisitorKeys(
@@ -577,14 +620,7 @@ class PanelActions extends _$PanelActions {
     PanelVisitor visitor, {
     String? previousShareUrl,
   }) async {
-    final latest = ref.read(panelServerProvider(server.id)) ?? server;
-    final localId = latest.isSsh ? latest.visitorProfiles[visitor.id] : null;
-    var moved = 0;
-    if (localId != null &&
-        ref.read(profilesProvider).getProfile(localId) != null) {
-      await refreshVisitorSubscription(latest, visitor);
-      moved++;
-    }
+    final moved = await _refreshLocalCopy(server, visitor);
     final from = previousShareUrl == null
         ? null
         : _subscriptionToken(previousShareUrl);

@@ -41,12 +41,20 @@ class PanelVisitorView extends ConsumerWidget {
     PanelVisitor visitor,
   ) {
     final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
     unawaited(
-      PanelVisitorCommands(
-        ref,
-        server,
-        visitor,
-      ).delete(onDeleted: () => unawaited(navigator.maybePop())),
+      PanelVisitorCommands(ref, server, visitor).delete(
+        onDeleted: () {
+          if (route == null || !route.isActive) {
+            return;
+          }
+          if (route.isCurrent) {
+            navigator.pop();
+          } else {
+            navigator.removeRoute(route);
+          }
+        },
+      ),
     );
   }
 

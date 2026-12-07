@@ -218,6 +218,22 @@ class PanelVisitorCommands {
     }, level: moved == null ? BannerLevel.warning : BannerLevel.success);
   }
 
+  /// An edit keeps the subscription's address, so its profiles only refetch.
+  Future<void> followEdit() async {
+    final appLocalizations = currentAppLocalizations;
+    int? refreshed;
+    try {
+      refreshed = await _actions.refreshVisitorOnDevice(server, visitor);
+    } catch (error) {
+      commonPrint.log(compactError(error), logLevel: LogLevel.warning);
+    }
+    dialogs.showBanner(switch (refreshed) {
+      null => appLocalizations.panelVisitorSavedStale,
+      0 => appLocalizations.panelVisitorSaved,
+      _ => appLocalizations.panelVisitorSavedHere,
+    }, level: refreshed == null ? BannerLevel.warning : BannerLevel.success);
+  }
+
   /// Once the panel has deleted the visitor, [onDeleted] runs and the
   /// profiles this device has of it are offered for deletion.
   Future<void> delete({VoidCallback? onDeleted}) async {
@@ -258,9 +274,18 @@ class PanelVisitorCommands {
     final appLocalizations = currentAppLocalizations;
     final confirmed = await dialogs.showMessage(
       message: TextSpan(
-        text: appLocalizations.panelVisitorDeleteProfilesTip(
-          profiles.map((profile) => profile.realLabel).join(', '),
-        ),
+        text: profiles.length == 1
+            ? appLocalizations.panelVisitorDeleteProfilesTip(
+                profiles.single.realLabel,
+              )
+            : appLocalizations.panelVisitorDeleteProfilesTipMany(
+                profiles
+                    .map(
+                      (profile) =>
+                          appLocalizations.panelQuotedName(profile.realLabel),
+                    )
+                    .join(appLocalizations.panelRuleListSeparator),
+              ),
       ),
       confirmText: appLocalizations.delete,
       destructive: true,
@@ -434,7 +459,7 @@ class PanelVisitorItem extends ConsumerWidget {
                               ?.firstWhereOrNull((line) => line.id == id)
                               ?.name ??
                           '#$id',
-                  ].join(', '),
+                  ].join(appLocalizations.panelRuleListSeparator),
                 ),
               ),
             ),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:fl_clash/common/common.dart';
@@ -76,6 +77,52 @@ class _RecordingProfilesAction extends ProfilesAction {
     refetched.add(existingId);
     return ref.read(profilesProvider).getProfile(existingId ?? -1) ??
         Profile.normal(label: label);
+  }
+}
+
+/// Holds a visitor's deletion until [release] completes.
+class _HeldDeleteApi extends Fake implements PanelApi {
+  _HeldDeleteApi(this._api, this.release);
+
+  final PanelApi _api;
+  final Future<void> release;
+
+  @override
+  String get url => _api.url;
+
+  @override
+  void close() => _api.close();
+
+  @override
+  Future<PanelStatus> status() => _api.status();
+
+  @override
+  Future<PanelEngine> engine() => _api.engine();
+
+  @override
+  Future<PanelLineList> lineList() => _api.lineList();
+
+  @override
+  Future<List<PanelVisitor>> visitors() => _api.visitors();
+
+  @override
+  Future<List<PanelExit>> exits() => _api.exits();
+
+  @override
+  Future<PanelShare> share(int visitorId) => _api.share(visitorId);
+
+  @override
+  Future<List<PanelRemoteLine>> remoteLines(int visitorId) =>
+      _api.remoteLines(visitorId);
+
+  @override
+  Future<String> rawShareSubscriptionUrl(int visitorId) =>
+      _api.rawShareSubscriptionUrl(visitorId);
+
+  @override
+  Future<void> deleteVisitor(int id) async {
+    await release;
+    return _api.deleteVisitor(id);
   }
 }
 
@@ -205,6 +252,8 @@ void main() {
     Widget home = const PanelServerView(serverId: 'tokyo'),
     List<PanelServer> servers = const [_tokyo],
     List<Profile> profiles = const [],
+    PanelApi Function(PanelApi api)? wrap,
+    Locale locale = const Locale('en'),
     bool settle = true,
   }) async {
     await mockPreferences({'panel_servers': json.encode(servers)});
@@ -217,7 +266,14 @@ void main() {
         profilesProvider.overrideWith(() => TestProfiles(profiles)),
         currentProfileIdProvider.overrideWithBuild((_, _) => null),
         profilesActionProvider.overrideWith(() => profilesAction),
-        ...panels.overrides(store),
+        if (wrap == null)
+          ...panels.overrides(store)
+        else ...[
+          secretStoreProvider.overrideWithValue(store),
+          panelApiFactoryProvider.overrideWithValue(
+            (server, secrets) => wrap(panels.create(server, secrets)),
+          ),
+        ],
       ],
     );
     addTearDown(container.dispose);
@@ -230,7 +286,7 @@ void main() {
         container: container,
         child: HostApp(
           navigatorKey: globalState.navigatorKey,
-          locale: const Locale('en'),
+          locale: locale,
           builder: (context, child) => wrapAppScopes(context, child!),
           home: home,
         ),
@@ -818,6 +874,154 @@ void main() {
     expect(
       panels.bodies['createVisitor'],
       containsPair('quotaBytes', (1.5 * _gb).round()),
+    );
+  });
+
+  testWidgets('saving new keys or lines fetches this device\'s profiles of '
+      'the visitor again, and says when that failed', (tester) async {
+    final local = Profile.normal(label: 'Tokyo SSH · Alice');
+    final linked = Profile.normal(
+      label: 'Alice on mihomo',
+      url: 'https://tokyo.example.com/mintyx/sub/t3?format=mihomo',
+    );
+    await pump(
+      tester,
+      home: const PanelServerView(serverId: 'ssh-tokyo'),
+      servers: [
+        _sshTokyo({_alice.id: local.id}),
+      ],
+      profiles: [local, linked],
+    );
+    await tester.tap(find.text('Alice'));
+    await tester.pumpAndSettle();
+    final l = currentAppLocalizations;
+
+    Future<void> edit() async {
+      await tester.tap(find.byTooltip(l.edit));
+      await tester.pumpAndSettle();
+    }
+
+    await edit();
+    await _enter(tester, l.name, 'Alicia');
+    await _save(tester, l.save);
+
+    expect(profilesAction.refetched, isEmpty);
+    expect(profilesAction.updated, isEmpty);
+    expect(find.text(l.panelVisitorSaved), findsOneWidget);
+
+    await edit();
+    await _enter(tester, 'UUID', 'b831381d-6324-4d53-ad4f-8cda48b30811');
+    await _save(tester, l.save);
+
+    expect(profilesAction.refetched, [local.id]);
+    expect(profilesAction.updated.map((profile) => profile.id), [linked.id]);
+    expect(find.text(l.panelVisitorSavedHere), findsOneWidget);
+
+    panels.deletedVisitors.add(_alice.id);
+    await edit();
+    await _pick(tester, l.panelVisitorLines, l.panelVisitorLinesAll);
+    await _save(tester, l.save);
+
+    expect(profilesAction.refetched, [local.id]);
+    expect(find.text(l.panelVisitorSavedStale), findsOneWidget);
+  });
+
+  testWidgets('a visitor deleted after the user left its page leaves the '
+      'page they went to open', (tester) async {
+    final release = Completer<void>();
+    await pump(
+      tester,
+      home: const Text('Servers'),
+      wrap: (api) => _HeldDeleteApi(api, release.future),
+    );
+    unawaited(
+      BaseNavigator.push(
+        tester.element(find.text('Servers')),
+        const PanelServerView(serverId: 'tokyo'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Alice'));
+    await tester.pumpAndSettle();
+    final l = currentAppLocalizations;
+
+    await _openBarMenu(tester);
+    await tester.tap(find.text(l.delete));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.delete).last);
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(PanelVisitorView))).pop();
+    await tester.pumpAndSettle();
+    release.complete();
+    await tester.pumpAndSettle();
+
+    expect(panels.calls, contains('deleteVisitor 3'));
+    expect(find.text(l.panelVisitorDeleted), findsOneWidget);
+    expect(find.byType(PanelServerView), findsOneWidget);
+    expect(find.byType(PanelVisitorView), findsNothing);
+  });
+
+  testWidgets('a visitor deleted under a sheet takes only its own page away', (
+    tester,
+  ) async {
+    final release = Completer<void>();
+    await pump(tester, wrap: (api) => _HeldDeleteApi(api, release.future));
+    await tester.tap(find.text('Alice'));
+    await tester.pumpAndSettle();
+    final l = currentAppLocalizations;
+
+    await _openBarMenu(tester);
+    await tester.tap(find.text(l.delete));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.delete).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(l.edit));
+    await tester.pumpAndSettle();
+    release.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FormPage), findsOneWidget);
+    expect(find.byType(PanelVisitorView, skipOffstage: false), findsNothing);
+    expect(find.byType(PanelServerView, skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('names listed together take the language\'s separator', (
+    tester,
+  ) async {
+    final myntra = Profile.normal(
+      label: 'Tokyo · Alice',
+      url: 'https://tokyo.example.com/mintyx/sub/t3?format=myntra',
+    );
+    final mihomo = Profile.normal(
+      label: 'Tokyo · Alice mihomo',
+      url: 'https://tokyo.example.com/mintyx/sub/t3?format=mihomo',
+    );
+    panels.visitors = [
+      _alice.copyWith(lineIds: const [1, 2]),
+    ];
+    await pump(tester, profiles: [myntra, mihomo], locale: const Locale('zh'));
+    final l = currentAppLocalizations;
+
+    expect(
+      find.text(l.panelVisitorLinesNote('Tokyo REALITY、Tokyo Naive')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Alice'));
+    await tester.pumpAndSettle();
+    await _openBarMenu(tester);
+    await tester.tap(find.text(l.delete));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.delete).last);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        l.panelVisitorDeleteProfilesTipMany(
+          '「Tokyo · Alice」、「Tokyo · Alice mihomo」',
+        ),
+      ),
+      findsOneWidget,
     );
   });
 }

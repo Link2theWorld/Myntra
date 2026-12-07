@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
@@ -9,6 +10,7 @@ import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
+import 'package:fl_clash/views/profiles/panel/visitors.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -219,6 +221,17 @@ class _PanelVisitorFormState extends ConsumerState<PanelVisitorForm> {
     return null;
   }
 
+  /// Whether saving changes what the visitor's subscription holds.
+  bool _staleOnDevice(PanelVisitor visitor, PanelVisitorInput input) {
+    final before = visitor.lineIds;
+    final after = input.lineIds;
+    return input.secret != null ||
+        input.hy2Secret != null ||
+        (before == null || after == null
+            ? before != after
+            : !const SetEquality<int>().equals(before.toSet(), after.toSet()));
+  }
+
   /// A quota or end date left as shown keeps the visitor's own value, which
   /// the form only rounds to show it.
   PanelVisitorInput _input() {
@@ -263,6 +276,9 @@ class _PanelVisitorFormState extends ConsumerState<PanelVisitorForm> {
     final serverId = widget.server.id;
     final visitor = widget.visitor;
     final input = _input();
+    final commands = visitor != null && _staleOnDevice(visitor, input)
+        ? PanelVisitorCommands(ref, widget.server, visitor)
+        : null;
     setState(() {
       _saving = true;
       _error = null;
@@ -274,6 +290,18 @@ class _PanelVisitorFormState extends ConsumerState<PanelVisitorForm> {
         await admin.updateVisitor(serverId, visitor.id, input);
       }
     });
+    if (error == null) {
+      if (commands != null) {
+        unawaited(commands.followEdit());
+      } else {
+        dialogs.showBanner(
+          visitor == null
+              ? appLocalizations.panelVisitorCreateDone
+              : appLocalizations.panelVisitorSaved,
+          level: BannerLevel.success,
+        );
+      }
+    }
     if (!mounted) {
       return;
     }
@@ -285,12 +313,6 @@ class _PanelVisitorFormState extends ConsumerState<PanelVisitorForm> {
       });
       return;
     }
-    dialogs.showBanner(
-      visitor == null
-          ? appLocalizations.panelVisitorCreateDone
-          : appLocalizations.panelVisitorSaved,
-      level: BannerLevel.success,
-    );
     Navigator.of(context).pop();
   }
 

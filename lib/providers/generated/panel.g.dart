@@ -674,7 +674,7 @@ final class PanelActionsProvider extends $NotifierProvider<PanelActions, void> {
   }
 }
 
-String _$panelActionsHash() => r'f52c5f5f83677542b0a95c0b965be9a1cbcddae6';
+String _$panelActionsHash() => r'fd3dcf75bc60cff8c52984ec74194739d968dbbc';
 
 abstract class _$PanelActions extends $Notifier<void> {
   void build();
