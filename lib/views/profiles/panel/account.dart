@@ -44,6 +44,10 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
   var _busy = false;
   var _attempted = false;
   var _triedKey = false;
+
+  /// The panel refused this device's login key, so the password form shows
+  /// as a way back to the pairing token.
+  var _keyRefused = false;
   Object? _refused;
 
   String get _id => widget.serverId;
@@ -123,6 +127,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
     final account = ref.read(panelAccountProvider(_id).notifier);
     final username = _username.text.trim();
     final challenge = _challenge;
+    final keyRefused = _keyRefused;
     String? next;
     final error = await panelFormChange(() async {
       if (challenge == null) {
@@ -154,6 +159,33 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
         }
       }
     });
+    if (error == null && next == null && keyRefused) {
+      await _leaveRefusedKeys();
+    }
+  }
+
+  Future<void> _leaveRefusedKeys() async {
+    final actions = ref.read(panelSignInActionsProvider.notifier);
+    final left = await panelRun(
+      () => ref
+          .read(panelAccountProvider(_id).notifier)
+          .withSession(
+            (api, session) => actions.leaveRefusedKeys(_id, api, session),
+          ),
+    );
+    if (!mounted) {
+      return;
+    }
+    ref
+      ..invalidate(panelTokensProvider(_id))
+      ..invalidate(panelLoginKeysProvider(_id));
+    if (left) {
+      setState(() => _keyRefused = false);
+      dialogs.showBanner(
+        currentAppLocalizations.panelSignInChanged,
+        level: BannerLevel.success,
+      );
+    }
   }
 
   Future<void> _signInWithKey() async {
@@ -172,48 +204,60 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
     }
     setState(() {
       _busy = false;
-      _refused = error is LoginKeyCancelledException ? null : error;
+      _keyRefused = _keyRefused || error is PanelKeyRejectedException;
+      _refused =
+          error is LoginKeyCancelledException ||
+              error is PanelKeyRejectedException
+          ? null
+          : error;
     });
   }
 
   Widget _buildKeySignIn(
-    BuildContext context, {
+    BuildContext context,
+    PanelServer server, {
     required bool hardware,
     required bool expired,
   }) {
     final appLocalizations = context.appLocalizations;
     final refused = _refused;
-    final message = refused != null
+    final message = _keyRefused
+        ? appLocalizations.panelKeyRejected
+        : refused != null
         ? panelErrorMessage(refused)
         : expired
         ? appLocalizations.panelAccountSessionEnded
         : null;
+    final keySignIn = [
+      ErrorBanner(message: message),
+      generateSection(
+        footer: hardware
+            ? appLocalizations.panelAccountTouchIdSignInNote
+            : appLocalizations.panelAccountKeySignInNote,
+        items: [
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.key),
+            title: Text(
+              hardware
+                  ? appLocalizations.panelAccountTouchIdSignIn
+                  : appLocalizations.panelAccountKeySignIn,
+              style: TextStyle(color: context.colorScheme.primary),
+            ),
+            trailing: _busy ? _busyIndicator : null,
+            onPressed: _busy ? null : _signInWithKey,
+          ),
+        ],
+      ),
+    ];
+    if (_keyRefused) {
+      return _buildSignIn(context, server, expired: false, above: keySignIn);
+    }
     return ListView(
       padding: context.listInsets.page().copyWith(
         top: context.sectionsTopPadding,
         bottom: 20 + context.bottomInset,
       ),
-      children: [
-        ErrorBanner(message: message),
-        generateSection(
-          footer: hardware
-              ? appLocalizations.panelAccountTouchIdSignInNote
-              : appLocalizations.panelAccountKeySignInNote,
-          items: [
-            DecorationListItem(
-              leading: const GlyphIcon(AppGlyphs.key),
-              title: Text(
-                hardware
-                    ? appLocalizations.panelAccountTouchIdSignIn
-                    : appLocalizations.panelAccountKeySignIn,
-                style: TextStyle(color: context.colorScheme.primary),
-              ),
-              trailing: _busy ? _busyIndicator : null,
-              onPressed: _busy ? null : _signInWithKey,
-            ),
-          ],
-        ),
-      ],
+      children: keySignIn,
     );
   }
 
@@ -240,6 +284,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
     BuildContext context,
     PanelServer server, {
     required bool expired,
+    List<Widget> above = const [],
   }) {
     final appLocalizations = context.appLocalizations;
     final refused = _refused;
@@ -261,6 +306,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
         bottom: 20 + context.bottomInset,
       ),
       children: [
+        ...above,
         ErrorBanner(message: message),
         if (_challenge == null)
           generateSection(
@@ -341,6 +387,8 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
         ? PanelSignInMode.password
         : ref.watch(panelSignInProvider(_id)).value?.mode;
     final keyMode = mode != null && mode != PanelSignInMode.password;
+    final passwordForm =
+        mode == PanelSignInMode.password || (keyMode && _keyRefused);
     if (keyMode && !signedIn && !_triedKey && !account.expired) {
       _triedKey = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -369,8 +417,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
               onPressed: _signOut,
             ),
         ],
-        confirmationAction:
-            server == null || signedIn || mode != PanelSignInMode.password
+        confirmationAction: server == null || signedIn || !passwordForm
             ? null
             : IconButtonData(
                 glyph: AppGlyphs.check,
@@ -386,8 +433,9 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
             viaKey: keyMode,
           ),
           (_, null) when mode == null => const SizedBox.shrink(),
-          (_, null) when keyMode => _buildKeySignIn(
+          (final server?, null) when keyMode => _buildKeySignIn(
             context,
+            server,
             hardware: mode == PanelSignInMode.hardware,
             expired: account.expired,
           ),

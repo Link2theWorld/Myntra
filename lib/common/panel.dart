@@ -96,7 +96,12 @@ class PanelSecrets {
   final PanelDeviceKey? loginKey;
   final PanelDeviceKey? hardwareKey;
 
+  /// The token and the keys it is being traded for, until it is known whether
+  /// the panel took the trade; the token signs in meanwhile.
+  bool get exchangePending => token.isNotEmpty && loginKey != null;
+
   PanelSignInMode get signInMode => switch ((loginKey, hardwareKey)) {
+    _ when exchangePending => PanelSignInMode.password,
     (null, _) => PanelSignInMode.password,
     (_, null) => PanelSignInMode.key,
     _ => PanelSignInMode.hardware,

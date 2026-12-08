@@ -248,7 +248,8 @@ class PanelAccount extends _$PanelAccount {
   }
 }
 
-/// A new read-write token named "Myntra", or "Myntra 2"… when that is taken.
+/// A new read-write token named "Myntra", or "Myntra 2"… when that is taken,
+/// made for pairing so that the device holding it may trade it for keys.
 Future<PanelNewToken> createPanelMyntraToken(
   PanelApi api,
   PanelSession session,
@@ -260,6 +261,7 @@ Future<PanelNewToken> createPanelMyntraToken(
         session,
         name: panelFreeTokenName(panelMyntraTokenName, taken),
         scope: PanelTokenScope.write,
+        pairing: true,
       );
     } on PanelException catch (error) {
       final nameTaken = error.code == 'conflict' && error.field == 'name';

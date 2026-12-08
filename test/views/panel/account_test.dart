@@ -111,6 +111,30 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('a login key the panel refuses leaves the password as a way '
+      'back to the token', (tester) async {
+    final l = currentAppLocalizations;
+    panels.loginKeys = FakeLoginKeys();
+    store.secrets[_tokyo.id] = const PanelSecrets(
+      loginKey: PanelDeviceKey(
+        id: 9,
+        publicKey: 'removed-public',
+        privateKey: 'removed-private',
+      ),
+    ).encode();
+    await pumpAccount(tester);
+
+    expect(find.text(l.panelKeyRejected), findsOneWidget);
+    await signIn(tester);
+
+    final held = PanelSecrets.decode(store.secrets[_tokyo.id])!;
+    expect(held.signInMode, PanelSignInMode.password);
+    expect(panels.account.pairingTokens, contains(held.token));
+    expect(panels.calls, contains('deleteLoginKey 9'));
+    expect(find.text(l.panelSignInChanged), findsOneWidget);
+    expect(find.text(l.panelAccountSignedIn), findsOneWidget);
+  });
+
   testWidgets('signs in, loads the account, and signs out as the page goes', (
     tester,
   ) async {
@@ -501,6 +525,7 @@ void main() {
     expect(panels.bodies['createToken Myntra 2'], {
       'name': 'Myntra 2',
       'scope': PanelTokenScope.write,
+      'pairing': true,
     });
   });
 

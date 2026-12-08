@@ -11,6 +11,7 @@ import 'package:fl_clash/common/secret_store.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
+import 'package:fl_clash/providers/panel_sign_in.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -47,7 +48,7 @@ PanelKeyLogin? _keyLoginFor(
   PanelSecrets secrets,
 ) {
   final loginKey = secrets.loginKey;
-  if (keys == null || loginKey == null) {
+  if (keys == null || loginKey == null || secrets.exchangePending) {
     return null;
   }
   return DevicePanelKeyLogin(
@@ -163,13 +164,20 @@ Future<PanelApi> panelApi(Ref ref, String id) async {
   if (server == null || store == null) {
     throw const PanelTokenMissingException();
   }
-  final secrets = PanelSecrets.decode(await store.read(id));
+  final create = ref.watch(panelApiFactoryProvider);
+  var secrets = PanelSecrets.decode(await store.read(id));
+  if (secrets != null && secrets.exchangePending) {
+    secrets = await settlePanelExchange(store, create, server);
+    if (secrets?.exchangePending == false) {
+      ref.invalidate(panelSignInProvider(id));
+    }
+  }
   if (secrets == null ||
       (server.isSsh && secrets.privateKey.isEmpty) ||
       (secrets.token.isEmpty && ref.read(loginKeysProvider) == null)) {
     throw const PanelTokenMissingException();
   }
-  final api = ref.watch(panelApiFactoryProvider)(server, secrets);
+  final api = create(server, secrets);
   ref.onDispose(api.close);
   return api;
 }
@@ -249,7 +257,9 @@ class PanelActions extends _$PanelActions {
       await _restoreSecret(store, server.id, previous);
       rethrow;
     }
-    ref.invalidate(panelApiProvider(server.id));
+    ref
+      ..invalidate(panelApiProvider(server.id))
+      ..invalidate(panelSignInProvider(server.id));
     return server;
   }
 
@@ -319,6 +329,7 @@ class PanelActions extends _$PanelActions {
     }
     ref
       ..invalidate(panelApiProvider(server.id))
+      ..invalidate(panelSignInProvider(server.id))
       ..invalidate(panelOverviewProvider(server.id))
       ..invalidate(panelLineListProvider(server.id))
       ..invalidate(panelVisitorsProvider(server.id));
@@ -363,6 +374,7 @@ class PanelActions extends _$PanelActions {
         logLevel: LogLevel.warning,
       );
     }
+    ref.invalidate(panelSignInProvider(id));
   }
 
   Future<void> _probe(PanelServer server, PanelSecrets secrets) async {

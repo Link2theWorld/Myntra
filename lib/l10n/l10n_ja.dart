@@ -7014,13 +7014,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelSignInKey => '鍵ペア';
 
   @override
-  String get panelSignInKeyNote => 'レベル 2 · 秘密鍵はこの Mac から出ません';
+  String get panelSignInKeyNote => 'レベル 2 · 秘密鍵はこの Mac のキーチェーンに保管';
 
   @override
   String get panelSignInHardware => '変更に Touch ID';
 
   @override
-  String get panelSignInHardwareNote => 'レベル 3 · 変更には Touch ID が必要';
+  String get panelSignInHardwareNote =>
+      'レベル 3 · 変更には Touch ID かこの Mac のログインパスワードが必要';
 
   @override
   String get panelSignInPasswordFooter =>
@@ -7032,7 +7033,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get panelSignInHardwareFooter =>
-      'レベル 3：閲覧はこれまでどおり鍵ペアで自動的にサインインします。ライン・訪問者・アカウントの変更には Touch ID が必要で、1 回で 5 分間有効です。変更用の鍵はこの Mac の Secure Enclave にあり、取り出せません。';
+      'レベル 3：閲覧はこれまでどおり鍵ペアで自動的にサインインします。ライン・訪問者・アカウントの変更には Touch ID かこの Mac のログインパスワードが必要で、1 回の確認で 5 分間有効です。変更用の鍵はこの Mac の Secure Enclave にあり、取り出せません。';
 
   @override
   String get panelSignInNoHardware =>
@@ -7042,12 +7043,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelSignInChanged => 'サインイン方法を変更しました';
 
   @override
+  String get panelSignInOldKeysLeft =>
+      'サインイン方法を変更しましたが、このデバイスの古いキーがパネルに残っています。「アカウントとセキュリティ」で削除してください。';
+
+  @override
+  String get panelSignInNotPairingToken =>
+      'このトークンはペアリング用ではないため、キーと交換できません。デプロイツールでサーバーをペアリングし直すか、「アカウントとセキュリティ」にパスワードでサインインし、そこで作成した接続コードでペアリングし直してください。';
+
+  @override
   String panelSignInTouchIdReason(Object name) {
     return '$name の設定を変更';
   }
 
   @override
-  String get panelSignInReadOnly => 'このサインインは閲覧のみです。変更には Touch ID が必要です';
+  String get panelSignInReadOnly =>
+      'このサインインは閲覧のみです。変更には Touch ID かこの Mac のログインパスワードが必要です';
+
+  @override
+  String get panelKeyRejected =>
+      'パネルはこのデバイスのログインキーを受け付けなくなりました。ほかの場所で削除された可能性があります。「アカウントとセキュリティ」にパスワードでサインインするとパスワードでのサインインに戻せます。サーバーをペアリングし直すこともできます。';
 
   @override
   String get loginKeyCancelled => 'Touch ID をキャンセルしました';
@@ -7072,7 +7086,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get panelAccountTouchIdSignInNote =>
-      '「アカウントとセキュリティ」には Touch ID が必要です。1 回で 5 分間有効です。';
+      '「アカウントとセキュリティ」には Touch ID かこの Mac のログインパスワードが必要です。1 回の確認で 5 分間有効です。';
 
   @override
   String get panelAccountKeySessionNote => 'この Mac の鍵ペアでサインインしています。';

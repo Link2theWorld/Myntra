@@ -7403,14 +7403,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get panelSignInKeyNote =>
-      'Уровень 2 · закрытый ключ не покидает этот Mac';
+      'Уровень 2 · закрытый ключ хранится в связке ключей этого Mac';
 
   @override
   String get panelSignInHardware => 'Touch ID для изменений';
 
   @override
   String get panelSignInHardwareNote =>
-      'Уровень 3 · изменения требуют Touch ID';
+      'Уровень 3 · изменения требуют Touch ID или пароля входа этого Mac';
 
   @override
   String get panelSignInPasswordFooter =>
@@ -7422,7 +7422,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get panelSignInHardwareFooter =>
-      'Уровень 3: для просмотра вход по-прежнему выполняется парой ключей сам. Изменения линий, посетителей и учётной записи требуют Touch ID, одного касания хватает на 5 минут. Ключ для изменений хранится в Secure Enclave этого Mac и не может быть скопирован.';
+      'Уровень 3: для просмотра вход по-прежнему выполняется парой ключей сам. Изменения линий, посетителей и учётной записи требуют Touch ID или пароля входа этого Mac, одного подтверждения хватает на 5 минут. Ключ для изменений хранится в Secure Enclave этого Mac и не может быть скопирован.';
 
   @override
   String get panelSignInNoHardware =>
@@ -7432,13 +7432,25 @@ class AppLocalizationsRu extends AppLocalizations {
   String get panelSignInChanged => 'Способ входа изменён';
 
   @override
+  String get panelSignInOldKeysLeft =>
+      'Способ входа изменён, но старые ключи этого устройства остались на панели. Удалите их в разделе «Учётная запись и безопасность».';
+
+  @override
+  String get panelSignInNotPairingToken =>
+      'Этот токен создан не для сопряжения, поэтому его нельзя обменять на ключи. Сопрягите сервер заново с помощью установщика или войдите по паролю в разделе «Учётная запись и безопасность» и сопрягите заново кодом подключения, созданным там.';
+
+  @override
   String panelSignInTouchIdReason(Object name) {
     return 'изменить настройки $name';
   }
 
   @override
   String get panelSignInReadOnly =>
-      'Этот вход позволяет только просматривать; для изменений нужен Touch ID';
+      'Этот вход позволяет только просматривать; для изменений нужен Touch ID или пароль входа этого Mac';
+
+  @override
+  String get panelKeyRejected =>
+      'Панель больше не принимает ключ входа этого устройства; возможно, его удалили в другом месте. Войдите по паролю в разделе «Учётная запись и безопасность», чтобы вернуться ко входу по паролю, или сопрягите сервер заново.';
 
   @override
   String get loginKeyCancelled => 'Touch ID отменён';
@@ -7463,7 +7475,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get panelAccountTouchIdSignInNote =>
-      'Раздел «Учётная запись и безопасность» требует Touch ID, одного касания хватает на 5 минут.';
+      'Раздел «Учётная запись и безопасность» требует Touch ID или пароля входа этого Mac, одного подтверждения хватает на 5 минут.';
 
   @override
   String get panelAccountKeySessionNote =>

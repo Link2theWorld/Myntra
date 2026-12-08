@@ -12609,7 +12609,7 @@ abstract class AppLocalizations {
   /// No description provided for @panelSignInKeyNote.
   ///
   /// In en, this message translates to:
-  /// **'Level 2 · the private key never leaves this Mac'**
+  /// **'Level 2 · the private key is kept in this Mac\'s keychain'**
   String get panelSignInKeyNote;
 
   /// No description provided for @panelSignInHardware.
@@ -12621,7 +12621,7 @@ abstract class AppLocalizations {
   /// No description provided for @panelSignInHardwareNote.
   ///
   /// In en, this message translates to:
-  /// **'Level 3 · changes need Touch ID'**
+  /// **'Level 3 · changes need Touch ID or this Mac\'s login password'**
   String get panelSignInHardwareNote;
 
   /// No description provided for @panelSignInPasswordFooter.
@@ -12639,7 +12639,7 @@ abstract class AppLocalizations {
   /// No description provided for @panelSignInHardwareFooter.
   ///
   /// In en, this message translates to:
-  /// **'Level 3: viewing still signs in by itself with the key pair. Changes to lines, visitors or the account need Touch ID, and one touch lasts 5 minutes. The key for changes lives in this Mac\'s Secure Enclave and cannot be copied out.'**
+  /// **'Level 3: viewing still signs in by itself with the key pair. Changes to lines, visitors or the account need Touch ID or this Mac\'s login password, and one confirmation lasts 5 minutes. The key for changes lives in this Mac\'s Secure Enclave and cannot be copied out.'**
   String get panelSignInHardwareFooter;
 
   /// No description provided for @panelSignInNoHardware.
@@ -12654,6 +12654,18 @@ abstract class AppLocalizations {
   /// **'Sign-in changed'**
   String get panelSignInChanged;
 
+  /// No description provided for @panelSignInOldKeysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in changed, but this device\'s old keys are still on the panel. Remove them in Account & security.'**
+  String get panelSignInOldKeysLeft;
+
+  /// No description provided for @panelSignInNotPairingToken.
+  ///
+  /// In en, this message translates to:
+  /// **'This token was not made for pairing, so it cannot be traded for keys. Pair the server again with the deployer, or sign in with the password in Account & security and pair again with a connection code made there.'**
+  String get panelSignInNotPairingToken;
+
   /// No description provided for @panelSignInTouchIdReason.
   ///
   /// In en, this message translates to:
@@ -12663,8 +12675,14 @@ abstract class AppLocalizations {
   /// No description provided for @panelSignInReadOnly.
   ///
   /// In en, this message translates to:
-  /// **'This sign-in may only view; changes need Touch ID'**
+  /// **'This sign-in may only view; changes need Touch ID or this Mac\'s login password'**
   String get panelSignInReadOnly;
+
+  /// No description provided for @panelKeyRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The panel no longer accepts this device\'s login key; it may have been removed elsewhere. Sign in with the password in Account & security to go back to password sign-in, or pair the server again.'**
+  String get panelKeyRejected;
 
   /// No description provided for @loginKeyCancelled.
   ///
@@ -12705,7 +12723,7 @@ abstract class AppLocalizations {
   /// No description provided for @panelAccountTouchIdSignInNote.
   ///
   /// In en, this message translates to:
-  /// **'Account & security needs Touch ID; one touch lasts 5 minutes.'**
+  /// **'Account & security needs Touch ID or this Mac\'s login password; one confirmation lasts 5 minutes.'**
   String get panelAccountTouchIdSignInNote;
 
   /// No description provided for @panelAccountKeySessionNote.

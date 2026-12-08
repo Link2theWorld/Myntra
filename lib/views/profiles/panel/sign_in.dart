@@ -30,25 +30,32 @@ class _PanelSignInSectionState extends ConsumerState<PanelSignInSection> {
       return;
     }
     setState(() => _changing = mode);
-    final changed = await globalState.safeRun(() async {
+    final result = await globalState.safeRun(() async {
       try {
-        await ref
+        return await ref
             .read(panelSignInActionsProvider.notifier)
             .setMode(widget.server, mode);
-        return true;
       } on LoginKeyCancelledException {
-        return false;
+        return PanelSignInSwitch.unchanged;
       }
     });
     if (!mounted) {
       return;
     }
     setState(() => _changing = null);
-    if (changed ?? false) {
-      dialogs.showBanner(
-        currentAppLocalizations.panelSignInChanged,
-        level: BannerLevel.success,
-      );
+    final appLocalizations = currentAppLocalizations;
+    switch (result) {
+      case PanelSignInSwitch.switched:
+        dialogs.showBanner(
+          appLocalizations.panelSignInChanged,
+          level: BannerLevel.success,
+        );
+      case PanelSignInSwitch.oldKeysLeft:
+        dialogs.showBanner(
+          appLocalizations.panelSignInOldKeysLeft,
+          level: BannerLevel.warning,
+        );
+      case PanelSignInSwitch.unchanged || null:
     }
   }
 

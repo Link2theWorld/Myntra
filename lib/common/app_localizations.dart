@@ -168,8 +168,12 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
         PanelException(status: 401) => appLocalizations.panelUnauthorized,
         PanelException(status: 403, field: 'scope') =>
           appLocalizations.panelSignInReadOnly,
+        PanelException(status: 403, field: 'pairing') =>
+          appLocalizations.panelSignInNotPairingToken,
         PanelException(status: 403) => appLocalizations.panelReadOnly,
         PanelException(status: 429) => appLocalizations.panelRateLimited,
+        PanelException(isOutdated: true) =>
+          appLocalizations.panelFeatureOutdated,
         PanelException(isNotApplied: true, :final message) =>
           appLocalizations.panelNotApplied(message),
         PanelException(code: 'conflict', field: 'port') =>
@@ -201,6 +205,7 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
         PanelLineException(issue: PanelLineIssue.refused, :final message) =>
           appLocalizations.panelLineRefused(message),
         PanelTokenMissingException() => appLocalizations.panelTokenMissing,
+        PanelKeyRejectedException() => appLocalizations.panelKeyRejected,
         PanelSessionEndedException() =>
           appLocalizations.panelAccountSessionEnded,
         PanelListSaveException() => appLocalizations.panelListSaveFailed,

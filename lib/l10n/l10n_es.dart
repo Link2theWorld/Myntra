@@ -7472,13 +7472,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get panelSignInKeyNote =>
-      'Nivel 2 · la clave privada no sale de este Mac';
+      'Nivel 2 · la clave privada se guarda en el llavero de este Mac';
 
   @override
   String get panelSignInHardware => 'Touch ID para cambios';
 
   @override
-  String get panelSignInHardwareNote => 'Nivel 3 · los cambios piden Touch ID';
+  String get panelSignInHardwareNote =>
+      'Nivel 3 · los cambios piden Touch ID o la contraseña de inicio de sesión de este Mac';
 
   @override
   String get panelSignInPasswordFooter =>
@@ -7490,7 +7491,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get panelSignInHardwareFooter =>
-      'Nivel 3: para ver, el par de claves sigue iniciando sesión solo. Cambiar líneas, visitantes o la cuenta pide Touch ID, y un toque dura 5 minutos. La clave de los cambios vive en el Secure Enclave de este Mac y no se puede copiar.';
+      'Nivel 3: para ver, el par de claves sigue iniciando sesión solo. Cambiar líneas, visitantes o la cuenta pide Touch ID o la contraseña de inicio de sesión de este Mac, y una confirmación dura 5 minutos. La clave de los cambios vive en el Secure Enclave de este Mac y no se puede copiar.';
 
   @override
   String get panelSignInNoHardware =>
@@ -7500,13 +7501,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get panelSignInChanged => 'Inicio de sesión cambiado';
 
   @override
+  String get panelSignInOldKeysLeft =>
+      'Inicio de sesión cambiado, pero las claves antiguas de este dispositivo siguen en el panel. Quítalas en Cuenta y seguridad.';
+
+  @override
+  String get panelSignInNotPairingToken =>
+      'Este token no se creó para emparejar, así que no se puede cambiar por claves. Vuelve a emparejar el servidor con el instalador, o inicia sesión con la contraseña en Cuenta y seguridad y vuelve a emparejar con un código de conexión creado allí.';
+
+  @override
   String panelSignInTouchIdReason(Object name) {
     return 'cambiar los ajustes de $name';
   }
 
   @override
   String get panelSignInReadOnly =>
-      'Este inicio de sesión solo permite ver; los cambios piden Touch ID';
+      'Este inicio de sesión solo permite ver; los cambios piden Touch ID o la contraseña de inicio de sesión de este Mac';
+
+  @override
+  String get panelKeyRejected =>
+      'El panel ya no acepta la clave de inicio de sesión de este dispositivo; puede que se haya quitado en otro sitio. Inicia sesión con la contraseña en Cuenta y seguridad para volver al inicio de sesión con contraseña, o vuelve a emparejar el servidor.';
 
   @override
   String get loginKeyCancelled => 'Touch ID cancelado';
@@ -7531,7 +7544,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get panelAccountTouchIdSignInNote =>
-      'Cuenta y seguridad pide Touch ID; un toque dura 5 minutos.';
+      'Cuenta y seguridad pide Touch ID o la contraseña de inicio de sesión de este Mac; una confirmación dura 5 minutos.';
 
   @override
   String get panelAccountKeySessionNote =>

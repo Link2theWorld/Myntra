@@ -7479,14 +7479,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelSignInKeyNote =>
-      'Niveau 2 · la clé privée ne quitte pas ce Mac';
+      'Niveau 2 · la clé privée est gardée dans le trousseau de ce Mac';
 
   @override
   String get panelSignInHardware => 'Touch ID pour les modifications';
 
   @override
   String get panelSignInHardwareNote =>
-      'Niveau 3 · les modifications demandent Touch ID';
+      'Niveau 3 · les modifications demandent Touch ID ou le mot de passe de session de ce Mac';
 
   @override
   String get panelSignInPasswordFooter =>
@@ -7498,7 +7498,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelSignInHardwareFooter =>
-      'Niveau 3 : la consultation se connecte toujours seule avec la paire de clés. Modifier les lignes, les visiteurs ou le compte demande Touch ID, et une pression vaut 5 minutes. La clé des modifications réside dans la Secure Enclave de ce Mac et ne peut pas en être copiée.';
+      'Niveau 3 : la consultation se connecte toujours seule avec la paire de clés. Modifier les lignes, les visiteurs ou le compte demande Touch ID ou le mot de passe de session de ce Mac, et une confirmation vaut 5 minutes. La clé des modifications réside dans la Secure Enclave de ce Mac et ne peut pas en être copiée.';
 
   @override
   String get panelSignInNoHardware =>
@@ -7508,13 +7508,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String get panelSignInChanged => 'Mode de connexion modifié';
 
   @override
+  String get panelSignInOldKeysLeft =>
+      'Mode de connexion modifié, mais les anciennes clés de cet appareil sont toujours sur le panneau. Retirez-les dans Compte et sécurité.';
+
+  @override
+  String get panelSignInNotPairingToken =>
+      'Ce jeton n\'a pas été créé pour l\'appairage : il ne peut pas être échangé contre des clés. Appairez de nouveau le serveur avec l\'outil de déploiement, ou connectez-vous avec le mot de passe dans Compte et sécurité et appairez de nouveau avec un code de connexion créé là.';
+
+  @override
   String panelSignInTouchIdReason(Object name) {
     return 'modifier les réglages de $name';
   }
 
   @override
   String get panelSignInReadOnly =>
-      'Cette connexion permet seulement de consulter ; les modifications demandent Touch ID';
+      'Cette connexion permet seulement de consulter ; les modifications demandent Touch ID ou le mot de passe de session de ce Mac';
+
+  @override
+  String get panelKeyRejected =>
+      'Le panneau n\'accepte plus la clé de connexion de cet appareil ; elle a peut-être été retirée ailleurs. Connectez-vous avec le mot de passe dans Compte et sécurité pour revenir à la connexion par mot de passe, ou appairez de nouveau le serveur.';
 
   @override
   String get loginKeyCancelled => 'Touch ID annulé';
@@ -7539,7 +7551,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelAccountTouchIdSignInNote =>
-      'Compte et sécurité demande Touch ID ; une pression vaut 5 minutes.';
+      'Compte et sécurité demande Touch ID ou le mot de passe de session de ce Mac ; une confirmation vaut 5 minutes.';
 
   @override
   String get panelAccountKeySessionNote =>

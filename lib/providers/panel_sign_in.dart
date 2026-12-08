@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:io';
 
+import 'package:collection/collection.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/login_key.dart';
 import 'package:fl_clash/common/panel.dart';
@@ -17,12 +19,26 @@ part 'generated/panel_sign_in.g.dart';
 /// holds there.
 typedef PanelSignInState = ({PanelSignInMode mode, Set<int> keyIds});
 
+/// [oldKeysLeft] switched, but the panel still holds this device's old keys.
+enum PanelSignInSwitch { unchanged, switched, oldKeysLeft }
+
 @Riverpod(keepAlive: true)
 Future<PanelSignInState> panelSignIn(Ref ref, String id) async {
   final store = ref.watch(secretStoreProvider);
-  final secrets = store == null
+  var secrets = store == null
       ? null
       : PanelSecrets.decode(await store.read(id));
+  final server = ref.read(panelServerProvider(id));
+  if (store != null && server != null && (secrets?.exchangePending ?? false)) {
+    secrets = await settlePanelExchange(
+      store,
+      ref.read(panelApiFactoryProvider),
+      server,
+    );
+    if (secrets?.exchangePending == false) {
+      ref.invalidate(panelApiProvider(id));
+    }
+  }
   return (
     mode: secrets?.signInMode ?? PanelSignInMode.password,
     keyIds: {?secrets?.loginKey?.id, ?secrets?.hardwareKey?.id},
@@ -44,8 +60,132 @@ String panelLoginKeyName() {
   return runes.length <= 64 ? name : String.fromCharCodes(runes.take(64));
 }
 
+final _signInWork = <String, Completer<void>>{};
+
+/// Runs [work] once nothing else changes how this device signs in to [id].
+Future<T> _exclusive<T>(String id, Future<T> Function() work) async {
+  for (
+    var running = _signInWork[id];
+    running != null;
+    running = _signInWork[id]
+  ) {
+    await running.future;
+  }
+  final idle = _signInWork[id] = Completer<void>();
+  try {
+    return await work();
+  } finally {
+    _signInWork.remove(id);
+    idle.complete();
+  }
+}
+
+Future<bool> _bestEffort(String step, Future<void> Function() run) async {
+  try {
+    await run();
+    return true;
+  } on Exception catch (e) {
+    commonPrint.log('panel $step failed: $e', logLevel: LogLevel.warning);
+    return false;
+  }
+}
+
+/// [server]'s secrets once a trade of its token for keys is settled; while
+/// the panel cannot say whether it took it, the token signs in.
+Future<PanelSecrets?> settlePanelExchange(
+  SecretStore store,
+  PanelApiFactory create,
+  PanelServer server,
+) => _exclusive(server.id, () async {
+  final secrets = PanelSecrets.decode(await store.read(server.id));
+  if (secrets == null || !secrets.exchangePending) {
+    return secrets;
+  }
+  try {
+    return await _settle(store, create, server, secrets);
+  } on Exception catch (e) {
+    commonPrint.log(
+      'panel key exchange unsettled: $e',
+      logLevel: LogLevel.warning,
+    );
+    return secrets;
+  }
+});
+
+/// Keys the panel signs in were traded for the token; keys it refuses were
+/// not, and the token stays. Throws when the panel does not answer.
+Future<PanelSecrets> _settle(
+  SecretStore store,
+  PanelApiFactory create,
+  PanelServer server,
+  PanelSecrets pending,
+) async {
+  final keys = PanelSecrets(
+    privateKey: pending.privateKey,
+    loginKey: pending.loginKey,
+    hardwareKey: pending.hardwareKey,
+  );
+  final api = create(server, keys);
+  final PanelSecrets settled;
+  try {
+    final known = await api.loginKeys(await api.keySession(write: false));
+    settled = PanelSecrets(
+      privateKey: keys.privateKey,
+      loginKey: _known(keys.loginKey!, known, hardware: false),
+      hardwareKey: switch (keys.hardwareKey) {
+        final key? => _known(key, known, hardware: true),
+        null => null,
+      },
+    );
+  } on PanelKeyRejectedException {
+    return _saved(
+      store,
+      server.id,
+      PanelSecrets(token: pending.token, privateKey: pending.privateKey),
+    );
+  } finally {
+    api.close();
+  }
+  return _saved(store, server.id, settled);
+}
+
+/// The panel lists keys by id alone, and a trade whose answer was lost left
+/// the ids unknown: they are the newest keys of this device's name and kind.
+PanelDeviceKey _known(
+  PanelDeviceKey key,
+  List<PanelLoginKey> known, {
+  required bool hardware,
+}) {
+  final name = panelLoginKeyName();
+  final id = known
+      .where((k) => k.hardware == hardware && k.name == name)
+      .map((k) => k.id)
+      .maxOrNull;
+  return PanelDeviceKey(
+    id: id ?? key.id,
+    publicKey: key.publicKey,
+    privateKey: key.privateKey,
+  );
+}
+
+/// Unsaved, the secrets still serve until the next settling saves them.
+Future<PanelSecrets> _saved(
+  SecretStore store,
+  String id,
+  PanelSecrets secrets,
+) async {
+  await _bestEffort('secret save', () => store.write(id, secrets.encode()));
+  return secrets;
+}
+
+/// The panel answered, so it undid what the request began.
+bool _panelAnswered(Object error) =>
+    error is PanelException && error.status > 0 && !error.isNotPanel;
+
 @Riverpod(keepAlive: true)
 class PanelSignInActions extends _$PanelSignInActions {
+  final _switching = <String, Completer<void>>{};
+
   @override
   void build() {}
 
@@ -59,42 +199,106 @@ class PanelSignInActions extends _$PanelSignInActions {
 
   /// Moves [server] to [mode]. The panel learns of a new key before this
   /// device relies on it, and forgets an old one only after.
-  Future<void> setMode(PanelServer server, PanelSignInMode mode) async {
+  Future<PanelSignInSwitch> setMode(
+    PanelServer server,
+    PanelSignInMode mode,
+  ) async {
+    if (_switching[server.id] case final running?) {
+      await running.future;
+      return PanelSignInSwitch.unchanged;
+    }
+    final idle = _switching[server.id] = Completer<void>();
+    try {
+      return await _exclusive(server.id, () => _switch(server, mode));
+    } finally {
+      _switching.remove(server.id);
+      idle.complete();
+    }
+  }
+
+  Future<PanelSignInSwitch> _switch(
+    PanelServer given,
+    PanelSignInMode mode,
+  ) async {
+    final server = ref.read(panelServerProvider(given.id)) ?? given;
     final store = _store;
-    final secrets =
+    final create = ref.read(panelApiFactoryProvider);
+    final saved =
         PanelSecrets.decode(await store.read(server.id)) ??
         (throw const PanelTokenMissingException());
-    final from = secrets.signInMode;
-    if (from == mode) {
-      return;
+    if (!saved.exchangePending && saved.signInMode == mode) {
+      return PanelSignInSwitch.unchanged;
     }
-    final keepApi = ref.listen(panelApiProvider(server.id), (_, _) {});
     try {
-      final api = await ref.read(panelApiProvider(server.id).future);
-      final next = switch ((from, mode)) {
-        (PanelSignInMode.password, _) => await _fromToken(
-          api,
-          secrets,
-          hardware: mode == PanelSignInMode.hardware,
-        ),
-        (_, PanelSignInMode.password) => await _backToToken(api, secrets),
-        (PanelSignInMode.key, PanelSignInMode.hardware) => await _addHardware(
-          api,
-          secrets,
-        ),
-        _ => await _dropHardware(api, secrets),
-      };
-      await store.write(server.id, next.encode());
-      await _forgetOldKeys(api, secrets, mode);
+      final secrets = saved.exchangePending
+          ? await _settle(store, create, server, saved)
+          : saved;
+      final from = secrets.signInMode;
+      if (from == mode) {
+        return PanelSignInSwitch.unchanged;
+      }
+      final api = create(server, secrets);
+      try {
+        return switch ((from, mode)) {
+          (PanelSignInMode.password, _) => await _fromToken(
+            store,
+            create,
+            server,
+            api,
+            secrets,
+            hardware: mode == PanelSignInMode.hardware,
+          ),
+          (_, PanelSignInMode.password) => await _backToToken(
+            store,
+            server.id,
+            api,
+            secrets,
+          ),
+          (PanelSignInMode.key, PanelSignInMode.hardware) => await _addHardware(
+            store,
+            server.id,
+            api,
+            secrets,
+          ),
+          _ => await _dropHardware(store, server.id, api, secrets),
+        };
+      } finally {
+        api.close();
+      }
     } finally {
-      keepApi.close();
       ref
         ..invalidate(panelApiProvider(server.id))
         ..invalidate(panelSignInProvider(server.id));
     }
   }
 
-  Future<PanelSecrets> _fromToken(
+  /// Back to a pairing token, made with the password [session], when the
+  /// panel refuses this device's login keys.
+  Future<void> leaveRefusedKeys(
+    String id,
+    PanelApi api,
+    PanelSession session,
+  ) async {
+    await _exclusive(id, () async {
+      final store = _store;
+      final secrets = PanelSecrets.decode(await store.read(id));
+      if (secrets == null || secrets.loginKey == null) {
+        return;
+      }
+      await _useToken(store, id, api, session, secrets);
+      await _removeKeys(api, session, secrets);
+    });
+    ref
+      ..invalidate(panelApiProvider(id))
+      ..invalidate(panelSignInProvider(id));
+  }
+
+  /// The keys and the token are saved together first, so that a trade whose
+  /// answer is lost can be settled by signing in with the keys.
+  Future<PanelSignInSwitch> _fromToken(
+    SecretStore store,
+    PanelApiFactory create,
+    PanelServer server,
     PanelApi api,
     PanelSecrets secrets, {
     required bool hardware,
@@ -102,32 +306,69 @@ class PanelSignInActions extends _$PanelSignInActions {
     final name = panelLoginKeyName();
     final software = await _keys.create(hardware: false);
     final hard = hardware ? await _keys.create(hardware: true) : null;
-    final added = await api.exchangeToken([
-      (
-        name: name,
-        hardware: false,
-        scope: hardware ? PanelTokenScope.read : PanelTokenScope.write,
-        publicKey: software.publicKey,
-      ),
-      if (hard != null)
+    PanelSecrets traded({String token = '', int id = 0, int hardwareId = 0}) =>
+        PanelSecrets(
+          token: token,
+          privateKey: secrets.privateKey,
+          loginKey: _deviceKey(id, software),
+          hardwareKey: hard == null ? null : _deviceKey(hardwareId, hard),
+        );
+    final pending = traded(token: secrets.token);
+    await store.write(server.id, pending.encode());
+    final List<PanelLoginKey> added;
+    try {
+      added = await api.exchangeToken([
         (
           name: name,
-          hardware: true,
-          scope: PanelTokenScope.write,
-          publicKey: hard.publicKey,
+          hardware: false,
+          scope: hardware ? PanelTokenScope.read : PanelTokenScope.write,
+          publicKey: software.publicKey,
         ),
-    ]);
-    if (added.length != (hard == null ? 1 : 2)) {
-      throw const PanelException.notPanel();
+        if (hard != null)
+          (
+            name: name,
+            hardware: true,
+            scope: PanelTokenScope.write,
+            publicKey: hard.publicKey,
+          ),
+      ]);
+      if (added.length != (hard == null ? 1 : 2)) {
+        throw const PanelException.notPanel();
+      }
+    } on Exception catch (error, stack) {
+      if (_panelAnswered(error)) {
+        await _saved(store, server.id, secrets);
+      } else {
+        try {
+          final settled = await _settle(store, create, server, pending);
+          if (settled.loginKey != null) {
+            return PanelSignInSwitch.switched;
+          }
+        } on Exception catch (e) {
+          commonPrint.log(
+            'panel key exchange unsettled: $e',
+            logLevel: LogLevel.warning,
+          );
+        }
+      }
+      Error.throwWithStackTrace(error, stack);
     }
-    return PanelSecrets(
-      privateKey: secrets.privateKey,
-      loginKey: _deviceKey(added.first.id, software),
-      hardwareKey: hard == null ? null : _deviceKey(added.last.id, hard),
+    await store.write(
+      server.id,
+      traded(id: added.first.id, hardwareId: added.last.id).encode(),
     );
+    return PanelSignInSwitch.switched;
   }
 
-  Future<PanelSecrets> _addHardware(PanelApi api, PanelSecrets secrets) async {
+  /// The everyday key loses the right to change things before this device
+  /// counts on Touch ID; if it keeps it, the hardware key goes again.
+  Future<PanelSignInSwitch> _addHardware(
+    SecretStore store,
+    String id,
+    PanelApi api,
+    PanelSecrets secrets,
+  ) async {
+    final everyday = secrets.loginKey!;
     final session = await api.keySession();
     final hard = await _keys.create(hardware: true);
     final added = await api.addLoginKey(session, (
@@ -136,66 +377,118 @@ class PanelSignInActions extends _$PanelSignInActions {
       scope: PanelTokenScope.write,
       publicKey: hard.publicKey,
     ));
-    return PanelSecrets(
-      privateKey: secrets.privateKey,
-      loginKey: secrets.loginKey,
-      hardwareKey: _deviceKey(added.id, hard),
+    Future<bool> dropAdded() => _bestEffort(
+      'hardware key removal',
+      () => api.deleteLoginKey(session, added.id),
     );
-  }
-
-  Future<PanelSecrets> _dropHardware(PanelApi api, PanelSecrets secrets) async {
-    final session = await api.keySession();
-    await api.setLoginKeyScope(
-      session,
-      secrets.loginKey!.id,
-      PanelTokenScope.write,
-    );
-    return PanelSecrets(
-      privateKey: secrets.privateKey,
-      loginKey: secrets.loginKey,
-    );
-  }
-
-  Future<PanelSecrets> _backToToken(PanelApi api, PanelSecrets secrets) async {
-    final created = await createPanelMyntraToken(api, await api.keySession());
-    return PanelSecrets(token: created.secret, privateKey: secrets.privateKey);
-  }
-
-  /// Taking the everyday key's right to change things must work; removing a
-  /// key is best effort, since one whose private half is gone signs nothing
-  /// in and the account page can still remove it.
-  Future<void> _forgetOldKeys(
-    PanelApi api,
-    PanelSecrets old,
-    PanelSignInMode mode,
-  ) async {
-    final loginKey = old.loginKey;
-    if (loginKey == null) {
-      return;
-    }
-    if (mode == PanelSignInMode.hardware) {
-      await api.setLoginKeyScope(
-        await api.keySession(),
-        loginKey.id,
-        PanelTokenScope.read,
-      );
-      return;
-    }
-    final hardwareKey = old.hardwareKey;
     try {
-      final session = await api.keySession();
-      if (mode == PanelSignInMode.password) {
-        await api.deleteLoginKey(session, loginKey.id);
-      }
-      if (hardwareKey != null) {
-        await api.deleteLoginKey(session, hardwareKey.id);
-      }
-    } on Exception catch (e) {
-      commonPrint.log(
-        'panel login key cleanup failed: $e',
-        logLevel: LogLevel.warning,
+      await store.write(
+        id,
+        PanelSecrets(
+          privateKey: secrets.privateKey,
+          loginKey: everyday,
+          hardwareKey: _deviceKey(added.id, hard),
+        ).encode(),
+      );
+    } on Exception {
+      await dropAdded();
+      rethrow;
+    }
+    try {
+      await api.setLoginKeyScope(session, everyday.id, PanelTokenScope.read);
+    } on Exception {
+      await _bestEffort(
+        'secret rollback',
+        () => store.write(id, secrets.encode()),
+      );
+      await dropAdded();
+      rethrow;
+    }
+    return PanelSignInSwitch.switched;
+  }
+
+  Future<PanelSignInSwitch> _dropHardware(
+    SecretStore store,
+    String id,
+    PanelApi api,
+    PanelSecrets secrets,
+  ) async {
+    final everyday = secrets.loginKey!;
+    final session = await api.keySession();
+    await api.setLoginKeyScope(session, everyday.id, PanelTokenScope.write);
+    try {
+      await store.write(
+        id,
+        PanelSecrets(
+          privateKey: secrets.privateKey,
+          loginKey: everyday,
+        ).encode(),
+      );
+    } on Exception {
+      await _bestEffort(
+        'everyday key rollback',
+        () => api.setLoginKeyScope(session, everyday.id, PanelTokenScope.read),
+      );
+      rethrow;
+    }
+    return _removeKeys(
+      api,
+      session,
+      PanelSecrets(hardwareKey: secrets.hardwareKey),
+    );
+  }
+
+  Future<PanelSignInSwitch> _backToToken(
+    SecretStore store,
+    String id,
+    PanelApi api,
+    PanelSecrets secrets,
+  ) async {
+    final session = await api.keySession();
+    await _useToken(store, id, api, session, secrets);
+    return _removeKeys(api, session, secrets);
+  }
+
+  Future<void> _useToken(
+    SecretStore store,
+    String id,
+    PanelApi api,
+    PanelSession session,
+    PanelSecrets secrets,
+  ) async {
+    final created = await createPanelMyntraToken(api, session);
+    try {
+      await store.write(
+        id,
+        PanelSecrets(
+          token: created.secret,
+          privateKey: secrets.privateKey,
+        ).encode(),
+      );
+    } on Exception {
+      await _bestEffort(
+        'token removal',
+        () => api.deleteToken(session, created.token.id),
+      );
+      rethrow;
+    }
+  }
+
+  /// A key left on the panel signs nothing in once its private half is gone,
+  /// and the account page can still remove it.
+  Future<PanelSignInSwitch> _removeKeys(
+    PanelApi api,
+    PanelSession session,
+    PanelSecrets secrets,
+  ) async {
+    var removed = true;
+    for (final key in [secrets.loginKey, secrets.hardwareKey].nonNulls) {
+      removed &= await _bestEffort(
+        'login key removal',
+        () => api.deleteLoginKey(session, key.id),
       );
     }
+    return removed ? PanelSignInSwitch.switched : PanelSignInSwitch.oldKeysLeft;
   }
 
   static PanelDeviceKey _deviceKey(int id, LoginKeyPair pair) => PanelDeviceKey(

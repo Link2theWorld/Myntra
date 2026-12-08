@@ -33,6 +33,15 @@ class _KeyPanel implements HttpClientAdapter {
   var _next = 0;
   var challengeDelay = Duration.zero;
 
+  /// Public keys the panel does not know.
+  final unknown = <String>{};
+
+  /// How many sign-ins to answer as if their challenge ran out.
+  var expiredChallenges = 0;
+
+  /// Answers every session check as signed out.
+  var sessionsEnd = false;
+
   String? _cookieOf(Map<String, dynamic> headers) {
     final cookie = headers.entries
         .where((entry) => entry.key.toLowerCase() == 'cookie')
@@ -53,8 +62,8 @@ class _KeyPanel implements HttpClientAdapter {
         },
       );
 
-  ResponseBody _unauthorized() => _json({
-    'error': {'code': 'unauthorized', 'message': 'login required'},
+  ResponseBody _unauthorized({String field = ''}) => _json({
+    'error': {'code': 'unauthorized', 'message': '', 'field': field},
   }, status: 401);
 
   @override
@@ -76,8 +85,13 @@ class _KeyPanel implements HttpClientAdapter {
       case 'POST api/login/key':
         final request = body as Map;
         final publicKey = request['publicKey'] as String;
-        if (request['signature'] !=
-            'signed($publicKey:mintyx login key\n${request['challenge']})') {
+        if (expiredChallenges > 0) {
+          expiredChallenges--;
+          return _unauthorized(field: 'challenge');
+        }
+        if (unknown.contains(publicKey) ||
+            request['signature'] !=
+                'signed($publicKey:mintyx login key\n${request['challenge']})') {
           return _unauthorized();
         }
         final cookie = '$publicKey-${_next++}';
@@ -90,7 +104,8 @@ class _KeyPanel implements HttpClientAdapter {
               .toIso8601String(),
         }, cookie: cookie);
       case 'GET api/session':
-        final known = sessions.containsKey(_cookieOf(options.headers));
+        final known =
+            !sessionsEnd && sessions.containsKey(_cookieOf(options.headers));
         return _json({'needsSetup': false, 'username': known ? 'admin' : null});
     }
     final key = sessions[_cookieOf(options.headers)];
@@ -122,16 +137,19 @@ void main() {
   late _Signer signer;
   late PanelApi api;
 
+  PanelApi client() => PanelApi(
+    url: _url,
+    token: '',
+    keyLogin: signer,
+    findProxy: (_) => 'DIRECT',
+    adapter: panel,
+  );
+
   setUp(() {
+    PanelApi.resetKeySessions();
     panel = _KeyPanel();
     signer = _Signer();
-    api = PanelApi(
-      url: _url,
-      token: '',
-      keyLogin: signer,
-      findProxy: (_) => 'DIRECT',
-      adapter: panel,
-    );
+    api = client();
   });
 
   test('reads sign in with the everyday key, changes with the other', () async {
@@ -168,6 +186,68 @@ void main() {
     panel.sessions.clear();
     await api.status();
     expect(signer.signed, ['everyday', 'everyday']);
+  });
+
+  test('a new client keeps the sessions of the last', () async {
+    await api.status();
+    await client().status();
+    expect(signer.signed, ['everyday']);
+  });
+
+  test('a key the panel refuses fails at once from then on', () async {
+    panel.unknown.add('everyday');
+    await expectLater(api.status(), throwsA(isA<PanelKeyRejectedException>()));
+    final asked = panel.seen.length;
+
+    await expectLater(
+      client().status(),
+      throwsA(isA<PanelKeyRejectedException>()),
+    );
+    expect(panel.seen, hasLength(asked));
+    expect(signer.signed, ['everyday']);
+  });
+
+  test(
+    'a challenge that ran out during the prompt is asked for again once',
+    () async {
+      panel.expiredChallenges = 1;
+      await api.status();
+      expect(signer.signed, ['everyday', 'everyday']);
+
+      panel.expiredChallenges = 2;
+      await expectLater(
+        api.restartEngine(),
+        throwsA(
+          isA<PanelException>()
+              .having((e) => e.status, 'status', 401)
+              .having((e) => e.field, 'field', 'challenge'),
+        ),
+      );
+      await api.restartEngine();
+      expect(signer.signed, [
+        'everyday',
+        'everyday',
+        'hardware',
+        'hardware',
+        'hardware',
+      ]);
+    },
+  );
+
+  test('a session the panel ended is not handed to the admin pages', () async {
+    final first = await api.keySession();
+    panel.sessions.clear();
+
+    final second = await api.keySession();
+    expect(second.cookie, isNot(first.cookie));
+    expect(signer.signed, ['hardware', 'hardware']);
+
+    panel.sessionsEnd = true;
+    await expectLater(
+      api.keySession(),
+      throwsA(isA<PanelSessionEndedException>()),
+    );
+    expect(signer.signed, ['hardware', 'hardware', 'hardware']);
   });
 
   test(

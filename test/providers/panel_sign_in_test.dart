@@ -1,10 +1,15 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
+import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
+import 'package:fl_clash/common/secret_store.dart';
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_sign_in.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -16,6 +21,11 @@ const _tokyo = PanelServer(
   name: 'Tokyo',
   url: 'https://tokyo.example.com/mintyx',
   fingerprint: fakePanelCertificate,
+);
+
+DioException _connectionLost() => DioException(
+  requestOptions: RequestOptions(path: 'api/login-keys/exchange'),
+  type: DioExceptionType.connectionError,
 );
 
 void main() {
@@ -40,8 +50,13 @@ void main() {
 
   PanelSecrets secrets() => PanelSecrets.decode(store.secrets[_tokyo.id])!;
 
-  Future<void> setMode(PanelSignInMode mode) =>
+  Future<PanelSignInSwitch> setMode(PanelSignInMode mode) =>
       container.read(panelSignInActionsProvider.notifier).setMode(_tokyo, mode);
+
+  Future<PanelSignInMode> derivedMode() async =>
+      (await container.read(panelSignInProvider(_tokyo.id).future)).mode;
+
+  final l = lookupAppLocalizations(const Locale('en'));
 
   Map<int, String> scopes() => {
     for (final key in panels.account.loginKeys) key.id: key.scope,
@@ -105,13 +120,159 @@ void main() {
       code: 'not_found',
       message: 'no such endpoint',
     );
+    final error = await setMode(
+      PanelSignInMode.key,
+    ).then<Object?>((_) => null, onError: (Object e) => e);
+    expect(
+      error,
+      isA<PanelException>().having((e) => e.isOutdated, 'outdated', isTrue),
+    );
+    expect(userFacingErrorMessage(error!, l), l.panelFeatureOutdated);
+    expect(store.secrets[_tokyo.id], fakePanelToken);
+    expect(panels.account.loginKeys, isEmpty);
+  });
+
+  test('a trade the panel refuses keeps the token', () async {
+    panels.nextChangeFailure = const PanelException(
+      status: 400,
+      code: 'invalid',
+      field: 'publicKey',
+      message: 'there are already 20 login keys; remove some first',
+    );
     await expectLater(
-      setMode(PanelSignInMode.key),
-      throwsA(
-        isA<PanelException>().having((e) => e.isOutdated, 'outdated', isTrue),
-      ),
+      setMode(PanelSignInMode.hardware),
+      throwsA(isA<PanelException>()),
     );
     expect(store.secrets[_tokyo.id], fakePanelToken);
     expect(panels.account.loginKeys, isEmpty);
+    expect(await derivedMode(), PanelSignInMode.password);
+  });
+
+  test('a token not made for pairing is not traded, and says so', () async {
+    panels.account.pairingTokens.clear();
+    final error = await setMode(
+      PanelSignInMode.key,
+    ).then<Object?>((_) => null, onError: (Object e) => e);
+    expect(
+      error,
+      isA<PanelException>()
+          .having((e) => e.status, 'status', 403)
+          .having((e) => e.field, 'field', 'pairing'),
+    );
+    expect(userFacingErrorMessage(error!, l), l.panelSignInNotPairingToken);
+    expect(store.secrets[_tokyo.id], fakePanelToken);
+  });
+
+  test('a trade whose answer was lost is settled on the keys', () async {
+    panels.nextAnswerLost = _connectionLost();
+
+    expect(await setMode(PanelSignInMode.hardware), PanelSignInSwitch.switched);
+
+    final held = secrets();
+    expect(held.token, isEmpty);
+    expect(held.signInMode, PanelSignInMode.hardware);
+    expect(scopes(), {
+      held.loginKey!.id: PanelTokenScope.read,
+      held.hardwareKey!.id: PanelTokenScope.write,
+    });
+    expect(await derivedMode(), PanelSignInMode.hardware);
+  });
+
+  test('a trade lost on its way to the panel keeps the token', () async {
+    panels.nextChangeFailure = _connectionLost();
+
+    await expectLater(
+      setMode(PanelSignInMode.key),
+      throwsA(isA<DioException>()),
+    );
+
+    expect(store.secrets[_tokyo.id], fakePanelToken);
+    expect(panels.account.loginKeys, isEmpty);
+    expect(await derivedMode(), PanelSignInMode.password);
+  });
+
+  test('keys the keychain did not take are settled when next used', () async {
+    store.writesBeforeFailure = 1;
+    await expectLater(
+      setMode(PanelSignInMode.key),
+      throwsA(isA<SecretStoreException>()),
+    );
+    expect(secrets().exchangePending, isTrue);
+    expect(await derivedMode(), PanelSignInMode.key);
+
+    store
+      ..writesBeforeFailure = null
+      ..failWrites = false;
+    await container.read(panelApiProvider(_tokyo.id).future);
+
+    final held = secrets();
+    expect(held.token, isEmpty);
+    expect(held.loginKey!.id, panels.account.loginKeys.single.id);
+    expect(await derivedMode(), PanelSignInMode.key);
+  });
+
+  test(
+    'Touch ID stays off when the everyday key keeps its right to change',
+    () async {
+      await setMode(PanelSignInMode.key);
+      final everyday = secrets().loginKey!.id;
+      panels.changeFailures['setLoginKeyScope'] = _connectionLost();
+
+      await expectLater(
+        setMode(PanelSignInMode.hardware),
+        throwsA(isA<DioException>()),
+      );
+
+      expect(secrets().signInMode, PanelSignInMode.key);
+      expect(scopes(), {everyday: PanelTokenScope.write});
+      expect(await derivedMode(), PanelSignInMode.key);
+    },
+  );
+
+  test('pairing again moves the sign-in back to the token', () async {
+    await setMode(PanelSignInMode.key);
+    expect(await derivedMode(), PanelSignInMode.key);
+
+    await container
+        .read(panelActionsProvider.notifier)
+        .pair(
+          PanelPairing(
+            url: _tokyo.url,
+            token: fakePanelToken,
+            name: _tokyo.name,
+            fingerprint: fakePanelCertificate,
+          ),
+          trustCertificate: (_) async => true,
+        );
+
+    expect(await derivedMode(), PanelSignInMode.password);
+  });
+
+  test('a switch while one runs waits for it and changes nothing', () async {
+    final first = setMode(PanelSignInMode.key);
+    final second = setMode(PanelSignInMode.hardware);
+
+    expect(await first, PanelSignInSwitch.switched);
+    expect(await second, PanelSignInSwitch.unchanged);
+    expect(secrets().signInMode, PanelSignInMode.key);
+    expect(panels.account.loginKeys, hasLength(1));
+  });
+
+  test('keys the panel keeps after a switch are reported', () async {
+    await setMode(PanelSignInMode.hardware);
+    final hardware = secrets().hardwareKey!.id;
+    panels.changeFailures['deleteLoginKey'] = _connectionLost();
+
+    expect(await setMode(PanelSignInMode.key), PanelSignInSwitch.oldKeysLeft);
+    expect(secrets().signInMode, PanelSignInMode.key);
+    expect(scopes()[hardware], PanelTokenScope.write);
+
+    panels.changeFailures['deleteLoginKey'] = _connectionLost();
+    expect(
+      await setMode(PanelSignInMode.password),
+      PanelSignInSwitch.oldKeysLeft,
+    );
+    expect(secrets().signInMode, PanelSignInMode.password);
+    expect(secrets().token, startsWith('mtx_FakeNewToken'));
   });
 }

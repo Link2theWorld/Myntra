@@ -56,11 +56,18 @@ class FakeSecretStore implements SecretStore {
   final secrets = <String, String>{};
   var failWrites = false;
 
+  /// How many more writes go through before [failWrites] turns on.
+  int? writesBeforeFailure;
+
   @override
   Future<String?> read(String account) async => secrets[account];
 
   @override
   Future<void> write(String account, String secret) async {
+    if (writesBeforeFailure case final left?) {
+      failWrites = left <= 0;
+      writesBeforeFailure = left - 1;
+    }
     if (failWrites) {
       throw const SecretStoreException('write', 1);
     }
@@ -113,6 +120,12 @@ class FakePanels {
 
   /// Answers a change with this instead of making it, once.
   Exception? nextChangeFailure;
+
+  /// Fails the first change of each call named here with its exception.
+  final changeFailures = <String, Exception>{};
+
+  /// Makes the next change, then fails as if its answer never came.
+  Exception? nextAnswerLost;
   var _nextId = 100;
 
   int nextId() => _nextId++;
@@ -281,11 +294,20 @@ class FakePanelApi extends Fake implements PanelApi {
   Future<T> _change<T>(String call, Object? body, T Function() apply) =>
       _answer(call, () {
         _panels.bodies[call] = body;
+        final failure = _panels.changeFailures.remove(call.split(' ').first);
+        if (failure != null) {
+          throw failure;
+        }
         if (_panels.nextChangeFailure case final failure?) {
           _panels.nextChangeFailure = null;
           throw failure;
         }
-        return apply();
+        final result = apply();
+        if (_panels.nextAnswerLost case final lost?) {
+          _panels.nextAnswerLost = null;
+          throw lost;
+        }
+        return result;
       });
 
   @override
@@ -926,31 +948,41 @@ class FakePanelApi extends Fake implements PanelApi {
     PanelSession session, {
     required String name,
     required String scope,
-  }) => _change('createToken $name', {'name': name, 'scope': scope}, () {
-    final account = _signedIn(session);
-    if (account.tokens.any((token) => token.name == name)) {
-      throw const PanelException(status: 409, code: 'conflict', field: 'name');
-    }
-    if (account.tokens.length >= 50) {
-      throw const PanelException(
-        status: 400,
-        code: 'invalid',
-        field: 'name',
-        message: 'there are already 50 tokens; revoke some first',
+    bool pairing = false,
+  }) => _change(
+    'createToken $name',
+    {'name': name, 'scope': scope, if (pairing) 'pairing': true},
+    () {
+      final account = _signedIn(session);
+      if (account.tokens.any((token) => token.name == name)) {
+        throw const PanelException(
+          status: 409,
+          code: 'conflict',
+          field: 'name',
+        );
+      }
+      if (account.tokens.length >= 50) {
+        throw const PanelException(
+          status: 400,
+          code: 'invalid',
+          field: 'name',
+          message: 'there are already 50 tokens; revoke some first',
+        );
+      }
+      final token = PanelToken(
+        id: _panels.nextId(),
+        name: name,
+        scope: scope,
+        createdAt: DateTime.now(),
       );
-    }
-    final token = PanelToken(
-      id: _panels.nextId(),
-      name: name,
-      scope: scope,
-      createdAt: DateTime.now(),
-    );
-    account.tokens = [...account.tokens, token];
-    return PanelNewToken(
-      token: token,
-      secret: 'mtx_FakeNewToken${token.id}abcdefghijklmnop',
-    );
-  });
+      account.tokens = [...account.tokens, token];
+      final secret = 'mtx_FakeNewToken${token.id}abcdefghijklmnop';
+      if (pairing) {
+        account.pairingTokens.add(secret);
+      }
+      return PanelNewToken(token: token, secret: secret);
+    },
+  );
 
   @override
   Future<List<PanelLoginKey>> exchangeToken(List<PanelNewLoginKey> keys) =>
@@ -959,31 +991,46 @@ class FakePanelApi extends Fake implements PanelApi {
         if (token.isEmpty || account.revokedTokens.contains(token)) {
           throw const PanelException(status: 401, code: 'unauthorized');
         }
+        if (!account.pairingTokens.contains(token)) {
+          throw const PanelException(
+            status: 403,
+            code: 'forbidden',
+            field: 'pairing',
+          );
+        }
         account.revokedTokens.add(token);
         final added = [for (final key in keys) account._addKey(_panels, key)];
         return added;
       });
 
   @override
-  Future<PanelSession> keySession() => _answer('keySession', () {
-    final account = _panels.account;
-    final key = secrets.hardwareKey ?? secrets.loginKey;
-    final known = account.loginKeys.where((k) => k.id == key?.id).firstOrNull;
-    if (known == null) {
-      throw const PanelException(status: 401, code: 'unauthorized');
-    }
-    if (known.scope != PanelTokenScope.write) {
-      throw const PanelException(
-        status: 403,
-        code: 'forbidden',
-        field: 'scope',
-      );
-    }
-    if (known.hardware) {
-      account.touchIdPrompts++;
-    }
-    return account._open(account.username);
-  });
+  Future<PanelSession> keySession({bool write = true}) =>
+      _answer('keySession', () {
+        final account = _panels.account;
+        final key = write
+            ? secrets.hardwareKey ?? secrets.loginKey
+            : secrets.loginKey;
+        if (key == null) {
+          throw const PanelTokenMissingException();
+        }
+        final known = account.loginKeys
+            .where((k) => account.publicKeys[k.id] == key.publicKey)
+            .firstOrNull;
+        if (known == null) {
+          throw const PanelKeyRejectedException();
+        }
+        if (write && known.scope != PanelTokenScope.write) {
+          throw const PanelException(
+            status: 403,
+            code: 'forbidden',
+            field: 'scope',
+          );
+        }
+        if (known.hardware) {
+          account.touchIdPrompts++;
+        }
+        return account._open(account.username);
+      });
 
   @override
   Future<List<PanelLoginKey>> loginKeys(PanelSession session) =>
@@ -1055,6 +1102,10 @@ class FakePanelAccount {
 
   /// Tokens the panel no longer takes, such as one traded for login keys.
   final revokedTokens = <String>{};
+
+  /// Tokens made for pairing, the only ones that may be traded for keys.
+  final pairingTokens = {fakePanelToken};
+  final publicKeys = <int, String>{};
   var touchIdPrompts = 0;
 
   PanelLoginKey _addKey(FakePanels panels, PanelNewLoginKey key) {
@@ -1066,6 +1117,7 @@ class FakePanelAccount {
       scope: key.scope,
     );
     loginKeys = [...loginKeys, added];
+    publicKeys[added.id] = key.publicKey;
     return added;
   }
 

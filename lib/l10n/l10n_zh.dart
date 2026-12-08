@@ -6902,13 +6902,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelSignInKey => '公私钥登录';
 
   @override
-  String get panelSignInKeyNote => '二档 · 私钥只在这台 Mac 上';
+  String get panelSignInKeyNote => '二档 · 私钥存在这台 Mac 的钥匙串里';
 
   @override
   String get panelSignInHardware => '硬件指纹';
 
   @override
-  String get panelSignInHardwareNote => '三档 · 改动要按指纹';
+  String get panelSignInHardwareNote => '三档 · 改动要按指纹或输这台 Mac 的登录密码';
 
   @override
   String get panelSignInPasswordFooter =>
@@ -6920,7 +6920,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelSignInHardwareFooter =>
-      '三档：查看照样用公私钥，不打扰；改线路、访客、账号要按指纹，按一次管 5 分钟。改动用的私钥锁在这台 Mac 的安全芯片里，复制不出来。';
+      '三档：查看照样用公私钥，不打扰；改线路、访客、账号要按指纹或输这台 Mac 的登录密码，确认一次管 5 分钟。改动用的私钥锁在这台 Mac 的安全芯片里，复制不出来。';
 
   @override
   String get panelSignInNoHardware => '这台 Mac 没有安全芯片，不能开硬件指纹。';
@@ -6929,12 +6929,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelSignInChanged => '登录方式已更改';
 
   @override
+  String get panelSignInOldKeysLeft => '登录方式已更改，但面板上还留着这台设备的旧钥匙，到「账号与安全」里删掉它们。';
+
+  @override
+  String get panelSignInNotPairingToken =>
+      '这个令牌不是配对用的，不能换成钥匙。请重新运行部署程序配对这台服务器，或在「账号与安全」里用密码登录，用那里生成的连接码重新配对。';
+
+  @override
   String panelSignInTouchIdReason(Object name) {
     return '修改 $name 的设置';
   }
 
   @override
-  String get panelSignInReadOnly => '这次登录只能查看，改动要按指纹';
+  String get panelSignInReadOnly => '这次登录只能查看，改动要按指纹或输这台 Mac 的登录密码';
+
+  @override
+  String get panelKeyRejected =>
+      '面板不再接受这台设备的登录钥匙，可能已在别处被删掉。在「账号与安全」里用密码登录即可改回密码登录，也可以重新配对这台服务器。';
 
   @override
   String get loginKeyCancelled => '已取消指纹确认';
@@ -6957,7 +6968,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelAccountKeySignInNote => '这台服务器用这台 Mac 的公私钥登录，不用输密码。';
 
   @override
-  String get panelAccountTouchIdSignInNote => '「账号与安全」要按指纹，按一次管 5 分钟。';
+  String get panelAccountTouchIdSignInNote =>
+      '「账号与安全」要按指纹或输这台 Mac 的登录密码，确认一次管 5 分钟。';
 
   @override
   String get panelAccountKeySessionNote => '已用这台 Mac 的公私钥登录。';

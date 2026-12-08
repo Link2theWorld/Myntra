@@ -7103,13 +7103,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelSignInKey => '키 쌍';
 
   @override
-  String get panelSignInKeyNote => '2단계 · 개인 키는 이 Mac을 벗어나지 않음';
+  String get panelSignInKeyNote => '2단계 · 개인 키는 이 Mac 키체인에 보관';
 
   @override
   String get panelSignInHardware => '변경 시 Touch ID';
 
   @override
-  String get panelSignInHardwareNote => '3단계 · 변경에는 Touch ID 필요';
+  String get panelSignInHardwareNote => '3단계 · 변경에는 Touch ID나 이 Mac 로그인 암호 필요';
 
   @override
   String get panelSignInPasswordFooter =>
@@ -7121,7 +7121,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get panelSignInHardwareFooter =>
-      '3단계: 보기는 여전히 키 쌍으로 자동 로그인합니다. 라인, 방문자, 계정을 바꾸려면 Touch ID가 필요하며 한 번에 5분간 유효합니다. 변경용 키는 이 Mac의 Secure Enclave에 있어 밖으로 복사할 수 없습니다.';
+      '3단계: 보기는 여전히 키 쌍으로 자동 로그인합니다. 라인, 방문자, 계정을 바꾸려면 Touch ID나 이 Mac 로그인 암호가 필요하며 한 번 확인하면 5분간 유효합니다. 변경용 키는 이 Mac의 Secure Enclave에 있어 밖으로 복사할 수 없습니다.';
 
   @override
   String get panelSignInNoHardware =>
@@ -7131,13 +7131,25 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelSignInChanged => '로그인 방식을 바꿨습니다';
 
   @override
+  String get panelSignInOldKeysLeft =>
+      '로그인 방식을 바꿨지만 이 기기의 이전 키가 아직 패널에 남아 있습니다. 계정 및 보안에서 제거하세요.';
+
+  @override
+  String get panelSignInNotPairingToken =>
+      '이 토큰은 페어링용이 아니어서 키로 교환할 수 없습니다. 배포 프로그램으로 서버를 다시 페어링하거나, 계정 및 보안에 비밀번호로 로그인한 뒤 그곳에서 만든 연결 코드로 다시 페어링하세요.';
+
+  @override
   String panelSignInTouchIdReason(Object name) {
     return '$name 설정 변경';
   }
 
   @override
   String get panelSignInReadOnly =>
-      '이 로그인은 보기만 할 수 있습니다. 변경하려면 Touch ID가 필요합니다';
+      '이 로그인은 보기만 할 수 있습니다. 변경하려면 Touch ID나 이 Mac 로그인 암호가 필요합니다';
+
+  @override
+  String get panelKeyRejected =>
+      '패널이 이 기기의 로그인 키를 더 이상 받지 않습니다. 다른 곳에서 제거되었을 수 있습니다. 계정 및 보안에 비밀번호로 로그인하면 비밀번호 로그인으로 돌아가며, 서버를 다시 페어링할 수도 있습니다.';
 
   @override
   String get loginKeyCancelled => 'Touch ID를 취소했습니다';
@@ -7162,7 +7174,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get panelAccountTouchIdSignInNote =>
-      '계정 및 보안에는 Touch ID가 필요하며 한 번에 5분간 유효합니다.';
+      '계정 및 보안에는 Touch ID나 이 Mac 로그인 암호가 필요하며 한 번 확인하면 5분간 유효합니다.';
 
   @override
   String get panelAccountKeySessionNote => '이 Mac의 키 쌍으로 로그인했습니다.';

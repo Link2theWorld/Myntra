@@ -7394,13 +7394,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get panelSignInKeyNote =>
-      'Level 2 · the private key never leaves this Mac';
+      'Level 2 · the private key is kept in this Mac\'s keychain';
 
   @override
   String get panelSignInHardware => 'Touch ID for changes';
 
   @override
-  String get panelSignInHardwareNote => 'Level 3 · changes need Touch ID';
+  String get panelSignInHardwareNote =>
+      'Level 3 · changes need Touch ID or this Mac\'s login password';
 
   @override
   String get panelSignInPasswordFooter =>
@@ -7412,7 +7413,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get panelSignInHardwareFooter =>
-      'Level 3: viewing still signs in by itself with the key pair. Changes to lines, visitors or the account need Touch ID, and one touch lasts 5 minutes. The key for changes lives in this Mac\'s Secure Enclave and cannot be copied out.';
+      'Level 3: viewing still signs in by itself with the key pair. Changes to lines, visitors or the account need Touch ID or this Mac\'s login password, and one confirmation lasts 5 minutes. The key for changes lives in this Mac\'s Secure Enclave and cannot be copied out.';
 
   @override
   String get panelSignInNoHardware =>
@@ -7422,13 +7423,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get panelSignInChanged => 'Sign-in changed';
 
   @override
+  String get panelSignInOldKeysLeft =>
+      'Sign-in changed, but this device\'s old keys are still on the panel. Remove them in Account & security.';
+
+  @override
+  String get panelSignInNotPairingToken =>
+      'This token was not made for pairing, so it cannot be traded for keys. Pair the server again with the deployer, or sign in with the password in Account & security and pair again with a connection code made there.';
+
+  @override
   String panelSignInTouchIdReason(Object name) {
     return 'change settings on $name';
   }
 
   @override
   String get panelSignInReadOnly =>
-      'This sign-in may only view; changes need Touch ID';
+      'This sign-in may only view; changes need Touch ID or this Mac\'s login password';
+
+  @override
+  String get panelKeyRejected =>
+      'The panel no longer accepts this device\'s login key; it may have been removed elsewhere. Sign in with the password in Account & security to go back to password sign-in, or pair the server again.';
 
   @override
   String get loginKeyCancelled => 'Touch ID was cancelled';
@@ -7453,7 +7466,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get panelAccountTouchIdSignInNote =>
-      'Account & security needs Touch ID; one touch lasts 5 minutes.';
+      'Account & security needs Touch ID or this Mac\'s login password; one confirmation lasts 5 minutes.';
 
   @override
   String get panelAccountKeySessionNote =>
