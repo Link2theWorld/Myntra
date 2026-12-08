@@ -197,8 +197,41 @@ class PanelServerView extends ConsumerWidget {
               ),
             ),
     );
-    return PanelBackdrop(child: scaffold);
+    return PanelBackdrop(
+      child: _OverviewPolling(serverId: serverId, child: scaffold),
+    );
   }
+}
+
+/// A failed panel is left to the retry button, lest its error page blink.
+class _OverviewPolling extends ConsumerStatefulWidget {
+  const _OverviewPolling({required this.serverId, required this.child});
+
+  final String serverId;
+  final Widget child;
+
+  @override
+  ConsumerState<_OverviewPolling> createState() => _OverviewPollingState();
+}
+
+class _OverviewPollingState extends ConsumerState<_OverviewPolling>
+    with WidgetsBindingObserver, ActivePollingMixin<_OverviewPolling> {
+  @override
+  Duration get pollInterval => const Duration(seconds: 30);
+
+  @override
+  Future<void> poll(PollGuard isCurrent) async {
+    final id = widget.serverId;
+    if (!ref.read(panelOverviewProvider(id)).hasError) {
+      panelAskAgain(ref, id, [
+        panelOverviewProvider(id),
+        panelHostHealthProvider(id),
+      ]);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 const _sshKeyGuideUrl = 'https://fand.dev/go/mintyx-ssh-key';

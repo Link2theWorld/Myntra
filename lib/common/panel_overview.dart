@@ -6,6 +6,8 @@ const panelRestartsOften = 3;
 
 const _hostKinds = {'disk', 'memory', 'load'};
 
+const _shownReasons = 2;
+
 enum PanelServerIssueKind {
   unreachable,
   xrayMissing,
@@ -31,6 +33,11 @@ class PanelServerIssue {
   final Object? error;
 }
 
+typedef PanelServerFindings = ({
+  List<PanelServerIssue> issues,
+  List<PanelHostIssue> warnings,
+});
+
 const _verdicts = [
   (PanelServerIssueKind.ipBlocked, 'ip_blocked'),
   (PanelServerIssueKind.portBlocked, 'port_blocked'),
@@ -42,14 +49,19 @@ List<PanelHostIssue> _hostIssues(PanelHostHealth? host, String level) => [
     if (issue.level == level && _hostKinds.contains(issue.kind)) issue,
 ];
 
-List<PanelServerIssue> panelServerIssues({
+PanelServerFindings panelServerFindings({
   Object? error,
   PanelEngine? engine,
   PanelReachStatus? reach,
   PanelHostHealth? host,
 }) {
   if (error != null) {
-    return [PanelServerIssue(PanelServerIssueKind.unreachable, error: error)];
+    return (
+      issues: [
+        PanelServerIssue(PanelServerIssueKind.unreachable, error: error),
+      ],
+      warnings: const [],
+    );
   }
   // A check turned off keeps its last verdicts.
   final targets = reach != null && reach.enabled && reach.configured
@@ -76,11 +88,13 @@ List<PanelServerIssue> panelServerIssues({
     if (danger.isNotEmpty)
       PanelServerIssue(PanelServerIssueKind.hostDanger, host: danger),
   ];
-  return issues.take(2).toList();
+  return (
+    issues: issues.take(_shownReasons).toList(),
+    warnings: issues.length > _shownReasons
+        ? const []
+        : _hostIssues(host, 'warn'),
+  );
 }
-
-List<PanelHostIssue> panelHostWarnings(PanelHostHealth? host) =>
-    _hostIssues(host, 'warn');
 
 typedef PanelServerGroup = ({String name, List<PanelServer> servers});
 

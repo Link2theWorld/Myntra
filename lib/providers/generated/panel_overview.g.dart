@@ -92,25 +92,15 @@ final class PanelHostHealthFamily extends $Family
   String toString() => r'panelHostHealthProvider';
 }
 
-/// Null until the panel first answers or fails to. A reload keeps the last
-/// result, so a row never blinks while it is asked again.
+/// Waits for every answer, or a failure, keeping the last report meanwhile.
 
-@ProviderFor(panelServerCheck)
+@ProviderFor(PanelServerCheck)
 final panelServerCheckProvider = PanelServerCheckFamily._();
 
-/// Null until the panel first answers or fails to. A reload keeps the last
-/// result, so a row never blinks while it is asked again.
-
+/// Waits for every answer, or a failure, keeping the last report meanwhile.
 final class PanelServerCheckProvider
-    extends
-        $FunctionalProvider<
-          PanelServerCheck?,
-          PanelServerCheck?,
-          PanelServerCheck?
-        >
-    with $Provider<PanelServerCheck?> {
-  /// Null until the panel first answers or fails to. A reload keeps the last
-  /// result, so a row never blinks while it is asked again.
+    extends $NotifierProvider<PanelServerCheck, PanelServerReport?> {
+  /// Waits for every answer, or a failure, keeping the last report meanwhile.
   PanelServerCheckProvider._({
     required PanelServerCheckFamily super.from,
     required String super.argument,
@@ -134,21 +124,13 @@ final class PanelServerCheckProvider
 
   @$internal
   @override
-  $ProviderElement<PanelServerCheck?> $createElement(
-    $ProviderPointer pointer,
-  ) => $ProviderElement(pointer);
-
-  @override
-  PanelServerCheck? create(Ref ref) {
-    final argument = this.argument as String;
-    return panelServerCheck(ref, argument);
-  }
+  PanelServerCheck create() => PanelServerCheck();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(PanelServerCheck? value) {
+  Override overrideWithValue(PanelServerReport? value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<PanelServerCheck?>(value),
+      providerOverride: $SyncValueProvider<PanelServerReport?>(value),
     );
   }
 
@@ -163,13 +145,19 @@ final class PanelServerCheckProvider
   }
 }
 
-String _$panelServerCheckHash() => r'a21f93c826e3e82a64a7e78fd3292c70997078fb';
+String _$panelServerCheckHash() => r'763bf2245b7ab2aee97e32ef6b62d327310ce33a';
 
-/// Null until the panel first answers or fails to. A reload keeps the last
-/// result, so a row never blinks while it is asked again.
+/// Waits for every answer, or a failure, keeping the last report meanwhile.
 
 final class PanelServerCheckFamily extends $Family
-    with $FunctionalFamilyOverride<PanelServerCheck?, String> {
+    with
+        $ClassFamilyOverride<
+          PanelServerCheck,
+          PanelServerReport?,
+          PanelServerReport?,
+          PanelServerReport?,
+          String
+        > {
   PanelServerCheckFamily._()
     : super(
         retry: null,
@@ -179,14 +167,36 @@ final class PanelServerCheckFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// Null until the panel first answers or fails to. A reload keeps the last
-  /// result, so a row never blinks while it is asked again.
+  /// Waits for every answer, or a failure, keeping the last report meanwhile.
 
   PanelServerCheckProvider call(String id) =>
       PanelServerCheckProvider._(argument: id, from: this);
 
   @override
   String toString() => r'panelServerCheckProvider';
+}
+
+/// Waits for every answer, or a failure, keeping the last report meanwhile.
+
+abstract class _$PanelServerCheck extends $Notifier<PanelServerReport?> {
+  late final _$args = ref.$arg as String;
+  String get id => _$args;
+
+  PanelServerReport? build(String id);
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<PanelServerReport?, PanelServerReport?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<PanelServerReport?, PanelServerReport?>,
+              PanelServerReport?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, () => build(_$args));
+  }
 }
 
 @ProviderFor(panelServersSummary)

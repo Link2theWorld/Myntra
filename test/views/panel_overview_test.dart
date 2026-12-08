@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -45,6 +45,10 @@ const _frankfurt = PanelServer(
 const _servers = [_tokyo, _osaka, _frankfurt];
 const _size = Size(900, 1400);
 const _gib = 1024 * 1024 * 1024;
+final _timeout = DioException(
+  requestOptions: RequestOptions(),
+  type: DioExceptionType.connectionTimeout,
+);
 
 bool _isRed(WidgetTester tester, String name) => tester
     .widget<Card>(
@@ -289,62 +293,86 @@ void main() {
     expect(find.text(summary(ok: 3)), findsOneWidget);
   });
 
-  testWidgets('a server that does not answer says so in red while the others '
-      'are asked again every 30 seconds, and is opened anew once it can '
-      'be', (tester) async {
-    panels.failures['Osaka'] = const PanelException(
-      status: 401,
-      code: 'unauthorized',
-    );
-    store.secrets.remove(_frankfurt.id);
+  testWidgets('a server that stops answering holds up no other row, which '
+      'are asked again every 30 seconds; it turns red as unreachable once it '
+      'times out, and back once it answers', (tester) async {
     await pumpProfiles(tester);
     final l = currentAppLocalizations;
-
-    expect(_isRed(tester, 'Osaka'), isTrue);
-    expect(
-      find.text('${l.panelUnreachable} · ${l.panelUnauthorized}'),
-      findsOneWidget,
-    );
-    expect(_isRed(tester, 'Frankfurt'), isTrue);
-    expect(
-      find.text('${l.panelUnreachable} · ${l.panelTokenMissing}'),
-      findsOneWidget,
-    );
-    expect(find.text(summary(ok: 1, attention: 2)), findsOneWidget);
-
-    final (tokyo, osaka) = (asked('Tokyo', 'status'), asked('Osaka', 'status'));
-    panels.statuses['Tokyo'] = const PanelStatus(
-      lineCount: 7,
+    final unreachable =
+        '${l.panelUnreachable} · ${userFacingErrorMessage(_timeout, l)}';
+    PanelStatus lines(int count) => PanelStatus(
+      lineCount: count,
       clientCount: 1,
       activeClientCount: 1,
       totalUp: 0,
       totalDown: 0,
+    );
+    expect(find.text(summary(ok: 3)), findsOneWidget);
+
+    final hang = panels.gates['Osaka'] = Completer<void>();
+    panels
+      ..failures['Osaka'] = _timeout
+      ..statuses['Tokyo'] = lines(7)
+      ..statuses['Frankfurt'] = lines(9);
+    final (tokyo, osaka, frankfurt) = (
+      asked('Tokyo', 'status'),
+      asked('Osaka', 'status'),
+      asked('Frankfurt', 'status'),
     );
     await tester.pump(const Duration(seconds: 30));
     await tester.pumpAndSettle();
 
     expect(asked('Tokyo', 'status'), tokyo + 1);
     expect(asked('Osaka', 'status'), osaka + 1);
+    expect(asked('Frankfurt', 'status'), frankfurt + 1);
     expect(find.textContaining(l.panelLinesCount(7)), findsOneWidget);
-    expect(
-      find.text('${l.panelUnreachable} · ${l.panelUnauthorized}'),
-      findsOneWidget,
-    );
+    expect(find.textContaining(l.panelLinesCount(9)), findsOneWidget);
+    expect(_isRed(tester, 'Osaka'), isFalse);
+    expect(find.text(summary(ok: 3)), findsOneWidget);
+
+    hang.complete();
+    panels.gates.remove('Osaka');
+    await tester.pumpAndSettle();
+
+    expect(_isRed(tester, 'Osaka'), isTrue);
+    expect(find.text(unreachable), findsOneWidget);
+    expect(find.text(summary(ok: 2, attention: 1)), findsOneWidget);
+
+    panels.statuses['Tokyo'] = lines(8);
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+
+    expect(asked('Osaka', 'status'), osaka + 2);
+    expect(find.textContaining(l.panelLinesCount(8)), findsOneWidget);
+    expect(find.text(unreachable), findsOneWidget);
 
     panels.failures.remove('Osaka');
-    store.secrets[_frankfurt.id] = fakePanelToken;
     await tester.pump(const Duration(seconds: 30));
     await tester.pumpAndSettle();
 
     expect(_isRed(tester, 'Osaka'), isFalse);
-    expect(_isRed(tester, 'Frankfurt'), isFalse);
     expect(find.textContaining(l.panelUnreachable), findsNothing);
     expect(find.text(summary(ok: 3)), findsOneWidget);
   });
 
-  testWidgets('servers are asked again only while the list is in view', (
-    tester,
-  ) async {
+  testWidgets('a server whose panel could not be opened is opened anew once '
+      'it can be', (tester) async {
+    store.secrets.remove(_frankfurt.id);
+    await pumpProfiles(tester);
+
+    expect(_isRed(tester, 'Frankfurt'), isTrue);
+    expect(find.text(summary(ok: 2, attention: 1)), findsOneWidget);
+
+    store.secrets[_frankfurt.id] = fakePanelToken;
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+
+    expect(_isRed(tester, 'Frankfurt'), isFalse);
+    expect(find.text(summary(ok: 3)), findsOneWidget);
+  });
+
+  testWidgets('servers are asked again only while the list is in view, and '
+      'at once when it comes back into view', (tester) async {
     await pumpProfiles(tester);
 
     await tester.tap(find.text('Tokyo'));
@@ -358,10 +386,24 @@ void main() {
 
     Navigator.of(tester.element(find.byType(PanelServerView))).pop();
     await tester.pumpAndSettle();
-    await tester.pump(const Duration(seconds: 30));
+
+    expect(asked('Osaka', 'status'), osaka + 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump(const Duration(seconds: 60));
     await tester.pumpAndSettle();
 
     expect(asked('Osaka', 'status'), osaka + 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(asked('Osaka', 'status'), osaka + 2);
+
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+
+    expect(asked('Osaka', 'status'), osaka + 3);
   });
 
   testWidgets('a row spins only until its server first answers, not while '
@@ -507,6 +549,47 @@ void main() {
     expect(find.text(l.panelHost), findsNothing);
   });
 
+  testWidgets('a server page asks again for its overview and host every 30 '
+      'seconds, marking readings the host gave none of, but leaves a panel '
+      'that could not be reached to a retry', (tester) async {
+    panels
+      ..hostHealths['Tokyo'] = const PanelHostHealth(
+        level: 'danger',
+        issues: [PanelHostIssue(kind: 'disk', level: 'danger', target: '/')],
+      )
+      ..failures['Osaka'] = _timeout;
+    await pumpProfiles(tester);
+    final l = currentAppLocalizations;
+
+    await tester.tap(find.text('Tokyo'));
+    await tester.pumpAndSettle();
+    expect(find.text(l.panelHostDiskFullHint), findsOneWidget);
+
+    panels
+      ..hostHealths['Tokyo'] = const PanelHostHealth(cpus: 2)
+      ..engines['Tokyo'] = const PanelEngine(
+        binaryFound: true,
+        version: '25.10.15',
+      );
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l.panelHostDiskFullHint), findsNothing);
+    expect(find.text(l.panelHostUnavailable), findsNWidgets(4));
+    expect(find.text('${l.xrayStopped} · 25.10.15'), findsOneWidget);
+
+    Navigator.of(tester.element(find.byType(PanelServerView))).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Osaka'));
+    await tester.pumpAndSettle();
+    final status = asked('Osaka', 'status');
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l.panelUnreachable), findsOneWidget);
+    expect(asked('Osaka', 'status'), status);
+  });
+
   group('all visitors', () {
     Finder onPage(Finder finder) => find.descendant(
       of: find.byType(PanelAllVisitorsView),
@@ -528,7 +611,9 @@ void main() {
 
     testWidgets('lists the visitors of every server, the most recently active '
         'first and the idle last, sorts by usage, filters by group or server, '
-        'and opens one', (tester) async {
+        'opens one, and asks every server again on the way back', (
+      tester,
+    ) async {
       final now = DateTime.now();
       panels
         ..visitorLists['Tokyo'] = [
@@ -606,6 +691,12 @@ void main() {
 
       expect(find.byType(PanelVisitorView), findsOneWidget);
       expect(find.text('Bob'), findsWidgets);
+
+      final visitors = asked('Tokyo', 'visitors');
+      Navigator.of(tester.element(find.byType(PanelVisitorView))).pop();
+      await tester.pumpAndSettle();
+
+      expect(asked('Tokyo', 'visitors'), visitors + 1);
     });
 
     testWidgets('names a server still loading or not answering, and asks '
@@ -614,10 +705,7 @@ void main() {
         ..visitorLists['Tokyo'] = const [PanelVisitor(id: 1, name: 'Alice')]
         ..visitorLists['Osaka'] = const [PanelVisitor(id: 3, name: 'Bob')]
         ..visitorLists['Frankfurt'] = const [PanelVisitor(id: 4, name: 'Carol')]
-        ..failures['Osaka'] = const PanelException(
-          status: 401,
-          code: 'unauthorized',
-        );
+        ..failures['Osaka'] = _timeout;
       await pumpProfiles(tester);
       final l = currentAppLocalizations;
       final gate = panels.gates['Tokyo'] = Completer<void>();
@@ -639,7 +727,11 @@ void main() {
       );
       expect(onPage(find.text('Osaka')), findsOneWidget);
       expect(
-        onPage(find.text('${l.panelUnreachable} · ${l.panelUnauthorized}')),
+        onPage(
+          find.text(
+            '${l.panelUnreachable} · ${userFacingErrorMessage(_timeout, l)}',
+          ),
+        ),
         findsOneWidget,
       );
       expect(onPage(find.text('Carol')), findsOneWidget);

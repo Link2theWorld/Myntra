@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/common/panel_overview.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
+import 'package:fl_clash/providers/panel_admin.dart';
 import 'package:fl_clash/providers/panel_overview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -96,5 +98,91 @@ void main() {
     again.complete();
     await pumpEventQueue();
     expect(summary.read(), (ok: 2, attention: 0));
+  });
+
+  group('a server with a blocked line', () {
+    const blocked = PanelReachStatus(
+      enabled: true,
+      configured: true,
+      targets: [
+        PanelReachTarget(lineId: 1, lineName: 'L1', verdict: 'port_blocked'),
+      ],
+    );
+    List<PanelServerIssueKind>? kinds() => container
+        .read(panelServerCheckProvider(_osaka.id))
+        ?.issues
+        .map((issue) => issue.kind)
+        .toList();
+
+    test('is asked for all it needs at once, and counts only once every '
+        'answer is in', () async {
+      panels.reachStatuses['Osaka'] = blocked;
+      final held = panels.gates['Osaka'] = Completer<void>();
+      final summary = container.listen(panelServersSummaryProvider, (_, _) {});
+      addTearDown(summary.close);
+      await pumpEventQueue();
+
+      expect(
+        panels.requests,
+        containsAll([
+          'Osaka status',
+          'Osaka engine',
+          'Osaka reachStatus',
+          'Osaka hostHealth',
+        ]),
+      );
+
+      final reach = panels.gates['Osaka reachStatus'] = Completer<void>();
+      panels.gates.remove('Osaka');
+      held.complete();
+      await pumpEventQueue();
+
+      expect(kinds(), isNull);
+      expect(summary.read(), (ok: 1, attention: 0));
+
+      reach.complete();
+      await pumpEventQueue();
+      expect(kinds(), [PanelServerIssueKind.portBlocked]);
+      expect(summary.read(), (ok: 1, attention: 1));
+    });
+
+    test('back from not answering says so until every answer is in, never '
+        'passing for fine', () async {
+      panels
+        ..reachStatuses['Osaka'] = blocked
+        ..failures['Osaka'] = DioException(
+          requestOptions: RequestOptions(),
+          type: DioExceptionType.connectionTimeout,
+        );
+      final seen = <({int ok, int attention})>[];
+      final summary = container.listen(
+        panelServersSummaryProvider,
+        (_, next) => seen.add(next),
+      );
+      addTearDown(summary.close);
+      await pumpEventQueue();
+      expect(kinds(), [PanelServerIssueKind.unreachable]);
+
+      panels.failures.remove('Osaka');
+      final reach = panels.gates['Osaka reachStatus'] = Completer<void>();
+      final answered = panels.calls.length;
+      container
+        ..invalidate(panelOverviewProvider(_osaka.id))
+        ..invalidate(panelReachStatusProvider(_osaka.id))
+        ..invalidate(panelHostHealthProvider(_osaka.id));
+      await pumpEventQueue();
+
+      expect(
+        panels.calls.skip(answered),
+        unorderedEquals(['status', 'engine', 'hostHealth']),
+      );
+      expect(kinds(), [PanelServerIssueKind.unreachable]);
+
+      reach.complete();
+      await pumpEventQueue();
+      expect(kinds(), [PanelServerIssueKind.portBlocked]);
+      expect(seen, isNot(contains((ok: 2, attention: 0))));
+      expect(summary.read(), (ok: 1, attention: 1));
+    });
   });
 }

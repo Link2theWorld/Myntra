@@ -8,6 +8,12 @@ List<PanelServerIssueKind> _kinds(List<PanelServerIssue> issues) => [
   for (final issue in issues) issue.kind,
 ];
 
+List<PanelServerIssue> _issues({
+  PanelEngine? engine,
+  PanelReachStatus? reach,
+  PanelHostHealth? host,
+}) => panelServerFindings(engine: engine, reach: reach, host: host).issues;
+
 PanelReachStatus _reach(
   List<PanelReachTarget> targets, {
   bool enabled = true,
@@ -47,43 +53,44 @@ PanelServerVisitor _visitor(
 void main() {
   group('a server needs attention', () {
     test('not while Xray runs, its lines get through and its host is fine', () {
-      expect(
-        panelServerIssues(
-          engine: _running,
-          reach: _reach([_line(1, 'Tokyo REALITY', 'ok')]),
-          host: _host(const [_memoryLow]),
-        ),
-        isEmpty,
+      final findings = panelServerFindings(
+        engine: _running,
+        reach: _reach([_line(1, 'Tokyo REALITY', 'ok')]),
+        host: _host(const [_memoryLow]),
       );
+
+      expect(findings.issues, isEmpty);
+      expect(findings.warnings, [_memoryLow]);
     });
 
     test('when its panel does not answer, and for nothing else then', () {
       final error = Exception('offline');
-      final issues = panelServerIssues(
+      final findings = panelServerFindings(
         error: error,
         engine: const PanelEngine(),
-        host: _host(const [_diskFull]),
+        host: _host(const [_diskFull, _memoryLow]),
       );
 
-      expect(_kinds(issues), [PanelServerIssueKind.unreachable]);
-      expect(issues.single.error, error);
+      expect(_kinds(findings.issues), [PanelServerIssueKind.unreachable]);
+      expect(findings.issues.single.error, error);
+      expect(findings.warnings, isEmpty);
     });
 
     test('when Xray is stopped, missing or keeps restarting', () {
       expect(
         _kinds(
-          panelServerIssues(
+          _issues(
             engine: const PanelEngine(binaryFound: true, recentRestarts: 2),
           ),
         ),
         [PanelServerIssueKind.xrayStopped],
       );
-      expect(_kinds(panelServerIssues(engine: const PanelEngine())), [
+      expect(_kinds(_issues(engine: const PanelEngine())), [
         PanelServerIssueKind.xrayMissing,
       ]);
       expect(
         _kinds(
-          panelServerIssues(
+          _issues(
             engine: _running.copyWith(recentRestarts: panelRestartsOften),
           ),
         ),
@@ -93,7 +100,7 @@ void main() {
 
     test('naming the lines of each confirmed verdict, worst first, at most '
         'two reasons', () {
-      final issues = panelServerIssues(
+      final issues = _issues(
         engine: _running,
         reach: _reach([
           _line(1, 'Tokyo REALITY', 'down'),
@@ -121,48 +128,58 @@ void main() {
       final blocked = [_line(1, 'Tokyo REALITY', 'port_blocked')];
 
       expect(
-        panelServerIssues(
-          engine: _running,
-          reach: _reach(blocked, enabled: false),
-        ),
+        _issues(engine: _running, reach: _reach(blocked, enabled: false)),
         isEmpty,
       );
       expect(
-        panelServerIssues(
-          engine: _running,
-          reach: _reach(blocked, configured: false),
-        ),
+        _issues(engine: _running, reach: _reach(blocked, configured: false)),
         isEmpty,
       );
     });
 
     test('when a host reading passes the danger line; a warning alone and '
         'kinds this app does not know are no reason', () {
-      final issues = panelServerIssues(
+      final findings = panelServerFindings(
         engine: _running.copyWith(recentRestarts: 5),
         host: _host(const [
           _memoryLow,
           _diskFull,
           PanelHostIssue(kind: 'inodes', level: 'danger'),
+          PanelHostIssue(kind: 'inodes', level: 'warn'),
         ]),
       );
 
-      expect(_kinds(issues), [
+      expect(_kinds(findings.issues), [
         PanelServerIssueKind.xrayRestarting,
         PanelServerIssueKind.hostDanger,
       ]);
-      expect(issues[1].host, [_diskFull]);
-      expect(
-        panelHostWarnings(
-          _host(const [
-            _memoryLow,
-            _diskFull,
-            PanelHostIssue(kind: 'inodes', level: 'warn'),
-          ]),
-        ),
-        [_memoryLow],
+      expect(findings.issues[1].host, [_diskFull]);
+      expect(findings.warnings, [_memoryLow]);
+      expect(panelServerFindings(engine: _running).warnings, isEmpty);
+    });
+
+    test('with a host warning only when no reason is left out, lest a lesser '
+        'note show while a worse reason does not', () {
+      final cut = panelServerFindings(
+        engine: const PanelEngine(binaryFound: true),
+        reach: _reach([_line(1, 'Tokyo REALITY', 'port_blocked')]),
+        host: _host(const [_diskFull, _memoryLow]),
       );
-      expect(panelHostWarnings(null), isEmpty);
+      final whole = panelServerFindings(
+        engine: const PanelEngine(binaryFound: true),
+        host: _host(const [_diskFull, _memoryLow]),
+      );
+
+      expect(_kinds(cut.issues), [
+        PanelServerIssueKind.xrayStopped,
+        PanelServerIssueKind.portBlocked,
+      ]);
+      expect(cut.warnings, isEmpty);
+      expect(_kinds(whole.issues), [
+        PanelServerIssueKind.xrayStopped,
+        PanelServerIssueKind.hostDanger,
+      ]);
+      expect(whole.warnings, [_memoryLow]);
     });
   });
 

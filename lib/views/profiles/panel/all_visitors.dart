@@ -26,7 +26,7 @@ String panelLastActiveLabel(BuildContext context, PanelVisitor visitor) {
 }
 
 /// Every server's visitors on one read-only page; each server's list is
-/// asked again every 30 seconds while the page is in view.
+/// asked again as the page comes into view and every 30 seconds while it stays.
 class PanelAllVisitorsView extends ConsumerStatefulWidget {
   const PanelAllVisitorsView({super.key});
 
@@ -44,9 +44,6 @@ class _PanelAllVisitorsViewState extends ConsumerState<PanelAllVisitorsView>
 
   @override
   Duration get pollInterval => const Duration(seconds: 30);
-
-  @override
-  bool get pollOnStart => false;
 
   @override
   Future<void> poll(PollGuard isCurrent) async => _askAgain();

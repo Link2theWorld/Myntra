@@ -119,7 +119,7 @@ class FakePanels {
 
   final requests = <String>[];
 
-  /// Holds a server's answers, by name, until its completer completes.
+  /// Holds a server's answers, by name or as `<name> <call>`, until completed.
   final gates = <String, Completer<void>>{};
 
   /// The body of each change, by the call it was recorded under.
@@ -191,8 +191,10 @@ class FakePanelApi extends Fake implements PanelApi {
   String get url => server.isSsh ? 'http://${server.panelAddress}' : server.url;
 
   Future<T> _answer<T>(String call, T Function() value) async {
-    _panels.requests.add('${server.name} $call');
+    final request = '${server.name} $call';
+    _panels.requests.add(request);
     if (_panels.gates[server.name] case final gate?) await gate.future;
+    if (_panels.gates[request] case final gate?) await gate.future;
     if (_panels.failures[server.name] case final failure?) throw failure;
     if (server.isSsh) {
       if (server.sshHostKey != fakeSshHostKey) {

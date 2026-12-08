@@ -18,8 +18,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The Mintyx panels under the profiles, in the profiles' columns and by
-/// group. Each panel is asked again every 30 seconds while the list is in
-/// view, none waiting for another.
+/// group. Each panel is asked again as the list comes into view and every 30
+/// seconds while it stays, none waiting for another.
 class PanelServersSliver extends ConsumerStatefulWidget {
   const PanelServersSliver({
     super.key,
@@ -40,9 +40,6 @@ class _PanelServersSliverState extends ConsumerState<PanelServersSliver>
     with WidgetsBindingObserver, ActivePollingMixin<PanelServersSliver> {
   @override
   Duration get pollInterval => const Duration(seconds: 30);
-
-  @override
-  bool get pollOnStart => false;
 
   @override
   Future<void> poll(PollGuard isCurrent) async {
@@ -187,7 +184,7 @@ class PanelServerItem extends ConsumerWidget {
   TextSpan _subtitle(
     AppLocalizations appLocalizations,
     ColorScheme colorScheme,
-    PanelServerCheck check,
+    PanelServerReport check,
   ) {
     final warning = TextStyle(color: colorScheme.warning);
     final warnings = [

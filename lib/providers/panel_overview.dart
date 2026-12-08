@@ -23,10 +23,8 @@ Future<PanelHostHealth?> panelHostHealth(Ref ref, String id) async {
   }
 }
 
-/// A server as the list shows it: [overview] is null while the panel does
-/// not answer, and any of [issues] turns its row red.
-class PanelServerCheck {
-  const PanelServerCheck({
+class PanelServerReport {
+  const PanelServerReport({
     this.overview,
     this.issues = const [],
     this.warnings = const [],
@@ -39,28 +37,37 @@ class PanelServerCheck {
   bool get needsAttention => issues.isNotEmpty;
 }
 
-/// Null until the panel first answers or fails to. A reload keeps the last
-/// result, so a row never blinks while it is asked again.
+bool _answered(AsyncValue<Object?> answer) =>
+    answer.hasValue || (answer.hasError && !answer.isLoading);
+
+/// Waits for every answer, or a failure, keeping the last report meanwhile.
 @riverpod
-PanelServerCheck? panelServerCheck(Ref ref, String id) {
-  final overview = ref.watch(panelOverviewProvider(id));
-  if (overview.error case final error?) {
-    return PanelServerCheck(issues: panelServerIssues(error: error));
-  }
-  final value = overview.value;
-  if (value == null) {
-    return null;
-  }
-  final host = ref.watch(panelHostHealthProvider(id)).value;
-  return PanelServerCheck(
-    overview: value,
-    issues: panelServerIssues(
+class PanelServerCheck extends _$PanelServerCheck {
+  @override
+  PanelServerReport? build(String id) {
+    final overview = ref.watch(panelOverviewProvider(id));
+    final reach = ref.watch(panelReachStatusProvider(id));
+    final host = ref.watch(panelHostHealthProvider(id));
+    if (overview.error case final error?) {
+      return PanelServerReport(
+        issues: panelServerFindings(error: error).issues,
+      );
+    }
+    final value = overview.value;
+    if (value == null || !_answered(reach) || !_answered(host)) {
+      return stateOrNull;
+    }
+    final (:issues, :warnings) = panelServerFindings(
       engine: value.engine,
-      reach: ref.watch(panelReachStatusProvider(id)).value,
-      host: host,
-    ),
-    warnings: panelHostWarnings(host),
-  );
+      reach: reach.value,
+      host: host.value,
+    );
+    return PanelServerReport(
+      overview: value,
+      issues: issues,
+      warnings: warnings,
+    );
+  }
 }
 
 @riverpod
