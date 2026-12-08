@@ -20,6 +20,7 @@ abstract class PanelServer with _$PanelServer {
     @Default('') String sshHostKey,
     @Default('') String panelAddress,
     @Default({}) Map<int, int> visitorProfiles,
+    @Default('') String group,
   }) = _PanelServer;
 
   factory PanelServer.fromJson(Map<String, Object?> json) =>
@@ -96,6 +97,7 @@ abstract class PanelEngine with _$PanelEngine {
     @Default(false) bool binaryFound,
     @Default('') String version,
     @Default(0) int restarts,
+    @Default(0) int recentRestarts,
     DateTime? startedAt,
     @Default(0) int pid,
     @Default('') String lastExit,
@@ -292,7 +294,11 @@ abstract class PanelLineSaved with _$PanelLineSaved {
       _PanelLineSaved;
 }
 
+Object? _readReportsLastActive(Map<dynamic, dynamic> json, String key) =>
+    json.containsKey('lastActiveAt');
+
 /// A panel `client`; [disabled] is empty, `manual`, `quota` or `expired`.
+/// A null [lastActiveAt] means never seen only with [reportsLastActive].
 @freezed
 abstract class PanelVisitor with _$PanelVisitor {
   const factory PanelVisitor({
@@ -309,6 +315,10 @@ abstract class PanelVisitor with _$PanelVisitor {
     int? exitId,
     @Default(false) bool hasHy2Secret,
     List<int>? lineIds,
+    DateTime? lastActiveAt,
+    @Default(false)
+    @JsonKey(readValue: _readReportsLastActive, includeToJson: false)
+    bool reportsLastActive,
   }) = _PanelVisitor;
 
   factory PanelVisitor.fromJson(Map<String, Object?> json) =>
@@ -399,6 +409,50 @@ abstract class PanelShare with _$PanelShare {
 
   factory PanelShare.fromJson(Map<String, Object?> json) =>
       _$PanelShareFromJson(json);
+}
+
+@freezed
+abstract class PanelHostDisk with _$PanelHostDisk {
+  const factory PanelHostDisk({
+    @Default('') String mount,
+    @Default(0) int total,
+    @Default(0) int free,
+  }) = _PanelHostDisk;
+
+  factory PanelHostDisk.fromJson(Map<String, Object?> json) =>
+      _$PanelHostDiskFromJson(json);
+}
+
+@freezed
+abstract class PanelHostIssue with _$PanelHostIssue {
+  const factory PanelHostIssue({
+    @Default('') String kind,
+    @Default('ok') String level,
+    @Default('') String target,
+  }) = _PanelHostIssue;
+
+  factory PanelHostIssue.fromJson(Map<String, Object?> json) =>
+      _$PanelHostIssueFromJson(json);
+}
+
+/// GET /api/host/health; a reading the panel could not take is null.
+@freezed
+abstract class PanelHostHealth with _$PanelHostHealth {
+  const factory PanelHostHealth({
+    int? uptimeSec,
+    List<double>? load,
+    int? cpus,
+    int? memTotal,
+    int? memAvailable,
+    int? swapTotal,
+    int? swapFree,
+    @Default([]) List<PanelHostDisk> disks,
+    @Default('ok') String level,
+    @Default([]) List<PanelHostIssue> issues,
+  }) = _PanelHostHealth;
+
+  factory PanelHostHealth.fromJson(Map<String, Object?> json) =>
+      _$PanelHostHealthFromJson(json);
 }
 
 typedef PanelOverview = ({PanelStatus status, PanelEngine engine});

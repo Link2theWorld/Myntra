@@ -4683,6 +4683,145 @@ class AppLocalizationsKo extends AppLocalizations {
   String get xrayStopped => 'Xray 중지됨';
 
   @override
+  String get panelXrayRestartingOften => 'Xray가 자주 재시작됨';
+
+  @override
+  String panelServerLinesIssue(String verdict, String lines) {
+    return '$verdict: $lines';
+  }
+
+  @override
+  String panelServersOk(int count) {
+    return '$count대 정상';
+  }
+
+  @override
+  String panelServersNeedAttention(int count) {
+    return '$count대 확인 필요';
+  }
+
+  @override
+  String get panelUngrouped => '그룹 없음';
+
+  @override
+  String get panelMoveToGroup => '그룹으로 이동';
+
+  @override
+  String get panelNewGroup => '새 그룹…';
+
+  @override
+  String get panelGroupName => '그룹 이름';
+
+  @override
+  String get panelRemoveFromGroup => '그룹에서 빼기';
+
+  @override
+  String get panelAllVisitors => '모든 방문자';
+
+  @override
+  String get panelAllVisitorsEmpty => '방문자가 없습니다';
+
+  @override
+  String get panelAllServers => '모든 서버';
+
+  @override
+  String get panelGroups => '그룹';
+
+  @override
+  String get panelSortLastActive => '최근 활동';
+
+  @override
+  String get panelSortUsage => '사용량';
+
+  @override
+  String panelVisitorLastActive(String time) {
+    return '최근 활동: $time';
+  }
+
+  @override
+  String get panelLastActiveNever => '없음';
+
+  @override
+  String get panelHost => '호스트';
+
+  @override
+  String get panelHostUptime => '가동 시간';
+
+  @override
+  String panelHostUptimeDays(int days, int hours) {
+    return '$days일 $hours시간';
+  }
+
+  @override
+  String panelHostUptimeHours(int hours, int minutes) {
+    return '$hours시간 $minutes분';
+  }
+
+  @override
+  String panelHostUptimeMinutes(int minutes) {
+    return '$minutes분';
+  }
+
+  @override
+  String get panelHostLoad => '부하';
+
+  @override
+  String panelHostCpus(int count) {
+    return '$count코어';
+  }
+
+  @override
+  String get panelHostMemory => '메모리';
+
+  @override
+  String panelHostMemoryValue(String available, String total) {
+    return '사용 가능 $available / 전체 $total';
+  }
+
+  @override
+  String panelHostDisk(String mount) {
+    return '디스크 $mount';
+  }
+
+  @override
+  String get panelHostDisks => '디스크';
+
+  @override
+  String panelHostDiskValue(String free, String total) {
+    return '남은 공간 $free / 전체 $total';
+  }
+
+  @override
+  String get panelHostUnavailable => '읽을 수 없음';
+
+  @override
+  String panelHostDiskFull(String mount) {
+    return '디스크 $mount 거의 가득 참';
+  }
+
+  @override
+  String panelHostDiskLow(String mount) {
+    return '디스크 $mount 공간 부족';
+  }
+
+  @override
+  String get panelHostMemoryOut => '메모리 거의 소진';
+
+  @override
+  String get panelHostMemoryLow => '사용 가능한 메모리 부족';
+
+  @override
+  String get panelHostLoadHigh => '부하 높음';
+
+  @override
+  String get panelHostDiskFullHint =>
+      '디스크가 거의 가득 찼습니다. 서버에서 journalctl --vacuum-size=100M을 실행하면 오래된 로그를 지울 수 있습니다.';
+
+  @override
+  String get panelHostMemoryOutHint =>
+      '메모리가 거의 소진되었습니다. \'앱\'에서 htop을 설치하면 무엇이 메모리를 쓰는지 볼 수 있고, 스왑을 추가해도 도움이 됩니다.';
+
+  @override
   String panelLinesCount(int count) {
     return '라인 $count개';
   }

@@ -8394,6 +8394,228 @@ abstract class AppLocalizations {
   /// **'Xray stopped'**
   String get xrayStopped;
 
+  /// No description provided for @panelXrayRestartingOften.
+  ///
+  /// In en, this message translates to:
+  /// **'Xray keeps restarting'**
+  String get panelXrayRestartingOften;
+
+  /// No description provided for @panelServerLinesIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'{verdict}: {lines}'**
+  String panelServerLinesIssue(String verdict, String lines);
+
+  /// No description provided for @panelServersOk.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} OK'**
+  String panelServersOk(int count);
+
+  /// No description provided for @panelServersNeedAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 needs attention} other{{count} need attention}}'**
+  String panelServersNeedAttention(int count);
+
+  /// No description provided for @panelUngrouped.
+  ///
+  /// In en, this message translates to:
+  /// **'Ungrouped'**
+  String get panelUngrouped;
+
+  /// No description provided for @panelMoveToGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to group'**
+  String get panelMoveToGroup;
+
+  /// No description provided for @panelNewGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'New group…'**
+  String get panelNewGroup;
+
+  /// No description provided for @panelGroupName.
+  ///
+  /// In en, this message translates to:
+  /// **'Group name'**
+  String get panelGroupName;
+
+  /// No description provided for @panelRemoveFromGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from group'**
+  String get panelRemoveFromGroup;
+
+  /// No description provided for @panelAllVisitors.
+  ///
+  /// In en, this message translates to:
+  /// **'All visitors'**
+  String get panelAllVisitors;
+
+  /// No description provided for @panelAllVisitorsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No visitors here'**
+  String get panelAllVisitorsEmpty;
+
+  /// No description provided for @panelAllServers.
+  ///
+  /// In en, this message translates to:
+  /// **'All servers'**
+  String get panelAllServers;
+
+  /// No description provided for @panelGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get panelGroups;
+
+  /// No description provided for @panelSortLastActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Last active'**
+  String get panelSortLastActive;
+
+  /// No description provided for @panelSortUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Data used'**
+  String get panelSortUsage;
+
+  /// No description provided for @panelVisitorLastActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Last active: {time}'**
+  String panelVisitorLastActive(String time);
+
+  /// No description provided for @panelLastActiveNever.
+  ///
+  /// In en, this message translates to:
+  /// **'never'**
+  String get panelLastActiveNever;
+
+  /// No description provided for @panelHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get panelHost;
+
+  /// No description provided for @panelHostUptime.
+  ///
+  /// In en, this message translates to:
+  /// **'Uptime'**
+  String get panelHostUptime;
+
+  /// No description provided for @panelHostUptimeDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} d {hours} h'**
+  String panelHostUptimeDays(int days, int hours);
+
+  /// No description provided for @panelHostUptimeHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String panelHostUptimeHours(int hours, int minutes);
+
+  /// No description provided for @panelHostUptimeMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String panelHostUptimeMinutes(int minutes);
+
+  /// No description provided for @panelHostLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Load'**
+  String get panelHostLoad;
+
+  /// No description provided for @panelHostCpus.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 core} other{{count} cores}}'**
+  String panelHostCpus(int count);
+
+  /// No description provided for @panelHostMemory.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get panelHostMemory;
+
+  /// No description provided for @panelHostMemoryValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{available} available of {total}'**
+  String panelHostMemoryValue(String available, String total);
+
+  /// No description provided for @panelHostDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Disk {mount}'**
+  String panelHostDisk(String mount);
+
+  /// No description provided for @panelHostDisks.
+  ///
+  /// In en, this message translates to:
+  /// **'Disk'**
+  String get panelHostDisks;
+
+  /// No description provided for @panelHostDiskValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{free} free of {total}'**
+  String panelHostDiskValue(String free, String total);
+
+  /// No description provided for @panelHostUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get panelHostUnavailable;
+
+  /// No description provided for @panelHostDiskFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Disk {mount} almost full'**
+  String panelHostDiskFull(String mount);
+
+  /// No description provided for @panelHostDiskLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Disk {mount} running low'**
+  String panelHostDiskLow(String mount);
+
+  /// No description provided for @panelHostMemoryOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory almost used up'**
+  String get panelHostMemoryOut;
+
+  /// No description provided for @panelHostMemoryLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory running low'**
+  String get panelHostMemoryLow;
+
+  /// No description provided for @panelHostLoadHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High load'**
+  String get panelHostLoadHigh;
+
+  /// No description provided for @panelHostDiskFullHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A disk is almost full. Running journalctl --vacuum-size=100M on the server clears old logs.'**
+  String get panelHostDiskFullHint;
+
+  /// No description provided for @panelHostMemoryOutHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory is almost used up. htop from “Apps” shows what is using it; adding swap also helps.'**
+  String get panelHostMemoryOutHint;
+
   /// No description provided for @panelLinesCount.
   ///
   /// In en, this message translates to:

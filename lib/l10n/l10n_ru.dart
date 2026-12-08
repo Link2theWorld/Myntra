@@ -4902,6 +4902,145 @@ class AppLocalizationsRu extends AppLocalizations {
   String get xrayStopped => 'Xray остановлен';
 
   @override
+  String get panelXrayRestartingOften => 'Xray часто перезапускается';
+
+  @override
+  String panelServerLinesIssue(String verdict, String lines) {
+    return '$verdict: $lines';
+  }
+
+  @override
+  String panelServersOk(int count) {
+    return 'В порядке: $count';
+  }
+
+  @override
+  String panelServersNeedAttention(int count) {
+    return 'Требуют внимания: $count';
+  }
+
+  @override
+  String get panelUngrouped => 'Без группы';
+
+  @override
+  String get panelMoveToGroup => 'Переместить в группу';
+
+  @override
+  String get panelNewGroup => 'Новая группа…';
+
+  @override
+  String get panelGroupName => 'Название группы';
+
+  @override
+  String get panelRemoveFromGroup => 'Убрать из группы';
+
+  @override
+  String get panelAllVisitors => 'Все посетители';
+
+  @override
+  String get panelAllVisitorsEmpty => 'Посетителей нет';
+
+  @override
+  String get panelAllServers => 'Все серверы';
+
+  @override
+  String get panelGroups => 'Группы';
+
+  @override
+  String get panelSortLastActive => 'Последняя активность';
+
+  @override
+  String get panelSortUsage => 'Расход трафика';
+
+  @override
+  String panelVisitorLastActive(String time) {
+    return 'Последняя активность: $time';
+  }
+
+  @override
+  String get panelLastActiveNever => 'никогда';
+
+  @override
+  String get panelHost => 'Хост';
+
+  @override
+  String get panelHostUptime => 'Время работы';
+
+  @override
+  String panelHostUptimeDays(int days, int hours) {
+    return '$days д $hours ч';
+  }
+
+  @override
+  String panelHostUptimeHours(int hours, int minutes) {
+    return '$hours ч $minutes мин';
+  }
+
+  @override
+  String panelHostUptimeMinutes(int minutes) {
+    return '$minutes мин';
+  }
+
+  @override
+  String get panelHostLoad => 'Нагрузка';
+
+  @override
+  String panelHostCpus(int count) {
+    return 'ядер: $count';
+  }
+
+  @override
+  String get panelHostMemory => 'Память';
+
+  @override
+  String panelHostMemoryValue(String available, String total) {
+    return 'Доступно $available из $total';
+  }
+
+  @override
+  String panelHostDisk(String mount) {
+    return 'Диск $mount';
+  }
+
+  @override
+  String get panelHostDisks => 'Диск';
+
+  @override
+  String panelHostDiskValue(String free, String total) {
+    return 'Свободно $free из $total';
+  }
+
+  @override
+  String get panelHostUnavailable => 'Нет данных';
+
+  @override
+  String panelHostDiskFull(String mount) {
+    return 'Диск $mount почти заполнен';
+  }
+
+  @override
+  String panelHostDiskLow(String mount) {
+    return 'На диске $mount мало места';
+  }
+
+  @override
+  String get panelHostMemoryOut => 'Память почти закончилась';
+
+  @override
+  String get panelHostMemoryLow => 'Мало свободной памяти';
+
+  @override
+  String get panelHostLoadHigh => 'Высокая нагрузка';
+
+  @override
+  String get panelHostDiskFullHint =>
+      'Диск почти заполнен. Команда journalctl --vacuum-size=100M на сервере удалит старые журналы.';
+
+  @override
+  String get panelHostMemoryOutHint =>
+      'Память почти закончилась. htop из раздела «Приложения» покажет, что её занимает; поможет и добавление swap.';
+
+  @override
   String panelLinesCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

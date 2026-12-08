@@ -1719,6 +1719,149 @@
   "panelRestoreUnreadable": "Part of the server pairings in this backup could not be read and was left out.",
   "xrayRunning": "Xray running",
   "xrayStopped": "Xray stopped",
+  "panelXrayRestartingOften": "Xray keeps restarting",
+  "panelServerLinesIssue": "{verdict}: {lines}",
+  "@panelServerLinesIssue": {
+    "placeholders": {
+      "verdict": {
+        "type": "String"
+      },
+      "lines": {
+        "type": "String"
+      }
+    }
+  },
+  "panelServersOk": "{count} OK",
+  "@panelServersOk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelServersNeedAttention": "{count, plural, =1{1 needs attention} other{{count} need attention}}",
+  "@panelServersNeedAttention": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelUngrouped": "Ungrouped",
+  "panelMoveToGroup": "Move to group",
+  "panelNewGroup": "New group…",
+  "panelGroupName": "Group name",
+  "panelRemoveFromGroup": "Remove from group",
+  "panelAllVisitors": "All visitors",
+  "panelAllVisitorsEmpty": "No visitors here",
+  "panelAllServers": "All servers",
+  "panelGroups": "Groups",
+  "panelSortLastActive": "Last active",
+  "panelSortUsage": "Data used",
+  "panelVisitorLastActive": "Last active: {time}",
+  "@panelVisitorLastActive": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLastActiveNever": "never",
+  "panelHost": "Host",
+  "panelHostUptime": "Uptime",
+  "panelHostUptimeDays": "{days} d {hours} h",
+  "@panelHostUptimeDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "panelHostUptimeHours": "{hours} h {minutes} min",
+  "@panelHostUptimeHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "panelHostUptimeMinutes": "{minutes} min",
+  "@panelHostUptimeMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "panelHostLoad": "Load",
+  "panelHostCpus": "{count, plural, =1{1 core} other{{count} cores}}",
+  "@panelHostCpus": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelHostMemory": "Memory",
+  "panelHostMemoryValue": "{available} available of {total}",
+  "@panelHostMemoryValue": {
+    "placeholders": {
+      "available": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "panelHostDisk": "Disk {mount}",
+  "@panelHostDisk": {
+    "placeholders": {
+      "mount": {
+        "type": "String"
+      }
+    }
+  },
+  "panelHostDisks": "Disk",
+  "panelHostDiskValue": "{free} free of {total}",
+  "@panelHostDiskValue": {
+    "placeholders": {
+      "free": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "panelHostUnavailable": "Unavailable",
+  "panelHostDiskFull": "Disk {mount} almost full",
+  "@panelHostDiskFull": {
+    "placeholders": {
+      "mount": {
+        "type": "String"
+      }
+    }
+  },
+  "panelHostDiskLow": "Disk {mount} running low",
+  "@panelHostDiskLow": {
+    "placeholders": {
+      "mount": {
+        "type": "String"
+      }
+    }
+  },
+  "panelHostMemoryOut": "Memory almost used up",
+  "panelHostMemoryLow": "Memory running low",
+  "panelHostLoadHigh": "High load",
+  "panelHostDiskFullHint": "A disk is almost full. Running journalctl --vacuum-size=100M on the server clears old logs.",
+  "panelHostMemoryOutHint": "Memory is almost used up. htop from “Apps” shows what is using it; adding swap also helps.",
   "panelLinesCount": "{count, plural, =1{1 line} other{{count} lines}}",
   "@panelLinesCount": {
     "placeholders": {

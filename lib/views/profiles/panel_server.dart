@@ -6,6 +6,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
+import 'package:fl_clash/providers/panel_overview.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/panel/account.dart';
@@ -58,21 +59,61 @@ Future<bool> removePanelServer(WidgetRef ref, PanelServer server) async {
   return removed ?? false;
 }
 
-class PanelServerView extends ConsumerWidget {
+/// Asks again for the overview and host as it comes into view and every 30
+/// seconds while in view and still; a failed answer keeps the last on show.
+class PanelServerView extends ConsumerStatefulWidget {
   const PanelServerView({super.key, required this.serverId});
 
   final String serverId;
 
-  void _refresh(WidgetRef ref) {
+  @override
+  ConsumerState<PanelServerView> createState() => _PanelServerViewState();
+}
+
+class _PanelServerViewState extends ConsumerState<PanelServerView>
+    with
+        WidgetsBindingObserver,
+        ActivePollingMixin<PanelServerView>,
+        RouteMotionHoldMixin<PanelServerView> {
+  var _refreshing = false;
+
+  String get serverId => widget.serverId;
+
+  @override
+  Duration get pollInterval => const Duration(seconds: 30);
+
+  @override
+  Future<void> poll(PollGuard isCurrent) async {
+    await whenNothingAnimates();
+    if (!isCurrent()) {
+      return;
+    }
+    updateWhenRouteSettled(
+      () => panelAskAgain(ref, serverId, [
+        panelOverviewProvider(serverId),
+        panelHostHealthProvider(serverId),
+      ]),
+    );
+  }
+
+  Future<void> _refresh() async {
     ref
       ..invalidate(panelApiProvider(serverId))
       ..invalidate(panelOverviewProvider(serverId))
       ..invalidate(panelLineListProvider(serverId))
       ..invalidate(panelVisitorsProvider(serverId))
-      ..invalidate(panelSshPasswordLoginProvider(serverId));
+      ..invalidate(panelSshPasswordLoginProvider(serverId))
+      ..invalidate(panelHostHealthProvider(serverId));
+    setState(() => _refreshing = true);
+    await ref
+        .read(panelOverviewProvider(serverId).future)
+        .then<void>((_) {}, onError: (Object _) {});
+    if (mounted) {
+      setState(() => _refreshing = false);
+    }
   }
 
-  Future<void> _restartXray(WidgetRef ref) async {
+  Future<void> _restartXray() async {
     final appLocalizations = currentAppLocalizations;
     final confirmed = await dialogs.showMessage(
       title: appLocalizations.restartXray,
@@ -87,21 +128,14 @@ class PanelServerView extends ConsumerWidget {
     );
   }
 
-  Future<void> _remove(
-    BuildContext context,
-    WidgetRef ref,
-    PanelServer server,
-  ) async {
+  Future<void> _remove(PanelServer server) async {
     final navigator = Navigator.of(context);
     if (await removePanelServer(ref, server)) {
       navigator.maybePop();
     }
   }
 
-  Future<void> _refreshLocalSubscriptions(
-    WidgetRef ref,
-    PanelServer server,
-  ) async {
+  Future<void> _refreshLocalSubscriptions(PanelServer server) async {
     final refreshed = await globalState.safeRun(
       () => ref
           .read(panelActionsProvider.notifier)
@@ -116,7 +150,7 @@ class PanelServerView extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final server = ref.watch(panelServerProvider(serverId));
     final overview = ref.watch(panelOverviewProvider(serverId));
@@ -131,6 +165,8 @@ class PanelServerView extends ConsumerWidget {
             ),
           ),
         );
+    final firstLoad =
+        overview.isLoading && !overview.hasValue && !overview.hasError;
     final scaffold = Scaffold(
       backgroundColor: SkyColors.of(context).clear,
       title: server?.name ?? '',
@@ -138,8 +174,8 @@ class PanelServerView extends ConsumerWidget {
         IconButtonData(
           glyph: AppGlyphs.refresh,
           tooltip: appLocalizations.refresh,
-          isLoading: overview.isLoading,
-          onPressed: () => _refresh(ref),
+          isLoading: _refreshing || firstLoad,
+          onPressed: _refresh,
         ),
       ],
       menuItems: server == null
@@ -154,25 +190,25 @@ class PanelServerView extends ConsumerWidget {
                 PopupMenuItem(
                   glyph: AppGlyphs.sync,
                   label: appLocalizations.refreshSubscriptions,
-                  onPressed: () => _refreshLocalSubscriptions(ref, server),
+                  onPressed: () => _refreshLocalSubscriptions(server),
                 ),
               PopupMenuItem(
                 glyph: AppGlyphs.reset,
                 label: appLocalizations.restartXray,
-                onPressed: () => _restartXray(ref),
+                onPressed: _restartXray,
               ),
               PopupMenuItem(
                 danger: true,
                 glyph: AppGlyphs.delete,
                 label: appLocalizations.remove,
-                onPressed: () => _remove(context, ref, server),
+                onPressed: () => _remove(server),
               ),
             ],
       body: server == null
           ? const SizedBox.shrink()
           : NullStatusSwitcher(
-              isLoading: overview.isLoading && !overview.hasValue,
-              isEmpty: overview.hasError && !overview.isLoading,
+              isLoading: firstLoad,
+              isEmpty: overview.hasError && !overview.hasValue,
               nullStatus: NullStatus(
                 illustration: NullStatusIllustration.error,
                 label: appLocalizations.panelUnreachable,
@@ -183,7 +219,7 @@ class PanelServerView extends ConsumerWidget {
                   size: TonalButtonSize.bar,
                   glyph: AppGlyphs.refresh,
                   label: appLocalizations.retry,
-                  onPressed: () => _refresh(ref),
+                  onPressed: _refreshing ? null : _refresh,
                 ),
               ),
               child: PanelVisitorsPolling(
@@ -191,6 +227,7 @@ class PanelServerView extends ConsumerWidget {
                 child: _PanelServerBody(
                   server: server,
                   overview: overview.value,
+                  error: overview.hasValue ? overview.error : null,
                 ),
               ),
             ),
@@ -224,10 +261,15 @@ String? _firewallReminder(
 }
 
 class _PanelServerBody extends ConsumerWidget {
-  const _PanelServerBody({required this.server, required this.overview});
+  const _PanelServerBody({
+    required this.server,
+    required this.overview,
+    required this.error,
+  });
 
   final PanelServer server;
   final PanelOverview? overview;
+  final Object? error;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -246,6 +288,8 @@ class _PanelServerBody extends ConsumerWidget {
           ),
           sliver: SliverMainAxisGroup(
             slivers: [
+              if (error case final error?)
+                SliverToBoxAdapter(child: _Unanswered(error: error)),
               if (overview case final overview?)
                 SliverToBoxAdapter(
                   child: _Overview(
@@ -253,8 +297,10 @@ class _PanelServerBody extends ConsumerWidget {
                     overview: overview,
                     lines: lines.value,
                     visitors: visitors.value,
+                    atTop: error == null,
                   ),
                 ),
+              SliverToBoxAdapter(child: _Host(serverId: server.id)),
               if (sshPasswordLogin == 'on')
                 const SliverToBoxAdapter(child: _SshPasswordWarning()),
               ..._section(
@@ -356,12 +402,35 @@ class _PanelServerBody extends ConsumerWidget {
   }
 }
 
+class _Unanswered extends StatelessWidget {
+  const _Unanswered({required this.error});
+
+  final Object error;
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    return generateSection(
+      atTop: true,
+      items: [
+        DecorationListItem(
+          alignment: ListRowAlignment.top,
+          leading: GlyphIcon(AppGlyphs.error, color: context.colorScheme.error),
+          title: Text(appLocalizations.panelUnreachable),
+          subtitle: Text(userFacingErrorMessage(error, appLocalizations)),
+        ),
+      ],
+    );
+  }
+}
+
 class _Overview extends StatelessWidget {
   const _Overview({
     required this.server,
     required this.overview,
     required this.lines,
     required this.visitors,
+    required this.atTop,
   });
 
   final PanelServer server;
@@ -370,6 +439,7 @@ class _Overview extends StatelessWidget {
 
   /// Fresher than the status, whose counts and traffic sum these visitors.
   final List<PanelVisitor>? visitors;
+  final bool atTop;
 
   String _xray(AppLocalizations appLocalizations, PanelEngine engine) {
     if (!engine.binaryFound && !engine.running) {
@@ -419,7 +489,7 @@ class _Overview extends StatelessWidget {
       if (server.isPlainHttp) appLocalizations.panelPlainHttpWarning,
     ].join('\n');
     return generateSection(
-      atTop: true,
+      atTop: atTop,
       footer: footer.isEmpty ? null : footer,
       items: [
         DecorationListItem(
@@ -463,6 +533,125 @@ class _Overview extends StatelessWidget {
             '↑ ${totalUp.traffic.show}  ↓ ${totalDown.traffic.show}',
           ),
         ),
+      ],
+    );
+  }
+}
+
+String _uptime(AppLocalizations appLocalizations, int seconds) {
+  final minutes = seconds ~/ 60;
+  final hours = minutes ~/ 60;
+  final days = hours ~/ 24;
+  if (days > 0) {
+    return appLocalizations.panelHostUptimeDays(days, hours % 24);
+  }
+  if (hours > 0) {
+    return appLocalizations.panelHostUptimeHours(hours, minutes % 60);
+  }
+  return appLocalizations.panelHostUptimeMinutes(minutes);
+}
+
+/// How the server's own machine is doing; not there for a panel too old to
+/// tell.
+class _Host extends ConsumerWidget {
+  const _Host({required this.serverId});
+
+  final String serverId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final answer = ref.watch(panelHostHealthProvider(serverId));
+    if (!answer.hasValue) {
+      return generateSection(
+        title: appLocalizations.panelHost,
+        items: [panelSectionNote(context, error: answer.error)],
+      );
+    }
+    final health = answer.value;
+    if (health == null) {
+      return const SizedBox.shrink();
+    }
+    final colorScheme = context.colorScheme;
+    final secondary = AppTextStyle.body.of(context).toLight;
+    String? level(String kind, [String? target]) {
+      final levels = {
+        for (final issue in health.issues)
+          if (issue.kind == kind && (target == null || issue.target == target))
+            issue.level,
+      };
+      return levels.contains('danger')
+          ? 'danger'
+          : levels.contains('warn')
+          ? 'warn'
+          : null;
+    }
+
+    Widget row(String title, String? text, {String? level}) {
+      return DecorationListItem(
+        title: Text(title),
+        trailing: Text(
+          text ?? appLocalizations.panelHostUnavailable,
+          style: secondary.merge(
+            TextStyle(
+              color: switch (level) {
+                'danger' => colorScheme.error,
+                'warn' => colorScheme.warning,
+                _ => null,
+              },
+            ),
+          ),
+        ),
+      );
+    }
+
+    final load = health.load;
+    final cpus = health.cpus;
+    final (memAvailable, memTotal) = (health.memAvailable, health.memTotal);
+    final hints = [
+      if (level('disk') == 'danger') appLocalizations.panelHostDiskFullHint,
+      if (level('memory') == 'danger') appLocalizations.panelHostMemoryOutHint,
+    ].join('\n');
+    return generateSection(
+      title: appLocalizations.panelHost,
+      footer: hints.isEmpty ? null : hints,
+      items: [
+        row(appLocalizations.panelHostUptime, switch (health.uptimeSec) {
+          final seconds? => _uptime(appLocalizations, seconds),
+          null => null,
+        }),
+        row(
+          appLocalizations.panelHostLoad,
+          load == null || load.isEmpty
+              ? null
+              : [
+                  load.map((value) => value.toStringAsFixed(2)).join(' / '),
+                  if (cpus != null) appLocalizations.panelHostCpus(cpus),
+                ].join(' · '),
+          level: level('load'),
+        ),
+        row(
+          appLocalizations.panelHostMemory,
+          memAvailable == null || memTotal == null
+              ? null
+              : appLocalizations.panelHostMemoryValue(
+                  memAvailable.traffic.show,
+                  memTotal.traffic.show,
+                ),
+          level: level('memory'),
+        ),
+        if (health.disks.isEmpty)
+          row(appLocalizations.panelHostDisks, null)
+        else
+          for (final disk in health.disks)
+            row(
+              appLocalizations.panelHostDisk(disk.mount),
+              appLocalizations.panelHostDiskValue(
+                disk.free.traffic.show,
+                disk.total.traffic.show,
+              ),
+              level: level('disk', disk.mount),
+            ),
       ],
     );
   }

@@ -4604,6 +4604,145 @@ class AppLocalizationsJa extends AppLocalizations {
   String get xrayStopped => 'Xray 停止中';
 
   @override
+  String get panelXrayRestartingOften => 'Xray が再起動を繰り返しています';
+
+  @override
+  String panelServerLinesIssue(String verdict, String lines) {
+    return '$verdict：$lines';
+  }
+
+  @override
+  String panelServersOk(int count) {
+    return '$count 台正常';
+  }
+
+  @override
+  String panelServersNeedAttention(int count) {
+    return '$count 台要確認';
+  }
+
+  @override
+  String get panelUngrouped => 'グループなし';
+
+  @override
+  String get panelMoveToGroup => 'グループに移動';
+
+  @override
+  String get panelNewGroup => '新しいグループ…';
+
+  @override
+  String get panelGroupName => 'グループ名';
+
+  @override
+  String get panelRemoveFromGroup => 'グループから外す';
+
+  @override
+  String get panelAllVisitors => 'すべての訪問者';
+
+  @override
+  String get panelAllVisitorsEmpty => '訪問者はいません';
+
+  @override
+  String get panelAllServers => 'すべてのサーバー';
+
+  @override
+  String get panelGroups => 'グループ';
+
+  @override
+  String get panelSortLastActive => '最終利用';
+
+  @override
+  String get panelSortUsage => '使用量';
+
+  @override
+  String panelVisitorLastActive(String time) {
+    return '最終利用：$time';
+  }
+
+  @override
+  String get panelLastActiveNever => 'なし';
+
+  @override
+  String get panelHost => 'ホスト';
+
+  @override
+  String get panelHostUptime => '稼働時間';
+
+  @override
+  String panelHostUptimeDays(int days, int hours) {
+    return '$days 日 $hours 時間';
+  }
+
+  @override
+  String panelHostUptimeHours(int hours, int minutes) {
+    return '$hours 時間 $minutes 分';
+  }
+
+  @override
+  String panelHostUptimeMinutes(int minutes) {
+    return '$minutes 分';
+  }
+
+  @override
+  String get panelHostLoad => '負荷';
+
+  @override
+  String panelHostCpus(int count) {
+    return '$count コア';
+  }
+
+  @override
+  String get panelHostMemory => 'メモリ';
+
+  @override
+  String panelHostMemoryValue(String available, String total) {
+    return '空き $available / 合計 $total';
+  }
+
+  @override
+  String panelHostDisk(String mount) {
+    return 'ディスク $mount';
+  }
+
+  @override
+  String get panelHostDisks => 'ディスク';
+
+  @override
+  String panelHostDiskValue(String free, String total) {
+    return '空き $free / 合計 $total';
+  }
+
+  @override
+  String get panelHostUnavailable => '取得できません';
+
+  @override
+  String panelHostDiskFull(String mount) {
+    return 'ディスク $mount がほぼ満杯';
+  }
+
+  @override
+  String panelHostDiskLow(String mount) {
+    return 'ディスク $mount の空きが少ない';
+  }
+
+  @override
+  String get panelHostMemoryOut => '空きメモリがほぼありません';
+
+  @override
+  String get panelHostMemoryLow => '空きメモリが少ない';
+
+  @override
+  String get panelHostLoadHigh => '負荷が高い';
+
+  @override
+  String get panelHostDiskFullHint =>
+      'ディスクがほぼ満杯です。サーバーで journalctl --vacuum-size=100M を実行すると古いログを削除できます。';
+
+  @override
+  String get panelHostMemoryOutHint =>
+      '空きメモリがほぼありません。「アプリ」から htop を入れると何がメモリを使っているか確認できます。スワップの追加も有効です。';
+
+  @override
   String panelLinesCount(int count) {
     return 'ライン $count 件';
   }

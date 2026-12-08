@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/panel_client.dart';
+import 'package:fl_clash/common/secret_store.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
@@ -8,6 +9,7 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderBase;
 
 class PanelBackdrop extends StatelessWidget {
   const PanelBackdrop({super.key, required this.child});
@@ -184,4 +186,28 @@ class _PanelVisitorsPollingState extends ConsumerState<PanelVisitorsPolling>
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// Asks a panel again for [answers], opening it anew if that failed. A panel
+/// the credential store would not open is opened anew only [byUser]: reading
+/// it again can raise the system's prompt. An answer still on its way, or
+/// one nobody shows, is left alone.
+void panelAskAgain(
+  WidgetRef ref,
+  String serverId,
+  List<ProviderBase<AsyncValue<Object?>>> answers, {
+  bool byUser = false,
+}) {
+  final api = panelApiProvider(serverId);
+  if (ref.exists(api)) {
+    final opened = ref.read(api);
+    if (opened.hasError && (byUser || opened.error is! SecretStoreException)) {
+      ref.invalidate(api);
+    }
+  }
+  for (final answer in answers) {
+    if (ref.exists(answer) && !ref.read(answer).isLoading) {
+      ref.invalidate(answer);
+    }
+  }
 }

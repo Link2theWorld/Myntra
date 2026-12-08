@@ -4939,6 +4939,157 @@ class AppLocalizationsFr extends AppLocalizations {
   String get xrayStopped => 'Xray arrêté';
 
   @override
+  String get panelXrayRestartingOften => 'Xray redémarre sans cesse';
+
+  @override
+  String panelServerLinesIssue(String verdict, String lines) {
+    return '$verdict : $lines';
+  }
+
+  @override
+  String panelServersOk(int count) {
+    return '$count OK';
+  }
+
+  @override
+  String panelServersNeedAttention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count à vérifier',
+      one: '1 à vérifier',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelUngrouped => 'Sans groupe';
+
+  @override
+  String get panelMoveToGroup => 'Déplacer vers un groupe';
+
+  @override
+  String get panelNewGroup => 'Nouveau groupe…';
+
+  @override
+  String get panelGroupName => 'Nom du groupe';
+
+  @override
+  String get panelRemoveFromGroup => 'Retirer du groupe';
+
+  @override
+  String get panelAllVisitors => 'Tous les visiteurs';
+
+  @override
+  String get panelAllVisitorsEmpty => 'Aucun visiteur ici';
+
+  @override
+  String get panelAllServers => 'Tous les serveurs';
+
+  @override
+  String get panelGroups => 'Groupes';
+
+  @override
+  String get panelSortLastActive => 'Dernière activité';
+
+  @override
+  String get panelSortUsage => 'Données utilisées';
+
+  @override
+  String panelVisitorLastActive(String time) {
+    return 'Dernière activité : $time';
+  }
+
+  @override
+  String get panelLastActiveNever => 'jamais';
+
+  @override
+  String get panelHost => 'Hôte';
+
+  @override
+  String get panelHostUptime => 'Durée de fonctionnement';
+
+  @override
+  String panelHostUptimeDays(int days, int hours) {
+    return '$days j $hours h';
+  }
+
+  @override
+  String panelHostUptimeHours(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String panelHostUptimeMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get panelHostLoad => 'Charge';
+
+  @override
+  String panelHostCpus(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cœurs',
+      one: '1 cœur',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelHostMemory => 'Mémoire';
+
+  @override
+  String panelHostMemoryValue(String available, String total) {
+    return '$available disponibles sur $total';
+  }
+
+  @override
+  String panelHostDisk(String mount) {
+    return 'Disque $mount';
+  }
+
+  @override
+  String get panelHostDisks => 'Disque';
+
+  @override
+  String panelHostDiskValue(String free, String total) {
+    return '$free libres sur $total';
+  }
+
+  @override
+  String get panelHostUnavailable => 'Indisponible';
+
+  @override
+  String panelHostDiskFull(String mount) {
+    return 'Disque $mount presque plein';
+  }
+
+  @override
+  String panelHostDiskLow(String mount) {
+    return 'Peu d’espace sur le disque $mount';
+  }
+
+  @override
+  String get panelHostMemoryOut => 'Mémoire presque épuisée';
+
+  @override
+  String get panelHostMemoryLow => 'Peu de mémoire disponible';
+
+  @override
+  String get panelHostLoadHigh => 'Charge élevée';
+
+  @override
+  String get panelHostDiskFullHint =>
+      'Un disque est presque plein. Lancer journalctl --vacuum-size=100M sur le serveur efface les anciens journaux.';
+
+  @override
+  String get panelHostMemoryOutHint =>
+      'La mémoire est presque épuisée. htop, dans « Applications », montre ce qui l’utilise ; ajouter du swap aide aussi.';
+
+  @override
   String panelLinesCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
