@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dartssh2/dartssh2.dart';
+import 'package:fl_clash/common/login_key.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/common/secret_store.dart';
@@ -154,9 +155,13 @@ class FakePanels {
     return api;
   }
 
+  /// Null leaves login keys out, as on a platform without them.
+  LoginKeys? loginKeys;
+
   List<Override> overrides(SecretStore store) => [
     secretStoreProvider.overrideWithValue(store),
     panelApiFactoryProvider.overrideWithValue(create),
+    loginKeysProvider.overrideWithValue(loginKeys),
   ];
 }
 
@@ -948,6 +953,73 @@ class FakePanelApi extends Fake implements PanelApi {
   });
 
   @override
+  Future<List<PanelLoginKey>> exchangeToken(List<PanelNewLoginKey> keys) =>
+      _change('exchangeToken', [for (final key in keys) key.scope], () {
+        final account = _panels.account;
+        if (token.isEmpty || account.revokedTokens.contains(token)) {
+          throw const PanelException(status: 401, code: 'unauthorized');
+        }
+        account.revokedTokens.add(token);
+        final added = [for (final key in keys) account._addKey(_panels, key)];
+        return added;
+      });
+
+  @override
+  Future<PanelSession> keySession() => _answer('keySession', () {
+    final account = _panels.account;
+    final key = secrets.hardwareKey ?? secrets.loginKey;
+    final known = account.loginKeys.where((k) => k.id == key?.id).firstOrNull;
+    if (known == null) {
+      throw const PanelException(status: 401, code: 'unauthorized');
+    }
+    if (known.scope != PanelTokenScope.write) {
+      throw const PanelException(
+        status: 403,
+        code: 'forbidden',
+        field: 'scope',
+      );
+    }
+    if (known.hardware) {
+      account.touchIdPrompts++;
+    }
+    return account._open(account.username);
+  });
+
+  @override
+  Future<List<PanelLoginKey>> loginKeys(PanelSession session) =>
+      _answer('loginKeys', () => _signedIn(session).loginKeys);
+
+  @override
+  Future<PanelLoginKey> addLoginKey(
+    PanelSession session,
+    PanelNewLoginKey key,
+  ) => _change(
+    'addLoginKey',
+    key.scope,
+    () => _signedIn(session)._addKey(_panels, key),
+  );
+
+  @override
+  Future<void> setLoginKeyScope(PanelSession session, int id, String scope) =>
+      _change('setLoginKeyScope $id', scope, () {
+        final account = _signedIn(session);
+        account.loginKeys = [
+          for (final key in account.loginKeys)
+            key.id == id ? key.copyWith(scope: scope) : key,
+        ];
+      });
+
+  @override
+  Future<void> deleteLoginKey(PanelSession session, int id) =>
+      _change('deleteLoginKey $id', null, () {
+        final account = _signedIn(session);
+        account.loginKeys = [
+          for (final key in account.loginKeys)
+            if (key.id != id) key,
+        ];
+      });
+
+  @override
   Future<void> deleteToken(PanelSession session, int id) =>
       _change('deleteToken $id', null, () {
         final account = _signedIn(session);
@@ -979,6 +1051,23 @@ class FakePanelAccount {
   var challenge = 'totp-challenge';
   String? fingerprint = fakePanelCertificate;
   var tokens = <PanelToken>[];
+  var loginKeys = <PanelLoginKey>[];
+
+  /// Tokens the panel no longer takes, such as one traded for login keys.
+  final revokedTokens = <String>{};
+  var touchIdPrompts = 0;
+
+  PanelLoginKey _addKey(FakePanels panels, PanelNewLoginKey key) {
+    final added = PanelLoginKey(
+      id: panels.nextId(),
+      name: key.name,
+      algorithm: key.hardware ? 'p256' : 'ed25519',
+      hardware: key.hardware,
+      scope: key.scope,
+    );
+    loginKeys = [...loginKeys, added];
+    return added;
+  }
 
   /// The cookies of the sessions the panel still knows.
   final sessions = <String>{};
@@ -999,4 +1088,28 @@ final _accounts = Expando<FakePanelAccount>();
 
 extension FakePanelsAccount on FakePanels {
   FakePanelAccount get account => _accounts[this] ??= FakePanelAccount();
+}
+
+/// Makes keys named for their kind and count, and signs anything.
+class FakeLoginKeys implements LoginKeys {
+  var hardware = true;
+  var made = 0;
+
+  @override
+  Future<bool> hardwareAvailable() async => hardware;
+
+  @override
+  Future<LoginKeyPair> create({required bool hardware}) async {
+    made++;
+    final kind = hardware ? 'hardware' : 'software';
+    return (publicKey: '$kind-public-$made', privateKey: '$kind-private-$made');
+  }
+
+  @override
+  Future<String> sign({
+    required bool hardware,
+    required String privateKey,
+    required String message,
+    required String reason,
+  }) async => 'signed';
 }

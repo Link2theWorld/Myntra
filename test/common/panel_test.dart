@@ -299,6 +299,47 @@ void main() {
       expect(PanelSecrets.decode('{bad'), isNull);
       expect(PanelSecrets.decode('{"token":""}'), isNull);
     });
+
+    test('keeps login keys, and needs no token beside them', () {
+      const loginKey = PanelDeviceKey(
+        id: 3,
+        publicKey: 'pub',
+        privateKey: 'priv',
+      );
+      const hardwareKey = PanelDeviceKey(
+        id: 4,
+        publicKey: 'hw-pub',
+        privateKey: 'hw-blob',
+      );
+      expect(
+        const PanelSecrets(token: _token).signInMode,
+        PanelSignInMode.password,
+      );
+      final key = PanelSecrets.decode(
+        const PanelSecrets(loginKey: loginKey).encode(),
+      )!;
+      expect(key.token, isEmpty);
+      expect(key.signInMode, PanelSignInMode.key);
+      expect(key.loginKey?.id, 3);
+      final hardware = PanelSecrets.decode(
+        PanelSecrets(
+          privateKey: fakeSshPrivateKey,
+          loginKey: loginKey,
+          hardwareKey: hardwareKey,
+        ).encode(),
+      )!;
+      expect(hardware.signInMode, PanelSignInMode.hardware);
+      expect(hardware.hardwareKey?.privateKey, 'hw-blob');
+      expect(hardware.privateKey, fakeSshPrivateKey);
+      expect('$hardware', isNot(contains('hw-blob')));
+      expect(
+        PanelSecrets.decode(
+          json.encode({'token': '', 'hardwareKey': hardwareKey.toJson()}),
+        ),
+        isNull,
+        reason: 'a hardware key comes only with the everyday key',
+      );
+    });
   });
 
   group('PanelAddress and SSH host helpers', () {
