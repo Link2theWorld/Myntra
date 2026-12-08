@@ -203,7 +203,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
     }
     final keyFailure = switch (error) {
       final PanelKeyRejectedException e => e,
-      final LoginKeyException e when e.code == 'failed' => e,
+      final PanelKeyCannotSignException e => e,
       _ => null,
     };
     setState(() {

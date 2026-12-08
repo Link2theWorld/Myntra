@@ -7791,7 +7791,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get panelKeyCannotSign =>
-      'Este Mac ya no puede firmar con su clave de inicio de sesión, algo que ocurre al pasar a un Mac nuevo. Inicia sesión con la contraseña para volver al inicio de sesión con contraseña, o vuelve a emparejar el servidor.';
+      'Este Mac ya no puede firmar con su clave de inicio de sesión, algo que ocurre al pasar a un Mac nuevo o al restaurar la copia de seguridad de otro Mac. Inicia sesión con la contraseña en Cuenta y seguridad para volver al inicio de sesión con contraseña, o vuelve a emparejar el servidor.';
 
   @override
   String get loginKeyCancelled => 'Touch ID cancelado';

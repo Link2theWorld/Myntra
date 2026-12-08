@@ -13035,7 +13035,7 @@ abstract class AppLocalizations {
   /// No description provided for @panelKeyCannotSign.
   ///
   /// In en, this message translates to:
-  /// **'This Mac can no longer sign with its login key, as happens after moving to a new Mac. Sign in with the password to go back to password sign-in, or pair the server again.'**
+  /// **'This Mac can no longer sign with its login key, as happens after moving to a new Mac or restoring another Mac\'s backup. Sign in with the password in Account & security to go back to password sign-in, or pair the server again.'**
   String get panelKeyCannotSign;
 
   /// No description provided for @loginKeyCancelled.

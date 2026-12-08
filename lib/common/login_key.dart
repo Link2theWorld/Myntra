@@ -1,7 +1,9 @@
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
+import 'package:fl_clash/common/print.dart';
 import 'package:fl_clash/common/system.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter/services.dart';
 
 /// A login key as it is made: [privateKey] is the raw Ed25519 key, or for a
@@ -101,6 +103,33 @@ class MacosLoginKeys implements LoginKeys {
   });
 }
 
+/// A key this device cannot sign with throws [PanelKeyCannotSignException].
+Future<String> signWithDeviceKey(
+  LoginKeys keys,
+  PanelDeviceKey key, {
+  required bool hardware,
+  required String message,
+  required String reason,
+}) async {
+  try {
+    return await keys.sign(
+      hardware: hardware,
+      privateKey: key.privateKey,
+      message: message,
+      reason: reason,
+    );
+  } on LoginKeyException catch (e) {
+    if (e.code != 'failed') {
+      rethrow;
+    }
+    commonPrint.log(
+      'login key cannot sign: ${e.message}',
+      logLevel: LogLevel.warning,
+    );
+    throw const PanelKeyCannotSignException();
+  }
+}
+
 /// Signs in with [loginKey], and for a change with [hardwareKey] when there
 /// is one; [reason] goes in the Touch ID prompt.
 class DevicePanelKeyLogin implements PanelKeyLogin {
@@ -125,9 +154,10 @@ class DevicePanelKeyLogin implements PanelKeyLogin {
   @override
   Future<String> sign(String message, {required bool write}) {
     final key = _keyFor(write: write);
-    return keys.sign(
+    return signWithDeviceKey(
+      keys,
+      key,
       hardware: identical(key, hardwareKey),
-      privateKey: key.privateKey,
       message: message,
       reason: reason(),
     );

@@ -7282,7 +7282,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get panelKeyCannotSign =>
-      'この Mac はログインキーで署名できなくなりました。新しい Mac に移行したあとに起こります。パスワードでサインインするとパスワードでのサインインに戻せます。サーバーをペアリングし直すこともできます。';
+      'この Mac はログインキーで署名できなくなりました。新しい Mac に移行したあとや、ほかの Mac のバックアップを復元したあとに起こります。「アカウントとセキュリティ」にパスワードでサインインするとパスワードでのサインインに戻せます。サーバーをペアリングし直すこともできます。';
 
   @override
   String get loginKeyCancelled => 'Touch ID をキャンセルしました';

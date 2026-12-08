@@ -3,11 +3,14 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/login_key.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -46,6 +49,30 @@ class _DeviceKeys implements LoginKeys {
     required String message,
     required String reason,
   }) async => 'signed(${privateKey.replaceFirst('-private', '')}:$message)';
+}
+
+/// A Touch ID key restored from another Mac: the everyday key signs, the
+/// hardware key cannot.
+class _ForeignHardwareKeys extends _DeviceKeys {
+  Exception hardwareFailure = const LoginKeyException(
+    'failed',
+    'CryptoKit.CryptoKitError',
+  );
+
+  @override
+  Future<String> sign({
+    required bool hardware,
+    required String privateKey,
+    required String message,
+    required String reason,
+  }) => hardware
+      ? throw hardwareFailure
+      : super.sign(
+          hardware: hardware,
+          privateKey: privateKey,
+          message: message,
+          reason: reason,
+        );
 }
 
 typedef _Seen = ({String method, String path, Map<String, dynamic> headers});
@@ -212,6 +239,50 @@ void main() {
     }
     final change = calls.lastWhere((call) => call.method == 'POST');
     expect(change.headers['X-Mintyx'], '1');
+  });
+
+  test('a Touch ID key restored from another Mac still reads, and a change '
+      'says this Mac cannot sign', () async {
+    final keys = _ForeignHardwareKeys();
+    final restored = PanelApi(
+      url: _url,
+      token: '',
+      keyLogin: DevicePanelKeyLogin(
+        keys: keys,
+        loginKey: const PanelDeviceKey(
+          id: 1,
+          publicKey: 'everyday',
+          privateKey: 'everyday-private',
+        ),
+        hardwareKey: const PanelDeviceKey(
+          id: 2,
+          publicKey: 'hardware',
+          privateKey: 'hardware-private',
+        ),
+        reason: () => 'Tokyo',
+      ),
+      findProxy: (_) => 'DIRECT',
+      adapter: panel,
+    );
+
+    expect((await restored.status()).lineCount, 1);
+    await expectLater(
+      restored.restartEngine(),
+      throwsA(isA<PanelKeyCannotSignException>()),
+    );
+    final l = lookupAppLocalizations(const Locale('en'));
+    expect(
+      userFacingErrorMessage(const PanelKeyCannotSignException(), l),
+      l.panelKeyCannotSign,
+    );
+
+    for (final failure in [
+      const LoginKeyException('denied'),
+      const LoginKeyCancelledException(),
+    ]) {
+      keys.hardwareFailure = failure;
+      await expectLater(restored.restartEngine(), throwsA(same(failure)));
+    }
   });
 
   test('reads that start together sign in once', () async {

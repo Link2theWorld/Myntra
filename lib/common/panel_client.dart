@@ -79,6 +79,15 @@ class PanelKeyRejectedException implements Exception {
   String toString() => 'PanelKeyRejectedException';
 }
 
+/// This device holds a login key it cannot sign with, such as a Touch ID key
+/// restored from another Mac's backup: only that Mac's Secure Enclave can.
+class PanelKeyCannotSignException implements Exception {
+  const PanelKeyCannotSignException();
+
+  @override
+  String toString() => 'PanelKeyCannotSignException';
+}
+
 class PanelTokenMissingException implements Exception {
   const PanelTokenMissingException();
 
