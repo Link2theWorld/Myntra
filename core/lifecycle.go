@@ -97,6 +97,7 @@ func handleShutdown() {
 	stopRouteWatch()
 
 	configMu.Lock()
+	holdRunAtExit()
 	setRunning(false)
 	listener.StopListener()
 	updater.StopGeoUpdater()
