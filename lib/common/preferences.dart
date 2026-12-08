@@ -101,6 +101,12 @@ class Preferences {
   Future<List<PanelServer>> getPanelServers() async =>
       (await _panelServerRecords()).servers;
 
+  /// The ids of the records [getPanelServers] leaves out, still in use.
+  Future<Set<String>> getUnreadPanelServerIds() async => {
+    for (final item in (await _panelServerRecords()).unread)
+      if (item case {'id': final String id}) id,
+  };
+
   /// Records this version cannot read, perhaps a newer one's, go back as is.
   Future<bool> savePanelServers(List<PanelServer> servers) async {
     final unread = (await _panelServerRecords()).unread;

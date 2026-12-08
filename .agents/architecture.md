@@ -1948,10 +1948,10 @@ writes `<id>.result.json` atomically (`.tmp` then rename) with either `ok: true`
 or macOS Keychain (service `Myntra panel`, account `<id>`). `PanelSecrets` encodes a direct server's bare token or an
 SSH server's `{token, privateKey}` JSON in that single entry; preferences (`panel_servers`) hold only non-secret server
 fields. A record there this version cannot read, such as one a newer version wrote, is left out of the list and written
-back as it was whenever the list is saved, so neither it nor the others are lost. `redactPanelTokens` in
-`lib/common/diagnostics.dart` strips both `mtx_` tokens and PEM private keys from `commonPrint.log`,
-`redactDiagnostics`, and pairing result messages, and panel exceptions never include secret values in `toString()` or
-user-facing error banners.
+back as it was whenever the list is saved, so neither it nor the others are lost. A restore takes none of their ids, so
+none of their secrets. `redactPanelTokens` in `lib/common/diagnostics.dart` strips both `mtx_` tokens and PEM private
+keys from `commonPrint.log`, `redactDiagnostics`, and pairing result messages, and panel exceptions never include secret
+values in `toString()` or user-facing error banners.
 
 A backup lists the paired servers in `panel_servers.json` (`{"format":1,"servers":[...]}`, the non-secret fields).
 Their secrets go in only when the user turns on Include server pairings and sets a backup password of at least 8

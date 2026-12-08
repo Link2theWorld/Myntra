@@ -22,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart' show Override;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/app_paths.dart';
 import '../helpers/fake_panel.dart';
@@ -711,6 +712,41 @@ void main() {
       expect(store.secrets.keys, unorderedEquals([_ssh.id, servers[2].id]));
       expect(report.working, [servers.first, servers[2]]);
       expect(report.needsPairing.single.server, servers[1]);
+    });
+
+    test('leaves a record this version cannot read, and its secret, to '
+        'the id it holds', () async {
+      final hidden = {..._ssh.toJson(), 'transport': 'quic'};
+      await mockPreferences({
+        'version': 1,
+        panelServersKey: json.encode([hidden]),
+      });
+      store.secrets[_ssh.id] = _otherToken;
+      final container = buildContainer();
+
+      await container
+          .read(panelBackupProvider.notifier)
+          .restore(contentsOf([_ssh, _direct]), entriesOf({_ssh: _sshSecret}));
+
+      final servers = await serversOf(container);
+      expect(servers.map((server) => server.name), ['Tokyo', 'Home']);
+      expect(servers.first.id, isNot(_ssh.id));
+      expect(servers.last.id, _direct.id);
+      expect(store.secrets[_ssh.id], _otherToken);
+      expect(store.secrets[servers.first.id], _sshSecret);
+      final saved =
+          json.decode(
+                (await SharedPreferences.getInstance()).getString(
+                  panelServersKey,
+                )!,
+              )
+              as List<Object?>;
+      expect(saved, hasLength(3));
+      expect(saved.last, hidden);
+      expect(
+        saved.map((record) => (record! as Map)['id']).toSet(),
+        hasLength(3),
+      );
     });
 
     test('adds a server listed twice once', () async {
