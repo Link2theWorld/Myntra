@@ -216,54 +216,126 @@ void main() {
     expect(container.read(panelServersProvider), hasLength(1));
   });
 
-  test('a link with another certificate for an added address changes '
-      'nothing until the user replaces it', () async {
-    final container = buildContainer();
-    final servers = container.read(panelServersProvider.notifier);
-    await servers.ensureLoaded();
-    final added = PanelServer(
-      id: 'tokyo',
-      name: 'Home',
-      url: _pairing().url,
-      fingerprint: 'a' * 64,
-    );
-    await servers.putPaired(added);
-    await store.write(added.id, _otherToken);
-    final actions = container.read(panelActionsProvider.notifier);
-    final asked = <(String, String, String)>[];
-    Future<bool> answer(PanelServer server, String fingerprint, bool replace) {
-      asked.add((server.id, server.fingerprint, fingerprint));
-      return Future.value(replace);
+  group('an added address', () {
+    late ProviderContainer container;
+    late PanelActions actions;
+    late List<(String, String, String)> asked;
+
+    Future<PanelServer> add(String fingerprint) async {
+      container = buildContainer();
+      final servers = container.read(panelServersProvider.notifier);
+      await servers.ensureLoaded();
+      final added = PanelServer(
+        id: 'tokyo',
+        name: 'Home',
+        url: _pairing().url,
+        fingerprint: fingerprint,
+      );
+      await servers.putPaired(added);
+      await store.write(added.id, _otherToken);
+      actions = container.read(panelActionsProvider.notifier);
+      asked = [];
+      return added;
     }
 
-    final kept = await actions.pair(
-      _pairing(fingerprint: _presented),
-      trustCertificate: (_) => fail('a pinned link asks nothing'),
-      replaceCertificate: (server, pin) => answer(server, pin, false),
-    );
-    final unasked = await actions.pair(
-      _pairing(fingerprint: _presented),
-      trustCertificate: (_) => fail('a pinned link asks nothing'),
-    );
+    PanelCertificateReplacePrompt answer(bool replace) => (server, pin) {
+      asked.add((server.id, server.fingerprint, pin));
+      return Future.value(replace);
+    };
 
-    expect(kept, isNull);
-    expect(unasked, isNull);
-    expect(asked, [('tokyo', 'a' * 64, _presented)]);
-    expect(store.secrets, {'tokyo': _otherToken});
-    expect(container.read(panelServersProvider), [added]);
-    expect(await preferences.getPanelServers(), [added]);
+    test('sends and changes nothing for a link with another certificate '
+        'until the user replaces it', () async {
+      final added = await add('a' * 64);
 
-    final replaced = await actions.pair(
-      _pairing(),
-      trustCertificate: (_) async => true,
-      replaceCertificate: (server, pin) => answer(server, pin, true),
-    );
+      final kept = await actions.pair(
+        _pairing(fingerprint: _presented),
+        trustCertificate: (_) => fail('a pinned link asks nothing'),
+        replaceCertificate: answer(false),
+      );
+      final unasked = await actions.pair(
+        _pairing(fingerprint: _presented),
+        trustCertificate: (_) => fail('a pinned link asks nothing'),
+      );
 
-    expect(asked, hasLength(2));
-    expect(asked.last, ('tokyo', 'a' * 64, _presented));
-    expect(replaced!.id, 'tokyo');
-    expect(replaced.fingerprint, _presented);
-    expect(store.secrets, {'tokyo': _token});
+      expect(kept, isNull);
+      expect(unasked, isNull);
+      expect(asked, [('tokyo', 'a' * 64, _presented)]);
+      expect(panels.calls, isEmpty);
+      expect(store.secrets, {'tokyo': _otherToken});
+      expect(container.read(panelServersProvider), [added]);
+      expect(await preferences.getPanelServers(), [added]);
+
+      final replaced = await actions.pair(
+        _pairing(fingerprint: _presented),
+        trustCertificate: (_) => fail('a pinned link asks nothing'),
+        replaceCertificate: answer(true),
+      );
+
+      expect(asked, hasLength(2));
+      expect(asked.last, ('tokyo', 'a' * 64, _presented));
+      expect(panels.calls, ['status']);
+      expect(replaced!.id, 'tokyo');
+      expect(replaced.fingerprint, _presented);
+      expect(store.secrets, {'tokyo': _token});
+    });
+
+    test('keeps its pin when paired again by hand', () async {
+      await add(_presented);
+
+      final paired = await actions.pair(
+        _pairing(),
+        trustCertificate: (_) => fail('the pinned certificate asks nothing'),
+        replaceCertificate: (_, _) => fail('the same certificate asks nothing'),
+      );
+
+      expect(paired!.fingerprint, _presented);
+      expect(
+        container.read(panelServersProvider).single.fingerprint,
+        _presented,
+      );
+      expect(store.secrets, {'tokyo': _token});
+    });
+
+    test('paired by hand after its certificate changed pins the new one only '
+        'once the user replaces it', () async {
+      final added = await add('a' * 64);
+
+      final kept = await actions.pair(
+        _pairing(),
+        trustCertificate: (_) => fail('an added panel asks to replace'),
+        replaceCertificate: answer(false),
+      );
+
+      expect(kept, isNull);
+      expect(asked, [('tokyo', 'a' * 64, _presented)]);
+      expect(panels.calls, isEmpty);
+      expect(store.secrets, {'tokyo': _otherToken});
+      expect(container.read(panelServersProvider), [added]);
+
+      final replaced = await actions.pair(
+        _pairing(),
+        trustCertificate: (_) => fail('an added panel asks to replace'),
+        replaceCertificate: answer(true),
+      );
+
+      expect(panels.calls, ['status']);
+      expect(replaced!.fingerprint, _presented);
+      expect(store.secrets, {'tokyo': _token});
+    });
+
+    test('the system trusted asks before pinning a certificate it does not '
+        'trust', () async {
+      await add('');
+
+      final replaced = await actions.pair(
+        _pairing(),
+        trustCertificate: (_) => fail('an added panel asks to replace'),
+        replaceCertificate: answer(true),
+      );
+
+      expect(asked, [('tokyo', '', _presented)]);
+      expect(replaced!.fingerprint, _presented);
+    });
   });
 
   test('a group stays on this device and outlives pairing the server '
