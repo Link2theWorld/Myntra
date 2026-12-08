@@ -113,6 +113,50 @@ void main() {
     });
   });
 
+  group('panel servers', () {
+    const tokyo = PanelServer(
+      id: 's1',
+      name: 'Tokyo',
+      url: 'https://tokyo.example.com',
+    );
+    const osaka = PanelServer(
+      id: 's2',
+      name: 'Osaka',
+      url: 'https://osaka.example.com',
+    );
+    final newer = {
+      'id': 's3',
+      'name': 'Nagoya',
+      'transport': 'quic',
+      'url': 'https://nagoya.example.com',
+    };
+
+    test('a record this version cannot read leaves the others listed, and '
+        'goes back as it was when the list is saved', () async {
+      await mockPreferences({
+        panelServersKey: json.encode([tokyo, newer, 'server', osaka]),
+      });
+
+      expect(await preferences.getPanelServers(), [tokyo, osaka]);
+
+      expect(await preferences.savePanelServers([osaka]), isTrue);
+      final saved = (await SharedPreferences.getInstance()).getString(
+        panelServersKey,
+      );
+      expect(json.decode(saved!), [osaka.toJson(), newer, 'server']);
+      expect(await preferences.getPanelServers(), [osaka]);
+    });
+
+    test('a list that is not one reads as empty', () async {
+      for (final saved in ['{', '{}', 'null']) {
+        await mockPreferences({panelServersKey: saved});
+        expect(await preferences.getPanelServers(), isEmpty, reason: saved);
+        expect(await preferences.savePanelServers([tokyo]), isTrue);
+        expect(await preferences.getPanelServers(), [tokyo]);
+      }
+    });
+  });
+
   test('saveShareState writes the encoded shared state', () async {
     await preferences.saveShareState(_sharedState);
 
