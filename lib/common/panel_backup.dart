@@ -411,7 +411,7 @@ PanelServer? _serverFrom(Object? json) {
 }
 
 bool _isSound(PanelServer server) {
-  if (server.id.isEmpty || server.id.length > 64 || server.name.length > 256) {
+  if (server.id.isEmpty || server.id.length > 64) {
     return false;
   }
   if (!server.isSsh) {

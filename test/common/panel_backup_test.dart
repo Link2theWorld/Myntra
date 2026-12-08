@@ -277,6 +277,29 @@ void main() {
     expect(entries.map((entry) => entry.secret), [_sshSecret, _directSecret]);
   });
 
+  test('keeps a server whatever the length of its name', () async {
+    final named = _ssh.copyWith(name: 'Tokyo ' * 60);
+    final long = _direct.copyWith(name: _kiss * 100);
+    final contents = await read(
+      await documents(
+        servers: [named, long],
+        entries: [
+          PanelBackupEntry(server: named, secret: _sshSecret),
+          PanelBackupEntry(server: long, secret: _directSecret),
+        ],
+      ),
+    );
+
+    expect(contents.servers, [named, long]);
+    expect(contents.notices, isEmpty);
+    final entries = await openPanelPairings(
+      contents.sealed!,
+      BackupPassword('correct horse'),
+    );
+    expect(entries.map((entry) => entry.server), [named, long]);
+    expect(entries.map((entry) => entry.secret), [_sshSecret, _directSecret]);
+  });
+
   test('a document that is not JSON is unreadable', () async {
     final contents = await read({
       panelServersEntryName: '{"format":1,',
