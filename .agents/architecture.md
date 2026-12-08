@@ -1978,8 +1978,9 @@ the server page the same advice: for an SSH server the `mintyx-deploy myntra ...
 again, for a direct one a new connection code. A matched server the backup offers nothing new for is not checked.
 Computers restored from one backup share its secrets, so pairing one of them again turns the others away until they
 pair again or restore a newer encrypted backup. A backup format above 1 leaves the servers out with a notice, and builds
-without a secret store skip them. A listed record this app could not have saved, such as a bad endpoint or a group name
-the group dialog would refuse, is left out with a notice too.
+without a secret store skip them. A listed record this app could not have saved, such as one with a bad endpoint, is
+left out with a notice too. A group name the group dialog would refuse costs only the group: the server and its pairing
+come back ungrouped.
 
 ## Build System
 

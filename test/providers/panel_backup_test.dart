@@ -31,6 +31,9 @@ const _cheap = PanelPairingsKdf(memoryKiB: 64, iterations: 1, parallelism: 1);
 const _password = 'correct horse battery';
 const _otherToken = 'mtx_U2Vjb25kVG9rZW5Gb3JUaGVTYW1lUGFuZWxfX18';
 
+/// 24 characters as the group dialog counts them, 264 UTF-16 units.
+final _families = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466}' * 24;
+
 final _ssh = PanelServer(
   id: '1700000000000000abcdefgh',
   name: 'Tokyo',
@@ -39,7 +42,7 @@ final _ssh = PanelServer(
   sshUser: 'mintyx-link',
   sshHostKey: fakeSshHostKey,
   panelAddress: '127.0.0.1:8088',
-  group: 'Asia',
+  group: _families,
 );
 
 const _direct = PanelServer(
@@ -231,7 +234,7 @@ void main() {
       expect(report.needsPairing, isEmpty);
       expect(report.unreachable, isEmpty);
       expect(await serversOf(target), [_ssh, _direct]);
-      expect((await serversOf(target)).first.group, 'Asia');
+      expect((await serversOf(target)).first.group, _families);
       expect(store.secrets, {_ssh.id: _sshSecret, _direct.id: _directSecret});
       expect(panels.calls, ['status', 'status']);
     });
@@ -450,7 +453,7 @@ void main() {
           );
 
       expect(await serversOf(target), [_ssh, _direct]);
-      expect((await serversOf(target)).first.group, 'Asia');
+      expect((await serversOf(target)).first.group, _families);
       expect(store.secrets, isEmpty);
       expect(report!.needsPairing.map((item) => item.issue), [
         PanelPairingIssue.missing,

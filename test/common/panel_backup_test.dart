@@ -13,6 +13,13 @@ import '../helpers/fake_panel.dart';
 
 const _cheap = PanelPairingsKdf(memoryKiB: 64, iterations: 1, parallelism: 1);
 
+/// One character the group dialog counts, 11 UTF-16 units.
+const _family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466}';
+
+/// A kiss with two skin tones, 15 units, the longest emoji.
+const _kiss =
+    '\u{1F469}\u{1F3FB}\u200D\u2764\uFE0F\u200D\u{1F48B}\u200D\u{1F468}\u{1F3FC}';
+
 final _ssh = PanelServer(
   id: '1700000000000000abcdefgh',
   name: 'Tokyo',
@@ -215,27 +222,59 @@ void main() {
     expect(contents.notices, {PanelRestoreNotice.unreadable});
   });
 
-  test('leaves out a record whose group the app could not save', () async {
-    final flags = '\u{1F1EF}\u{1F1F5}' * TextInputLimits.groupName;
+  test('keeps every group the dialog takes and drops any other, not the '
+      'server', () async {
+    final saved = [
+      'Asia',
+      '\u{1F1EF}\u{1F1F5}' * TextInputLimits.groupName,
+      _family * 24,
+      _kiss * TextInputLimits.groupName,
+    ];
+    final unsaved = [
+      'a' * (TextInputLimits.groupName + 1),
+      '   ',
+      ' Asia',
+      'a${'\u0301' * 2000}',
+    ];
     final listed = {
       'format': 1,
       'servers': [
-        for (final group in [
-          'Asia',
-          flags,
-          'a' * (TextInputLimits.groupName + 1),
-          '   ',
-          ' Asia',
-          'a${'\u0301' * 300}',
-        ])
+        for (final group in [...saved, ...unsaved])
           _direct.copyWith(group: group).toJson(),
       ],
     };
 
     final contents = await read({panelServersEntryName: json.encode(listed)});
 
-    expect(contents.servers.map((server) => server.group), ['Asia', flags]);
-    expect(contents.notices, {PanelRestoreNotice.unreadable});
+    expect(contents.servers.map((server) => server.group), [
+      ...saved,
+      for (final _ in unsaved) '',
+    ]);
+    expect(contents.notices, isEmpty);
+  });
+
+  test('opens a sealed pairing whatever group its server was in', () async {
+    final grouped = _ssh.copyWith(group: _family * 24);
+    final marked = _direct.copyWith(group: 'a${'\u0301' * 2000}');
+    final contents = await read(
+      await documents(
+        servers: [grouped, marked],
+        entries: [
+          PanelBackupEntry(server: grouped, secret: _sshSecret),
+          PanelBackupEntry(server: marked, secret: _directSecret),
+        ],
+      ),
+    );
+    final ungrouped = marked.copyWith(group: '');
+
+    expect(contents.servers, [grouped, ungrouped]);
+    expect(contents.notices, isEmpty);
+    final entries = await openPanelPairings(
+      contents.sealed!,
+      BackupPassword('correct horse'),
+    );
+    expect(entries.map((entry) => entry.server), [grouped, ungrouped]);
+    expect(entries.map((entry) => entry.secret), [_sshSecret, _directSecret]);
   });
 
   test('a document that is not JSON is unreadable', () async {

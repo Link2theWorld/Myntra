@@ -404,14 +404,14 @@ PanelServer? _serverFrom(Object? json) {
   } catch (_) {
     return null;
   }
-  return _isSound(server) ? server : null;
+  if (!_isSound(server)) {
+    return null;
+  }
+  return _isSoundGroup(server.group) ? server : server.copyWith(group: '');
 }
 
 bool _isSound(PanelServer server) {
-  if (server.id.isEmpty ||
-      server.id.length > 64 ||
-      server.name.length > 256 ||
-      !_isSoundGroup(server.group)) {
+  if (server.id.isEmpty || server.id.length > 64 || server.name.length > 256) {
     return false;
   }
   if (!server.isSsh) {
@@ -429,10 +429,11 @@ bool _isSound(PanelServer server) {
       PanelAddress.tryParse(server.panelAddress) != null;
 }
 
-/// Trimmed and within the characters the group dialog counts; the length
-/// cap keeps one character from carrying a megabyte of marks.
+/// Trimmed and within the characters the group dialog counts. The unit cap,
+/// 16 to a character, fits the longest emoji and keeps one character from
+/// carrying a megabyte of marks. Any other group is dropped, not the server.
 bool _isSoundGroup(String group) =>
-    group.length <= 256 &&
+    group.length <= TextInputLimits.groupName * 16 &&
     group.trim() == group &&
     group.characters.length <= TextInputLimits.groupName;
 
