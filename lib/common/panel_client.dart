@@ -865,7 +865,7 @@ class PanelApi {
         'POST',
         'api/tokens',
         session: session,
-        data: {'name': name, 'scope': scope, if (pairing) 'pairing': true},
+        data: {'name': name, 'scope': scope, 'pairing': pairing},
       )).data,
     );
     return _parse(

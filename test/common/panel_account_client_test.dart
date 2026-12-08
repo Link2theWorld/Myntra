@@ -322,6 +322,7 @@ void main() {
       expect(bodies['POST /mintyx/api/tokens'], {
         'name': 'laptop',
         'scope': 'read',
+        'pairing': false,
       });
     },
   );
