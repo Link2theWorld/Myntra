@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/panel_pairing_issue.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/database.dart';
@@ -149,6 +150,58 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
     }
   }
 
+  NullStatus _neverAnswered(
+    AppLocalizations appLocalizations,
+    PanelServer server,
+    Object? error,
+  ) {
+    final retry = TonalButton(
+      size: TonalButtonSize.bar,
+      glyph: AppGlyphs.refresh,
+      label: appLocalizations.retry,
+      onPressed: _refreshing ? null : _refresh,
+    );
+    if (error == null || panelPairingIssueOf(error) == null) {
+      return NullStatus(
+        illustration: NullStatusIllustration.error,
+        label: appLocalizations.panelUnreachable,
+        description: error == null
+            ? null
+            : userFacingErrorMessage(error, appLocalizations),
+        action: retry,
+      );
+    }
+    final (:text, :command) = panelRepairHint(appLocalizations, server);
+    return NullStatus(
+      illustration: NullStatusIllustration.error,
+      label: appLocalizations.panelNeedsPairing,
+      description: [?_pairingCause(appLocalizations, error), text].join('\n'),
+      action: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 16,
+        children: [
+          if (command != null)
+            SelectableText(command, textAlign: TextAlign.center),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (command != null)
+                TonalButton(
+                  size: TonalButtonSize.bar,
+                  glyph: AppGlyphs.copy,
+                  label: appLocalizations.copy,
+                  onPressed: () => dialogs.copy(command),
+                ),
+              retry,
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
@@ -209,18 +262,10 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
           : NullStatusSwitcher(
               isLoading: firstLoad,
               isEmpty: overview.hasError && !overview.hasValue,
-              nullStatus: NullStatus(
-                illustration: NullStatusIllustration.error,
-                label: appLocalizations.panelUnreachable,
-                description: overview.hasError
-                    ? userFacingErrorMessage(overview.error!, appLocalizations)
-                    : null,
-                action: TonalButton(
-                  size: TonalButtonSize.bar,
-                  glyph: AppGlyphs.refresh,
-                  label: appLocalizations.retry,
-                  onPressed: _refreshing ? null : _refresh,
-                ),
+              nullStatus: _neverAnswered(
+                appLocalizations,
+                server,
+                overview.error,
               ),
               child: PanelVisitorsPolling(
                 serverId: server.id,
@@ -289,7 +334,9 @@ class _PanelServerBody extends ConsumerWidget {
           sliver: SliverMainAxisGroup(
             slivers: [
               if (error case final error?)
-                SliverToBoxAdapter(child: _Unanswered(error: error)),
+                SliverToBoxAdapter(
+                  child: _Unanswered(server: server, error: error),
+                ),
               if (overview case final overview?)
                 SliverToBoxAdapter(
                   child: _Overview(
@@ -402,23 +449,56 @@ class _PanelServerBody extends ConsumerWidget {
   }
 }
 
-class _Unanswered extends StatelessWidget {
-  const _Unanswered({required this.error});
+/// The panel's own reason, unless it only says the pairing is gone, which
+/// "needs pairing again" already does.
+String? _pairingCause(AppLocalizations appLocalizations, Object error) =>
+    panelPairingIssueOf(error) == PanelPairingIssue.missing
+    ? null
+    : userFacingErrorMessage(error, appLocalizations);
 
+class _Unanswered extends StatelessWidget {
+  const _Unanswered({required this.server, required this.error});
+
+  final PanelServer server;
   final Object error;
 
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
+    final needsPairing = panelPairingIssueOf(error) != null;
+    final cause = needsPairing
+        ? _pairingCause(appLocalizations, error)
+        : userFacingErrorMessage(error, appLocalizations);
+    final hint = needsPairing
+        ? panelRepairHint(appLocalizations, server)
+        : null;
+    final command = hint?.command;
     return generateSection(
       atTop: true,
       items: [
         DecorationListItem(
           alignment: ListRowAlignment.top,
           leading: GlyphIcon(AppGlyphs.error, color: context.colorScheme.error),
-          title: Text(appLocalizations.panelUnreachable),
-          subtitle: Text(userFacingErrorMessage(error, appLocalizations)),
+          title: Text(
+            needsPairing
+                ? appLocalizations.panelNeedsPairing
+                : appLocalizations.panelUnreachable,
+          ),
+          subtitle: cause == null ? null : Text(cause),
         ),
+        if (hint != null)
+          DecorationListItem(
+            alignment: ListRowAlignment.top,
+            title: Text(hint.text),
+            subtitle: command == null ? null : SelectableText(command),
+            trailing: command == null
+                ? null
+                : DetailButton(
+                    glyph: AppGlyphs.copy,
+                    tooltip: appLocalizations.copy,
+                    onPressed: () => dialogs.copy(command),
+                  ),
+          ),
       ],
     );
   }

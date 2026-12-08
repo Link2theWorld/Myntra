@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/panel_overview.dart';
+import 'package:fl_clash/common/panel_pairing_issue.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
@@ -282,8 +283,10 @@ class _ServerNotice extends StatelessWidget {
       subtitle: error == null
           ? null
           : Text(
-              '${appLocalizations.panelUnreachable} · '
-              '${userFacingErrorMessage(error, appLocalizations)}',
+              panelPairingIssueOf(error) == null
+                  ? '${appLocalizations.panelUnreachable} · '
+                        '${userFacingErrorMessage(error, appLocalizations)}'
+                  : appLocalizations.panelNeedsPairing,
               style: TextStyle(color: context.colorScheme.error),
             ),
       trailing: error == null ? const ActivityIndicator(size: 20) : null,

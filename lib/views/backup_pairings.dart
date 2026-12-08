@@ -286,11 +286,7 @@ String restoreSummary(
     for (final (:server, issue: _) in report.needsPairing)
       [
         '${_label(server)} · ${appLocalizations.panelNeedsPairing}',
-        if (server.isSsh) ...[
-          appLocalizations.panelNeedsPairingSsh,
-          panelRepairCommand(server),
-        ] else
-          appLocalizations.panelNeedsPairingDirect,
+        ..._repairLines(appLocalizations, server),
       ].join('\n'),
     if (report.unreachable.isNotEmpty)
       [
@@ -298,6 +294,14 @@ String restoreSummary(
           '${_label(server)} · ${appLocalizations.panelUnreachable}',
       ].join('\n'),
   ].join('\n\n');
+}
+
+List<String> _repairLines(
+  AppLocalizations appLocalizations,
+  PanelServer server,
+) {
+  final (:text, :command) = panelRepairHint(appLocalizations, server);
+  return [text, ?command];
 }
 
 String _label(PanelServer server) =>

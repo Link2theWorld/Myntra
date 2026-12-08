@@ -168,6 +168,7 @@ String _issueLabel(AppLocalizations appLocalizations, PanelServerIssue issue) {
     PanelServerIssueKind.unreachable =>
       '${appLocalizations.panelUnreachable} · '
           '${userFacingErrorMessage(issue.error!, appLocalizations)}',
+    PanelServerIssueKind.needsPairing => appLocalizations.panelNeedsPairing,
     PanelServerIssueKind.xrayMissing => appLocalizations.xrayNotFound,
     PanelServerIssueKind.xrayStopped => appLocalizations.xrayStopped,
     PanelServerIssueKind.xrayRestarting =>

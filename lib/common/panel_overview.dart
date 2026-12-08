@@ -1,4 +1,5 @@
 import 'package:collection/collection.dart';
+import 'package:fl_clash/common/panel_pairing_issue.dart';
 import 'package:fl_clash/models/models.dart';
 
 /// Restarts in an hour from which Xray counts as restarting often.
@@ -10,6 +11,7 @@ const _shownReasons = 2;
 
 enum PanelServerIssueKind {
   unreachable,
+  needsPairing,
   xrayMissing,
   xrayStopped,
   xrayRestarting,
@@ -58,7 +60,12 @@ PanelServerFindings panelServerFindings({
   if (error != null) {
     return (
       issues: [
-        PanelServerIssue(PanelServerIssueKind.unreachable, error: error),
+        PanelServerIssue(
+          panelPairingIssueOf(error) == null
+              ? PanelServerIssueKind.unreachable
+              : PanelServerIssueKind.needsPairing,
+          error: error,
+        ),
       ],
       warnings: const [],
     );

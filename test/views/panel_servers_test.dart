@@ -104,8 +104,8 @@ void main() {
   testWidgets('each panel shows Xray, its lines, visitors and traffic, or '
       'why it cannot be reached', (tester) async {
     panels.failures[_osaka.name] = const PanelException(
-      status: 401,
-      code: 'unauthorized',
+      status: 500,
+      code: 'internal',
     );
     await pumpProfiles(tester, profiles: [Profile.normal(label: 'mine')]);
     final l = currentAppLocalizations;
@@ -122,7 +122,7 @@ void main() {
     );
     expect(find.text('Osaka'), findsOneWidget);
     expect(
-      find.text('${l.panelUnreachable} · ${l.panelUnauthorized}'),
+      find.text('${l.panelUnreachable} · ${l.panelInternalError}'),
       findsOneWidget,
     );
   });

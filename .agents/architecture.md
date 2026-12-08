@@ -1971,11 +1971,14 @@ when that save fails. Each server added, refilled or holding a different sealed 
 `GET api/status`, four at a time. One that cannot be reached is checked once more after `panelRestoreRetryDelay`,
 because the check goes through the core's mixed port while the core runs and a restored port reaches the core only after
 the config debounce. `panelPairingIssueOf` (`lib/common/panel_pairing_issue.dart`) sorts the failures into missing,
-rejected, and changed host key or certificate, and the rest are unreachable; the summary gives an SSH server the
-`mintyx-deploy myntra ... -no-client` command that pairs it again. A matched server the backup offers nothing new for is
-not checked. Computers restored from one backup share its secrets, so pairing one of them again turns the others away
-until they pair again or restore a newer encrypted backup. A backup format above 1 leaves the servers out with a notice,
-and builds without a secret store skip them.
+rejected, and changed host key or certificate, and the rest are unreachable. The same function turns Unreachable into
+Needs pairing again everywhere a server is shown: the server list (a red row counted as needing attention, through
+`panelServerFindings`), the server page, and the all-visitors notices. `panelRepairHint` gives the restore summary and
+the server page the same advice: for an SSH server the `mintyx-deploy myntra ... -no-client` command that pairs it
+again, for a direct one a new connection code. A matched server the backup offers nothing new for is not checked.
+Computers restored from one backup share its secrets, so pairing one of them again turns the others away until they
+pair again or restore a newer encrypted backup. A backup format above 1 leaves the servers out with a notice, and builds
+without a secret store skip them.
 
 ## Build System
 

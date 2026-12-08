@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/common/panel_pairing_issue.dart';
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -115,6 +117,38 @@ void main() {
         panelRepairCommand(server.copyWith(name: ' '), windows: false),
         'mintyx-deploy myntra -host 203.0.113.7 -no-client',
       );
+    });
+  });
+
+  group('panelRepairHint', () {
+    final l = lookupAppLocalizations(const Locale('en'));
+
+    test('gives an SSH server the command that pairs it again', () {
+      const server = PanelServer(
+        id: 's1',
+        name: 'Tokyo',
+        transport: PanelTransport.ssh,
+        sshHost: '203.0.113.7',
+        sshPort: 2222,
+      );
+
+      expect(panelRepairHint(l, server), (
+        text: l.panelNeedsPairingSsh,
+        command: panelRepairCommand(server),
+      ));
+    });
+
+    test('sends a direct server back for a new connection code', () {
+      const server = PanelServer(
+        id: 'd1',
+        name: 'Osaka',
+        url: 'https://osaka.example.com',
+      );
+
+      expect(panelRepairHint(l, server), (
+        text: l.panelNeedsPairingDirect,
+        command: null,
+      ));
     });
   });
 }
