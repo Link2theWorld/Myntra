@@ -98,6 +98,22 @@ NaiveProxy 节点和它的 UDP 节点填同一个服务器地址，Myntra 会自
 机器保持断网。断网保护做在 Windows 筛选平台（WFP）或 pf 里，不在 App 里，所以核心崩了它还在，从开机一直守到
 Myntra 接手。
 
+### 删了 Myntra 之后电脑上不了网怎么办？
+
+开着严格模式就删了 Myntra，或者在 Windows 上没用卸载程序、直接删了文件夹（便携版只能这么删），断网拦截会留在电脑上，
+只剩局域网能用。用另一台设备下载修复工具，拷过去运行：
+
+- **Windows**：下载 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/latest/download/MyntraRepair-windows-amd64.exe)
+  （ARM 电脑用 [arm64 版](https://github.com/Link2theWorld/Myntra/releases/latest/download/MyntraRepair-windows-arm64.exe)），
+  双击运行，在管理员提示里点“是”。弹出“Windows 已保护你的电脑”的话，点“更多信息”→“仍要运行”。
+- **macOS**：下载 [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/latest/download/MyntraRepair-macos.zip)，
+  解压后双击 `MyntraRepair.command`，输入开机密码。系统说打不开的话，打开“终端”，输入 `sudo sh `（末尾有空格），把
+  `MyntraRepair.command` 拖进窗口，按回车，再输入开机密码。
+
+它会撤掉拦截、关掉严格模式；在 Windows 上还会删掉程序已经不在的 Helper 服务、还原 WSL 的网络设置，在 macOS 上应用
+已经删掉时，还会删掉留下的、以 root 运行的核心副本。Myntra 还装着的话，在它的设置里关掉严格模式就行，用不着修复
+工具。源码在 [`core/cmd/repair`](core/cmd/repair)。
+
 ### Myntra 是 VPN 吗？需要自己的服务器吗？
 
 它是代理客户端，用 TUN 接管全部流量，效果上相当于带断网保护的全局 VPN。它不提供服务器：你需要一台 NaiveProxy
@@ -181,7 +197,8 @@ dart tool/package.dart --targets=zip      # 只出 Windows 便携版，不需要
   比如它便携版里的那个。macOS 上请先关掉严格模式再删应用，或者用 `sudo` 运行应用里的
   `MyntraCore --release-kill-switch`。删掉应用后，`/Library/Application Support/Myntra/Core` 里以 root 运行的
   核心副本会留下，管理员账户下的程序只要放到应用原来的位置就能指挥它，所以删应用时要一并用
-  `sudo rm -rf "/Library/Application Support/Myntra/Core"` 删掉它。
+  `sudo rm -rf "/Library/Application Support/Myntra/Core"` 删掉它。已经删了、电脑上不了网的，用常见问题里的修复工具，
+  两个系统上的这些它都会一并做完。
 
 ## 致谢
 

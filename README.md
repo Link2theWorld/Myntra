@@ -111,6 +111,26 @@ has the details.
 The machine stays offline. The kill switch lives in Windows Filtering Platform or pf, not in the app, so it outlives
 the core and holds from boot until Myntra takes over.
 
+### My computer is offline after removing Myntra
+
+Removing Myntra with strict mode on, or on Windows without its uninstaller (the only way to remove the portable zip),
+leaves its block in place, so nothing but the LAN gets through. Download the repair tool on another device and run it
+on this one:
+
+- **Windows**: download [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/latest/download/MyntraRepair-windows-amd64.exe)
+  ([arm64](https://github.com/Link2theWorld/Myntra/releases/latest/download/MyntraRepair-windows-arm64.exe) on an ARM
+  PC), run it and choose Yes at the administrator prompt. If "Windows protected your PC" appears, choose More info,
+  then Run anyway.
+- **macOS**: download [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/latest/download/MyntraRepair-macos.zip),
+  unzip it, double-click `MyntraRepair.command` and enter your login password. If macOS will not open it, open
+  Terminal, type `sudo sh ` with a trailing space, drag `MyntraRepair.command` into the window, press Return and enter
+  your password.
+
+It lifts the block and turns strict mode off. On Windows it also removes a Helper service whose program is gone and
+gives WSL back its network settings; on macOS, once the app is gone, it deletes the copy of the core that runs as root.
+While Myntra is still installed, turning strict mode off in its settings is all it takes. The source is in
+[`core/cmd/repair`](core/cmd/repair).
+
 ### Is Myntra a VPN? Do I need my own server?
 
 It is a proxy client that captures all traffic in a TUN, so it covers the whole computer the way a VPN with a kill
@@ -207,7 +227,8 @@ build. The Windows installer needs [Inno Setup](https://jrsoftware.org/isinfo.ph
   On macOS, turn strict mode off before deleting the app, or run its `MyntraCore --release-kill-switch` with `sudo`.
   Deleting the app leaves the copy of the core that runs as root in `/Library/Application Support/Myntra/Core`, and a
   program an administrator account puts where the app was can command that copy, so delete it with the app:
-  `sudo rm -rf "/Library/Application Support/Myntra/Core"`.
+  `sudo rm -rf "/Library/Application Support/Myntra/Core"`. If the app is already gone and the machine is offline,
+  the repair tool in the FAQ does all of this on either system.
 
 ## Credits
 
