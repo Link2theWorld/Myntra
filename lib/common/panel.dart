@@ -40,17 +40,80 @@ class PanelLinkException implements Exception {
   String toString() => 'PanelLinkException(${issue.name})';
 }
 
+/// How Myntra signs in to a panel: its API token, a login key that does both
+/// reads and changes, or that key for reads and a hardware key for changes.
+enum PanelSignInMode { password, key, hardware }
+
+/// A login key the panel knows by [id], with [privateKey] as `LoginKeys`
+/// made it.
+class PanelDeviceKey {
+  const PanelDeviceKey({
+    required this.id,
+    required this.publicKey,
+    required this.privateKey,
+  });
+
+  final int id;
+  final String publicKey;
+  final String privateKey;
+
+  Map<String, Object> toJson() => {
+    'id': id,
+    'publicKey': publicKey,
+    'privateKey': privateKey,
+  };
+
+  static PanelDeviceKey? fromJson(Object? value) {
+    if (value is! Map) {
+      return null;
+    }
+    final id = value['id'];
+    final publicKey = value['publicKey'];
+    final privateKey = value['privateKey'];
+    if (id is! int ||
+        publicKey is! String ||
+        publicKey.isEmpty ||
+        privateKey is! String ||
+        privateKey.isEmpty) {
+      return null;
+    }
+    return PanelDeviceKey(id: id, publicKey: publicKey, privateKey: privateKey);
+  }
+}
+
+/// [token] is empty once it was traded for [loginKey]; [hardwareKey] comes
+/// only with [loginKey], which then may only read.
 class PanelSecrets {
-  const PanelSecrets({required this.token, this.privateKey = ''});
+  const PanelSecrets({
+    this.token = '',
+    this.privateKey = '',
+    this.loginKey,
+    this.hardwareKey,
+  });
 
   final String token;
   final String privateKey;
+  final PanelDeviceKey? loginKey;
+  final PanelDeviceKey? hardwareKey;
+
+  PanelSignInMode get signInMode => switch ((loginKey, hardwareKey)) {
+    (null, _) => PanelSignInMode.password,
+    (_, null) => PanelSignInMode.key,
+    _ => PanelSignInMode.hardware,
+  };
 
   String encode() {
-    if (privateKey.isEmpty) {
+    final loginKey = this.loginKey;
+    final hardwareKey = this.hardwareKey;
+    if (privateKey.isEmpty && loginKey == null) {
       return token;
     }
-    return json.encode({'token': token, 'privateKey': privateKey});
+    return json.encode({
+      'token': token,
+      'privateKey': privateKey,
+      'loginKey': ?loginKey?.toJson(),
+      'hardwareKey': ?hardwareKey?.toJson(),
+    });
   }
 
   static PanelSecrets? decode(String? raw) {
@@ -67,20 +130,31 @@ class PanelSecrets {
       }
       final token = decoded['token'];
       final privateKey = decoded['privateKey'];
-      if (token is! String || token.isEmpty) {
+      final loginKey = PanelDeviceKey.fromJson(decoded['loginKey']);
+      final hardwareKey = PanelDeviceKey.fromJson(decoded['hardwareKey']);
+      if (token is! String || (token.isEmpty && loginKey == null)) {
         return null;
       }
       if (privateKey != null && privateKey is! String) {
         return null;
       }
-      return PanelSecrets(token: token, privateKey: privateKey ?? '');
+      if (hardwareKey != null && loginKey == null) {
+        return null;
+      }
+      return PanelSecrets(
+        token: token,
+        privateKey: privateKey ?? '',
+        loginKey: loginKey,
+        hardwareKey: hardwareKey,
+      );
     } on FormatException {
       return null;
     }
   }
 
   @override
-  String toString() => 'PanelSecrets(hasKey: ${privateKey.isNotEmpty})';
+  String toString() =>
+      'PanelSecrets(hasKey: ${privateKey.isNotEmpty}, ${signInMode.name})';
 }
 
 class PanelAddress {

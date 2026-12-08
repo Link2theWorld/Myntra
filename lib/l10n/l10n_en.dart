@@ -7380,6 +7380,118 @@ class AppLocalizationsEn extends AppLocalizations {
       'Myntra and scripts reach the panel with these tokens. Hold or right-click a token to revoke it.';
 
   @override
+  String get panelSignInMode => 'Sign-in';
+
+  @override
+  String get panelSignInPassword => 'Password';
+
+  @override
+  String get panelSignInPasswordNote =>
+      'Level 1 · pairing token, panel password for the account';
+
+  @override
+  String get panelSignInKey => 'Key pair';
+
+  @override
+  String get panelSignInKeyNote =>
+      'Level 2 · the private key never leaves this Mac';
+
+  @override
+  String get panelSignInHardware => 'Touch ID for changes';
+
+  @override
+  String get panelSignInHardwareNote => 'Level 3 · changes need Touch ID';
+
+  @override
+  String get panelSignInPasswordFooter =>
+      'Level 1: Myntra manages this server with the token it got at pairing, and Account & security asks for the panel password.';
+
+  @override
+  String get panelSignInKeyFooter =>
+      'Level 2: Myntra signs in with a private key kept in this Mac\'s keychain; the panel holds only the public key. Viewing and changes need no typing, and the pairing token no longer works.';
+
+  @override
+  String get panelSignInHardwareFooter =>
+      'Level 3: viewing still signs in by itself with the key pair. Changes to lines, visitors or the account need Touch ID, and one touch lasts 5 minutes. The key for changes lives in this Mac\'s Secure Enclave and cannot be copied out.';
+
+  @override
+  String get panelSignInNoHardware =>
+      'This Mac has no Secure Enclave, so Touch ID for changes is not available.';
+
+  @override
+  String get panelSignInChanged => 'Sign-in changed';
+
+  @override
+  String panelSignInTouchIdReason(Object name) {
+    return 'change settings on $name';
+  }
+
+  @override
+  String get panelSignInReadOnly =>
+      'This sign-in may only view; changes need Touch ID';
+
+  @override
+  String get loginKeyCancelled => 'Touch ID was cancelled';
+
+  @override
+  String get loginKeyDenied => 'Touch ID or the password did not match';
+
+  @override
+  String loginKeyFailed(Object message) {
+    return 'The login key failed: $message';
+  }
+
+  @override
+  String get panelAccountKeySignIn => 'Sign in with the key pair';
+
+  @override
+  String get panelAccountTouchIdSignIn => 'Sign in with Touch ID';
+
+  @override
+  String get panelAccountKeySignInNote =>
+      'This server signs in with this Mac\'s key pair; no password needed.';
+
+  @override
+  String get panelAccountTouchIdSignInNote =>
+      'Account & security needs Touch ID; one touch lasts 5 minutes.';
+
+  @override
+  String get panelAccountKeySessionNote =>
+      'Signed in with this Mac\'s key pair.';
+
+  @override
+  String get panelAccountLoginKeys => 'Login keys';
+
+  @override
+  String get panelAccountNoLoginKeys => 'No login keys';
+
+  @override
+  String get panelAccountLoginKeysNote =>
+      'These devices sign in without the password. Lost one? Hold or right-click its key to remove it.';
+
+  @override
+  String get panelAccountThisDevice => 'This device';
+
+  @override
+  String get panelLoginKeyHardware => 'Hardware';
+
+  @override
+  String get panelLoginKeySoftware => 'Software';
+
+  @override
+  String get panelAccountRemoveLoginKey => 'Remove key';
+
+  @override
+  String panelAccountRemoveLoginKeyTip(Object name) {
+    return 'Remove “$name”? The device that holds it can no longer sign in with it.';
+  }
+
+  @override
+  String panelAccountLoginKeyRemoved(Object name) {
+    return 'Removed “$name”';
+  }
+
+  @override
   String get panelAccountNoTokens => 'No tokens yet';
 
   @override

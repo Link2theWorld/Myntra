@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/exception.dart';
+import 'package:fl_clash/common/login_key.dart';
 import 'package:fl_clash/common/network_error.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
@@ -165,6 +166,8 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
           appLocalizations.panelCertificateUntrusted,
         PanelException(isNotPanel: true) => appLocalizations.panelNotMintyx,
         PanelException(status: 401) => appLocalizations.panelUnauthorized,
+        PanelException(status: 403, field: 'scope') =>
+          appLocalizations.panelSignInReadOnly,
         PanelException(status: 403) => appLocalizations.panelReadOnly,
         PanelException(status: 429) => appLocalizations.panelRateLimited,
         PanelException(isNotApplied: true, :final message) =>
@@ -211,6 +214,11 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
           appLocalizations.panelSshKeyInvalid,
         PanelSshException() => appLocalizations.panelSshConnectFailed,
         SecretStoreException() => appLocalizations.panelSecretStoreFailed,
+        LoginKeyCancelledException() => appLocalizations.loginKeyCancelled,
+        LoginKeyException(code: 'denied') => appLocalizations.loginKeyDenied,
+        LoginKeyException(:final message) => appLocalizations.loginKeyFailed(
+          message,
+        ),
         _ => error.toString(),
       };
 }

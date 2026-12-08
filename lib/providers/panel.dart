@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:collection/collection.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/login_key.dart';
 import 'package:fl_clash/common/pairing_inbox.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
@@ -38,24 +39,49 @@ SecretStore? secretStore(Ref ref) => platformSecretStore();
 Directory? pairingInboxDir(Ref ref) => defaultPairingInboxDir();
 
 @Riverpod(keepAlive: true)
-PanelApiFactory panelApiFactory(Ref ref) =>
-    (server, secrets) => server.isSsh
-    ? PanelApi.ssh(
-        host: server.sshHost,
-        port: server.sshPort,
-        user: server.sshUser,
-        hostKey: server.sshHostKey,
-        privateKey: secrets.privateKey,
-        panelAddress: server.panelAddress,
-        token: secrets.token,
-        findProxy: request.proxyFor,
-      )
-    : PanelApi(
-        url: server.url,
-        token: secrets.token,
-        fingerprint: server.fingerprint,
-        findProxy: request.proxyFor,
-      );
+LoginKeys? loginKeys(Ref ref) => platformLoginKeys();
+
+PanelKeyLogin? _keyLoginFor(
+  LoginKeys? keys,
+  PanelServer server,
+  PanelSecrets secrets,
+) {
+  final loginKey = secrets.loginKey;
+  if (keys == null || loginKey == null) {
+    return null;
+  }
+  return DevicePanelKeyLogin(
+    keys: keys,
+    loginKey: loginKey,
+    hardwareKey: secrets.hardwareKey,
+    reason: () => currentAppLocalizations.panelSignInTouchIdReason(server.name),
+  );
+}
+
+@Riverpod(keepAlive: true)
+PanelApiFactory panelApiFactory(Ref ref) => (server, secrets) {
+  final keyLogin = _keyLoginFor(ref.read(loginKeysProvider), server, secrets);
+  final token = keyLogin == null ? secrets.token : '';
+  return server.isSsh
+      ? PanelApi.ssh(
+          host: server.sshHost,
+          port: server.sshPort,
+          user: server.sshUser,
+          hostKey: server.sshHostKey,
+          privateKey: secrets.privateKey,
+          panelAddress: server.panelAddress,
+          token: token,
+          keyLogin: keyLogin,
+          findProxy: request.proxyFor,
+        )
+      : PanelApi(
+          url: server.url,
+          token: token,
+          keyLogin: keyLogin,
+          fingerprint: server.fingerprint,
+          findProxy: request.proxyFor,
+        );
+};
 
 @Riverpod(keepAlive: true)
 class PanelServers extends _$PanelServers with AutoDisposeNotifierMixin {
@@ -138,7 +164,9 @@ Future<PanelApi> panelApi(Ref ref, String id) async {
     throw const PanelTokenMissingException();
   }
   final secrets = PanelSecrets.decode(await store.read(id));
-  if (secrets == null || (server.isSsh && secrets.privateKey.isEmpty)) {
+  if (secrets == null ||
+      (server.isSsh && secrets.privateKey.isEmpty) ||
+      (secrets.token.isEmpty && ref.read(loginKeysProvider) == null)) {
     throw const PanelTokenMissingException();
   }
   final api = ref.watch(panelApiFactoryProvider)(server, secrets);

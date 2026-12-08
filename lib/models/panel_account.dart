@@ -24,6 +24,24 @@ abstract class PanelToken with _$PanelToken {
       _$PanelTokenFromJson(json);
 }
 
+/// A key the panel signs the admin in with; [hardware] is what the device
+/// said when it added the key.
+@freezed
+abstract class PanelLoginKey with _$PanelLoginKey {
+  const factory PanelLoginKey({
+    required int id,
+    @Default('') String name,
+    @Default('') String algorithm,
+    @Default(false) bool hardware,
+    @Default(PanelTokenScope.read) String scope,
+    DateTime? createdAt,
+    DateTime? lastUsedAt,
+  }) = _PanelLoginKey;
+
+  factory PanelLoginKey.fromJson(Map<String, Object?> json) =>
+      _$PanelLoginKeyFromJson(json);
+}
+
 /// [cookie] is the panel's session cookie and is never written anywhere.
 class PanelSession {
   const PanelSession({required this.username, required this.cookie});

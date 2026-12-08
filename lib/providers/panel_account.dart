@@ -64,10 +64,14 @@ class PanelAccount extends _$PanelAccount {
   PanelApi? _api;
   PanelSession? _session;
 
+  /// A login key's session belongs to the client, which keeps using it.
+  var _viaKey = false;
+
   @override
   PanelAccountState build(String id) {
     _session = null;
-    ref.onDispose(() => unawaited(_logout(_api, _session)));
+    _viaKey = false;
+    ref.onDispose(() => unawaited(_logout(_api, _viaKey ? null : _session)));
     return const PanelAccountState();
   }
 
@@ -84,15 +88,25 @@ class PanelAccount extends _$PanelAccount {
     return api;
   }
 
-  void _signedIn(PanelApi api, PanelSession session) {
+  void _signedIn(PanelApi api, PanelSession session, {bool viaKey = false}) {
     if (!ref.mounted) {
-      unawaited(_logout(api, session));
+      if (!viaKey) {
+        unawaited(_logout(api, session));
+      }
       return;
     }
     _session = session;
+    _viaKey = viaKey;
     state = PanelAccountState(session: session);
     _totpChanged();
     _tokensChanged();
+    _loginKeysChanged();
+  }
+
+  /// Signs in with this device's login key; a hardware key asks for Touch ID.
+  Future<void> signInWithKey() async {
+    final api = await _client();
+    _signedIn(api, await api.keySession(), viaKey: true);
   }
 
   /// Null once signed in; otherwise the challenge [signInWithCode] answers.
@@ -120,7 +134,7 @@ class PanelAccount extends _$PanelAccount {
   }
 
   Future<void> signOut() async {
-    final session = _session;
+    final session = _viaKey ? null : _session;
     _session = null;
     state = const PanelAccountState();
     await _logout(_api, session);
@@ -162,6 +176,13 @@ class PanelAccount extends _$PanelAccount {
   void _totpChanged() => ref.invalidate(panelTotpEnabledProvider(id));
 
   void _tokensChanged() => ref.invalidate(panelTokensProvider(id));
+
+  void _loginKeysChanged() => ref.invalidate(panelLoginKeysProvider(id));
+
+  Future<void> deleteLoginKey(int keyId) => _change(
+    (api, session) => api.deleteLoginKey(session, keyId),
+    _loginKeysChanged,
+  );
 
   Future<void> changePassword({
     required String current,
@@ -213,7 +234,7 @@ class PanelAccount extends _$PanelAccount {
     }
     final publicHost = (settings! as PanelSettings).publicHost.trim();
     final pin = fingerprint as String?;
-    final created = await _change(_createMyntraToken, _tokensChanged);
+    final created = await _change(createPanelMyntraToken, _tokensChanged);
     return PanelConnectionCode(
       tokenName: created.token.name,
       code: panelConnectionCode(
@@ -225,24 +246,25 @@ class PanelAccount extends _$PanelAccount {
       pinned: pin != null && pin.isNotEmpty,
     );
   }
+}
 
-  static Future<PanelNewToken> _createMyntraToken(
-    PanelApi api,
-    PanelSession session,
-  ) async {
-    for (var attempt = 1; ; attempt++) {
-      final taken = {for (final token in await api.tokens(session)) token.name};
-      try {
-        return await api.createToken(
-          session,
-          name: panelFreeTokenName(panelMyntraTokenName, taken),
-          scope: PanelTokenScope.write,
-        );
-      } on PanelException catch (error) {
-        final nameTaken = error.code == 'conflict' && error.field == 'name';
-        if (!nameTaken || attempt >= 3) {
-          rethrow;
-        }
+/// A new read-write token named "Myntra", or "Myntra 2"… when that is taken.
+Future<PanelNewToken> createPanelMyntraToken(
+  PanelApi api,
+  PanelSession session,
+) async {
+  for (var attempt = 1; ; attempt++) {
+    final taken = {for (final token in await api.tokens(session)) token.name};
+    try {
+      return await api.createToken(
+        session,
+        name: panelFreeTokenName(panelMyntraTokenName, taken),
+        scope: PanelTokenScope.write,
+      );
+    } on PanelException catch (error) {
+      final nameTaken = error.code == 'conflict' && error.field == 'name';
+      if (!nameTaken || attempt >= 3) {
+        rethrow;
       }
     }
   }
@@ -259,3 +281,8 @@ Future<bool> panelTotpEnabled(Ref ref, String id) => ref
 Future<List<PanelToken>> panelTokens(Ref ref, String id) => ref
     .read(panelAccountProvider(id).notifier)
     .withSession((api, session) => api.tokens(session));
+
+@Riverpod(retry: _noRetry)
+Future<List<PanelLoginKey>> panelLoginKeys(Ref ref, String id) => ref
+    .read(panelAccountProvider(id).notifier)
+    .withSession((api, session) => api.loginKeys(session));

@@ -7458,6 +7458,118 @@ class AppLocalizationsEs extends AppLocalizations {
       'Myntra y los scripts acceden al panel con estos tokens. Mantén pulsado un token o haz clic derecho para revocarlo.';
 
   @override
+  String get panelSignInMode => 'Inicio de sesión';
+
+  @override
+  String get panelSignInPassword => 'Contraseña';
+
+  @override
+  String get panelSignInPasswordNote =>
+      'Nivel 1 · token de emparejamiento, contraseña del panel para la cuenta';
+
+  @override
+  String get panelSignInKey => 'Par de claves';
+
+  @override
+  String get panelSignInKeyNote =>
+      'Nivel 2 · la clave privada no sale de este Mac';
+
+  @override
+  String get panelSignInHardware => 'Touch ID para cambios';
+
+  @override
+  String get panelSignInHardwareNote => 'Nivel 3 · los cambios piden Touch ID';
+
+  @override
+  String get panelSignInPasswordFooter =>
+      'Nivel 1: Myntra gestiona este servidor con el token que recibió al emparejarlo, y Cuenta y seguridad pide la contraseña del panel.';
+
+  @override
+  String get panelSignInKeyFooter =>
+      'Nivel 2: Myntra inicia sesión con una clave privada guardada en el llavero de este Mac; el panel solo guarda la clave pública. Ver y cambiar no requieren escribir nada, y el token de emparejamiento ya no funciona.';
+
+  @override
+  String get panelSignInHardwareFooter =>
+      'Nivel 3: para ver, el par de claves sigue iniciando sesión solo. Cambiar líneas, visitantes o la cuenta pide Touch ID, y un toque dura 5 minutos. La clave de los cambios vive en el Secure Enclave de este Mac y no se puede copiar.';
+
+  @override
+  String get panelSignInNoHardware =>
+      'Este Mac no tiene Secure Enclave, así que Touch ID para cambios no está disponible.';
+
+  @override
+  String get panelSignInChanged => 'Inicio de sesión cambiado';
+
+  @override
+  String panelSignInTouchIdReason(Object name) {
+    return 'cambiar los ajustes de $name';
+  }
+
+  @override
+  String get panelSignInReadOnly =>
+      'Este inicio de sesión solo permite ver; los cambios piden Touch ID';
+
+  @override
+  String get loginKeyCancelled => 'Touch ID cancelado';
+
+  @override
+  String get loginKeyDenied => 'Touch ID o la contraseña no coinciden';
+
+  @override
+  String loginKeyFailed(Object message) {
+    return 'Error de la clave de inicio de sesión: $message';
+  }
+
+  @override
+  String get panelAccountKeySignIn => 'Iniciar sesión con el par de claves';
+
+  @override
+  String get panelAccountTouchIdSignIn => 'Iniciar sesión con Touch ID';
+
+  @override
+  String get panelAccountKeySignInNote =>
+      'Este servidor inicia sesión con el par de claves de este Mac; no hace falta contraseña.';
+
+  @override
+  String get panelAccountTouchIdSignInNote =>
+      'Cuenta y seguridad pide Touch ID; un toque dura 5 minutos.';
+
+  @override
+  String get panelAccountKeySessionNote =>
+      'Sesión iniciada con el par de claves de este Mac.';
+
+  @override
+  String get panelAccountLoginKeys => 'Claves de inicio de sesión';
+
+  @override
+  String get panelAccountNoLoginKeys => 'No hay claves de inicio de sesión';
+
+  @override
+  String get panelAccountLoginKeysNote =>
+      'Estos dispositivos inician sesión sin contraseña. ¿Perdiste uno? Mantén pulsada su clave o haz clic derecho para quitarla.';
+
+  @override
+  String get panelAccountThisDevice => 'Este dispositivo';
+
+  @override
+  String get panelLoginKeyHardware => 'Hardware';
+
+  @override
+  String get panelLoginKeySoftware => 'Software';
+
+  @override
+  String get panelAccountRemoveLoginKey => 'Quitar clave';
+
+  @override
+  String panelAccountRemoveLoginKeyTip(Object name) {
+    return '¿Quitar «$name»? El dispositivo que la tiene ya no podrá iniciar sesión con ella.';
+  }
+
+  @override
+  String panelAccountLoginKeyRemoved(Object name) {
+    return '«$name» quitada';
+  }
+
+  @override
   String get panelAccountNoTokens => 'Aún no hay tokens';
 
   @override

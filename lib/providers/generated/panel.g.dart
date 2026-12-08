@@ -91,6 +91,47 @@ final class PairingInboxDirProvider
 
 String _$pairingInboxDirHash() => r'6c4942186757ece312ee11c05874f24a9ee68561';
 
+@ProviderFor(loginKeys)
+final loginKeysProvider = LoginKeysProvider._();
+
+final class LoginKeysProvider
+    extends $FunctionalProvider<LoginKeys?, LoginKeys?, LoginKeys?>
+    with $Provider<LoginKeys?> {
+  LoginKeysProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'loginKeysProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$loginKeysHash();
+
+  @$internal
+  @override
+  $ProviderElement<LoginKeys?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  LoginKeys? create(Ref ref) {
+    return loginKeys(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LoginKeys? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LoginKeys?>(value),
+    );
+  }
+}
+
+String _$loginKeysHash() => r'588f0a2ff603e0e39d232236825268cc9f183961';
+
 @ProviderFor(panelApiFactory)
 final panelApiFactoryProvider = PanelApiFactoryProvider._();
 
@@ -131,7 +172,7 @@ final class PanelApiFactoryProvider
   }
 }
 
-String _$panelApiFactoryHash() => r'617301615bdfc457a532589308837c3ae4678c48';
+String _$panelApiFactoryHash() => r'7faf333c5352f21068326f5257a538ee7658c58e';
 
 @ProviderFor(PanelServers)
 final panelServersProvider = PanelServersProvider._();
@@ -312,7 +353,7 @@ final class PanelApiProvider
   }
 }
 
-String _$panelApiHash() => r'02b76ccefe4ea829f6a8638ee48f6113b5f7ce70';
+String _$panelApiHash() => r'c5f5d6ee2fa5d8b0f7dbffe5a74a2b1010402978';
 
 final class PanelApiFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<PanelApi>, String> {

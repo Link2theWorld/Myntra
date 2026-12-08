@@ -9,6 +9,24 @@ import 'package:fl_clash/models/models.dart';
 
 typedef PanelProxyResolver = String Function(Uri uri);
 
+/// Signs this device in to a panel with its login keys instead of a token.
+abstract interface class PanelKeyLogin {
+  /// The key that signs in for a change when [write], otherwise for a read;
+  /// one key may do both.
+  String publicKey({required bool write});
+
+  /// Signs [message] with that key; a hardware key asks its owner first.
+  Future<String> sign(String message, {required bool write});
+}
+
+/// A login key as it is offered to the panel.
+typedef PanelNewLoginKey = ({
+  String name,
+  bool hardware,
+  String scope,
+  String publicKey,
+});
+
 class PanelException implements Exception {
   const PanelException({
     this.status = 0,
@@ -125,8 +143,10 @@ class PanelApi {
     required String token,
     required PanelProxyResolver findProxy,
     this.fingerprint = '',
+    PanelKeyLogin? keyLogin,
     HttpClientAdapter? adapter,
   }) : _findProxy = findProxy,
+       _keyLogin = keyLogin,
        _sshSession = null,
        _panelAddress = null {
     _dio = _createDio('$url/', token);
@@ -147,6 +167,7 @@ class PanelApi {
     required String panelAddress,
     required String token,
     required PanelProxyResolver findProxy,
+    PanelKeyLogin? keyLogin,
     PanelSshSession? session,
     HttpClientAdapter? adapter,
   }) {
@@ -176,6 +197,7 @@ class PanelApi {
       url: 'http://${address.hostHeader}',
       token: token,
       findProxy: findProxy,
+      keyLogin: keyLogin,
       panelAddress: address,
       sshSession: ownedSession,
       adapter: httpAdapter,
@@ -186,11 +208,13 @@ class PanelApi {
     required this.url,
     required String token,
     required PanelProxyResolver findProxy,
+    required PanelKeyLogin? keyLogin,
     required PanelAddress panelAddress,
     required PanelSshSession? sshSession,
     required HttpClientAdapter adapter,
   }) : fingerprint = '',
        _findProxy = findProxy,
+       _keyLogin = keyLogin,
        _panelAddress = panelAddress,
        _sshSession = sshSession {
     _dio = _createDio('$url/', token);
@@ -200,6 +224,9 @@ class PanelApi {
   final String url;
   final String fingerprint;
   final PanelProxyResolver _findProxy;
+  final PanelKeyLogin? _keyLogin;
+  final _keySessions = <String, _KeySession>{};
+  final _keySigningIn = <String, Future<_KeySession>>{};
   final PanelAddress? _panelAddress;
   final PanelSshSession? _sshSession;
   late final Dio _dio;
@@ -215,7 +242,7 @@ class PanelApi {
       validateStatus: (status) =>
           status != null && status >= 200 && status < 300,
       headers: {
-        HttpHeaders.authorizationHeader: 'Bearer $token',
+        if (token.isNotEmpty) HttpHeaders.authorizationHeader: 'Bearer $token',
         HttpHeaders.acceptHeader: 'application/json',
       },
     ),
@@ -881,6 +908,200 @@ class PanelApi {
     throw const PanelException.notPanel();
   }
 
+  static const loginKeyMessage = 'mintyx login key\n';
+
+  /// A read goes with the key that may read, a change with the one that may
+  /// change; a session the panel ended is signed in again once.
+  Future<Object?> _keyRequest(
+    PanelKeyLogin login,
+    String method,
+    String path, {
+    Object? data,
+    Map<String, String>? query,
+    Duration? receiveTimeout,
+  }) async {
+    final write = method != 'GET' && method != 'HEAD';
+    for (var attempt = 1; ; attempt++) {
+      final cookie = await _keyCookie(login, write: write);
+      _rejected = null;
+      try {
+        final response = await _dio.request<Object?>(
+          path,
+          data: data,
+          queryParameters: query,
+          options: Options(
+            method: method,
+            receiveTimeout: receiveTimeout,
+            headers: {
+              if (write) 'X-Mintyx': '1',
+              HttpHeaders.cookieHeader: '${PanelSession.cookieName}=$cookie',
+            },
+          ),
+        );
+        return response.data;
+      } on DioException catch (e) {
+        final error = _translate(e);
+        if (attempt == 1 &&
+            error is PanelException &&
+            error.status == HttpStatus.unauthorized) {
+          _forgetKeySession(login.publicKey(write: write), cookie);
+          continue;
+        }
+        throw error;
+      }
+    }
+  }
+
+  Future<String> _keyCookie(PanelKeyLogin login, {required bool write}) async {
+    final publicKey = login.publicKey(write: write);
+    final current = _keySessions[publicKey];
+    if (current != null &&
+        DateTime.now().isBefore(
+          current.expiresAt.subtract(_keySessionMargin),
+        )) {
+      return current.cookie;
+    }
+    final pending = _keySigningIn[publicKey] ??=
+        _signInWithKey(login, publicKey, write: write).whenComplete(() {
+          _keySigningIn.remove(publicKey);
+        });
+    return (await pending).cookie;
+  }
+
+  static const _keySessionMargin = Duration(seconds: 10);
+
+  void _forgetKeySession(String publicKey, String cookie) {
+    if (_keySessions[publicKey]?.cookie == cookie) {
+      _keySessions.remove(publicKey);
+    }
+  }
+
+  Future<_KeySession> _signInWithKey(
+    PanelKeyLogin login,
+    String publicKey, {
+    required bool write,
+  }) async {
+    final challengeData = _object(
+      (await _sessionRequest('POST', 'api/login/key/challenge')).data,
+    );
+    final challenge = _parse(() => challengeData['challenge']! as String);
+    final signature = await login.sign(
+      '$loginKeyMessage$challenge',
+      write: write,
+    );
+    final response = await _sessionRequest(
+      'POST',
+      'api/login/key',
+      data: {
+        'publicKey': publicKey,
+        'challenge': challenge,
+        'signature': signature,
+      },
+    );
+    final data = _object(response.data);
+    final expiresAt = _parse(
+      () => DateTime.parse(data['expiresAt']! as String),
+    );
+    final sent = response.headers.value(HttpHeaders.dateHeader);
+    final panelNow = sent == null ? null : _tryParseHttpDate(sent);
+    final session = (
+      cookie: _sessionOf(response, '').cookie,
+      expiresAt: DateTime.now().add(
+        expiresAt.difference(panelNow ?? DateTime.now()),
+      ),
+    );
+    _keySessions[publicKey] = session;
+    return session;
+  }
+
+  static DateTime? _tryParseHttpDate(String value) {
+    try {
+      return HttpDate.parse(value);
+    } on HttpException {
+      return null;
+    }
+  }
+
+  /// A session of the key that may change things, for the admin's own pages.
+  Future<PanelSession> keySession() async {
+    final login = _keyLogin ?? (throw const PanelTokenMissingException());
+    final cookie = await _keyCookie(login, write: true);
+    final probe = PanelSession(username: '', cookie: cookie);
+    final data = _object(
+      (await _sessionRequest('GET', 'api/session', session: probe)).data,
+    );
+    final username = data['username'];
+    if (username is! String) {
+      _forgetKeySession(login.publicKey(write: true), cookie);
+      throw const PanelSessionEndedException();
+    }
+    return PanelSession(username: username, cookie: cookie);
+  }
+
+  static Map<String, Object> _loginKeyJson(PanelNewLoginKey key) => {
+    'name': key.name,
+    'algorithm': key.hardware ? 'p256' : 'ed25519',
+    'hardware': key.hardware,
+    'scope': key.scope,
+    'publicKey': key.publicKey,
+  };
+
+  /// Trades the token this client signs in with for [keys]; the panel takes
+  /// the token back once it holds them.
+  Future<List<PanelLoginKey>> exchangeToken(List<PanelNewLoginKey> keys) async {
+    final data = await _request(
+      'POST',
+      'api/login-keys/exchange',
+      data: {
+        'keys': [for (final key in keys) _loginKeyJson(key)],
+      },
+    );
+    return _parse(
+      () => [
+        for (final key in _list(data)) PanelLoginKey.fromJson(_object(key)),
+      ],
+    );
+  }
+
+  Future<List<PanelLoginKey>> loginKeys(PanelSession session) async {
+    final data = (await _sessionRequest(
+      'GET',
+      'api/login-keys',
+      session: session,
+    )).data;
+    return _parse(
+      () => [
+        for (final key in _list(data)) PanelLoginKey.fromJson(_object(key)),
+      ],
+    );
+  }
+
+  Future<PanelLoginKey> addLoginKey(
+    PanelSession session,
+    PanelNewLoginKey key,
+  ) async {
+    final data = _object(
+      (await _sessionRequest(
+        'POST',
+        'api/login-keys',
+        session: session,
+        data: _loginKeyJson(key),
+      )).data,
+    );
+    return _parse(() => PanelLoginKey.fromJson(data));
+  }
+
+  Future<void> setLoginKeyScope(PanelSession session, int id, String scope) =>
+      _sessionRequest(
+        'PUT',
+        'api/login-keys/$id',
+        session: session,
+        data: {'scope': scope},
+      );
+
+  Future<void> deleteLoginKey(PanelSession session, int id) =>
+      _sessionRequest('DELETE', 'api/login-keys/$id', session: session);
+
   void close() {
     _dio.close(force: true);
     _sshSession?.close();
@@ -899,6 +1120,16 @@ class PanelApi {
     Map<String, String>? query,
     Duration? receiveTimeout,
   }) async {
+    if (_keyLogin case final login?) {
+      return _keyRequest(
+        login,
+        method,
+        path,
+        data: data,
+        query: query,
+        receiveTimeout: receiveTimeout,
+      );
+    }
     _rejected = null;
     try {
       final response = await _dio.request<Object?>(
@@ -971,6 +1202,8 @@ class PanelApi {
     throw const PanelException.notPanel();
   }
 }
+
+typedef _KeySession = ({String cookie, DateTime expiresAt});
 
 /// The panel no longer knows the session a request carried: it expired, the
 /// panel restarted, or the password changed elsewhere.

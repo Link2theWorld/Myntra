@@ -7091,6 +7091,115 @@ class AppLocalizationsKo extends AppLocalizations {
       'Myntra와 스크립트는 이 토큰으로 패널에 연결합니다. 토큰을 길게 누르거나 오른쪽 클릭하면 폐기할 수 있습니다.';
 
   @override
+  String get panelSignInMode => '로그인 방식';
+
+  @override
+  String get panelSignInPassword => '비밀번호';
+
+  @override
+  String get panelSignInPasswordNote => '1단계 · 페어링 토큰, 계정은 패널 비밀번호';
+
+  @override
+  String get panelSignInKey => '키 쌍';
+
+  @override
+  String get panelSignInKeyNote => '2단계 · 개인 키는 이 Mac을 벗어나지 않음';
+
+  @override
+  String get panelSignInHardware => '변경 시 Touch ID';
+
+  @override
+  String get panelSignInHardwareNote => '3단계 · 변경에는 Touch ID 필요';
+
+  @override
+  String get panelSignInPasswordFooter =>
+      '1단계: Myntra는 페어링할 때 받은 토큰으로 이 서버를 관리하며, 계정 및 보안을 열 때 패널 비밀번호를 묻습니다.';
+
+  @override
+  String get panelSignInKeyFooter =>
+      '2단계: Myntra는 이 Mac 키체인에 있는 개인 키로 로그인하고, 패널에는 공개 키만 저장됩니다. 보기와 변경 모두 입력이 필요 없으며, 페어링 토큰은 더 이상 쓸 수 없습니다.';
+
+  @override
+  String get panelSignInHardwareFooter =>
+      '3단계: 보기는 여전히 키 쌍으로 자동 로그인합니다. 라인, 방문자, 계정을 바꾸려면 Touch ID가 필요하며 한 번에 5분간 유효합니다. 변경용 키는 이 Mac의 Secure Enclave에 있어 밖으로 복사할 수 없습니다.';
+
+  @override
+  String get panelSignInNoHardware =>
+      '이 Mac에는 Secure Enclave가 없어 변경 시 Touch ID를 쓸 수 없습니다.';
+
+  @override
+  String get panelSignInChanged => '로그인 방식을 바꿨습니다';
+
+  @override
+  String panelSignInTouchIdReason(Object name) {
+    return '$name 설정 변경';
+  }
+
+  @override
+  String get panelSignInReadOnly =>
+      '이 로그인은 보기만 할 수 있습니다. 변경하려면 Touch ID가 필요합니다';
+
+  @override
+  String get loginKeyCancelled => 'Touch ID를 취소했습니다';
+
+  @override
+  String get loginKeyDenied => 'Touch ID 또는 비밀번호가 일치하지 않습니다';
+
+  @override
+  String loginKeyFailed(Object message) {
+    return '로그인 키 오류: $message';
+  }
+
+  @override
+  String get panelAccountKeySignIn => '키 쌍으로 로그인';
+
+  @override
+  String get panelAccountTouchIdSignIn => 'Touch ID로 로그인';
+
+  @override
+  String get panelAccountKeySignInNote =>
+      '이 서버는 이 Mac의 키 쌍으로 로그인하므로 비밀번호가 필요 없습니다.';
+
+  @override
+  String get panelAccountTouchIdSignInNote =>
+      '계정 및 보안에는 Touch ID가 필요하며 한 번에 5분간 유효합니다.';
+
+  @override
+  String get panelAccountKeySessionNote => '이 Mac의 키 쌍으로 로그인했습니다.';
+
+  @override
+  String get panelAccountLoginKeys => '로그인 키';
+
+  @override
+  String get panelAccountNoLoginKeys => '로그인 키가 없습니다';
+
+  @override
+  String get panelAccountLoginKeysNote =>
+      '이 기기들은 비밀번호 없이 로그인합니다. 기기를 잃어버렸다면 해당 키를 길게 누르거나 오른쪽 클릭해 제거하세요.';
+
+  @override
+  String get panelAccountThisDevice => '이 기기';
+
+  @override
+  String get panelLoginKeyHardware => '하드웨어';
+
+  @override
+  String get panelLoginKeySoftware => '소프트웨어';
+
+  @override
+  String get panelAccountRemoveLoginKey => '키 제거';
+
+  @override
+  String panelAccountRemoveLoginKeyTip(Object name) {
+    return '“$name”을(를) 제거할까요? 이 키를 가진 기기는 더 이상 이 키로 로그인할 수 없습니다.';
+  }
+
+  @override
+  String panelAccountLoginKeyRemoved(Object name) {
+    return '“$name”을(를) 제거했습니다';
+  }
+
+  @override
   String get panelAccountNoTokens => '아직 토큰이 없습니다';
 
   @override
