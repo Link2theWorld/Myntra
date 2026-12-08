@@ -7732,6 +7732,135 @@ class AppLocalizationsFr extends AppLocalizations {
       'Myntra et les scripts joignent le panneau avec ces jetons. Maintenez un jeton appuyé ou faites un clic droit pour le révoquer.';
 
   @override
+  String get panelSignInMode => 'Connexion';
+
+  @override
+  String get panelSignInPassword => 'Mot de passe';
+
+  @override
+  String get panelSignInPasswordNote =>
+      'Niveau 1 · jeton d\'appairage, mot de passe du panneau pour le compte';
+
+  @override
+  String get panelSignInKey => 'Paire de clés';
+
+  @override
+  String get panelSignInKeyNote =>
+      'Niveau 2 · la clé privée est gardée dans le trousseau de ce Mac';
+
+  @override
+  String get panelSignInHardware => 'Touch ID pour les modifications';
+
+  @override
+  String get panelSignInHardwareNote =>
+      'Niveau 3 · les modifications demandent Touch ID ou le mot de passe de session de ce Mac';
+
+  @override
+  String get panelSignInPasswordFooter =>
+      'Niveau 1 : Myntra gère ce serveur avec le jeton reçu lors de l\'appairage, et Compte et sécurité demande le mot de passe du panneau.';
+
+  @override
+  String get panelSignInKeyFooter =>
+      'Niveau 2 : Myntra se connecte avec une clé privée gardée dans le trousseau de ce Mac ; le panneau ne conserve que la clé publique. Rien à saisir pour consulter ou modifier, et le jeton d\'appairage ne fonctionne plus.';
+
+  @override
+  String get panelSignInHardwareFooter =>
+      'Niveau 3 : la consultation se connecte toujours seule avec la paire de clés. Modifier les lignes, les visiteurs ou le compte demande Touch ID ou le mot de passe de session de ce Mac, et une confirmation vaut 5 minutes. La clé des modifications réside dans la Secure Enclave de ce Mac et ne peut pas en être copiée.';
+
+  @override
+  String get panelSignInNoHardware =>
+      'Ce Mac n\'a pas de Secure Enclave : Touch ID pour les modifications n\'est pas disponible.';
+
+  @override
+  String get panelSignInChanged => 'Mode de connexion modifié';
+
+  @override
+  String get panelSignInOldKeysLeft =>
+      'Mode de connexion modifié, mais les anciennes clés de cet appareil sont toujours sur le panneau. Retirez-les dans Compte et sécurité.';
+
+  @override
+  String get panelSignInNotPairingToken =>
+      'Ce jeton n\'a pas été créé pour l\'appairage : il ne peut pas être échangé contre des clés. Appairez de nouveau le serveur avec l\'outil de déploiement, ou connectez-vous avec le mot de passe dans Compte et sécurité et appairez de nouveau avec un code de connexion créé là.';
+
+  @override
+  String panelSignInTouchIdReason(Object name) {
+    return 'modifier les réglages de $name';
+  }
+
+  @override
+  String get panelSignInReadOnly =>
+      'Cette connexion permet seulement de consulter ; les modifications demandent Touch ID ou le mot de passe de session de ce Mac';
+
+  @override
+  String get panelKeyRejected =>
+      'Le panneau n\'accepte plus la clé de connexion de cet appareil ; elle a peut-être été retirée ailleurs. Connectez-vous avec le mot de passe dans Compte et sécurité pour revenir à la connexion par mot de passe, ou appairez de nouveau le serveur.';
+
+  @override
+  String get panelKeyCannotSign =>
+      'Ce Mac ne peut plus signer avec sa clé de connexion, ce qui arrive après le passage à un nouveau Mac. Connectez-vous avec le mot de passe pour revenir à la connexion par mot de passe, ou appairez de nouveau le serveur.';
+
+  @override
+  String get loginKeyCancelled => 'Touch ID annulé';
+
+  @override
+  String get loginKeyDenied => 'Touch ID ou le mot de passe ne correspond pas';
+
+  @override
+  String loginKeyFailed(Object message) {
+    return 'Erreur de la clé de connexion : $message';
+  }
+
+  @override
+  String get panelAccountKeySignIn => 'Se connecter avec la paire de clés';
+
+  @override
+  String get panelAccountTouchIdSignIn => 'Se connecter avec Touch ID';
+
+  @override
+  String get panelAccountKeySignInNote =>
+      'Ce serveur se connecte avec la paire de clés de ce Mac ; aucun mot de passe n\'est nécessaire.';
+
+  @override
+  String get panelAccountTouchIdSignInNote =>
+      'Compte et sécurité demande Touch ID ou le mot de passe de session de ce Mac ; une confirmation vaut 5 minutes.';
+
+  @override
+  String get panelAccountKeySessionNote =>
+      'Connecté avec la paire de clés de ce Mac.';
+
+  @override
+  String get panelAccountLoginKeys => 'Clés de connexion';
+
+  @override
+  String get panelAccountNoLoginKeys => 'Aucune clé de connexion';
+
+  @override
+  String get panelAccountLoginKeysNote =>
+      'Ces appareils se connectent sans mot de passe. Appareil perdu ? Maintenez sa clé enfoncée ou faites un clic droit pour la retirer.';
+
+  @override
+  String get panelAccountThisDevice => 'Cet appareil';
+
+  @override
+  String get panelLoginKeyHardware => 'Matérielle';
+
+  @override
+  String get panelLoginKeySoftware => 'Logicielle';
+
+  @override
+  String get panelAccountRemoveLoginKey => 'Retirer la clé';
+
+  @override
+  String panelAccountRemoveLoginKeyTip(Object name) {
+    return 'Retirer « $name » ? L\'appareil qui la détient ne pourra plus se connecter avec.';
+  }
+
+  @override
+  String panelAccountLoginKeyRemoved(Object name) {
+    return '« $name » retirée';
+  }
+
+  @override
   String get panelAccountNoTokens => 'Aucun jeton pour l\'instant';
 
   @override

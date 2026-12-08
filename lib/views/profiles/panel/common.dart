@@ -62,12 +62,8 @@ class PanelAsyncBody<T> extends StatelessWidget {
   }
 }
 
-String panelErrorMessage(Object error) {
-  if (error is PanelException && error.isOutdated) {
-    return currentAppLocalizations.panelFeatureOutdated;
-  }
-  return userFacingErrorMessage(error, currentAppLocalizations);
-}
+String panelErrorMessage(Object error) =>
+    userFacingErrorMessage(error, currentAppLocalizations);
 
 String panelProtocolLabel(String protocol, AppLocalizations appLocalizations) =>
     switch (protocol) {

@@ -12930,6 +12930,216 @@ abstract class AppLocalizations {
   /// **'Myntra and scripts reach the panel with these tokens. Hold or right-click a token to revoke it.'**
   String get panelAccountTokensNote;
 
+  /// No description provided for @panelSignInMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in'**
+  String get panelSignInMode;
+
+  /// No description provided for @panelSignInPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get panelSignInPassword;
+
+  /// No description provided for @panelSignInPasswordNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Level 1 · pairing token, panel password for the account'**
+  String get panelSignInPasswordNote;
+
+  /// No description provided for @panelSignInKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Key pair'**
+  String get panelSignInKey;
+
+  /// No description provided for @panelSignInKeyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Level 2 · the private key is kept in this Mac\'s keychain'**
+  String get panelSignInKeyNote;
+
+  /// No description provided for @panelSignInHardware.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch ID for changes'**
+  String get panelSignInHardware;
+
+  /// No description provided for @panelSignInHardwareNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Level 3 · changes need Touch ID or this Mac\'s login password'**
+  String get panelSignInHardwareNote;
+
+  /// No description provided for @panelSignInPasswordFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Level 1: Myntra manages this server with the token it got at pairing, and Account & security asks for the panel password.'**
+  String get panelSignInPasswordFooter;
+
+  /// No description provided for @panelSignInKeyFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Level 2: Myntra signs in with a private key kept in this Mac\'s keychain; the panel holds only the public key. Viewing and changes need no typing, and the pairing token no longer works.'**
+  String get panelSignInKeyFooter;
+
+  /// No description provided for @panelSignInHardwareFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Level 3: viewing still signs in by itself with the key pair. Changes to lines, visitors or the account need Touch ID or this Mac\'s login password, and one confirmation lasts 5 minutes. The key for changes lives in this Mac\'s Secure Enclave and cannot be copied out.'**
+  String get panelSignInHardwareFooter;
+
+  /// No description provided for @panelSignInNoHardware.
+  ///
+  /// In en, this message translates to:
+  /// **'This Mac has no Secure Enclave, so Touch ID for changes is not available.'**
+  String get panelSignInNoHardware;
+
+  /// No description provided for @panelSignInChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in changed'**
+  String get panelSignInChanged;
+
+  /// No description provided for @panelSignInOldKeysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in changed, but this device\'s old keys are still on the panel. Remove them in Account & security.'**
+  String get panelSignInOldKeysLeft;
+
+  /// No description provided for @panelSignInNotPairingToken.
+  ///
+  /// In en, this message translates to:
+  /// **'This token was not made for pairing, so it cannot be traded for keys. Pair the server again with the deployer, or sign in with the password in Account & security and pair again with a connection code made there.'**
+  String get panelSignInNotPairingToken;
+
+  /// No description provided for @panelSignInTouchIdReason.
+  ///
+  /// In en, this message translates to:
+  /// **'change settings on {name}'**
+  String panelSignInTouchIdReason(Object name);
+
+  /// No description provided for @panelSignInReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'This sign-in may only view; changes need Touch ID or this Mac\'s login password'**
+  String get panelSignInReadOnly;
+
+  /// No description provided for @panelKeyRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The panel no longer accepts this device\'s login key; it may have been removed elsewhere. Sign in with the password in Account & security to go back to password sign-in, or pair the server again.'**
+  String get panelKeyRejected;
+
+  /// No description provided for @panelKeyCannotSign.
+  ///
+  /// In en, this message translates to:
+  /// **'This Mac can no longer sign with its login key, as happens after moving to a new Mac. Sign in with the password to go back to password sign-in, or pair the server again.'**
+  String get panelKeyCannotSign;
+
+  /// No description provided for @loginKeyCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch ID was cancelled'**
+  String get loginKeyCancelled;
+
+  /// No description provided for @loginKeyDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch ID or the password did not match'**
+  String get loginKeyDenied;
+
+  /// No description provided for @loginKeyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The login key failed: {message}'**
+  String loginKeyFailed(Object message);
+
+  /// No description provided for @panelAccountKeySignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with the key pair'**
+  String get panelAccountKeySignIn;
+
+  /// No description provided for @panelAccountTouchIdSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Touch ID'**
+  String get panelAccountTouchIdSignIn;
+
+  /// No description provided for @panelAccountKeySignInNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This server signs in with this Mac\'s key pair; no password needed.'**
+  String get panelAccountKeySignInNote;
+
+  /// No description provided for @panelAccountTouchIdSignInNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Account & security needs Touch ID or this Mac\'s login password; one confirmation lasts 5 minutes.'**
+  String get panelAccountTouchIdSignInNote;
+
+  /// No description provided for @panelAccountKeySessionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in with this Mac\'s key pair.'**
+  String get panelAccountKeySessionNote;
+
+  /// No description provided for @panelAccountLoginKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Login keys'**
+  String get panelAccountLoginKeys;
+
+  /// No description provided for @panelAccountNoLoginKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'No login keys'**
+  String get panelAccountNoLoginKeys;
+
+  /// No description provided for @panelAccountLoginKeysNote.
+  ///
+  /// In en, this message translates to:
+  /// **'These devices sign in without the password. Lost one? Hold or right-click its key to remove it.'**
+  String get panelAccountLoginKeysNote;
+
+  /// No description provided for @panelAccountThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get panelAccountThisDevice;
+
+  /// No description provided for @panelLoginKeyHardware.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardware'**
+  String get panelLoginKeyHardware;
+
+  /// No description provided for @panelLoginKeySoftware.
+  ///
+  /// In en, this message translates to:
+  /// **'Software'**
+  String get panelLoginKeySoftware;
+
+  /// No description provided for @panelAccountRemoveLoginKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove key'**
+  String get panelAccountRemoveLoginKey;
+
+  /// No description provided for @panelAccountRemoveLoginKeyTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove “{name}”? The device that holds it can no longer sign in with it.'**
+  String panelAccountRemoveLoginKeyTip(Object name);
+
+  /// No description provided for @panelAccountLoginKeyRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed “{name}”'**
+  String panelAccountLoginKeyRemoved(Object name);
+
   /// No description provided for @panelAccountNoTokens.
   ///
   /// In en, this message translates to:
