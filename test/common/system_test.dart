@@ -640,6 +640,26 @@ void main() {
     });
   });
 
+  group('under flutter test', () {
+    setUp(() => processes.stub('id', 'alice staff admin'));
+
+    test('authorizeCore shows no administrator prompt', () async {
+      expect(
+        await system.authorizeCore(prompt: 'prompt'),
+        AuthorizeCode.unavailable,
+      );
+      expect(processes.runs, isEmpty);
+    });
+
+    test('runCoreAsAdministrator shows no administrator prompt', () async {
+      expect(
+        await system.runCoreAsAdministrator('--flag', 'prompt'),
+        !system.isWindows && !system.isMacOS,
+      );
+      expect(processes.runs, isEmpty);
+    });
+  });
+
   group('Windows installArguments', () {
     test('names this process as the account the Helper serves', () {
       expect(Windows.installArguments(4242), 'install --owner-pid 4242');

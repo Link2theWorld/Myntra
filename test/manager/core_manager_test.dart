@@ -67,6 +67,11 @@ class _LostRecordingSetupAction extends SetupAction {
   void onCoreLost() => lostCount++;
 }
 
+class _AuthorizedSetupAction extends SetupAction {
+  @override
+  Future<AuthorizeCode> authorizeCore() async => AuthorizeCode.none;
+}
+
 _MockCoreHandlerInterface _coreInterface() {
   final coreInterface = _MockCoreHandlerInterface();
   when(() => coreInterface.startLog()).thenAnswer((_) async {});
@@ -557,6 +562,7 @@ void main() {
     late Profile previous;
     late Profile next;
     List<Override> profileOverrides() => [
+      setupActionProvider.overrideWith(_AuthorizedSetupAction.new),
       initProvider.overrideWithBuild((_, _) => true),
       profilesProvider.overrideWith(() => TestProfiles([previous, next])),
       currentProfileIdProvider.overrideWithBuild((_, _) => previous.id),
@@ -615,6 +621,7 @@ void main() {
         tester,
         coreInterface,
         overrides: [
+          setupActionProvider.overrideWith(_AuthorizedSetupAction.new),
           initProvider.overrideWithBuild((_, _) => true),
           profilesProvider.overrideWith(() => TestProfiles([a, b, c])),
           currentProfileIdProvider.overrideWithBuild((_, _) => a.id),
@@ -651,6 +658,7 @@ void main() {
           tester,
           coreInterface,
           overrides: [
+            setupActionProvider.overrideWith(_AuthorizedSetupAction.new),
             initProvider.overrideWithBuild((_, _) => true),
             profilesProvider.overrideWith(() => TestProfiles([previous])),
             currentProfileIdProvider.overrideWithBuild((_, _) => null),
