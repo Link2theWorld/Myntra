@@ -47,15 +47,15 @@ class System {
   bool get isUnattended =>
       isDesktop && Platform.environment['FLCLASH_ACCEPT_DISCLAIMER'] == '1';
 
-  static const _sessionChannel = MethodChannel('$packageName/session');
+  @visibleForTesting
+  static const sessionChannel = MethodChannel('$packageName/session');
 
   /// Whether macOS is asking every app to quit for a log out, restart or shut
   /// down, which nothing may hold up. An unanswered ask counts as one.
   Future<bool> get isSessionEnding async {
     if (!isMacOS) return false;
     try {
-      return await _sessionChannel.invokeMethod<bool>('isSessionEnding') ??
-          true;
+      return await sessionChannel.invokeMethod<bool>('isSessionEnding') ?? true;
     } catch (_) {
       return true;
     }

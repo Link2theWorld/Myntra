@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/app_ports.dart';
+import 'package:fl_clash/common/system.dart' show System;
 import 'package:fl_clash/common/window.dart' show Window;
 import 'package:fl_clash/manager/window_manager.dart';
 import 'package:fl_clash/models/config.dart';
@@ -118,6 +119,8 @@ void main() {
   });
 
   setUp(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(System.sessionChannel, (_) async => false);
     _RecordingSystemAction.calls.clear();
     _RecordingSystemAction.endSessionSave = null;
     isAlwaysOnTop = false;
@@ -148,6 +151,8 @@ void main() {
   });
 
   tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(System.sessionChannel, null);
     windowPort = null;
     container.dispose();
   });
