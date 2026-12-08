@@ -135,4 +135,96 @@ void main() {
     );
     expect(PanelVisitor.fromJson(const {'id': 7}).isEnabled, isTrue);
   });
+
+  test('PanelServer keeps its group on this device; one saved before groups '
+      'has none', () {
+    const grouped = PanelServer(
+      id: '1',
+      name: 'Tokyo',
+      url: 'https://panel.example.com',
+      group: 'Asia',
+    );
+
+    expect(PanelServer.fromJson(_json(json.encode(grouped.toJson()))), grouped);
+    expect(
+      PanelServer.fromJson(const {'id': '2', 'name': 'a', 'url': 'http://h'}),
+      isA<PanelServer>().having((server) => server.group, 'group', isEmpty),
+    );
+  });
+
+  test('PanelEngine counts the restarts of the last hour; an older panel '
+      'reports none', () {
+    expect(
+      PanelEngine.fromJson(
+        _json('{"running": true, "restarts": 7, "recentRestarts": 3}'),
+      ).recentRestarts,
+      3,
+    );
+    expect(
+      PanelEngine.fromJson(
+        _json('{"running": true, "restarts": 7}'),
+      ).recentRestarts,
+      0,
+    );
+  });
+
+  test('PanelVisitor tells a visitor never seen from a panel too old to '
+      'say', () {
+    final seen = PanelVisitor.fromJson(
+      _json('{"id": 5, "lastActiveAt": "2026-12-07T09:30:00.123456789Z"}'),
+    );
+    expect(seen.reportsLastActive, isTrue);
+    expect(seen.lastActiveAt, DateTime.utc(2026, 12, 7, 9, 30, 0, 123, 456));
+    expect(seen.toJson().keys, isNot(contains('reportsLastActive')));
+
+    final never = PanelVisitor.fromJson(
+      _json('{"id": 6, "lastActiveAt": null}'),
+    );
+    expect(never.reportsLastActive, isTrue);
+    expect(never.lastActiveAt, isNull);
+
+    final untold = PanelVisitor.fromJson(const {'id': 7});
+    expect(untold.reportsLastActive, isFalse);
+    expect(untold.lastActiveAt, isNull);
+  });
+
+  test('PanelHostHealth reads GET /api/host/health, readings the host could '
+      'not take left out', () {
+    final health = PanelHostHealth.fromJson(
+      _json('''
+        {"uptimeSec": 273600, "load": [0.52, 0.4, 3], "cpus": 2,
+         "memTotal": 2147483648, "memAvailable": 107374182,
+         "swapTotal": 0, "swapFree": 0,
+         "disks": [{"mount": "/", "total": 21474836480, "free": 858993459}],
+         "level": "danger",
+         "issues": [{"kind": "memory", "level": "danger"},
+                    {"kind": "disk", "level": "warn", "target": "/"}],
+         "alertError": "smtp: connection refused"}
+      '''),
+    );
+    expect(health.uptimeSec, 273600);
+    expect(health.load, [0.52, 0.4, 3]);
+    expect(health.cpus, 2);
+    expect(health.memTotal, 2147483648);
+    expect(health.memAvailable, 107374182);
+    expect(health.swapTotal, 0);
+    expect(health.disks, [
+      const PanelHostDisk(mount: '/', total: 21474836480, free: 858993459),
+    ]);
+    expect(health.level, 'danger');
+    expect(health.issues, [
+      const PanelHostIssue(kind: 'memory', level: 'danger'),
+      const PanelHostIssue(kind: 'disk', level: 'warn', target: '/'),
+    ]);
+
+    final bare = PanelHostHealth.fromJson(
+      _json('{"cpus": 1, "level": "ok", "issues": []}'),
+    );
+    expect(bare.uptimeSec, isNull);
+    expect(bare.load, isNull);
+    expect(bare.memTotal, isNull);
+    expect(bare.memAvailable, isNull);
+    expect(bare.disks, isEmpty);
+    expect(bare.issues, isEmpty);
+  });
 }

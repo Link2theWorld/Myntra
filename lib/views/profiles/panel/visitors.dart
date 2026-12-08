@@ -89,6 +89,31 @@ extension PanelVisitorStateExt on PanelVisitor {
     'expired' => appLocalizations.visitorExpired,
     _ => appLocalizations.panelVisitorPausedByYou,
   };
+
+  Color? stateColor(ColorScheme colorScheme) => switch (disabled) {
+    'quota' => colorScheme.warning,
+    'expired' => colorScheme.error,
+    _ => null,
+  };
+
+  String usageLabel(AppLocalizations appLocalizations) => quotaBytes > 0
+      ? appLocalizations.panelUsage(used.traffic.show, quotaBytes.traffic.show)
+      : appLocalizations.panelVisitorUsageUnlimited(used.traffic.show);
+
+  /// Null for a visitor without an end date.
+  String? endingLabel(AppLocalizations appLocalizations, DateTime now) {
+    final expiresAt = this.expiresAt;
+    final days = daysLeft(now);
+    if (expiresAt == null || days == null) {
+      return null;
+    }
+    if (!expiresAt.isAfter(now)) {
+      return appLocalizations.panelVisitorEndedOn(expiresAt.show);
+    }
+    return days <= 0
+        ? appLocalizations.panelVisitorEndsToday
+        : appLocalizations.profileDaysLeft(days);
+  }
 }
 
 /// A visitor's actions; the notifiers are read as one starts, so it still
@@ -366,20 +391,6 @@ class PanelVisitorItem extends ConsumerWidget {
   final PanelServer server;
   final PanelVisitor visitor;
 
-  String? _ending(AppLocalizations appLocalizations, DateTime now) {
-    final expiresAt = visitor.expiresAt;
-    final days = visitor.daysLeft(now);
-    if (expiresAt == null || days == null) {
-      return null;
-    }
-    if (!expiresAt.isAfter(now)) {
-      return appLocalizations.panelVisitorEndedOn(expiresAt.show);
-    }
-    return days <= 0
-        ? appLocalizations.panelVisitorEndsToday
-        : appLocalizations.profileDaysLeft(days);
-  }
-
   List<Widget> _notes(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final colorScheme = context.colorScheme;
@@ -387,7 +398,7 @@ class PanelVisitorItem extends ConsumerWidget {
     final now = DateTime.now();
     final nextResetAt = visitor.nextResetAt;
     final timing = [
-      _ending(appLocalizations, now),
+      visitor.endingLabel(appLocalizations, now),
       if (nextResetAt != null)
         appLocalizations.panelVisitorNextReset(nextResetAt.show),
     ].nonNulls.join(' · ');
@@ -397,26 +408,11 @@ class PanelVisitorItem extends ConsumerWidget {
       Text.rich(
         TextSpan(
           children: [
-            TextSpan(
-              text: visitor.quotaBytes > 0
-                  ? appLocalizations.panelUsage(
-                      visitor.used.traffic.show,
-                      visitor.quotaBytes.traffic.show,
-                    )
-                  : appLocalizations.panelVisitorUsageUnlimited(
-                      visitor.used.traffic.show,
-                    ),
-            ),
+            TextSpan(text: visitor.usageLabel(appLocalizations)),
             if (!visitor.isEnabled)
               TextSpan(
                 text: ' · ${visitor.stateLabel(appLocalizations)}',
-                style: TextStyle(
-                  color: switch (visitor.disabled) {
-                    'quota' => colorScheme.warning,
-                    'expired' => colorScheme.error,
-                    _ => null,
-                  },
-                ),
+                style: TextStyle(color: visitor.stateColor(colorScheme)),
               ),
             if (visitor.isNearQuota)
               TextSpan(

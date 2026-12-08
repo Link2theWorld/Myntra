@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -59,8 +60,20 @@ class FakeSecretStore implements SecretStore {
   /// How many more writes go through before [failWrites] turns on.
   int? writesBeforeFailure;
 
+  /// The accounts read, in order; each read could raise a system prompt.
+  final reads = <String>[];
+
+  /// Accounts whose read fails as a declined system prompt does.
+  final declined = <String>{};
+
   @override
-  Future<String?> read(String account) async => secrets[account];
+  Future<String?> read(String account) async {
+    reads.add(account);
+    if (declined.contains(account)) {
+      throw const SecretStoreException('SecItemCopyMatching', -25293);
+    }
+    return secrets[account];
+  }
 
   @override
   Future<void> write(String account, String secret) async {
@@ -82,6 +95,7 @@ class FakeSecretStore implements SecretStore {
 
 /// Panels behind [fakePanelCertificate] (direct) or [fakeSshHostKey] (SSH).
 class FakePanels {
+  /// Fails a server's answers, by name or as `<name> <call>`.
   final failures = <String, Exception>{};
 
   /// Fails the next call of each name here before it reaches the panel.
@@ -117,6 +131,20 @@ class FakePanels {
   var attackReports = <String, PanelAttackReport>{};
   var audit = const <PanelAuditEntry>[];
   var apps = const PanelApps(supported: true);
+
+  PanelHostHealth? hostHealth;
+
+  /// What a server, by name, answers in place of the shared value.
+  final statuses = <String, PanelStatus>{};
+  final engines = <String, PanelEngine>{};
+  final visitorLists = <String, List<PanelVisitor>>{};
+  final reachStatuses = <String, PanelReachStatus>{};
+  final hostHealths = <String, PanelHostHealth>{};
+
+  final requests = <String>[];
+
+  /// Holds a server's answers, by name or as `<name> <call>`, until completed.
+  final gates = <String, Completer<void>>{};
 
   /// The body of each change, by the call it was recorded under.
   final bodies = <String, Object?>{};
@@ -200,7 +228,14 @@ class FakePanelApi extends Fake implements PanelApi {
   String get url => server.isSsh ? 'http://${server.panelAddress}' : server.url;
 
   Future<T> _answer<T>(String call, T Function() value) async {
-    if (_panels.failures[server.name] case final failure?) throw failure;
+    final request = '${server.name} $call';
+    _panels.requests.add(request);
+    if (_panels.gates[server.name] case final gate?) await gate.future;
+    if (_panels.gates[request] case final gate?) await gate.future;
+    if (_panels.failures[server.name] ?? _panels.failures[request]
+        case final failure?) {
+      throw failure;
+    }
     if (_panels.callFailures.remove(call.split(' ').first)
         case final failure?) {
       throw failure;
@@ -228,10 +263,12 @@ class FakePanelApi extends Fake implements PanelApi {
   }
 
   @override
-  Future<PanelStatus> status() => _answer('status', () => _panels.status);
+  Future<PanelStatus> status() =>
+      _answer('status', () => _panels.statuses[server.name] ?? _panels.status);
 
   @override
-  Future<PanelEngine> engine() => _answer('engine', () => _panels.engine);
+  Future<PanelEngine> engine() =>
+      _answer('engine', () => _panels.engines[server.name] ?? _panels.engine);
 
   @override
   Future<void> restartEngine() => _answer('restart', () {});
@@ -249,8 +286,10 @@ class FakePanelApi extends Fake implements PanelApi {
       });
 
   @override
-  Future<List<PanelVisitor>> visitors() =>
-      _answer('visitors', () => _panels.visitors);
+  Future<List<PanelVisitor>> visitors() => _answer(
+    'visitors',
+    () => _panels.visitorLists[server.name] ?? _panels.visitors,
+  );
 
   @override
   Future<void> setVisitorEnabled(int id, bool enabled) =>
@@ -747,8 +786,10 @@ class FakePanelApi extends Fake implements PanelApi {
       });
 
   @override
-  Future<PanelReachStatus> reachStatus() =>
-      _answer('reachStatus', () => _panels.reachStatus);
+  Future<PanelReachStatus> reachStatus() => _answer(
+    'reachStatus',
+    () => _panels.reachStatuses[server.name] ?? _panels.reachStatus,
+  );
 
   @override
   Future<PanelReachStatus> checkReach() =>
@@ -1117,6 +1158,19 @@ class FakePanelApi extends Fake implements PanelApi {
   @override
   Future<String?> tlsFingerprint() =>
       _answer('tls', () => _panels.account.fingerprint);
+
+  @override
+  Future<PanelHostHealth> hostHealth() => _answer(
+    'hostHealth',
+    () =>
+        _panels.hostHealths[server.name] ??
+        _panels.hostHealth ??
+        (throw const PanelException(
+          status: 404,
+          code: 'not_found',
+          message: 'no such endpoint',
+        )),
+  );
 }
 
 /// The one admin of a [FakePanels]' panel; its two-step code never changes.

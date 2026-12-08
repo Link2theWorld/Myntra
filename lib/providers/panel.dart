@@ -131,6 +131,14 @@ class PanelServers extends _$PanelServers with AutoDisposeNotifierMixin {
     ],
   );
 
+  /// [group] "" takes the server out of its group.
+  Future<void> setGroup(String id, String group) => _change(
+    (servers) => [
+      for (final server in servers)
+        server.id == id ? server.copyWith(group: group) : server,
+    ],
+  );
+
   Future<void> _change(
     List<PanelServer> Function(List<PanelServer> servers) change,
   ) {
@@ -252,6 +260,7 @@ class PanelActions extends _$PanelActions {
       name: pairing.name,
       url: pairing.url,
       fingerprint: pairing.fingerprint,
+      group: existing?.group ?? '',
     );
     final secrets = PanelSecrets(token: pairing.token);
     try {
@@ -300,6 +309,7 @@ class PanelActions extends _$PanelActions {
       sshHostKey: request.sshHostKey,
       panelAddress: request.panelAddress,
       visitorProfiles: existing?.visitorProfiles ?? const {},
+      group: existing?.group ?? '',
     );
     final secrets = PanelSecrets(
       token: request.panelToken,

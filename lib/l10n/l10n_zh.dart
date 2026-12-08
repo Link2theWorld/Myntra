@@ -4467,6 +4467,145 @@ class AppLocalizationsZh extends AppLocalizations {
   String get xrayStopped => 'Xray 已停止';
 
   @override
+  String get panelXrayRestartingOften => 'Xray 频繁重启';
+
+  @override
+  String panelServerLinesIssue(String verdict, String lines) {
+    return '$verdict：$lines';
+  }
+
+  @override
+  String panelServersOk(int count) {
+    return '$count 台正常';
+  }
+
+  @override
+  String panelServersNeedAttention(int count) {
+    return '$count 台需要注意';
+  }
+
+  @override
+  String get panelUngrouped => '未分组';
+
+  @override
+  String get panelMoveToGroup => '移到分组';
+
+  @override
+  String get panelNewGroup => '新分组…';
+
+  @override
+  String get panelGroupName => '分组名称';
+
+  @override
+  String get panelRemoveFromGroup => '移出分组';
+
+  @override
+  String get panelAllVisitors => '所有访客';
+
+  @override
+  String get panelAllVisitorsEmpty => '这里没有访客';
+
+  @override
+  String get panelAllServers => '全部服务器';
+
+  @override
+  String get panelGroups => '分组';
+
+  @override
+  String get panelSortLastActive => '最近活跃';
+
+  @override
+  String get panelSortUsage => '用量';
+
+  @override
+  String panelVisitorLastActive(String time) {
+    return '最近活跃：$time';
+  }
+
+  @override
+  String get panelLastActiveNever => '从未';
+
+  @override
+  String get panelHost => '主机';
+
+  @override
+  String get panelHostUptime => '运行时长';
+
+  @override
+  String panelHostUptimeDays(int days, int hours) {
+    return '$days 天 $hours 小时';
+  }
+
+  @override
+  String panelHostUptimeHours(int hours, int minutes) {
+    return '$hours 小时 $minutes 分钟';
+  }
+
+  @override
+  String panelHostUptimeMinutes(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String get panelHostLoad => '负载';
+
+  @override
+  String panelHostCpus(int count) {
+    return '$count 核';
+  }
+
+  @override
+  String get panelHostMemory => '内存';
+
+  @override
+  String panelHostMemoryValue(String available, String total) {
+    return '可用 $available / 共 $total';
+  }
+
+  @override
+  String panelHostDisk(String mount) {
+    return '硬盘 $mount';
+  }
+
+  @override
+  String get panelHostDisks => '硬盘';
+
+  @override
+  String panelHostDiskValue(String free, String total) {
+    return '剩余 $free / 共 $total';
+  }
+
+  @override
+  String get panelHostUnavailable => '读不到';
+
+  @override
+  String panelHostDiskFull(String mount) {
+    return '硬盘 $mount 快满了';
+  }
+
+  @override
+  String panelHostDiskLow(String mount) {
+    return '硬盘 $mount 空间不多';
+  }
+
+  @override
+  String get panelHostMemoryOut => '内存快用完了';
+
+  @override
+  String get panelHostMemoryLow => '可用内存不多';
+
+  @override
+  String get panelHostLoadHigh => '负载较高';
+
+  @override
+  String get panelHostDiskFullHint =>
+      '硬盘快满了。在服务器上运行 journalctl --vacuum-size=100M 可以清掉旧日志。';
+
+  @override
+  String get panelHostMemoryOutHint =>
+      '内存快用完了。装上「应用」里的 htop 能看到谁在占用，加 swap 也有帮助。';
+
+  @override
   String panelLinesCount(int count) {
     return '$count 条线路';
   }
