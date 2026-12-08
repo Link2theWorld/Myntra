@@ -93,23 +93,102 @@ void main() {
         '-no-client',
       );
       expect(
-        panelRepairCommand(server.copyWith(name: "Bob's box"), windows: true),
-        "mintyx-deploy myntra -host 203.0.113.7 -name 'Bob''s box' -no-client",
-      );
-      expect(
         panelRepairCommand(server.copyWith(name: 'Zürich 1'), windows: false),
         "mintyx-deploy myntra -host 203.0.113.7 -name 'Zürich 1' -no-client",
       );
     });
 
-    test('quotes a host a shell would not take as it is', () {
+    test(
+      'on Windows quotes a name so cmd.exe and PowerShell read it alike',
+      () {
+        for (final (name, quoted) in [
+          ("Bob's box", '"Bob\'s box"'),
+          ('Zürich 1', '"Zürich 1"'),
+          ('Bob & co', '"Bob & co"'),
+          ('a|b^c<d>(e)', '"a|b^c<d>(e)"'),
+          ("x' & calc & '", '"x\' & calc & \'"'),
+          ('a,b', '"a,b"'),
+          ('@home', '"@home"'),
+        ]) {
+          expect(
+            panelRepairCommand(server.copyWith(name: name), windows: true),
+            'mintyx-deploy myntra -host 203.0.113.7 -name $quoted -no-client',
+            reason: name,
+          );
+        }
+      },
+    );
+
+    test('on Windows leaves out a name either shell would expand or cut '
+        'short', () {
+      for (final name in [
+        '50% off',
+        '%PATH%',
+        'wow!',
+        r'$(calc)',
+        'a`b',
+        'a"b',
+        'say “hi”',
+        r'C:\dir\',
+      ]) {
+        expect(
+          panelRepairCommand(server.copyWith(name: name), windows: true),
+          'mintyx-deploy myntra -host 203.0.113.7 -no-client',
+          reason: name,
+        );
+      }
+      expect(
+        panelRepairCommand(server.copyWith(name: '50% off'), windows: false),
+        "mintyx-deploy myntra -host 203.0.113.7 -name '50% off' -no-client",
+      );
+    });
+
+    test('leaves out a name the deployer refuses', () {
+      final longest = '😀' * 64;
+      for (final windows in [false, true]) {
+        for (final name in ['あ' * 65, 'Tokyo\nOsaka', 'Tok\u0085yo']) {
+          expect(
+            panelRepairCommand(server.copyWith(name: name), windows: windows),
+            'mintyx-deploy myntra -host 203.0.113.7 -no-client',
+            reason: name,
+          );
+        }
+        expect(
+          panelRepairCommand(server.copyWith(name: longest), windows: windows),
+          contains('-name '),
+        );
+      }
+    });
+
+    test('names the host as pairing matches it', () {
+      final ipv6 = server.copyWith(sshHost: '[2001:DB8::7]');
+      expect(
+        panelRepairCommand(ipv6, windows: false),
+        'mintyx-deploy myntra -host 2001:db8::7 -name Tokyo -no-client',
+      );
+      expect(
+        panelRepairCommand(ipv6, windows: true),
+        'mintyx-deploy myntra -host "2001:db8::7" -name Tokyo -no-client',
+      );
       expect(
         panelRepairCommand(
-          server.copyWith(sshHost: '[2001:db8::7]'),
-          windows: false,
+          server.copyWith(sshHost: 'VPS.Example.com.'),
+          windows: true,
         ),
-        "mintyx-deploy myntra -host '[2001:db8::7]' -name Tokyo -no-client",
+        'mintyx-deploy myntra -host vps.example.com -name Tokyo -no-client',
       );
+    });
+
+    test('has no command for a host the deployer refuses', () {
+      for (final windows in [false, true]) {
+        expect(
+          panelRepairCommand(
+            server.copyWith(sshHost: 'fe80::1%a&calc'),
+            windows: windows,
+          ),
+          isNull,
+        );
+      }
     });
 
     test('leaves an empty name to the deployer', () {
@@ -135,6 +214,20 @@ void main() {
       expect(panelRepairHint(l, server), (
         text: l.panelNeedsPairingSsh,
         command: panelRepairCommand(server),
+      ));
+    });
+
+    test('sends an SSH server the deployer cannot reach back to the panel', () {
+      const server = PanelServer(
+        id: 's1',
+        name: 'Tokyo',
+        transport: PanelTransport.ssh,
+        sshHost: 'fe80::1%eth0',
+      );
+
+      expect(panelRepairHint(l, server), (
+        text: l.panelNeedsPairingDirect,
+        command: null,
       ));
     });
 

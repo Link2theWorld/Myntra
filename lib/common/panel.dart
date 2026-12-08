@@ -383,9 +383,10 @@ int? _parsePort(String value) {
   return port != null && port >= 1 && port <= 65535 ? port : null;
 }
 
+/// No IPv6 zone: the deployer refuses one, and its text may be anything.
 String? normalizeSshHost(String raw) {
   final value = raw.trim();
-  if (value.isEmpty || value.contains(RegExp(r'[\s/\\?#@\x00-\x1f\x7f]'))) {
+  if (value.isEmpty || value.contains(RegExp(r'[\s/\\?#@%\x00-\x1f\x7f]'))) {
     return null;
   }
   if (value.startsWith('[') && value.endsWith(']')) {

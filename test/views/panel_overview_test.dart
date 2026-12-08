@@ -805,7 +805,7 @@ void main() {
       final copied = _watchClipboard(tester);
       await pumpProfiles(tester, servers: [_nagoya]);
       final l = currentAppLocalizations;
-      final command = panelRepairCommand(_nagoya);
+      final command = panelRepairCommand(_nagoya)!;
 
       await tester.tap(find.text('Nagoya'));
       await tester.pumpAndSettle();
@@ -863,7 +863,7 @@ void main() {
       store.secrets[_nagoya.id] = _nagoyaSecret;
       await pumpProfiles(tester, servers: [_nagoya]);
       final l = currentAppLocalizations;
-      final command = panelRepairCommand(_nagoya);
+      final command = panelRepairCommand(_nagoya)!;
 
       await tester.tap(find.text('Nagoya'));
       await tester.pumpAndSettle();
