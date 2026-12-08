@@ -34,6 +34,7 @@ _PanelLoginKey _$PanelLoginKeyFromJson(Map<String, dynamic> json) =>
       algorithm: json['algorithm'] as String? ?? '',
       hardware: json['hardware'] as bool? ?? false,
       scope: json['scope'] as String? ?? PanelTokenScope.read,
+      publicKey: json['publicKey'] as String? ?? '',
       createdAt: json['createdAt'] == null
           ? null
           : DateTime.parse(json['createdAt'] as String),
@@ -49,6 +50,7 @@ Map<String, dynamic> _$PanelLoginKeyToJson(_PanelLoginKey instance) =>
       'algorithm': instance.algorithm,
       'hardware': instance.hardware,
       'scope': instance.scope,
+      'publicKey': instance.publicKey,
       'createdAt': instance.createdAt?.toIso8601String(),
       'lastUsedAt': instance.lastUsedAt?.toIso8601String(),
     };

@@ -156,6 +156,7 @@ class PanelApi {
     HttpClientAdapter? adapter,
   }) : _findProxy = findProxy,
        _keyLogin = keyLogin,
+       _viaToken = token.isNotEmpty,
        _sshSession = null,
        _panelAddress = null {
     _dio = _createDio('$url/', token);
@@ -224,6 +225,7 @@ class PanelApi {
   }) : fingerprint = '',
        _findProxy = findProxy,
        _keyLogin = keyLogin,
+       _viaToken = token.isNotEmpty,
        _panelAddress = panelAddress,
        _sshSession = sshSession {
     _dio = _createDio('$url/', token);
@@ -235,9 +237,14 @@ class PanelApi {
   final PanelProxyResolver _findProxy;
   final PanelKeyLogin? _keyLogin;
 
+  /// The token signs in until the panel refuses it, as once traded for keys.
+  bool _viaToken;
+  var _closed = false;
+
   /// Shared by every client, by public key, so a new one keeps the sessions.
   static final _keySessions = <String, _KeySession>{};
-  static final _keySigningIn = <String, Future<_KeySession>>{};
+  static final _keySigningIn =
+      <String, ({PanelApi client, Future<_KeySession> session})>{};
   static final _rejectedKeys = <String>{};
 
   @visibleForTesting
@@ -954,6 +961,7 @@ class PanelApi {
             method: method,
             receiveTimeout: receiveTimeout,
             headers: {
+              HttpHeaders.authorizationHeader: null,
               if (write) 'X-Mintyx': '1',
               HttpHeaders.cookieHeader: '${PanelSession.cookieName}=$cookie',
             },
@@ -974,23 +982,38 @@ class PanelApi {
   }
 
   /// A refused key fails here, sparing the panel's per-address sign-in limit.
+  /// A sign-in another client began goes over that client's connection, so
+  /// one that failed after the client closed is begun again here.
   Future<String> _keyCookie(PanelKeyLogin login, {required bool write}) async {
     final publicKey = login.publicKey(write: write);
-    if (_rejectedKeys.contains(publicKey)) {
-      throw const PanelKeyRejectedException();
+    for (var attempt = 1; ; attempt++) {
+      if (_rejectedKeys.contains(publicKey)) {
+        throw const PanelKeyRejectedException();
+      }
+      final current = _keySessions[publicKey];
+      if (current != null &&
+          DateTime.now().isBefore(
+            current.expiresAt.subtract(_keySessionMargin),
+          )) {
+        return current.cookie;
+      }
+      final signingIn = _keySigningIn[publicKey] ??= (
+        client: this,
+        session: _signInWithKey(
+          login,
+          publicKey,
+          write: write,
+        ).whenComplete(() => _keySigningIn.remove(publicKey)),
+      );
+      try {
+        return (await signingIn.session).cookie;
+      } on Exception {
+        final client = signingIn.client;
+        if (attempt > 1 || identical(client, this) || !client._closed) {
+          rethrow;
+        }
+      }
     }
-    final current = _keySessions[publicKey];
-    if (current != null &&
-        DateTime.now().isBefore(
-          current.expiresAt.subtract(_keySessionMargin),
-        )) {
-      return current.cookie;
-    }
-    final pending = _keySigningIn[publicKey] ??=
-        _signInWithKey(login, publicKey, write: write).whenComplete(() {
-          _keySigningIn.remove(publicKey);
-        });
-    return (await pending).cookie;
   }
 
   static const _keySessionMargin = Duration(seconds: 10);
@@ -1156,6 +1179,7 @@ class PanelApi {
       _sessionRequest('DELETE', 'api/login-keys/$id', session: session);
 
   void close() {
+    _closed = true;
     _dio.close(force: true);
     _sshSession?.close();
   }
@@ -1173,15 +1197,17 @@ class PanelApi {
     Map<String, String>? query,
     Duration? receiveTimeout,
   }) async {
-    if (_keyLogin case final login?) {
-      return _keyRequest(
-        login,
-        method,
-        path,
-        data: data,
-        query: query,
-        receiveTimeout: receiveTimeout,
-      );
+    final login = _keyLogin;
+    Future<Object?> viaKey(PanelKeyLogin login) => _keyRequest(
+      login,
+      method,
+      path,
+      data: data,
+      query: query,
+      receiveTimeout: receiveTimeout,
+    );
+    if (login != null && !_viaToken) {
+      return viaKey(login);
     }
     _rejected = null;
     try {
@@ -1193,9 +1219,25 @@ class PanelApi {
       );
       return response.data;
     } on DioException catch (e) {
-      throw _translate(e);
+      final error = _translate(e);
+      if (login == null || !_refusesToken(error)) {
+        throw error;
+      }
+      _viaToken = false;
+      try {
+        return await viaKey(login);
+      } on PanelKeyRejectedException {
+        _viaToken = true;
+        throw error;
+      }
     }
   }
+
+  static bool _refusesToken(Exception error) =>
+      error is PanelException &&
+      error.status == HttpStatus.unauthorized &&
+      error.field != 'challenge' &&
+      !error.isNotPanel;
 
   Exception _translate(DioException e) {
     if (e.error case final PanelSshException ssh) {

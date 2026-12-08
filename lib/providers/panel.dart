@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:collection/collection.dart';
+import 'package:dio/dio.dart' show HttpClientAdapter;
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/login_key.dart';
 import 'package:fl_clash/common/pairing_inbox.dart';
@@ -48,7 +49,7 @@ PanelKeyLogin? _keyLoginFor(
   PanelSecrets secrets,
 ) {
   final loginKey = secrets.loginKey;
-  if (keys == null || loginKey == null || secrets.exchangePending) {
+  if (keys == null || loginKey == null) {
     return null;
   }
   return DevicePanelKeyLogin(
@@ -59,10 +60,14 @@ PanelKeyLogin? _keyLoginFor(
   );
 }
 
-@Riverpod(keepAlive: true)
-PanelApiFactory panelApiFactory(Ref ref) => (server, secrets) {
-  final keyLogin = _keyLoginFor(ref.read(loginKeysProvider), server, secrets);
-  final token = keyLogin == null ? secrets.token : '';
+/// [adapter] stands in for the network in tests.
+PanelApi panelApiOf(
+  PanelServer server,
+  PanelSecrets secrets,
+  LoginKeys? keys, {
+  HttpClientAdapter? adapter,
+}) {
+  final keyLogin = _keyLoginFor(keys, server, secrets);
   return server.isSsh
       ? PanelApi.ssh(
           host: server.sshHost,
@@ -71,18 +76,25 @@ PanelApiFactory panelApiFactory(Ref ref) => (server, secrets) {
           hostKey: server.sshHostKey,
           privateKey: secrets.privateKey,
           panelAddress: server.panelAddress,
-          token: token,
+          token: secrets.token,
           keyLogin: keyLogin,
           findProxy: request.proxyFor,
+          adapter: adapter,
         )
       : PanelApi(
           url: server.url,
-          token: token,
+          token: secrets.token,
           keyLogin: keyLogin,
           fingerprint: server.fingerprint,
           findProxy: request.proxyFor,
+          adapter: adapter,
         );
-};
+}
+
+@Riverpod(keepAlive: true)
+PanelApiFactory panelApiFactory(Ref ref) =>
+    (server, secrets) =>
+        panelApiOf(server, secrets, ref.read(loginKeysProvider));
 
 @Riverpod(keepAlive: true)
 class PanelServers extends _$PanelServers with AutoDisposeNotifierMixin {
@@ -167,8 +179,9 @@ Future<PanelApi> panelApi(Ref ref, String id) async {
   final create = ref.watch(panelApiFactoryProvider);
   var secrets = PanelSecrets.decode(await store.read(id));
   if (secrets != null && secrets.exchangePending) {
-    secrets = await settlePanelExchange(store, create, server);
-    if (secrets?.exchangePending == false) {
+    final settled = await settlePanelExchange(store, create, server);
+    secrets = settled.secrets;
+    if (settled.saved) {
       ref.invalidate(panelSignInProvider(id));
     }
   }

@@ -7444,6 +7444,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The panel no longer accepts this device\'s login key; it may have been removed elsewhere. Sign in with the password in Account & security to go back to password sign-in, or pair the server again.';
 
   @override
+  String get panelKeyCannotSign =>
+      'This Mac can no longer sign with its login key, as happens after moving to a new Mac. Sign in with the password to go back to password sign-in, or pair the server again.';
+
+  @override
   String get loginKeyCancelled => 'Touch ID was cancelled';
 
   @override

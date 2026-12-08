@@ -25,7 +25,8 @@ abstract class PanelToken with _$PanelToken {
 }
 
 /// A key the panel signs the admin in with; [hardware] is what the device
-/// said when it added the key.
+/// said when it added the key. [publicKey] is empty from a panel that does
+/// not list it.
 @freezed
 abstract class PanelLoginKey with _$PanelLoginKey {
   const factory PanelLoginKey({
@@ -34,6 +35,7 @@ abstract class PanelLoginKey with _$PanelLoginKey {
     @Default('') String algorithm,
     @Default(false) bool hardware,
     @Default(PanelTokenScope.read) String scope,
+    @Default('') String publicKey,
     DateTime? createdAt,
     DateTime? lastUsedAt,
   }) = _PanelLoginKey;

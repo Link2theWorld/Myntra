@@ -45,9 +45,8 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
   var _attempted = false;
   var _triedKey = false;
 
-  /// The panel refused this device's login key, so the password form shows
-  /// as a way back to the pairing token.
-  var _keyRefused = false;
+  /// Why the login key cannot sign in, leaving the password as the way back.
+  Exception? _keyFailure;
   Object? _refused;
 
   String get _id => widget.serverId;
@@ -127,7 +126,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
     final account = ref.read(panelAccountProvider(_id).notifier);
     final username = _username.text.trim();
     final challenge = _challenge;
-    final keyRefused = _keyRefused;
+    final keyFailed = _keyFailure != null;
     String? next;
     final error = await panelFormChange(() async {
       if (challenge == null) {
@@ -159,7 +158,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
         }
       }
     });
-    if (error == null && next == null && keyRefused) {
+    if (error == null && next == null && keyFailed) {
       await _leaveRefusedKeys();
     }
   }
@@ -180,7 +179,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
       ..invalidate(panelTokensProvider(_id))
       ..invalidate(panelLoginKeysProvider(_id));
     if (left) {
-      setState(() => _keyRefused = false);
+      setState(() => _keyFailure = null);
       dialogs.showBanner(
         currentAppLocalizations.panelSignInChanged,
         level: BannerLevel.success,
@@ -202,12 +201,15 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
     if (!mounted) {
       return;
     }
+    final keyFailure = switch (error) {
+      final PanelKeyRejectedException e => e,
+      final LoginKeyException e when e.code == 'failed' => e,
+      _ => null,
+    };
     setState(() {
       _busy = false;
-      _keyRefused = _keyRefused || error is PanelKeyRejectedException;
-      _refused =
-          error is LoginKeyCancelledException ||
-              error is PanelKeyRejectedException
+      _keyFailure = keyFailure ?? _keyFailure;
+      _refused = error is LoginKeyCancelledException || keyFailure != null
           ? null
           : error;
     });
@@ -221,13 +223,12 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
   }) {
     final appLocalizations = context.appLocalizations;
     final refused = _refused;
-    final message = _keyRefused
-        ? appLocalizations.panelKeyRejected
-        : refused != null
-        ? panelErrorMessage(refused)
-        : expired
-        ? appLocalizations.panelAccountSessionEnded
-        : null;
+    final message = switch (_keyFailure) {
+      PanelKeyRejectedException() => appLocalizations.panelKeyRejected,
+      Exception() => appLocalizations.panelKeyCannotSign,
+      null when refused != null => panelErrorMessage(refused),
+      null => expired ? appLocalizations.panelAccountSessionEnded : null,
+    };
     final keySignIn = [
       ErrorBanner(message: message),
       generateSection(
@@ -249,7 +250,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
         ],
       ),
     ];
-    if (_keyRefused) {
+    if (_keyFailure != null) {
       return _buildSignIn(context, server, expired: false, above: keySignIn);
     }
     return ListView(
@@ -388,7 +389,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
         : ref.watch(panelSignInProvider(_id)).value?.mode;
     final keyMode = mode != null && mode != PanelSignInMode.password;
     final passwordForm =
-        mode == PanelSignInMode.password || (keyMode && _keyRefused);
+        mode == PanelSignInMode.password || (keyMode && _keyFailure != null);
     if (keyMode && !signedIn && !_triedKey && !account.expired) {
       _triedKey = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {

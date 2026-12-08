@@ -30,12 +30,13 @@ Future<PanelSignInState> panelSignIn(Ref ref, String id) async {
       : PanelSecrets.decode(await store.read(id));
   final server = ref.read(panelServerProvider(id));
   if (store != null && server != null && (secrets?.exchangePending ?? false)) {
-    secrets = await settlePanelExchange(
+    final settled = await settlePanelExchange(
       store,
       ref.read(panelApiFactoryProvider),
       server,
     );
-    if (secrets?.exchangePending == false) {
+    secrets = settled.secrets;
+    if (settled.saved) {
       ref.invalidate(panelApiProvider(id));
     }
   }
@@ -90,16 +91,19 @@ Future<bool> _bestEffort(String step, Future<void> Function() run) async {
   }
 }
 
+/// Unsaved, settled secrets still serve until a settling saves them.
+typedef PanelSettled<T extends PanelSecrets?> = ({T secrets, bool saved});
+
 /// [server]'s secrets once a trade of its token for keys is settled; while
 /// the panel cannot say whether it took it, the token signs in.
-Future<PanelSecrets?> settlePanelExchange(
+Future<PanelSettled<PanelSecrets?>> settlePanelExchange(
   SecretStore store,
   PanelApiFactory create,
   PanelServer server,
 ) => _exclusive(server.id, () async {
   final secrets = PanelSecrets.decode(await store.read(server.id));
   if (secrets == null || !secrets.exchangePending) {
-    return secrets;
+    return (secrets: secrets, saved: false);
   }
   try {
     return await _settle(store, create, server, secrets);
@@ -108,13 +112,13 @@ Future<PanelSecrets?> settlePanelExchange(
       'panel key exchange unsettled: $e',
       logLevel: LogLevel.warning,
     );
-    return secrets;
+    return (secrets: secrets, saved: false);
   }
 });
 
 /// Keys the panel signs in were traded for the token; keys it refuses were
 /// not, and the token stays. Throws when the panel does not answer.
-Future<PanelSecrets> _settle(
+Future<PanelSettled<PanelSecrets>> _settle(
   SecretStore store,
   PanelApiFactory create,
   PanelServer server,
@@ -131,9 +135,9 @@ Future<PanelSecrets> _settle(
     final known = await api.loginKeys(await api.keySession(write: false));
     settled = PanelSecrets(
       privateKey: keys.privateKey,
-      loginKey: _known(keys.loginKey!, known, hardware: false),
+      loginKey: _listed(keys.loginKey!, known),
       hardwareKey: switch (keys.hardwareKey) {
-        final key? => _known(key, known, hardware: true),
+        final key? => _listed(key, known),
         null => null,
       },
     );
@@ -149,34 +153,28 @@ Future<PanelSecrets> _settle(
   return _saved(store, server.id, settled);
 }
 
-/// The panel lists keys by id alone, and a trade whose answer was lost left
-/// the ids unknown: they are the newest keys of this device's name and kind.
-PanelDeviceKey _known(
-  PanelDeviceKey key,
-  List<PanelLoginKey> known, {
-  required bool hardware,
-}) {
-  final name = panelLoginKeyName();
-  final id = known
-      .where((k) => k.hardware == hardware && k.name == name)
-      .map((k) => k.id)
-      .maxOrNull;
+PanelDeviceKey _listed(PanelDeviceKey key, List<PanelLoginKey> known) {
+  final listed =
+      known.firstWhereOrNull((k) => k.publicKey == key.publicKey) ??
+      (throw const PanelException.notPanel());
   return PanelDeviceKey(
-    id: id ?? key.id,
+    id: listed.id,
     publicKey: key.publicKey,
     privateKey: key.privateKey,
   );
 }
 
-/// Unsaved, the secrets still serve until the next settling saves them.
-Future<PanelSecrets> _saved(
+Future<PanelSettled<PanelSecrets>> _saved(
   SecretStore store,
   String id,
   PanelSecrets secrets,
-) async {
-  await _bestEffort('secret save', () => store.write(id, secrets.encode()));
-  return secrets;
-}
+) async => (
+  secrets: secrets,
+  saved: await _bestEffort(
+    'secret save',
+    () => store.write(id, secrets.encode()),
+  ),
+);
 
 /// The panel answered, so it undid what the request began.
 bool _panelAnswered(Object error) =>
@@ -231,7 +229,7 @@ class PanelSignInActions extends _$PanelSignInActions {
     }
     try {
       final secrets = saved.exchangePending
-          ? await _settle(store, create, server, saved)
+          ? (await _settle(store, create, server, saved)).secrets
           : saved;
       final from = secrets.signInMode;
       if (from == mode) {
@@ -273,7 +271,7 @@ class PanelSignInActions extends _$PanelSignInActions {
   }
 
   /// Back to a pairing token, made with the password [session], when the
-  /// panel refuses this device's login keys.
+  /// panel refuses this device's login keys or this device cannot sign.
   Future<void> leaveRefusedKeys(
     String id,
     PanelApi api,
@@ -341,7 +339,7 @@ class PanelSignInActions extends _$PanelSignInActions {
       } else {
         try {
           final settled = await _settle(store, create, server, pending);
-          if (settled.loginKey != null) {
+          if (settled.secrets.loginKey != null) {
             return PanelSignInSwitch.switched;
           }
         } on Exception catch (e) {
@@ -396,15 +394,40 @@ class PanelSignInActions extends _$PanelSignInActions {
     }
     try {
       await api.setLoginKeyScope(session, everyday.id, PanelTokenScope.read);
-    } on Exception {
-      await _bestEffort(
-        'secret rollback',
-        () => store.write(id, secrets.encode()),
-      );
-      await dropAdded();
-      rethrow;
+    } on Exception catch (error, stack) {
+      final readOnly = _panelAnswered(error)
+          ? false
+          : await _readOnly(api, everyday);
+      if (readOnly == true) {
+        return PanelSignInSwitch.switched;
+      }
+      if (readOnly == false) {
+        await _bestEffort(
+          'secret rollback',
+          () => store.write(id, secrets.encode()),
+        );
+        await dropAdded();
+      }
+      Error.throwWithStackTrace(error, stack);
     }
     return PanelSignInSwitch.switched;
+  }
+
+  /// Asked over the everyday key's own session, without Touch ID.
+  Future<bool?> _readOnly(PanelApi api, PanelDeviceKey everyday) async {
+    try {
+      final known = await api.loginKeys(await api.keySession(write: false));
+      return switch (known.firstWhereOrNull((k) => k.id == everyday.id)) {
+        final key? => key.scope == PanelTokenScope.read,
+        null => null,
+      };
+    } on Exception catch (e) {
+      commonPrint.log(
+        'panel login key check failed: $e',
+        logLevel: LogLevel.warning,
+      );
+      return null;
+    }
   }
 
   Future<PanelSignInSwitch> _dropHardware(

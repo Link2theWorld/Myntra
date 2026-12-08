@@ -7064,6 +7064,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'パネルはこのデバイスのログインキーを受け付けなくなりました。ほかの場所で削除された可能性があります。「アカウントとセキュリティ」にパスワードでサインインするとパスワードでのサインインに戻せます。サーバーをペアリングし直すこともできます。';
 
   @override
+  String get panelKeyCannotSign =>
+      'この Mac はログインキーで署名できなくなりました。新しい Mac に移行したあとに起こります。パスワードでサインインするとパスワードでのサインインに戻せます。サーバーをペアリングし直すこともできます。';
+
+  @override
   String get loginKeyCancelled => 'Touch ID をキャンセルしました';
 
   @override

@@ -211,6 +211,66 @@ void main() {
     expect(await derivedMode(), PanelSignInMode.key);
   });
 
+  test('keys are settled by their public keys, not their names', () async {
+    store.writesBeforeFailure = 1;
+    await expectLater(
+      setMode(PanelSignInMode.key),
+      throwsA(isA<SecretStoreException>()),
+    );
+    final own = panels.account.loginKeys.single;
+    panels.account.loginKeys = [
+      own.copyWith(name: 'Myntra · renamed'),
+      own.copyWith(id: panels.nextId(), publicKey: 'another-mac-public'),
+    ];
+
+    store
+      ..writesBeforeFailure = null
+      ..failWrites = false;
+    await container.read(panelApiProvider(_tokyo.id).future);
+
+    expect(secrets().exchangePending, isFalse);
+    expect(secrets().loginKey!.id, own.id);
+  });
+
+  test('keys the panel does not list stay unsettled', () async {
+    store.writesBeforeFailure = 1;
+    await expectLater(
+      setMode(PanelSignInMode.key),
+      throwsA(isA<SecretStoreException>()),
+    );
+    store
+      ..writesBeforeFailure = null
+      ..failWrites = false;
+    panels.account.listsPublicKeys = false;
+
+    await container.read(panelApiProvider(_tokyo.id).future);
+    expect(secrets().exchangePending, isTrue);
+    expect(secrets().loginKey!.id, 0);
+    expect(await derivedMode(), PanelSignInMode.password);
+  });
+
+  test('a keychain that takes nothing settles each provider once', () async {
+    store.writesBeforeFailure = 1;
+    await expectLater(
+      setMode(PanelSignInMode.key),
+      throwsA(isA<SecretStoreException>()),
+    );
+    final asked = panels.calls.length;
+
+    container
+      ..listen(panelApiProvider(_tokyo.id), (_, _) {})
+      ..listen(panelSignInProvider(_tokyo.id), (_, _) {});
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    final calls = panels.calls.skip(asked);
+    expect(calls.where((call) => call == 'keySession'), hasLength(2));
+    expect(calls.where((call) => call == 'loginKeys'), hasLength(2));
+    expect(secrets().exchangePending, isTrue);
+    expect(await derivedMode(), PanelSignInMode.key);
+    final api = await container.read(panelApiProvider(_tokyo.id).future);
+    expect((api as FakePanelApi).secrets.signInMode, PanelSignInMode.key);
+  });
+
   test(
     'Touch ID stays off when the everyday key keeps its right to change',
     () async {
@@ -223,11 +283,51 @@ void main() {
         throwsA(isA<DioException>()),
       );
 
+      expect(panels.calls, contains('loginKeys'));
       expect(secrets().signInMode, PanelSignInMode.key);
       expect(scopes(), {everyday: PanelTokenScope.write});
       expect(await derivedMode(), PanelSignInMode.key);
     },
   );
+
+  test('Touch ID is on once the panel says the everyday key may only read, '
+      'though its answer was lost', () async {
+    await setMode(PanelSignInMode.key);
+    final everyday = secrets().loginKey!.id;
+    panels.answersLost['setLoginKeyScope'] = _connectionLost();
+
+    expect(await setMode(PanelSignInMode.hardware), PanelSignInSwitch.switched);
+
+    final held = secrets();
+    expect(held.signInMode, PanelSignInMode.hardware);
+    expect(scopes(), {
+      everyday: PanelTokenScope.read,
+      held.hardwareKey!.id: PanelTokenScope.write,
+    });
+    expect(await derivedMode(), PanelSignInMode.hardware);
+  });
+
+  test('Touch ID stays on while the panel cannot say which key may change '
+      'things', () async {
+    await setMode(PanelSignInMode.key);
+    final everyday = secrets().loginKey!.id;
+    panels
+      ..answersLost['setLoginKeyScope'] = _connectionLost()
+      ..callFailures['loginKeys'] = _connectionLost();
+
+    await expectLater(
+      setMode(PanelSignInMode.hardware),
+      throwsA(isA<DioException>()),
+    );
+
+    final held = secrets();
+    expect(held.signInMode, PanelSignInMode.hardware);
+    expect(scopes(), {
+      everyday: PanelTokenScope.read,
+      held.hardwareKey!.id: PanelTokenScope.write,
+    });
+    expect(await derivedMode(), PanelSignInMode.hardware);
+  });
 
   test('pairing again moves the sign-in back to the token', () async {
     await setMode(PanelSignInMode.key);

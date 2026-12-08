@@ -64,7 +64,7 @@ final class PanelSignInProvider
   }
 }
 
-String _$panelSignInHash() => r'27eb2121d40828c93761d37e8644a6afb0b0d591';
+String _$panelSignInHash() => r'f61c4e14f76a3f927d86d57b5fdd591f0a719bc3';
 
 final class PanelSignInFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<PanelSignInState>, String> {
@@ -151,7 +151,7 @@ final class PanelSignInActionsProvider
 }
 
 String _$panelSignInActionsHash() =>
-    r'896696951d57b1b145083de6cd04a928818db2eb';
+    r'30138d85917cea83c76136d83b0dc32f929681fe';
 
 abstract class _$PanelSignInActions extends $Notifier<void> {
   void build();

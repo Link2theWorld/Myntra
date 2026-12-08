@@ -172,7 +172,7 @@ final class PanelApiFactoryProvider
   }
 }
 
-String _$panelApiFactoryHash() => r'7faf333c5352f21068326f5257a538ee7658c58e';
+String _$panelApiFactoryHash() => r'fb4b2a201475b4a06f3c79d04241df6b7380bc32';
 
 @ProviderFor(PanelServers)
 final panelServersProvider = PanelServersProvider._();
@@ -353,7 +353,7 @@ final class PanelApiProvider
   }
 }
 
-String _$panelApiHash() => r'b2da8875121091df7ad964baae9c612f884c2da6';
+String _$panelApiHash() => r'709ee725badbca27ff5e8e6cdf7e5de3e9ef25d9';
 
 final class PanelApiFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<PanelApi>, String> {

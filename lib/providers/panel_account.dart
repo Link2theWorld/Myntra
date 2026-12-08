@@ -184,12 +184,28 @@ class PanelAccount extends _$PanelAccount {
     _loginKeysChanged,
   );
 
+  /// A key session that changes the password ends, so the key signs in again.
   Future<void> changePassword({
     required String current,
     required String next,
-  }) => withSession(
-    (api, session) => api.changePassword(session, current: current, next: next),
-  );
+  }) async {
+    final viaKey = _viaKey;
+    final session = await withSession((api, session) async {
+      await api.changePassword(session, current: current, next: next);
+      return session;
+    });
+    if (!viaKey || !ref.mounted || _session != session) {
+      return;
+    }
+    try {
+      await signInWithKey();
+    } on Exception {
+      if (ref.mounted && _session == session) {
+        _session = null;
+        state = const PanelAccountState();
+      }
+    }
+  }
 
   Future<PanelTotpSetup> setupTotp() =>
       _change((api, session) => api.setupTotp(session), _totpChanged);

@@ -2095,6 +2095,7 @@
   "panelSignInTouchIdReason": "修改 {name} 的设置",
   "panelSignInReadOnly": "这次登录只能查看，改动要按指纹或输这台 Mac 的登录密码",
   "panelKeyRejected": "面板不再接受这台设备的登录钥匙，可能已在别处被删掉。在「账号与安全」里用密码登录即可改回密码登录，也可以重新配对这台服务器。",
+  "panelKeyCannotSign": "这台 Mac 已无法用登录钥匙签名，换到新 Mac 后会这样。用密码登录即可改回密码登录，也可以重新配对这台服务器。",
   "loginKeyCancelled": "已取消指纹确认",
   "loginKeyDenied": "指纹或密码没有通过",
   "loginKeyFailed": "登录钥匙出错：{message}",

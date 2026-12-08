@@ -3,10 +3,16 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:fl_clash/common/login_key.dart';
+import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/panel.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_panel.dart';
+import '../helpers/preferences.dart';
 
 const _url = 'https://panel.example.com/mintyx';
 
@@ -23,7 +29,31 @@ class _Signer implements PanelKeyLogin {
   }
 }
 
+/// Signs as [_Signer] does for the key whose private half is
+/// `<public>-private`.
+class _DeviceKeys implements LoginKeys {
+  @override
+  Future<bool> hardwareAvailable() async => false;
+
+  @override
+  Future<LoginKeyPair> create({required bool hardware}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<String> sign({
+    required bool hardware,
+    required String privateKey,
+    required String message,
+    required String reason,
+  }) async => 'signed(${privateKey.replaceFirst('-private', '')}:$message)';
+}
+
 typedef _Seen = ({String method, String path, Map<String, dynamic> headers});
+
+Object? _header(Map<String, dynamic> headers, String name) => headers.entries
+    .where((entry) => entry.key.toLowerCase() == name)
+    .map((entry) => entry.value)
+    .firstOrNull;
 
 /// A panel that signs keys in as Mintyx does: a challenge, then a session
 /// cookie for the key whose signature covers it.
@@ -42,13 +72,14 @@ class _KeyPanel implements HttpClientAdapter {
   /// Answers every session check as signed out.
   var sessionsEnd = false;
 
-  String? _cookieOf(Map<String, dynamic> headers) {
-    final cookie = headers.entries
-        .where((entry) => entry.key.toLowerCase() == 'cookie')
-        .map((entry) => '${entry.value}')
-        .firstOrNull;
-    return cookie?.split('=').last;
-  }
+  /// Tokens the panel took back, as when they were traded for keys.
+  final revokedTokens = <String>{};
+
+  /// How many key sign-ins to fail before they reach the panel.
+  var unreachableSignIns = 0;
+
+  String? _cookieOf(Map<String, dynamic> headers) =>
+      (_header(headers, 'cookie') as String?)?.split('=').last;
 
   ResponseBody _json(Object body, {int status = 200, String? cookie}) =>
       ResponseBody.fromString(
@@ -78,8 +109,17 @@ class _KeyPanel implements HttpClientAdapter {
     final body = bytes == null ? null : json.decode(utf8.decode(bytes));
     final path = options.uri.path.replaceFirst('/mintyx/', '');
     seen.add((method: options.method, path: path, headers: options.headers));
+    if (_header(options.headers, 'authorization') case final String bearer) {
+      return revokedTokens.contains(bearer.replaceFirst('Bearer ', ''))
+          ? _unauthorized()
+          : _json(path == 'api/status' ? _status : <String, Object>{});
+    }
     switch ('${options.method} $path') {
       case 'POST api/login/key/challenge':
+        if (unreachableSignIns > 0) {
+          unreachableSignIns--;
+          throw const SocketException('connection refused');
+        }
         await Future<void>.delayed(challengeDelay);
         return _json({'challenge': 'c${_next++}'});
       case 'POST api/login/key':
@@ -133,6 +173,8 @@ class _KeyPanel implements HttpClientAdapter {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late _KeyPanel panel;
   late _Signer signer;
   late PanelApi api;
@@ -166,10 +208,7 @@ void main() {
         if (!call.path.startsWith('api/login')) call,
     ];
     for (final call in calls) {
-      expect(
-        call.headers.keys.map((k) => k.toLowerCase()),
-        isNot(contains('authorization')),
-      );
+      expect(_header(call.headers, 'authorization'), isNull);
     }
     final change = calls.lastWhere((call) => call.method == 'POST');
     expect(change.headers['X-Mintyx'], '1');
@@ -193,6 +232,25 @@ void main() {
     await client().status();
     expect(signer.signed, ['everyday']);
   });
+
+  test(
+    'a client closed mid sign-in leaves the next to sign in again',
+    () async {
+      panel.challengeDelay = const Duration(milliseconds: 20);
+      final old = api;
+      final first = old.status().then<Object?>(
+        (_) => null,
+        onError: (Object e) => e,
+      );
+      final fresh = client();
+      final second = fresh.status();
+      old.close();
+
+      expect(await first, isA<DioException>());
+      expect((await second).lineCount, 1);
+      expect(signer.signed, ['everyday', 'everyday']);
+    },
+  );
 
   test('a key the panel refuses fails at once from then on', () async {
     panel.unknown.add('everyday');
@@ -260,6 +318,58 @@ void main() {
       expect(signer.signed, ['hardware'], reason: 'the session is shared');
     },
   );
+
+  test('a token the panel took back for keys gives way to the keys', () async {
+    const server = PanelServer(
+      id: 'tokyo',
+      name: 'Tokyo',
+      url: _url,
+      fingerprint: fakePanelCertificate,
+    );
+    await mockPreferences({
+      'panel_servers': json.encode([server]),
+    });
+    const pending = PanelSecrets(
+      token: fakePanelToken,
+      loginKey: PanelDeviceKey(
+        id: 0,
+        publicKey: 'everyday',
+        privateKey: 'everyday-private',
+      ),
+    );
+    final store = FakeSecretStore()..secrets[server.id] = pending.encode();
+    final keys = _DeviceKeys();
+    var made = 0;
+    final container = ProviderContainer(
+      overrides: [
+        secretStoreProvider.overrideWithValue(store),
+        loginKeysProvider.overrideWithValue(keys),
+        panelApiFactoryProvider.overrideWithValue((target, secrets) {
+          made++;
+          return panelApiOf(target, secrets, keys, adapter: panel);
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container.read(panelServersProvider.notifier).ensureLoaded();
+    panel
+      ..revokedTokens.add(fakePanelToken)
+      ..unreachableSignIns = 1;
+
+    final hybrid = await container.read(panelApiProvider(server.id).future);
+    expect(store.secrets[server.id], pending.encode());
+
+    expect((await hybrid.status()).lineCount, 1);
+    await hybrid.status();
+    final asked = [
+      for (final call in panel.seen)
+        if (!call.path.startsWith('api/login'))
+          _header(call.headers, 'authorization') == null ? 'key' : 'token',
+    ];
+    expect(asked, ['token', 'key', 'key']);
+    expect(made, 2);
+    expect(store.secrets[server.id], pending.encode());
+  });
 
   test('a token is traded for keys with the token itself', () async {
     final adapter = _TokenPanel();

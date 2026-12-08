@@ -64,7 +64,7 @@ final class PanelAccountProvider
   }
 }
 
-String _$panelAccountHash() => r'18a7f33fa8d3df07a7bd261b8efc93a953f56e46';
+String _$panelAccountHash() => r'9ffc17480660fc2aa4508da75f916ad411cdeae0';
 
 /// The panel admin signed in from this device. The session lives in memory
 /// only and signs out once nothing watches it, as when its page closes.
