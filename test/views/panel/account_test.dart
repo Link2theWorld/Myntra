@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/login_key.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/features/form/form.dart';
@@ -110,6 +111,155 @@ void main() {
     await tester.tap(find.byTooltip(l.panelAccountSignIn));
     await tester.pumpAndSettle();
   }
+
+  /// This device in the panel's Touch ID mode, with the keys the panel knows.
+  FakeLoginKeys holdKeys() {
+    panels.account.loginKeys = [
+      const PanelLoginKey(id: 1, publicKey: 'software-public'),
+      const PanelLoginKey(
+        id: 2,
+        hardware: true,
+        scope: PanelTokenScope.write,
+        publicKey: 'hardware-public',
+      ),
+    ];
+    store.secrets[_tokyo.id] = const PanelSecrets(
+      loginKey: PanelDeviceKey(
+        id: 1,
+        publicKey: 'software-public',
+        privateKey: 'software-private',
+      ),
+      hardwareKey: PanelDeviceKey(
+        id: 2,
+        publicKey: 'hardware-public',
+        privateKey: 'hardware-private',
+      ),
+    ).encode();
+    return panels.loginKeys = FakeLoginKeys();
+  }
+
+  Future<void> changePassword(WidgetTester tester, String next) async {
+    final l = currentAppLocalizations;
+    await tester.tap(find.text(l.panelAccountChangePassword));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      _field(l.panelAccountCurrentPassword),
+      panels.account.password,
+    );
+    await tester.enterText(_field(l.panelAccountNewPassword), next);
+    await tester.enterText(_field(l.panelAccountRepeatPassword), next);
+    await tester.tap(find.text(l.save));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a password changed from a key session signs in with the key '
+      'again', (tester) async {
+    final l = currentAppLocalizations;
+    holdKeys();
+    await pumpAccount(tester);
+    expect(find.text(l.panelAccountSignedIn), findsOneWidget);
+    final prompts = panels.account.touchIdPrompts;
+
+    await changePassword(tester, 'a longer passphrase');
+
+    expect(panels.account.password, 'a longer passphrase');
+    expect(find.text(l.panelAccountPasswordChanged), findsOneWidget);
+    expect(panels.account.touchIdPrompts, prompts + 1);
+    await tester.tap(find.byTooltip(l.refresh));
+    await tester.pumpAndSettle();
+    expect(find.text(l.panelAccountSignedIn), findsOneWidget);
+    expect(find.text(l.panelAccountSessionEnded), findsNothing);
+  });
+
+  testWidgets('a password change stands when the key cannot sign in again', (
+    tester,
+  ) async {
+    final l = currentAppLocalizations;
+    final keys = holdKeys();
+    await pumpAccount(tester);
+    keys.hardwareSignFailure = const LoginKeyCancelledException();
+
+    await changePassword(tester, 'a longer passphrase');
+
+    expect(panels.account.password, 'a longer passphrase');
+    expect(find.text(l.panelAccountPasswordChanged), findsOneWidget);
+    expect(find.text(l.panelAccountCurrentPassword), findsNothing);
+    expect(find.text(l.panelAccountSignedIn), findsNothing);
+    expect(find.text(l.panelAccountSessionEnded), findsNothing);
+    expect(find.text(l.panelAccountTouchIdSignIn), findsOneWidget);
+  });
+
+  testWidgets('a hardware key this Mac cannot sign with leaves the password '
+      'as a way back to the token', (tester) async {
+    final l = currentAppLocalizations;
+    final keys = holdKeys()
+      ..hardwareSignFailure = const LoginKeyException('denied');
+    await pumpAccount(tester);
+    expect(find.text(l.loginKeyDenied), findsOneWidget);
+    expect(find.text(l.username), findsNothing);
+
+    keys.hardwareSignFailure = const LoginKeyException('failed', 'no blob');
+    await tester.tap(find.text(l.panelAccountTouchIdSignIn));
+    await tester.pumpAndSettle();
+    expect(find.text(l.panelKeyCannotSign), findsOneWidget);
+    expect(find.text(l.panelKeyRejected), findsNothing);
+
+    await signIn(tester);
+
+    final held = PanelSecrets.decode(store.secrets[_tokyo.id])!;
+    expect(held.signInMode, PanelSignInMode.password);
+    expect(panels.account.pairingTokens, contains(held.token));
+    expect(panels.account.loginKeys, isEmpty);
+    expect(find.text(l.panelSignInChanged), findsOneWidget);
+  });
+
+  testWidgets('a hardware key that signs again no longer offers the way back '
+      'to the token', (tester) async {
+    final l = currentAppLocalizations;
+    final keys = holdKeys()
+      ..hardwareSignFailure = const LoginKeyException('failed', 'busy');
+    await pumpAccount(tester);
+    expect(find.text(l.panelKeyCannotSign), findsOneWidget);
+
+    keys.hardwareSignFailure = null;
+    await tester.tap(find.text(l.panelAccountTouchIdSignIn));
+    await tester.pumpAndSettle();
+    expect(find.text(l.panelAccountSignedIn), findsOneWidget);
+
+    panels.account.sessions.clear();
+    await tester.tap(find.byTooltip(l.refresh));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l.panelAccountTouchIdSignIn), findsOneWidget);
+    expect(find.text(l.panelKeyCannotSign), findsNothing);
+    expect(find.text(l.username), findsNothing);
+    final held = PanelSecrets.decode(store.secrets[_tokyo.id])!;
+    expect(held.signInMode, PanelSignInMode.hardware);
+  });
+
+  testWidgets('a login key the panel refuses leaves the password as a way '
+      'back to the token', (tester) async {
+    final l = currentAppLocalizations;
+    panels.loginKeys = FakeLoginKeys();
+    store.secrets[_tokyo.id] = const PanelSecrets(
+      loginKey: PanelDeviceKey(
+        id: 9,
+        publicKey: 'removed-public',
+        privateKey: 'removed-private',
+      ),
+    ).encode();
+    await pumpAccount(tester);
+
+    expect(find.text(l.panelKeyRejected), findsOneWidget);
+    await signIn(tester);
+
+    final held = PanelSecrets.decode(store.secrets[_tokyo.id])!;
+    expect(held.signInMode, PanelSignInMode.password);
+    expect(panels.account.pairingTokens, contains(held.token));
+    expect(panels.calls, contains('deleteLoginKey 9'));
+    expect(find.text(l.panelSignInChanged), findsOneWidget);
+    expect(find.text(l.panelAccountSignedIn), findsOneWidget);
+  });
 
   testWidgets('signs in, loads the account, and signs out as the page goes', (
     tester,
@@ -501,6 +651,7 @@ void main() {
     expect(panels.bodies['createToken Myntra 2'], {
       'name': 'Myntra 2',
       'scope': PanelTokenScope.write,
+      'pairing': true,
     });
   });
 
