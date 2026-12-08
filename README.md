@@ -178,7 +178,9 @@ build. The Windows installer needs [Inno Setup](https://jrsoftware.org/isinfo.ph
   files. The Windows portable zip, a folder you can write to, and
   the macOS app, which updates itself in place, leave those files to you. On Windows those files include the helper,
   a service Windows starts as SYSTEM at every boot, so any program running as you, even as a standard user, can gain
-  SYSTEM rights through them. Install to Program Files when that matters, and do not run the portable zip on the same
+  SYSTEM rights through them. The helper refuses to become that service from a folder other accounts can change too,
+  such as a folder made at the root of a drive, so TUN cannot be authorized from there. Install to Program Files when
+  that matters, and do not run the portable zip on the same
   computer: approving its administrator prompt switches the helper service to the copy in the zip's folder. Even in
   Program Files, the check sees which program is asking, not what code runs inside it, so a program running as you can
   still run its own code inside Myntra and command the core, which has administrator rights, from there. On macOS no

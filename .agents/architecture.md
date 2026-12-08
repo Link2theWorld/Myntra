@@ -205,13 +205,21 @@ mihomo's `IsSafePath` does not hold the privileged Core's file access to the hom
 owns that directory; that fix belongs upstream, not in the submodule.
 
 The Windows Helper registers whichever copy runs `install`: `register_service`
-(`services/helper/src/service/windows.rs`) makes its own executable an auto-start LocalSystem service and has no
-counterpart to the Linux `ensure_root_owned`, so where the user can write that executable or its folder (the portable
-zip, a folder the user picked) a same-account process can gain SYSTEM without passing either host check. A portable app
-uses no Helper registered for another folder, since `HelperClient` and the Helper each require the other beside it, so
-authorizing TUN registers the service from the portable folder instead, even where Myntra is installed. The portable zip
-has no uninstaller, so deleting it leaves the registration until `MyntraHelperService.exe uninstall` runs as an
-administrator.
+(`services/helper/src/service/windows.rs`) makes its own executable an auto-start LocalSystem service. Before it
+touches the service manager, `ensure_only_trusted_can_swap` reads the owner and DACL of that executable, its folder and
+every folder above it, refuses a link among them, and refuses to register when any account other than SYSTEM,
+Administrators, TrustedInstaller and the owner SID could swap the executable
+(`services/helper/src/service/image_access.rs`). On the executable and its folder that is any write, delete or
+permission right, since Windows also loads a DLL added to that folder; on a folder above, only delete, delete-child and
+permission rights count, since every signed-in account may add folders to the root of a drive. A folder made at that
+root inherits Modify for Authenticated Users, so a copy unpacked or installed there is refused rather than handing
+SYSTEM to every other account. Unlike the Linux `ensure_root_owned`, the owner's own account is allowed: where that user
+can write the executable or its folder (the portable zip, a folder the user picked) a same-account process can still
+gain SYSTEM without passing either host check. Only a new registration is checked; one made before the check keeps
+running from where it was registered. A portable app uses no Helper registered for another folder, since
+`HelperClient` and the Helper each require the other beside it, so authorizing TUN registers the service from the
+portable folder instead, even where Myntra is installed. The portable zip has no uninstaller, so deleting it leaves the
+registration until `MyntraHelperService.exe uninstall` runs as an administrator.
 
 Closing the same-account case requires limiting what a hijacked Core can do. Keeping the main Core unprivileged and
 moving host changes into narrow platform helpers requires architectural work, but need not introduce repeated prompts
@@ -2581,9 +2589,10 @@ after calculating the SHA256 of the Core produced for the active Flutter configu
 The helper owns its Windows Service Control Manager lifecycle through two elevated commands:
 
 - `FlClashHelperService.exe install --owner-pid <pid>` reads the account of that process (the app, which Dart names with
-  its own PID because the elevated installer may be another administrator), stops and removes any stale registration,
-  creates the auto-start service for the current executable path with `--owner-sid <SID>` as its launch argument,
-  starts it, and waits for the running state. A service started without an owner exits instead of serving anyone.
+  its own PID because the elevated installer may be another administrator), refuses a copy another account could swap
+  (see Local Trust Boundary), stops and removes any stale registration, creates the auto-start service for the current
+  executable path with `--owner-sid <SID>` as its launch argument, starts it, and waits for the running state. A
+  service started without an owner exits instead of serving anyone.
 - `FlClashHelperService.exe uninstall` stops the service, waits for shutdown, removes its registration, and is also used
   by the Windows package uninstaller.
 
