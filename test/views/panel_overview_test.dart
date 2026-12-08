@@ -8,6 +8,8 @@ import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/profiles/panel/all_visitors.dart';
+import 'package:fl_clash/views/profiles/panel/visitors_detail.dart';
 import 'package:fl_clash/views/profiles/panel_server.dart';
 import 'package:fl_clash/views/profiles/profiles.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -503,5 +505,160 @@ void main() {
 
     expect(find.byType(PanelServerView), findsOneWidget);
     expect(find.text(l.panelHost), findsNothing);
+  });
+
+  group('all visitors', () {
+    Finder onPage(Finder finder) => find.descendant(
+      of: find.byType(PanelAllVisitorsView),
+      matching: finder,
+    );
+
+    Future<void> openAllVisitors(WidgetTester tester) async {
+      await tester.tap(
+        find.byTooltip(currentAppLocalizations.panelAllVisitors),
+      );
+    }
+
+    Future<void> choose(WidgetTester tester, String menu, String item) async {
+      await tester.tap(find.byTooltip(menu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(item).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('lists the visitors of every server, the most recently active '
+        'first and the idle last, sorts by usage, filters by group or server, '
+        'and opens one', (tester) async {
+      final now = DateTime.now();
+      panels
+        ..visitorLists['Tokyo'] = [
+          PanelVisitor(
+            id: 1,
+            name: 'Alice',
+            lastActiveAt: now.subtract(const Duration(hours: 3)),
+            reportsLastActive: true,
+            usedDown: 300,
+          ),
+          const PanelVisitor(
+            id: 2,
+            name: 'Idle',
+            reportsLastActive: true,
+            usedDown: 9000,
+          ),
+        ]
+        ..visitorLists['Osaka'] = [
+          PanelVisitor(
+            id: 3,
+            name: 'Bob',
+            lastActiveAt: now.subtract(const Duration(minutes: 5)),
+            reportsLastActive: true,
+            usedDown: 100,
+          ),
+        ]
+        ..visitorLists['Frankfurt'] = const [
+          PanelVisitor(id: 4, name: 'Carol', usedDown: 5000),
+        ];
+      await pumpProfiles(
+        tester,
+        servers: [
+          _tokyo.copyWith(group: 'Asia'),
+          _osaka.copyWith(group: 'Asia'),
+          _frankfurt,
+        ],
+      );
+      final l = currentAppLocalizations;
+
+      await openAllVisitors(tester);
+      await tester.pumpAndSettle();
+
+      expect(onPage(find.text(l.panelVisitorsCount(4))), findsOneWidget);
+      _expectInOrder(tester, ['Bob', 'Alice', 'Idle', 'Carol']);
+      expect(
+        find.text(l.panelVisitorLastActive(l.panelLastActiveNever)),
+        findsOneWidget,
+      );
+      expect(find.text(l.panelVisitorLastActive('—')), findsOneWidget);
+
+      await choose(tester, l.sort, l.panelSortUsage);
+      _expectInOrder(tester, ['Idle', 'Carol', 'Alice', 'Bob']);
+
+      await choose(tester, l.filter, 'Asia');
+      expect(
+        onPage(find.text('Asia · ${l.panelVisitorsCount(3)}')),
+        findsOneWidget,
+      );
+      expect(find.text('Carol'), findsNothing);
+      _expectInOrder(tester, ['Idle', 'Alice', 'Bob']);
+
+      await choose(tester, l.filter, l.panelUngrouped);
+      expect(find.text('Carol'), findsOneWidget);
+      expect(find.text('Alice'), findsNothing);
+
+      await choose(tester, l.filter, 'Osaka');
+      expect(
+        onPage(find.text('Osaka · ${l.panelVisitorsCount(1)}')),
+        findsOneWidget,
+      );
+      expect(find.text('Idle'), findsNothing);
+
+      await tester.tap(find.text('Bob'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PanelVisitorView), findsOneWidget);
+      expect(find.text('Bob'), findsWidgets);
+    });
+
+    testWidgets('names a server still loading or not answering, and asks '
+        'again every 30 seconds while in view', (tester) async {
+      panels
+        ..visitorLists['Tokyo'] = const [PanelVisitor(id: 1, name: 'Alice')]
+        ..visitorLists['Osaka'] = const [PanelVisitor(id: 3, name: 'Bob')]
+        ..visitorLists['Frankfurt'] = const [PanelVisitor(id: 4, name: 'Carol')]
+        ..failures['Osaka'] = const PanelException(
+          status: 401,
+          code: 'unauthorized',
+        );
+      await pumpProfiles(tester);
+      final l = currentAppLocalizations;
+      final gate = panels.gates['Tokyo'] = Completer<void>();
+
+      await openAllVisitors(tester);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: onPage(find.text('Tokyo')),
+            matching: find.byType(DecorationListItem),
+          ),
+          matching: find.byType(ActivityIndicator),
+        ),
+        findsOneWidget,
+      );
+      expect(onPage(find.text('Osaka')), findsOneWidget);
+      expect(
+        onPage(find.text('${l.panelUnreachable} · ${l.panelUnauthorized}')),
+        findsOneWidget,
+      );
+      expect(onPage(find.text('Carol')), findsOneWidget);
+
+      gate.complete();
+      panels.gates.remove('Tokyo');
+      await tester.pumpAndSettle();
+
+      expect(onPage(find.text('Alice')), findsOneWidget);
+      expect(onPage(find.text('Tokyo')), findsNothing);
+
+      panels.failures.remove('Osaka');
+      final visitors = asked('Tokyo', 'visitors');
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+
+      expect(asked('Tokyo', 'visitors'), visitors + 1);
+      expect(onPage(find.text('Bob')), findsOneWidget);
+      expect(onPage(find.textContaining(l.panelUnreachable)), findsNothing);
+    });
   });
 }

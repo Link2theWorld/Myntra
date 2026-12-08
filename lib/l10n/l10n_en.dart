@@ -4806,6 +4806,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get panelRemoveFromGroup => 'Remove from group';
 
   @override
+  String get panelAllVisitors => 'All visitors';
+
+  @override
+  String get panelAllVisitorsEmpty => 'No visitors here';
+
+  @override
+  String get panelAllServers => 'All servers';
+
+  @override
+  String get panelGroups => 'Groups';
+
+  @override
+  String get panelSortLastActive => 'Last active';
+
+  @override
+  String get panelSortUsage => 'Data used';
+
+  @override
+  String panelVisitorLastActive(String time) {
+    return 'Last active: $time';
+  }
+
+  @override
+  String get panelLastActiveNever => 'never';
+
+  @override
   String get panelHost => 'Host';
 
   @override

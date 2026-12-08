@@ -27,6 +27,23 @@ PanelHostHealth _host(List<PanelHostIssue> issues) =>
 const _diskFull = PanelHostIssue(kind: 'disk', level: 'danger', target: '/');
 const _memoryLow = PanelHostIssue(kind: 'memory', level: 'warn');
 
+PanelServerVisitor _visitor(
+  int id,
+  String name, {
+  DateTime? lastActiveAt,
+  bool reportsLastActive = true,
+  int used = 0,
+}) => (
+  server: const PanelServer(id: 's', name: 'Tokyo', url: 'https://h'),
+  visitor: PanelVisitor(
+    id: id,
+    name: name,
+    lastActiveAt: lastActiveAt,
+    reportsLastActive: reportsLastActive,
+    usedDown: used,
+  ),
+);
+
 void main() {
   group('a server needs attention', () {
     test('not while Xray runs, its lines get through and its host is fine', () {
@@ -177,5 +194,54 @@ void main() {
     ]);
     expect(groups(const [frankfurt]), ': Frankfurt');
     expect(panelServerGroupNames(const [frankfurt]), isEmpty);
+  });
+
+  group('visitors of every server sort', () {
+    final now = DateTime.utc(2026, 12, 8, 12);
+    final recent = _visitor(
+      1,
+      'recent',
+      lastActiveAt: now.subtract(const Duration(minutes: 5)),
+      used: 10,
+    );
+    final earlier = _visitor(
+      2,
+      'earlier',
+      lastActiveAt: now.subtract(const Duration(days: 3)),
+      used: 300,
+    );
+    final never = _visitor(3, 'never', used: 20);
+    final untold = _visitor(4, 'untold', reportsLastActive: false, used: 300);
+
+    String names(List<PanelServerVisitor> sorted) =>
+        [for (final entry in sorted) entry.visitor.name].join(' ');
+
+    test('by last activity, the never seen and the untold last', () {
+      expect(
+        names(
+          sortPanelVisitors([
+            untold,
+            never,
+            earlier,
+            recent,
+          ], PanelVisitorSort.lastActive),
+        ),
+        'recent earlier never untold',
+      );
+    });
+
+    test('by the data they used, ties in their order', () {
+      expect(
+        names(
+          sortPanelVisitors([
+            recent,
+            earlier,
+            never,
+            untold,
+          ], PanelVisitorSort.usage),
+        ),
+        'earlier untold never recent',
+      );
+    });
   });
 }

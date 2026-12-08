@@ -110,3 +110,43 @@ List<String> panelServerGroupNames(List<PanelServer> servers) => {
   for (final server in servers)
     if (server.group.isNotEmpty) server.group,
 }.sorted(compareAsciiLowerCaseNatural);
+
+typedef PanelServerVisitor = ({PanelServer server, PanelVisitor visitor});
+
+enum PanelVisitorSort { lastActive, usage }
+
+int _activityRank(PanelVisitor visitor) => switch (visitor) {
+  PanelVisitor(reportsLastActive: false) => 2,
+  PanelVisitor(lastActiveAt: null) => 1,
+  _ => 0,
+};
+
+int _byUsage(PanelServerVisitor a, PanelServerVisitor b) =>
+    b.visitor.used.compareTo(a.visitor.used);
+
+int _byActivity(PanelServerVisitor a, PanelServerVisitor b) {
+  final rank = _activityRank(a.visitor) - _activityRank(b.visitor);
+  if (rank != 0) {
+    return rank;
+  }
+  final (aAt, bAt) = (a.visitor.lastActiveAt, b.visitor.lastActiveAt);
+  return aAt == null || bAt == null ? 0 : bAt.compareTo(aAt);
+}
+
+/// The most recently active first, then those never seen, then those of
+/// panels too old to tell; or the most data used first. Ties keep their
+/// order.
+List<PanelServerVisitor> sortPanelVisitors(
+  Iterable<PanelServerVisitor> visitors,
+  PanelVisitorSort sort,
+) {
+  final sorted = visitors.toList();
+  mergeSort(
+    sorted,
+    compare: switch (sort) {
+      PanelVisitorSort.lastActive => _byActivity,
+      PanelVisitorSort.usage => _byUsage,
+    },
+  );
+  return sorted;
+}

@@ -1696,6 +1696,21 @@
   "panelNewGroup": "New group…",
   "panelGroupName": "Group name",
   "panelRemoveFromGroup": "Remove from group",
+  "panelAllVisitors": "All visitors",
+  "panelAllVisitorsEmpty": "No visitors here",
+  "panelAllServers": "All servers",
+  "panelGroups": "Groups",
+  "panelSortLastActive": "Last active",
+  "panelSortUsage": "Data used",
+  "panelVisitorLastActive": "Last active: {time}",
+  "@panelVisitorLastActive": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLastActiveNever": "never",
   "panelHost": "Host",
   "panelHostUptime": "Uptime",
   "panelHostUptimeDays": "{days} d {hours} h",

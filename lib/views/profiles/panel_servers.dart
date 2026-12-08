@@ -10,6 +10,7 @@ import 'package:fl_clash/providers/panel_overview.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/add_panel_server.dart';
+import 'package:fl_clash/views/profiles/panel/all_visitors.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
 import 'package:fl_clash/views/profiles/panel_server.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -116,6 +117,11 @@ class _PanelServersHeader extends ConsumerWidget {
       title: appLocalizations.panelServers,
       caption: caption.isEmpty ? null : caption,
       actions: [
+        IconButtonData(
+          glyph: AppGlyphs.account,
+          tooltip: appLocalizations.panelAllVisitors,
+          onPressed: () => openPanelAllVisitors(context),
+        ),
         IconButtonData(
           glyph: AppGlyphs.add,
           tooltip: appLocalizations.addPanelServer,

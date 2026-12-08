@@ -8322,6 +8322,54 @@ abstract class AppLocalizations {
   /// **'Remove from group'**
   String get panelRemoveFromGroup;
 
+  /// No description provided for @panelAllVisitors.
+  ///
+  /// In en, this message translates to:
+  /// **'All visitors'**
+  String get panelAllVisitors;
+
+  /// No description provided for @panelAllVisitorsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No visitors here'**
+  String get panelAllVisitorsEmpty;
+
+  /// No description provided for @panelAllServers.
+  ///
+  /// In en, this message translates to:
+  /// **'All servers'**
+  String get panelAllServers;
+
+  /// No description provided for @panelGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get panelGroups;
+
+  /// No description provided for @panelSortLastActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Last active'**
+  String get panelSortLastActive;
+
+  /// No description provided for @panelSortUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Data used'**
+  String get panelSortUsage;
+
+  /// No description provided for @panelVisitorLastActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Last active: {time}'**
+  String panelVisitorLastActive(String time);
+
+  /// No description provided for @panelLastActiveNever.
+  ///
+  /// In en, this message translates to:
+  /// **'never'**
+  String get panelLastActiveNever;
+
   /// No description provided for @panelHost.
   ///
   /// In en, this message translates to:

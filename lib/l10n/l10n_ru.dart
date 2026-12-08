@@ -4803,6 +4803,32 @@ class AppLocalizationsRu extends AppLocalizations {
   String get panelRemoveFromGroup => 'Убрать из группы';
 
   @override
+  String get panelAllVisitors => 'Все посетители';
+
+  @override
+  String get panelAllVisitorsEmpty => 'Посетителей нет';
+
+  @override
+  String get panelAllServers => 'Все серверы';
+
+  @override
+  String get panelGroups => 'Группы';
+
+  @override
+  String get panelSortLastActive => 'Последняя активность';
+
+  @override
+  String get panelSortUsage => 'Расход трафика';
+
+  @override
+  String panelVisitorLastActive(String time) {
+    return 'Последняя активность: $time';
+  }
+
+  @override
+  String get panelLastActiveNever => 'никогда';
+
+  @override
   String get panelHost => 'Хост';
 
   @override

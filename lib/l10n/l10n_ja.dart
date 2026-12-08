@@ -4559,6 +4559,32 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelRemoveFromGroup => 'グループから外す';
 
   @override
+  String get panelAllVisitors => 'すべての訪問者';
+
+  @override
+  String get panelAllVisitorsEmpty => '訪問者はいません';
+
+  @override
+  String get panelAllServers => 'すべてのサーバー';
+
+  @override
+  String get panelGroups => 'グループ';
+
+  @override
+  String get panelSortLastActive => '最終利用';
+
+  @override
+  String get panelSortUsage => '使用量';
+
+  @override
+  String panelVisitorLastActive(String time) {
+    return '最終利用：$time';
+  }
+
+  @override
+  String get panelLastActiveNever => 'なし';
+
+  @override
   String get panelHost => 'ホスト';
 
   @override

@@ -4638,6 +4638,32 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelRemoveFromGroup => '그룹에서 빼기';
 
   @override
+  String get panelAllVisitors => '모든 방문자';
+
+  @override
+  String get panelAllVisitorsEmpty => '방문자가 없습니다';
+
+  @override
+  String get panelAllServers => '모든 서버';
+
+  @override
+  String get panelGroups => '그룹';
+
+  @override
+  String get panelSortLastActive => '최근 활동';
+
+  @override
+  String get panelSortUsage => '사용량';
+
+  @override
+  String panelVisitorLastActive(String time) {
+    return '최근 활동: $time';
+  }
+
+  @override
+  String get panelLastActiveNever => '없음';
+
+  @override
   String get panelHost => '호스트';
 
   @override

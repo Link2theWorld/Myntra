@@ -4500,6 +4500,32 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelRemoveFromGroup => '移出分组';
 
   @override
+  String get panelAllVisitors => '所有访客';
+
+  @override
+  String get panelAllVisitorsEmpty => '这里没有访客';
+
+  @override
+  String get panelAllServers => '全部服务器';
+
+  @override
+  String get panelGroups => '分组';
+
+  @override
+  String get panelSortLastActive => '最近活跃';
+
+  @override
+  String get panelSortUsage => '用量';
+
+  @override
+  String panelVisitorLastActive(String time) {
+    return '最近活跃：$time';
+  }
+
+  @override
+  String get panelLastActiveNever => '从未';
+
+  @override
   String get panelHost => '主机';
 
   @override
