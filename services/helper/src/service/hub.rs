@@ -331,7 +331,7 @@ fn is_allowed_core_address(address: &str) -> bool {
     is_valid_session_id(suffix)
 }
 
-/// The folder is checked once the socket is there, by `ensure_owner_socket`.
+/// The folders are checked once the socket is there, by `owner_socket_address`.
 #[cfg(target_os = "linux")]
 fn is_allowed_core_address(address: &str) -> bool {
     use std::path::Component;
@@ -467,9 +467,15 @@ fn start(start_params: StartParams) -> warp::reply::Response {
         );
     }
     #[cfg(target_os = "linux")]
-    if let Err(error) = super::linux::ensure_owner_socket(&start_params.address) {
-        return error_response("invalidRequest", error.to_string(), StatusCode::BAD_REQUEST);
-    }
+    let start_params = match super::linux::owner_socket_address(&start_params.address) {
+        Ok(address) => StartParams {
+            address,
+            ..start_params
+        },
+        Err(error) => {
+            return error_response("invalidRequest", error.to_string(), StatusCode::BAD_REQUEST)
+        }
+    };
     launch(start_params)
 }
 

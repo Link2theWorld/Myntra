@@ -2671,9 +2671,11 @@ Linux reached 7 when the Core socket left the shared `/tmp`; an older Helper mus
 
 - `GET /ping?coreSha256=...` returns the current Helper executable path with `x-flclash-helper-protocol` when the
   requested SHA matches.
-- `POST /start` rejects unknown JSON fields and validates `{address, sessionId}` and, on Linux, that the owner holds
-  the socket and its folder and no other account may write to that folder (`ensure_private_socket`), which leaves a
-  running Core alone. It then releases any previously managed Core before verifying the Core — so every outcome of a
+- `POST /start` rejects unknown JSON fields and validates `{address, sessionId}`, which leaves a running Core alone.
+  On Linux it also resolves the socket's folder to its real path and hands the Core that path
+  (`owner_socket_address`): the owner must hold the socket and that folder, which no one else may write to, and every
+  folder above must belong to the owner or root and be writable by no one else unless sticky, so no other account can
+  swap what the root Core dials, even through a link. It then releases any previously managed Core before verifying the Core — so every outcome of a
   request that passed validation, including a rejected one, leaves the Helper owning no Core — and returns
   `{sessionId, pid}`.
 - `POST /stop` validates `{sessionId}` and only stops the matching managed Core. A session mismatch is HTTP 409.
