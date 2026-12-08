@@ -1832,7 +1832,8 @@ directives, so consumers continue to import the same public API:
 - `BackupAction`: backup/restore orchestration over a per-run temp work directory; the view supplies where an archive
   goes (local save, WebDAV upload) or comes from. The archive format lives in `lib/common/backup.dart`, which stages a
   restore without touching the data directory; files, database rows and settings are applied only after the whole
-  archive has been read and validated.
+  archive has been read and validated. Paired panel servers ride along through `PanelBackup`
+  (`lib/providers/panel_backup.dart`, format in `lib/common/panel_backup.dart`); see Panel Secrets And Redaction.
 - `CoreAction`: core lifecycle, initialization, coalesced restart, and post-restart profile/running-state application.
 - `SystemAction`: system integration, tray, coordinated resource cleanup, terminal Core close, exit, and brightness.
 - `StoreAction`: profile storage operations.
@@ -1949,6 +1950,22 @@ SSH server's `{token, privateKey}` JSON in that single entry; preferences (`pane
 fields. `redactPanelTokens` in `lib/common/diagnostics.dart` strips both `mtx_` tokens and PEM private keys from
 `commonPrint.log`, `redactDiagnostics`, and pairing result messages, and panel exceptions never include secret values
 in `toString()` or user-facing error banners.
+
+A backup lists the paired servers in `panel_servers.json` (`{"format":1,"servers":[...]}`, the non-secret fields).
+Their secrets go in only when the user turns on Include server pairings and sets a backup password of at least 8
+characters: `panel_pairings.json` then holds the `PanelSecrets` strings sealed with XChaCha20-Poly1305 under an
+Argon2id key (64 MiB, 3 passes, 4 lanes, random 16-byte salt and 24-byte nonce). The associated data binds a label,
+the format and every parameter, so an edited parameter fails like a wrong password. Argon2id runs only through
+`compute` (`derivePanelPairingsKey` asserts it is off the UI isolate), and a restore refuses parameters past 256 MiB,
+16 passes or 8 lanes before deriving anything. `BackupPassword` prints as redacted, and opening throws only
+message-free `BackupException`s. Restoring all data asks for the password before anything is written: a wrong one
+changes nothing, and skipping restores the list without secrets. `PanelBackup.restore` only adds. A server that matches
+a local one by id or endpoint (SSH host and port, or the panel URL) is left as it is, a taken id gets a new one, and the
+list is saved once, with the written secrets put back when that save fails. Each added server is then checked with
+`GET api/status`, four at a time, and `panelPairingIssueOf` (`lib/common/panel_pairing_issue.dart`) sorts the failures
+into missing, rejected, and changed host key or certificate; the summary gives an SSH server the
+`mintyx-deploy myntra ... -no-client` command that pairs it again. A backup format above 1 leaves the servers out with a
+notice, and builds without a secret store skip them.
 
 ## Build System
 
