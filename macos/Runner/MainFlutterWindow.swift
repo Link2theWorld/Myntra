@@ -22,6 +22,7 @@ class MainFlutterWindow: NSWindow {
             }
             result((NSApp.delegate as? AppDelegate)?.isSessionEnding ?? false)
         }
+        LoginKeyChannel.register(with: flutterViewController.engine.binaryMessenger)
         super.awakeFromNib()
     }
     override public func order(_ place: NSWindow.OrderingMode, relativeTo otherWin: Int) {

@@ -19,6 +19,7 @@ import 'package:fl_clash/views/profiles/panel/logs.dart';
 import 'package:fl_clash/views/profiles/panel/reach.dart';
 import 'package:fl_clash/views/profiles/panel/rules.dart';
 import 'package:fl_clash/views/profiles/panel/settings.dart';
+import 'package:fl_clash/views/profiles/panel/sign_in.dart';
 import 'package:fl_clash/views/profiles/panel/visitors.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -257,6 +258,8 @@ class _PanelServerBody extends ConsumerWidget {
                 ),
               if (sshPasswordLogin == 'on')
                 const SliverToBoxAdapter(child: _SshPasswordWarning()),
+              if (ref.watch(loginKeysProvider) != null)
+                SliverToBoxAdapter(child: PanelSignInSection(server: server)),
               ..._section(
                 context,
                 title: appLocalizations.panelLines,

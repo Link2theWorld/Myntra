@@ -322,9 +322,31 @@ void main() {
       expect(bodies['POST /mintyx/api/tokens'], {
         'name': 'laptop',
         'scope': 'read',
+        'pairing': false,
       });
     },
   );
+
+  test('a token made for pairing says so to the panel', () async {
+    final adapter = _Adapter({
+      'POST /mintyx/api/tokens': _ok({
+        'id': 5,
+        'name': 'Myntra',
+        'scope': 'write',
+        'token': 'mtx_PairingTokenShownOnlyOnce00',
+      }, status: 201),
+    });
+
+    await _api(
+      adapter,
+    ).createToken(_session, name: 'Myntra', scope: 'write', pairing: true);
+
+    expect(adapter.requests.single.body, {
+      'name': 'Myntra',
+      'scope': 'write',
+      'pairing': true,
+    });
+  });
 
   test('a 401 on a session call ends the session', () async {
     final adapter = _Adapter({

@@ -241,7 +241,9 @@ class _PasswordFormState extends ConsumerState<_PasswordForm> {
       return;
     }
     if (error == null) {
-      Navigator.of(context).pop();
+      if (ModalRoute.of(context)?.isCurrent ?? false) {
+        Navigator.of(context).pop();
+      }
       dialogs.showBanner(
         appLocalizations.panelAccountPasswordChanged,
         level: BannerLevel.success,

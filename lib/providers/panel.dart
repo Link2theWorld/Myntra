@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:collection/collection.dart';
+import 'package:dio/dio.dart' show HttpClientAdapter;
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/login_key.dart';
 import 'package:fl_clash/common/pairing_inbox.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
@@ -10,6 +12,7 @@ import 'package:fl_clash/common/secret_store.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
+import 'package:fl_clash/providers/panel_sign_in.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -38,24 +41,60 @@ SecretStore? secretStore(Ref ref) => platformSecretStore();
 Directory? pairingInboxDir(Ref ref) => defaultPairingInboxDir();
 
 @Riverpod(keepAlive: true)
+LoginKeys? loginKeys(Ref ref) => platformLoginKeys();
+
+PanelKeyLogin? _keyLoginFor(
+  LoginKeys? keys,
+  PanelServer server,
+  PanelSecrets secrets,
+) {
+  final loginKey = secrets.loginKey;
+  if (keys == null || loginKey == null) {
+    return null;
+  }
+  return DevicePanelKeyLogin(
+    keys: keys,
+    loginKey: loginKey,
+    hardwareKey: secrets.hardwareKey,
+    reason: () => currentAppLocalizations.panelSignInTouchIdReason(server.name),
+  );
+}
+
+/// [adapter] stands in for the network in tests.
+PanelApi panelApiOf(
+  PanelServer server,
+  PanelSecrets secrets,
+  LoginKeys? keys, {
+  HttpClientAdapter? adapter,
+}) {
+  final keyLogin = _keyLoginFor(keys, server, secrets);
+  return server.isSsh
+      ? PanelApi.ssh(
+          host: server.sshHost,
+          port: server.sshPort,
+          user: server.sshUser,
+          hostKey: server.sshHostKey,
+          privateKey: secrets.privateKey,
+          panelAddress: server.panelAddress,
+          token: secrets.token,
+          keyLogin: keyLogin,
+          findProxy: request.proxyFor,
+          adapter: adapter,
+        )
+      : PanelApi(
+          url: server.url,
+          token: secrets.token,
+          keyLogin: keyLogin,
+          fingerprint: server.fingerprint,
+          findProxy: request.proxyFor,
+          adapter: adapter,
+        );
+}
+
+@Riverpod(keepAlive: true)
 PanelApiFactory panelApiFactory(Ref ref) =>
-    (server, secrets) => server.isSsh
-    ? PanelApi.ssh(
-        host: server.sshHost,
-        port: server.sshPort,
-        user: server.sshUser,
-        hostKey: server.sshHostKey,
-        privateKey: secrets.privateKey,
-        panelAddress: server.panelAddress,
-        token: secrets.token,
-        findProxy: request.proxyFor,
-      )
-    : PanelApi(
-        url: server.url,
-        token: secrets.token,
-        fingerprint: server.fingerprint,
-        findProxy: request.proxyFor,
-      );
+    (server, secrets) =>
+        panelApiOf(server, secrets, ref.read(loginKeysProvider));
 
 @Riverpod(keepAlive: true)
 class PanelServers extends _$PanelServers with AutoDisposeNotifierMixin {
@@ -137,11 +176,21 @@ Future<PanelApi> panelApi(Ref ref, String id) async {
   if (server == null || store == null) {
     throw const PanelTokenMissingException();
   }
-  final secrets = PanelSecrets.decode(await store.read(id));
-  if (secrets == null || (server.isSsh && secrets.privateKey.isEmpty)) {
+  final create = ref.watch(panelApiFactoryProvider);
+  var secrets = PanelSecrets.decode(await store.read(id));
+  if (secrets != null && secrets.exchangePending) {
+    final settled = await settlePanelExchange(store, create, server);
+    secrets = settled.secrets;
+    if (settled.saved) {
+      ref.invalidate(panelSignInProvider(id));
+    }
+  }
+  if (secrets == null ||
+      (server.isSsh && secrets.privateKey.isEmpty) ||
+      (secrets.token.isEmpty && ref.read(loginKeysProvider) == null)) {
     throw const PanelTokenMissingException();
   }
-  final api = ref.watch(panelApiFactoryProvider)(server, secrets);
+  final api = create(server, secrets);
   ref.onDispose(api.close);
   return api;
 }
@@ -221,7 +270,9 @@ class PanelActions extends _$PanelActions {
       await _restoreSecret(store, server.id, previous);
       rethrow;
     }
-    ref.invalidate(panelApiProvider(server.id));
+    ref
+      ..invalidate(panelApiProvider(server.id))
+      ..invalidate(panelSignInProvider(server.id));
     return server;
   }
 
@@ -291,6 +342,7 @@ class PanelActions extends _$PanelActions {
     }
     ref
       ..invalidate(panelApiProvider(server.id))
+      ..invalidate(panelSignInProvider(server.id))
       ..invalidate(panelOverviewProvider(server.id))
       ..invalidate(panelLineListProvider(server.id))
       ..invalidate(panelVisitorsProvider(server.id));
@@ -335,6 +387,7 @@ class PanelActions extends _$PanelActions {
         logLevel: LogLevel.warning,
       );
     }
+    ref.invalidate(panelSignInProvider(id));
   }
 
   Future<void> _probe(PanelServer server, PanelSecrets secrets) async {

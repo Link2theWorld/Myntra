@@ -64,7 +64,7 @@ final class PanelAccountProvider
   }
 }
 
-String _$panelAccountHash() => r'44811e8067b24363b2bfce6beda6100f9a9a6c58';
+String _$panelAccountHash() => r'9ffc17480660fc2aa4508da75f916ad411cdeae0';
 
 /// The panel admin signed in from this device. The session lives in memory
 /// only and signs out once nothing watches it, as when its page closes.
@@ -277,4 +277,81 @@ final class PanelTokensFamily extends $Family
 
   @override
   String toString() => r'panelTokensProvider';
+}
+
+@ProviderFor(panelLoginKeys)
+final panelLoginKeysProvider = PanelLoginKeysFamily._();
+
+final class PanelLoginKeysProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<PanelLoginKey>>,
+          List<PanelLoginKey>,
+          FutureOr<List<PanelLoginKey>>
+        >
+    with
+        $FutureModifier<List<PanelLoginKey>>,
+        $FutureProvider<List<PanelLoginKey>> {
+  PanelLoginKeysProvider._({
+    required PanelLoginKeysFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: _noRetry,
+         name: r'panelLoginKeysProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$panelLoginKeysHash();
+
+  @override
+  String toString() {
+    return r'panelLoginKeysProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<PanelLoginKey>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<PanelLoginKey>> create(Ref ref) {
+    final argument = this.argument as String;
+    return panelLoginKeys(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is PanelLoginKeysProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$panelLoginKeysHash() => r'50854124dacb1dfef040942fd5d96a94ff6c8df9';
+
+final class PanelLoginKeysFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<List<PanelLoginKey>>, String> {
+  PanelLoginKeysFamily._()
+    : super(
+        retry: _noRetry,
+        name: r'panelLoginKeysProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  PanelLoginKeysProvider call(String id) =>
+      PanelLoginKeysProvider._(argument: id, from: this);
+
+  @override
+  String toString() => r'panelLoginKeysProvider';
 }

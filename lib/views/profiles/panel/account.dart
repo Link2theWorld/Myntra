@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/login_key.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/features/form/form.dart';
@@ -8,6 +9,7 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_account.dart';
+import 'package:fl_clash/providers/panel_sign_in.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/panel/account_forms.dart';
@@ -41,6 +43,10 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
   String? _challenge;
   var _busy = false;
   var _attempted = false;
+  var _triedKey = false;
+
+  /// Why the login key cannot sign in, leaving the password as the way back.
+  Exception? _keyFailure;
   Object? _refused;
 
   String get _id => widget.serverId;
@@ -120,6 +126,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
     final account = ref.read(panelAccountProvider(_id).notifier);
     final username = _username.text.trim();
     final challenge = _challenge;
+    final keyFailed = _keyFailure != null;
     String? next;
     final error = await panelFormChange(() async {
       if (challenge == null) {
@@ -151,6 +158,108 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
         }
       }
     });
+    if (error == null && next == null && keyFailed) {
+      await _leaveRefusedKeys();
+    }
+  }
+
+  Future<void> _leaveRefusedKeys() async {
+    final actions = ref.read(panelSignInActionsProvider.notifier);
+    final left = await panelRun(
+      () => ref
+          .read(panelAccountProvider(_id).notifier)
+          .withSession(
+            (api, session) => actions.leaveRefusedKeys(_id, api, session),
+          ),
+    );
+    if (!mounted) {
+      return;
+    }
+    ref
+      ..invalidate(panelTokensProvider(_id))
+      ..invalidate(panelLoginKeysProvider(_id));
+    if (left) {
+      setState(() => _keyFailure = null);
+      dialogs.showBanner(
+        currentAppLocalizations.panelSignInChanged,
+        level: BannerLevel.success,
+      );
+    }
+  }
+
+  Future<void> _signInWithKey() async {
+    if (_busy) {
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _refused = null;
+    });
+    final error = await panelFormChange(
+      () => ref.read(panelAccountProvider(_id).notifier).signInWithKey(),
+    );
+    if (!mounted) {
+      return;
+    }
+    final keyFailure = switch (error) {
+      final PanelKeyRejectedException e => e,
+      final LoginKeyException e when e.code == 'failed' => e,
+      _ => null,
+    };
+    setState(() {
+      _busy = false;
+      _keyFailure = error == null ? null : keyFailure ?? _keyFailure;
+      _refused = error is LoginKeyCancelledException || keyFailure != null
+          ? null
+          : error;
+    });
+  }
+
+  Widget _buildKeySignIn(
+    BuildContext context,
+    PanelServer server, {
+    required bool hardware,
+    required bool expired,
+  }) {
+    final appLocalizations = context.appLocalizations;
+    final refused = _refused;
+    final message = switch (_keyFailure) {
+      PanelKeyRejectedException() => appLocalizations.panelKeyRejected,
+      Exception() => appLocalizations.panelKeyCannotSign,
+      null when refused != null => panelErrorMessage(refused),
+      null => expired ? appLocalizations.panelAccountSessionEnded : null,
+    };
+    final keySignIn = [
+      ErrorBanner(message: message),
+      generateSection(
+        footer: hardware
+            ? appLocalizations.panelAccountTouchIdSignInNote
+            : appLocalizations.panelAccountKeySignInNote,
+        items: [
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.key),
+            title: Text(
+              hardware
+                  ? appLocalizations.panelAccountTouchIdSignIn
+                  : appLocalizations.panelAccountKeySignIn,
+              style: TextStyle(color: context.colorScheme.primary),
+            ),
+            trailing: _busy ? _busyIndicator : null,
+            onPressed: _busy ? null : _signInWithKey,
+          ),
+        ],
+      ),
+    ];
+    if (_keyFailure != null) {
+      return _buildSignIn(context, server, expired: false, above: keySignIn);
+    }
+    return ListView(
+      padding: context.listInsets.page().copyWith(
+        top: context.sectionsTopPadding,
+        bottom: 20 + context.bottomInset,
+      ),
+      children: keySignIn,
+    );
   }
 
   void _back() {
@@ -176,6 +285,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
     BuildContext context,
     PanelServer server, {
     required bool expired,
+    List<Widget> above = const [],
   }) {
     final appLocalizations = context.appLocalizations;
     final refused = _refused;
@@ -197,6 +307,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
         bottom: 20 + context.bottomInset,
       ),
       children: [
+        ...above,
         ErrorBanner(message: message),
         if (_challenge == null)
           generateSection(
@@ -273,6 +384,20 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
     final account = ref.watch(panelAccountProvider(_id));
     final session = account.session;
     final signedIn = server != null && session != null;
+    final mode = ref.watch(loginKeysProvider) == null
+        ? PanelSignInMode.password
+        : ref.watch(panelSignInProvider(_id)).value?.mode;
+    final keyMode = mode != null && mode != PanelSignInMode.password;
+    final passwordForm =
+        mode == PanelSignInMode.password || (keyMode && _keyFailure != null);
+    if (keyMode && !signedIn && !_triedKey && !account.expired) {
+      _triedKey = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          unawaited(_signInWithKey());
+        }
+      });
+    }
     return PanelBackdrop(
       child: Scaffold(
         backgroundColor: SkyColors.of(context).clear,
@@ -286,14 +411,14 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
             ),
         ],
         menuItems: [
-          if (signedIn)
+          if (signedIn && !keyMode)
             PopupMenuItem(
               glyph: AppGlyphs.lock,
               label: appLocalizations.panelAccountSignOut,
               onPressed: _signOut,
             ),
         ],
-        confirmationAction: server == null || signedIn
+        confirmationAction: server == null || signedIn || !passwordForm
             ? null
             : IconButtonData(
                 glyph: AppGlyphs.check,
@@ -306,6 +431,14 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
           (final server?, final session?) => _AccountBody(
             server: server,
             session: session,
+            viaKey: keyMode,
+          ),
+          (_, null) when mode == null => const SizedBox.shrink(),
+          (final server?, null) when keyMode => _buildKeySignIn(
+            context,
+            server,
+            hardware: mode == PanelSignInMode.hardware,
+            expired: account.expired,
           ),
           (final server?, null) => _buildSignIn(
             context,
@@ -319,10 +452,15 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
 }
 
 class _AccountBody extends ConsumerStatefulWidget {
-  const _AccountBody({required this.server, required this.session});
+  const _AccountBody({
+    required this.server,
+    required this.session,
+    required this.viaKey,
+  });
 
   final PanelServer server;
   final PanelSession session;
+  final bool viaKey;
 
   @override
   ConsumerState<_AccountBody> createState() => _AccountBodyState();
@@ -474,6 +612,46 @@ class _AccountBodyState extends ConsumerState<_AccountBody> {
     );
   }
 
+  Widget _buildLoginKeys(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final value = ref.watch(panelLoginKeysProvider(_id));
+    final own = ref.watch(panelSignInProvider(_id)).value?.keyIds ?? const {};
+    final keys = value.value;
+    final title = appLocalizations.panelAccountLoginKeys;
+    if (keys == null || keys.isEmpty) {
+      return SliverToBoxAdapter(
+        child: generateSection(
+          title: title,
+          footer: keys == null
+              ? null
+              : appLocalizations.panelAccountLoginKeysNote,
+          items: [
+            if (keys == null)
+              panelSectionNote(context, error: value.error)
+            else
+              DecorationListItem(
+                title: Text(
+                  appLocalizations.panelAccountNoLoginKeys,
+                  style: AppTextStyle.body.of(context).toLight,
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+    return generateSliverSection(
+      title: title,
+      footer: appLocalizations.panelAccountLoginKeysNote,
+      items: keys,
+      itemBuilder: (key) => _LoginKeyItem(
+        key: ValueKey(key.id),
+        serverId: _id,
+        loginKey: key,
+        own: own.contains(key.id),
+      ),
+    );
+  }
+
   Widget _buildConnect(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     if (widget.server.isSsh) {
@@ -536,7 +714,9 @@ class _AccountBodyState extends ConsumerState<_AccountBody> {
               SliverToBoxAdapter(
                 child: generateSection(
                   atTop: true,
-                  footer: appLocalizations.panelAccountSessionNote,
+                  footer: widget.viaKey
+                      ? appLocalizations.panelAccountKeySessionNote
+                      : appLocalizations.panelAccountSessionNote,
                   items: [
                     DecorationListItem(
                       leading: const GlyphIcon(AppGlyphs.account),
@@ -561,6 +741,7 @@ class _AccountBodyState extends ConsumerState<_AccountBody> {
               ),
               SliverToBoxAdapter(child: _buildTotp(context, totp)),
               _buildTokens(context, tokens),
+              _buildLoginKeys(context),
               SliverToBoxAdapter(child: _buildConnect(context)),
             ],
           ),
@@ -632,6 +813,88 @@ class _TokenItem extends ConsumerWidget {
           style: AppTextStyle.body.of(context).toLight,
         ),
       ),
+    );
+  }
+}
+
+class _LoginKeyItem extends ConsumerWidget {
+  const _LoginKeyItem({
+    super.key,
+    required this.serverId,
+    required this.loginKey,
+    required this.own,
+  });
+
+  final String serverId;
+  final PanelLoginKey loginKey;
+
+  /// One of this device's own keys, which only the sign-in setting removes.
+  final bool own;
+
+  String _dates(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final created = loginKey.createdAt?.show ?? appLocalizations.unknown;
+    final used = loginKey.lastUsedAt;
+    final dates = used == null
+        ? appLocalizations.panelAccountTokenUnused(created)
+        : appLocalizations.panelAccountTokenUsed(
+            created,
+            used.getLastUpdateTimeDesc(context),
+          );
+    return own ? '${appLocalizations.panelAccountThisDevice} · $dates' : dates;
+  }
+
+  Future<void> _remove(WidgetRef ref) async {
+    final appLocalizations = currentAppLocalizations;
+    final confirmed = await dialogs.showMessage(
+      title: appLocalizations.panelAccountRemoveLoginKey,
+      message: TextSpan(
+        text: appLocalizations.panelAccountRemoveLoginKeyTip(loginKey.name),
+      ),
+      confirmText: appLocalizations.remove,
+      destructive: true,
+    );
+    if (confirmed != true || !ref.context.mounted) {
+      return;
+    }
+    final account = ref.read(panelAccountProvider(serverId).notifier);
+    final removed = await panelRun(() => account.deleteLoginKey(loginKey.id));
+    if (removed) {
+      dialogs.showBanner(
+        appLocalizations.panelAccountLoginKeyRemoved(loginKey.name),
+        level: BannerLevel.success,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final kind = loginKey.hardware
+        ? appLocalizations.panelLoginKeyHardware
+        : appLocalizations.panelLoginKeySoftware;
+    final item = DecorationListItem(
+      leading: GlyphIcon(loginKey.hardware ? AppGlyphs.lock : AppGlyphs.key),
+      title: Text(loginKey.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(_dates(context)),
+      trailing: Text(
+        '$kind · ${panelTokenScopeLabel(appLocalizations, loginKey.scope)}',
+        style: AppTextStyle.body.of(context).toLight,
+      ),
+    );
+    if (own) {
+      return item;
+    }
+    return ContextMenuRegion(
+      menuItems: [
+        PopupMenuItem(
+          danger: true,
+          glyph: AppGlyphs.delete,
+          label: appLocalizations.panelAccountRemoveLoginKey,
+          onPressed: () => _remove(ref),
+        ),
+      ],
+      child: item,
     );
   }
 }

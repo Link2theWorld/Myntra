@@ -7389,6 +7389,135 @@ class AppLocalizationsRu extends AppLocalizations {
       'Myntra и скрипты подключаются к панели по этим токенам. Чтобы отозвать токен, нажмите и удерживайте его или щёлкните правой кнопкой.';
 
   @override
+  String get panelSignInMode => 'Вход';
+
+  @override
+  String get panelSignInPassword => 'Пароль';
+
+  @override
+  String get panelSignInPasswordNote =>
+      'Уровень 1 · токен сопряжения, пароль панели для учётной записи';
+
+  @override
+  String get panelSignInKey => 'Пара ключей';
+
+  @override
+  String get panelSignInKeyNote =>
+      'Уровень 2 · закрытый ключ хранится в связке ключей этого Mac';
+
+  @override
+  String get panelSignInHardware => 'Touch ID для изменений';
+
+  @override
+  String get panelSignInHardwareNote =>
+      'Уровень 3 · изменения требуют Touch ID или пароля входа этого Mac';
+
+  @override
+  String get panelSignInPasswordFooter =>
+      'Уровень 1: Myntra управляет сервером с помощью токена, полученного при сопряжении, а раздел «Учётная запись и безопасность» спрашивает пароль панели.';
+
+  @override
+  String get panelSignInKeyFooter =>
+      'Уровень 2: Myntra входит закрытым ключом из связки ключей этого Mac; панель хранит только открытый ключ. Для просмотра и изменений ничего вводить не нужно, а токен сопряжения больше не действует.';
+
+  @override
+  String get panelSignInHardwareFooter =>
+      'Уровень 3: для просмотра вход по-прежнему выполняется парой ключей сам. Изменения линий, посетителей и учётной записи требуют Touch ID или пароля входа этого Mac, одного подтверждения хватает на 5 минут. Ключ для изменений хранится в Secure Enclave этого Mac и не может быть скопирован.';
+
+  @override
+  String get panelSignInNoHardware =>
+      'В этом Mac нет Secure Enclave, поэтому Touch ID для изменений недоступен.';
+
+  @override
+  String get panelSignInChanged => 'Способ входа изменён';
+
+  @override
+  String get panelSignInOldKeysLeft =>
+      'Способ входа изменён, но старые ключи этого устройства остались на панели. Удалите их в разделе «Учётная запись и безопасность».';
+
+  @override
+  String get panelSignInNotPairingToken =>
+      'Этот токен создан не для сопряжения, поэтому его нельзя обменять на ключи. Сопрягите сервер заново с помощью установщика или войдите по паролю в разделе «Учётная запись и безопасность» и сопрягите заново кодом подключения, созданным там.';
+
+  @override
+  String panelSignInTouchIdReason(Object name) {
+    return 'изменить настройки $name';
+  }
+
+  @override
+  String get panelSignInReadOnly =>
+      'Этот вход позволяет только просматривать; для изменений нужен Touch ID или пароль входа этого Mac';
+
+  @override
+  String get panelKeyRejected =>
+      'Панель больше не принимает ключ входа этого устройства; возможно, его удалили в другом месте. Войдите по паролю в разделе «Учётная запись и безопасность», чтобы вернуться ко входу по паролю, или сопрягите сервер заново.';
+
+  @override
+  String get panelKeyCannotSign =>
+      'Этот Mac больше не может подписывать ключом входа — так бывает после переезда на новый Mac. Войдите по паролю, чтобы вернуться ко входу по паролю, или сопрягите сервер заново.';
+
+  @override
+  String get loginKeyCancelled => 'Touch ID отменён';
+
+  @override
+  String get loginKeyDenied => 'Touch ID или пароль не подошли';
+
+  @override
+  String loginKeyFailed(Object message) {
+    return 'Ошибка ключа входа: $message';
+  }
+
+  @override
+  String get panelAccountKeySignIn => 'Войти парой ключей';
+
+  @override
+  String get panelAccountTouchIdSignIn => 'Войти с Touch ID';
+
+  @override
+  String get panelAccountKeySignInNote =>
+      'На этот сервер вход выполняется парой ключей этого Mac, пароль не нужен.';
+
+  @override
+  String get panelAccountTouchIdSignInNote =>
+      'Раздел «Учётная запись и безопасность» требует Touch ID или пароля входа этого Mac, одного подтверждения хватает на 5 минут.';
+
+  @override
+  String get panelAccountKeySessionNote =>
+      'Вход выполнен парой ключей этого Mac.';
+
+  @override
+  String get panelAccountLoginKeys => 'Ключи входа';
+
+  @override
+  String get panelAccountNoLoginKeys => 'Ключей входа нет';
+
+  @override
+  String get panelAccountLoginKeysNote =>
+      'Эти устройства входят без пароля. Потеряли устройство? Нажмите и удерживайте его ключ или щёлкните правой кнопкой, чтобы удалить.';
+
+  @override
+  String get panelAccountThisDevice => 'Это устройство';
+
+  @override
+  String get panelLoginKeyHardware => 'Аппаратный';
+
+  @override
+  String get panelLoginKeySoftware => 'Программный';
+
+  @override
+  String get panelAccountRemoveLoginKey => 'Удалить ключ';
+
+  @override
+  String panelAccountRemoveLoginKeyTip(Object name) {
+    return 'Удалить «$name»? Устройство, у которого он есть, больше не сможет им входить.';
+  }
+
+  @override
+  String panelAccountLoginKeyRemoved(Object name) {
+    return '«$name» удалён';
+  }
+
+  @override
   String get panelAccountNoTokens => 'Токенов пока нет';
 
   @override

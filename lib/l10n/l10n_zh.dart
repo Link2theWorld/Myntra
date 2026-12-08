@@ -6890,6 +6890,126 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelAccountTokensNote => 'Myntra 和脚本通过这些令牌访问面板。长按或右键点按令牌可以撤销。';
 
   @override
+  String get panelSignInMode => '登录方式';
+
+  @override
+  String get panelSignInPassword => '密码登录';
+
+  @override
+  String get panelSignInPasswordNote => '一档 · 配对令牌，账号页输面板密码';
+
+  @override
+  String get panelSignInKey => '公私钥登录';
+
+  @override
+  String get panelSignInKeyNote => '二档 · 私钥存在这台 Mac 的钥匙串里';
+
+  @override
+  String get panelSignInHardware => '硬件指纹';
+
+  @override
+  String get panelSignInHardwareNote => '三档 · 改动要按指纹或输这台 Mac 的登录密码';
+
+  @override
+  String get panelSignInPasswordFooter =>
+      '一档：Myntra 用配对时拿到的令牌管理这台服务器，打开「账号与安全」要输面板密码。';
+
+  @override
+  String get panelSignInKeyFooter =>
+      '二档：Myntra 用这台 Mac 钥匙串里的私钥登录，面板只存公钥；查看和改动都不用输入，配对令牌已作废。';
+
+  @override
+  String get panelSignInHardwareFooter =>
+      '三档：查看照样用公私钥，不打扰；改线路、访客、账号要按指纹或输这台 Mac 的登录密码，确认一次管 5 分钟。改动用的私钥锁在这台 Mac 的安全芯片里，复制不出来。';
+
+  @override
+  String get panelSignInNoHardware => '这台 Mac 没有安全芯片，不能开硬件指纹。';
+
+  @override
+  String get panelSignInChanged => '登录方式已更改';
+
+  @override
+  String get panelSignInOldKeysLeft => '登录方式已更改，但面板上还留着这台设备的旧钥匙，到「账号与安全」里删掉它们。';
+
+  @override
+  String get panelSignInNotPairingToken =>
+      '这个令牌不是配对用的，不能换成钥匙。请重新运行部署程序配对这台服务器，或在「账号与安全」里用密码登录，用那里生成的连接码重新配对。';
+
+  @override
+  String panelSignInTouchIdReason(Object name) {
+    return '修改 $name 的设置';
+  }
+
+  @override
+  String get panelSignInReadOnly => '这次登录只能查看，改动要按指纹或输这台 Mac 的登录密码';
+
+  @override
+  String get panelKeyRejected =>
+      '面板不再接受这台设备的登录钥匙，可能已在别处被删掉。在「账号与安全」里用密码登录即可改回密码登录，也可以重新配对这台服务器。';
+
+  @override
+  String get panelKeyCannotSign =>
+      '这台 Mac 已无法用登录钥匙签名，换到新 Mac 后会这样。用密码登录即可改回密码登录，也可以重新配对这台服务器。';
+
+  @override
+  String get loginKeyCancelled => '已取消指纹确认';
+
+  @override
+  String get loginKeyDenied => '指纹或密码没有通过';
+
+  @override
+  String loginKeyFailed(Object message) {
+    return '登录钥匙出错：$message';
+  }
+
+  @override
+  String get panelAccountKeySignIn => '用公私钥登录';
+
+  @override
+  String get panelAccountTouchIdSignIn => '按指纹登录';
+
+  @override
+  String get panelAccountKeySignInNote => '这台服务器用这台 Mac 的公私钥登录，不用输密码。';
+
+  @override
+  String get panelAccountTouchIdSignInNote =>
+      '「账号与安全」要按指纹或输这台 Mac 的登录密码，确认一次管 5 分钟。';
+
+  @override
+  String get panelAccountKeySessionNote => '已用这台 Mac 的公私钥登录。';
+
+  @override
+  String get panelAccountLoginKeys => '登录钥匙';
+
+  @override
+  String get panelAccountNoLoginKeys => '还没有登录钥匙';
+
+  @override
+  String get panelAccountLoginKeysNote => '这些设备不用密码就能登录。设备丢了：长按或右键点按它的钥匙删除。';
+
+  @override
+  String get panelAccountThisDevice => '这台设备';
+
+  @override
+  String get panelLoginKeyHardware => '硬件';
+
+  @override
+  String get panelLoginKeySoftware => '软件';
+
+  @override
+  String get panelAccountRemoveLoginKey => '删除钥匙';
+
+  @override
+  String panelAccountRemoveLoginKeyTip(Object name) {
+    return '删除「$name」？持有它的设备就不能再用它登录了。';
+  }
+
+  @override
+  String panelAccountLoginKeyRemoved(Object name) {
+    return '已删除「$name」';
+  }
+
+  @override
   String get panelAccountNoTokens => '还没有令牌';
 
   @override

@@ -7002,6 +7002,132 @@ class AppLocalizationsJa extends AppLocalizations {
       'Myntra やスクリプトはこれらのトークンでパネルに接続します。トークンを長押しまたは右クリックすると無効にできます。';
 
   @override
+  String get panelSignInMode => 'サインイン方法';
+
+  @override
+  String get panelSignInPassword => 'パスワード';
+
+  @override
+  String get panelSignInPasswordNote => 'レベル 1 · ペアリングトークン、アカウントはパネルのパスワード';
+
+  @override
+  String get panelSignInKey => '鍵ペア';
+
+  @override
+  String get panelSignInKeyNote => 'レベル 2 · 秘密鍵はこの Mac のキーチェーンに保管';
+
+  @override
+  String get panelSignInHardware => '変更に Touch ID';
+
+  @override
+  String get panelSignInHardwareNote =>
+      'レベル 3 · 変更には Touch ID かこの Mac のログインパスワードが必要';
+
+  @override
+  String get panelSignInPasswordFooter =>
+      'レベル 1：Myntra はペアリング時のトークンでこのサーバーを管理し、「アカウントとセキュリティ」ではパネルのパスワードを求めます。';
+
+  @override
+  String get panelSignInKeyFooter =>
+      'レベル 2：Myntra はこの Mac のキーチェーンにある秘密鍵でサインインし、パネルは公開鍵だけを持ちます。閲覧も変更も入力は不要で、ペアリングトークンは使えなくなりました。';
+
+  @override
+  String get panelSignInHardwareFooter =>
+      'レベル 3：閲覧はこれまでどおり鍵ペアで自動的にサインインします。ライン・訪問者・アカウントの変更には Touch ID かこの Mac のログインパスワードが必要で、1 回の確認で 5 分間有効です。変更用の鍵はこの Mac の Secure Enclave にあり、取り出せません。';
+
+  @override
+  String get panelSignInNoHardware =>
+      'この Mac には Secure Enclave がないため、変更に Touch ID は使えません。';
+
+  @override
+  String get panelSignInChanged => 'サインイン方法を変更しました';
+
+  @override
+  String get panelSignInOldKeysLeft =>
+      'サインイン方法を変更しましたが、このデバイスの古いキーがパネルに残っています。「アカウントとセキュリティ」で削除してください。';
+
+  @override
+  String get panelSignInNotPairingToken =>
+      'このトークンはペアリング用ではないため、キーと交換できません。デプロイツールでサーバーをペアリングし直すか、「アカウントとセキュリティ」にパスワードでサインインし、そこで作成した接続コードでペアリングし直してください。';
+
+  @override
+  String panelSignInTouchIdReason(Object name) {
+    return '$name の設定を変更';
+  }
+
+  @override
+  String get panelSignInReadOnly =>
+      'このサインインは閲覧のみです。変更には Touch ID かこの Mac のログインパスワードが必要です';
+
+  @override
+  String get panelKeyRejected =>
+      'パネルはこのデバイスのログインキーを受け付けなくなりました。ほかの場所で削除された可能性があります。「アカウントとセキュリティ」にパスワードでサインインするとパスワードでのサインインに戻せます。サーバーをペアリングし直すこともできます。';
+
+  @override
+  String get panelKeyCannotSign =>
+      'この Mac はログインキーで署名できなくなりました。新しい Mac に移行したあとに起こります。パスワードでサインインするとパスワードでのサインインに戻せます。サーバーをペアリングし直すこともできます。';
+
+  @override
+  String get loginKeyCancelled => 'Touch ID をキャンセルしました';
+
+  @override
+  String get loginKeyDenied => 'Touch ID またはパスワードが一致しませんでした';
+
+  @override
+  String loginKeyFailed(Object message) {
+    return 'ログインキーのエラー：$message';
+  }
+
+  @override
+  String get panelAccountKeySignIn => '鍵ペアでサインイン';
+
+  @override
+  String get panelAccountTouchIdSignIn => 'Touch ID でサインイン';
+
+  @override
+  String get panelAccountKeySignInNote =>
+      'このサーバーにはこの Mac の鍵ペアでサインインします。パスワードは不要です。';
+
+  @override
+  String get panelAccountTouchIdSignInNote =>
+      '「アカウントとセキュリティ」には Touch ID かこの Mac のログインパスワードが必要です。1 回の確認で 5 分間有効です。';
+
+  @override
+  String get panelAccountKeySessionNote => 'この Mac の鍵ペアでサインインしています。';
+
+  @override
+  String get panelAccountLoginKeys => 'ログインキー';
+
+  @override
+  String get panelAccountNoLoginKeys => 'ログインキーはありません';
+
+  @override
+  String get panelAccountLoginKeysNote =>
+      'これらのデバイスはパスワードなしでサインインできます。紛失したら、そのキーを長押しまたは右クリックして削除してください。';
+
+  @override
+  String get panelAccountThisDevice => 'このデバイス';
+
+  @override
+  String get panelLoginKeyHardware => 'ハードウェア';
+
+  @override
+  String get panelLoginKeySoftware => 'ソフトウェア';
+
+  @override
+  String get panelAccountRemoveLoginKey => 'キーを削除';
+
+  @override
+  String panelAccountRemoveLoginKeyTip(Object name) {
+    return '「$name」を削除しますか？それを持つデバイスはこのキーでサインインできなくなります。';
+  }
+
+  @override
+  String panelAccountLoginKeyRemoved(Object name) {
+    return '「$name」を削除しました';
+  }
+
+  @override
   String get panelAccountNoTokens => 'トークンはまだありません';
 
   @override
