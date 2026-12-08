@@ -268,6 +268,44 @@ func TestStrictBlocksAStoppedCoreAsSoonAsItResumes(t *testing.T) {
 	}
 }
 
+func TestShutdownHoldsTheBlockOfARunThatWasNotStopped(t *testing.T) {
+	lan := []netip.Prefix{netip.MustParsePrefix("10.0.0.0/24")}
+	for _, test := range []struct {
+		name     string
+		strict   bool
+		running  bool
+		lockdown bool
+		want     []string
+	}{
+		{name: "running", running: true, lockdown: true, want: []string{"block [10.0.0.0/24]"}},
+		{name: "running strict", strict: true, running: true, lockdown: true, want: []string{"block [192.168.1.0/24]"}},
+		{name: "stopped", lockdown: true},
+		{name: "no lockdown", running: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			calls := fakeKillSwitch(t, nil)
+			withCurrentConfig(t, nil)
+			previousInit := isInit.Load()
+			t.Cleanup(func() { isInit.Store(previousInit) })
+			if test.strict {
+				strictMode = strictOn(nil)
+				allowedLAN.Store(nil)
+			} else {
+				allowedLAN.Store(&lan)
+			}
+			setLockdown(test.lockdown)
+			isRunning.Store(test.running)
+			handleShutdown()
+			if !slices.Equal(*calls, test.want) {
+				t.Fatalf("calls %v, want %v", *calls, test.want)
+			}
+			if isRunning.Load() {
+				t.Fatal("shutdown left the run marked running")
+			}
+		})
+	}
+}
+
 func TestStrictModeRefusesAPause(t *testing.T) {
 	calls := fakeKillSwitch(t, nil)
 	strictMode = strictOn(nil)

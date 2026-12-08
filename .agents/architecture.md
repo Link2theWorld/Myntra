@@ -347,7 +347,10 @@ The kill switch (`core/killswitch`) also holds the machine from boot until Myntr
   app cannot leave the machine blocked at every boot.
 - A deliberate stop (`listener.stop`, also sent as the app starts without a run and as it quits) calls
   `killswitch.Open`: traffic flows until a restart, which comes up blocked again. A Core that dies still leaves the
-  block in place. An open that fails reports `blocked` and leaves the block as it is, never falling back to a release.
+  block in place. One that exits while a run is up (`SIGTERM`, or its host's pipe closing) first swaps in the hold
+  (`holdRunAtExit`), since the run's permit for the Core outlives it: on macOS that is `user root`, which would pass
+  every root process. An open that fails reports `blocked` and leaves the block as it is, never falling back to a
+  release.
 - `AppSettingProps.protectionPaused` reaches the Core through `core.guardPause`, which `CoreAction.initCore` sends on
   every connect. While paused, a stop calls `killswitch.Release`, which also removes the boot block, and startup
   skips `autoRun`. The setting is a file the user, and so any agent, can write, so the Core takes a pause only once
@@ -2141,8 +2144,9 @@ and step without building, for any platform.
   `resume_after_update`, so the installer works behind the block and the relaunched app starts the run again
   instead of releasing it. The Windows installer kills the Core (filters stay) and relaunches the app; the macOS
   swap script reopens it, and since the installed Core no longer matches the swapped one, the app asks for the
-  administrator password again before it runs it. Until a privileged Core
-  engages or releases, everything but the Core (Windows) or root (macOS) stays blocked.
+  administrator password again before it runs it. Until a privileged Core engages or releases, everything but the
+  Core stays blocked on Windows, and everything, root included, on macOS, where the app stops the Core with `SIGTERM`
+  and it leaves the hold.
 - Automatic updates (`AppSettingProps.autoUpdate`, which reads a saved `autoCheckUpdate`) check at startup and every
   six hours (`CommonAction.startAutoUpdate`); the decisions are the pure functions in `lib/common/auto_update.dart`.
   A build the updater can replace downloads the release without a word; a portable or unreplaceable one keeps the

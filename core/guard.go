@@ -243,6 +243,19 @@ func holdBlock(lan []netip.Prefix) {
 	}
 }
 
+// A run's block outlives its Core, and once the Core is gone its permit (on
+// macOS the `user root` pass) lets other processes out, so a Core that exits
+// without a stop leaves the hold instead.
+func holdRunAtExit() {
+	if !guardEnabled() || !isRunning.Load() {
+		return
+	}
+	_, lan := strictState()
+	if err := blockKillSwitch(lan); err != nil && !killswitch.Partial(err) {
+		log.Errorln("[Guard] hold the block at exit: %s", err)
+	}
+}
+
 func handleGuardStrict(on bool) error {
 	configMu.Lock()
 	defer configMu.Unlock()
