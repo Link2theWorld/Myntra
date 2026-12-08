@@ -189,12 +189,8 @@ final class PanelServerCheckFamily extends $Family
   String toString() => r'panelServerCheckProvider';
 }
 
-/// Counts only the servers that have answered or failed to.
-
 @ProviderFor(panelServersSummary)
 final panelServersSummaryProvider = PanelServersSummaryProvider._();
-
-/// Counts only the servers that have answered or failed to.
 
 final class PanelServersSummaryProvider
     extends
@@ -204,7 +200,6 @@ final class PanelServersSummaryProvider
           ({int attention, int ok})
         >
     with $Provider<({int attention, int ok})> {
-  /// Counts only the servers that have answered or failed to.
   PanelServersSummaryProvider._()
     : super(
         from: null,

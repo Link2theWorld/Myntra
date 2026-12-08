@@ -174,8 +174,6 @@ String _issueLabel(AppLocalizations appLocalizations, PanelServerIssue issue) {
   };
 }
 
-/// Red with its reasons while the server needs attention; host readings
-/// past the warning line add an amber note either way.
 class PanelServerItem extends ConsumerWidget {
   const PanelServerItem({
     super.key,

@@ -6,7 +6,6 @@ part 'generated/panel.g.dart';
 enum PanelTransport { direct, ssh }
 
 /// A Mintyx panel; its API token and SSH key live only in the system secret store.
-/// [group] is this device's own, "" for none; panels never see it.
 @freezed
 abstract class PanelServer with _$PanelServer {
   const factory PanelServer({
@@ -91,7 +90,6 @@ abstract class PanelProcess with _$PanelProcess {
       _$PanelProcessFromJson(json);
 }
 
-/// [recentRestarts] counts the automatic restarts of the last hour.
 @freezed
 abstract class PanelEngine with _$PanelEngine {
   const factory PanelEngine({
@@ -300,8 +298,7 @@ Object? _readReportsLastActive(Map<dynamic, dynamic> json, String key) =>
     json.containsKey('lastActiveAt');
 
 /// A panel `client`; [disabled] is empty, `manual`, `quota` or `expired`.
-/// [lastActiveAt] is null for a visitor never seen, and for every visitor of
-/// a panel too old to tell, which [reportsLastActive] sets apart.
+/// A null [lastActiveAt] means never seen only with [reportsLastActive].
 @freezed
 abstract class PanelVisitor with _$PanelVisitor {
   const factory PanelVisitor({
@@ -414,7 +411,6 @@ abstract class PanelShare with _$PanelShare {
       _$PanelShareFromJson(json);
 }
 
-/// Sizes are in bytes; [free] is what an unprivileged user may still write.
 @freezed
 abstract class PanelHostDisk with _$PanelHostDisk {
   const factory PanelHostDisk({
@@ -427,8 +423,6 @@ abstract class PanelHostDisk with _$PanelHostDisk {
       _$PanelHostDiskFromJson(json);
 }
 
-/// [kind] is `disk`, `memory` or `load`, [level] `warn` or `danger`, and
-/// [target] a disk's mount.
 @freezed
 abstract class PanelHostIssue with _$PanelHostIssue {
   const factory PanelHostIssue({
@@ -441,9 +435,7 @@ abstract class PanelHostIssue with _$PanelHostIssue {
       _$PanelHostIssueFromJson(json);
 }
 
-/// GET /api/host/health: a reading the panel could not take is null. [load]
-/// holds the 1, 5 and 15 minute averages, the sizes are in bytes, and
-/// [level] is the worst of [issues], `ok` without any.
+/// GET /api/host/health; a reading the panel could not take is null.
 @freezed
 abstract class PanelHostHealth with _$PanelHostHealth {
   const factory PanelHostHealth({

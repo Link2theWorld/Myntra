@@ -1,13 +1,11 @@
 import 'package:collection/collection.dart';
 import 'package:fl_clash/models/models.dart';
 
-/// Automatic restarts in the last hour from which Xray counts as restarting
-/// often.
+/// Restarts in an hour from which Xray counts as restarting often.
 const panelRestartsOften = 3;
 
 const _hostKinds = {'disk', 'memory', 'load'};
 
-/// Why a server needs attention, the most serious first.
 enum PanelServerIssueKind {
   unreachable,
   xrayMissing,
@@ -19,8 +17,6 @@ enum PanelServerIssueKind {
   hostDanger,
 }
 
-/// [lines] names the lines a reachability verdict covers, [host] the host
-/// readings past the danger line, and [error] why the panel did not answer.
 class PanelServerIssue {
   const PanelServerIssue(
     this.kind, {
@@ -46,9 +42,6 @@ List<PanelHostIssue> _hostIssues(PanelHostHealth? host, String level) => [
     if (issue.level == level && _hostKinds.contains(issue.kind)) issue,
 ];
 
-/// At most two reasons, in the order of [PanelServerIssueKind]; a panel that
-/// did not answer has that one alone. Reachability counts only while its
-/// check is on and set up, as a turned off check keeps its last verdicts.
 List<PanelServerIssue> panelServerIssues({
   Object? error,
   PanelEngine? engine,
@@ -58,6 +51,7 @@ List<PanelServerIssue> panelServerIssues({
   if (error != null) {
     return [PanelServerIssue(PanelServerIssueKind.unreachable, error: error)];
   }
+  // A check turned off keeps its last verdicts.
   final targets = reach != null && reach.enabled && reach.configured
       ? reach.targets
       : const <PanelReachTarget>[];
@@ -85,15 +79,11 @@ List<PanelServerIssue> panelServerIssues({
   return issues.take(2).toList();
 }
 
-/// Host readings past the warning line but not the danger one.
 List<PanelHostIssue> panelHostWarnings(PanelHostHealth? host) =>
     _hostIssues(host, 'warn');
 
-/// [name] is "" for the servers in no group.
 typedef PanelServerGroup = ({String name, List<PanelServer> servers});
 
-/// Groups by name with the servers in no group last, each in the list's
-/// order; a group nobody is in is not there.
 List<PanelServerGroup> groupPanelServers(List<PanelServer> servers) {
   final byGroup = <String, List<PanelServer>>{};
   for (final server in servers) {
@@ -133,9 +123,6 @@ int _byActivity(PanelServerVisitor a, PanelServerVisitor b) {
   return aAt == null || bAt == null ? 0 : bAt.compareTo(aAt);
 }
 
-/// The most recently active first, then those never seen, then those of
-/// panels too old to tell; or the most data used first. Ties keep their
-/// order.
 List<PanelServerVisitor> sortPanelVisitors(
   Iterable<PanelServerVisitor> visitors,
   PanelVisitorSort sort,

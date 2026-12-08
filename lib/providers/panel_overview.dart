@@ -63,7 +63,6 @@ PanelServerCheck? panelServerCheck(Ref ref, String id) {
   );
 }
 
-/// Counts only the servers that have answered or failed to.
 @riverpod
 ({int ok, int attention}) panelServersSummary(Ref ref) {
   var ok = 0;

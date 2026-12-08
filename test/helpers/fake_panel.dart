@@ -108,17 +108,15 @@ class FakePanels {
   var audit = const <PanelAuditEntry>[];
   var apps = const PanelApps(supported: true);
 
-  /// Null answers as a panel too old to tell how its host is doing.
   PanelHostHealth? hostHealth;
 
-  /// What a server, by name, answers in place of the value above.
+  /// What a server, by name, answers in place of the shared value.
   final statuses = <String, PanelStatus>{};
   final engines = <String, PanelEngine>{};
   final visitorLists = <String, List<PanelVisitor>>{};
   final reachStatuses = <String, PanelReachStatus>{};
   final hostHealths = <String, PanelHostHealth>{};
 
-  /// Every request as `<server name> <call>`, the failed ones too.
   final requests = <String>[];
 
   /// Holds a server's answers, by name, until its completer completes.
