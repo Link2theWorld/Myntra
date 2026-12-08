@@ -367,15 +367,6 @@
               }),
             ),
           ),
-          tip(
-            'tipIntentTitle',
-            'tipIntent',
-            commandBlock(
-              ['com.follow.clash.action.START', 'com.follow.clash.action.STOP', 'com.follow.clash.action.TOGGLE'].join(
-                '\n',
-              ),
-            ),
-          ),
         ];
       case 'macos':
         return [tip('tipBrewTitle', 'tipBrew', commandBlock('brew tap chen08209/tap\nbrew install --cask flclash'))];

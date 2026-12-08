@@ -566,6 +566,10 @@ Android deliberately keeps Flutter requests optimistic and the native layer auth
 
 Quick Settings, notification, revoke, and Always-on VPN paths converge on the same owner:
 
+- The tile, the notification's stop action and the launcher shortcuts open `QuickActionActivity` by explicit intent
+  (`QuickAction.quickIntent`); a shortcut starts as Myntra itself. The activity is not exported and has no intent
+  filters, so no other app can start, stop or toggle the proxy: automation apps such as Tasker lost that on purpose,
+  because any installed app could otherwise turn the VPN off.
 - With a Flutter engine attached, `ServiceState.handleStartAction()` forwards through `TilePlugin` to `TileManager`,
   because only Flutter can apply the current profile. Without Flutter, native code claims the intent, restores
   `SharedState` from preferences, runs `quickSetup`, checks VPN permission, and runs the start; claiming first is what
