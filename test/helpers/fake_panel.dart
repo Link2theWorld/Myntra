@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -107,6 +108,22 @@ class FakePanels {
   var audit = const <PanelAuditEntry>[];
   var apps = const PanelApps(supported: true);
 
+  /// Null answers as a panel too old to tell how its host is doing.
+  PanelHostHealth? hostHealth;
+
+  /// What a server, by name, answers in place of the value above.
+  final statuses = <String, PanelStatus>{};
+  final engines = <String, PanelEngine>{};
+  final visitorLists = <String, List<PanelVisitor>>{};
+  final reachStatuses = <String, PanelReachStatus>{};
+  final hostHealths = <String, PanelHostHealth>{};
+
+  /// Every request as `<server name> <call>`, the failed ones too.
+  final requests = <String>[];
+
+  /// Holds a server's answers, by name, until its completer completes.
+  final gates = <String, Completer<void>>{};
+
   /// The body of each change, by the call it was recorded under.
   final bodies = <String, Object?>{};
 
@@ -176,6 +193,8 @@ class FakePanelApi extends Fake implements PanelApi {
   String get url => server.isSsh ? 'http://${server.panelAddress}' : server.url;
 
   Future<T> _answer<T>(String call, T Function() value) async {
+    _panels.requests.add('${server.name} $call');
+    if (_panels.gates[server.name] case final gate?) await gate.future;
     if (_panels.failures[server.name] case final failure?) throw failure;
     if (server.isSsh) {
       if (server.sshHostKey != fakeSshHostKey) {
@@ -200,10 +219,12 @@ class FakePanelApi extends Fake implements PanelApi {
   }
 
   @override
-  Future<PanelStatus> status() => _answer('status', () => _panels.status);
+  Future<PanelStatus> status() =>
+      _answer('status', () => _panels.statuses[server.name] ?? _panels.status);
 
   @override
-  Future<PanelEngine> engine() => _answer('engine', () => _panels.engine);
+  Future<PanelEngine> engine() =>
+      _answer('engine', () => _panels.engines[server.name] ?? _panels.engine);
 
   @override
   Future<void> restartEngine() => _answer('restart', () {});
@@ -221,8 +242,10 @@ class FakePanelApi extends Fake implements PanelApi {
       });
 
   @override
-  Future<List<PanelVisitor>> visitors() =>
-      _answer('visitors', () => _panels.visitors);
+  Future<List<PanelVisitor>> visitors() => _answer(
+    'visitors',
+    () => _panels.visitorLists[server.name] ?? _panels.visitors,
+  );
 
   @override
   Future<void> setVisitorEnabled(int id, bool enabled) =>
@@ -706,8 +729,10 @@ class FakePanelApi extends Fake implements PanelApi {
       });
 
   @override
-  Future<PanelReachStatus> reachStatus() =>
-      _answer('reachStatus', () => _panels.reachStatus);
+  Future<PanelReachStatus> reachStatus() => _answer(
+    'reachStatus',
+    () => _panels.reachStatuses[server.name] ?? _panels.reachStatus,
+  );
 
   @override
   Future<PanelReachStatus> checkReach() =>
@@ -967,6 +992,19 @@ class FakePanelApi extends Fake implements PanelApi {
   @override
   Future<String?> tlsFingerprint() =>
       _answer('tls', () => _panels.account.fingerprint);
+
+  @override
+  Future<PanelHostHealth> hostHealth() => _answer(
+    'hostHealth',
+    () =>
+        _panels.hostHealths[server.name] ??
+        _panels.hostHealth ??
+        (throw const PanelException(
+          status: 404,
+          code: 'not_found',
+          message: 'no such endpoint',
+        )),
+  );
 }
 
 /// The one admin of a [FakePanels]' panel; its two-step code never changes.

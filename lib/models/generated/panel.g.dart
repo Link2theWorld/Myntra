@@ -24,6 +24,7 @@ _PanelServer _$PanelServerFromJson(Map<String, dynamic> json) => _PanelServer(
         (k, e) => MapEntry(int.parse(k), (e as num).toInt()),
       ) ??
       const {},
+  group: json['group'] as String? ?? '',
 );
 
 Map<String, dynamic> _$PanelServerToJson(_PanelServer instance) =>
@@ -41,6 +42,7 @@ Map<String, dynamic> _$PanelServerToJson(_PanelServer instance) =>
       'visitorProfiles': instance.visitorProfiles.map(
         (k, e) => MapEntry(k.toString(), e),
       ),
+      'group': instance.group,
     };
 
 const _$PanelTransportEnumMap = {
@@ -114,6 +116,7 @@ _PanelEngine _$PanelEngineFromJson(Map<String, dynamic> json) => _PanelEngine(
   binaryFound: json['binaryFound'] as bool? ?? false,
   version: json['version'] as String? ?? '',
   restarts: (json['restarts'] as num?)?.toInt() ?? 0,
+  recentRestarts: (json['recentRestarts'] as num?)?.toInt() ?? 0,
   startedAt: json['startedAt'] == null
       ? null
       : DateTime.parse(json['startedAt'] as String),
@@ -130,6 +133,7 @@ Map<String, dynamic> _$PanelEngineToJson(_PanelEngine instance) =>
       'binaryFound': instance.binaryFound,
       'version': instance.version,
       'restarts': instance.restarts,
+      'recentRestarts': instance.recentRestarts,
       'startedAt': instance.startedAt?.toIso8601String(),
       'pid': instance.pid,
       'lastExit': instance.lastExit,
@@ -350,6 +354,11 @@ _PanelVisitor _$PanelVisitorFromJson(Map<String, dynamic> json) =>
       lineIds: (json['lineIds'] as List<dynamic>?)
           ?.map((e) => (e as num).toInt())
           .toList(),
+      lastActiveAt: json['lastActiveAt'] == null
+          ? null
+          : DateTime.parse(json['lastActiveAt'] as String),
+      reportsLastActive:
+          _readReportsLastActive(json, 'reportsLastActive') as bool? ?? false,
     );
 
 Map<String, dynamic> _$PanelVisitorToJson(_PanelVisitor instance) =>
@@ -367,6 +376,7 @@ Map<String, dynamic> _$PanelVisitorToJson(_PanelVisitor instance) =>
       'exitId': instance.exitId,
       'hasHy2Secret': instance.hasHy2Secret,
       'lineIds': instance.lineIds,
+      'lastActiveAt': instance.lastActiveAt?.toIso8601String(),
     };
 
 _PanelVisitorInput _$PanelVisitorInputFromJson(Map<String, dynamic> json) =>
@@ -464,4 +474,70 @@ Map<String, dynamic> _$PanelShareToJson(_PanelShare instance) =>
     <String, dynamic>{
       'subscriptions': instance.subscriptions,
       'links': instance.links,
+    };
+
+_PanelHostDisk _$PanelHostDiskFromJson(Map<String, dynamic> json) =>
+    _PanelHostDisk(
+      mount: json['mount'] as String? ?? '',
+      total: (json['total'] as num?)?.toInt() ?? 0,
+      free: (json['free'] as num?)?.toInt() ?? 0,
+    );
+
+Map<String, dynamic> _$PanelHostDiskToJson(_PanelHostDisk instance) =>
+    <String, dynamic>{
+      'mount': instance.mount,
+      'total': instance.total,
+      'free': instance.free,
+    };
+
+_PanelHostIssue _$PanelHostIssueFromJson(Map<String, dynamic> json) =>
+    _PanelHostIssue(
+      kind: json['kind'] as String? ?? '',
+      level: json['level'] as String? ?? 'ok',
+      target: json['target'] as String? ?? '',
+    );
+
+Map<String, dynamic> _$PanelHostIssueToJson(_PanelHostIssue instance) =>
+    <String, dynamic>{
+      'kind': instance.kind,
+      'level': instance.level,
+      'target': instance.target,
+    };
+
+_PanelHostHealth _$PanelHostHealthFromJson(Map<String, dynamic> json) =>
+    _PanelHostHealth(
+      uptimeSec: (json['uptimeSec'] as num?)?.toInt(),
+      load: (json['load'] as List<dynamic>?)
+          ?.map((e) => (e as num).toDouble())
+          .toList(),
+      cpus: (json['cpus'] as num?)?.toInt(),
+      memTotal: (json['memTotal'] as num?)?.toInt(),
+      memAvailable: (json['memAvailable'] as num?)?.toInt(),
+      swapTotal: (json['swapTotal'] as num?)?.toInt(),
+      swapFree: (json['swapFree'] as num?)?.toInt(),
+      disks:
+          (json['disks'] as List<dynamic>?)
+              ?.map((e) => PanelHostDisk.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
+      level: json['level'] as String? ?? 'ok',
+      issues:
+          (json['issues'] as List<dynamic>?)
+              ?.map((e) => PanelHostIssue.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
+    );
+
+Map<String, dynamic> _$PanelHostHealthToJson(_PanelHostHealth instance) =>
+    <String, dynamic>{
+      'uptimeSec': instance.uptimeSec,
+      'load': instance.load,
+      'cpus': instance.cpus,
+      'memTotal': instance.memTotal,
+      'memAvailable': instance.memAvailable,
+      'swapTotal': instance.swapTotal,
+      'swapFree': instance.swapFree,
+      'disks': instance.disks,
+      'level': instance.level,
+      'issues': instance.issues,
     };

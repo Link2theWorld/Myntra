@@ -335,6 +335,11 @@ class PanelApi {
     return _parse(() => data['passwordLogin']! as String);
   }
 
+  Future<PanelHostHealth> hostHealth() async {
+    final data = _object(await _request('GET', 'api/host/health'));
+    return _parse(() => PanelHostHealth.fromJson(data));
+  }
+
   Future<PanelLineList> lineList() async {
     final data = _object(await _request('GET', 'api/lines'));
     return _parse(

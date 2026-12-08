@@ -333,6 +333,44 @@ void main() {
     },
   );
 
+  test('reads how the host is doing; an older panel has no such '
+      'endpoint', () async {
+    final adapter = _Adapter({
+      'GET /mintyx/api/host/health': _ok({
+        'uptimeSec': 60,
+        'load': [0.1, 0.2, 0.3],
+        'cpus': 2,
+        'memTotal': 100,
+        'memAvailable': 50,
+        'disks': [
+          {'mount': '/', 'total': 10, 'free': 1},
+        ],
+        'level': 'warn',
+        'issues': [
+          {'kind': 'disk', 'level': 'warn', 'target': '/'},
+        ],
+      }),
+    });
+
+    final health = await _api(adapter).hostHealth();
+
+    expect(health.level, 'warn');
+    expect(health.disks.single.free, 1);
+    expect(health.issues.single.target, '/');
+    expect(adapter.requests.single.method, 'GET');
+    expect(adapter.requests.single.uri.path, '/mintyx/api/host/health');
+    await expectLater(
+      _api(_Adapter({})).hostHealth(),
+      throwsA(
+        isA<PanelException>().having(
+          (error) => error.isOutdated,
+          'isOutdated',
+          isTrue,
+        ),
+      ),
+    );
+  });
+
   test('errors never carry the token or private key', () {
     const errors = [
       PanelException(status: 401, code: 'unauthorized', message: 'bad token'),
