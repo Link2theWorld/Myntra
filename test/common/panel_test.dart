@@ -332,6 +332,27 @@ void main() {
       expect(hardware.hardwareKey?.privateKey, 'hw-blob');
       expect(hardware.privateKey, fakeSshPrivateKey);
       expect('$hardware', isNot(contains('hw-blob')));
+      expect(hardware.demotionPending, isFalse);
+      final demoting = PanelSecrets.decode(
+        const PanelSecrets(
+          loginKey: loginKey,
+          hardwareKey: hardwareKey,
+          demotionPending: true,
+        ).encode(),
+      )!;
+      expect(demoting.demotionPending, isTrue);
+      expect(demoting.signInMode, PanelSignInMode.hardware);
+      expect(
+        PanelSecrets.decode(
+          json.encode({
+            'token': '',
+            'loginKey': loginKey.toJson(),
+            'demotionPending': true,
+          }),
+        )!.demotionPending,
+        isFalse,
+        reason: 'only an everyday key beside a hardware key is demoted',
+      );
       expect(
         PanelSecrets.decode(
           json.encode({'token': '', 'hardwareKey': hardwareKey.toJson()}),

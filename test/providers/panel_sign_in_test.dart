@@ -322,11 +322,82 @@ void main() {
 
     final held = secrets();
     expect(held.signInMode, PanelSignInMode.hardware);
+    expect(held.demotionPending, isTrue);
     expect(scopes(), {
       everyday: PanelTokenScope.read,
       held.hardwareKey!.id: PanelTokenScope.write,
     });
     expect(await derivedMode(), PanelSignInMode.hardware);
+    expect(secrets().demotionPending, isFalse);
+    expect(scopes()[everyday], PanelTokenScope.read);
+  });
+
+  test('a demotion that neither reached the panel nor was confirmed is '
+      'finished once the panel answers, without Touch ID', () async {
+    await setMode(PanelSignInMode.key);
+    final everyday = secrets().loginKey!.id;
+    panels
+      ..changeFailures['setLoginKeyScope'] = _connectionLost()
+      ..callFailures['loginKeys'] = _connectionLost();
+
+    await expectLater(
+      setMode(PanelSignInMode.hardware),
+      throwsA(isA<DioException>()),
+    );
+    final hardware = secrets().hardwareKey!.id;
+    expect(secrets().demotionPending, isTrue);
+    expect(scopes(), {
+      everyday: PanelTokenScope.write,
+      hardware: PanelTokenScope.write,
+    });
+
+    panels.callFailures['loginKeys'] = _connectionLost();
+    expect(await derivedMode(), PanelSignInMode.hardware);
+    expect(secrets().demotionPending, isTrue);
+    expect(scopes()[everyday], PanelTokenScope.write);
+
+    final prompts = panels.account.touchIdPrompts;
+    container.invalidate(panelSignInProvider(_tokyo.id));
+    expect(await derivedMode(), PanelSignInMode.hardware);
+
+    expect(secrets().demotionPending, isFalse);
+    expect(scopes(), {
+      everyday: PanelTokenScope.read,
+      hardware: PanelTokenScope.write,
+    });
+    expect(panels.account.touchIdPrompts, prompts);
+  });
+
+  test('a hardware key the keychain keeps after a refused demotion stays on '
+      'the panel, and the demotion is tried again', () async {
+    await setMode(PanelSignInMode.key);
+    final everyday = secrets().loginKey!.id;
+    panels.changeFailures['setLoginKeyScope'] = const PanelException(
+      status: 503,
+      code: 'unavailable',
+    );
+    store.writesBeforeFailure = 1;
+
+    await expectLater(
+      setMode(PanelSignInMode.hardware),
+      throwsA(isA<PanelException>()),
+    );
+    final hardware = secrets().hardwareKey!.id;
+    expect(secrets().demotionPending, isTrue);
+    expect(scopes(), {
+      everyday: PanelTokenScope.write,
+      hardware: PanelTokenScope.write,
+    });
+
+    store
+      ..writesBeforeFailure = null
+      ..failWrites = false;
+    expect(await derivedMode(), PanelSignInMode.hardware);
+    expect(secrets().demotionPending, isFalse);
+    expect(scopes(), {
+      everyday: PanelTokenScope.read,
+      hardware: PanelTokenScope.write,
+    });
   });
 
   test('pairing again moves the sign-in back to the token', () async {

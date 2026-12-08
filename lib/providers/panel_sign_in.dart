@@ -40,6 +40,9 @@ Future<PanelSignInState> panelSignIn(Ref ref, String id) async {
       ref.invalidate(panelApiProvider(id));
     }
   }
+  if (store != null && server != null && (secrets?.demotionPending ?? false)) {
+    await _settleDemotion(store, ref.read(panelApiFactoryProvider), server);
+  }
   return (
     mode: secrets?.signInMode ?? PanelSignInMode.password,
     keyIds: {?secrets?.loginKey?.id, ?secrets?.hardwareKey?.id},
@@ -175,6 +178,69 @@ Future<PanelSettled<PanelSecrets>> _saved(
     () => store.write(id, secrets.encode()),
   ),
 );
+
+/// Finishes taking the right to change things from the everyday key once
+/// the panel answers, over that key's own session so without Touch ID.
+Future<void> _settleDemotion(
+  SecretStore store,
+  PanelApiFactory create,
+  PanelServer server,
+) => _exclusive(server.id, () async {
+  final pending = PanelSecrets.decode(await store.read(server.id));
+  if (pending == null || !pending.demotionPending) {
+    return;
+  }
+  final everyday = pending.loginKey!;
+  final api = create(
+    server,
+    PanelSecrets(privateKey: pending.privateKey, loginKey: everyday),
+  );
+  try {
+    final readOnly = await _readOnly(api, everyday);
+    if (readOnly == null) {
+      return;
+    }
+    if (!readOnly) {
+      await api.setLoginKeyScope(
+        await api.keySession(),
+        everyday.id,
+        PanelTokenScope.read,
+      );
+    }
+    await _saved(
+      store,
+      server.id,
+      PanelSecrets(
+        privateKey: pending.privateKey,
+        loginKey: everyday,
+        hardwareKey: pending.hardwareKey,
+      ),
+    );
+  } on Exception catch (e) {
+    commonPrint.log(
+      'panel login key demotion unsettled: $e',
+      logLevel: LogLevel.warning,
+    );
+  } finally {
+    api.close();
+  }
+});
+
+Future<bool?> _readOnly(PanelApi api, PanelDeviceKey everyday) async {
+  try {
+    final known = await api.loginKeys(await api.keySession(write: false));
+    return switch (known.firstWhereOrNull((k) => k.id == everyday.id)) {
+      final key? => key.scope == PanelTokenScope.read,
+      null => null,
+    };
+  } on Exception catch (e) {
+    commonPrint.log(
+      'panel login key check failed: $e',
+      logLevel: LogLevel.warning,
+    );
+    return null;
+  }
+}
 
 /// The panel answered, so it undid what the request began.
 bool _panelAnswered(Object error) =>
@@ -358,8 +424,8 @@ class PanelSignInActions extends _$PanelSignInActions {
     return PanelSignInSwitch.switched;
   }
 
-  /// The everyday key loses the right to change things before this device
-  /// counts on Touch ID; if it keeps it, the hardware key goes again.
+  /// The demotion stays pending until the panel confirms it; if the everyday
+  /// key keeps its right, a hardware key the keychain dropped goes again.
   Future<PanelSignInSwitch> _addHardware(
     SecretStore store,
     String id,
@@ -379,15 +445,14 @@ class PanelSignInActions extends _$PanelSignInActions {
       'hardware key removal',
       () => api.deleteLoginKey(session, added.id),
     );
+    PanelSecrets held({bool demotionPending = false}) => PanelSecrets(
+      privateKey: secrets.privateKey,
+      loginKey: everyday,
+      hardwareKey: _deviceKey(added.id, hard),
+      demotionPending: demotionPending,
+    );
     try {
-      await store.write(
-        id,
-        PanelSecrets(
-          privateKey: secrets.privateKey,
-          loginKey: everyday,
-          hardwareKey: _deviceKey(added.id, hard),
-        ).encode(),
-      );
+      await store.write(id, held(demotionPending: true).encode());
     } on Exception {
       await dropAdded();
       rethrow;
@@ -398,36 +463,19 @@ class PanelSignInActions extends _$PanelSignInActions {
       final readOnly = _panelAnswered(error)
           ? false
           : await _readOnly(api, everyday);
-      if (readOnly == true) {
-        return PanelSignInSwitch.switched;
-      }
-      if (readOnly == false) {
-        await _bestEffort(
-          'secret rollback',
-          () => store.write(id, secrets.encode()),
-        );
+      if (readOnly == false &&
+          await _bestEffort(
+            'secret rollback',
+            () => store.write(id, secrets.encode()),
+          )) {
         await dropAdded();
       }
-      Error.throwWithStackTrace(error, stack);
+      if (readOnly != true) {
+        Error.throwWithStackTrace(error, stack);
+      }
     }
+    await _saved(store, id, held());
     return PanelSignInSwitch.switched;
-  }
-
-  /// Asked over the everyday key's own session, without Touch ID.
-  Future<bool?> _readOnly(PanelApi api, PanelDeviceKey everyday) async {
-    try {
-      final known = await api.loginKeys(await api.keySession(write: false));
-      return switch (known.firstWhereOrNull((k) => k.id == everyday.id)) {
-        final key? => key.scope == PanelTokenScope.read,
-        null => null,
-      };
-    } on Exception catch (e) {
-      commonPrint.log(
-        'panel login key check failed: $e',
-        logLevel: LogLevel.warning,
-      );
-      return null;
-    }
   }
 
   Future<PanelSignInSwitch> _dropHardware(

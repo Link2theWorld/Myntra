@@ -89,12 +89,17 @@ class PanelSecrets {
     this.privateKey = '',
     this.loginKey,
     this.hardwareKey,
+    this.demotionPending = false,
   });
 
   final String token;
   final String privateKey;
   final PanelDeviceKey? loginKey;
   final PanelDeviceKey? hardwareKey;
+
+  /// The panel has yet to confirm that [loginKey] may only read, so it is
+  /// asked again over that key.
+  final bool demotionPending;
 
   /// The token and the keys it is being traded for, until it is known whether
   /// the panel took the trade; the token signs in meanwhile.
@@ -118,6 +123,7 @@ class PanelSecrets {
       'privateKey': privateKey,
       'loginKey': ?loginKey?.toJson(),
       'hardwareKey': ?hardwareKey?.toJson(),
+      if (demotionPending) 'demotionPending': true,
     });
   }
 
@@ -151,6 +157,8 @@ class PanelSecrets {
         privateKey: privateKey ?? '',
         loginKey: loginKey,
         hardwareKey: hardwareKey,
+        demotionPending:
+            hardwareKey != null && decoded['demotionPending'] == true,
       );
     } on FormatException {
       return null;
