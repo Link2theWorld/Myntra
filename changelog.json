@@ -2,6 +2,152 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "1.0.0",
+      "tag": "v1.0.0",
+      "date": "2026-12-08",
+      "prerelease": false,
+      "groups": [
+        {
+          "type": "feat",
+          "entries": [
+            {
+              "id": "5b4ca40",
+              "scope": "panel",
+              "text": "Servers whose pairing is gone, rejected or no longer matches read Needs pairing again in the server list, on their page with the command that pairs them again, and on the all visitors page"
+            },
+            {
+              "id": "c2f4838",
+              "scope": "backup",
+              "text": "Backups list your paired servers and can carry their pairings, sealed with a backup password"
+            },
+            {
+              "id": "a4d20a8",
+              "scope": "panel",
+              "text": "All visitors page lists every server's visitors with when each was last active"
+            },
+            {
+              "id": "81a61d8",
+              "scope": "panel",
+              "text": "Servers that need attention turn red with the reason, servers sort into your own groups, and a server's page shows how its host is doing"
+            },
+            {
+              "id": "3d6fb6f",
+              "scope": "panel",
+              "text": "Sign in to Mintyx panels with login keys and Touch ID"
+            },
+            {
+              "id": "678663e",
+              "scope": "app",
+              "text": "Red warning on the home card and tray icon whenever traffic is off the tunnel and protection is not paused"
+            },
+            {
+              "id": "3cf44e2",
+              "scope": "panel",
+              "text": "Change the panel password, two-step sign-in and tokens"
+            },
+            {
+              "id": "17e1690",
+              "scope": "panel",
+              "text": "Manage apps, settings, the audit log and Xray logs"
+            },
+            {
+              "id": "260a45f",
+              "scope": "panel",
+              "text": "Show reachability checks and attack records"
+            },
+            {
+              "id": "6330388",
+              "scope": "panel",
+              "text": "Manage routing rules and the fallback exit"
+            },
+            {
+              "id": "0112051",
+              "scope": "panel",
+              "text": "Manage exits, their latency and routing"
+            },
+            {
+              "id": "b11cc9a",
+              "scope": "panel",
+              "text": "Manage visitors, their shares and remote lines"
+            },
+            {
+              "id": "ab8f476",
+              "scope": "panel",
+              "text": "Create, edit and delete lines from Myntra",
+              "merges": [
+                "99b27b7"
+              ]
+            },
+            {
+              "id": "220b1ce",
+              "scope": "panel",
+              "text": "Sum up lines and flag blocked ports on the server page"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "entries": [
+            {
+              "id": "f0a7328",
+              "scope": "panel",
+              "text": "Keep reloading visitors on the visitor page"
+            },
+            {
+              "id": "23d4bfa",
+              "scope": "panel",
+              "text": "Align panel copy across areas and locales"
+            },
+            {
+              "id": "1a6917e",
+              "scope": "panel",
+              "text": "Treat a line switch like other saves and tidy line form text"
+            },
+            {
+              "id": "07790dc",
+              "scope": "panel",
+              "text": "Keep visitor pages and device profiles in step with changes"
+            },
+            {
+              "id": "1b94241",
+              "scope": "panel",
+              "text": "Keep the exits page's connection and name line protocols"
+            },
+            {
+              "id": "1359721",
+              "scope": "panel",
+              "text": "Poll the server page only while it is in view"
+            },
+            {
+              "id": "89caf38",
+              "scope": "panel",
+              "text": "Warn before signing in to a plain HTTP panel"
+            },
+            {
+              "id": "7f88b40",
+              "scope": "panel",
+              "text": "Keep rule rows when a reload renames nothing"
+            },
+            {
+              "id": "1afde5e",
+              "scope": "panel",
+              "text": "Show each attack source once across loaded pages"
+            },
+            {
+              "id": "2ad8de6",
+              "scope": "app",
+              "text": "On macOS, the kill switch keeps working after an in-app update, and the home card offers to authorize Myntra again when it does not"
+            },
+            {
+              "id": "af1cd7e",
+              "scope": "proxies",
+              "text": "Preserve the selected tab across searches"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.9.10",
       "tag": "v0.9.10",
       "date": "2026-12-07",

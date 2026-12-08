@@ -1,5 +1,38 @@
 # Changelog
 
+## v1.0.0 (2026-12-08)
+
+**Features**
+
+- **panel** Servers whose pairing is gone, rejected or no longer matches read Needs pairing again in the server list, on their page with the command that pairs them again, and on the all visitors page (5b4ca40)
+- **backup** Backups list your paired servers and can carry their pairings, sealed with a backup password (c2f4838)
+- **panel** All visitors page lists every server's visitors with when each was last active (a4d20a8)
+- **panel** Servers that need attention turn red with the reason, servers sort into your own groups, and a server's page shows how its host is doing (81a61d8)
+- **panel** Sign in to Mintyx panels with login keys and Touch ID (3d6fb6f)
+- **app** Red warning on the home card and tray icon whenever traffic is off the tunnel and protection is not paused (678663e)
+- **panel** Change the panel password, two-step sign-in and tokens (3cf44e2)
+- **panel** Manage apps, settings, the audit log and Xray logs (17e1690)
+- **panel** Show reachability checks and attack records (260a45f)
+- **panel** Manage routing rules and the fallback exit (6330388)
+- **panel** Manage exits, their latency and routing (0112051)
+- **panel** Manage visitors, their shares and remote lines (b11cc9a)
+- **panel** Create, edit and delete lines from Myntra (ab8f476)
+- **panel** Sum up lines and flag blocked ports on the server page (220b1ce)
+
+**Bug Fixes**
+
+- **panel** Keep reloading visitors on the visitor page (f0a7328)
+- **panel** Align panel copy across areas and locales (23d4bfa)
+- **panel** Treat a line switch like other saves and tidy line form text (1a6917e)
+- **panel** Keep visitor pages and device profiles in step with changes (07790dc)
+- **panel** Keep the exits page's connection and name line protocols (1b94241)
+- **panel** Poll the server page only while it is in view (1359721)
+- **panel** Warn before signing in to a plain HTTP panel (89caf38)
+- **panel** Keep rule rows when a reload renames nothing (7f88b40)
+- **panel** Show each attack source once across loaded pages (1afde5e)
+- **app** On macOS, the kill switch keeps working after an in-app update, and the home card offers to authorize Myntra again when it does not (2ad8de6)
+- **proxies** Preserve the selected tab across searches (af1cd7e)
+
 ## v0.9.10 (2026-12-07)
 
 **Features**
