@@ -110,8 +110,12 @@ final class PanelBackupContents {
 
 typedef PanelNeedsPairing = ({PanelServer server, PanelPairingIssue issue});
 
+/// [working], [needsPairing] and [unreachable] sort the servers a restore
+/// added or refilled; [refilled] ones were here without a usable secret.
 final class PanelRestoreReport {
   const PanelRestoreReport({
+    this.added = 0,
+    this.refilled = 0,
     this.kept = 0,
     this.working = const [],
     this.needsPairing = const [],
@@ -121,13 +125,13 @@ final class PanelRestoreReport {
 
   static const none = PanelRestoreReport();
 
+  final int added;
+  final int refilled;
   final int kept;
   final List<PanelServer> working;
   final List<PanelNeedsPairing> needsPairing;
   final List<PanelServer> unreachable;
   final Set<PanelRestoreNotice> notices;
-
-  int get added => working.length + needsPairing.length + unreachable.length;
 }
 
 Future<Map<String, String>> buildPanelBackupDocuments({

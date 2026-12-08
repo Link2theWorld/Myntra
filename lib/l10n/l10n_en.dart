@@ -4820,6 +4820,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String panelRestoreRefilled(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count servers already on this computer got their missing pairings back.',
+      one: '1 server already on this computer got its missing pairing back.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String panelRestoreWorking(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

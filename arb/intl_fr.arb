@@ -1372,6 +1372,7 @@
   "panelNeedsPairingSsh": "Exécutez ceci sur cet ordinateur pour le jumeler à nouveau :",
   "panelNeedsPairingDirect": "Créez un nouveau code de connexion dans le panneau, puis ajoutez à nouveau le serveur.",
   "panelRestoreAdded": "{count, plural, =1{1 serveur a été rajouté.} other{{count} serveurs ont été rajoutés.}}",
+  "panelRestoreRefilled": "{count, plural, =1{1 serveur déjà présent sur cet ordinateur a retrouvé son jumelage perdu.} other{{count} serveurs déjà présents sur cet ordinateur ont retrouvé leur jumelage perdu.}}",
   "panelRestoreWorking": "{count, plural, =1{1 d'entre eux fonctionne.} other{{count} d'entre eux fonctionnent.}}",
   "panelRestoreKept": "{count, plural, =1{1 serveur était déjà sur cet ordinateur et n'a pas été modifié.} other{{count} serveurs étaient déjà sur cet ordinateur et n'ont pas été modifiés.}}",
   "panelRestoreNewer": "Les serveurs de cette sauvegarde proviennent d'une version plus récente de Myntra et n'ont pas été restaurés. Mettez Myntra à jour, puis restaurez à nouveau.",

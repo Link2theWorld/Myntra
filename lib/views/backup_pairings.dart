@@ -264,6 +264,8 @@ String restoreSummary(
 ) {
   final counts = [
     if (report.added > 0) appLocalizations.panelRestoreAdded(report.added),
+    if (report.refilled > 0)
+      appLocalizations.panelRestoreRefilled(report.refilled),
     if (report.working.isNotEmpty)
       appLocalizations.panelRestoreWorking(report.working.length),
     if (report.kept > 0) appLocalizations.panelRestoreKept(report.kept),

@@ -4649,6 +4649,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String panelRestoreRefilled(int count) {
+    return '이 컴퓨터에 이미 있던 서버 $count대는 연결 정보가 없어 백업에서 다시 채웠습니다.';
+  }
+
+  @override
   String panelRestoreWorking(int count) {
     return '그중 $count대에 연결할 수 있습니다.';
   }

@@ -1683,6 +1683,14 @@
       }
     }
   },
+  "panelRestoreRefilled": "{count, plural, =1{1 server already on this computer got its missing pairing back.} other{{count} servers already on this computer got their missing pairings back.}}",
+  "@panelRestoreRefilled": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "panelRestoreWorking": "{count, plural, =1{1 of them works.} other{{count} of them work.}}",
   "@panelRestoreWorking": {
     "placeholders": {

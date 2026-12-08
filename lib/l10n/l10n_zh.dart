@@ -4510,6 +4510,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String panelRestoreRefilled(int count) {
+    return '这台电脑上已有的 $count 台服务器缺少配对，已从备份补上。';
+  }
+
+  @override
   String panelRestoreWorking(int count) {
     return '其中 $count 台可以连接。';
   }

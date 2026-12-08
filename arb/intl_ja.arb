@@ -1372,6 +1372,7 @@
   "panelNeedsPairingSsh": "このコンピューターで次のコマンドを実行して再ペアリングしてください：",
   "panelNeedsPairingDirect": "パネルで新しい接続コードを作成し、サーバーを追加し直してください。",
   "panelRestoreAdded": "サーバーを {count} 台追加し直しました。",
+  "panelRestoreRefilled": "このコンピューターにすでにある {count} 台のサーバーはペアリングが失われていたため、バックアップから戻しました。",
   "panelRestoreWorking": "そのうち {count} 台に接続できます。",
   "panelRestoreKept": "{count} 台のサーバーはこのコンピューターにすでにあるため、そのままにしました。",
   "panelRestoreNewer": "このバックアップのサーバーは新しいバージョンの Myntra で作成されているため、復元しませんでした。Myntra を更新してから、もう一度復元してください。",

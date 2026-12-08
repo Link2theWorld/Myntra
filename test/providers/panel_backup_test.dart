@@ -9,6 +9,7 @@ import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_backup.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/common/panel_pairing_issue.dart';
+import 'package:fl_clash/common/secret_store.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -59,6 +60,12 @@ final _directSecret = const PanelSecrets(token: fakePanelToken).encode();
 
 Profile _profile(int id, String label) =>
     Profile(id: id, label: label, autoUpdateDuration: Duration.zero);
+
+class _StuckStore extends FakeSecretStore {
+  @override
+  Future<void> delete(String account) async =>
+      throw const SecretStoreException('delete', 1);
+}
 
 class _Gate {
   var active = 0;
@@ -193,7 +200,8 @@ void main() {
             unlockPairings: withPassword,
           );
 
-      expect(report!.working, [_ssh, _direct]);
+      expect(report!.added, 2);
+      expect(report.working, [_ssh, _direct]);
       expect(report.needsPairing, isEmpty);
       expect(report.unreachable, isEmpty);
       expect(await serversOf(target), [_ssh, _direct]);
@@ -248,6 +256,27 @@ void main() {
       expect(tries, 2);
       expect(report!.working, [_ssh, _direct]);
       expect(await testDatabase.profilesDao.query().get(), hasLength(1));
+    });
+
+    test('refills the servers here that lost their secrets', () async {
+      final archive = await backup(password: _password);
+      store.secrets.clear();
+      final target = buildContainer();
+
+      final report = await target
+          .read(backupActionProvider.notifier)
+          .restore(
+            RestoreOption.all,
+            (_) async => archive,
+            unlockPairings: withPassword,
+          );
+
+      expect(report!.refilled, 2);
+      expect(report.added, 0);
+      expect(report.kept, 0);
+      expect(report.working, [_ssh, _direct]);
+      expect(await serversOf(target), [_ssh, _direct]);
+      expect(store.secrets, {_ssh.id: _sshSecret, _direct.id: _directSecret});
     });
 
     test('skipped, restores the servers without secrets', () async {
@@ -389,6 +418,28 @@ void main() {
       ]);
     });
 
+    test('clears what an earlier pairing left under the ids it adds', () async {
+      final archive = await backup();
+      await mockPreferences({'version': 1});
+      final target = buildContainer();
+
+      final report = await target
+          .read(backupActionProvider.notifier)
+          .restore(
+            RestoreOption.all,
+            (_) async => archive,
+            unlockPairings: neverAsked,
+          );
+
+      expect(await serversOf(target), [_ssh, _direct]);
+      expect(store.secrets, isEmpty);
+      expect(report!.needsPairing.map((item) => item.issue), [
+        PanelPairingIssue.missing,
+        PanelPairingIssue.missing,
+      ]);
+      expect(panels.apis, isEmpty);
+    });
+
     test('is left without server documents when nothing is paired', () async {
       final archive = await backup(servers: const {});
       final names = ZipDecoder()
@@ -436,6 +487,76 @@ void main() {
         _direct.id: localSecret,
         third.id: _sshSecret,
       });
+    });
+
+    test('fills in the secrets the servers here have lost', () async {
+      final container = buildContainer();
+      final mine = _ssh.copyWith(id: 'local1', name: 'Mine');
+      await pair(container, {mine: null, _direct: '{broken'});
+
+      final report = await container
+          .read(panelBackupProvider.notifier)
+          .restore(
+            contentsOf([_ssh, _direct]),
+            entriesOf({_ssh: _sshSecret, _direct: _directSecret}),
+          );
+
+      expect(report.refilled, 2);
+      expect(report.kept, 0);
+      expect(report.working, [mine, _direct]);
+      expect(await serversOf(container), [mine, _direct]);
+      expect(store.secrets, {'local1': _sshSecret, _direct.id: _directSecret});
+    });
+
+    test('keeps a server here that the backup puts elsewhere', () async {
+      final container = buildContainer();
+      await pair(container, {_ssh: null});
+      final moved = _sshAt(_ssh.id, '198.51.100.9');
+
+      final report = await container
+          .read(panelBackupProvider.notifier)
+          .restore(contentsOf([moved]), entriesOf({moved: _sshSecret}));
+
+      expect(report.kept, 1);
+      expect(report.refilled, 0);
+      expect(report.working, isEmpty);
+      expect(await serversOf(container), [_ssh]);
+      expect(store.secrets, isEmpty);
+    });
+
+    test('never pairs an added server with a leftover secret', () async {
+      final container = buildContainer();
+      store.secrets[_direct.id] = _directSecret;
+      final listed = _direct.copyWith(url: 'https://elsewhere.example.net');
+
+      final report = await container
+          .read(panelBackupProvider.notifier)
+          .restore(contentsOf([listed]), const []);
+
+      expect(await serversOf(container), [listed]);
+      expect(store.secrets, isEmpty);
+      expect(report.needsPairing, [
+        (server: listed, issue: PanelPairingIssue.missing),
+      ]);
+      expect(panels.apis, isEmpty);
+    });
+
+    test('moves a server to a fresh id when its leftover stays', () async {
+      final stuck = _StuckStore()..secrets[_direct.id] = _directSecret;
+      final container = buildContainer(overrides: panels.overrides(stuck));
+
+      final report = await container
+          .read(panelBackupProvider.notifier)
+          .restore(contentsOf([_direct]), const []);
+
+      final added = (await serversOf(container)).single;
+      expect(added.id, isNot(_direct.id));
+      expect(added.copyWith(id: _direct.id), _direct);
+      expect(stuck.secrets, {_direct.id: _directSecret});
+      expect(report.needsPairing, [
+        (server: added, issue: PanelPairingIssue.missing),
+      ]);
+      expect(panels.apis, isEmpty);
     });
 
     test('replaces a stale secret under a new server id', () async {
@@ -488,20 +609,26 @@ void main() {
     test('takes the written secrets back when the list is not saved', () async {
       final refusing = await mockRefusingPreferences();
       final container = buildContainer();
-      store.secrets[_ssh.id] = 'stale';
+      final mine = _sshAt('local1', '198.51.100.9');
+      await pair(container, {mine: null});
+      store.secrets
+        ..[_ssh.id] = 'stale'
+        ..[_direct.id] = _directSecret;
       refusing.refuse = true;
 
       final report = await container
           .read(panelBackupProvider.notifier)
           .restore(
-            contentsOf([_ssh, _direct]),
-            entriesOf({_ssh: _sshSecret, _direct: _directSecret}),
+            contentsOf([_ssh, _direct, mine]),
+            entriesOf({_ssh: _sshSecret, mine: _sshSecret}),
           );
 
       expect(report.notices, {PanelRestoreNotice.saveFailed});
       expect(report.added, 0);
-      expect(store.secrets, {_ssh.id: 'stale'});
-      expect(await serversOf(container), isEmpty);
+      expect(report.refilled, 0);
+      expect(report.kept, 1);
+      expect(store.secrets, {_ssh.id: 'stale', _direct.id: _directSecret});
+      expect(await serversOf(container), [mine]);
     });
 
     test('sorts what fails into pairing problems and the rest', () async {

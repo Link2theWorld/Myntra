@@ -4873,6 +4873,19 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String panelRestoreRefilled(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count servidores que ya estaban en este ordenador recuperaron su emparejamiento perdido.',
+      one:
+          '1 servidor que ya estaba en este ordenador recuperó su emparejamiento perdido.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String panelRestoreWorking(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

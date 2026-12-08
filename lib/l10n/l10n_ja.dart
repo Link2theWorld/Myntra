@@ -4570,6 +4570,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String panelRestoreRefilled(int count) {
+    return 'このコンピューターにすでにある $count 台のサーバーはペアリングが失われていたため、バックアップから戻しました。';
+  }
+
+  @override
   String panelRestoreWorking(int count) {
     return 'そのうち $count 台に接続できます。';
   }

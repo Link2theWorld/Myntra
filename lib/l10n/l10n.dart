@@ -8346,6 +8346,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 server was added back.} other{{count} servers were added back.}}'**
   String panelRestoreAdded(int count);
 
+  /// No description provided for @panelRestoreRefilled.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 server already on this computer got its missing pairing back.} other{{count} servers already on this computer got their missing pairings back.}}'**
+  String panelRestoreRefilled(int count);
+
   /// No description provided for @panelRestoreWorking.
   ///
   /// In en, this message translates to:
