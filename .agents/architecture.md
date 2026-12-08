@@ -28,7 +28,9 @@ Desktop core mode:
 - Go core runs as a separate process with `CGO_ENABLED=0`.
 - `rust_api`'s `ipc` module provides the native local-IPC primitives: a Unix domain socket on macOS/Linux and a named pipe
   on Windows, served by an `IpcServer` handle. Dart owns the transport state, RPC correlation, process ownership, and
-  lifecycle convergence above those primitives.
+  lifecycle convergence above those primitives. `coreSocketPath` puts the socket, named with 128 random bits, in a
+  folder no other account can enter (`$TMPDIR` on macOS, `$XDG_RUNTIME_DIR` on Linux, else a new `0700` folder under
+  `/tmp`): in the shared `/tmp` another account could take the name first and keep the Core from starting.
 - `lib/core/service.dart` (`CoreService`) is the composition root. It wires the IPC transport, launcher selection,
   lifecycle controller, RPC client, and crash-event bridge, and holds no lifecycle logic of its own.
 - `lib/core/desktop/transport.dart` binds an `IpcServer` and turns its events into ready, connected, disconnected, and
@@ -205,13 +207,21 @@ mihomo's `IsSafePath` does not hold the privileged Core's file access to the hom
 owns that directory; that fix belongs upstream, not in the submodule.
 
 The Windows Helper registers whichever copy runs `install`: `register_service`
-(`services/helper/src/service/windows.rs`) makes its own executable an auto-start LocalSystem service and has no
-counterpart to the Linux `ensure_root_owned`, so where the user can write that executable or its folder (the portable
-zip, a folder the user picked) a same-account process can gain SYSTEM without passing either host check. A portable app
-uses no Helper registered for another folder, since `HelperClient` and the Helper each require the other beside it, so
-authorizing TUN registers the service from the portable folder instead, even where Myntra is installed. The portable zip
-has no uninstaller, so deleting it leaves the registration until `MyntraHelperService.exe uninstall` runs as an
-administrator.
+(`services/helper/src/service/windows.rs`) makes its own executable an auto-start LocalSystem service. Before it
+touches the service manager, `ensure_only_trusted_can_swap` reads the owner and DACL of that executable, its folder and
+every folder above it, refuses a link among them, and refuses to register when any account other than SYSTEM,
+Administrators, TrustedInstaller and the owner SID could swap the executable
+(`services/helper/src/service/image_access.rs`). On the executable and its folder that is any write, delete or
+permission right, since Windows also loads a DLL added to that folder; on a folder above, only delete, delete-child and
+permission rights count, since every signed-in account may add folders to the root of a drive. A folder made at that
+root inherits Modify for Authenticated Users, so a copy unpacked or installed there is refused rather than handing
+SYSTEM to every other account. Unlike the Linux `ensure_root_owned`, the owner's own account is allowed: where that user
+can write the executable or its folder (the portable zip, a folder the user picked) a same-account process can still
+gain SYSTEM without passing either host check. Only a new registration is checked; one made before the check keeps
+running from where it was registered. A portable app uses no Helper registered for another folder, since
+`HelperClient` and the Helper each require the other beside it, so authorizing TUN registers the service from the
+portable folder instead, even where Myntra is installed. The portable zip has no uninstaller, so deleting it leaves the
+registration until `MyntraHelperService.exe uninstall` runs as an administrator.
 
 Closing the same-account case requires limiting what a hijacked Core can do. Keeping the main Core unprivileged and
 moving host changes into narrow platform helpers requires architectural work, but need not introduce repeated prompts
@@ -556,6 +566,10 @@ Android deliberately keeps Flutter requests optimistic and the native layer auth
 
 Quick Settings, notification, revoke, and Always-on VPN paths converge on the same owner:
 
+- The tile, the notification's stop action and the launcher shortcuts open `QuickActionActivity` by explicit intent
+  (`QuickAction.quickIntent`); a shortcut starts as Myntra itself. The activity is not exported and has no intent
+  filters, so no other app can start, stop or toggle the proxy: automation apps such as Tasker lost that on purpose,
+  because any installed app could otherwise turn the VPN off.
 - With a Flutter engine attached, `ServiceState.handleStartAction()` forwards through `TilePlugin` to `TileManager`,
   because only Flutter can apply the current profile. Without Flutter, native code claims the intent, restores
   `SharedState` from preferences, runs `quickSetup`, checks VPN permission, and runs the start; claiming first is what
@@ -2581,9 +2595,10 @@ after calculating the SHA256 of the Core produced for the active Flutter configu
 The helper owns its Windows Service Control Manager lifecycle through two elevated commands:
 
 - `FlClashHelperService.exe install --owner-pid <pid>` reads the account of that process (the app, which Dart names with
-  its own PID because the elevated installer may be another administrator), stops and removes any stale registration,
-  creates the auto-start service for the current executable path with `--owner-sid <SID>` as its launch argument,
-  starts it, and waits for the running state. A service started without an owner exits instead of serving anyone.
+  its own PID because the elevated installer may be another administrator), refuses a copy another account could swap
+  (see Local Trust Boundary), stops and removes any stale registration, creates the auto-start service for the current
+  executable path with `--owner-sid <SID>` as its launch argument, starts it, and waits for the running state. A
+  service started without an owner exits instead of serving anyone.
 - `FlClashHelperService.exe uninstall` stops the service, waits for shutdown, removes its registration, and is also used
   by the Windows package uninstaller.
 
@@ -2650,14 +2665,18 @@ version marked `+sx` is re-authorized.
 In every Flutter build mode `/start` opens the fixed Core executable beside the Helper without write/delete sharing,
 validates it against the SHA256 embedded only in the Helper, and keeps that handle open through process creation.
 `/ping` only compares the requested `coreSha256` with the Helper's embedded value and checks the fixed Core path exists;
-it never hashes the Core. Protocol version 6 (8 on Windows, where the owner check and the browser-origin check arrived
-and an older Helper must be reinstalled) uses 32-character lowercase-hex session ownership:
+it never hashes the Core. Protocol version 7 (8 on Windows, where the owner check and the browser-origin check arrived;
+Linux reached 7 when the Core socket left the shared `/tmp`; an older Helper must be reinstalled either way) uses
+32-character lowercase-hex session ownership:
 
 - `GET /ping?coreSha256=...` returns the current Helper executable path with `x-flclash-helper-protocol` when the
   requested SHA matches.
-- `POST /start` rejects unknown JSON fields and validates `{address, sessionId}` and, on Linux, the socket owner, which
-  leaves a running Core alone. It then releases any previously managed Core before verifying the Core — so every
-  outcome of a request that passed validation, including a rejected one, leaves the Helper owning no Core — and returns
+- `POST /start` rejects unknown JSON fields and validates `{address, sessionId}`, which leaves a running Core alone.
+  On Linux it also resolves the socket's folder to its real path and hands the Core that path
+  (`owner_socket_address`): the owner must hold the socket and that folder, which no one else may write to, and every
+  folder above must belong to the owner or root and be writable by no one else unless sticky, so no other account can
+  swap what the root Core dials, even through a link. It then releases any previously managed Core before verifying the Core — so every outcome of a
+  request that passed validation, including a rejected one, leaves the Helper owning no Core — and returns
   `{sessionId, pid}`.
 - `POST /stop` validates `{sessionId}` and only stops the matching managed Core. A session mismatch is HTTP 409.
 - `GET /logs` exposes the bounded recent Helper/Core stderr buffer with `no-store` caching.
@@ -2678,7 +2697,8 @@ connection through the TCP table to the process holding its client end and drops
 owner SID the service was registered with. The Windows Core runs as SYSTEM and dials whatever pipe `/start` names, so
 without that check any local account would host a SYSTEM Core. What no per-connection check closes is a process that
 runs as the owner itself, on either platform. Lifecycle safety also comes from the fixed executable/hash, the strict
-address namespace (`\\.\pipe\FlClashCore_<32 hex>` on Windows, `/tmp/FlClashSocket_<digits>.sock` on Linux), the session-scoped stop
-contract, Dart-side peer-PID verification on Windows and, on Unix, the Core socket that `plugins/rust_api` sets to
-mode `0600` so only the owning user (and the root-effective Core) can connect. When the Helper service itself shuts
-down, it unconditionally stops the Core process it owns; under systemd the unit's control group does the same.
+address namespace (`\\.\pipe\MyntraCore_<32 hex>` on Windows, `MyntraSocket_<32 hex>.sock` in a folder only the owner
+can change on Linux), the session-scoped stop contract, Dart-side peer-PID verification on Windows and, on Unix, the
+Core socket that `plugins/rust_api` sets to mode `0600` so only the owning user (and the root-effective Core) can
+connect. When the Helper service itself shuts down, it unconditionally stops the Core process it owns; under systemd
+the unit's control group does the same.

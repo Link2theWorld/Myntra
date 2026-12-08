@@ -46,14 +46,14 @@ const LISTEN_PORT: u16 = 47890;
 #[cfg(not(target_os = "linux"))]
 const CORE_PIPE_PREFIX: &str = r"\\.\pipe\MyntraCore_";
 #[cfg(target_os = "linux")]
-const CORE_SOCKET_PREFIX: &str = "/tmp/MyntraSocket_";
+const CORE_SOCKET_PREFIX: &str = "MyntraSocket_";
 #[cfg(target_os = "linux")]
 const CORE_SOCKET_SUFFIX: &str = ".sock";
 const PROTOCOL_VERSION_HEADER: &str = "x-flclash-helper-protocol";
 #[cfg(windows)]
 const PROTOCOL_VERSION: &str = "8";
 #[cfg(not(windows))]
-const PROTOCOL_VERSION: &str = "6";
+const PROTOCOL_VERSION: &str = "7";
 const EXPECTED_CORE_SHA256: &str = env!("CORE_SHA256");
 const LOG_CAPACITY: usize = 100;
 const MAX_REQUEST_BODY_BYTES: u64 = 4096;
@@ -331,15 +331,23 @@ fn is_allowed_core_address(address: &str) -> bool {
     is_valid_session_id(suffix)
 }
 
+/// The folders are checked once the socket is there, by `owner_socket_address`.
 #[cfg(target_os = "linux")]
 fn is_allowed_core_address(address: &str) -> bool {
-    let Some(suffix) = address.strip_prefix(CORE_SOCKET_PREFIX) else {
-        return false;
-    };
-    let Some(digits) = suffix.strip_suffix(CORE_SOCKET_SUFFIX) else {
-        return false;
-    };
-    !digits.is_empty() && digits.len() <= 10 && digits.bytes().all(|byte| byte.is_ascii_digit())
+    use std::path::Component;
+
+    let path = Path::new(address);
+    let plain = path.is_absolute()
+        && path
+            .components()
+            .all(|part| matches!(part, Component::RootDir | Component::Normal(_)));
+    plain
+        && path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .and_then(|name| name.strip_prefix(CORE_SOCKET_PREFIX))
+            .and_then(|name| name.strip_suffix(CORE_SOCKET_SUFFIX))
+            .is_some_and(is_valid_session_id)
 }
 
 fn is_valid_session_id(value: &str) -> bool {
@@ -459,9 +467,15 @@ fn start(start_params: StartParams) -> warp::reply::Response {
         );
     }
     #[cfg(target_os = "linux")]
-    if let Err(error) = super::linux::ensure_owner_socket(&start_params.address) {
-        return error_response("invalidRequest", error.to_string(), StatusCode::BAD_REQUEST);
-    }
+    let start_params = match super::linux::owner_socket_address(&start_params.address) {
+        Ok(address) => StartParams {
+            address,
+            ..start_params
+        },
+        Err(error) => {
+            return error_response("invalidRequest", error.to_string(), StatusCode::BAD_REQUEST)
+        }
+    };
     launch(start_params)
 }
 
@@ -986,7 +1000,8 @@ mod tests {
     #[cfg(not(target_os = "linux"))]
     const ALLOWED_CORE_ADDRESS: &str = r"\\.\pipe\MyntraCore_0123456789abcdef0123456789abcdef";
     #[cfg(target_os = "linux")]
-    const ALLOWED_CORE_ADDRESS: &str = "/tmp/MyntraSocket_4821.sock";
+    const ALLOWED_CORE_ADDRESS: &str =
+        "/run/user/1000/MyntraSocket_0123456789abcdef0123456789abcdef.sock";
 
     fn spawn_placeholder_core() -> Child {
         #[cfg(windows)]
@@ -1031,7 +1046,7 @@ mod tests {
 
     #[test]
     fn protocol_uses_lowercase_session_ownership() {
-        assert_eq!(PROTOCOL_VERSION, if cfg!(windows) { "8" } else { "6" });
+        assert_eq!(PROTOCOL_VERSION, if cfg!(windows) { "8" } else { "7" });
         assert!(is_valid_session_id("0123456789abcdef0123456789abcdef"));
         assert!(!is_valid_session_id("ABCDEF0123456789abcdef0123456789"));
         assert!(!is_valid_session_id("0123456789abcdef"));
@@ -1606,15 +1621,31 @@ mod tests {
 
     #[cfg(target_os = "linux")]
     #[test]
-    fn only_accepts_random_core_socket_namespace() {
-        assert!(is_allowed_core_address("/tmp/MyntraSocket_4821.sock"));
-        assert!(!is_allowed_core_address("/tmp/MyntraSocket_.sock"));
-        assert!(!is_allowed_core_address("/tmp/MyntraSocket_4821"));
-        assert!(!is_allowed_core_address("/tmp/Other_4821.sock"));
-        assert!(!is_allowed_core_address("/tmp/MyntraSocket_../x.sock"));
+    fn only_accepts_a_random_core_socket_name() {
+        const SESSION: &str = "0123456789abcdef0123456789abcdef";
+
+        assert!(is_allowed_core_address(&format!(
+            "/run/user/1000/MyntraSocket_{SESSION}.sock"
+        )));
+        assert!(is_allowed_core_address(&format!(
+            "/tmp/MyntraAb3dE9/MyntraSocket_{SESSION}.sock"
+        )));
+        assert!(!is_allowed_core_address("/tmp/MyntraSocket_4821.sock"));
         assert!(!is_allowed_core_address(
-            "/tmp/MyntraSocket_12345678901.sock"
+            "/run/user/1000/MyntraSocket_0123456789ABCDEF0123456789abcdef.sock"
         ));
+        assert!(!is_allowed_core_address(&format!(
+            "/run/user/1000/MyntraSocket_{SESSION}"
+        )));
+        assert!(!is_allowed_core_address(&format!(
+            "/run/user/1000/Other_{SESSION}.sock"
+        )));
+        assert!(!is_allowed_core_address(&format!(
+            "run/user/1000/MyntraSocket_{SESSION}.sock"
+        )));
+        assert!(!is_allowed_core_address(&format!(
+            "/run/user/1000/../0/MyntraSocket_{SESSION}.sock"
+        )));
     }
 
     #[test]

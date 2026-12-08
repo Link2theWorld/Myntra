@@ -86,10 +86,10 @@ fn store_root() -> IoResult<PathBuf> {
     Ok(base.join("Myntra").join("Update"))
 }
 
-struct SecurityDescriptor(PSECURITY_DESCRIPTOR);
+pub(super) struct SecurityDescriptor(PSECURITY_DESCRIPTOR);
 
 impl SecurityDescriptor {
-    fn parse(sddl: &str) -> IoResult<Self> {
+    pub(super) fn parse(sddl: &str) -> IoResult<Self> {
         let sddl = wide(sddl);
         let mut descriptor: PSECURITY_DESCRIPTOR = null_mut();
         // SAFETY: the descriptor is freed by Drop.
@@ -107,7 +107,7 @@ impl SecurityDescriptor {
         Ok(Self(descriptor))
     }
 
-    fn create_directory(&self, path: &Path) -> IoResult<()> {
+    pub(super) fn create_directory(&self, path: &Path) -> IoResult<()> {
         let attributes = SECURITY_ATTRIBUTES {
             nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
             lpSecurityDescriptor: self.0,

@@ -1,11 +1,18 @@
 use crate::service::hub::register_update_host;
+use crate::service::image_access::{ensure_only_trusted_writers, places, Grant, Security};
 use crate::service::owner::{owner_sid_arguments, service_command, ServiceCommand};
-use crate::service::peer::{process_sid, serve_until};
+use crate::service::peer::{process_sid, serve_until, sid_to_string};
 use crate::service::updater::{relaunch_after_update, WindowsUpdateHost};
 
 use anyhow::{bail, Context, Result};
 use once_cell::sync::OnceCell;
-use std::ffi::{OsStr, OsString};
+use std::ffi::{c_void, OsStr, OsString};
+use std::fs;
+use std::io::Error;
+use std::os::windows::ffi::OsStrExt;
+use std::os::windows::fs::MetadataExt;
+use std::path::Path;
+use std::ptr::null_mut;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -24,6 +31,13 @@ use windows_service::{
     service_dispatcher,
     service_manager::{ServiceManager, ServiceManagerAccess},
 };
+use windows_sys::Win32::Foundation::{LocalFree, ERROR_SUCCESS, PSID};
+use windows_sys::Win32::Security::Authorization::{GetNamedSecurityInfoW, SE_FILE_OBJECT};
+use windows_sys::Win32::Security::{
+    GetAce, ACCESS_ALLOWED_ACE, ACE_HEADER, ACL, DACL_SECURITY_INFORMATION, INHERIT_ONLY_ACE,
+    OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR,
+};
+use windows_sys::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT;
 
 const SERVICE_NAME: &str = "MyntraHelperService";
 const SERVICE_TYPE: ServiceType = ServiceType::OWN_PROCESS;
@@ -37,6 +51,13 @@ const ERROR_SERVICE_DOES_NOT_EXIST: i32 = 1060;
 const ERROR_SERVICE_CANNOT_ACCEPT_CTRL: i32 = 1061;
 const ERROR_SERVICE_NOT_ACTIVE: i32 = 1062;
 const ERROR_SERVICE_MARKED_FOR_DELETE: i32 = 1072;
+
+const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
+const ACCESS_DENIED_ACE_TYPE: u8 = 1;
+const ACCESS_DENIED_OBJECT_ACE_TYPE: u8 = 6;
+const ACCESS_ALLOWED_CALLBACK_ACE_TYPE: u8 = 9;
+const ACCESS_DENIED_CALLBACK_ACE_TYPE: u8 = 10;
+const ACCESS_DENIED_CALLBACK_OBJECT_ACE_TYPE: u8 = 12;
 
 static OWNER_SID: OnceCell<String> = OnceCell::new();
 
@@ -160,6 +181,8 @@ fn install_service(owner_pid: u32) -> Result<()> {
 }
 
 fn register_service(owner_sid: String) -> Result<()> {
+    let executable_path = std::env::current_exe().context("resolve helper executable path")?;
+    ensure_only_trusted_can_swap(&executable_path, &owner_sid)?;
     let manager = ServiceManager::local_computer(
         None::<&str>,
         ServiceManagerAccess::CONNECT | ServiceManagerAccess::CREATE_SERVICE,
@@ -167,7 +190,6 @@ fn register_service(owner_sid: String) -> Result<()> {
     .context("open Windows service manager")?;
     remove_existing_service(&manager)?;
 
-    let executable_path = std::env::current_exe().context("resolve helper executable path")?;
     let service_info = ServiceInfo {
         name: OsString::from(SERVICE_NAME),
         display_name: OsString::from(SERVICE_NAME),
@@ -195,6 +217,102 @@ fn register_service(owner_sid: String) -> Result<()> {
         }
     }
     wait_for_running(&service)
+}
+
+/// The service manager starts this file as SYSTEM at every boot. A link is
+/// refused because its target's access list says nothing about who may
+/// repoint it.
+fn ensure_only_trusted_can_swap(image: &Path, owner_sid: &str) -> Result<()> {
+    for (place, path) in places(image) {
+        let metadata =
+            fs::symlink_metadata(path).with_context(|| format!("inspect {}", path.display()))?;
+        if metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+            bail!(
+                "{} is a link; run the Helper from the folder itself",
+                path.display()
+            );
+        }
+        let security = read_security(path)
+            .with_context(|| format!("read who may change {}", path.display()))?;
+        ensure_only_trusted_writers(place, &security, owner_sid).with_context(|| {
+            format!(
+                "another account could replace the Helper through {}; install Myntra to \
+                 Program Files, or keep it in a folder only administrators and its user can change",
+                path.display()
+            )
+        })?;
+    }
+    Ok(())
+}
+
+fn read_security(path: &Path) -> Result<Security> {
+    let name: Vec<u16> = path
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+    let mut owner: PSID = null_mut();
+    let mut dacl: *mut ACL = null_mut();
+    let mut descriptor: PSECURITY_DESCRIPTOR = null_mut();
+    // SAFETY: the owner and the DACL point into the descriptor, which is freed
+    // only after both are read.
+    unsafe {
+        let status = GetNamedSecurityInfoW(
+            name.as_ptr(),
+            SE_FILE_OBJECT,
+            OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+            &mut owner,
+            null_mut(),
+            &mut dacl,
+            null_mut(),
+            &mut descriptor,
+        );
+        if status != ERROR_SUCCESS {
+            return Err(Error::from_raw_os_error(status as i32).into());
+        }
+        let security = security_from(owner, dacl);
+        LocalFree(descriptor as _);
+        security
+    }
+}
+
+/// Only allow entries let anyone in; an entry of a type not read here is
+/// refused rather than guessed at.
+unsafe fn security_from(owner: PSID, dacl: *const ACL) -> Result<Security> {
+    let owner = sid_to_string(owner)?;
+    if dacl.is_null() {
+        return Ok(Security {
+            owner,
+            grants: None,
+        });
+    }
+    let mut grants = Vec::new();
+    for index in 0..u32::from((*dacl).AceCount) {
+        let mut entry: *mut c_void = null_mut();
+        if GetAce(dacl, index, &mut entry) == 0 {
+            return Err(Error::last_os_error().into());
+        }
+        let header = *(entry as *const ACE_HEADER);
+        match header.AceType {
+            ACCESS_ALLOWED_ACE_TYPE | ACCESS_ALLOWED_CALLBACK_ACE_TYPE => {
+                let allowed = entry as *const ACCESS_ALLOWED_ACE;
+                grants.push(Grant {
+                    sid: sid_to_string(std::ptr::addr_of!((*allowed).SidStart) as PSID)?,
+                    mask: (*allowed).Mask,
+                    inherit_only: u32::from(header.AceFlags) & INHERIT_ONLY_ACE != 0,
+                });
+            }
+            ACCESS_DENIED_ACE_TYPE
+            | ACCESS_DENIED_OBJECT_ACE_TYPE
+            | ACCESS_DENIED_CALLBACK_ACE_TYPE
+            | ACCESS_DENIED_CALLBACK_OBJECT_ACE_TYPE => {}
+            other => bail!("its access list holds an entry of type {other}"),
+        }
+    }
+    Ok(Security {
+        owner,
+        grants: Some(grants),
+    })
 }
 
 /// The SCM side of the Linux unit's `Restart=on-failure`; a clean stop stays stopped.
@@ -323,5 +441,127 @@ fn service_status(
         checkpoint,
         wait_hint,
         process_id: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::service::image_access::Place;
+    use crate::service::updater::SecurityDescriptor;
+    use std::path::PathBuf;
+
+    fn own_sid() -> String {
+        process_sid(std::process::id()).unwrap()
+    }
+
+    fn only_trusted() -> String {
+        format!(
+            "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;{})(A;OICI;0x1200a9;;;BU)",
+            own_sid()
+        )
+    }
+
+    fn scratch(name: &str) -> PathBuf {
+        let path = std::env::temp_dir().join(format!("myntra-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&path);
+        path
+    }
+
+    fn folder_with(sddl: &str, name: &str) -> PathBuf {
+        let path = scratch(name);
+        SecurityDescriptor::parse(sddl)
+            .unwrap()
+            .create_directory(&path)
+            .unwrap();
+        path
+    }
+
+    fn grant(sid: &str, mask: u32, inherit_only: bool) -> Grant {
+        Grant {
+            sid: sid.to_string(),
+            mask,
+            inherit_only,
+        }
+    }
+
+    #[test]
+    fn reads_the_allow_entries_of_an_access_list() {
+        let path = folder_with(
+            "D:P(A;OICI;FA;;;SY)(D;;FA;;;S-1-5-21-1-2-3-1001)(A;OICIIO;GA;;;CO)(A;;0x1200a9;;;BU)",
+            "read-security",
+        );
+
+        let security = read_security(&path);
+
+        fs::remove_dir(&path).unwrap();
+        let grants = security.unwrap().grants.unwrap();
+        assert!(
+            grants.contains(&grant("S-1-5-18", 0x001f_01ff, false)),
+            "{grants:?}"
+        );
+        assert!(
+            grants.contains(&grant("S-1-3-0", 0x1000_0000, true)),
+            "{grants:?}"
+        );
+        assert!(
+            grants.contains(&grant("S-1-5-32-545", 0x0012_00a9, false)),
+            "{grants:?}"
+        );
+        assert!(
+            grants
+                .iter()
+                .all(|grant| grant.sid != "S-1-5-21-1-2-3-1001"),
+            "{grants:?}"
+        );
+    }
+
+    #[test]
+    fn refuses_a_folder_every_account_may_change() {
+        let path = folder_with(
+            "D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;WD)",
+            "open-folder",
+        );
+
+        let security = read_security(&path);
+
+        fs::remove_dir(&path).unwrap();
+        let error =
+            ensure_only_trusted_writers(Place::Folder, &security.unwrap(), &own_sid()).unwrap_err();
+        assert!(error.to_string().contains("S-1-1-0"), "{error}");
+    }
+
+    #[test]
+    fn accepts_a_folder_only_administrators_and_its_user_may_change() {
+        let path = folder_with(&only_trusted(), "trusted-folder");
+
+        let security = read_security(&path);
+
+        fs::remove_dir(&path).unwrap();
+        ensure_only_trusted_writers(Place::Folder, &security.unwrap(), &own_sid()).unwrap();
+    }
+
+    #[test]
+    fn a_program_of_windows_itself_could_run_as_a_service() {
+        let system_root = PathBuf::from(std::env::var_os("SystemRoot").unwrap());
+
+        ensure_only_trusted_can_swap(&system_root.join("System32").join("cmd.exe"), &own_sid())
+            .unwrap();
+    }
+
+    #[test]
+    fn refuses_a_helper_reached_through_a_link() {
+        let target = folder_with(&only_trusted(), "link-target");
+        fs::write(target.join("MyntraHelperService.exe"), b"helper").unwrap();
+        let link = scratch("link");
+        std::os::windows::fs::symlink_dir(&target, &link).unwrap();
+
+        let result =
+            ensure_only_trusted_can_swap(&link.join("MyntraHelperService.exe"), &own_sid());
+
+        fs::remove_dir(&link).unwrap();
+        fs::remove_dir_all(&target).unwrap();
+        let error = result.unwrap_err();
+        assert!(error.to_string().contains("is a link"), "{error:#}");
     }
 }

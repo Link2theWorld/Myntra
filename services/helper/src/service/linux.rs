@@ -8,7 +8,7 @@ use std::fs;
 use std::future::Future;
 use std::io::{Error, ErrorKind};
 use std::os::unix::fs::{FileTypeExt, MetadataExt, PermissionsExt};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::process::{Command, Stdio};
 use std::task::{Context as TaskContext, Poll};
@@ -68,15 +68,41 @@ pub(super) fn core_owner() -> Result<(u32, u32), Error> {
     Ok((owner.uid, owner.gid))
 }
 
-pub(super) fn ensure_owner_socket(address: &str) -> Result<(), Error> {
+pub(super) fn owner_socket_address(address: &str) -> Result<String, Error> {
     let owner = owner_from_env().map_err(Error::other)?;
-    let metadata = fs::symlink_metadata(address)?;
-    if !metadata.file_type().is_socket() || metadata.uid() != owner.uid {
+    private_socket(Path::new(address), owner.uid)?
+        .into_os_string()
+        .into_string()
+        .map_err(|_| Error::other("Core address is not UTF-8"))
+}
+
+/// Dialling the folder's real path leaves no link to repoint; a shared folder
+/// above is safe only when sticky, as nobody else may then move what is in it.
+fn private_socket(address: &Path, owner_uid: u32) -> Result<PathBuf, Error> {
+    let (Some(folder), Some(name)) = (address.parent(), address.file_name()) else {
+        return Err(Error::other("Core address names no socket"));
+    };
+    let folder = fs::canonicalize(folder)?;
+    for (depth, path) in folder.ancestors().enumerate() {
+        let metadata = fs::symlink_metadata(path)?;
+        let trusted = metadata.uid() == owner_uid || (depth > 0 && metadata.uid() == 0);
+        let shared = metadata.mode() & 0o022 != 0;
+        let sticky = metadata.mode() & 0o1000 != 0;
+        if !metadata.is_dir() || !trusted || (shared && (depth == 0 || !sticky)) {
+            return Err(Error::other(format!(
+                "another account could swap the Core socket through {}",
+                path.display()
+            )));
+        }
+    }
+    let socket = folder.join(name);
+    let metadata = fs::symlink_metadata(&socket)?;
+    if !metadata.file_type().is_socket() || metadata.uid() != owner_uid {
         return Err(Error::other(
             "Core address is not a socket owned by the Helper owner",
         ));
     }
-    Ok(())
+    Ok(socket)
 }
 
 fn owner_from_env() -> Result<Owner> {
@@ -419,5 +445,96 @@ mod tests {
 
         assert_eq!(installed_owner_uid(&unit), Some(1000));
         assert_eq!(installed_owner_uid("[Unit]\n"), None);
+    }
+
+    const SOCKET_NAME: &str = "MyntraSocket_0123456789abcdef0123456789abcdef.sock";
+
+    fn own_uid() -> u32 {
+        unsafe { libc::getuid() }
+    }
+
+    fn folder_with_mode(name: &str, mode: u32) -> PathBuf {
+        folder_in(Path::new("/tmp"), name, mode)
+    }
+
+    fn folder_in(parent: &Path, name: &str, mode: u32) -> PathBuf {
+        let path = parent.join(format!("myntra-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&path);
+        fs::create_dir(&path).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(mode)).unwrap();
+        path
+    }
+
+    fn socket_check_in(folder: &Path) -> Result<PathBuf, Error> {
+        let address = folder.join(SOCKET_NAME);
+        let _ = fs::remove_file(&address);
+        let _listener = std::os::unix::net::UnixListener::bind(&address).unwrap();
+        let result = private_socket(&address, own_uid());
+        fs::remove_file(&address).unwrap();
+        result
+    }
+
+    #[test]
+    fn accepts_a_socket_in_a_folder_only_the_owner_can_change() {
+        let folder = folder_with_mode("private-socket", 0o700);
+        let real = fs::canonicalize(&folder).unwrap().join(SOCKET_NAME);
+
+        let result = socket_check_in(&folder);
+
+        fs::remove_dir(&folder).unwrap();
+        assert_eq!(result.unwrap(), real);
+    }
+
+    #[test]
+    fn dials_the_real_path_of_a_linked_private_folder() {
+        let folder = folder_with_mode("linked-socket", 0o700);
+        let link = Path::new("/tmp").join(format!("myntra-socket-link-{}", std::process::id()));
+        let _ = fs::remove_file(&link);
+        std::os::unix::fs::symlink(&folder, &link).unwrap();
+        let real = fs::canonicalize(&folder).unwrap().join(SOCKET_NAME);
+
+        let result = socket_check_in(&link);
+
+        fs::remove_file(&link).unwrap();
+        fs::remove_dir(&folder).unwrap();
+        assert_eq!(result.unwrap(), real);
+    }
+
+    #[test]
+    fn refuses_a_socket_below_a_folder_other_accounts_can_change() {
+        let shared = folder_with_mode("shared-above", 0o777);
+        let folder = folder_in(&shared, "private", 0o700);
+
+        let result = socket_check_in(&folder);
+
+        fs::remove_dir_all(&shared).unwrap();
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn refuses_a_socket_in_a_folder_other_accounts_can_change() {
+        let folder = folder_with_mode("shared-socket", 0o777);
+
+        let result = socket_check_in(&folder);
+
+        fs::remove_dir(&folder).unwrap();
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn refuses_a_socket_directly_in_tmp() {
+        assert!(socket_check_in(Path::new("/tmp")).is_err());
+    }
+
+    #[test]
+    fn refuses_a_file_that_is_not_a_socket() {
+        let folder = folder_with_mode("plain-file", 0o700);
+        let address = folder.join(SOCKET_NAME);
+        fs::write(&address, b"").unwrap();
+
+        let result = private_socket(&address, own_uid());
+
+        fs::remove_dir_all(&folder).unwrap();
+        assert!(result.is_err());
     }
 }
