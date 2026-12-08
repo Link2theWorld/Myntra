@@ -208,7 +208,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
     };
     setState(() {
       _busy = false;
-      _keyFailure = keyFailure ?? _keyFailure;
+      _keyFailure = error == null ? null : keyFailure ?? _keyFailure;
       _refused = error is LoginKeyCancelledException || keyFailure != null
           ? null
           : error;

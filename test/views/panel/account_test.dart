@@ -213,6 +213,30 @@ void main() {
     expect(find.text(l.panelSignInChanged), findsOneWidget);
   });
 
+  testWidgets('a hardware key that signs again no longer offers the way back '
+      'to the token', (tester) async {
+    final l = currentAppLocalizations;
+    final keys = holdKeys()
+      ..hardwareSignFailure = const LoginKeyException('failed', 'busy');
+    await pumpAccount(tester);
+    expect(find.text(l.panelKeyCannotSign), findsOneWidget);
+
+    keys.hardwareSignFailure = null;
+    await tester.tap(find.text(l.panelAccountTouchIdSignIn));
+    await tester.pumpAndSettle();
+    expect(find.text(l.panelAccountSignedIn), findsOneWidget);
+
+    panels.account.sessions.clear();
+    await tester.tap(find.byTooltip(l.refresh));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l.panelAccountTouchIdSignIn), findsOneWidget);
+    expect(find.text(l.panelKeyCannotSign), findsNothing);
+    expect(find.text(l.username), findsNothing);
+    final held = PanelSecrets.decode(store.secrets[_tokyo.id])!;
+    expect(held.signInMode, PanelSignInMode.hardware);
+  });
+
   testWidgets('a login key the panel refuses leaves the password as a way '
       'back to the token', (tester) async {
     final l = currentAppLocalizations;
