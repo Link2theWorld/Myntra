@@ -7370,7 +7370,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get panelKeyCannotSign =>
-      '이 Mac은 더 이상 로그인 키로 서명할 수 없습니다. 새 Mac으로 옮긴 뒤에 이렇게 됩니다. 비밀번호로 로그인하면 비밀번호 로그인으로 돌아가며, 서버를 다시 페어링할 수도 있습니다.';
+      '이 Mac은 더 이상 로그인 키로 서명할 수 없습니다. 새 Mac으로 옮기거나 다른 Mac의 백업을 복원한 뒤에 이렇게 됩니다. 계정 및 보안에 비밀번호로 로그인하면 비밀번호 로그인으로 돌아가며, 서버를 다시 페어링할 수도 있습니다.';
 
   @override
   String get loginKeyCancelled => 'Touch ID를 취소했습니다';

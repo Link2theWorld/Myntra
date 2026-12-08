@@ -206,6 +206,7 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
           appLocalizations.panelLineRefused(message),
         PanelTokenMissingException() => appLocalizations.panelTokenMissing,
         PanelKeyRejectedException() => appLocalizations.panelKeyRejected,
+        PanelKeyCannotSignException() => appLocalizations.panelKeyCannotSign,
         PanelSessionEndedException() =>
           appLocalizations.panelAccountSessionEnded,
         PanelListSaveException() => appLocalizations.panelListSaveFailed,

@@ -7797,7 +7797,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelKeyCannotSign =>
-      'Ce Mac ne peut plus signer avec sa clé de connexion, ce qui arrive après le passage à un nouveau Mac. Connectez-vous avec le mot de passe pour revenir à la connexion par mot de passe, ou appairez de nouveau le serveur.';
+      'Ce Mac ne peut plus signer avec sa clé de connexion, ce qui arrive après le passage à un nouveau Mac ou la restauration de la sauvegarde d\'un autre Mac. Connectez-vous avec le mot de passe dans Compte et sécurité pour revenir à la connexion par mot de passe, ou appairez de nouveau le serveur.';
 
   @override
   String get loginKeyCancelled => 'Touch ID annulé';

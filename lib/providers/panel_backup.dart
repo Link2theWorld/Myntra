@@ -83,7 +83,10 @@ class PanelBackup extends _$PanelBackup {
     for (final server in local) {
       byEndpoint.putIfAbsent(_endpoint(server), () => server);
     }
-    final usedIds = {...byId.keys};
+    final usedIds = {
+      ...byId.keys,
+      ...await preferences.getUnreadPanelServerIds(),
+    };
     final matched = <String>{};
     final offers = <String, _Candidate>{};
     final addedEndpoints = <String>{};

@@ -1947,9 +1947,11 @@ writes `<id>.result.json` atomically (`.tmp` then rename) with either `ok: true`
 `lib/common/secret_store.dart` stores per-server credentials only in Windows Credential Manager (`Myntra panel/<id>`)
 or macOS Keychain (service `Myntra panel`, account `<id>`). `PanelSecrets` encodes a direct server's bare token or an
 SSH server's `{token, privateKey}` JSON in that single entry; preferences (`panel_servers`) hold only non-secret server
-fields. `redactPanelTokens` in `lib/common/diagnostics.dart` strips both `mtx_` tokens and PEM private keys from
-`commonPrint.log`, `redactDiagnostics`, and pairing result messages, and panel exceptions never include secret values
-in `toString()` or user-facing error banners.
+fields. A record there this version cannot read, such as one a newer version wrote, is left out of the list and written
+back as it was whenever the list is saved, so neither it nor the others are lost. A restore takes none of their ids, so
+none of their secrets. `redactPanelTokens` in `lib/common/diagnostics.dart` strips both `mtx_` tokens and PEM private
+keys from `commonPrint.log`, `redactDiagnostics`, and pairing result messages, and panel exceptions never include secret
+values in `toString()` or user-facing error banners.
 
 A backup lists the paired servers in `panel_servers.json` (`{"format":1,"servers":[...]}`, the non-secret fields).
 Their secrets go in only when the user turns on Include server pairings and sets a backup password of at least 8
@@ -1981,10 +1983,13 @@ quotes, which cmd.exe and PowerShell read alike; a name that either shell would 
 `!`, `$`, a backtick, a quote, a line break or a trailing backslash), or that the deployer refuses (over 64 code points
 or with a control character), is left out, and pairing again then names the server after its host. A matched server the
 backup offers nothing new for is not checked. Computers restored from one backup share its secrets, so pairing one of
-them again turns the others away until they pair again or restore a newer encrypted backup. A backup format above 1
-leaves the servers out with a notice, and builds without a secret store skip them. A listed record this app could not
-have saved, such as one with a bad endpoint, is left out with a notice too, though a name of any length comes back. A
-group name the group dialog would refuse costs only the group: the server and its pairing come back ungrouped.
+them again turns the others away until they pair again or restore a newer encrypted backup. A Touch ID key in a sealed
+pairing signs only on the Mac that made it: on another Mac the everyday key still reads, and a change fails with
+`PanelKeyCannotSignException`, whose message names the way back that Account & security offers, signing in with the
+password to go back to password sign-in. A backup format above 1 leaves the servers out with a notice, and builds
+without a secret store skip them. A listed record this app could not have saved, such as one with a bad endpoint, is
+left out with a notice too, though a name of any length comes back. A group name the group dialog would refuse costs
+only the group: the server and its pairing come back ungrouped.
 
 ## Build System
 

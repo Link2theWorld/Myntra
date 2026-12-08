@@ -7164,7 +7164,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelKeyCannotSign =>
-      '这台 Mac 已无法用登录钥匙签名，换到新 Mac 后会这样。用密码登录即可改回密码登录，也可以重新配对这台服务器。';
+      '这台 Mac 已无法用登录钥匙签名，换到新 Mac 或恢复另一台 Mac 的备份后会这样。在「账号与安全」里用密码登录即可改回密码登录，也可以重新配对这台服务器。';
 
   @override
   String get loginKeyCancelled => '已取消指纹确认';

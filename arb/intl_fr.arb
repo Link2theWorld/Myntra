@@ -2153,7 +2153,7 @@
   "panelSignInTouchIdReason": "modifier les réglages de {name}",
   "panelSignInReadOnly": "Cette connexion permet seulement de consulter ; les modifications demandent Touch ID ou le mot de passe de session de ce Mac",
   "panelKeyRejected": "Le panneau n'accepte plus la clé de connexion de cet appareil ; elle a peut-être été retirée ailleurs. Connectez-vous avec le mot de passe dans Compte et sécurité pour revenir à la connexion par mot de passe, ou appairez de nouveau le serveur.",
-  "panelKeyCannotSign": "Ce Mac ne peut plus signer avec sa clé de connexion, ce qui arrive après le passage à un nouveau Mac. Connectez-vous avec le mot de passe pour revenir à la connexion par mot de passe, ou appairez de nouveau le serveur.",
+  "panelKeyCannotSign": "Ce Mac ne peut plus signer avec sa clé de connexion, ce qui arrive après le passage à un nouveau Mac ou la restauration de la sauvegarde d'un autre Mac. Connectez-vous avec le mot de passe dans Compte et sécurité pour revenir à la connexion par mot de passe, ou appairez de nouveau le serveur.",
   "loginKeyCancelled": "Touch ID annulé",
   "loginKeyDenied": "Touch ID ou le mot de passe ne correspond pas",
   "loginKeyFailed": "Erreur de la clé de connexion : {message}",

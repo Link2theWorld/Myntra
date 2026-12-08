@@ -98,28 +98,55 @@ class Preferences {
     await preferences?.setString(serverQuotasKey, json.encode(quotas));
   }
 
-  Future<List<PanelServer>> getPanelServers() async {
-    try {
-      final preferences = await _store.value;
-      final servers = preferences?.getString(panelServersKey);
-      if (servers == null) return const [];
-      return [
-        for (final item in json.decode(servers) as List<dynamic>)
-          PanelServer.fromJson(item as Map<String, Object?>),
-      ];
-    } catch (e) {
-      commonPrint.log('getPanelServers error $e', logLevel: LogLevel.warning);
-      return const [];
-    }
-  }
+  Future<List<PanelServer>> getPanelServers() async =>
+      (await _panelServerRecords()).servers;
 
+  /// The ids of the records [getPanelServers] leaves out, still in use.
+  Future<Set<String>> getUnreadPanelServerIds() async => {
+    for (final item in (await _panelServerRecords()).unread)
+      if (item case {'id': final String id}) id,
+  };
+
+  /// Records this version cannot read, perhaps a newer one's, go back as is.
   Future<bool> savePanelServers(List<PanelServer> servers) async {
+    final unread = (await _panelServerRecords()).unread;
     final preferences = await _store.value;
     return await preferences?.setString(
           panelServersKey,
-          json.encode(servers),
+          json.encode([...servers, ...unread]),
         ) ??
         false;
+  }
+
+  Future<({List<PanelServer> servers, List<Object?> unread})>
+  _panelServerRecords() async {
+    const none = (servers: <PanelServer>[], unread: <Object?>[]);
+    final preferences = await _store.value;
+    final saved = preferences?.getString(panelServersKey);
+    if (saved == null) {
+      return none;
+    }
+    final Object? decoded;
+    try {
+      decoded = json.decode(saved);
+    } on FormatException catch (e) {
+      commonPrint.log('getPanelServers error $e', logLevel: LogLevel.warning);
+      return none;
+    }
+    if (decoded is! List) {
+      return none;
+    }
+    final servers = <PanelServer>[];
+    final unread = <Object?>[];
+    for (final item in decoded) {
+      try {
+        servers.add(PanelServer.fromJson(item as Map<String, Object?>));
+      } catch (e) {
+        commonPrint.log('panel server unread: $e', logLevel: LogLevel.warning);
+        unread.add(item);
+      }
+    }
+    return (servers: servers, unread: unread);
   }
 
   /// The server region last picked for [serverId]'s new REALITY lines; ""

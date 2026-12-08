@@ -1069,12 +1069,15 @@ class FakePanelApi extends Fake implements PanelApi {
     if (key == null) {
       throw const PanelTokenMissingException();
     }
-    await _panels.loginKeys?.sign(
-      hardware: identical(key, secrets.hardwareKey),
-      privateKey: key.privateKey,
-      message: PanelApi.loginKeyMessage,
-      reason: server.name,
-    );
+    if (_panels.loginKeys case final keys?) {
+      await signWithDeviceKey(
+        keys,
+        key,
+        hardware: identical(key, secrets.hardwareKey),
+        message: PanelApi.loginKeyMessage,
+        reason: server.name,
+      );
+    }
     return _answer('keySession', () {
       final account = _panels.account;
       final known = account.loginKeys
