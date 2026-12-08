@@ -7615,6 +7615,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get panelAccountWrongPassword => 'Неверный пароль';
 
   @override
+  String get panelAccountConfirmPassword => 'Подтвердите паролем панели';
+
+  @override
+  String get panelAccountTokenPasswordNote =>
+      'Токен действует, пока его не отзовут, поэтому для его создания нужен пароль панели.';
+
+  @override
   String get panelAccountPasswordChanged => 'Пароль изменён';
 
   @override

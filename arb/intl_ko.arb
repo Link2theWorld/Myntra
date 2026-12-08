@@ -2123,6 +2123,8 @@
   "panelAccountPasswordTooLong": "새 비밀번호가 너무 깁니다(최대 72바이트)",
   "panelAccountPasswordMismatch": "비밀번호가 일치하지 않습니다",
   "panelAccountWrongPassword": "비밀번호가 올바르지 않습니다",
+  "panelAccountConfirmPassword": "패널 비밀번호로 확인",
+  "panelAccountTokenPasswordNote": "토큰은 폐기할 때까지 유효하므로 만들 때 패널 비밀번호가 필요합니다.",
   "panelAccountPasswordChanged": "비밀번호를 변경했습니다",
   "panelAccountTotp": "2단계 인증",
   "panelAccountTotpTurnOn": "2단계 인증 켜기",

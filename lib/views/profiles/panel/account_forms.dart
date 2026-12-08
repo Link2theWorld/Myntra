@@ -147,14 +147,17 @@ Widget _passwordRow(
   required bool invalid,
   required ValueChanged<String> onChanged,
   required VoidCallback onSubmitted,
+  FocusNode? focusNode,
+  TextInputAction textInputAction = TextInputAction.next,
 }) {
   return FormRow(
     title: appLocalizations.password,
     invalid: invalid,
     trailing: FormRowSecretTextField(
       controller: controller,
+      focusNode: focusNode,
       hintText: appLocalizations.required,
-      textInputAction: TextInputAction.next,
+      textInputAction: textInputAction,
       inputFormatters: TextInputLimits.limit(TextInputLimits.password),
       onChanged: onChanged,
       onFieldSubmitted: (_) => onSubmitted(),
@@ -628,8 +631,12 @@ class _TokenForm extends ConsumerStatefulWidget {
   ConsumerState<_TokenForm> createState() => _TokenFormState();
 }
 
+enum _TokenField { name, password }
+
 class _TokenFormState extends ConsumerState<_TokenForm> {
   final _name = TextEditingController();
+  final _password = TextEditingController();
+  final _passwordFocus = FocusNode();
   var _scope = PanelTokenScope.read;
   var _attempted = false;
   var _saving = false;
@@ -639,39 +646,60 @@ class _TokenFormState extends ConsumerState<_TokenForm> {
   @override
   void dispose() {
     _name.dispose();
+    _password.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
-  _Refusal<bool>? _issue(AppLocalizations appLocalizations) {
+  _Refusal<_TokenField>? _issue(AppLocalizations appLocalizations) {
     final name = _name.text.trim();
     if (name.isEmpty) {
       return (
-        field: true,
+        field: _TokenField.name,
         message: appLocalizations.emptyTip(appLocalizations.name),
       );
     }
     if (widget.tokens.any((token) => token.name == name)) {
-      return (field: true, message: appLocalizations.panelNameTaken);
+      return (
+        field: _TokenField.name,
+        message: appLocalizations.panelNameTaken,
+      );
     }
     if (widget.tokens.length >= panelMaxTokens) {
       return (field: null, message: appLocalizations.panelAccountTokenLimit);
     }
+    if (_password.text.isEmpty) {
+      return (
+        field: _TokenField.password,
+        message: appLocalizations.emptyTip(appLocalizations.password),
+      );
+    }
     return null;
   }
 
-  _Refusal<bool> _refusalOf(AppLocalizations appLocalizations, Object error) =>
-      switch (error) {
-        PanelException(code: 'conflict', field: 'name') => (
-          field: true,
-          message: appLocalizations.panelNameTaken,
-        ),
-        _ when isPanelTokenLimit(error) => (
-          field: null,
-          message: appLocalizations.panelAccountTokenLimit,
-        ),
-        PanelException(field: 'name') => _refusal(error, field: true),
-        _ => _refusal(error),
-      };
+  _Refusal<_TokenField> _refusalOf(
+    AppLocalizations appLocalizations,
+    Object error,
+  ) => switch (error) {
+    PanelException(code: 'conflict', field: 'name') => (
+      field: _TokenField.name,
+      message: appLocalizations.panelNameTaken,
+    ),
+    _ when isPanelTokenLimit(error) => (
+      field: null,
+      message: appLocalizations.panelAccountTokenLimit,
+    ),
+    PanelException(field: 'name') => _refusal(error, field: _TokenField.name),
+    PanelException(field: 'password') => (
+      field: _TokenField.password,
+      message: appLocalizations.panelAccountWrongPassword,
+    ),
+    PanelException(status: 429) => (
+      field: null,
+      message: appLocalizations.panelAccountLocked,
+    ),
+    _ => _refusal(error),
+  };
 
   void _handleChanged(String _) {
     if (_attempted || _refused != null) {
@@ -693,13 +721,17 @@ class _TokenFormState extends ConsumerState<_TokenForm> {
     });
     PanelNewToken? created;
     final error = await panelFormChange(() async {
-      created = await _accountOf(
-        ref,
-        widget.serverId,
-      ).createToken(name: _name.text.trim(), scope: _scope);
+      created = await _accountOf(ref, widget.serverId).createToken(
+        name: _name.text.trim(),
+        scope: _scope,
+        password: _password.text,
+      );
     });
     if (!mounted || error is PanelSessionEndedException) {
       return;
+    }
+    if (created != null) {
+      _password.clear();
     }
     setState(() {
       _saving = false;
@@ -759,15 +791,15 @@ class _TokenFormState extends ConsumerState<_TokenForm> {
           items: [
             FormRow(
               title: appLocalizations.name,
-              invalid: issue?.field ?? false,
+              invalid: issue?.field == _TokenField.name,
               trailing: FormRowTextField(
                 controller: _name,
                 autofocus: true,
                 hintText: appLocalizations.required,
-                textInputAction: TextInputAction.done,
+                textInputAction: TextInputAction.next,
                 inputFormatters: TextInputLimits.limit(TextInputLimits.name),
                 onChanged: _handleChanged,
-                onFieldSubmitted: (_) => _save(),
+                onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
               ),
             ),
           ],
@@ -782,6 +814,20 @@ class _TokenFormState extends ConsumerState<_TokenForm> {
               textBuilder: (scope) =>
                   panelTokenScopeLabel(appLocalizations, scope),
               onChanged: (scope) => setState(() => _scope = scope),
+            ),
+          ],
+        ),
+        generateSection(
+          footer: appLocalizations.panelAccountTokenPasswordNote,
+          items: [
+            _passwordRow(
+              appLocalizations,
+              controller: _password,
+              focusNode: _passwordFocus,
+              textInputAction: TextInputAction.done,
+              invalid: issue?.field == _TokenField.password,
+              onChanged: _handleChanged,
+              onSubmitted: _save,
             ),
           ],
         ),

@@ -34,7 +34,14 @@ class _PanelSignInSectionState extends ConsumerState<PanelSignInSection> {
       try {
         return await ref
             .read(panelSignInActionsProvider.notifier)
-            .setMode(widget.server, mode);
+            .setMode(
+              widget.server,
+              mode,
+              password: () => dialogs.showPasswordInput(
+                title: currentAppLocalizations.panelAccountConfirmPassword,
+                allowEmpty: false,
+              ),
+            );
       } on LoginKeyCancelledException {
         return PanelSignInSwitch.unchanged;
       }

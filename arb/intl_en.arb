@@ -3245,6 +3245,8 @@
   "panelAccountPasswordTooLong": "The new password is too long: at most 72 bytes",
   "panelAccountPasswordMismatch": "The passwords don't match",
   "panelAccountWrongPassword": "The password is wrong",
+  "panelAccountConfirmPassword": "Confirm with the panel password",
+  "panelAccountTokenPasswordNote": "A token works until it is revoked, so making one takes the panel password.",
   "panelAccountPasswordChanged": "Password changed",
   "panelAccountTotp": "Two-step sign-in",
   "panelAccountTotpTurnOn": "Turn on two-step sign-in",

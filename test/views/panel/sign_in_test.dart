@@ -19,8 +19,30 @@ void main() {
     ListView(children: const [PanelSignInSection(server: opsServer)]),
   );
 
-  Future<void> choose(WidgetTester tester, String mode) async {
+  Future<void> choose(
+    WidgetTester tester,
+    String mode, {
+    bool asks = false,
+  }) async {
     await tester.tap(find.text(mode));
+    if (!asks) {
+      await tester.pumpAndSettle();
+      return;
+    }
+    // The row spins behind the password dialog, so the page never settles.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+
+  Future<void> confirmPassword(WidgetTester tester, String password) async {
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(InputDialog),
+        matching: find.byType(EditableText),
+      ),
+      password,
+    );
+    await tester.tap(find.text(currentAppLocalizations.submit));
     await tester.pumpAndSettle();
   }
 
@@ -55,9 +77,33 @@ void main() {
       status: 500,
       code: 'internal',
     );
-    await choose(tester, l.panelSignInPassword);
+    await choose(tester, l.panelSignInPassword, asks: true);
+    await confirmPassword(tester, panels.account.password);
 
     expect(find.text(l.panelSignInOldKeysLeft), findsOneWidget);
+    expect(panels.account.loginKeys, hasLength(1));
+  });
+
+  testWidgets('back to the password asks for the panel password and names a '
+      'wrong one', (tester) async {
+    final l = currentAppLocalizations;
+    await pumpSection(tester);
+    await choose(tester, l.panelSignInKey);
+    await tester.pump(BannerLevel.success.duration);
+    await tester.pumpAndSettle();
+
+    await choose(tester, l.panelSignInPassword, asks: true);
+    expect(find.text(l.panelAccountConfirmPassword), findsOneWidget);
+    await tester.tap(find.text(l.cancel));
+    await tester.pumpAndSettle();
+    expect(find.text(l.panelSignInChanged), findsNothing);
+    expect(panels.account.tokens, isEmpty);
+
+    await choose(tester, l.panelSignInPassword, asks: true);
+    await confirmPassword(tester, 'wrong');
+
+    expect(find.text(l.panelAccountWrongPassword), findsOneWidget);
+    expect(panels.account.tokens, isEmpty);
     expect(panels.account.loginKeys, hasLength(1));
   });
 }

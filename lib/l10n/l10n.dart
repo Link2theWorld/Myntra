@@ -12852,6 +12852,18 @@ abstract class AppLocalizations {
   /// **'The password is wrong'**
   String get panelAccountWrongPassword;
 
+  /// No description provided for @panelAccountConfirmPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm with the panel password'**
+  String get panelAccountConfirmPassword;
+
+  /// No description provided for @panelAccountTokenPasswordNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A token works until it is revoked, so making one takes the panel password.'**
+  String get panelAccountTokenPasswordNote;
+
   /// No description provided for @panelAccountPasswordChanged.
   ///
   /// In en, this message translates to:

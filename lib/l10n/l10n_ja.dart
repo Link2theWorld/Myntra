@@ -7177,6 +7177,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelAccountWrongPassword => 'パスワードが違います';
 
   @override
+  String get panelAccountConfirmPassword => 'パネルのパスワードで確認';
+
+  @override
+  String get panelAccountTokenPasswordNote =>
+      'トークンは無効にするまで使えるため、作成にはパネルのパスワードが必要です。';
+
+  @override
   String get panelAccountPasswordChanged => 'パスワードを変更しました';
 
   @override

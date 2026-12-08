@@ -171,6 +171,8 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
         PanelException(status: 403, field: 'pairing') =>
           appLocalizations.panelSignInNotPairingToken,
         PanelException(status: 403) => appLocalizations.panelReadOnly,
+        PanelException(status: 400, field: 'password') =>
+          appLocalizations.panelAccountWrongPassword,
         PanelException(status: 429) => appLocalizations.panelRateLimited,
         PanelException(isOutdated: true) =>
           appLocalizations.panelFeatureOutdated,

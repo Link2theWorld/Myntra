@@ -22,6 +22,11 @@ typedef PanelSignInState = ({PanelSignInMode mode, Set<int> keyIds});
 /// [oldKeysLeft] switched, but the panel still holds this device's old keys.
 enum PanelSignInSwitch { unchanged, switched, oldKeysLeft }
 
+/// The panel's admin password, or null when the user would rather not.
+typedef PanelPasswordPrompt = Future<String?> Function();
+
+Future<String?> _noPassword() async => null;
+
 @Riverpod(keepAlive: true)
 Future<PanelSignInState> panelSignIn(Ref ref, String id) async {
   final store = ref.watch(secretStoreProvider);
@@ -265,15 +270,16 @@ class PanelSignInActions extends _$PanelSignInActions {
   /// device relies on it, and forgets an old one only after.
   Future<PanelSignInSwitch> setMode(
     PanelServer server,
-    PanelSignInMode mode,
-  ) async {
+    PanelSignInMode mode, {
+    PanelPasswordPrompt password = _noPassword,
+  }) async {
     if (_switching[server.id] case final running?) {
       await running.future;
       return PanelSignInSwitch.unchanged;
     }
     final idle = _switching[server.id] = Completer<void>();
     try {
-      return await _exclusive(server.id, () => _switch(server, mode));
+      return await _exclusive(server.id, () => _switch(server, mode, password));
     } finally {
       _switching.remove(server.id);
       idle.complete();
@@ -283,6 +289,7 @@ class PanelSignInActions extends _$PanelSignInActions {
   Future<PanelSignInSwitch> _switch(
     PanelServer given,
     PanelSignInMode mode,
+    PanelPasswordPrompt password,
   ) async {
     final server = ref.read(panelServerProvider(given.id)) ?? given;
     final store = _store;
@@ -317,12 +324,14 @@ class PanelSignInActions extends _$PanelSignInActions {
             server.id,
             api,
             secrets,
+            password,
           ),
           (PanelSignInMode.key, PanelSignInMode.hardware) => await _addHardware(
             store,
             server.id,
             api,
             secrets,
+            password,
           ),
           _ => await _dropHardware(store, server.id, api, secrets),
         };
@@ -341,15 +350,16 @@ class PanelSignInActions extends _$PanelSignInActions {
   Future<void> leaveRefusedKeys(
     String id,
     PanelApi api,
-    PanelSession session,
-  ) async {
+    PanelSession session, {
+    required String password,
+  }) async {
     await _exclusive(id, () async {
       final store = _store;
       final secrets = PanelSecrets.decode(await store.read(id));
       if (secrets == null || secrets.loginKey == null) {
         return;
       }
-      await _useToken(store, id, api, session, secrets);
+      await _useToken(store, id, api, session, secrets, password);
       await _removeKeys(api, session, secrets);
     });
     ref
@@ -431,7 +441,12 @@ class PanelSignInActions extends _$PanelSignInActions {
     String id,
     PanelApi api,
     PanelSecrets secrets,
+    PanelPasswordPrompt password,
   ) async {
+    final typed = await password();
+    if (typed == null) {
+      return PanelSignInSwitch.unchanged;
+    }
     final everyday = secrets.loginKey!;
     final session = await api.keySession();
     final hard = await _keys.create(hardware: true);
@@ -440,7 +455,7 @@ class PanelSignInActions extends _$PanelSignInActions {
       hardware: true,
       scope: PanelTokenScope.write,
       publicKey: hard.publicKey,
-    ));
+    ), password: typed);
     Future<bool> dropAdded() => _bestEffort(
       'hardware key removal',
       () => api.deleteLoginKey(session, added.id),
@@ -514,9 +529,14 @@ class PanelSignInActions extends _$PanelSignInActions {
     String id,
     PanelApi api,
     PanelSecrets secrets,
+    PanelPasswordPrompt password,
   ) async {
+    final typed = await password();
+    if (typed == null) {
+      return PanelSignInSwitch.unchanged;
+    }
     final session = await api.keySession();
-    await _useToken(store, id, api, session, secrets);
+    await _useToken(store, id, api, session, secrets, typed);
     return _removeKeys(api, session, secrets);
   }
 
@@ -526,8 +546,13 @@ class PanelSignInActions extends _$PanelSignInActions {
     PanelApi api,
     PanelSession session,
     PanelSecrets secrets,
+    String password,
   ) async {
-    final created = await createPanelMyntraToken(api, session);
+    final created = await createPanelMyntraToken(
+      api,
+      session,
+      password: password,
+    );
     try {
       await store.write(
         id,

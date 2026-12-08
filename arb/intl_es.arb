@@ -2123,6 +2123,8 @@
   "panelAccountPasswordTooLong": "La contraseña nueva es demasiado larga: 72 bytes como máximo",
   "panelAccountPasswordMismatch": "Las contraseñas no coinciden",
   "panelAccountWrongPassword": "La contraseña es incorrecta",
+  "panelAccountConfirmPassword": "Confirma con la contraseña del panel",
+  "panelAccountTokenPasswordNote": "Un token sirve hasta que se revoca, así que crearlo pide la contraseña del panel.",
   "panelAccountPasswordChanged": "Contraseña cambiada",
   "panelAccountTotp": "Inicio de sesión en dos pasos",
   "panelAccountTotpTurnOn": "Activar el inicio de sesión en dos pasos",

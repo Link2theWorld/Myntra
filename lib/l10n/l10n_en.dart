@@ -7603,6 +7603,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get panelAccountWrongPassword => 'The password is wrong';
 
   @override
+  String get panelAccountConfirmPassword => 'Confirm with the panel password';
+
+  @override
+  String get panelAccountTokenPasswordNote =>
+      'A token works until it is revoked, so making one takes the panel password.';
+
+  @override
   String get panelAccountPasswordChanged => 'Password changed';
 
   @override

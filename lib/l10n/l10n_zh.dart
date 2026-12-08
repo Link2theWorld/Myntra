@@ -7066,6 +7066,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelAccountWrongPassword => '密码不对';
 
   @override
+  String get panelAccountConfirmPassword => '输入面板密码确认';
+
+  @override
+  String get panelAccountTokenPasswordNote => '令牌在撤销前一直有效，所以新建令牌要输入面板密码。';
+
+  @override
   String get panelAccountPasswordChanged => '密码已修改';
 
   @override

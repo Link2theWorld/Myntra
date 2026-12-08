@@ -7678,6 +7678,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get panelAccountWrongPassword => 'La contraseña es incorrecta';
 
   @override
+  String get panelAccountConfirmPassword =>
+      'Confirma con la contraseña del panel';
+
+  @override
+  String get panelAccountTokenPasswordNote =>
+      'Un token sirve hasta que se revoca, así que crearlo pide la contraseña del panel.';
+
+  @override
   String get panelAccountPasswordChanged => 'Contraseña cambiada';
 
   @override

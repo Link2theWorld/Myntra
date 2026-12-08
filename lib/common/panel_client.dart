@@ -872,10 +872,13 @@ class PanelApi {
     );
   }
 
+  /// [password] is the admin's: a token lasts, so the panel will not make one
+  /// for a session alone.
   Future<PanelNewToken> createToken(
     PanelSession session, {
     required String name,
     required String scope,
+    required String password,
     bool pairing = false,
   }) async {
     final data = _object(
@@ -883,7 +886,12 @@ class PanelApi {
         'POST',
         'api/tokens',
         session: session,
-        data: {'name': name, 'scope': scope, 'pairing': pairing},
+        data: {
+          'name': name,
+          'scope': scope,
+          'pairing': pairing,
+          'password': password,
+        },
       )).data,
     );
     return _parse(
@@ -1170,16 +1178,18 @@ class PanelApi {
     );
   }
 
+  /// [password] is the admin's, as for [createToken].
   Future<PanelLoginKey> addLoginKey(
     PanelSession session,
-    PanelNewLoginKey key,
-  ) async {
+    PanelNewLoginKey key, {
+    required String password,
+  }) async {
     final data = _object(
       (await _sessionRequest(
         'POST',
         'api/login-keys',
         session: session,
-        data: _loginKeyJson(key),
+        data: {..._loginKeyJson(key), 'password': password},
       )).data,
     );
     return _parse(() => PanelLoginKey.fromJson(data));

@@ -7685,6 +7685,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get panelAccountWrongPassword => 'Mot de passe incorrect';
 
   @override
+  String get panelAccountConfirmPassword =>
+      'Confirmer avec le mot de passe du panneau';
+
+  @override
+  String get panelAccountTokenPasswordNote =>
+      'Un jeton reste valable jusqu\'à sa révocation : en créer un demande le mot de passe du panneau.';
+
+  @override
   String get panelAccountPasswordChanged => 'Mot de passe modifié';
 
   @override

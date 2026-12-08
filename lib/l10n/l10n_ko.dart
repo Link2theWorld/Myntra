@@ -7266,6 +7266,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelAccountWrongPassword => '비밀번호가 올바르지 않습니다';
 
   @override
+  String get panelAccountConfirmPassword => '패널 비밀번호로 확인';
+
+  @override
+  String get panelAccountTokenPasswordNote =>
+      '토큰은 폐기할 때까지 유효하므로 만들 때 패널 비밀번호가 필요합니다.';
+
+  @override
   String get panelAccountPasswordChanged => '비밀번호를 변경했습니다';
 
   @override

@@ -125,12 +125,13 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
     });
     final account = ref.read(panelAccountProvider(_id).notifier);
     final username = _username.text.trim();
+    final password = _password.text;
     final challenge = _challenge;
     final keyFailed = _keyFailure != null;
     String? next;
     final error = await panelFormChange(() async {
       if (challenge == null) {
-        next = await account.signIn(username, _password.text);
+        next = await account.signIn(username, password);
       } else {
         await account.signInWithCode(
           username,
@@ -159,17 +160,18 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
       }
     });
     if (error == null && next == null && keyFailed) {
-      await _leaveRefusedKeys();
+      await _leaveRefusedKeys(password);
     }
   }
 
-  Future<void> _leaveRefusedKeys() async {
+  Future<void> _leaveRefusedKeys(String password) async {
     final actions = ref.read(panelSignInActionsProvider.notifier);
     final left = await panelRun(
       () => ref
           .read(panelAccountProvider(_id).notifier)
           .withSession(
-            (api, session) => actions.leaveRefusedKeys(_id, api, session),
+            (api, session) =>
+                actions.leaveRefusedKeys(_id, api, session, password: password),
           ),
     );
     if (!mounted) {
@@ -499,10 +501,17 @@ class _AccountBodyState extends ConsumerState<_AccountBody> {
 
   Future<void> _connect() async {
     final appLocalizations = context.appLocalizations;
+    final password = await dialogs.showPasswordInput(
+      title: appLocalizations.panelAccountConfirmPassword,
+      allowEmpty: false,
+    );
+    if (password == null || !mounted) {
+      return;
+    }
     setState(() => _connecting = true);
     final code = await globalState.safeRun(() async {
       try {
-        return await _account.connectDevice(widget.server);
+        return await _account.connectDevice(widget.server, password: password);
       } on PanelException catch (error) {
         if (!isPanelTokenLimit(error)) {
           rethrow;

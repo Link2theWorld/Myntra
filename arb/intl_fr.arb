@@ -2123,6 +2123,8 @@
   "panelAccountPasswordTooLong": "Le nouveau mot de passe est trop long : 72 octets au maximum",
   "panelAccountPasswordMismatch": "Les mots de passe ne correspondent pas",
   "panelAccountWrongPassword": "Mot de passe incorrect",
+  "panelAccountConfirmPassword": "Confirmer avec le mot de passe du panneau",
+  "panelAccountTokenPasswordNote": "Un jeton reste valable jusqu'à sa révocation : en créer un demande le mot de passe du panneau.",
   "panelAccountPasswordChanged": "Mot de passe modifié",
   "panelAccountTotp": "Connexion en deux étapes",
   "panelAccountTotpTurnOn": "Activer la connexion en deux étapes",

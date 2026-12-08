@@ -288,6 +288,7 @@ void main() {
         _session,
         name: 'laptop',
         scope: PanelTokenScope.read,
+        password: 'pw',
       );
       expect(created.token.id, 4);
       expect(created.secret, 'mtx_NewTokenShownOnlyOnce0000');
@@ -326,6 +327,7 @@ void main() {
         'name': 'laptop',
         'scope': 'read',
         'pairing': false,
+        'password': 'pw',
       });
     },
   );
@@ -340,14 +342,48 @@ void main() {
       }, status: 201),
     });
 
-    await _api(
-      adapter,
-    ).createToken(_session, name: 'Myntra', scope: 'write', pairing: true);
+    await _api(adapter).createToken(
+      _session,
+      name: 'Myntra',
+      scope: 'write',
+      password: 'pw',
+      pairing: true,
+    );
 
     expect(adapter.requests.single.body, {
       'name': 'Myntra',
       'scope': 'write',
       'pairing': true,
+      'password': 'pw',
+    });
+  });
+
+  test('a login key is added with the password', () async {
+    final adapter = _Adapter({
+      'POST /mintyx/api/login-keys': _ok({
+        'id': 9,
+        'name': 'Myntra · mac',
+        'algorithm': 'p256',
+        'hardware': true,
+        'scope': 'write',
+      }, status: 201),
+    });
+
+    final key = await _api(adapter).addLoginKey(_session, (
+      name: 'Myntra · mac',
+      hardware: true,
+      scope: 'write',
+      publicKey: 'BBBB',
+    ), password: 'pw');
+
+    expect(key.id, 9);
+    expect(adapter.requests.single.body, {
+      'name': 'Myntra · mac',
+      'algorithm': 'p256',
+      'hardware': true,
+      'scope': 'write',
+      'publicKey': 'BBBB',
+      'password': 'pw',
     });
   });
 
@@ -363,7 +399,7 @@ void main() {
       throwsA(isA<PanelSessionEndedException>()),
     );
     await expectLater(
-      api.createToken(_session, name: 'Myntra', scope: 'write'),
+      api.createToken(_session, name: 'Myntra', scope: 'write', password: 'pw'),
       throwsA(
         isA<PanelException>()
             .having((e) => e.code, 'code', 'conflict')

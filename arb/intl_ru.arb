@@ -2123,6 +2123,8 @@
   "panelAccountPasswordTooLong": "Новый пароль слишком длинный: не более 72 байт",
   "panelAccountPasswordMismatch": "Пароли не совпадают",
   "panelAccountWrongPassword": "Неверный пароль",
+  "panelAccountConfirmPassword": "Подтвердите паролем панели",
+  "panelAccountTokenPasswordNote": "Токен действует, пока его не отзовут, поэтому для его создания нужен пароль панели.",
   "panelAccountPasswordChanged": "Пароль изменён",
   "panelAccountTotp": "Двухэтапный вход",
   "panelAccountTotpTurnOn": "Включить двухэтапный вход",

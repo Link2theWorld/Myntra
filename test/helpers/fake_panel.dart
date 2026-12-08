@@ -863,6 +863,17 @@ class FakePanelApi extends Fake implements PanelApi {
   Future<void> runAppAction(String appId, String action) =>
       _change('app $appId $action', null, () {});
 
+  /// What the panel answers a wrong admin password with.
+  static void _confirm(FakePanelAccount account, String password) {
+    if (password != account.password) {
+      throw const PanelException(
+        status: 400,
+        code: 'invalid',
+        field: 'password',
+      );
+    }
+  }
+
   FakePanelAccount _signedIn(PanelSession session) {
     final account = _panels.account;
     if (!account.sessions.contains(session.cookie)) {
@@ -1016,12 +1027,19 @@ class FakePanelApi extends Fake implements PanelApi {
     PanelSession session, {
     required String name,
     required String scope,
+    required String password,
     bool pairing = false,
   }) => _change(
     'createToken $name',
-    {'name': name, 'scope': scope, if (pairing) 'pairing': true},
+    {
+      'name': name,
+      'scope': scope,
+      if (pairing) 'pairing': true,
+      'password': password,
+    },
     () {
       final account = _signedIn(session);
+      _confirm(account, password);
       if (account.tokens.any((token) => token.name == name)) {
         throw const PanelException(
           status: 409,
@@ -1124,12 +1142,13 @@ class FakePanelApi extends Fake implements PanelApi {
   @override
   Future<PanelLoginKey> addLoginKey(
     PanelSession session,
-    PanelNewLoginKey key,
-  ) => _change(
-    'addLoginKey',
-    key.scope,
-    () => _signedIn(session)._addKey(_panels, key),
-  );
+    PanelNewLoginKey key, {
+    required String password,
+  }) => _change('addLoginKey', key.scope, () {
+    final account = _signedIn(session);
+    _confirm(account, password);
+    return account._addKey(_panels, key);
+  });
 
   @override
   Future<void> setLoginKeyScope(PanelSession session, int id, String scope) =>

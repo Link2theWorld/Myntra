@@ -2123,6 +2123,8 @@
   "panelAccountPasswordTooLong": "新密码太长，最多 72 字节",
   "panelAccountPasswordMismatch": "两次输入的密码不一样",
   "panelAccountWrongPassword": "密码不对",
+  "panelAccountConfirmPassword": "输入面板密码确认",
+  "panelAccountTokenPasswordNote": "令牌在撤销前一直有效，所以新建令牌要输入面板密码。",
   "panelAccountPasswordChanged": "密码已修改",
   "panelAccountTotp": "两步验证",
   "panelAccountTotpTurnOn": "开启两步验证",

@@ -2123,6 +2123,8 @@
   "panelAccountPasswordTooLong": "新しいパスワードが長すぎます（最大 72 バイト）",
   "panelAccountPasswordMismatch": "パスワードが一致しません",
   "panelAccountWrongPassword": "パスワードが違います",
+  "panelAccountConfirmPassword": "パネルのパスワードで確認",
+  "panelAccountTokenPasswordNote": "トークンは無効にするまで使えるため、作成にはパネルのパスワードが必要です。",
   "panelAccountPasswordChanged": "パスワードを変更しました",
   "panelAccountTotp": "2 段階認証",
   "panelAccountTotpTurnOn": "2 段階認証をオンにする",
