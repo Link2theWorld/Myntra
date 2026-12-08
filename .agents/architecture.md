@@ -28,7 +28,9 @@ Desktop core mode:
 - Go core runs as a separate process with `CGO_ENABLED=0`.
 - `rust_api`'s `ipc` module provides the native local-IPC primitives: a Unix domain socket on macOS/Linux and a named pipe
   on Windows, served by an `IpcServer` handle. Dart owns the transport state, RPC correlation, process ownership, and
-  lifecycle convergence above those primitives.
+  lifecycle convergence above those primitives. `coreSocketPath` puts the socket, named with 128 random bits, in a
+  folder no other account can enter (`$TMPDIR` on macOS, `$XDG_RUNTIME_DIR` on Linux, else a new `0700` folder under
+  `/tmp`): in the shared `/tmp` another account could take the name first and keep the Core from starting.
 - `lib/core/service.dart` (`CoreService`) is the composition root. It wires the IPC transport, launcher selection,
   lifecycle controller, RPC client, and crash-event bridge, and holds no lifecycle logic of its own.
 - `lib/core/desktop/transport.dart` binds an `IpcServer` and turns its events into ready, connected, disconnected, and
@@ -2659,14 +2661,16 @@ version marked `+sx` is re-authorized.
 In every Flutter build mode `/start` opens the fixed Core executable beside the Helper without write/delete sharing,
 validates it against the SHA256 embedded only in the Helper, and keeps that handle open through process creation.
 `/ping` only compares the requested `coreSha256` with the Helper's embedded value and checks the fixed Core path exists;
-it never hashes the Core. Protocol version 6 (8 on Windows, where the owner check and the browser-origin check arrived
-and an older Helper must be reinstalled) uses 32-character lowercase-hex session ownership:
+it never hashes the Core. Protocol version 7 (8 on Windows, where the owner check and the browser-origin check arrived;
+Linux reached 7 when the Core socket left the shared `/tmp`; an older Helper must be reinstalled either way) uses
+32-character lowercase-hex session ownership:
 
 - `GET /ping?coreSha256=...` returns the current Helper executable path with `x-flclash-helper-protocol` when the
   requested SHA matches.
-- `POST /start` rejects unknown JSON fields and validates `{address, sessionId}` and, on Linux, the socket owner, which
-  leaves a running Core alone. It then releases any previously managed Core before verifying the Core — so every
-  outcome of a request that passed validation, including a rejected one, leaves the Helper owning no Core — and returns
+- `POST /start` rejects unknown JSON fields and validates `{address, sessionId}` and, on Linux, that the owner holds
+  the socket and its folder and no other account may write to that folder (`ensure_private_socket`), which leaves a
+  running Core alone. It then releases any previously managed Core before verifying the Core — so every outcome of a
+  request that passed validation, including a rejected one, leaves the Helper owning no Core — and returns
   `{sessionId, pid}`.
 - `POST /stop` validates `{sessionId}` and only stops the matching managed Core. A session mismatch is HTTP 409.
 - `GET /logs` exposes the bounded recent Helper/Core stderr buffer with `no-store` caching.
@@ -2687,7 +2691,8 @@ connection through the TCP table to the process holding its client end and drops
 owner SID the service was registered with. The Windows Core runs as SYSTEM and dials whatever pipe `/start` names, so
 without that check any local account would host a SYSTEM Core. What no per-connection check closes is a process that
 runs as the owner itself, on either platform. Lifecycle safety also comes from the fixed executable/hash, the strict
-address namespace (`\\.\pipe\FlClashCore_<32 hex>` on Windows, `/tmp/FlClashSocket_<digits>.sock` on Linux), the session-scoped stop
-contract, Dart-side peer-PID verification on Windows and, on Unix, the Core socket that `plugins/rust_api` sets to
-mode `0600` so only the owning user (and the root-effective Core) can connect. When the Helper service itself shuts
-down, it unconditionally stops the Core process it owns; under systemd the unit's control group does the same.
+address namespace (`\\.\pipe\MyntraCore_<32 hex>` on Windows, `MyntraSocket_<32 hex>.sock` in a folder only the owner
+can change on Linux), the session-scoped stop contract, Dart-side peer-PID verification on Windows and, on Unix, the
+Core socket that `plugins/rust_api` sets to mode `0600` so only the owning user (and the root-effective Core) can
+connect. When the Helper service itself shuts down, it unconditionally stops the Core process it owns; under systemd
+the unit's control group does the same.

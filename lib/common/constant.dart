@@ -1,5 +1,6 @@
 // ignore_for_file: constant_identifier_names
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -8,6 +9,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/widgets.dart';
+import 'package:path/path.dart' as p;
 
 const appName = 'Myntra';
 const appHelperService = 'MyntraHelperService';
@@ -15,7 +17,9 @@ const coreManifestName = 'manifest.json';
 const browserUa =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const packageName = 'com.follow.clash';
-final unixSocketPath = '/tmp/MyntraSocket_${Random().nextInt(10000)}.sock';
+final unixSocketPath = coreSocketPath(
+  Platform.environment[Platform.isMacOS ? 'TMPDIR' : 'XDG_RUNTIME_DIR'],
+);
 final windowsPipeName = '\\\\.\\pipe\\MyntraCore_${_randomPipeId()}';
 const releaseKillSwitchFlag = '--release-kill-switch';
 const allowDirectFlag = '--allow-direct';
@@ -28,7 +32,7 @@ const helperPortValue = 'Port';
 const helperSocketPath = '/run/flclash/helper.sock';
 const helperUnitPath = '/etc/systemd/system/flclash-helper.service';
 const helperProtocolVersionHeader = 'x-flclash-helper-protocol';
-final helperProtocolVersion = Platform.isWindows ? '8' : '6';
+final helperProtocolVersion = Platform.isWindows ? '8' : '7';
 const maxTextScale = 1.4;
 const minTextScale = 0.8;
 
@@ -49,6 +53,31 @@ String _randomPipeId() {
     16,
     (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
   ).join();
+}
+
+/// macOS holds a socket's path in 104 bytes, the closing NUL included.
+const _maxSocketPathBytes = 103;
+
+@visibleForTesting
+String coreSocketPath(
+  String? accountDirectory, {
+  String fallbackParent = '/tmp',
+}) {
+  final name = 'MyntraSocket_${_randomPipeId()}.sock';
+  if (accountDirectory != null && _isPrivateDirectory(accountDirectory)) {
+    final path = p.join(accountDirectory, name);
+    if (utf8.encode(path).length <= _maxSocketPathBytes) return path;
+  }
+  final folder = Directory(fallbackParent).createTempSync(appName);
+  return p.join(folder.path, name);
+}
+
+bool _isPrivateDirectory(String path) {
+  const groupOrOtherAccess = 0x3f;
+  if (!p.isAbsolute(path)) return false;
+  final stat = FileStat.statSync(path);
+  return stat.type == FileSystemEntityType.directory &&
+      stat.mode & groupOrOtherAccess == 0;
 }
 
 /// Depends on [context]'s text scaler, so the caller rebuilds when the system
