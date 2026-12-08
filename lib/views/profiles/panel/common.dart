@@ -8,6 +8,7 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderBase;
 
 class PanelBackdrop extends StatelessWidget {
   const PanelBackdrop({super.key, required this.child});
@@ -184,4 +185,22 @@ class _PanelVisitorsPollingState extends ConsumerState<PanelVisitorsPolling>
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// Asks a panel again for [answers], opening it anew if that failed. An
+/// answer still on its way, or one nobody shows, is left alone.
+void panelAskAgain(
+  WidgetRef ref,
+  String serverId,
+  List<ProviderBase<AsyncValue<Object?>>> answers,
+) {
+  final api = panelApiProvider(serverId);
+  if (ref.exists(api) && ref.read(api).hasError) {
+    ref.invalidate(api);
+  }
+  for (final answer in answers) {
+    if (ref.exists(answer) && !ref.read(answer).isLoading) {
+      ref.invalidate(answer);
+    }
+  }
 }

@@ -214,6 +214,30 @@ void main() {
     expect(container.read(panelServersProvider), hasLength(1));
   });
 
+  test('a group stays on this device and outlives pairing the server '
+      'again', () async {
+    final container = buildContainer();
+    final actions = container.read(panelActionsProvider.notifier);
+    final servers = container.read(panelServersProvider.notifier);
+    final first = await actions.pair(
+      _pairing(fingerprint: _presented),
+      trustCertificate: (_) async => true,
+    );
+
+    await servers.setGroup(first!.id, 'Asia');
+    final second = await actions.pair(
+      _pairing(token: _otherToken, fingerprint: _presented),
+      trustCertificate: (_) async => true,
+    );
+
+    expect(second!.group, 'Asia');
+    expect(container.read(panelServersProvider), [second]);
+    expect(await preferences.getPanelServers(), [second]);
+
+    await servers.setGroup(first.id, '');
+    expect((await preferences.getPanelServers()).single.group, isEmpty);
+  });
+
   test('a pairing the panel list cannot save leaves the credential store as '
       'it was', () async {
     final saving = await mockRefusingPreferences();
@@ -614,6 +638,23 @@ void main() {
       final profile = container.read(profilesProvider).single;
       final yaml = loadYaml(await (await profile.file).readAsString()) as Map;
       expect(yaml['proxies'] as List, hasLength(2));
+    });
+
+    test('pairing an SSH server again keeps its group', () async {
+      final container = buildContainer();
+      final actions = container.read(panelActionsProvider.notifier);
+      final first = await actions.pairFromInbox(sshRequest(links: const []));
+      await container
+          .read(panelServersProvider.notifier)
+          .setGroup(first.server.id, 'Asia');
+
+      final second = await actions.pairFromInbox(
+        sshRequest(name: 'Tokyo New', links: const []),
+      );
+
+      expect(second.server.id, first.server.id);
+      expect(second.server.group, 'Asia');
+      expect(container.read(panelServersProvider).single.group, 'Asia');
     });
 
     test('rolls back secrets and server list when node import fails', () async {

@@ -1,0 +1,507 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/panel_client.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/panel.dart';
+import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/state.dart';
+import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/profiles/panel_server.dart';
+import 'package:fl_clash/views/profiles/profiles.dart';
+import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/context_menu.dart';
+import '../helpers/fake_panel.dart';
+import '../helpers/glyph_finders.dart';
+import '../helpers/preferences.dart';
+import '../helpers/test_app.dart';
+import '../helpers/test_profiles.dart';
+
+const _tokyo = PanelServer(
+  id: 'tokyo',
+  name: 'Tokyo',
+  url: 'https://tokyo.example.com',
+  fingerprint: fakePanelCertificate,
+);
+const _osaka = PanelServer(
+  id: 'osaka',
+  name: 'Osaka',
+  url: 'https://osaka.example.com',
+  fingerprint: fakePanelCertificate,
+);
+const _frankfurt = PanelServer(
+  id: 'frankfurt',
+  name: 'Frankfurt',
+  url: 'https://frankfurt.example.com',
+  fingerprint: fakePanelCertificate,
+);
+const _servers = [_tokyo, _osaka, _frankfurt];
+const _size = Size(900, 1400);
+const _gib = 1024 * 1024 * 1024;
+
+bool _isRed(WidgetTester tester, String name) => tester
+    .widget<Card>(
+      find.ancestor(of: find.text(name), matching: find.byType(Card)).first,
+    )
+    .isError;
+
+/// Fails unless [texts] read in this order, row by row.
+void _expectInOrder(WidgetTester tester, List<String> texts) {
+  for (var i = 1; i < texts.length; i++) {
+    final before = tester.getTopLeft(find.text(texts[i - 1]));
+    final after = tester.getTopLeft(find.text(texts[i]));
+    expect(
+      before.dy < after.dy || (before.dy == after.dy && before.dx < after.dx),
+      isTrue,
+      reason: '"${texts[i - 1]}" reads before "${texts[i]}"',
+    );
+  }
+}
+
+/// The color of the part of a text that reads [part].
+Color? _colorOf(WidgetTester tester, String part) {
+  final text = tester.widget<Text>(find.textContaining(part));
+  Color? color;
+  text.textSpan?.visitChildren((span) {
+    if (span is TextSpan && (span.text?.contains(part) ?? false)) {
+      color = span.style?.color;
+      return false;
+    }
+    return true;
+  });
+  return color ?? text.style?.color;
+}
+
+void main() {
+  late FakeSecretStore store;
+  late FakePanels panels;
+
+  setUp(() {
+    store = FakeSecretStore()
+      ..secrets.addAll({
+        for (final server in _servers) server.id: fakePanelToken,
+      });
+    panels = FakePanels();
+  });
+
+  /// Opens the profiles page on [servers], or with null on the list saved
+  /// last, as a restart would.
+  Future<ProviderContainer> pumpProfiles(
+    WidgetTester tester, {
+    List<PanelServer>? servers = _servers,
+    bool settle = true,
+  }) async {
+    if (servers != null) {
+      await mockPreferences({'panel_servers': json.encode(servers)});
+    }
+    tester.view.physicalSize = _size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(
+      overrides: [
+        profilesProvider.overrideWith(() => TestProfiles(const [])),
+        currentProfileIdProvider.overrideWithBuild((_, _) => null),
+        ...panels.overrides(store),
+      ],
+    );
+    addTearDown(container.dispose);
+    globalState.container = container;
+    container.read(viewSizeProvider.notifier).value = _size;
+    container.read(panelServersProvider);
+    await tester.runAsync(pumpEventQueue);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: HostApp(
+          navigatorKey: globalState.navigatorKey,
+          locale: const Locale('en'),
+          builder: (context, child) => wrapAppScopes(context, child!),
+          home: const ProfilesView(),
+        ),
+      ),
+    );
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+      await tester.pump();
+    }
+    return container;
+  }
+
+  String summary({int ok = 0, int attention = 0}) {
+    final l = currentAppLocalizations;
+    return [
+      if (ok > 0) l.panelServersOk(ok),
+      if (attention > 0) l.panelServersNeedAttention(attention),
+    ].join(' · ');
+  }
+
+  int asked(String server, String call) =>
+      panels.requests.where((request) => request == '$server $call').length;
+
+  group('groups', () {
+    Future<void> openGroups(WidgetTester tester, String server) async {
+      await rightClick(tester, find.text(server));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(currentAppLocalizations.panelMoveToGroup));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> moveToNewGroup(
+      WidgetTester tester,
+      String server,
+      String name,
+    ) async {
+      final l = currentAppLocalizations;
+      await openGroups(tester, server);
+      await tester.tap(find.text(l.panelNewGroup));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(InputDialog),
+          matching: find.byType(EditableText),
+        ),
+        name,
+      );
+      await tester.tap(find.text(l.submit));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('servers move into groups from their menu and list by group, '
+        'stay so after a restart, and an emptied group goes away', (
+      tester,
+    ) async {
+      await pumpProfiles(tester);
+      final l = currentAppLocalizations;
+
+      expect(find.text(l.panelUngrouped), findsNothing);
+      _expectInOrder(tester, ['Tokyo', 'Osaka', 'Frankfurt']);
+
+      await moveToNewGroup(tester, 'Tokyo', '  Asia ');
+      _expectInOrder(tester, [
+        'Asia',
+        'Tokyo',
+        l.panelUngrouped,
+        'Osaka',
+        'Frankfurt',
+      ]);
+
+      await moveToNewGroup(tester, 'Frankfurt', 'Europe');
+      await openGroups(tester, 'Osaka');
+      expect(find.byGlyph(AppGlyphs.check), findsNothing);
+      await tester.tap(find.text('Asia').last);
+      await tester.pumpAndSettle();
+
+      _expectInOrder(tester, ['Asia', 'Tokyo', 'Osaka', 'Europe', 'Frankfurt']);
+      expect(find.text(l.panelUngrouped), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      final restarted = await pumpProfiles(tester, servers: null);
+
+      expect(
+        {
+          for (final server in restarted.read(panelServersProvider))
+            server.name: server.group,
+        },
+        {'Tokyo': 'Asia', 'Osaka': 'Asia', 'Frankfurt': 'Europe'},
+      );
+      _expectInOrder(tester, ['Asia', 'Tokyo', 'Osaka', 'Europe', 'Frankfurt']);
+
+      await openGroups(tester, 'Frankfurt');
+      expect(find.byGlyph(AppGlyphs.check), findsOneWidget);
+      await tester.tap(find.text(l.panelRemoveFromGroup));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Europe'), findsNothing);
+      _expectInOrder(tester, [
+        'Asia',
+        'Tokyo',
+        'Osaka',
+        l.panelUngrouped,
+        'Frankfurt',
+      ]);
+    });
+
+    testWidgets('a group needs a name', (tester) async {
+      await pumpProfiles(tester);
+      final l = currentAppLocalizations;
+
+      await moveToNewGroup(tester, 'Tokyo', '   ');
+
+      expect(find.byType(InputDialog), findsOneWidget);
+      expect(find.text(l.emptyTip(l.panelGroupName)), findsOneWidget);
+    });
+  });
+
+  testWidgets('a server whose Xray stopped or whose line is blocked turns red '
+      'with the reason and counts as needing attention until it recovers', (
+    tester,
+  ) async {
+    panels
+      ..engines['Osaka'] = const PanelEngine(binaryFound: true)
+      ..reachStatuses['Frankfurt'] = const PanelReachStatus(
+        enabled: true,
+        configured: true,
+        targets: [
+          PanelReachTarget(
+            lineId: 1,
+            lineName: 'Frankfurt REALITY',
+            verdict: 'port_blocked',
+          ),
+          PanelReachTarget(lineId: 2, lineName: 'Frankfurt XHTTP'),
+        ],
+      );
+    await pumpProfiles(tester);
+    final l = currentAppLocalizations;
+
+    expect(_isRed(tester, 'Tokyo'), isFalse);
+    expect(_isRed(tester, 'Osaka'), isTrue);
+    expect(find.text(l.xrayStopped), findsOneWidget);
+    expect(_isRed(tester, 'Frankfurt'), isTrue);
+    expect(
+      find.text(
+        l.panelServerLinesIssue(
+          l.panelReachVerdictPortBlocked,
+          'Frankfurt REALITY',
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(summary(ok: 1, attention: 2)), findsOneWidget);
+
+    panels
+      ..engines.remove('Osaka')
+      ..reachStatuses.remove('Frankfurt');
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+
+    expect(_isRed(tester, 'Osaka'), isFalse);
+    expect(_isRed(tester, 'Frankfurt'), isFalse);
+    expect(find.text(l.xrayStopped), findsNothing);
+    expect(find.text(summary(ok: 3)), findsOneWidget);
+  });
+
+  testWidgets('a server that does not answer says so in red while the others '
+      'are asked again every 30 seconds, and is opened anew once it can '
+      'be', (tester) async {
+    panels.failures['Osaka'] = const PanelException(
+      status: 401,
+      code: 'unauthorized',
+    );
+    store.secrets.remove(_frankfurt.id);
+    await pumpProfiles(tester);
+    final l = currentAppLocalizations;
+
+    expect(_isRed(tester, 'Osaka'), isTrue);
+    expect(
+      find.text('${l.panelUnreachable} · ${l.panelUnauthorized}'),
+      findsOneWidget,
+    );
+    expect(_isRed(tester, 'Frankfurt'), isTrue);
+    expect(
+      find.text('${l.panelUnreachable} · ${l.panelTokenMissing}'),
+      findsOneWidget,
+    );
+    expect(find.text(summary(ok: 1, attention: 2)), findsOneWidget);
+
+    final (tokyo, osaka) = (asked('Tokyo', 'status'), asked('Osaka', 'status'));
+    panels.statuses['Tokyo'] = const PanelStatus(
+      lineCount: 7,
+      clientCount: 1,
+      activeClientCount: 1,
+      totalUp: 0,
+      totalDown: 0,
+    );
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+
+    expect(asked('Tokyo', 'status'), tokyo + 1);
+    expect(asked('Osaka', 'status'), osaka + 1);
+    expect(find.textContaining(l.panelLinesCount(7)), findsOneWidget);
+    expect(
+      find.text('${l.panelUnreachable} · ${l.panelUnauthorized}'),
+      findsOneWidget,
+    );
+
+    panels.failures.remove('Osaka');
+    store.secrets[_frankfurt.id] = fakePanelToken;
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+
+    expect(_isRed(tester, 'Osaka'), isFalse);
+    expect(_isRed(tester, 'Frankfurt'), isFalse);
+    expect(find.textContaining(l.panelUnreachable), findsNothing);
+    expect(find.text(summary(ok: 3)), findsOneWidget);
+  });
+
+  testWidgets('servers are asked again only while the list is in view', (
+    tester,
+  ) async {
+    await pumpProfiles(tester);
+
+    await tester.tap(find.text('Tokyo'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PanelServerView), findsOneWidget);
+    final osaka = asked('Osaka', 'status');
+    await tester.pump(const Duration(seconds: 90));
+    await tester.pumpAndSettle();
+
+    expect(asked('Osaka', 'status'), osaka);
+
+    Navigator.of(tester.element(find.byType(PanelServerView))).pop();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+
+    expect(asked('Osaka', 'status'), osaka + 1);
+  });
+
+  testWidgets('a row spins only until its server first answers, not while '
+      'it is asked again', (tester) async {
+    final first = panels.gates['Tokyo'] = Completer<void>();
+    await pumpProfiles(tester, settle: false);
+    Finder spinnerOf(String server) => find.descendant(
+      of: find.ancestor(of: find.text(server), matching: find.byType(Card)),
+      matching: find.byType(ActivityIndicator),
+    );
+
+    expect(spinnerOf('Tokyo'), findsOneWidget);
+    expect(find.text(_tokyo.host), findsOneWidget);
+    expect(spinnerOf('Osaka'), findsNothing);
+    expect(find.text(summary(ok: 2)), findsOneWidget);
+
+    first.complete();
+    panels.gates.remove('Tokyo');
+    await tester.pumpAndSettle();
+    expect(spinnerOf('Tokyo'), findsNothing);
+
+    final again = panels.gates['Tokyo'] = Completer<void>();
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pump();
+
+    expect(asked('Tokyo', 'status'), 2);
+    expect(spinnerOf('Tokyo'), findsNothing);
+    expect(find.text(_tokyo.host), findsNothing);
+    expect(find.text(summary(ok: 3)), findsOneWidget);
+
+    again.complete();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a host running low adds an amber note to its row without '
+      'counting, and one past the danger line turns the row red', (
+    tester,
+  ) async {
+    panels
+      ..hostHealths['Tokyo'] = const PanelHostHealth(
+        level: 'warn',
+        issues: [PanelHostIssue(kind: 'disk', level: 'warn', target: '/')],
+      )
+      ..hostHealths['Osaka'] = const PanelHostHealth(
+        level: 'danger',
+        issues: [
+          PanelHostIssue(kind: 'memory', level: 'danger'),
+          PanelHostIssue(kind: 'load', level: 'warn'),
+        ],
+      );
+    await pumpProfiles(tester);
+    final l = currentAppLocalizations;
+    final colorScheme = tester.element(find.text('Tokyo')).colorScheme;
+
+    expect(_isRed(tester, 'Tokyo'), isFalse);
+    expect(
+      find.textContaining('${l.panelHostDiskLow('/')} · ${l.xrayRunning} · '),
+      findsOneWidget,
+    );
+    expect(_colorOf(tester, l.panelHostDiskLow('/')), colorScheme.warning);
+    expect(_isRed(tester, 'Osaka'), isTrue);
+    expect(
+      find.text('${l.panelHostMemoryOut} · ${l.panelHostLoadHigh}'),
+      findsOneWidget,
+    );
+    expect(_colorOf(tester, l.panelHostLoadHigh), colorScheme.warning);
+    expect(find.text(summary(ok: 2, attention: 1)), findsOneWidget);
+  });
+
+  testWidgets('a server page sums up its host, readings past a line in their '
+      'color with what to do about the worst; an older panel has none', (
+    tester,
+  ) async {
+    panels.hostHealths['Tokyo'] = const PanelHostHealth(
+      uptimeSec: 3 * 86400 + 4 * 3600 + 59,
+      load: [0.52, 0.4, 4.1],
+      cpus: 2,
+      memTotal: 2 * _gib,
+      memAvailable: _gib ~/ 20,
+      disks: [
+        PanelHostDisk(mount: '/', total: 20 * _gib, free: 12 * _gib),
+        PanelHostDisk(mount: '/data', total: 100 * _gib, free: 10 * _gib),
+      ],
+      level: 'danger',
+      issues: [
+        PanelHostIssue(kind: 'load', level: 'warn'),
+        PanelHostIssue(kind: 'memory', level: 'danger'),
+        PanelHostIssue(kind: 'disk', level: 'warn', target: '/data'),
+      ],
+    );
+    await pumpProfiles(tester, servers: const [_tokyo, _osaka]);
+    final l = currentAppLocalizations;
+
+    await tester.tap(find.text('Tokyo'));
+    await tester.pumpAndSettle();
+    final colorScheme = tester.element(find.text(l.panelHost)).colorScheme;
+    Color? colorOf(String value) =>
+        tester.widget<Text>(find.text(value)).style?.color;
+
+    expect(find.text(l.panelHostUptimeDays(3, 4)), findsOneWidget);
+    expect(
+      colorOf('0.52 / 0.40 / 4.10 · ${l.panelHostCpus(2)}'),
+      colorScheme.warning,
+    );
+    expect(
+      colorOf(
+        l.panelHostMemoryValue(
+          (_gib ~/ 20).traffic.show,
+          (2 * _gib).traffic.show,
+        ),
+      ),
+      colorScheme.error,
+    );
+    expect(find.text(l.panelHostDisk('/')), findsOneWidget);
+    expect(
+      colorOf(
+        l.panelHostDiskValue(
+          (12 * _gib).traffic.show,
+          (20 * _gib).traffic.show,
+        ),
+      ),
+      isNot(anyOf(colorScheme.warning, colorScheme.error)),
+    );
+    expect(find.text(l.panelHostDisk('/data')), findsOneWidget);
+    expect(
+      colorOf(
+        l.panelHostDiskValue(
+          (10 * _gib).traffic.show,
+          (100 * _gib).traffic.show,
+        ),
+      ),
+      colorScheme.warning,
+    );
+    expect(find.text(l.panelHostMemoryOutHint), findsOneWidget);
+    expect(find.text(l.panelHostDiskFullHint), findsNothing);
+
+    Navigator.of(tester.element(find.byType(PanelServerView))).pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Osaka'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PanelServerView), findsOneWidget);
+    expect(find.text(l.panelHost), findsNothing);
+  });
+}

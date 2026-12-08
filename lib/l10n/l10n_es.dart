@@ -4819,6 +4819,131 @@ class AppLocalizationsEs extends AppLocalizations {
   String get xrayStopped => 'Xray detenido';
 
   @override
+  String get panelXrayRestartingOften => 'Xray se reinicia una y otra vez';
+
+  @override
+  String panelServerLinesIssue(String verdict, String lines) {
+    return '$verdict: $lines';
+  }
+
+  @override
+  String panelServersOk(int count) {
+    return '$count sin problemas';
+  }
+
+  @override
+  String panelServersNeedAttention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count requieren atención',
+      one: '1 requiere atención',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelUngrouped => 'Sin grupo';
+
+  @override
+  String get panelMoveToGroup => 'Mover a un grupo';
+
+  @override
+  String get panelNewGroup => 'Nuevo grupo…';
+
+  @override
+  String get panelGroupName => 'Nombre del grupo';
+
+  @override
+  String get panelRemoveFromGroup => 'Quitar del grupo';
+
+  @override
+  String get panelHost => 'Host';
+
+  @override
+  String get panelHostUptime => 'Tiempo activo';
+
+  @override
+  String panelHostUptimeDays(int days, int hours) {
+    return '$days d $hours h';
+  }
+
+  @override
+  String panelHostUptimeHours(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String panelHostUptimeMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get panelHostLoad => 'Carga';
+
+  @override
+  String panelHostCpus(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count núcleos',
+      one: '1 núcleo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelHostMemory => 'Memoria';
+
+  @override
+  String panelHostMemoryValue(String available, String total) {
+    return '$available disponibles de $total';
+  }
+
+  @override
+  String panelHostDisk(String mount) {
+    return 'Disco $mount';
+  }
+
+  @override
+  String get panelHostDisks => 'Disco';
+
+  @override
+  String panelHostDiskValue(String free, String total) {
+    return '$free libres de $total';
+  }
+
+  @override
+  String get panelHostUnavailable => 'No disponible';
+
+  @override
+  String panelHostDiskFull(String mount) {
+    return 'Disco $mount casi lleno';
+  }
+
+  @override
+  String panelHostDiskLow(String mount) {
+    return 'Poco espacio en el disco $mount';
+  }
+
+  @override
+  String get panelHostMemoryOut => 'Memoria casi agotada';
+
+  @override
+  String get panelHostMemoryLow => 'Poca memoria disponible';
+
+  @override
+  String get panelHostLoadHigh => 'Carga alta';
+
+  @override
+  String get panelHostDiskFullHint =>
+      'Un disco está casi lleno. Ejecutar journalctl --vacuum-size=100M en el servidor borra los registros antiguos.';
+
+  @override
+  String get panelHostMemoryOutHint =>
+      'La memoria está casi agotada. htop, en «Aplicaciones», muestra qué la está usando; añadir swap también ayuda.';
+
+  @override
   String panelLinesCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

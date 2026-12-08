@@ -6,6 +6,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
+import 'package:fl_clash/providers/panel_overview.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/panel/account.dart';
@@ -69,7 +70,8 @@ class PanelServerView extends ConsumerWidget {
       ..invalidate(panelOverviewProvider(serverId))
       ..invalidate(panelLineListProvider(serverId))
       ..invalidate(panelVisitorsProvider(serverId))
-      ..invalidate(panelSshPasswordLoginProvider(serverId));
+      ..invalidate(panelSshPasswordLoginProvider(serverId))
+      ..invalidate(panelHostHealthProvider(serverId));
   }
 
   Future<void> _restartXray(WidgetRef ref) async {
@@ -255,6 +257,7 @@ class _PanelServerBody extends ConsumerWidget {
                     visitors: visitors.value,
                   ),
                 ),
+              SliverToBoxAdapter(child: _Host(serverId: server.id)),
               if (sshPasswordLogin == 'on')
                 const SliverToBoxAdapter(child: _SshPasswordWarning()),
               ..._section(
@@ -463,6 +466,125 @@ class _Overview extends StatelessWidget {
             '↑ ${totalUp.traffic.show}  ↓ ${totalDown.traffic.show}',
           ),
         ),
+      ],
+    );
+  }
+}
+
+String _uptime(AppLocalizations appLocalizations, int seconds) {
+  final minutes = seconds ~/ 60;
+  final hours = minutes ~/ 60;
+  final days = hours ~/ 24;
+  if (days > 0) {
+    return appLocalizations.panelHostUptimeDays(days, hours % 24);
+  }
+  if (hours > 0) {
+    return appLocalizations.panelHostUptimeHours(hours, minutes % 60);
+  }
+  return appLocalizations.panelHostUptimeMinutes(minutes);
+}
+
+/// How the server's own machine is doing; not there for a panel too old to
+/// tell.
+class _Host extends ConsumerWidget {
+  const _Host({required this.serverId});
+
+  final String serverId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final appLocalizations = context.appLocalizations;
+    final answer = ref.watch(panelHostHealthProvider(serverId));
+    if (!answer.hasValue) {
+      return generateSection(
+        title: appLocalizations.panelHost,
+        items: [panelSectionNote(context, error: answer.error)],
+      );
+    }
+    final health = answer.value;
+    if (health == null) {
+      return const SizedBox.shrink();
+    }
+    final colorScheme = context.colorScheme;
+    final secondary = AppTextStyle.body.of(context).toLight;
+    String? level(String kind, [String? target]) {
+      final levels = {
+        for (final issue in health.issues)
+          if (issue.kind == kind && (target == null || issue.target == target))
+            issue.level,
+      };
+      return levels.contains('danger')
+          ? 'danger'
+          : levels.contains('warn')
+          ? 'warn'
+          : null;
+    }
+
+    Widget row(String title, String? text, {String? level}) {
+      return DecorationListItem(
+        title: Text(title),
+        trailing: Text(
+          text ?? appLocalizations.panelHostUnavailable,
+          style: secondary.merge(
+            TextStyle(
+              color: switch (level) {
+                'danger' => colorScheme.error,
+                'warn' => colorScheme.warning,
+                _ => null,
+              },
+            ),
+          ),
+        ),
+      );
+    }
+
+    final load = health.load;
+    final cpus = health.cpus;
+    final (memAvailable, memTotal) = (health.memAvailable, health.memTotal);
+    final hints = [
+      if (level('disk') == 'danger') appLocalizations.panelHostDiskFullHint,
+      if (level('memory') == 'danger') appLocalizations.panelHostMemoryOutHint,
+    ].join('\n');
+    return generateSection(
+      title: appLocalizations.panelHost,
+      footer: hints.isEmpty ? null : hints,
+      items: [
+        row(appLocalizations.panelHostUptime, switch (health.uptimeSec) {
+          final seconds? => _uptime(appLocalizations, seconds),
+          null => null,
+        }),
+        row(
+          appLocalizations.panelHostLoad,
+          load == null || load.isEmpty
+              ? null
+              : [
+                  load.map((value) => value.toStringAsFixed(2)).join(' / '),
+                  if (cpus != null) appLocalizations.panelHostCpus(cpus),
+                ].join(' · '),
+          level: level('load'),
+        ),
+        row(
+          appLocalizations.panelHostMemory,
+          memAvailable == null || memTotal == null
+              ? null
+              : appLocalizations.panelHostMemoryValue(
+                  memAvailable.traffic.show,
+                  memTotal.traffic.show,
+                ),
+          level: level('memory'),
+        ),
+        if (health.disks.isEmpty)
+          row(appLocalizations.panelHostDisks, null)
+        else
+          for (final disk in health.disks)
+            row(
+              appLocalizations.panelHostDisk(disk.mount),
+              appLocalizations.panelHostDiskValue(
+                disk.free.traffic.show,
+                disk.total.traffic.show,
+              ),
+              level: level('disk', disk.mount),
+            ),
       ],
     );
   }
