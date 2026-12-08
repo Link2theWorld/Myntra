@@ -2125,6 +2125,43 @@ class AppLocalizationsRu extends AppLocalizations {
   String get restoreAllData => 'Восстановить все данные';
 
   @override
+  String get backupPanelPairings => 'Включить сопряжение серверов';
+
+  @override
+  String get backupPanelPairingsDesc =>
+      'Резервная копия всегда содержит список серверов. Если включить, в неё также попадут токены и ключи для подключения, зашифрованные паролем резервной копии, и после восстановления серверы заработают без повторного сопряжения.';
+
+  @override
+  String get backupPassword => 'Пароль резервной копии';
+
+  @override
+  String get backupPasswordRepeat => 'Повторите пароль';
+
+  @override
+  String get backupPasswordRule => 'Не менее 8 символов';
+
+  @override
+  String get backupPasswordShort =>
+      'Пароль резервной копии должен содержать не менее 8 символов';
+
+  @override
+  String get backupPasswordMismatch => 'Пароли не совпадают';
+
+  @override
+  String get backupPasswordNote =>
+      'Myntra не сохраняет этот пароль. Без него сопряжение серверов из этой резервной копии не открыть.';
+
+  @override
+  String get backupPasswordWrong => 'Неверный пароль резервной копии';
+
+  @override
+  String get restorePanelPairingsDesc =>
+      'В этой резервной копии есть сопряжение серверов, зашифрованное паролем. Введите его, чтобы восстановить сопряжение, или пропустите, чтобы восстановить только список серверов: тогда их придётся сопрячь заново.';
+
+  @override
+  String get restorePanelPairingsSkip => 'Пропустить';
+
+  @override
   String get addProfile => 'Добавить профиль';
 
   @override
@@ -4762,6 +4799,101 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get panelUnreachable => 'Недоступен';
+
+  @override
+  String get panelNeedsPairing => 'Нужно сопрячь заново';
+
+  @override
+  String get panelNeedsPairingSsh =>
+      'Выполните на этом компьютере команду, чтобы сопрячь сервер заново:';
+
+  @override
+  String get panelNeedsPairingDirect =>
+      'Создайте в панели новый код подключения и добавьте сервер заново.';
+
+  @override
+  String panelRestoreAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Добавлено обратно $count сервера.',
+      many: 'Добавлено обратно $count серверов.',
+      few: 'Добавлено обратно $count сервера.',
+      one: 'Добавлен обратно $count сервер.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelRestoreRefilled(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Для $count сервера, которые уже были на этом компьютере, восстановлено утраченное сопряжение.',
+      many:
+          'Для $count серверов, которые уже были на этом компьютере, восстановлено утраченное сопряжение.',
+      few:
+          'Для $count серверов, которые уже были на этом компьютере, восстановлено утраченное сопряжение.',
+      one:
+          'Для $count сервера, который уже был на этом компьютере, восстановлено утраченное сопряжение.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelRestoreReplaced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Для $count сервера, которые уже были на этом компьютере, переставшее работать сопряжение заменено сопряжением из резервной копии.',
+      many:
+          'Для $count серверов, которые уже были на этом компьютере, переставшее работать сопряжение заменено сопряжением из резервной копии.',
+      few:
+          'Для $count серверов, которые уже были на этом компьютере, переставшее работать сопряжение заменено сопряжением из резервной копии.',
+      one:
+          'Для $count сервера, который уже был на этом компьютере, переставшее работать сопряжение заменено сопряжением из резервной копии.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelRestoreWorking(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Из них работают $count.',
+      many: 'Из них работают $count.',
+      few: 'Из них работают $count.',
+      one: 'Из них работает $count.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelRestoreKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count сервера уже были на этом компьютере и остались без изменений.',
+      many:
+          '$count серверов уже были на этом компьютере и остались без изменений.',
+      few:
+          '$count сервера уже были на этом компьютере и остались без изменений.',
+      one: '$count сервер уже был на этом компьютере и остался без изменений.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelRestoreNewer =>
+      'Серверы в этой резервной копии созданы более новой версией Myntra и не были восстановлены. Обновите Myntra и восстановите копию ещё раз.';
+
+  @override
+  String get panelRestoreUnreadable =>
+      'Часть сопряжения серверов в этой резервной копии не удалось прочитать, и она не была восстановлена.';
 
   @override
   String get xrayRunning => 'Xray работает';

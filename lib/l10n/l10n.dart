@@ -3912,6 +3912,72 @@ abstract class AppLocalizations {
   /// **'Restore all data'**
   String get restoreAllData;
 
+  /// No description provided for @backupPanelPairings.
+  ///
+  /// In en, this message translates to:
+  /// **'Include server pairings'**
+  String get backupPanelPairings;
+
+  /// No description provided for @backupPanelPairingsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup always lists your servers. Turn this on to also put the tokens and keys they connect with into it, sealed with a backup password, so the servers work after a restore without pairing again.'**
+  String get backupPanelPairingsDesc;
+
+  /// No description provided for @backupPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup password'**
+  String get backupPassword;
+
+  /// No description provided for @backupPasswordRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat password'**
+  String get backupPasswordRepeat;
+
+  /// No description provided for @backupPasswordRule.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters'**
+  String get backupPasswordRule;
+
+  /// No description provided for @backupPasswordShort.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup password needs at least 8 characters'**
+  String get backupPasswordShort;
+
+  /// No description provided for @backupPasswordMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The passwords don\'t match'**
+  String get backupPasswordMismatch;
+
+  /// No description provided for @backupPasswordNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Myntra does not keep this password. Without it, the server pairings in this backup cannot be opened.'**
+  String get backupPasswordNote;
+
+  /// No description provided for @backupPasswordWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong backup password'**
+  String get backupPasswordWrong;
+
+  /// No description provided for @restorePanelPairingsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup holds server pairings sealed with a password. Enter it to restore them, or skip to restore the server list only; those servers then need pairing again.'**
+  String get restorePanelPairingsDesc;
+
+  /// No description provided for @restorePanelPairingsSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get restorePanelPairingsSkip;
+
   /// No description provided for @addProfile.
   ///
   /// In en, this message translates to:
@@ -8255,6 +8321,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unreachable'**
   String get panelUnreachable;
+
+  /// No description provided for @panelNeedsPairing.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs pairing again'**
+  String get panelNeedsPairing;
+
+  /// No description provided for @panelNeedsPairingSsh.
+  ///
+  /// In en, this message translates to:
+  /// **'Run this on this computer to pair it again:'**
+  String get panelNeedsPairingSsh;
+
+  /// No description provided for @panelNeedsPairingDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new connection code in the panel, then add the server again.'**
+  String get panelNeedsPairingDirect;
+
+  /// No description provided for @panelRestoreAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 server was added back.} other{{count} servers were added back.}}'**
+  String panelRestoreAdded(int count);
+
+  /// No description provided for @panelRestoreRefilled.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 server already on this computer got its missing pairing back.} other{{count} servers already on this computer got their missing pairings back.}}'**
+  String panelRestoreRefilled(int count);
+
+  /// No description provided for @panelRestoreReplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 server already on this computer had a pairing that stopped working, so the one in the backup replaced it.} other{{count} servers already on this computer had pairings that stopped working, so the ones in the backup replaced them.}}'**
+  String panelRestoreReplaced(int count);
+
+  /// No description provided for @panelRestoreWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 of them works.} other{{count} of them work.}}'**
+  String panelRestoreWorking(int count);
+
+  /// No description provided for @panelRestoreKept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 server was already on this computer and was left as it was.} other{{count} servers were already on this computer and were left as they were.}}'**
+  String panelRestoreKept(int count);
+
+  /// No description provided for @panelRestoreNewer.
+  ///
+  /// In en, this message translates to:
+  /// **'The servers in this backup come from a newer version of Myntra and were not restored. Update Myntra, then restore again.'**
+  String get panelRestoreNewer;
+
+  /// No description provided for @panelRestoreUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of the server pairings in this backup could not be read and was left out.'**
+  String get panelRestoreUnreadable;
 
   /// No description provided for @xrayRunning.
   ///

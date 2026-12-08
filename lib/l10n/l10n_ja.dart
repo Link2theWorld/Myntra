@@ -2028,6 +2028,42 @@ class AppLocalizationsJa extends AppLocalizations {
   String get restoreAllData => 'すべてのデータを復元';
 
   @override
+  String get backupPanelPairings => 'サーバーのペアリングを含める';
+
+  @override
+  String get backupPanelPairingsDesc =>
+      'バックアップには常にサーバーの一覧が含まれます。オンにすると、接続に使うトークンと鍵もバックアップパスワードで暗号化して含めるため、復元後に再ペアリングせずに使えます。';
+
+  @override
+  String get backupPassword => 'バックアップパスワード';
+
+  @override
+  String get backupPasswordRepeat => 'パスワード（確認）';
+
+  @override
+  String get backupPasswordRule => '8 文字以上';
+
+  @override
+  String get backupPasswordShort => 'バックアップパスワードは 8 文字以上にしてください';
+
+  @override
+  String get backupPasswordMismatch => 'パスワードが一致しません';
+
+  @override
+  String get backupPasswordNote =>
+      'Myntra はこのパスワードを保存しません。忘れると、バックアップ内のサーバーのペアリングを開けなくなります。';
+
+  @override
+  String get backupPasswordWrong => 'バックアップパスワードが違います';
+
+  @override
+  String get restorePanelPairingsDesc =>
+      'このバックアップには、パスワードで暗号化されたサーバーのペアリングが含まれています。パスワードを入力すると復元できます。スキップするとサーバーの一覧だけを復元し、それらのサーバーは再ペアリングが必要になります。';
+
+  @override
+  String get restorePanelPairingsSkip => 'スキップ';
+
+  @override
   String get addProfile => 'プロファイルを追加';
 
   @override
@@ -4518,6 +4554,48 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get panelUnreachable => '接続できません';
+
+  @override
+  String get panelNeedsPairing => '再ペアリングが必要';
+
+  @override
+  String get panelNeedsPairingSsh => 'このコンピューターで次のコマンドを実行して再ペアリングしてください：';
+
+  @override
+  String get panelNeedsPairingDirect => 'パネルで新しい接続コードを作成し、サーバーを追加し直してください。';
+
+  @override
+  String panelRestoreAdded(int count) {
+    return 'サーバーを $count 台追加し直しました。';
+  }
+
+  @override
+  String panelRestoreRefilled(int count) {
+    return 'このコンピューターにすでにある $count 台のサーバーはペアリングが失われていたため、バックアップから戻しました。';
+  }
+
+  @override
+  String panelRestoreReplaced(int count) {
+    return 'このコンピューターにすでにある $count 台のサーバーはペアリングが使えなくなっていたため、バックアップのものに置き換えました。';
+  }
+
+  @override
+  String panelRestoreWorking(int count) {
+    return 'そのうち $count 台に接続できます。';
+  }
+
+  @override
+  String panelRestoreKept(int count) {
+    return '$count 台のサーバーはこのコンピューターにすでにあるため、そのままにしました。';
+  }
+
+  @override
+  String get panelRestoreNewer =>
+      'このバックアップのサーバーは新しいバージョンの Myntra で作成されているため、復元しませんでした。Myntra を更新してから、もう一度復元してください。';
+
+  @override
+  String get panelRestoreUnreadable =>
+      'このバックアップのサーバーのペアリングの一部を読み取れなかったため、復元しませんでした。';
 
   @override
   String get xrayRunning => 'Xray 実行中';

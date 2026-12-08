@@ -3,7 +3,9 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
+import 'package:fl_clash/common/panel_pairing_issue.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -15,6 +17,7 @@ import 'package:fl_clash/views/profiles/panel/visitors_detail.dart';
 import 'package:fl_clash/views/profiles/panel_server.dart';
 import 'package:fl_clash/views/profiles/profiles.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,6 +48,19 @@ const _frankfurt = PanelServer(
   fingerprint: fakePanelCertificate,
 );
 const _servers = [_tokyo, _osaka, _frankfurt];
+final _nagoya = PanelServer(
+  id: 'nagoya',
+  name: 'Nagoya',
+  transport: PanelTransport.ssh,
+  sshHost: '203.0.113.9',
+  sshUser: 'mintyx-link',
+  sshHostKey: fakeSshHostKey,
+  panelAddress: '127.0.0.1:8088',
+);
+final _nagoyaSecret = PanelSecrets(
+  token: fakePanelToken,
+  privateKey: fakeSshPrivateKey,
+).encode();
 const _size = Size(900, 1400);
 const _gib = 1024 * 1024 * 1024;
 final _timeout = DioException(
@@ -69,6 +85,22 @@ void _expectInOrder(WidgetTester tester, List<String> texts) {
       reason: '"${texts[i - 1]}" reads before "${texts[i]}"',
     );
   }
+}
+
+/// What the app last put on the clipboard.
+ValueGetter<String?> _watchClipboard(WidgetTester tester) {
+  String? copied;
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+    if (call.method == 'Clipboard.setData') {
+      copied = (call.arguments as Map)['text'] as String?;
+    }
+    return null;
+  });
+  addTearDown(
+    () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+  );
+  return () => copied;
 }
 
 /// The color of the part of a text that reads [part].
@@ -723,6 +755,166 @@ void main() {
     expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
   });
 
+  group('needs pairing again', () {
+    testWidgets('a server whose pairing is gone, turned away or no longer '
+        'matches turns red as needing pairing again in place of unreachable '
+        'and counts as needing attention until it is paired again', (
+      tester,
+    ) async {
+      store.secrets
+        ..remove(_tokyo.id)
+        ..[_nagoya.id] = _nagoyaSecret;
+      panels.failures
+        ..['Osaka'] = const PanelException(status: 401, code: 'unauthorized')
+        ..['Frankfurt'] = _timeout;
+      await pumpProfiles(
+        tester,
+        servers: [
+          ..._servers,
+          _nagoya.copyWith(sshHostKey: fakeEd25519Key().publicKeyAuthorized),
+        ],
+      );
+      final l = currentAppLocalizations;
+
+      for (final server in ['Tokyo', 'Osaka', 'Nagoya']) {
+        expect(_isRed(tester, server), isTrue, reason: server);
+      }
+      expect(find.text(l.panelNeedsPairing), findsNWidgets(3));
+      expect(
+        find.text(
+          '${l.panelUnreachable} · ${userFacingErrorMessage(_timeout, l)}',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(summary(attention: 4)), findsOneWidget);
+
+      store.secrets[_tokyo.id] = fakePanelToken;
+      panels.failures.remove('Osaka');
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+
+      expect(_isRed(tester, 'Tokyo'), isFalse);
+      expect(_isRed(tester, 'Osaka'), isFalse);
+      expect(find.text(l.panelNeedsPairing), findsOneWidget);
+      expect(find.text(summary(ok: 2, attention: 2)), findsOneWidget);
+    });
+
+    testWidgets('an SSH server page that never answered for want of its '
+        'pairing gives only the command that pairs it again, which copies, '
+        'and fills in once the server is paired again', (tester) async {
+      final copied = _watchClipboard(tester);
+      await pumpProfiles(tester, servers: [_nagoya]);
+      final l = currentAppLocalizations;
+      final command = panelRepairCommand(_nagoya);
+
+      await tester.tap(find.text('Nagoya'));
+      await tester.pumpAndSettle();
+
+      expect(
+        command,
+        'mintyx-deploy myntra -host 203.0.113.9 -name Nagoya -no-client',
+      );
+      expect(find.text(l.panelNeedsPairing), findsOneWidget);
+      expect(find.text(l.panelNeedsPairingSsh), findsOneWidget);
+      expect(find.textContaining(l.panelTokenMissing), findsNothing);
+      expect(find.text(command), findsOneWidget);
+      expect(find.text(l.panelUnreachable), findsNothing);
+
+      await tester.tap(find.text(l.copy));
+      await tester.pumpAndSettle();
+
+      expect(copied(), command);
+
+      store.secrets[_nagoya.id] = _nagoyaSecret;
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l.panelNeedsPairing), findsNothing);
+      expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+    });
+
+    testWidgets('a direct server page turned away asks for a new connection '
+        'code and has no command to copy', (tester) async {
+      panels.failures['Osaka'] = const PanelException(
+        status: 401,
+        code: 'unauthorized',
+      );
+      await pumpProfiles(tester);
+      final l = currentAppLocalizations;
+
+      await tester.tap(find.text('Osaka'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l.panelNeedsPairing), findsOneWidget);
+      expect(
+        find.text('${l.panelUnauthorized}\n${l.panelNeedsPairingDirect}'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('mintyx-deploy'), findsNothing);
+      expect(find.text(l.copy), findsNothing);
+      expect(find.text(l.retry), findsOneWidget);
+    });
+
+    testWidgets('a server page turned away after it answered keeps what it '
+        'showed and says it needs pairing again, with the command to copy', (
+      tester,
+    ) async {
+      final copied = _watchClipboard(tester);
+      store.secrets[_nagoya.id] = _nagoyaSecret;
+      await pumpProfiles(tester, servers: [_nagoya]);
+      final l = currentAppLocalizations;
+      final command = panelRepairCommand(_nagoya);
+
+      await tester.tap(find.text('Nagoya'));
+      await tester.pumpAndSettle();
+      expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+
+      panels.failures['Nagoya'] = const PanelSshException(
+        PanelSshIssue.authFailed,
+      );
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l.panelNeedsPairing), findsOneWidget);
+      expect(find.text(l.panelSshAuthFailed), findsOneWidget);
+      expect(find.text(l.panelNeedsPairingSsh), findsOneWidget);
+      expect(find.text(command), findsOneWidget);
+      expect(find.text(l.panelUnreachable), findsNothing);
+      expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+
+      await tester.tap(find.byTooltip(l.copy));
+      await tester.pumpAndSettle();
+
+      expect(copied(), command);
+    });
+
+    testWidgets('a direct server page turned away after it answered keeps '
+        'what it showed and asks for a new connection code, with nothing to '
+        'copy', (tester) async {
+      await pumpProfiles(tester);
+      final l = currentAppLocalizations;
+
+      await tester.tap(find.text('Osaka'));
+      await tester.pumpAndSettle();
+      expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+
+      panels.failures['Osaka'] = const PanelException(
+        status: 401,
+        code: 'unauthorized',
+      );
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l.panelNeedsPairing), findsOneWidget);
+      expect(find.text(l.panelUnauthorized), findsOneWidget);
+      expect(find.text(l.panelNeedsPairingDirect), findsOneWidget);
+      expect(find.textContaining('mintyx-deploy'), findsNothing);
+      expect(find.byTooltip(l.copy), findsNothing);
+      expect(find.text(l.panelUnreachable), findsNothing);
+      expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+    });
+  });
+
   group('all visitors', () {
     Finder onPage(Finder finder) => find.descendant(
       of: find.byType(PanelAllVisitorsView),
@@ -890,6 +1082,55 @@ void main() {
       expect(asked('Tokyo', 'visitors'), visitors + 1);
       expect(onPage(find.text('Bob')), findsOneWidget);
       expect(onPage(find.textContaining(l.panelUnreachable)), findsNothing);
+    });
+
+    testWidgets('names a server that needs pairing again as such, apart '
+        'from one that cannot be reached', (tester) async {
+      const kyoto = PanelServer(
+        id: 'kyoto',
+        name: 'Kyoto',
+        url: 'https://kyoto.example.com',
+        fingerprint: fakePanelCertificate,
+      );
+      store.secrets
+        ..remove(_osaka.id)
+        ..[kyoto.id] = fakePanelToken;
+      panels
+        ..visitorLists['Tokyo'] = const [PanelVisitor(id: 1, name: 'Alice')]
+        ..failures['Kyoto'] = const PanelException(
+          status: 401,
+          code: 'unauthorized',
+        )
+        ..failures['Frankfurt'] = _timeout;
+      await pumpProfiles(tester, servers: [..._servers, kyoto]);
+      final l = currentAppLocalizations;
+
+      await openAllVisitors(tester);
+      await tester.pumpAndSettle();
+
+      for (final server in ['Osaka', 'Kyoto']) {
+        expect(
+          find.descendant(
+            of: find.ancestor(
+              of: onPage(find.text(server)),
+              matching: find.byType(DecorationListItem),
+            ),
+            matching: find.text(l.panelNeedsPairing),
+          ),
+          findsOneWidget,
+          reason: server,
+        );
+      }
+      expect(onPage(find.text('Frankfurt')), findsOneWidget);
+      expect(
+        onPage(
+          find.text(
+            '${l.panelUnreachable} · ${userFacingErrorMessage(_timeout, l)}',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(onPage(find.text('Alice')), findsOneWidget);
     });
 
     testWidgets('a server the credential store would not open is not asked '

@@ -6,22 +6,37 @@ typedef BackupDelivery = Future<bool> Function(String archivePath);
 /// that downloads writes to [downloadPath], which is removed afterwards.
 typedef BackupFetch = Future<String?> Function(String downloadPath);
 
+typedef PanelPairingsOpener =
+    Future<List<PanelBackupEntry>> Function(BackupPassword password);
+
+/// Gives the opened pairings, an empty list to skip them, or null to back out.
+typedef PanelPairingsPrompt =
+    Future<List<PanelBackupEntry>?> Function(PanelPairingsOpener open);
+
 @Riverpod(keepAlive: true)
 class BackupAction extends _$BackupAction {
   @override
   void build() {}
 
-  Future<bool> backup(BackupDelivery deliver) {
+  Future<bool> backup(
+    BackupDelivery deliver, {
+    BackupPassword? pairingsPassword,
+  }) {
     return _withWorkDir((workDir) async {
-      return deliver(await _createArchive(workDir));
+      return deliver(await _createArchive(workDir, pairingsPassword));
     });
   }
 
-  Future<bool> restore(RestoreOption option, BackupFetch fetch) {
+  /// Null when the user backed out before anything was written.
+  Future<PanelRestoreReport?> restore(
+    RestoreOption option,
+    BackupFetch fetch, {
+    PanelPairingsPrompt? unlockPairings,
+  }) {
     return _withWorkDir((workDir) async {
       final archivePath = await fetch(join(workDir, 'download.zip'));
       if (archivePath == null) {
-        return false;
+        return null;
       }
       final stagingDirPath = join(workDir, 'staging');
       final MigrationData data;
@@ -32,17 +47,35 @@ class BackupAction extends _$BackupAction {
         ));
       } on BackupException catch (e) {
         throw MessageException(switch (e.failure) {
-          BackupFailure.invalid => currentAppLocalizations.invalidBackupFile,
+          BackupFailure.invalid || BackupFailure.wrongPassword =>
+            currentAppLocalizations.invalidBackupFile,
           BackupFailure.newerVersion =>
             currentAppLocalizations.backupFromNewerVersion,
         });
       }
+      final panels = ref.read(panelBackupProvider.notifier);
+      final contents = option == RestoreOption.all
+          ? await panels.read(stagingDirPath)
+          : PanelBackupContents.empty;
+      var entries = const <PanelBackupEntry>[];
+      if ((contents.sealed, unlockPairings) case (
+        final sealed?,
+        final unlock?,
+      )) {
+        final opened = await unlock(
+          (password) => openPanelPairings(sealed, password),
+        );
+        if (opened == null) {
+          return null;
+        }
+        entries = opened;
+      }
       await applyRestore(data, option, stagingDirPath: stagingDirPath);
-      return true;
+      return panels.restore(contents, entries);
     });
   }
 
-  Future<bool> _withWorkDir(Future<bool> Function(String workDir) run) async {
+  Future<T> _withWorkDir<T>(Future<T> Function(String workDir) run) async {
     final workDir = Directory(join(await appPath.tempPath, 'backup$uniqueId'));
     await workDir.create(recursive: true);
     try {
@@ -61,7 +94,10 @@ class BackupAction extends _$BackupAction {
     await Directory(join(homeDirPath, 'restore')).safeDelete(recursive: true);
   }
 
-  Future<String> _createArchive(String workDir) async {
+  Future<String> _createArchive(
+    String workDir,
+    BackupPassword? pairingsPassword,
+  ) async {
     final databaseSnapshotPath = join(workDir, backupDatabaseName);
     await database.customStatement('VACUUM INTO ?', [databaseSnapshotPath]);
     final (profileIds, scriptIds, providers, mitmModules) = await (
@@ -72,6 +108,9 @@ class BackupAction extends _$BackupAction {
     ).wait;
     final configMap = ref.read(configProvider).toJson();
     configMap['version'] = await preferences.getVersion();
+    final documents = await ref
+        .read(panelBackupProvider.notifier)
+        .documents(password: pairingsPassword);
     final archivePath = join(workDir, 'backup.zip');
     await backupTask((
       archivePath: archivePath,
@@ -84,6 +123,7 @@ class BackupAction extends _$BackupAction {
         providers: providers,
         mitmModules: mitmModules,
       ),
+      documents: documents,
     ));
     return archivePath;
   }

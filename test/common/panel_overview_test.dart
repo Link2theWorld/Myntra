@@ -1,3 +1,5 @@
+import 'package:fl_clash/common/panel.dart';
+import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/common/panel_overview.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -74,6 +76,37 @@ void main() {
       expect(_kinds(findings.issues), [PanelServerIssueKind.unreachable]);
       expect(findings.issues.single.error, error);
       expect(findings.warnings, isEmpty);
+    });
+
+    test('when its pairing is missing, turned away or no longer matches, as '
+        'needing pairing again in place of unreachable', () {
+      for (final error in <Object>[
+        const PanelTokenMissingException(),
+        const PanelException(status: 401),
+        const PanelSshException(PanelSshIssue.authFailed),
+        const PanelSshException(PanelSshIssue.hostKeyMismatch),
+        const PanelCertificateException(presented: 'new', pinned: 'old'),
+      ]) {
+        final findings = panelServerFindings(
+          error: error,
+          engine: const PanelEngine(),
+          host: _host(const [_diskFull, _memoryLow]),
+        );
+
+        expect(_kinds(findings.issues), [
+          PanelServerIssueKind.needsPairing,
+        ], reason: '$error');
+        expect(findings.issues.single.error, error);
+        expect(findings.warnings, isEmpty);
+      }
+      expect(
+        _kinds(
+          panelServerFindings(
+            error: const PanelSshException(PanelSshIssue.connection),
+          ).issues,
+        ),
+        [PanelServerIssueKind.unreachable],
+      );
     });
 
     test('when Xray is stopped, missing or keeps restarting', () {
