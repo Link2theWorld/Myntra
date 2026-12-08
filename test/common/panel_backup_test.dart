@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/backup.dart';
+import 'package:fl_clash/common/input_limits.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_backup.dart';
 import 'package:fl_clash/models/models.dart';
@@ -211,6 +212,29 @@ void main() {
     final contents = await read({panelServersEntryName: json.encode(listed)});
 
     expect(contents.servers, [_ssh]);
+    expect(contents.notices, {PanelRestoreNotice.unreadable});
+  });
+
+  test('leaves out a record whose group the app could not save', () async {
+    final flags = '\u{1F1EF}\u{1F1F5}' * TextInputLimits.groupName;
+    final listed = {
+      'format': 1,
+      'servers': [
+        for (final group in [
+          'Asia',
+          flags,
+          'a' * (TextInputLimits.groupName + 1),
+          '   ',
+          ' Asia',
+          'a${'\u0301' * 300}',
+        ])
+          _direct.copyWith(group: group).toJson(),
+      ],
+    };
+
+    final contents = await read({panelServersEntryName: json.encode(listed)});
+
+    expect(contents.servers.map((server) => server.group), ['Asia', flags]);
     expect(contents.notices, {PanelRestoreNotice.unreadable});
   });
 

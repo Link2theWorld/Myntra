@@ -39,6 +39,7 @@ final _ssh = PanelServer(
   sshUser: 'mintyx-link',
   sshHostKey: fakeSshHostKey,
   panelAddress: '127.0.0.1:8088',
+  group: 'Asia',
 );
 
 const _direct = PanelServer(
@@ -212,7 +213,7 @@ void main() {
   );
 
   group('an encrypted backup', () {
-    test('brings every server back working, pins and all', () async {
+    test('brings every server back working, pins and groups and all', () async {
       final archive = await backup(password: _password);
       await wipe();
       final target = buildContainer();
@@ -230,6 +231,7 @@ void main() {
       expect(report.needsPairing, isEmpty);
       expect(report.unreachable, isEmpty);
       expect(await serversOf(target), [_ssh, _direct]);
+      expect((await serversOf(target)).first.group, 'Asia');
       expect(store.secrets, {_ssh.id: _sshSecret, _direct.id: _directSecret});
       expect(panels.calls, ['status', 'status']);
     });
@@ -433,7 +435,8 @@ void main() {
   });
 
   group('an unencrypted backup', () {
-    test('restores servers that then need pairing again', () async {
+    test('restores servers in their groups that then need pairing '
+        'again', () async {
       final archive = await backup();
       await wipe();
       final target = buildContainer();
@@ -447,6 +450,7 @@ void main() {
           );
 
       expect(await serversOf(target), [_ssh, _direct]);
+      expect((await serversOf(target)).first.group, 'Asia');
       expect(store.secrets, isEmpty);
       expect(report!.needsPairing.map((item) => item.issue), [
         PanelPairingIssue.missing,
@@ -511,7 +515,7 @@ void main() {
 
     test('leaves the servers it already has as they are', () async {
       final container = buildContainer();
-      final mine = _ssh.copyWith(id: 'local1', name: 'Mine');
+      final mine = _ssh.copyWith(id: 'local1', name: 'Mine', group: 'Home');
       final localSecret = PanelSecrets(
         token: _otherToken,
         privateKey: fakeSshPrivateKey,

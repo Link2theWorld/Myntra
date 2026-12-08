@@ -5,10 +5,12 @@ import 'dart:math';
 import 'package:cryptography/cryptography.dart';
 import 'package:cryptography/dart.dart';
 import 'package:fl_clash/common/backup.dart';
+import 'package:fl_clash/common/input_limits.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_pairing_issue.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:path/path.dart';
 
 const panelServersEntryName = 'panel_servers.json';
@@ -406,7 +408,10 @@ PanelServer? _serverFrom(Object? json) {
 }
 
 bool _isSound(PanelServer server) {
-  if (server.id.isEmpty || server.id.length > 64 || server.name.length > 256) {
+  if (server.id.isEmpty ||
+      server.id.length > 64 ||
+      server.name.length > 256 ||
+      !_isSoundGroup(server.group)) {
     return false;
   }
   if (!server.isSsh) {
@@ -423,6 +428,13 @@ bool _isSound(PanelServer server) {
       PinnedHostKey.tryParse(server.sshHostKey) != null &&
       PanelAddress.tryParse(server.panelAddress) != null;
 }
+
+/// Trimmed and within the characters the group dialog counts; the length
+/// cap keeps one character from carrying a megabyte of marks.
+bool _isSoundGroup(String group) =>
+    group.length <= 256 &&
+    group.trim() == group &&
+    group.characters.length <= TextInputLimits.groupName;
 
 Object? _decodeJson(List<int> bytes) {
   try {

@@ -887,6 +887,32 @@ void main() {
 
       expect(copied(), command);
     });
+
+    testWidgets('a direct server page turned away after it answered keeps '
+        'what it showed and asks for a new connection code, with nothing to '
+        'copy', (tester) async {
+      await pumpProfiles(tester);
+      final l = currentAppLocalizations;
+
+      await tester.tap(find.text('Osaka'));
+      await tester.pumpAndSettle();
+      expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+
+      panels.failures['Osaka'] = const PanelException(
+        status: 401,
+        code: 'unauthorized',
+      );
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l.panelNeedsPairing), findsOneWidget);
+      expect(find.text(l.panelUnauthorized), findsOneWidget);
+      expect(find.text(l.panelNeedsPairingDirect), findsOneWidget);
+      expect(find.textContaining('mintyx-deploy'), findsNothing);
+      expect(find.byTooltip(l.copy), findsNothing);
+      expect(find.text(l.panelUnreachable), findsNothing);
+      expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+    });
   });
 
   group('all visitors', () {
@@ -1060,18 +1086,41 @@ void main() {
 
     testWidgets('names a server that needs pairing again as such, apart '
         'from one that cannot be reached', (tester) async {
-      store.secrets.remove(_osaka.id);
+      const kyoto = PanelServer(
+        id: 'kyoto',
+        name: 'Kyoto',
+        url: 'https://kyoto.example.com',
+        fingerprint: fakePanelCertificate,
+      );
+      store.secrets
+        ..remove(_osaka.id)
+        ..[kyoto.id] = fakePanelToken;
       panels
         ..visitorLists['Tokyo'] = const [PanelVisitor(id: 1, name: 'Alice')]
+        ..failures['Kyoto'] = const PanelException(
+          status: 401,
+          code: 'unauthorized',
+        )
         ..failures['Frankfurt'] = _timeout;
-      await pumpProfiles(tester);
+      await pumpProfiles(tester, servers: [..._servers, kyoto]);
       final l = currentAppLocalizations;
 
       await openAllVisitors(tester);
       await tester.pumpAndSettle();
 
-      expect(onPage(find.text('Osaka')), findsOneWidget);
-      expect(onPage(find.text(l.panelNeedsPairing)), findsOneWidget);
+      for (final server in ['Osaka', 'Kyoto']) {
+        expect(
+          find.descendant(
+            of: find.ancestor(
+              of: onPage(find.text(server)),
+              matching: find.byType(DecorationListItem),
+            ),
+            matching: find.text(l.panelNeedsPairing),
+          ),
+          findsOneWidget,
+          reason: server,
+        );
+      }
       expect(onPage(find.text('Frankfurt')), findsOneWidget);
       expect(
         onPage(
