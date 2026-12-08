@@ -4832,6 +4832,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String panelRestoreReplaced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count servers already on this computer had pairings that stopped working, so the ones in the backup replaced them.',
+      one:
+          '1 server already on this computer had a pairing that stopped working, so the one in the backup replaced it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String panelRestoreWorking(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

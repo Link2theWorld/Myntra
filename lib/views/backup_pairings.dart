@@ -266,6 +266,8 @@ String restoreSummary(
     if (report.added > 0) appLocalizations.panelRestoreAdded(report.added),
     if (report.refilled > 0)
       appLocalizations.panelRestoreRefilled(report.refilled),
+    if (report.replaced > 0)
+      appLocalizations.panelRestoreReplaced(report.replaced),
     if (report.working.isNotEmpty)
       appLocalizations.panelRestoreWorking(report.working.length),
     if (report.kept > 0) appLocalizations.panelRestoreKept(report.kept),

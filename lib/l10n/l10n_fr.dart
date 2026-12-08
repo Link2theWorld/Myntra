@@ -4889,6 +4889,19 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String panelRestoreReplaced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count serveurs déjà présents sur cet ordinateur avaient un jumelage qui ne fonctionnait plus, remplacé par celui de la sauvegarde.',
+      one:
+          '1 serveur déjà présent sur cet ordinateur avait un jumelage qui ne fonctionnait plus, remplacé par celui de la sauvegarde.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String panelRestoreWorking(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

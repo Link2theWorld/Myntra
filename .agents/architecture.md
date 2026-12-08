@@ -1959,17 +1959,23 @@ the format and every parameter, so an edited parameter fails like a wrong passwo
 `compute` (`derivePanelPairingsKey` asserts it is off the UI isolate), and a restore refuses parameters past 256 MiB,
 16 passes or 8 lanes before deriving anything. `BackupPassword` prints as redacted, and opening throws only
 message-free `BackupException`s. Restoring all data asks for the password before anything is written: a wrong one
-changes nothing, and skipping restores the list without secrets. `PanelBackup.restore` never removes or changes a
-server, nor a secret that still decodes. A server that matches a local one by id or endpoint (SSH host and port, or the
-panel URL) keeps its local record, and only when its stored secret is gone or undecodable does the sealed one for the
-same endpoint fill the gap. Every other server is added under its own id, or a new one when that is taken. A listed
-record is not authenticated, so whatever an earlier pairing left in the store under an added id is deleted before the
-sealed secret, if any, goes in; a store that will not delete it moves the server to a new id. The list is saved once,
-and every store change is put back when that save fails. Each added or refilled server is then checked with
-`GET api/status`, four at a time, and `panelPairingIssueOf` (`lib/common/panel_pairing_issue.dart`) sorts the failures
-into missing, rejected, and changed host key or certificate; the summary gives an SSH server the
-`mintyx-deploy myntra ... -no-client` command that pairs it again. A backup format above 1 leaves the servers out with a
-notice, and builds without a secret store skip them.
+changes nothing, and skipping restores the list without secrets. `PanelBackup.restore` never removes or changes a server
+this computer lists. A backup server that matches a local one by id or endpoint (SSH host and port, or the panel URL)
+keeps the local record, and the local secret stays unless the backup seals a different one for the same endpoint and
+either the local one is gone or undecodable, or the panel turns it away as missing or rejected and takes the sealed one
+instead; a sealed secret the panel refuses too is taken back out. Every other server is added under its own id, or a new
+one when that id is taken or not a valid id. A listed record is not authenticated, so whatever an earlier pairing left
+in the store under an added id is deleted, even when it still decodes, before the sealed secret, if any, goes in; a
+store that will not delete it moves the server to a new id. The list is saved once, and every store change is put back
+when that save fails. Each server added, refilled or holding a different sealed secret is then checked with
+`GET api/status`, four at a time. One that cannot be reached is checked once more after `panelRestoreRetryDelay`,
+because the check goes through the core's mixed port while the core runs and a restored port reaches the core only after
+the config debounce. `panelPairingIssueOf` (`lib/common/panel_pairing_issue.dart`) sorts the failures into missing,
+rejected, and changed host key or certificate, and the rest are unreachable; the summary gives an SSH server the
+`mintyx-deploy myntra ... -no-client` command that pairs it again. A matched server the backup offers nothing new for is
+not checked. Computers restored from one backup share its secrets, so pairing one of them again turns the others away
+until they pair again or restore a newer encrypted backup. A backup format above 1 leaves the servers out with a notice,
+and builds without a secret store skip them.
 
 ## Build System
 

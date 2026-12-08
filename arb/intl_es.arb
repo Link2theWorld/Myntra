@@ -1373,6 +1373,7 @@
   "panelNeedsPairingDirect": "Crea un código de conexión nuevo en el panel y vuelve a añadir el servidor.",
   "panelRestoreAdded": "{count, plural, =1{Se volvió a añadir 1 servidor.} other{Se volvieron a añadir {count} servidores.}}",
   "panelRestoreRefilled": "{count, plural, =1{1 servidor que ya estaba en este ordenador recuperó su emparejamiento perdido.} other{{count} servidores que ya estaban en este ordenador recuperaron su emparejamiento perdido.}}",
+  "panelRestoreReplaced": "{count, plural, =1{1 servidor que ya estaba en este ordenador tenía un emparejamiento que dejó de funcionar y se sustituyó por el de la copia de seguridad.} other{{count} servidores que ya estaban en este ordenador tenían un emparejamiento que dejó de funcionar y se sustituyó por el de la copia de seguridad.}}",
   "panelRestoreWorking": "{count, plural, =1{1 de ellos funciona.} other{{count} de ellos funcionan.}}",
   "panelRestoreKept": "{count, plural, =1{1 servidor ya estaba en este ordenador y se dejó como estaba.} other{{count} servidores ya estaban en este ordenador y se dejaron como estaban.}}",
   "panelRestoreNewer": "Los servidores de esta copia de seguridad proceden de una versión más reciente de Myntra y no se restauraron. Actualiza Myntra y vuelve a restaurar.",

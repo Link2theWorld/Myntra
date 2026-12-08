@@ -4515,6 +4515,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String panelRestoreReplaced(int count) {
+    return '这台电脑上已有的 $count 台服务器原来的配对已经不能用了，已换成备份里的。';
+  }
+
+  @override
   String panelRestoreWorking(int count) {
     return '其中 $count 台可以连接。';
   }

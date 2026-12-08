@@ -57,6 +57,13 @@ const _direct = PanelServer(
   fingerprint: fakePanelCertificate,
 );
 
+const _osaka = PanelServer(
+  id: 'osaka',
+  name: 'Osaka',
+  url: 'https://osaka.example.com',
+  fingerprint: fakePanelCertificate,
+);
+
 final _secret = const PanelSecrets(token: fakePanelToken).encode();
 
 const _dav = DAVProps(
@@ -563,6 +570,7 @@ void main() {
       final report = PanelRestoreReport(
         added: 3,
         refilled: 1,
+        replaced: 1,
         kept: 1,
         working: [_direct.copyWith(id: 'nara', name: 'Nara')],
         needsPairing: [
@@ -580,6 +588,7 @@ void main() {
           [
             '3 servers were added back.',
             '1 server already on this computer got its missing pairing back.',
+            l.panelRestoreReplaced(1),
             '1 of them works.',
             '1 server was already on this computer and was left as it was.',
             l.panelRestoreUnreadable,
@@ -740,11 +749,17 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    /// Leaves this computer with only [_osaka] and a leftover under [server].
     Future<void> forget(WidgetTester tester, PanelServer server) async {
-      await tester.runAsync(
-        () => container.read(panelServersProvider.notifier).remove(server.id),
-      );
-      store.secrets.clear();
+      final servers = container.read(panelServersProvider.notifier);
+      await tester.runAsync(() async {
+        await servers.remove(server.id);
+        await servers.put(_osaka);
+      });
+      store.secrets
+        ..clear()
+        ..[_osaka.id] = _secret
+        ..[server.id] = 'stale';
     }
 
     Future<void> restoreWithPassword(WidgetTester tester, Finder button) async {
@@ -758,11 +773,15 @@ void main() {
         matching: find.widgetWithText(TextButton, l.restore),
       );
 
+      final servers = container.read(panelServersProvider);
+      final secrets = Map.of(store.secrets);
+
       await tester.enterText(find.byType(SecretTextFormField), 'wrong horse');
       await tester.tap(unlock);
       await waitFor(tester, find.text(l.backupPasswordWrong));
-      expect(container.read(panelServersProvider), isEmpty);
-      expect(store.secrets, isEmpty);
+      expect(container.read(panelServersProvider), servers);
+      expect(await tester.runAsync(preferences.getPanelServers), servers);
+      expect(store.secrets, secrets);
 
       await tester.enterText(find.byType(SecretTextFormField), _password);
       await tester.tap(unlock);
@@ -789,8 +808,8 @@ void main() {
           const PanelRestoreReport(added: 1, working: [_direct]),
         ),
       );
-      expect(container.read(panelServersProvider), [_direct]);
-      expect(store.secrets, {_direct.id: _secret});
+      expect(container.read(panelServersProvider), [_osaka, _direct]);
+      expect(store.secrets, {_osaka.id: _secret, _direct.id: _secret});
     });
 
     testWidgets('a WebDAV backup brings them back the same way', (
@@ -819,8 +838,8 @@ void main() {
           const PanelRestoreReport(added: 1, working: [_direct]),
         ),
       );
-      expect(container.read(panelServersProvider), [_direct]);
-      expect(store.secrets, {_direct.id: _secret});
+      expect(container.read(panelServersProvider), [_osaka, _direct]);
+      expect(store.secrets, {_osaka.id: _secret, _direct.id: _secret});
     });
 
     for (final (reason, secrets) in [

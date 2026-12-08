@@ -61,10 +61,19 @@ final _directSecret = const PanelSecrets(token: fakePanelToken).encode();
 Profile _profile(int id, String label) =>
     Profile(id: id, label: label, autoUpdateDuration: Duration.zero);
 
+/// Refuses to delete [account], or any account when it is null.
 class _StuckStore extends FakeSecretStore {
+  _StuckStore([this.account]);
+
+  final String? account;
+
   @override
-  Future<void> delete(String account) async =>
+  Future<void> delete(String account) async {
+    if (this.account == null || this.account == account) {
       throw const SecretStoreException('delete', 1);
+    }
+    await super.delete(account);
+  }
 }
 
 class _Gate {
@@ -90,6 +99,18 @@ class _CountingApi extends Fake implements PanelApi {
       totalDown: 0,
     );
   }
+
+  @override
+  void close() {}
+}
+
+class _FailingApi extends Fake implements PanelApi {
+  _FailingApi(this._failure);
+
+  final Exception _failure;
+
+  @override
+  Future<PanelStatus> status() async => throw _failure;
 
   @override
   void close() {}
@@ -128,10 +149,14 @@ void main() {
     kept.deleteSync(recursive: true);
   });
 
-  ProviderContainer buildContainer({List<Override>? overrides}) {
+  ProviderContainer buildContainer({
+    List<Override>? overrides,
+    Duration retryDelay = Duration.zero,
+  }) {
     final container = ProviderContainer(
       overrides: [
         panelPairingsKdfProvider.overrideWithValue(_cheap),
+        panelRestoreRetryDelayProvider.overrideWithValue(retryDelay),
         ...(overrides ?? panels.overrides(store)),
       ],
     )..listen(configProvider, (_, _) {});
@@ -217,6 +242,10 @@ void main() {
       await wipe();
       await testDatabase.delete(testDatabase.profiles).go();
       final target = buildContainer();
+      final mine = _sshAt('local1', '198.51.100.9');
+      await pair(target, {mine: _sshSecret});
+      store.secrets[_direct.id] = 'stale';
+      final before = Map.of(store.secrets);
       final action = target.read(backupActionProvider.notifier);
 
       final cancelled = await action.restore(
@@ -232,8 +261,9 @@ void main() {
       );
 
       expect(cancelled, isNull);
-      expect(store.secrets, isEmpty);
-      expect(await serversOf(target), isEmpty);
+      expect(store.secrets, before);
+      expect(await serversOf(target), [mine]);
+      expect(await preferences.getPanelServers(), [mine]);
       expect(await testDatabase.profilesDao.query().get(), isEmpty);
 
       var tries = 0;
@@ -255,6 +285,12 @@ void main() {
 
       expect(tries, 2);
       expect(report!.working, [_ssh, _direct]);
+      expect(await serversOf(target), [mine, _ssh, _direct]);
+      expect(store.secrets, {
+        mine.id: _sshSecret,
+        _ssh.id: _sshSecret,
+        _direct.id: _directSecret,
+      });
       expect(await testDatabase.profilesDao.query().get(), hasLength(1));
     });
 
@@ -456,6 +492,18 @@ void main() {
     PanelBackupContents contentsOf(List<PanelServer> servers) =>
         PanelBackupContents(servers: servers);
 
+    List<Override> answering(
+      Exception? Function(PanelServer server, PanelSecrets secrets) failure,
+    ) => [
+      secretStoreProvider.overrideWithValue(store),
+      panelApiFactoryProvider.overrideWithValue(
+        (server, secrets) => switch (failure(server, secrets)) {
+          final failure? => _FailingApi(failure),
+          null => panels.create(server, secrets),
+        },
+      ),
+    ];
+
     List<PanelBackupEntry> entriesOf(Map<PanelServer, String> secrets) => [
       for (final MapEntry(key: server, value: secret) in secrets.entries)
         PanelBackupEntry(server: server, secret: secret),
@@ -464,7 +512,10 @@ void main() {
     test('leaves the servers it already has as they are', () async {
       final container = buildContainer();
       final mine = _ssh.copyWith(id: 'local1', name: 'Mine');
-      final localSecret = const PanelSecrets(token: _otherToken).encode();
+      final localSecret = PanelSecrets(
+        token: _otherToken,
+        privateKey: fakeSshPrivateKey,
+      ).encode();
       await pair(container, {mine: localSecret, _direct: localSecret});
       final third = _sshAt('1700000000000002abcdefgh', '198.51.100.9');
 
@@ -480,13 +531,72 @@ void main() {
           );
 
       expect(report.kept, 2);
+      expect(report.replaced, 0);
       expect(report.working, [third]);
+      expect(report.needsPairing, isEmpty);
       expect(await serversOf(container), [mine, _direct, third]);
       expect(store.secrets, {
         'local1': localSecret,
         _direct.id: localSecret,
         third.id: _sshSecret,
       });
+    });
+
+    test('swaps a turned-away pairing only for one the panel takes', () async {
+      final container = buildContainer(
+        overrides: answering(
+          (_, secrets) => secrets.token == _otherToken
+              ? const PanelException(status: 401)
+              : null,
+        ),
+      );
+      final mine = _ssh.copyWith(id: 'local1', name: 'Mine');
+      final repinned = _sshAt(
+        'local2',
+        '198.51.100.9',
+      ).copyWith(sshHostKey: fakeEd25519Key().publicKeyAuthorized);
+      final revoked = PanelSecrets(
+        token: _otherToken,
+        privateKey: fakeSshPrivateKey,
+      ).encode();
+      final revokedDirect = const PanelSecrets(token: _otherToken).encode();
+      final unpinned = PanelSecrets(
+        token: fakePanelToken,
+        privateKey: fakeSshOtherPrivateKey,
+      ).encode();
+      await pair(container, {
+        mine: revoked,
+        _direct: revokedDirect,
+        repinned: unpinned,
+      });
+      panels.failures[_direct.name] = const PanelException(status: 401);
+      final sealedPin = repinned.copyWith(sshHostKey: fakeSshHostKey);
+
+      final report = await container
+          .read(panelBackupProvider.notifier)
+          .restore(
+            contentsOf([_ssh, _direct, sealedPin]),
+            entriesOf({
+              _ssh: _sshSecret,
+              _direct: _directSecret,
+              sealedPin: _sshSecret,
+            }),
+          );
+
+      expect(report.replaced, 1);
+      expect(report.kept, 2);
+      expect(report.working, [mine]);
+      expect(report.needsPairing, [
+        (server: _direct, issue: PanelPairingIssue.rejected),
+        (server: repinned, issue: PanelPairingIssue.hostKeyChanged),
+      ]);
+      expect(await serversOf(container), [mine, _direct, repinned]);
+      expect(store.secrets, {
+        mine.id: _sshSecret,
+        _direct.id: revokedDirect,
+        repinned.id: unpinned,
+      });
+      expect(panels.apis.where((api) => api.server == repinned), hasLength(1));
     });
 
     test('fills in the secrets the servers here have lost', () async {
@@ -666,6 +776,84 @@ void main() {
       ]);
       expect(report.unreachable, [down]);
       expect(report.working, isEmpty);
+    });
+
+    test('checks once more a server it could not reach', () async {
+      var refusals = 1;
+      const delay = Duration(milliseconds: 200);
+      final container = buildContainer(
+        retryDelay: delay,
+        overrides: answering(
+          (server, _) => server.name == _ssh.name && refusals-- > 0
+              ? const SocketException('refused')
+              : null,
+        ),
+      );
+      final down = _sshAt('1700000000000003abcdefgh', '198.51.100.10');
+      panels.failures[down.name] = const SocketException('refused');
+      final clock = Stopwatch()..start();
+
+      final report = await container
+          .read(panelBackupProvider.notifier)
+          .restore(
+            contentsOf([_ssh, down]),
+            entriesOf({_ssh: _sshSecret, down: _sshSecret}),
+          );
+
+      expect(clock.elapsed, greaterThanOrEqualTo(delay));
+      expect(report.working, [_ssh]);
+      expect(report.unreachable, [down]);
+      expect(panels.apis.where((api) => api.server == down), hasLength(2));
+    });
+
+    test('a store that takes no secret leaves servers to pair', () async {
+      final container = buildContainer();
+      final mine = _sshAt('local1', '198.51.100.9');
+      await pair(container, {mine: null});
+      store.failWrites = true;
+
+      final report = await container
+          .read(panelBackupProvider.notifier)
+          .restore(
+            contentsOf([mine, _direct]),
+            entriesOf({mine: _sshSecret, _direct: _directSecret}),
+          );
+
+      expect(report.added, 1);
+      expect(report.refilled, 0);
+      expect(report.kept, 1);
+      expect(report.working, isEmpty);
+      expect(report.needsPairing, [
+        (server: _direct, issue: PanelPairingIssue.missing),
+        (server: mine, issue: PanelPairingIssue.missing),
+      ]);
+      expect(await serversOf(container), [mine, _direct]);
+      expect(store.secrets, isEmpty);
+    });
+
+    test('puts back the rest when one secret cannot be put back', () async {
+      final refusing = await mockRefusingPreferences();
+      final stuck = _StuckStore('local1');
+      final container = buildContainer(overrides: panels.overrides(stuck));
+      final mine = _sshAt('local1', '198.51.100.9');
+      await container.read(panelServersProvider.notifier).addAll([mine]);
+      stuck.secrets[_ssh.id] = 'stale';
+      refusing.refuse = true;
+
+      final report = await container
+          .read(panelBackupProvider.notifier)
+          .restore(
+            contentsOf([mine, _ssh, _direct]),
+            entriesOf({
+              mine: _sshSecret,
+              _ssh: _sshSecret,
+              _direct: _directSecret,
+            }),
+          );
+
+      expect(report.notices, {PanelRestoreNotice.saveFailed});
+      expect(stuck.secrets, {mine.id: _sshSecret, _ssh.id: 'stale'});
+      expect(await serversOf(container), [mine]);
     });
 
     test('checks at most four servers at a time', () async {

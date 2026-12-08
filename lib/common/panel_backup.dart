@@ -116,6 +116,7 @@ final class PanelRestoreReport {
   const PanelRestoreReport({
     this.added = 0,
     this.refilled = 0,
+    this.replaced = 0,
     this.kept = 0,
     this.working = const [],
     this.needsPairing = const [],
@@ -127,6 +128,7 @@ final class PanelRestoreReport {
 
   final int added;
   final int refilled;
+  final int replaced;
   final int kept;
   final List<PanelServer> working;
   final List<PanelNeedsPairing> needsPairing;

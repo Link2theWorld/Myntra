@@ -4842,6 +4842,23 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String panelRestoreReplaced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Для $count сервера, которые уже были на этом компьютере, переставшее работать сопряжение заменено сопряжением из резервной копии.',
+      many:
+          'Для $count серверов, которые уже были на этом компьютере, переставшее работать сопряжение заменено сопряжением из резервной копии.',
+      few:
+          'Для $count серверов, которые уже были на этом компьютере, переставшее работать сопряжение заменено сопряжением из резервной копии.',
+      one:
+          'Для $count сервера, который уже был на этом компьютере, переставшее работать сопряжение заменено сопряжением из резервной копии.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String panelRestoreWorking(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

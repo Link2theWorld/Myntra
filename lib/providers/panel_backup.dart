@@ -19,8 +19,13 @@ final _serverId = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
 @Riverpod(keepAlive: true)
 PanelPairingsKdf panelPairingsKdf(Ref ref) => PanelPairingsKdf.standard;
 
-/// Backs up and restores paired servers. A restore changes no server here,
-/// and of their secrets only fills in one that is gone or undecodable.
+/// Panel checks go through the core's mixed port while it runs, and a restored
+/// port takes effect only after `SetupAction.updateConfigDebounce`.
+@Riverpod(keepAlive: true)
+Duration panelRestoreRetryDelay(Ref ref) => const Duration(seconds: 3);
+
+/// Backs up and restores paired servers. A restore changes no server here, and
+/// sets a server's secret only where the stored one is gone or turned away.
 @Riverpod(keepAlive: true)
 class PanelBackup extends _$PanelBackup {
   @override
@@ -105,35 +110,38 @@ class PanelBackup extends _$PanelBackup {
         ),
       );
     }
-    final changes = _SecretChanges(store);
-    final refilled = <PanelServer>[];
+    final checks = _Checks(_SecretChanges(store));
     for (final offer in offers.values) {
-      if (await changes.fill(offer.server, offer.secret!)) {
-        refilled.add(offer.server);
+      final secret = offer.secret!;
+      switch (await checks.changes.offer(offer.server, secret)) {
+        case _Offer.filled:
+          checks.refilled.add(offer.server);
+        case _Offer.failed:
+          checks.unfilled.add(offer.server);
+        case _Offer.differs:
+          checks.contested[offer.server] = secret;
+        case _Offer.same:
+          break;
       }
     }
-    final added = <PanelServer>[];
     for (final addition in additions) {
-      added.add(await changes.place(addition.server, addition.secret, usedIds));
+      checks.added.add(
+        await checks.changes.place(addition.server, addition.secret, usedIds),
+      );
     }
-    if (added.isNotEmpty) {
+    if (checks.added.isNotEmpty) {
       try {
-        await notifier.addAll(added);
+        await notifier.addAll(checks.added);
       } catch (e) {
         _warn('panel restore not saved', e);
-        await changes.undo();
+        await checks.changes.undo();
         return PanelRestoreReport(
           kept: matched.length,
           notices: {...contents.notices, PanelRestoreNotice.saveFailed},
         );
       }
     }
-    return _recheck(
-      added: added,
-      refilled: refilled,
-      kept: matched.length - refilled.length,
-      notices: contents.notices,
-    );
+    return _recheck(checks, matched: matched.length, notices: contents.notices);
   }
 
   /// A sealed record is authenticated, so it wins over the listed one.
@@ -160,31 +168,33 @@ class PanelBackup extends _$PanelBackup {
     return candidates;
   }
 
-  Future<PanelRestoreReport> _recheck({
-    required List<PanelServer> added,
-    required List<PanelServer> refilled,
-    required int kept,
+  Future<PanelRestoreReport> _recheck(
+    _Checks checks, {
+    required int matched,
     required Set<PanelRestoreNotice> notices,
   }) async {
-    final servers = [...refilled, ...added];
-    for (final server in servers) {
-      ref
-        ..invalidate(panelApiProvider(server.id))
-        ..invalidate(panelOverviewProvider(server.id))
-        ..invalidate(panelLineListProvider(server.id))
-        ..invalidate(panelVisitorsProvider(server.id));
-    }
-    final pool = TaskPool(_recheckConcurrency);
-    final failures = await Future.wait([
-      for (final server in servers) pool.run(() => _check(server.id)),
-    ]);
+    final servers = [
+      ...checks.refilled,
+      ...checks.added,
+      ...checks.unfilled,
+      ...checks.contested.keys,
+    ];
+    final failures = await _checkReachable(servers);
+    final replaced = await _replaceTurnedAway(checks, {
+      for (final (index, server) in servers.indexed)
+        if (checks.contested.containsKey(server) &&
+            _sealedMayHelp(failures[index]))
+          server,
+    });
     final working = <PanelServer>[];
     final needsPairing = <PanelNeedsPairing>[];
     final unreachable = <PanelServer>[];
-    for (final (index, failure) in failures.indexed) {
-      final server = servers[index];
+    for (final (index, server) in servers.indexed) {
+      final failure = replaced.contains(server) ? null : failures[index];
       if (failure == null) {
-        working.add(server);
+        if (replaced.contains(server) || !checks.isLocal(server)) {
+          working.add(server);
+        }
       } else if (panelPairingIssueOf(failure) case final issue?) {
         needsPairing.add((server: server, issue: issue));
       } else {
@@ -192,14 +202,74 @@ class PanelBackup extends _$PanelBackup {
       }
     }
     return PanelRestoreReport(
-      added: added.length,
-      refilled: refilled.length,
-      kept: kept,
+      added: checks.added.length,
+      refilled: checks.refilled.length,
+      replaced: replaced.length,
+      kept: matched - checks.refilled.length - replaced.length,
       working: working,
       needsPairing: needsPairing,
       unreachable: unreachable,
       notices: notices,
     );
+  }
+
+  /// A server that could not be reached is tried once more, since the first
+  /// check can run before the core takes the restored settings.
+  Future<List<Object?>> _checkReachable(List<PanelServer> servers) async {
+    final clock = Stopwatch()..start();
+    final failures = await _checkAll(servers);
+    final again = [
+      for (final (index, failure) in failures.indexed)
+        if (failure != null && panelPairingIssueOf(failure) == null) index,
+    ];
+    if (again.isEmpty) {
+      return failures;
+    }
+    final wait = ref.read(panelRestoreRetryDelayProvider) - clock.elapsed;
+    if (wait > Duration.zero) {
+      await Future<void>.delayed(wait);
+    }
+    final retried = await _checkAll([for (final i in again) servers[i]]);
+    for (final (index, failure) in retried.indexed) {
+      failures[again[index]] = failure;
+    }
+    return failures;
+  }
+
+  Future<Set<PanelServer>> _replaceTurnedAway(
+    _Checks checks,
+    Set<PanelServer> turnedAway,
+  ) async {
+    final tried = <PanelServer>[];
+    for (final server in turnedAway) {
+      if (await checks.changes.replace(server, checks.contested[server]!)) {
+        tried.add(server);
+      }
+    }
+    final failures = await _checkAll(tried);
+    final refused = [
+      for (final (index, server) in tried.indexed)
+        if (failures[index] != null) server,
+    ];
+    await checks.changes.undo([for (final server in refused) server.id]);
+    refused.forEach(_forget);
+    return {...tried}..removeAll(refused);
+  }
+
+  Future<List<Object?>> _checkAll(List<PanelServer> servers) {
+    servers.forEach(_forget);
+    final pool = TaskPool(_recheckConcurrency);
+    return Future.wait([
+      for (final server in servers) pool.run(() => _check(server.id)),
+    ]);
+  }
+
+  void _forget(PanelServer server) {
+    ref
+      ..invalidate(panelApiProvider(server.id))
+      ..invalidate(panelOverviewProvider(server.id))
+      ..invalidate(panelLineListProvider(server.id))
+      ..invalidate(panelVisitorsProvider(server.id));
   }
 
   Future<Object?> _check(String id) async {
@@ -217,6 +287,13 @@ class PanelBackup extends _$PanelBackup {
   }
 }
 
+bool _sealedMayHelp(Object? failure) =>
+    failure != null &&
+    switch (panelPairingIssueOf(failure)) {
+      PanelPairingIssue.missing || PanelPairingIssue.rejected => true,
+      PanelPairingIssue.hostKeyChanged || null => false,
+    };
+
 final class _Candidate {
   const _Candidate(this.server, this.secret);
 
@@ -227,21 +304,44 @@ final class _Candidate {
   String toString() => '_Candidate(${server.id})';
 }
 
+final class _Checks {
+  _Checks(this.changes);
+
+  final _SecretChanges changes;
+  final added = <PanelServer>[];
+  final refilled = <PanelServer>[];
+  final unfilled = <PanelServer>[];
+  final contested = <PanelServer, String>{};
+
+  bool isLocal(PanelServer server) =>
+      unfilled.contains(server) || contested.containsKey(server);
+}
+
+enum _Offer { same, differs, filled, failed }
+
 final class _SecretChanges {
   _SecretChanges(this._store);
 
   final SecretStore _store;
   final _previous = <String, String?>{};
 
-  /// True once [secret] stands in for a stored one gone or undecodable.
-  Future<bool> fill(PanelServer server, String secret) async {
+  Future<_Offer> offer(PanelServer server, String secret) async {
     try {
       final previous = await _store.read(server.id);
       if (PanelSecrets.decode(previous) != null) {
-        return false;
+        return previous == secret ? _Offer.same : _Offer.differs;
       }
-      _previous[server.id] = previous;
-      await _store.write(server.id, secret);
+      await _write(server.id, secret, previous);
+      return _Offer.filled;
+    } on Exception catch (e) {
+      _warn('panel restore secret not stored', e);
+      return _Offer.failed;
+    }
+  }
+
+  Future<bool> replace(PanelServer server, String secret) async {
+    try {
+      await _write(server.id, secret, await _store.read(server.id));
       return true;
     } on Exception catch (e) {
       _warn('panel restore secret not stored', e);
@@ -262,11 +362,11 @@ final class _SecretChanges {
       if (previous != null) {
         await _store.delete(server.id);
       }
-      _previous[server.id] = previous;
+      _previous.putIfAbsent(server.id, () => previous);
     } on Exception catch (e) {
       _warn('panel restore old secret not cleared', e);
       placed = server.copyWith(id: _freshId(usedIds));
-      _previous[placed.id] = null;
+      _previous.putIfAbsent(placed.id, () => null);
     }
     if (secret != null) {
       try {
@@ -278,8 +378,17 @@ final class _SecretChanges {
     return placed;
   }
 
-  Future<void> undo() async {
-    for (final MapEntry(key: id, value: previous) in _previous.entries) {
+  Future<void> _write(String id, String secret, String? previous) async {
+    _previous.putIfAbsent(id, () => previous);
+    await _store.write(id, secret);
+  }
+
+  Future<void> undo([Iterable<String>? ids]) async {
+    for (final id in [...ids ?? _previous.keys]) {
+      if (!_previous.containsKey(id)) {
+        continue;
+      }
+      final previous = _previous.remove(id);
       try {
         if (previous == null) {
           await _store.delete(id);

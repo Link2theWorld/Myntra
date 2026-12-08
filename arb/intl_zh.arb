@@ -1373,6 +1373,7 @@
   "panelNeedsPairingDirect": "在面板里生成新的连接码，然后重新添加这台服务器。",
   "panelRestoreAdded": "加回了 {count} 台服务器。",
   "panelRestoreRefilled": "这台电脑上已有的 {count} 台服务器缺少配对，已从备份补上。",
+  "panelRestoreReplaced": "这台电脑上已有的 {count} 台服务器原来的配对已经不能用了，已换成备份里的。",
   "panelRestoreWorking": "其中 {count} 台可以连接。",
   "panelRestoreKept": "{count} 台服务器这台电脑上已经有了，保持原样。",
   "panelRestoreNewer": "这份备份里的服务器来自更高版本的 Myntra，这次没有恢复。请先更新 Myntra，再恢复一次。",

@@ -1691,6 +1691,14 @@
       }
     }
   },
+  "panelRestoreReplaced": "{count, plural, =1{1 server already on this computer had a pairing that stopped working, so the one in the backup replaced it.} other{{count} servers already on this computer had pairings that stopped working, so the ones in the backup replaced them.}}",
+  "@panelRestoreReplaced": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "panelRestoreWorking": "{count, plural, =1{1 of them works.} other{{count} of them work.}}",
   "@panelRestoreWorking": {
     "placeholders": {
