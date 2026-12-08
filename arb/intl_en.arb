@@ -1651,6 +1651,22 @@
     }
   },
   "trust": "Trust",
+  "panelReplaceCertificate": "Replace the certificate?",
+  "panelReplaceCertificateDesc": "The panel “{name}” was added with another certificate. Replace it only if you changed the panel's certificate yourself. Otherwise someone may be trying to intercept the connection.\n\nNow: {current}\nNew: {next}",
+  "@panelReplaceCertificateDesc": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "panelSystemTrust": "any certificate the system trusts",
   "panelLinkNotPanel": "Not a Mintyx panel connection code",
   "panelLinkInvalidUrl": "Enter the panel's http:// or https:// address",
   "panelLinkInvalidToken": "The API token starts with mtx_",

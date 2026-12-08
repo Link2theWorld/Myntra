@@ -1,4 +1,5 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/views/profiles/add_panel_server.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -217,6 +218,48 @@ void main() {
       fakePanelCertificate,
     );
     expect(store.secrets.values, [fakePanelToken]);
+  });
+
+  testWidgets('a code for an added panel with another certificate shows both '
+      'before replacing it', (tester) async {
+    const ownToken = 'mtx_U2Vjb25kVG9rZW5Gb3JUaGVTYW1lUGFuZWxfX18';
+    final container = await open(tester);
+    final servers = container.read(panelServersProvider.notifier);
+    await servers.ensureLoaded();
+    final added = PanelServer(
+      id: 'tokyo',
+      name: 'Home',
+      url: _url,
+      fingerprint: 'a' * 64,
+    );
+    await servers.putPaired(added);
+    await store.write(added.id, ownToken);
+    await enter(tester, 1, _code);
+
+    await add(tester, settle: false);
+
+    final l = currentAppLocalizations;
+    expect(find.text(l.panelReplaceCertificate), findsOneWidget);
+    expect(find.textContaining('“Home”'), findsOneWidget);
+    expect(find.textContaining('Now: AA:AA:AA'), findsOneWidget);
+    expect(find.textContaining('New: 95:3B:97:FE'), findsOneWidget);
+    await tester.tap(find.text(l.cancel));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AddPanelServerForm), findsOneWidget);
+    expect(container.read(panelServersProvider), [added]);
+    expect(store.secrets, {'tokyo': ownToken});
+
+    await add(tester, settle: false);
+    await tester.tap(find.text(l.replace));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AddPanelServerForm), findsNothing);
+    expect(
+      container.read(panelServersProvider).single.fingerprint,
+      fakePanelCertificate,
+    );
+    expect(store.secrets, {'tokyo': fakePanelToken});
   });
 
   testWidgets('a panel link opens the sheet filled in, adding nothing yet', (

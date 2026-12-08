@@ -2,6 +2,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -147,6 +148,26 @@ class _AddPanelServerFormState extends ConsumerState<AddPanelServerForm> {
     return trusted == true;
   }
 
+  Future<bool> _replace(PanelServer server, String fingerprint) async {
+    final appLocalizations = currentAppLocalizations;
+    String shown(String pin) => pin.isEmpty
+        ? appLocalizations.panelSystemTrust
+        : formatFingerprint(pin);
+    final replaced = await dialogs.showMessage(
+      title: appLocalizations.panelReplaceCertificate,
+      message: TextSpan(
+        text: appLocalizations.panelReplaceCertificateDesc(
+          server.name,
+          shown(server.fingerprint),
+          shown(fingerprint),
+        ),
+      ),
+      confirmText: appLocalizations.replace,
+      destructive: true,
+    );
+    return replaced == true;
+  }
+
   Future<void> _submit() async {
     final appLocalizations = context.appLocalizations;
     final PanelPairing pairing;
@@ -172,6 +193,7 @@ class _AddPanelServerFormState extends ConsumerState<AddPanelServerForm> {
             pairing,
             trustCertificate: (fingerprint) =>
                 _trust(Uri.parse(pairing.url).host, fingerprint),
+            replaceCertificate: _replace,
           );
       if (!mounted) {
         return;

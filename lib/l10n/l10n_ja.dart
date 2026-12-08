@@ -4511,6 +4511,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get trust => '信頼する';
 
   @override
+  String get panelReplaceCertificate => '証明書を置き換えますか？';
+
+  @override
+  String panelReplaceCertificateDesc(String name, String current, String next) {
+    return 'パネル「$name」は別の証明書で追加されています。パネルの証明書を自分で変更した場合にのみ置き換えてください。そうでない場合は、誰かが通信を傍受しようとしている可能性があります。\n\n現在：$current\n新しい証明書：$next';
+  }
+
+  @override
+  String get panelSystemTrust => 'システムが信頼する任意の証明書';
+
+  @override
   String get panelLinkNotPanel => 'Mintyx パネルの接続コードではありません';
 
   @override

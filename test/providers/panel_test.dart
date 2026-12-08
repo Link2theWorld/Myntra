@@ -208,11 +208,62 @@ void main() {
     final second = await actions.pair(
       _pairing(token: _otherToken, fingerprint: _presented),
       trustCertificate: (_) async => true,
+      replaceCertificate: (_, _) => fail('the same certificate asks nothing'),
     );
 
     expect(second!.id, first!.id);
     expect(store.secrets, {first.id: _otherToken});
     expect(container.read(panelServersProvider), hasLength(1));
+  });
+
+  test('a link with another certificate for an added address changes '
+      'nothing until the user replaces it', () async {
+    final container = buildContainer();
+    final servers = container.read(panelServersProvider.notifier);
+    await servers.ensureLoaded();
+    final added = PanelServer(
+      id: 'tokyo',
+      name: 'Home',
+      url: _pairing().url,
+      fingerprint: 'a' * 64,
+    );
+    await servers.putPaired(added);
+    await store.write(added.id, _otherToken);
+    final actions = container.read(panelActionsProvider.notifier);
+    final asked = <(String, String, String)>[];
+    Future<bool> answer(PanelServer server, String fingerprint, bool replace) {
+      asked.add((server.id, server.fingerprint, fingerprint));
+      return Future.value(replace);
+    }
+
+    final kept = await actions.pair(
+      _pairing(fingerprint: _presented),
+      trustCertificate: (_) => fail('a pinned link asks nothing'),
+      replaceCertificate: (server, pin) => answer(server, pin, false),
+    );
+    final unasked = await actions.pair(
+      _pairing(fingerprint: _presented),
+      trustCertificate: (_) => fail('a pinned link asks nothing'),
+    );
+
+    expect(kept, isNull);
+    expect(unasked, isNull);
+    expect(asked, [('tokyo', 'a' * 64, _presented)]);
+    expect(store.secrets, {'tokyo': _otherToken});
+    expect(container.read(panelServersProvider), [added]);
+    expect(await preferences.getPanelServers(), [added]);
+
+    final replaced = await actions.pair(
+      _pairing(),
+      trustCertificate: (_) async => true,
+      replaceCertificate: (server, pin) => answer(server, pin, true),
+    );
+
+    expect(asked, hasLength(2));
+    expect(asked.last, ('tokyo', 'a' * 64, _presented));
+    expect(replaced!.id, 'tokyo');
+    expect(replaced.fingerprint, _presented);
+    expect(store.secrets, {'tokyo': _token});
   });
 
   test('a group stays on this device and outlives pairing the server '

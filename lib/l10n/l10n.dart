@@ -8238,6 +8238,24 @@ abstract class AppLocalizations {
   /// **'Trust'**
   String get trust;
 
+  /// No description provided for @panelReplaceCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the certificate?'**
+  String get panelReplaceCertificate;
+
+  /// No description provided for @panelReplaceCertificateDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The panel “{name}” was added with another certificate. Replace it only if you changed the panel\'s certificate yourself. Otherwise someone may be trying to intercept the connection.\n\nNow: {current}\nNew: {next}'**
+  String panelReplaceCertificateDesc(String name, String current, String next);
+
+  /// No description provided for @panelSystemTrust.
+  ///
+  /// In en, this message translates to:
+  /// **'any certificate the system trusts'**
+  String get panelSystemTrust;
+
   /// No description provided for @panelLinkNotPanel.
   ///
   /// In en, this message translates to:

@@ -4750,6 +4750,17 @@ class AppLocalizationsRu extends AppLocalizations {
   String get trust => 'Доверять';
 
   @override
+  String get panelReplaceCertificate => 'Заменить сертификат?';
+
+  @override
+  String panelReplaceCertificateDesc(String name, String current, String next) {
+    return 'Панель «$name» была добавлена с другим сертификатом. Заменяйте его, только если сами сменили сертификат панели. Иначе кто-то, возможно, пытается перехватить соединение.\n\nСейчас: $current\nНовый: $next';
+  }
+
+  @override
+  String get panelSystemTrust => 'любой сертификат, которому доверяет система';
+
+  @override
   String get panelLinkNotPanel => 'Это не код подключения панели Mintyx';
 
   @override

@@ -4802,6 +4802,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get trust => 'Faire confiance';
 
   @override
+  String get panelReplaceCertificate => 'Remplacer le certificat ?';
+
+  @override
+  String panelReplaceCertificateDesc(String name, String current, String next) {
+    return 'Le panneau « $name » a été ajouté avec un autre certificat. Ne le remplacez que si vous avez vous-même changé le certificat du panneau. Sinon, quelqu\'un tente peut-être d\'intercepter la connexion.\n\nActuel : $current\nNouveau : $next';
+  }
+
+  @override
+  String get panelSystemTrust => 'tout certificat approuvé par le système';
+
+  @override
   String get panelLinkNotPanel =>
       'Ce n\'est pas un code de connexion de panneau Mintyx';
 

@@ -260,6 +260,14 @@ Future<List<PanelVisitor>> panelVisitors(Ref ref, String id) async {
 /// Asked whether to trust a certificate the system does not, by its SHA-256.
 typedef PanelCertificatePrompt = Future<bool> Function(String fingerprint);
 
+/// Asked whether pairing may change the certificate an added [server] is
+/// trusted by: [fingerprint] is the one it would pin, empty for any the
+/// system trusts.
+typedef PanelCertificateReplacePrompt =
+    Future<bool> Function(PanelServer server, String fingerprint);
+
+Future<bool> _keepCertificate(PanelServer _, String _) async => false;
+
 @Riverpod(keepAlive: true)
 class PanelActions extends _$PanelActions {
   @override
@@ -269,11 +277,14 @@ class PanelActions extends _$PanelActions {
       ref.read(secretStoreProvider) ??
       (throw const SecretStoreException('unavailable', 0));
 
-  /// Null when the user declined the panel's certificate. The token is
-  /// stored only once the panel has answered with it.
+  /// Null when the user declined the panel's certificate, or declined to
+  /// replace the one a server already added at this address is trusted by,
+  /// since a link can name any certificate. The token is stored only once
+  /// the panel has answered with it.
   Future<PanelServer?> pair(
     PanelPairing pairing, {
     required PanelCertificatePrompt trustCertificate,
+    PanelCertificateReplacePrompt replaceCertificate = _keepCertificate,
   }) async {
     final store = _store;
     final servers = await ref
@@ -296,6 +307,11 @@ class PanelActions extends _$PanelActions {
       if (!await trustCertificate(e.presented)) return null;
       server = server.copyWith(fingerprint: e.presented);
       await _probe(server, secrets);
+    }
+    if (existing != null &&
+        existing.fingerprint != server.fingerprint &&
+        !await replaceCertificate(existing, server.fingerprint)) {
+      return null;
     }
     final previous = existing == null ? null : await store.read(server.id);
     await store.write(server.id, secrets.encode());

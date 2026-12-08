@@ -4452,6 +4452,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trust => '信任';
 
   @override
+  String get panelReplaceCertificate => '替换证书？';
+
+  @override
+  String panelReplaceCertificateDesc(String name, String current, String next) {
+    return '面板“$name”添加时用的是另一个证书。只有你自己更换了面板的证书时才替换，否则可能有人在拦截连接。\n\n现在：$current\n替换为：$next';
+  }
+
+  @override
+  String get panelSystemTrust => '系统信任的任意证书';
+
+  @override
   String get panelLinkNotPanel => '这不是 Mintyx 面板的连接码';
 
   @override

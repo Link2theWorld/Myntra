@@ -4590,6 +4590,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get trust => '신뢰';
 
   @override
+  String get panelReplaceCertificate => '인증서를 교체할까요?';
+
+  @override
+  String panelReplaceCertificateDesc(String name, String current, String next) {
+    return '패널 “$name”은(는) 다른 인증서로 추가되어 있습니다. 패널의 인증서를 직접 바꾼 경우에만 교체하세요. 그렇지 않다면 누군가 연결을 가로채려는 것일 수 있습니다.\n\n현재: $current\n새 인증서: $next';
+  }
+
+  @override
+  String get panelSystemTrust => '시스템이 신뢰하는 모든 인증서';
+
+  @override
   String get panelLinkNotPanel => 'Mintyx 패널 연결 코드가 아닙니다';
 
   @override
