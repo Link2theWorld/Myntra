@@ -56,8 +56,20 @@ class FakeSecretStore implements SecretStore {
   final secrets = <String, String>{};
   var failWrites = false;
 
+  /// The accounts read, in order; each read could raise a system prompt.
+  final reads = <String>[];
+
+  /// Accounts whose read fails as a declined system prompt does.
+  final declined = <String>{};
+
   @override
-  Future<String?> read(String account) async => secrets[account];
+  Future<String?> read(String account) async {
+    reads.add(account);
+    if (declined.contains(account)) {
+      throw const SecretStoreException('SecItemCopyMatching', -25293);
+    }
+    return secrets[account];
+  }
 
   @override
   Future<void> write(String account, String secret) async {
@@ -75,6 +87,7 @@ class FakeSecretStore implements SecretStore {
 
 /// Panels behind [fakePanelCertificate] (direct) or [fakeSshHostKey] (SSH).
 class FakePanels {
+  /// Fails a server's answers, by name or as `<name> <call>`.
   final failures = <String, Exception>{};
   final calls = <String>[];
   final apis = <FakePanelApi>[];
@@ -195,7 +208,10 @@ class FakePanelApi extends Fake implements PanelApi {
     _panels.requests.add(request);
     if (_panels.gates[server.name] case final gate?) await gate.future;
     if (_panels.gates[request] case final gate?) await gate.future;
-    if (_panels.failures[server.name] case final failure?) throw failure;
+    if (_panels.failures[server.name] ?? _panels.failures[request]
+        case final failure?) {
+      throw failure;
+    }
     if (server.isSsh) {
       if (server.sshHostKey != fakeSshHostKey) {
         throw const PanelSshException(PanelSshIssue.hostKeyMismatch);

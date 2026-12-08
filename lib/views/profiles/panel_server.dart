@@ -59,12 +59,44 @@ Future<bool> removePanelServer(WidgetRef ref, PanelServer server) async {
   return removed ?? false;
 }
 
-class PanelServerView extends ConsumerWidget {
+/// Asks again for the overview and host as it comes into view and every 30
+/// seconds while in view and still; a failed answer keeps the last on show.
+class PanelServerView extends ConsumerStatefulWidget {
   const PanelServerView({super.key, required this.serverId});
 
   final String serverId;
 
-  void _refresh(WidgetRef ref) {
+  @override
+  ConsumerState<PanelServerView> createState() => _PanelServerViewState();
+}
+
+class _PanelServerViewState extends ConsumerState<PanelServerView>
+    with
+        WidgetsBindingObserver,
+        ActivePollingMixin<PanelServerView>,
+        RouteMotionHoldMixin<PanelServerView> {
+  var _refreshing = false;
+
+  String get serverId => widget.serverId;
+
+  @override
+  Duration get pollInterval => const Duration(seconds: 30);
+
+  @override
+  Future<void> poll(PollGuard isCurrent) async {
+    await whenNothingAnimates();
+    if (!isCurrent()) {
+      return;
+    }
+    updateWhenRouteSettled(
+      () => panelAskAgain(ref, serverId, [
+        panelOverviewProvider(serverId),
+        panelHostHealthProvider(serverId),
+      ]),
+    );
+  }
+
+  Future<void> _refresh() async {
     ref
       ..invalidate(panelApiProvider(serverId))
       ..invalidate(panelOverviewProvider(serverId))
@@ -72,9 +104,16 @@ class PanelServerView extends ConsumerWidget {
       ..invalidate(panelVisitorsProvider(serverId))
       ..invalidate(panelSshPasswordLoginProvider(serverId))
       ..invalidate(panelHostHealthProvider(serverId));
+    setState(() => _refreshing = true);
+    await ref
+        .read(panelOverviewProvider(serverId).future)
+        .then<void>((_) {}, onError: (Object _) {});
+    if (mounted) {
+      setState(() => _refreshing = false);
+    }
   }
 
-  Future<void> _restartXray(WidgetRef ref) async {
+  Future<void> _restartXray() async {
     final appLocalizations = currentAppLocalizations;
     final confirmed = await dialogs.showMessage(
       title: appLocalizations.restartXray,
@@ -89,21 +128,14 @@ class PanelServerView extends ConsumerWidget {
     );
   }
 
-  Future<void> _remove(
-    BuildContext context,
-    WidgetRef ref,
-    PanelServer server,
-  ) async {
+  Future<void> _remove(PanelServer server) async {
     final navigator = Navigator.of(context);
     if (await removePanelServer(ref, server)) {
       navigator.maybePop();
     }
   }
 
-  Future<void> _refreshLocalSubscriptions(
-    WidgetRef ref,
-    PanelServer server,
-  ) async {
+  Future<void> _refreshLocalSubscriptions(PanelServer server) async {
     final refreshed = await globalState.safeRun(
       () => ref
           .read(panelActionsProvider.notifier)
@@ -118,7 +150,7 @@ class PanelServerView extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final server = ref.watch(panelServerProvider(serverId));
     final overview = ref.watch(panelOverviewProvider(serverId));
@@ -133,6 +165,8 @@ class PanelServerView extends ConsumerWidget {
             ),
           ),
         );
+    final firstLoad =
+        overview.isLoading && !overview.hasValue && !overview.hasError;
     final scaffold = Scaffold(
       backgroundColor: SkyColors.of(context).clear,
       title: server?.name ?? '',
@@ -140,8 +174,8 @@ class PanelServerView extends ConsumerWidget {
         IconButtonData(
           glyph: AppGlyphs.refresh,
           tooltip: appLocalizations.refresh,
-          isLoading: overview.isLoading,
-          onPressed: () => _refresh(ref),
+          isLoading: _refreshing || firstLoad,
+          onPressed: _refresh,
         ),
       ],
       menuItems: server == null
@@ -156,25 +190,25 @@ class PanelServerView extends ConsumerWidget {
                 PopupMenuItem(
                   glyph: AppGlyphs.sync,
                   label: appLocalizations.refreshSubscriptions,
-                  onPressed: () => _refreshLocalSubscriptions(ref, server),
+                  onPressed: () => _refreshLocalSubscriptions(server),
                 ),
               PopupMenuItem(
                 glyph: AppGlyphs.reset,
                 label: appLocalizations.restartXray,
-                onPressed: () => _restartXray(ref),
+                onPressed: _restartXray,
               ),
               PopupMenuItem(
                 danger: true,
                 glyph: AppGlyphs.delete,
                 label: appLocalizations.remove,
-                onPressed: () => _remove(context, ref, server),
+                onPressed: () => _remove(server),
               ),
             ],
       body: server == null
           ? const SizedBox.shrink()
           : NullStatusSwitcher(
-              isLoading: overview.isLoading && !overview.hasValue,
-              isEmpty: overview.hasError && !overview.isLoading,
+              isLoading: firstLoad,
+              isEmpty: overview.hasError && !overview.hasValue,
               nullStatus: NullStatus(
                 illustration: NullStatusIllustration.error,
                 label: appLocalizations.panelUnreachable,
@@ -185,7 +219,7 @@ class PanelServerView extends ConsumerWidget {
                   size: TonalButtonSize.bar,
                   glyph: AppGlyphs.refresh,
                   label: appLocalizations.retry,
-                  onPressed: () => _refresh(ref),
+                  onPressed: _refreshing ? null : _refresh,
                 ),
               ),
               child: PanelVisitorsPolling(
@@ -193,45 +227,13 @@ class PanelServerView extends ConsumerWidget {
                 child: _PanelServerBody(
                   server: server,
                   overview: overview.value,
+                  error: overview.hasValue ? overview.error : null,
                 ),
               ),
             ),
     );
-    return PanelBackdrop(
-      child: _OverviewPolling(serverId: serverId, child: scaffold),
-    );
+    return PanelBackdrop(child: scaffold);
   }
-}
-
-/// A failed panel is left to the retry button, lest its error page blink.
-class _OverviewPolling extends ConsumerStatefulWidget {
-  const _OverviewPolling({required this.serverId, required this.child});
-
-  final String serverId;
-  final Widget child;
-
-  @override
-  ConsumerState<_OverviewPolling> createState() => _OverviewPollingState();
-}
-
-class _OverviewPollingState extends ConsumerState<_OverviewPolling>
-    with WidgetsBindingObserver, ActivePollingMixin<_OverviewPolling> {
-  @override
-  Duration get pollInterval => const Duration(seconds: 30);
-
-  @override
-  Future<void> poll(PollGuard isCurrent) async {
-    final id = widget.serverId;
-    if (!ref.read(panelOverviewProvider(id)).hasError) {
-      panelAskAgain(ref, id, [
-        panelOverviewProvider(id),
-        panelHostHealthProvider(id),
-      ]);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
 }
 
 const _sshKeyGuideUrl = 'https://fand.dev/go/mintyx-ssh-key';
@@ -259,10 +261,15 @@ String? _firewallReminder(
 }
 
 class _PanelServerBody extends ConsumerWidget {
-  const _PanelServerBody({required this.server, required this.overview});
+  const _PanelServerBody({
+    required this.server,
+    required this.overview,
+    required this.error,
+  });
 
   final PanelServer server;
   final PanelOverview? overview;
+  final Object? error;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -281,6 +288,8 @@ class _PanelServerBody extends ConsumerWidget {
           ),
           sliver: SliverMainAxisGroup(
             slivers: [
+              if (error case final error?)
+                SliverToBoxAdapter(child: _Unanswered(error: error)),
               if (overview case final overview?)
                 SliverToBoxAdapter(
                   child: _Overview(
@@ -288,6 +297,7 @@ class _PanelServerBody extends ConsumerWidget {
                     overview: overview,
                     lines: lines.value,
                     visitors: visitors.value,
+                    atTop: error == null,
                   ),
                 ),
               SliverToBoxAdapter(child: _Host(serverId: server.id)),
@@ -392,12 +402,35 @@ class _PanelServerBody extends ConsumerWidget {
   }
 }
 
+class _Unanswered extends StatelessWidget {
+  const _Unanswered({required this.error});
+
+  final Object error;
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    return generateSection(
+      atTop: true,
+      items: [
+        DecorationListItem(
+          alignment: ListRowAlignment.top,
+          leading: GlyphIcon(AppGlyphs.error, color: context.colorScheme.error),
+          title: Text(appLocalizations.panelUnreachable),
+          subtitle: Text(userFacingErrorMessage(error, appLocalizations)),
+        ),
+      ],
+    );
+  }
+}
+
 class _Overview extends StatelessWidget {
   const _Overview({
     required this.server,
     required this.overview,
     required this.lines,
     required this.visitors,
+    required this.atTop,
   });
 
   final PanelServer server;
@@ -406,6 +439,7 @@ class _Overview extends StatelessWidget {
 
   /// Fresher than the status, whose counts and traffic sum these visitors.
   final List<PanelVisitor>? visitors;
+  final bool atTop;
 
   String _xray(AppLocalizations appLocalizations, PanelEngine engine) {
     if (!engine.binaryFound && !engine.running) {
@@ -455,7 +489,7 @@ class _Overview extends StatelessWidget {
       if (server.isPlainHttp) appLocalizations.panelPlainHttpWarning,
     ].join('\n');
     return generateSection(
-      atTop: true,
+      atTop: atTop,
       footer: footer.isEmpty ? null : footer,
       items: [
         DecorationListItem(

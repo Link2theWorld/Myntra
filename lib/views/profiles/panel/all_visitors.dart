@@ -36,21 +36,38 @@ class PanelAllVisitorsView extends ConsumerStatefulWidget {
 }
 
 class _PanelAllVisitorsViewState extends ConsumerState<PanelAllVisitorsView>
-    with WidgetsBindingObserver, ActivePollingMixin<PanelAllVisitorsView> {
+    with
+        WidgetsBindingObserver,
+        ActivePollingMixin<PanelAllVisitorsView>,
+        RouteMotionHoldMixin<PanelAllVisitorsView> {
   /// "" stands for the servers in no group.
   String? _group;
   String? _serverId;
   var _sort = PanelVisitorSort.lastActive;
 
+  var _mounting = true;
+
   @override
   Duration get pollInterval => const Duration(seconds: 30);
 
   @override
-  Future<void> poll(PollGuard isCurrent) async => _askAgain();
+  Future<void> poll(PollGuard isCurrent) async {
+    if (_mounting) {
+      _mounting = false;
+      return;
+    }
+    // Rows show through a page fading out above, which moves nothing here.
+    await whenNothingAnimates();
+    if (isCurrent()) {
+      updateWhenRouteSettled(_askAgain);
+    }
+  }
 
-  void _askAgain() {
+  void _askAgain({bool byUser = false}) {
     for (final server in ref.read(panelServersProvider)) {
-      panelAskAgain(ref, server.id, [panelVisitorsProvider(server.id)]);
+      panelAskAgain(ref, server.id, [
+        panelVisitorsProvider(server.id),
+      ], byUser: byUser);
     }
   }
 
@@ -180,7 +197,7 @@ class _PanelAllVisitorsViewState extends ConsumerState<PanelAllVisitorsView>
           IconButtonData(
             glyph: AppGlyphs.refresh,
             tooltip: appLocalizations.refresh,
-            onPressed: _askAgain,
+            onPressed: () => _askAgain(byUser: true),
           ),
         ],
         body: NullStatusSwitcher(

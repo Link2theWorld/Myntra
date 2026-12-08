@@ -37,19 +37,35 @@ class PanelServersSliver extends ConsumerStatefulWidget {
 }
 
 class _PanelServersSliverState extends ConsumerState<PanelServersSliver>
-    with WidgetsBindingObserver, ActivePollingMixin<PanelServersSliver> {
+    with
+        WidgetsBindingObserver,
+        ActivePollingMixin<PanelServersSliver>,
+        RouteMotionHoldMixin<PanelServersSliver> {
+  var _mounting = true;
+
   @override
   Duration get pollInterval => const Duration(seconds: 30);
 
   @override
   Future<void> poll(PollGuard isCurrent) async {
-    for (final server in ref.read(panelServersProvider)) {
-      panelAskAgain(ref, server.id, [
-        panelOverviewProvider(server.id),
-        panelReachStatusProvider(server.id),
-        panelHostHealthProvider(server.id),
-      ]);
+    if (_mounting) {
+      _mounting = false;
+      return;
     }
+    // Rows show through a page fading out above, which moves nothing here.
+    await whenNothingAnimates();
+    if (!isCurrent()) {
+      return;
+    }
+    updateWhenRouteSettled(() {
+      for (final server in ref.read(panelServersProvider)) {
+        panelAskAgain(ref, server.id, [
+          panelOverviewProvider(server.id),
+          panelReachStatusProvider(server.id),
+          panelHostHealthProvider(server.id),
+        ]);
+      }
+    });
   }
 
   Widget _grid(List<PanelServer> servers) {

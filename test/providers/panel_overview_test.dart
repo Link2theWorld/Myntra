@@ -100,6 +100,43 @@ void main() {
     expect(summary.read(), (ok: 2, attention: 0));
   });
 
+  test('a server whose host or reach check alone fails is still counted, by '
+      'what the rest of its answers say', () async {
+    const failure = PanelException(status: 500, code: 'internal');
+    panels
+      ..hostHealths['Tokyo'] = const PanelHostHealth(
+        level: 'danger',
+        issues: [PanelHostIssue(kind: 'disk', level: 'danger', target: '/')],
+      )
+      ..failures['Tokyo hostHealth'] = failure
+      ..engines['Osaka'] = const PanelEngine(binaryFound: true)
+      ..reachStatuses['Osaka'] = const PanelReachStatus(
+        enabled: true,
+        configured: true,
+        targets: [
+          PanelReachTarget(lineId: 1, lineName: 'L1', verdict: 'ip_blocked'),
+        ],
+      )
+      ..failures['Osaka reachStatus'] = failure;
+    final summary = container.listen(panelServersSummaryProvider, (_, _) {});
+    addTearDown(summary.close);
+    await pumpEventQueue();
+
+    expect(container.read(panelHostHealthProvider(_tokyo.id)).error, failure);
+    final tokyo = container.read(panelServerCheckProvider(_tokyo.id));
+    expect(tokyo?.overview, isNotNull);
+    expect(tokyo?.issues, isEmpty);
+    expect(tokyo?.warnings, isEmpty);
+    expect(
+      container
+          .read(panelServerCheckProvider(_osaka.id))
+          ?.issues
+          .map((issue) => issue.kind),
+      [PanelServerIssueKind.xrayStopped],
+    );
+    expect(summary.read(), (ok: 1, attention: 1));
+  });
+
   group('a server with a blocked line', () {
     const blocked = PanelReachStatus(
       enabled: true,

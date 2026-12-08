@@ -3,12 +3,14 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/panel/all_visitors.dart';
+import 'package:fl_clash/views/profiles/panel/common.dart';
 import 'package:fl_clash/views/profiles/panel/visitors_detail.dart';
 import 'package:fl_clash/views/profiles/panel_server.dart';
 import 'package:fl_clash/views/profiles/profiles.dart';
@@ -372,7 +374,7 @@ void main() {
   });
 
   testWidgets('servers are asked again only while the list is in view, and '
-      'at once when it comes back into view', (tester) async {
+      'once it stands still again after coming back into view', (tester) async {
     await pumpProfiles(tester);
 
     await tester.tap(find.text('Tokyo'));
@@ -385,6 +387,11 @@ void main() {
     expect(asked('Osaka', 'status'), osaka);
 
     Navigator.of(tester.element(find.byType(PanelServerView))).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(asked('Osaka', 'status'), osaka);
+
     await tester.pumpAndSettle();
 
     expect(asked('Osaka', 'status'), osaka + 1);
@@ -549,20 +556,33 @@ void main() {
     expect(find.text(l.panelHost), findsNothing);
   });
 
-  testWidgets('a server page asks again for its overview and host every 30 '
-      'seconds, marking readings the host gave none of, but leaves a panel '
-      'that could not be reached to a retry', (tester) async {
-    panels
-      ..hostHealths['Tokyo'] = const PanelHostHealth(
-        level: 'danger',
-        issues: [PanelHostIssue(kind: 'disk', level: 'danger', target: '/')],
-      )
-      ..failures['Osaka'] = _timeout;
+  testWidgets('a server page asks again for its overview and host once it '
+      'stands still and every 30 seconds, marking readings the host gave none '
+      'of, and spins its refresh button only for a refresh asked for', (
+    tester,
+  ) async {
+    panels.hostHealths['Tokyo'] = const PanelHostHealth(
+      level: 'danger',
+      issues: [PanelHostIssue(kind: 'disk', level: 'danger', target: '/')],
+    );
     await pumpProfiles(tester);
     final l = currentAppLocalizations;
+    final status = asked('Tokyo', 'status');
+    Finder refreshSpinner() => find.descendant(
+      of: find.byTooltip(l.refresh),
+      matching: find.byType(ActivityIndicator),
+    );
 
     await tester.tap(find.text('Tokyo'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(asked('Tokyo', 'status'), status);
+    expect(refreshSpinner(), findsNothing);
+
     await tester.pumpAndSettle();
+
+    expect(asked('Tokyo', 'status'), status + 1);
     expect(find.text(l.panelHostDiskFullHint), findsOneWidget);
 
     panels
@@ -571,23 +591,136 @@ void main() {
         binaryFound: true,
         version: '25.10.15',
       );
+    final polled = panels.gates['Tokyo status'] = Completer<void>();
     await tester.pump(const Duration(seconds: 30));
+    await tester.pump();
+
+    expect(asked('Tokyo', 'status'), status + 2);
+    expect(refreshSpinner(), findsNothing);
+
+    polled.complete();
+    panels.gates.remove('Tokyo status');
     await tester.pumpAndSettle();
 
     expect(find.text(l.panelHostDiskFullHint), findsNothing);
     expect(find.text(l.panelHostUnavailable), findsNWidgets(4));
     expect(find.text('${l.xrayStopped} · 25.10.15'), findsOneWidget);
 
-    Navigator.of(tester.element(find.byType(PanelServerView))).pop();
+    final tapped = panels.gates['Tokyo status'] = Completer<void>();
+    await tester.tap(find.byTooltip(l.refresh));
+    await tester.pump();
+
+    expect(refreshSpinner(), findsOneWidget);
+
+    tapped.complete();
+    panels.gates.remove('Tokyo status');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Osaka'));
+
+    expect(refreshSpinner(), findsNothing);
+  });
+
+  testWidgets('a server page that stops answering keeps what it showed with '
+      'a note saying so, and comes back once the panel answers again', (
+    tester,
+  ) async {
+    await pumpProfiles(tester);
+    final l = currentAppLocalizations;
+    final unanswered = userFacingErrorMessage(_timeout, l);
+
+    await tester.tap(find.text('Tokyo'));
     await tester.pumpAndSettle();
-    final status = asked('Osaka', 'status');
+    expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+
+    panels.failures['Tokyo'] = _timeout;
     await tester.pump(const Duration(seconds: 30));
     await tester.pumpAndSettle();
 
     expect(find.text(l.panelUnreachable), findsOneWidget);
-    expect(asked('Osaka', 'status'), status);
+    expect(find.text(unanswered), findsOneWidget);
+    expect(find.text(l.retry), findsNothing);
+    expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+    expect(find.text(l.panelLines), findsWidgets);
+
+    final status = asked('Tokyo', 'status');
+    final retried = panels.gates['Tokyo status'] = Completer<void>();
+    panels
+      ..failures.remove('Tokyo')
+      ..engines['Tokyo'] = const PanelEngine(running: true, version: '26.1.0');
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pump();
+
+    expect(asked('Tokyo', 'status'), status + 1);
+    expect(find.text(l.panelUnreachable), findsOneWidget);
+    expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+
+    retried.complete();
+    panels.gates.remove('Tokyo status');
+    await tester.pumpAndSettle();
+
+    expect(find.text(l.panelUnreachable), findsNothing);
+    expect(find.text('${l.xrayRunning} · 26.1.0'), findsOneWidget);
+  });
+
+  testWidgets('a server page whose panel never answered keeps its error page '
+      'while asked again every 30 seconds, and fills in once it answers', (
+    tester,
+  ) async {
+    panels.failures['Osaka'] = _timeout;
+    await pumpProfiles(tester);
+    final l = currentAppLocalizations;
+
+    await tester.tap(find.text('Osaka'));
+    await tester.pumpAndSettle();
+    expect(find.text(l.panelUnreachable), findsOneWidget);
+    expect(find.text(l.retry), findsOneWidget);
+
+    final status = asked('Osaka', 'status');
+    final retried = panels.gates['Osaka status'] = Completer<void>();
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pump();
+
+    expect(asked('Osaka', 'status'), status + 1);
+    expect(find.text(l.retry), findsOneWidget);
+    expect(find.text(l.panelLines), findsNothing);
+
+    retried.complete();
+    panels.gates.remove('Osaka status');
+    await tester.pumpAndSettle();
+    expect(find.text(l.retry), findsOneWidget);
+
+    panels.failures.remove('Osaka');
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+
+    expect(asked('Osaka', 'status'), status + 2);
+    expect(find.text(l.panelUnreachable), findsNothing);
+    expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+  });
+
+  testWidgets('a host that alone fails to answer leaves its row and the rest '
+      'of the server page as they are, saying so in its own section', (
+    tester,
+  ) async {
+    const failure = PanelException(status: 500, code: 'internal');
+    panels
+      ..hostHealths['Tokyo'] = const PanelHostHealth(
+        level: 'danger',
+        issues: [PanelHostIssue(kind: 'memory', level: 'danger')],
+      )
+      ..failures['Tokyo hostHealth'] = failure;
+    await pumpProfiles(tester);
+    final l = currentAppLocalizations;
+
+    expect(_isRed(tester, 'Tokyo'), isFalse);
+    expect(find.text(summary(ok: 3)), findsOneWidget);
+
+    await tester.tap(find.text('Tokyo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l.panelHost), findsOneWidget);
+    expect(find.text(panelErrorMessage(failure)), findsOneWidget);
+    expect(find.text(l.panelUnreachable), findsNothing);
+    expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
   });
 
   group('all visitors', () {
@@ -611,7 +744,7 @@ void main() {
 
     testWidgets('lists the visitors of every server, the most recently active '
         'first and the idle last, sorts by usage, filters by group or server, '
-        'opens one, and asks every server again on the way back', (
+        'opens one, and asks every server again once back and still', (
       tester,
     ) async {
       final now = DateTime.now();
@@ -656,6 +789,7 @@ void main() {
       await openAllVisitors(tester);
       await tester.pumpAndSettle();
 
+      expect(asked('Tokyo', 'visitors'), 1);
       expect(onPage(find.text(l.panelVisitorsCount(4))), findsOneWidget);
       _expectInOrder(tester, ['Bob', 'Alice', 'Idle', 'Carol']);
       expect(
@@ -694,6 +828,11 @@ void main() {
 
       final visitors = asked('Tokyo', 'visitors');
       Navigator.of(tester.element(find.byType(PanelVisitorView))).pop();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(asked('Tokyo', 'visitors'), visitors);
+
       await tester.pumpAndSettle();
 
       expect(asked('Tokyo', 'visitors'), visitors + 1);
@@ -751,6 +890,37 @@ void main() {
       expect(asked('Tokyo', 'visitors'), visitors + 1);
       expect(onPage(find.text('Bob')), findsOneWidget);
       expect(onPage(find.textContaining(l.panelUnreachable)), findsNothing);
+    });
+
+    testWidgets('a server the credential store would not open is not asked '
+        'for again until the user refreshes, however often it comes back '
+        'into view', (tester) async {
+      store.declined.add(_osaka.id);
+      await pumpProfiles(tester);
+      int reads() => store.reads.where((id) => id == _osaka.id).length;
+
+      expect(_isRed(tester, 'Osaka'), isTrue);
+      expect(reads(), 1);
+
+      await tester.pump(const Duration(seconds: 60));
+      await tester.pumpAndSettle();
+      tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      await openAllVisitors(tester);
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+
+      expect(reads(), 1);
+      expect(asked('Osaka', 'visitors'), 0);
+
+      await tester.tap(onPage(find.byTooltip(currentAppLocalizations.refresh)));
+      await tester.pumpAndSettle();
+
+      expect(reads(), 2);
+      expect(store.reads.where((id) => id == _tokyo.id), hasLength(1));
     });
   });
 }
