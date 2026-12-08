@@ -2150,6 +2150,44 @@ class AppLocalizationsEs extends AppLocalizations {
   String get restoreAllData => 'Restaurar todos los datos';
 
   @override
+  String get backupPanelPairings => 'Incluir el emparejamiento de servidores';
+
+  @override
+  String get backupPanelPairingsDesc =>
+      'La copia de seguridad siempre incluye la lista de servidores. Actívalo para añadir también los tokens y las claves con los que se conectan, cifrados con una contraseña de copia de seguridad, y que los servidores funcionen tras restaurar sin volver a emparejarlos.';
+
+  @override
+  String get backupPassword => 'Contraseña de la copia de seguridad';
+
+  @override
+  String get backupPasswordRepeat => 'Repetir contraseña';
+
+  @override
+  String get backupPasswordRule => 'Al menos 8 caracteres';
+
+  @override
+  String get backupPasswordShort =>
+      'La contraseña de la copia de seguridad necesita al menos 8 caracteres';
+
+  @override
+  String get backupPasswordMismatch => 'Las contraseñas no coinciden';
+
+  @override
+  String get backupPasswordNote =>
+      'Myntra no guarda esta contraseña. Sin ella, el emparejamiento de servidores de esta copia de seguridad no se puede abrir.';
+
+  @override
+  String get backupPasswordWrong =>
+      'Contraseña de la copia de seguridad incorrecta';
+
+  @override
+  String get restorePanelPairingsDesc =>
+      'Esta copia de seguridad contiene el emparejamiento de servidores cifrado con una contraseña. Escríbela para restaurarlo, u omítelo para restaurar solo la lista de servidores; después habrá que volver a emparejarlos.';
+
+  @override
+  String get restorePanelPairingsSkip => 'Omitir';
+
+  @override
   String get addProfile => 'Añadir perfil';
 
   @override
@@ -4811,6 +4849,59 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get panelUnreachable => 'Sin conexión';
+
+  @override
+  String get panelNeedsPairing => 'Hay que volver a emparejar';
+
+  @override
+  String get panelNeedsPairingSsh =>
+      'Ejecuta esto en este ordenador para volver a emparejarlo:';
+
+  @override
+  String get panelNeedsPairingDirect =>
+      'Crea un código de conexión nuevo en el panel y vuelve a añadir el servidor.';
+
+  @override
+  String panelRestoreAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se volvieron a añadir $count servidores.',
+      one: 'Se volvió a añadir 1 servidor.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelRestoreWorking(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count de ellos funcionan.',
+      one: '1 de ellos funciona.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelRestoreKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count servidores ya estaban en este ordenador y se dejaron como estaban.',
+      one: '1 servidor ya estaba en este ordenador y se dejó como estaba.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelRestoreNewer =>
+      'Los servidores de esta copia de seguridad proceden de una versión más reciente de Myntra y no se restauraron. Actualiza Myntra y vuelve a restaurar.';
+
+  @override
+  String get panelRestoreUnreadable =>
+      'Parte del emparejamiento de servidores de esta copia de seguridad no se pudo leer y se omitió.';
 
   @override
   String get xrayRunning => 'Xray en ejecución';

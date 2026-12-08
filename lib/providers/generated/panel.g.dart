@@ -165,7 +165,7 @@ final class PanelServersProvider
   }
 }
 
-String _$panelServersHash() => r'0a12ccb7e967c49e94488a48cfec274aeb57621a';
+String _$panelServersHash() => r'de912d8e2ee5a9fe8dbfbdbe5890e82c8ac9119a';
 
 abstract class _$PanelServers extends $Notifier<List<PanelServer>> {
   List<PanelServer> build();

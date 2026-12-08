@@ -85,6 +85,9 @@ class PanelServers extends _$PanelServers with AutoDisposeNotifierMixin {
         : (List.of(servers)..[index] = server);
   });
 
+  Future<void> addAll(List<PanelServer> added) =>
+      _change((servers) => [...servers, ...added]);
+
   Future<void> remove(String id) => _change(
     (servers) => [
       for (final server in servers)

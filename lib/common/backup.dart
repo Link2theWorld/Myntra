@@ -12,7 +12,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 
-enum BackupFailure { invalid, newerVersion }
+enum BackupFailure { invalid, newerVersion, wrongPassword }
 
 final class BackupException implements Exception {
   final BackupFailure failure;
@@ -87,6 +87,7 @@ typedef BackupArchiveRequest = ({
   String databaseSnapshotPath,
   String homeDirPath,
   List<String> entries,
+  Map<String, String> documents,
 });
 
 typedef RestoreArchiveRequest = ({String archivePath, String stagingDirPath});
@@ -102,6 +103,7 @@ Future<void> _backupTask(BackupArchiveRequest request) {
     databaseSnapshotPath: request.databaseSnapshotPath,
     homeDirPath: request.homeDirPath,
     entries: request.entries,
+    documents: request.documents,
   );
 }
 
@@ -123,12 +125,16 @@ Future<void> writeBackupArchive({
   required String databaseSnapshotPath,
   required String homeDirPath,
   required Iterable<String> entries,
+  Map<String, String> documents = const {},
 }) async {
   final encoder = ZipFileEncoder()..create(archivePath);
   try {
     encoder.addArchiveFile(
       ArchiveFile.string(configJsonName, json.encode(configMap)),
     );
+    for (final MapEntry(key: name, value: content) in documents.entries) {
+      encoder.addArchiveFile(ArchiveFile.string(name, content));
+    }
     await encoder.addFile(File(databaseSnapshotPath), backupDatabaseName);
     for (final entry in entries) {
       final file = File(BackupEntries.resolve(homeDirPath, entry));

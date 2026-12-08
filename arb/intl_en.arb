@@ -707,6 +707,17 @@
   "restoreSuccess": "Restore successful",
   "restoreOnlyConfig": "Restore profiles only",
   "restoreAllData": "Restore all data",
+  "backupPanelPairings": "Include server pairings",
+  "backupPanelPairingsDesc": "The backup always lists your servers. Turn this on to also put the tokens and keys they connect with into it, sealed with a backup password, so the servers work after a restore without pairing again.",
+  "backupPassword": "Backup password",
+  "backupPasswordRepeat": "Repeat password",
+  "backupPasswordRule": "At least 8 characters",
+  "backupPasswordShort": "The backup password needs at least 8 characters",
+  "backupPasswordMismatch": "The passwords don't match",
+  "backupPasswordNote": "Myntra does not keep this password. Without it, the server pairings in this backup cannot be opened.",
+  "backupPasswordWrong": "Wrong backup password",
+  "restorePanelPairingsDesc": "This backup holds server pairings sealed with a password. Enter it to restore them, or skip to restore the server list only; those servers then need pairing again.",
+  "restorePanelPairingsSkip": "Skip",
   "addProfile": "Add profile",
   "delayTest": "Delay test",
   "proxyGroupEmpty": "Proxy group is empty",
@@ -1661,6 +1672,35 @@
   "panelTokenMissing": "This device no longer holds the token for this panel; add it again",
   "panelSecretStoreFailed": "The system credential store could not be used",
   "panelUnreachable": "Unreachable",
+  "panelNeedsPairing": "Needs pairing again",
+  "panelNeedsPairingSsh": "Run this on this computer to pair it again:",
+  "panelNeedsPairingDirect": "Create a new connection code in the panel, then add the server again.",
+  "panelRestoreAdded": "{count, plural, =1{1 server was added back.} other{{count} servers were added back.}}",
+  "@panelRestoreAdded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelRestoreWorking": "{count, plural, =1{1 of them works.} other{{count} of them work.}}",
+  "@panelRestoreWorking": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelRestoreKept": "{count, plural, =1{1 server was already on this computer and was left as it was.} other{{count} servers were already on this computer and were left as they were.}}",
+  "@panelRestoreKept": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelRestoreNewer": "The servers in this backup come from a newer version of Myntra and were not restored. Update Myntra, then restore again.",
+  "panelRestoreUnreadable": "Part of the server pairings in this backup could not be read and was left out.",
   "xrayRunning": "Xray running",
   "xrayStopped": "Xray stopped",
   "panelLinesCount": "{count, plural, =1{1 line} other{{count} lines}}",

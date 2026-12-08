@@ -2013,6 +2013,41 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restoreAllData => '恢复所有数据';
 
   @override
+  String get backupPanelPairings => '包含服务器配对';
+
+  @override
+  String get backupPanelPairingsDesc =>
+      '备份里总会有服务器列表。打开后，连接服务器用的令牌和密钥也会用备份密码加密后放进备份，恢复后不用重新配对。';
+
+  @override
+  String get backupPassword => '备份密码';
+
+  @override
+  String get backupPasswordRepeat => '再输一次';
+
+  @override
+  String get backupPasswordRule => '至少 8 个字符';
+
+  @override
+  String get backupPasswordShort => '备份密码至少需要 8 个字符';
+
+  @override
+  String get backupPasswordMismatch => '两次输入的密码不一样';
+
+  @override
+  String get backupPasswordNote => 'Myntra 不会保存这个密码。忘了它，备份里的服务器配对就打不开了。';
+
+  @override
+  String get backupPasswordWrong => '备份密码不对';
+
+  @override
+  String get restorePanelPairingsDesc =>
+      '这份备份里的服务器配对用密码加密了。输入备份密码来恢复它们；跳过的话只恢复服务器列表，之后这些服务器需要重新配对。';
+
+  @override
+  String get restorePanelPairingsSkip => '跳过';
+
+  @override
   String get addProfile => '添加配置';
 
   @override
@@ -4459,6 +4494,37 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelUnreachable => '无法连接';
+
+  @override
+  String get panelNeedsPairing => '需要重新配对';
+
+  @override
+  String get panelNeedsPairingSsh => '在这台电脑上运行下面的命令重新配对：';
+
+  @override
+  String get panelNeedsPairingDirect => '在面板里生成新的连接码，然后重新添加这台服务器。';
+
+  @override
+  String panelRestoreAdded(int count) {
+    return '加回了 $count 台服务器。';
+  }
+
+  @override
+  String panelRestoreWorking(int count) {
+    return '其中 $count 台可以连接。';
+  }
+
+  @override
+  String panelRestoreKept(int count) {
+    return '$count 台服务器这台电脑上已经有了，保持原样。';
+  }
+
+  @override
+  String get panelRestoreNewer =>
+      '这份备份里的服务器来自更高版本的 Myntra，这次没有恢复。请先更新 Myntra，再恢复一次。';
+
+  @override
+  String get panelRestoreUnreadable => '这份备份里的服务器配对有一部分读不出来，没有恢复。';
 
   @override
   String get xrayRunning => 'Xray 运行中';

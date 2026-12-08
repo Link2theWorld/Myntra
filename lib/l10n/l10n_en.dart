@@ -2127,6 +2127,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreAllData => 'Restore all data';
 
   @override
+  String get backupPanelPairings => 'Include server pairings';
+
+  @override
+  String get backupPanelPairingsDesc =>
+      'The backup always lists your servers. Turn this on to also put the tokens and keys they connect with into it, sealed with a backup password, so the servers work after a restore without pairing again.';
+
+  @override
+  String get backupPassword => 'Backup password';
+
+  @override
+  String get backupPasswordRepeat => 'Repeat password';
+
+  @override
+  String get backupPasswordRule => 'At least 8 characters';
+
+  @override
+  String get backupPasswordShort =>
+      'The backup password needs at least 8 characters';
+
+  @override
+  String get backupPasswordMismatch => 'The passwords don\'t match';
+
+  @override
+  String get backupPasswordNote =>
+      'Myntra does not keep this password. Without it, the server pairings in this backup cannot be opened.';
+
+  @override
+  String get backupPasswordWrong => 'Wrong backup password';
+
+  @override
+  String get restorePanelPairingsDesc =>
+      'This backup holds server pairings sealed with a password. Enter it to restore them, or skip to restore the server list only; those servers then need pairing again.';
+
+  @override
+  String get restorePanelPairingsSkip => 'Skip';
+
+  @override
   String get addProfile => 'Add profile';
 
   @override
@@ -4759,6 +4796,59 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get panelUnreachable => 'Unreachable';
+
+  @override
+  String get panelNeedsPairing => 'Needs pairing again';
+
+  @override
+  String get panelNeedsPairingSsh =>
+      'Run this on this computer to pair it again:';
+
+  @override
+  String get panelNeedsPairingDirect =>
+      'Create a new connection code in the panel, then add the server again.';
+
+  @override
+  String panelRestoreAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count servers were added back.',
+      one: '1 server was added back.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelRestoreWorking(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count of them work.',
+      one: '1 of them works.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelRestoreKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count servers were already on this computer and were left as they were.',
+      one: '1 server was already on this computer and was left as it was.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelRestoreNewer =>
+      'The servers in this backup come from a newer version of Myntra and were not restored. Update Myntra, then restore again.';
+
+  @override
+  String get panelRestoreUnreadable =>
+      'Part of the server pairings in this backup could not be read and was left out.';
 
   @override
   String get xrayRunning => 'Xray running';

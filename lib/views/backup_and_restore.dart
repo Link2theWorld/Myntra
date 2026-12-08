@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/dav_client.dart';
+import 'package:fl_clash/common/panel_backup.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -9,9 +10,11 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
+import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
+import 'package:fl_clash/views/backup_pairings.dart';
 import 'package:fl_clash/widgets/config_item.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -53,31 +56,60 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
     );
   }
 
+  /// [task] gives the message to show once it is done, or null to show none.
   Future<void> _run({
     required String title,
-    required String successMessage,
-    required Future<bool> Function() task,
+    required Future<String?> Function() task,
   }) async {
-    final res = await globalState.loadingRun<bool>(
+    final message = await globalState.loadingRun<String?>(
       task,
       tag: LoadingTag.backup_restore,
       title: title,
     );
-    if (res != true) return;
+    if (message == null) return;
     unawaited(
       dialogs.showAlert(
         title: title,
-        message: TextSpan(text: successMessage),
+        message: TextSpan(text: message),
       ),
     );
   }
 
-  Future<void> _backup(BackupDelivery deliver) {
+  /// Null when the user closed the form; asked only with paired servers.
+  Future<BackupPairingsChoice?> _choosePairings() async {
+    if (ref.read(secretStoreProvider) == null) {
+      return const BackupPairingsChoice();
+    }
+    final servers = await ref
+        .read(panelServersProvider.notifier)
+        .ensureLoaded();
+    if (!mounted) return null;
+    if (servers.isEmpty) return const BackupPairingsChoice();
+    return showFormSheet<BackupPairingsChoice>(
+      context: context,
+      builder: (_) => const BackupPairingsForm(),
+    );
+  }
+
+  Future<void> _backup(BackupDelivery deliver) async {
     final appLocalizations = context.appLocalizations;
-    return _run(
+    final choice = await _choosePairings();
+    if (choice == null || !mounted) return;
+    await _run(
       title: appLocalizations.backup,
-      successMessage: appLocalizations.backupSuccess,
-      task: () => ref.read(backupActionProvider.notifier).backup(deliver),
+      task: () async {
+        final delivered = await ref
+            .read(backupActionProvider.notifier)
+            .backup(deliver, pairingsPassword: choice.password);
+        return delivered ? appLocalizations.backupSuccess : null;
+      },
+    );
+  }
+
+  Future<List<PanelBackupEntry>?> _unlockPairings(PanelPairingsOpener open) {
+    return dialogs.showCommonDialog<List<PanelBackupEntry>>(
+      dismissible: false,
+      child: PanelPairingsUnlockDialog(open: open),
     );
   }
 
@@ -85,9 +117,12 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
     final appLocalizations = context.appLocalizations;
     return _run(
       title: appLocalizations.restore,
-      successMessage: appLocalizations.restoreSuccess,
-      task: () =>
-          ref.read(backupActionProvider.notifier).restore(option, fetch),
+      task: () async {
+        final report = await ref
+            .read(backupActionProvider.notifier)
+            .restore(option, fetch, unlockPairings: _unlockPairings);
+        return report == null ? null : restoreSummary(appLocalizations, report);
+      },
     );
   }
 

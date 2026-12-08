@@ -2077,6 +2077,42 @@ class AppLocalizationsKo extends AppLocalizations {
   String get restoreAllData => '모든 데이터 복원';
 
   @override
+  String get backupPanelPairings => '서버 연결 정보 포함';
+
+  @override
+  String get backupPanelPairingsDesc =>
+      '백업에는 항상 서버 목록이 들어갑니다. 켜면 서버 연결에 쓰는 토큰과 키도 백업 비밀번호로 암호화해 함께 넣으므로, 복원한 뒤 다시 연결하지 않아도 됩니다.';
+
+  @override
+  String get backupPassword => '백업 비밀번호';
+
+  @override
+  String get backupPasswordRepeat => '비밀번호 확인';
+
+  @override
+  String get backupPasswordRule => '8자 이상';
+
+  @override
+  String get backupPasswordShort => '백업 비밀번호는 8자 이상이어야 합니다';
+
+  @override
+  String get backupPasswordMismatch => '비밀번호가 일치하지 않습니다';
+
+  @override
+  String get backupPasswordNote =>
+      'Myntra는 이 비밀번호를 저장하지 않습니다. 잊어버리면 백업에 든 서버 연결 정보를 열 수 없습니다.';
+
+  @override
+  String get backupPasswordWrong => '백업 비밀번호가 맞지 않습니다';
+
+  @override
+  String get restorePanelPairingsDesc =>
+      '이 백업에는 비밀번호로 암호화된 서버 연결 정보가 들어 있습니다. 비밀번호를 입력하면 함께 복원하고, 건너뛰면 서버 목록만 복원하며 해당 서버는 다시 연결해야 합니다.';
+
+  @override
+  String get restorePanelPairingsSkip => '건너뛰기';
+
+  @override
   String get addProfile => '프로필 추가';
 
   @override
@@ -4597,6 +4633,38 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get panelUnreachable => '연결할 수 없음';
+
+  @override
+  String get panelNeedsPairing => '다시 연결해야 함';
+
+  @override
+  String get panelNeedsPairingSsh => '이 컴퓨터에서 다음 명령을 실행해 다시 연결하세요:';
+
+  @override
+  String get panelNeedsPairingDirect => '패널에서 새 연결 코드를 만든 뒤 서버를 다시 추가하세요.';
+
+  @override
+  String panelRestoreAdded(int count) {
+    return '서버 $count대를 다시 추가했습니다.';
+  }
+
+  @override
+  String panelRestoreWorking(int count) {
+    return '그중 $count대에 연결할 수 있습니다.';
+  }
+
+  @override
+  String panelRestoreKept(int count) {
+    return '서버 $count대는 이 컴퓨터에 이미 있어 그대로 두었습니다.';
+  }
+
+  @override
+  String get panelRestoreNewer =>
+      '이 백업의 서버는 더 최신 버전의 Myntra에서 만들어져 복원하지 않았습니다. Myntra를 업데이트한 뒤 다시 복원하세요.';
+
+  @override
+  String get panelRestoreUnreadable =>
+      '이 백업의 서버 연결 정보 중 일부를 읽을 수 없어 복원하지 않았습니다.';
 
   @override
   String get xrayRunning => 'Xray 실행 중';

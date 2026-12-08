@@ -2149,6 +2149,43 @@ class AppLocalizationsFr extends AppLocalizations {
   String get restoreAllData => 'Restaurer toutes les données';
 
   @override
+  String get backupPanelPairings => 'Inclure le jumelage des serveurs';
+
+  @override
+  String get backupPanelPairingsDesc =>
+      'La sauvegarde contient toujours la liste des serveurs. Activez cette option pour y ajouter aussi les jetons et les clés qui servent à s\'y connecter, chiffrés avec un mot de passe de sauvegarde : après une restauration, les serveurs fonctionnent sans nouveau jumelage.';
+
+  @override
+  String get backupPassword => 'Mot de passe de la sauvegarde';
+
+  @override
+  String get backupPasswordRepeat => 'Confirmer le mot de passe';
+
+  @override
+  String get backupPasswordRule => 'Au moins 8 caractères';
+
+  @override
+  String get backupPasswordShort =>
+      'Le mot de passe de la sauvegarde doit comporter au moins 8 caractères';
+
+  @override
+  String get backupPasswordMismatch => 'Les mots de passe ne correspondent pas';
+
+  @override
+  String get backupPasswordNote =>
+      'Myntra ne conserve pas ce mot de passe. Sans lui, le jumelage des serveurs de cette sauvegarde ne peut pas être ouvert.';
+
+  @override
+  String get backupPasswordWrong => 'Mot de passe de la sauvegarde incorrect';
+
+  @override
+  String get restorePanelPairingsDesc =>
+      'Cette sauvegarde contient le jumelage des serveurs, chiffré avec un mot de passe. Saisissez-le pour le restaurer, ou passez pour ne restaurer que la liste des serveurs ; il faudra alors les jumeler à nouveau.';
+
+  @override
+  String get restorePanelPairingsSkip => 'Passer';
+
+  @override
   String get addProfile => 'Ajouter un profil';
 
   @override
@@ -4815,6 +4852,59 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelUnreachable => 'Injoignable';
+
+  @override
+  String get panelNeedsPairing => 'À jumeler à nouveau';
+
+  @override
+  String get panelNeedsPairingSsh =>
+      'Exécutez ceci sur cet ordinateur pour le jumeler à nouveau :';
+
+  @override
+  String get panelNeedsPairingDirect =>
+      'Créez un nouveau code de connexion dans le panneau, puis ajoutez à nouveau le serveur.';
+
+  @override
+  String panelRestoreAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count serveurs ont été rajoutés.',
+      one: '1 serveur a été rajouté.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelRestoreWorking(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count d\'entre eux fonctionnent.',
+      one: '1 d\'entre eux fonctionne.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelRestoreKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count serveurs étaient déjà sur cet ordinateur et n\'ont pas été modifiés.',
+      one: '1 serveur était déjà sur cet ordinateur et n\'a pas été modifié.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelRestoreNewer =>
+      'Les serveurs de cette sauvegarde proviennent d\'une version plus récente de Myntra et n\'ont pas été restaurés. Mettez Myntra à jour, puis restaurez à nouveau.';
+
+  @override
+  String get panelRestoreUnreadable =>
+      'Une partie du jumelage des serveurs de cette sauvegarde n\'a pas pu être lue et a été ignorée.';
 
   @override
   String get xrayRunning => 'Xray en marche';
