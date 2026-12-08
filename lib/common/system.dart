@@ -47,15 +47,15 @@ class System {
   bool get isUnattended =>
       isDesktop && Platform.environment['FLCLASH_ACCEPT_DISCLAIMER'] == '1';
 
-  static const _sessionChannel = MethodChannel('$packageName/session');
+  @visibleForTesting
+  static const sessionChannel = MethodChannel('$packageName/session');
 
   /// Whether macOS is asking every app to quit for a log out, restart or shut
   /// down, which nothing may hold up. An unanswered ask counts as one.
   Future<bool> get isSessionEnding async {
     if (!isMacOS) return false;
     try {
-      return await _sessionChannel.invokeMethod<bool>('isSessionEnding') ??
-          true;
+      return await sessionChannel.invokeMethod<bool>('isSessionEnding') ?? true;
     } catch (_) {
       return true;
     }
@@ -324,17 +324,26 @@ class System {
   /// admin password on macOS, where its setuid bit alone is refused. Linux has
   /// no kill switch to guard.
   Future<bool> runCoreAsAdministrator(String flag, String prompt) async {
+    if (!isWindows && !isMacOS) return true;
+    if (_refusesAdminPrompt()) return false;
     if (isWindows) {
       final exitCode = await windows?.runasAndWait(appPath.corePath, flag);
       return exitCode == 0;
     }
-    if (isMacOS) {
-      final result = await runProcess('osascript', [
-        '-e',
-        macOSAdminScript(appPath.corePath, flag, prompt),
-      ]);
-      return result.exitCode == 0;
-    }
+    final result = await runProcess('osascript', [
+      '-e',
+      macOSAdminScript(appPath.corePath, flag, prompt),
+    ]);
+    return result.exitCode == 0;
+  }
+
+  /// Unanswered prompts from `flutter test` pile up in authd and jam unlock.
+  bool _refusesAdminPrompt() {
+    if (!Platform.environment.containsKey('FLUTTER_TEST')) return false;
+    commonPrint.log(
+      'no administrator prompt under flutter test',
+      logLevel: LogLevel.warning,
+    );
     return true;
   }
 
@@ -342,6 +351,7 @@ class System {
     if (system.isAndroid) {
       return AuthorizeCode.unavailable;
     }
+    if (_refusesAdminPrompt()) return AuthorizeCode.unavailable;
     if (system.isWindows) {
       return await windows?.registerService() ?? AuthorizeCode.error;
     }

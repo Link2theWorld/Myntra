@@ -1347,6 +1347,9 @@ class _TestSetupAction extends SetupAction {
   Future<AuthorizeCode> authorizeCore() async => AuthorizeCode.none;
 
   @override
+  Future<bool> coreStillAuthorized() async => true;
+
+  @override
   Future<bool> setRunning(bool running, {bool initialize = false}) async {
     setRunningCount++;
     return setRunningResult;
