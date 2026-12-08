@@ -1975,12 +1975,16 @@ rejected, and changed host key or certificate, and the rest are unreachable. The
 Needs pairing again everywhere a server is shown: the server list (a red row counted as needing attention, through
 `panelServerFindings`), the server page, and the all-visitors notices. `panelRepairHint` gives the restore summary and
 the server page the same advice: for an SSH server the `mintyx-deploy myntra ... -no-client` command that pairs it
-again, for a direct one a new connection code. A matched server the backup offers nothing new for is not checked.
-Computers restored from one backup share its secrets, so pairing one of them again turns the others away until they
-pair again or restore a newer encrypted backup. A backup format above 1 leaves the servers out with a notice, and builds
-without a secret store skip them. A listed record this app could not have saved, such as one with a bad endpoint, is
-left out with a notice too. A group name the group dialog would refuse costs only the group: the server and its pairing
-come back ungrouped.
+again, for a direct one, or an SSH host the deployer refuses, a new connection code. `normalizeSshHost` refuses an IPv6
+zone, as the deployer does, so a host it takes holds no shell syntax. On Windows the command quotes only with double
+quotes, which cmd.exe and PowerShell read alike; a name that either shell would still expand or cut short there (`%`,
+`!`, `$`, a backtick, a quote, a line break or a trailing backslash), or that the deployer refuses (over 64 code points
+or with a control character), is left out, and pairing again then names the server after its host. A matched server the
+backup offers nothing new for is not checked. Computers restored from one backup share its secrets, so pairing one of
+them again turns the others away until they pair again or restore a newer encrypted backup. A backup format above 1
+leaves the servers out with a notice, and builds without a secret store skip them. A listed record this app could not
+have saved, such as one with a bad endpoint, is left out with a notice too, though a name of any length comes back. A
+group name the group dialog would refuse costs only the group: the server and its pairing come back ungrouped.
 
 ## Build System
 

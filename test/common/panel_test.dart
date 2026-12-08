@@ -402,6 +402,8 @@ void main() {
       expect(normalizeSshHost('2001:db8::1'), '2001:db8::1');
       expect(normalizeSshHost('user@host'), isNull);
       expect(normalizeSshHost('host/path'), isNull);
+      expect(normalizeSshHost('fe80::1%eth0'), isNull);
+      expect(normalizeSshHost('[fe80::1%a&calc]'), isNull);
 
       expect(isPublicBaseUrl('https://sub.example.com'), isTrue);
       expect(isPublicBaseUrl('http://127.0.0.1:8088'), isFalse);

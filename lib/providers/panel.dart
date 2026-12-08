@@ -124,6 +124,34 @@ class PanelServers extends _$PanelServers with AutoDisposeNotifierMixin {
         : (List.of(servers)..[index] = server);
   });
 
+  /// Lists [paired] in place of the record with its id, or adds it. What only
+  /// this device keeps about a server, its group and its visitors' profiles,
+  /// comes from the record listed when the change is saved: a pairing waits on
+  /// the panel, and a change made meanwhile must stand.
+  Future<void> putPaired(PanelServer paired) => _change((servers) {
+    final index = servers.indexWhere((item) => item.id == paired.id);
+    if (index == -1) {
+      return [...servers, paired];
+    }
+    final listed = servers[index];
+    return List.of(servers)
+      ..[index] = paired.copyWith(
+        group: listed.group,
+        visitorProfiles: listed.visitorProfiles,
+      );
+  });
+
+  /// Changes the record listed with [id] when the change is saved, so nothing
+  /// changed while the caller waited is lost. A server since removed stays so.
+  Future<void> updateServer(
+    String id,
+    PanelServer Function(PanelServer server) change,
+  ) => _change(
+    (servers) => [
+      for (final server in servers) server.id == id ? change(server) : server,
+    ],
+  );
+
   Future<void> addAll(List<PanelServer> added) =>
       _change((servers) => [...servers, ...added]);
 
@@ -135,12 +163,8 @@ class PanelServers extends _$PanelServers with AutoDisposeNotifierMixin {
   );
 
   /// [group] "" takes the server out of its group.
-  Future<void> setGroup(String id, String group) => _change(
-    (servers) => [
-      for (final server in servers)
-        server.id == id ? server.copyWith(group: group) : server,
-    ],
-  );
+  Future<void> setGroup(String id, String group) =>
+      updateServer(id, (server) => server.copyWith(group: group));
 
   Future<void> _change(
     List<PanelServer> Function(List<PanelServer> servers) change,
@@ -263,7 +287,6 @@ class PanelActions extends _$PanelActions {
       name: pairing.name,
       url: pairing.url,
       fingerprint: pairing.fingerprint,
-      group: existing?.group ?? '',
     );
     final secrets = PanelSecrets(token: pairing.token);
     try {
@@ -277,7 +300,7 @@ class PanelActions extends _$PanelActions {
     final previous = existing == null ? null : await store.read(server.id);
     await store.write(server.id, secrets.encode());
     try {
-      await ref.read(panelServersProvider.notifier).put(server);
+      await ref.read(panelServersProvider.notifier).putPaired(server);
     } catch (_) {
       await _restoreSecret(store, server.id, previous);
       rethrow;
@@ -285,8 +308,11 @@ class PanelActions extends _$PanelActions {
     ref
       ..invalidate(panelApiProvider(server.id))
       ..invalidate(panelSignInProvider(server.id));
-    return server;
+    return _listed(server);
   }
+
+  PanelServer _listed(PanelServer server) =>
+      ref.read(panelServerProvider(server.id)) ?? server;
 
   /// Pairs or updates an SSH-tunneled server from a validated inbox request,
   /// rolling back stored credentials and server metadata if node import fails.
@@ -311,8 +337,6 @@ class PanelActions extends _$PanelActions {
       sshUser: request.sshUser,
       sshHostKey: request.sshHostKey,
       panelAddress: request.panelAddress,
-      visitorProfiles: existing?.visitorProfiles ?? const {},
-      group: existing?.group ?? '',
     );
     final secrets = PanelSecrets(
       token: request.panelToken,
@@ -331,7 +355,7 @@ class PanelActions extends _$PanelActions {
       );
     }
     try {
-      await ref.read(panelServersProvider.notifier).put(server);
+      await ref.read(panelServersProvider.notifier).putPaired(server);
     } catch (_) {
       await _restoreSecret(store, server.id, previousSecret);
       throw const PairingInboxException(
@@ -359,7 +383,7 @@ class PanelActions extends _$PanelActions {
       ..invalidate(panelOverviewProvider(server.id))
       ..invalidate(panelLineListProvider(server.id))
       ..invalidate(panelVisitorsProvider(server.id));
-    return (server: server, importedLinks: importedLinks);
+    return (server: _listed(server), importedLinks: importedLinks);
   }
 
   Future<void> _rollbackServer(
@@ -373,7 +397,7 @@ class PanelActions extends _$PanelActions {
       if (existing == null) {
         await ref.read(panelServersProvider.notifier).remove(id);
       } else {
-        await ref.read(panelServersProvider.notifier).put(existing);
+        await ref.read(panelServersProvider.notifier).putPaired(existing);
       }
     } catch (e) {
       commonPrint.log(
@@ -511,9 +535,10 @@ class PanelActions extends _$PanelActions {
     );
     await ref
         .read(panelServersProvider.notifier)
-        .put(
-          latest.copyWith(
-            visitorProfiles: {...latest.visitorProfiles, visitor.id: saved.id},
+        .updateServer(
+          server.id,
+          (listed) => listed.copyWith(
+            visitorProfiles: {...listed.visitorProfiles, visitor.id: saved.id},
           ),
         );
     return true;
@@ -538,10 +563,11 @@ class PanelActions extends _$PanelActions {
     if (existingId != saved.id) {
       await ref
           .read(panelServersProvider.notifier)
-          .put(
-            latest.copyWith(
+          .updateServer(
+            server.id,
+            (listed) => listed.copyWith(
               visitorProfiles: {
-                ...latest.visitorProfiles,
+                ...listed.visitorProfiles,
                 visitor.id: saved.id,
               },
             ),
@@ -618,9 +644,10 @@ class PanelActions extends _$PanelActions {
     }
     await ref
         .read(panelServersProvider.notifier)
-        .put(
-          server.copyWith(
-            visitorProfiles: {...server.visitorProfiles}..remove(visitorId),
+        .updateServer(
+          id,
+          (listed) => listed.copyWith(
+            visitorProfiles: {...listed.visitorProfiles}..remove(visitorId),
           ),
         );
   }

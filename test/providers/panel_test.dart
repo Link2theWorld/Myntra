@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -236,6 +237,38 @@ void main() {
 
     await servers.setGroup(first.id, '');
     expect((await preferences.getPanelServers()).single.group, isEmpty);
+  });
+
+  test('pairing a direct server again keeps its visitors\' profiles and a '
+      'group set while it waits on the panel', () async {
+    final container = buildContainer();
+    final actions = container.read(panelActionsProvider.notifier);
+    final servers = container.read(panelServersProvider.notifier);
+    final first = await actions.pair(
+      _pairing(fingerprint: _presented),
+      trustCertificate: (_) async => true,
+    );
+    await servers.updateServer(
+      first!.id,
+      (server) => server.copyWith(group: 'Asia', visitorProfiles: {3: 7}),
+    );
+
+    final request = '${first.name} status';
+    final gate = panels.gates[request] = Completer<void>();
+    final again = actions.pair(
+      _pairing(token: _otherToken, fingerprint: _presented),
+      trustCertificate: (_) async => true,
+    );
+    while (!panels.requests.contains(request)) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    await servers.setGroup(first.id, 'Europe');
+    gate.complete();
+    final second = await again;
+
+    expect(second!.group, 'Europe');
+    expect(second.visitorProfiles, {3: 7});
+    expect(await preferences.getPanelServers(), [second]);
   });
 
   test('a pairing the panel list cannot save leaves the credential store as '
@@ -655,6 +688,66 @@ void main() {
       expect(second.server.id, first.server.id);
       expect(second.server.group, 'Asia');
       expect(container.read(panelServersProvider).single.group, 'Asia');
+    });
+
+    /// Lets [pending] run until the fake panel holds its status call.
+    Future<void> untilAsked(String request) async {
+      while (!panels.requests.contains(request)) {
+        await Future<void>.delayed(Duration.zero);
+      }
+    }
+
+    test('a group set while pairing again waits on the panel stands', () async {
+      final container = buildContainer();
+      final actions = container.read(panelActionsProvider.notifier);
+      final servers = container.read(panelServersProvider.notifier);
+      final first = await actions.pairFromInbox(sshRequest(links: const []));
+      await servers.updateServer(
+        first.server.id,
+        (server) => server.copyWith(group: 'Asia', visitorProfiles: {3: 7}),
+      );
+
+      final gate = panels.gates['Tokyo New status'] = Completer<void>();
+      final again = actions.pairFromInbox(
+        sshRequest(name: 'Tokyo New', links: const []),
+      );
+      await untilAsked('Tokyo New status');
+      await servers.setGroup(first.server.id, 'Europe');
+      gate.complete();
+      final second = await again;
+
+      expect(second.server.name, 'Tokyo New');
+      expect(second.server.group, 'Europe');
+      expect(second.server.visitorProfiles, {3: 7});
+      expect(container.read(panelServersProvider), [second.server]);
+      expect(await preferences.getPanelServers(), [second.server]);
+    });
+
+    test('a failed import puts the server back as it was, but for a group '
+        'set meanwhile', () async {
+      final container = buildContainer();
+      final actions = container.read(panelActionsProvider.notifier);
+      final servers = container.read(panelServersProvider.notifier);
+      final first = await actions.pairFromInbox(sshRequest(links: const []));
+      final importing = Completer<void>();
+      when(() => core.decodeShareLinks([linkA])).thenAnswer((_) async {
+        await importing.future;
+        return const [[]];
+      });
+
+      final again = actions.pairFromInbox(sshRequest(name: 'Tokyo New'));
+      await untilAsked('Tokyo New status');
+      while (container.read(panelServersProvider).single.name != 'Tokyo New') {
+        await Future<void>.delayed(Duration.zero);
+      }
+      await servers.setGroup(first.server.id, 'Europe');
+      importing.complete();
+      await expectLater(again, throwsA(isA<PairingInboxException>()));
+
+      final listed = container.read(panelServersProvider).single;
+      expect(listed.name, 'Tokyo');
+      expect(listed.group, 'Europe');
+      expect((await preferences.getPanelServers()).single, listed);
     });
 
     test('rolls back secrets and server list when node import fails', () async {

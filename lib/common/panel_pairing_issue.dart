@@ -21,16 +21,22 @@ PanelPairingIssue? panelPairingIssueOf(Object error) => switch (error) {
 };
 
 /// Pairing matches the stored host and port; -no-client spares the visitors.
-String panelRepairCommand(PanelServer server, {bool? windows}) {
-  final onWindows = windows ?? Platform.isWindows;
+String? panelRepairCommand(PanelServer server, {bool? windows}) {
+  final normalized = normalizeSshHost(server.sshHost);
+  final quote = (windows ?? Platform.isWindows) ? _windowsQuoted : _posixQuoted;
+  final host = normalized == null ? null : quote(normalized);
+  if (host == null) {
+    return null;
+  }
   final name = server.name.trim();
+  final quotedName = _deployerTakesName(name) ? quote(name) : null;
   return [
     'mintyx-deploy',
     'myntra',
     '-host',
-    _quoted(server.sshHost.trim(), windows: onWindows),
+    host,
     if (server.sshPort != 22) ...['-port', '${server.sshPort}'],
-    if (name.isNotEmpty) ...['-name', _quoted(name, windows: onWindows)],
+    if (quotedName != null) ...['-name', quotedName],
     '-no-client',
   ].join(' ');
 }
@@ -41,22 +47,32 @@ typedef PanelRepairHint = ({String text, String? command});
 PanelRepairHint panelRepairHint(
   AppLocalizations appLocalizations,
   PanelServer server,
-) => server.isSsh
-    ? (
-        text: appLocalizations.panelNeedsPairingSsh,
-        command: panelRepairCommand(server),
-      )
-    : (text: appLocalizations.panelNeedsPairingDirect, command: null);
+) {
+  final command = server.isSsh ? panelRepairCommand(server) : null;
+  return command == null
+      ? (text: appLocalizations.panelNeedsPairingDirect, command: null)
+      : (text: appLocalizations.panelNeedsPairingSsh, command: command);
+}
 
-final _plainArgument = RegExp(r'^[A-Za-z0-9@%+=:,./_-]+$');
-final _powerShellQuotes = RegExp('[\'‘’‚‛]');
+bool _deployerTakesName(String name) =>
+    name.isNotEmpty && name.runes.length <= 64 && !name.contains(_control);
 
-String _quoted(String value, {required bool windows}) {
-  if (_plainArgument.hasMatch(value)) {
+final _control = RegExp(r'\p{Cc}', unicode: true);
+final _posixPlain = RegExp(r'^[A-Za-z0-9@%+=:,./_-]+$');
+final _windowsPlain = RegExp(r'^[A-Za-z0-9._-]+$');
+
+/// Cut short or expanded inside double quotes by cmd.exe or PowerShell.
+final _windowsUnquotable = RegExp(
+  '["\u201C-\u201F\$`%!\\p{Cc}\u2028\u2029]|\\\\\$',
+  unicode: true,
+);
+
+String _posixQuoted(String value) =>
+    _posixPlain.hasMatch(value) ? value : "'${value.replaceAll("'", r"'\''")}'";
+
+String? _windowsQuoted(String value) {
+  if (_windowsPlain.hasMatch(value)) {
     return value;
   }
-  final escaped = windows
-      ? value.replaceAllMapped(_powerShellQuotes, (m) => '${m[0]}${m[0]}')
-      : value.replaceAll("'", r"'\''");
-  return "'$escaped'";
+  return _windowsUnquotable.hasMatch(value) ? null : '"$value"';
 }
