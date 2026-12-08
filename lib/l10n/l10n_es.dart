@@ -7700,7 +7700,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get panelAccountTotpConfirmNote =>
-      'Introduce el código que muestra la app para confirmar. Se cerrará la sesión en los demás navegadores y dispositivos.';
+      'Introduce la contraseña y el código que muestra la app para confirmar. Se cerrará la sesión en los demás navegadores y dispositivos.';
 
   @override
   String get panelAccountTotpEnabled =>

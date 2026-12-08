@@ -3238,7 +3238,7 @@
   "panelAccountTotpScan": "Scan the code with an authenticator app, such as Google Authenticator or 1Password.",
   "panelAccountTotpKey": "Key",
   "panelAccountTotpKeyNote": "Or enter the key in the app by hand.",
-  "panelAccountTotpConfirmNote": "Enter the code the app shows to confirm. Other browsers and devices will be signed out.",
+  "panelAccountTotpConfirmNote": "Enter the password and the code the app shows to confirm. Other browsers and devices will be signed out.",
   "panelAccountTotpEnabled": "Two-step sign-in is on",
   "panelAccountTotpDisabled": "Two-step sign-in is off",
   "panelAccountTotpSetupExpired": "The key expired. Start again.",

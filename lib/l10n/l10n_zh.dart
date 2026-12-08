@@ -7084,7 +7084,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelAccountTotpKeyNote => '也可以在 App 中手动输入密钥。';
 
   @override
-  String get panelAccountTotpConfirmNote => '输入 App 显示的验证码以确认。其他浏览器和设备上的登录会失效。';
+  String get panelAccountTotpConfirmNote =>
+      '输入密码和 App 显示的验证码以确认。其他浏览器和设备上的登录会失效。';
 
   @override
   String get panelAccountTotpEnabled => '两步验证已开启';

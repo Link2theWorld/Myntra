@@ -2129,7 +2129,7 @@
   "panelAccountTotpScan": "Escanea el código con una app de autenticación, como Google Authenticator o 1Password.",
   "panelAccountTotpKey": "Clave",
   "panelAccountTotpKeyNote": "O introduce la clave a mano en la app.",
-  "panelAccountTotpConfirmNote": "Introduce el código que muestra la app para confirmar. Se cerrará la sesión en los demás navegadores y dispositivos.",
+  "panelAccountTotpConfirmNote": "Introduce la contraseña y el código que muestra la app para confirmar. Se cerrará la sesión en los demás navegadores y dispositivos.",
   "panelAccountTotpEnabled": "El inicio de sesión en dos pasos está activado",
   "panelAccountTotpDisabled": "El inicio de sesión en dos pasos está desactivado",
   "panelAccountTotpSetupExpired": "La clave caducó. Empieza de nuevo.",

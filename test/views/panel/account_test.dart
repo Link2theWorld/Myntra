@@ -457,9 +457,8 @@ void main() {
     expect(panels.account.password, 'a longer passphrase');
   });
 
-  testWidgets('turns two-step sign-in on with a code, then off', (
-    tester,
-  ) async {
+  testWidgets('turns two-step sign-in on with the password and a code, '
+      'then off', (tester) async {
     final l = currentAppLocalizations;
     await pumpAccount(tester);
     await signIn(tester);
@@ -469,6 +468,19 @@ void main() {
     expect(find.byType(QrCodeView), findsOneWidget);
     expect(find.text(panels.account.totpSecret), findsOneWidget);
 
+    await tester.enterText(_field(l.panelAccountCode), '123456');
+    await tester.tap(find.text(l.turnOn));
+    await tester.pumpAndSettle();
+    expect(find.text(l.emptyTip(l.password)), findsOneWidget);
+    expect(panels.calls, isNot(contains('enableTotp')));
+
+    await tester.enterText(_field(l.password), 'not the password');
+    await tester.tap(find.text(l.turnOn));
+    await tester.pumpAndSettle();
+    expect(find.text(l.panelAccountWrongPassword), findsOneWidget);
+    expect(panels.account.totp, isFalse);
+
+    await tester.enterText(_field(l.password), 'correct horse battery');
     await tester.enterText(_field(l.panelAccountCode), '999999');
     await tester.tap(find.text(l.turnOn));
     await tester.pumpAndSettle();
@@ -478,6 +490,10 @@ void main() {
     await tester.enterText(_field(l.panelAccountCode), '123456');
     await tester.tap(find.text(l.turnOn));
     await tester.pumpAndSettle();
+    expect(panels.bodies['enableTotp'], {
+      'password': 'correct horse battery',
+      'code': '123456',
+    });
     expect(find.text(l.panelAccountTotpEnabled), findsOneWidget);
     expect(find.text(l.enabled), findsOneWidget);
     expect(panels.account.totp, isTrue);

@@ -277,7 +277,7 @@ void main() {
       final setup = await api.setupTotp(_session);
       expect(setup.secret, 'JBSWY3DPEHPK3PXP');
       expect(setup.uri, startsWith('otpauth://totp/'));
-      await api.enableTotp(_session, '123456');
+      await api.enableTotp(_session, password: 'pw', code: '123456');
       await api.disableTotp(_session, password: 'pw', code: '654321');
       await api.changePassword(_session, current: 'old', next: 'new password');
       final tokens = await api.tokens(_session);
@@ -314,7 +314,10 @@ void main() {
         'current': 'old',
         'new': 'new password',
       });
-      expect(bodies['POST /mintyx/api/totp/enable'], {'code': '123456'});
+      expect(bodies['POST /mintyx/api/totp/enable'], {
+        'password': 'pw',
+        'code': '123456',
+      });
       expect(bodies['POST /mintyx/api/totp/disable'], {
         'password': 'pw',
         'code': '654321',

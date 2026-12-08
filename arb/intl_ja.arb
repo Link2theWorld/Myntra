@@ -2129,7 +2129,7 @@
   "panelAccountTotpScan": "Google Authenticator や 1Password などの認証アプリでコードを読み取ってください。",
   "panelAccountTotpKey": "キー",
   "panelAccountTotpKeyNote": "またはアプリにキーを手動で入力します。",
-  "panelAccountTotpConfirmNote": "確認のため、アプリに表示されたコードを入力してください。ほかのブラウザーやデバイスはサインアウトされます。",
+  "panelAccountTotpConfirmNote": "確認のため、パスワードとアプリに表示されたコードを入力してください。ほかのブラウザーやデバイスはサインアウトされます。",
   "panelAccountTotpEnabled": "2 段階認証がオンになりました",
   "panelAccountTotpDisabled": "2 段階認証がオフになりました",
   "panelAccountTotpSetupExpired": "キーの有効期限が切れました。最初からやり直してください。",

@@ -210,8 +210,12 @@ class PanelAccount extends _$PanelAccount {
   Future<PanelTotpSetup> setupTotp() =>
       _change((api, session) => api.setupTotp(session), _totpChanged);
 
-  Future<void> enableTotp(String code) =>
-      _change((api, session) => api.enableTotp(session, code), _totpChanged);
+  Future<void> enableTotp({required String password, required String code}) =>
+      _change(
+        (api, session) =>
+            api.enableTotp(session, password: password, code: code),
+        _totpChanged,
+      );
 
   Future<void> disableTotp({required String password, required String code}) =>
       _change(

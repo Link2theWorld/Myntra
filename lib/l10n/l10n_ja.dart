@@ -7197,7 +7197,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get panelAccountTotpConfirmNote =>
-      '確認のため、アプリに表示されたコードを入力してください。ほかのブラウザーやデバイスはサインアウトされます。';
+      '確認のため、パスワードとアプリに表示されたコードを入力してください。ほかのブラウザーやデバイスはサインアウトされます。';
 
   @override
   String get panelAccountTotpEnabled => '2 段階認証がオンになりました';

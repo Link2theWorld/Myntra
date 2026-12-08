@@ -7707,7 +7707,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelAccountTotpConfirmNote =>
-      'Saisissez le code affiché par l\'application pour confirmer. Les autres navigateurs et appareils seront déconnectés.';
+      'Saisissez le mot de passe et le code affiché par l\'application pour confirmer. Les autres navigateurs et appareils seront déconnectés.';
 
   @override
   String get panelAccountTotpEnabled =>

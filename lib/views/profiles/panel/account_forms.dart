@@ -100,6 +100,68 @@ Widget _codeRow(
   );
 }
 
+enum _TotpField { password, code }
+
+_Refusal<_TotpField>? _totpIssue(
+  AppLocalizations appLocalizations, {
+  required String password,
+  required String code,
+}) {
+  if (password.isEmpty) {
+    return (
+      field: _TotpField.password,
+      message: appLocalizations.emptyTip(appLocalizations.password),
+    );
+  }
+  if (!isPanelTotpCode(code)) {
+    return (
+      field: _TotpField.code,
+      message: appLocalizations.panelAccountCodeSixDigits,
+    );
+  }
+  return null;
+}
+
+_Refusal<_TotpField> _totpRefusal(
+  AppLocalizations appLocalizations,
+  Object error,
+) => switch (error) {
+  PanelException(field: 'password') => (
+    field: _TotpField.password,
+    message: appLocalizations.panelAccountWrongPassword,
+  ),
+  PanelException(field: 'code') => (
+    field: _TotpField.code,
+    message: appLocalizations.panelAccountWrongCode,
+  ),
+  PanelException(status: 429) => (
+    field: null,
+    message: appLocalizations.panelAccountLocked,
+  ),
+  _ => _refusal(error),
+};
+
+Widget _passwordRow(
+  AppLocalizations appLocalizations, {
+  required TextEditingController controller,
+  required bool invalid,
+  required ValueChanged<String> onChanged,
+  required VoidCallback onSubmitted,
+}) {
+  return FormRow(
+    title: appLocalizations.password,
+    invalid: invalid,
+    trailing: FormRowSecretTextField(
+      controller: controller,
+      hintText: appLocalizations.required,
+      textInputAction: TextInputAction.next,
+      inputFormatters: TextInputLimits.limit(TextInputLimits.password),
+      onChanged: onChanged,
+      onFieldSubmitted: (_) => onSubmitted(),
+    ),
+  );
+}
+
 class _SecretRow extends StatelessWidget {
   const _SecretRow({required this.title, required this.secret});
 
@@ -331,34 +393,23 @@ class _TotpEnableForm extends ConsumerStatefulWidget {
 }
 
 class _TotpEnableFormState extends ConsumerState<_TotpEnableForm> {
+  final _password = TextEditingController();
   final _code = TextEditingController();
+  final _codeFocus = FocusNode();
   var _attempted = false;
   var _saving = false;
   Object? _refused;
 
   @override
   void dispose() {
+    _password.dispose();
     _code.dispose();
+    _codeFocus.dispose();
     super.dispose();
   }
 
-  _Refusal<bool>? _issue(AppLocalizations appLocalizations) =>
-      isPanelTotpCode(_code.text)
-      ? null
-      : (field: true, message: appLocalizations.panelAccountCodeSixDigits);
-
-  _Refusal<bool> _refusalOf(AppLocalizations appLocalizations, Object error) =>
-      switch (error) {
-        PanelException(field: 'code') => (
-          field: true,
-          message: appLocalizations.panelAccountWrongCode,
-        ),
-        PanelException(status: 429) => (
-          field: null,
-          message: appLocalizations.panelAccountLocked,
-        ),
-        _ => _refusal(error),
-      };
+  _Refusal<_TotpField>? _issue(AppLocalizations appLocalizations) =>
+      _totpIssue(appLocalizations, password: _password.text, code: _code.text);
 
   void _handleChanged(String _) {
     if (_attempted || _refused != null) {
@@ -383,7 +434,7 @@ class _TotpEnableFormState extends ConsumerState<_TotpEnableForm> {
       () => _accountOf(
         ref,
         widget.serverId,
-      ).enableTotp(panelTotpDigits(_code.text)),
+      ).enableTotp(password: _password.text, code: panelTotpDigits(_code.text)),
     );
     if (!mounted || error is PanelSessionEndedException) {
       return;
@@ -411,7 +462,7 @@ class _TotpEnableFormState extends ConsumerState<_TotpEnableForm> {
     final refused = _refused;
     final issue =
         (_attempted ? _issue(appLocalizations) : null) ??
-        (refused == null ? null : _refusalOf(appLocalizations, refused));
+        (refused == null ? null : _totpRefusal(appLocalizations, refused));
     return FormPage(
       title: appLocalizations.panelAccountTotpTurnOn,
       saveLabel: appLocalizations.turnOn,
@@ -435,10 +486,18 @@ class _TotpEnableFormState extends ConsumerState<_TotpEnableForm> {
         generateSection(
           footer: appLocalizations.panelAccountTotpConfirmNote,
           items: [
+            _passwordRow(
+              appLocalizations,
+              controller: _password,
+              invalid: issue?.field == _TotpField.password,
+              onChanged: _handleChanged,
+              onSubmitted: _codeFocus.requestFocus,
+            ),
             _codeRow(
               appLocalizations,
               controller: _code,
-              invalid: issue?.field ?? false,
+              focusNode: _codeFocus,
+              invalid: issue?.field == _TotpField.code,
               onChanged: _handleChanged,
               onSubmitted: _save,
             ),
@@ -448,8 +507,6 @@ class _TotpEnableFormState extends ConsumerState<_TotpEnableForm> {
     );
   }
 }
-
-enum _TotpDisableField { password, code }
 
 class _TotpDisableForm extends ConsumerStatefulWidget {
   const _TotpDisableForm({required this.serverId});
@@ -476,40 +533,8 @@ class _TotpDisableFormState extends ConsumerState<_TotpDisableForm> {
     super.dispose();
   }
 
-  _Refusal<_TotpDisableField>? _issue(AppLocalizations appLocalizations) {
-    if (_password.text.isEmpty) {
-      return (
-        field: _TotpDisableField.password,
-        message: appLocalizations.emptyTip(appLocalizations.password),
-      );
-    }
-    if (!isPanelTotpCode(_code.text)) {
-      return (
-        field: _TotpDisableField.code,
-        message: appLocalizations.panelAccountCodeSixDigits,
-      );
-    }
-    return null;
-  }
-
-  _Refusal<_TotpDisableField> _refusalOf(
-    AppLocalizations appLocalizations,
-    Object error,
-  ) => switch (error) {
-    PanelException(field: 'password') => (
-      field: _TotpDisableField.password,
-      message: appLocalizations.panelAccountWrongPassword,
-    ),
-    PanelException(field: 'code') => (
-      field: _TotpDisableField.code,
-      message: appLocalizations.panelAccountWrongCode,
-    ),
-    PanelException(status: 429) => (
-      field: null,
-      message: appLocalizations.panelAccountLocked,
-    ),
-    _ => _refusal(error),
-  };
+  _Refusal<_TotpField>? _issue(AppLocalizations appLocalizations) =>
+      _totpIssue(appLocalizations, password: _password.text, code: _code.text);
 
   void _handleChanged(String _) {
     if (_attempted || _refused != null) {
@@ -560,7 +585,7 @@ class _TotpDisableFormState extends ConsumerState<_TotpDisableForm> {
     final refused = _refused;
     final issue =
         (_attempted ? _issue(appLocalizations) : null) ??
-        (refused == null ? null : _refusalOf(appLocalizations, refused));
+        (refused == null ? null : _totpRefusal(appLocalizations, refused));
     return FormPage(
       title: appLocalizations.panelAccountTotpTurnOff,
       saveLabel: appLocalizations.turnOff,
@@ -571,25 +596,18 @@ class _TotpDisableFormState extends ConsumerState<_TotpDisableForm> {
         generateSection(
           footer: appLocalizations.panelAccountTotpDisableNote,
           items: [
-            FormRow(
-              title: appLocalizations.password,
-              invalid: issue?.field == _TotpDisableField.password,
-              trailing: FormRowSecretTextField(
-                controller: _password,
-                hintText: appLocalizations.required,
-                textInputAction: TextInputAction.next,
-                inputFormatters: TextInputLimits.limit(
-                  TextInputLimits.password,
-                ),
-                onChanged: _handleChanged,
-                onFieldSubmitted: (_) => _codeFocus.requestFocus(),
-              ),
+            _passwordRow(
+              appLocalizations,
+              controller: _password,
+              invalid: issue?.field == _TotpField.password,
+              onChanged: _handleChanged,
+              onSubmitted: _codeFocus.requestFocus,
             ),
             _codeRow(
               appLocalizations,
               controller: _code,
               focusNode: _codeFocus,
-              invalid: issue?.field == _TotpDisableField.code,
+              invalid: issue?.field == _TotpField.code,
               onChanged: _handleChanged,
               onSubmitted: _save,
             ),

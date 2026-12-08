@@ -2129,7 +2129,7 @@
   "panelAccountTotpScan": "Отсканируйте код приложением-аутентификатором, например Google Authenticator или 1Password.",
   "panelAccountTotpKey": "Ключ",
   "panelAccountTotpKeyNote": "Или введите ключ в приложении вручную.",
-  "panelAccountTotpConfirmNote": "Для подтверждения введите код из приложения. Остальные браузеры и устройства выйдут из аккаунта.",
+  "panelAccountTotpConfirmNote": "Для подтверждения введите пароль и код из приложения. Остальные браузеры и устройства выйдут из аккаунта.",
   "panelAccountTotpEnabled": "Двухэтапный вход включён",
   "panelAccountTotpDisabled": "Двухэтапный вход отключён",
   "panelAccountTotpSetupExpired": "Срок действия ключа истёк. Начните заново.",

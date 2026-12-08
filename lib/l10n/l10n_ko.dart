@@ -7286,7 +7286,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get panelAccountTotpConfirmNote =>
-      '확인을 위해 앱에 표시된 코드를 입력하세요. 다른 브라우저와 기기에서는 로그아웃됩니다.';
+      '확인을 위해 비밀번호와 앱에 표시된 코드를 입력하세요. 다른 브라우저와 기기에서는 로그아웃됩니다.';
 
   @override
   String get panelAccountTotpEnabled => '2단계 인증이 켜졌습니다';

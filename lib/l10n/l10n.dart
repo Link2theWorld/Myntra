@@ -12891,7 +12891,7 @@ abstract class AppLocalizations {
   /// No description provided for @panelAccountTotpConfirmNote.
   ///
   /// In en, this message translates to:
-  /// **'Enter the code the app shows to confirm. Other browsers and devices will be signed out.'**
+  /// **'Enter the password and the code the app shows to confirm. Other browsers and devices will be signed out.'**
   String get panelAccountTotpConfirmNote;
 
   /// No description provided for @panelAccountTotpEnabled.

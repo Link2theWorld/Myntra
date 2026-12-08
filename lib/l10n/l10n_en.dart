@@ -7623,7 +7623,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get panelAccountTotpConfirmNote =>
-      'Enter the code the app shows to confirm. Other browsers and devices will be signed out.';
+      'Enter the password and the code the app shows to confirm. Other browsers and devices will be signed out.';
 
   @override
   String get panelAccountTotpEnabled => 'Two-step sign-in is on';

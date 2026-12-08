@@ -837,11 +837,15 @@ class PanelApi {
     );
   }
 
-  Future<void> enableTotp(PanelSession session, String code) => _sessionRequest(
+  Future<void> enableTotp(
+    PanelSession session, {
+    required String password,
+    required String code,
+  }) => _sessionRequest(
     'POST',
     'api/totp/enable',
     session: session,
-    data: {'code': code},
+    data: {'password': password, 'code': code},
   );
 
   Future<void> disableTotp(

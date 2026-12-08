@@ -956,23 +956,33 @@ class FakePanelApi extends Fake implements PanelApi {
       });
 
   @override
-  Future<void> enableTotp(PanelSession session, String code) => _change(
-    'enableTotp',
-    {'code': code},
-    () {
-      final account = _signedIn(session);
-      if (account.totp || !account._pendingTotp) {
-        throw const PanelException(status: 409, code: 'conflict');
-      }
-      if (code != account.code) {
-        throw const PanelException(status: 400, code: 'invalid', field: 'code');
-      }
-      account
-        ..totp = true
-        .._pendingTotp = false
-        .._endOthers(session);
-    },
-  );
+  Future<void> enableTotp(
+    PanelSession session, {
+    required String password,
+    required String code,
+  }) => _change('enableTotp', {'password': password, 'code': code}, () {
+    final account = _signedIn(session);
+    if (account.totp) {
+      throw const PanelException(status: 409, code: 'conflict');
+    }
+    if (password != account.password) {
+      throw const PanelException(
+        status: 400,
+        code: 'invalid',
+        field: 'password',
+      );
+    }
+    if (!account._pendingTotp) {
+      throw const PanelException(status: 409, code: 'conflict');
+    }
+    if (code != account.code) {
+      throw const PanelException(status: 400, code: 'invalid', field: 'code');
+    }
+    account
+      ..totp = true
+      .._pendingTotp = false
+      .._endOthers(session);
+  });
 
   @override
   Future<void> disableTotp(

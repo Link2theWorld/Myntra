@@ -2129,7 +2129,7 @@
   "panelAccountTotpScan": "Scannez le code avec une application d'authentification, comme Google Authenticator ou 1Password.",
   "panelAccountTotpKey": "Clé",
   "panelAccountTotpKeyNote": "Ou saisissez la clé à la main dans l'application.",
-  "panelAccountTotpConfirmNote": "Saisissez le code affiché par l'application pour confirmer. Les autres navigateurs et appareils seront déconnectés.",
+  "panelAccountTotpConfirmNote": "Saisissez le mot de passe et le code affiché par l'application pour confirmer. Les autres navigateurs et appareils seront déconnectés.",
   "panelAccountTotpEnabled": "La connexion en deux étapes est activée",
   "panelAccountTotpDisabled": "La connexion en deux étapes est désactivée",
   "panelAccountTotpSetupExpired": "La clé a expiré. Recommencez.",

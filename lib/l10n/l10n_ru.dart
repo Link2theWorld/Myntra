@@ -7636,7 +7636,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get panelAccountTotpConfirmNote =>
-      'Для подтверждения введите код из приложения. Остальные браузеры и устройства выйдут из аккаунта.';
+      'Для подтверждения введите пароль и код из приложения. Остальные браузеры и устройства выйдут из аккаунта.';
 
   @override
   String get panelAccountTotpEnabled => 'Двухэтапный вход включён';
