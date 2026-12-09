@@ -18,6 +18,9 @@ class PanelBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (PanelInWindow.of(context)) {
+      return child;
+    }
     return Stack(
       children: [
         const Positioned.fill(child: SkyBackdrop()),
@@ -25,6 +28,18 @@ class PanelBackdrop extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Marks a panel page shown in a window of the desktop, which lays its own
+/// surface under the page in place of the sky.
+class PanelInWindow extends InheritedWidget {
+  const PanelInWindow({super.key, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<PanelInWindow>() != null;
+
+  @override
+  bool updateShouldNotify(PanelInWindow oldWidget) => false;
 }
 
 class PanelAsyncBody<T> extends StatelessWidget {

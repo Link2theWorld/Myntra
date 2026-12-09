@@ -11,7 +11,7 @@ import 'package:fl_clash/views/profiles/panel/rules.dart';
 import 'package:fl_clash/views/profiles/panel/settings.dart';
 import 'package:flutter/widgets.dart';
 
-/// The sections the panel desktop's dock switches between, in dock order.
+/// The panel's sections, which the dock on a phone switches between in order.
 enum PanelDesktopTab {
   overview,
   lines,

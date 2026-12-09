@@ -12,6 +12,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/panel/all_visitors.dart';
+import 'package:fl_clash/views/profiles/panel/destinations.dart';
 import 'package:fl_clash/views/profiles/panel/visitors_detail.dart';
 import 'package:fl_clash/views/profiles/panel_server.dart';
 import 'package:fl_clash/views/profiles/profiles.dart';
@@ -27,6 +28,7 @@ import '../helpers/glyph_finders.dart';
 import '../helpers/preferences.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
+import 'panel/ops_harness.dart' show openPanelTab;
 
 const _tokyo = PanelServer(
   id: 'tokyo',
@@ -537,6 +539,7 @@ void main() {
 
     await tester.tap(find.text('Tokyo'));
     await tester.pumpAndSettle();
+    await openPanelTab(tester, PanelDesktopTab.overview);
     final colorScheme = tester
         .element(find.byType(PanelServerView))
         .colorScheme;
@@ -581,6 +584,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Osaka'));
     await tester.pumpAndSettle();
+    await openPanelTab(tester, PanelDesktopTab.overview);
 
     expect(find.byType(PanelServerView), findsOneWidget);
     expect(find.text(l.panelHostLoad), findsNothing);
@@ -614,6 +618,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(asked('Tokyo', 'status'), status + 1);
+
+    await openPanelTab(tester, PanelDesktopTab.overview);
+
+    expect(asked('Tokyo', 'status'), status + 2);
     expect(find.text(l.panelHostDiskFullHint), findsOneWidget);
 
     panels
@@ -626,7 +634,7 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
     await tester.pump();
 
-    expect(asked('Tokyo', 'status'), status + 2);
+    expect(asked('Tokyo', 'status'), status + 3);
     expect(refreshSpinner(), findsNothing);
 
     polled.complete();
@@ -660,6 +668,7 @@ void main() {
 
     await tester.tap(find.text('Tokyo'));
     await tester.pumpAndSettle();
+    await openPanelTab(tester, PanelDesktopTab.overview);
     expect(find.text('${l.running} · 25.10.15'), findsOneWidget);
 
     panels.failures['Tokyo'] = _timeout;
@@ -725,6 +734,8 @@ void main() {
 
     expect(asked('Osaka', 'status'), status + 2);
     expect(find.text(l.panelUnreachable), findsNothing);
+
+    await openPanelTab(tester, PanelDesktopTab.overview);
     expect(find.text('${l.running} · 25.10.15'), findsOneWidget);
   });
 
@@ -747,6 +758,7 @@ void main() {
 
     await tester.tap(find.text('Tokyo'));
     await tester.pumpAndSettle();
+    await openPanelTab(tester, PanelDesktopTab.overview);
 
     expect(find.text(l.panelHostUnavailable), findsWidgets);
     expect(find.text(l.panelHostMemoryOut), findsNothing);
@@ -829,6 +841,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(l.panelNeedsPairing), findsNothing);
+      await openPanelTab(tester, PanelDesktopTab.overview);
       expect(find.text('${l.running} · 25.10.15'), findsOneWidget);
     });
 
@@ -866,6 +879,7 @@ void main() {
 
       await tester.tap(find.text('Nagoya'));
       await tester.pumpAndSettle();
+      await openPanelTab(tester, PanelDesktopTab.overview);
       expect(find.text('${l.running} · 25.10.15'), findsOneWidget);
 
       panels.failures['Nagoya'] = const PanelSshException(
@@ -895,6 +909,7 @@ void main() {
 
       await tester.tap(find.text('Osaka'));
       await tester.pumpAndSettle();
+      await openPanelTab(tester, PanelDesktopTab.overview);
       expect(find.text('${l.running} · 25.10.15'), findsOneWidget);
 
       panels.failures['Osaka'] = const PanelException(

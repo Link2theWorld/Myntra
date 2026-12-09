@@ -784,7 +784,7 @@ void main() {
     Map<int, int> visitorProfiles() =>
         container.read(panelServerProvider('ssh-tokyo'))!.visitorProfiles;
 
-    await _openBarMenu(tester);
+    await openPanelMenu(tester, 'Tokyo SSH');
     await tester.tap(find.text(l.refreshSubscriptions));
     await tester.pumpAndSettle();
 

@@ -5327,6 +5327,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get panelAddVisitor => 'Add visitor';
 
   @override
+  String get panelDesktopWindow => 'Window';
+
+  @override
+  String get panelDesktopZoom => 'Zoom';
+
+  @override
+  String get panelAppCenter => 'App Center';
+
+  @override
   String get panelQuickOpen => 'Quick open';
 
   @override

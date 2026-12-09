@@ -15,12 +15,16 @@ const _jobPollInterval = Duration(seconds: 2);
 const _idlePollInterval = Duration(seconds: 30);
 final _portInMessage = RegExp(r'port (\d+)');
 
-String _appName(String id) => switch (id) {
+String panelAppName(String id) => switch (id) {
   'nginx' => 'Nginx',
   'caddy' => 'Caddy',
   'docker' => 'Docker',
   'vnstat' => 'vnStat',
   'iperf3' => 'iPerf3',
+  'claude-code' => 'Claude Code',
+  'hermes-agent' => 'Hermes Agent',
+  'codex' => 'Codex',
+  'openclaw' => 'OpenClaw',
   _ => id,
 };
 
@@ -78,7 +82,7 @@ String _busyText(AppLocalizations l, String action) => switch (action) {
 };
 
 String _doneText(AppLocalizations l, PanelAppJob job) {
-  final name = _appName(job.app);
+  final name = panelAppName(job.app);
   return switch (job.action) {
     'install' => l.panelAppDoneInstall(name),
     'remove' => l.panelAppDoneRemove(name),
@@ -89,7 +93,7 @@ String _doneText(AppLocalizations l, PanelAppJob job) {
 }
 
 String _failedText(AppLocalizations l, PanelAppJob job) {
-  final name = _appName(job.app);
+  final name = panelAppName(job.app);
   return switch (job.action) {
     'install' => l.panelAppFailedInstall(name),
     'remove' => l.panelAppFailedRemove(name),
@@ -203,7 +207,7 @@ mixin _AppsPage<T extends ConsumerStatefulWidget>
     final l = context.appLocalizations;
     final admin = ref.read(panelAdminProvider.notifier);
     final id = serverId;
-    final name = _appName(app.id);
+    final name = panelAppName(app.id);
     final confirm = switch (action) {
       'stop' => l.panelAppStopConfirm(name),
       'remove' => l.panelAppRemoveConfirm(name),
@@ -241,14 +245,16 @@ mixin _AppsPage<T extends ConsumerStatefulWidget>
     unawaited(
       BaseNavigator.push(
         context,
-        _PanelAppView(serverId: serverId, appId: appId),
+        PanelAppView(serverId: serverId, appId: appId),
       ),
     );
   }
 
+  /// [opensOnHeader]: the body opens on a section title that has its own gap.
   Widget _scaffold({
     required String title,
     required Widget Function(PanelApps apps) builder,
+    required bool Function(PanelApps apps) opensOnHeader,
   }) {
     final apps = ref.watch(panelAppsProvider(serverId));
     return PanelBackdrop(
@@ -267,7 +273,9 @@ mixin _AppsPage<T extends ConsumerStatefulWidget>
           onRetry: _refresh,
           builder: (apps) => ListView(
             padding: context.listInsets.page().copyWith(
-              top: context.sectionsTopPadding,
+              top: opensOnHeader(apps)
+                  ? context.sectionsTopPadding
+                  : context.contentTopPadding,
               bottom: 16 + context.bottomInset,
             ),
             children: [builder(apps)],
@@ -322,7 +330,7 @@ class _PanelAppsViewState extends ConsumerState<PanelAppsView>
               : GlyphIcon(AppGlyphs.error, color: colors.error),
           title: Text(
             running
-                ? '${_appName(job.app)} · ${_busyText(l, job.action)}'
+                ? '${panelAppName(job.app)} · ${_busyText(l, job.action)}'
                 : _failedText(l, job),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -368,7 +376,7 @@ class _PanelAppsViewState extends ConsumerState<PanelAppsView>
             ]
           : null,
       child: DecorationListItem(
-        title: Text(_appName(app.id)),
+        title: Text(panelAppName(app.id)),
         subtitle: Text(
           subtitle,
           maxLines: 1,
@@ -430,25 +438,29 @@ class _PanelAppsViewState extends ConsumerState<PanelAppsView>
 
   @override
   Widget build(BuildContext context) {
-    return _scaffold(title: context.appLocalizations.panelApps, builder: _body);
+    return _scaffold(
+      title: context.appLocalizations.panelApps,
+      builder: _body,
+      opensOnHeader: (apps) => apps.supported,
+    );
   }
 }
 
-class _PanelAppView extends ConsumerStatefulWidget {
-  const _PanelAppView({required this.serverId, required this.appId});
+class PanelAppView extends ConsumerStatefulWidget {
+  const PanelAppView({super.key, required this.serverId, required this.appId});
 
   final String serverId;
   final String appId;
 
   @override
-  ConsumerState<_PanelAppView> createState() => _PanelAppViewState();
+  ConsumerState<PanelAppView> createState() => _PanelAppViewState();
 }
 
-class _PanelAppViewState extends ConsumerState<_PanelAppView>
+class _PanelAppViewState extends ConsumerState<PanelAppView>
     with
         WidgetsBindingObserver,
-        ActivePollingMixin<_PanelAppView>,
-        _AppsPage<_PanelAppView> {
+        ActivePollingMixin<PanelAppView>,
+        _AppsPage<PanelAppView> {
   @override
   String get serverId => widget.serverId;
 
@@ -569,6 +581,10 @@ class _PanelAppViewState extends ConsumerState<_PanelAppView>
 
   @override
   Widget build(BuildContext context) {
-    return _scaffold(title: _appName(widget.appId), builder: _body);
+    return _scaffold(
+      title: panelAppName(widget.appId),
+      builder: _body,
+      opensOnHeader: (_) => false,
+    );
   }
 }

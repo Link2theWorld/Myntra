@@ -80,10 +80,11 @@ final class PanelQuickOpenServer extends PanelQuickOpenTarget {
 Future<PanelQuickOpenTarget?> showPanelQuickOpen(
   BuildContext context, {
   required String serverId,
+  List<PanelDesktopTab> sections = PanelDesktopTab.values,
 }) {
   return showFormSheet<PanelQuickOpenTarget>(
     context: context,
-    builder: (_) => _QuickOpen(serverId: serverId),
+    builder: (_) => _QuickOpen(serverId: serverId, sections: sections),
   );
 }
 
@@ -145,9 +146,10 @@ class _Entry {
 }
 
 class _QuickOpen extends ConsumerStatefulWidget {
-  const _QuickOpen({required this.serverId});
+  const _QuickOpen({required this.serverId, required this.sections});
 
   final String serverId;
+  final List<PanelDesktopTab> sections;
 
   @override
   ConsumerState<_QuickOpen> createState() => _QuickOpenState();
@@ -223,7 +225,7 @@ class _QuickOpenState extends ConsumerState<_QuickOpen> {
     _indexed = source;
     _entries = {
       _Group.sections: [
-        for (final tab in PanelDesktopTab.values)
+        for (final tab in widget.sections)
           _Entry(
             PanelQuickOpenTab(tab),
             tab.glyph,

@@ -5313,6 +5313,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get panelAddVisitor => 'Добавить посетителя';
 
   @override
+  String get panelDesktopWindow => 'Окно';
+
+  @override
+  String get panelDesktopZoom => 'Изменить масштаб';
+
+  @override
+  String get panelAppCenter => 'Центр приложений';
+
+  @override
   String get panelQuickOpen => 'Быстрый переход';
 
   @override

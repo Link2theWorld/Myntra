@@ -4926,6 +4926,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelAddVisitor => '新建访客';
 
   @override
+  String get panelDesktopWindow => '窗口';
+
+  @override
+  String get panelDesktopZoom => '缩放';
+
+  @override
+  String get panelAppCenter => '应用中心';
+
+  @override
   String get panelQuickOpen => '快速打开';
 
   @override

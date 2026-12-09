@@ -10,7 +10,12 @@ import 'package:fl_clash/providers/panel_admin.dart';
 import 'package:fl_clash/providers/panel_overview.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/profiles/panel/account.dart';
+import 'package:fl_clash/views/profiles/panel/apps.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
+import 'package:fl_clash/views/profiles/panel/desktop/desktop.dart';
+import 'package:fl_clash/views/profiles/panel/desktop/desktop_apps.dart';
+import 'package:fl_clash/views/profiles/panel/desktop/desktop_windows.dart';
 import 'package:fl_clash/views/profiles/panel/destinations.dart';
 import 'package:fl_clash/views/profiles/panel/desktop_tabs.dart';
 import 'package:fl_clash/views/profiles/panel/lines.dart';
@@ -57,8 +62,8 @@ Future<bool> removePanelServer(WidgetRef ref, PanelServer server) async {
   return removed ?? false;
 }
 
-/// A server's panel as a desktop: four sections under a floating dock, each
-/// built on its first visit and kept, still, while another shows.
+/// A server's panel: a desktop of app windows when wide; on a phone, four
+/// sections under a dock, each built on its first visit and kept, still.
 class PanelServerView extends ConsumerStatefulWidget {
   PanelServerView({super.key, required this.serverId});
 
@@ -74,11 +79,21 @@ class PanelServerView extends ConsumerStatefulWidget {
 class _PanelServerViewState extends ConsumerState<PanelServerView>
     with SingleTickerProviderStateMixin {
   static const _tabFade = Duration(milliseconds: 150);
-  static const _tabKeys = [
+  static const _digitKeys = [
     LogicalKeyboardKey.digit1,
     LogicalKeyboardKey.digit2,
     LogicalKeyboardKey.digit3,
     LogicalKeyboardKey.digit4,
+    LogicalKeyboardKey.digit5,
+    LogicalKeyboardKey.digit6,
+    LogicalKeyboardKey.digit7,
+    LogicalKeyboardKey.digit8,
+    LogicalKeyboardKey.digit9,
+  ];
+  static const _desktopSections = [
+    PanelDesktopTab.overview,
+    PanelDesktopTab.lines,
+    PanelDesktopTab.visitors,
   ];
 
   late var _serverId = widget._place.serverId ?? widget.serverId;
@@ -94,7 +109,11 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
   late final _fade = AnimationController(vsync: this, value: 1);
   late final _fadeIn = _fade.drive(CurveTween(curve: fadeTabCurve));
 
+  var _desktop = false;
+
   bool get _refreshing => _refreshingId == _serverId;
+
+  PanelWindows get _windows => widget._place.windows;
 
   @override
   void initState() {
@@ -134,14 +153,83 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
   }
 
   void _openManagePage(PanelManagePage page) {
+    if (_desktop) {
+      _windows.open(PanelFunctionApp(PanelFunction.ofPage(page)));
+      return;
+    }
     unawaited(BaseNavigator.push(context, page.page(_serverId)));
+  }
+
+  void _openTab(PanelDesktopTab tab) {
+    if (!_desktop) {
+      _selectTab(tab);
+      return;
+    }
+    if (PanelFunction.ofTab(tab) case final function?) {
+      _windows.open(PanelFunctionApp(function));
+    }
+  }
+
+  /// Brings [app]'s window out and gives the context its pages open from,
+  /// once the window has built.
+  Future<BuildContext?> _windowContext(PanelDesktopApp app) async {
+    final window = _windows.open(app);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) {
+      return null;
+    }
+    return window.navigator?.context ?? context;
+  }
+
+  Widget _pageOf(
+    BuildContext context,
+    PanelDesktopApp app,
+    PanelServer server,
+  ) {
+    final appLocalizations = context.appLocalizations;
+    return switch (app) {
+      PanelSoftwareApp(:final id) => PanelAppView(
+        serverId: server.id,
+        appId: id,
+      ),
+      PanelFunctionApp(:final function) => switch (function) {
+        PanelFunction.overview => PanelSectionPage(
+          title: function.label(appLocalizations),
+          child: PanelOverviewBoard(
+            serverId: server.id,
+            fresh: _justAnswered,
+            onOpenTab: _openTab,
+            onOpenPage: _openManagePage,
+          ),
+        ),
+        PanelFunction.lines => PanelSectionPage(
+          title: function.label(appLocalizations),
+          iconActions: [panelAddLineAction(context, server)],
+          child: PanelLinesTab(server: server, titled: false),
+        ),
+        PanelFunction.visitors => PanelSectionPage(
+          title: function.label(appLocalizations),
+          iconActions: [panelAddVisitorAction(context, server)],
+          child: PanelVisitorsTab(server: server, titled: false),
+        ),
+        PanelFunction.account => PanelAccountView(
+          serverId: server.id,
+          withSignInMode: true,
+        ),
+        _ => function.page!.page(server.id),
+      },
+    };
   }
 
   /// Takes the desktop where quick open's pick lies: a line or a visitor
   /// opens over its own section.
   Future<void> _quickOpen() async {
     final serverId = _serverId;
-    final target = await showPanelQuickOpen(context, serverId: serverId);
+    final target = await showPanelQuickOpen(
+      context,
+      serverId: serverId,
+      sections: _desktop ? _desktopSections : PanelDesktopTab.values,
+    );
     if (!mounted || target == null || serverId != _serverId) {
       return;
     }
@@ -151,38 +239,53 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
     }
     switch (target) {
       case PanelQuickOpenTab(:final tab):
-        _selectTab(tab);
+        _openTab(tab);
       case PanelQuickOpenPage(:final page):
         _openManagePage(page);
       case PanelQuickOpenLine(:final lineId):
-        _selectTab(PanelDesktopTab.lines);
         final line = ref
             .read(panelLineListProvider(serverId))
             .value
             ?.lines
             .where((line) => line.id == lineId)
             .firstOrNull;
-        if (line != null) {
-          unawaited(openPanelLineEditor(context, server, line: line));
+        final opener = _desktop
+            ? await _windowContext(const PanelFunctionApp(PanelFunction.lines))
+            : _sectionContext(PanelDesktopTab.lines);
+        if (line != null && opener != null && opener.mounted) {
+          unawaited(openPanelLineEditor(opener, server, line: line));
         }
       case PanelQuickOpenVisitor(:final visitorId):
-        _selectTab(PanelDesktopTab.visitors);
-        unawaited(
-          BaseNavigator.push(
-            context,
-            PanelVisitorView(serverId: serverId, visitorId: visitorId),
-          ),
-        );
+        final opener = _desktop
+            ? await _windowContext(
+                const PanelFunctionApp(PanelFunction.visitors),
+              )
+            : _sectionContext(PanelDesktopTab.visitors);
+        if (opener != null && opener.mounted) {
+          unawaited(
+            BaseNavigator.push(
+              opener,
+              PanelVisitorView(serverId: serverId, visitorId: visitorId),
+            ),
+          );
+        }
       case PanelQuickOpenServer(:final serverId):
         _switchServer(serverId);
     }
   }
 
-  /// Keeps the route and the section, and builds only that section anew.
+  BuildContext _sectionContext(PanelDesktopTab tab) {
+    _selectTab(tab);
+    return context;
+  }
+
+  /// Keeps the route, the section and the windows, and builds only what
+  /// shows anew; the old server's software goes with it.
   void _switchServer(String serverId) {
     if (serverId == _serverId) {
       return;
     }
+    _windows.closeWhere((app) => app is PanelSoftwareApp);
     setState(() {
       _serverId = widget._place.serverId = serverId;
       _visited = {_tab};
@@ -291,9 +394,12 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
       unawaited(_quickOpen());
       return true;
     }
-    for (final (index, key) in _tabKeys.indexed) {
-      if (pressed(key)) {
-        _selectTab(PanelDesktopTab.values[index]);
+    if (_desktop) {
+      return _handleDesktopShortcut(pressed, server);
+    }
+    for (final (index, tab) in PanelDesktopTab.values.indexed) {
+      if (pressed(_digitKeys[index])) {
+        _selectTab(tab);
         return true;
       }
     }
@@ -308,6 +414,50 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
         unawaited(openPanelVisitorEditor(context, server));
         return true;
       case PanelDesktopTab.overview || PanelDesktopTab.manage:
+        return false;
+    }
+  }
+
+  bool _handleDesktopShortcut(
+    bool Function(LogicalKeyboardKey key) pressed,
+    PanelServer server,
+  ) {
+    final focused = _windows.focused;
+    if (pressed(LogicalKeyboardKey.keyW)) {
+      if (focused == null) {
+        return false;
+      }
+      _windows.close(focused);
+      return true;
+    }
+    if (pressed(LogicalKeyboardKey.keyM)) {
+      if (focused == null) {
+        return false;
+      }
+      _windows.minimize(focused);
+      return true;
+    }
+    for (final (index, key) in _digitKeys.indexed) {
+      if (pressed(key)) {
+        if (index >= panelDockFunctions.length) {
+          return false;
+        }
+        _windows.open(PanelFunctionApp(panelDockFunctions[index]));
+        return true;
+      }
+    }
+    if (!pressed(LogicalKeyboardKey.keyN)) {
+      return false;
+    }
+    final opener = focused?.navigator?.context ?? context;
+    switch (focused?.app) {
+      case PanelFunctionApp(function: PanelFunction.lines):
+        unawaited(openPanelLineEditor(opener, server));
+        return true;
+      case PanelFunctionApp(function: PanelFunction.visitors):
+        unawaited(openPanelVisitorEditor(opener, server));
+        return true;
+      default:
         return false;
     }
   }
@@ -368,7 +518,8 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
     PanelDesktopTab.overview => PanelOverviewBoard(
       serverId: server.id,
       fresh: _justAnswered,
-      onOpenTab: _selectTab,
+      onOpenTab: _openTab,
+      onOpenPage: _openManagePage,
     ),
     PanelDesktopTab.lines => PanelLinesTab(server: server),
     PanelDesktopTab.visitors => PanelVisitorsTab(server: server),
@@ -410,7 +561,7 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
     );
   }
 
-  Widget _buildDesktop(
+  Widget _buildSections(
     AppLocalizations appLocalizations,
     PanelServer server,
     AsyncValue<PanelOverview> overview,
@@ -422,7 +573,7 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
       dock: _buildDock(appLocalizations),
       child: KeyedSubtree(
         key: ValueKey(server.id),
-        child: _UnansweredPolling(
+        child: _PanelPolling(
           serverId: server.id,
           answered: answered,
           child: NullStatusSwitcher(
@@ -464,6 +615,66 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
       _hadOverview = overview.hasValue;
       _docked = overview.hasValue || (_docked && firstLoad);
     }
+    _desktop = !ViewScope.isMobileOf(context);
+    final actions = server == null
+        ? const <PopupMenuItem>[]
+        : [
+            PopupMenuItem(
+              section: const PopupMenuSection(),
+              glyph: AppGlyphs.openExternal,
+              label: appLocalizations.openInBrowser,
+              onPressed: () => openPanelInBrowser(ref, server),
+            ),
+            if (hasLocalSubscriptions)
+              PopupMenuItem(
+                glyph: AppGlyphs.sync,
+                label: appLocalizations.refreshSubscriptions,
+                onPressed: () => _refreshLocalSubscriptions(server),
+              ),
+            PopupMenuItem(
+              glyph: AppGlyphs.reset,
+              label: appLocalizations.restartXray,
+              onPressed: _restartXray,
+            ),
+            PopupMenuItem(
+              danger: true,
+              glyph: AppGlyphs.delete,
+              label: appLocalizations.remove,
+              onPressed: () => _remove(server),
+            ),
+          ];
+    if (_desktop && server != null) {
+      const overviewApp = PanelFunctionApp(PanelFunction.overview);
+      return ListenableBuilder(
+        listenable: _windows,
+        builder: (context, desktop) => _PanelPolling(
+          serverId: server.id,
+          answered: overview.hasValue,
+          keepsOverview: !(_windows.windowOf(overviewApp)?.isShown ?? false),
+          child: desktop!,
+        ),
+        child: PanelDesktop(
+          server: server,
+          windows: _windows,
+          answered: _docked,
+          loading: firstLoad,
+          refreshing: _refreshing,
+          serverMenu: () => [
+            for (final other in servers)
+              PopupMenuItem(
+                label: other.name,
+                checked: other.id == serverId,
+                onPressed: () => _switchServer(other.id),
+              ),
+            ...actions,
+          ],
+          unreachable: _neverAnswered(appLocalizations, server, overview.error),
+          pageOf: (context, app) => _pageOf(context, app, server),
+          onRefresh: _refresh,
+          onQuickOpen: _quickOpen,
+        ),
+      );
+    }
     final scaffold = Scaffold(
       backgroundColor: SkyColors.of(context).clear,
       title: server?.name ?? '',
@@ -489,35 +700,10 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
           onPressed: _refresh,
         ),
       ],
-      menuItems: server == null
-          ? const []
-          : [
-              PopupMenuItem(
-                glyph: AppGlyphs.openExternal,
-                label: appLocalizations.openInBrowser,
-                onPressed: () => openPanelInBrowser(ref, server),
-              ),
-              if (hasLocalSubscriptions)
-                PopupMenuItem(
-                  glyph: AppGlyphs.sync,
-                  label: appLocalizations.refreshSubscriptions,
-                  onPressed: () => _refreshLocalSubscriptions(server),
-                ),
-              PopupMenuItem(
-                glyph: AppGlyphs.reset,
-                label: appLocalizations.restartXray,
-                onPressed: _restartXray,
-              ),
-              PopupMenuItem(
-                danger: true,
-                glyph: AppGlyphs.delete,
-                label: appLocalizations.remove,
-                onPressed: () => _remove(server),
-              ),
-            ],
+      menuItems: actions,
       body: server == null
           ? const SizedBox.shrink()
-          : _buildDesktop(appLocalizations, server, overview),
+          : _buildSections(appLocalizations, server, overview),
     );
     return PanelBackdrop(child: scaffold);
   }
@@ -526,6 +712,7 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
 class _PanelDesktopPlace {
   String? serverId;
   var tab = PanelDesktopTab.overview;
+  final windows = PanelWindows();
 }
 
 bool _firstLoad(AsyncValue<PanelOverview> overview) =>
@@ -579,7 +766,7 @@ class _DockFrame extends StatelessWidget {
   }
 }
 
-/// A section of the desktop: off stage, still and out of focus while another
+/// A section on a phone: off stage, still and out of focus while another
 /// shows, so what it polls waits for its return.
 class _TabSlot extends StatelessWidget {
   const _TabSlot({
@@ -617,45 +804,73 @@ class _TabSlot extends StatelessWidget {
 
 const _pollInterval = Duration(seconds: 30);
 
-/// Asks a panel that never answered again as the desktop comes into view and
-/// every 30 seconds; once it has, the overview asks while it shows.
-class _UnansweredPolling extends ConsumerStatefulWidget {
-  const _UnansweredPolling({
+/// Asks a panel that never answered again on coming into view and every 30
+/// seconds; once it has, the overview asks while it shows. [keepsOverview]
+/// asks for the overview too, for the menu bar while no overview window shows.
+class _PanelPolling extends ConsumerStatefulWidget {
+  const _PanelPolling({
     required this.serverId,
     required this.answered,
+    this.keepsOverview = false,
     required this.child,
   });
 
   final String serverId;
   final bool answered;
+  final bool keepsOverview;
   final Widget child;
 
   @override
-  ConsumerState<_UnansweredPolling> createState() => _UnansweredPollingState();
+  ConsumerState<_PanelPolling> createState() => _PanelPollingState();
 }
 
-class _UnansweredPollingState extends ConsumerState<_UnansweredPolling>
+class _PanelPollingState extends ConsumerState<_PanelPolling>
     with
         WidgetsBindingObserver,
-        ActivePollingMixin<_UnansweredPolling>,
-        RouteMotionHoldMixin<_UnansweredPolling> {
+        ActivePollingMixin<_PanelPolling>,
+        RouteMotionHoldMixin<_PanelPolling> {
+  /// Not when the panel only just answered or an overview window only just
+  /// stopped asking.
+  var _askOnStart = true;
+
   @override
   Duration get pollInterval => _pollInterval;
 
   @override
-  bool get canPoll => super.canPoll && !widget.answered;
+  bool get pollOnStart => _askOnStart;
 
   @override
-  void didUpdateWidget(_UnansweredPolling oldWidget) {
+  bool get canPoll =>
+      super.canPoll && (!widget.answered || widget.keepsOverview);
+
+  @override
+  void didUpdateWidget(_PanelPolling oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.answered != widget.answered) {
+    if (oldWidget.serverId != widget.serverId) {
+      _askOnStart = true;
+    } else if (widget.answered &&
+        (!oldWidget.answered ||
+            (widget.keepsOverview && !oldWidget.keepsOverview))) {
+      _askOnStart = false;
+    }
+    if (oldWidget.serverId != widget.serverId ||
+        oldWidget.answered != widget.answered ||
+        oldWidget.keepsOverview != widget.keepsOverview) {
       restartPolling();
     }
   }
 
   @override
-  Future<void> poll(PollGuard isCurrent) =>
-      _askAgain(this, ref, widget.serverId, isCurrent);
+  Future<void> poll(PollGuard isCurrent) {
+    _askOnStart = true;
+    return _askAgain(
+      this,
+      ref,
+      widget.serverId,
+      isCurrent,
+      hostHealth: !widget.answered,
+    );
+  }
 
   @override
   Widget build(BuildContext context) => widget.child;
@@ -665,8 +880,9 @@ Future<void> _askAgain(
   RouteMotionHoldMixin hold,
   WidgetRef ref,
   String serverId,
-  PollGuard isCurrent,
-) async {
+  PollGuard isCurrent, {
+  bool hostHealth = true,
+}) async {
   await whenNothingAnimates();
   if (!isCurrent()) {
     return;
@@ -674,7 +890,7 @@ Future<void> _askAgain(
   hold.updateWhenRouteSettled(
     () => panelAskAgain(ref, serverId, [
       panelOverviewProvider(serverId),
-      panelHostHealthProvider(serverId),
+      if (hostHealth) panelHostHealthProvider(serverId),
     ]),
   );
 }

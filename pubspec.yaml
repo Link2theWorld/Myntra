@@ -58,6 +58,8 @@ dependencies:
   setup:
     path: plugins/setup
   dartssh2: ^4.3.0
+  video_player_avfoundation: ^2.12.6
+  video_player_platform_interface: ^6.9.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -81,6 +83,10 @@ flutter:
     - assets/fonts/
     - assets/images/
     - assets/images/services/
+    - assets/images/apps/
+    - assets/wallpapers/
+    - path: assets/wallpapers/macos/
+      platforms: [ macos ]
     - core/Clash.Meta/component/ca/ca-certificates.crt
     - path: assets/images/tray/unix/
       platforms: [ linux, macos ]

@@ -9036,6 +9036,24 @@ abstract class AppLocalizations {
   /// **'Add visitor'**
   String get panelAddVisitor;
 
+  /// No description provided for @panelDesktopWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Window'**
+  String get panelDesktopWindow;
+
+  /// No description provided for @panelDesktopZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom'**
+  String get panelDesktopZoom;
+
+  /// No description provided for @panelAppCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'App Center'**
+  String get panelAppCenter;
+
   /// No description provided for @panelQuickOpen.
   ///
   /// In en, this message translates to:

@@ -12,34 +12,47 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+IconButtonData panelAddLineAction(BuildContext context, PanelServer server) =>
+    IconButtonData(
+      glyph: AppGlyphs.add,
+      tooltip: context.appLocalizations.panelAddLine,
+      onPressed: () => openPanelLineEditor(context, server),
+    );
+
+IconButtonData panelAddVisitorAction(
+  BuildContext context,
+  PanelServer server,
+) => IconButtonData(
+  glyph: AppGlyphs.add,
+  tooltip: context.appLocalizations.panelAddVisitor,
+  onPressed: () => openPanelVisitorEditor(context, server),
+);
+
 /// The panel's lines, a page of the desktop of their own.
 class PanelLinesTab extends ConsumerWidget {
-  const PanelLinesTab({super.key, required this.server});
+  const PanelLinesTab({super.key, required this.server, this.titled = true});
 
   final PanelServer server;
+
+  /// False in a window of its own, whose bar carries the title and add button.
+  final bool titled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final lines = ref.watch(panelLinesProvider(server.id));
     return _TabPage(
-      top: context.sectionsTopPadding,
+      top: titled ? context.sectionsTopPadding : context.contentTopPadding,
       slivers: _section(
         context,
-        title: appLocalizations.panelLines,
+        title: titled ? appLocalizations.panelLines : null,
         value: lines,
         empty: appLocalizations.panelLinesEmpty,
         footer: switch (lines.value) {
           final lines? => _firewallReminder(appLocalizations, lines),
           null => null,
         },
-        actions: [
-          IconButtonData(
-            glyph: AppGlyphs.add,
-            tooltip: appLocalizations.panelAddLine,
-            onPressed: () => openPanelLineEditor(context, server),
-          ),
-        ],
+        actions: [if (titled) panelAddLineAction(context, server)],
         itemBuilder: (line) =>
             PanelLineItem(key: ValueKey(line.id), server: server, line: line),
       ),
@@ -49,9 +62,11 @@ class PanelLinesTab extends ConsumerWidget {
 
 /// The panel's visitors, reloaded every 30 seconds while in view.
 class PanelVisitorsTab extends ConsumerWidget {
-  const PanelVisitorsTab({super.key, required this.server});
+  const PanelVisitorsTab({super.key, required this.server, this.titled = true});
 
   final PanelServer server;
+
+  final bool titled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -60,19 +75,13 @@ class PanelVisitorsTab extends ConsumerWidget {
     return PanelVisitorsPolling(
       serverId: server.id,
       child: _TabPage(
-        top: context.sectionsTopPadding,
+        top: titled ? context.sectionsTopPadding : context.contentTopPadding,
         slivers: _section(
           context,
-          title: appLocalizations.panelVisitors,
+          title: titled ? appLocalizations.panelVisitors : null,
           value: visitors,
           empty: appLocalizations.panelVisitorsEmpty,
-          actions: [
-            IconButtonData(
-              glyph: AppGlyphs.add,
-              tooltip: appLocalizations.panelAddVisitor,
-              onPressed: () => openPanelVisitorEditor(context, server),
-            ),
-          ],
+          actions: [if (titled) panelAddVisitorAction(context, server)],
           itemBuilder: (visitor) => PanelVisitorItem(
             key: ValueKey(visitor.id),
             server: server,
@@ -134,7 +143,7 @@ class _TabPage extends StatelessWidget {
 
 List<Widget> _section<T>(
   BuildContext context, {
-  required String title,
+  required String? title,
   required AsyncValue<List<T>> value,
   required String empty,
   required List<IconButtonData> actions,
@@ -147,6 +156,7 @@ List<Widget> _section<T>(
       SliverToBoxAdapter(
         child: generateSection(
           title: title,
+          atTop: title == null,
           actions: actions,
           items: [panelSectionNote(context, error: value.error)],
         ),
@@ -158,6 +168,7 @@ List<Widget> _section<T>(
       SliverToBoxAdapter(
         child: generateSection(
           title: title,
+          atTop: title == null,
           actions: actions,
           items: [
             DecorationListItem(
@@ -171,6 +182,7 @@ List<Widget> _section<T>(
   return [
     generateSliverSection(
       title: title,
+      atTop: title == null,
       actions: actions,
       footer: footer,
       items: items,

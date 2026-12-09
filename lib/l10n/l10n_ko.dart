@@ -5070,6 +5070,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelAddVisitor => '방문자 추가';
 
   @override
+  String get panelDesktopWindow => '윈도우';
+
+  @override
+  String get panelDesktopZoom => '확대/축소';
+
+  @override
+  String get panelAppCenter => '앱 센터';
+
+  @override
   String get panelQuickOpen => '빠른 열기';
 
   @override

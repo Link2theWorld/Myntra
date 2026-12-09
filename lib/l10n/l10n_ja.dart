@@ -4990,6 +4990,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelAddVisitor => '訪問者を追加';
 
   @override
+  String get panelDesktopWindow => 'ウインドウ';
+
+  @override
+  String get panelDesktopZoom => '拡大／縮小';
+
+  @override
+  String get panelAppCenter => 'アプリセンター';
+
+  @override
   String get panelQuickOpen => 'クイックオープン';
 
   @override

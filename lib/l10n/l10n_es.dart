@@ -5382,6 +5382,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get panelAddVisitor => 'Añadir visitante';
 
   @override
+  String get panelDesktopWindow => 'Ventana';
+
+  @override
+  String get panelDesktopZoom => 'Zoom';
+
+  @override
+  String get panelAppCenter => 'Centro de apps';
+
+  @override
   String get panelQuickOpen => 'Apertura rápida';
 
   @override

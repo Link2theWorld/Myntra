@@ -140,6 +140,7 @@ class PanelOverviewBoard extends ConsumerStatefulWidget {
     required this.serverId,
     this.fresh = false,
     required this.onOpenTab,
+    required this.onOpenPage,
   });
 
   final String serverId;
@@ -148,6 +149,7 @@ class PanelOverviewBoard extends ConsumerStatefulWidget {
   /// only repeat.
   final bool fresh;
   final ValueChanged<PanelDesktopTab> onOpenTab;
+  final ValueChanged<PanelManagePage> onOpenPage;
 
   @override
   ConsumerState<PanelOverviewBoard> createState() => _PanelOverviewBoardState();
@@ -217,12 +219,8 @@ class _PanelOverviewBoardState extends ConsumerState<PanelOverviewBoard>
     await globalState.safeRun(() => actions.restartEngine(id));
   }
 
-  _Fix _open(String label, PanelManagePage page) => (
-    label: label,
-    glyph: null,
-    onPressed: () =>
-        unawaited(BaseNavigator.push(context, page.page(serverId))),
-  );
+  _Fix _open(String label, PanelManagePage page) =>
+      (label: label, glyph: null, onPressed: () => widget.onOpenPage(page));
 
   _Fix _openTab(AppLocalizations appLocalizations, PanelDesktopTab tab) => (
     label: tab.label(appLocalizations),

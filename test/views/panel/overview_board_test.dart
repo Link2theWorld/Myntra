@@ -9,7 +9,6 @@ import 'package:fl_clash/providers/panel_overview.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/profiles/panel/apps.dart';
 import 'package:fl_clash/views/profiles/panel/destinations.dart';
 import 'package:fl_clash/views/profiles/panel/overview_board.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -72,12 +71,14 @@ void _expectInOrder(WidgetTester tester, List<String> texts) {
 void main() {
   late FakePanels panels;
   late List<PanelDesktopTab> opened;
+  late List<PanelManagePage> openedPages;
   late ValueNotifier<bool> inView;
   late ValueNotifier<bool> shown;
 
   setUp(() {
     panels = FakePanels()..hostHealths['Tokyo'] = _host;
     opened = [];
+    openedPages = [];
     inView = ValueNotifier(true);
     shown = ValueNotifier(true);
     addTearDown(inView.dispose);
@@ -130,6 +131,7 @@ void main() {
               child: PanelOverviewBoard(
                 serverId: server.id,
                 onOpenTab: opened.add,
+                onOpenPage: openedPages.add,
               ),
             ),
           ),
@@ -350,7 +352,7 @@ void main() {
     await tester.tap(find.widgetWithText(TonalButton, l.panelApps));
     await tester.pumpAndSettle();
 
-    expect(find.byType(PanelAppsView), findsOneWidget);
+    expect(openedPages, [PanelManagePage.apps]);
   });
 
   testWidgets('lines the firewall blocks are a danger of their own, apart '

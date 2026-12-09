@@ -231,6 +231,7 @@ void main() {
 
     await tester.tap(find.text('Tokyo'));
     await tester.pumpAndSettle();
+    await openPanelTab(tester, PanelDesktopTab.overview);
 
     expect(find.text('2 / 3', findRichText: true), findsOneWidget);
     expect(find.text('On · 1 via an exit'), findsOneWidget);
@@ -276,6 +277,7 @@ void main() {
 
     await tester.tap(find.text('Tokyo'));
     await tester.pumpAndSettle();
+    await openPanelTab(tester, PanelDesktopTab.overview);
 
     String traffic(int up, int down) =>
         '↑ ${up.traffic.show} · ↓ ${down.traffic.show}';
