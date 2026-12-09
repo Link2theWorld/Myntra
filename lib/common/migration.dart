@@ -92,7 +92,7 @@ class Migration {
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 6;
+  static const upgradeVersion = 7;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
     1: _resetThemeColors,
@@ -101,6 +101,7 @@ class Migration {
     4: _turnOffSidebarBlur,
     5: _fixFormerDefaultHosts,
     6: _replayTipsForTheLanBlock,
+    7: _turnOnLiquidGlass,
   };
 
   static const _unset = Object();
@@ -294,6 +295,17 @@ List<String> _replacing(List<String> hosts, Map<String, List<String>> former) {
 Config _replayTipsForTheLanBlock(Config config) => system.isDesktop
     ? config.copyWith(
         appSettingProps: config.appSettingProps.copyWith(homeTipsShown: false),
+      )
+    : config;
+
+// Glass became the default; configs saved while it was off by default turn it
+// on once, and one turned off after this step stays off.
+Config _turnOnLiquidGlass(Config config) =>
+    config.themeProps.liquidGlass == LiquidGlassMode.none
+    ? config.copyWith(
+        themeProps: config.themeProps.copyWith(
+          liquidGlass: LiquidGlassMode.standard,
+        ),
       )
     : config;
 

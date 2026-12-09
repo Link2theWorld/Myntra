@@ -951,8 +951,9 @@ down through `SheetCoverRouteMixin`, as `SnapSheetRoute` and `ModalSideSheetRout
 
 ## Liquid Glass
 
-`ThemeProps.liquidGlass` picks a `LiquidGlassMode`, `none` by default, and reaches widgets as `LiquidGlassScope`, on for
-`standard` and `ultra` with that `LiquidGlassQuality`, from `PrismApp`'s `liquidGlass`. With it on, `Scaffold`
+`ThemeProps.liquidGlass` picks a `LiquidGlassMode`, `standard` by default, and reaches widgets as `LiquidGlassScope`, on
+for `standard` and `ultra` with that `LiquidGlassQuality`, from `PrismApp`'s `liquidGlass`. A config saved with `none`
+while that was the default turns to `standard` once (`Migration.upgradeVersion` 7). With it on, `Scaffold`
 passes `glass` to the bar's `TonalButtonTheme`,
 which puts a `LiquidGlass` pane behind each button through `ButtonStyle.backgroundBuilder` and one behind a
 `TonalButtonGroup`; the navigation dock's bar and lifted lens become panes as well, and so do a `GooSurface`, which
