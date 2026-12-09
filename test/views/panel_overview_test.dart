@@ -12,7 +12,6 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/panel/all_visitors.dart';
-import 'package:fl_clash/views/profiles/panel/common.dart';
 import 'package:fl_clash/views/profiles/panel/visitors_detail.dart';
 import 'package:fl_clash/views/profiles/panel_server.dart';
 import 'package:fl_clash/views/profiles/profiles.dart';
@@ -538,46 +537,45 @@ void main() {
 
     await tester.tap(find.text('Tokyo'));
     await tester.pumpAndSettle();
-    final colorScheme = tester.element(find.text(l.panelHost)).colorScheme;
-    Color? colorOf(String value) =>
-        tester.widget<Text>(find.text(value)).style?.color;
+    final colorScheme = tester
+        .element(find.byType(PanelServerView))
+        .colorScheme;
+    Color? levelOf(String issue) => tester
+        .widget<GlyphIcon>(
+          find
+              .descendant(
+                of: find.ancestor(
+                  of: find.text(issue),
+                  matching: find.byType(DecorationListItem),
+                ),
+                matching: find.byType(GlyphIcon),
+              )
+              .first,
+        )
+        .color;
 
     expect(find.text(l.panelHostUptimeDays(3, 4)), findsOneWidget);
+    expect(levelOf(l.panelHostMemoryOut), colorScheme.error);
+    expect(find.text(l.panelHostMemoryOutHint), findsOneWidget);
+    expect(levelOf(l.panelHostLoadHigh), colorScheme.warning);
     expect(
-      colorOf('0.52 / 0.40 / 4.10 · ${l.panelHostCpus(2)}'),
-      colorScheme.warning,
+      find.text('0.52 / 0.40 / 4.10 · ${l.panelHostCpus(2)}'),
+      findsNWidgets(2),
     );
-    expect(
-      colorOf(
-        l.panelHostMemoryValue(
-          (_gib ~/ 20).traffic.show,
-          (2 * _gib).traffic.show,
-        ),
-      ),
-      colorScheme.error,
-    );
+    expect(levelOf(l.panelHostDiskLow('/data')), colorScheme.warning);
+    expect(find.text(l.panelHostDiskLow('/')), findsNothing);
+    expect(find.text(l.panelHostDiskFullHint), findsNothing);
     expect(find.text(l.panelHostDisk('/')), findsOneWidget);
+    expect(find.text(l.panelHostDisk('/data')), findsOneWidget);
     expect(
-      colorOf(
+      find.text(
         l.panelHostDiskValue(
           (12 * _gib).traffic.show,
           (20 * _gib).traffic.show,
         ),
       ),
-      isNot(anyOf(colorScheme.warning, colorScheme.error)),
+      findsOneWidget,
     );
-    expect(find.text(l.panelHostDisk('/data')), findsOneWidget);
-    expect(
-      colorOf(
-        l.panelHostDiskValue(
-          (10 * _gib).traffic.show,
-          (100 * _gib).traffic.show,
-        ),
-      ),
-      colorScheme.warning,
-    );
-    expect(find.text(l.panelHostMemoryOutHint), findsOneWidget);
-    expect(find.text(l.panelHostDiskFullHint), findsNothing);
 
     Navigator.of(tester.element(find.byType(PanelServerView))).pop();
     await tester.pumpAndSettle();
@@ -585,7 +583,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(PanelServerView), findsOneWidget);
-    expect(find.text(l.panelHost), findsNothing);
+    expect(find.text(l.panelHostLoad), findsNothing);
+    expect(find.text(l.panelHostMemory), findsNothing);
   });
 
   testWidgets('a server page asks again for its overview and host once it '
@@ -636,7 +635,7 @@ void main() {
 
     expect(find.text(l.panelHostDiskFullHint), findsNothing);
     expect(find.text(l.panelHostUnavailable), findsNWidgets(4));
-    expect(find.text('${l.xrayStopped} · 25.10.15'), findsOneWidget);
+    expect(find.text('${l.panelOverviewStopped} · 25.10.15'), findsOneWidget);
 
     final tapped = panels.gates['Tokyo status'] = Completer<void>();
     await tester.tap(find.byTooltip(l.refresh));
@@ -661,7 +660,7 @@ void main() {
 
     await tester.tap(find.text('Tokyo'));
     await tester.pumpAndSettle();
-    expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+    expect(find.text('${l.running} · 25.10.15'), findsOneWidget);
 
     panels.failures['Tokyo'] = _timeout;
     await tester.pump(const Duration(seconds: 30));
@@ -670,7 +669,7 @@ void main() {
     expect(find.text(l.panelUnreachable), findsOneWidget);
     expect(find.text(unanswered), findsOneWidget);
     expect(find.text(l.retry), findsNothing);
-    expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+    expect(find.text('${l.running} · 25.10.15'), findsOneWidget);
     expect(find.text(l.panelLines), findsWidgets);
 
     final status = asked('Tokyo', 'status');
@@ -683,14 +682,14 @@ void main() {
 
     expect(asked('Tokyo', 'status'), status + 1);
     expect(find.text(l.panelUnreachable), findsOneWidget);
-    expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+    expect(find.text('${l.running} · 25.10.15'), findsOneWidget);
 
     retried.complete();
     panels.gates.remove('Tokyo status');
     await tester.pumpAndSettle();
 
     expect(find.text(l.panelUnreachable), findsNothing);
-    expect(find.text('${l.xrayRunning} · 26.1.0'), findsOneWidget);
+    expect(find.text('${l.running} · 26.1.0'), findsOneWidget);
   });
 
   testWidgets('a server page whose panel never answered keeps its error page '
@@ -726,7 +725,7 @@ void main() {
 
     expect(asked('Osaka', 'status'), status + 2);
     expect(find.text(l.panelUnreachable), findsNothing);
-    expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+    expect(find.text('${l.running} · 25.10.15'), findsOneWidget);
   });
 
   testWidgets('a host that alone fails to answer leaves its row and the rest '
@@ -749,10 +748,10 @@ void main() {
     await tester.tap(find.text('Tokyo'));
     await tester.pumpAndSettle();
 
-    expect(find.text(l.panelHost), findsOneWidget);
-    expect(find.text(panelErrorMessage(failure)), findsOneWidget);
+    expect(find.text(l.panelHostUnavailable), findsWidgets);
+    expect(find.text(l.panelHostMemoryOut), findsNothing);
     expect(find.text(l.panelUnreachable), findsNothing);
-    expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+    expect(find.text('${l.running} · 25.10.15'), findsOneWidget);
   });
 
   group('needs pairing again', () {
@@ -830,7 +829,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(l.panelNeedsPairing), findsNothing);
-      expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+      expect(find.text('${l.running} · 25.10.15'), findsOneWidget);
     });
 
     testWidgets('a direct server page turned away asks for a new connection '
@@ -867,7 +866,7 @@ void main() {
 
       await tester.tap(find.text('Nagoya'));
       await tester.pumpAndSettle();
-      expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+      expect(find.text('${l.running} · 25.10.15'), findsOneWidget);
 
       panels.failures['Nagoya'] = const PanelSshException(
         PanelSshIssue.authFailed,
@@ -880,9 +879,9 @@ void main() {
       expect(find.text(l.panelNeedsPairingSsh), findsOneWidget);
       expect(find.text(command), findsOneWidget);
       expect(find.text(l.panelUnreachable), findsNothing);
-      expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+      expect(find.text('${l.running} · 25.10.15'), findsOneWidget);
 
-      await tester.tap(find.byTooltip(l.copy));
+      await tester.tap(find.text(l.copy));
       await tester.pumpAndSettle();
 
       expect(copied(), command);
@@ -896,7 +895,7 @@ void main() {
 
       await tester.tap(find.text('Osaka'));
       await tester.pumpAndSettle();
-      expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+      expect(find.text('${l.running} · 25.10.15'), findsOneWidget);
 
       panels.failures['Osaka'] = const PanelException(
         status: 401,
@@ -909,9 +908,9 @@ void main() {
       expect(find.text(l.panelUnauthorized), findsOneWidget);
       expect(find.text(l.panelNeedsPairingDirect), findsOneWidget);
       expect(find.textContaining('mintyx-deploy'), findsNothing);
-      expect(find.byTooltip(l.copy), findsNothing);
+      expect(find.text(l.copy), findsNothing);
       expect(find.text(l.panelUnreachable), findsNothing);
-      expect(find.text('${l.xrayRunning} · 25.10.15'), findsOneWidget);
+      expect(find.text('${l.running} · 25.10.15'), findsOneWidget);
     });
   });
 

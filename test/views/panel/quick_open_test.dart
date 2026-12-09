@@ -407,21 +407,24 @@ void main() {
   );
 
   testWidgets(
-    'reads lines and visitors only once loaded and keeps neither after it '
-    'closes',
+    'loads lines and visitors once while it shows, asks nothing of those '
+    'loaded, and keeps neither after it closes',
     (tester) async {
       final container = await pumpHost(tester);
       var result = open(tester);
       await tester.pumpAndSettle();
       await type(tester, 'ross');
       await tester.pumpAndSettle();
-      expect(find.text('No matching results'), findsOneWidget);
-      expect(panels.requests, isEmpty);
-      expect(container.exists(panelLineListProvider('tokyo')), isFalse);
-      expect(container.exists(panelVisitorsProvider('tokyo')), isFalse);
+      expect(shown(tester), ['Visitors', 'Ross']);
+      expect(
+        panels.requests,
+        unorderedEquals(['Tokyo lines', 'Tokyo visitors']),
+      );
       await press(tester, LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(await result, isNull);
+      expect(container.exists(panelLineListProvider('tokyo')), isFalse);
+      expect(container.exists(panelVisitorsProvider('tokyo')), isFalse);
 
       final holds = await holdLoaded(tester, container);
       final requests = List.of(panels.requests);
@@ -429,16 +432,13 @@ void main() {
       await tester.pumpAndSettle();
       await type(tester, 'ross');
       expect(shown(tester), ['Visitors', 'Ross']);
+      await press(tester, LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(await result, isNull);
       for (final hold in holds) {
         hold.close();
       }
       await tester.pumpAndSettle();
-      expect(container.exists(panelLineListProvider('tokyo')), isTrue);
-      expect(container.exists(panelVisitorsProvider('tokyo')), isTrue);
-
-      await press(tester, LogicalKeyboardKey.escape);
-      await tester.pumpAndSettle();
-      expect(await result, isNull);
       expect(container.exists(panelLineListProvider('tokyo')), isFalse);
       expect(container.exists(panelVisitorsProvider('tokyo')), isFalse);
       expect(panels.requests, requests);

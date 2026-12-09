@@ -440,15 +440,13 @@ class _QuickOpenState extends ConsumerState<_QuickOpen> {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final id = widget.serverId;
+    // The desktop loads lines and visitors only in their own sections, so
+    // finding one by name loads them, for as long as this shows.
     _index(
       appLocalizations,
       ref.watch(panelServersProvider),
-      ref.exists(panelLineListProvider(id))
-          ? ref.watch(panelLineListProvider(id)).value?.lines
-          : null,
-      ref.exists(panelVisitorsProvider(id))
-          ? ref.watch(panelVisitorsProvider(id)).value
-          : null,
+      ref.watch(panelLineListProvider(id)).value?.lines,
+      ref.watch(panelVisitorsProvider(id)).value,
     );
     _sections = _matching();
     _rows = [for (final section in _sections) ...section.entries];

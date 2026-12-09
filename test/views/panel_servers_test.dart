@@ -232,7 +232,9 @@ void main() {
     await tester.tap(find.text('Tokyo'));
     await tester.pumpAndSettle();
 
-    expect(find.text('3 · 2 on · 1 via an exit'), findsOneWidget);
+    expect(find.text('2 / 3', findRichText: true), findsOneWidget);
+    expect(find.text('On · 1 via an exit'), findsOneWidget);
+    expect(find.text('The firewall blocks 2 lines'), findsOneWidget);
 
     await openPanelTab(tester, PanelDesktopTab.lines);
     final reminder = find.textContaining(
@@ -254,14 +256,21 @@ void main() {
     expect(visitorLoads(), loads + 1);
   });
 
-  testWidgets('the visitor count and total traffic follow the visitor list, '
-      'which reloads every 30 seconds from one page in view at a time', (
-    tester,
-  ) async {
-    panels.visitors = const [
-      PanelVisitor(id: 3, name: 'Alice', usedUp: 1024, usedDown: 2048),
-      PanelVisitor(id: 4, name: 'Bob', disabled: 'manual', usedUp: 1024),
-    ];
+  testWidgets('the visitor count and total traffic follow the panel status, '
+      'asked for every 30 seconds, and the visitor list reloads from one page '
+      'in view at a time', (tester) async {
+    panels
+      ..status = const PanelStatus(
+        lineCount: 0,
+        clientCount: 2,
+        activeClientCount: 1,
+        totalUp: 2048,
+        totalDown: 2048,
+      )
+      ..visitors = const [
+        PanelVisitor(id: 3, name: 'Alice', usedUp: 1024, usedDown: 2048),
+        PanelVisitor(id: 4, name: 'Bob', disabled: 'manual', usedUp: 1024),
+      ];
     await pumpProfiles(tester, servers: const [_tokyo]);
     tester.view.physicalSize = const Size(900, 1600);
 
@@ -269,24 +278,21 @@ void main() {
     await tester.pumpAndSettle();
 
     String traffic(int up, int down) =>
-        '↑ ${up.traffic.show}  ↓ ${down.traffic.show}';
-    expect(find.text('1 / 2'), findsOneWidget);
+        '↑ ${up.traffic.show} · ↓ ${down.traffic.show}';
+    expect(find.text('1 / 2', findRichText: true), findsOneWidget);
     expect(find.text(traffic(2048, 2048)), findsOneWidget);
 
-    panels.visitors = const [
-      PanelVisitor(
-        id: 3,
-        name: 'Alice',
-        disabled: 'quota',
-        usedUp: 4096,
-        usedDown: 2048,
-      ),
-      PanelVisitor(id: 4, name: 'Bob', disabled: 'manual', usedUp: 1024),
-    ];
+    panels.status = const PanelStatus(
+      lineCount: 0,
+      clientCount: 2,
+      activeClientCount: 0,
+      totalUp: 5120,
+      totalDown: 2048,
+    );
     await tester.pump(const Duration(seconds: 30));
     await tester.pumpAndSettle();
 
-    expect(find.text('0 / 2'), findsOneWidget);
+    expect(find.text('0 / 2', findRichText: true), findsOneWidget);
     expect(find.text(traffic(5120, 2048)), findsOneWidget);
 
     int visitorLoads() => panels.calls.where((c) => c == 'visitors').length;

@@ -138,10 +138,15 @@ class PanelOverviewBoard extends ConsumerStatefulWidget {
   const PanelOverviewBoard({
     super.key,
     required this.serverId,
+    this.fresh = false,
     required this.onOpenTab,
   });
 
   final String serverId;
+
+  /// Whether it first shows an answer just given, which asking at once would
+  /// only repeat.
+  final bool fresh;
   final ValueChanged<PanelDesktopTab> onOpenTab;
 
   @override
@@ -154,6 +159,7 @@ class _PanelOverviewBoardState extends ConsumerState<PanelOverviewBoard>
         ActivePollingMixin<PanelOverviewBoard>,
         RouteMotionHoldMixin<PanelOverviewBoard> {
   DateTime? _answeredAt;
+  late var _askOnShow = !widget.fresh;
 
   String get serverId => widget.serverId;
 
@@ -188,6 +194,10 @@ class _PanelOverviewBoardState extends ConsumerState<PanelOverviewBoard>
 
   @override
   Future<void> poll(PollGuard isCurrent) async {
+    if (!_askOnShow) {
+      _askOnShow = true;
+      return;
+    }
     await whenNothingAnimates();
     if (!isCurrent()) {
       return;

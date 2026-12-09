@@ -8,6 +8,7 @@ import 'package:fl_clash/providers/panel_overview.dart';
 import 'package:fl_clash/providers/panel_sign_in.dart';
 import 'package:fl_clash/views/profiles/panel/desktop_tabs.dart';
 import 'package:fl_clash/views/profiles/panel/destinations.dart';
+import 'package:fl_clash/views/profiles/panel/visitors_detail.dart';
 import 'package:fl_clash/views/profiles/panel/visitors_form.dart';
 import 'package:fl_clash/views/profiles/panel_server.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -165,35 +166,33 @@ void main() {
   testWidgets('only the section in view asks the panel again, and the '
       'overview asks once more as it comes back', (tester) async {
     await pumpDesktop(tester);
-    final (status, host, visitors) = (
-      asked('status'),
-      asked('hostHealth'),
-      asked('visitors'),
-    );
+    final (status, host) = (asked('status'), asked('hostHealth'));
+    expect(asked('visitors'), 0);
 
     await tester.pump(const Duration(seconds: 30));
     await tester.pumpAndSettle();
     expect(asked('status'), status + 1);
     expect(asked('hostHealth'), host + 1);
-    expect(asked('visitors'), visitors + 1);
+    expect(asked('visitors'), 0);
 
     await openPanelTab(tester, PanelDesktopTab.lines);
     await tester.pump(const Duration(seconds: 90));
     await tester.pumpAndSettle();
     expect(asked('status'), status + 1);
     expect(asked('hostHealth'), host + 1);
-    expect(asked('visitors'), visitors + 1);
+    expect(asked('visitors'), 0);
 
     await openPanelTab(tester, PanelDesktopTab.visitors);
+    expect(asked('visitors'), 1);
     await tester.pump(const Duration(seconds: 30));
     await tester.pumpAndSettle();
-    expect(asked('visitors'), visitors + 2);
+    expect(asked('visitors'), 2);
     expect(asked('status'), status + 1);
 
     await openPanelTab(tester, PanelDesktopTab.manage);
     await tester.pump(const Duration(seconds: 90));
     await tester.pumpAndSettle();
-    expect(asked('visitors'), visitors + 2);
+    expect(asked('visitors'), 2);
     expect(asked('status'), status + 1);
 
     await openPanelTab(tester, PanelDesktopTab.overview);
@@ -226,16 +225,14 @@ void main() {
     expect(find.text('Xray'), findsOneWidget);
   });
 
-  testWidgets('the overview opens the lines and visitors from their rows', (
+  testWidgets('the overview opens the lines and visitors from their tiles', (
     tester,
   ) async {
     await pumpDesktop(tester);
     final l = currentAppLocalizations;
 
-    Finder row(String title) => find.descendant(
-      of: find.byType(DecorationListItem),
-      matching: find.text(title),
-    );
+    Finder row(String title) =>
+        find.descendant(of: find.byType(Card), matching: find.text(title));
     await tester.tap(row(l.panelLines));
     await tester.pumpAndSettle();
     expect(_selectedTab(tester), PanelDesktopTab.lines.index);
@@ -284,6 +281,48 @@ void main() {
     await _press(tester, LogicalKeyboardKey.digit2);
     await _press(tester, LogicalKeyboardKey.keyN);
     expect(find.text('NaiveProxy'), findsOneWidget);
+  });
+
+  testWidgets('⌘K takes the desktop to the section, management page, '
+      'visitor, server or line it finds by name, each where it lies', (
+    tester,
+  ) async {
+    await pumpDesktop(tester);
+    final l = currentAppLocalizations;
+
+    Future<void> quickOpen(String name) async {
+      await _press(tester, LogicalKeyboardKey.keyK);
+      await tester.enterText(find.byType(EditableText), name);
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+    }
+
+    await quickOpen(PanelDesktopTab.manage.label(l));
+    expect(_selectedTab(tester), PanelDesktopTab.manage.index);
+
+    await quickOpen(PanelManagePage.reach.label(l));
+    final reach = find.byType(
+      PanelManagePage.reach.page(opsServer.id).runtimeType,
+    );
+    expect(reach, findsOneWidget);
+    Navigator.of(tester.element(reach)).pop();
+    await tester.pumpAndSettle();
+
+    await quickOpen('Alice');
+    final visitor = find.byType(PanelVisitorView);
+    expect(visitor, findsOneWidget);
+    Navigator.of(tester.element(visitor)).pop();
+    await tester.pumpAndSettle();
+    expect(_selectedTab(tester), PanelDesktopTab.visitors.index);
+
+    await quickOpen('Osaka');
+    expect(_inBar(find.text('Osaka')), findsOneWidget);
+    expect(find.text('Carol'), findsOneWidget);
+
+    await quickOpen('Tokyo REALITY');
+    expect(_selectedTab(tester), PanelDesktopTab.lines.index);
+    expect(find.text(l.panelLineEdit), findsWidgets);
   });
 
   testWidgets('the title menu switches to another server in place, keeping '
@@ -394,6 +433,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Osaka'));
     await tester.pumpAndSettle();
+    await _press(tester, LogicalKeyboardKey.keyK);
+    expect(find.byType(SearchField), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(SearchField), findsNothing);
 
     expect(
       observer.made,
