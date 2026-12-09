@@ -4937,6 +4937,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelAddVisitor => '訪問者を追加';
 
   @override
+  String get panelQuickOpen => 'クイックオープン';
+
+  @override
+  String get panelQuickOpenHint => 'ページ、ライン、訪問者、サーバーへ移動';
+
+  @override
+  String get panelQuickOpenSections => 'セクション';
+
+  @override
+  String get panelQuickOpenManagement => '管理機能';
+
+  @override
   String get xrayNotFound => 'Xray が見つかりません';
 
   @override

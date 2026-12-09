@@ -8952,6 +8952,30 @@ abstract class AppLocalizations {
   /// **'Add visitor'**
   String get panelAddVisitor;
 
+  /// No description provided for @panelQuickOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick open'**
+  String get panelQuickOpen;
+
+  /// No description provided for @panelQuickOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to a page, line, visitor or server'**
+  String get panelQuickOpenHint;
+
+  /// No description provided for @panelQuickOpenSections.
+  ///
+  /// In en, this message translates to:
+  /// **'Sections'**
+  String get panelQuickOpenSections;
+
+  /// No description provided for @panelQuickOpenManagement.
+  ///
+  /// In en, this message translates to:
+  /// **'Management'**
+  String get panelQuickOpenManagement;
+
   /// No description provided for @xrayNotFound.
   ///
   /// In en, this message translates to:

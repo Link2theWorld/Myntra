@@ -5258,6 +5258,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get panelAddVisitor => 'Добавить посетителя';
 
   @override
+  String get panelQuickOpen => 'Быстрый переход';
+
+  @override
+  String get panelQuickOpenHint =>
+      'Перейти к странице, линии, посетителю или серверу';
+
+  @override
+  String get panelQuickOpenSections => 'Разделы';
+
+  @override
+  String get panelQuickOpenManagement => 'Администрирование';
+
+  @override
   String get xrayNotFound => 'Xray не найден';
 
   @override

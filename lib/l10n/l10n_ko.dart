@@ -5016,6 +5016,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelAddVisitor => '방문자 추가';
 
   @override
+  String get panelQuickOpen => '빠른 열기';
+
+  @override
+  String get panelQuickOpenHint => '페이지, 라인, 방문자 또는 서버로 이동';
+
+  @override
+  String get panelQuickOpenSections => '섹션';
+
+  @override
+  String get panelQuickOpenManagement => '관리 기능';
+
+  @override
   String get xrayNotFound => 'Xray를 찾을 수 없음';
 
   @override

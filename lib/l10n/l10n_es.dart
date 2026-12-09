@@ -5302,6 +5302,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get panelAddVisitor => 'Añadir visitante';
 
   @override
+  String get panelQuickOpen => 'Apertura rápida';
+
+  @override
+  String get panelQuickOpenHint =>
+      'Ir a una página, línea, visitante o servidor';
+
+  @override
+  String get panelQuickOpenSections => 'Secciones';
+
+  @override
+  String get panelQuickOpenManagement => 'Administración';
+
+  @override
   String get xrayNotFound => 'No se encuentra Xray';
 
   @override

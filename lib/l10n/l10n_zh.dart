@@ -4874,6 +4874,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelAddVisitor => '新建访客';
 
   @override
+  String get panelQuickOpen => '快速打开';
+
+  @override
+  String get panelQuickOpenHint => '前往页面、线路、访客或服务器';
+
+  @override
+  String get panelQuickOpenSections => '板块';
+
+  @override
+  String get panelQuickOpenManagement => '管理功能';
+
+  @override
   String get xrayNotFound => '找不到 Xray 程序';
 
   @override
