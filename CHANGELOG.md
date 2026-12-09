@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.0.0 (2026-12-09)
+
+**Features**
+
+- **panel** A server's panel is now a desktop like macOS: on a wide window each function and each app the server runs opens in a window you can move, resize, zoom and minimize to the Dock, under a menu bar that also switches servers in place, with the KYUU sea as wallpaper; on a narrow one a floating dock switches between its overview, lines, visitors and management pages (3eecb0a)
+- **panel** A server's overview is now a live board that says at a glance whether the server is fine, lists what needs fixing with a button for each fix, and shows its visitors, traffic, lines and host as tiles (b16a9d6)
+- **panel** Cmd/Ctrl+K or the search button quick opens any section, management page, line, visitor or other server by name (3b185be)
+- **panel** With Mintyx v0.7.0 or later a server's app catalog lists AI agents (Claude Code, Codex, Hermes Agent and OpenClaw) under their own category, each saying how to finish setting it up (2fffa35)
+- **theme** Liquid Glass is on by default (d9fd386)
+
 ## v1.0.1 (2026-12-08)
 
 **Breaking Changes**

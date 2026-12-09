@@ -2,6 +2,50 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "2.0.0",
+      "tag": "v2.0.0",
+      "date": "2026-12-09",
+      "prerelease": false,
+      "groups": [
+        {
+          "type": "feat",
+          "entries": [
+            {
+              "id": "3eecb0a",
+              "scope": "panel",
+              "text": "A server's panel is now a desktop like macOS: on a wide window each function and each app the server runs opens in a window you can move, resize, zoom and minimize to the Dock, under a menu bar that also switches servers in place, with the KYUU sea as wallpaper; on a narrow one a floating dock switches between its overview, lines, visitors and management pages",
+              "merges": [
+                "953d3d1"
+              ]
+            },
+            {
+              "id": "b16a9d6",
+              "scope": "panel",
+              "text": "A server's overview is now a live board that says at a glance whether the server is fine, lists what needs fixing with a button for each fix, and shows its visitors, traffic, lines and host as tiles"
+            },
+            {
+              "id": "3b185be",
+              "scope": "panel",
+              "text": "Cmd/Ctrl+K or the search button quick opens any section, management page, line, visitor or other server by name",
+              "merges": [
+                "f22fcb7"
+              ]
+            },
+            {
+              "id": "2fffa35",
+              "scope": "panel",
+              "text": "With Mintyx v0.7.0 or later a server's app catalog lists AI agents (Claude Code, Codex, Hermes Agent and OpenClaw) under their own category, each saying how to finish setting it up"
+            },
+            {
+              "id": "d9fd386",
+              "scope": "theme",
+              "text": "Liquid Glass is on by default"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.1",
       "tag": "v1.0.1",
       "date": "2026-12-08",
