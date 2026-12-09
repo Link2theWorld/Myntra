@@ -7095,11 +7095,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get panelAppDescHermesAgent =>
-      'Агент с открытым исходным кодом от Nous Research, доступный и из мессенджеров вроде Telegram. После установки подключитесь к серверу по SSH и запустите hermes для настройки.';
+      'Агент с открытым исходным кодом от Nous Research, доступный и из мессенджеров вроде Telegram. После установки подключитесь к серверу по SSH и запустите hermes setup для настройки, а чтобы он всегда был доступен в мессенджерах, ещё и hermes gateway install.';
 
   @override
   String get panelAppDescOpenclaw =>
-      'Личный ИИ-ассистент с открытым исходным кодом, с которым общаются в мессенджерах вроде WhatsApp и Telegram. После установки подключитесь к серверу по SSH и запустите openclaw onboard для настройки.';
+      'Личный ИИ-ассистент с открытым исходным кодом, с которым общаются в мессенджерах вроде WhatsApp и Telegram. После установки подключитесь к серверу по SSH и запустите openclaw onboard --install-daemon, чтобы настроить его и оставить работать постоянно.';
 
   @override
   String get panelAppStatusNotInstalled => 'Не установлено';

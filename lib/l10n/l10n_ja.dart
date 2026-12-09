@@ -6694,11 +6694,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get panelAppDescHermesAgent =>
-      'Nous Research のオープンソースのエージェントです。Telegram などのチャットアプリからも使えます。インストール後は SSH でサーバーに接続し、hermes を実行して設定します。';
+      'Nous Research のオープンソースのエージェントです。Telegram などのチャットアプリからも使えます。インストール後は SSH でサーバーに接続し、hermes setup を実行して設定します。チャットアプリからいつでも使えるようにするには、続けて hermes gateway install を実行します。';
 
   @override
   String get panelAppDescOpenclaw =>
-      'WhatsApp や Telegram などのチャットアプリで話しかける、オープンソースの個人向け AI アシスタントです。インストール後は SSH でサーバーに接続し、openclaw onboard を実行して設定します。';
+      'WhatsApp や Telegram などのチャットアプリで話しかける、オープンソースの個人向け AI アシスタントです。インストール後は SSH でサーバーに接続し、openclaw onboard --install-daemon を実行して設定と常駐を済ませます。';
 
   @override
   String get panelAppStatusNotInstalled => '未インストール';

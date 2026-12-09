@@ -6592,11 +6592,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelAppDescHermesAgent =>
-      'Nous Research 的开源智能体，也能在 Telegram 等聊天软件里用。装好后用 SSH 登录服务器，运行 hermes 完成设置。';
+      'Nous Research 的开源智能体，也能在 Telegram 等聊天软件里用。装好后用 SSH 登录服务器，运行 hermes setup 完成设置；要在聊天软件里一直能用，再运行 hermes gateway install。';
 
   @override
   String get panelAppDescOpenclaw =>
-      '开源的个人 AI 助理，在 WhatsApp、Telegram 等聊天软件里和它对话。装好后用 SSH 登录服务器，运行 openclaw onboard 完成设置。';
+      '开源的个人 AI 助理，在 WhatsApp、Telegram 等聊天软件里和它对话。装好后用 SSH 登录服务器，运行 openclaw onboard --install-daemon 完成设置并让它常驻。';
 
   @override
   String get panelAppStatusNotInstalled => '未安装';

@@ -11973,13 +11973,13 @@ abstract class AppLocalizations {
   /// No description provided for @panelAppDescHermesAgent.
   ///
   /// In en, this message translates to:
-  /// **'An open-source agent from Nous Research that you can also reach from chat apps like Telegram. Once installed, connect to the server over SSH and run hermes to set it up.'**
+  /// **'An open-source agent from Nous Research that you can also reach from chat apps like Telegram. Once installed, connect to the server over SSH and run hermes setup to set it up; to keep it running for chat apps, also run hermes gateway install.'**
   String get panelAppDescHermesAgent;
 
   /// No description provided for @panelAppDescOpenclaw.
   ///
   /// In en, this message translates to:
-  /// **'An open-source personal AI assistant you talk to in chat apps like WhatsApp and Telegram. Once installed, connect to the server over SSH and run openclaw onboard to set it up.'**
+  /// **'An open-source personal AI assistant you talk to in chat apps like WhatsApp and Telegram. Once installed, connect to the server over SSH and run openclaw onboard --install-daemon to set it up and keep it running.'**
   String get panelAppDescOpenclaw;
 
   /// No description provided for @panelAppStatusNotInstalled.

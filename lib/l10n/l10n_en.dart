@@ -7116,11 +7116,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get panelAppDescHermesAgent =>
-      'An open-source agent from Nous Research that you can also reach from chat apps like Telegram. Once installed, connect to the server over SSH and run hermes to set it up.';
+      'An open-source agent from Nous Research that you can also reach from chat apps like Telegram. Once installed, connect to the server over SSH and run hermes setup to set it up; to keep it running for chat apps, also run hermes gateway install.';
 
   @override
   String get panelAppDescOpenclaw =>
-      'An open-source personal AI assistant you talk to in chat apps like WhatsApp and Telegram. Once installed, connect to the server over SSH and run openclaw onboard to set it up.';
+      'An open-source personal AI assistant you talk to in chat apps like WhatsApp and Telegram. Once installed, connect to the server over SSH and run openclaw onboard --install-daemon to set it up and keep it running.';
 
   @override
   String get panelAppStatusNotInstalled => 'Not installed';

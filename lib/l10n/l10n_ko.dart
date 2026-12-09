@@ -6780,11 +6780,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get panelAppDescHermesAgent =>
-      'Nous Research의 오픈 소스 에이전트로, Telegram 같은 채팅 앱에서도 쓸 수 있습니다. 설치한 뒤 SSH로 서버에 접속해 hermes를 실행해 설정하세요.';
+      'Nous Research의 오픈 소스 에이전트로, Telegram 같은 채팅 앱에서도 쓸 수 있습니다. 설치한 뒤 SSH로 서버에 접속해 hermes setup을 실행해 설정하세요. 채팅 앱에서 늘 쓰려면 hermes gateway install도 실행하세요.';
 
   @override
   String get panelAppDescOpenclaw =>
-      'WhatsApp, Telegram 같은 채팅 앱으로 대화하는 오픈 소스 개인 AI 비서입니다. 설치한 뒤 SSH로 서버에 접속해 openclaw onboard를 실행해 설정하세요.';
+      'WhatsApp, Telegram 같은 채팅 앱으로 대화하는 오픈 소스 개인 AI 비서입니다. 설치한 뒤 SSH로 서버에 접속해 openclaw onboard --install-daemon을 실행해 설정하고 계속 실행되게 하세요.';
 
   @override
   String get panelAppStatusNotInstalled => '설치 안 됨';
