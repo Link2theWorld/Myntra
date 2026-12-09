@@ -8586,6 +8586,90 @@ abstract class AppLocalizations {
   /// **'{free} free of {total}'**
   String panelHostDiskValue(String free, String total);
 
+  /// No description provided for @panelOverviewAllGood.
+  ///
+  /// In en, this message translates to:
+  /// **'All good'**
+  String get panelOverviewAllGood;
+
+  /// No description provided for @panelOverviewNeedsAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 thing needs attention} other{{count} things need attention}}'**
+  String panelOverviewNeedsAttention(int count);
+
+  /// No description provided for @panelOverviewXrayDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Xray is not running'**
+  String get panelOverviewXrayDown;
+
+  /// No description provided for @panelOverviewStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get panelOverviewStopped;
+
+  /// No description provided for @panelOverviewNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found'**
+  String get panelOverviewNotFound;
+
+  /// No description provided for @panelOverviewXrayStoppedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'No line carries traffic until it runs again.'**
+  String get panelOverviewXrayStoppedDetail;
+
+  /// No description provided for @panelOverviewXrayMissingDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Run the deployer again to install it.'**
+  String get panelOverviewXrayMissingDetail;
+
+  /// No description provided for @panelOverviewXrayRestarts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 restart} other{{count} restarts}} in the past hour'**
+  String panelOverviewXrayRestarts(int count);
+
+  /// No description provided for @panelOverviewCaddyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Caddy is not installed'**
+  String get panelOverviewCaddyMissing;
+
+  /// No description provided for @panelOverviewFirewallClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The firewall blocks {count, plural, =1{1 line} other{{count} lines}}'**
+  String panelOverviewFirewallClosed(int count);
+
+  /// No description provided for @panelOverviewFirewallUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 line may need its port opened by hand} other{{count} lines may need their ports opened by hand}}'**
+  String panelOverviewFirewallUnknown(int count);
+
+  /// No description provided for @panelOverviewSshPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH accepts password logins'**
+  String get panelOverviewSshPassword;
+
+  /// No description provided for @panelOverviewSshPasswordDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Bots guess passwords around the clock; with a key there is nothing to guess.'**
+  String get panelOverviewSshPasswordDetail;
+
+  /// No description provided for @panelOverviewLinesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On · {chained} via an exit'**
+  String panelOverviewLinesOn(int chained);
+
   /// No description provided for @panelHostUnavailable.
   ///
   /// In en, this message translates to:

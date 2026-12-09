@@ -4663,6 +4663,58 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get panelOverviewAllGood => '一切正常';
+
+  @override
+  String panelOverviewNeedsAttention(int count) {
+    return '$count 项需要注意';
+  }
+
+  @override
+  String get panelOverviewXrayDown => 'Xray 没有在运行';
+
+  @override
+  String get panelOverviewStopped => '已停止';
+
+  @override
+  String get panelOverviewNotFound => '找不到程序';
+
+  @override
+  String get panelOverviewXrayStoppedDetail => 'Xray 重新运行之前，所有线路都用不了。';
+
+  @override
+  String get panelOverviewXrayMissingDetail => '重新运行一次部署程序就会装上。';
+
+  @override
+  String panelOverviewXrayRestarts(int count) {
+    return '过去一小时重启了 $count 次';
+  }
+
+  @override
+  String get panelOverviewCaddyMissing => '没有安装 Caddy';
+
+  @override
+  String panelOverviewFirewallClosed(int count) {
+    return '防火墙挡住了 $count 条线路';
+  }
+
+  @override
+  String panelOverviewFirewallUnknown(int count) {
+    return '$count 条线路的端口可能要自己放行';
+  }
+
+  @override
+  String get panelOverviewSshPassword => 'SSH 还能用密码登录';
+
+  @override
+  String get panelOverviewSshPasswordDetail => '网上一直有程序在自动猜密码，改用密钥登录后就猜不进来了。';
+
+  @override
+  String panelOverviewLinesOn(int chained) {
+    return '已启用 · 经出口 $chained';
+  }
+
+  @override
   String get panelHostUnavailable => '读不到';
 
   @override

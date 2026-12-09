@@ -1856,6 +1856,55 @@
       }
     }
   },
+  "panelOverviewAllGood": "All good",
+  "panelOverviewNeedsAttention": "{count, plural, =1{1 thing needs attention} other{{count} things need attention}}",
+  "@panelOverviewNeedsAttention": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelOverviewXrayDown": "Xray is not running",
+  "panelOverviewStopped": "Stopped",
+  "panelOverviewNotFound": "Not found",
+  "panelOverviewXrayStoppedDetail": "No line carries traffic until it runs again.",
+  "panelOverviewXrayMissingDetail": "Run the deployer again to install it.",
+  "panelOverviewXrayRestarts": "{count, plural, =1{1 restart} other{{count} restarts}} in the past hour",
+  "@panelOverviewXrayRestarts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelOverviewCaddyMissing": "Caddy is not installed",
+  "panelOverviewFirewallClosed": "The firewall blocks {count, plural, =1{1 line} other{{count} lines}}",
+  "@panelOverviewFirewallClosed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelOverviewFirewallUnknown": "{count, plural, =1{1 line may need its port opened by hand} other{{count} lines may need their ports opened by hand}}",
+  "@panelOverviewFirewallUnknown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelOverviewSshPassword": "SSH accepts password logins",
+  "panelOverviewSshPasswordDetail": "Bots guess passwords around the clock; with a key there is nothing to guess.",
+  "panelOverviewLinesOn": "On · {chained} via an exit",
+  "@panelOverviewLinesOn": {
+    "placeholders": {
+      "chained": {
+        "type": "int"
+      }
+    }
+  },
   "panelHostUnavailable": "Unavailable",
   "panelHostDiskFull": "Disk {mount} almost full",
   "@panelHostDiskFull": {

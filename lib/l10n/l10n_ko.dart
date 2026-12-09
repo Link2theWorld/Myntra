@@ -4803,6 +4803,60 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get panelOverviewAllGood => '모두 정상';
+
+  @override
+  String panelOverviewNeedsAttention(int count) {
+    return '$count건 확인 필요';
+  }
+
+  @override
+  String get panelOverviewXrayDown => 'Xray가 실행되고 있지 않음';
+
+  @override
+  String get panelOverviewStopped => '중지됨';
+
+  @override
+  String get panelOverviewNotFound => '찾을 수 없음';
+
+  @override
+  String get panelOverviewXrayStoppedDetail =>
+      'Xray가 다시 실행될 때까지 모든 라인이 작동하지 않습니다.';
+
+  @override
+  String get panelOverviewXrayMissingDetail => '배포 프로그램을 다시 실행하면 설치됩니다.';
+
+  @override
+  String panelOverviewXrayRestarts(int count) {
+    return '최근 1시간 동안 $count번 재시작됨';
+  }
+
+  @override
+  String get panelOverviewCaddyMissing => 'Caddy가 설치되지 않음';
+
+  @override
+  String panelOverviewFirewallClosed(int count) {
+    return '방화벽이 라인 $count개를 막고 있음';
+  }
+
+  @override
+  String panelOverviewFirewallUnknown(int count) {
+    return '라인 $count개의 포트를 직접 열어야 할 수 있음';
+  }
+
+  @override
+  String get panelOverviewSshPassword => 'SSH가 비밀번호 로그인을 허용함';
+
+  @override
+  String get panelOverviewSshPasswordDetail =>
+      '봇이 쉬지 않고 비밀번호를 추측하므로, 키 로그인으로 바꾸면 추측할 수 없게 됩니다.';
+
+  @override
+  String panelOverviewLinesOn(int chained) {
+    return '사용 중 · 출구 경유 $chained';
+  }
+
+  @override
   String get panelHostUnavailable => '읽을 수 없음';
 
   @override

@@ -5014,6 +5014,85 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get panelOverviewAllGood => 'All good';
+
+  @override
+  String panelOverviewNeedsAttention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things need attention',
+      one: '1 thing needs attention',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelOverviewXrayDown => 'Xray is not running';
+
+  @override
+  String get panelOverviewStopped => 'Stopped';
+
+  @override
+  String get panelOverviewNotFound => 'Not found';
+
+  @override
+  String get panelOverviewXrayStoppedDetail =>
+      'No line carries traffic until it runs again.';
+
+  @override
+  String get panelOverviewXrayMissingDetail =>
+      'Run the deployer again to install it.';
+
+  @override
+  String panelOverviewXrayRestarts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count restarts',
+      one: '1 restart',
+    );
+    return '$_temp0 in the past hour';
+  }
+
+  @override
+  String get panelOverviewCaddyMissing => 'Caddy is not installed';
+
+  @override
+  String panelOverviewFirewallClosed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return 'The firewall blocks $_temp0';
+  }
+
+  @override
+  String panelOverviewFirewallUnknown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines may need their ports opened by hand',
+      one: '1 line may need its port opened by hand',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelOverviewSshPassword => 'SSH accepts password logins';
+
+  @override
+  String get panelOverviewSshPasswordDetail =>
+      'Bots guess passwords around the clock; with a key there is nothing to guess.';
+
+  @override
+  String panelOverviewLinesOn(int chained) {
+    return 'On · $chained via an exit';
+  }
+
+  @override
   String get panelHostUnavailable => 'Unavailable';
 
   @override

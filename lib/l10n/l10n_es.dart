@@ -5069,6 +5069,86 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get panelOverviewAllGood => 'Todo en orden';
+
+  @override
+  String panelOverviewNeedsAttention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count puntos requieren atención',
+      one: '1 punto requiere atención',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelOverviewXrayDown => 'Xray no está en marcha';
+
+  @override
+  String get panelOverviewStopped => 'Detenido';
+
+  @override
+  String get panelOverviewNotFound => 'No se encuentra';
+
+  @override
+  String get panelOverviewXrayStoppedDetail =>
+      'Ninguna línea funciona hasta que Xray vuelva a estar en marcha.';
+
+  @override
+  String get panelOverviewXrayMissingDetail =>
+      'Vuelve a ejecutar el instalador para instalarlo.';
+
+  @override
+  String panelOverviewXrayRestarts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reinicios',
+      one: '1 reinicio',
+    );
+    return '$_temp0 en la última hora';
+  }
+
+  @override
+  String get panelOverviewCaddyMissing => 'Caddy no está instalado';
+
+  @override
+  String panelOverviewFirewallClosed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count líneas',
+      one: '1 línea',
+    );
+    return 'El cortafuegos bloquea $_temp0';
+  }
+
+  @override
+  String panelOverviewFirewallUnknown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Quizá tengas que abrir a mano los puertos de $count líneas',
+      one: 'Quizá tengas que abrir a mano el puerto de 1 línea',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelOverviewSshPassword =>
+      'El SSH acepta inicios de sesión con contraseña';
+
+  @override
+  String get panelOverviewSshPasswordDetail =>
+      'Los bots adivinan contraseñas sin parar; con inicio por clave no hay nada que adivinar.';
+
+  @override
+  String panelOverviewLinesOn(int chained) {
+    return 'Activas · $chained por una salida';
+  }
+
+  @override
   String get panelHostUnavailable => 'No disponible';
 
   @override

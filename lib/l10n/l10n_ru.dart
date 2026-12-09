@@ -5022,6 +5022,61 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get panelOverviewAllGood => 'Всё в порядке';
+
+  @override
+  String panelOverviewNeedsAttention(int count) {
+    return 'Требуют внимания: $count';
+  }
+
+  @override
+  String get panelOverviewXrayDown => 'Xray не работает';
+
+  @override
+  String get panelOverviewStopped => 'Остановлен';
+
+  @override
+  String get panelOverviewNotFound => 'Не найден';
+
+  @override
+  String get panelOverviewXrayStoppedDetail =>
+      'Пока Xray не запущен, ни одна линия не работает.';
+
+  @override
+  String get panelOverviewXrayMissingDetail =>
+      'Запустите установщик ещё раз, чтобы его поставить.';
+
+  @override
+  String panelOverviewXrayRestarts(int count) {
+    return 'Перезапусков за последний час: $count';
+  }
+
+  @override
+  String get panelOverviewCaddyMissing => 'Caddy не установлен';
+
+  @override
+  String panelOverviewFirewallClosed(int count) {
+    return 'Файрвол блокирует линии: $count';
+  }
+
+  @override
+  String panelOverviewFirewallUnknown(int count) {
+    return 'Линии, которым может понадобиться открыть порт вручную: $count';
+  }
+
+  @override
+  String get panelOverviewSshPassword => 'SSH принимает вход по паролю';
+
+  @override
+  String get panelOverviewSshPasswordDetail =>
+      'Боты подбирают пароли круглые сутки, а при входе по ключу подбирать нечего.';
+
+  @override
+  String panelOverviewLinesOn(int chained) {
+    return 'Включены · через выход $chained';
+  }
+
+  @override
   String get panelHostUnavailable => 'Нет данных';
 
   @override

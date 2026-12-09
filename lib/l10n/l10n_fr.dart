@@ -5071,6 +5071,86 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get panelOverviewAllGood => 'Tout va bien';
+
+  @override
+  String panelOverviewNeedsAttention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count points à vérifier',
+      one: '1 point à vérifier',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelOverviewXrayDown => 'Xray ne tourne pas';
+
+  @override
+  String get panelOverviewStopped => 'Arrêté';
+
+  @override
+  String get panelOverviewNotFound => 'Introuvable';
+
+  @override
+  String get panelOverviewXrayStoppedDetail =>
+      'Aucune ligne ne fonctionne tant que Xray ne tourne pas.';
+
+  @override
+  String get panelOverviewXrayMissingDetail =>
+      'Relancez l’outil de déploiement pour l’installer.';
+
+  @override
+  String panelOverviewXrayRestarts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count redémarrages',
+      one: '1 redémarrage',
+    );
+    return '$_temp0 dans la dernière heure';
+  }
+
+  @override
+  String get panelOverviewCaddyMissing => 'Caddy n’est pas installé';
+
+  @override
+  String panelOverviewFirewallClosed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lignes',
+      one: '1 ligne',
+    );
+    return 'Le pare-feu bloque $_temp0';
+  }
+
+  @override
+  String panelOverviewFirewallUnknown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lignes : ports peut-être à ouvrir à la main',
+      one: '1 ligne : port peut-être à ouvrir à la main',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelOverviewSshPassword =>
+      'Le SSH accepte les connexions par mot de passe';
+
+  @override
+  String get panelOverviewSshPasswordDetail =>
+      'Des robots devinent les mots de passe en permanence ; avec une clé, il n’y a rien à deviner.';
+
+  @override
+  String panelOverviewLinesOn(int chained) {
+    return 'Actives · $chained via une sortie';
+  }
+
+  @override
   String get panelHostUnavailable => 'Indisponible';
 
   @override
