@@ -2,6 +2,74 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "1.0.1",
+      "tag": "v1.0.1",
+      "date": "2026-12-08",
+      "prerelease": false,
+      "groups": [
+        {
+          "type": "breaking",
+          "entries": [
+            {
+              "id": "15b1580",
+              "scope": "android",
+              "text": "Automation apps such as Tasker can no longer start, stop or toggle the proxy"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "entries": [
+            {
+              "id": "416a21c",
+              "scope": "panel",
+              "text": "Making a token, a connection code or a new login key now asks for the panel password, which newer Mintyx panels require"
+            },
+            {
+              "id": "34f0580",
+              "scope": "panel",
+              "text": "Adding a panel again by hand with a new token keeps the certificate it was added with"
+            },
+            {
+              "id": "15b1580",
+              "scope": "android",
+              "text": "Other apps can no longer start, stop or toggle the proxy"
+            },
+            {
+              "id": "17cb9f0",
+              "scope": "core,helper",
+              "text": "Another account can no longer block the Core by taking its socket name; Linux asks to authorize TUN again"
+            },
+            {
+              "id": "1eb1618",
+              "scope": "helper",
+              "text": "The Windows helper refuses to register from a folder other accounts can change"
+            },
+            {
+              "id": "301ce18",
+              "scope": "panel",
+              "text": "Adding a panel again with another certificate now asks before replacing the one it was added with"
+            },
+            {
+              "id": "9224a4d",
+              "scope": "panel",
+              "text": "Turning on two-step sign-in for a Mintyx panel now asks for the panel password"
+            },
+            {
+              "id": "cbbfd92",
+              "scope": "core",
+              "text": "A subscription's naive node can no longer make the Core read a certificate file outside Myntra's own folder"
+            },
+            {
+              "id": "2125536",
+              "scope": "core",
+              "text": "An in-app update on macOS no longer lets system processes past the kill switch while it waits for the administrator password"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "1.0.0",
       "tag": "v1.0.0",
       "date": "2026-12-08",

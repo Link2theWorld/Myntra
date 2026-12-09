@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.0.1 (2026-12-08)
+
+**Breaking Changes**
+
+- **android** Automation apps such as Tasker can no longer start, stop or toggle the proxy (15b1580)
+
+**Bug Fixes**
+
+- **panel** Making a token, a connection code or a new login key now asks for the panel password, which newer Mintyx panels require (416a21c)
+- **panel** Adding a panel again by hand with a new token keeps the certificate it was added with (34f0580)
+- **android** Other apps can no longer start, stop or toggle the proxy (15b1580)
+- **core,helper** Another account can no longer block the Core by taking its socket name; Linux asks to authorize TUN again (17cb9f0)
+- **helper** The Windows helper refuses to register from a folder other accounts can change (1eb1618)
+- **panel** Adding a panel again with another certificate now asks before replacing the one it was added with (301ce18)
+- **panel** Turning on two-step sign-in for a Mintyx panel now asks for the panel password (9224a4d)
+- **core** A subscription's naive node can no longer make the Core read a certificate file outside Myntra's own folder (cbbfd92)
+- **core** An in-app update on macOS no longer lets system processes past the kill switch while it waits for the administrator password (2125536)
+
 ## v1.0.0 (2026-12-08)
 
 **Features**
