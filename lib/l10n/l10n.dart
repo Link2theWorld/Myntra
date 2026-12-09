@@ -8586,6 +8586,90 @@ abstract class AppLocalizations {
   /// **'{free} free of {total}'**
   String panelHostDiskValue(String free, String total);
 
+  /// No description provided for @panelOverviewAllGood.
+  ///
+  /// In en, this message translates to:
+  /// **'All good'**
+  String get panelOverviewAllGood;
+
+  /// No description provided for @panelOverviewNeedsAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 thing needs attention} other{{count} things need attention}}'**
+  String panelOverviewNeedsAttention(int count);
+
+  /// No description provided for @panelOverviewXrayDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Xray is not running'**
+  String get panelOverviewXrayDown;
+
+  /// No description provided for @panelOverviewStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get panelOverviewStopped;
+
+  /// No description provided for @panelOverviewNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found'**
+  String get panelOverviewNotFound;
+
+  /// No description provided for @panelOverviewXrayStoppedDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'No line carries traffic until it runs again.'**
+  String get panelOverviewXrayStoppedDetail;
+
+  /// No description provided for @panelOverviewXrayMissingDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Run the deployer again to install it.'**
+  String get panelOverviewXrayMissingDetail;
+
+  /// No description provided for @panelOverviewXrayRestarts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 restart} other{{count} restarts}} in the past hour'**
+  String panelOverviewXrayRestarts(int count);
+
+  /// No description provided for @panelOverviewCaddyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Caddy is not installed'**
+  String get panelOverviewCaddyMissing;
+
+  /// No description provided for @panelOverviewFirewallClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The firewall blocks {count, plural, =1{1 line} other{{count} lines}}'**
+  String panelOverviewFirewallClosed(int count);
+
+  /// No description provided for @panelOverviewFirewallUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 line may need its port opened by hand} other{{count} lines may need their ports opened by hand}}'**
+  String panelOverviewFirewallUnknown(int count);
+
+  /// No description provided for @panelOverviewSshPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH accepts password logins'**
+  String get panelOverviewSshPassword;
+
+  /// No description provided for @panelOverviewSshPasswordDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Bots guess passwords around the clock; with a key there is nothing to guess.'**
+  String get panelOverviewSshPasswordDetail;
+
+  /// No description provided for @panelOverviewLinesOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On · {chained} via an exit'**
+  String panelOverviewLinesOn(int chained);
+
   /// No description provided for @panelHostUnavailable.
   ///
   /// In en, this message translates to:
@@ -8951,6 +9035,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add visitor'**
   String get panelAddVisitor;
+
+  /// No description provided for @panelDesktopWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Window'**
+  String get panelDesktopWindow;
+
+  /// No description provided for @panelDesktopZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom'**
+  String get panelDesktopZoom;
+
+  /// No description provided for @panelAppCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'App Center'**
+  String get panelAppCenter;
+
+  /// No description provided for @panelQuickOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick open'**
+  String get panelQuickOpen;
+
+  /// No description provided for @panelQuickOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to a page, line, visitor or server'**
+  String get panelQuickOpenHint;
+
+  /// No description provided for @panelQuickOpenSections.
+  ///
+  /// In en, this message translates to:
+  /// **'Sections'**
+  String get panelQuickOpenSections;
+
+  /// No description provided for @panelQuickOpenManagement.
+  ///
+  /// In en, this message translates to:
+  /// **'Management'**
+  String get panelQuickOpenManagement;
 
   /// No description provided for @xrayNotFound.
   ///
@@ -11790,6 +11916,12 @@ abstract class AppLocalizations {
   /// **'Tools'**
   String get panelAppCategoryTools;
 
+  /// No description provided for @panelAppCategoryAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI agents'**
+  String get panelAppCategoryAi;
+
   /// No description provided for @panelAppDescNginx.
   ///
   /// In en, this message translates to:
@@ -11825,6 +11957,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shows CPU, memory and process usage in a terminal.'**
   String get panelAppDescHtop;
+
+  /// No description provided for @panelAppDescClaudeCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic\'s coding agent for the terminal. Once installed, connect to the server over SSH and run claude to sign in.'**
+  String get panelAppDescClaudeCode;
+
+  /// No description provided for @panelAppDescCodex.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenAI\'s coding agent for the terminal; it accepts a ChatGPT account. Once installed, connect to the server over SSH and run codex.'**
+  String get panelAppDescCodex;
+
+  /// No description provided for @panelAppDescHermesAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'An open-source agent from Nous Research that you can also reach from chat apps like Telegram. Once installed, connect to the server over SSH and run hermes setup to set it up; to keep it running for chat apps, also run hermes gateway install.'**
+  String get panelAppDescHermesAgent;
+
+  /// No description provided for @panelAppDescOpenclaw.
+  ///
+  /// In en, this message translates to:
+  /// **'An open-source personal AI assistant you talk to in chat apps like WhatsApp and Telegram. Once installed, connect to the server over SSH and run openclaw onboard --install-daemon to set it up and keep it running.'**
+  String get panelAppDescOpenclaw;
 
   /// No description provided for @panelAppStatusNotInstalled.
   ///

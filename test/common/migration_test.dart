@@ -261,22 +261,45 @@ void main() {
         expect(later.events, ['getConfigMap', 'getVersion']);
       });
 
-      test('keeps standard glass on the ultra tier it became, once', () async {
-        Future<LiquidGlassMode> upgrade(String mode, int from) async {
-          final configMap = _createConfigMap();
-          (configMap['themeProps']! as Map<String, Object?>)['liquidGlass'] =
-              mode;
-          final store = _FakeMigrationStore(
-            configMap: configMap,
-            version: Migration.currentVersion,
-            upgradeVersion: from,
-          );
-          return (await Migration(store: store).run()).themeProps.liquidGlass;
-        }
+      Future<LiquidGlassMode> upgradeGlass(String mode, int from) async {
+        final configMap = _createConfigMap();
+        (configMap['themeProps']! as Map<String, Object?>)['liquidGlass'] =
+            mode;
+        final store = _FakeMigrationStore(
+          configMap: configMap,
+          version: Migration.currentVersion,
+          upgradeVersion: from,
+        );
+        return (await Migration(store: store).run()).themeProps.liquidGlass;
+      }
 
-        expect(await upgrade('standard', 1), LiquidGlassMode.ultra);
-        expect(await upgrade('none', 1), LiquidGlassMode.none);
-        expect(await upgrade('standard', 2), LiquidGlassMode.standard);
+      test('keeps standard glass on the ultra tier it became, once', () async {
+        expect(await upgradeGlass('standard', 1), LiquidGlassMode.ultra);
+        expect(await upgradeGlass('ultra', 1), LiquidGlassMode.ultra);
+        expect(await upgradeGlass('standard', 2), LiquidGlassMode.standard);
+      });
+
+      test('turns glass on once for configs saved while it was off by '
+          'default', () async {
+        expect(await upgradeGlass('none', 6), LiquidGlassMode.standard);
+        expect(await upgradeGlass('ultra', 6), LiquidGlassMode.ultra);
+        expect(await upgradeGlass('none', 7), LiquidGlassMode.none);
+      });
+
+      test('gives a config saved before glass was a setting the standard '
+          'tier', () async {
+        final configMap = _createConfigMap();
+        (configMap['themeProps']! as Map<String, Object?>).remove(
+          'liquidGlass',
+        );
+        final store = _FakeMigrationStore(
+          configMap: configMap,
+          version: Migration.currentVersion,
+          upgradeVersion: 0,
+        );
+        final config = await Migration(store: store).run();
+
+        expect(config.themeProps.liquidGlass, LiquidGlassMode.standard);
       });
 
       test('moves presets picked before to the current system colors, '

@@ -4663,6 +4663,58 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get panelOverviewAllGood => '一切正常';
+
+  @override
+  String panelOverviewNeedsAttention(int count) {
+    return '$count 项需要注意';
+  }
+
+  @override
+  String get panelOverviewXrayDown => 'Xray 没有在运行';
+
+  @override
+  String get panelOverviewStopped => '已停止';
+
+  @override
+  String get panelOverviewNotFound => '找不到程序';
+
+  @override
+  String get panelOverviewXrayStoppedDetail => 'Xray 重新运行之前，所有线路都用不了。';
+
+  @override
+  String get panelOverviewXrayMissingDetail => '重新运行一次部署程序就会装上。';
+
+  @override
+  String panelOverviewXrayRestarts(int count) {
+    return '过去一小时重启了 $count 次';
+  }
+
+  @override
+  String get panelOverviewCaddyMissing => '没有安装 Caddy';
+
+  @override
+  String panelOverviewFirewallClosed(int count) {
+    return '防火墙挡住了 $count 条线路';
+  }
+
+  @override
+  String panelOverviewFirewallUnknown(int count) {
+    return '$count 条线路的端口可能要自己放行';
+  }
+
+  @override
+  String get panelOverviewSshPassword => 'SSH 还能用密码登录';
+
+  @override
+  String get panelOverviewSshPasswordDetail => '网上一直有程序在自动猜密码，改用密钥登录后就猜不进来了。';
+
+  @override
+  String panelOverviewLinesOn(int chained) {
+    return '已启用 · 经出口 $chained';
+  }
+
+  @override
   String get panelHostUnavailable => '读不到';
 
   @override
@@ -4872,6 +4924,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelAddVisitor => '新建访客';
+
+  @override
+  String get panelDesktopWindow => '窗口';
+
+  @override
+  String get panelDesktopZoom => '缩放';
+
+  @override
+  String get panelAppCenter => '应用中心';
+
+  @override
+  String get panelQuickOpen => '快速打开';
+
+  @override
+  String get panelQuickOpenHint => '前往页面、线路、访客或服务器';
+
+  @override
+  String get panelQuickOpenSections => '板块';
+
+  @override
+  String get panelQuickOpenManagement => '管理功能';
 
   @override
   String get xrayNotFound => '找不到 Xray 程序';
@@ -6489,6 +6562,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelAppCategoryTools => '工具';
 
   @override
+  String get panelAppCategoryAi => 'AI 智能体';
+
+  @override
   String get panelAppDescNginx => '网站服务器，也能做反向代理。装好后占用 80 端口。';
 
   @override
@@ -6505,6 +6581,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelAppDescHtop => '在终端里看 CPU、内存和进程的占用。';
+
+  @override
+  String get panelAppDescClaudeCode =>
+      'Anthropic 的编程智能体，在终端里使用。装好后用 SSH 登录服务器，运行 claude 登录账号。';
+
+  @override
+  String get panelAppDescCodex =>
+      'OpenAI 的编程智能体，在终端里使用，可以用 ChatGPT 账号登录。装好后用 SSH 登录服务器，运行 codex。';
+
+  @override
+  String get panelAppDescHermesAgent =>
+      'Nous Research 的开源智能体，也能在 Telegram 等聊天软件里用。装好后用 SSH 登录服务器，运行 hermes setup 完成设置；要在聊天软件里一直能用，再运行 hermes gateway install。';
+
+  @override
+  String get panelAppDescOpenclaw =>
+      '开源的个人 AI 助理，在 WhatsApp、Telegram 等聊天软件里和它对话。装好后用 SSH 登录服务器，运行 openclaw onboard --install-daemon 完成设置并让它常驻。';
 
   @override
   String get panelAppStatusNotInstalled => '未安装';

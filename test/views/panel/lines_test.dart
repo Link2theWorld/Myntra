@@ -8,6 +8,7 @@ import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/views/profiles/panel/destinations.dart';
 import 'package:fl_clash/views/profiles/panel/lines.dart';
 import 'package:fl_clash/views/profiles/panel_server.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -21,6 +22,7 @@ import '../../helpers/fake_panel.dart';
 import '../../helpers/preferences.dart';
 import '../../helpers/test_app.dart';
 import '../../helpers/test_profiles.dart';
+import 'ops_harness.dart';
 
 const _tokyo = PanelServer(
   id: 'tokyo',
@@ -92,11 +94,12 @@ void main() {
           navigatorKey: globalState.navigatorKey,
           locale: const Locale('en'),
           builder: (context, child) => wrapAppScopes(context, child!),
-          home: const PanelServerView(serverId: 'tokyo'),
+          home: PanelServerView(serverId: 'tokyo'),
         ),
       ),
     );
     await tester.pumpAndSettle();
+    await openPanelTab(tester, PanelDesktopTab.lines);
   }
 
   Finder row(String title) => find.widgetWithText(FormRow, title);

@@ -14,6 +14,7 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/panel/account_forms.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
+import 'package:fl_clash/views/profiles/panel/sign_in.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -27,9 +28,16 @@ typedef _SignInIssue = ({_SignInField? field, String message});
 
 /// The panel admin's own account: signed in for as long as the page is open.
 class PanelAccountView extends ConsumerStatefulWidget {
-  const PanelAccountView({super.key, required this.serverId});
+  const PanelAccountView({
+    super.key,
+    required this.serverId,
+    this.withSignInMode = false,
+  });
 
   final String serverId;
+
+  /// Set on a desktop, which has no manage grid to pick the sign-in mode in.
+  final bool withSignInMode;
 
   @override
   ConsumerState<PanelAccountView> createState() => _PanelAccountViewState();
@@ -222,6 +230,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
     PanelServer server, {
     required bool hardware,
     required bool expired,
+    Widget? below,
   }) {
     final appLocalizations = context.appLocalizations;
     final refused = _refused;
@@ -253,14 +262,20 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
       ),
     ];
     if (_keyFailure != null) {
-      return _buildSignIn(context, server, expired: false, above: keySignIn);
+      return _buildSignIn(
+        context,
+        server,
+        expired: false,
+        above: keySignIn,
+        below: below,
+      );
     }
     return ListView(
       padding: context.listInsets.page().copyWith(
         top: context.sectionsTopPadding,
         bottom: 20 + context.bottomInset,
       ),
-      children: keySignIn,
+      children: [...keySignIn, ?below],
     );
   }
 
@@ -288,6 +303,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
     PanelServer server, {
     required bool expired,
     List<Widget> above = const [],
+    Widget? below,
   }) {
     final appLocalizations = context.appLocalizations;
     final refused = _refused;
@@ -375,6 +391,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
               ),
             ],
           ),
+        if (_challenge == null) ?below,
       ],
     );
   }
@@ -390,6 +407,12 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
         ? PanelSignInMode.password
         : ref.watch(panelSignInProvider(_id)).value?.mode;
     final keyMode = mode != null && mode != PanelSignInMode.password;
+    final signInMode =
+        widget.withSignInMode &&
+            server != null &&
+            ref.watch(loginKeysProvider) != null
+        ? PanelSignInSection(server: server)
+        : null;
     final passwordForm =
         mode == PanelSignInMode.password || (keyMode && _keyFailure != null);
     if (keyMode && !signedIn && !_triedKey && !account.expired) {
@@ -434,6 +457,7 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
             server: server,
             session: session,
             viaKey: keyMode,
+            signInMode: signInMode,
           ),
           (_, null) when mode == null => const SizedBox.shrink(),
           (final server?, null) when keyMode => _buildKeySignIn(
@@ -441,11 +465,13 @@ class _PanelAccountViewState extends ConsumerState<PanelAccountView> {
             server,
             hardware: mode == PanelSignInMode.hardware,
             expired: account.expired,
+            below: signInMode,
           ),
           (final server?, null) => _buildSignIn(
             context,
             server,
             expired: account.expired,
+            below: signInMode,
           ),
         },
       ),
@@ -458,11 +484,13 @@ class _AccountBody extends ConsumerStatefulWidget {
     required this.server,
     required this.session,
     required this.viaKey,
+    this.signInMode,
   });
 
   final PanelServer server;
   final PanelSession session;
   final bool viaKey;
+  final Widget? signInMode;
 
   @override
   ConsumerState<_AccountBody> createState() => _AccountBodyState();
@@ -752,6 +780,8 @@ class _AccountBodyState extends ConsumerState<_AccountBody> {
               _buildTokens(context, tokens),
               _buildLoginKeys(context),
               SliverToBoxAdapter(child: _buildConnect(context)),
+              if (widget.signInMode case final signInMode?)
+                SliverToBoxAdapter(child: signInMode),
             ],
           ),
         ),

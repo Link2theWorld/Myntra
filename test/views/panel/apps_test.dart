@@ -69,6 +69,38 @@ void main() {
     expect(panels.calls, contains('apps'));
   });
 
+  testWidgets('the agents sit under their own category, named and described', (
+    tester,
+  ) async {
+    panels.apps = panels.apps.copyWith(
+      apps: [
+        ...panels.apps.apps,
+        const PanelApp(id: 'claude-code', category: 'ai'),
+        const PanelApp(id: 'codex', category: 'ai'),
+        const PanelApp(id: 'hermes-agent', category: 'ai'),
+        const PanelApp(id: 'openclaw', category: 'ai'),
+      ],
+    );
+    await pumpApps(tester);
+    final l = currentAppLocalizations;
+
+    await tester.scrollUntilVisible(find.text('OpenClaw'), 200);
+    expect(find.text(l.panelAppCategoryAi), findsOneWidget);
+    for (final (name, description) in [
+      ('Claude Code', l.panelAppDescClaudeCode),
+      ('Codex', l.panelAppDescCodex),
+      ('Hermes Agent', l.panelAppDescHermesAgent),
+      ('OpenClaw', l.panelAppDescOpenclaw),
+    ]) {
+      await tester.scrollUntilVisible(find.text(name), 200);
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+      expect(find.text(description), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets('an install runs as a job whose progress and end are shown', (
     tester,
   ) async {

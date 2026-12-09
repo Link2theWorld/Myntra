@@ -5071,6 +5071,86 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get panelOverviewAllGood => 'Tout va bien';
+
+  @override
+  String panelOverviewNeedsAttention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count points à vérifier',
+      one: '1 point à vérifier',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelOverviewXrayDown => 'Xray ne tourne pas';
+
+  @override
+  String get panelOverviewStopped => 'Arrêté';
+
+  @override
+  String get panelOverviewNotFound => 'Introuvable';
+
+  @override
+  String get panelOverviewXrayStoppedDetail =>
+      'Aucune ligne ne fonctionne tant que Xray ne tourne pas.';
+
+  @override
+  String get panelOverviewXrayMissingDetail =>
+      'Relancez l’outil de déploiement pour l’installer.';
+
+  @override
+  String panelOverviewXrayRestarts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count redémarrages',
+      one: '1 redémarrage',
+    );
+    return '$_temp0 dans la dernière heure';
+  }
+
+  @override
+  String get panelOverviewCaddyMissing => 'Caddy n’est pas installé';
+
+  @override
+  String panelOverviewFirewallClosed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lignes',
+      one: '1 ligne',
+    );
+    return 'Le pare-feu bloque $_temp0';
+  }
+
+  @override
+  String panelOverviewFirewallUnknown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lignes : ports peut-être à ouvrir à la main',
+      one: '1 ligne : port peut-être à ouvrir à la main',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelOverviewSshPassword =>
+      'Le SSH accepte les connexions par mot de passe';
+
+  @override
+  String get panelOverviewSshPasswordDetail =>
+      'Des robots devinent les mots de passe en permanence ; avec une clé, il n’y a rien à deviner.';
+
+  @override
+  String panelOverviewLinesOn(int chained) {
+    return 'Actives · $chained via une sortie';
+  }
+
+  @override
   String get panelHostUnavailable => 'Indisponible';
 
   @override
@@ -5305,6 +5385,28 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelAddVisitor => 'Ajouter un visiteur';
+
+  @override
+  String get panelDesktopWindow => 'Fenêtre';
+
+  @override
+  String get panelDesktopZoom => 'Réduire/agrandir';
+
+  @override
+  String get panelAppCenter => 'Centre d\'apps';
+
+  @override
+  String get panelQuickOpen => 'Ouverture rapide';
+
+  @override
+  String get panelQuickOpenHint =>
+      'Aller à une page, une ligne, un visiteur ou un serveur';
+
+  @override
+  String get panelQuickOpenSections => 'Sections';
+
+  @override
+  String get panelQuickOpenManagement => 'Administration';
 
   @override
   String get xrayNotFound => 'Xray introuvable';
@@ -7046,6 +7148,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get panelAppCategoryTools => 'Outils';
 
   @override
+  String get panelAppCategoryAi => 'Agents IA';
+
+  @override
   String get panelAppDescNginx =>
       'Serveur web qui sert aussi de proxy inverse. Utilise le port 80 une fois installé.';
 
@@ -7068,6 +7173,22 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get panelAppDescHtop =>
       'Affiche l’utilisation du processeur, de la mémoire et des processus dans un terminal.';
+
+  @override
+  String get panelAppDescClaudeCode =>
+      'L’agent de programmation d’Anthropic, à utiliser dans un terminal. Une fois installé, connectez-vous au serveur en SSH et lancez claude pour vous identifier.';
+
+  @override
+  String get panelAppDescCodex =>
+      'L’agent de programmation d’OpenAI, à utiliser dans un terminal ; il accepte un compte ChatGPT. Une fois installé, connectez-vous au serveur en SSH et lancez codex.';
+
+  @override
+  String get panelAppDescHermesAgent =>
+      'Agent open source de Nous Research, joignable aussi depuis des messageries comme Telegram. Une fois installé, connectez-vous au serveur en SSH et lancez hermes setup pour le configurer, puis hermes gateway install pour qu\'il reste joignable depuis les messageries.';
+
+  @override
+  String get panelAppDescOpenclaw =>
+      'Assistant IA personnel open source, avec lequel on discute dans des messageries comme WhatsApp et Telegram. Une fois installé, connectez-vous au serveur en SSH et lancez openclaw onboard --install-daemon pour le configurer et le garder en marche.';
 
   @override
   String get panelAppStatusNotInstalled => 'Non installé';

@@ -5014,6 +5014,85 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get panelOverviewAllGood => 'All good';
+
+  @override
+  String panelOverviewNeedsAttention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things need attention',
+      one: '1 thing needs attention',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelOverviewXrayDown => 'Xray is not running';
+
+  @override
+  String get panelOverviewStopped => 'Stopped';
+
+  @override
+  String get panelOverviewNotFound => 'Not found';
+
+  @override
+  String get panelOverviewXrayStoppedDetail =>
+      'No line carries traffic until it runs again.';
+
+  @override
+  String get panelOverviewXrayMissingDetail =>
+      'Run the deployer again to install it.';
+
+  @override
+  String panelOverviewXrayRestarts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count restarts',
+      one: '1 restart',
+    );
+    return '$_temp0 in the past hour';
+  }
+
+  @override
+  String get panelOverviewCaddyMissing => 'Caddy is not installed';
+
+  @override
+  String panelOverviewFirewallClosed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return 'The firewall blocks $_temp0';
+  }
+
+  @override
+  String panelOverviewFirewallUnknown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines may need their ports opened by hand',
+      one: '1 line may need its port opened by hand',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelOverviewSshPassword => 'SSH accepts password logins';
+
+  @override
+  String get panelOverviewSshPasswordDetail =>
+      'Bots guess passwords around the clock; with a key there is nothing to guess.';
+
+  @override
+  String panelOverviewLinesOn(int chained) {
+    return 'On · $chained via an exit';
+  }
+
+  @override
   String get panelHostUnavailable => 'Unavailable';
 
   @override
@@ -5246,6 +5325,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get panelAddVisitor => 'Add visitor';
+
+  @override
+  String get panelDesktopWindow => 'Window';
+
+  @override
+  String get panelDesktopZoom => 'Zoom';
+
+  @override
+  String get panelAppCenter => 'App Center';
+
+  @override
+  String get panelQuickOpen => 'Quick open';
+
+  @override
+  String get panelQuickOpenHint => 'Go to a page, line, visitor or server';
+
+  @override
+  String get panelQuickOpenSections => 'Sections';
+
+  @override
+  String get panelQuickOpenManagement => 'Management';
 
   @override
   String get xrayNotFound => 'Xray not found';
@@ -6981,6 +7081,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get panelAppCategoryTools => 'Tools';
 
   @override
+  String get panelAppCategoryAi => 'AI agents';
+
+  @override
   String get panelAppDescNginx =>
       'A web server that also works as a reverse proxy. Uses port 80 once installed.';
 
@@ -7002,6 +7105,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get panelAppDescHtop =>
       'Shows CPU, memory and process usage in a terminal.';
+
+  @override
+  String get panelAppDescClaudeCode =>
+      'Anthropic\'s coding agent for the terminal. Once installed, connect to the server over SSH and run claude to sign in.';
+
+  @override
+  String get panelAppDescCodex =>
+      'OpenAI\'s coding agent for the terminal; it accepts a ChatGPT account. Once installed, connect to the server over SSH and run codex.';
+
+  @override
+  String get panelAppDescHermesAgent =>
+      'An open-source agent from Nous Research that you can also reach from chat apps like Telegram. Once installed, connect to the server over SSH and run hermes setup to set it up; to keep it running for chat apps, also run hermes gateway install.';
+
+  @override
+  String get panelAppDescOpenclaw =>
+      'An open-source personal AI assistant you talk to in chat apps like WhatsApp and Telegram. Once installed, connect to the server over SSH and run openclaw onboard --install-daemon to set it up and keep it running.';
 
   @override
   String get panelAppStatusNotInstalled => 'Not installed';

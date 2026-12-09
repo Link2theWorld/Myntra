@@ -10,6 +10,7 @@ import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/profiles/panel/destinations.dart';
 import 'package:fl_clash/views/profiles/panel/visitors_detail.dart';
 import 'package:fl_clash/views/profiles/panel_server.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -24,6 +25,7 @@ import '../../helpers/glyph_finders.dart';
 import '../../helpers/preferences.dart';
 import '../../helpers/test_app.dart';
 import '../../helpers/test_profiles.dart';
+import 'ops_harness.dart';
 
 const _gb = 1024 * 1024 * 1024;
 
@@ -249,13 +251,14 @@ void main() {
 
   Future<void> pump(
     WidgetTester tester, {
-    Widget home = const PanelServerView(serverId: 'tokyo'),
+    Widget? home,
     List<PanelServer> servers = const [_tokyo],
     List<Profile> profiles = const [],
     PanelApi Function(PanelApi api)? wrap,
     Locale locale = const Locale('en'),
     bool settle = true,
   }) async {
+    final page = home ?? PanelServerView(serverId: 'tokyo');
     await mockPreferences({'panel_servers': json.encode(servers)});
     const size = Size(900, 2400);
     tester.view.physicalSize = size;
@@ -288,12 +291,15 @@ void main() {
           navigatorKey: globalState.navigatorKey,
           locale: locale,
           builder: (context, child) => wrapAppScopes(context, child!),
-          home: home,
+          home: page,
         ),
       ),
     );
     if (settle) {
       await tester.pumpAndSettle();
+      if (page is PanelServerView) {
+        await openPanelTab(tester, PanelDesktopTab.visitors);
+      }
     }
   }
 
@@ -768,7 +774,7 @@ void main() {
     panels.deletedVisitors.add(9);
     await pump(
       tester,
-      home: const PanelServerView(serverId: 'ssh-tokyo'),
+      home: PanelServerView(serverId: 'ssh-tokyo'),
       servers: [
         _sshTokyo({_alice.id: alice.id, 4: bob.id, 9: gone.id}),
       ],
@@ -778,7 +784,7 @@ void main() {
     Map<int, int> visitorProfiles() =>
         container.read(panelServerProvider('ssh-tokyo'))!.visitorProfiles;
 
-    await _openBarMenu(tester);
+    await openPanelMenu(tester, 'Tokyo SSH');
     await tester.tap(find.text(l.refreshSubscriptions));
     await tester.pumpAndSettle();
 
@@ -886,7 +892,7 @@ void main() {
     );
     await pump(
       tester,
-      home: const PanelServerView(serverId: 'ssh-tokyo'),
+      home: PanelServerView(serverId: 'ssh-tokyo'),
       servers: [
         _sshTokyo({_alice.id: local.id}),
       ],
@@ -937,10 +943,11 @@ void main() {
     unawaited(
       BaseNavigator.push(
         tester.element(find.text('Servers')),
-        const PanelServerView(serverId: 'tokyo'),
+        PanelServerView(serverId: 'tokyo'),
       ),
     );
     await tester.pumpAndSettle();
+    await openPanelTab(tester, PanelDesktopTab.visitors);
     await tester.tap(find.text('Alice'));
     await tester.pumpAndSettle();
     final l = currentAppLocalizations;

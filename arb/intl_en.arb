@@ -1856,6 +1856,55 @@
       }
     }
   },
+  "panelOverviewAllGood": "All good",
+  "panelOverviewNeedsAttention": "{count, plural, =1{1 thing needs attention} other{{count} things need attention}}",
+  "@panelOverviewNeedsAttention": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelOverviewXrayDown": "Xray is not running",
+  "panelOverviewStopped": "Stopped",
+  "panelOverviewNotFound": "Not found",
+  "panelOverviewXrayStoppedDetail": "No line carries traffic until it runs again.",
+  "panelOverviewXrayMissingDetail": "Run the deployer again to install it.",
+  "panelOverviewXrayRestarts": "{count, plural, =1{1 restart} other{{count} restarts}} in the past hour",
+  "@panelOverviewXrayRestarts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelOverviewCaddyMissing": "Caddy is not installed",
+  "panelOverviewFirewallClosed": "The firewall blocks {count, plural, =1{1 line} other{{count} lines}}",
+  "@panelOverviewFirewallClosed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelOverviewFirewallUnknown": "{count, plural, =1{1 line may need its port opened by hand} other{{count} lines may need their ports opened by hand}}",
+  "@panelOverviewFirewallUnknown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelOverviewSshPassword": "SSH accepts password logins",
+  "panelOverviewSshPasswordDetail": "Bots guess passwords around the clock; with a key there is nothing to guess.",
+  "panelOverviewLinesOn": "On · {chained} via an exit",
+  "@panelOverviewLinesOn": {
+    "placeholders": {
+      "chained": {
+        "type": "int"
+      }
+    }
+  },
   "panelHostUnavailable": "Unavailable",
   "panelHostDiskFull": "Disk {mount} almost full",
   "@panelHostDiskFull": {
@@ -2004,6 +2053,13 @@
   "panelSettingsTitle": "Panel settings",
   "panelAddLine": "Add line",
   "panelAddVisitor": "Add visitor",
+  "panelDesktopWindow": "Window",
+  "panelDesktopZoom": "Zoom",
+  "panelAppCenter": "App Center",
+  "panelQuickOpen": "Quick open",
+  "panelQuickOpenHint": "Go to a page, line, visitor or server",
+  "panelQuickOpenSections": "Sections",
+  "panelQuickOpenManagement": "Management",
   "xrayNotFound": "Xray not found",
   "panelCaddyMissing": "Not installed",
   "panelCaddyIdle": "Idle: no Naive line is on",
@@ -2928,12 +2984,17 @@
   "panelAppCategoryWeb": "Web servers",
   "panelAppCategoryContainer": "Containers",
   "panelAppCategoryTools": "Tools",
+  "panelAppCategoryAi": "AI agents",
   "panelAppDescNginx": "A web server that also works as a reverse proxy. Uses port 80 once installed.",
   "panelAppDescCaddy": "An easy-to-configure web server that gets HTTPS certificates by itself. Uses port 80 once installed.",
   "panelAppDescDocker": "Runs ready-made services in containers.",
   "panelAppDescVnstat": "Keeps daily and monthly traffic totals for the whole server.",
   "panelAppDescIperf3": "Measures the bandwidth between this server and another machine.",
   "panelAppDescHtop": "Shows CPU, memory and process usage in a terminal.",
+  "panelAppDescClaudeCode": "Anthropic's coding agent for the terminal. Once installed, connect to the server over SSH and run claude to sign in.",
+  "panelAppDescCodex": "OpenAI's coding agent for the terminal; it accepts a ChatGPT account. Once installed, connect to the server over SSH and run codex.",
+  "panelAppDescHermesAgent": "An open-source agent from Nous Research that you can also reach from chat apps like Telegram. Once installed, connect to the server over SSH and run hermes setup to set it up; to keep it running for chat apps, also run hermes gateway install.",
+  "panelAppDescOpenclaw": "An open-source personal AI assistant you talk to in chat apps like WhatsApp and Telegram. Once installed, connect to the server over SSH and run openclaw onboard --install-daemon to set it up and keep it running.",
   "panelAppStatusNotInstalled": "Not installed",
   "panelAppStatusInstalled": "Installed",
   "panelAppStatusStopped": "Stopped",

@@ -223,7 +223,7 @@ class PanelServerItem extends ConsumerWidget {
         ],
       );
     }
-    final (:status, engine: _) = overview;
+    final status = overview.status;
     return TextSpan(
       children: [
         for (final note in warnings) TextSpan(text: '$note · ', style: warning),

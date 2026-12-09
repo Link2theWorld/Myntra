@@ -7,6 +7,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/views/profiles/panel/destinations.dart';
 import 'package:fl_clash/views/profiles/panel/visitors_detail.dart';
 import 'package:fl_clash/views/profiles/panel_server.dart';
 import 'package:fl_clash/views/profiles/profiles.dart';
@@ -19,6 +20,7 @@ import '../helpers/fake_panel.dart';
 import '../helpers/preferences.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
+import 'panel/ops_harness.dart';
 
 const _tokyo = PanelServer(
   id: 'tokyo',
@@ -166,11 +168,7 @@ void main() {
 
     await tester.tap(find.text('Tokyo'));
     await tester.pumpAndSettle();
-
     expect(find.byType(PanelServerView), findsOneWidget);
-    expect(find.text('Tokyo REALITY'), findsOneWidget);
-    expect(find.text('Alice'), findsOneWidget);
-    expect(find.text('Bob'), findsOneWidget);
 
     Switch switchOf(String name) => tester.widget<Switch>(
       find.descendant(
@@ -181,12 +179,18 @@ void main() {
         matching: find.byType(Switch),
       ),
     );
+    await openPanelTab(tester, PanelDesktopTab.lines);
+    expect(find.text('Tokyo REALITY'), findsOneWidget);
     expect(switchOf('Tokyo REALITY').value, isTrue);
+    switchOf('Tokyo REALITY').onChanged!(false);
+    await tester.pumpAndSettle();
+
+    await openPanelTab(tester, PanelDesktopTab.visitors);
+    expect(find.text('Alice'), findsOneWidget);
+    expect(find.text('Bob'), findsOneWidget);
     expect(switchOf('Alice').value, isTrue);
     expect(switchOf('Bob').value, isFalse);
     expect(switchOf('Bob').onChanged, isNull);
-
-    switchOf('Tokyo REALITY').onChanged!(false);
     switchOf('Alice').onChanged!(false);
     await tester.pumpAndSettle();
 
@@ -227,13 +231,20 @@ void main() {
 
     await tester.tap(find.text('Tokyo'));
     await tester.pumpAndSettle();
+    await openPanelTab(tester, PanelDesktopTab.overview);
 
-    expect(find.text('3 · 2 on · 1 via an exit'), findsOneWidget);
+    expect(find.text('2 / 3', findRichText: true), findsOneWidget);
+    expect(find.text('On · 1 via an exit'), findsOneWidget);
+    expect(find.text('The firewall blocks 2 lines'), findsOneWidget);
+
+    await openPanelTab(tester, PanelDesktopTab.lines);
     final reminder = find.textContaining(
       'does not let these ports in: 443/tcp, 8443/udp.',
     );
     expect(reminder, findsOneWidget);
     expect(find.textContaining('2053/tcp'), findsNothing);
+
+    await openPanelTab(tester, PanelDesktopTab.visitors);
     expect(
       find.text('No visitors yet. Add one, then send them their subscription.'),
       findsOneWidget,
@@ -246,42 +257,48 @@ void main() {
     expect(visitorLoads(), loads + 1);
   });
 
-  testWidgets('the visitor count and total traffic follow the visitor list, '
-      'which reloads every 30 seconds from one page in view at a time', (
-    tester,
-  ) async {
-    panels.visitors = const [
-      PanelVisitor(id: 3, name: 'Alice', usedUp: 1024, usedDown: 2048),
-      PanelVisitor(id: 4, name: 'Bob', disabled: 'manual', usedUp: 1024),
-    ];
+  testWidgets('the visitor count and total traffic follow the panel status, '
+      'asked for every 30 seconds, and the visitor list reloads from one page '
+      'in view at a time', (tester) async {
+    panels
+      ..status = const PanelStatus(
+        lineCount: 0,
+        clientCount: 2,
+        activeClientCount: 1,
+        totalUp: 2048,
+        totalDown: 2048,
+      )
+      ..visitors = const [
+        PanelVisitor(id: 3, name: 'Alice', usedUp: 1024, usedDown: 2048),
+        PanelVisitor(id: 4, name: 'Bob', disabled: 'manual', usedUp: 1024),
+      ];
     await pumpProfiles(tester, servers: const [_tokyo]);
     tester.view.physicalSize = const Size(900, 1600);
 
     await tester.tap(find.text('Tokyo'));
     await tester.pumpAndSettle();
+    await openPanelTab(tester, PanelDesktopTab.overview);
 
     String traffic(int up, int down) =>
-        '↑ ${up.traffic.show}  ↓ ${down.traffic.show}';
-    expect(find.text('1 / 2'), findsOneWidget);
+        '↑ ${up.traffic.show} · ↓ ${down.traffic.show}';
+    expect(find.text('1 / 2', findRichText: true), findsOneWidget);
     expect(find.text(traffic(2048, 2048)), findsOneWidget);
 
-    panels.visitors = const [
-      PanelVisitor(
-        id: 3,
-        name: 'Alice',
-        disabled: 'quota',
-        usedUp: 4096,
-        usedDown: 2048,
-      ),
-      PanelVisitor(id: 4, name: 'Bob', disabled: 'manual', usedUp: 1024),
-    ];
+    panels.status = const PanelStatus(
+      lineCount: 0,
+      clientCount: 2,
+      activeClientCount: 0,
+      totalUp: 5120,
+      totalDown: 2048,
+    );
     await tester.pump(const Duration(seconds: 30));
     await tester.pumpAndSettle();
 
-    expect(find.text('0 / 2'), findsOneWidget);
+    expect(find.text('0 / 2', findRichText: true), findsOneWidget);
     expect(find.text(traffic(5120, 2048)), findsOneWidget);
 
     int visitorLoads() => panels.calls.where((c) => c == 'visitors').length;
+    await openPanelTab(tester, PanelDesktopTab.visitors);
     await tester.tap(find.text('Alice'));
     await tester.pumpAndSettle();
     expect(find.byType(PanelVisitorView), findsOneWidget);
@@ -319,8 +336,10 @@ void main() {
     final l = currentAppLocalizations;
     expect(find.byType(PanelServerView), findsOneWidget);
     expect(find.text(l.panelPlainHttpWarning), findsNothing);
+    await openPanelTab(tester, PanelDesktopTab.lines);
     expect(find.text('Tokyo Naive'), findsOneWidget);
 
+    await openPanelTab(tester, PanelDesktopTab.visitors);
     await tester.tap(find.text('Myntra'));
     await tester.pumpAndSettle();
 

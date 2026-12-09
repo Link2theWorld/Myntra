@@ -12,18 +12,19 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/panel/account.dart';
 import 'package:fl_clash/views/profiles/panel/apps.dart';
-import 'package:fl_clash/views/profiles/panel/attacks.dart';
-import 'package:fl_clash/views/profiles/panel/audit.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
-import 'package:fl_clash/views/profiles/panel/exits.dart';
+import 'package:fl_clash/views/profiles/panel/desktop/desktop.dart';
+import 'package:fl_clash/views/profiles/panel/desktop/desktop_apps.dart';
+import 'package:fl_clash/views/profiles/panel/desktop/desktop_windows.dart';
+import 'package:fl_clash/views/profiles/panel/destinations.dart';
+import 'package:fl_clash/views/profiles/panel/desktop_tabs.dart';
 import 'package:fl_clash/views/profiles/panel/lines.dart';
-import 'package:fl_clash/views/profiles/panel/logs.dart';
-import 'package:fl_clash/views/profiles/panel/reach.dart';
-import 'package:fl_clash/views/profiles/panel/rules.dart';
-import 'package:fl_clash/views/profiles/panel/settings.dart';
-import 'package:fl_clash/views/profiles/panel/sign_in.dart';
+import 'package:fl_clash/views/profiles/panel/overview_board.dart';
+import 'package:fl_clash/views/profiles/panel/quick_open.dart';
 import 'package:fl_clash/views/profiles/panel/visitors.dart';
+import 'package:fl_clash/views/profiles/panel/visitors_detail.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -61,44 +62,240 @@ Future<bool> removePanelServer(WidgetRef ref, PanelServer server) async {
   return removed ?? false;
 }
 
-/// Asks again for the overview and host as it comes into view and every 30
-/// seconds while in view and still; a failed answer keeps the last on show.
+/// A server's panel: a desktop of app windows when wide; on a phone, four
+/// sections under a dock, each built on its first visit and kept, still.
 class PanelServerView extends ConsumerStatefulWidget {
-  const PanelServerView({super.key, required this.serverId});
+  PanelServerView({super.key, required this.serverId});
 
   final String serverId;
+
+  /// Kept on the widget: the mobile layout reopens the page from this one.
+  final _place = _PanelDesktopPlace();
 
   @override
   ConsumerState<PanelServerView> createState() => _PanelServerViewState();
 }
 
 class _PanelServerViewState extends ConsumerState<PanelServerView>
-    with
-        WidgetsBindingObserver,
-        ActivePollingMixin<PanelServerView>,
-        RouteMotionHoldMixin<PanelServerView> {
-  var _refreshing = false;
+    with SingleTickerProviderStateMixin {
+  static const _tabFade = Duration(milliseconds: 150);
+  static const _digitKeys = [
+    LogicalKeyboardKey.digit1,
+    LogicalKeyboardKey.digit2,
+    LogicalKeyboardKey.digit3,
+    LogicalKeyboardKey.digit4,
+    LogicalKeyboardKey.digit5,
+    LogicalKeyboardKey.digit6,
+    LogicalKeyboardKey.digit7,
+    LogicalKeyboardKey.digit8,
+    LogicalKeyboardKey.digit9,
+  ];
+  static const _desktopSections = [
+    PanelDesktopTab.overview,
+    PanelDesktopTab.lines,
+    PanelDesktopTab.visitors,
+  ];
 
-  String get serverId => widget.serverId;
+  late var _serverId = widget._place.serverId ?? widget.serverId;
+  late var _tab = widget._place.tab;
+  late var _visited = {_tab};
+  String? _refreshingId;
+
+  bool? _hadOverview;
+  var _justAnswered = false;
+
+  /// The dock stays over a switch to a server still on its way.
+  var _docked = false;
+  late final _fade = AnimationController(vsync: this, value: 1);
+  late final _fadeIn = _fade.drive(CurveTween(curve: fadeTabCurve));
+
+  var _desktop = false;
+
+  bool get _refreshing => _refreshingId == _serverId;
+
+  PanelWindows get _windows => widget._place.windows;
 
   @override
-  Duration get pollInterval => const Duration(seconds: 30);
+  void initState() {
+    super.initState();
+    if (system.isDesktop) {
+      HardwareKeyboard.instance.addHandler(_handleShortcut);
+    }
+  }
 
   @override
-  Future<void> poll(PollGuard isCurrent) async {
-    await whenNothingAnimates();
-    if (!isCurrent()) {
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleShortcut);
+    _fade.dispose();
+    super.dispose();
+  }
+
+  void _fadeInContent() {
+    final duration = context.motionDuration(_tabFade);
+    if (duration == Duration.zero) {
+      _fade.value = 1;
       return;
     }
-    updateWhenRouteSettled(
-      () => panelAskAgain(ref, serverId, [
-        panelOverviewProvider(serverId),
-        panelHostHealthProvider(serverId),
-      ]),
+    _fade
+      ..duration = duration
+      ..forward(from: 0);
+  }
+
+  void _selectTab(PanelDesktopTab tab) {
+    if (tab == _tab) {
+      return;
+    }
+    setState(() {
+      _tab = widget._place.tab = tab;
+      _visited = {..._visited, tab};
+    });
+    _fadeInContent();
+  }
+
+  void _openManagePage(PanelManagePage page) {
+    if (_desktop) {
+      _windows.open(PanelFunctionApp(PanelFunction.ofPage(page)));
+      return;
+    }
+    unawaited(BaseNavigator.push(context, page.page(_serverId)));
+  }
+
+  void _openTab(PanelDesktopTab tab) {
+    if (!_desktop) {
+      _selectTab(tab);
+      return;
+    }
+    if (PanelFunction.ofTab(tab) case final function?) {
+      _windows.open(PanelFunctionApp(function));
+    }
+  }
+
+  /// Brings [app]'s window out and gives the context its pages open from,
+  /// once the window has built.
+  Future<BuildContext?> _windowContext(PanelDesktopApp app) async {
+    final window = _windows.open(app);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) {
+      return null;
+    }
+    return window.navigator?.context ?? context;
+  }
+
+  Widget _pageOf(
+    BuildContext context,
+    PanelDesktopApp app,
+    PanelServer server,
+  ) {
+    final appLocalizations = context.appLocalizations;
+    return switch (app) {
+      PanelSoftwareApp(:final id) => PanelAppView(
+        serverId: server.id,
+        appId: id,
+      ),
+      PanelFunctionApp(:final function) => switch (function) {
+        PanelFunction.overview => PanelSectionPage(
+          title: function.label(appLocalizations),
+          child: PanelOverviewBoard(
+            serverId: server.id,
+            fresh: _justAnswered,
+            onOpenTab: _openTab,
+            onOpenPage: _openManagePage,
+          ),
+        ),
+        PanelFunction.lines => PanelSectionPage(
+          title: function.label(appLocalizations),
+          iconActions: [panelAddLineAction(context, server)],
+          child: PanelLinesTab(server: server, titled: false),
+        ),
+        PanelFunction.visitors => PanelSectionPage(
+          title: function.label(appLocalizations),
+          iconActions: [panelAddVisitorAction(context, server)],
+          child: PanelVisitorsTab(server: server, titled: false),
+        ),
+        PanelFunction.account => PanelAccountView(
+          serverId: server.id,
+          withSignInMode: true,
+        ),
+        _ => function.page!.page(server.id),
+      },
+    };
+  }
+
+  /// Takes the desktop where quick open's pick lies: a line or a visitor
+  /// opens over its own section.
+  Future<void> _quickOpen() async {
+    final serverId = _serverId;
+    final target = await showPanelQuickOpen(
+      context,
+      serverId: serverId,
+      sections: _desktop ? _desktopSections : PanelDesktopTab.values,
     );
+    if (!mounted || target == null || serverId != _serverId) {
+      return;
+    }
+    final server = ref.read(panelServerProvider(serverId));
+    if (server == null) {
+      return;
+    }
+    switch (target) {
+      case PanelQuickOpenTab(:final tab):
+        _openTab(tab);
+      case PanelQuickOpenPage(:final page):
+        _openManagePage(page);
+      case PanelQuickOpenLine(:final lineId):
+        final line = ref
+            .read(panelLineListProvider(serverId))
+            .value
+            ?.lines
+            .where((line) => line.id == lineId)
+            .firstOrNull;
+        final opener = _desktop
+            ? await _windowContext(const PanelFunctionApp(PanelFunction.lines))
+            : _sectionContext(PanelDesktopTab.lines);
+        if (line != null && opener != null && opener.mounted) {
+          unawaited(openPanelLineEditor(opener, server, line: line));
+        }
+      case PanelQuickOpenVisitor(:final visitorId):
+        final opener = _desktop
+            ? await _windowContext(
+                const PanelFunctionApp(PanelFunction.visitors),
+              )
+            : _sectionContext(PanelDesktopTab.visitors);
+        if (opener != null && opener.mounted) {
+          unawaited(
+            BaseNavigator.push(
+              opener,
+              PanelVisitorView(serverId: serverId, visitorId: visitorId),
+            ),
+          );
+        }
+      case PanelQuickOpenServer(:final serverId):
+        _switchServer(serverId);
+    }
+  }
+
+  BuildContext _sectionContext(PanelDesktopTab tab) {
+    _selectTab(tab);
+    return context;
+  }
+
+  /// Keeps the route, the section and the windows, and builds only what
+  /// shows anew; the old server's software goes with it.
+  void _switchServer(String serverId) {
+    if (serverId == _serverId) {
+      return;
+    }
+    _windows.closeWhere((app) => app is PanelSoftwareApp);
+    setState(() {
+      _serverId = widget._place.serverId = serverId;
+      _visited = {_tab};
+      _hadOverview = null;
+    });
+    _fadeInContent();
   }
 
   Future<void> _refresh() async {
+    final serverId = _serverId;
     ref
       ..invalidate(panelApiProvider(serverId))
       ..invalidate(panelOverviewProvider(serverId))
@@ -106,16 +303,17 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
       ..invalidate(panelVisitorsProvider(serverId))
       ..invalidate(panelSshPasswordLoginProvider(serverId))
       ..invalidate(panelHostHealthProvider(serverId));
-    setState(() => _refreshing = true);
+    setState(() => _refreshingId = serverId);
     await ref
         .read(panelOverviewProvider(serverId).future)
         .then<void>((_) {}, onError: (Object _) {});
-    if (mounted) {
-      setState(() => _refreshing = false);
+    if (mounted && _refreshingId == serverId) {
+      setState(() => _refreshingId = null);
     }
   }
 
   Future<void> _restartXray() async {
+    final serverId = _serverId;
     final appLocalizations = currentAppLocalizations;
     final confirmed = await dialogs.showMessage(
       title: appLocalizations.restartXray,
@@ -148,6 +346,119 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
         currentAppLocalizations.subscriptionRefreshed,
         level: BannerLevel.success,
       );
+    }
+  }
+
+  // Kept-alive pages and pages under another route stay mounted too.
+  bool get _isFrontmost {
+    if (!mounted ||
+        context.getInheritedWidgetOfExactType<PageActivityScope>()?.isActive ==
+            false) {
+      return false;
+    }
+    BuildContext? current = context;
+    while (current != null && current.mounted) {
+      final route = ModalRoute.of(current);
+      if (route == null) {
+        return true;
+      }
+      if (!route.isCurrent) {
+        return false;
+      }
+      current = route.navigator?.context;
+    }
+    return true;
+  }
+
+  bool _handleShortcut(KeyEvent event) {
+    if (event is! KeyDownEvent || !_isFrontmost) {
+      return false;
+    }
+    bool pressed(LogicalKeyboardKey key) =>
+        controlSingleActivator(key).accepts(event, HardwareKeyboard.instance);
+    final server = ref.read(panelServerProvider(_serverId));
+    if (server == null) {
+      return false;
+    }
+    if (pressed(LogicalKeyboardKey.keyR)) {
+      if (!_refreshing &&
+          !_firstLoad(ref.read(panelOverviewProvider(_serverId)))) {
+        unawaited(_refresh());
+      }
+      return true;
+    }
+    if (!_docked) {
+      return false;
+    }
+    if (pressed(LogicalKeyboardKey.keyK)) {
+      unawaited(_quickOpen());
+      return true;
+    }
+    if (_desktop) {
+      return _handleDesktopShortcut(pressed, server);
+    }
+    for (final (index, tab) in PanelDesktopTab.values.indexed) {
+      if (pressed(_digitKeys[index])) {
+        _selectTab(tab);
+        return true;
+      }
+    }
+    if (!pressed(LogicalKeyboardKey.keyN)) {
+      return false;
+    }
+    switch (_tab) {
+      case PanelDesktopTab.lines:
+        unawaited(openPanelLineEditor(context, server));
+        return true;
+      case PanelDesktopTab.visitors:
+        unawaited(openPanelVisitorEditor(context, server));
+        return true;
+      case PanelDesktopTab.overview || PanelDesktopTab.manage:
+        return false;
+    }
+  }
+
+  bool _handleDesktopShortcut(
+    bool Function(LogicalKeyboardKey key) pressed,
+    PanelServer server,
+  ) {
+    final focused = _windows.focused;
+    if (pressed(LogicalKeyboardKey.keyW)) {
+      if (focused == null) {
+        return false;
+      }
+      _windows.close(focused);
+      return true;
+    }
+    if (pressed(LogicalKeyboardKey.keyM)) {
+      if (focused == null) {
+        return false;
+      }
+      _windows.minimize(focused);
+      return true;
+    }
+    for (final (index, key) in _digitKeys.indexed) {
+      if (pressed(key)) {
+        if (index >= panelDockFunctions.length) {
+          return false;
+        }
+        _windows.open(PanelFunctionApp(panelDockFunctions[index]));
+        return true;
+      }
+    }
+    if (!pressed(LogicalKeyboardKey.keyN)) {
+      return false;
+    }
+    final opener = focused?.navigator?.context ?? context;
+    switch (focused?.app) {
+      case PanelFunctionApp(function: PanelFunction.lines):
+        unawaited(openPanelLineEditor(opener, server));
+        return true;
+      case PanelFunctionApp(function: PanelFunction.visitors):
+        unawaited(openPanelVisitorEditor(opener, server));
+        return true;
+      default:
+        return false;
     }
   }
 
@@ -203,10 +514,89 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
     );
   }
 
+  Widget _buildTab(PanelDesktopTab tab, PanelServer server) => switch (tab) {
+    PanelDesktopTab.overview => PanelOverviewBoard(
+      serverId: server.id,
+      fresh: _justAnswered,
+      onOpenTab: _openTab,
+      onOpenPage: _openManagePage,
+    ),
+    PanelDesktopTab.lines => PanelLinesTab(server: server),
+    PanelDesktopTab.visitors => PanelVisitorsTab(server: server),
+    PanelDesktopTab.manage => PanelManageGrid(
+      server: server,
+      onOpen: _openManagePage,
+    ),
+  };
+
+  Widget _buildTabs(PanelServer server) {
+    final pageActive = PageActivityScope.isActiveOf(context);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (final tab in PanelDesktopTab.values)
+          if (_visited.contains(tab))
+            _TabSlot(
+              key: ValueKey(tab),
+              active: tab == _tab,
+              pageActive: pageActive,
+              opacity: tab == _tab ? _fadeIn : kAlwaysCompleteAnimation,
+              child: _buildTab(tab, server),
+            ),
+      ],
+    );
+  }
+
+  Widget _buildDock(AppLocalizations appLocalizations) {
+    return NavigationDock(
+      destinations: [
+        for (final tab in PanelDesktopTab.values)
+          NavigationDockDestination(
+            glyph: tab.glyph,
+            label: tab.label(appLocalizations),
+          ),
+      ],
+      selectedIndex: _tab.index,
+      onSelected: (index) => _selectTab(PanelDesktopTab.values[index]),
+    );
+  }
+
+  Widget _buildSections(
+    AppLocalizations appLocalizations,
+    PanelServer server,
+    AsyncValue<PanelOverview> overview,
+  ) {
+    final answered = overview.hasValue;
+    final firstLoad = _firstLoad(overview);
+    return _DockFrame(
+      docked: _docked,
+      dock: _buildDock(appLocalizations),
+      child: KeyedSubtree(
+        key: ValueKey(server.id),
+        child: _PanelPolling(
+          serverId: server.id,
+          answered: answered,
+          child: NullStatusSwitcher(
+            isLoading: firstLoad,
+            isEmpty: overview.hasError && !answered,
+            nullStatus: _neverAnswered(
+              appLocalizations,
+              server,
+              overview.error,
+            ),
+            child: _buildTabs(server),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
+    final serverId = _serverId;
     final server = ref.watch(panelServerProvider(serverId));
+    final servers = ref.watch(panelServersProvider);
     final overview = ref.watch(panelOverviewProvider(serverId));
     final hasLocalSubscriptions =
         server != null &&
@@ -219,12 +609,90 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
             ),
           ),
         );
-    final firstLoad =
-        overview.isLoading && !overview.hasValue && !overview.hasError;
+    final firstLoad = _firstLoad(overview);
+    if (server != null) {
+      _justAnswered = _hadOverview == false && overview.hasValue;
+      _hadOverview = overview.hasValue;
+      _docked = overview.hasValue || (_docked && firstLoad);
+    }
+    _desktop = !ViewScope.isMobileOf(context);
+    final actions = server == null
+        ? const <PopupMenuItem>[]
+        : [
+            PopupMenuItem(
+              section: const PopupMenuSection(),
+              glyph: AppGlyphs.openExternal,
+              label: appLocalizations.openInBrowser,
+              onPressed: () => openPanelInBrowser(ref, server),
+            ),
+            if (hasLocalSubscriptions)
+              PopupMenuItem(
+                glyph: AppGlyphs.sync,
+                label: appLocalizations.refreshSubscriptions,
+                onPressed: () => _refreshLocalSubscriptions(server),
+              ),
+            PopupMenuItem(
+              glyph: AppGlyphs.reset,
+              label: appLocalizations.restartXray,
+              onPressed: _restartXray,
+            ),
+            PopupMenuItem(
+              danger: true,
+              glyph: AppGlyphs.delete,
+              label: appLocalizations.remove,
+              onPressed: () => _remove(server),
+            ),
+          ];
+    if (_desktop && server != null) {
+      const overviewApp = PanelFunctionApp(PanelFunction.overview);
+      return ListenableBuilder(
+        listenable: _windows,
+        builder: (context, desktop) => _PanelPolling(
+          serverId: server.id,
+          answered: overview.hasValue,
+          keepsOverview: !(_windows.windowOf(overviewApp)?.isShown ?? false),
+          child: desktop!,
+        ),
+        child: PanelDesktop(
+          server: server,
+          windows: _windows,
+          answered: _docked,
+          loading: firstLoad,
+          refreshing: _refreshing,
+          serverMenu: () => [
+            for (final other in servers)
+              PopupMenuItem(
+                label: other.name,
+                checked: other.id == serverId,
+                onPressed: () => _switchServer(other.id),
+              ),
+            ...actions,
+          ],
+          unreachable: _neverAnswered(appLocalizations, server, overview.error),
+          pageOf: (context, app) => _pageOf(context, app, server),
+          onRefresh: _refresh,
+          onQuickOpen: _quickOpen,
+        ),
+      );
+    }
     final scaffold = Scaffold(
       backgroundColor: SkyColors.of(context).clear,
       title: server?.name ?? '',
+      titleMenuItems: [
+        for (final other in servers)
+          if (other.id != serverId)
+            PopupMenuItem(
+              label: other.name,
+              onPressed: () => _switchServer(other.id),
+            ),
+      ],
       iconActions: [
+        if (_docked)
+          IconButtonData(
+            glyph: AppGlyphs.search,
+            tooltip: appLocalizations.panelQuickOpen,
+            onPressed: _quickOpen,
+          ),
         IconButtonData(
           glyph: AppGlyphs.refresh,
           tooltip: appLocalizations.refresh,
@@ -232,224 +700,199 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
           onPressed: _refresh,
         ),
       ],
-      menuItems: server == null
-          ? const []
-          : [
-              PopupMenuItem(
-                glyph: AppGlyphs.openExternal,
-                label: appLocalizations.openInBrowser,
-                onPressed: () => openPanelInBrowser(ref, server),
-              ),
-              if (hasLocalSubscriptions)
-                PopupMenuItem(
-                  glyph: AppGlyphs.sync,
-                  label: appLocalizations.refreshSubscriptions,
-                  onPressed: () => _refreshLocalSubscriptions(server),
-                ),
-              PopupMenuItem(
-                glyph: AppGlyphs.reset,
-                label: appLocalizations.restartXray,
-                onPressed: _restartXray,
-              ),
-              PopupMenuItem(
-                danger: true,
-                glyph: AppGlyphs.delete,
-                label: appLocalizations.remove,
-                onPressed: () => _remove(server),
-              ),
-            ],
+      menuItems: actions,
       body: server == null
           ? const SizedBox.shrink()
-          : NullStatusSwitcher(
-              isLoading: firstLoad,
-              isEmpty: overview.hasError && !overview.hasValue,
-              nullStatus: _neverAnswered(
-                appLocalizations,
-                server,
-                overview.error,
-              ),
-              child: PanelVisitorsPolling(
-                serverId: server.id,
-                child: _PanelServerBody(
-                  server: server,
-                  overview: overview.value,
-                  error: overview.hasValue ? overview.error : null,
-                ),
-              ),
-            ),
+          : _buildSections(appLocalizations, server, overview),
     );
     return PanelBackdrop(child: scaffold);
   }
 }
 
-const _sshKeyGuideUrl = 'https://fand.dev/go/mintyx-ssh-key';
-
-String? _firewallReminder(
-  AppLocalizations appLocalizations,
-  List<PanelLine> lines,
-) {
-  final blocked = lines
-      .where(
-        (line) =>
-            line.enabled &&
-            (line.firewall == 'closed' || line.firewall == 'unknown'),
-      )
-      .toList();
-  if (blocked.isEmpty) {
-    return null;
-  }
-  final rules = blocked
-      .map((line) => '${line.port}/${line.network}')
-      .join(appLocalizations.panelRuleListSeparator);
-  return blocked.any((line) => line.firewall == 'unknown')
-      ? appLocalizations.panelLinesFirewallUnknown(rules)
-      : appLocalizations.panelLinesFirewallClosed(rules);
+class _PanelDesktopPlace {
+  String? serverId;
+  var tab = PanelDesktopTab.overview;
+  final windows = PanelWindows();
 }
 
-class _PanelServerBody extends ConsumerWidget {
-  const _PanelServerBody({
-    required this.server,
-    required this.overview,
-    required this.error,
+bool _firstLoad(AsyncValue<PanelOverview> overview) =>
+    overview.isLoading && !overview.hasValue && !overview.hasError;
+
+/// The body under a floating dock, placed as the home page places its own.
+class _DockFrame extends StatelessWidget {
+  const _DockFrame({
+    required this.docked,
+    required this.dock,
+    required this.child,
   });
 
-  final PanelServer server;
-  final PanelOverview? overview;
-  final Object? error;
+  final bool docked;
+  final Widget dock;
+  final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final appLocalizations = context.appLocalizations;
-    final lines = ref.watch(panelLinesProvider(server.id));
-    final visitors = ref.watch(panelVisitorsProvider(server.id));
-    final sshPasswordLogin = ref
-        .watch(panelSshPasswordLoginProvider(server.id))
-        .value;
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          padding: context.listInsets.page().copyWith(
-            top: context.sectionsTopPadding,
-            bottom: 16 + context.bottomInset,
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: BottomInsetScope(
+            inset: docked ? NavigationDock.insetOf(context) : 0,
+            child: MediaQuery.removePadding(
+              context: context,
+              removeBottom: docked,
+              child: child,
+            ),
           ),
-          sliver: SliverMainAxisGroup(
-            slivers: [
-              if (error case final error?)
-                SliverToBoxAdapter(
-                  child: _Unanswered(server: server, error: error),
-                ),
-              if (overview case final overview?)
-                SliverToBoxAdapter(
-                  child: _Overview(
-                    server: server,
-                    overview: overview,
-                    lines: lines.value,
-                    visitors: visitors.value,
-                    atTop: error == null,
-                  ),
-                ),
-              SliverToBoxAdapter(child: _Host(serverId: server.id)),
-              if (sshPasswordLogin == 'on')
-                const SliverToBoxAdapter(child: _SshPasswordWarning()),
-              if (ref.watch(loginKeysProvider) != null)
-                SliverToBoxAdapter(child: PanelSignInSection(server: server)),
-              ..._section(
-                context,
-                title: appLocalizations.panelLines,
-                value: lines,
-                empty: appLocalizations.panelLinesEmpty,
-                footer: switch (lines.value) {
-                  final lines? => _firewallReminder(appLocalizations, lines),
-                  null => null,
-                },
-                actions: [
-                  IconButtonData(
-                    glyph: AppGlyphs.add,
-                    tooltip: appLocalizations.panelAddLine,
-                    onPressed: () => openPanelLineEditor(context, server),
-                  ),
-                ],
-                itemBuilder: (line) => PanelLineItem(
-                  key: ValueKey(line.id),
-                  server: server,
-                  line: line,
-                ),
+        ),
+        PositionedDirectional(
+          start: 0,
+          end: 0,
+          bottom: 0,
+          child: AnimatedVisibility.bottomNavigation(
+            visible: docked,
+            child: BarItemPresence.foot(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                removeLeft: true,
+                removeRight: true,
+                child: dock,
               ),
-              ..._section(
-                context,
-                title: appLocalizations.panelVisitors,
-                value: visitors,
-                empty: appLocalizations.panelVisitorsEmpty,
-                actions: [
-                  IconButtonData(
-                    glyph: AppGlyphs.add,
-                    tooltip: appLocalizations.panelAddVisitor,
-                    onPressed: () => openPanelVisitorEditor(context, server),
-                  ),
-                ],
-                itemBuilder: (visitor) => PanelVisitorItem(
-                  key: ValueKey(visitor.id),
-                  server: server,
-                  visitor: visitor,
-                ),
-              ),
-              SliverToBoxAdapter(child: _Manage(server: server)),
-            ],
+            ),
           ),
         ),
       ],
     );
   }
+}
 
-  List<Widget> _section<T>(
-    BuildContext context, {
-    required String title,
-    required AsyncValue<List<T>> value,
-    required String empty,
-    required List<IconButtonData> actions,
-    required Widget Function(T item) itemBuilder,
-    String? footer,
-  }) {
-    final items = value.value;
-    if (items == null) {
-      return [
-        SliverToBoxAdapter(
-          child: generateSection(
-            title: title,
-            actions: actions,
-            items: [panelSectionNote(context, error: value.error)],
+/// A section on a phone: off stage, still and out of focus while another
+/// shows, so what it polls waits for its return.
+class _TabSlot extends StatelessWidget {
+  const _TabSlot({
+    super.key,
+    required this.active,
+    required this.pageActive,
+    required this.opacity,
+    required this.child,
+  });
+
+  final bool active;
+
+  /// Whether the desktop's page shows, which a section can only narrow.
+  final bool pageActive;
+  final Animation<double> opacity;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Offstage(
+      offstage: !active,
+      child: PageActivityScope(
+        isActive: active && pageActive,
+        child: TickerMode(
+          enabled: active,
+          child: ExcludeFocus(
+            excluding: !active,
+            child: FadeTransition(opacity: opacity, child: child),
           ),
         ),
-      ];
-    }
-    if (items.isEmpty) {
-      return [
-        SliverToBoxAdapter(
-          child: generateSection(
-            title: title,
-            actions: actions,
-            items: [
-              DecorationListItem(
-                title: Text(
-                  empty,
-                  style: AppTextStyle.body.of(context).toLight,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ];
-    }
-    return [
-      generateSliverSection(
-        title: title,
-        actions: actions,
-        footer: footer,
-        items: items,
-        itemBuilder: itemBuilder,
       ),
-    ];
+    );
   }
+}
+
+const _pollInterval = Duration(seconds: 30);
+
+/// Asks a panel that never answered again on coming into view and every 30
+/// seconds; once it has, the overview asks while it shows. [keepsOverview]
+/// asks for the overview too, for the menu bar while no overview window shows.
+class _PanelPolling extends ConsumerStatefulWidget {
+  const _PanelPolling({
+    required this.serverId,
+    required this.answered,
+    this.keepsOverview = false,
+    required this.child,
+  });
+
+  final String serverId;
+  final bool answered;
+  final bool keepsOverview;
+  final Widget child;
+
+  @override
+  ConsumerState<_PanelPolling> createState() => _PanelPollingState();
+}
+
+class _PanelPollingState extends ConsumerState<_PanelPolling>
+    with
+        WidgetsBindingObserver,
+        ActivePollingMixin<_PanelPolling>,
+        RouteMotionHoldMixin<_PanelPolling> {
+  /// Not when the panel only just answered or an overview window only just
+  /// stopped asking.
+  var _askOnStart = true;
+
+  @override
+  Duration get pollInterval => _pollInterval;
+
+  @override
+  bool get pollOnStart => _askOnStart;
+
+  @override
+  bool get canPoll =>
+      super.canPoll && (!widget.answered || widget.keepsOverview);
+
+  @override
+  void didUpdateWidget(_PanelPolling oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.serverId != widget.serverId) {
+      _askOnStart = true;
+    } else if (widget.answered &&
+        (!oldWidget.answered ||
+            (widget.keepsOverview && !oldWidget.keepsOverview))) {
+      _askOnStart = false;
+    }
+    if (oldWidget.serverId != widget.serverId ||
+        oldWidget.answered != widget.answered ||
+        oldWidget.keepsOverview != widget.keepsOverview) {
+      restartPolling();
+    }
+  }
+
+  @override
+  Future<void> poll(PollGuard isCurrent) {
+    _askOnStart = true;
+    return _askAgain(
+      this,
+      ref,
+      widget.serverId,
+      isCurrent,
+      hostHealth: !widget.answered,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+Future<void> _askAgain(
+  RouteMotionHoldMixin hold,
+  WidgetRef ref,
+  String serverId,
+  PollGuard isCurrent, {
+  bool hostHealth = true,
+}) async {
+  await whenNothingAnimates();
+  if (!isCurrent()) {
+    return;
+  }
+  hold.updateWhenRouteSettled(
+    () => panelAskAgain(ref, serverId, [
+      panelOverviewProvider(serverId),
+      if (hostHealth) panelHostHealthProvider(serverId),
+    ]),
+  );
 }
 
 /// The panel's own reason, unless it only says the pairing is gone, which
@@ -458,394 +901,3 @@ String? _pairingCause(AppLocalizations appLocalizations, Object error) =>
     panelPairingIssueOf(error) == PanelPairingIssue.missing
     ? null
     : userFacingErrorMessage(error, appLocalizations);
-
-class _Unanswered extends StatelessWidget {
-  const _Unanswered({required this.server, required this.error});
-
-  final PanelServer server;
-  final Object error;
-
-  @override
-  Widget build(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    final needsPairing = panelPairingIssueOf(error) != null;
-    final cause = needsPairing
-        ? _pairingCause(appLocalizations, error)
-        : userFacingErrorMessage(error, appLocalizations);
-    final hint = needsPairing
-        ? panelRepairHint(appLocalizations, server)
-        : null;
-    final command = hint?.command;
-    return generateSection(
-      atTop: true,
-      items: [
-        DecorationListItem(
-          alignment: ListRowAlignment.top,
-          leading: GlyphIcon(AppGlyphs.error, color: context.colorScheme.error),
-          title: Text(
-            needsPairing
-                ? appLocalizations.panelNeedsPairing
-                : appLocalizations.panelUnreachable,
-          ),
-          subtitle: cause == null ? null : Text(cause),
-        ),
-        if (hint != null)
-          DecorationListItem(
-            alignment: ListRowAlignment.top,
-            title: Text(hint.text),
-            subtitle: command == null ? null : SelectableText(command),
-            trailing: command == null
-                ? null
-                : DetailButton(
-                    glyph: AppGlyphs.copy,
-                    tooltip: appLocalizations.copy,
-                    onPressed: () => dialogs.copy(command),
-                  ),
-          ),
-      ],
-    );
-  }
-}
-
-class _Overview extends StatelessWidget {
-  const _Overview({
-    required this.server,
-    required this.overview,
-    required this.lines,
-    required this.visitors,
-    required this.atTop,
-  });
-
-  final PanelServer server;
-  final PanelOverview overview;
-  final List<PanelLine>? lines;
-
-  /// Fresher than the status, whose counts and traffic sum these visitors.
-  final List<PanelVisitor>? visitors;
-  final bool atTop;
-
-  String _xray(AppLocalizations appLocalizations, PanelEngine engine) {
-    if (!engine.binaryFound && !engine.running) {
-      return appLocalizations.xrayNotFound;
-    }
-    return [
-      if (engine.running)
-        appLocalizations.xrayRunning
-      else
-        appLocalizations.xrayStopped,
-      if (engine.version.isNotEmpty) engine.version,
-    ].join(' · ');
-  }
-
-  String _caddy(AppLocalizations appLocalizations, PanelProcess caddy) {
-    if (!caddy.binaryFound) {
-      return appLocalizations.panelCaddyMissing;
-    }
-    return [
-      if (caddy.running)
-        appLocalizations.running
-      else
-        appLocalizations.panelCaddyIdle,
-      if (caddy.version.isNotEmpty) caddy.version,
-    ].join(' · ');
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    final (:status, :engine) = overview;
-    final secondary = AppTextStyle.body.of(context).toLight;
-    final error = TextStyle(color: context.colorScheme.error);
-    Widget value(String text, {TextStyle? style}) =>
-        Text(text, style: secondary.merge(style));
-    final (totalUp, totalDown) = switch (visitors) {
-      final visitors? => (
-        visitors.fold(0, (sum, visitor) => sum + visitor.usedUp),
-        visitors.fold(0, (sum, visitor) => sum + visitor.usedDown),
-      ),
-      null => (status.totalUp, status.totalDown),
-    };
-    final startedAt = status.panelStartedAt;
-    final footer = [
-      if (startedAt != null)
-        appLocalizations.panelStartedAt(startedAt.toLocal().showFull),
-      if (server.isPlainHttp) appLocalizations.panelPlainHttpWarning,
-    ].join('\n');
-    return generateSection(
-      atTop: atTop,
-      footer: footer.isEmpty ? null : footer,
-      items: [
-        DecorationListItem(
-          title: const Text('Xray'),
-          trailing: value(
-            _xray(appLocalizations, engine),
-            style: engine.running ? null : error,
-          ),
-        ),
-        if (engine.naive case final caddy?)
-          DecorationListItem(
-            title: const Text('Caddy'),
-            trailing: value(
-              _caddy(appLocalizations, caddy),
-              style: caddy.binaryFound ? null : error,
-            ),
-          ),
-        DecorationListItem(
-          title: Text(appLocalizations.panelLines),
-          trailing: value(switch (lines) {
-            final lines? => appLocalizations.panelLinesSummary(
-              lines.length,
-              lines.where((line) => line.enabled).length,
-              lines.where((line) => line.exitId != null).length,
-            ),
-            null => '${status.lineCount}',
-          }),
-        ),
-        DecorationListItem(
-          title: Text(appLocalizations.panelVisitors),
-          trailing: value(switch (visitors) {
-            final visitors? =>
-              '${visitors.where((visitor) => visitor.isEnabled).length} / '
-                  '${visitors.length}',
-            null => '${status.activeClientCount} / ${status.clientCount}',
-          }),
-        ),
-        DecorationListItem(
-          title: Text(appLocalizations.totalTraffic),
-          trailing: value(
-            '↑ ${totalUp.traffic.show}  ↓ ${totalDown.traffic.show}',
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-String _uptime(AppLocalizations appLocalizations, int seconds) {
-  final minutes = seconds ~/ 60;
-  final hours = minutes ~/ 60;
-  final days = hours ~/ 24;
-  if (days > 0) {
-    return appLocalizations.panelHostUptimeDays(days, hours % 24);
-  }
-  if (hours > 0) {
-    return appLocalizations.panelHostUptimeHours(hours, minutes % 60);
-  }
-  return appLocalizations.panelHostUptimeMinutes(minutes);
-}
-
-/// How the server's own machine is doing; not there for a panel too old to
-/// tell.
-class _Host extends ConsumerWidget {
-  const _Host({required this.serverId});
-
-  final String serverId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final appLocalizations = context.appLocalizations;
-    final answer = ref.watch(panelHostHealthProvider(serverId));
-    if (!answer.hasValue) {
-      return generateSection(
-        title: appLocalizations.panelHost,
-        items: [panelSectionNote(context, error: answer.error)],
-      );
-    }
-    final health = answer.value;
-    if (health == null) {
-      return const SizedBox.shrink();
-    }
-    final colorScheme = context.colorScheme;
-    final secondary = AppTextStyle.body.of(context).toLight;
-    String? level(String kind, [String? target]) {
-      final levels = {
-        for (final issue in health.issues)
-          if (issue.kind == kind && (target == null || issue.target == target))
-            issue.level,
-      };
-      return levels.contains('danger')
-          ? 'danger'
-          : levels.contains('warn')
-          ? 'warn'
-          : null;
-    }
-
-    Widget row(String title, String? text, {String? level}) {
-      return DecorationListItem(
-        title: Text(title),
-        trailing: Text(
-          text ?? appLocalizations.panelHostUnavailable,
-          style: secondary.merge(
-            TextStyle(
-              color: switch (level) {
-                'danger' => colorScheme.error,
-                'warn' => colorScheme.warning,
-                _ => null,
-              },
-            ),
-          ),
-        ),
-      );
-    }
-
-    final load = health.load;
-    final cpus = health.cpus;
-    final (memAvailable, memTotal) = (health.memAvailable, health.memTotal);
-    final hints = [
-      if (level('disk') == 'danger') appLocalizations.panelHostDiskFullHint,
-      if (level('memory') == 'danger') appLocalizations.panelHostMemoryOutHint,
-    ].join('\n');
-    return generateSection(
-      title: appLocalizations.panelHost,
-      footer: hints.isEmpty ? null : hints,
-      items: [
-        row(appLocalizations.panelHostUptime, switch (health.uptimeSec) {
-          final seconds? => _uptime(appLocalizations, seconds),
-          null => null,
-        }),
-        row(
-          appLocalizations.panelHostLoad,
-          load == null || load.isEmpty
-              ? null
-              : [
-                  load.map((value) => value.toStringAsFixed(2)).join(' / '),
-                  if (cpus != null) appLocalizations.panelHostCpus(cpus),
-                ].join(' · '),
-          level: level('load'),
-        ),
-        row(
-          appLocalizations.panelHostMemory,
-          memAvailable == null || memTotal == null
-              ? null
-              : appLocalizations.panelHostMemoryValue(
-                  memAvailable.traffic.show,
-                  memTotal.traffic.show,
-                ),
-          level: level('memory'),
-        ),
-        if (health.disks.isEmpty)
-          row(appLocalizations.panelHostDisks, null)
-        else
-          for (final disk in health.disks)
-            row(
-              appLocalizations.panelHostDisk(disk.mount),
-              appLocalizations.panelHostDiskValue(
-                disk.free.traffic.show,
-                disk.total.traffic.show,
-              ),
-              level: level('disk', disk.mount),
-            ),
-      ],
-    );
-  }
-}
-
-class _SshPasswordWarning extends StatelessWidget {
-  const _SshPasswordWarning();
-
-  @override
-  Widget build(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    return generateSection(
-      items: [
-        DecorationListItem(
-          leading: GlyphIcon(
-            AppGlyphs.warning,
-            color: context.colorScheme.warning,
-          ),
-          title: Text(appLocalizations.panelSshPasswordWarning),
-          subtitle: Text(
-            appLocalizations.panelSshKeyGuide,
-            style: TextStyle(color: context.colorScheme.primary),
-          ),
-          trailing: const GlyphIcon(AppGlyphs.openExternal),
-          onPressed: () => unawaited(launchUrl(Uri.parse(_sshKeyGuideUrl))),
-        ),
-      ],
-    );
-  }
-}
-
-class _Manage extends StatelessWidget {
-  const _Manage({required this.server});
-
-  final PanelServer server;
-
-  Widget _row(
-    BuildContext context, {
-    required Glyph glyph,
-    required String title,
-    required Widget Function(String serverId) page,
-  }) {
-    return DecorationListItem(
-      leading: GlyphIcon(glyph),
-      title: Text(title),
-      trailing: const DisclosureIndicator(),
-      onPressed: () => unawaited(BaseNavigator.push(context, page(server.id))),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    return generateSection(
-      title: appLocalizations.panelManage,
-      items: [
-        _row(
-          context,
-          glyph: AppGlyphs.split,
-          title: appLocalizations.panelExitsAndRouting,
-          page: (id) => PanelExitsView(serverId: id),
-        ),
-        _row(
-          context,
-          glyph: AppGlyphs.rules,
-          title: appLocalizations.panelRules,
-          page: (id) => PanelRulesView(serverId: id),
-        ),
-        _row(
-          context,
-          glyph: AppGlyphs.radar,
-          title: appLocalizations.panelReach,
-          page: (id) => PanelReachView(serverId: id),
-        ),
-        _row(
-          context,
-          glyph: AppGlyphs.block,
-          title: appLocalizations.panelAttacks,
-          page: (id) => PanelAttacksView(serverId: id),
-        ),
-        _row(
-          context,
-          glyph: AppGlyphs.appsList,
-          title: appLocalizations.panelApps,
-          page: (id) => PanelAppsView(serverId: id),
-        ),
-        _row(
-          context,
-          glyph: AppGlyphs.clock,
-          title: appLocalizations.panelAudit,
-          page: (id) => PanelAuditView(serverId: id),
-        ),
-        _row(
-          context,
-          glyph: AppGlyphs.logs,
-          title: appLocalizations.panelEngineLogs,
-          page: (id) => PanelEngineLogsView(serverId: id),
-        ),
-        _row(
-          context,
-          glyph: AppGlyphs.settings,
-          title: appLocalizations.panelSettingsTitle,
-          page: (id) => PanelSettingsView(serverId: id),
-        ),
-        _row(
-          context,
-          glyph: AppGlyphs.account,
-          title: appLocalizations.panelAccount,
-          page: (id) => PanelAccountView(serverId: id),
-        ),
-      ],
-    );
-  }
-}

@@ -5069,6 +5069,86 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get panelOverviewAllGood => 'Todo en orden';
+
+  @override
+  String panelOverviewNeedsAttention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count puntos requieren atención',
+      one: '1 punto requiere atención',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelOverviewXrayDown => 'Xray no está en marcha';
+
+  @override
+  String get panelOverviewStopped => 'Detenido';
+
+  @override
+  String get panelOverviewNotFound => 'No se encuentra';
+
+  @override
+  String get panelOverviewXrayStoppedDetail =>
+      'Ninguna línea funciona hasta que Xray vuelva a estar en marcha.';
+
+  @override
+  String get panelOverviewXrayMissingDetail =>
+      'Vuelve a ejecutar el instalador para instalarlo.';
+
+  @override
+  String panelOverviewXrayRestarts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reinicios',
+      one: '1 reinicio',
+    );
+    return '$_temp0 en la última hora';
+  }
+
+  @override
+  String get panelOverviewCaddyMissing => 'Caddy no está instalado';
+
+  @override
+  String panelOverviewFirewallClosed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count líneas',
+      one: '1 línea',
+    );
+    return 'El cortafuegos bloquea $_temp0';
+  }
+
+  @override
+  String panelOverviewFirewallUnknown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Quizá tengas que abrir a mano los puertos de $count líneas',
+      one: 'Quizá tengas que abrir a mano el puerto de 1 línea',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelOverviewSshPassword =>
+      'El SSH acepta inicios de sesión con contraseña';
+
+  @override
+  String get panelOverviewSshPasswordDetail =>
+      'Los bots adivinan contraseñas sin parar; con inicio por clave no hay nada que adivinar.';
+
+  @override
+  String panelOverviewLinesOn(int chained) {
+    return 'Activas · $chained por una salida';
+  }
+
+  @override
   String get panelHostUnavailable => 'No disponible';
 
   @override
@@ -5300,6 +5380,28 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get panelAddVisitor => 'Añadir visitante';
+
+  @override
+  String get panelDesktopWindow => 'Ventana';
+
+  @override
+  String get panelDesktopZoom => 'Zoom';
+
+  @override
+  String get panelAppCenter => 'Centro de apps';
+
+  @override
+  String get panelQuickOpen => 'Apertura rápida';
+
+  @override
+  String get panelQuickOpenHint =>
+      'Ir a una página, línea, visitante o servidor';
+
+  @override
+  String get panelQuickOpenSections => 'Secciones';
+
+  @override
+  String get panelQuickOpenManagement => 'Administración';
 
   @override
   String get xrayNotFound => 'No se encuentra Xray';
@@ -7040,6 +7142,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get panelAppCategoryTools => 'Herramientas';
 
   @override
+  String get panelAppCategoryAi => 'Agentes de IA';
+
+  @override
   String get panelAppDescNginx =>
       'Servidor web que también funciona como proxy inverso. Usa el puerto 80 una vez instalado.';
 
@@ -7062,6 +7167,22 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get panelAppDescHtop =>
       'Muestra el uso de CPU, memoria y procesos en una terminal.';
+
+  @override
+  String get panelAppDescClaudeCode =>
+      'El agente de programación de Anthropic para la terminal. Una vez instalado, conéctate al servidor por SSH y ejecuta claude para iniciar sesión.';
+
+  @override
+  String get panelAppDescCodex =>
+      'El agente de programación de OpenAI para la terminal; admite una cuenta de ChatGPT. Una vez instalado, conéctate al servidor por SSH y ejecuta codex.';
+
+  @override
+  String get panelAppDescHermesAgent =>
+      'Agente de código abierto de Nous Research, también accesible desde apps de mensajería como Telegram. Una vez instalado, conéctate al servidor por SSH y ejecuta hermes setup para configurarlo, y luego hermes gateway install para tenerlo siempre disponible en las apps de mensajería.';
+
+  @override
+  String get panelAppDescOpenclaw =>
+      'Asistente personal de IA de código abierto con el que hablas en apps de mensajería como WhatsApp y Telegram. Una vez instalado, conéctate al servidor por SSH y ejecuta openclaw onboard --install-daemon para configurarlo y dejarlo funcionando.';
 
   @override
   String get panelAppStatusNotInstalled => 'No instalado';

@@ -4724,6 +4724,59 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get panelOverviewAllGood => '問題なし';
+
+  @override
+  String panelOverviewNeedsAttention(int count) {
+    return '$count 件要確認';
+  }
+
+  @override
+  String get panelOverviewXrayDown => 'Xray が動いていません';
+
+  @override
+  String get panelOverviewStopped => '停止中';
+
+  @override
+  String get panelOverviewNotFound => '見つかりません';
+
+  @override
+  String get panelOverviewXrayStoppedDetail => 'Xray が再び動くまで、どのラインも使えません。';
+
+  @override
+  String get panelOverviewXrayMissingDetail => 'デプロイツールをもう一度実行するとインストールされます。';
+
+  @override
+  String panelOverviewXrayRestarts(int count) {
+    return '直近 1 時間に $count 回再起動しました';
+  }
+
+  @override
+  String get panelOverviewCaddyMissing => 'Caddy がインストールされていません';
+
+  @override
+  String panelOverviewFirewallClosed(int count) {
+    return 'ファイアウォールが $count 件のラインを遮断しています';
+  }
+
+  @override
+  String panelOverviewFirewallUnknown(int count) {
+    return '$count 件のラインはポートを手動で開放する必要があるかもしれません';
+  }
+
+  @override
+  String get panelOverviewSshPassword => 'SSH にパスワードでログインできます';
+
+  @override
+  String get panelOverviewSshPasswordDetail =>
+      'パスワードは常に自動で推測されています。鍵ログインにすれば推測の余地がなくなります。';
+
+  @override
+  String panelOverviewLinesOn(int chained) {
+    return '有効 · 出口経由 $chained';
+  }
+
+  @override
   String get panelHostUnavailable => '取得できません';
 
   @override
@@ -4935,6 +4988,27 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get panelAddVisitor => '訪問者を追加';
+
+  @override
+  String get panelDesktopWindow => 'ウインドウ';
+
+  @override
+  String get panelDesktopZoom => '拡大／縮小';
+
+  @override
+  String get panelAppCenter => 'アプリセンター';
+
+  @override
+  String get panelQuickOpen => 'クイックオープン';
+
+  @override
+  String get panelQuickOpenHint => 'ページ、ライン、訪問者、サーバーへ移動';
+
+  @override
+  String get panelQuickOpenSections => 'セクション';
+
+  @override
+  String get panelQuickOpenManagement => '管理機能';
 
   @override
   String get xrayNotFound => 'Xray が見つかりません';
@@ -6588,6 +6662,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelAppCategoryTools => 'ツール';
 
   @override
+  String get panelAppCategoryAi => 'AI エージェント';
+
+  @override
   String get panelAppDescNginx =>
       'リバースプロキシとしても使える Web サーバーです。インストール後はポート 80 を使います。';
 
@@ -6606,6 +6683,22 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get panelAppDescHtop => 'CPU・メモリ・プロセスの使用状況をターミナルで表示します。';
+
+  @override
+  String get panelAppDescClaudeCode =>
+      'ターミナルで使う Anthropic のコーディングエージェントです。インストール後は SSH でサーバーに接続し、claude を実行してサインインします。';
+
+  @override
+  String get panelAppDescCodex =>
+      'ターミナルで使う OpenAI のコーディングエージェントです。ChatGPT アカウントでサインインできます。インストール後は SSH でサーバーに接続し、codex を実行します。';
+
+  @override
+  String get panelAppDescHermesAgent =>
+      'Nous Research のオープンソースのエージェントです。Telegram などのチャットアプリからも使えます。インストール後は SSH でサーバーに接続し、hermes setup を実行して設定します。チャットアプリからいつでも使えるようにするには、続けて hermes gateway install を実行します。';
+
+  @override
+  String get panelAppDescOpenclaw =>
+      'WhatsApp や Telegram などのチャットアプリで話しかける、オープンソースの個人向け AI アシスタントです。インストール後は SSH でサーバーに接続し、openclaw onboard --install-daemon を実行して設定と常駐を済ませます。';
 
   @override
   String get panelAppStatusNotInstalled => '未インストール';

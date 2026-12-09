@@ -92,7 +92,7 @@ class Migration {
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 6;
+  static const upgradeVersion = 7;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
     1: _resetThemeColors,
@@ -101,6 +101,7 @@ class Migration {
     4: _turnOffSidebarBlur,
     5: _fixFormerDefaultHosts,
     6: _replayTipsForTheLanBlock,
+    7: _turnOnLiquidGlass,
   };
 
   static const _unset = Object();
@@ -110,16 +111,27 @@ class Migration {
         ? await _store.getConfigMap()
         : configMap as Map<String, Object?>?;
     final config = await _migrate(resolvedMap);
-    return _upgrade(config, installed: resolvedMap != null);
+    return _upgrade(config, stored: resolvedMap);
   }
 
-  Future<Config> _upgrade(Config config, {required bool installed}) async {
+  Future<Config> _upgrade(
+    Config config, {
+    required Map<String, Object?>? stored,
+  }) async {
     final from = await _store.getUpgradeVersion();
     if (from >= upgradeVersion) {
       return config;
     }
     var upgraded = config;
-    if (installed) {
+    if (stored != null) {
+      // Configs saved before glass was a setting had none.
+      if (!_savesGlass(stored)) {
+        upgraded = upgraded.copyWith(
+          themeProps: upgraded.themeProps.copyWith(
+            liquidGlass: LiquidGlassMode.none,
+          ),
+        );
+      }
       for (var version = from + 1; version <= upgradeVersion; version++) {
         upgraded = _upgrades[version]!(upgraded);
       }
@@ -296,6 +308,25 @@ Config _replayTipsForTheLanBlock(Config config) => system.isDesktop
         appSettingProps: config.appSettingProps.copyWith(homeTipsShown: false),
       )
     : config;
+
+// Glass became the default; configs saved while it was off by default turn it
+// on once, and one turned off after this step stays off.
+Config _turnOnLiquidGlass(Config config) =>
+    config.themeProps.liquidGlass == LiquidGlassMode.none
+    ? config.copyWith(
+        themeProps: config.themeProps.copyWith(
+          liquidGlass: LiquidGlassMode.standard,
+        ),
+      )
+    : config;
+
+bool _savesGlass(Map<String, Object?> configMap) =>
+    switch (configMap['themeProps']) {
+      final Map<Object?, Object?> themeProps => themeProps.containsKey(
+        'liquidGlass',
+      ),
+      _ => false,
+    };
 
 bool _isV0(Map<String, Object?>? configMap) =>
     configMap?['proxiesStyle'] != null;

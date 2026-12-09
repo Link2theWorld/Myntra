@@ -5022,6 +5022,61 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get panelOverviewAllGood => 'Всё в порядке';
+
+  @override
+  String panelOverviewNeedsAttention(int count) {
+    return 'Требуют внимания: $count';
+  }
+
+  @override
+  String get panelOverviewXrayDown => 'Xray не работает';
+
+  @override
+  String get panelOverviewStopped => 'Остановлен';
+
+  @override
+  String get panelOverviewNotFound => 'Не найден';
+
+  @override
+  String get panelOverviewXrayStoppedDetail =>
+      'Пока Xray не запущен, ни одна линия не работает.';
+
+  @override
+  String get panelOverviewXrayMissingDetail =>
+      'Запустите установщик ещё раз, чтобы его поставить.';
+
+  @override
+  String panelOverviewXrayRestarts(int count) {
+    return 'Перезапусков за последний час: $count';
+  }
+
+  @override
+  String get panelOverviewCaddyMissing => 'Caddy не установлен';
+
+  @override
+  String panelOverviewFirewallClosed(int count) {
+    return 'Файрвол блокирует линии: $count';
+  }
+
+  @override
+  String panelOverviewFirewallUnknown(int count) {
+    return 'Линии, которым может понадобиться открыть порт вручную: $count';
+  }
+
+  @override
+  String get panelOverviewSshPassword => 'SSH принимает вход по паролю';
+
+  @override
+  String get panelOverviewSshPasswordDetail =>
+      'Боты подбирают пароли круглые сутки, а при входе по ключу подбирать нечего.';
+
+  @override
+  String panelOverviewLinesOn(int chained) {
+    return 'Включены · через выход $chained';
+  }
+
+  @override
   String get panelHostUnavailable => 'Нет данных';
 
   @override
@@ -5256,6 +5311,28 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get panelAddVisitor => 'Добавить посетителя';
+
+  @override
+  String get panelDesktopWindow => 'Окно';
+
+  @override
+  String get panelDesktopZoom => 'Изменить масштаб';
+
+  @override
+  String get panelAppCenter => 'Центр приложений';
+
+  @override
+  String get panelQuickOpen => 'Быстрый переход';
+
+  @override
+  String get panelQuickOpenHint =>
+      'Перейти к странице, линии, посетителю или серверу';
+
+  @override
+  String get panelQuickOpenSections => 'Разделы';
+
+  @override
+  String get panelQuickOpenManagement => 'Администрирование';
 
   @override
   String get xrayNotFound => 'Xray не найден';
@@ -6983,6 +7060,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get panelAppCategoryTools => 'Инструменты';
 
   @override
+  String get panelAppCategoryAi => 'ИИ-агенты';
+
+  @override
   String get panelAppDescNginx =>
       'Веб-сервер, который также работает как обратный прокси. После установки занимает порт 80.';
 
@@ -7004,6 +7084,22 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get panelAppDescHtop =>
       'Показывает загрузку процессора, памяти и процессы в терминале.';
+
+  @override
+  String get panelAppDescClaudeCode =>
+      'Агент для программирования от Anthropic, работает в терминале. После установки подключитесь к серверу по SSH и запустите claude, чтобы войти.';
+
+  @override
+  String get panelAppDescCodex =>
+      'Агент для программирования от OpenAI, работает в терминале; можно войти с аккаунтом ChatGPT. После установки подключитесь к серверу по SSH и запустите codex.';
+
+  @override
+  String get panelAppDescHermesAgent =>
+      'Агент с открытым исходным кодом от Nous Research, доступный и из мессенджеров вроде Telegram. После установки подключитесь к серверу по SSH и запустите hermes setup для настройки, а чтобы он всегда был доступен в мессенджерах, ещё и hermes gateway install.';
+
+  @override
+  String get panelAppDescOpenclaw =>
+      'Личный ИИ-ассистент с открытым исходным кодом, с которым общаются в мессенджерах вроде WhatsApp и Telegram. После установки подключитесь к серверу по SSH и запустите openclaw onboard --install-daemon, чтобы настроить его и оставить работать постоянно.';
 
   @override
   String get panelAppStatusNotInstalled => 'Не установлено';
