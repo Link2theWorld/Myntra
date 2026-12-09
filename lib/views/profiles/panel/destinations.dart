@@ -22,7 +22,7 @@ enum PanelDesktopTab {
     overview => AppGlyphs.dashboard,
     lines => AppGlyphs.nodeGroup,
     visitors => AppGlyphs.devices,
-    manage => AppGlyphs.iconTile,
+    manage => AppGlyphs.tools,
   };
 
   String label(AppLocalizations appLocalizations) => switch (this) {
