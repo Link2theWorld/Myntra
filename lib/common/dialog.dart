@@ -229,13 +229,22 @@ class Dialogs {
     );
   }
 
-  Future<String?> showPasswordInput({required String title}) {
+  Future<String?> showPasswordInput({
+    required String title,
+    bool allowEmpty = true,
+  }) {
+    final appLocalizations = currentAppLocalizations;
     return showCommonDialog<String>(
       child: InputDialog(
         title: title,
         value: '',
-        labelText: currentAppLocalizations.password,
+        labelText: appLocalizations.password,
         obscureText: true,
+        validator: allowEmpty
+            ? null
+            : (value) => value == null || value.isEmpty
+                  ? appLocalizations.emptyTip(appLocalizations.password)
+                  : null,
       ),
     );
   }

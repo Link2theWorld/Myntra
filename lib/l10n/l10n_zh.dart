@@ -4452,6 +4452,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trust => '信任';
 
   @override
+  String get panelReplaceCertificate => '替换证书？';
+
+  @override
+  String panelReplaceCertificateDesc(String name, String current, String next) {
+    return '面板“$name”添加时用的是另一个证书。只有你自己更换了面板的证书时才替换，否则可能有人在拦截连接。\n\n现在：$current\n替换为：$next';
+  }
+
+  @override
+  String get panelSystemTrust => '系统信任的任意证书';
+
+  @override
   String get panelLinkNotPanel => '这不是 Mintyx 面板的连接码';
 
   @override
@@ -7055,6 +7066,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelAccountWrongPassword => '密码不对';
 
   @override
+  String get panelAccountConfirmPassword => '输入面板密码确认';
+
+  @override
+  String get panelAccountTokenPasswordNote => '令牌在撤销前一直有效，所以新建令牌要输入面板密码。';
+
+  @override
   String get panelAccountPasswordChanged => '密码已修改';
 
   @override
@@ -7084,7 +7101,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelAccountTotpKeyNote => '也可以在 App 中手动输入密钥。';
 
   @override
-  String get panelAccountTotpConfirmNote => '输入 App 显示的验证码以确认。其他浏览器和设备上的登录会失效。';
+  String get panelAccountTotpConfirmNote =>
+      '输入密码和 App 显示的验证码以确认。其他浏览器和设备上的登录会失效。';
 
   @override
   String get panelAccountTotpEnabled => '两步验证已开启';

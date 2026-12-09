@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
-	"os"
 	"strconv"
 	"sync"
 
@@ -162,20 +161,6 @@ func (n *Naive) ProxyInfo() C.ProxyInfo {
 
 func (n *Naive) Close() error {
 	return n.client.Close()
-}
-
-func (o Option) trustedRoots() (string, error) {
-	if o.CAStr != "" {
-		return o.CAStr, nil
-	}
-	if o.CA == "" {
-		return "", nil
-	}
-	content, err := os.ReadFile(C.Path.Resolve(o.CA))
-	if err != nil {
-		return "", fmt.Errorf("naive: read ca: %w", err)
-	}
-	return string(content), nil
 }
 
 func quicCongestionControl(name string) (cronet.QUICCongestionControl, error) {

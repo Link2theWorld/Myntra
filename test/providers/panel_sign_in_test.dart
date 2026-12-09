@@ -35,8 +35,10 @@ void main() {
   late FakePanels panels;
   late FakeLoginKeys keys;
   late ProviderContainer container;
+  var passwordAsked = 0;
 
   setUp(() async {
+    passwordAsked = 0;
     await mockPreferences({
       'panel_servers': json.encode([_tokyo]),
     });
@@ -50,8 +52,17 @@ void main() {
 
   PanelSecrets secrets() => PanelSecrets.decode(store.secrets[_tokyo.id])!;
 
-  Future<PanelSignInSwitch> setMode(PanelSignInMode mode) =>
-      container.read(panelSignInActionsProvider.notifier).setMode(_tokyo, mode);
+  Future<PanelSignInSwitch> setMode(PanelSignInMode mode, {String? password}) =>
+      container
+          .read(panelSignInActionsProvider.notifier)
+          .setMode(
+            _tokyo,
+            mode,
+            password: () async {
+              passwordAsked++;
+              return password ?? panels.account.password;
+            },
+          );
 
   Future<PanelSignInMode> derivedMode() async =>
       (await container.read(panelSignInProvider(_tokyo.id).future)).mode;
@@ -112,6 +123,61 @@ void main() {
     expect(held.token, startsWith('mtx_FakeNewToken'));
     expect(panels.account.tokens.map((token) => token.name), ['Myntra']);
     expect(panels.account.loginKeys, isEmpty);
+    expect(
+      panels.bodies['createToken Myntra'],
+      containsPair('password', panels.account.password),
+    );
+  });
+
+  test('only a switch that has the panel make a token or a key asks for the '
+      'password', () async {
+    await setMode(PanelSignInMode.key);
+    expect(passwordAsked, 0);
+
+    await setMode(PanelSignInMode.hardware);
+    expect(passwordAsked, 1);
+    await setMode(PanelSignInMode.key);
+    expect(passwordAsked, 1);
+
+    await setMode(PanelSignInMode.password);
+    expect(passwordAsked, 2);
+  });
+
+  test('a switch without the password, or with a wrong one, changes '
+      'nothing', () async {
+    await setMode(PanelSignInMode.key);
+    final everyday = secrets();
+    final calls = panels.calls.length;
+
+    expect(
+      await container
+          .read(panelSignInActionsProvider.notifier)
+          .setMode(_tokyo, PanelSignInMode.hardware),
+      PanelSignInSwitch.unchanged,
+    );
+    expect(
+      await container
+          .read(panelSignInActionsProvider.notifier)
+          .setMode(
+            _tokyo,
+            PanelSignInMode.password,
+            password: () async => null,
+          ),
+      PanelSignInSwitch.unchanged,
+    );
+    expect(panels.calls.skip(calls), isEmpty);
+
+    for (final mode in [PanelSignInMode.hardware, PanelSignInMode.password]) {
+      await expectLater(
+        setMode(mode, password: 'wrong'),
+        throwsA(
+          isA<PanelException>().having((e) => e.field, 'field', 'password'),
+        ),
+      );
+    }
+    expect(secrets().encode(), everyday.encode());
+    expect(panels.account.loginKeys, hasLength(1));
+    expect(panels.account.tokens, isEmpty);
   });
 
   test('a panel too old for login keys leaves the token in place', () async {

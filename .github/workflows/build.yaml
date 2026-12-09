@@ -195,12 +195,12 @@ jobs:
             echo 'No Go tests found in core/; the test step would pass vacuously.' >&2
             exit 1
           fi
-          test -z "$(gofmt -l ./*.go ./cmd ./killswitch ./mobile ./platform ./timezone ./tun)" || {
-            gofmt -l ./*.go ./cmd ./killswitch ./mobile ./platform ./timezone ./tun >&2
+          test -z "$(gofmt -l ./*.go ./cmd ./killswitch ./mobile ./naive ./platform ./timezone ./tun)" || {
+            gofmt -l ./*.go ./cmd ./killswitch ./mobile ./naive ./platform ./timezone ./tun >&2
             exit 1
           }
-          go test -count=1 . ./killswitch
-          go vet . ./cmd/... ./killswitch
+          go test -count=1 . ./killswitch ./naive
+          go vet . ./cmd/... ./killswitch ./naive
           GOOS=linux go vet ./platform
           GOOS=windows go vet . ./killswitch
           GOOS=darwin go vet . ./killswitch
@@ -240,13 +240,13 @@ jobs:
           cache-dependency-path: core/go.sum
 
       # Elevated on Windows: a Core test that reached a real TUN or WFP filter would take the runner offline.
-      - name: Run the kill switch, host and reap tests
+      - name: Run the kill switch, naive, host and reap tests
         working-directory: core
         shell: bash
         env:
           CGO_ENABLED: 0
         run: |
-          go test -count=1 ./killswitch
+          go test -count=1 ./killswitch ./naive
           go test -count=1 -run '^(TestHost|TestReap)' .
 
   android:

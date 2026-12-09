@@ -8238,6 +8238,24 @@ abstract class AppLocalizations {
   /// **'Trust'**
   String get trust;
 
+  /// No description provided for @panelReplaceCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the certificate?'**
+  String get panelReplaceCertificate;
+
+  /// No description provided for @panelReplaceCertificateDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The panel “{name}” was added with another certificate. Replace it only if you changed the panel\'s certificate yourself. Otherwise someone may be trying to intercept the connection.\n\nNow: {current}\nNew: {next}'**
+  String panelReplaceCertificateDesc(String name, String current, String next);
+
+  /// No description provided for @panelSystemTrust.
+  ///
+  /// In en, this message translates to:
+  /// **'any certificate the system trusts'**
+  String get panelSystemTrust;
+
   /// No description provided for @panelLinkNotPanel.
   ///
   /// In en, this message translates to:
@@ -12834,6 +12852,18 @@ abstract class AppLocalizations {
   /// **'The password is wrong'**
   String get panelAccountWrongPassword;
 
+  /// No description provided for @panelAccountConfirmPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm with the panel password'**
+  String get panelAccountConfirmPassword;
+
+  /// No description provided for @panelAccountTokenPasswordNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A token works until it is revoked, so making one takes the panel password.'**
+  String get panelAccountTokenPasswordNote;
+
   /// No description provided for @panelAccountPasswordChanged.
   ///
   /// In en, this message translates to:
@@ -12891,7 +12921,7 @@ abstract class AppLocalizations {
   /// No description provided for @panelAccountTotpConfirmNote.
   ///
   /// In en, this message translates to:
-  /// **'Enter the code the app shows to confirm. Other browsers and devices will be signed out.'**
+  /// **'Enter the password and the code the app shows to confirm. Other browsers and devices will be signed out.'**
   String get panelAccountTotpConfirmNote;
 
   /// No description provided for @panelAccountTotpEnabled.

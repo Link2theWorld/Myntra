@@ -260,6 +260,13 @@ Future<List<PanelVisitor>> panelVisitors(Ref ref, String id) async {
 /// Asked whether to trust a certificate the system does not, by its SHA-256.
 typedef PanelCertificatePrompt = Future<bool> Function(String fingerprint);
 
+/// Asked whether pairing may pin [fingerprint] in place of the certificate an
+/// added [server] is trusted by, before the token goes to it.
+typedef PanelCertificateReplacePrompt =
+    Future<bool> Function(PanelServer server, String fingerprint);
+
+Future<bool> _keepCertificate(PanelServer _, String _) async => false;
+
 @Riverpod(keepAlive: true)
 class PanelActions extends _$PanelActions {
   @override
@@ -269,11 +276,15 @@ class PanelActions extends _$PanelActions {
       ref.read(secretStoreProvider) ??
       (throw const SecretStoreException('unavailable', 0));
 
-  /// Null when the user declined the panel's certificate. The token is
-  /// stored only once the panel has answered with it.
+  /// Null when the user declined the panel's certificate, or declined to
+  /// replace the one a server already added at this address is trusted by,
+  /// since a link can name any certificate. Typed in, a pairing names none
+  /// and keeps that server's pin. The token goes only to a certificate the
+  /// user agreed to, and is stored only once the panel has answered with it.
   Future<PanelServer?> pair(
     PanelPairing pairing, {
     required PanelCertificatePrompt trustCertificate,
+    PanelCertificateReplacePrompt replaceCertificate = _keepCertificate,
   }) async {
     final store = _store;
     final servers = await ref
@@ -282,18 +293,27 @@ class PanelActions extends _$PanelActions {
     final existing = servers.firstWhereOrNull(
       (server) => !server.isSsh && server.url == pairing.url,
     );
+    final named = pairing.fingerprint.isNotEmpty;
     var server = PanelServer(
       id: existing?.id ?? uniqueId,
       name: pairing.name,
       url: pairing.url,
-      fingerprint: pairing.fingerprint,
+      fingerprint: named ? pairing.fingerprint : existing?.fingerprint ?? '',
     );
+    if (existing != null &&
+        existing.fingerprint != server.fingerprint &&
+        !await replaceCertificate(existing, server.fingerprint)) {
+      return null;
+    }
     final secrets = PanelSecrets(token: pairing.token);
     try {
       await _probe(server, secrets);
     } on PanelCertificateException catch (e) {
-      if (e.changed || e.presented.isEmpty) rethrow;
-      if (!await trustCertificate(e.presented)) return null;
+      if (e.presented.isEmpty || (e.changed && named)) rethrow;
+      final trusted = existing == null
+          ? await trustCertificate(e.presented)
+          : await replaceCertificate(existing, e.presented);
+      if (!trusted) return null;
       server = server.copyWith(fingerprint: e.presented);
       await _probe(server, secrets);
     }

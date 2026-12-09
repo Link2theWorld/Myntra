@@ -210,8 +210,12 @@ class PanelAccount extends _$PanelAccount {
   Future<PanelTotpSetup> setupTotp() =>
       _change((api, session) => api.setupTotp(session), _totpChanged);
 
-  Future<void> enableTotp(String code) =>
-      _change((api, session) => api.enableTotp(session, code), _totpChanged);
+  Future<void> enableTotp({required String password, required String code}) =>
+      _change(
+        (api, session) =>
+            api.enableTotp(session, password: password, code: code),
+        _totpChanged,
+      );
 
   Future<void> disableTotp({required String password, required String code}) =>
       _change(
@@ -223,8 +227,10 @@ class PanelAccount extends _$PanelAccount {
   Future<PanelNewToken> createToken({
     required String name,
     required String scope,
+    required String password,
   }) => _change(
-    (api, session) => api.createToken(session, name: name, scope: scope),
+    (api, session) =>
+        api.createToken(session, name: name, scope: scope, password: password),
     _tokensChanged,
   );
 
@@ -236,7 +242,10 @@ class PanelAccount extends _$PanelAccount {
   /// A read-write token for another Myntra and the code that carries it, or
   /// null when the page went first. The settings and the certificate are read
   /// first, so a failure leaves no token behind.
-  Future<PanelConnectionCode?> connectDevice(PanelServer server) async {
+  Future<PanelConnectionCode?> connectDevice(
+    PanelServer server, {
+    required String password,
+  }) async {
     if (server.isSsh) {
       throw ArgumentError.value(server.id, 'server', 'reachable over SSH only');
     }
@@ -250,7 +259,11 @@ class PanelAccount extends _$PanelAccount {
     }
     final publicHost = (settings! as PanelSettings).publicHost.trim();
     final pin = fingerprint as String?;
-    final created = await _change(createPanelMyntraToken, _tokensChanged);
+    final created = await _change(
+      (api, session) =>
+          createPanelMyntraToken(api, session, password: password),
+      _tokensChanged,
+    );
     return PanelConnectionCode(
       tokenName: created.token.name,
       code: panelConnectionCode(
@@ -268,8 +281,9 @@ class PanelAccount extends _$PanelAccount {
 /// made for pairing so that the device holding it may trade it for keys.
 Future<PanelNewToken> createPanelMyntraToken(
   PanelApi api,
-  PanelSession session,
-) async {
+  PanelSession session, {
+  required String password,
+}) async {
   for (var attempt = 1; ; attempt++) {
     final taken = {for (final token in await api.tokens(session)) token.name};
     try {
@@ -277,6 +291,7 @@ Future<PanelNewToken> createPanelMyntraToken(
         session,
         name: panelFreeTokenName(panelMyntraTokenName, taken),
         scope: PanelTokenScope.write,
+        password: password,
         pairing: true,
       );
     } on PanelException catch (error) {

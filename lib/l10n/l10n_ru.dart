@@ -4750,6 +4750,17 @@ class AppLocalizationsRu extends AppLocalizations {
   String get trust => 'Доверять';
 
   @override
+  String get panelReplaceCertificate => 'Заменить сертификат?';
+
+  @override
+  String panelReplaceCertificateDesc(String name, String current, String next) {
+    return 'Панель «$name» была добавлена с другим сертификатом. Заменяйте его, только если сами сменили сертификат панели. Иначе кто-то, возможно, пытается перехватить соединение.\n\nСейчас: $current\nНовый: $next';
+  }
+
+  @override
+  String get panelSystemTrust => 'любой сертификат, которому доверяет система';
+
+  @override
   String get panelLinkNotPanel => 'Это не код подключения панели Mintyx';
 
   @override
@@ -7604,6 +7615,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get panelAccountWrongPassword => 'Неверный пароль';
 
   @override
+  String get panelAccountConfirmPassword => 'Подтвердите паролем панели';
+
+  @override
+  String get panelAccountTokenPasswordNote =>
+      'Токен действует, пока его не отзовут, поэтому для его создания нужен пароль панели.';
+
+  @override
   String get panelAccountPasswordChanged => 'Пароль изменён';
 
   @override
@@ -7636,7 +7654,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get panelAccountTotpConfirmNote =>
-      'Для подтверждения введите код из приложения. Остальные браузеры и устройства выйдут из аккаунта.';
+      'Для подтверждения введите пароль и код из приложения. Остальные браузеры и устройства выйдут из аккаунта.';
 
   @override
   String get panelAccountTotpEnabled => 'Двухэтапный вход включён';

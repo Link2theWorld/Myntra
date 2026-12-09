@@ -112,6 +112,21 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> confirmPassword(
+    WidgetTester tester, {
+    String password = 'correct horse battery',
+  }) async {
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(InputDialog),
+        matching: find.byType(EditableText),
+      ),
+      password,
+    );
+    await tester.tap(find.text(currentAppLocalizations.submit));
+    await tester.pumpAndSettle();
+  }
+
   /// This device in the panel's Touch ID mode, with the keys the panel knows.
   FakeLoginKeys holdKeys() {
     panels.account.loginKeys = [
@@ -457,9 +472,8 @@ void main() {
     expect(panels.account.password, 'a longer passphrase');
   });
 
-  testWidgets('turns two-step sign-in on with a code, then off', (
-    tester,
-  ) async {
+  testWidgets('turns two-step sign-in on with the password and a code, '
+      'then off', (tester) async {
     final l = currentAppLocalizations;
     await pumpAccount(tester);
     await signIn(tester);
@@ -469,6 +483,19 @@ void main() {
     expect(find.byType(QrCodeView), findsOneWidget);
     expect(find.text(panels.account.totpSecret), findsOneWidget);
 
+    await tester.enterText(_field(l.panelAccountCode), '123456');
+    await tester.tap(find.text(l.turnOn));
+    await tester.pumpAndSettle();
+    expect(find.text(l.emptyTip(l.password)), findsOneWidget);
+    expect(panels.calls, isNot(contains('enableTotp')));
+
+    await tester.enterText(_field(l.password), 'not the password');
+    await tester.tap(find.text(l.turnOn));
+    await tester.pumpAndSettle();
+    expect(find.text(l.panelAccountWrongPassword), findsOneWidget);
+    expect(panels.account.totp, isFalse);
+
+    await tester.enterText(_field(l.password), 'correct horse battery');
     await tester.enterText(_field(l.panelAccountCode), '999999');
     await tester.tap(find.text(l.turnOn));
     await tester.pumpAndSettle();
@@ -478,6 +505,10 @@ void main() {
     await tester.enterText(_field(l.panelAccountCode), '123456');
     await tester.tap(find.text(l.turnOn));
     await tester.pumpAndSettle();
+    expect(panels.bodies['enableTotp'], {
+      'password': 'correct horse battery',
+      'code': '123456',
+    });
     expect(find.text(l.panelAccountTotpEnabled), findsOneWidget);
     expect(find.text(l.enabled), findsOneWidget);
     expect(panels.account.totp, isTrue);
@@ -519,6 +550,7 @@ void main() {
     await tester.tap(find.byTooltip(l.panelAccountNewToken));
     await tester.pumpAndSettle();
     await tester.enterText(_field(l.name), 'laptop');
+    await tester.enterText(_field(l.password), 'correct horse battery');
     panels.nextChangeFailure = const PanelException(
       status: 409,
       code: 'conflict',
@@ -541,6 +573,7 @@ void main() {
     expect(panels.bodies['createToken laptop'], {
       'name': 'laptop',
       'scope': PanelTokenScope.write,
+      'password': 'correct horse battery',
     });
 
     await tester.tap(find.text(l.done));
@@ -571,6 +604,26 @@ void main() {
     expect(panels.calls, contains('deleteToken 100'));
     expect(find.text(l.panelAccountTokenRevoked('laptop')), findsOneWidget);
     expect(find.text(l.panelAccountNoTokens), findsOneWidget);
+  });
+
+  testWidgets('a new token takes the panel password', (tester) async {
+    final l = currentAppLocalizations;
+    await pumpAccount(tester);
+    await signIn(tester);
+    await tester.tap(find.byTooltip(l.panelAccountNewToken));
+    await tester.pumpAndSettle();
+    await tester.enterText(_field(l.name), 'laptop');
+
+    await tester.tap(find.text(l.create));
+    await tester.pumpAndSettle();
+    expect(find.text(l.emptyTip(l.password)), findsOneWidget);
+    expect(panels.calls, isNot(contains('createToken laptop')));
+
+    await tester.enterText(_field(l.password), 'wrong');
+    await tester.tap(find.text(l.create));
+    await tester.pumpAndSettle();
+    expect(find.text(l.panelAccountWrongPassword), findsOneWidget);
+    expect(panels.account.tokens, isEmpty);
   });
 
   testWidgets('a revoke confirmed after the session ended does nothing', (
@@ -631,6 +684,7 @@ void main() {
     );
     await tester.tap(find.text(l.panelAccountCreateCode));
     await tester.pumpAndSettle();
+    await confirmPassword(tester);
 
     expect(
       panels.calls.where((call) => call.startsWith('createToken')).toList(),
@@ -652,7 +706,29 @@ void main() {
       'name': 'Myntra 2',
       'scope': PanelTokenScope.write,
       'pairing': true,
+      'password': 'correct horse battery',
     });
+  });
+
+  testWidgets('a connection code takes the panel password', (tester) async {
+    final l = currentAppLocalizations;
+    await pumpAccount(tester);
+    await signIn(tester);
+
+    await tester.tap(find.text(l.panelAccountCreateCode));
+    await tester.pumpAndSettle();
+    expect(find.text(l.panelAccountConfirmPassword), findsOneWidget);
+    await tester.tap(find.text(l.cancel));
+    await tester.pumpAndSettle();
+    expect(panels.calls, isNot(contains('settings')));
+
+    await tester.tap(find.text(l.panelAccountCreateCode));
+    await tester.pumpAndSettle();
+    await confirmPassword(tester, password: 'wrong');
+
+    expect(find.text(l.panelAccountWrongPassword), findsOneWidget);
+    expect(find.byType(QrCodeView), findsNothing);
+    expect(panels.account.tokens, isEmpty);
   });
 
   testWidgets('a connection code says when the panel holds 50 tokens', (
@@ -670,6 +746,7 @@ void main() {
     );
     await tester.tap(find.text(l.panelAccountCreateCode));
     await tester.pumpAndSettle();
+    await confirmPassword(tester);
 
     expect(find.text(l.panelAccountTokenLimit), findsOneWidget);
     expect(find.byType(QrCodeView), findsNothing);
@@ -692,7 +769,10 @@ void main() {
     );
 
     final code = await tester.runAsync(() {
-      final pending = account.connectDevice(_tokyo);
+      final pending = account.connectDevice(
+        _tokyo,
+        password: 'correct horse battery',
+      );
       container.dispose();
       return pending;
     });

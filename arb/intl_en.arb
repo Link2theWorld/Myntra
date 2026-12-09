@@ -1651,6 +1651,22 @@
     }
   },
   "trust": "Trust",
+  "panelReplaceCertificate": "Replace the certificate?",
+  "panelReplaceCertificateDesc": "The panel “{name}” was added with another certificate. Replace it only if you changed the panel's certificate yourself. Otherwise someone may be trying to intercept the connection.\n\nNow: {current}\nNew: {next}",
+  "@panelReplaceCertificateDesc": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      },
+      "next": {
+        "type": "String"
+      }
+    }
+  },
+  "panelSystemTrust": "any certificate the system trusts",
   "panelLinkNotPanel": "Not a Mintyx panel connection code",
   "panelLinkInvalidUrl": "Enter the panel's http:// or https:// address",
   "panelLinkInvalidToken": "The API token starts with mtx_",
@@ -3229,6 +3245,8 @@
   "panelAccountPasswordTooLong": "The new password is too long: at most 72 bytes",
   "panelAccountPasswordMismatch": "The passwords don't match",
   "panelAccountWrongPassword": "The password is wrong",
+  "panelAccountConfirmPassword": "Confirm with the panel password",
+  "panelAccountTokenPasswordNote": "A token works until it is revoked, so making one takes the panel password.",
   "panelAccountPasswordChanged": "Password changed",
   "panelAccountTotp": "Two-step sign-in",
   "panelAccountTotpTurnOn": "Turn on two-step sign-in",
@@ -3238,7 +3256,7 @@
   "panelAccountTotpScan": "Scan the code with an authenticator app, such as Google Authenticator or 1Password.",
   "panelAccountTotpKey": "Key",
   "panelAccountTotpKeyNote": "Or enter the key in the app by hand.",
-  "panelAccountTotpConfirmNote": "Enter the code the app shows to confirm. Other browsers and devices will be signed out.",
+  "panelAccountTotpConfirmNote": "Enter the password and the code the app shows to confirm. Other browsers and devices will be signed out.",
   "panelAccountTotpEnabled": "Two-step sign-in is on",
   "panelAccountTotpDisabled": "Two-step sign-in is off",
   "panelAccountTotpSetupExpired": "The key expired. Start again.",

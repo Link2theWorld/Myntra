@@ -2,8 +2,12 @@
 package naive
 
 import (
+	"fmt"
+	"os"
+
 	"github.com/metacubex/mihomo/adapter/outbound"
 	"github.com/metacubex/mihomo/common/structure"
+	C "github.com/metacubex/mihomo/constant"
 )
 
 type Option struct {
@@ -33,4 +37,22 @@ func init() {
 		}
 		return newAdapter(*option)
 	})
+}
+
+func (o Option) trustedRoots() (string, error) {
+	if o.CAStr != "" {
+		return o.CAStr, nil
+	}
+	if o.CA == "" {
+		return "", nil
+	}
+	path := C.Path.Resolve(o.CA)
+	if !C.Path.IsSafePath(path) {
+		return "", fmt.Errorf("naive: read ca: %w", C.Path.ErrNotSafePath(path))
+	}
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return "", fmt.Errorf("naive: read ca: %w", err)
+	}
+	return string(content), nil
 }

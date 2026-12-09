@@ -4747,6 +4747,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trust => 'Trust';
 
   @override
+  String get panelReplaceCertificate => 'Replace the certificate?';
+
+  @override
+  String panelReplaceCertificateDesc(String name, String current, String next) {
+    return 'The panel “$name” was added with another certificate. Replace it only if you changed the panel\'s certificate yourself. Otherwise someone may be trying to intercept the connection.\n\nNow: $current\nNew: $next';
+  }
+
+  @override
+  String get panelSystemTrust => 'any certificate the system trusts';
+
+  @override
   String get panelLinkNotPanel => 'Not a Mintyx panel connection code';
 
   @override
@@ -7592,6 +7603,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get panelAccountWrongPassword => 'The password is wrong';
 
   @override
+  String get panelAccountConfirmPassword => 'Confirm with the panel password';
+
+  @override
+  String get panelAccountTokenPasswordNote =>
+      'A token works until it is revoked, so making one takes the panel password.';
+
+  @override
   String get panelAccountPasswordChanged => 'Password changed';
 
   @override
@@ -7623,7 +7641,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get panelAccountTotpConfirmNote =>
-      'Enter the code the app shows to confirm. Other browsers and devices will be signed out.';
+      'Enter the password and the code the app shows to confirm. Other browsers and devices will be signed out.';
 
   @override
   String get panelAccountTotpEnabled => 'Two-step sign-in is on';
