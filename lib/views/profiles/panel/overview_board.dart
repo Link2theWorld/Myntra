@@ -158,7 +158,6 @@ class _PanelOverviewBoardState extends ConsumerState<PanelOverviewBoard>
         WidgetsBindingObserver,
         ActivePollingMixin<PanelOverviewBoard>,
         RouteMotionHoldMixin<PanelOverviewBoard> {
-  DateTime? _answeredAt;
   late var _askOnShow = !widget.fresh;
 
   String get serverId => widget.serverId;
@@ -167,29 +166,15 @@ class _PanelOverviewBoardState extends ConsumerState<PanelOverviewBoard>
   Duration get pollInterval => const Duration(seconds: 30);
 
   @override
-  void initState() {
-    super.initState();
-    _answeredAt = _answeredBefore();
-  }
-
-  @override
   void didUpdateWidget(PanelOverviewBoard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.serverId != serverId) {
-      _answeredAt = _answeredBefore();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           restartPolling();
         }
       });
     }
-  }
-
-  DateTime? _answeredBefore() {
-    final overview = panelOverviewProvider(serverId);
-    return ref.exists(overview) && ref.read(overview).hasValue
-        ? DateTime.now()
-        : null;
   }
 
   @override
@@ -355,30 +340,32 @@ class _PanelOverviewBoardState extends ConsumerState<PanelOverviewBoard>
     }
   }
 
-  _Issue? _firewallIssue(
+  Iterable<_Issue> _firewallIssues(
     AppLocalizations appLocalizations,
     List<PanelLine>? lines,
-  ) {
-    final blocked = [
-      for (final line in lines ?? const <PanelLine>[])
-        if (line.enabled &&
-            (line.firewall == 'closed' || line.firewall == 'unknown'))
-          line,
-    ];
-    if (blocked.isEmpty) {
-      return null;
+  ) sync* {
+    for (final (firewall, level) in const [
+      ('closed', _Level.danger),
+      ('unknown', _Level.warn),
+    ]) {
+      final affected = [
+        for (final line in lines ?? const <PanelLine>[])
+          if (line.enabled && line.firewall == firewall) line,
+      ];
+      if (affected.isEmpty) {
+        continue;
+      }
+      yield (
+        level: level,
+        title: level == _Level.danger
+            ? appLocalizations.panelOverviewFirewallClosed(affected.length)
+            : appLocalizations.panelOverviewFirewallUnknown(affected.length),
+        detail: affected
+            .map((line) => '${line.port}/${line.network}')
+            .join(appLocalizations.panelRuleListSeparator),
+        fix: _openTab(appLocalizations, PanelDesktopTab.lines),
+      );
     }
-    final unknown = blocked.any((line) => line.firewall == 'unknown');
-    return (
-      level: unknown ? _Level.warn : _Level.danger,
-      title: unknown
-          ? appLocalizations.panelOverviewFirewallUnknown(blocked.length)
-          : appLocalizations.panelOverviewFirewallClosed(blocked.length),
-      detail: blocked
-          .map((line) => '${line.port}/${line.network}')
-          .join(appLocalizations.panelRuleListSeparator),
-      fix: _openTab(appLocalizations, PanelDesktopTab.lines),
-    );
   }
 
   /// The worst first, each level in the order a fix is best tried.
@@ -424,7 +411,7 @@ class _PanelOverviewBoardState extends ConsumerState<PanelOverviewBoard>
         ),
       ..._reachIssues(appLocalizations, reach),
       if (health != null) ..._hostIssues(appLocalizations, health),
-      ?_firewallIssue(appLocalizations, lines),
+      ..._firewallIssues(appLocalizations, lines),
       if (caddy != null && !caddy.binaryFound)
         (
           level: _caddyLevel(lines),
@@ -681,19 +668,12 @@ class _PanelOverviewBoardState extends ConsumerState<PanelOverviewBoard>
 
   @override
   Widget build(BuildContext context) {
-    final overviewProvider = panelOverviewProvider(serverId);
-    // No setState: the watch below rebuilds with the answer while in view.
-    ref.listen(overviewProvider, (_, next) {
-      if (next.hasValue && !next.isLoading && !next.hasError) {
-        _answeredAt = DateTime.now();
-      }
-    });
     final server = ref.watch(panelServerProvider(serverId));
     if (server == null) {
       return const SizedBox.shrink();
     }
     final appLocalizations = context.appLocalizations;
-    final overview = ref.watch(overviewProvider);
+    final overview = ref.watch(panelOverviewProvider(serverId));
     final host = ref.watch(panelHostHealthProvider(serverId));
     final lines = ref.watch(panelLinesProvider(serverId));
     final sshPasswordLogin = ref.watch(panelSshPasswordLoginProvider(serverId));
@@ -824,7 +804,7 @@ class _PanelOverviewBoardState extends ConsumerState<PanelOverviewBoard>
                           host: host,
                           lines: lines,
                         ),
-                        answeredAt: _answeredAt,
+                        answeredAt: overview.answeredAt,
                       ),
                     ),
                     if (issues.isNotEmpty) ...[

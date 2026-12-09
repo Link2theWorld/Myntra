@@ -286,6 +286,22 @@ void main() {
         expect(await upgradeGlass('none', 7), LiquidGlassMode.none);
       });
 
+      test('gives a config saved before glass was a setting the standard '
+          'tier', () async {
+        final configMap = _createConfigMap();
+        (configMap['themeProps']! as Map<String, Object?>).remove(
+          'liquidGlass',
+        );
+        final store = _FakeMigrationStore(
+          configMap: configMap,
+          version: Migration.currentVersion,
+          upgradeVersion: 0,
+        );
+        final config = await Migration(store: store).run();
+
+        expect(config.themeProps.liquidGlass, LiquidGlassMode.standard);
+      });
+
       test('moves presets picked before to the current system colors, '
           'once', () async {
         Future<ThemeProps> upgrade(int from) async {

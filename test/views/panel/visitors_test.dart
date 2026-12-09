@@ -251,13 +251,14 @@ void main() {
 
   Future<void> pump(
     WidgetTester tester, {
-    Widget home = const PanelServerView(serverId: 'tokyo'),
+    Widget? home,
     List<PanelServer> servers = const [_tokyo],
     List<Profile> profiles = const [],
     PanelApi Function(PanelApi api)? wrap,
     Locale locale = const Locale('en'),
     bool settle = true,
   }) async {
+    final page = home ?? PanelServerView(serverId: 'tokyo');
     await mockPreferences({'panel_servers': json.encode(servers)});
     const size = Size(900, 2400);
     tester.view.physicalSize = size;
@@ -290,13 +291,13 @@ void main() {
           navigatorKey: globalState.navigatorKey,
           locale: locale,
           builder: (context, child) => wrapAppScopes(context, child!),
-          home: home,
+          home: page,
         ),
       ),
     );
     if (settle) {
       await tester.pumpAndSettle();
-      if (home is PanelServerView) {
+      if (page is PanelServerView) {
         await openPanelTab(tester, PanelDesktopTab.visitors);
       }
     }
@@ -773,7 +774,7 @@ void main() {
     panels.deletedVisitors.add(9);
     await pump(
       tester,
-      home: const PanelServerView(serverId: 'ssh-tokyo'),
+      home: PanelServerView(serverId: 'ssh-tokyo'),
       servers: [
         _sshTokyo({_alice.id: alice.id, 4: bob.id, 9: gone.id}),
       ],
@@ -891,7 +892,7 @@ void main() {
     );
     await pump(
       tester,
-      home: const PanelServerView(serverId: 'ssh-tokyo'),
+      home: PanelServerView(serverId: 'ssh-tokyo'),
       servers: [
         _sshTokyo({_alice.id: local.id}),
       ],
@@ -942,7 +943,7 @@ void main() {
     unawaited(
       BaseNavigator.push(
         tester.element(find.text('Servers')),
-        const PanelServerView(serverId: 'tokyo'),
+        PanelServerView(serverId: 'tokyo'),
       ),
     );
     await tester.pumpAndSettle();

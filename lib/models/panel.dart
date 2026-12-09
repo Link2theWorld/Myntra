@@ -455,4 +455,9 @@ abstract class PanelHostHealth with _$PanelHostHealth {
       _$PanelHostHealthFromJson(json);
 }
 
-typedef PanelOverview = ({PanelStatus status, PanelEngine engine});
+/// A panel's status and engine, with when it gave them.
+typedef PanelOverview = ({
+  PanelStatus status,
+  PanelEngine engine,
+  DateTime answeredAt,
+});

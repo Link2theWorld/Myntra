@@ -5,6 +5,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
+import 'package:fl_clash/providers/panel_overview.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -72,19 +73,22 @@ void main() {
   late FakePanels panels;
   late List<PanelDesktopTab> opened;
   late ValueNotifier<bool> inView;
+  late ValueNotifier<bool> shown;
 
   setUp(() {
     panels = FakePanels()..hostHealths['Tokyo'] = _host;
     opened = [];
     inView = ValueNotifier(true);
+    shown = ValueNotifier(true);
     addTearDown(inView.dispose);
+    addTearDown(shown.dispose);
   });
 
   int asked(String call) =>
       panels.requests.where((request) => request == 'Tokyo $call').length;
 
   /// Shows the board of [server] as the desktop's overview tab does, in view
-  /// while [inView] holds.
+  /// while [inView] holds and built while [shown] does.
   Future<ProviderContainer> pumpBoard(
     WidgetTester tester, {
     PanelServer server = opsServer,
@@ -117,10 +121,12 @@ void main() {
           builder: (context, child) => wrapAppScopes(context, child!),
           home: Scaffold(
             title: server.name,
-            body: ValueListenableBuilder(
-              valueListenable: inView,
-              builder: (_, enabled, child) =>
-                  TickerMode(enabled: enabled, child: child!),
+            body: ListenableBuilder(
+              listenable: Listenable.merge([inView, shown]),
+              builder: (_, child) => TickerMode(
+                enabled: inView.value,
+                child: shown.value ? child! : const SizedBox.shrink(),
+              ),
               child: PanelOverviewBoard(
                 serverId: server.id,
                 onOpenTab: opened.add,
@@ -347,6 +353,66 @@ void main() {
     expect(find.byType(PanelAppsView), findsOneWidget);
   });
 
+  testWidgets('lines the firewall blocks are a danger of their own, apart '
+      'from a warning for lines it could not check', (tester) async {
+    panels.lines = const [
+      PanelLine(
+        id: 1,
+        name: 'Reality',
+        protocol: PanelProtocols.reality,
+        port: 443,
+        firewall: 'closed',
+      ),
+      PanelLine(
+        id: 2,
+        name: 'Hy2',
+        protocol: PanelProtocols.hysteria2,
+        port: 8443,
+        firewall: 'unknown',
+      ),
+    ];
+    await pumpBoard(tester);
+    final l = currentAppLocalizations;
+    Finder rowOf(String title) => find.ancestor(
+      of: find.text(title),
+      matching: find.byType(DecorationListItem),
+    );
+
+    expect(find.text(l.panelOverviewNeedsAttention(2)), findsOneWidget);
+    _expectInOrder(tester, [
+      l.panelOverviewFirewallClosed(1),
+      l.panelOverviewFirewallUnknown(1),
+    ]);
+    expect(
+      find.descendant(
+        of: rowOf(l.panelOverviewFirewallClosed(1)),
+        matching: find.text('443/tcp'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: rowOf(l.panelOverviewFirewallClosed(1)),
+        matching: find.byGlyph(AppGlyphs.error),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: rowOf(l.panelOverviewFirewallUnknown(1)),
+        matching: find.text('8443/udp'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: rowOf(l.panelOverviewFirewallUnknown(1)),
+        matching: find.byGlyph(AppGlyphs.warning),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a stopped engine leads the board and is restarted only once '
       'confirmed; a missing one offers no restart', (tester) async {
     panels.engines['Tokyo'] = const PanelEngine(
@@ -475,6 +541,44 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(opened, [PanelDesktopTab.visitors, PanelDesktopTab.lines]);
+  });
+
+  testWidgets('the board says when the panel gave the answer it shows, also '
+      'one given before the board was built', (tester) async {
+    final container = await pumpBoard(tester);
+    final overview = panelOverviewProvider(opsServer.id);
+    DateTime answeredAt() => container.read(overview).requireValue.answeredAt;
+    DateTime? shownTime() => tester
+        .widget<LastUpdateTimeText>(find.byType(LastUpdateTimeText))
+        .lastUpdateDate;
+    final first = answeredAt();
+    final asks = asked('status');
+    expect(shownTime(), first);
+
+    // Everything the board shows stays answered while it is gone.
+    for (final provider in <ProviderListenable<Object?>>[
+      overview,
+      panelHostHealthProvider(opsServer.id),
+      panelLinesProvider(opsServer.id),
+      panelSshPasswordLoginProvider(opsServer.id),
+    ]) {
+      addTearDown(container.listen(provider, (_, _) {}).close);
+    }
+    inView.value = false;
+    shown.value = false;
+    await tester.pump();
+    shown.value = true;
+    await tester.pump();
+
+    expect(asked('status'), asks);
+    expect(shownTime(), first);
+
+    inView.value = true;
+    await tester.pumpAndSettle();
+
+    expect(asked('status'), asks + 1);
+    expect(answeredAt(), isNot(first));
+    expect(shownTime(), answeredAt());
   });
 
   testWidgets('the board asks again for the overview and host every 30 '

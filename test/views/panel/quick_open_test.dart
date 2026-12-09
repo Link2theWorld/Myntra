@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:fl_clash/common/common.dart';
@@ -239,6 +240,34 @@ void main() {
       expect(await result, isNull);
     },
   );
+
+  testWidgets('lines that come in while it shows leave the highlight on the '
+      'entry it was on', (tester) async {
+    panels.lines = const [
+      PanelLine(
+        id: 9,
+        name: 'Osaka relay',
+        protocol: PanelProtocols.reality,
+        port: 443,
+      ),
+    ];
+    final lines = panels.gates['Tokyo lines'] = Completer<void>();
+    await pumpHost(tester);
+    final result = open(tester);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await type(tester, 'osa');
+    expect(highlighted(tester), 'Osaka');
+
+    lines.complete();
+    await tester.pumpAndSettle();
+    expect(shown(tester), containsAllInOrder(['Osaka relay', 'Osaka']));
+    expect(highlighted(tester), 'Osaka');
+
+    await press(tester, LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(await result, const PanelQuickOpenServer('osaka'));
+  });
 
   testWidgets('arrows move the highlight and Enter picks it', (tester) async {
     await pumpHost(tester);

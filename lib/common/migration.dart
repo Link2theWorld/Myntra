@@ -111,16 +111,27 @@ class Migration {
         ? await _store.getConfigMap()
         : configMap as Map<String, Object?>?;
     final config = await _migrate(resolvedMap);
-    return _upgrade(config, installed: resolvedMap != null);
+    return _upgrade(config, stored: resolvedMap);
   }
 
-  Future<Config> _upgrade(Config config, {required bool installed}) async {
+  Future<Config> _upgrade(
+    Config config, {
+    required Map<String, Object?>? stored,
+  }) async {
     final from = await _store.getUpgradeVersion();
     if (from >= upgradeVersion) {
       return config;
     }
     var upgraded = config;
-    if (installed) {
+    if (stored != null) {
+      // Configs saved before glass was a setting had none.
+      if (!_savesGlass(stored)) {
+        upgraded = upgraded.copyWith(
+          themeProps: upgraded.themeProps.copyWith(
+            liquidGlass: LiquidGlassMode.none,
+          ),
+        );
+      }
       for (var version = from + 1; version <= upgradeVersion; version++) {
         upgraded = _upgrades[version]!(upgraded);
       }
@@ -308,6 +319,14 @@ Config _turnOnLiquidGlass(Config config) =>
         ),
       )
     : config;
+
+bool _savesGlass(Map<String, Object?> configMap) =>
+    switch (configMap['themeProps']) {
+      final Map<Object?, Object?> themeProps => themeProps.containsKey(
+        'liquidGlass',
+      ),
+      _ => false,
+    };
 
 bool _isV0(Map<String, Object?>? configMap) =>
     configMap?['proxiesStyle'] != null;

@@ -166,6 +166,9 @@ class _QuickOpenState extends ConsumerState<_QuickOpen> {
   late final _field = FocusNode(onKeyEvent: _handleKey);
   late final ScrollController _scroll;
   final _highlight = ValueNotifier(0);
+
+  /// What the highlight is on: rows that come in late leave it there.
+  PanelQuickOpenTarget? _highlightedTarget;
   var _search = SearchQuery('');
   Object? _indexed;
   var _entries = const <_Group, List<_Entry>>{};
@@ -177,6 +180,9 @@ class _QuickOpenState extends ConsumerState<_QuickOpen> {
   void initState() {
     super.initState();
     _scroll = sheetScrollController(context);
+    _highlight.addListener(
+      () => _highlightedTarget = _targetAt(_highlight.value),
+    );
   }
 
   @override
@@ -189,6 +195,9 @@ class _QuickOpenState extends ConsumerState<_QuickOpen> {
   }
 
   int get _highlighted => math.min(_highlight.value, _rows.length - 1);
+
+  PanelQuickOpenTarget? _targetAt(int index) =>
+      index >= 0 && index < _rows.length ? _rows[index].target : null;
 
   bool get _composing {
     final composing = _query.value.composing;
@@ -298,6 +307,7 @@ class _QuickOpenState extends ConsumerState<_QuickOpen> {
     final search = SearchQuery(text);
     if (listEquals(search.terms, _search.terms)) return;
     _highlight.value = 0;
+    _highlightedTarget = null;
     if (_scroll.hasClients) {
       _scroll.jumpTo(0);
     }
@@ -450,6 +460,11 @@ class _QuickOpenState extends ConsumerState<_QuickOpen> {
     );
     _sections = _matching();
     _rows = [for (final section in _sections) ...section.entries];
+    if (_highlightedTarget case final target?) {
+      final index = _rows.indexWhere((entry) => entry.target == target);
+      _highlight.value = math.max(index, 0);
+    }
+    _highlightedTarget = _targetAt(_highlighted);
     return Semantics(
       namesRoute: true,
       label: appLocalizations.panelQuickOpen,

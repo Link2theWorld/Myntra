@@ -60,9 +60,12 @@ Future<bool> removePanelServer(WidgetRef ref, PanelServer server) async {
 /// A server's panel as a desktop: four sections under a floating dock, each
 /// built on its first visit and kept, still, while another shows.
 class PanelServerView extends ConsumerStatefulWidget {
-  const PanelServerView({super.key, required this.serverId});
+  PanelServerView({super.key, required this.serverId});
 
   final String serverId;
+
+  /// Kept on the widget: the mobile layout reopens the page from this one.
+  final _place = _PanelDesktopPlace();
 
   @override
   ConsumerState<PanelServerView> createState() => _PanelServerViewState();
@@ -78,14 +81,13 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
     LogicalKeyboardKey.digit4,
   ];
 
-  late var _serverId = widget.serverId;
-  var _tab = PanelDesktopTab.overview;
-  var _visited = {PanelDesktopTab.overview};
+  late var _serverId = widget._place.serverId ?? widget.serverId;
+  late var _tab = widget._place.tab;
+  late var _visited = {_tab};
   String? _refreshingId;
 
-  /// Whether the server had answered by the time it came on screen; if not,
-  /// the overview first shows an answer just given.
-  bool? _arrivedAnswered;
+  bool? _hadOverview;
+  var _justAnswered = false;
 
   /// The dock stays over a switch to a server still on its way.
   var _docked = false;
@@ -125,7 +127,7 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
       return;
     }
     setState(() {
-      _tab = tab;
+      _tab = widget._place.tab = tab;
       _visited = {..._visited, tab};
     });
     _fadeInContent();
@@ -182,9 +184,9 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
       return;
     }
     setState(() {
-      _serverId = serverId;
+      _serverId = widget._place.serverId = serverId;
       _visited = {_tab};
-      _arrivedAnswered = null;
+      _hadOverview = null;
     });
     _fadeInContent();
   }
@@ -365,7 +367,7 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
   Widget _buildTab(PanelDesktopTab tab, PanelServer server) => switch (tab) {
     PanelDesktopTab.overview => PanelOverviewBoard(
       serverId: server.id,
-      fresh: _arrivedAnswered == false,
+      fresh: _justAnswered,
       onOpenTab: _selectTab,
     ),
     PanelDesktopTab.lines => PanelLinesTab(server: server),
@@ -458,7 +460,8 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
         );
     final firstLoad = _firstLoad(overview);
     if (server != null) {
-      _arrivedAnswered ??= overview.hasValue;
+      _justAnswered = _hadOverview == false && overview.hasValue;
+      _hadOverview = overview.hasValue;
       _docked = overview.hasValue || (_docked && firstLoad);
     }
     final scaffold = Scaffold(
@@ -518,6 +521,11 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
     );
     return PanelBackdrop(child: scaffold);
   }
+}
+
+class _PanelDesktopPlace {
+  String? serverId;
+  var tab = PanelDesktopTab.overview;
 }
 
 bool _firstLoad(AsyncValue<PanelOverview> overview) =>

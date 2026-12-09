@@ -94,7 +94,7 @@ void main() {
           navigatorKey: globalState.navigatorKey,
           locale: const Locale('en'),
           builder: (context, child) => wrapAppScopes(context, child!),
-          home: const PanelServerView(serverId: 'tokyo'),
+          home: PanelServerView(serverId: 'tokyo'),
         ),
       ),
     );

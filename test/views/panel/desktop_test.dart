@@ -90,7 +90,7 @@ void main() {
   Future<ProviderContainer> pumpDesktop(WidgetTester tester) => pumpOpsPage(
     tester,
     panels,
-    const PanelServerView(serverId: 'tokyo'),
+    PanelServerView(serverId: 'tokyo'),
     servers: _servers,
   );
 
@@ -406,6 +406,58 @@ void main() {
     expect(_selectedTab(tester), PanelDesktopTab.manage.index);
   });
 
+  testWidgets('an overview that answers while another section shows is '
+      'asked again once the overview shows', (tester) async {
+    await pumpOpsPage(
+      tester,
+      panels,
+      PanelServerView(serverId: 'tokyo'),
+      servers: _servers,
+    );
+    int askedOsaka() =>
+        panels.requests.where((request) => request == 'Osaka status').length;
+    await openPanelTab(tester, PanelDesktopTab.visitors);
+    await tester.tap(_inBar(find.text('Tokyo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Osaka'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Carol'), findsOneWidget);
+    expect(askedOsaka(), 1);
+
+    await openPanelTab(tester, PanelDesktopTab.overview);
+
+    expect(askedOsaka(), 2);
+  });
+
+  testWidgets('the page the mobile layout reopens from the same widget comes '
+      'back on the server and section it was left on; one opened anew starts '
+      'over', (tester) async {
+    final page = PanelServerView(serverId: 'tokyo');
+    await pumpOpsPage(tester, panels, page, servers: _servers);
+    await openPanelTab(tester, PanelDesktopTab.visitors);
+    await tester.tap(_inBar(find.text('Tokyo')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Osaka'));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpOpsPage(tester, panels, page, servers: _servers);
+    expect(_inBar(find.text('Osaka')), findsOneWidget);
+    expect(_selectedTab(tester), PanelDesktopTab.visitors.index);
+    expect(find.text('Carol'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await pumpOpsPage(
+      tester,
+      panels,
+      PanelServerView(serverId: 'tokyo'),
+      servers: _servers,
+    );
+    expect(_inBar(find.text('Tokyo')), findsOneWidget);
+    expect(_selectedTab(tester), PanelDesktopTab.overview.index);
+  });
+
   testWidgets('every panel provider the desktop watched goes once it closes', (
     tester,
   ) async {
@@ -422,7 +474,7 @@ void main() {
     unawaited(
       BaseNavigator.push(
         tester.element(find.text('Servers')),
-        const PanelServerView(serverId: 'tokyo'),
+        PanelServerView(serverId: 'tokyo'),
       ),
     );
     await tester.pumpAndSettle();

@@ -237,7 +237,11 @@ Future<PanelOverview> panelOverview(Ref ref, String id) async {
     api.status(),
     api.engine(),
   ]);
-  return (status: status as PanelStatus, engine: engine as PanelEngine);
+  return (
+    status: status as PanelStatus,
+    engine: engine as PanelEngine,
+    answeredAt: DateTime.now(),
+  );
 }
 
 @Riverpod(retry: _noRetry)
