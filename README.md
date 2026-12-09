@@ -1,20 +1,24 @@
 <div align="center">
 
-<img src="assets/images/icon.png" alt="Myntra NaiveProxy client icon" width="88">
+<img src="assets/images/icon.png" alt="Myntra — Leak-Proof NaiveProxy Client for Windows and macOS" width="88">
 
-# Myntra
+# Myntra — Leak-Proof NaiveProxy Client
 
-**A leak-proof NaiveProxy client for Windows and macOS.** While it is connected, every connection leaves through the
-tunnel or not at all, so neither a misbehaving app nor an AI agent can route around it to your real IP.
-[Limitations](#limitations) lists what it does not cover.
+***Every packet through the veil, or none at all.***
+
+**A leak-proof NaiveProxy desktop client for Windows and macOS.** While connected, forced TUN strict routing and an OS-level WFP/pf firewall kill switch ensure every connection leaves through the tunnel or not at all—so neither a misbehaving app nor an AI agent can expose your real IP. [Limitations](#limitations) lists what it does not cover.
 
 **Use in mainland China and any fraud or abuse are prohibited.** See [Prohibited use](#prohibited-use).
 
-**English** · [简体中文](README_zh_CN.md)
-
+[![Latest Release](https://img.shields.io/github/v/release/Link2theWorld/Myntra?style=flat-square&color=7C6AF6)](https://github.com/Link2theWorld/Myntra/releases/latest)
 [![License](https://img.shields.io/github/license/Link2theWorld/Myntra?style=flat-square)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555?style=flat-square)](#download)
 [![Core](https://img.shields.io/badge/core-mihomo-555?style=flat-square)](https://github.com/MetaCubeX/mihomo)
+[![GitHub Stars](https://img.shields.io/github/stars/Link2theWorld/Myntra?style=flat-square&color=E55A8E)](https://github.com/Link2theWorld/Myntra/stargazers)
+
+**English** · [简体中文](README_zh_CN.md)
+
+[Why Myntra](#why-myntra) · [Features](#features) · [Leak Protection](#how-the-leak-protection-works) · [Compare](#how-myntra-compares) · [FAQ](#faq) · [Download](#download) · [Mintyx Server](https://github.com/Link2theWorld/mintyx)
 
 </div>
 
@@ -78,6 +82,21 @@ go through the tunnel is blocked by the operating system's firewall.
 
 What may still leave outside the tunnel: loopback, DHCP and neighbour discovery, the devices on your LAN allowlist,
 and the core's own connections, to your server and the few listed under [Limitations](#limitations).
+
+## How Myntra compares
+
+| Capability | Myntra | Standard Clash / FlClash clients | Typical commercial VPN |
+| --- | --- | --- | --- |
+| **Bypass-proof firewall kill switch** | OS-level WFP (Windows) &amp; pf (macOS), survives core crash &amp; boot | Usually TUN routing only; apps can bind physical NIC | App-managed, varies by vendor |
+| **NaiveProxy (Chromium stack)** | Built-in via `cronet-go` (HTTP/2 &amp; QUIC) | Usually not built in | Rarely supported |
+| **UDP / WebRTC protection** | Paired same-host Hysteria2 / TUIC node, or hard-refused | Depends on proxy &amp; user rules | VPN tunnel only |
+| **WSL 2 coverage (Windows)** | VirtioProxy policy + Hyper-V firewall guard | Often leaks over NAT | Often requires manual config |
+| **LAN isolation** | Blocked by default with explicit allowlist | Exposed by default | Varies |
+| **Companion self-hosted panel** | Native pairing with [Mintyx](https://github.com/Link2theWorld/mintyx) | Manual subscription | Closed infrastructure |
+
+## Pairing with Mintyx
+
+Need a self-hosted NaiveProxy + Hysteria2 server of your own? [Mintyx](https://github.com/Link2theWorld/mintyx) is Myntra's companion VPS panel with a one-click desktop SSH deployer. Generate a pairing code in Mintyx Settings and paste it into Myntra to manage lines and pair NaiveProxy + UDP nodes seamlessly.
 
 ## Supported links
 

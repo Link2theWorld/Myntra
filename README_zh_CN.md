@@ -1,19 +1,24 @@
 <div align="center">
 
-<img src="assets/images/icon.png" alt="Myntra NaiveProxy 客户端图标" width="88">
+<img src="assets/images/icon.png" alt="Myntra — 防 IP 泄露的 NaiveProxy 桌面客户端图标" width="88">
 
 # Myntra
 
-**防泄露的 NaiveProxy 客户端，支持 Windows 和 macOS。** 连接期间，所有连接要么走隧道，要么不出去，
-不守规矩的程序和 AI Agent 都没法绕开它暴露你的真实 IP。它管不到的情况见[局限](#局限)。
+***万流归途。***
+
+**防 IP 泄露的电脑代理软件（NaiveProxy 客户端，支持 Windows 和 macOS）。** 强制全局隧道与操作系统级防火墙断网保护——连接期间，所有流量要么走隧道，要么不出去，不守规矩的程序和 AI 助手都没法绕开它暴露你的真实 IP。它管不到的情况见[局限](#局限)。
 
 **禁止在中国大陆使用，禁止用于任何黑灰产。** 详见[禁止用途](#禁止用途)。
 
-[English](README.md) · **简体中文**
-
+[![Latest Release](https://img.shields.io/github/v/release/Link2theWorld/Myntra?style=flat-square&color=7C6AF6)](https://github.com/Link2theWorld/Myntra/releases/latest)
 [![License](https://img.shields.io/github/license/Link2theWorld/Myntra?style=flat-square)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555?style=flat-square)](#下载)
 [![Core](https://img.shields.io/badge/core-mihomo-555?style=flat-square)](https://github.com/MetaCubeX/mihomo)
+[![GitHub Stars](https://img.shields.io/github/stars/Link2theWorld/Myntra?style=flat-square&color=E55A8E)](https://github.com/Link2theWorld/Myntra/stargazers)
+
+[English](README.md) · **简体中文**
+
+[为什么做 Myntra](#为什么做-myntra) · [功能](#功能) · [防泄露原理](#防泄露是怎么做到的) · [与其他客户端对比](#与其他客户端有何不同) · [常见问题](#常见问题) · [下载](#下载) · [Mintyx 服务端](https://github.com/Link2theWorld/mintyx)
 
 </div>
 
@@ -107,6 +112,21 @@ Myntra 接手。
 
 Myntra 从 FlClash 分叉而来，只做一件事。没有系统代理模式，TUN 和严格路由关不掉，漏出 TUN 的流量被防火墙拦下，
 局域网默认拦截，NaiveProxy 内置。
+
+## 与其他客户端有何不同
+
+| 防护维度 | Myntra | 普通 Clash / FlClash 客户端 | 常见商业 VPN |
+| --- | --- | --- | --- |
+| **防火墙级断网保护** | Windows WFP / macOS pf，核心崩溃或开机前仍生效 | 通常仅靠 TUN 路由，程序绑物理网卡可绕过 | 随厂商实现不一 |
+| **NaiveProxy（Chromium 栈）** | 内置 `cronet-go`（HTTP/2 &amp; QUIC） | 通常不内置 | 极少支持 |
+| **WebRTC / UDP 防泄露** | 同服务器 Hysteria2 / TUIC 配对承载，无节点则直接拒绝 | 依赖规则与协议配置 | 仅走 VPN 通道 |
+| **Windows WSL 2 防护** | 固定 VirtioProxy 策略 + Hyper-V 防火墙拦截 | NAT 模式下容易泄露 | 常需手工配置 |
+| **局域网隔离** | 默认拦截，按需加入白名单 | 默认放行 | 实现不一 |
+| **配套自建服务端** | 与 [Mintyx](https://github.com/Link2theWorld/mintyx) 一键连接码配对管理 | 手动导入订阅 | 封闭服务器 |
+
+## 与 Mintyx 搭配使用
+
+还没有自己的 NaiveProxy + Hysteria2 服务器？[Mintyx](https://github.com/Link2theWorld/mintyx) 是同作者开发的海外服务器一键面板，电脑点几下即可完成部署。在 Mintyx 设置里生成连接码粘贴进 Myntra，即可直接配对管理服务器并自动完成 NaiveProxy + UDP 节点配对。
 
 ## 禁止用途
 
