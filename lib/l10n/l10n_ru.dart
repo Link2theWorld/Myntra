@@ -7060,6 +7060,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get panelAppCategoryTools => 'Инструменты';
 
   @override
+  String get panelAppCategoryAi => 'ИИ-агенты';
+
+  @override
   String get panelAppDescNginx =>
       'Веб-сервер, который также работает как обратный прокси. После установки занимает порт 80.';
 
@@ -7081,6 +7084,22 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get panelAppDescHtop =>
       'Показывает загрузку процессора, памяти и процессы в терминале.';
+
+  @override
+  String get panelAppDescClaudeCode =>
+      'Агент для программирования от Anthropic, работает в терминале. После установки подключитесь к серверу по SSH и запустите claude, чтобы войти.';
+
+  @override
+  String get panelAppDescCodex =>
+      'Агент для программирования от OpenAI, работает в терминале; можно войти с аккаунтом ChatGPT. После установки подключитесь к серверу по SSH и запустите codex.';
+
+  @override
+  String get panelAppDescHermesAgent =>
+      'Агент с открытым исходным кодом от Nous Research, доступный и из мессенджеров вроде Telegram. После установки подключитесь к серверу по SSH и запустите hermes для настройки.';
+
+  @override
+  String get panelAppDescOpenclaw =>
+      'Личный ИИ-ассистент с открытым исходным кодом, с которым общаются в мессенджерах вроде WhatsApp и Telegram. После установки подключитесь к серверу по SSH и запустите openclaw onboard для настройки.';
 
   @override
   String get panelAppStatusNotInstalled => 'Не установлено';

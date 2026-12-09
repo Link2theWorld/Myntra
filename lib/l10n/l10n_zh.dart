@@ -6562,6 +6562,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelAppCategoryTools => '工具';
 
   @override
+  String get panelAppCategoryAi => 'AI 智能体';
+
+  @override
   String get panelAppDescNginx => '网站服务器，也能做反向代理。装好后占用 80 端口。';
 
   @override
@@ -6578,6 +6581,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelAppDescHtop => '在终端里看 CPU、内存和进程的占用。';
+
+  @override
+  String get panelAppDescClaudeCode =>
+      'Anthropic 的编程智能体，在终端里使用。装好后用 SSH 登录服务器，运行 claude 登录账号。';
+
+  @override
+  String get panelAppDescCodex =>
+      'OpenAI 的编程智能体，在终端里使用，可以用 ChatGPT 账号登录。装好后用 SSH 登录服务器，运行 codex。';
+
+  @override
+  String get panelAppDescHermesAgent =>
+      'Nous Research 的开源智能体，也能在 Telegram 等聊天软件里用。装好后用 SSH 登录服务器，运行 hermes 完成设置。';
+
+  @override
+  String get panelAppDescOpenclaw =>
+      '开源的个人 AI 助理，在 WhatsApp、Telegram 等聊天软件里和它对话。装好后用 SSH 登录服务器，运行 openclaw onboard 完成设置。';
 
   @override
   String get panelAppStatusNotInstalled => '未安装';

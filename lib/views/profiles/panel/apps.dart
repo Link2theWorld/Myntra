@@ -35,6 +35,10 @@ String? _appDescription(AppLocalizations l, String id) => switch (id) {
   'vnstat' => l.panelAppDescVnstat,
   'iperf3' => l.panelAppDescIperf3,
   'htop' => l.panelAppDescHtop,
+  'claude-code' => l.panelAppDescClaudeCode,
+  'codex' => l.panelAppDescCodex,
+  'hermes-agent' => l.panelAppDescHermesAgent,
+  'openclaw' => l.panelAppDescOpenclaw,
   _ => null,
 };
 
@@ -43,6 +47,7 @@ String _categoryTitle(AppLocalizations l, String category) =>
       'web' => l.panelAppCategoryWeb,
       'container' => l.panelAppCategoryContainer,
       'tools' => l.panelAppCategoryTools,
+      'ai' => l.panelAppCategoryAi,
       _ => category,
     };
 

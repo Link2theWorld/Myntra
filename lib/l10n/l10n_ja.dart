@@ -6662,6 +6662,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelAppCategoryTools => 'ツール';
 
   @override
+  String get panelAppCategoryAi => 'AI エージェント';
+
+  @override
   String get panelAppDescNginx =>
       'リバースプロキシとしても使える Web サーバーです。インストール後はポート 80 を使います。';
 
@@ -6680,6 +6683,22 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get panelAppDescHtop => 'CPU・メモリ・プロセスの使用状況をターミナルで表示します。';
+
+  @override
+  String get panelAppDescClaudeCode =>
+      'ターミナルで使う Anthropic のコーディングエージェントです。インストール後は SSH でサーバーに接続し、claude を実行してサインインします。';
+
+  @override
+  String get panelAppDescCodex =>
+      'ターミナルで使う OpenAI のコーディングエージェントです。ChatGPT アカウントでサインインできます。インストール後は SSH でサーバーに接続し、codex を実行します。';
+
+  @override
+  String get panelAppDescHermesAgent =>
+      'Nous Research のオープンソースのエージェントです。Telegram などのチャットアプリからも使えます。インストール後は SSH でサーバーに接続し、hermes を実行して設定します。';
+
+  @override
+  String get panelAppDescOpenclaw =>
+      'WhatsApp や Telegram などのチャットアプリで話しかける、オープンソースの個人向け AI アシスタントです。インストール後は SSH でサーバーに接続し、openclaw onboard を実行して設定します。';
 
   @override
   String get panelAppStatusNotInstalled => '未インストール';

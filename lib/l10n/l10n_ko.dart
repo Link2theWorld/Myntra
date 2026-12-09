@@ -6748,6 +6748,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelAppCategoryTools => '도구';
 
   @override
+  String get panelAppCategoryAi => 'AI 에이전트';
+
+  @override
   String get panelAppDescNginx =>
       '리버스 프록시로도 쓸 수 있는 웹 서버입니다. 설치하면 80번 포트를 사용합니다.';
 
@@ -6766,6 +6769,22 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get panelAppDescHtop => '터미널에서 CPU, 메모리, 프로세스 사용량을 보여 줍니다.';
+
+  @override
+  String get panelAppDescClaudeCode =>
+      '터미널에서 쓰는 Anthropic의 코딩 에이전트입니다. 설치한 뒤 SSH로 서버에 접속해 claude를 실행하고 로그인하세요.';
+
+  @override
+  String get panelAppDescCodex =>
+      '터미널에서 쓰는 OpenAI의 코딩 에이전트로, ChatGPT 계정으로 로그인할 수 있습니다. 설치한 뒤 SSH로 서버에 접속해 codex를 실행하세요.';
+
+  @override
+  String get panelAppDescHermesAgent =>
+      'Nous Research의 오픈 소스 에이전트로, Telegram 같은 채팅 앱에서도 쓸 수 있습니다. 설치한 뒤 SSH로 서버에 접속해 hermes를 실행해 설정하세요.';
+
+  @override
+  String get panelAppDescOpenclaw =>
+      'WhatsApp, Telegram 같은 채팅 앱으로 대화하는 오픈 소스 개인 AI 비서입니다. 설치한 뒤 SSH로 서버에 접속해 openclaw onboard를 실행해 설정하세요.';
 
   @override
   String get panelAppStatusNotInstalled => '설치 안 됨';

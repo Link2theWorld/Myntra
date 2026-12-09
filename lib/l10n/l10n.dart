@@ -11916,6 +11916,12 @@ abstract class AppLocalizations {
   /// **'Tools'**
   String get panelAppCategoryTools;
 
+  /// No description provided for @panelAppCategoryAi.
+  ///
+  /// In en, this message translates to:
+  /// **'AI agents'**
+  String get panelAppCategoryAi;
+
   /// No description provided for @panelAppDescNginx.
   ///
   /// In en, this message translates to:
@@ -11951,6 +11957,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shows CPU, memory and process usage in a terminal.'**
   String get panelAppDescHtop;
+
+  /// No description provided for @panelAppDescClaudeCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic\'s coding agent for the terminal. Once installed, connect to the server over SSH and run claude to sign in.'**
+  String get panelAppDescClaudeCode;
+
+  /// No description provided for @panelAppDescCodex.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenAI\'s coding agent for the terminal; it accepts a ChatGPT account. Once installed, connect to the server over SSH and run codex.'**
+  String get panelAppDescCodex;
+
+  /// No description provided for @panelAppDescHermesAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'An open-source agent from Nous Research that you can also reach from chat apps like Telegram. Once installed, connect to the server over SSH and run hermes to set it up.'**
+  String get panelAppDescHermesAgent;
+
+  /// No description provided for @panelAppDescOpenclaw.
+  ///
+  /// In en, this message translates to:
+  /// **'An open-source personal AI assistant you talk to in chat apps like WhatsApp and Telegram. Once installed, connect to the server over SSH and run openclaw onboard to set it up.'**
+  String get panelAppDescOpenclaw;
 
   /// No description provided for @panelAppStatusNotInstalled.
   ///

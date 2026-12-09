@@ -7148,6 +7148,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get panelAppCategoryTools => 'Outils';
 
   @override
+  String get panelAppCategoryAi => 'Agents IA';
+
+  @override
   String get panelAppDescNginx =>
       'Serveur web qui sert aussi de proxy inverse. Utilise le port 80 une fois installé.';
 
@@ -7170,6 +7173,22 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get panelAppDescHtop =>
       'Affiche l’utilisation du processeur, de la mémoire et des processus dans un terminal.';
+
+  @override
+  String get panelAppDescClaudeCode =>
+      'L’agent de programmation d’Anthropic, à utiliser dans un terminal. Une fois installé, connectez-vous au serveur en SSH et lancez claude pour vous identifier.';
+
+  @override
+  String get panelAppDescCodex =>
+      'L’agent de programmation d’OpenAI, à utiliser dans un terminal ; il accepte un compte ChatGPT. Une fois installé, connectez-vous au serveur en SSH et lancez codex.';
+
+  @override
+  String get panelAppDescHermesAgent =>
+      'Agent open source de Nous Research, joignable aussi depuis des messageries comme Telegram. Une fois installé, connectez-vous au serveur en SSH et lancez hermes pour le configurer.';
+
+  @override
+  String get panelAppDescOpenclaw =>
+      'Assistant IA personnel open source, avec lequel on discute dans des messageries comme WhatsApp et Telegram. Une fois installé, connectez-vous au serveur en SSH et lancez openclaw onboard pour le configurer.';
 
   @override
   String get panelAppStatusNotInstalled => 'Non installé';
