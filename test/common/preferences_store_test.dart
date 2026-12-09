@@ -140,7 +140,11 @@ void main() {
   });
 
   test('backs SharedPreferences', () async {
-    addTearDown(SharedPreferences.resetStatic);
+    final found = SharedPreferencesStorePlatform.instance;
+    addTearDown(() {
+      SharedPreferences.resetStatic();
+      SharedPreferencesStorePlatform.instance = found;
+    });
     SharedPreferencesStorePlatform.instance = openStore();
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString('config', '{}');
