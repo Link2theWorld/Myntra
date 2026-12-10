@@ -173,6 +173,8 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
     );
     final appLocalizations = context.appLocalizations;
     final subscriptionInfo = profile.subscriptionInfo;
+    final hasQuota = subscriptionInfo?.usage != null;
+    final expiry = subscriptionInfo?.expireDate;
     return Scaffold(
       title: profile.realLabel,
       iconActions: [
@@ -207,15 +209,21 @@ class _ProfileDetailSheetState extends ConsumerState<ProfileDetailSheet>
                       },
                       failed: configCountsFailed,
                     ),
-                    if (subscriptionInfo != null && subscriptionInfo.total > 0)
+                    if (hasQuota || expiry != null)
                       generateSection(
                         title: appLocalizations.subscriptionInfo,
                         items: [
-                          ListItem(
-                            title: SubscriptionInfoView(
-                              subscriptionInfo: subscriptionInfo,
+                          if (hasQuota)
+                            ListItem(
+                              title: SubscriptionInfoView(
+                                subscriptionInfo: subscriptionInfo,
+                              ),
+                            )
+                          else if (expiry != null)
+                            _InfoRow(
+                              label: appLocalizations.expireTime,
+                              value: Text(expiry.show),
                             ),
-                          ),
                         ],
                       ),
                     generateSection(
