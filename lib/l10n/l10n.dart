@@ -8361,8 +8361,20 @@ abstract class AppLocalizations {
   /// No description provided for @panelNeedsPairingSsh.
   ///
   /// In en, this message translates to:
-  /// **'Run this on this computer to pair it again:'**
-  String get panelNeedsPairingSsh;
+  /// **'Open the Mintyx deployer, connect to this server (address {host}, SSH port {port}), choose Myntra as the client, tick “Re-pair only” and click “Deploy”. The accounts and lines on the server stay as they are.'**
+  String panelNeedsPairingSsh(String host, String port);
+
+  /// No description provided for @mintyxGetDeployer.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the Mintyx deployer'**
+  String get mintyxGetDeployer;
+
+  /// No description provided for @panelRepairTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'If you use a terminal, you can run this on this computer instead:'**
+  String get panelRepairTerminal;
 
   /// No description provided for @panelNeedsPairingDirect.
   ///

@@ -202,7 +202,8 @@ void main() {
   group('panelRepairHint', () {
     final l = lookupAppLocalizations(const Locale('en'));
 
-    test('gives an SSH server the command that pairs it again', () {
+    test('walks an SSH server through the deployer, with the command that '
+        'pairs it again for a terminal', () {
       const server = PanelServer(
         id: 's1',
         name: 'Tokyo',
@@ -212,9 +213,27 @@ void main() {
       );
 
       expect(panelRepairHint(l, server), (
-        text: l.panelNeedsPairingSsh,
+        text: l.panelNeedsPairingSsh('203.0.113.7', '2222'),
         command: panelRepairCommand(server),
       ));
+      expect(
+        panelRepairHint(l, server).text,
+        contains('address 203.0.113.7, SSH port 2222'),
+      );
+    });
+
+    test('names the host as the deployer takes it', () {
+      const server = PanelServer(
+        id: 's1',
+        name: 'Tokyo',
+        transport: PanelTransport.ssh,
+        sshHost: '[2001:DB8::7]',
+      );
+
+      expect(
+        panelRepairHint(l, server).text,
+        l.panelNeedsPairingSsh('2001:db8::7', '22'),
+      );
     });
 
     test('sends an SSH server the deployer cannot reach back to the panel', () {

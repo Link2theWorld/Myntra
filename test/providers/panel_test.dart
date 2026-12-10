@@ -813,6 +813,61 @@ void main() {
       expect(container.read(panelServersProvider).single.group, 'Asia');
     });
 
+    test('pairing again under a name that only repeats the host keeps the '
+        "server's own name; a name of its own still renames it", () async {
+      final container = buildContainer();
+      final actions = container.read(panelActionsProvider.notifier);
+      final first = await actions.pairFromInbox(sshRequest(links: const []));
+
+      final again = await actions.pairFromInbox(
+        sshRequest(name: '203.0.113.7', links: const []),
+      );
+      expect(again.server.id, first.server.id);
+      expect(again.server.name, 'Tokyo');
+      expect(container.read(panelServersProvider).single.name, 'Tokyo');
+
+      final renamed = await actions.pairFromInbox(
+        sshRequest(name: 'Tokyo New', links: const []),
+      );
+      expect(renamed.server.name, 'Tokyo New');
+      expect(container.read(panelServersProvider).single.name, 'Tokyo New');
+    });
+
+    test('the host as name is matched the way the host is', () async {
+      final container = buildContainer();
+      final actions = container.read(panelActionsProvider.notifier);
+      await actions.pairFromInbox(
+        sshRequest(host: 'Tokyo.Example.com', links: const []),
+      );
+
+      final again = await actions.pairFromInbox(
+        sshRequest(
+          name: 'TOKYO.example.com.',
+          host: 'tokyo.example.com',
+          links: const [],
+        ),
+      );
+
+      expect(again.server.name, 'Tokyo');
+      expect(container.read(panelServersProvider), hasLength(1));
+    });
+
+    test('a new server named after its host keeps that name, and one on '
+        'another port is a server of its own', () async {
+      final container = buildContainer();
+      final actions = container.read(panelActionsProvider.notifier);
+      await actions.pairFromInbox(sshRequest(links: const []));
+
+      final other = await actions.pairFromInbox(
+        sshRequest(name: '203.0.113.7', port: 2222, links: const []),
+      );
+
+      expect(other.server.name, '203.0.113.7');
+      expect([
+        for (final server in container.read(panelServersProvider)) server.name,
+      ], unorderedEquals(['Tokyo', '203.0.113.7']));
+    });
+
     /// Lets [pending] run until the fake panel holds its status call.
     Future<void> untilAsked(String request) async {
       while (!panels.requests.contains(request)) {

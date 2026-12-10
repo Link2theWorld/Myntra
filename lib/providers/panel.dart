@@ -354,7 +354,9 @@ class PanelActions extends _$PanelActions {
     );
     final server = PanelServer(
       id: existing?.id ?? uniqueId,
-      name: request.name,
+      name: existing != null && request.namedAfterHost
+          ? existing.name
+          : request.name,
       transport: PanelTransport.ssh,
       sshHost: request.sshHost,
       sshPort: request.sshPort,

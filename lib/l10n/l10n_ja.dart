@@ -4577,7 +4577,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelNeedsPairing => '再ペアリングが必要';
 
   @override
-  String get panelNeedsPairingSsh => 'このコンピューターで次のコマンドを実行して再ペアリングしてください：';
+  String panelNeedsPairingSsh(String host, String port) {
+    return 'Mintyx デプロイツールを開いてこのサーバーに接続し（アドレス $host、SSH ポート $port）、クライアントに Myntra を選び、「Re-pair only」にチェックを入れて「Deploy」を押してください。サーバー上のアカウントとラインは変更されません。';
+  }
+
+  @override
+  String get mintyxGetDeployer => 'Mintyx デプロイツールを入手';
+
+  @override
+  String get panelRepairTerminal =>
+      'ターミナルを使える場合は、このコンピューターで次のコマンドを実行してもかまいません：';
 
   @override
   String get panelNeedsPairingDirect => 'パネルで新しい接続コードを作成し、サーバーを追加し直してください。';

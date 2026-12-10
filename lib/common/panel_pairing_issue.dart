@@ -41,17 +41,26 @@ String? panelRepairCommand(PanelServer server, {bool? windows}) {
   ].join(' ');
 }
 
-/// What to do about a server that needs pairing again; [command] only for SSH.
+/// What to do about a server that needs pairing again. With a [command], an
+/// SSH server, [text] walks through the deployer and the command is the way
+/// for whoever uses a terminal.
 typedef PanelRepairHint = ({String text, String? command});
 
 PanelRepairHint panelRepairHint(
   AppLocalizations appLocalizations,
   PanelServer server,
 ) {
-  final command = server.isSsh ? panelRepairCommand(server) : null;
-  return command == null
+  final host = server.isSsh ? normalizeSshHost(server.sshHost) : null;
+  final command = host == null ? null : panelRepairCommand(server);
+  return host == null || command == null
       ? (text: appLocalizations.panelNeedsPairingDirect, command: null)
-      : (text: appLocalizations.panelNeedsPairingSsh, command: command);
+      : (
+          text: appLocalizations.panelNeedsPairingSsh(
+            host,
+            '${server.sshPort}',
+          ),
+          command: command,
+        );
 }
 
 bool _deployerTakesName(String name) =>

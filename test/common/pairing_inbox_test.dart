@@ -134,11 +134,30 @@ void main() {
         );
         expect(parsed.id, _id);
         expect(parsed.name, '203.0.113.7');
+        expect(parsed.namedAfterHost, isTrue);
         expect(parsed.panelAddress, '[::1]:8088');
         expect(parsed.links, isEmpty);
         expect(parsed.sshHostKey, fakeSshHostKey);
       },
     );
+
+    test('a request is named after its host only when its name is the host, '
+        'as the host is compared', () {
+      PairingRequest parse(String name, {String host = '203.0.113.7'}) =>
+          parsePairingRequest(
+            utf8.encode(json.encode(_validBundle(name: name, host: host))),
+            expectedId: _id,
+            now: fixedNow,
+          );
+
+      expect(parse('Tokyo').namedAfterHost, isFalse);
+      expect(parse('203.0.113.7').namedAfterHost, isTrue);
+      expect(
+        parse('Tokyo.Example.com.', host: 'tokyo.example.com').namedAfterHost,
+        isTrue,
+      );
+      expect(parse('203.0.113.7 Tokyo').namedAfterHost, isFalse);
+    });
 
     test(
       'rejects unsupported version, expired timestamps and malformed fields',

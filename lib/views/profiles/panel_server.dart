@@ -488,29 +488,7 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
       illustration: NullStatusIllustration.error,
       label: appLocalizations.panelNeedsPairing,
       description: [?_pairingCause(appLocalizations, error), text].join('\n'),
-      action: Column(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 16,
-        children: [
-          if (command != null)
-            SelectableText(command, textAlign: TextAlign.center),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (command != null)
-                TonalButton(
-                  size: TonalButtonSize.bar,
-                  glyph: AppGlyphs.copy,
-                  label: appLocalizations.copy,
-                  onPressed: () => dialogs.copy(command),
-                ),
-              retry,
-            ],
-          ),
-        ],
-      ),
+      action: PanelRepairActions(command: command, retry: retry),
     );
   }
 

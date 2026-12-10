@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/mintyx.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/common/panel_pairing_issue.dart';
@@ -811,9 +812,17 @@ void main() {
     });
 
     testWidgets('an SSH server page that never answered for want of its '
-        'pairing gives only the command that pairs it again, which copies, '
-        'and fills in once the server is paired again', (tester) async {
+        'pairing walks through the deployer, then gives the command for a '
+        'terminal, which copies, and fills in once the server is paired '
+        'again', (tester) async {
       final copied = _watchClipboard(tester);
+      final opened = <Uri>[];
+      final launch = launchMintyxGuide;
+      launchMintyxGuide = (uri) async {
+        opened.add(uri);
+        return true;
+      };
+      addTearDown(() => launchMintyxGuide = launch);
       await pumpProfiles(tester, servers: [_nagoya]);
       final l = currentAppLocalizations;
       final command = panelRepairCommand(_nagoya)!;
@@ -826,11 +835,22 @@ void main() {
         'mintyx-deploy myntra -host 203.0.113.9 -name Nagoya -no-client',
       );
       expect(find.text(l.panelNeedsPairing), findsOneWidget);
-      expect(find.text(l.panelNeedsPairingSsh), findsOneWidget);
+      expect(
+        find.text(l.panelNeedsPairingSsh('203.0.113.9', '22')),
+        findsOneWidget,
+      );
       expect(find.textContaining(l.panelTokenMissing), findsNothing);
+      expect(find.text(l.panelRepairTerminal), findsOneWidget);
       expect(find.text(command), findsOneWidget);
       expect(find.text(l.panelUnreachable), findsNothing);
 
+      await tester.ensureVisible(find.text(l.mintyxGetDeployer));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l.mintyxGetDeployer));
+      expect(opened, [mintyxQuickStart('en')]);
+
+      await tester.ensureVisible(find.text(l.copy));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(l.copy));
       await tester.pumpAndSettle();
 
@@ -868,10 +888,16 @@ void main() {
     });
 
     testWidgets('a server page turned away after it answered keeps what it '
-        'showed and says it needs pairing again, with the command to copy', (
-      tester,
-    ) async {
+        'showed and says it needs pairing again, with the deployer and the '
+        'command to copy', (tester) async {
       final copied = _watchClipboard(tester);
+      final opened = <Uri>[];
+      final launch = launchMintyxGuide;
+      launchMintyxGuide = (uri) async {
+        opened.add(uri);
+        return true;
+      };
+      addTearDown(() => launchMintyxGuide = launch);
       store.secrets[_nagoya.id] = _nagoyaSecret;
       await pumpProfiles(tester, servers: [_nagoya]);
       final l = currentAppLocalizations;
@@ -890,10 +916,17 @@ void main() {
 
       expect(find.text(l.panelNeedsPairing), findsOneWidget);
       expect(find.text(l.panelSshAuthFailed), findsOneWidget);
-      expect(find.text(l.panelNeedsPairingSsh), findsOneWidget);
+      expect(
+        find.text(l.panelNeedsPairingSsh('203.0.113.9', '22')),
+        findsOneWidget,
+      );
+      expect(find.text(l.panelRepairTerminal), findsOneWidget);
       expect(find.text(command), findsOneWidget);
       expect(find.text(l.panelUnreachable), findsNothing);
       expect(find.text('${l.running} · 25.10.15'), findsOneWidget);
+
+      await tester.tap(find.text(l.mintyxGetDeployer));
+      expect(opened, [mintyxQuickStart('en')]);
 
       await tester.tap(find.text(l.copy));
       await tester.pumpAndSettle();

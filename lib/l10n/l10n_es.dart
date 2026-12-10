@@ -4873,8 +4873,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get panelNeedsPairing => 'Hay que volver a emparejar';
 
   @override
-  String get panelNeedsPairingSsh =>
-      'Ejecuta esto en este ordenador para volver a emparejarlo:';
+  String panelNeedsPairingSsh(String host, String port) {
+    return 'Abre el instalador de Mintyx, conéctate a este servidor (dirección $host, puerto SSH $port), elige Myntra como cliente, marca «Re-pair only» y pulsa «Deploy». Las cuentas y las líneas del servidor no cambian.';
+  }
+
+  @override
+  String get mintyxGetDeployer => 'Descargar el instalador de Mintyx';
+
+  @override
+  String get panelRepairTerminal =>
+      'Si usas una terminal, también puedes ejecutar esto en este equipo:';
 
   @override
   String get panelNeedsPairingDirect =>

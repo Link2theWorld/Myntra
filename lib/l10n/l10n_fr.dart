@@ -4875,8 +4875,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get panelNeedsPairing => 'À jumeler à nouveau';
 
   @override
-  String get panelNeedsPairingSsh =>
-      'Exécutez ceci sur cet ordinateur pour le jumeler à nouveau :';
+  String panelNeedsPairingSsh(String host, String port) {
+    return 'Ouvrez l’outil de déploiement Mintyx, connectez-vous à ce serveur (adresse $host, port SSH $port), choisissez Myntra comme client, cochez « Re-pair only » et cliquez sur « Deploy ». Les comptes et les lignes du serveur restent tels quels.';
+  }
+
+  @override
+  String get mintyxGetDeployer => 'Obtenir l’outil de déploiement Mintyx';
+
+  @override
+  String get panelRepairTerminal =>
+      'Si vous utilisez un terminal, vous pouvez plutôt exécuter ceci sur cet ordinateur :';
 
   @override
   String get panelNeedsPairingDirect =>

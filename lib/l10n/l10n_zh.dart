@@ -4517,7 +4517,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelNeedsPairing => '需要重新配对';
 
   @override
-  String get panelNeedsPairingSsh => '在这台电脑上运行下面的命令重新配对：';
+  String panelNeedsPairingSsh(String host, String port) {
+    return '打开 Mintyx 部署器，连上这台服务器（地址 $host，SSH 端口 $port），客户端选 Myntra，勾上「只重新配对」，点「开始部署」。服务器上的账号和线路不会被改动。';
+  }
+
+  @override
+  String get mintyxGetDeployer => '下载 Mintyx 部署器';
+
+  @override
+  String get panelRepairTerminal => '会用终端的话，也可以在这台电脑上运行下面的命令：';
 
   @override
   String get panelNeedsPairingDirect => '在面板里生成新的连接码，然后重新添加这台服务器。';

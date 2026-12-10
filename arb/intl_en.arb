@@ -1691,7 +1691,19 @@
   "panelSecretStoreFailed": "The system credential store could not be used",
   "panelUnreachable": "Unreachable",
   "panelNeedsPairing": "Needs pairing again",
-  "panelNeedsPairingSsh": "Run this on this computer to pair it again:",
+  "panelNeedsPairingSsh": "Open the Mintyx deployer, connect to this server (address {host}, SSH port {port}), choose Myntra as the client, tick “Re-pair only” and click “Deploy”. The accounts and lines on the server stay as they are.",
+  "@panelNeedsPairingSsh": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      },
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "mintyxGetDeployer": "Get the Mintyx deployer",
+  "panelRepairTerminal": "If you use a terminal, you can run this on this computer instead:",
   "panelNeedsPairingDirect": "Create a new connection code in the panel, then add the server again.",
   "panelRestoreAdded": "{count, plural, =1{1 server was added back.} other{{count} servers were added back.}}",
   "@panelRestoreAdded": {

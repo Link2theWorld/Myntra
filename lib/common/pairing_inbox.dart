@@ -65,6 +65,13 @@ class PairingRequest {
   final String panelToken;
   final List<String> links;
 
+  /// Whether [name] only repeats the SSH host, as the deployer names a server
+  /// it was given no name for.
+  bool get namedAfterHost {
+    final host = normalizeSshHost(sshHost);
+    return host != null && normalizeSshHost(name) == host;
+  }
+
   @override
   String toString() => 'PairingRequest($id, $name, $sshHost:$sshPort)';
 }
