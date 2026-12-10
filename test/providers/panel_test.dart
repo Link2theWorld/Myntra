@@ -868,6 +868,156 @@ void main() {
       ], unorderedEquals(['Tokyo', '203.0.113.7']));
     });
 
+    group('using a line on this computer', () {
+      const line = PanelLine(
+        id: 3,
+        name: 'Tokyo REALITY',
+        protocol: PanelProtocols.reality,
+        port: 443,
+      );
+      const linkC = 'vless://ccc@203.0.113.7:443#Tokyo-REALITY';
+
+      Future<String?> refusal(PanelActions actions, PanelServer server) async {
+        try {
+          await actions.useLineHere(server, line);
+          return null;
+        } on MessageException catch (error) {
+          return error.message;
+        }
+      }
+
+      test(
+        "adds the line by the Myntra visitor's link, and only once",
+        () async {
+          when(() => core.decodeShareLinks([linkC])).thenAnswer(
+            (_) async => [
+              [
+                {
+                  'name': 'Tokyo-REALITY',
+                  'type': 'vless',
+                  'server': '203.0.113.7',
+                  'port': 443,
+                },
+              ],
+            ],
+          );
+          panels
+            ..visitors = const [
+              PanelVisitor(id: 1, name: 'Alice'),
+              PanelVisitor(id: 2, name: panelDeployerVisitorName),
+            ]
+            ..shares = {
+              1: const PanelShare(
+                links: [PanelShareLink(lineId: 3, uri: 'vless://alice@x:443')],
+              ),
+              2: const PanelShare(
+                links: [
+                  PanelShareLink(lineId: 1, uri: linkA),
+                  PanelShareLink(lineId: 3, uri: linkC),
+                ],
+              ),
+            };
+          final container = buildContainer();
+          final actions = container.read(panelActionsProvider.notifier);
+          final paired = await actions.pairFromInbox(
+            sshRequest(links: const []),
+          );
+
+          expect(await actions.useLineHere(paired.server, line), isTrue);
+          expect(panels.requests, contains('Tokyo share 2'));
+          expect(panels.requests, isNot(contains('Tokyo share 1')));
+          Future<List<Object?>> proxies() async {
+            final profile = container.read(profilesProvider).single;
+            final yaml = loadYaml(await (await profile.file).readAsString());
+            return [
+              for (final proxy in (yaml as Map)['proxies'] as List)
+                (proxy as Map)['name'],
+            ];
+          }
+
+          expect(await proxies(), ['Tokyo-REALITY']);
+
+          expect(await actions.useLineHere(paired.server, line), isFalse);
+          expect(await proxies(), ['Tokyo-REALITY']);
+        },
+      );
+
+      test('says plainly why it cannot, and adds nothing, with no Myntra '
+          'visitor, a Myntra visitor kept off the line, or no link Myntra '
+          'can use', () async {
+        final container = buildContainer();
+        final actions = container.read(panelActionsProvider.notifier);
+        final paired = await actions.pairFromInbox(sshRequest(links: const []));
+        final l = currentAppLocalizations;
+
+        panels.visitors = const [
+          PanelVisitor(id: 1, name: 'Alice'),
+          PanelVisitor(id: 2, name: 'myntra'),
+        ];
+        expect(await refusal(actions, paired.server), l.panelLineHereNoVisitor);
+
+        panels.visitors = const [
+          PanelVisitor(id: 2, name: panelDeployerVisitorName, lineIds: [1]),
+        ];
+        expect(
+          await refusal(actions, paired.server),
+          l.panelLineHereNotAllowed('Tokyo REALITY'),
+        );
+        expect(
+          panels.requests.where((call) => call.contains('share')),
+          isEmpty,
+        );
+
+        panels
+          ..visitors = const [
+            PanelVisitor(
+              id: 2,
+              name: panelDeployerVisitorName,
+              lineIds: [1, 3],
+            ),
+          ]
+          ..shares = {
+            2: const PanelShare(links: [PanelShareLink(lineId: 1, uri: linkA)]),
+          };
+        expect(
+          await refusal(actions, paired.server),
+          l.panelLineHereNoLink('Tokyo REALITY'),
+        );
+
+        panels.shares = {
+          2: const PanelShare(
+            links: [PanelShareLink(lineId: 3, uri: 'https://203.0.113.7/sub')],
+          ),
+        };
+        expect(
+          await refusal(actions, paired.server),
+          l.panelLineHereNoLink('Tokyo REALITY'),
+        );
+
+        final asked = panels.requests.length;
+        await expectLater(
+          actions.useLineHere(
+            paired.server,
+            const PanelLine(
+              id: 4,
+              name: 'SSH',
+              protocol: PanelProtocols.forward,
+              port: 2222,
+            ),
+          ),
+          throwsA(
+            isA<MessageException>().having(
+              (error) => error.message,
+              'message',
+              l.panelLineHereNoLink('SSH'),
+            ),
+          ),
+        );
+        expect(panels.requests, hasLength(asked));
+        expect(container.read(profilesProvider), isEmpty);
+      });
+    });
+
     /// Lets [pending] run until the fake panel holds its status call.
     Future<void> untilAsked(String request) async {
       while (!panels.requests.contains(request)) {

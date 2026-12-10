@@ -5790,6 +5790,37 @@ class AppLocalizationsFr extends AppLocalizations {
   String get panelLineCreated => 'Ligne créée';
 
   @override
+  String get panelLineCreatedUseHere =>
+      'Ligne créée. Touchez pour l’utiliser sur cet ordinateur.';
+
+  @override
+  String get panelLineUseHere => 'Utiliser cette ligne sur cet ordinateur';
+
+  @override
+  String panelLineUsedHere(String name) {
+    return 'La ligne « $name » a été ajoutée aux serveurs de l’Accueil';
+  }
+
+  @override
+  String panelLineAlreadyHere(String name) {
+    return 'La ligne « $name » figure déjà parmi les serveurs de l’Accueil';
+  }
+
+  @override
+  String get panelLineHereNoVisitor =>
+      'Ce serveur n’a pas de visiteur nommé « Myntra » dont prendre le lien de la ligne. Ajoutez un visiteur nommé Myntra dans Visiteurs, puis réessayez.';
+
+  @override
+  String panelLineHereNotAllowed(String name) {
+    return 'Le visiteur « Myntra » ne peut pas utiliser « $name » : elle ne fait pas partie de ses lignes. Ajoutez-la à ses lignes dans Visiteurs, puis réessayez.';
+  }
+
+  @override
+  String panelLineHereNoLink(String name) {
+    return '« $name » n’a pas de lien de partage utilisable par Myntra. Les redirections de port et les lignes désactivées n’en ont pas.';
+  }
+
+  @override
   String get panelLineSaved => 'Ligne enregistrée';
 
   @override

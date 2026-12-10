@@ -12,6 +12,7 @@ import 'package:fl_clash/views/profiles/panel/destinations.dart';
 import 'package:fl_clash/views/profiles/panel/lines.dart';
 import 'package:fl_clash/views/profiles/panel_server.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,6 +47,23 @@ const _reality = PanelLine(
     target: 'www.example.com:443',
   ),
 );
+
+/// Takes each link once, as the real import skips what Home already has.
+class _ImportingProfilesAction extends ProfilesAction {
+  _ImportingProfilesAction(this.imported);
+
+  final List<String> imported;
+
+  @override
+  Future<int> importShareLinks(List<String> links) async {
+    final fresh = [
+      for (final link in links)
+        if (!imported.contains(link)) link,
+    ];
+    imported.addAll(fresh);
+    return fresh.length;
+  }
+}
 
 class _CdnAdmin extends PanelAdmin {
   @override
@@ -606,7 +624,98 @@ void main() {
     expect((body['reality']! as Map<String, Object?>)['serverNames'], [
       'www.kr.example.com',
     ]);
-    expect(find.text(l.panelLineCreated), findsOneWidget);
+    expect(find.text(l.panelLineCreatedUseHere), findsOneWidget);
+  });
+
+  testWidgets('a new line is offered to this computer, and its row menu '
+      "offers it again: each takes the Myntra visitor's link, once", (
+    tester,
+  ) async {
+    const link = 'vless://myntra@tokyo.example.com:443#Seoul-edge';
+    final imported = <String>[];
+    await pumpServer(
+      tester,
+      region: 'jp',
+      overrides: [
+        profilesActionProvider.overrideWith(
+          () => _ImportingProfilesAction(imported),
+        ),
+      ],
+    );
+    final l = currentAppLocalizations;
+
+    await startLine(tester, 'VLESS + REALITY');
+    await type(tester, l.name, 'Seoul edge');
+    await save(tester, l.create);
+    final created = panels.lines.last;
+    expect(created.name, 'Seoul edge');
+    panels
+      ..visitors = const [
+        PanelVisitor(id: 6, name: 'Alice'),
+        PanelVisitor(id: 7, name: panelDeployerVisitorName),
+      ]
+      ..shares = {
+        7: PanelShare(
+          links: [PanelShareLink(lineId: created.id, uri: link)],
+        ),
+      };
+
+    await tester.tap(find.text(l.panelLineCreatedUseHere));
+    await tester.pumpAndSettle();
+    expect(panels.calls.where((call) => call.startsWith('share')), ['share 7']);
+    expect(imported, [link]);
+    expect(find.text(l.panelLineUsedHere('Seoul edge')), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+
+    await rightClick(tester, find.text('Seoul edge'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.panelLineUseHere));
+    await tester.pumpAndSettle();
+    expect(imported, [link]);
+    expect(find.text(l.panelLineAlreadyHere('Seoul edge')), findsOneWidget);
+  });
+
+  testWidgets('the row menu says plainly why a line cannot be used here, and '
+      'neither a port forward nor a switched-off line offers it', (
+    tester,
+  ) async {
+    panels.lines = const [
+      _reality,
+      PanelLine(
+        id: 2,
+        name: 'RDP',
+        protocol: PanelProtocols.forward,
+        port: 3389,
+        forward: PanelForward(host: '192.0.2.20', port: 3389),
+      ),
+      PanelLine(
+        id: 3,
+        name: 'Spare',
+        protocol: PanelProtocols.hysteria2,
+        port: 8443,
+        enabled: false,
+      ),
+    ];
+    await pumpServer(tester);
+    final l = currentAppLocalizations;
+
+    await rightClick(tester, find.text('Tokyo REALITY'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.panelLineUseHere));
+    await tester.pumpAndSettle();
+    expect(find.text(l.panelLineHereNoVisitor), findsOneWidget);
+    await tester.tap(find.text(l.confirm).last);
+    await tester.pumpAndSettle();
+
+    for (final name in ['RDP', 'Spare']) {
+      await rightClick(tester, find.text(name));
+      await tester.pumpAndSettle();
+      expect(find.text(l.edit), findsOneWidget);
+      expect(find.text(l.panelLineUseHere), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('a REALITY line can hand what it does not recognise to a Naive '

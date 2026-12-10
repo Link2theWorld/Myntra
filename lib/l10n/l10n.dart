@@ -9690,6 +9690,48 @@ abstract class AppLocalizations {
   /// **'Line created'**
   String get panelLineCreated;
 
+  /// No description provided for @panelLineCreatedUseHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Line created. Tap to use it on this computer.'**
+  String get panelLineCreatedUseHere;
+
+  /// No description provided for @panelLineUseHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this line on this computer'**
+  String get panelLineUseHere;
+
+  /// No description provided for @panelLineUsedHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Added “{name}” to the servers on Home'**
+  String panelLineUsedHere(String name);
+
+  /// No description provided for @panelLineAlreadyHere.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is already among the servers on Home'**
+  String panelLineAlreadyHere(String name);
+
+  /// No description provided for @panelLineHereNoVisitor.
+  ///
+  /// In en, this message translates to:
+  /// **'This server has no visitor named “Myntra” to take the line\'s link from. Add a visitor named Myntra under Visitors, then try again.'**
+  String get panelLineHereNoVisitor;
+
+  /// No description provided for @panelLineHereNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'The visitor “Myntra” can\'t use “{name}”, as it isn\'t among its lines. Add the line to its lines under Visitors, then try again.'**
+  String panelLineHereNotAllowed(String name);
+
+  /// No description provided for @panelLineHereNoLink.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” has no share link Myntra can use. Port forwards and lines that are switched off have none.'**
+  String panelLineHereNoLink(String name);
+
   /// No description provided for @panelLineSaved.
   ///
   /// In en, this message translates to:

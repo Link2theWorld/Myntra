@@ -5729,6 +5729,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get panelLineCreated => 'Line created';
 
   @override
+  String get panelLineCreatedUseHere =>
+      'Line created. Tap to use it on this computer.';
+
+  @override
+  String get panelLineUseHere => 'Use this line on this computer';
+
+  @override
+  String panelLineUsedHere(String name) {
+    return 'Added “$name” to the servers on Home';
+  }
+
+  @override
+  String panelLineAlreadyHere(String name) {
+    return '“$name” is already among the servers on Home';
+  }
+
+  @override
+  String get panelLineHereNoVisitor =>
+      'This server has no visitor named “Myntra” to take the line\'s link from. Add a visitor named Myntra under Visitors, then try again.';
+
+  @override
+  String panelLineHereNotAllowed(String name) {
+    return 'The visitor “Myntra” can\'t use “$name”, as it isn\'t among its lines. Add the line to its lines under Visitors, then try again.';
+  }
+
+  @override
+  String panelLineHereNoLink(String name) {
+    return '“$name” has no share link Myntra can use. Port forwards and lines that are switched off have none.';
+  }
+
+  @override
   String get panelLineSaved => 'Line saved';
 
   @override

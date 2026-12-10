@@ -5305,6 +5305,36 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelLineCreated => '线路已建好';
 
   @override
+  String get panelLineCreatedUseHere => '线路已建好。点按可在这台电脑上使用这条线路。';
+
+  @override
+  String get panelLineUseHere => '在这台电脑上使用这条线路';
+
+  @override
+  String panelLineUsedHere(String name) {
+    return '已把「$name」加到首页的服务器里';
+  }
+
+  @override
+  String panelLineAlreadyHere(String name) {
+    return '「$name」已经在首页的服务器里了';
+  }
+
+  @override
+  String get panelLineHereNoVisitor =>
+      '这台服务器上没有叫「Myntra」的访客，取不到这条线路的链接。在「访客」里新建一个叫 Myntra 的访客，再试一次。';
+
+  @override
+  String panelLineHereNotAllowed(String name) {
+    return '访客「Myntra」的可用线路里没有「$name」。在「访客」里把这条线路加进它的可用线路，再试一次。';
+  }
+
+  @override
+  String panelLineHereNoLink(String name) {
+    return '「$name」没有 Myntra 能用的分享链接。端口转发和已停用的线路都没有分享链接。';
+  }
+
+  @override
   String get panelLineSaved => '线路已保存';
 
   @override

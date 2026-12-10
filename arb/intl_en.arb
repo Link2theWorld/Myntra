@@ -2282,6 +2282,41 @@
   "panelLineHysteria2DomainHelp": "The domain is the one on the certificate; clients use it to verify the server.",
   "panelLineNaiveDomainHelp": "The domain points at this server and matches the certificate. Clients connect to it and check the server against it, so these lines have no separate connect address.",
   "panelLineCreated": "Line created",
+  "panelLineCreatedUseHere": "Line created. Tap to use it on this computer.",
+  "panelLineUseHere": "Use this line on this computer",
+  "panelLineUsedHere": "Added “{name}” to the servers on Home",
+  "@panelLineUsedHere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineAlreadyHere": "“{name}” is already among the servers on Home",
+  "@panelLineAlreadyHere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineHereNoVisitor": "This server has no visitor named “Myntra” to take the line's link from. Add a visitor named Myntra under Visitors, then try again.",
+  "panelLineHereNotAllowed": "The visitor “Myntra” can't use “{name}”, as it isn't among its lines. Add the line to its lines under Visitors, then try again.",
+  "@panelLineHereNotAllowed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineHereNoLink": "“{name}” has no share link Myntra can use. Port forwards and lines that are switched off have none.",
+  "@panelLineHereNoLink": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "panelLineSaved": "Line saved",
   "panelLineDeleted": "Line deleted",
   "panelLineFrontedDelete": "REALITY line “{name}” hands the connections it does not recognise to this line. Set its Unrecognised connections to something else first, then delete this line.",

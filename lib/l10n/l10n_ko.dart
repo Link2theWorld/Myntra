@@ -5457,6 +5457,36 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelLineCreated => '라인을 만들었습니다';
 
   @override
+  String get panelLineCreatedUseHere => '라인을 만들었습니다. 탭하면 이 컴퓨터에서 이 라인을 사용합니다.';
+
+  @override
+  String get panelLineUseHere => '이 컴퓨터에서 이 라인 사용';
+
+  @override
+  String panelLineUsedHere(String name) {
+    return '“$name” 라인을 홈의 서버에 추가했습니다';
+  }
+
+  @override
+  String panelLineAlreadyHere(String name) {
+    return '“$name” 라인은 이미 홈의 서버에 있습니다';
+  }
+
+  @override
+  String get panelLineHereNoVisitor =>
+      '이 서버에는 라인 링크를 가져올 “Myntra” 방문자가 없습니다. 방문자에서 Myntra라는 방문자를 추가한 뒤 다시 시도하세요.';
+
+  @override
+  String panelLineHereNotAllowed(String name) {
+    return '방문자 “Myntra”의 사용 가능한 라인에 “$name”이(가) 없습니다. 방문자에서 이 라인을 사용 가능한 라인에 추가한 뒤 다시 시도하세요.';
+  }
+
+  @override
+  String panelLineHereNoLink(String name) {
+    return '“$name”에는 Myntra에서 쓸 수 있는 공유 링크가 없습니다. 포트 포워딩과 꺼진 라인에는 공유 링크가 없습니다.';
+  }
+
+  @override
   String get panelLineSaved => '라인을 저장했습니다';
 
   @override

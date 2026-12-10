@@ -5715,6 +5715,37 @@ class AppLocalizationsRu extends AppLocalizations {
   String get panelLineCreated => 'Линия создана';
 
   @override
+  String get panelLineCreatedUseHere =>
+      'Линия создана. Нажмите, чтобы пользоваться ею на этом компьютере.';
+
+  @override
+  String get panelLineUseHere => 'Использовать эту линию на этом компьютере';
+
+  @override
+  String panelLineUsedHere(String name) {
+    return 'Линия «$name» добавлена к серверам на Главной';
+  }
+
+  @override
+  String panelLineAlreadyHere(String name) {
+    return 'Линия «$name» уже есть среди серверов на Главной';
+  }
+
+  @override
+  String get panelLineHereNoVisitor =>
+      'На этом сервере нет посетителя «Myntra», от имени которого можно взять ссылку на линию. Добавьте в разделе «Посетители» посетителя с именем Myntra и попробуйте снова.';
+
+  @override
+  String panelLineHereNotAllowed(String name) {
+    return 'Посетителю «Myntra» недоступна линия «$name»: её нет среди его линий. Добавьте её к его линиям в разделе «Посетители» и попробуйте снова.';
+  }
+
+  @override
+  String panelLineHereNoLink(String name) {
+    return 'У линии «$name» нет ссылки, которую может использовать Myntra. У пробросов портов и выключенных линий ссылок нет.';
+  }
+
+  @override
   String get panelLineSaved => 'Линия сохранена';
 
   @override

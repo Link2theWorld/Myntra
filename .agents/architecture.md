@@ -1946,6 +1946,11 @@ managed by `lib/providers/panel.dart`). Each server uses one of two transports (
   (`PanelApi` in `lib/common/panel_client.dart`) for panels exposed publicly, with the same certificate pin applied to
   subscription downloads under that panel's origin and path prefix (`request.dart`).
 
+A line is used on this computer (the banner after it is created, or its row menu) through `PanelActions.useLineHere`:
+the share link that `GET /api/clients/{id}/share` gives the visitor named `Myntra`, the one the deployer makes for this
+app, goes through `ProfilesAction.importShareLinks`, so a line Home already has is not added twice. No such visitor, a
+`lineIds` without the line, and no share link for it (a port forward or a line switched off) are each told plainly.
+
 ### Pairing Inbox
 
 `lib/common/pairing_inbox.dart` (`PairingInbox`) implements v1 handoff from local `mintyx-deploy` on Windows
