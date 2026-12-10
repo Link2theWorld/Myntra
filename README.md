@@ -68,10 +68,9 @@ and a Hysteria2 line on the same domain to carry UDP, and adds both to Myntra. T
 Let's Encrypt and renews it before it expires, so you need no certificate files. If your provider's console has a
 security group, allow TCP 80 there along with the two ports the deployer's result page names.
 
-For a server you deployed before (its panel must be Mintyx v0.8.0 or later), connect to it with the deployer, click
-**Open panel**, and under **Lines** add a NaiveProxy line and a Hysteria2 line on the same domain with **Certificate**
-set to **Get one automatically**. Then open the **Myntra** visitor under **Visitors**, tap each of the two lines under
-**Single-line links** to copy it, and paste them into **Add server** on the home page.
+For a server you deployed before (its panel must be Mintyx v0.8.0 or later), open **Profiles › Servers › Lines**, click
+**Add line**, and add a NaiveProxy line and a Hysteria2 line on the same domain, each with **Certificate** set to **Get
+automatically**. Tap the banner that appears once a line is made to use it on this computer.
 
 ### Troubleshooting
 
