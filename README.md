@@ -18,7 +18,7 @@
 
 **English** · [简体中文](README_zh_CN.md)
 
-[Why Myntra](#why-myntra) · [Features](#features) · [Leak Protection](#how-the-leak-protection-works) · [Compare](#how-myntra-compares) · [FAQ](#faq) · [Download](#download) · [Mintyx Server](https://github.com/Link2theWorld/mintyx)
+[Why Myntra](#why-myntra) · [Quick start](#quick-start) · [Features](#features) · [Leak Protection](#how-the-leak-protection-works) · [Compare](#how-myntra-compares) · [FAQ](#faq) · [Download](#download) · [Mintyx Server](https://github.com/Link2theWorld/mintyx)
 
 </div>
 
@@ -38,6 +38,46 @@ WebRTC/STUN request over UDP. Any one of them reveals the machine's real IP addr
 Myntra is built for machines where you cannot vouch for every process, such as those running AI coding agents,
 scripts and other automated tools. It locks the network down rather than asking programs to cooperate: what does not
 go through the tunnel is blocked by the operating system's firewall.
+
+## Quick start
+
+You can start with no server and never type a command. The server comes from
+[Mintyx](https://github.com/Link2theWorld/mintyx), by the same author, whose deployer pairs it straight into Myntra on
+this computer.
+
+1. **Rent a VPS abroad.** Pick 64-bit Debian 12 or Ubuntu 24.04; any other 64-bit Linux with systemd works too. Note
+   the IP address, SSH port (usually 22) and root password your provider gives you.
+2. **Install Myntra first and open it once.** See [Download](#download). On first launch, approve the administrator
+   prompt: it installs the kill switch. Myntra has to be there before you deploy, so the deployer can add the server
+   to it.
+3. **Run the Mintyx deployer on the same computer.** Download and open `mintyx-deploy` as
+   [Mintyx's quick start](https://github.com/Link2theWorld/mintyx#quick-start) describes, enter the IP, port and
+   password, and click **Connect**. Leave **Choose a client** on Myntra, pick the server's region and click
+   **Deploy**. A few minutes later the page reads **Added to Myntra on this computer**: the server and its line are in
+   Myntra. The panel's admin password is shown only this once, so save it.
+4. **Connect.** Back in Myntra, click **Connect** on the home page. When the status card reads **Protected** and the
+   exit IP is your server's, you are done.
+
+From then on, manage the server in **Profiles › Servers**, for example to see whether it is healthy or to add a
+visitor for a family member's device. You do not need the deployer again.
+
+The deployer sets up one VLESS + REALITY line. It needs no domain or certificate and carries UDP itself, which is
+enough for most people. NaiveProxy needs a domain that points at the server and certificate files on the server. With
+those, open **Profiles › Servers › Lines**, click **Add line** to add a NaiveProxy line, and add a Hysteria2 line on
+the same domain to carry UDP. Then open the **Myntra** visitor under **Visitors**, tap each of the two lines under
+**Single-line links** to copy it, and paste them into **Add server** on the home page.
+
+### Troubleshooting
+
+- **The deployer says Myntra is not installed, or pairing timed out.** Install and open Myntra, then click
+  **Try pairing again** on the deployer's page.
+- **Websites will not load once connected.** If your provider's console has a "security group" or "firewall", allow
+  the TCP port the deployer's page names there too.
+- **Printers, NAS or screen casting stopped working.** The LAN is blocked by default; add those devices to the LAN
+  allowlist in Settings › General, as [Features](#features) explains.
+- **Chinese websites will not open in Global mode.** Switch to **China direct** on the home page.
+- **A server reads Needs pairing again.** Open the deployer, connect to that server, leave the client on Myntra and
+  click **Deploy**. An already deployed panel keeps its accounts and lines; it is only paired with Myntra again.
 
 ## Features
 
@@ -68,6 +108,10 @@ go through the tunnel is blocked by the operating system's firewall.
   block `geosite:cn`); switch to China direct.
 - **As few buttons as possible.** One status card with a connect button, one routing switch and a server list. Add a
   server by pasting a share link.
+- **Your own servers, managed in Myntra.** Servers deployed and paired with [Mintyx](https://github.com/Link2theWorld/mintyx)
+  appear in Profiles › Servers. The overview says whether a server is fine and what needs fixing, and its lines,
+  visitors, exits and routing, apps, attack records and logs are managed there too, with no browser. On a Mac, sign
+  in to panels with a login key and Touch ID; backups can carry the server pairings, sealed with a backup password.
 
 ## How the leak protection works
 
@@ -92,11 +136,7 @@ and the core's own connections, to your server and the few listed under [Limitat
 | **UDP / WebRTC protection** | Paired same-host Hysteria2 / TUIC node, or hard-refused | Depends on proxy &amp; user rules | VPN tunnel only |
 | **WSL 2 coverage (Windows)** | VirtioProxy policy + Hyper-V firewall guard | Often leaks over NAT | Often requires manual config |
 | **LAN isolation** | Blocked by default with explicit allowlist | Exposed by default | Varies |
-| **Companion self-hosted panel** | Native pairing with [Mintyx](https://github.com/Link2theWorld/mintyx) | Manual subscription | Closed infrastructure |
-
-## Pairing with Mintyx
-
-Need a self-hosted NaiveProxy + Hysteria2 server of your own? [Mintyx](https://github.com/Link2theWorld/mintyx) is Myntra's companion VPS panel with a one-click desktop SSH deployer. Generate a pairing code in Mintyx Settings and paste it into Myntra to manage lines and pair NaiveProxy + UDP nodes seamlessly.
+| **Companion self-hosted panel** | [Mintyx](https://github.com/Link2theWorld/mintyx)'s deployer sets up and pairs the server in one click; manage it in Myntra | Manual subscription | Closed infrastructure |
 
 ## Supported links
 
@@ -133,8 +173,9 @@ the core and holds from boot until Myntra takes over.
 ### Is Myntra a VPN? Do I need my own server?
 
 It is a proxy client that captures all traffic in a TUN, so it covers the whole computer the way a VPN with a kill
-switch does. It brings no servers: you need a NaiveProxy server, ideally with a Hysteria2 or TUIC node on the same
-host for UDP.
+switch does. It brings no servers, so you need one of your own. The easiest way is to deploy one with
+[Mintyx](https://github.com/Link2theWorld/mintyx), as [Quick start](#quick-start) shows. For NaiveProxy, add a
+Hysteria2 or TUIC node on the same host to carry UDP.
 
 ### How is it different from FlClash or other Clash clients?
 
@@ -168,6 +209,11 @@ Get the latest build from [GitHub Releases](https://github.com/Link2theWorld/Myn
 
 Prefer the Windows installer: [Limitations](#limitations) explains what the portable zip gives up. Every release
 carries a `SHA256SUMS` file and its signature.
+
+- **macOS:** open the dmg, drag Myntra into Applications and open it from there. Opened straight from the dmg, it
+  cannot turn on the kill switch.
+- **Windows:** the installer has no Microsoft code signature, so Windows may say "Windows protected your PC". Click
+  **More info**, then **Run anyway**.
 
 ## Build from source
 
