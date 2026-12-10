@@ -4134,6 +4134,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noServers => 'サーバーはまだありません。';
 
   @override
+  String get mintyxDeploy => 'Mintyx でデプロイ';
+
+  @override
+  String get mintyxDeployHint =>
+      'サーバーがまだありませんか？Mintyx なら自分の VPS にワンクリックでデプロイでき、完了すると自動でここに追加されます。デプロイ中は Myntra を終了しないでください。デプロイツールがこのコンピューターに直接サーバーを追加します。';
+
+  @override
   String get guardProtectedDesc => '通信はトンネル経由でしか外に出られません。';
 
   @override
@@ -4877,10 +4884,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String panelLineRefused(String message) {
     return 'パネルはこのラインを変更できません: $message';
   }
-
-  @override
-  String get panelOneStepHint =>
-      'mintyx-deploy で Myntra を選ぶと、ワンステップで構築とペアリングができます。';
 
   @override
   String get panelManualConnect => '公開パネルに手動で直接接続';

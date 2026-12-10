@@ -4387,6 +4387,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get noServers => 'Aún no hay servidores.';
 
   @override
+  String get mintyxDeploy => 'Desplegar con Mintyx';
+
+  @override
+  String get mintyxDeployHint =>
+      '¿Aún no tienes servidor? Mintyx despliega uno en tu propio VPS con un clic y lo añade aquí al terminar. No cierres Myntra mientras se despliega: el instalador añade el servidor directamente en este equipo.';
+
+  @override
   String get guardProtectedDesc => 'El tráfico solo puede salir por el túnel.';
 
   @override
@@ -5264,10 +5271,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String panelLineRefused(String message) {
     return 'El panel no puede cambiar esta línea: $message';
   }
-
-  @override
-  String get panelOneStepHint =>
-      'Elige Myntra en mintyx-deploy para desplegar y emparejar en un paso.';
 
   @override
   String get panelManualConnect => 'Conectar manualmente a un panel público';

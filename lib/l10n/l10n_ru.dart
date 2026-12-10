@@ -4336,6 +4336,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get noServers => 'Серверов пока нет.';
 
   @override
+  String get mintyxDeploy => 'Развернуть с Mintyx';
+
+  @override
+  String get mintyxDeployHint =>
+      'Ещё нет сервера? Mintyx в один клик развернёт его на вашем VPS и сам добавит сюда, когда закончит. Не закрывайте Myntra, пока идёт развёртывание: установщик добавляет сервер прямо на этом компьютере.';
+
+  @override
   String get guardProtectedDesc => 'Трафик выходит только через туннель.';
 
   @override
@@ -5194,10 +5201,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String panelLineRefused(String message) {
     return 'Панель не может изменить эту линию: $message';
   }
-
-  @override
-  String get panelOneStepHint =>
-      'Выберите Myntra в mintyx-deploy, чтобы развернуть и подключить сервер за один шаг.';
 
   @override
   String get panelManualConnect => 'Подключиться к открытой панели вручную';

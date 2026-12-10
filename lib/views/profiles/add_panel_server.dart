@@ -5,6 +5,7 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/add_server.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -277,18 +278,7 @@ class _AddPanelServerFormState extends ConsumerState<AddPanelServerForm> {
           20 + context.bottomInset,
         ),
         children: [
-          DecoratedBox(
-            decoration: ShapeDecoration(color: colors.well, shape: AppShape.lg),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Text(
-                appLocalizations.panelOneStepHint,
-                style: AppTextStyle.callout
-                    .of(context)
-                    .copyWith(color: colors.ink),
-              ),
-            ),
-          ),
+          const MintyxDeployNote(),
           const SizedBox(height: 12),
           PressSurface(
             fill: const Color(0x00000000),

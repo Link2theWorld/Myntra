@@ -4084,6 +4084,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noServers => '还没有服务器。';
 
   @override
+  String get mintyxDeploy => '用 Mintyx 部署';
+
+  @override
+  String get mintyxDeployHint =>
+      '还没有服务器？用 Mintyx 在自己的 VPS 上一键部署，部署完会自动加到这里。部署时别退出 Myntra，部署器会在这台电脑上直接把服务器加进来。';
+
+  @override
   String get guardProtectedDesc => '流量只能经隧道出去。';
 
   @override
@@ -4815,9 +4822,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String panelLineRefused(String message) {
     return '面板无法更改这条线路：$message';
   }
-
-  @override
-  String get panelOneStepHint => '用 mintyx-deploy 选择 Myntra 一键部署配对';
 
   @override
   String get panelManualConnect => '手动直连已公开的面板';

@@ -1,5 +1,7 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/mintyx.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -246,8 +248,57 @@ class _AddServerFormState extends ConsumerState<AddServerForm> {
             alignment: AlignmentDirectional.centerEnd,
             child: SkyButton(label: appLocalizations.add, onPressed: _submit),
           ),
+          if (ref.watch(secretStoreProvider) != null) ...[
+            const SizedBox(height: 24),
+            const MintyxDeployNote(),
+          ],
         ],
       ),
+    );
+  }
+}
+
+/// The way to a first server: Mintyx deploys one and pairs it with this
+/// computer, so it belongs only where panels can be added.
+class MintyxDeployNote extends StatelessWidget {
+  const MintyxDeployNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final colors = SkyColors.of(context);
+    final style = AppTextStyle.footnote.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 10,
+      children: [
+        Text(
+          appLocalizations.mintyxDeployHint,
+          style: style.copyWith(color: colors.inkMuted),
+        ),
+        SizedBox(
+          height: 34,
+          child: PressSurface(
+            fill: colors.well,
+            shape: AppShape.full,
+            look: PressLook.tint,
+            foreground: colors.ink,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            onPressed: () => openMintyxQuickStart(appLocalizations.localeName),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 6,
+              children: [
+                GlyphIcon(AppGlyphs.openExternal, size: 16, color: colors.ink),
+                Text(
+                  appLocalizations.mintyxDeploy,
+                  style: style.copyWith(color: colors.ink),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

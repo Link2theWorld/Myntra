@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/mintyx.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
@@ -134,16 +135,31 @@ class _ProfilesViewState extends ConsumerState<ProfilesView> {
             nullStatus: NullStatus(
               label: appLocalizations.nullTip(appLocalizations.profiles),
               description: supportsPanels
-                  ? appLocalizations.panelOneStepHint
+                  ? appLocalizations.mintyxDeployHint
                   : appLocalizations.nullProfileDesc,
               illustration: NullStatusIllustration.profile,
-              action: AddProfileMenu(
-                builder: (open) => TonalButton(
-                  size: TonalButtonSize.bar,
-                  glyph: AppGlyphs.addCircle,
-                  label: appLocalizations.addProfile,
-                  onPressed: open,
-                ),
+              action: Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (supportsPanels)
+                    TonalButton(
+                      size: TonalButtonSize.bar,
+                      glyph: AppGlyphs.openExternal,
+                      label: appLocalizations.mintyxDeploy,
+                      onPressed: () =>
+                          openMintyxQuickStart(appLocalizations.localeName),
+                    ),
+                  AddProfileMenu(
+                    builder: (open) => TonalButton(
+                      size: TonalButtonSize.bar,
+                      glyph: AppGlyphs.addCircle,
+                      label: appLocalizations.addProfile,
+                      onPressed: open,
+                    ),
+                  ),
+                ],
               ),
             ),
             child: _ProfilesGrid(

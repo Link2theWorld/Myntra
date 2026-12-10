@@ -7614,6 +7614,18 @@ abstract class AppLocalizations {
   /// **'No servers yet.'**
   String get noServers;
 
+  /// No description provided for @mintyxDeploy.
+  ///
+  /// In en, this message translates to:
+  /// **'Deploy with Mintyx'**
+  String get mintyxDeploy;
+
+  /// No description provided for @mintyxDeployHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No server yet? Mintyx deploys one on your own VPS in one click and adds it here when it\'s done. Keep Myntra open while it deploys, as the deployer adds the server on this computer directly.'**
+  String get mintyxDeployHint;
+
   /// No description provided for @guardProtectedDesc.
   ///
   /// In en, this message translates to:
@@ -8837,12 +8849,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The panel can\'t change this line: {message}'**
   String panelLineRefused(String message);
-
-  /// No description provided for @panelOneStepHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Deploy and pair in one step by choosing Myntra in mintyx-deploy.'**
-  String get panelOneStepHint;
 
   /// No description provided for @panelManualConnect.
   ///

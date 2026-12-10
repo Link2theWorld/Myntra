@@ -4212,6 +4212,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get noServers => '아직 서버가 없습니다.';
 
   @override
+  String get mintyxDeploy => 'Mintyx로 배포';
+
+  @override
+  String get mintyxDeployHint =>
+      '아직 서버가 없나요? Mintyx로 내 VPS에 한 번에 배포하면 끝나는 대로 여기에 자동으로 추가됩니다. 배포하는 동안 Myntra를 종료하지 마세요. 배포 프로그램이 이 컴퓨터에 서버를 바로 추가합니다.';
+
+  @override
   String get guardProtectedDesc => '트래픽은 터널을 통해서만 나갈 수 있습니다.';
 
   @override
@@ -4957,9 +4964,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String panelLineRefused(String message) {
     return '패널이 이 라인을 변경할 수 없습니다: $message';
   }
-
-  @override
-  String get panelOneStepHint => 'mintyx-deploy에서 Myntra를 선택해 한 번에 배포하고 연결하세요.';
 
   @override
   String get panelManualConnect => '공개 패널에 직접 수동 연결';

@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/mintyx.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/views/add_server.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/fake_panel.dart';
 import '../helpers/test_app.dart';
 
 const _naive = 'naive+https://user:pass@a.test:443#Tokyo';
@@ -57,12 +60,14 @@ class _RecordingProfilesAction extends ProfilesAction {
 Widget _app(
   _RecordingProfilesAction action, {
   List<Profile> profiles = const [],
+  bool panels = false,
 }) {
   return TestApp(
     locale: const Locale('en'),
     overrides: [
       profilesActionProvider.overrideWith(() => action),
       profilesProvider.overrideWithValue(profiles),
+      secretStoreProvider.overrideWithValue(panels ? FakeSecretStore() : null),
     ],
     child: Builder(
       builder: (context) => Center(
@@ -213,6 +218,39 @@ void main() {
       find.text(currentAppLocalizations.serverLinksCount(2)),
       findsOneWidget,
     );
+  });
+
+  testWidgets('where panels pair, the sheet also offers to deploy a server '
+      'with Mintyx', (tester) async {
+    final opened = <Uri>[];
+    final launch = launchMintyxGuide;
+    launchMintyxGuide = (uri) async {
+      opened.add(uri);
+      return true;
+    };
+    addTearDown(() => launchMintyxGuide = launch);
+    final l = currentAppLocalizations;
+
+    await tester.pumpWidget(_app(_RecordingProfilesAction(), panels: true));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text(l.mintyxDeployHint), findsOneWidget);
+
+    await tester.ensureVisible(find.text(l.mintyxDeploy));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.mintyxDeploy));
+    expect(opened, [mintyxQuickStart('en')]);
+    expect(find.byType(AddServerForm), findsOneWidget);
+  });
+
+  testWidgets('where no panel pairs, the sheet offers no Mintyx', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(_RecordingProfilesAction()));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(currentAppLocalizations.mintyxDeploy), findsNothing);
   });
 
   testWidgets('an unreadable line keeps the sheet open', (tester) async {

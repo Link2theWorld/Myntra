@@ -86,7 +86,7 @@ void main() {
     await open(tester, expandManual: false);
     final l = currentAppLocalizations;
 
-    expect(find.text(l.panelOneStepHint), findsOneWidget);
+    expect(find.text(l.mintyxDeployHint), findsOneWidget);
     expect(find.text(l.panelManualConnect), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
 
