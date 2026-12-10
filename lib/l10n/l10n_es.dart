@@ -5349,6 +5349,39 @@ class AppLocalizationsEs extends AppLocalizations {
       'Este servidor no tiene el Caddy que necesitan las líneas Naive. Vuelve a ejecutar el instalador para instalarlo.';
 
   @override
+  String get panelCertNoAddress =>
+      'El dominio aún no tiene registro DNS. Apúntalo a la IP del servidor en tu proveedor de dominios y vuelve a intentarlo en unos minutos.';
+
+  @override
+  String get panelCertElsewhere =>
+      'El dominio no apunta a este servidor. Revisa su registro DNS; si tienes activado un proxy CDN como el de Cloudflare, desactívalo para este nombre.';
+
+  @override
+  String get panelCertPort80Busy =>
+      'Otro programa ocupa el puerto 80 del servidor, que hace falta para obtener el certificado. Detenlo primero, por ejemplo un Nginx o Caddy que hayas instalado.';
+
+  @override
+  String get panelCertUnreachable =>
+      'Let\'s Encrypt no pudo llegar al puerto 80 del servidor desde fuera. El panel ya lo abrió en ufw o firewalld; abre también 80/tcp en el grupo de seguridad de tu proveedor de nube.';
+
+  @override
+  String get panelCertWrongAnswer =>
+      'Cuando Let\'s Encrypt consultó el puerto 80 de este dominio, respondió algo distinto de este panel. Comprueba si el dominio aún apunta a otro servidor o está detrás de un CDN.';
+
+  @override
+  String get panelCertRateLimited =>
+      'Demasiadas solicitudes: Let\'s Encrypt no emitirá certificados para este dominio por ahora. Vuelve a intentarlo más tarde, normalmente al cabo de una hora.';
+
+  @override
+  String get panelCertCaUnreachable =>
+      'El servidor no pudo conectar con Let\'s Encrypt. Vuelve a intentarlo más tarde.';
+
+  @override
+  String panelCertCaRefused(String message) {
+    return 'Let\'s Encrypt no emitió un certificado para este dominio ($message)';
+  }
+
+  @override
   String panelInvalid(String message) {
     return 'Algo del formulario no es correcto ($message)';
   }
@@ -5771,6 +5804,19 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get panelLineCertHelp =>
       'Indica las rutas completas en el servidor del archivo de certificado (fullchain) y de su archivo de clave privada.';
+
+  @override
+  String get panelLineCertSource => 'Certificado';
+
+  @override
+  String get panelLineCertAuto => 'Obtener automáticamente';
+
+  @override
+  String get panelLineCertFiles => 'Archivos del servidor';
+
+  @override
+  String get panelLineCertAutoHelp =>
+      'Al guardar, el panel comprueba que el dominio apunta a este servidor y luego obtiene un certificado de Let\'s Encrypt por el puerto 80, lo que tarda unos treinta segundos, y lo renueva antes de que caduque. Si tu proveedor de nube tiene un grupo de seguridad, permite ahí TCP 80. Elegir esta opción supone aceptar el Acuerdo de Suscriptor de Let\'s Encrypt.';
 
   @override
   String get panelLineHysteria2DomainHelp =>

@@ -540,6 +540,107 @@ void main() {
     expect((panels.bodies['createLine']! as Map<String, Object?>)['host'], '');
   });
 
+  testWidgets('a panel that gets certificates itself drafts a Naive line '
+      'that needs no files, and a certificate it could not get for where '
+      'the domain points marks the domain', (tester) async {
+    panels
+      ..engine = const PanelEngine(
+        running: true,
+        naive: PanelProcess(binaryFound: true),
+      )
+      ..draftLine = (protocol, region) => PanelLineInput(
+        name: protocol,
+        protocol: protocol,
+        port: 8443,
+        naive: const PanelNaive(autoCert: true),
+      );
+    await pumpServer(tester);
+    final l = currentAppLocalizations;
+
+    await startLine(tester, 'NaiveProxy');
+    await type(tester, l.domain, 'naive.example.com');
+    await reveal(tester, row(l.panelLineCertSource));
+    expect(
+      find.descendant(
+        of: row(l.panelLineCertSource),
+        matching: find.text(l.panelLineCertAuto),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(l.panelLineCertAutoHelp), findsOneWidget);
+    expect(row(l.panelLineCertFile), findsNothing);
+
+    panels.nextChangeFailure = const PanelException(
+      status: 409,
+      code: 'certificate',
+      field: 'elsewhere',
+      message: 'naive.example.com points at 192.0.2.9',
+    );
+    await save(tester, l.create);
+    expect(formError(tester), l.panelCertElsewhere);
+    expect(invalid(tester, l.domain), isTrue);
+
+    await save(tester, l.create);
+    expect(find.byType(FormPage), findsNothing);
+    expect((panels.bodies['createLine']! as Map<String, Object?>)['naive'], {
+      'domain': 'naive.example.com',
+      'certFile': '',
+      'keyFile': '',
+      'cover': '',
+      'autoCert': true,
+    });
+  });
+
+  testWidgets('a line whose certificate the panel keeps stays that way when '
+      'edited, and switching to files asks for them', (tester) async {
+    panels.lines = const [
+      _reality,
+      PanelLine(
+        id: 2,
+        name: 'Tokyo Hysteria2',
+        protocol: PanelProtocols.hysteria2,
+        port: 443,
+        hysteria2: PanelHysteria2(
+          domain: 'hy.example.com',
+          certFile: '/var/lib/mintyx/certs/hy.example.com/fullchain.pem',
+          keyFile: '/var/lib/mintyx/certs/hy.example.com/privkey.pem',
+          autoCert: true,
+        ),
+      ),
+    ];
+    await pumpServer(tester);
+    final l = currentAppLocalizations;
+
+    await tester.tap(find.text('Tokyo Hysteria2'));
+    await tester.pumpAndSettle();
+    await type(tester, l.name, 'Tokyo UDP');
+    await save(tester, l.save);
+    final body = panels.bodies['updateLine 2']! as Map<String, Object?>;
+    expect(body['name'], 'Tokyo UDP');
+    expect((body['hysteria2']! as Map<String, Object?>)['autoCert'], isTrue);
+
+    await tester.tap(find.text('Tokyo UDP'));
+    await tester.pumpAndSettle();
+    await choose(tester, l.panelLineCertSource, l.panelLineCertFiles);
+    await type(tester, l.panelLineCertFile, '');
+    await save(tester, l.save);
+    expect(formError(tester), l.emptyTip(l.panelLineCertFile));
+
+    await type(tester, l.panelLineCertFile, '/etc/ssl/hy/fullchain.pem');
+    await type(tester, l.panelLineKeyFile, '/etc/ssl/hy/privkey.pem');
+    await save(tester, l.save);
+    expect(
+      (panels.bodies['updateLine 2']! as Map<String, Object?>)['hysteria2'],
+      {
+        'domain': 'hy.example.com',
+        'certFile': '/etc/ssl/hy/fullchain.pem',
+        'keyFile': '/etc/ssl/hy/privkey.pem',
+        'obfsPassword': '',
+        'autoCert': false,
+      },
+    );
+  });
+
   testWidgets('a Naive cover site behind a CDN is announced once saved', (
     tester,
   ) async {

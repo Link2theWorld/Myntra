@@ -5354,6 +5354,39 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce serveur n’a pas le Caddy dont les lignes Naive ont besoin. Relancez l’outil de déploiement pour l’installer.';
 
   @override
+  String get panelCertNoAddress =>
+      'Ce domaine n’a pas encore d’enregistrement DNS. Faites-le pointer vers l’IP du serveur chez votre fournisseur de domaine, puis réessayez dans quelques minutes.';
+
+  @override
+  String get panelCertElsewhere =>
+      'Ce domaine ne pointe pas vers ce serveur. Vérifiez son enregistrement DNS. Si un proxy CDN comme celui de Cloudflare est actif, désactivez-le pour ce nom.';
+
+  @override
+  String get panelCertPort80Busy =>
+      'Un autre programme occupe le port 80 du serveur, nécessaire pour obtenir le certificat. Arrêtez-le d’abord, par exemple un Nginx ou un Caddy que vous avez installé.';
+
+  @override
+  String get panelCertUnreachable =>
+      'Let\'s Encrypt n’a pas pu joindre le port 80 du serveur depuis l’extérieur. Le panneau l’a déjà ouvert dans ufw ou firewalld. Ouvrez aussi 80/tcp dans le groupe de sécurité de votre hébergeur cloud.';
+
+  @override
+  String get panelCertWrongAnswer =>
+      'Quand Let\'s Encrypt a interrogé le port 80 de ce domaine, ce n’est pas ce panneau qui a répondu. Vérifiez que le domaine ne pointe plus vers un autre serveur et qu’il n’est pas derrière un CDN.';
+
+  @override
+  String get panelCertRateLimited =>
+      'Trop de demandes. Let\'s Encrypt ne délivre plus de certificat pour ce domaine pour le moment. Réessayez plus tard, en général au bout d’une heure.';
+
+  @override
+  String get panelCertCaUnreachable =>
+      'Le serveur n’a pas pu joindre Let\'s Encrypt. Réessayez plus tard.';
+
+  @override
+  String panelCertCaRefused(String message) {
+    return 'Let\'s Encrypt n’a pas délivré de certificat pour ce domaine ($message)';
+  }
+
+  @override
   String panelInvalid(String message) {
     return 'Quelque chose ne va pas dans le formulaire ($message)';
   }
@@ -5777,6 +5810,19 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get panelLineCertHelp =>
       'Indiquez les chemins complets, sur le serveur, du fichier de certificat (fullchain) et du fichier de clé privée qui va avec.';
+
+  @override
+  String get panelLineCertSource => 'Certificat';
+
+  @override
+  String get panelLineCertAuto => 'Obtenir automatiquement';
+
+  @override
+  String get panelLineCertFiles => 'Fichiers sur le serveur';
+
+  @override
+  String get panelLineCertAutoHelp =>
+      'À l’enregistrement, le panneau vérifie que le domaine pointe vers ce serveur, puis obtient un certificat auprès de Let\'s Encrypt par le port 80 (environ une demi-minute) et le renouvelle avant son expiration. Si votre hébergeur cloud a un groupe de sécurité, autorisez-y le TCP 80. Choisir cette option vaut acceptation du contrat d’abonné de Let\'s Encrypt.';
 
   @override
   String get panelLineHysteria2DomainHelp =>

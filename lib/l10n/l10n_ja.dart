@@ -4958,6 +4958,39 @@ class AppLocalizationsJa extends AppLocalizations {
       'このサーバーには Naive ラインに必要な Caddy がありません。デプロイツールをもう一度実行するとインストールされます。';
 
   @override
+  String get panelCertNoAddress =>
+      'このドメインにはまだ DNS レコードがありません。ドメイン事業者でサーバーの IP を指すように設定し、数分待ってからもう一度お試しください。';
+
+  @override
+  String get panelCertElsewhere =>
+      'このドメインはこのサーバーを指していません。DNS レコードを確認してください。Cloudflare などの CDN プロキシが有効なら、このドメインではオフにしてください。';
+
+  @override
+  String get panelCertPort80Busy =>
+      'サーバーのポート 80 を別のプログラムが使っています。証明書の申請にはこのポートが必要です。先に、自分で入れた Nginx や Caddy などを停止してください。';
+
+  @override
+  String get panelCertUnreachable =>
+      'Let\'s Encrypt が外部からサーバーのポート 80 に接続できませんでした。パネルは ufw / firewalld で許可済みです。クラウド事業者のセキュリティグループでも 80/tcp を許可してください。';
+
+  @override
+  String get panelCertWrongAnswer =>
+      'Let\'s Encrypt がこのドメインのポート 80 にアクセスしたところ、このパネル以外が応答しました。ドメインがまだ別のサーバーを指していないか、CDN の後ろにないか確認してください。';
+
+  @override
+  String get panelCertRateLimited =>
+      '申請が多すぎるため、Let\'s Encrypt はしばらくこのドメインに証明書を発行しません。時間をおいて（通常は 1 時間ほど）もう一度お試しください。';
+
+  @override
+  String get panelCertCaUnreachable =>
+      'サーバーから Let\'s Encrypt に接続できませんでした。しばらくしてからもう一度お試しください。';
+
+  @override
+  String panelCertCaRefused(String message) {
+    return 'Let\'s Encrypt はこのドメインに証明書を発行しませんでした（$message）';
+  }
+
+  @override
   String panelInvalid(String message) {
     return '入力内容に誤りがあります（$message）';
   }
@@ -5362,6 +5395,19 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get panelLineCertHelp =>
       'サーバー上の証明書ファイル（fullchain）と、対になる秘密鍵ファイルのフルパスを入力してください。';
+
+  @override
+  String get panelLineCertSource => '証明書';
+
+  @override
+  String get panelLineCertAuto => '自動で取得';
+
+  @override
+  String get panelLineCertFiles => 'サーバー上のファイル';
+
+  @override
+  String get panelLineCertAutoHelp =>
+      '保存すると、パネルはドメインがこのサーバーを指していることを確かめてから、ポート 80 で Let\'s Encrypt に証明書を申請します。30 秒ほどかかり、期限が切れる前に自動で更新します。クラウド事業者にセキュリティグループがある場合は、そこで TCP 80 を許可してください。これを選ぶと Let\'s Encrypt の加入者契約に同意したことになります。';
 
   @override
   String get panelLineHysteria2DomainHelp =>

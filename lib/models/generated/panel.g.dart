@@ -195,6 +195,7 @@ _PanelHysteria2 _$PanelHysteria2FromJson(Map<String, dynamic> json) =>
       certFile: json['certFile'] as String? ?? '',
       keyFile: json['keyFile'] as String? ?? '',
       obfsPassword: json['obfsPassword'] as String? ?? '',
+      autoCert: json['autoCert'] as bool?,
     );
 
 Map<String, dynamic> _$PanelHysteria2ToJson(_PanelHysteria2 instance) =>
@@ -203,6 +204,7 @@ Map<String, dynamic> _$PanelHysteria2ToJson(_PanelHysteria2 instance) =>
       'certFile': instance.certFile,
       'keyFile': instance.keyFile,
       'obfsPassword': instance.obfsPassword,
+      'autoCert': ?instance.autoCert,
     };
 
 _PanelNaive _$PanelNaiveFromJson(Map<String, dynamic> json) => _PanelNaive(
@@ -210,6 +212,7 @@ _PanelNaive _$PanelNaiveFromJson(Map<String, dynamic> json) => _PanelNaive(
   certFile: json['certFile'] as String? ?? '',
   keyFile: json['keyFile'] as String? ?? '',
   cover: json['cover'] as String? ?? '',
+  autoCert: json['autoCert'] as bool?,
   frontLineId: (json['frontLineId'] as num?)?.toInt(),
 );
 
@@ -219,6 +222,7 @@ Map<String, dynamic> _$PanelNaiveToJson(_PanelNaive instance) =>
       'certFile': instance.certFile,
       'keyFile': instance.keyFile,
       'cover': instance.cover,
+      'autoCert': ?instance.autoCert,
       'frontLineId': ?instance.frontLineId,
     };
 

@@ -2080,7 +2080,7 @@ as String,
 /// @nodoc
 mixin _$PanelHysteria2 {
 
- String get domain; String get certFile; String get keyFile; String get obfsPassword;
+ String get domain; String get certFile; String get keyFile; String get obfsPassword;@JsonKey(includeIfNull: false) bool? get autoCert;
 /// Create a copy of PanelHysteria2
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2094,20 +2094,20 @@ $PanelHysteria2CopyWith<PanelHysteria2> get copyWith => _$PanelHysteria2CopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as PanelHysteria2;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PanelHysteria2&&(identical(other.domain, _this.domain) || other.domain == _this.domain)&&(identical(other.certFile, _this.certFile) || other.certFile == _this.certFile)&&(identical(other.keyFile, _this.keyFile) || other.keyFile == _this.keyFile)&&(identical(other.obfsPassword, _this.obfsPassword) || other.obfsPassword == _this.obfsPassword));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PanelHysteria2&&(identical(other.domain, _this.domain) || other.domain == _this.domain)&&(identical(other.certFile, _this.certFile) || other.certFile == _this.certFile)&&(identical(other.keyFile, _this.keyFile) || other.keyFile == _this.keyFile)&&(identical(other.obfsPassword, _this.obfsPassword) || other.obfsPassword == _this.obfsPassword)&&(identical(other.autoCert, _this.autoCert) || other.autoCert == _this.autoCert));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PanelHysteria2;
-  return Object.hash(runtimeType,_this.domain,_this.certFile,_this.keyFile,_this.obfsPassword);
+  return Object.hash(runtimeType,_this.domain,_this.certFile,_this.keyFile,_this.obfsPassword,_this.autoCert);
 }
 
 @override
 String toString() {
   final _this = this as PanelHysteria2;
-  return 'PanelHysteria2(domain: ${_this.domain}, certFile: ${_this.certFile}, keyFile: ${_this.keyFile}, obfsPassword: ${_this.obfsPassword})';
+  return 'PanelHysteria2(domain: ${_this.domain}, certFile: ${_this.certFile}, keyFile: ${_this.keyFile}, obfsPassword: ${_this.obfsPassword}, autoCert: ${_this.autoCert})';
 }
 
 
@@ -2118,7 +2118,7 @@ abstract mixin class $PanelHysteria2CopyWith<$Res>  {
   factory $PanelHysteria2CopyWith(PanelHysteria2 value, $Res Function(PanelHysteria2) _then) = _$PanelHysteria2CopyWithImpl;
 @useResult
 $Res call({
- String domain, String certFile, String keyFile, String obfsPassword
+ String domain, String certFile, String keyFile, String obfsPassword,@JsonKey(includeIfNull: false) bool? autoCert
 });
 
 
@@ -2135,13 +2135,14 @@ class _$PanelHysteria2CopyWithImpl<$Res>
 
 /// Create a copy of PanelHysteria2
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? domain = null,Object? certFile = null,Object? keyFile = null,Object? obfsPassword = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? domain = null,Object? certFile = null,Object? keyFile = null,Object? obfsPassword = null,Object? autoCert = freezed,}) {
   return _then(PanelHysteria2(
 domain: null == domain ? _self.domain : domain // ignore: cast_nullable_to_non_nullable
 as String,certFile: null == certFile ? _self.certFile : certFile // ignore: cast_nullable_to_non_nullable
 as String,keyFile: null == keyFile ? _self.keyFile : keyFile // ignore: cast_nullable_to_non_nullable
 as String,obfsPassword: null == obfsPassword ? _self.obfsPassword : obfsPassword // ignore: cast_nullable_to_non_nullable
-as String,
+as String,autoCert: freezed == autoCert ? _self.autoCert : autoCert // ignore: cast_nullable_to_non_nullable
+as bool?,
   ));
 }
 
@@ -2226,10 +2227,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String domain,  String certFile,  String keyFile,  String obfsPassword)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String domain,  String certFile,  String keyFile,  String obfsPassword, @JsonKey(includeIfNull: false)  bool? autoCert)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PanelHysteria2() when $default != null:
-return $default(_that.domain,_that.certFile,_that.keyFile,_that.obfsPassword);case _:
+return $default(_that.domain,_that.certFile,_that.keyFile,_that.obfsPassword,_that.autoCert);case _:
   return orElse();
 
 }
@@ -2247,10 +2248,10 @@ return $default(_that.domain,_that.certFile,_that.keyFile,_that.obfsPassword);ca
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String domain,  String certFile,  String keyFile,  String obfsPassword)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String domain,  String certFile,  String keyFile,  String obfsPassword, @JsonKey(includeIfNull: false)  bool? autoCert)  $default,) {final _that = this;
 switch (_that) {
 case _PanelHysteria2():
-return $default(_that.domain,_that.certFile,_that.keyFile,_that.obfsPassword);case _:
+return $default(_that.domain,_that.certFile,_that.keyFile,_that.obfsPassword,_that.autoCert);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2267,10 +2268,10 @@ return $default(_that.domain,_that.certFile,_that.keyFile,_that.obfsPassword);ca
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String domain,  String certFile,  String keyFile,  String obfsPassword)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String domain,  String certFile,  String keyFile,  String obfsPassword, @JsonKey(includeIfNull: false)  bool? autoCert)?  $default,) {final _that = this;
 switch (_that) {
 case _PanelHysteria2() when $default != null:
-return $default(_that.domain,_that.certFile,_that.keyFile,_that.obfsPassword);case _:
+return $default(_that.domain,_that.certFile,_that.keyFile,_that.obfsPassword,_that.autoCert);case _:
   return null;
 
 }
@@ -2282,13 +2283,14 @@ return $default(_that.domain,_that.certFile,_that.keyFile,_that.obfsPassword);ca
 @JsonSerializable()
 
 class _PanelHysteria2 implements PanelHysteria2 {
-  const _PanelHysteria2({this.domain = '', this.certFile = '', this.keyFile = '', this.obfsPassword = ''});
+  const _PanelHysteria2({this.domain = '', this.certFile = '', this.keyFile = '', this.obfsPassword = '', @JsonKey(includeIfNull: false) this.autoCert});
   factory _PanelHysteria2.fromJson(Map<String, dynamic> json) => _$PanelHysteria2FromJson(json);
 
 @override@JsonKey() final  String domain;
 @override@JsonKey() final  String certFile;
 @override@JsonKey() final  String keyFile;
 @override@JsonKey() final  String obfsPassword;
+@override@JsonKey(includeIfNull: false) final  bool? autoCert;
 
 /// Create a copy of PanelHysteria2
 /// with the given fields replaced by the non-null parameter values.
@@ -2303,18 +2305,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PanelHysteria2&&(identical(other.domain, domain) || other.domain == domain)&&(identical(other.certFile, certFile) || other.certFile == certFile)&&(identical(other.keyFile, keyFile) || other.keyFile == keyFile)&&(identical(other.obfsPassword, obfsPassword) || other.obfsPassword == obfsPassword));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PanelHysteria2&&(identical(other.domain, domain) || other.domain == domain)&&(identical(other.certFile, certFile) || other.certFile == certFile)&&(identical(other.keyFile, keyFile) || other.keyFile == keyFile)&&(identical(other.obfsPassword, obfsPassword) || other.obfsPassword == obfsPassword)&&(identical(other.autoCert, autoCert) || other.autoCert == autoCert));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,domain,certFile,keyFile,obfsPassword);
+    return Object.hash(runtimeType,domain,certFile,keyFile,obfsPassword,autoCert);
 }
 
 @override
 String toString() {
-    return 'PanelHysteria2(domain: $domain, certFile: $certFile, keyFile: $keyFile, obfsPassword: $obfsPassword)';
+    return 'PanelHysteria2(domain: $domain, certFile: $certFile, keyFile: $keyFile, obfsPassword: $obfsPassword, autoCert: $autoCert)';
 }
 
 
@@ -2325,7 +2327,7 @@ abstract mixin class _$PanelHysteria2CopyWith<$Res> implements $PanelHysteria2Co
   factory _$PanelHysteria2CopyWith(_PanelHysteria2 value, $Res Function(_PanelHysteria2) _then) = __$PanelHysteria2CopyWithImpl;
 @override @useResult
 $Res call({
- String domain, String certFile, String keyFile, String obfsPassword
+ String domain, String certFile, String keyFile, String obfsPassword,@JsonKey(includeIfNull: false) bool? autoCert
 });
 
 
@@ -2342,13 +2344,14 @@ class __$PanelHysteria2CopyWithImpl<$Res>
 
 /// Create a copy of PanelHysteria2
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? domain = null,Object? certFile = null,Object? keyFile = null,Object? obfsPassword = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? domain = null,Object? certFile = null,Object? keyFile = null,Object? obfsPassword = null,Object? autoCert = freezed,}) {
   return _then(_PanelHysteria2(
 domain: null == domain ? _self.domain : domain // ignore: cast_nullable_to_non_nullable
 as String,certFile: null == certFile ? _self.certFile : certFile // ignore: cast_nullable_to_non_nullable
 as String,keyFile: null == keyFile ? _self.keyFile : keyFile // ignore: cast_nullable_to_non_nullable
 as String,obfsPassword: null == obfsPassword ? _self.obfsPassword : obfsPassword // ignore: cast_nullable_to_non_nullable
-as String,
+as String,autoCert: freezed == autoCert ? _self.autoCert : autoCert // ignore: cast_nullable_to_non_nullable
+as bool?,
   ));
 }
 
@@ -2359,7 +2362,7 @@ as String,
 /// @nodoc
 mixin _$PanelNaive {
 
- String get domain; String get certFile; String get keyFile; String get cover;@JsonKey(includeIfNull: false) int? get frontLineId;
+ String get domain; String get certFile; String get keyFile; String get cover;@JsonKey(includeIfNull: false) bool? get autoCert;@JsonKey(includeIfNull: false) int? get frontLineId;
 /// Create a copy of PanelNaive
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2373,20 +2376,20 @@ $PanelNaiveCopyWith<PanelNaive> get copyWith => _$PanelNaiveCopyWithImpl<PanelNa
 @override
 bool operator ==(Object other) {
   final _this = this as PanelNaive;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PanelNaive&&(identical(other.domain, _this.domain) || other.domain == _this.domain)&&(identical(other.certFile, _this.certFile) || other.certFile == _this.certFile)&&(identical(other.keyFile, _this.keyFile) || other.keyFile == _this.keyFile)&&(identical(other.cover, _this.cover) || other.cover == _this.cover)&&(identical(other.frontLineId, _this.frontLineId) || other.frontLineId == _this.frontLineId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PanelNaive&&(identical(other.domain, _this.domain) || other.domain == _this.domain)&&(identical(other.certFile, _this.certFile) || other.certFile == _this.certFile)&&(identical(other.keyFile, _this.keyFile) || other.keyFile == _this.keyFile)&&(identical(other.cover, _this.cover) || other.cover == _this.cover)&&(identical(other.autoCert, _this.autoCert) || other.autoCert == _this.autoCert)&&(identical(other.frontLineId, _this.frontLineId) || other.frontLineId == _this.frontLineId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PanelNaive;
-  return Object.hash(runtimeType,_this.domain,_this.certFile,_this.keyFile,_this.cover,_this.frontLineId);
+  return Object.hash(runtimeType,_this.domain,_this.certFile,_this.keyFile,_this.cover,_this.autoCert,_this.frontLineId);
 }
 
 @override
 String toString() {
   final _this = this as PanelNaive;
-  return 'PanelNaive(domain: ${_this.domain}, certFile: ${_this.certFile}, keyFile: ${_this.keyFile}, cover: ${_this.cover}, frontLineId: ${_this.frontLineId})';
+  return 'PanelNaive(domain: ${_this.domain}, certFile: ${_this.certFile}, keyFile: ${_this.keyFile}, cover: ${_this.cover}, autoCert: ${_this.autoCert}, frontLineId: ${_this.frontLineId})';
 }
 
 
@@ -2397,7 +2400,7 @@ abstract mixin class $PanelNaiveCopyWith<$Res>  {
   factory $PanelNaiveCopyWith(PanelNaive value, $Res Function(PanelNaive) _then) = _$PanelNaiveCopyWithImpl;
 @useResult
 $Res call({
- String domain, String certFile, String keyFile, String cover,@JsonKey(includeIfNull: false) int? frontLineId
+ String domain, String certFile, String keyFile, String cover,@JsonKey(includeIfNull: false) bool? autoCert,@JsonKey(includeIfNull: false) int? frontLineId
 });
 
 
@@ -2414,13 +2417,14 @@ class _$PanelNaiveCopyWithImpl<$Res>
 
 /// Create a copy of PanelNaive
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? domain = null,Object? certFile = null,Object? keyFile = null,Object? cover = null,Object? frontLineId = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? domain = null,Object? certFile = null,Object? keyFile = null,Object? cover = null,Object? autoCert = freezed,Object? frontLineId = freezed,}) {
   return _then(PanelNaive(
 domain: null == domain ? _self.domain : domain // ignore: cast_nullable_to_non_nullable
 as String,certFile: null == certFile ? _self.certFile : certFile // ignore: cast_nullable_to_non_nullable
 as String,keyFile: null == keyFile ? _self.keyFile : keyFile // ignore: cast_nullable_to_non_nullable
 as String,cover: null == cover ? _self.cover : cover // ignore: cast_nullable_to_non_nullable
-as String,frontLineId: freezed == frontLineId ? _self.frontLineId : frontLineId // ignore: cast_nullable_to_non_nullable
+as String,autoCert: freezed == autoCert ? _self.autoCert : autoCert // ignore: cast_nullable_to_non_nullable
+as bool?,frontLineId: freezed == frontLineId ? _self.frontLineId : frontLineId // ignore: cast_nullable_to_non_nullable
 as int?,
   ));
 }
@@ -2506,10 +2510,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String domain,  String certFile,  String keyFile,  String cover, @JsonKey(includeIfNull: false)  int? frontLineId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String domain,  String certFile,  String keyFile,  String cover, @JsonKey(includeIfNull: false)  bool? autoCert, @JsonKey(includeIfNull: false)  int? frontLineId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PanelNaive() when $default != null:
-return $default(_that.domain,_that.certFile,_that.keyFile,_that.cover,_that.frontLineId);case _:
+return $default(_that.domain,_that.certFile,_that.keyFile,_that.cover,_that.autoCert,_that.frontLineId);case _:
   return orElse();
 
 }
@@ -2527,10 +2531,10 @@ return $default(_that.domain,_that.certFile,_that.keyFile,_that.cover,_that.fron
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String domain,  String certFile,  String keyFile,  String cover, @JsonKey(includeIfNull: false)  int? frontLineId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String domain,  String certFile,  String keyFile,  String cover, @JsonKey(includeIfNull: false)  bool? autoCert, @JsonKey(includeIfNull: false)  int? frontLineId)  $default,) {final _that = this;
 switch (_that) {
 case _PanelNaive():
-return $default(_that.domain,_that.certFile,_that.keyFile,_that.cover,_that.frontLineId);case _:
+return $default(_that.domain,_that.certFile,_that.keyFile,_that.cover,_that.autoCert,_that.frontLineId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2547,10 +2551,10 @@ return $default(_that.domain,_that.certFile,_that.keyFile,_that.cover,_that.fron
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String domain,  String certFile,  String keyFile,  String cover, @JsonKey(includeIfNull: false)  int? frontLineId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String domain,  String certFile,  String keyFile,  String cover, @JsonKey(includeIfNull: false)  bool? autoCert, @JsonKey(includeIfNull: false)  int? frontLineId)?  $default,) {final _that = this;
 switch (_that) {
 case _PanelNaive() when $default != null:
-return $default(_that.domain,_that.certFile,_that.keyFile,_that.cover,_that.frontLineId);case _:
+return $default(_that.domain,_that.certFile,_that.keyFile,_that.cover,_that.autoCert,_that.frontLineId);case _:
   return null;
 
 }
@@ -2562,13 +2566,14 @@ return $default(_that.domain,_that.certFile,_that.keyFile,_that.cover,_that.fron
 @JsonSerializable()
 
 class _PanelNaive implements PanelNaive {
-  const _PanelNaive({this.domain = '', this.certFile = '', this.keyFile = '', this.cover = '', @JsonKey(includeIfNull: false) this.frontLineId});
+  const _PanelNaive({this.domain = '', this.certFile = '', this.keyFile = '', this.cover = '', @JsonKey(includeIfNull: false) this.autoCert, @JsonKey(includeIfNull: false) this.frontLineId});
   factory _PanelNaive.fromJson(Map<String, dynamic> json) => _$PanelNaiveFromJson(json);
 
 @override@JsonKey() final  String domain;
 @override@JsonKey() final  String certFile;
 @override@JsonKey() final  String keyFile;
 @override@JsonKey() final  String cover;
+@override@JsonKey(includeIfNull: false) final  bool? autoCert;
 @override@JsonKey(includeIfNull: false) final  int? frontLineId;
 
 /// Create a copy of PanelNaive
@@ -2584,18 +2589,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PanelNaive&&(identical(other.domain, domain) || other.domain == domain)&&(identical(other.certFile, certFile) || other.certFile == certFile)&&(identical(other.keyFile, keyFile) || other.keyFile == keyFile)&&(identical(other.cover, cover) || other.cover == cover)&&(identical(other.frontLineId, frontLineId) || other.frontLineId == frontLineId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PanelNaive&&(identical(other.domain, domain) || other.domain == domain)&&(identical(other.certFile, certFile) || other.certFile == certFile)&&(identical(other.keyFile, keyFile) || other.keyFile == keyFile)&&(identical(other.cover, cover) || other.cover == cover)&&(identical(other.autoCert, autoCert) || other.autoCert == autoCert)&&(identical(other.frontLineId, frontLineId) || other.frontLineId == frontLineId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,domain,certFile,keyFile,cover,frontLineId);
+    return Object.hash(runtimeType,domain,certFile,keyFile,cover,autoCert,frontLineId);
 }
 
 @override
 String toString() {
-    return 'PanelNaive(domain: $domain, certFile: $certFile, keyFile: $keyFile, cover: $cover, frontLineId: $frontLineId)';
+    return 'PanelNaive(domain: $domain, certFile: $certFile, keyFile: $keyFile, cover: $cover, autoCert: $autoCert, frontLineId: $frontLineId)';
 }
 
 
@@ -2606,7 +2611,7 @@ abstract mixin class _$PanelNaiveCopyWith<$Res> implements $PanelNaiveCopyWith<$
   factory _$PanelNaiveCopyWith(_PanelNaive value, $Res Function(_PanelNaive) _then) = __$PanelNaiveCopyWithImpl;
 @override @useResult
 $Res call({
- String domain, String certFile, String keyFile, String cover,@JsonKey(includeIfNull: false) int? frontLineId
+ String domain, String certFile, String keyFile, String cover,@JsonKey(includeIfNull: false) bool? autoCert,@JsonKey(includeIfNull: false) int? frontLineId
 });
 
 
@@ -2623,13 +2628,14 @@ class __$PanelNaiveCopyWithImpl<$Res>
 
 /// Create a copy of PanelNaive
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? domain = null,Object? certFile = null,Object? keyFile = null,Object? cover = null,Object? frontLineId = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? domain = null,Object? certFile = null,Object? keyFile = null,Object? cover = null,Object? autoCert = freezed,Object? frontLineId = freezed,}) {
   return _then(_PanelNaive(
 domain: null == domain ? _self.domain : domain // ignore: cast_nullable_to_non_nullable
 as String,certFile: null == certFile ? _self.certFile : certFile // ignore: cast_nullable_to_non_nullable
 as String,keyFile: null == keyFile ? _self.keyFile : keyFile // ignore: cast_nullable_to_non_nullable
 as String,cover: null == cover ? _self.cover : cover // ignore: cast_nullable_to_non_nullable
-as String,frontLineId: freezed == frontLineId ? _self.frontLineId : frontLineId // ignore: cast_nullable_to_non_nullable
+as String,autoCert: freezed == autoCert ? _self.autoCert : autoCert // ignore: cast_nullable_to_non_nullable
+as bool?,frontLineId: freezed == frontLineId ? _self.frontLineId : frontLineId // ignore: cast_nullable_to_non_nullable
 as int?,
   ));
 }

@@ -5294,6 +5294,39 @@ class AppLocalizationsEn extends AppLocalizations {
       'This server does not have the Caddy that Naive lines need. Run the deployer again to install it.';
 
   @override
+  String get panelCertNoAddress =>
+      'The domain has no DNS record yet. Point it at the server\'s IP with your domain provider and try again in a few minutes.';
+
+  @override
+  String get panelCertElsewhere =>
+      'The domain does not point at this server. Check its DNS record; if a CDN proxy such as Cloudflare\'s is on, turn it off for this name.';
+
+  @override
+  String get panelCertPort80Busy =>
+      'Another program on the server holds port 80, which getting a certificate needs. Stop it first, such as an Nginx or Caddy you installed.';
+
+  @override
+  String get panelCertUnreachable =>
+      'Let\'s Encrypt could not reach port 80 of the server from outside. The panel let it in through ufw or firewalld; open 80/tcp in your cloud provider\'s security group as well.';
+
+  @override
+  String get panelCertWrongAnswer =>
+      'When Let\'s Encrypt asked port 80 for this domain, something other than this panel answered. Check whether the domain still points at another server or sits behind a CDN.';
+
+  @override
+  String get panelCertRateLimited =>
+      'Too many requests: Let\'s Encrypt will not issue for this domain for now. Try again later, usually after an hour.';
+
+  @override
+  String get panelCertCaUnreachable =>
+      'The server could not reach Let\'s Encrypt. Try again later.';
+
+  @override
+  String panelCertCaRefused(String message) {
+    return 'Let\'s Encrypt did not issue a certificate for this domain ($message)';
+  }
+
+  @override
   String panelInvalid(String message) {
     return 'Something in the form isn\'t right ($message)';
   }
@@ -5716,6 +5749,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get panelLineCertHelp =>
       'Give the full paths on the server to the certificate (fullchain) file and its matching private key file.';
+
+  @override
+  String get panelLineCertSource => 'Certificate';
+
+  @override
+  String get panelLineCertAuto => 'Get automatically';
+
+  @override
+  String get panelLineCertFiles => 'Files on the server';
+
+  @override
+  String get panelLineCertAutoHelp =>
+      'On save the panel checks that the domain points at this server, then gets a certificate from Let\'s Encrypt over port 80, which takes about half a minute, and renews it before it expires. If your cloud provider has a security group, allow TCP 80 there. Choosing this means you accept the Let\'s Encrypt Subscriber Agreement.';
 
   @override
   String get panelLineHysteria2DomainHelp =>
