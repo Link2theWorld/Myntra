@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.1.1 (2026-12-10)
+
+**Bug Fixes**
+
+- **panel** Naive and Hysteria2 lines on Mintyx v0.8.0 or later can have the panel get and renew their certificate, and editing such a line no longer turns that off (3beecd2)
+
 ## v2.1.0 (2026-12-10)
 
 **Features**

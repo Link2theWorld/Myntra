@@ -2,6 +2,24 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "2.1.1",
+      "tag": "v2.1.1",
+      "date": "2026-12-10",
+      "prerelease": false,
+      "groups": [
+        {
+          "type": "fix",
+          "entries": [
+            {
+              "id": "3beecd2",
+              "scope": "panel",
+              "text": "Naive and Hysteria2 lines on Mintyx v0.8.0 or later can have the panel get and renew their certificate, and editing such a line no longer turns that off"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "2.1.0",
       "tag": "v2.1.0",
       "date": "2026-12-10",
