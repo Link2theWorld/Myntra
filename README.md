@@ -75,11 +75,11 @@ the same domain to carry UDP. Then open the **Myntra** visitor under **Visitors*
   the TCP port the deployer's page names there too.
 - **Printers, NAS or screen casting stopped working.** The LAN is blocked by default; add those devices to the LAN
   allowlist in Settings › General, as [Features](#features) explains.
-- **Chinese websites will not open in Global mode.** Servers deployed with Mintyx block traffic to mainland China by
-  default. To reach Chinese websites through the server without revealing your real IP, open that server's
-  **Manage › Panel settings** and turn off **Block traffic to mainland China** under **Traffic rules**; if traffic
-  passes through a relay, turn it off on every Mintyx server along the way. **China direct** opens them too, but those
-  sites then see your real IP, including when an AI agent on this computer visits them.
+- **Chinese websites will not open in Global mode.** The server has **Block traffic to mainland China** on, as servers
+  deployed with earlier versions of Mintyx do by default. To reach Chinese websites through the server without
+  revealing your real IP, open that server's **Manage › Panel settings** and turn it off under **Traffic rules**; if
+  traffic passes through a relay, turn it off on every Mintyx server along the way. **China direct** opens them too,
+  but those sites then see your real IP, including when an AI agent on this computer visits them.
 - **A server reads Needs pairing again.** Open the deployer, connect to that server, leave the client on Myntra and
   click **Deploy**. An already deployed panel keeps its accounts and lines; it is only paired with Myntra again.
 
@@ -109,8 +109,8 @@ the same domain to carry UDP. Then open the **Myntra** visitor under **Visitors*
 - **Two routing modes behind one switch.** Global (the default) sends everything to the server; China direct lets
   mainland-China destinations, and the overseas Tencent servers WeChat uses abroad, go straight out and sends the rest
   to the server. If Chinese websites will not open in Global mode, your server is probably blocking them (many servers
-  block `geosite:cn`, Mintyx's included); turn that block off on the server, as [Troubleshooting](#troubleshooting)
-  shows. Use Global on a computer that runs AI agents.
+  block `geosite:cn`, as servers from earlier versions of Mintyx do by default); turn that block off on the server, as
+  [Troubleshooting](#troubleshooting) shows. Use Global on a computer that runs AI agents.
 - **As few buttons as possible.** One status card with a connect button, one routing switch and a server list. Add a
   server by pasting a share link.
 - **Your own servers, managed in Myntra.** Servers deployed and paired with [Mintyx](https://github.com/Link2theWorld/mintyx)
