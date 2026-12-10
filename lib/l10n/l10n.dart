@@ -8970,6 +8970,54 @@ abstract class AppLocalizations {
   /// **'This server does not have the Caddy that Naive lines need. Run the deployer again to install it.'**
   String get panelNoCaddy;
 
+  /// No description provided for @panelCertNoAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'The domain has no DNS record yet. Point it at the server\'s IP with your domain provider and try again in a few minutes.'**
+  String get panelCertNoAddress;
+
+  /// No description provided for @panelCertElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'The domain does not point at this server. Check its DNS record; if a CDN proxy such as Cloudflare\'s is on, turn it off for this name.'**
+  String get panelCertElsewhere;
+
+  /// No description provided for @panelCertPort80Busy.
+  ///
+  /// In en, this message translates to:
+  /// **'Another program on the server holds port 80, which getting a certificate needs. Stop it first, such as an Nginx or Caddy you installed.'**
+  String get panelCertPort80Busy;
+
+  /// No description provided for @panelCertUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s Encrypt could not reach port 80 of the server from outside. The panel let it in through ufw or firewalld; open 80/tcp in your cloud provider\'s security group as well.'**
+  String get panelCertUnreachable;
+
+  /// No description provided for @panelCertWrongAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'When Let\'s Encrypt asked port 80 for this domain, something other than this panel answered. Check whether the domain still points at another server or sits behind a CDN.'**
+  String get panelCertWrongAnswer;
+
+  /// No description provided for @panelCertRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests: Let\'s Encrypt will not issue for this domain for now. Try again later, usually after an hour.'**
+  String get panelCertRateLimited;
+
+  /// No description provided for @panelCertCaUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not reach Let\'s Encrypt. Try again later.'**
+  String get panelCertCaUnreachable;
+
+  /// No description provided for @panelCertCaRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Let\'s Encrypt did not issue a certificate for this domain ({message})'**
+  String panelCertCaRefused(String message);
+
   /// No description provided for @panelInvalid.
   ///
   /// In en, this message translates to:
@@ -9671,6 +9719,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Give the full paths on the server to the certificate (fullchain) file and its matching private key file.'**
   String get panelLineCertHelp;
+
+  /// No description provided for @panelLineCertSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate'**
+  String get panelLineCertSource;
+
+  /// No description provided for @panelLineCertAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Get automatically'**
+  String get panelLineCertAuto;
+
+  /// No description provided for @panelLineCertFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files on the server'**
+  String get panelLineCertFiles;
+
+  /// No description provided for @panelLineCertAutoHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'On save the panel checks that the domain points at this server, then gets a certificate from Let\'s Encrypt over port 80, which takes about half a minute, and renews it before it expires. If your cloud provider has a security group, allow TCP 80 there. Choosing this means you accept the Let\'s Encrypt Subscriber Agreement.'**
+  String get panelLineCertAutoHelp;
 
   /// No description provided for @panelLineHysteria2DomainHelp.
   ///

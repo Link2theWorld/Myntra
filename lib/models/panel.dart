@@ -156,6 +156,8 @@ abstract class PanelXhttp with _$PanelXhttp {
       _$PanelXhttpFromJson(json);
 }
 
+/// [autoCert] has the panel get and renew the certificate for [domain]; null
+/// from a panel that cannot, and then left out of a save.
 @freezed
 abstract class PanelHysteria2 with _$PanelHysteria2 {
   const factory PanelHysteria2({
@@ -163,13 +165,15 @@ abstract class PanelHysteria2 with _$PanelHysteria2 {
     @Default('') String certFile,
     @Default('') String keyFile,
     @Default('') String obfsPassword,
+    @JsonKey(includeIfNull: false) bool? autoCert,
   }) = _PanelHysteria2;
 
   factory PanelHysteria2.fromJson(Map<String, Object?> json) =>
       _$PanelHysteria2FromJson(json);
 }
 
-/// [frontLineId] is the REALITY line that hands this one its connections.
+/// [frontLineId] is the REALITY line that hands this one its connections;
+/// [autoCert] is as for [PanelHysteria2].
 @freezed
 abstract class PanelNaive with _$PanelNaive {
   const factory PanelNaive({
@@ -177,6 +181,7 @@ abstract class PanelNaive with _$PanelNaive {
     @Default('') String certFile,
     @Default('') String keyFile,
     @Default('') String cover,
+    @JsonKey(includeIfNull: false) bool? autoCert,
     @JsonKey(includeIfNull: false) int? frontLineId,
   }) = _PanelNaive;
 

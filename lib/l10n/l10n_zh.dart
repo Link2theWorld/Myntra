@@ -4894,6 +4894,37 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelNoCaddy => '这台服务器没有装 Naive 线路需要的 Caddy。重新运行一次部署程序就会装上。';
 
   @override
+  String get panelCertNoAddress => '这个域名还没有解析记录。先在域名服务商那里把它解析到服务器的 IP，等几分钟再试。';
+
+  @override
+  String get panelCertElsewhere =>
+      '这个域名没有解析到这台服务器。检查解析记录；开着 Cloudflare 一类的 CDN 代理时，先把这个域名的代理关掉。';
+
+  @override
+  String get panelCertPort80Busy =>
+      '服务器的 80 端口被别的程序占着，申请证书要用它。先停掉占着 80 端口的程序，比如自己装的 Nginx 或 Caddy。';
+
+  @override
+  String get panelCertUnreachable =>
+      'Let\'s Encrypt 从外面连不上服务器的 80 端口。面板已经在 ufw / firewalld 里放行了它，请到云服务商的控制台，在安全组（云防火墙）里也放行 80/tcp。';
+
+  @override
+  String get panelCertWrongAnswer =>
+      'Let\'s Encrypt 访问这个域名的 80 端口时，响应的不是这台面板。检查域名是不是还指向别的服务器，或者前面有 CDN。';
+
+  @override
+  String get panelCertRateLimited =>
+      '申请得太频繁，Let\'s Encrypt 暂时不给这个域名发证书了。过一段时间（通常一小时）再试。';
+
+  @override
+  String get panelCertCaUnreachable => '服务器连不上 Let\'s Encrypt，稍后再试。';
+
+  @override
+  String panelCertCaRefused(String message) {
+    return 'Let\'s Encrypt 没有给这个域名发证书（$message）';
+  }
+
+  @override
   String panelInvalid(String message) {
     return '填写的内容有误（$message）';
   }
@@ -5293,6 +5324,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelLineCertHelp => '填服务器上证书文件（fullchain）和配套私钥文件的完整路径。';
+
+  @override
+  String get panelLineCertSource => '证书';
+
+  @override
+  String get panelLineCertAuto => '自动申请';
+
+  @override
+  String get panelLineCertFiles => '服务器上的证书文件';
+
+  @override
+  String get panelLineCertAutoHelp =>
+      '保存时面板先确认域名解析到了这台服务器，再用 80 端口向 Let\'s Encrypt 申请证书，大约要半分钟，到期前自动续签。云服务商如果有安全组，要在那里放行 TCP 80。选这一项即表示同意 Let\'s Encrypt 的订户协议。';
 
   @override
   String get panelLineHysteria2DomainHelp => '域名是证书对应的域名，客户端用它校验服务器。';

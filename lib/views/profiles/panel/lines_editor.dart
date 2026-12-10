@@ -14,8 +14,8 @@ const _blockFields = {
     'privateKey',
   },
   'xhttp': {'domain', 'path', 'security', 'certFile', 'keyFile'},
-  'hysteria2': {'domain', 'certFile', 'keyFile', 'obfsPassword'},
-  'naive': {'domain', 'certFile', 'keyFile', 'cover'},
+  'hysteria2': {'domain', 'autoCert', 'certFile', 'keyFile', 'obfsPassword'},
+  'naive': {'domain', 'autoCert', 'certFile', 'keyFile', 'cover'},
   'forward': {'host', 'port', 'network', 'sources'},
 };
 
@@ -108,6 +108,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
   late final TextEditingController _forwardPort;
   late final TextEditingController _sources;
   late String _security;
+  late bool? _autoCert;
   late String _network;
   late bool _enabled;
   late bool _allowNoShortId;
@@ -188,6 +189,11 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
     );
     _sources = TextEditingController(text: forward.sources.join('\n'));
     _security = initial.xhttp?.security ?? 'tls';
+    _autoCert = switch (_protocol) {
+      PanelProtocols.hysteria2 => initial.hysteria2?.autoCert,
+      PanelProtocols.naive => initial.naive?.autoCert,
+      _ => null,
+    };
     _network = forward.network;
     _enabled = initial.enabled;
     _allowNoShortId = shortIds.isNotEmpty && _initialShortIds.contains('');
@@ -277,7 +283,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
                 filled('xhttp.path', _path, appLocalizations.panelLinePath),
           PanelProtocols.hysteria2 || PanelProtocols.naive =>
             filled('$block.domain', _domain, appLocalizations.domain) ??
-                certificate(),
+                (_autoCert == true ? null : certificate()),
           PanelProtocols.forward =>
             filled(
                   'forward.host',
@@ -298,6 +304,17 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
               )
             : null);
   }
+
+  /// The row a refused save points at: the domain when the panel could not get
+  /// a certificate because of where it points.
+  String? _errorRow(Object error) => switch (error) {
+    PanelException(
+      code: 'certificate',
+      field: 'no_address' || 'elsewhere' || 'wrong_answer',
+    ) =>
+      '${_blockOf(_protocol)}.domain',
+    _ => panelLineFormField(panelErrorField(error), _protocol),
+  };
 
   String _errorMessage(Object error, List<PanelLine>? lines) {
     final appLocalizations = context.appLocalizations;
@@ -387,12 +404,14 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
         certFile: certFile,
         keyFile: keyFile,
         obfsPassword: _obfsPassword.text.trim(),
+        autoCert: _autoCert,
       ),
       naive: (initial.naive ?? const PanelNaive()).copyWith(
         domain: domain,
         certFile: certFile,
         keyFile: keyFile,
         cover: _cover.text.trim(),
+        autoCert: _autoCert,
       ),
       forward: PanelForward(
         host: _forwardHost.text.trim(),
@@ -449,7 +468,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
       context.safeNestedPop();
       return;
     }
-    final field = panelLineFormField(panelErrorField(error), _protocol);
+    final field = _errorRow(error);
     setState(() {
       _saving = false;
       _saveError = error;
@@ -734,24 +753,44 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
     bool Function(String field) invalid,
   ) {
     final block = _blockOf(_protocol);
+    final auto = _autoCert;
     return [
       generateSection(
-        footer: appLocalizations.panelLineCertHelp,
+        footer: auto == true
+            ? appLocalizations.panelLineCertAutoHelp
+            : appLocalizations.panelLineCertHelp,
         items: [
-          _field(
-            title: appLocalizations.panelLineCertFile,
-            controller: _certFile,
-            field: '$block.certFile',
-            invalid: invalid,
-            hintText: appLocalizations.required,
-          ),
-          _field(
-            title: appLocalizations.panelLineKeyFile,
-            controller: _keyFile,
-            field: '$block.keyFile',
-            invalid: invalid,
-            hintText: appLocalizations.required,
-          ),
+          if (auto != null)
+            _optionsRow<bool>(
+              field: '$block.autoCert',
+              invalid: invalid,
+              title: appLocalizations.panelLineCertSource,
+              options: const [true, false],
+              value: auto,
+              label: (on) => on
+                  ? appLocalizations.panelLineCertAuto
+                  : appLocalizations.panelLineCertFiles,
+              onChanged: (on) => setState(() {
+                _saveError = null;
+                _autoCert = on;
+              }),
+            ),
+          if (auto != true) ...[
+            _field(
+              title: appLocalizations.panelLineCertFile,
+              controller: _certFile,
+              field: '$block.certFile',
+              invalid: invalid,
+              hintText: appLocalizations.required,
+            ),
+            _field(
+              title: appLocalizations.panelLineKeyFile,
+              controller: _keyFile,
+              field: '$block.keyFile',
+              invalid: invalid,
+              hintText: appLocalizations.required,
+            ),
+          ],
         ],
       ),
     ];
@@ -1147,10 +1186,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
     final issue = _attempted ? _issue(lines) : null;
     final saveError = _saveError;
     final invalidField =
-        issue?.field ??
-        (saveError == null
-            ? null
-            : panelLineFormField(panelErrorField(saveError), _protocol));
+        issue?.field ?? (saveError == null ? null : _errorRow(saveError));
     bool invalid(String field) => field == invalidField;
     final line = widget.line;
     final portHelp = switch (_protocol) {

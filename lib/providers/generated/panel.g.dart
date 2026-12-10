@@ -206,7 +206,7 @@ final class PanelServersProvider
   }
 }
 
-String _$panelServersHash() => r'f94cb7845e9c1336530886eb9b55175915f83d2c';
+String _$panelServersHash() => r'56c7248c7297bdb940fed7881e36477c7947e2a0';
 
 abstract class _$PanelServers extends $Notifier<List<PanelServer>> {
   List<PanelServer> build();
@@ -428,7 +428,7 @@ final class PanelOverviewProvider
   }
 }
 
-String _$panelOverviewHash() => r'4f9913fbc5a9325a0c18655a080fc79999d9c7ee';
+String _$panelOverviewHash() => r'a9491d1e1064cd1a7dac7255ec885e792576304f';
 
 final class PanelOverviewFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<PanelOverview>, String> {
@@ -715,7 +715,7 @@ final class PanelActionsProvider extends $NotifierProvider<PanelActions, void> {
   }
 }
 
-String _$panelActionsHash() => r'708f7a8025828404f8b23981c1d006b356b002b7';
+String _$panelActionsHash() => r'aca318008736bebd3da54718e8e88340a3452f68';
 
 abstract class _$PanelActions extends $Notifier<void> {
   void build();

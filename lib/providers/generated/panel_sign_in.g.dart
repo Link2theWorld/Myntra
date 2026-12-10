@@ -151,7 +151,7 @@ final class PanelSignInActionsProvider
 }
 
 String _$panelSignInActionsHash() =>
-    r'1da4201d327e07421b4be3b517039bef46beb779';
+    r'92c6ab9de0c52ead9903c18f42b17c77b7aba622';
 
 abstract class _$PanelSignInActions extends $Notifier<void> {
   void build();

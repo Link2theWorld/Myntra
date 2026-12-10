@@ -143,7 +143,7 @@ final class PanelBackupProvider extends $NotifierProvider<PanelBackup, void> {
   }
 }
 
-String _$panelBackupHash() => r'dd312de2e8377311f3cbf628febfcdb3b9ed1b88';
+String _$panelBackupHash() => r'5435a5a849f0564a98d7463727e985a114752663';
 
 /// Backs up and restores paired servers. A restore changes no server here, and
 /// sets a server's secret only where the stored one is gone or turned away.

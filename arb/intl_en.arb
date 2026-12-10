@@ -2045,6 +2045,21 @@
   "panelHy2SecretTaken": "Another visitor already uses this Hysteria2 password (Hysteria2 tells visitors apart by password alone)",
   "panelSubTokenTaken": "The subscription token clashed with another visitor. Please try again.",
   "panelNoCaddy": "This server does not have the Caddy that Naive lines need. Run the deployer again to install it.",
+  "panelCertNoAddress": "The domain has no DNS record yet. Point it at the server's IP with your domain provider and try again in a few minutes.",
+  "panelCertElsewhere": "The domain does not point at this server. Check its DNS record; if a CDN proxy such as Cloudflare's is on, turn it off for this name.",
+  "panelCertPort80Busy": "Another program on the server holds port 80, which getting a certificate needs. Stop it first, such as an Nginx or Caddy you installed.",
+  "panelCertUnreachable": "Let's Encrypt could not reach port 80 of the server from outside. The panel let it in through ufw or firewalld; open 80/tcp in your cloud provider's security group as well.",
+  "panelCertWrongAnswer": "When Let's Encrypt asked port 80 for this domain, something other than this panel answered. Check whether the domain still points at another server or sits behind a CDN.",
+  "panelCertRateLimited": "Too many requests: Let's Encrypt will not issue for this domain for now. Try again later, usually after an hour.",
+  "panelCertCaUnreachable": "The server could not reach Let's Encrypt. Try again later.",
+  "panelCertCaRefused": "Let's Encrypt did not issue a certificate for this domain ({message})",
+  "@panelCertCaRefused": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
   "panelInvalid": "Something in the form isn't right ({message})",
   "@panelInvalid": {
     "placeholders": {
@@ -2279,6 +2294,10 @@
   "panelLineXhttpDomainHelp": "The domain points at this server (or at your CDN).",
   "panelLinePathHelp": "The path is the URL path requests use. It was generated at random; usually leave it as is.",
   "panelLineCertHelp": "Give the full paths on the server to the certificate (fullchain) file and its matching private key file.",
+  "panelLineCertSource": "Certificate",
+  "panelLineCertAuto": "Get automatically",
+  "panelLineCertFiles": "Files on the server",
+  "panelLineCertAutoHelp": "On save the panel checks that the domain points at this server, then gets a certificate from Let's Encrypt over port 80, which takes about half a minute, and renews it before it expires. If your cloud provider has a security group, allow TCP 80 there. Choosing this means you accept the Let's Encrypt Subscriber Agreement.",
   "panelLineHysteria2DomainHelp": "The domain is the one on the certificate; clients use it to verify the server.",
   "panelLineNaiveDomainHelp": "The domain points at this server and matches the certificate. Clients connect to it and check the server against it, so these lines have no separate connect address.",
   "panelLineCreated": "Line created",

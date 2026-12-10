@@ -190,6 +190,26 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
           appLocalizations.panelSubTokenTaken,
         PanelException(code: 'conflict', field: 'protocol') =>
           appLocalizations.panelNoCaddy,
+        PanelException(code: 'certificate', field: 'no_address') =>
+          appLocalizations.panelCertNoAddress,
+        PanelException(code: 'certificate', field: 'elsewhere') =>
+          appLocalizations.panelCertElsewhere,
+        PanelException(code: 'certificate', field: 'port80_busy') =>
+          appLocalizations.panelCertPort80Busy,
+        PanelException(code: 'certificate', field: 'unreachable') =>
+          appLocalizations.panelCertUnreachable,
+        PanelException(code: 'certificate', field: 'wrong_answer') =>
+          appLocalizations.panelCertWrongAnswer,
+        PanelException(code: 'certificate', field: 'rate_limited') =>
+          appLocalizations.panelCertRateLimited,
+        PanelException(code: 'certificate', field: 'ca_unreachable') =>
+          appLocalizations.panelCertCaUnreachable,
+        PanelException(
+          code: 'certificate',
+          field: 'ca_refused',
+          :final message,
+        ) =>
+          appLocalizations.panelCertCaRefused(message),
         PanelException(code: 'invalid', :final message)
             when message.isNotEmpty =>
           appLocalizations.panelInvalid(message),

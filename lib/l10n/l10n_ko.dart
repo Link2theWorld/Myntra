@@ -5038,6 +5038,39 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 서버에는 Naive 라인에 필요한 Caddy가 없습니다. 배포 프로그램을 다시 실행하면 설치됩니다.';
 
   @override
+  String get panelCertNoAddress =>
+      '이 도메인에는 아직 DNS 레코드가 없습니다. 도메인 업체에서 서버 IP를 가리키도록 설정하고 몇 분 뒤 다시 시도하세요.';
+
+  @override
+  String get panelCertElsewhere =>
+      '이 도메인이 이 서버를 가리키지 않습니다. DNS 레코드를 확인하세요. Cloudflare 같은 CDN 프록시가 켜져 있다면 이 도메인에서는 끄세요.';
+
+  @override
+  String get panelCertPort80Busy =>
+      '서버의 80 포트를 다른 프로그램이 쓰고 있습니다. 인증서를 신청하려면 이 포트가 필요합니다. 직접 설치한 Nginx나 Caddy 같은 프로그램을 먼저 멈추세요.';
+
+  @override
+  String get panelCertUnreachable =>
+      'Let\'s Encrypt가 외부에서 서버의 80 포트에 접속하지 못했습니다. 패널은 ufw / firewalld에서 이미 허용했습니다. 클라우드 업체의 보안 그룹에서도 80/tcp를 허용하세요.';
+
+  @override
+  String get panelCertWrongAnswer =>
+      'Let\'s Encrypt가 이 도메인의 80 포트에 접속했을 때 이 패널이 아닌 다른 곳이 응답했습니다. 도메인이 아직 다른 서버를 가리키는지, CDN 뒤에 있는지 확인하세요.';
+
+  @override
+  String get panelCertRateLimited =>
+      '신청이 너무 잦아 Let\'s Encrypt가 당분간 이 도메인에 인증서를 발급하지 않습니다. 잠시 뒤(보통 1시간 후) 다시 시도하세요.';
+
+  @override
+  String get panelCertCaUnreachable =>
+      '서버에서 Let\'s Encrypt에 접속하지 못했습니다. 잠시 뒤 다시 시도하세요.';
+
+  @override
+  String panelCertCaRefused(String message) {
+    return 'Let\'s Encrypt가 이 도메인에 인증서를 발급하지 않았습니다($message)';
+  }
+
+  @override
   String panelInvalid(String message) {
     return '입력한 내용에 문제가 있습니다 ($message)';
   }
@@ -5444,6 +5477,19 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get panelLineCertHelp =>
       '서버에 있는 인증서 파일(fullchain)과 짝이 되는 개인 키 파일의 전체 경로를 입력하세요.';
+
+  @override
+  String get panelLineCertSource => '인증서';
+
+  @override
+  String get panelLineCertAuto => '자동으로 발급';
+
+  @override
+  String get panelLineCertFiles => '서버에 있는 파일';
+
+  @override
+  String get panelLineCertAutoHelp =>
+      '저장하면 패널이 도메인이 이 서버를 가리키는지 확인한 뒤 80 포트로 Let\'s Encrypt에 인증서를 신청합니다. 30초쯤 걸리며, 만료되기 전에 자동으로 갱신합니다. 클라우드 업체에 보안 그룹이 있으면 거기서 TCP 80을 허용하세요. 이 항목을 고르면 Let\'s Encrypt 가입자 약관에 동의하는 것입니다.';
 
   @override
   String get panelLineHysteria2DomainHelp =>
