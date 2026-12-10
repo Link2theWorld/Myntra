@@ -271,6 +271,8 @@ typedef PanelCertificateReplacePrompt =
 
 Future<bool> _keepCertificate(PanelServer _, String _) async => false;
 
+const panelDeployerVisitorName = 'Myntra';
+
 @Riverpod(keepAlive: true)
 class PanelActions extends _$PanelActions {
   @override
@@ -354,7 +356,9 @@ class PanelActions extends _$PanelActions {
     );
     final server = PanelServer(
       id: existing?.id ?? uniqueId,
-      name: request.name,
+      name: existing != null && request.namedAfterHost
+          ? existing.name
+          : request.name,
       transport: PanelTransport.ssh,
       sshHost: request.sshHost,
       sshPort: request.sshPort,
@@ -566,6 +570,36 @@ class PanelActions extends _$PanelActions {
           ),
         );
     return true;
+  }
+
+  /// False when Home already has [line].
+  Future<bool> useLineHere(PanelServer server, PanelLine line) async {
+    final appLocalizations = currentAppLocalizations;
+    if (line.isForward) {
+      throw MessageException(appLocalizations.panelLineHereNoLink(line.name));
+    }
+    final api = await _api(server.id);
+    final visitor = (await api.visitors()).firstWhereOrNull(
+      (visitor) => visitor.name == panelDeployerVisitorName,
+    );
+    if (visitor == null) {
+      throw MessageException(appLocalizations.panelLineHereNoVisitor);
+    }
+    if (visitor.lineIds case final lineIds? when !lineIds.contains(line.id)) {
+      throw MessageException(
+        appLocalizations.panelLineHereNotAllowed(line.name),
+      );
+    }
+    final link = (await api.share(visitor.id)).links.firstWhereOrNull(
+      (link) => link.lineId == line.id && link.uri.isShareLink,
+    );
+    if (link == null) {
+      throw MessageException(appLocalizations.panelLineHereNoLink(line.name));
+    }
+    return await ref.read(profilesActionProvider.notifier).importShareLinks([
+          link.uri,
+        ]) >
+        0;
   }
 
   Future<void> refreshVisitorSubscription(

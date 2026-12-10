@@ -8,6 +8,7 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
+import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -111,6 +112,32 @@ Future<bool> _deleteLine(
   return deleted;
 }
 
+bool _usableHere(PanelLine line) => line.enabled && !line.isForward;
+
+/// Takes [actions] up front, so it finishes once what offered it is gone.
+Future<void> _useLineHere(
+  PanelActions actions,
+  PanelServer server,
+  PanelLine line,
+) async {
+  final appLocalizations = currentAppLocalizations;
+  final added = await globalState.safeRun(
+    () => actions.useLineHere(server, line),
+    title: appLocalizations.panelLineUseHere,
+    silence: false,
+  );
+  switch (added) {
+    case true:
+      dialogs.showBanner(
+        appLocalizations.panelLineUsedHere(line.name),
+        level: BannerLevel.success,
+      );
+    case false:
+      dialogs.showBanner(appLocalizations.panelLineAlreadyHere(line.name));
+    case null:
+  }
+}
+
 class PanelLineItem extends ConsumerWidget {
   const PanelLineItem({super.key, required this.server, required this.line});
 
@@ -212,6 +239,18 @@ class PanelLineItem extends ConsumerWidget {
           label: appLocalizations.edit,
           onPressed: () => _edit(context),
         ),
+        if (_usableHere(line))
+          PopupMenuItem(
+            glyph: AppGlyphs.devices,
+            label: appLocalizations.panelLineUseHere,
+            onPressed: () => unawaited(
+              _useLineHere(
+                ref.read(panelActionsProvider.notifier),
+                server,
+                line,
+              ),
+            ),
+          ),
         PopupMenuItem(
           glyph: AppGlyphs.delete,
           label: appLocalizations.delete,

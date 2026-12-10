@@ -1946,6 +1946,11 @@ managed by `lib/providers/panel.dart`). Each server uses one of two transports (
   (`PanelApi` in `lib/common/panel_client.dart`) for panels exposed publicly, with the same certificate pin applied to
   subscription downloads under that panel's origin and path prefix (`request.dart`).
 
+A line is used on this computer (the banner after it is created, or its row menu) through `PanelActions.useLineHere`:
+the share link that `GET /api/clients/{id}/share` gives the visitor named `Myntra`, the one the deployer makes for this
+app, goes through `ProfilesAction.importShareLinks`, so a line Home already has is not added twice. No such visitor, a
+`lineIds` without the line, and no share link for it (a port forward or a line switched off) are each told plainly.
+
 ### Pairing Inbox
 
 `lib/common/pairing_inbox.dart` (`PairingInbox`) implements v1 handoff from local `mintyx-deploy` on Windows
@@ -1955,8 +1960,10 @@ query parameters are ignored and never logged), and on directory watch events, w
 triggers never race. Each `<32-hex>.json` entry is checked with `followLinks: false` (rejecting symlinks and
 non-regular files), bounded-read to 64 KiB + 1 byte, deleted immediately, validated (`version == 1`, `createdAt` within
 10 minutes past / 5 minutes future, well-formed SSH/panel/links fields), probed over SSH, persisted (updating an
-existing SSH server with matching `host` + `port` in place), and its `links` imported deduped through
-`ProfilesAction.importShareLinks` (rolling back credentials and server list if import fails). Every consumed request
+existing SSH server with matching `host` + `port` in place, keeping its name when the request's name only repeats the
+host, as the deployer names a server it was given no name for: `PairingRequest.namedAfterHost`), and its `links`
+imported deduped through `ProfilesAction.importShareLinks` (rolling back credentials and server list if import fails).
+Every consumed request
 writes `<id>.result.json` atomically (`.tmp` then rename) with either `ok: true` or a contract error code
 (`invalid|expired|unsupported|ssh|panel|store|import`) and no secrets.
 
@@ -1994,13 +2001,15 @@ the config debounce. `panelPairingIssueOf` (`lib/common/panel_pairing_issue.dart
 rejected, and changed host key or certificate, and the rest are unreachable. The same function turns Unreachable into
 Needs pairing again everywhere a server is shown: the server list (a red row counted as needing attention, through
 `panelServerFindings`), the server page, and the all-visitors notices. `panelRepairHint` gives the restore summary and
-the server page the same advice: for an SSH server the `mintyx-deploy myntra ... -no-client` command that pairs it
-again, for a direct one, or an SSH host the deployer refuses, a new connection code. `normalizeSshHost` refuses an IPv6
+the server page the same advice: for an SSH server the steps in the Mintyx deployer (its host and SSH port, client
+Myntra, Re-pair only, Deploy) with a button to Mintyx's quick start (`lib/common/mintyx.dart`), then for a terminal the
+`mintyx-deploy myntra ... -no-client` command that pairs it again; for a direct one, or an SSH host the deployer
+refuses, a new connection code. `normalizeSshHost` refuses an IPv6
 zone, as the deployer does, so a host it takes holds no shell syntax. On Windows the command quotes only with double
 quotes, which cmd.exe and PowerShell read alike; a name that either shell would still expand or cut short there (`%`,
 `!`, `$`, a backtick, a quote, a line break or a trailing backslash), or that the deployer refuses (over 64 code points
-or with a control character), is left out, and pairing again then names the server after its host. A matched server the
-backup offers nothing new for is not checked. Computers restored from one backup share its secrets, so pairing one of
+or with a control character), is left out, and pairing again keeps the server's name, as the request then only names
+the host. A matched server the backup offers nothing new for is not checked. Computers restored from one backup share its secrets, so pairing one of
 them again turns the others away until they pair again or restore a newer encrypted backup. A Touch ID key in a sealed
 pairing signs only on the Mac that made it: on another Mac the everyday key still reads, and a change fails with
 `PanelKeyCannotSignException`, whose message names the way back that Account & security offers, signing in with the

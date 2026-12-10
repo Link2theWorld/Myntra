@@ -4389,6 +4389,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noServers => 'Aucun serveur pour l’instant.';
 
   @override
+  String get mintyxDeploy => 'Déployer avec Mintyx';
+
+  @override
+  String get mintyxDeployHint =>
+      'Pas encore de serveur ? Mintyx en déploie un sur votre propre VPS en un clic et l’ajoute ici une fois terminé. Laissez Myntra ouvert pendant le déploiement : l’outil de déploiement ajoute le serveur directement sur cet ordinateur.';
+
+  @override
   String get guardProtectedDesc =>
       'Le trafic ne peut sortir que par le tunnel.';
 
@@ -4868,8 +4875,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get panelNeedsPairing => 'À jumeler à nouveau';
 
   @override
-  String get panelNeedsPairingSsh =>
-      'Exécutez ceci sur cet ordinateur pour le jumeler à nouveau :';
+  String panelNeedsPairingSsh(String host, String port) {
+    return 'Ouvrez l’outil de déploiement Mintyx, connectez-vous à ce serveur (adresse $host, port SSH $port), choisissez Myntra comme client, cochez « Re-pair only » et cliquez sur « Deploy ». Les comptes et les lignes du serveur restent tels quels.';
+  }
+
+  @override
+  String get mintyxGetDeployer => 'Obtenir l’outil de déploiement Mintyx';
+
+  @override
+  String get panelRepairTerminal =>
+      'Si vous utilisez un terminal, vous pouvez plutôt exécuter ceci sur cet ordinateur :';
 
   @override
   String get panelNeedsPairingDirect =>
@@ -5267,10 +5282,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String panelLineRefused(String message) {
     return 'Le panneau ne peut pas modifier cette ligne : $message';
   }
-
-  @override
-  String get panelOneStepHint =>
-      'Choisissez Myntra dans mintyx-deploy pour déployer et jumeler en une étape.';
 
   @override
   String get panelManualConnect =>
@@ -5777,6 +5788,37 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelLineCreated => 'Ligne créée';
+
+  @override
+  String get panelLineCreatedUseHere =>
+      'Ligne créée. Touchez pour l’utiliser sur cet ordinateur.';
+
+  @override
+  String get panelLineUseHere => 'Utiliser cette ligne sur cet ordinateur';
+
+  @override
+  String panelLineUsedHere(String name) {
+    return 'La ligne « $name » a été ajoutée aux serveurs de l’Accueil';
+  }
+
+  @override
+  String panelLineAlreadyHere(String name) {
+    return 'La ligne « $name » figure déjà parmi les serveurs de l’Accueil';
+  }
+
+  @override
+  String get panelLineHereNoVisitor =>
+      'Ce serveur n’a pas de visiteur nommé « Myntra » dont prendre le lien de la ligne. Ajoutez un visiteur nommé Myntra dans Visiteurs, puis réessayez.';
+
+  @override
+  String panelLineHereNotAllowed(String name) {
+    return 'Le visiteur « Myntra » ne peut pas utiliser « $name » : elle ne fait pas partie de ses lignes. Ajoutez-la à ses lignes dans Visiteurs, puis réessayez.';
+  }
+
+  @override
+  String panelLineHereNoLink(String name) {
+    return '« $name » n’a pas de lien de partage utilisable par Myntra. Les redirections de port et les lignes désactivées n’en ont pas.';
+  }
 
   @override
   String get panelLineSaved => 'Ligne enregistrée';

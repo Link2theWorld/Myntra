@@ -431,6 +431,8 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
       _saving = true;
       _saveError = null;
     });
+    final actions = ref.read(panelActionsProvider.notifier);
+    final server = widget.server;
     PanelLineSaved? saved;
     final error = await panelFormChange(() async {
       saved = line == null
@@ -438,7 +440,7 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
           : await admin.updateLine(serverId, line.id, input);
     });
     if (saved case final saved?) {
-      _announce(saved, created: line == null);
+      _announce(saved, created: line == null, actions: actions, server: server);
     }
     if (!mounted) {
       return;
@@ -458,25 +460,38 @@ class _LineEditorState extends ConsumerState<_LineEditor> {
 
   /// A cover site behind a CDN is told in place of the plain confirmation,
   /// long enough to read and again on a tap.
-  void _announce(PanelLineSaved saved, {required bool created}) {
+  void _announce(
+    PanelLineSaved saved, {
+    required bool created,
+    required PanelActions actions,
+    required PanelServer server,
+  }) {
     final appLocalizations = currentAppLocalizations;
     final cdn = saved.coverCdn;
-    if (cdn == null) {
+    if (cdn != null) {
+      final text = cdn.isEmpty
+          ? appLocalizations.panelLineCoverCdn
+          : appLocalizations.panelLineCoverCdnNamed(cdn);
+      dialogs.showBanner(
+        text,
+        onTap: () =>
+            unawaited(dialogs.showAlert(message: TextSpan(text: text))),
+      );
+    }
+    if (created && _usableHere(saved.line)) {
+      dialogs.showBanner(
+        appLocalizations.panelLineCreatedUseHere,
+        level: BannerLevel.success,
+        onTap: () => unawaited(_useLineHere(actions, server, saved.line)),
+      );
+    } else if (cdn == null) {
       dialogs.showBanner(
         created
             ? appLocalizations.panelLineCreated
             : appLocalizations.panelLineSaved,
         level: BannerLevel.success,
       );
-      return;
     }
-    final text = cdn.isEmpty
-        ? appLocalizations.panelLineCoverCdn
-        : appLocalizations.panelLineCoverCdnNamed(cdn);
-    dialogs.showBanner(
-      text,
-      onTap: () => unawaited(dialogs.showAlert(message: TextSpan(text: text))),
-    );
   }
 
   GlobalKey _rowKey(String field) => _rows.putIfAbsent(field, GlobalKey.new);

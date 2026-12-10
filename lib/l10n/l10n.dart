@@ -7614,6 +7614,18 @@ abstract class AppLocalizations {
   /// **'No servers yet.'**
   String get noServers;
 
+  /// No description provided for @mintyxDeploy.
+  ///
+  /// In en, this message translates to:
+  /// **'Deploy with Mintyx'**
+  String get mintyxDeploy;
+
+  /// No description provided for @mintyxDeployHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No server yet? Mintyx deploys one on your own VPS in one click and adds it here when it\'s done. Keep Myntra open while it deploys, as the deployer adds the server on this computer directly.'**
+  String get mintyxDeployHint;
+
   /// No description provided for @guardProtectedDesc.
   ///
   /// In en, this message translates to:
@@ -8349,8 +8361,20 @@ abstract class AppLocalizations {
   /// No description provided for @panelNeedsPairingSsh.
   ///
   /// In en, this message translates to:
-  /// **'Run this on this computer to pair it again:'**
-  String get panelNeedsPairingSsh;
+  /// **'Open the Mintyx deployer, connect to this server (address {host}, SSH port {port}), choose Myntra as the client, tick “Re-pair only” and click “Deploy”. The accounts and lines on the server stay as they are.'**
+  String panelNeedsPairingSsh(String host, String port);
+
+  /// No description provided for @mintyxGetDeployer.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the Mintyx deployer'**
+  String get mintyxGetDeployer;
+
+  /// No description provided for @panelRepairTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'If you use a terminal, you can run this on this computer instead:'**
+  String get panelRepairTerminal;
 
   /// No description provided for @panelNeedsPairingDirect.
   ///
@@ -8837,12 +8861,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The panel can\'t change this line: {message}'**
   String panelLineRefused(String message);
-
-  /// No description provided for @panelOneStepHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Deploy and pair in one step by choosing Myntra in mintyx-deploy.'**
-  String get panelOneStepHint;
 
   /// No description provided for @panelManualConnect.
   ///
@@ -9671,6 +9689,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Line created'**
   String get panelLineCreated;
+
+  /// No description provided for @panelLineCreatedUseHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Line created. Tap to use it on this computer.'**
+  String get panelLineCreatedUseHere;
+
+  /// No description provided for @panelLineUseHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this line on this computer'**
+  String get panelLineUseHere;
+
+  /// No description provided for @panelLineUsedHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Added “{name}” to the servers on Home'**
+  String panelLineUsedHere(String name);
+
+  /// No description provided for @panelLineAlreadyHere.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is already among the servers on Home'**
+  String panelLineAlreadyHere(String name);
+
+  /// No description provided for @panelLineHereNoVisitor.
+  ///
+  /// In en, this message translates to:
+  /// **'This server has no visitor named “Myntra” to take the line\'s link from. Add a visitor named Myntra under Visitors, then try again.'**
+  String get panelLineHereNoVisitor;
+
+  /// No description provided for @panelLineHereNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'The visitor “Myntra” can\'t use “{name}”, as it isn\'t among its lines. Add the line to its lines under Visitors, then try again.'**
+  String panelLineHereNotAllowed(String name);
+
+  /// No description provided for @panelLineHereNoLink.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” has no share link Myntra can use. Port forwards and lines that are switched off have none.'**
+  String panelLineHereNoLink(String name);
 
   /// No description provided for @panelLineSaved.
   ///

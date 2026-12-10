@@ -7,6 +7,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
+import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/add_server.dart';
@@ -522,9 +523,17 @@ class ServerList extends ConsumerWidget {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-                  child: Text(
-                    appLocalizations.noServers,
-                    style: style.copyWith(color: colors.inkMuted),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 10,
+                    children: [
+                      Text(
+                        appLocalizations.noServers,
+                        style: style.copyWith(color: colors.inkMuted),
+                      ),
+                      if (ref.watch(secretStoreProvider) != null)
+                        const MintyxDeployNote(),
+                    ],
                   ),
                 ),
               )

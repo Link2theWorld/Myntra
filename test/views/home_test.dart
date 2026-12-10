@@ -1,10 +1,12 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/mintyx.dart';
 import 'package:fl_clash/common/service_probe.dart' show routedOutbound;
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
+import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -19,6 +21,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../helpers/fake_panel.dart';
 import '../helpers/glyph_finders.dart';
 import '../helpers/test_app.dart';
 
@@ -810,6 +813,52 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AddServerForm), findsOneWidget);
+  });
+
+  testWidgets('with no server, the list offers to deploy one with Mintyx, '
+      'and drops the offer once a server is there', (tester) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.protected));
+    final opened = <Uri>[];
+    final launch = launchMintyxGuide;
+    launchMintyxGuide = (uri) async {
+      opened.add(uri);
+      return true;
+    };
+    addTearDown(() => launchMintyxGuide = launch);
+    final panels = [secretStoreProvider.overrideWithValue(FakeSecretStore())];
+    await tester.pumpWidget(_app(core: core, groups: const [], extra: panels));
+    await tester.pump();
+
+    final l10n = currentAppLocalizations;
+    expect(find.text(l10n.mintyxDeployHint), findsOneWidget);
+    await tester.tap(find.text(l10n.mintyxDeploy));
+    expect(opened, [mintyxQuickStart('en')]);
+
+    await tester.pumpWidget(_app(core: core, extra: panels));
+    await tester.pump();
+
+    expect(find.text(l10n.mintyxDeployHint), findsNothing);
+    expect(find.text(l10n.mintyxDeploy), findsNothing);
+  });
+
+  testWidgets('where no panel can be paired, an empty list offers no Mintyx', (
+    tester,
+  ) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.protected));
+    await tester.pumpWidget(
+      _app(
+        core: core,
+        groups: const [],
+        extra: [secretStoreProvider.overrideWithValue(null)],
+      ),
+    );
+    await tester.pump();
+
+    final l10n = currentAppLocalizations;
+    expect(find.text(l10n.noServers), findsOneWidget);
+    expect(find.text(l10n.mintyxDeploy), findsNothing);
   });
 
   testWidgets('offers global and China direct, nothing else', (tester) async {

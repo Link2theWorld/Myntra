@@ -1,4 +1,5 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/mintyx.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/common/secret_store.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -145,6 +146,68 @@ Future<bool> panelRun(Future<void> Function() change) async {
     return true;
   });
   return saved ?? false;
+}
+
+/// Under how to pair a server again: the deployer and [retry], then the
+/// [command] an SSH server can also be paired again with from a terminal.
+class PanelRepairActions extends StatelessWidget {
+  const PanelRepairActions({
+    super.key,
+    required this.command,
+    required this.retry,
+  });
+
+  final String? command;
+  final Widget retry;
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final command = this.command;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 24,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (command != null)
+              TonalButton(
+                size: TonalButtonSize.bar,
+                glyph: AppGlyphs.openExternal,
+                label: appLocalizations.mintyxGetDeployer,
+                onPressed: () =>
+                    openMintyxQuickStart(appLocalizations.localeName),
+              ),
+            retry,
+          ],
+        ),
+        if (command != null)
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              Text(
+                appLocalizations.panelRepairTerminal,
+                textAlign: TextAlign.center,
+                style: AppTextStyle.subheadline
+                    .of(context)
+                    .copyWith(color: context.colorScheme.onSurfaceVariant),
+              ),
+              SelectableText(command, textAlign: TextAlign.center),
+              TonalButton(
+                size: TonalButtonSize.bar,
+                glyph: AppGlyphs.copy,
+                label: appLocalizations.copy,
+                onPressed: () => dialogs.copy(command),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
 }
 
 Widget panelSectionNote(BuildContext context, {Object? error}) {

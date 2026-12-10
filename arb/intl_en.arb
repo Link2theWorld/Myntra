@@ -1436,6 +1436,8 @@
   "routingChinaDirect": "China direct",
   "serverNode": "Servers",
   "noServers": "No servers yet.",
+  "mintyxDeploy": "Deploy with Mintyx",
+  "mintyxDeployHint": "No server yet? Mintyx deploys one on your own VPS in one click and adds it here when it's done. Keep Myntra open while it deploys, as the deployer adds the server on this computer directly.",
   "guardProtectedDesc": "Traffic can only leave through the tunnel.",
   "guardBlockedDesc": "The tunnel isn't ready, so everything is held back.",
   "guardExposedDesc": "The kill switch isn't working. Traffic may bypass the tunnel.",
@@ -1689,7 +1691,19 @@
   "panelSecretStoreFailed": "The system credential store could not be used",
   "panelUnreachable": "Unreachable",
   "panelNeedsPairing": "Needs pairing again",
-  "panelNeedsPairingSsh": "Run this on this computer to pair it again:",
+  "panelNeedsPairingSsh": "Open the Mintyx deployer, connect to this server (address {host}, SSH port {port}), choose Myntra as the client, tick “Re-pair only” and click “Deploy”. The accounts and lines on the server stay as they are.",
+  "@panelNeedsPairingSsh": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      },
+      "port": {
+        "type": "String"
+      }
+    }
+  },
+  "mintyxGetDeployer": "Get the Mintyx deployer",
+  "panelRepairTerminal": "If you use a terminal, you can run this on this computer instead:",
   "panelNeedsPairingDirect": "Create a new connection code in the panel, then add the server again.",
   "panelRestoreAdded": "{count, plural, =1{1 server was added back.} other{{count} servers were added back.}}",
   "@panelRestoreAdded": {
@@ -1992,7 +2006,6 @@
       }
     }
   },
-  "panelOneStepHint": "Deploy and pair in one step by choosing Myntra in mintyx-deploy.",
   "panelManualConnect": "Connect to a public panel manually",
   "panelServerAdded": "Added server {name}",
   "@panelServerAdded": {
@@ -2269,6 +2282,41 @@
   "panelLineHysteria2DomainHelp": "The domain is the one on the certificate; clients use it to verify the server.",
   "panelLineNaiveDomainHelp": "The domain points at this server and matches the certificate. Clients connect to it and check the server against it, so these lines have no separate connect address.",
   "panelLineCreated": "Line created",
+  "panelLineCreatedUseHere": "Line created. Tap to use it on this computer.",
+  "panelLineUseHere": "Use this line on this computer",
+  "panelLineUsedHere": "Added “{name}” to the servers on Home",
+  "@panelLineUsedHere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineAlreadyHere": "“{name}” is already among the servers on Home",
+  "@panelLineAlreadyHere": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineHereNoVisitor": "This server has no visitor named “Myntra” to take the line's link from. Add a visitor named Myntra under Visitors, then try again.",
+  "panelLineHereNotAllowed": "The visitor “Myntra” can't use “{name}”, as it isn't among its lines. Add the line to its lines under Visitors, then try again.",
+  "@panelLineHereNotAllowed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLineHereNoLink": "“{name}” has no share link Myntra can use. Port forwards and lines that are switched off have none.",
+  "@panelLineHereNoLink": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "panelLineSaved": "Line saved",
   "panelLineDeleted": "Line deleted",
   "panelLineFrontedDelete": "REALITY line “{name}” hands the connections it does not recognise to this line. Set its Unrecognised connections to something else first, then delete this line.",

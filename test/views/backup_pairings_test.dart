@@ -595,7 +595,8 @@ void main() {
           ].join('\n'),
           [
             'Tokyo · ${l.panelNeedsPairing}',
-            l.panelNeedsPairingSsh,
+            l.panelNeedsPairingSsh('203.0.113.7', '22'),
+            l.panelRepairTerminal,
             panelRepairCommand(_ssh),
           ].join('\n'),
           [

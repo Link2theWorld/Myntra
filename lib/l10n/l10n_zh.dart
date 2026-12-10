@@ -4084,6 +4084,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noServers => '还没有服务器。';
 
   @override
+  String get mintyxDeploy => '用 Mintyx 部署';
+
+  @override
+  String get mintyxDeployHint =>
+      '还没有服务器？用 Mintyx 在自己的 VPS 上一键部署，部署完会自动加到这里。部署时别退出 Myntra，部署器会在这台电脑上直接把服务器加进来。';
+
+  @override
   String get guardProtectedDesc => '流量只能经隧道出去。';
 
   @override
@@ -4510,7 +4517,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelNeedsPairing => '需要重新配对';
 
   @override
-  String get panelNeedsPairingSsh => '在这台电脑上运行下面的命令重新配对：';
+  String panelNeedsPairingSsh(String host, String port) {
+    return '打开 Mintyx 部署器，连上这台服务器（地址 $host，SSH 端口 $port），客户端选 Myntra，勾上「只重新配对」，点「开始部署」。服务器上的账号和线路不会被改动。';
+  }
+
+  @override
+  String get mintyxGetDeployer => '下载 Mintyx 部署器';
+
+  @override
+  String get panelRepairTerminal => '会用终端的话，也可以在这台电脑上运行下面的命令：';
 
   @override
   String get panelNeedsPairingDirect => '在面板里生成新的连接码，然后重新添加这台服务器。';
@@ -4815,9 +4830,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String panelLineRefused(String message) {
     return '面板无法更改这条线路：$message';
   }
-
-  @override
-  String get panelOneStepHint => '用 mintyx-deploy 选择 Myntra 一键部署配对';
 
   @override
   String get panelManualConnect => '手动直连已公开的面板';
@@ -5291,6 +5303,36 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelLineCreated => '线路已建好';
+
+  @override
+  String get panelLineCreatedUseHere => '线路已建好。点按可在这台电脑上使用这条线路。';
+
+  @override
+  String get panelLineUseHere => '在这台电脑上使用这条线路';
+
+  @override
+  String panelLineUsedHere(String name) {
+    return '已把「$name」加到首页的服务器里';
+  }
+
+  @override
+  String panelLineAlreadyHere(String name) {
+    return '「$name」已经在首页的服务器里了';
+  }
+
+  @override
+  String get panelLineHereNoVisitor =>
+      '这台服务器上没有叫「Myntra」的访客，取不到这条线路的链接。在「访客」里新建一个叫 Myntra 的访客，再试一次。';
+
+  @override
+  String panelLineHereNotAllowed(String name) {
+    return '访客「Myntra」的可用线路里没有「$name」。在「访客」里把这条线路加进它的可用线路，再试一次。';
+  }
+
+  @override
+  String panelLineHereNoLink(String name) {
+    return '「$name」没有 Myntra 能用的分享链接。端口转发和已停用的线路都没有分享链接。';
+  }
 
   @override
   String get panelLineSaved => '线路已保存';

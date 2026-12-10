@@ -4336,6 +4336,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get noServers => 'Серверов пока нет.';
 
   @override
+  String get mintyxDeploy => 'Развернуть с Mintyx';
+
+  @override
+  String get mintyxDeployHint =>
+      'Ещё нет сервера? Mintyx в один клик развернёт его на вашем VPS и сам добавит сюда, когда закончит. Не закрывайте Myntra, пока идёт развёртывание: установщик добавляет сервер прямо на этом компьютере.';
+
+  @override
   String get guardProtectedDesc => 'Трафик выходит только через туннель.';
 
   @override
@@ -4815,8 +4822,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get panelNeedsPairing => 'Нужно сопрячь заново';
 
   @override
-  String get panelNeedsPairingSsh =>
-      'Выполните на этом компьютере команду, чтобы сопрячь сервер заново:';
+  String panelNeedsPairingSsh(String host, String port) {
+    return 'Откройте установщик Mintyx, подключитесь к этому серверу (адрес $host, SSH-порт $port), выберите клиент Myntra, отметьте «Re-pair only» и нажмите «Deploy». Учётные записи и линии на сервере не изменятся.';
+  }
+
+  @override
+  String get mintyxGetDeployer => 'Скачать установщик Mintyx';
+
+  @override
+  String get panelRepairTerminal =>
+      'Если вы пользуетесь терминалом, можно вместо этого выполнить на этом компьютере команду:';
 
   @override
   String get panelNeedsPairingDirect =>
@@ -5194,10 +5209,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String panelLineRefused(String message) {
     return 'Панель не может изменить эту линию: $message';
   }
-
-  @override
-  String get panelOneStepHint =>
-      'Выберите Myntra в mintyx-deploy, чтобы развернуть и подключить сервер за один шаг.';
 
   @override
   String get panelManualConnect => 'Подключиться к открытой панели вручную';
@@ -5702,6 +5713,37 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get panelLineCreated => 'Линия создана';
+
+  @override
+  String get panelLineCreatedUseHere =>
+      'Линия создана. Нажмите, чтобы пользоваться ею на этом компьютере.';
+
+  @override
+  String get panelLineUseHere => 'Использовать эту линию на этом компьютере';
+
+  @override
+  String panelLineUsedHere(String name) {
+    return 'Линия «$name» добавлена к серверам на Главной';
+  }
+
+  @override
+  String panelLineAlreadyHere(String name) {
+    return 'Линия «$name» уже есть среди серверов на Главной';
+  }
+
+  @override
+  String get panelLineHereNoVisitor =>
+      'На этом сервере нет посетителя «Myntra», от имени которого можно взять ссылку на линию. Добавьте в разделе «Посетители» посетителя с именем Myntra и попробуйте снова.';
+
+  @override
+  String panelLineHereNotAllowed(String name) {
+    return 'Посетителю «Myntra» недоступна линия «$name»: её нет среди его линий. Добавьте её к его линиям в разделе «Посетители» и попробуйте снова.';
+  }
+
+  @override
+  String panelLineHereNoLink(String name) {
+    return 'У линии «$name» нет ссылки, которую может использовать Myntra. У пробросов портов и выключенных линий ссылок нет.';
+  }
 
   @override
   String get panelLineSaved => 'Линия сохранена';

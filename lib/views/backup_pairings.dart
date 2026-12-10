@@ -301,7 +301,10 @@ List<String> _repairLines(
   PanelServer server,
 ) {
   final (:text, :command) = panelRepairHint(appLocalizations, server);
-  return [text, ?command];
+  return [
+    text,
+    if (command != null) ...[appLocalizations.panelRepairTerminal, command],
+  ];
 }
 
 String _label(PanelServer server) =>

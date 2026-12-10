@@ -4134,6 +4134,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noServers => 'サーバーはまだありません。';
 
   @override
+  String get mintyxDeploy => 'Mintyx でデプロイ';
+
+  @override
+  String get mintyxDeployHint =>
+      'サーバーがまだありませんか？Mintyx なら自分の VPS にワンクリックでデプロイでき、完了すると自動でここに追加されます。デプロイ中は Myntra を終了しないでください。デプロイツールがこのコンピューターに直接サーバーを追加します。';
+
+  @override
   String get guardProtectedDesc => '通信はトンネル経由でしか外に出られません。';
 
   @override
@@ -4570,7 +4577,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelNeedsPairing => '再ペアリングが必要';
 
   @override
-  String get panelNeedsPairingSsh => 'このコンピューターで次のコマンドを実行して再ペアリングしてください：';
+  String panelNeedsPairingSsh(String host, String port) {
+    return 'Mintyx デプロイツールを開いてこのサーバーに接続し（アドレス $host、SSH ポート $port）、クライアントに Myntra を選び、「Re-pair only」にチェックを入れて「Deploy」を押してください。サーバー上のアカウントとラインは変更されません。';
+  }
+
+  @override
+  String get mintyxGetDeployer => 'Mintyx デプロイツールを入手';
+
+  @override
+  String get panelRepairTerminal =>
+      'ターミナルを使える場合は、このコンピューターで次のコマンドを実行してもかまいません：';
 
   @override
   String get panelNeedsPairingDirect => 'パネルで新しい接続コードを作成し、サーバーを追加し直してください。';
@@ -4877,10 +4893,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String panelLineRefused(String message) {
     return 'パネルはこのラインを変更できません: $message';
   }
-
-  @override
-  String get panelOneStepHint =>
-      'mintyx-deploy で Myntra を選ぶと、ワンステップで構築とペアリングができます。';
 
   @override
   String get panelManualConnect => '公開パネルに手動で直接接続';
@@ -5361,6 +5373,37 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get panelLineCreated => 'ラインを作成しました';
+
+  @override
+  String get panelLineCreatedUseHere =>
+      'ラインを作成しました。タップすると、このコンピューターでこのラインを使えます。';
+
+  @override
+  String get panelLineUseHere => 'このコンピューターでこのラインを使う';
+
+  @override
+  String panelLineUsedHere(String name) {
+    return '「$name」をホームのサーバーに追加しました';
+  }
+
+  @override
+  String panelLineAlreadyHere(String name) {
+    return '「$name」はすでにホームのサーバーにあります';
+  }
+
+  @override
+  String get panelLineHereNoVisitor =>
+      'このサーバーには「Myntra」という訪問者がいないため、ラインのリンクを取得できません。「訪問者」で Myntra という訪問者を追加してから、もう一度お試しください。';
+
+  @override
+  String panelLineHereNotAllowed(String name) {
+    return '訪問者「Myntra」の使えるラインに「$name」が含まれていません。「訪問者」でこのラインを使えるラインに追加してから、もう一度お試しください。';
+  }
+
+  @override
+  String panelLineHereNoLink(String name) {
+    return '「$name」には Myntra で使える共有リンクがありません。ポート転送と無効になっているラインには共有リンクがありません。';
+  }
 
   @override
   String get panelLineSaved => 'ラインを保存しました';

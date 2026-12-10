@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/mintyx.dart';
 import 'package:fl_clash/common/panel_overview.dart';
 import 'package:fl_clash/common/panel_pairing_issue.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -229,27 +230,40 @@ class _PanelOverviewBoardState extends ConsumerState<PanelOverviewBoard>
   );
 
   /// How to pair again; the hero already says why.
-  _Issue? _repair(
+  Iterable<_Issue> _repair(
     AppLocalizations appLocalizations,
     PanelServer server,
     Object? error,
-  ) {
+  ) sync* {
     if (error == null || panelPairingIssueOf(error) == null) {
-      return null;
+      return;
     }
     final (:text, :command) = panelRepairHint(appLocalizations, server);
-    return (
+    yield (
       level: _Level.danger,
       title: text,
-      detail: command,
+      detail: null,
       fix: command == null
           ? null
           : (
-              label: appLocalizations.copy,
-              glyph: AppGlyphs.copy,
-              onPressed: () => dialogs.copy(command),
+              label: appLocalizations.mintyxGetDeployer,
+              glyph: AppGlyphs.openExternal,
+              onPressed: () =>
+                  openMintyxQuickStart(appLocalizations.localeName),
             ),
     );
+    if (command != null) {
+      yield (
+        level: _Level.danger,
+        title: appLocalizations.panelRepairTerminal,
+        detail: command,
+        fix: (
+          label: appLocalizations.copy,
+          glyph: AppGlyphs.copy,
+          onPressed: () => dialogs.copy(command),
+        ),
+      );
+    }
   }
 
   Iterable<_Issue> _reachIssues(
@@ -379,7 +393,7 @@ class _PanelOverviewBoardState extends ConsumerState<PanelOverviewBoard>
   }) {
     final caddy = engine.naive;
     final issues = <_Issue>[
-      ?_repair(appLocalizations, server, error),
+      ..._repair(appLocalizations, server, error),
       if (!engine.running)
         engine.binaryFound
             ? (
@@ -642,6 +656,13 @@ class _PanelOverviewBoardState extends ConsumerState<PanelOverviewBoard>
     Object? error,
   ) {
     final needsPairing = error != null && panelPairingIssueOf(error) != null;
+    final (:text, :command) = panelRepairHint(appLocalizations, server);
+    final retry = TonalButton(
+      size: TonalButtonSize.bar,
+      glyph: AppGlyphs.refresh,
+      label: appLocalizations.retry,
+      onPressed: _askAgain,
+    );
     return NullStatus(
       illustration: NullStatusIllustration.error,
       label: needsPairing
@@ -651,16 +672,13 @@ class _PanelOverviewBoardState extends ConsumerState<PanelOverviewBoard>
         null => null,
         final error when needsPairing => [
           ?_pairingCause(appLocalizations, error),
-          panelRepairHint(appLocalizations, server).text,
+          text,
         ].join('\n'),
         final error => userFacingErrorMessage(error, appLocalizations),
       },
-      action: TonalButton(
-        size: TonalButtonSize.bar,
-        glyph: AppGlyphs.refresh,
-        label: appLocalizations.retry,
-        onPressed: _askAgain,
-      ),
+      action: needsPairing
+          ? PanelRepairActions(command: command, retry: retry)
+          : retry,
     );
   }
 

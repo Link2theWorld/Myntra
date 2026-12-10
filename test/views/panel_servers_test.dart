@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/mintyx.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/models/models.dart';
@@ -309,12 +310,22 @@ void main() {
     expect(visitorLoads(), loads + 3);
   });
 
-  testWidgets('empty profiles screen on desktop leads with the one-step hint', (
-    tester,
-  ) async {
+  testWidgets('empty profiles screen on desktop leads with deploying a server '
+      'with Mintyx', (tester) async {
+    final opened = <Uri>[];
+    final launch = launchMintyxGuide;
+    launchMintyxGuide = (uri) async {
+      opened.add(uri);
+      return true;
+    };
+    addTearDown(() => launchMintyxGuide = launch);
     await pumpProfiles(tester, profiles: const [], servers: const []);
+    final l = currentAppLocalizations;
 
-    expect(find.text(currentAppLocalizations.panelOneStepHint), findsOneWidget);
+    expect(find.text(l.mintyxDeployHint), findsOneWidget);
+    expect(find.text(l.addProfile), findsOneWidget);
+    await tester.tap(find.text(l.mintyxDeploy));
+    expect(opened, [mintyxQuickStart('en')]);
   });
 
   testWidgets('an SSH server runs lines and visitors over the tunnel, hides '
