@@ -62,10 +62,15 @@ From then on, manage the server in **Profiles › Servers**, for example to see 
 visitor for a family member's device. You do not need the deployer again.
 
 The deployer sets up one VLESS + REALITY line. It needs no domain or certificate and carries UDP itself, which is
-enough for most people. NaiveProxy needs a domain that points at the server and certificate files on the server. With
-those, open **Profiles › Servers › Lines**, click **Add line** to add a NaiveProxy line, and add a Hysteria2 line on
-the same domain to carry UDP. Then open the **Myntra** visitor under **Visitors**, tap each of the two lines under
-**Single-line links** to copy it, and paste them into **Add server** on the home page.
+enough for most people. For NaiveProxy, have a domain that points at the server (not behind a CDN proxy such as
+Cloudflare's) and enter it under **Domain (optional)** when you deploy. The deployer then also makes a NaiveProxy line
+and a Hysteria2 line on the same domain to carry UDP, and adds both to Myntra. The panel gets their certificate from
+Let's Encrypt and renews it before it expires, so you need no certificate files. If your provider's console has a
+security group, allow TCP 80 there along with the two ports the deployer's result page names.
+
+For a server you deployed before (its panel must be Mintyx v0.8.0 or later), open **Profiles › Servers › Lines**, click
+**Add line**, and add a NaiveProxy line and a Hysteria2 line on the same domain, each with **Certificate** set to **Get
+automatically**. Tap the banner that appears once a line is made to use it on this computer.
 
 ### Troubleshooting
 
