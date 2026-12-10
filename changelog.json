@@ -2,6 +2,49 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "2.1.0",
+      "tag": "v2.1.0",
+      "date": "2026-12-10",
+      "prerelease": false,
+      "groups": [
+        {
+          "type": "feat",
+          "entries": [
+            {
+              "id": "81affc9",
+              "scope": "panel",
+              "text": "After creating a line on a Mintyx server, tap the banner or the line's menu to use that line on this computer"
+            },
+            {
+              "id": "a492598",
+              "scope": "panel",
+              "text": "A server that needs pairing again now says how to do it in the Mintyx deployer, with the terminal command below for those who prefer it, and pairing again no longer renames the server to its address"
+            },
+            {
+              "id": "f375290",
+              "scope": "home,profiles",
+              "text": "With no server yet, Home, Add server and Profiles offer to deploy one on your own VPS with Mintyx, which adds it to Myntra by itself"
+            },
+            {
+              "id": "4175a52",
+              "scope": "core",
+              "text": "Repair tools for Windows and macOS bring the network back after Myntra was removed with strict mode on"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "entries": [
+            {
+              "id": "9562a10",
+              "scope": "dashboard",
+              "text": "A profile's details show when its subscription expires even when it has no traffic quota"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "2.0.0",
       "tag": "v2.0.0",
       "date": "2026-12-09",

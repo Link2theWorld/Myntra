@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.1.0 (2026-12-10)
+
+**Features**
+
+- **panel** After creating a line on a Mintyx server, tap the banner or the line's menu to use that line on this computer (81affc9)
+- **panel** A server that needs pairing again now says how to do it in the Mintyx deployer, with the terminal command below for those who prefer it, and pairing again no longer renames the server to its address (a492598)
+- **home,profiles** With no server yet, Home, Add server and Profiles offer to deploy one on your own VPS with Mintyx, which adds it to Myntra by itself (f375290)
+- **core** Repair tools for Windows and macOS bring the network back after Myntra was removed with strict mode on (4175a52)
+
+**Bug Fixes**
+
+- **dashboard** A profile's details show when its subscription expires even when it has no traffic quota (9562a10)
+
 ## v2.0.0 (2026-12-09)
 
 **Features**
