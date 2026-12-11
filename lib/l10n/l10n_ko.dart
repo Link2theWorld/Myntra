@@ -7743,4 +7743,31 @@ class AppLocalizationsKo extends AppLocalizations {
   String panelQuotedName(String name) {
     return '“$name”';
   }
+
+  @override
+  String get panelClock => '시계';
+
+  @override
+  String get panelClockLocalTime => '이 기기 시간';
+
+  @override
+  String get panelClockServerTime => '서버 시간';
+
+  @override
+  String get panelClockBothTimes => '둘 다';
+
+  @override
+  String get panelClockSystemFormat => '시스템 형식';
+
+  @override
+  String get panelClock12Hour => '12시간제';
+
+  @override
+  String get panelClock24Hour => '24시간제';
+
+  @override
+  String get panelClockAm => '오전';
+
+  @override
+  String get panelClockPm => '오후';
 }

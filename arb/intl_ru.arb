@@ -2252,5 +2252,14 @@
   "panelVisitorSavedHere": "Сохранено, профиль на этом устройстве уже использует новые настройки",
   "panelVisitorSavedStale": "Сохранено, но профиль на этом устройстве остался со старыми настройками: обновите его",
   "panelVisitorDeleteProfilesTipMany": "Удалить и профили {names} на этом устройстве? Они использовали ключи этого посетителя и больше не смогут подключиться.",
-  "panelQuotedName": "«{name}»"
+  "panelQuotedName": "«{name}»",
+  "panelClock": "Часы",
+  "panelClockLocalTime": "Местное время",
+  "panelClockServerTime": "Время сервера",
+  "panelClockBothTimes": "Оба времени",
+  "panelClockSystemFormat": "Системный формат",
+  "panelClock12Hour": "12-часовой формат",
+  "panelClock24Hour": "24-часовой формат",
+  "panelClockAm": "AM",
+  "panelClockPm": "PM"
 }

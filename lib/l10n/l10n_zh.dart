@@ -7526,4 +7526,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String panelQuotedName(String name) {
     return '「$name」';
   }
+
+  @override
+  String get panelClock => '时钟';
+
+  @override
+  String get panelClockLocalTime => '本机时间';
+
+  @override
+  String get panelClockServerTime => '服务器时间';
+
+  @override
+  String get panelClockBothTimes => '两者都显示';
+
+  @override
+  String get panelClockSystemFormat => '系统格式';
+
+  @override
+  String get panelClock12Hour => '12 小时制';
+
+  @override
+  String get panelClock24Hour => '24 小时制';
+
+  @override
+  String get panelClockAm => '上午';
+
+  @override
+  String get panelClockPm => '下午';
 }

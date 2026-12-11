@@ -2252,5 +2252,14 @@
   "panelVisitorSavedHere": "保存しました。この端末のプロファイルも新しい設定に切り替えました",
   "panelVisitorSavedStale": "保存しましたが、この端末のプロファイルは古い設定のままです。更新してください",
   "panelVisitorDeleteProfilesTipMany": "この端末のプロファイルから{names}も削除しますか？この訪問者の鍵を使っていたため、もう接続できません。",
-  "panelQuotedName": "「{name}」"
+  "panelQuotedName": "「{name}」",
+  "panelClock": "時計",
+  "panelClockLocalTime": "このデバイスの時刻",
+  "panelClockServerTime": "サーバーの時刻",
+  "panelClockBothTimes": "両方の時刻",
+  "panelClockSystemFormat": "システムの形式",
+  "panelClock12Hour": "12時間制",
+  "panelClock24Hour": "24時間制",
+  "panelClockAm": "午前",
+  "panelClockPm": "午後"
 }
