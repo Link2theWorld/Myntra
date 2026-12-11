@@ -43,6 +43,7 @@ const _servers = [opsServer, _osaka];
 const _desktop = Size(1280, 900);
 const _phone = Size(430, 932);
 const _overview = PanelFunctionApp(PanelFunction.overview);
+const _activity = PanelFunctionApp(PanelFunction.activity);
 const _lines = PanelFunctionApp(PanelFunction.lines);
 const _visitors = PanelFunctionApp(PanelFunction.visitors);
 const _logs = PanelFunctionApp(PanelFunction.logs);
@@ -315,6 +316,95 @@ void main() {
       expect(_windowOf(_lines), findsNothing);
       expect(_windows(tester).windows, isEmpty);
       expect(_onDock(l.panelLines), findsOneWidget);
+    });
+
+    testWidgets('the menu bar reads the host load and memory, warning in '
+        'color, and its menu lists disks and findings', (tester) async {
+      panels.hostHealth = const PanelHostHealth(
+        load: [2, 1, 1],
+        cpus: 4,
+        memTotal: 1000,
+        memAvailable: 400,
+        disks: [
+          PanelHostDisk(mount: '/', total: 1000, free: 100),
+          PanelHostDisk(mount: '/data', total: 2000, free: 1000),
+        ],
+        level: 'warn',
+        issues: [PanelHostIssue(kind: 'disk', level: 'warn', target: '/')],
+      );
+      await pumpDesktop(tester);
+      final l = currentAppLocalizations;
+
+      expect(_inMenuBar(find.text('50%')), findsOneWidget);
+      expect(_inMenuBar(find.text('60%')), findsOneWidget);
+      final reading = tester.widget<Text>(_inMenuBar(find.text('50%')).first);
+      expect(
+        reading.style?.color,
+        tester.element(find.byType(PanelMenuBar)).colorScheme.warning,
+      );
+
+      await tester.tap(_inMenuBar(find.text('50%')).first);
+      await tester.pumpAndSettle();
+      final menu = find.byType(PopupMenu);
+      expect(
+        find.descendant(of: menu, matching: find.text(l.panelActivityMonitor)),
+        findsOneWidget,
+      );
+      expect(find.text('/'), findsOneWidget);
+      expect(find.text('/data'), findsOneWidget);
+      expect(find.text(l.panelHostDiskLow('/')), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(of: menu, matching: find.text(l.panelActivityMonitor)),
+      );
+      await tester.pumpAndSettle();
+      expect(_windowOf(_activity), findsOneWidget);
+    });
+
+    testWidgets('the activity monitor samples fast only while its window is '
+        'active', (tester) async {
+      panels.hostHealth = const PanelHostHealth(
+        load: [1, 1, 1],
+        cpus: 4,
+        memTotal: 1000,
+        memAvailable: 500,
+        disks: [PanelHostDisk(mount: '/', total: 1000, free: 500)],
+      );
+      await pumpDesktop(tester);
+      final l = currentAppLocalizations;
+      await _doubleClick(
+        tester,
+        tester.getCenter(_onDesktop(l.panelActivityMonitor)),
+      );
+      expect(find.text('CPU'), findsOneWidget);
+      final (status0, host0) = (asked('status'), asked('hostHealth'));
+
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(asked('status'), status0 + 1);
+      expect(asked('hostHealth'), host0 + 1);
+
+      await _control(tester, _activity, l.minimize);
+      final (status1, host1) = (asked('status'), asked('hostHealth'));
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(asked('status'), status1);
+      expect(asked('hostHealth'), host1);
+
+      await tester.tap(_onDock(l.panelActivityMonitor));
+      await tester.pumpAndSettle();
+      final (status2, host2) = (asked('status'), asked('hostHealth'));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(asked('status'), status2 + 1);
+      expect(asked('hostHealth'), host2 + 1);
+
+      await _control(tester, _activity, l.close);
+      final (status3, host3) = (asked('status'), asked('hostHealth'));
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(asked('status'), status3);
+      expect(asked('hostHealth'), host3);
     });
 
     testWidgets('a window asks the panel again only while it shows, and the '

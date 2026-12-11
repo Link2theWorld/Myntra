@@ -4823,6 +4823,9 @@ class AppLocalizationsJa extends AppLocalizations {
       '空きメモリがほぼありません。「アプリ」から htop を入れると何がメモリを使っているか確認できます。スワップの追加も有効です。';
 
   @override
+  String get panelActivityMonitor => 'アクティビティモニタ';
+
+  @override
   String panelLinesCount(int count) {
     return 'ライン $count 件';
   }

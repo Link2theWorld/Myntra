@@ -4760,6 +4760,9 @@ class AppLocalizationsZh extends AppLocalizations {
       '内存快用完了。装上「应用」里的 htop 能看到谁在占用，加 swap 也有帮助。';
 
   @override
+  String get panelActivityMonitor => '活动监视器';
+
+  @override
   String panelLinesCount(int count) {
     return '$count 条线路';
   }

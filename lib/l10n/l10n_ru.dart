@@ -5122,6 +5122,9 @@ class AppLocalizationsRu extends AppLocalizations {
       'Память почти закончилась. htop из раздела «Приложения» покажет, что её занимает; поможет и добавление swap.';
 
   @override
+  String get panelActivityMonitor => 'Монитор активности';
+
+  @override
   String panelLinesCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

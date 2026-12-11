@@ -6,6 +6,7 @@ import 'package:prism_ui/typography.dart';
 /// The art of a desktop app's icon.
 enum PanelIconArt {
   status,
+  activity,
   lines,
   visitors,
   exits,
@@ -275,6 +276,7 @@ final _drawings = <(PanelIconArt, bool), _Drawing>{};
 _Drawing _drawingOf(PanelIconArt art, {required bool compact}) =>
     _drawings[(art, compact)] ??= switch (art) {
       PanelIconArt.status => _status(compact),
+      PanelIconArt.activity => _activity(compact),
       PanelIconArt.lines => _lines(compact),
       PanelIconArt.visitors => _visitors(compact),
       PanelIconArt.exits => _exits(compact),
@@ -386,6 +388,28 @@ _Drawing _status(bool compact) {
       _stroke(const Color(0xFF3BE06B), compact ? 78 : 36),
       casts: false,
     ),
+  ], lift: 0);
+}
+
+_Drawing _activity(bool compact) {
+  const floor = 776.0;
+  final width = compact ? 112.0 : 92.0;
+  Path bar(double left, double top, Color color) =>
+      _rounded(Rect.fromLTRB(left, top, left + width, floor), width * 0.3);
+  final bars = [
+    (226.0, 526.0, const Color(0xFF64D2FF)),
+    (382.0, 356.0, const Color(0xFF30D158)),
+    (538.0, 452.0, const Color(0xFFFFD60A)),
+    (694.0, 262.0, const Color(0xFFFF9F0A)),
+  ];
+  return _Drawing(const Color(0xFFF4F6FB), const Color(0xFFDDE2EC), [
+    _Mark(
+      _pill(const Rect.fromLTRB(186, 792, 838, 830)),
+      _fill(const Color(0xFFC6CCD8)),
+      casts: false,
+    ),
+    for (final (left, top, color) in bars)
+      _Mark(bar(left, top, color), _fill(color), casts: false),
   ], lift: 0);
 }
 

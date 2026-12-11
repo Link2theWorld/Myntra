@@ -1941,6 +1941,7 @@
   "panelHostLoadHigh": "High load",
   "panelHostDiskFullHint": "A disk is almost full. Running journalctl --vacuum-size=100M on the server clears old logs.",
   "panelHostMemoryOutHint": "Memory is almost used up. htop from “Apps” shows what is using it; adding swap also helps.",
+  "panelActivityMonitor": "Activity Monitor",
   "panelLinesCount": "{count, plural, =1{1 line} other{{count} lines}}",
   "@panelLinesCount": {
     "placeholders": {

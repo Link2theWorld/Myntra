@@ -8742,6 +8742,12 @@ abstract class AppLocalizations {
   /// **'Memory is almost used up. htop from “Apps” shows what is using it; adding swap also helps.'**
   String get panelHostMemoryOutHint;
 
+  /// No description provided for @panelActivityMonitor.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity Monitor'**
+  String get panelActivityMonitor;
+
   /// No description provided for @panelLinesCount.
   ///
   /// In en, this message translates to:

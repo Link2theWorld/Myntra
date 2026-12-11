@@ -11,6 +11,7 @@ import 'package:fl_clash/providers/panel_overview.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/panel/account.dart';
+import 'package:fl_clash/views/profiles/panel/activity_monitor.dart';
 import 'package:fl_clash/views/profiles/panel/apps.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
 import 'package:fl_clash/views/profiles/panel/desktop/desktop.dart';
@@ -201,6 +202,10 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
             onOpenTab: _openTab,
             onOpenPage: _openManagePage,
           ),
+        ),
+        PanelFunction.activity => PanelSectionPage(
+          title: function.label(appLocalizations),
+          child: PanelActivityMonitorView(serverId: server.id),
         ),
         PanelFunction.lines => PanelSectionPage(
           title: function.label(appLocalizations),

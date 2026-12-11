@@ -4902,6 +4902,9 @@ class AppLocalizationsKo extends AppLocalizations {
       '메모리가 거의 소진되었습니다. \'앱\'에서 htop을 설치하면 무엇이 메모리를 쓰는지 볼 수 있고, 스왑을 추가해도 도움이 됩니다.';
 
   @override
+  String get panelActivityMonitor => '활성 상태 보기';
+
+  @override
   String panelLinesCount(int count) {
     return '라인 $count개';
   }

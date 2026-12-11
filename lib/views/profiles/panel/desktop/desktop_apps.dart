@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 /// desktop lays out its icons.
 enum PanelFunction {
   overview,
+  activity,
   lines,
   visitors,
   exits,
@@ -41,7 +42,7 @@ enum PanelFunction {
 
   /// The management page it opens, for all but the three sections.
   PanelManagePage? get page => switch (this) {
-    overview || lines || visitors => null,
+    overview || activity || lines || visitors => null,
     exits => PanelManagePage.exits,
     rules => PanelManagePage.rules,
     reach => PanelManagePage.reach,
@@ -55,6 +56,7 @@ enum PanelFunction {
 
   String label(AppLocalizations appLocalizations) => switch (this) {
     overview => appLocalizations.overview,
+    activity => appLocalizations.panelActivityMonitor,
     lines => appLocalizations.panelLines,
     visitors => appLocalizations.panelVisitors,
     apps => appLocalizations.panelAppCenter,
@@ -63,6 +65,7 @@ enum PanelFunction {
 
   PanelIconArt get art => switch (this) {
     overview => PanelIconArt.status,
+    activity => PanelIconArt.activity,
     lines => PanelIconArt.lines,
     visitors => PanelIconArt.visitors,
     exits => PanelIconArt.exits,
@@ -78,6 +81,7 @@ enum PanelFunction {
 
   Size get windowSize => switch (this) {
     overview => const Size(880, 640),
+    activity => const Size(760, 640),
     lines || visitors => const Size(660, 600),
     attacks || logs => const Size(800, 600),
     apps => const Size(720, 620),

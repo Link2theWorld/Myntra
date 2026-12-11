@@ -5138,6 +5138,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Memory is almost used up. htop from “Apps” shows what is using it; adding swap also helps.';
 
   @override
+  String get panelActivityMonitor => 'Activity Monitor';
+
+  @override
   String panelLinesCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
