@@ -17,6 +17,7 @@ enum PanelIconArt {
   logs,
   settings,
   account,
+  terminal,
   nginx,
   caddy,
   docker,
@@ -286,6 +287,7 @@ _Drawing _drawingOf(PanelIconArt art, {required bool compact}) =>
       PanelIconArt.logs => _logs(compact),
       PanelIconArt.settings => _settings(compact),
       PanelIconArt.account => _account(compact),
+      PanelIconArt.terminal => _terminal(compact),
       PanelIconArt.nginx => _nginx(compact),
       PanelIconArt.caddy => _caddy(compact),
       PanelIconArt.docker => _docker(compact),
@@ -353,6 +355,27 @@ Path _turned(Path path, double degrees, Offset pivot) => path
 
 Path _minus(Path path, Path cut) =>
     Path.combine(PathOperation.difference, path, cut);
+
+_Drawing _terminal(bool compact) {
+  final width = compact ? 64.0 : 46.0;
+  final green = Paint()
+    ..color = const Color(0xFF42D77D)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = width
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+  final prompt = Path()
+    ..moveTo(318, 376)
+    ..lineTo(454, 512)
+    ..lineTo(318, 648);
+  final dash = Path()
+    ..moveTo(516, 636)
+    ..lineTo(700, 636);
+  return _Drawing(const Color(0xFF31343B), const Color(0xFF101216), [
+    _Mark(prompt, green),
+    _Mark(dash, green),
+  ]);
+}
 
 _Drawing _status(bool compact) {
   final grid = Path();

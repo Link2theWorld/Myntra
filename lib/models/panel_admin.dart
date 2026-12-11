@@ -575,6 +575,20 @@ abstract class PanelConnectionPolicy with _$PanelConnectionPolicy {
 
 const panelAppActions = ['install', 'remove', 'start', 'stop', 'restart'];
 
+/// How the panel says an installed app can be used: `cli` runs [command] in
+/// a terminal and `web` forwards [port] to a browser.
+@freezed
+abstract class PanelAppOpen with _$PanelAppOpen {
+  const factory PanelAppOpen({
+    @Default('') String kind,
+    @Default('') String command,
+    @Default(0) int port,
+  }) = _PanelAppOpen;
+
+  factory PanelAppOpen.fromJson(Map<String, Object?> json) =>
+      _$PanelAppOpenFromJson(json);
+}
+
 /// [status] is `running`, `stopped`, `failed`, or "" for a tool or an app
 /// that is not installed.
 @freezed
@@ -582,6 +596,7 @@ abstract class PanelApp with _$PanelApp {
   const factory PanelApp({
     required String id,
     @Default('') String category,
+    PanelAppOpen? open,
     @Default([]) List<int> ports,
     @Default(false) bool service,
     @Default(false) bool installed,

@@ -8195,4 +8195,23 @@ class AppLocalizationsEs extends AppLocalizations {
   String panelQuotedName(String name) {
     return '«$name»';
   }
+
+  @override
+  String get panelTerminal => 'Terminal';
+
+  @override
+  String get panelTerminalClosed => 'La conexión del terminal se cerró';
+
+  @override
+  String panelTerminalExited(int code) {
+    return 'El proceso terminó con el código $code';
+  }
+
+  @override
+  String get panelAppOpen => 'Abrir';
+
+  @override
+  String panelAppOpenStartConfirm(String name) {
+    return '$name no está en ejecución. ¿Iniciarlo primero?';
+  }
 }

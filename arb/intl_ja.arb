@@ -2252,5 +2252,17 @@
   "panelVisitorSavedHere": "保存しました。この端末のプロファイルも新しい設定に切り替えました",
   "panelVisitorSavedStale": "保存しましたが、この端末のプロファイルは古い設定のままです。更新してください",
   "panelVisitorDeleteProfilesTipMany": "この端末のプロファイルから{names}も削除しますか？この訪問者の鍵を使っていたため、もう接続できません。",
-  "panelQuotedName": "「{name}」"
+  "panelQuotedName": "「{name}」",
+  "panelTerminal": "ターミナル",
+  "panelTerminalClosed": "ターミナル接続が閉じられました",
+  "panelTerminalExited": "プロセスはコード {code} で終了しました",
+  "panelAppOpen": "開く",
+  "panelAppOpenStartConfirm": "{name} は実行されていません。先に起動しますか？",
+  "@panelAppOpenStartConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

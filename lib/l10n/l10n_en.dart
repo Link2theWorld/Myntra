@@ -8111,4 +8111,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String panelQuotedName(String name) {
     return '“$name”';
   }
+
+  @override
+  String get panelTerminal => 'Terminal';
+
+  @override
+  String get panelTerminalClosed => 'Terminal connection closed';
+
+  @override
+  String panelTerminalExited(int code) {
+    return 'Process exited with code $code';
+  }
+
+  @override
+  String get panelAppOpen => 'Open';
+
+  @override
+  String panelAppOpenStartConfirm(String name) {
+    return '$name is not running. Start it first?';
+  }
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -165,6 +166,7 @@ class PanelApi {
     HttpClientAdapter? adapter,
   }) : _findProxy = findProxy,
        _keyLogin = keyLogin,
+       _token = token,
        _viaToken = token.isNotEmpty,
        _sshSession = null,
        _panelAddress = null {
@@ -234,6 +236,7 @@ class PanelApi {
   }) : fingerprint = '',
        _findProxy = findProxy,
        _keyLogin = keyLogin,
+       _token = token,
        _viaToken = token.isNotEmpty,
        _panelAddress = panelAddress,
        _sshSession = sshSession {
@@ -245,6 +248,7 @@ class PanelApi {
   final String fingerprint;
   final PanelProxyResolver _findProxy;
   final PanelKeyLogin? _keyLogin;
+  final String _token;
 
   /// The token signs in until the panel refuses it, as once traded for keys.
   bool _viaToken;
@@ -769,11 +773,75 @@ class PanelApi {
     }
   }
 
+  /// Forwards one TCP port of the server to a loopback browser address.
+  Future<Uri> openPortForward(int port) async {
+    final session = _sshSession;
+    if (session == null) {
+      throw StateError('port forwarding needs SSH');
+    }
+    if (port <= 0 || port > 65535) {
+      throw ArgumentError.value(port, 'port');
+    }
+    return session.openBrowserForward(
+      PanelAddress(host: '127.0.0.1', port: port),
+    );
+  }
+
   Future<Uri> openBrowserUrl() {
     if (_sshSession case final session?) {
       return session.openBrowserForward(_panelAddress!);
     }
     return Future.value(Uri.parse(url));
+  }
+
+  /// Opens a shell through the panel's terminal WebSocket. An SSH panel first
+  /// gets its loopback forward, so the socket still reuses the one SSH login.
+  Future<WebSocket> terminal({
+    String command = '',
+    int cols = 80,
+    int rows = 24,
+  }) async {
+    // A cheap authenticated call settles whether the pairing token still works
+    // or this client has fallen back to its login key before the upgrade.
+    await _request('GET', 'api/status');
+    final base = await openBrowserUrl();
+    final uri = base.replace(
+      scheme: base.scheme == 'https' ? 'wss' : 'ws',
+      path: '/api/terminal',
+      queryParameters: {
+        if (command.isNotEmpty) 'command': command,
+        'cols': '$cols',
+        'rows': '$rows',
+      },
+    );
+    final headers = <String, Object>{};
+    if (_viaToken) {
+      headers[HttpHeaders.authorizationHeader] = 'Bearer $_token';
+    } else if (_keyLogin case final login?) {
+      final cookie = await _keyCookie(login, write: true);
+      headers[HttpHeaders.cookieHeader] = '${PanelSession.cookieName}=$cookie';
+    }
+    HttpClient? client;
+    if (_sshSession == null) {
+      client = panelHttpClient(
+        fingerprint,
+        onRejected: (presented) => _rejected = presented,
+      )..findProxy = _findProxy;
+    }
+    try {
+      final socket = await WebSocket.connect(
+        uri.toString(),
+        headers: headers,
+        customClient: client,
+      );
+      if (client != null) {
+        unawaited(socket.done.whenComplete(client.close));
+      }
+      return socket;
+    } catch (_) {
+      client?.close();
+      rethrow;
+    }
   }
 
   Future<PanelLogin> login(String username, String password) async {

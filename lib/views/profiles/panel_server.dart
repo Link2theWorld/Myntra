@@ -21,6 +21,7 @@ import 'package:fl_clash/views/profiles/panel/desktop_tabs.dart';
 import 'package:fl_clash/views/profiles/panel/lines.dart';
 import 'package:fl_clash/views/profiles/panel/overview_board.dart';
 import 'package:fl_clash/views/profiles/panel/quick_open.dart';
+import 'package:fl_clash/views/profiles/panel/terminal.dart';
 import 'package:fl_clash/views/profiles/panel/visitors.dart';
 import 'package:fl_clash/views/profiles/panel/visitors_detail.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -170,6 +171,11 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
     }
   }
 
+  void _openTerminal([String command = '']) {
+    final place = widget._place;
+    _windows.open(PanelTerminalApp(++place.terminalSerial, command: command));
+  }
+
   /// Brings [app]'s window out and gives the context its pages open from,
   /// once the window has built.
   Future<BuildContext?> _windowContext(PanelDesktopApp app) async {
@@ -191,6 +197,11 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
       PanelSoftwareApp(:final id) => PanelAppView(
         serverId: server.id,
         appId: id,
+        onOpenTerminal: _openTerminal,
+      ),
+      PanelTerminalApp(:final command) => PanelTerminalView(
+        serverId: server.id,
+        command: command,
       ),
       PanelFunctionApp(:final function) => switch (function) {
         PanelFunction.overview => PanelSectionPage(
@@ -650,6 +661,7 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
           pageOf: (context, app) => _pageOf(context, app, server),
           onRefresh: _refresh,
           onQuickOpen: _quickOpen,
+          onOpenTerminal: _openTerminal,
         ),
       );
     }
@@ -691,6 +703,7 @@ class _PanelDesktopPlace {
   String? serverId;
   var tab = PanelDesktopTab.overview;
   final windows = PanelWindows();
+  var terminalSerial = 0;
 }
 
 bool _firstLoad(AsyncValue<PanelOverview> overview) =>

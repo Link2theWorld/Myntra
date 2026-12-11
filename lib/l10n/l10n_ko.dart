@@ -7743,4 +7743,23 @@ class AppLocalizationsKo extends AppLocalizations {
   String panelQuotedName(String name) {
     return '“$name”';
   }
+
+  @override
+  String get panelTerminal => '터미널';
+
+  @override
+  String get panelTerminalClosed => '터미널 연결이 닫혔습니다';
+
+  @override
+  String panelTerminalExited(int code) {
+    return '프로세스가 코드 $code(으)로 종료되었습니다';
+  }
+
+  @override
+  String get panelAppOpen => '열기';
+
+  @override
+  String panelAppOpenStartConfirm(String name) {
+    return '$name이(가) 실행 중이 아닙니다. 먼저 시작할까요?';
+  }
 }

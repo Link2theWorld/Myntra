@@ -7526,4 +7526,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String panelQuotedName(String name) {
     return '「$name」';
   }
+
+  @override
+  String get panelTerminal => '终端';
+
+  @override
+  String get panelTerminalClosed => '终端连接已断开';
+
+  @override
+  String panelTerminalExited(int code) {
+    return '进程已退出，代码 $code';
+  }
+
+  @override
+  String get panelAppOpen => '打开';
+
+  @override
+  String panelAppOpenStartConfirm(String name) {
+    return '$name 尚未运行。要先启动它吗？';
+  }
 }

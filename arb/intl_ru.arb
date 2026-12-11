@@ -2252,5 +2252,17 @@
   "panelVisitorSavedHere": "Сохранено, профиль на этом устройстве уже использует новые настройки",
   "panelVisitorSavedStale": "Сохранено, но профиль на этом устройстве остался со старыми настройками: обновите его",
   "panelVisitorDeleteProfilesTipMany": "Удалить и профили {names} на этом устройстве? Они использовали ключи этого посетителя и больше не смогут подключиться.",
-  "panelQuotedName": "«{name}»"
+  "panelQuotedName": "«{name}»",
+  "panelTerminal": "Терминал",
+  "panelTerminalClosed": "Терминал отключился",
+  "panelTerminalExited": "Процесс завершился с кодом {code}",
+  "panelAppOpen": "Открыть",
+  "panelAppOpenStartConfirm": "{name} не запущено. Сначала запустить?",
+  "@panelAppOpenStartConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }
