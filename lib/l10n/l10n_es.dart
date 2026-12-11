@@ -5432,6 +5432,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get panelDesktopZoom => 'Zoom';
 
   @override
+  String get panelDesktopNextWindow => 'Ventana siguiente';
+
+  @override
+  String get panelDesktopTileWindows => 'Mostrar todas las ventanas';
+
+  @override
   String get panelAppCenter => 'Centro de apps';
 
   @override

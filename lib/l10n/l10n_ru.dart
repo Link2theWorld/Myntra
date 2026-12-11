@@ -5363,6 +5363,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get panelDesktopZoom => 'Изменить масштаб';
 
   @override
+  String get panelDesktopNextWindow => 'Следующее окно';
+
+  @override
+  String get panelDesktopTileWindows => 'Показать все окна';
+
+  @override
   String get panelAppCenter => 'Центр приложений';
 
   @override

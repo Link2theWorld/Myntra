@@ -1500,6 +1500,8 @@
   "panelAddVisitor": "Добавить посетителя",
   "panelDesktopWindow": "Окно",
   "panelDesktopZoom": "Изменить масштаб",
+  "panelDesktopNextWindow": "Следующее окно",
+  "panelDesktopTileWindows": "Показать все окна",
   "panelAppCenter": "Центр приложений",
   "panelQuickOpen": "Быстрый переход",
   "panelQuickOpenHint": "Перейти к странице, линии, посетителю или серверу",

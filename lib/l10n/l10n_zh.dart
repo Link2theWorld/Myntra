@@ -4975,6 +4975,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelDesktopZoom => '缩放';
 
   @override
+  String get panelDesktopNextWindow => '下一个窗口';
+
+  @override
+  String get panelDesktopTileWindows => '显示全部窗口';
+
+  @override
   String get panelAppCenter => '应用中心';
 
   @override

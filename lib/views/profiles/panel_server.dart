@@ -423,6 +423,9 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
     PanelServer server,
   ) {
     final focused = _windows.focused;
+    if (pressed(LogicalKeyboardKey.backquote)) {
+      return _windows.focusNext();
+    }
     if (pressed(LogicalKeyboardKey.keyW)) {
       if (focused == null) {
         return false;

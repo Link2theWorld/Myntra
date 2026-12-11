@@ -1500,6 +1500,8 @@
   "panelAddVisitor": "Añadir visitante",
   "panelDesktopWindow": "Ventana",
   "panelDesktopZoom": "Zoom",
+  "panelDesktopNextWindow": "Ventana siguiente",
+  "panelDesktopTileWindows": "Mostrar todas las ventanas",
   "panelAppCenter": "Centro de apps",
   "panelQuickOpen": "Apertura rápida",
   "panelQuickOpenHint": "Ir a una página, línea, visitante o servidor",

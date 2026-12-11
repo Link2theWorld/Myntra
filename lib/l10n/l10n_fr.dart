@@ -5437,6 +5437,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get panelDesktopZoom => 'Réduire/agrandir';
 
   @override
+  String get panelDesktopNextWindow => 'Fenêtre suivante';
+
+  @override
+  String get panelDesktopTileWindows => 'Afficher toutes les fenêtres';
+
+  @override
   String get panelAppCenter => 'Centre d\'apps';
 
   @override

@@ -45,6 +45,7 @@ class PanelWindowView extends StatefulWidget {
     required this.title,
     required this.pageBuilder,
     required this.dockTargetOf,
+    required this.desktopPoint,
   });
 
   final PanelWindow window;
@@ -62,6 +63,10 @@ class PanelWindowView extends StatefulWidget {
   /// Where on the desktop the window shrinks into as it minimizes.
   final Rect? Function() dockTargetOf;
 
+  /// Converts a pointer's global position to the desktop layer the frame's
+  /// coordinates live in.
+  final Offset Function(Offset global) desktopPoint;
+
   @override
   State<PanelWindowView> createState() => _PanelWindowViewState();
 }
@@ -72,6 +77,7 @@ class _PanelWindowViewState extends State<PanelWindowView>
   var _leaving = _Leaving.none;
   Rect? _dockTarget;
   var _travelled = 0.0;
+  Offset? _pointer;
   Duration? _pressedAt;
   Duration? _lastClick;
 
@@ -171,22 +177,33 @@ class _PanelWindowViewState extends State<PanelWindowView>
 
   void _onDragStart(DragStartDetails details) {
     _travelled = 0;
+    _pointer = details.globalPosition;
     _pressedAt = details.sourceTimeStamp;
     _focus();
   }
 
   void _onDragUpdate(DragUpdateDetails details) {
     _travelled += details.delta.distance;
+    _pointer = details.globalPosition;
     widget.windows.move(_window, details.delta);
+    widget.windows.previewSnap(widget.desktopPoint(details.globalPosition));
   }
 
   /// A click on the title strip that went nowhere counts toward a double
   /// click, which zooms the window as macOS does.
   void _onDragEnd(DragEndDetails details) {
+    final pointer = _pointer;
+    _pointer = null;
     if (_travelled > kTouchSlop) {
+      if (pointer != null) {
+        widget.windows.dropSnap(_window, widget.desktopPoint(pointer));
+      } else {
+        widget.windows.cancelSnap();
+      }
       _lastClick = null;
       return;
     }
+    widget.windows.cancelSnap();
     final now = _pressedAt;
     final last = _lastClick;
     if (now != null && last != null && now - last <= kDoubleTapTimeout) {

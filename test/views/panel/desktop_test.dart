@@ -242,6 +242,113 @@ void main() {
       expect(_inWindow(_nginx, find.byType(PanelAppView)), findsOneWidget);
     });
 
+    testWidgets('⌘` cycles the desktop windows, with the shortcut in the '
+        'window menu', (tester) async {
+      await pumpDesktop(tester);
+      final l = currentAppLocalizations;
+      for (final app in [l.panelLines, l.panelVisitors, l.overview]) {
+        await tester.tap(_onDock(app));
+        await tester.pumpAndSettle();
+      }
+      expect(_windows(tester).focused?.app, _overview);
+
+      await _press(tester, LogicalKeyboardKey.backquote);
+      expect(_windows(tester).focused?.app, _lines);
+      await _press(tester, LogicalKeyboardKey.backquote);
+      expect(_windows(tester).focused?.app, _visitors);
+      await _press(tester, LogicalKeyboardKey.backquote);
+      expect(_windows(tester).focused?.app, _overview);
+
+      await openPanelMenu(tester, l.panelDesktopWindow);
+      expect(find.text(l.panelDesktopNextWindow), findsOneWidget);
+      expect(find.text(l.panelDesktopTileWindows), findsOneWidget);
+    });
+
+    testWidgets('dragging a window to the left edge previews and drops it '
+        'on the desktop\'s left half above the dock', (tester) async {
+      await pumpDesktop(tester);
+      final l = currentAppLocalizations;
+      await tester.tap(_onDock(l.panelLines));
+      await tester.pumpAndSettle();
+      final window = _window(tester, _lines);
+      final start =
+          tester.getTopLeft(_windowOf(_lines)) + const Offset(260, 19);
+      final gesture = await tester.startGesture(
+        start,
+        kind: PointerDeviceKind.mouse,
+      );
+      await gesture.moveTo(const Offset(2, 200));
+      await tester.pump();
+      final menuBottom = tester.getBottomLeft(find.byType(PanelMenuBar)).dy;
+      final expected = Rect.fromLTWH(
+        0,
+        0,
+        _desktop.width / 2,
+        _desktop.height - menuBottom - panelDockExtent - 6,
+      );
+      expect(_windows(tester).snapPreview, rectMoreOrLessEquals(expected));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(_windows(tester).snapPreview, isNull);
+      expect(window.frame.value, rectMoreOrLessEquals(expected));
+
+      final leftHalfTitle =
+          tester.getTopLeft(_windowOf(_lines)) + const Offset(260, 19);
+      await tester.dragFrom(
+        leftHalfTitle,
+        Offset(
+          0,
+          tester.getBottomLeft(find.byType(PanelMenuBar)).dy -
+              100 -
+              leftHalfTitle.dy,
+        ),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+      expect(window.isZoomed, isTrue);
+      expect(
+        window.frame.value,
+        rectMoreOrLessEquals(
+          Rect.fromLTWH(0, 0, _desktop.width, expected.height),
+        ),
+      );
+    });
+
+    testWidgets('showing all windows tiles them, and picking one raises it '
+        'and brings every window back', (tester) async {
+      await pumpDesktop(tester);
+      final l = currentAppLocalizations;
+      for (final app in [l.panelLines, l.panelVisitors, l.overview]) {
+        await tester.tap(_onDock(app));
+        await tester.pumpAndSettle();
+      }
+      final before = {
+        for (final app in [_lines, _visitors, _overview])
+          app: _window(tester, app).frame.value,
+      };
+      await openPanelMenu(tester, l.panelDesktopWindow);
+      await tester.tap(find.text(l.panelDesktopTileWindows));
+      await tester.pumpAndSettle();
+
+      expect(_windows(tester).isTiled, isTrue);
+      for (final app in before.keys) {
+        expect(
+          _window(tester, app).frame.value,
+          isNot(rectMoreOrLessEquals(before[app]!)),
+        );
+      }
+
+      final visitorsTitle =
+          tester.getTopLeft(_windowOf(_visitors)) + const Offset(260, 19);
+      await tester.tapAt(visitorsTitle, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(_windows(tester).isTiled, isFalse);
+      expect(_windows(tester).focused?.app, _visitors);
+      for (final MapEntry(key: app, value: frame) in before.entries) {
+        expect(_window(tester, app).frame.value, rectMoreOrLessEquals(frame));
+      }
+    });
+
     testWidgets('a window moves by its title, resizes by its edge, zooms to '
         'the desktop above the dock and back, and minimizes into the dock '
         'with its page kept still', (tester) async {

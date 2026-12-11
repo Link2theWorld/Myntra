@@ -9114,6 +9114,18 @@ abstract class AppLocalizations {
   /// **'Zoom'**
   String get panelDesktopZoom;
 
+  /// No description provided for @panelDesktopNextWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Next Window'**
+  String get panelDesktopNextWindow;
+
+  /// No description provided for @panelDesktopTileWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Show All Windows'**
+  String get panelDesktopTileWindows;
+
   /// No description provided for @panelAppCenter.
   ///
   /// In en, this message translates to:

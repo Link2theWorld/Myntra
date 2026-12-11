@@ -9,6 +9,8 @@ const panelWindowMinSize = Size(380, 320);
 const _keptOnDesktop = 96.0;
 const _cascade = Offset(28, 28);
 const _margin = 24.0;
+const _snapReach = 16.0;
+const _tileGap = 16.0;
 
 /// One window of a panel desktop. Its frame is a listenable of its own, so a
 /// drag moves the window without building anything else.
@@ -52,10 +54,22 @@ class PanelWindow {
 /// The windows open on a panel desktop, frontmost last.
 class PanelWindows extends ChangeNotifier {
   final _windows = <PanelWindow>[];
+  final _untiled = <PanelWindow, ({Rect frame, Rect? unzoomed})>{};
   var _bounds = Rect.zero;
   var _zoomArea = Rect.zero;
+  Rect? _snapPreview;
+  var _tiled = false;
+
+  Rect? get snapPreview => _snapPreview;
+
+  bool get isTiled => _tiled;
 
   List<PanelWindow> get windows => List.unmodifiable(_windows);
+
+  List<PanelWindow> get _shown => [
+    for (final window in _windows)
+      if (window.isShown) window,
+  ];
 
   PanelWindow? get focused {
     for (final window in _windows.reversed) {
@@ -86,6 +100,7 @@ class PanelWindows extends ChangeNotifier {
     }
     _bounds = bounds;
     _zoomArea = zoomArea;
+    _exitTile();
     for (final window in _windows) {
       window.frame.value = window.isZoomed
           ? zoomArea
@@ -96,11 +111,10 @@ class PanelWindows extends ChangeNotifier {
   PanelWindow open(PanelDesktopApp app) {
     final existing = windowOf(app);
     if (existing != null) {
-      existing._minimized = false;
-      _raise(existing);
-      notifyListeners();
+      focus(existing);
       return existing;
     }
+    _exitTile();
     final window = PanelWindow._(app, _placed(app.windowSize));
     _windows.add(window);
     notifyListeners();
@@ -108,7 +122,17 @@ class PanelWindows extends ChangeNotifier {
   }
 
   void focus(PanelWindow window) {
-    if (identical(focused, window) || window.isClosing) {
+    if (window.isClosing) {
+      return;
+    }
+    if (_tiled) {
+      _exitTile();
+      _raise(window);
+      window._minimized = false;
+      notifyListeners();
+      return;
+    }
+    if (identical(focused, window)) {
       return;
     }
     window._minimized = false;
@@ -116,10 +140,22 @@ class PanelWindows extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool focusNext() {
+    final shown = _shown;
+    if (shown.length < 2) {
+      return false;
+    }
+    final current = focused;
+    final at = current == null ? -1 : shown.indexOf(current);
+    focus(shown[(at + 1) % shown.length]);
+    return true;
+  }
+
   void minimize(PanelWindow window) {
     if (!window.isShown) {
       return;
     }
+    _exitTile();
     window._minimized = true;
     notifyListeners();
   }
@@ -128,6 +164,7 @@ class PanelWindows extends ChangeNotifier {
     if (window.isClosing || window.hasSheet) {
       return;
     }
+    _exitTile();
     window._closing = true;
     notifyListeners();
   }
@@ -142,6 +179,7 @@ class PanelWindows extends ChangeNotifier {
   }
 
   void closeWhere(bool Function(PanelDesktopApp app) test) {
+    _exitTile();
     var changed = false;
     for (final window in _windows) {
       if (!window.isClosing && test(window.app)) {
@@ -155,6 +193,7 @@ class PanelWindows extends ChangeNotifier {
   }
 
   void toggleZoom(PanelWindow window) {
+    _exitTile();
     final unzoomed = window._unzoomed;
     if (unzoomed != null) {
       window._unzoomed = null;
@@ -210,6 +249,111 @@ class PanelWindows extends ChangeNotifier {
       bottom = math.max(bottom + delta.dy, top + min.height);
     }
     window.frame.value = Rect.fromLTRB(left, top, right, bottom);
+  }
+
+  Rect? _snapFrame(Offset point) {
+    final room = _zoomArea.isEmpty ? _bounds : _zoomArea;
+    if (room.isEmpty) {
+      return null;
+    }
+    if (point.dy <= room.top + _snapReach) {
+      return room;
+    }
+    final half = room.width / 2;
+    if (point.dx <= room.left + _snapReach) {
+      return Rect.fromLTWH(room.left, room.top, half, room.height);
+    }
+    if (point.dx >= room.right - _snapReach) {
+      return Rect.fromLTWH(room.left + half, room.top, half, room.height);
+    }
+    return null;
+  }
+
+  void previewSnap(Offset point) {
+    final next = _snapFrame(point);
+    if (next == _snapPreview) {
+      return;
+    }
+    _snapPreview = next;
+    notifyListeners();
+  }
+
+  void dropSnap(PanelWindow window, Offset point) {
+    final frame = _snapFrame(point);
+    final hadPreview = _snapPreview != null;
+    _snapPreview = null;
+    if (frame == null) {
+      if (hadPreview) {
+        notifyListeners();
+      }
+      return;
+    }
+    _exitTile();
+    if (frame == _zoomArea) {
+      window._unzoomed ??= window.frame.value;
+    } else {
+      window._unzoomed = null;
+    }
+    window.frame.value = frame;
+    _raise(window);
+    notifyListeners();
+  }
+
+  void cancelSnap() {
+    if (_snapPreview == null) {
+      return;
+    }
+    _snapPreview = null;
+    notifyListeners();
+  }
+
+  void tile() {
+    if (_tiled) {
+      return;
+    }
+    final shown = _shown;
+    final room = _zoomArea.isEmpty ? _bounds : _zoomArea;
+    if (shown.isEmpty || room.isEmpty) {
+      return;
+    }
+    _untiled
+      ..clear()
+      ..addEntries([
+        for (final window in shown)
+          MapEntry(window, (
+            frame: window.frame.value,
+            unzoomed: window._unzoomed,
+          )),
+      ]);
+    final columns = math.sqrt(shown.length).ceil();
+    final rows = (shown.length / columns).ceil();
+    final width = (room.width - _tileGap * (columns + 1)) / columns;
+    final height = (room.height - _tileGap * (rows + 1)) / rows;
+    for (final (index, window) in shown.indexed) {
+      final left =
+          room.left + _tileGap + (index % columns) * (width + _tileGap);
+      final top =
+          room.top + _tileGap + (index ~/ columns) * (height + _tileGap);
+      window._unzoomed = null;
+      window.frame.value = Rect.fromLTWH(left, top, width, height);
+    }
+    _tiled = true;
+    notifyListeners();
+  }
+
+  void _exitTile() {
+    if (!_tiled) {
+      return;
+    }
+    _tiled = false;
+    for (final MapEntry(key: window, value: before) in _untiled.entries) {
+      if (!_windows.contains(window)) {
+        continue;
+      }
+      window._unzoomed = before.unzoomed;
+      window.frame.value = before.frame;
+    }
+    _untiled.clear();
   }
 
   void _raise(PanelWindow window) {
