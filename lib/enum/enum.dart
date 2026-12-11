@@ -36,7 +36,6 @@ const desktopPlatforms = [
   SupportPlatform.Windows,
 ];
 
-
 /// What the server desktop's menu-bar clock shows.
 enum PanelClockMode { local, server, both }
 

@@ -17,7 +17,6 @@ const _edgeInset = 10.0;
 
 var _timeZonesReady = false;
 
-
 /// The bar across the top of the desktop, frosted over the wallpaper: menus
 /// at its start, status items at its end, clear of the window's own controls.
 class PanelMenuBar extends StatelessWidget {

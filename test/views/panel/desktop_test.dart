@@ -472,10 +472,7 @@ void main() {
       await tester.tap(find.text(l.panelClockBothTimes));
       await tester.pumpAndSettle();
       expect(shownText(), contains('·'));
-      expect(
-        await preferences.getPanelClockMode('tokyo'),
-        PanelClockMode.both,
-      );
+      expect(await preferences.getPanelClockMode('tokyo'), PanelClockMode.both);
 
       await tester.tap(find.byType(PanelMenuBarClock));
       await tester.pumpAndSettle();
