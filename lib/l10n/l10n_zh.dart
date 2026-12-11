@@ -4531,6 +4531,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelNeedsPairingDirect => '在面板里生成新的连接码，然后重新添加这台服务器。';
 
   @override
+  String get panelConnectionConnected => '已连接';
+
+  @override
+  String get panelConnectionReconnecting => '正在重新连接';
+
+  @override
+  String get panelConnectionDisconnected => '已断开';
+
+  @override
+  String get panelConnectionReconnect => '重新连接';
+
+  @override
+  String get panelConnectionLastError => '最近的错误';
+
+  @override
   String panelRestoreAdded(int count) {
     return '加回了 $count 台服务器。';
   }

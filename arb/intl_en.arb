@@ -1705,6 +1705,11 @@
   "mintyxGetDeployer": "Get the Mintyx deployer",
   "panelRepairTerminal": "If you use a terminal, you can run this on this computer instead:",
   "panelNeedsPairingDirect": "Create a new connection code in the panel, then add the server again.",
+  "panelConnectionConnected": "Connected",
+  "panelConnectionReconnecting": "Reconnecting",
+  "panelConnectionDisconnected": "Disconnected",
+  "panelConnectionReconnect": "Reconnect",
+  "panelConnectionLastError": "Last error",
   "panelRestoreAdded": "{count, plural, =1{1 server was added back.} other{{count} servers were added back.}}",
   "@panelRestoreAdded": {
     "placeholders": {
