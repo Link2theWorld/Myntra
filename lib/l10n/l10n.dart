@@ -13631,6 +13631,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'“{name}”'**
   String panelQuotedName(String name);
+
+  /// No description provided for @closeAllWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Close All Windows'**
+  String get closeAllWindows;
 }
 
 class _AppLocalizationsDelegate

@@ -166,6 +166,52 @@ class Preferences {
     await preferences?.remove('$panelLineRegionKey.$serverId');
   }
 
+  /// The saved window layout of [serverId]'s desktop, already decoded but not
+  /// yet interpreted; corrupt or newer entries come back empty.
+  Future<List<Map<String, Object?>>> getPanelWindowLayout(
+    String serverId,
+  ) async {
+    final preferences = await _store.value;
+    final saved = preferences?.getString('$panelWindowLayoutKey.$serverId');
+    if (saved == null) {
+      return const [];
+    }
+    try {
+      final decoded = json.decode(saved);
+      if (decoded is! List) {
+        return const [];
+      }
+      return [
+        for (final item in decoded)
+          if (item is Map) Map<String, Object?>.from(item),
+      ];
+    } on FormatException catch (e) {
+      commonPrint.log(
+        'getPanelWindowLayout error $e',
+        logLevel: LogLevel.warning,
+      );
+      return const [];
+    }
+  }
+
+  Future<void> savePanelWindowLayout(
+    String serverId,
+    List<Map<String, Object?>> layout,
+  ) async {
+    final preferences = await _store.value;
+    final key = '$panelWindowLayoutKey.$serverId';
+    if (layout.isEmpty) {
+      await preferences?.remove(key);
+    } else {
+      await preferences?.setString(key, json.encode(layout));
+    }
+  }
+
+  Future<void> clearPanelWindowLayout(String serverId) async {
+    final preferences = await _store.value;
+    await preferences?.remove('$panelWindowLayoutKey.$serverId');
+  }
+
   Future<void> saveShareState(SharedState shareState) async {
     final preferences = await _store.value;
     await preferences?.setString('sharedState', json.encode(shareState));

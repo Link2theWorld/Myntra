@@ -8102,4 +8102,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String panelQuotedName(String name) {
     return '«$name»';
   }
+
+  @override
+  String get closeAllWindows => 'Закрыть все окна';
 }

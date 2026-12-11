@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/panel_pairing_issue.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/database.dart';
@@ -113,11 +114,15 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
 
   bool get _refreshing => _refreshingId == _serverId;
 
-  PanelWindows get _windows => widget._place.windows;
+  late PanelWindows _windows;
+  Timer? _layoutSave;
 
   @override
   void initState() {
     super.initState();
+    _windows = widget._place.windowsFor(_serverId);
+    _listenToWindows(_windows);
+    unawaited(_restoreWindows(_serverId));
     if (system.isDesktop) {
       HardwareKeyboard.instance.addHandler(_handleShortcut);
     }
@@ -126,8 +131,72 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_handleShortcut);
+    _layoutSave?.cancel();
+    _stopListeningToWindows(_windows);
+    unawaited(_saveWindowLayout(_serverId, _windows));
     _fade.dispose();
     super.dispose();
+  }
+
+  void _listenToWindows(PanelWindows windows) {
+    windows.addListener(_queueLayoutSave);
+    windows.onGeometryChanged = _queueLayoutSave;
+  }
+
+  void _stopListeningToWindows(PanelWindows windows) {
+    windows.removeListener(_queueLayoutSave);
+    if (windows.onGeometryChanged == _queueLayoutSave) {
+      windows.onGeometryChanged = null;
+    }
+  }
+
+  void _queueLayoutSave() {
+    final serverId = _serverId;
+    final windows = _windows;
+    _layoutSave?.cancel();
+    _layoutSave = Timer(const Duration(milliseconds: 500), () {
+      unawaited(_saveWindowLayout(serverId, windows));
+    });
+  }
+
+  Future<void> _saveWindowLayout(String serverId, PanelWindows windows) async {
+    try {
+      await preferences.savePanelWindowLayout(serverId, windows.snapshot());
+    } catch (e) {
+      commonPrint.log(
+        'panel window layout save failed: $e',
+        logLevel: LogLevel.warning,
+      );
+    }
+  }
+
+  Future<void> _restoreWindows(String serverId) async {
+    final windows = widget._place.windowsFor(serverId);
+    if (windows.windows.isNotEmpty) {
+      return;
+    }
+    final layout = await preferences.getPanelWindowLayout(serverId);
+    if (layout.isEmpty || !mounted || windows.windows.isNotEmpty) {
+      return;
+    }
+    final installed = <String>{};
+    var softwareUnknown = false;
+    try {
+      final apps = await ref.read(panelAppsProvider(serverId).future);
+      installed.addAll([
+        for (final app in apps.apps)
+          if (app.installed) app.id,
+      ]);
+    } catch (_) {
+      softwareUnknown = true;
+    }
+    if (!mounted || windows.windows.isNotEmpty) {
+      return;
+    }
+    windows.restore(
+      layout,
+      includeSoftware: (app) => softwareUnknown || installed.contains(app.id),
+    );
   }
 
   void _fadeInContent() {
@@ -285,12 +354,19 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
     if (serverId == _serverId) {
       return;
     }
-    _windows.closeWhere((app) => app is PanelSoftwareApp);
+    final previousId = _serverId;
+    final previousWindows = _windows;
+    _layoutSave?.cancel();
+    unawaited(_saveWindowLayout(previousId, previousWindows));
+    _stopListeningToWindows(previousWindows);
+    _windows = widget._place.windowsFor(serverId);
+    _listenToWindows(_windows);
     setState(() {
       _serverId = widget._place.serverId = serverId;
       _visited = {_tab};
       _hadOverview = null;
     });
+    unawaited(_restoreWindows(serverId));
     _fadeInContent();
   }
 
@@ -690,7 +766,10 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
 class _PanelDesktopPlace {
   String? serverId;
   var tab = PanelDesktopTab.overview;
-  final windows = PanelWindows();
+  final _windowsByServer = <String, PanelWindows>{};
+
+  PanelWindows windowsFor(String serverId) =>
+      _windowsByServer.putIfAbsent(serverId, PanelWindows.new);
 }
 
 bool _firstLoad(AsyncValue<PanelOverview> overview) =>

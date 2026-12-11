@@ -177,6 +177,7 @@ const nodeUsageKey = 'node_usage';
 const serverQuotasKey = 'server_quotas';
 const panelServersKey = 'panel_servers';
 const panelLineRegionKey = 'panel_line_region';
+const panelWindowLayoutKey = 'panel_window_layout';
 const repository = 'Link2theWorld/Myntra';
 const maxMobileWidth = 600;
 const maxLaptopWidth = 840;

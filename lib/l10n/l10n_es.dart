@@ -8195,4 +8195,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String panelQuotedName(String name) {
     return '«$name»';
   }
+
+  @override
+  String get closeAllWindows => 'Cerrar todas las ventanas';
 }

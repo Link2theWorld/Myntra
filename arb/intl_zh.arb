@@ -2252,5 +2252,6 @@
   "panelVisitorSavedHere": "已保存，本机的订阅也已换成新的设置",
   "panelVisitorSavedStale": "已保存，但本机的订阅没能跟着更新，还是旧的设置：请手动更新它",
   "panelVisitorDeleteProfilesTipMany": "同时删除本机订阅里的{names}？它们用的是这个访客的密钥，已经连不上了。",
-  "panelQuotedName": "「{name}」"
+  "panelQuotedName": "「{name}」",
+  "closeAllWindows": "关闭所有窗口"
 }

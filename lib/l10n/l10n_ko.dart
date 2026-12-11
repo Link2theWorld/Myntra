@@ -7743,4 +7743,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String panelQuotedName(String name) {
     return '“$name”';
   }
+
+  @override
+  String get closeAllWindows => '모든 창 닫기';
 }

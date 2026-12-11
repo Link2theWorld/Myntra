@@ -7526,4 +7526,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String panelQuotedName(String name) {
     return '「$name」';
   }
+
+  @override
+  String get closeAllWindows => '关闭所有窗口';
 }

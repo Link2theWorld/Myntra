@@ -2252,5 +2252,6 @@
   "panelVisitorSavedHere": "Enregistré, et le profil de cet appareil utilise déjà les nouveaux réglages",
   "panelVisitorSavedStale": "Enregistré, mais le profil de cet appareil garde les anciens réglages : mettez-le à jour",
   "panelVisitorDeleteProfilesTipMany": "Supprimer aussi {names} des profils de cet appareil ? Ils utilisaient les clés de ce visiteur et ne peuvent plus se connecter.",
-  "panelQuotedName": "« {name} »"
+  "panelQuotedName": "« {name} »",
+  "closeAllWindows": "Fermer toutes les fenêtres"
 }

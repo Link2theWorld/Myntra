@@ -51,6 +51,10 @@ class PanelWindow {
 
 /// The windows open on a panel desktop, frontmost last.
 class PanelWindows extends ChangeNotifier {
+  /// A window's frame moved or resized; unlike [notifyListeners], this does
+  /// not ask the desktop to build again.
+  void Function()? onGeometryChanged;
+
   final _windows = <PanelWindow>[];
   var _bounds = Rect.zero;
   var _zoomArea = Rect.zero;
@@ -103,6 +107,7 @@ class PanelWindows extends ChangeNotifier {
     }
     final window = PanelWindow._(app, _placed(app.windowSize));
     _windows.add(window);
+    _watch(window);
     notifyListeners();
     return window;
   }
@@ -134,6 +139,7 @@ class PanelWindows extends ChangeNotifier {
 
   void remove(PanelWindow window) {
     if (_windows.remove(window)) {
+      window.frame.removeListener(_geometryChanged);
       notifyListeners();
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => window.frame.dispose(),
@@ -141,10 +147,12 @@ class PanelWindows extends ChangeNotifier {
     }
   }
 
-  void closeWhere(bool Function(PanelDesktopApp app) test) {
+  /// Closes every window that can close. One with a sheet up stays open, as
+  /// it does when closed on its own.
+  void closeAll() {
     var changed = false;
     for (final window in _windows) {
-      if (!window.isClosing && test(window.app)) {
+      if (!window.isClosing && !window.hasSheet) {
         window._closing = true;
         changed = true;
       }
@@ -212,6 +220,62 @@ class PanelWindows extends ChangeNotifier {
     window.frame.value = Rect.fromLTRB(left, top, right, bottom);
   }
 
+  /// The layout to restore after Myntra starts again, frontmost last. A
+  /// zoomed frame saves the frame zooming returns to, not the desktop-filling
+  /// one every window shares.
+  List<Map<String, Object?>> snapshot() => [
+    for (final window in _windows)
+      if (!window.isClosing)
+        {
+          'app': _appToJson(window.app),
+          'frame': _frameToJson(window._unzoomed ?? window.frame.value),
+          'zoomed': window.isZoomed,
+          'minimized': window.isMinimized,
+        },
+  ];
+
+  /// Restores a saved layout behind anything the user already opened.
+  /// Software windows whose server no longer installs the software are left
+  /// out.
+  void restore(
+    List<Map<String, Object?>> layout, {
+    required bool Function(PanelSoftwareApp app) includeSoftware,
+  }) {
+    final restored = <PanelWindow>[];
+    for (final item in layout) {
+      final app = _appFromJson(item['app']);
+      final frame = app == null ? null : _frameFromJson(item['frame']);
+      if (app == null ||
+          frame == null ||
+          (app is PanelSoftwareApp && !includeSoftware(app)) ||
+          restored.any((window) => window.app == app) ||
+          _windows.any((window) => window.app == app)) {
+        continue;
+      }
+      final window = PanelWindow._(app, frame)
+        .._minimized = item['minimized'] == true;
+      if (item['zoomed'] == true) {
+        window._unzoomed = frame;
+        if (!_zoomArea.isEmpty) {
+          window.frame.value = _zoomArea;
+        }
+      }
+      restored.add(window);
+    }
+    if (restored.isEmpty) {
+      return;
+    }
+    _windows.insertAll(0, restored);
+    for (final window in restored) {
+      _watch(window);
+    }
+    notifyListeners();
+  }
+
+  void _watch(PanelWindow window) => window.frame.addListener(_geometryChanged);
+
+  void _geometryChanged() => onGeometryChanged?.call();
+
   void _raise(PanelWindow window) {
     _windows
       ..remove(window)
@@ -270,9 +334,65 @@ class PanelWindows extends ChangeNotifier {
     return Offset(dx, dy) & frame.size;
   }
 
+  static Map<String, Object?> _appToJson(PanelDesktopApp app) => switch (app) {
+    PanelFunctionApp(:final function) => {
+      'type': 'function',
+      'id': function.name,
+    },
+    PanelSoftwareApp(:final id) => {'type': 'software', 'id': id},
+  };
+
+  static PanelDesktopApp? _appFromJson(Object? json) {
+    if (json is! Map) {
+      return null;
+    }
+    final id = json['id'];
+    if (id is! String) {
+      return null;
+    }
+    switch (json['type']) {
+      case 'function':
+        for (final function in PanelFunction.values) {
+          if (function.name == id) {
+            return PanelFunctionApp(function);
+          }
+        }
+      case 'software':
+        if (id.isNotEmpty) {
+          return PanelSoftwareApp(id);
+        }
+    }
+    return null;
+  }
+
+  static List<double> _frameToJson(Rect frame) => [
+    frame.left,
+    frame.top,
+    frame.width,
+    frame.height,
+  ];
+
+  static Rect? _frameFromJson(Object? json) {
+    if (json is! List || json.length != 4) {
+      return null;
+    }
+    final values = [
+      for (final value in json)
+        if (value is num) value.toDouble(),
+    ];
+    if (values.length != 4 ||
+        values.any((value) => !value.isFinite) ||
+        values[2] <= 0 ||
+        values[3] <= 0) {
+      return null;
+    }
+    return Rect.fromLTWH(values[0], values[1], values[2], values[3]);
+  }
+
   @override
   void dispose() {
     for (final window in _windows) {
+      window.frame.removeListener(_geometryChanged);
       window.frame.dispose();
     }
     super.dispose();

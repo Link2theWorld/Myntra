@@ -110,16 +110,16 @@ void main() {
     expect(lines.isClosing, isTrue);
   });
 
-  test('closing by kind takes only the matching windows, sheets or not', () {
+  test('closing all leaves only a window whose sheet is up', () {
     final windows = desktop();
     final lines = windows.open(_lines);
     final nginx = windows.open(_nginx)..sheetsUp = 1;
 
-    windows.closeWhere((app) => app is PanelSoftwareApp);
+    windows.closeAll();
 
-    expect(nginx.isClosing, isTrue);
-    expect(lines.isClosing, isFalse);
-    expect(windows.openApps, [_lines]);
+    expect(lines.isClosing, isTrue);
+    expect(nginx.isClosing, isFalse);
+    expect(windows.openApps, [_nginx]);
   });
 
   test('zoom fills the desktop above the dock and gives the old frame back; '
@@ -187,5 +187,55 @@ void main() {
     windows.layOut(bounds: bounds, zoomArea: zoomArea);
     windows.toggleZoom(visitors);
     expect(visitors.frame.value, const Rect.fromLTWH(298, 68, 660, 552));
+  });
+  test('a snapshot restores order, frames, zoom and minimization, leaving '
+      'software out when the server no longer installs it', () {
+    final windows = desktop();
+    final lines = windows.open(_lines);
+    final visitors = windows.open(_visitors);
+    final nginx = windows.open(_nginx);
+    final linesFrame = lines.frame.value.shift(const Offset(-40, 30));
+    final visitorsFrame = visitors.frame.value;
+    windows
+      ..move(lines, const Offset(-40, 30))
+      ..minimize(nginx)
+      ..toggleZoom(visitors);
+
+    final layout = windows.snapshot();
+    final restored = desktop();
+    restored.restore(layout, includeSoftware: (_) => true);
+
+    expect(restored.openApps, [_lines, _nginx, _visitors]);
+    expect(restored.windows[0].frame.value, linesFrame);
+    expect(restored.windows[1].isMinimized, isTrue);
+    expect(restored.windows[2].isZoomed, isTrue);
+    expect(restored.windows[2].frame.value, _zoomArea);
+    restored.toggleZoom(restored.windows[2]);
+    expect(restored.windows[2].frame.value, visitorsFrame);
+
+    final withoutSoftware = desktop();
+    withoutSoftware.restore(layout, includeSoftware: (_) => false);
+    expect(withoutSoftware.openApps, [_lines, _visitors]);
+
+    final openedFirst = desktop();
+    final overview = openedFirst.open(_overview);
+    openedFirst.restore(layout, includeSoftware: (_) => true);
+    expect(openedFirst.openApps, [_lines, _nginx, _visitors, _overview]);
+    expect(openedFirst.windows.last, overview);
+  });
+
+  test('opening a window raises a geometry callback but not a rebuild one', () {
+    final windows = desktop();
+    var rebuilds = 0;
+    var geometry = 0;
+    windows
+      ..addListener(() => rebuilds++)
+      ..onGeometryChanged = () => geometry++;
+    final lines = windows.open(_lines);
+
+    windows.move(lines, const Offset(1, 1));
+
+    expect(geometry, greaterThan(0));
+    expect(rebuilds, 1);
   });
 }

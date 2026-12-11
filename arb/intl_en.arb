@@ -3513,5 +3513,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "closeAllWindows": "Close All Windows"
 }

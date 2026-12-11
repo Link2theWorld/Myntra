@@ -2252,5 +2252,6 @@
   "panelVisitorSavedHere": "Guardado, y el perfil de este dispositivo ya usa la nueva configuración",
   "panelVisitorSavedStale": "Guardado, pero el perfil de este dispositivo conserva la configuración anterior: actualízalo",
   "panelVisitorDeleteProfilesTipMany": "¿Eliminar también {names} de los perfiles de este dispositivo? Usaban las claves de este visitante y ya no pueden conectarse.",
-  "panelQuotedName": "«{name}»"
+  "panelQuotedName": "«{name}»",
+  "closeAllWindows": "Cerrar todas las ventanas"
 }
