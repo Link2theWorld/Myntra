@@ -1501,6 +1501,8 @@
   "panelAddVisitor": "訪問者を追加",
   "panelDesktopWindow": "ウインドウ",
   "panelDesktopZoom": "拡大／縮小",
+  "panelDesktopNextWindow": "次のウインドウ",
+  "panelDesktopTileWindows": "すべてのウインドウを表示",
   "panelAppCenter": "アプリセンター",
   "panelQuickOpen": "クイックオープン",
   "panelQuickOpenHint": "ページ、ライン、訪問者、サーバーへ移動",

@@ -5124,6 +5124,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelDesktopZoom => '확대/축소';
 
   @override
+  String get panelDesktopNextWindow => '다음 윈도우';
+
+  @override
+  String get panelDesktopTileWindows => '모든 윈도우 보기';
+
+  @override
   String get panelAppCenter => '앱 센터';
 
   @override

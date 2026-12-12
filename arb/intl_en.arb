@@ -2084,6 +2084,8 @@
   "panelAddVisitor": "Add visitor",
   "panelDesktopWindow": "Window",
   "panelDesktopZoom": "Zoom",
+  "panelDesktopNextWindow": "Next Window",
+  "panelDesktopTileWindows": "Show All Windows",
   "panelAppCenter": "App Center",
   "panelQuickOpen": "Quick open",
   "panelQuickOpenHint": "Go to a page, line, visitor or server",

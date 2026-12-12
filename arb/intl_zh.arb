@@ -1501,6 +1501,8 @@
   "panelAddVisitor": "新建访客",
   "panelDesktopWindow": "窗口",
   "panelDesktopZoom": "缩放",
+  "panelDesktopNextWindow": "下一个窗口",
+  "panelDesktopTileWindows": "显示全部窗口",
   "panelAppCenter": "应用中心",
   "panelQuickOpen": "快速打开",
   "panelQuickOpenHint": "前往页面、线路、访客或服务器",

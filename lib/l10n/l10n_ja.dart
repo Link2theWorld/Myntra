@@ -5044,6 +5044,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelDesktopZoom => '拡大／縮小';
 
   @override
+  String get panelDesktopNextWindow => '次のウインドウ';
+
+  @override
+  String get panelDesktopTileWindows => 'すべてのウインドウを表示';
+
+  @override
   String get panelAppCenter => 'アプリセンター';
 
   @override

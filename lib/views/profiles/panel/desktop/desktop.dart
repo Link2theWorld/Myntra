@@ -115,6 +115,11 @@ class _PanelDesktopState extends ConsumerState<PanelDesktop> {
   GlobalKey _anchorOf(PanelDesktopApp app) =>
       _anchors.putIfAbsent(app, GlobalKey.new);
 
+  Offset _desktopPoint(Offset global) {
+    final layer = _layerKey.currentContext?.findRenderObject();
+    return layer is RenderBox ? layer.globalToLocal(global) : global;
+  }
+
   Rect? _dockRectOf(PanelDesktopApp app) {
     final box = _anchors[app]?.currentContext?.findRenderObject();
     final layer = _layerKey.currentContext?.findRenderObject();
@@ -168,6 +173,7 @@ class _PanelDesktopState extends ConsumerState<PanelDesktop> {
   List<PopupMenuItem> _windowMenu(AppLocalizations appLocalizations) {
     final focused = _windows.focused;
     final open = _windows.windows.where((window) => !window.isClosing);
+    final shown = open.where((window) => window.isShown).toList();
     final shortcut = system.isMacOS ? '⌘' : 'Ctrl+';
     return [
       PopupMenuItem(
@@ -191,6 +197,15 @@ class _PanelDesktopState extends ConsumerState<PanelDesktop> {
         onPressed: open.any((window) => !window.hasSheet)
             ? _windows.closeAll
             : null,
+      ),
+      PopupMenuItem(
+        label: appLocalizations.panelDesktopNextWindow,
+        detail: '$shortcut`',
+        onPressed: shown.length < 2 ? null : _windows.focusNext,
+      ),
+      PopupMenuItem(
+        label: appLocalizations.panelDesktopTileWindows,
+        onPressed: shown.isEmpty ? null : _windows.tile,
       ),
       for (final (index, window) in open.indexed)
         PopupMenuItem(
@@ -268,6 +283,18 @@ class _PanelDesktopState extends ConsumerState<PanelDesktop> {
     final focused = _windows.focused;
     final pageActive = widget.answered && PageActivityScope.isActiveOf(context);
     return [
+      if (_windows.snapPreview case final preview?)
+        Positioned.fromRect(
+          rect: preview,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: context.colorScheme.primary.withValues(alpha: 0.22),
+                shape: AppShape.md,
+              ),
+            ),
+          ),
+        ),
       for (final window in _windows.windows)
         PanelWindowView(
           key: ObjectKey(window),
@@ -279,6 +306,7 @@ class _PanelDesktopState extends ConsumerState<PanelDesktop> {
           title: window.app.label(appLocalizations),
           pageBuilder: (context) => widget.pageOf(context, window.app),
           dockTargetOf: () => _dockRectOf(window.app),
+          desktopPoint: _desktopPoint,
         ),
     ];
   }

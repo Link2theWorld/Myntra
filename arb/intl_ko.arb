@@ -1501,6 +1501,8 @@
   "panelAddVisitor": "방문자 추가",
   "panelDesktopWindow": "윈도우",
   "panelDesktopZoom": "확대/축소",
+  "panelDesktopNextWindow": "다음 윈도우",
+  "panelDesktopTileWindows": "모든 윈도우 보기",
   "panelAppCenter": "앱 센터",
   "panelQuickOpen": "빠른 열기",
   "panelQuickOpenHint": "페이지, 라인, 방문자 또는 서버로 이동",
