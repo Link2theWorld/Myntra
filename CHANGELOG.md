@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.2.0 (2026-12-11)
+
+**Features**
+
+- **panel** Open a terminal on a Mintyx v0.9.0 or later server from its desktop, one window per shell, and open installed software from its icon: command-line tools in a terminal and web services over the server's SSH connection, after offering to start a stopped service (eaa3b3b)
+- **panel** The server desktop reconnects by itself when its connection drops, shows the connection state in the menu bar, and after repeated failures or a changed host key says why and offers to reconnect (43baed3)
+- **panel** Cycle desktop windows with Cmd+Backtick (Ctrl+Backtick on Windows and Linux), drag a window to an edge to snap it to half or all of the desktop, and tile every window with Show All Windows (b8aae33)
+- **panel** An Activity Monitor app charts a server's CPU, memory, disk and network use, and the menu bar shows its load and memory at a glance (bfbe698)
+- **panel** The server desktop's moving wallpaper now plays on Windows too (04f1065)
+- **panel** Each server keeps its own desktop windows, which come back where you left them after Myntra restarts, and the window menu can close them all at once (a9da335)
+- **panel** The server desktop's menu bar clock can show local time, the server's time or both, in the system, 12-hour or 24-hour format (cd87d4f)
+
 ## v2.1.1 (2026-12-10)
 
 **Bug Fixes**
