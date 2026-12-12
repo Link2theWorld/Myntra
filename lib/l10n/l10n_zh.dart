@@ -7553,4 +7553,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelClockPm => '下午';
+
+  @override
+  String get closeAllWindows => '关闭所有窗口';
 }

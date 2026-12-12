@@ -179,6 +179,7 @@ const panelServersKey = 'panel_servers';
 const panelLineRegionKey = 'panel_line_region';
 const panelClockModeKey = 'panel_clock_mode';
 const panelClockHour12Key = 'panel_clock_hour12';
+const panelWindowLayoutKey = 'panel_window_layout';
 const repository = 'Link2theWorld/Myntra';
 const maxMobileWidth = 600;
 const maxLaptopWidth = 840;

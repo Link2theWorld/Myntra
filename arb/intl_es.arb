@@ -2261,5 +2261,6 @@
   "panelClock12Hour": "Formato de 12 horas",
   "panelClock24Hour": "Formato de 24 horas",
   "panelClockAm": "a. m.",
-  "panelClockPm": "p. m."
+  "panelClockPm": "p. m.",
+  "closeAllWindows": "Cerrar todas las ventanas"
 }

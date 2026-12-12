@@ -3522,5 +3522,6 @@
   "panelClock12Hour": "12-hour clock",
   "panelClock24Hour": "24-hour clock",
   "panelClockAm": "AM",
-  "panelClockPm": "PM"
+  "panelClockPm": "PM",
+  "closeAllWindows": "Close All Windows"
 }

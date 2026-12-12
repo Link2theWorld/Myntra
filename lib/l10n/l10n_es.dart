@@ -8222,4 +8222,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get panelClockPm => 'p. m.';
+
+  @override
+  String get closeAllWindows => 'Cerrar todas las ventanas';
 }

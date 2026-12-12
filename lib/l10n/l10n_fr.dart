@@ -8227,4 +8227,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelClockPm => 'PM';
+
+  @override
+  String get closeAllWindows => 'Fermer toutes les fenêtres';
 }

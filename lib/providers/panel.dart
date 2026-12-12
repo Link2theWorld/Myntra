@@ -471,6 +471,7 @@ class PanelActions extends _$PanelActions {
     try {
       await preferences.clearPanelLineRegion(server.id);
       await preferences.clearPanelClock(server.id);
+      await preferences.clearPanelWindowLayout(server.id);
     } catch (e) {
       commonPrint.log(
         'panel preference cleanup failed: $e',

@@ -8129,4 +8129,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get panelClockPm => 'PM';
+
+  @override
+  String get closeAllWindows => 'Закрыть все окна';
 }

@@ -7680,4 +7680,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get panelClockPm => '午後';
+
+  @override
+  String get closeAllWindows => 'すべてのウインドウを閉じる';
 }

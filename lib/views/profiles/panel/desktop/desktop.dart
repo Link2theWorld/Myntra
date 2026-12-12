@@ -184,6 +184,12 @@ class _PanelDesktopState extends ConsumerState<PanelDesktop> {
             ? null
             : () => _windows.close(focused),
       ),
+      PopupMenuItem(
+        label: appLocalizations.closeAllWindows,
+        onPressed: open.any((window) => !window.hasSheet)
+            ? _windows.closeAll
+            : null,
+      ),
       for (final (index, window) in open.indexed)
         PopupMenuItem(
           section: index == 0 ? const PopupMenuSection() : null,

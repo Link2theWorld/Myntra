@@ -2261,5 +2261,6 @@
   "panelClock12Hour": "12시간제",
   "panelClock24Hour": "24시간제",
   "panelClockAm": "오전",
-  "panelClockPm": "오후"
+  "panelClockPm": "오후",
+  "closeAllWindows": "모든 창 닫기"
 }

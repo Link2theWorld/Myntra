@@ -2261,5 +2261,6 @@
   "panelClock12Hour": "12 小时制",
   "panelClock24Hour": "24 小时制",
   "panelClockAm": "上午",
-  "panelClockPm": "下午"
+  "panelClockPm": "下午",
+  "closeAllWindows": "关闭所有窗口"
 }

@@ -7770,4 +7770,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get panelClockPm => '오후';
+
+  @override
+  String get closeAllWindows => '모든 창 닫기';
 }

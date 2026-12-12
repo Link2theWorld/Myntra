@@ -2261,5 +2261,6 @@
   "panelClock12Hour": "12-часовой формат",
   "panelClock24Hour": "24-часовой формат",
   "panelClockAm": "AM",
-  "panelClockPm": "PM"
+  "panelClockPm": "PM",
+  "closeAllWindows": "Закрыть все окна"
 }

@@ -13685,6 +13685,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'PM'**
   String get panelClockPm;
+
+  /// No description provided for @closeAllWindows.
+  ///
+  /// In en, this message translates to:
+  /// **'Close All Windows'**
+  String get closeAllWindows;
 }
 
 class _AppLocalizationsDelegate

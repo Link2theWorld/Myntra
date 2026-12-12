@@ -2261,5 +2261,6 @@
   "panelClock12Hour": "12時間制",
   "panelClock24Hour": "24時間制",
   "panelClockAm": "午前",
-  "panelClockPm": "午後"
+  "panelClockPm": "午後",
+  "closeAllWindows": "すべてのウインドウを閉じる"
 }
