@@ -1438,6 +1438,7 @@
   "panelHostLoadHigh": "부하 높음",
   "panelHostDiskFullHint": "디스크가 거의 가득 찼습니다. 서버에서 journalctl --vacuum-size=100M을 실행하면 오래된 로그를 지울 수 있습니다.",
   "panelHostMemoryOutHint": "메모리가 거의 소진되었습니다. '앱'에서 htop을 설치하면 무엇이 메모리를 쓰는지 볼 수 있고, 스왑을 추가해도 도움이 됩니다.",
+  "panelActivityMonitor": "활성 상태 보기",
   "panelLinesCount": "라인 {count}개",
   "panelVisitorsCount": "방문자 {count}명",
   "panelLines": "라인",

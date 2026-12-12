@@ -3,6 +3,7 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
+import 'package:fl_clash/providers/panel_overview.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/panel/desktop/desktop_apps.dart';
 import 'package:fl_clash/views/profiles/panel/desktop/desktop_icons.dart';
@@ -10,6 +11,7 @@ import 'package:fl_clash/views/profiles/panel/desktop/desktop_windows.dart';
 import 'package:fl_clash/views/profiles/panel/desktop/dock.dart';
 import 'package:fl_clash/views/profiles/panel/desktop/menu_bar.dart';
 import 'package:fl_clash/views/profiles/panel/desktop/wallpaper.dart';
+import 'package:fl_clash/views/profiles/panel/host_readings.dart';
 import 'package:fl_clash/views/profiles/panel/desktop/window_frame.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -229,6 +231,12 @@ class _PanelDesktopState extends ConsumerState<PanelDesktop> {
       ],
       trailing: [
         if (widget.answered)
+          _HostItem(
+            serverId: server.id,
+            openMonitor: () =>
+                _windows.open(const PanelFunctionApp(PanelFunction.activity)),
+          ),
+        if (widget.answered)
           _HealthItem(
             serverId: server.id,
             onPressed: () =>
@@ -369,6 +377,76 @@ class _PanelDesktopState extends ConsumerState<PanelDesktop> {
                 anchorKeyOf: _anchorOf,
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The host's load and memory as a menu bar extra. Its menu carries the
+/// disks and the findings behind a warning or danger color.
+class _HostItem extends ConsumerWidget {
+  const _HostItem({required this.serverId, required this.openMonitor});
+
+  final String serverId;
+  final VoidCallback openMonitor;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    final colorScheme = context.colorScheme;
+    final health = ref.watch(panelHostHealthProvider(serverId)).value;
+    if (health == null) {
+      return const SizedBox.shrink();
+    }
+    final cpu = panelHostCpuPercent(health);
+    final memory = panelHostMemoryPercent(health);
+    final color = switch (health.level) {
+      'danger' => colorScheme.error,
+      'warn' => colorScheme.warning,
+      _ => null,
+    };
+    String percent(double? value) => value == null ? '--' : '${value.round()}%';
+    return PanelMenuBarItem(
+      label: l.panelHost,
+      menu: () => [
+        PopupMenuItem(
+          glyph: AppGlyphs.speed,
+          label: l.panelActivityMonitor,
+          onPressed: openMonitor,
+        ),
+        for (final disk in health.disks)
+          PopupMenuItem(
+            glyph: AppGlyphs.dataUsage,
+            label: disk.mount,
+            subtitle: l.panelHostDiskValue(
+              disk.free.traffic.show,
+              disk.total.traffic.show,
+            ),
+            section: disk == health.disks.first
+                ? const PopupMenuSection()
+                : null,
+          ),
+        for (final issue in health.issues)
+          PopupMenuItem(
+            glyph: issue.level == 'danger'
+                ? AppGlyphs.error
+                : AppGlyphs.warning,
+            label: panelHostIssueTitle(l, issue),
+            section: health.disks.isEmpty && issue == health.issues.first
+                ? const PopupMenuSection()
+                : null,
+          ),
+      ],
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 5,
+        children: [
+          GlyphIcon(AppGlyphs.cpu, size: 14, color: color),
+          Text(percent(cpu), style: TextStyle(color: color)),
+          const SizedBox(width: 3),
+          GlyphIcon(AppGlyphs.memory, size: 14, color: color),
+          Text(percent(memory), style: TextStyle(color: color)),
         ],
       ),
     );

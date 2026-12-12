@@ -1438,6 +1438,7 @@
   "panelHostLoadHigh": "Высокая нагрузка",
   "panelHostDiskFullHint": "Диск почти заполнен. Команда journalctl --vacuum-size=100M на сервере удалит старые журналы.",
   "panelHostMemoryOutHint": "Память почти закончилась. htop из раздела «Приложения» покажет, что её занимает; поможет и добавление swap.",
+  "panelActivityMonitor": "Монитор активности",
   "panelLinesCount": "{count, plural, one{{count} линия} few{{count} линии} other{{count} линий}}",
   "panelVisitorsCount": "{count, plural, one{{count} посетитель} few{{count} посетителя} other{{count} посетителей}}",
   "panelLines": "Линии",

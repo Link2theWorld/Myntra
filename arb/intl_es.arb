@@ -1438,6 +1438,7 @@
   "panelHostLoadHigh": "Carga alta",
   "panelHostDiskFullHint": "Un disco está casi lleno. Ejecutar journalctl --vacuum-size=100M en el servidor borra los registros antiguos.",
   "panelHostMemoryOutHint": "La memoria está casi agotada. htop, en «Aplicaciones», muestra qué la está usando; añadir swap también ayuda.",
+  "panelActivityMonitor": "Monitor de Actividad",
   "panelLinesCount": "{count, plural, =1{1 línea} other{{count} líneas}}",
   "panelVisitorsCount": "{count, plural, =1{1 visitante} other{{count} visitantes}}",
   "panelLines": "Líneas",

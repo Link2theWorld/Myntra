@@ -1438,6 +1438,7 @@
   "panelHostLoadHigh": "負荷が高い",
   "panelHostDiskFullHint": "ディスクがほぼ満杯です。サーバーで journalctl --vacuum-size=100M を実行すると古いログを削除できます。",
   "panelHostMemoryOutHint": "空きメモリがほぼありません。「アプリ」から htop を入れると何がメモリを使っているか確認できます。スワップの追加も有効です。",
+  "panelActivityMonitor": "アクティビティモニタ",
   "panelLinesCount": "ライン {count} 件",
   "panelVisitorsCount": "訪問者 {count} 人",
   "panelLines": "ライン",
