@@ -3513,5 +3513,14 @@
         "type": "String"
       }
     }
-  }
+  },
+  "panelClock": "Clock",
+  "panelClockLocalTime": "Local time",
+  "panelClockServerTime": "Server time",
+  "panelClockBothTimes": "Both times",
+  "panelClockSystemFormat": "System format",
+  "panelClock12Hour": "12-hour clock",
+  "panelClock24Hour": "24-hour clock",
+  "panelClockAm": "AM",
+  "panelClockPm": "PM"
 }

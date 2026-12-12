@@ -7653,4 +7653,31 @@ class AppLocalizationsJa extends AppLocalizations {
   String panelQuotedName(String name) {
     return '「$name」';
   }
+
+  @override
+  String get panelClock => '時計';
+
+  @override
+  String get panelClockLocalTime => 'このデバイスの時刻';
+
+  @override
+  String get panelClockServerTime => 'サーバーの時刻';
+
+  @override
+  String get panelClockBothTimes => '両方の時刻';
+
+  @override
+  String get panelClockSystemFormat => 'システムの形式';
+
+  @override
+  String get panelClock12Hour => '12時間制';
+
+  @override
+  String get panelClock24Hour => '24時間制';
+
+  @override
+  String get panelClockAm => '午前';
+
+  @override
+  String get panelClockPm => '午後';
 }

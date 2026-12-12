@@ -166,6 +166,43 @@ class Preferences {
     await preferences?.remove('$panelLineRegionKey.$serverId');
   }
 
+  /// The clock mode saved for [serverId], null until its menu bar picks one.
+  Future<PanelClockMode?> getPanelClockMode(String serverId) async {
+    final preferences = await _store.value;
+    final saved = preferences?.getString('$panelClockModeKey.$serverId');
+    for (final mode in PanelClockMode.values) {
+      if (mode.name == saved) return mode;
+    }
+    return null;
+  }
+
+  Future<void> savePanelClockMode(String serverId, PanelClockMode mode) async {
+    final preferences = await _store.value;
+    await preferences?.setString('$panelClockModeKey.$serverId', mode.name);
+  }
+
+  /// Whether [serverId]'s clock uses twelve hours, null for the system's.
+  Future<bool?> getPanelClockHour12(String serverId) async {
+    final preferences = await _store.value;
+    return preferences?.getBool('$panelClockHour12Key.$serverId');
+  }
+
+  Future<void> savePanelClockHour12(String serverId, bool? hour12) async {
+    final preferences = await _store.value;
+    final key = '$panelClockHour12Key.$serverId';
+    if (hour12 == null) {
+      await preferences?.remove(key);
+    } else {
+      await preferences?.setBool(key, hour12);
+    }
+  }
+
+  Future<void> clearPanelClock(String serverId) async {
+    final preferences = await _store.value;
+    await preferences?.remove('$panelClockModeKey.$serverId');
+    await preferences?.remove('$panelClockHour12Key.$serverId');
+  }
+
   Future<void> saveShareState(SharedState shareState) async {
     final preferences = await _store.value;
     await preferences?.setString('sharedState', json.encode(shareState));

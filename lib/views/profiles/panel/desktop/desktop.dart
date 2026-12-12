@@ -245,7 +245,7 @@ class _PanelDesktopState extends ConsumerState<PanelDesktop> {
               ? const ActivityIndicator(size: 14)
               : const GlyphIcon(AppGlyphs.refresh, size: 16),
         ),
-        const PanelMenuBarClock(),
+        PanelMenuBarClock(serverId: widget.server.id),
       ],
     );
   }

@@ -36,6 +36,9 @@ const desktopPlatforms = [
   SupportPlatform.Windows,
 ];
 
+/// What the server desktop's menu-bar clock shows.
+enum PanelClockMode { local, server, both }
+
 enum GroupName { GLOBAL }
 
 /// Why a dial failed, spelled as the Core sends it. `handshake`: the path to the

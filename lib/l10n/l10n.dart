@@ -13631,6 +13631,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'“{name}”'**
   String panelQuotedName(String name);
+
+  /// No description provided for @panelClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Clock'**
+  String get panelClock;
+
+  /// No description provided for @panelClockLocalTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Local time'**
+  String get panelClockLocalTime;
+
+  /// No description provided for @panelClockServerTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Server time'**
+  String get panelClockServerTime;
+
+  /// No description provided for @panelClockBothTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Both times'**
+  String get panelClockBothTimes;
+
+  /// No description provided for @panelClockSystemFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'System format'**
+  String get panelClockSystemFormat;
+
+  /// No description provided for @panelClock12Hour.
+  ///
+  /// In en, this message translates to:
+  /// **'12-hour clock'**
+  String get panelClock12Hour;
+
+  /// No description provided for @panelClock24Hour.
+  ///
+  /// In en, this message translates to:
+  /// **'24-hour clock'**
+  String get panelClock24Hour;
+
+  /// No description provided for @panelClockAm.
+  ///
+  /// In en, this message translates to:
+  /// **'AM'**
+  String get panelClockAm;
+
+  /// No description provided for @panelClockPm.
+  ///
+  /// In en, this message translates to:
+  /// **'PM'**
+  String get panelClockPm;
 }
 
 class _AppLocalizationsDelegate

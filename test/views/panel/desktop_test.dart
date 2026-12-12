@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/panel_overview.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
@@ -448,6 +449,44 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(_windowOf(_lines), findsNothing);
+    });
+
+    testWidgets('the clock keeps its server time and format choices per '
+        'server', (tester) async {
+      panels.settings = const PanelSettings(timeZone: 'Pacific/Auckland');
+      await pumpDesktop(tester);
+      final l = currentAppLocalizations;
+      String shownText() => tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byType(PanelMenuBarClock),
+              matching: find.byType(Text),
+            ),
+          )
+          .map((text) => text.data)
+          .join();
+      expect(shownText(), isNot(contains('·')));
+
+      await tester.tap(find.byType(PanelMenuBarClock));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l.panelClockBothTimes));
+      await tester.pumpAndSettle();
+      expect(shownText(), contains('·'));
+      expect(await preferences.getPanelClockMode('tokyo'), PanelClockMode.both);
+
+      await tester.tap(find.byType(PanelMenuBarClock));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l.panelClock12Hour));
+      await tester.pumpAndSettle();
+      expect(shownText(), anyOf(contains('AM'), contains('PM')));
+      expect(await preferences.getPanelClockHour12('tokyo'), isTrue);
+
+      await _switchServer(tester, 'Tokyo', 'Osaka');
+      expect(shownText(), isNot(contains('·')));
+      expect(await preferences.getPanelClockMode('osaka'), isNull);
+
+      await _switchServer(tester, 'Osaka', 'Tokyo');
+      expect(shownText(), contains('·'));
     });
 
     testWidgets('the menu bar\'s Xray item opens the overview, whose tiles '

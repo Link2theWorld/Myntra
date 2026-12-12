@@ -8111,4 +8111,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String panelQuotedName(String name) {
     return '“$name”';
   }
+
+  @override
+  String get panelClock => 'Clock';
+
+  @override
+  String get panelClockLocalTime => 'Local time';
+
+  @override
+  String get panelClockServerTime => 'Server time';
+
+  @override
+  String get panelClockBothTimes => 'Both times';
+
+  @override
+  String get panelClockSystemFormat => 'System format';
+
+  @override
+  String get panelClock12Hour => '12-hour clock';
+
+  @override
+  String get panelClock24Hour => '24-hour clock';
+
+  @override
+  String get panelClockAm => 'AM';
+
+  @override
+  String get panelClockPm => 'PM';
 }

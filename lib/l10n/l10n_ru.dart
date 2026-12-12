@@ -8102,4 +8102,31 @@ class AppLocalizationsRu extends AppLocalizations {
   String panelQuotedName(String name) {
     return '«$name»';
   }
+
+  @override
+  String get panelClock => 'Часы';
+
+  @override
+  String get panelClockLocalTime => 'Местное время';
+
+  @override
+  String get panelClockServerTime => 'Время сервера';
+
+  @override
+  String get panelClockBothTimes => 'Оба времени';
+
+  @override
+  String get panelClockSystemFormat => 'Системный формат';
+
+  @override
+  String get panelClock12Hour => '12-часовой формат';
+
+  @override
+  String get panelClock24Hour => '24-часовой формат';
+
+  @override
+  String get panelClockAm => 'AM';
+
+  @override
+  String get panelClockPm => 'PM';
 }

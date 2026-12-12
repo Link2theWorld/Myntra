@@ -8200,4 +8200,31 @@ class AppLocalizationsFr extends AppLocalizations {
   String panelQuotedName(String name) {
     return '« $name »';
   }
+
+  @override
+  String get panelClock => 'Horloge';
+
+  @override
+  String get panelClockLocalTime => 'Heure locale';
+
+  @override
+  String get panelClockServerTime => 'Heure du serveur';
+
+  @override
+  String get panelClockBothTimes => 'Les deux heures';
+
+  @override
+  String get panelClockSystemFormat => 'Format système';
+
+  @override
+  String get panelClock12Hour => 'Format 12 heures';
+
+  @override
+  String get panelClock24Hour => 'Format 24 heures';
+
+  @override
+  String get panelClockAm => 'AM';
+
+  @override
+  String get panelClockPm => 'PM';
 }
