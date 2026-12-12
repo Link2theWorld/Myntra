@@ -7707,4 +7707,23 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get closeAllWindows => 'すべてのウインドウを閉じる';
+
+  @override
+  String get panelTerminal => 'ターミナル';
+
+  @override
+  String get panelTerminalClosed => 'ターミナル接続が閉じられました';
+
+  @override
+  String panelTerminalExited(int code) {
+    return 'プロセスはコード $code で終了しました';
+  }
+
+  @override
+  String get panelAppOpen => '開く';
+
+  @override
+  String panelAppOpenStartConfirm(String name) {
+    return '$name は実行されていません。先に起動しますか？';
+  }
 }

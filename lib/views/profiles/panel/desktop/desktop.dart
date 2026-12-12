@@ -65,6 +65,7 @@ class PanelDesktop extends ConsumerStatefulWidget {
     required this.pageOf,
     required this.onRefresh,
     required this.onQuickOpen,
+    required this.onOpenTerminal,
   });
 
   final PanelServer server;
@@ -90,6 +91,9 @@ class PanelDesktop extends ConsumerStatefulWidget {
   final Widget Function(BuildContext context, PanelDesktopApp app) pageOf;
   final VoidCallback onRefresh;
   final VoidCallback onQuickOpen;
+
+  /// Opens one more terminal window, optionally running a command first.
+  final ValueChanged<String> onOpenTerminal;
 
   @override
   ConsumerState<PanelDesktop> createState() => _PanelDesktopState();
@@ -132,8 +136,19 @@ class _PanelDesktopState extends ConsumerState<PanelDesktop> {
     return layer is RenderBox ? layer.globalToLocal(global) : global;
   }
 
+  PanelDesktopApp _dockAppOf(PanelDesktopApp app) =>
+      app is PanelTerminalApp ? panelTerminalLauncher : app;
+
+  void _open(PanelDesktopApp app) {
+    if (app == panelTerminalLauncher) {
+      widget.onOpenTerminal('');
+      return;
+    }
+    _windows.open(app);
+  }
+
   Rect? _dockRectOf(PanelDesktopApp app) {
-    final box = _anchors[app]?.currentContext?.findRenderObject();
+    final box = _anchors[_dockAppOf(app)]?.currentContext?.findRenderObject();
     final layer = _layerKey.currentContext?.findRenderObject();
     if (box is! RenderBox || layer is! RenderBox || !box.attached) {
       return null;
@@ -374,7 +389,7 @@ class _PanelDesktopState extends ConsumerState<PanelDesktop> {
             top: menuBarHeight,
             bottom: panelDockExtent,
             child: answered
-                ? PanelDesktopIcons(apps: icons, onOpen: _windows.open)
+                ? PanelDesktopIcons(apps: icons, onOpen: _open)
                 : _buildWaiting(context),
           ),
           Positioned.fill(
@@ -418,8 +433,8 @@ class _PanelDesktopState extends ConsumerState<PanelDesktop> {
               bottom: 0,
               child: PanelDock(
                 entries: _dockEntries(software),
-                running: _windows.openApps.toSet(),
-                onOpen: _windows.open,
+                running: _windows.openApps.map(_dockAppOf).toSet(),
+                onOpen: _open,
                 anchorKeyOf: _anchorOf,
               ),
             ),

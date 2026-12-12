@@ -2270,5 +2270,17 @@
   "panelClock24Hour": "24時間制",
   "panelClockAm": "午前",
   "panelClockPm": "午後",
-  "closeAllWindows": "すべてのウインドウを閉じる"
+  "closeAllWindows": "すべてのウインドウを閉じる",
+  "panelTerminal": "ターミナル",
+  "panelTerminalClosed": "ターミナル接続が閉じられました",
+  "panelTerminalExited": "プロセスはコード {code} で終了しました",
+  "panelAppOpen": "開く",
+  "panelAppOpenStartConfirm": "{name} は実行されていません。先に起動しますか？",
+  "@panelAppOpenStartConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

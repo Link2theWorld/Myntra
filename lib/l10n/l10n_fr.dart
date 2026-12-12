@@ -8254,4 +8254,23 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get closeAllWindows => 'Fermer toutes les fenêtres';
+
+  @override
+  String get panelTerminal => 'Terminal';
+
+  @override
+  String get panelTerminalClosed => 'La connexion du terminal est fermée';
+
+  @override
+  String panelTerminalExited(int code) {
+    return 'Le processus s’est terminé avec le code $code';
+  }
+
+  @override
+  String get panelAppOpen => 'Ouvrir';
+
+  @override
+  String panelAppOpenStartConfirm(String name) {
+    return '$name n’est pas en cours d’exécution. Le démarrer d’abord ?';
+  }
 }

@@ -2270,5 +2270,17 @@
   "panelClock24Hour": "Formato de 24 horas",
   "panelClockAm": "a. m.",
   "panelClockPm": "p. m.",
-  "closeAllWindows": "Cerrar todas las ventanas"
+  "closeAllWindows": "Cerrar todas las ventanas",
+  "panelTerminal": "Terminal",
+  "panelTerminalClosed": "La conexión del terminal se cerró",
+  "panelTerminalExited": "El proceso terminó con el código {code}",
+  "panelAppOpen": "Abrir",
+  "panelAppOpenStartConfirm": "{name} no está en ejecución. ¿Iniciarlo primero?",
+  "@panelAppOpenStartConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -2270,5 +2270,17 @@
   "panelClock24Hour": "24시간제",
   "panelClockAm": "오전",
   "panelClockPm": "오후",
-  "closeAllWindows": "모든 창 닫기"
+  "closeAllWindows": "모든 창 닫기",
+  "panelTerminal": "터미널",
+  "panelTerminalClosed": "터미널 연결이 닫혔습니다",
+  "panelTerminalExited": "프로세스가 코드 {code}(으)로 종료되었습니다",
+  "panelAppOpen": "열기",
+  "panelAppOpenStartConfirm": "{name}이(가) 실행 중이 아닙니다. 먼저 시작할까요?",
+  "@panelAppOpenStartConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

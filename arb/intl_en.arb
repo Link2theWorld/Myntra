@@ -3531,5 +3531,24 @@
   "panelClock24Hour": "24-hour clock",
   "panelClockAm": "AM",
   "panelClockPm": "PM",
-  "closeAllWindows": "Close All Windows"
+  "closeAllWindows": "Close All Windows",
+  "panelTerminal": "Terminal",
+  "panelTerminalClosed": "Terminal connection closed",
+  "panelTerminalExited": "Process exited with code {code}",
+  "@panelTerminalExited": {
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
+  },
+  "panelAppOpen": "Open",
+  "panelAppOpenStartConfirm": "{name} is not running. Start it first?",
+  "@panelAppOpenStartConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

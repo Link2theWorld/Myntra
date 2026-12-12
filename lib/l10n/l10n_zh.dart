@@ -7580,4 +7580,23 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get closeAllWindows => '关闭所有窗口';
+
+  @override
+  String get panelTerminal => '终端';
+
+  @override
+  String get panelTerminalClosed => '终端连接已断开';
+
+  @override
+  String panelTerminalExited(int code) {
+    return '进程已退出，代码 $code';
+  }
+
+  @override
+  String get panelAppOpen => '打开';
+
+  @override
+  String panelAppOpenStartConfirm(String name) {
+    return '$name 尚未运行。要先启动它吗？';
+  }
 }

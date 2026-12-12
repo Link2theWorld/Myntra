@@ -2270,5 +2270,17 @@
   "panelClock24Hour": "24-часовой формат",
   "panelClockAm": "AM",
   "panelClockPm": "PM",
-  "closeAllWindows": "Закрыть все окна"
+  "closeAllWindows": "Закрыть все окна",
+  "panelTerminal": "Терминал",
+  "panelTerminalClosed": "Терминал отключился",
+  "panelTerminalExited": "Процесс завершился с кодом {code}",
+  "panelAppOpen": "Открыть",
+  "panelAppOpenStartConfirm": "{name} не запущено. Сначала запустить?",
+  "@panelAppOpenStartConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

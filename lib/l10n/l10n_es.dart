@@ -8249,4 +8249,23 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get closeAllWindows => 'Cerrar todas las ventanas';
+
+  @override
+  String get panelTerminal => 'Terminal';
+
+  @override
+  String get panelTerminalClosed => 'La conexión del terminal se cerró';
+
+  @override
+  String panelTerminalExited(int code) {
+    return 'El proceso terminó con el código $code';
+  }
+
+  @override
+  String get panelAppOpen => 'Abrir';
+
+  @override
+  String panelAppOpenStartConfirm(String name) {
+    return '$name no está en ejecución. ¿Iniciarlo primero?';
+  }
 }

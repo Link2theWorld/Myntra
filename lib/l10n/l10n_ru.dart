@@ -8156,4 +8156,23 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get closeAllWindows => 'Закрыть все окна';
+
+  @override
+  String get panelTerminal => 'Терминал';
+
+  @override
+  String get panelTerminalClosed => 'Терминал отключился';
+
+  @override
+  String panelTerminalExited(int code) {
+    return 'Процесс завершился с кодом $code';
+  }
+
+  @override
+  String get panelAppOpen => 'Открыть';
+
+  @override
+  String panelAppOpenStartConfirm(String name) {
+    return '$name не запущено. Сначала запустить?';
+  }
 }

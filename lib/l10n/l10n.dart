@@ -13739,6 +13739,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close All Windows'**
   String get closeAllWindows;
+
+  /// No description provided for @panelTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal'**
+  String get panelTerminal;
+
+  /// No description provided for @panelTerminalClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal connection closed'**
+  String get panelTerminalClosed;
+
+  /// No description provided for @panelTerminalExited.
+  ///
+  /// In en, this message translates to:
+  /// **'Process exited with code {code}'**
+  String panelTerminalExited(int code);
+
+  /// No description provided for @panelAppOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get panelAppOpen;
+
+  /// No description provided for @panelAppOpenStartConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is not running. Start it first?'**
+  String panelAppOpenStartConfirm(String name);
 }
 
 class _AppLocalizationsDelegate

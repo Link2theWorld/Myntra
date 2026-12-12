@@ -376,7 +376,7 @@ class PanelSshSession {
   Timer? _idleTimer;
   var _activeChannels = 0;
   var _closed = false;
-  _BrowserForward? _browserForward;
+  final _browserForwards = <String, _BrowserForward>{};
 
   bool get isConnected => _client != null && !_client!.isClosed;
 
@@ -429,7 +429,7 @@ class PanelSshSession {
         unawaited(channel.close().catchError((Object _) {}));
       }
       _activeChannels--;
-      if (_activeChannels == 0 && !_closed && _browserForward == null) {
+      if (_activeChannels == 0 && !_closed && _browserForwards.isEmpty) {
         _scheduleIdleClose();
       }
     }
@@ -543,7 +543,7 @@ class PanelSshSession {
   void _scheduleIdleClose() {
     _idleTimer?.cancel();
     _idleTimer = Timer(idleTimeout, () {
-      if (_activeChannels == 0 && _browserForward == null) {
+      if (_activeChannels == 0 && _browserForwards.isEmpty) {
         final client = _client;
         _client = null;
         if (client != null) {
@@ -553,20 +553,21 @@ class PanelSshSession {
     });
   }
 
-  Future<Uri> openBrowserForward(PanelAddress panelAddress) async {
+  Future<Uri> openBrowserForward(PanelAddress address) async {
     await _ensureConnected();
-    final existing = _browserForward;
+    final key = '${address.host}:${address.port}';
+    final existing = _browserForwards[key];
     if (existing != null && !existing.isClosed) {
       existing.touch();
       return existing.uri;
     }
     late final _BrowserForward forward;
     forward = await _BrowserForward.start(
-      openChannel: () => _openRawChannel(panelAddress.host, panelAddress.port),
+      openChannel: () => _openRawChannel(address.host, address.port),
       idleTimeout: browserIdleTimeout,
       onClosed: () {
-        if (identical(_browserForward, forward)) {
-          _browserForward = null;
+        if (identical(_browserForwards[key], forward)) {
+          _browserForwards.remove(key);
           if (_activeChannels == 0 && !_closed) {
             _scheduleIdleClose();
           }
@@ -579,7 +580,7 @@ class PanelSshSession {
     }
     _idleTimer?.cancel();
     _idleTimer = null;
-    _browserForward = forward;
+    _browserForwards[key] = forward;
     return forward.uri;
   }
 
@@ -610,9 +611,9 @@ class PanelSshSession {
     _closed = true;
     _idleTimer?.cancel();
     _idleTimer = null;
-    final forward = _browserForward;
-    _browserForward = null;
-    if (forward != null) {
+    final forwards = _browserForwards.values.toList();
+    _browserForwards.clear();
+    for (final forward in forwards) {
       unawaited(forward.close());
     }
     final client = _client;

@@ -8165,4 +8165,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get closeAllWindows => 'Close All Windows';
+
+  @override
+  String get panelTerminal => 'Terminal';
+
+  @override
+  String get panelTerminalClosed => 'Terminal connection closed';
+
+  @override
+  String panelTerminalExited(int code) {
+    return 'Process exited with code $code';
+  }
+
+  @override
+  String get panelAppOpen => 'Open';
+
+  @override
+  String panelAppOpenStartConfirm(String name) {
+    return '$name is not running. Start it first?';
+  }
 }

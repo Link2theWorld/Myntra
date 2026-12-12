@@ -265,12 +265,13 @@ class PanelWindows extends ChangeNotifier {
   List<Map<String, Object?>> snapshot() => [
     for (final window in _windows)
       if (!window.isClosing)
-        {
-          'app': _appToJson(window.app),
-          'frame': _frameToJson(window._unzoomed ?? window.frame.value),
-          'zoomed': window.isZoomed,
-          'minimized': window.isMinimized,
-        },
+        if (_appToJson(window.app) case final app?)
+          {
+            'app': app,
+            'frame': _frameToJson(window._unzoomed ?? window.frame.value),
+            'zoomed': window.isZoomed,
+            'minimized': window.isMinimized,
+          },
   ];
 
   /// Restores a saved layout behind anything the user already opened.
@@ -478,12 +479,15 @@ class PanelWindows extends ChangeNotifier {
     return Offset(dx, dy) & frame.size;
   }
 
-  static Map<String, Object?> _appToJson(PanelDesktopApp app) => switch (app) {
+  /// Null for a terminal: its window holds a live shell session, which does
+  /// not survive a restart.
+  static Map<String, Object?>? _appToJson(PanelDesktopApp app) => switch (app) {
     PanelFunctionApp(:final function) => {
       'type': 'function',
       'id': function.name,
     },
     PanelSoftwareApp(:final id) => {'type': 'software', 'id': id},
+    PanelTerminalApp() => null,
   };
 
   static PanelDesktopApp? _appFromJson(Object? json) {
