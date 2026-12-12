@@ -444,6 +444,14 @@ there would leak between a boot and the run that follows. Finding casting target
 the mDNS and SSDP groups, `224.0.0.251` and `239.255.255.250`, and AirDrop needs `fe80::/10`, as `lanAllowListDesc`
 says.
 
+The safeguarded set (`core/safeguard.go`) is a second built-in destination beside the `Myntra` group. A short list of
+service domains, and a wildcard over the process names of their clients, go to the `Safeguard` group ahead of the
+China-direct set and of every pin, so neither the embedded geo data nor a profile rule can send that traffic out
+directly. The group is a `select` that opens on the lockdown group as its first member — an untouched Safeguard
+follows the main pick, a pinned one dedicates those names to a node of their own — and its `empty-fallback` is
+`REJECT`, so it can never fall through. The DNS pins the same names to the remote nameservers through
+`nameserver-policy`, for the paths fake-ip does not answer.
+
 WSL 2 is held by policy rather than by a filter. Measured on Windows 11 with WSL in NAT mode, a WFP block at the ALE
 connect, IP forward, inbound or outbound IP packet layer stops the host's own connections but not the guest's, which
 leave through the physical adapter once the TUN is gone; mirrored mode was not measured and is pinned away as well.
