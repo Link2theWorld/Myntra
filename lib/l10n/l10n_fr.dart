@@ -4891,6 +4891,21 @@ class AppLocalizationsFr extends AppLocalizations {
       'Créez un nouveau code de connexion dans le panneau, puis ajoutez à nouveau le serveur.';
 
   @override
+  String get panelConnectionConnected => 'Connecté';
+
+  @override
+  String get panelConnectionReconnecting => 'Reconnexion';
+
+  @override
+  String get panelConnectionDisconnected => 'Déconnecté';
+
+  @override
+  String get panelConnectionReconnect => 'Reconnecter';
+
+  @override
+  String get panelConnectionLastError => 'Dernière erreur';
+
+  @override
   String panelRestoreAdded(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -4670,6 +4670,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelNeedsPairingDirect => '패널에서 새 연결 코드를 만든 뒤 서버를 다시 추가하세요.';
 
   @override
+  String get panelConnectionConnected => '연결됨';
+
+  @override
+  String get panelConnectionReconnecting => '다시 연결 중';
+
+  @override
+  String get panelConnectionDisconnected => '연결 끊김';
+
+  @override
+  String get panelConnectionReconnect => '다시 연결';
+
+  @override
+  String get panelConnectionLastError => '최근 오류';
+
+  @override
   String panelRestoreAdded(int count) {
     return '서버 $count대를 다시 추가했습니다.';
   }

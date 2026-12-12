@@ -103,6 +103,17 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
   late var _visited = {_tab};
   String? _refreshingId;
 
+  static const _reconnectDelays = [
+    Duration(seconds: 2),
+    Duration(seconds: 4),
+    Duration(seconds: 8),
+    Duration(seconds: 16),
+  ];
+  static const _reconnectAttempts = 5;
+  PanelConnectionStatus? _connection;
+  var _reconnectGeneration = 0;
+  Object? _connectionError;
+
   bool? _hadOverview;
   var _justAnswered = false;
 
@@ -131,6 +142,7 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
 
   @override
   void dispose() {
+    _reconnectGeneration++;
     HardwareKeyboard.instance.removeHandler(_handleShortcut);
     _layoutSave?.cancel();
     _stopListeningToWindows(_windows);
@@ -198,6 +210,111 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
       layout,
       includeSoftware: (app) => softwareUnknown || installed.contains(app.id),
     );
+  }
+
+  bool get _reconnectPaused =>
+      _connection == PanelConnectionStatus.reconnecting ||
+      _connection == PanelConnectionStatus.disconnected;
+
+  bool _currentReconnect(String serverId, int generation) =>
+      mounted &&
+      serverId == _serverId &&
+      generation == _reconnectGeneration &&
+      _connection == PanelConnectionStatus.reconnecting;
+
+  void _overviewAnswered(String serverId, AsyncValue<PanelOverview> overview) {
+    if (!mounted || serverId != _serverId) {
+      return;
+    }
+    if (overview.error case final error?) {
+      if (_connection != null) {
+        _beginReconnect(serverId, error);
+      }
+      return;
+    }
+    if (!overview.hasValue || overview.isLoading) {
+      return;
+    }
+    final recovered =
+        _connection == PanelConnectionStatus.reconnecting ||
+        _connection == PanelConnectionStatus.disconnected;
+    _connection = PanelConnectionStatus.connected;
+    if (recovered) {
+      _finishReconnect();
+    }
+  }
+
+  void _beginReconnect(String serverId, Object error) {
+    if (panelPairingIssueOf(error) != null) {
+      _reconnectGeneration++;
+      setState(() {
+        _connection = PanelConnectionStatus.disconnected;
+        _connectionError = error;
+      });
+      return;
+    }
+    if (_connection != PanelConnectionStatus.connected) {
+      setState(() => _connectionError = error);
+      return;
+    }
+    _startReconnect(serverId, error);
+  }
+
+  void _startReconnect(String serverId, Object? error) {
+    final generation = ++_reconnectGeneration;
+    setState(() {
+      _connection = PanelConnectionStatus.reconnecting;
+      _connectionError = error;
+    });
+    unawaited(_reconnectLoop(serverId, generation));
+  }
+
+  Future<void> _reconnectLoop(String serverId, int generation) async {
+    for (var attempt = 1; attempt <= _reconnectAttempts; attempt++) {
+      if (attempt > 1) {
+        await Future<void>.delayed(_reconnectDelays[attempt - 2]);
+        if (!_currentReconnect(serverId, generation)) {
+          return;
+        }
+      }
+      ref.invalidate(panelApiProvider(serverId));
+      final error = await ref
+          .read(panelOverviewProvider(serverId).future)
+          .then<Object?>((_) => null, onError: (Object error) => error);
+      if (!_currentReconnect(serverId, generation)) {
+        return;
+      }
+      if (error == null) {
+        _finishReconnect();
+        return;
+      }
+      if (panelPairingIssueOf(error) != null || attempt == _reconnectAttempts) {
+        _reconnectGeneration++;
+        setState(() {
+          _connection = PanelConnectionStatus.disconnected;
+          _connectionError = error;
+        });
+        return;
+      }
+      setState(() => _connectionError = error);
+    }
+  }
+
+  void _finishReconnect() {
+    if (!mounted) {
+      return;
+    }
+    _reconnectGeneration++;
+    setState(() {
+      _connection = PanelConnectionStatus.connected;
+      _connectionError = null;
+    });
+  }
+
+  void _reconnectManually() {
+    if (_connection != PanelConnectionStatus.reconnecting) {
+      _startReconnect(_serverId, _connectionError);
+    }
   }
 
   void _fadeInContent() {
@@ -366,10 +483,13 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
     _stopListeningToWindows(previousWindows);
     _windows = widget._place.windowsFor(serverId);
     _listenToWindows(_windows);
+    _reconnectGeneration++;
     setState(() {
       _serverId = widget._place.serverId = serverId;
       _visited = {_tab};
       _hadOverview = null;
+      _connection = null;
+      _connectionError = null;
     });
     unawaited(_restoreWindows(serverId));
     _fadeInContent();
@@ -638,6 +758,7 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
         child: _PanelPolling(
           serverId: server.id,
           answered: answered,
+          suspended: _reconnectPaused,
           child: NullStatusSwitcher(
             isLoading: firstLoad,
             isEmpty: overview.hasError && !answered,
@@ -659,6 +780,10 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
     final serverId = _serverId;
     final server = ref.watch(panelServerProvider(serverId));
     final servers = ref.watch(panelServersProvider);
+    ref.listen(
+      panelOverviewProvider(serverId),
+      (_, overview) => _overviewAnswered(serverId, overview),
+    );
     final overview = ref.watch(panelOverviewProvider(serverId));
     final hasLocalSubscriptions =
         server != null &&
@@ -676,6 +801,17 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
       _justAnswered = _hadOverview == false && overview.hasValue;
       _hadOverview = overview.hasValue;
       _docked = overview.hasValue || (_docked && firstLoad);
+      if (overview.hasValue) {
+        _connection ??= PanelConnectionStatus.connected;
+        if (overview.error case final error?
+            when _connection == PanelConnectionStatus.connected) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && serverId == _serverId) {
+              _beginReconnect(serverId, error);
+            }
+          });
+        }
+      }
     }
     _desktop = !ViewScope.isMobileOf(context);
     final actions = server == null
@@ -713,6 +849,7 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
           serverId: server.id,
           answered: overview.hasValue,
           keepsOverview: !(_windows.windowOf(overviewApp)?.isShown ?? false),
+          suspended: _reconnectPaused,
           child: desktop!,
         ),
         child: PanelDesktop(
@@ -721,6 +858,9 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
           answered: _docked,
           loading: firstLoad,
           refreshing: _refreshing,
+          connection: _connection,
+          connectionError: _connectionError,
+          onReconnect: _reconnectManually,
           serverMenu: () => [
             for (final other in servers)
               PopupMenuItem(
@@ -872,17 +1012,21 @@ const _pollInterval = Duration(seconds: 30);
 /// Asks a panel that never answered again on coming into view and every 30
 /// seconds; once it has, the overview asks while it shows. [keepsOverview]
 /// asks for the overview too, for the menu bar while no overview window shows.
+/// [suspended] leaves reconnecting to the desktop's backoff, or to the user
+/// once that has stopped.
 class _PanelPolling extends ConsumerStatefulWidget {
   const _PanelPolling({
     required this.serverId,
     required this.answered,
     this.keepsOverview = false,
+    this.suspended = false,
     required this.child,
   });
 
   final String serverId;
   final bool answered;
   final bool keepsOverview;
+  final bool suspended;
   final Widget child;
 
   @override
@@ -906,7 +1050,9 @@ class _PanelPollingState extends ConsumerState<_PanelPolling>
 
   @override
   bool get canPoll =>
-      super.canPoll && (!widget.answered || widget.keepsOverview);
+      super.canPoll &&
+      !widget.suspended &&
+      (!widget.answered || widget.keepsOverview);
 
   @override
   void didUpdateWidget(_PanelPolling oldWidget) {
@@ -920,7 +1066,8 @@ class _PanelPollingState extends ConsumerState<_PanelPolling>
     }
     if (oldWidget.serverId != widget.serverId ||
         oldWidget.answered != widget.answered ||
-        oldWidget.keepsOverview != widget.keepsOverview) {
+        oldWidget.keepsOverview != widget.keepsOverview ||
+        oldWidget.suspended != widget.suspended) {
       restartPolling();
     }
   }

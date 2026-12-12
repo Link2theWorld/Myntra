@@ -4592,6 +4592,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelNeedsPairingDirect => 'パネルで新しい接続コードを作成し、サーバーを追加し直してください。';
 
   @override
+  String get panelConnectionConnected => '接続中';
+
+  @override
+  String get panelConnectionReconnecting => '再接続中';
+
+  @override
+  String get panelConnectionDisconnected => '切断されました';
+
+  @override
+  String get panelConnectionReconnect => '再接続';
+
+  @override
+  String get panelConnectionLastError => '最近のエラー';
+
+  @override
   String panelRestoreAdded(int count) {
     return 'サーバーを $count 台追加し直しました。';
   }

@@ -8382,6 +8382,36 @@ abstract class AppLocalizations {
   /// **'Create a new connection code in the panel, then add the server again.'**
   String get panelNeedsPairingDirect;
 
+  /// No description provided for @panelConnectionConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get panelConnectionConnected;
+
+  /// No description provided for @panelConnectionReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting'**
+  String get panelConnectionReconnecting;
+
+  /// No description provided for @panelConnectionDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected'**
+  String get panelConnectionDisconnected;
+
+  /// No description provided for @panelConnectionReconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get panelConnectionReconnect;
+
+  /// No description provided for @panelConnectionLastError.
+  ///
+  /// In en, this message translates to:
+  /// **'Last error'**
+  String get panelConnectionLastError;
+
   /// No description provided for @panelRestoreAdded.
   ///
   /// In en, this message translates to:

@@ -19,6 +19,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const _alertWidth = 420.0;
 
+/// How the desktop last knew its panel's connection.
+enum PanelConnectionStatus { connected, reconnecting, disconnected }
+
 /// A section the mobile layout shows in a tab, as a window's page.
 class PanelSectionPage extends StatelessWidget {
   const PanelSectionPage({
@@ -54,6 +57,9 @@ class PanelDesktop extends ConsumerStatefulWidget {
     required this.answered,
     required this.loading,
     required this.refreshing,
+    this.connection,
+    this.connectionError,
+    this.onReconnect,
     required this.serverMenu,
     required this.unreachable,
     required this.pageOf,
@@ -69,6 +75,12 @@ class PanelDesktop extends ConsumerStatefulWidget {
   final bool answered;
   final bool loading;
   final bool refreshing;
+
+  /// Null until the panel has answered once, so first-time pairing errors keep
+  /// their full-page explanation instead of reducing to a menu bar state.
+  final PanelConnectionStatus? connection;
+  final Object? connectionError;
+  final VoidCallback? onReconnect;
   final List<PopupMenuItem> Function() serverMenu;
 
   /// What a panel that never answered says, in place of the icons.
@@ -245,6 +257,12 @@ class _PanelDesktopState extends ConsumerState<PanelDesktop> {
           ),
       ],
       trailing: [
+        if (widget.answered && widget.connection != null)
+          _ConnectionItem(
+            status: widget.connection!,
+            error: widget.connectionError,
+            onReconnect: widget.onReconnect,
+          ),
         if (widget.answered)
           _HostItem(
             serverId: server.id,
@@ -475,6 +493,70 @@ class _HostItem extends ConsumerWidget {
           const SizedBox(width: 3),
           GlyphIcon(AppGlyphs.memory, size: 14, color: color),
           Text(percent(memory), style: TextStyle(color: color)),
+        ],
+      ),
+    );
+  }
+}
+
+/// The panel connection as a menu bar extra; once disconnected, its menu says
+/// why and offers a manual reconnect.
+class _ConnectionItem extends StatelessWidget {
+  const _ConnectionItem({
+    required this.status,
+    required this.error,
+    required this.onReconnect,
+  });
+
+  final PanelConnectionStatus status;
+  final Object? error;
+  final VoidCallback? onReconnect;
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    final colorScheme = context.colorScheme;
+    final label = switch (status) {
+      PanelConnectionStatus.connected =>
+        appLocalizations.panelConnectionConnected,
+      PanelConnectionStatus.reconnecting =>
+        appLocalizations.panelConnectionReconnecting,
+      PanelConnectionStatus.disconnected =>
+        appLocalizations.panelConnectionDisconnected,
+    };
+    final color = switch (status) {
+      PanelConnectionStatus.connected => colorScheme.success,
+      PanelConnectionStatus.reconnecting => colorScheme.warning,
+      PanelConnectionStatus.disconnected => colorScheme.error,
+    };
+    final reconnecting = status == PanelConnectionStatus.reconnecting;
+    return PanelMenuBarItem(
+      label: label,
+      menu: () => [
+        if (error case final error?)
+          PopupMenuItem(
+            label: appLocalizations.panelConnectionLastError,
+            subtitle: userFacingErrorMessage(error, appLocalizations),
+          ),
+        PopupMenuItem(
+          section: error == null ? null : const PopupMenuSection(),
+          glyph: AppGlyphs.refresh,
+          label: appLocalizations.panelConnectionReconnect,
+          onPressed: reconnecting ? null : onReconnect,
+        ),
+      ],
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
+        children: [
+          DecoratedBox(
+            decoration: ShapeDecoration(
+              shape: const CircleBorder(),
+              color: color,
+            ),
+            child: const SizedBox.square(dimension: 7),
+          ),
+          Text(label),
         ],
       ),
     );

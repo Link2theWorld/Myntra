@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_overview.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -598,6 +599,89 @@ void main() {
       expect(_onDock(l.panelLines), findsOneWidget);
       expect(_onDesktop(l.panelLines), findsOneWidget);
       expect(_inMenuBar(find.text(l.panelDesktopWindow)), findsOneWidget);
+    });
+
+    testWidgets('a lost connection reconnects with backoff, refreshing the '
+        'open windows when it returns', (tester) async {
+      await pumpDesktop(tester);
+      final l = currentAppLocalizations;
+      expect(_inMenuBar(find.text(l.panelConnectionConnected)), findsOneWidget);
+      await tester.tap(_onDock(l.panelLines));
+      await tester.pumpAndSettle();
+      final lines = asked('lines');
+
+      panels.failures['Tokyo status'] = DioException(
+        requestOptions: RequestOptions(),
+        type: DioExceptionType.connectionTimeout,
+      );
+      await _press(tester, LogicalKeyboardKey.keyR);
+      expect(
+        _inMenuBar(find.text(l.panelConnectionReconnecting)),
+        findsOneWidget,
+      );
+
+      panels.failures.remove('Tokyo status');
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+
+      expect(_inMenuBar(find.text(l.panelConnectionConnected)), findsOneWidget);
+      expect(asked('lines'), greaterThan(lines));
+    });
+
+    testWidgets('a changed host key is explained without automatic retries, '
+        'and the menu reconnects by hand', (tester) async {
+      await pumpDesktop(tester);
+      final l = currentAppLocalizations;
+      panels.failures['Tokyo status'] = const PanelSshException(
+        PanelSshIssue.hostKeyMismatch,
+      );
+
+      await _press(tester, LogicalKeyboardKey.keyR);
+      expect(
+        _inMenuBar(find.text(l.panelConnectionDisconnected)),
+        findsOneWidget,
+      );
+      final status = asked('status');
+      await tester.pump(const Duration(seconds: 60));
+      await tester.pumpAndSettle();
+      expect(asked('status'), status);
+
+      await tester.tap(_inMenuBar(find.text(l.panelConnectionDisconnected)));
+      await tester.pumpAndSettle();
+      expect(find.text(l.panelConnectionLastError), findsOneWidget);
+      expect(find.text(l.panelSshHostKeyChanged), findsOneWidget);
+
+      panels.failures.remove('Tokyo status');
+      await tester.tap(find.text(l.panelConnectionReconnect));
+      await tester.pumpAndSettle();
+      expect(_inMenuBar(find.text(l.panelConnectionConnected)), findsOneWidget);
+    });
+
+    testWidgets('reconnecting stops after repeated failures instead of '
+        'asking forever', (tester) async {
+      await pumpDesktop(tester);
+      final l = currentAppLocalizations;
+      panels.failures['Tokyo status'] = DioException(
+        requestOptions: RequestOptions(),
+        type: DioExceptionType.connectionTimeout,
+      );
+
+      await _press(tester, LogicalKeyboardKey.keyR);
+      expect(
+        _inMenuBar(find.text(l.panelConnectionReconnecting)),
+        findsOneWidget,
+      );
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+      expect(
+        _inMenuBar(find.text(l.panelConnectionDisconnected)),
+        findsOneWidget,
+      );
+
+      final status = asked('status');
+      await tester.pump(const Duration(seconds: 60));
+      await tester.pumpAndSettle();
+      expect(asked('status'), status);
     });
 
     testWidgets('a fix on the overview opens its page\'s window, leaving the '

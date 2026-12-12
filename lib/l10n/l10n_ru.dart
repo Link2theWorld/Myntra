@@ -4838,6 +4838,21 @@ class AppLocalizationsRu extends AppLocalizations {
       'Создайте в панели новый код подключения и добавьте сервер заново.';
 
   @override
+  String get panelConnectionConnected => 'Подключено';
+
+  @override
+  String get panelConnectionReconnecting => 'Переподключение';
+
+  @override
+  String get panelConnectionDisconnected => 'Отключено';
+
+  @override
+  String get panelConnectionReconnect => 'Переподключить';
+
+  @override
+  String get panelConnectionLastError => 'Последняя ошибка';
+
+  @override
   String panelRestoreAdded(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
