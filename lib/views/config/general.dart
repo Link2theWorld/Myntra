@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
@@ -214,6 +216,49 @@ ConfigToggleItem _appSettingToggle({
   );
 }
 
+class AgentRulesItem extends ConsumerStatefulWidget {
+  const AgentRulesItem({super.key});
+
+  @override
+  ConsumerState<AgentRulesItem> createState() => _AgentRulesItemState();
+}
+
+class _AgentRulesItemState extends ConsumerState<AgentRulesItem> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(loadAgentRules());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    return ValueListenableBuilder(
+      valueListenable: agentRulesState,
+      builder: (_, state, _) {
+        final installed = state?.installed ?? const <RuleAgent>[];
+        final on = state?.on ?? false;
+        return ListItem.toggle(
+          title: Text(appLocalizations.agentRules),
+          subtitle: Text(
+            installed.isEmpty
+                ? appLocalizations.agentRulesNone
+                : installed.map((agent) => agent.label).join(', '),
+          ),
+          value: on,
+          onChanged: state == null || (installed.isEmpty && !on)
+              ? null
+              : (value) => unawaited(
+                  ref
+                      .read(commonActionProvider.notifier)
+                      .changeAgentRules(value),
+                ),
+        );
+      },
+    );
+  }
+}
+
 class LanAllowListItem extends ConsumerWidget {
   const LanAllowListItem({super.key});
 
@@ -411,10 +456,12 @@ class GeneralView extends ConsumerWidget {
                       .setProtectionPaused(value),
                 ),
                 const LanAllowListItem(),
+                const AgentRulesItem(),
               ],
               footer: [
                 if (strictSupported) appLocalizations.strictModeDesc,
                 appLocalizations.pauseProtectionDesc,
+                appLocalizations.agentRulesDesc,
               ].join('\n'),
             ),
           generateSection(

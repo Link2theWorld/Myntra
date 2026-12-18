@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
+import 'package:fl_clash/common/agent_rules.dart';
 import 'package:fl_clash/common/release_asset.dart';
 
 import '../../tool/src/package/concord.dart';
@@ -135,6 +136,28 @@ void main() {
         "RunHelper('--release-kill-switch')",
       ]),
     );
+  });
+
+  test('uninstalling the last edition takes out the AI agent rules', () {
+    for (final (path, other) in [
+      ('windows/packaging/exe/inno_setup.iss', 'ConcordServiceKey'),
+      ('windows/packaging/exe/concord.iss', 'StandardServiceKey'),
+    ]) {
+      final script = File(path).readAsStringSync();
+      expect(script, contains(agentRulesBegin));
+      expect(script, contains(agentRulesEnd));
+      for (final agent in RuleAgent.values) {
+        expect(script, contains("''${agent.folder}\\${agent.file}''"));
+      }
+      final uninstall = script.split('procedure CurUninstallStepChanged').last;
+      expect(
+        uninstall,
+        stringContainsInOrder([
+          'RegKeyExists(HKLM, $other)',
+          'RemoveAgentRules;',
+        ]),
+      );
+    }
   });
 
   group('Linux packaging teardown', () {

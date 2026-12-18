@@ -85,6 +85,11 @@ class ApplicationState extends ConsumerState<Application> {
       if (!safeModeBuild) {
         unawaited(app?.initShortcuts());
       }
+      if (system.isDesktop && !safeModeBuild) {
+        unawaited(
+          ref.read(commonActionProvider.notifier).refreshAgentRulesOnStart(),
+        );
+      }
     });
   }
 

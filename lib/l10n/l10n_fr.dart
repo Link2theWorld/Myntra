@@ -4575,6 +4575,29 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les appareils du réseau local sont aussi bloqués. Ajoutez ceux que vous utilisez, par exemple un NAS en 192.168.1.10 ou tout un sous-réseau comme 192.168.1.0/24. Pour trouver les cibles de diffusion d\'écran, les appareils AirPlay et les imprimantes, ajoutez aussi 224.0.0.251 et 239.255.255.250, et AirDrop a besoin de fe80::/10. Autoriser le routeur, ou un sous-réseau qui le contient, permet aussi aux programmes de lui demander votre IP publique réelle.';
 
   @override
+  String get agentRules => 'Les agents IA demandent d’abord';
+
+  @override
+  String get agentRulesNone =>
+      'Aucun Claude Code, Codex ou Antigravity sur cet ordinateur';
+
+  @override
+  String get agentRulesDesc =>
+      'Ajoute aux règles globales de Claude Code, Codex et Antigravity sur cet ordinateur une section qui leur demande votre accord avant de modifier Myntra ou le réseau de cet ordinateur. Le désactiver retire la section.';
+
+  @override
+  String agentRulesOffer(Object agents) {
+    return 'Le mode strict empêche le trafic de sortir directement, mais $agents sur cet ordinateur peuvent encore modifier Myntra. Leur demander d’obtenir d’abord votre accord ? Myntra ajoute une section à leurs règles globales, que vous pouvez retirer dans les Paramètres.';
+  }
+
+  @override
+  String get agentRulesAdd => 'Ajouter les règles';
+
+  @override
+  String get agentRulesFailed =>
+      'Impossible de mettre à jour les règles des agents IA. Consultez le journal.';
+
+  @override
   String get lanAllowListInvalid =>
       'Saisissez une adresse ou un sous-réseau du réseau local, par exemple 192.168.1.10 ou 192.168.1.0/24';
 

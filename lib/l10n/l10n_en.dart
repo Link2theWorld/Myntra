@@ -4520,6 +4520,29 @@ class AppLocalizationsEn extends AppLocalizations {
       'Devices on your local network are blocked too. Add the ones you use, such as a NAS at 192.168.1.10 or a whole subnet like 192.168.1.0/24. Finding screen casting targets, AirPlay devices and printers also needs 224.0.0.251 and 239.255.255.250, and AirDrop needs fe80::/10. Allowing the router, or a subnet that includes it, also lets programs ask it for your real public IP.';
 
   @override
+  String get agentRules => 'Ask AI agents first';
+
+  @override
+  String get agentRulesNone =>
+      'No Claude Code, Codex or Antigravity on this computer';
+
+  @override
+  String get agentRulesDesc =>
+      'Ask AI agents first adds a section to the global rules of Claude Code, Codex and Antigravity on this computer, asking them to get your OK before they change Myntra or this computer\'s network. Turning it off takes the section out again.';
+
+  @override
+  String agentRulesOffer(Object agents) {
+    return 'Strict mode stops traffic from leaving directly, but $agents on this computer can still change Myntra itself. Ask them to get your OK first? Myntra adds a section to their global rules, which you can take out again in Settings.';
+  }
+
+  @override
+  String get agentRulesAdd => 'Add rules';
+
+  @override
+  String get agentRulesFailed =>
+      'Couldn\'t update the AI agents\' rules. See the log for details.';
+
+  @override
   String get lanAllowListInvalid =>
       'Enter a local network address or subnet, such as 192.168.1.10 or 192.168.1.0/24';
 

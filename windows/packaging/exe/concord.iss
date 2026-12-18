@@ -147,6 +147,28 @@ begin
     RestoreHelperService;
 end;
 
+// The rules lib/common/agent_rules.dart wrote for AI agents.
+procedure RemoveAgentRules;
+var
+  ResultCode: Integer;
+begin
+  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -NonInteractive -Command "' +
+    '$b = ''<!-- myntra-agent-rules:begin -->''; $e = ''<!-- myntra-agent-rules:end -->''; ' +
+    'foreach ($f in @(''.claude\CLAUDE.md'', ''.codex\AGENTS.md'', ''.gemini\GEMINI.md'')) { ' +
+    '$p = Join-Path $env:USERPROFILE $f; ' +
+    'if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { continue }; ' +
+    '$t = [IO.File]::ReadAllText($p); $i = $t.IndexOf($b); if ($i -lt 0) { continue }; ' +
+    '$j = $t.IndexOf($e, $i); if ($j -lt 0) { continue }; ' +
+    '$before = $t.Substring(0, $i).TrimEnd(); ' +
+    '$after = $t.Substring($j + $e.Length).TrimStart([char]13, [char]10); ' +
+    'if ($before -and $after) { $t = $before + [char]10 + [char]10 + $after } ' +
+    'elseif ($before) { $t = $before + [char]10 } else { $t = $after }; ' +
+    'if ($t.Trim().Length -eq 0) { Remove-Item -LiteralPath $p } ' +
+    'else { [IO.File]::WriteAllText($p, $t, (New-Object Text.UTF8Encoding $false)) } }"',
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   ResultCode: Integer;
@@ -173,7 +195,10 @@ begin
   // Both editions keep one block and one strict mode, so they stay with the
   // standard one while its service is there.
   if not RegKeyExists(HKLM, StandardServiceKey) then
+  begin
     RunHelper('--release-kill-switch');
+    RemoveAgentRules;
+  end;
 end;
 
 [Files]

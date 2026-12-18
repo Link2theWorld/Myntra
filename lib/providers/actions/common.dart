@@ -246,11 +246,52 @@ class CommonAction extends _$CommonAction {
       );
     }
     await readStrictMode();
+    if (on && ref.read(strictModeProvider) == true) await offerAgentRules();
     // Off, a stopped run lets traffic out again as any disconnect does.
     if (!on &&
         ref.read(strictModeProvider) == false &&
         !ref.read(isStartProvider)) {
       await ref.read(setupActionProvider.notifier).setRunning(false);
+    }
+  }
+
+  /// Strict mode stops traffic, not an agent that changes Myntra itself.
+  Future<void> offerAgentRules() async {
+    await loadAgentRules();
+    final state = agentRulesState.value;
+    if (state == null || state.on || state.installed.isEmpty) return;
+    final agents = state.installed.map((agent) => agent.label).join(', ');
+    final add = await dialogs.showMessage(
+      title: currentAppLocalizations.agentRules,
+      message: TextSpan(text: currentAppLocalizations.agentRulesOffer(agents)),
+      confirmText: currentAppLocalizations.agentRulesAdd,
+    );
+    if (add == true) await changeAgentRules(true);
+  }
+
+  Future<void> changeAgentRules(bool on) async {
+    try {
+      await setAgentRules(on);
+    } catch (error) {
+      commonPrint.log(
+        'Writing the AI agent rules failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+      dialogs.showBanner(
+        currentAppLocalizations.agentRulesFailed,
+        level: BannerLevel.error,
+      );
+    }
+  }
+
+  Future<void> refreshAgentRulesOnStart() async {
+    try {
+      await refreshAgentRules();
+    } catch (error) {
+      commonPrint.log(
+        'Refreshing the AI agent rules failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
     }
   }
 

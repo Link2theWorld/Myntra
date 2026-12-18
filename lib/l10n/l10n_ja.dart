@@ -4308,6 +4308,27 @@ class AppLocalizationsJa extends AppLocalizations {
       'ローカルネットワーク上の機器も既定で遮断されます。使う機器を追加してください。例：NAS の 192.168.1.10、サブネット全体なら 192.168.1.0/24。画面のキャスト先、AirPlay 機器、プリンターを見つけるには 224.0.0.251 と 239.255.255.250 も、AirDrop には fe80::/10 も必要です。ルーター（またはルーターを含むサブネット）を許可すると、プログラムがルーターに実際のグローバル IP を問い合わせられるようになります。';
 
   @override
+  String get agentRules => 'AI エージェントに先に確認させる';
+
+  @override
+  String get agentRulesNone => 'このコンピュータに Claude Code、Codex、Antigravity はありません';
+
+  @override
+  String get agentRulesDesc =>
+      'オンにすると、このコンピュータの Claude Code、Codex、Antigravity のグローバルルールに、Myntra やこのコンピュータのネットワークを変更する前にあなたの許可を得るよう求めるセクションを追加します。オフにするとそのセクションを削除します。';
+
+  @override
+  String agentRulesOffer(Object agents) {
+    return '厳格モードは直接の通信を止めますが、このコンピュータの $agents は Myntra 自体を変更できます。先にあなたの許可を得るようにしますか？ Myntra はそれらのグローバルルールにセクションを追加します。設定からいつでも削除できます。';
+  }
+
+  @override
+  String get agentRulesAdd => 'ルールを追加';
+
+  @override
+  String get agentRulesFailed => 'AI エージェントのルールを更新できませんでした。詳しくはログを確認してください。';
+
+  @override
   String get lanAllowListInvalid =>
       '192.168.1.10 や 192.168.1.0/24 のような、ローカルネットワークのアドレスまたはサブネットを入力してください';
 

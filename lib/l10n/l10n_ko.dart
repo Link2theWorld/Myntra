@@ -4386,6 +4386,27 @@ class AppLocalizationsKo extends AppLocalizations {
       '로컬 네트워크 기기도 차단됩니다. 사용하는 기기를 추가하세요. 예: NAS 192.168.1.10, 서브넷 전체는 192.168.1.0/24. 화면 미러링 대상, AirPlay 기기, 프린터를 찾으려면 224.0.0.251과 239.255.255.250도 추가해야 하고, AirDrop에는 fe80::/10이 필요합니다. 공유기나 공유기가 포함된 서브넷을 허용하면 프로그램이 공유기에 실제 공인 IP를 물어볼 수 있습니다.';
 
   @override
+  String get agentRules => 'AI 에이전트가 먼저 묻게 하기';
+
+  @override
+  String get agentRulesNone => '이 컴퓨터에 Claude Code, Codex, Antigravity가 없습니다';
+
+  @override
+  String get agentRulesDesc =>
+      '켜면 이 컴퓨터의 Claude Code, Codex, Antigravity 전역 규칙에 Myntra나 이 컴퓨터의 네트워크를 바꾸기 전에 먼저 허락을 받으라는 섹션을 추가합니다. 끄면 그 섹션을 다시 지웁니다.';
+
+  @override
+  String agentRulesOffer(Object agents) {
+    return '엄격 모드는 직접 나가는 트래픽을 막지만, 이 컴퓨터의 $agents는 여전히 Myntra 자체를 바꿀 수 있습니다. 먼저 허락을 받게 할까요? Myntra가 전역 규칙에 섹션을 추가하며, 설정에서 다시 지울 수 있습니다.';
+  }
+
+  @override
+  String get agentRulesAdd => '규칙 추가';
+
+  @override
+  String get agentRulesFailed => 'AI 에이전트 규칙을 업데이트하지 못했습니다. 자세한 내용은 로그를 확인하세요.';
+
+  @override
   String get lanAllowListInvalid =>
       '192.168.1.10이나 192.168.1.0/24처럼 로컬 네트워크 주소나 서브넷을 입력하세요';
 

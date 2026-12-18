@@ -4570,6 +4570,29 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los dispositivos de la red local también se bloquean. Añade los que uses, por ejemplo un NAS en 192.168.1.10 o una subred entera como 192.168.1.0/24. Para encontrar destinos de transmisión de pantalla, dispositivos AirPlay e impresoras, añade también 224.0.0.251 y 239.255.255.250, y AirDrop necesita fe80::/10. Si permites el router, o una subred que lo incluya, los programas también podrán pedirle tu IP pública real.';
 
   @override
+  String get agentRules => 'Los agentes de IA preguntan primero';
+
+  @override
+  String get agentRulesNone =>
+      'No hay Claude Code, Codex ni Antigravity en este equipo';
+
+  @override
+  String get agentRulesDesc =>
+      'Añade a las reglas globales de Claude Code, Codex y Antigravity de este equipo una sección que les pide tu permiso antes de cambiar Myntra o la red de este equipo. Al desactivarlo, la sección se quita.';
+
+  @override
+  String agentRulesOffer(Object agents) {
+    return 'El modo estricto impide que el tráfico salga directamente, pero $agents en este equipo todavía pueden cambiar Myntra. ¿Pedirles que te consulten primero? Myntra añade una sección a sus reglas globales, que puedes quitar en Ajustes.';
+  }
+
+  @override
+  String get agentRulesAdd => 'Añadir reglas';
+
+  @override
+  String get agentRulesFailed =>
+      'No se pudieron actualizar las reglas de los agentes de IA. Consulta el registro.';
+
+  @override
   String get lanAllowListInvalid =>
       'Introduce una dirección o subred de la red local, como 192.168.1.10 o 192.168.1.0/24';
 

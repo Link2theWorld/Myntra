@@ -4250,6 +4250,27 @@ class AppLocalizationsZh extends AppLocalizations {
       '局域网设备默认也会被拦下。把要用的设备加进来，比如 NAS 192.168.1.10，或者整个网段 192.168.1.0/24。要搜到投屏、AirPlay 设备和打印机，还得加 224.0.0.251 和 239.255.255.250，AirDrop 要加 fe80::/10。放行路由器（或包含路由器的网段）后，程序就能向路由器查到你的真实公网 IP。';
 
   @override
+  String get agentRules => 'AI agent 先问你';
+
+  @override
+  String get agentRulesNone => '这台电脑上没有 Claude Code、Codex 或 Antigravity';
+
+  @override
+  String get agentRulesDesc =>
+      '打开“AI agent 先问你”后，Myntra 会在这台电脑上 Claude Code、Codex 和 Antigravity 的全局规则里加一段，要求它们改 Myntra 或这台电脑的网络之前先征得你同意。关掉就删掉这一段。';
+
+  @override
+  String agentRulesOffer(Object agents) {
+    return '严格模式能拦住直连，但这台电脑上的 $agents 仍然可以改 Myntra 本身。要让它们先征得你同意吗？Myntra 会在它们的全局规则里加一段，以后可以在设置里删掉。';
+  }
+
+  @override
+  String get agentRulesAdd => '加上规则';
+
+  @override
+  String get agentRulesFailed => '没能更新 AI agent 的规则，详情见日志。';
+
+  @override
   String get lanAllowListInvalid =>
       '请输入局域网地址或网段，如 192.168.1.10 或 192.168.1.0/24';
 
