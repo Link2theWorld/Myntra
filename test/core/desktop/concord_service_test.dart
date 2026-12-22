@@ -294,6 +294,27 @@ void main() {
     },
   );
 
+  test('a route watch given up before its first stamp still answers', () async {
+    results['route.watch'] = {
+      'sub': 9,
+      'snapshot': {'epoch': 3, 'version': 4, 'running': true},
+    };
+    await service.initialize('concord-home');
+    final answers = transport.onSend;
+    transport.onSend = (raw) {
+      if (!raw.contains('route.watch')) answers?.call(raw);
+    };
+    final asked = expectLater(
+      service.watchRoute(true).timeout(const Duration(seconds: 1)),
+      throwsA(isA<CoreMethodException>()),
+    );
+    await pumpEventQueue();
+    await service.watchRoute(false);
+    transport.onSend = answers;
+    await asked;
+    expect((await service.watchRoute(true)).routeVersion, 4);
+  });
+
   test('nodes carry REALITY, server and warning for Home', () async {
     final home = await Directory.systemTemp.createTemp('concord-nodes-');
     addTearDown(() => home.delete(recursive: true));

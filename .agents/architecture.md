@@ -796,7 +796,8 @@ force or is being asked again. The mechanism has three parts.
   meant to describe. Only safe mode, which never starts the listeners, follows the run the app shows. Nothing is
   fresh while unsynced, so a cache never judges
   answers against counters it made up. The tracker subscribes when the first target is watched and releases the Core
-  when the last one goes; an answer newer than the state means an event was evicted, and the cache asks for a resync.
+  when the last one goes, which also ends a subscribe the Core has not answered yet, since a pending one holds back
+  every later one; an answer newer than the state means an event was evicted, and the cache asks for a resync.
   It also releases the Core while the app is hidden and reads it again on return, keeping `synced`: the Core and its
   counters are the same ones, so the fresh snapshot invalidates only what moved. On Android the Core drops the watch
   itself when the event listener is cleared, because an engine that goes away never sends `watchRoute(false)`.
