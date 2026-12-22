@@ -120,10 +120,10 @@ void main() {
   });
 
   group('StringExtension.nodeFlags', () {
-    test('flies the flag of Taiwan over mainland China', () {
-      expect('🇨🇳 上海 01'.nodeFlags, '🇹🇼 上海 01');
-      expect('🇨🇳🇯🇵 沪日'.nodeFlags, '🇹🇼🇯🇵 沪日');
-      expect('CN'.countryFlagEmoji.nodeFlags, '🇹🇼');
+    test('shows a warning sign for the flag of mainland China', () {
+      expect('🇨🇳 上海 01'.nodeFlags, '⚠️ 上海 01');
+      expect('🇨🇳🇯🇵 沪日'.nodeFlags, '⚠️🇯🇵 沪日');
+      expect('CN'.countryFlagEmoji.nodeFlags, '⚠️');
     });
 
     test('leaves every other flag and plain text as they are', () {

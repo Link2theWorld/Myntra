@@ -915,8 +915,9 @@ Where the package needs something only the app knows, it takes it from above ins
 gives `EmojiText` the emoji font, which the app passes `PrismApp` as the bundled Twemoji, and `NullStatus` draws any
 `Illustration`, which `NullStatusIllustration` implements.
 
-A node's name and the flag of its exit are shown through `nodeFlags` (`lib/common/string.dart`), which flies Taiwan's
-flag for mainland China. It is for display alone: matching, storing, searching and copying keep the name as it came.
+A node's name and the flag of its exit are shown through `nodeFlags` (`lib/common/string.dart`), which puts a warning
+sign in place of mainland China's flag. It is for display alone: matching, storing, searching and copying keep the name
+as it came.
 
 `test/lint/ui_layering_test.dart` walks the imports of every file under `lib/ui`. Nothing they reach may leave
 `lib/ui` and `prism_ui`, except `lib/common` files whose own imports stay out of the app, never the `common.dart`

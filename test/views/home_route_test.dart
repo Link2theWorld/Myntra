@@ -113,7 +113,7 @@ void main() {
     ]);
   });
 
-  test('a dialer outside the list flies the flag its node would', () {
+  test('a dialer outside the list shows the flag its node would', () {
     const relay = Proxy(name: '🇨🇳 上海', type: 'Naive', server: '192.0.2.8');
     const node = Proxy(name: '东京', type: 'Naive', dialer: '🇨🇳 上海');
     expect(
@@ -121,7 +121,7 @@ void main() {
         '东京',
         also: {relay.name: relay, node.name: node},
       ).map((stop) => stop.label),
-      ['🇹🇼 上海', '东京'],
+      ['⚠️ 上海', '东京'],
     );
   });
 

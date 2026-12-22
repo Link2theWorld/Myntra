@@ -24,13 +24,19 @@ void main() {
     return (text.data!, box.alignment);
   }
 
-  testWidgets('mainland China flies the flag of Taiwan, cut the same way', (
+  testWidgets('a flag with its emblem in the corner is cut nearer to it', (
     tester,
   ) async {
-    final taiwan = await flown(tester, 'TW');
-    expect(taiwan.$1, '🇹🇼');
-    expect(taiwan.$2, isNot(Alignment.center));
-    expect(await flown(tester, 'CN'), taiwan);
+    final (flag, alignment) = await flown(tester, 'TW');
+    expect(flag, '🇹🇼');
+    expect(alignment, isNot(Alignment.center));
+  });
+
+  testWidgets('mainland China shows a whole warning sign', (tester) async {
+    expect(await flown(tester, 'CN'), ('⚠️', Alignment.center));
+    final sign = tester.getSize(find.text('⚠️'));
+    final disc = tester.getSize(find.byType(RoundFlag));
+    expect(sign.height, lessThan(disc.height));
   });
 
   testWidgets('any other flag is cut from its middle', (tester) async {
