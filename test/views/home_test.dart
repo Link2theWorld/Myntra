@@ -1137,11 +1137,11 @@ void main() {
       expect(items.map((item) => (item.label, item.checked)), [
         ('Naive', false),
         ('REALITY', true),
-        ('Hysteria', false),
+        ('Hysteria2', false),
       ]);
       expect(proxies.picks, isEmpty);
 
-      await tester.tap(find.text('Hysteria'));
+      await tester.tap(find.text('Hysteria2'));
       await tester.pumpAndSettle();
       expect(proxies.picks, [(myntraGroup, 'HBWH ATT66')]);
       expect(find.byType(PopupMenu), findsNothing);

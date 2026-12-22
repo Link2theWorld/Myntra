@@ -29,6 +29,14 @@ ServerProtocol? serverProtocolOf(Proxy proxy) {
   };
 }
 
+String protocolLabelOf(Proxy node) => switch (serverProtocolOf(node)) {
+  ServerProtocol.naive => 'Naive',
+  ServerProtocol.reality => 'REALITY',
+  ServerProtocol.hysteria =>
+    node.type.toLowerCase() == 'hysteria' ? 'Hysteria' : 'Hysteria2',
+  null => node.type,
+};
+
 /// One server line a user picks, reached over any of its [nodes], which differ
 /// only in protocol.
 @immutable
@@ -67,18 +75,13 @@ class ServerPlace {
   }
 
   String protocolLabel(Proxy node) {
-    final label = _protocolLabel(node);
-    return nodes.any((other) => other != node && _protocolLabel(other) == label)
+    final label = protocolLabelOf(node);
+    return nodes.any(
+          (other) => other != node && protocolLabelOf(other) == label,
+        )
         ? node.name
         : label;
   }
-
-  static String _protocolLabel(Proxy node) => switch (serverProtocolOf(node)) {
-    ServerProtocol.naive => 'Naive',
-    ServerProtocol.reality => 'REALITY',
-    ServerProtocol.hysteria => 'Hysteria',
-    null => node.type,
-  };
 
   @override
   bool operator ==(Object other) =>
