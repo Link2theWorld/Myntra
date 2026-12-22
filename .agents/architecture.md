@@ -2624,13 +2624,14 @@ UTF-8 bytes rather than a `String` so that decoding them stays off the UI isolat
 - `network/` streams `NetworkState` (on Wi-Fi, behind a VPN) to `ConnectivityManager` on the desktop. Windows registers
   `NotifyIpInterfaceChange`, `NotifyUnicastIpAddressChange` and `NotifyRouteChange2`, Linux reads rtnetlink and counts
   only a change in link state, in the address set or in the default routes (wireless events and address lifetime
-  refreshes are not one), and macOS combines `nw_path_monitor` with the `SCDynamicStore` global and per-interface
-  address keys. A burst is coalesced on a `network-watch` thread, read once 300 ms pass quietly or 1 s after it began,
-  and sent even when the state reads the same, because a new address alone still moves the route tracker's host epoch
-  and the Core's network change. A VPN is a PPP or tunnel adapter holding a default route on Windows, the main table's
-  default PPP, TUN or WireGuard interface on Linux, and never on macOS; the Core's own wintun or TUN is not one. Android
-  takes the same events from `DefaultNetworkWatcher` in `AppPlugin`, the app's default network, which is the app's
-  own VPN while it runs.
+  refreshes are not one), and macOS combines `nw_path_monitor` with the `SCDynamicStore` global address and DNS keys and
+  the per-interface address keys; a path update counts only when it moves on or off Wi-Fi, since one Wi-Fi is reported
+  again every minute or so with nothing changed, and each report would drop every exit lookup. A burst is coalesced on a
+  `network-watch` thread, read once 300 ms pass quietly or 1 s after it began, and sent even when the state reads the
+  same, because a new address alone still moves the route tracker's host epoch and the Core's network change. A VPN is a
+  PPP or tunnel adapter holding a default route on Windows, the main table's default PPP, TUN or WireGuard interface on
+  Linux, and never on macOS; the Core's own wintun or TUN is not one. Android takes the same events from
+  `DefaultNetworkWatcher` in `AppPlugin`, the app's default network, which is the app's own VPN while it runs.
 - `wifi/` reads the Wi-Fi SSID for on-demand's excluded networks and asks for the location permission it needs.
   The three calls are async bridge calls, so they run on the flutter_rust_bridge tokio runtime, and each blocking read
   goes to `spawn_blocking`. macOS keeps a `CLLocationManager` and its delegate on the main thread, reached through
