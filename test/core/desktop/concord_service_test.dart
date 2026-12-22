@@ -322,7 +322,7 @@ void main() {
     results['profile.preview'] = {
       'document': '''
 proxies:
-  - {name: R, type: vless, server: One.Example., reality-opts: {public-key: k}, myntra-warning: ' Netflix '}
+  - {name: R, type: vless, server: One.Example., port: 443, reality-opts: {public-key: k}, myntra-warning: ' Netflix '}
   - {name: T, type: vless, server: one.example, tls: true}
   - {name: H, type: hysteria2, server: one.example}
 rules: [MATCH,REJECT]
@@ -356,6 +356,7 @@ rules: [MATCH,REJECT]
         'name': 'P',
         'type': 'vless',
         'server': 'two.example',
+        'port': '8443',
         'reality-opts': {'public-key': 'k'},
       },
     };
@@ -381,6 +382,7 @@ rules: [MATCH,REJECT]
     expect(nodes['R']!.server, 'one.example');
     expect(nodes['R']!.warning, 'Netflix');
     expect(nodes['P']!.server, 'two.example');
+    expect((nodes['R']!.port, nodes['P']!.port), (443, 8443));
     await listed();
     expect(
       requests
