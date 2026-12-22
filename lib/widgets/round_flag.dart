@@ -11,21 +11,29 @@ class RoundFlag extends StatelessWidget {
   static const _flagHeight = 26 / 36;
   static const _bleed = 1.06;
 
+  /// Keeps the whole sun of Taiwan's flag, which flies in its corner, inside
+  /// the disc.
+  static const _cornerSun = Alignment(-0.66, -0.42);
+
   final String country;
   final double size;
 
   @override
   Widget build(BuildContext context) {
     final emoji = size / _flagHeight * _bleed;
+    final flag = country.countryFlagEmoji.nodeFlags;
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: size,
         child: ClipOval(
           child: OverflowBox(
+            alignment: flag == 'TW'.countryFlagEmoji
+                ? _cornerSun
+                : Alignment.center,
             maxWidth: double.infinity,
             maxHeight: double.infinity,
             child: Text(
-              country.countryFlagEmoji,
+              flag,
               textScaler: TextScaler.noScaling,
               style: AppTextStyle.custom(
                 context,

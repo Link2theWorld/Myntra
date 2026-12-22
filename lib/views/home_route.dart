@@ -1,3 +1,4 @@
+import 'package:fl_clash/common/string.dart';
 import 'package:fl_clash/common/world_map.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/node_exits.dart';
@@ -137,7 +138,7 @@ List<RouteStop> _stopsOf(
   final relayed = exit?.relayed ?? false;
   final names = relayed && place != null
       ? splitPlaceLabel(place, places)
-      : (host: place?.label ?? node.name, exit: '');
+      : (host: place?.label ?? node.name.nodeFlags, exit: '');
   // A relay is named for where it leaves, unless its host has a name apart.
   final country =
       host?.country ??

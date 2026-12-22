@@ -400,7 +400,7 @@ List<PopupMenuItem> _exitMenu(WidgetRef ref, String server, Proxy node) {
         _hopItem(
           exit.summary.protocol,
           panelExitProtocolLabel(exit.summary.protocol, l),
-          name: exits.length > 1 ? exit.name : null,
+          name: exits.length > 1 ? exit.name.nodeFlags : null,
         ),
     ];
   }

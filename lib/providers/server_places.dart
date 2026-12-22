@@ -1,3 +1,4 @@
+import 'package:fl_clash/common/string.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
@@ -79,7 +80,7 @@ class ServerPlace {
     return nodes.any(
           (other) => other != node && protocolLabelOf(other) == label,
         )
-        ? node.name
+        ? node.name.nodeFlags
         : label;
   }
 
@@ -126,7 +127,7 @@ String _withoutProtocol(String name) {
       .replaceAllMapped(_doubledMarks, (marks) => marks[1]!)
       .replaceAll(_spaces, ' ')
       .replaceAll(_edges, '');
-  return label.isEmpty ? name : label;
+  return label.isEmpty ? name.nodeFlags : label;
 }
 
 String? _withoutInitial(Proxy node, String name) {
