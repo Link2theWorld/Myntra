@@ -6,7 +6,7 @@
 
 ***让我们一起来扮演云美国人。***
 
-**防 IP 泄露的代理软件（NaiveProxy 客户端），支持 Windows、macOS、Linux（deb 系和 rpm 系），以及 iOS 和安卓（要自己编译），见[支持的系统](#支持的系统)。** 强制全局隧道与操作系统级防火墙断网保护——连接期间，所有流量要么走隧道，要么不出去，不守规矩的程序和 AI 助手都没法绕开它暴露你的真实 IP。它管不到的情况见[局限](#局限)。
+**防 IP 泄露的代理软件（NaiveProxy 客户端），支持 Windows、macOS、Linux（deb 系和 rpm 系），安卓，以及 iOS（要自己编译），见[支持的系统](#支持的系统)。** 强制全局隧道与操作系统级防火墙断网保护——连接期间，所有流量要么走隧道，要么不出去，不守规矩的程序和 AI 助手都没法绕开它暴露你的真实 IP。它管不到的情况见[局限](#局限)。
 
 **禁止在中国大陆使用，禁止用于任何黑灰产。** 详见[禁止用途](#禁止用途)。
 
@@ -241,7 +241,7 @@ Myntra 只为个人在自己的电脑上保护隐私而做。以下用途一律�
 | Linux（deb 系） | Debian 13、Ubuntu 26.04，x86_64 | `.deb`，自带 apt 软件源 | 停在 3.5.0 |
 | Linux（rpm 系） | Fedora，x86_64 | `.rpm`，自带 dnf 软件源 | 停在 3.5.0 |
 | iOS | iOS 15 及以上，iPhone 和 iPad | 不提供安装包，用 Mac 和自己的 Apple 开发者账号编译签名，见 [ios/README_zh_CN.md](ios/README_zh_CN.md) | 自己从源码重新编译 |
-| 安卓 | Android 7.0 及以上 | 不提供安装包，在电脑上自己编译，见 [android/README_zh_CN.md](android/README_zh_CN.md)。**不建议在安卓手机上使用 AI 软件，可能会被封号** | 自己从源码重新编译 |
+| 安卓 | Android 7.0 及以上 | `.apk`（arm64），在[安卓版的发布页](https://github.com/Link2theWorld/Myntra/releases?q=android-v)下载，见 [android/README_zh_CN.md](android/README_zh_CN.md)。**不建议在安卓手机上使用 AI 软件，可能会被封号** | 有更新，版本号单独计算 |
 
 iOS 和安卓都不让应用自己设防火墙，所以手机版没有严格模式，断网保护在 iOS 上没有，在安卓上要到系统设置里打开，见[局限](#局限)。
 
@@ -309,7 +309,8 @@ Windows 优先用安装包，便携版少了哪些保护见[局限](#局限)。�
 
 - **iOS：** 不提供安装包，App Store 只允许机构上架 VPN 应用。要在 iPhone 或 iPad 上用，需要一台 Mac 和付费的 Apple
   开发者账号，自己构建、签名，步骤见 [ios/README_zh_CN.md](ios/README_zh_CN.md)。iOS 版没有断网保护，见[局限](#局限)。
-- **安卓：** 目前不提供安装包，步骤见 [android/README_zh_CN.md](android/README_zh_CN.md)。不建议在安卓手机上使用 AI 软件
+- **安卓：** 在[安卓版的发布页](https://github.com/Link2theWorld/Myntra/releases?q=android-v)下载 `.apk`，传到手机上打开，再到系统设置里打开断网保护，
+  步骤见 [android/README_zh_CN.md](android/README_zh_CN.md)。不建议在安卓手机上使用 AI 软件
   （比如 Claude、ChatGPT），可能会导致封号等问题：安卓软件能读到手机的语言、时区和 SIM 卡信息，也能看出手机开着 VPN，
   这些 Myntra 都改不了，也遮不住。
 
@@ -330,7 +331,7 @@ dart tool/package.dart --targets=zip      # 只出 Windows 便携版，不需要
 [Inno Setup](https://jrsoftware.org/isinfo.php) 6；macOS 需要 Xcode 和 Node.js。
 
 iOS 版不提供下载：App Store 只允许机构上架 VPN 应用。[ios/README_zh_CN.md](ios/README_zh_CN.md) 说明了怎样自己构建
-iOS 版，并用自己的 Apple 开发者账号签名。安卓版也要自己构建，见 [android/README_zh_CN.md](android/README_zh_CN.md)。
+iOS 版，并用自己的 Apple 开发者账号签名。安卓版也能自己构建，见 [android/README_zh_CN.md](android/README_zh_CN.md)。
 
 ## 局限
 

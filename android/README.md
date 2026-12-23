@@ -1,4 +1,4 @@
-# Building Myntra for Android
+# Myntra for Android
 
 [简体中文](README_zh_CN.md)
 
@@ -10,11 +10,45 @@
 > Myntra can't change or hide any of this. When it doesn't match the exit IP, your account may be restricted or banned.
 > Use AI apps on a computer instead.
 
-Myntra publishes no Android build for now, so build it yourself.
+## Download and install
 
-## What you need
+1. Get the newest `Myntra-<version>-android-arm64.apk` from the [Android releases](https://github.com/Link2theWorld/Myntra/releases?q=android-v).
+   It needs Android 7.0 or later and an arm64 processor, which phones of recent years all have.
+2. Open the file on the phone. Android first asks whether this browser or file manager may install apps; allow it.
+3. Open Myntra, import a subscription and connect. The first time, Android asks whether to let Myntra set up a VPN.
+4. [Turn on the kill switch](#turn-on-the-kill-switch) as described below.
 
-- A computer on Windows, macOS or Linux, and a phone, tablet or TV on Android 7.0 or later.
+The Android app has version numbers of its own, apart from the desktop's. When there is a new version, **Check for
+updates** opens its release page; download it and install it over the old one. The app is in no app store.
+
+Every release is signed with the same key. This is the SHA-256 fingerprint of its certificate, which
+`apksigner verify --print-certs` prints:
+
+```
+9176e12564f3fedbb3dfbcce67514d4a40ad191e550f5e1f7db8eb4a052abff9
+```
+
+## Turn on the kill switch
+
+Android lets no app set up a firewall of its own, so the kill switch is in the system settings:
+
+1. Connect once in Myntra and allow it to set up a VPN.
+2. Open **Settings → General → Kill switch** in Myntra, which leads to Android's VPN settings.
+3. Tap the gear beside Myntra and turn on **Always-on VPN** and **Block connections without VPN**.
+
+From then on Android blocks all traffic while the tunnel is down or after Myntra crashes. That includes disconnecting in
+Myntra: turn both switches off to go online directly. Printers, NAS units and other LAN devices are out of reach too. On
+Android 10 and later, Myntra's home page tells you while connected if the kill switch is off. Before Android 8.0 there is
+no **Block connections without VPN**.
+
+## Build it yourself
+
+There is no download for armv7 and x86_64 devices, but you can build one. A build of your own is signed differently from
+the download, so neither can be installed over the other.
+
+### What you need
+
+- A computer on Windows, macOS or Linux.
 - The Android SDK with NDK 28.2.13676358. In [Android Studio](https://developer.android.com/studio), turn on **Show
   Package Details** under **SDK Manager → SDK Tools** to pick that NDK version.
 - [Flutter](https://docs.flutter.dev/get-started/install) 3.50, [Go](https://go.dev/dl/) 1.27 and
@@ -24,7 +58,7 @@ Myntra publishes no Android build for now, so build it yourself.
   rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
   ```
 
-## Sign it
+### Sign it
 
 Android accepts an update only when it is signed with the same key. Without a key of your own the build still works: it
 is signed with this computer's debug key and its package name ends in `.dev`, and a build from another computer cannot
@@ -45,7 +79,7 @@ keyPassword=the key password
 Git ignores both files. Keep a backup of the key: without it you can only uninstall and install again, which also deletes
 the settings on the phone.
 
-## Build and install
+### Build
 
 ```bash
 git clone --recursive https://github.com/Link2theWorld/Myntra.git
@@ -54,24 +88,10 @@ flutter pub get
 dart tool/package.dart android --arch arm64     # phones of recent years are all arm64
 ```
 
-The APK is in `dist/`. Open it on the phone, or install it on a connected one with `adb install`. The first time Myntra
-connects, Android asks whether to let it set up a VPN.
+The APK is in `dist/`. Open it on the phone, or install it on a connected one with `adb install`.
 
 Without `--arch arm64` it builds arm64, armv7 and x86_64. The first build compiles the Go core and the Rust code, which
 takes a few minutes. To update, pull, build again and install over the old version.
-
-## Turn on the kill switch
-
-Android lets no app set up a firewall of its own, so the kill switch is in the system settings:
-
-1. Connect once in Myntra and allow it to set up a VPN.
-2. Open **Settings → General → Kill switch** in Myntra, which leads to Android's VPN settings.
-3. Tap the gear beside Myntra and turn on **Always-on VPN** and **Block connections without VPN**.
-
-From then on Android blocks all traffic while the tunnel is down or after Myntra crashes. That includes disconnecting in
-Myntra: turn both switches off to go online directly. Printers, NAS units and other LAN devices are out of reach too. On
-Android 10 and later, Myntra's home page tells you while connected if the kill switch is off. Before Android 8.0 there is
-no **Block connections without VPN**.
 
 ## How Android differs
 

@@ -1,4 +1,4 @@
-# 自行构建安卓版 Myntra
+# 安卓版 Myntra
 
 [English](README.md)
 
@@ -8,11 +8,41 @@
 > 安卓软件能直接读到手机的语言、时区、SIM 卡的运营商和国家，也能看出手机开着 VPN。这些 Myntra 都改不了，也遮不住。
 > 它们和出口 IP 对不上时，账号可能被限制或封禁。要用 AI 软件，请在电脑上用。
 
-Myntra 目前不发布安卓安装包，需要自己构建。
+## 下载和安装
 
-## 准备
+1. 到[安卓版的发布页](https://github.com/Link2theWorld/Myntra/releases?q=android-v)下载最新的
+   `Myntra-版本号-android-arm64.apk`。需要 Android 7.0 或更新版本，处理器是 arm64，近几年的手机都是。
+2. 在手机上打开安装包。安卓会先问是否允许这个浏览器或文件管理器安装应用，允许后继续。
+3. 打开 Myntra，导入订阅后连接。第一次连接时，安卓会询问是否允许 Myntra 建立 VPN。
+4. 按下面的步骤[打开断网保护](#打开断网保护)。
 
-- 一台 Windows、macOS 或 Linux 电脑，以及一台 Android 7.0 或更新版本的手机、平板或电视。
+安卓版的版本号单独计算，和电脑版不同。「检查更新」有新版时会打开发布页，下载后直接覆盖安装。不在应用商店上架。
+
+每个正式安装包都用同一把密钥签名，证书的 SHA-256 指纹如下，用 `apksigner verify --print-certs` 可以核对：
+
+```
+9176e12564f3fedbb3dfbcce67514d4a40ad191e550f5e1f7db8eb4a052abff9
+```
+
+## 打开断网保护
+
+安卓不让应用自己设防火墙，断网保护要在系统设置里打开：
+
+1. 在 Myntra 里先连接一次，允许它建立 VPN。
+2. 打开「设置」→「常规」→「断网保护」，会跳到系统的 VPN 设置。
+3. 点 Myntra 旁边的齿轮，打开「始终开启的 VPN」和「屏蔽未使用 VPN 的所有连接」。
+
+打开以后，隧道断开或 Myntra 崩溃时，系统会拦下所有流量。在 Myntra 里断开连接也一样上不了网，要直连就先关掉这两个开关。
+打印机、NAS 这些局域网设备也会连不上。安卓 10 及以上，连接后 Myntra 的首页会提示断网保护没开。安卓 8.0 以下没有
+「屏蔽未使用 VPN 的所有连接」这一项。
+
+## 自己构建
+
+armv7 和 x86_64 的设备没有现成的安装包，可以自己构建。自己构建的和下载的签名不同，不能互相覆盖安装。
+
+### 准备
+
+- 一台 Windows、macOS 或 Linux 电脑。
 - Android SDK，NDK 版本是 28.2.13676358。装好 [Android Studio](https://developer.android.com/studio) 后，在
   「SDK Manager」→「SDK Tools」里勾上「Show Package Details」，就能选到这个 NDK。
 - [Flutter](https://docs.flutter.dev/get-started/install) 3.50、[Go](https://go.dev/dl/) 1.27，以及通过 rustup
@@ -22,7 +52,7 @@ Myntra 目前不发布安卓安装包，需要自己构建。
   rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
   ```
 
-## 签名
+### 签名
 
 安卓只允许用同一把密钥签过名的安装包覆盖更新。不设置密钥也能构建，那样会用这台电脑上的调试密钥签名，包名后面带
 `.dev`，以后换电脑构建的安装包就盖不上去。要长期用，请先生成自己的密钥：
@@ -41,7 +71,7 @@ keyPassword=密钥的密码
 
 这两个文件 git 都会忽略。请另外备份好密钥：丢了的话，只能先卸载再装新的，手机上的设置也会一起删掉。
 
-## 构建和安装
+### 构建
 
 ```bash
 git clone --recursive https://github.com/Link2theWorld/Myntra.git
@@ -50,23 +80,10 @@ flutter pub get
 dart tool/package.dart android --arch arm64     # 近几年的手机都是 arm64
 ```
 
-安装包在 `dist/` 目录。传到手机上打开，或者用 `adb install` 装到连着的手机上。第一次连接时，安卓会询问是否允许 Myntra
-建立 VPN。
+安装包在 `dist/` 目录。传到手机上打开，或者用 `adb install` 装到连着的手机上。
 
 不加 `--arch arm64` 会把 arm64、armv7 和 x86_64 三种都构建出来。第一次构建要编译 Go 核心和 Rust 代码，需要几分钟。
 要更新，拉取新代码重新构建，再覆盖安装。
-
-## 打开断网保护
-
-安卓不让应用自己设防火墙，断网保护要在系统设置里打开：
-
-1. 在 Myntra 里先连接一次，允许它建立 VPN。
-2. 打开「设置」→「常规」→「断网保护」，会跳到系统的 VPN 设置。
-3. 点 Myntra 旁边的齿轮，打开「始终开启的 VPN」和「屏蔽未使用 VPN 的所有连接」。
-
-打开以后，隧道断开或 Myntra 崩溃时，系统会拦下所有流量。在 Myntra 里断开连接也一样上不了网，要直连就先关掉这两个开关。
-打印机、NAS 这些局域网设备也会连不上。安卓 10 及以上，连接后 Myntra 的首页会提示断网保护没开。安卓 8.0 以下没有
-「屏蔽未使用 VPN 的所有连接」这一项。
 
 ## 安卓版的不同之处
 
