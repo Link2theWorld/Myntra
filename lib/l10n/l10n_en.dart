@@ -1766,7 +1766,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get localPortDesc =>
-      'Closed unless you turn it on. Only apps where you type in a proxy address need it.';
+      'The local proxy port stays closed unless you turn it on. Only apps where you type in a proxy address need it.';
 
   @override
   String get localPortSystemProxy => 'In use by the system proxy';

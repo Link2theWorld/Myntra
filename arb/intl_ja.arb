@@ -545,7 +545,7 @@
   "pleaseEnterScriptName": "スクリプト名を入力してください",
   "mixedPort": "Mixedポート",
   "localPort": "ローカルプロキシポート",
-  "localPortDesc": "通常は閉じています。ほかのアプリにプロキシのアドレスを手入力するときだけオンにしてください。",
+  "localPortDesc": "ローカルプロキシポートは通常閉じています。ほかのアプリにプロキシのアドレスを手入力するときだけオンにしてください。",
   "localPortSystemProxy": "システムプロキシが使用中です",
   "localPortClosed": "ローカルプロキシポートは閉じています。「一般」設定で開けます。",
   "socksPort": "SOCKSポート",

@@ -1726,7 +1726,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get localPort => 'ローカルプロキシポート';
 
   @override
-  String get localPortDesc => '通常は閉じています。ほかのアプリにプロキシのアドレスを手入力するときだけオンにしてください。';
+  String get localPortDesc =>
+      'ローカルプロキシポートは通常閉じています。ほかのアプリにプロキシのアドレスを手入力するときだけオンにしてください。';
 
   @override
   String get localPortSystemProxy => 'システムプロキシが使用中です';

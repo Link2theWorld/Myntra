@@ -1716,7 +1716,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get localPort => '本地代理端口';
 
   @override
-  String get localPortDesc => '默认关闭。只有要在别的软件里手动填代理地址时，才需要打开。';
+  String get localPortDesc => '本地代理端口默认关闭。只有要在别的软件里手动填代理地址时，才需要打开。';
 
   @override
   String get localPortSystemProxy => '系统代理正在用它';

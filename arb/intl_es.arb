@@ -545,7 +545,7 @@
   "pleaseEnterScriptName": "Introduce un nombre para el script",
   "mixedPort": "Puerto mixto",
   "localPort": "Puerto de proxy local",
-  "localPortDesc": "Cerrado de forma predeterminada. Solo lo necesitan las apps en las que escribes una dirección de proxy.",
+  "localPortDesc": "El puerto de proxy local está cerrado de forma predeterminada. Solo lo necesitan las apps en las que escribes una dirección de proxy.",
   "localPortSystemProxy": "Lo está usando el proxy del sistema",
   "localPortClosed": "El puerto de proxy local está cerrado. Puedes abrirlo en los ajustes de General.",
   "socksPort": "Puerto SOCKS",

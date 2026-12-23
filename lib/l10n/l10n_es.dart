@@ -1785,7 +1785,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get localPortDesc =>
-      'Cerrado de forma predeterminada. Solo lo necesitan las apps en las que escribes una dirección de proxy.';
+      'El puerto de proxy local está cerrado de forma predeterminada. Solo lo necesitan las apps en las que escribes una dirección de proxy.';
 
   @override
   String get localPortSystemProxy => 'Lo está usando el proxy del sistema';

@@ -1767,7 +1767,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get localPortDesc =>
-      'По умолчанию закрыт. Нужен только приложениям, в которых вы вручную указываете адрес прокси.';
+      'Локальный порт прокси по умолчанию закрыт. Он нужен только приложениям, в которых вы вручную указываете адрес прокси.';
 
   @override
   String get localPortSystemProxy => 'Используется системным прокси';

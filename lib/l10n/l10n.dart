@@ -3387,7 +3387,7 @@ abstract class AppLocalizations {
   /// No description provided for @localPortDesc.
   ///
   /// In en, this message translates to:
-  /// **'Closed unless you turn it on. Only apps where you type in a proxy address need it.'**
+  /// **'The local proxy port stays closed unless you turn it on. Only apps where you type in a proxy address need it.'**
   String get localPortDesc;
 
   /// No description provided for @localPortSystemProxy.

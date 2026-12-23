@@ -619,7 +619,7 @@
   "pleaseEnterScriptName": "Please enter a script name",
   "mixedPort": "Mixed port",
   "localPort": "Local proxy port",
-  "localPortDesc": "Closed unless you turn it on. Only apps where you type in a proxy address need it.",
+  "localPortDesc": "The local proxy port stays closed unless you turn it on. Only apps where you type in a proxy address need it.",
   "localPortSystemProxy": "In use by the system proxy",
   "localPortClosed": "The local proxy port is closed. You can open it in General settings.",
   "socksPort": "SOCKS port",
