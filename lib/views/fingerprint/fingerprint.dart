@@ -875,6 +875,7 @@ class _PrivacySection extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     AppLocalizations l,
+    FingerprintWording wording,
     FingerprintItem item,
     List<RootCertificate> roots,
   ) async {
@@ -888,12 +889,16 @@ class _PrivacySection extends ConsumerWidget {
     }
     final root = roots.length == 1
         ? roots.single
-        : await pickRootCertificate(context, roots);
+        : await pickRootCertificate(context, roots, wording);
     if (root == null) return;
     final agreed = await dialogs.showMessage(
       title: root.name,
       message: TextSpan(
-        text: '${rootCertificateTip(l, root)}\n\n${l.fingerprintRootRemoval}',
+        text: [
+          wording.rootFactsOf(root),
+          wording.rootTipOf(root),
+          l.fingerprintRootRemoval,
+        ].where((part) => part.isNotEmpty).join('\n\n'),
       ),
       confirmText: l.delete,
       destructive: true,
@@ -933,7 +938,7 @@ class _PrivacySection extends ConsumerWidget {
             _turnOffAds(ref, l, message),
           ),
           FingerprintCheck.rootCertificates when roots.isNotEmpty =>
-            () => unawaited(_removeRoot(context, ref, l, item, roots)),
+            () => unawaited(_removeRoot(context, ref, l, wording, item, roots)),
           _ => null,
         };
       },

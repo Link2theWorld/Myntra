@@ -430,12 +430,15 @@ void main() {
   });
 
   group('privacy', () {
-    FingerprintReport of(SystemIdentity identity, {FingerprintPersona? as}) =>
-        FingerprintReport.of(
-          identity: identity,
-          expectation: as == null ? null : FingerprintExpectation.ofPersona(as),
-          isMacOS: true,
-        );
+    FingerprintReport of(
+      SystemIdentity identity, {
+      FingerprintPersona? as,
+      FingerprintExpectation? against,
+    }) => FingerprintReport.of(
+      identity: identity,
+      expectation: as == null ? against : FingerprintExpectation.ofPersona(as),
+      isMacOS: true,
+    );
     FingerprintItem? item(FingerprintReport report, FingerprintCheck check) =>
         report.items.where((item) => item.check == check).firstOrNull;
 
@@ -498,14 +501,19 @@ void main() {
     });
 
     test('an added root certificate is judged by what it lets happen', () {
-      const wifi = (id: '1', name: 'Wi-Fi', isForWeb: false, isShared: false);
-      const blocker = (
+      const wifi = RootCertificate(
+        id: '1',
+        name: 'Wi-Fi',
+        isForWeb: false,
+        isShared: false,
+      );
+      const blocker = RootCertificate(
         id: '2',
         name: 'Ad blocker',
         isForWeb: true,
         isShared: true,
       );
-      const channel = (
+      const channel = RootCertificate(
         id: '3',
         name: 'Scholar Root CA v1',
         isForWeb: true,
@@ -535,6 +543,49 @@ void main() {
       expect(browsing?.verdict, CheckVerdict.risk);
       expect(browsing?.marks, {FingerprintMark.intercepted});
       expect(browsing?.value, 'Open浏览器');
+    });
+
+    test('a root certificate is held against the country of the exit', () {
+      RootCertificate root(String name, {String? country, String? of}) =>
+          RootCertificate(
+            id: name,
+            name: name,
+            isForWeb: false,
+            isShared: false,
+            organization: of,
+            countryCode: country,
+          );
+      final school = root('campus', country: 'KR', of: 'School');
+      final nowhere = root('gateway');
+      FingerprintItem? roots(List<RootCertificate> roots, String? country) =>
+          item(
+            of(
+              SystemIdentity(rootCertificates: roots),
+              against: country == null ? null : _expect(country),
+            ),
+            FingerprintCheck.rootCertificates,
+          );
+
+      expect(roots([nowhere, school], 'US')?.fit, CheckVerdict.notice);
+      expect(roots([nowhere, school], 'US')?.country, 'KR');
+      expect(roots([nowhere, school], 'KR')?.fit, CheckVerdict.good);
+      expect(roots([school], null)?.fit, CheckVerdict.good);
+      expect(roots([school], null)?.country, 'KR');
+      expect(roots([nowhere], 'US')?.fit, CheckVerdict.good);
+      expect(roots([nowhere], 'US')?.country, isNull);
+
+      final chinese = [root('bank', country: 'CN')];
+      expect(roots(chinese, null)?.marks, contains(FingerprintMark.china));
+      final asked = item(
+        of(
+          SystemIdentity(rootCertificates: chinese),
+          as: FingerprintPersona.beijing,
+        ),
+        FingerprintCheck.rootCertificates,
+      );
+      expect(asked?.fit, CheckVerdict.good);
+      expect(asked?.country, 'CN');
+      expect(asked?.marks, {FingerprintMark.visited});
     });
 
     test('shows only what the system tells', () {

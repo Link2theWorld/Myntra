@@ -549,7 +549,20 @@ try { $roots = @(foreach ($place in @('AuthRoot', 'LocalMachine'), @('Root', 'Lo
     if ($place[0] -eq 'AuthRoot' -or $root.NotAfter -lt (Get-Date) -or $listed.Contains($id)) { continue }
     $name = $root.GetNameInfo('SimpleName', $false)
     if (!$name) { $name = $root.Subject }
-    [pscustomobject]@{ id = $id; name = $name; web = $true; shared = $place[1] -eq 'LocalMachine' }
+    $subject = @{}
+    foreach ($part in $root.SubjectName.Format($true) -split '\r?\n') {
+      $key, $value = $part -split '=', 2
+      if ($value -and !$subject[$key]) { $subject[$key] = $value.Trim('"') }
+    }
+    [pscustomobject]@{
+      id = $id
+      name = $name
+      web = $true
+      shared = $place[1] -eq 'LocalMachine'
+      organization = $subject['O']
+      country = $subject['C']
+      until = $root.NotAfter.ToUniversalTime().ToString('yyyy-MM-dd')
+    }
   }
   $store.Close()
 }) } catch {}

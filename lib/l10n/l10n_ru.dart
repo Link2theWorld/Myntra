@@ -9209,4 +9209,34 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get fingerprintRootAlert => 'Ваши страницы могут прочитать';
+
+  @override
+  String get fingerprintRootAdBlocker => 'Блокировщик рекламы';
+
+  @override
+  String get fingerprintRootDeveloper => 'Средство отладки или разработки';
+
+  @override
+  String get fingerprintRootAntivirus => 'Антивирус';
+
+  @override
+  String get fingerprintRootWorkplace => 'Контроль рабочей сети';
+
+  @override
+  String fingerprintRootUntil(Object date) {
+    return 'до $date';
+  }
+
+  @override
+  String fingerprintRootForeignTip(String country, String expected) {
+    return 'Страна: $country. Не похоже на местного жителя ($expected).';
+  }
+
+  @override
+  String fingerprintRootLocalTip(Object country) {
+    return 'Страна: $country. Похоже на местного жителя.';
+  }
+
+  @override
+  String get fingerprintRootUnplacedTip => 'Не видно, из какой он страны.';
 }

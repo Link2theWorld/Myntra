@@ -8805,4 +8805,34 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get fingerprintRootAlert => '페이지 내용이 노출될 수 있습니다';
+
+  @override
+  String get fingerprintRootAdBlocker => '광고 차단기';
+
+  @override
+  String get fingerprintRootDeveloper => '디버깅 또는 개발 도구';
+
+  @override
+  String get fingerprintRootAntivirus => '백신 프로그램';
+
+  @override
+  String get fingerprintRootWorkplace => '직장 네트워크 관리';
+
+  @override
+  String fingerprintRootUntil(Object date) {
+    return '$date까지';
+  }
+
+  @override
+  String fingerprintRootForeignTip(String country, String expected) {
+    return '$country에서 온 것이라 $expected 현지 사용자처럼 보이지 않습니다.';
+  }
+
+  @override
+  String fingerprintRootLocalTip(Object country) {
+    return '$country에서 온 것이라 현지 사용자처럼 보입니다.';
+  }
+
+  @override
+  String get fingerprintRootUnplacedTip => '어느 나라의 것인지 알 수 없습니다.';
 }

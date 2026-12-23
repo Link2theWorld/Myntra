@@ -9310,4 +9310,35 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fingerprintRootAlert => 'Podrían leer tus páginas';
+
+  @override
+  String get fingerprintRootAdBlocker => 'Bloqueador de anuncios';
+
+  @override
+  String get fingerprintRootDeveloper =>
+      'Herramienta de depuración o desarrollo';
+
+  @override
+  String get fingerprintRootAntivirus => 'Antivirus';
+
+  @override
+  String get fingerprintRootWorkplace => 'Control de la red del trabajo';
+
+  @override
+  String fingerprintRootUntil(Object date) {
+    return 'hasta $date';
+  }
+
+  @override
+  String fingerprintRootForeignTip(String country, String expected) {
+    return 'País: $country. No encaja con alguien de $expected.';
+  }
+
+  @override
+  String fingerprintRootLocalTip(Object country) {
+    return 'País: $country, como alguien de allí.';
+  }
+
+  @override
+  String get fingerprintRootUnplacedTip => 'No indica de qué país es.';
 }

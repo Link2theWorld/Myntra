@@ -145,13 +145,6 @@ extension FingerprintCheckLabel on FingerprintCheck {
   };
 }
 
-String rootCertificateTip(AppLocalizations l, RootCertificate root) =>
-    isAcademicChannelRoot(root)
-    ? l.fingerprintRootChannelTip
-    : root.isForWeb
-    ? l.fingerprintRootWebTip
-    : l.fingerprintRootOtherTip;
-
 /// Writes out the items of a report in the app's language.
 class FingerprintWording {
   const FingerprintWording(
@@ -241,7 +234,7 @@ class FingerprintWording {
         text: value.split('\n').first,
       ),
       FingerprintCheck.rootCertificates => (
-        country: null,
+        country: fit == CheckVerdict.risk ? null : item.country,
         text: fit == CheckVerdict.risk
             ? l.fingerprintRootChannel
             : l.fingerprintRootsAdded(value.split('\n').length),
@@ -365,6 +358,42 @@ class FingerprintWording {
     return tips.isEmpty ? null : tips.join('\n');
   }
 
+  /// Whose a certificate is, from where, and until when.
+  String rootFactsOf(RootCertificate root) => [
+    ?switch (root.maker) {
+      RootMaker.adBlocker => l.fingerprintRootAdBlocker,
+      RootMaker.developer => l.fingerprintRootDeveloper,
+      RootMaker.antivirus => l.fingerprintRootAntivirus,
+      RootMaker.workplace => l.fingerprintRootWorkplace,
+      null => root.organization,
+    },
+    if (root.home case final home?) countryNameOf(l, home),
+    if (root.until case final until?)
+      l.fingerprintRootUntil(until.toIso8601String().split('T').first),
+  ].join(' · ');
+
+  String rootTipOf(RootCertificate root) {
+    if (isAcademicChannelRoot(root)) return l.fingerprintRootChannelTip;
+    final expected = expectation;
+    return [
+      if (expected != null)
+        switch ((root.home, expected.rootVerdict(root))) {
+          (final home?, CheckVerdict.good) => l.fingerprintRootLocalTip(
+            countryNameOf(l, home),
+          ),
+          (final home?, _) => _foreignRootTip(home, expected),
+          _ => l.fingerprintRootUnplacedTip,
+        },
+      root.isForWeb ? l.fingerprintRootWebTip : l.fingerprintRootOtherTip,
+    ].join('\n\n');
+  }
+
+  String _foreignRootTip(String home, FingerprintExpectation expected) =>
+      l.fingerprintRootForeignTip(
+        countryNameOf(l, home),
+        countryNameOf(l, expected.countryCode),
+      );
+
   String? _misfitTip(FingerprintItem item) {
     if (item.fit != CheckVerdict.notice && item.fit != CheckVerdict.risk) {
       return null;
@@ -384,6 +413,14 @@ class FingerprintWording {
       FingerprintCheck.region => l.fingerprintRegionTip,
       FingerprintCheck.location => l.fingerprintLocationTip,
       FingerprintCheck.adTracking => l.fingerprintAdTrackingTip,
+      FingerprintCheck.rootCertificates => switch ((
+        item.country,
+        expectation,
+      )) {
+        (final home?, final expected?) when item.fit == CheckVerdict.notice =>
+          _foreignRootTip(home, expected),
+        _ => null,
+      },
       FingerprintCheck.exitCountry => l.fingerprintExitTip,
       FingerprintCheck.exitType => l.fingerprintHostingTip,
       FingerprintCheck.exitReputation => l.fingerprintReputationTip,

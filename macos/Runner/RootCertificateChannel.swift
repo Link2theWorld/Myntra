@@ -40,7 +40,7 @@ enum RootCertificateChannel {
                     "name": SecCertificateCopySubjectSummary(certificate) as String? ?? "",
                     "web": isForWeb,
                     "shared": domain == .admin,
-                ]
+                ].merging(details(of: certificate)) { first, _ in first }
             }
         }
     }
@@ -96,6 +96,24 @@ enum RootCertificateChannel {
             let properties = SecPolicyCopyProperties(policy as! SecPolicy) as? [String: Any]
             return properties?[kSecPolicyOid as String] as? String == kSecPolicyAppleSSL as String
         }
+    }
+
+    /// Who it says it belongs to, and until when it counts.
+    private static func details(of certificate: SecCertificate) -> [String: Any] {
+        let keys = [kSecOIDX509V1SubjectName, kSecOIDX509V1ValidityNotAfter]
+        let values = SecCertificateCopyValues(certificate, keys as CFArray, nil) as? [CFString: [CFString: Any]] ?? [:]
+        let subject = values[kSecOIDX509V1SubjectName]?[kSecPropertyKeyValue] as? [[CFString: Any]] ?? []
+        func part(_ oid: CFString) -> String? {
+            subject.first { $0[kSecPropertyKeyLabel] as? String == oid as String }?[kSecPropertyKeyValue] as? String
+        }
+        var details: [String: Any] = [:]
+        details["organization"] = part(kSecOIDOrganizationName)
+        details["country"] = part(kSecOIDCountryName)
+        if let end = values[kSecOIDX509V1ValidityNotAfter]?[kSecPropertyKeyValue] as? NSNumber {
+            let date = Date(timeIntervalSinceReferenceDate: end.doubleValue)
+            details["until"] = ISO8601DateFormatter.string(from: date, timeZone: TimeZone(secondsFromGMT: 0)!, formatOptions: .withFullDate)
+        }
+        return details
     }
 
     private static func fingerprint(of certificate: SecCertificate) -> String {

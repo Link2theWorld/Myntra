@@ -893,14 +893,15 @@ country of the outbound IP. `lib/providers/fingerprint.dart` gathers four source
   native) and by comparing its answer with the request headers. `outerWidth` is 0 in a tab just opened in the background,
   so it proves nothing. The sales country is the Mac's `region-info`, or Windows' `CoreCountrySpecific` edition.
 
-- The privacy group is judged by itself, connected or not, and never moved by the match button. A setting the system does
-  not tell (`null`) has no tile. The location is only shown, with a way to the system's settings and the list of apps
-  let in. macOS keeps that list in `/var/db/locationd/clients.plist`, readable by an administrator alone, and its public
-  API speaks for the asking app only, so the list costs a password there and is read on request; `parseLocationClients`
-  reads it. Windows lists it in the registry's `ConsentStore`. A Windows computer name is the one stored for the next
-  start, so the tile shows a new name before the restart that applies it. A Chinese input method is a notice, and one
-  that looks words up on its maker's servers (`isOnlineInputMethod`) a risk. `browserInterface` is the locale the page's
-  `Intl` writes dates in, which is that of the browser's menus and not of `navigator.languages`.
+- The privacy group is judged by itself, connected or not, and never moved by the match button; root certificates alone
+  are also held against the exit or the persona. A setting the system does not tell (`null`) has no tile. The location
+  is only shown, with a way to the system's settings and the list of apps let in. macOS keeps that list in
+  `/var/db/locationd/clients.plist`, readable by an administrator alone, and its public API speaks for the asking app
+  only, so the list costs a password there and is read on request; `parseLocationClients` reads it. Windows lists it in
+  the registry's `ConsentStore`. A Windows computer name is the one stored for the next start, so the tile shows a new
+  name before the restart that applies it. A Chinese input method is a notice, and one that looks words up on its
+  maker's servers (`isOnlineInputMethod`) a risk. `browserInterface` is the locale the page's `Intl` writes dates in,
+  which is that of the browser's menus and not of `navigator.languages`.
 
 - `RootCertificate` (`lib/common/root_certificates.dart`) is one a person or a program added, never one the system came
   with. macOS reads the user and the administrator trust settings (`RootCertificateChannel.swift`); Windows leaves out
@@ -908,8 +909,10 @@ country of the outbound IP. `lib/providers/fingerprint.dart` gathers four source
   `isForWeb` is whether it can vouch for a site: a Wi-Fi server certificate is trusted for EAP alone, and only gives
   away where the computer has been. The root of China's academic channel (`isAcademicChannelRoot`) is a risk, and so is
   the channel's own browser, which trusts it without the system. Removal goes through the system's own prompt.
-  `AppStateManager` looks for that root each time the tunnel starts and warns once a run; it never holds up the start,
-  and a failed read is only logged.
+  `RootCertificate.home` is the country a certificate ties the person to: the one written in its subject, else that of a
+  national domain it is named after. The signer's country is no clue, and neither is the maker's of a program used
+  everywhere (`RootMaker`), so both leave it unknown rather than wrong. `AppStateManager` looks for that root each time
+  the tunnel starts and warns once a run; it never holds up the start, and a failed read is only logged.
 
 The page never alters what a browser reports: it detects, and changes only settings of the system.
 

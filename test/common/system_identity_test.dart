@@ -161,8 +161,18 @@ void main() {
 
       final roots = await host.rootCertificates();
       expect(roots, [
-        (id: 'A', name: 'Wi-Fi', isForWeb: false, isShared: false),
-        (id: 'B', name: 'Proxy', isForWeb: true, isShared: true),
+        const RootCertificate(
+          id: 'A',
+          name: 'Wi-Fi',
+          isForWeb: false,
+          isShared: false,
+        ),
+        const RootCertificate(
+          id: 'B',
+          name: 'Proxy',
+          isForWeb: true,
+          isShared: true,
+        ),
       ]);
       expect((await host.read()).rootCertificates, roots);
       expect(await host.removeRootCertificate(roots!.last), SystemChange.done);
@@ -533,8 +543,12 @@ void main() {
 
     test('a root certificate counts as gone only once it is', () async {
       final id = 'A1' * 20;
-      RootCertificate root({required bool isShared}) =>
-          (id: id, name: 'Proxy', isForWeb: true, isShared: isShared);
+      RootCertificate root({required bool isShared}) => RootCertificate(
+        id: id,
+        name: 'Proxy',
+        isForWeb: true,
+        isShared: isShared,
+      );
       var left = '[]';
       int? code = 0;
       final lines = <String>[];
@@ -576,12 +590,14 @@ void main() {
       code = -2147023673;
       expect(await remove(isShared: false), SystemChange.declined);
       await expectLater(
-        host.removeRootCertificate((
-          id: 'x & y',
-          name: '',
-          isForWeb: true,
-          isShared: true,
-        )),
+        host.removeRootCertificate(
+          const RootCertificate(
+            id: 'x & y',
+            name: '',
+            isForWeb: true,
+            isShared: true,
+          ),
+        ),
         throwsArgumentError,
       );
     });

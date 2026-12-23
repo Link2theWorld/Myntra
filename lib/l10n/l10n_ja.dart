@@ -8716,4 +8716,34 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get fingerprintRootAlert => 'ページの内容を読み取られるおそれがあります';
+
+  @override
+  String get fingerprintRootAdBlocker => '広告ブロッカー';
+
+  @override
+  String get fingerprintRootDeveloper => 'デバッグ・開発ツール';
+
+  @override
+  String get fingerprintRootAntivirus => 'ウイルス対策ソフト';
+
+  @override
+  String get fingerprintRootWorkplace => '職場のネットワーク管理';
+
+  @override
+  String fingerprintRootUntil(Object date) {
+    return '$date まで';
+  }
+
+  @override
+  String fingerprintRootForeignTip(String country, String expected) {
+    return '$countryのものです。$expectedの現地ユーザーらしくありません。';
+  }
+
+  @override
+  String fingerprintRootLocalTip(Object country) {
+    return '$countryのもので、現地ユーザーらしく見えます。';
+  }
+
+  @override
+  String get fingerprintRootUnplacedTip => 'どの国のものかは分かりません。';
 }

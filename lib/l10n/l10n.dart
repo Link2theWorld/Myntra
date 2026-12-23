@@ -15538,6 +15538,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your pages could be read'**
   String get fingerprintRootAlert;
+
+  /// No description provided for @fingerprintRootAdBlocker.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad blocker'**
+  String get fingerprintRootAdBlocker;
+
+  /// No description provided for @fingerprintRootDeveloper.
+  ///
+  /// In en, this message translates to:
+  /// **'Debugging or developer tool'**
+  String get fingerprintRootDeveloper;
+
+  /// No description provided for @fingerprintRootAntivirus.
+  ///
+  /// In en, this message translates to:
+  /// **'Antivirus'**
+  String get fingerprintRootAntivirus;
+
+  /// No description provided for @fingerprintRootWorkplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Workplace network control'**
+  String get fingerprintRootWorkplace;
+
+  /// No description provided for @fingerprintRootUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'until {date}'**
+  String fingerprintRootUntil(Object date);
+
+  /// No description provided for @fingerprintRootForeignTip.
+  ///
+  /// In en, this message translates to:
+  /// **'From {country}, which doesn’t fit a local in {expected}.'**
+  String fingerprintRootForeignTip(String country, String expected);
+
+  /// No description provided for @fingerprintRootLocalTip.
+  ///
+  /// In en, this message translates to:
+  /// **'From {country}, as a local would have.'**
+  String fingerprintRootLocalTip(Object country);
+
+  /// No description provided for @fingerprintRootUnplacedTip.
+  ///
+  /// In en, this message translates to:
+  /// **'It doesn’t tell which country it comes from.'**
+  String get fingerprintRootUnplacedTip;
 }
 
 class _AppLocalizationsDelegate

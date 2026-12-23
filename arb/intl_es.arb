@@ -2576,5 +2576,13 @@
   "fingerprintRootWebTip": "No venía con el sistema. Quien tenga su clave puede hacerse pasar por cualquier sitio y leer lo que haces en él. Los bloqueadores de anuncios, las herramientas de depuración y las empresas añaden certificados así; elimina los que no reconozcas.",
   "fingerprintRootOtherTip": "Suele quedar al conectarse al Wi-Fi de una empresa o un centro de estudios. Todos los programas instalados aquí pueden leer su nombre y adivinar dónde has estado.",
   "fingerprintRootRemoval": "¿Eliminarlo de este ordenador? La red o el programa que lo necesite volverá a pedirte que confíes en él, o dejará de funcionar.",
-  "fingerprintRootAlert": "Podrían leer tus páginas"
+  "fingerprintRootAlert": "Podrían leer tus páginas",
+  "fingerprintRootAdBlocker": "Bloqueador de anuncios",
+  "fingerprintRootDeveloper": "Herramienta de depuración o desarrollo",
+  "fingerprintRootAntivirus": "Antivirus",
+  "fingerprintRootWorkplace": "Control de la red del trabajo",
+  "fingerprintRootUntil": "hasta {date}",
+  "fingerprintRootForeignTip": "País: {country}. No encaja con alguien de {expected}.",
+  "fingerprintRootLocalTip": "País: {country}, como alguien de allí.",
+  "fingerprintRootUnplacedTip": "No indica de qué país es."
 }

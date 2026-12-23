@@ -1,4 +1,5 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/root_certificates.dart';
 import 'package:fl_clash/common/system_identity.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/app_manager.dart';
@@ -63,7 +64,12 @@ void main() {
       tester,
       const SystemIdentity(
         rootCertificates: [
-          (id: '1', name: 'Scholar Root CA v1', isForWeb: true, isShared: true),
+          RootCertificate(
+            id: '1',
+            name: 'Scholar Root CA v1',
+            isForWeb: true,
+            isShared: true,
+          ),
         ],
       ),
     );
@@ -84,7 +90,12 @@ void main() {
       tester,
       const SystemIdentity(
         rootCertificates: [
-          (id: '1', name: 'Ad blocker', isForWeb: true, isShared: true),
+          RootCertificate(
+            id: '1',
+            name: 'Ad blocker',
+            isForWeb: true,
+            isShared: true,
+          ),
         ],
       ),
     );

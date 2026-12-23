@@ -2576,5 +2576,13 @@
   "fingerprintRootWebTip": "它不是系统自带的。拿着它密钥的人能冒充任何网站，看到你在上面做什么。广告拦截、抓包工具和公司会装这种证书，不认识的就删掉。",
   "fingerprintRootOtherTip": "多半是连公司或学校的无线网时留下的。装在这台电脑上的软件都能读到它的名字，猜出你去过哪里。",
   "fingerprintRootRemoval": "要从这台电脑上删掉它吗？还要用它的网络或软件会重新问你，或者用不了。",
-  "fingerprintRootAlert": "你的网页内容可能被看到"
+  "fingerprintRootAlert": "你的网页内容可能被看到",
+  "fingerprintRootAdBlocker": "广告拦截软件",
+  "fingerprintRootDeveloper": "抓包或开发工具",
+  "fingerprintRootAntivirus": "杀毒软件",
+  "fingerprintRootWorkplace": "公司网络管控",
+  "fingerprintRootUntil": "{date} 到期",
+  "fingerprintRootForeignTip": "来自{country}，不像{expected}的本地用户。",
+  "fingerprintRootLocalTip": "来自{country}，像当地用户。",
+  "fingerprintRootUnplacedTip": "看不出是哪个国家的。"
 }

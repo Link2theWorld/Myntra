@@ -8554,4 +8554,34 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fingerprintRootAlert => '你的网页内容可能被看到';
+
+  @override
+  String get fingerprintRootAdBlocker => '广告拦截软件';
+
+  @override
+  String get fingerprintRootDeveloper => '抓包或开发工具';
+
+  @override
+  String get fingerprintRootAntivirus => '杀毒软件';
+
+  @override
+  String get fingerprintRootWorkplace => '公司网络管控';
+
+  @override
+  String fingerprintRootUntil(Object date) {
+    return '$date 到期';
+  }
+
+  @override
+  String fingerprintRootForeignTip(String country, String expected) {
+    return '来自$country，不像$expected的本地用户。';
+  }
+
+  @override
+  String fingerprintRootLocalTip(Object country) {
+    return '来自$country，像当地用户。';
+  }
+
+  @override
+  String get fingerprintRootUnplacedTip => '看不出是哪个国家的。';
 }

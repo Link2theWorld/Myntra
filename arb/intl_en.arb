@@ -3946,5 +3946,23 @@
   "fingerprintRootWebTip": "The system did not come with it. Whoever holds its key can pass for any website and read what you do there. Ad blockers, debugging tools and workplaces add such certificates; remove one you don’t recognize.",
   "fingerprintRootOtherTip": "Usually left behind by joining a workplace or school Wi-Fi. Every program installed here can read its name and guess where you have been.",
   "fingerprintRootRemoval": "Remove it from this computer? A network or program that needs it will ask you to trust it again, or stop working.",
-  "fingerprintRootAlert": "Your pages could be read"
+  "fingerprintRootAlert": "Your pages could be read",
+  "fingerprintRootAdBlocker": "Ad blocker",
+  "fingerprintRootDeveloper": "Debugging or developer tool",
+  "fingerprintRootAntivirus": "Antivirus",
+  "fingerprintRootWorkplace": "Workplace network control",
+  "fingerprintRootUntil": "until {date}",
+  "fingerprintRootForeignTip": "From {country}, which doesn’t fit a local in {expected}.",
+  "@fingerprintRootForeignTip": {
+    "placeholders": {
+      "country": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "fingerprintRootLocalTip": "From {country}, as a local would have.",
+  "fingerprintRootUnplacedTip": "It doesn’t tell which country it comes from."
 }

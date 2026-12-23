@@ -603,13 +603,13 @@ void main() {
     testWidgets('an added root certificate is explained, then removed', (
       tester,
     ) async {
-      const RootCertificate wifi = (
+      const RootCertificate wifi = RootCertificate(
         id: '1',
         name: 'campus-wifi',
         isForWeb: false,
         isShared: false,
       );
-      const RootCertificate channel = (
+      const RootCertificate channel = RootCertificate(
         id: '2',
         name: 'Scholar Root CA v1',
         isForWeb: true,
@@ -640,13 +640,68 @@ void main() {
       expect(find.text(l().delete), findsNothing);
     });
 
+    testWidgets('a certificate says whose it is and whether it fits', (
+      tester,
+    ) async {
+      host.identity = SystemIdentity(
+        rootCertificates: [
+          RootCertificate(
+            id: '1',
+            name: 'Office Wi-Fi',
+            isForWeb: false,
+            isShared: false,
+            organization: 'Example Inc.',
+            countryCode: 'US',
+            until: DateTime(2036, 10, 23),
+          ),
+          const RootCertificate(
+            id: '2',
+            name: 'campus-wifi',
+            isForWeb: false,
+            isShared: false,
+            countryCode: 'KR',
+          ),
+        ],
+      );
+      await open(tester);
+      expect(flag('US'), findsOneWidget);
+
+      await tap(tester, find.text(l().fingerprintRootsAdded(2)));
+      final facts = [
+        'Example Inc.',
+        'United States',
+        l().fingerprintRootUntil('2036-10-23'),
+      ].join(' · ');
+      expect(find.text(facts), findsOneWidget);
+      await tap(tester, find.text('Office Wi-Fi'));
+      expect(
+        find.textContaining(
+          l().fingerprintRootForeignTip('United States', 'South Korea'),
+        ),
+        findsOneWidget,
+      );
+      await tap(tester, find.text(l().cancel));
+
+      await tap(tester, find.text(l().fingerprintRootsAdded(2)));
+      await tap(tester, find.text('campus-wifi'));
+      expect(
+        find.textContaining(l().fingerprintRootLocalTip('South Korea')),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('the browser of the academic channel is told of first', (
       tester,
     ) async {
       host.identity = const SystemIdentity(
         browsers: [(id: 'open', name: 'Open浏览器')],
         rootCertificates: [
-          (id: '1', name: 'campus-wifi', isForWeb: false, isShared: false),
+          RootCertificate(
+            id: '1',
+            name: 'campus-wifi',
+            isForWeb: false,
+            isShared: false,
+          ),
         ],
       );
       await open(tester);

@@ -2576,5 +2576,13 @@
   "fingerprintRootWebTip": "システムに最初から入っていた証明書ではありません。その鍵を持つ人は、どのサイトにもなりすまし、そこでの操作を読み取れます。広告ブロッカーやデバッグツール、職場が追加することがあります。心当たりがなければ削除してください。",
   "fingerprintRootOtherTip": "多くは職場や学校の Wi-Fi に接続したときに残ったものです。このコンピューターのすべてのアプリが名前を読み取り、行ったことのある場所を推測できます。",
   "fingerprintRootRemoval": "このコンピューターから削除しますか？必要とするネットワークやアプリは、もう一度信頼を求めるか、使えなくなります。",
-  "fingerprintRootAlert": "ページの内容を読み取られるおそれがあります"
+  "fingerprintRootAlert": "ページの内容を読み取られるおそれがあります",
+  "fingerprintRootAdBlocker": "広告ブロッカー",
+  "fingerprintRootDeveloper": "デバッグ・開発ツール",
+  "fingerprintRootAntivirus": "ウイルス対策ソフト",
+  "fingerprintRootWorkplace": "職場のネットワーク管理",
+  "fingerprintRootUntil": "{date} まで",
+  "fingerprintRootForeignTip": "{country}のものです。{expected}の現地ユーザーらしくありません。",
+  "fingerprintRootLocalTip": "{country}のもので、現地ユーザーらしく見えます。",
+  "fingerprintRootUnplacedTip": "どの国のものかは分かりません。"
 }

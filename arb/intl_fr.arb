@@ -2576,5 +2576,13 @@
   "fingerprintRootWebTip": "Il n’était pas fourni avec le système. Qui détient sa clé peut se faire passer pour n’importe quel site et lire ce que vous y faites. Les bloqueurs de publicité, les outils de débogage et les entreprises en ajoutent ; supprimez ceux que vous ne reconnaissez pas.",
   "fingerprintRootOtherTip": "Il reste souvent après la connexion au Wi-Fi d’une entreprise ou d’une école. Tous les programmes installés ici peuvent lire son nom et deviner où vous êtes allé.",
   "fingerprintRootRemoval": "Le supprimer de cet ordinateur ? Un réseau ou un programme qui en a besoin vous redemandera de l’approuver, ou cessera de fonctionner.",
-  "fingerprintRootAlert": "Vos pages pourraient être lues"
+  "fingerprintRootAlert": "Vos pages pourraient être lues",
+  "fingerprintRootAdBlocker": "Bloqueur de publicité",
+  "fingerprintRootDeveloper": "Outil de débogage ou de développement",
+  "fingerprintRootAntivirus": "Antivirus",
+  "fingerprintRootWorkplace": "Contrôle du réseau d’entreprise",
+  "fingerprintRootUntil": "jusqu’au {date}",
+  "fingerprintRootForeignTip": "Pays : {country}. Cela ne ressemble pas à quelqu’un du pays attendu ({expected}).",
+  "fingerprintRootLocalTip": "Pays : {country}, comme pour quelqu’un du pays.",
+  "fingerprintRootUnplacedTip": "Rien n’indique de quel pays il vient."
 }

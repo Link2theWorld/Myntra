@@ -130,9 +130,9 @@ automatically**. Tap the banner that appears once a line is made to use it on th
   the exit. One button sets the system time zone, language and region to those of the exit, or of a persona you pick.
   A privacy group shows whether location and ad tracking are on, what the computer is called and which input methods it
   has; one that sends what you type to its maker is marked as high risk. It also lists root certificates added to this
-  computer, removes one on request, and warns you when the certificate of China's academic access channel is there, since
-  that channel can decrypt what goes through it. The browser check opens a page served by this computer; it reads what
-  the browser reports and never changes it.
+  computer, says whose they are and whether they fit a local of the exit's country, removes one on request, and warns
+  you when the certificate of China's academic access channel is there, since that channel can decrypt what goes through
+  it. The browser check opens a page served by this computer; it reads what the browser reports and never changes it.
 - **Your own servers, managed in Myntra.** Servers deployed and paired with [Mintyx](https://github.com/Link2theWorld/mintyx)
   appear in Profiles › Servers. The overview says whether a server is fine and what needs fixing, and its lines,
   visitors, exits and routing, apps, attack records and logs are managed there too, with no browser. On a wide
