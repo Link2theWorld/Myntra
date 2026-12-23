@@ -1713,6 +1713,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mixedPort => '混合端口';
 
   @override
+  String get localPort => '本地代理端口';
+
+  @override
+  String get localPortDesc => '本地代理端口默认关闭。只有要在别的软件里手动填代理地址时，才需要打开。';
+
+  @override
+  String get localPortSystemProxy => '系统代理正在用它';
+
+  @override
+  String get localPortClosed => '本地代理端口没开，可以在“常规”设置里打开。';
+
+  @override
   String get socksPort => 'Socks端口';
 
   @override

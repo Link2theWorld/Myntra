@@ -1723,6 +1723,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mixedPort => 'Mixedポート';
 
   @override
+  String get localPort => 'ローカルプロキシポート';
+
+  @override
+  String get localPortDesc =>
+      'ローカルプロキシポートは通常閉じています。ほかのアプリにプロキシのアドレスを手入力するときだけオンにしてください。';
+
+  @override
+  String get localPortSystemProxy => 'システムプロキシが使用中です';
+
+  @override
+  String get localPortClosed => 'ローカルプロキシポートは閉じています。「一般」設定で開けます。';
+
+  @override
   String get socksPort => 'SOCKSポート';
 
   @override

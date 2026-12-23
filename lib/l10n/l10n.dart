@@ -3378,6 +3378,30 @@ abstract class AppLocalizations {
   /// **'Mixed port'**
   String get mixedPort;
 
+  /// No description provided for @localPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Local proxy port'**
+  String get localPort;
+
+  /// No description provided for @localPortDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The local proxy port stays closed unless you turn it on. Only apps where you type in a proxy address need it.'**
+  String get localPortDesc;
+
+  /// No description provided for @localPortSystemProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'In use by the system proxy'**
+  String get localPortSystemProxy;
+
+  /// No description provided for @localPortClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'The local proxy port is closed. You can open it in General settings.'**
+  String get localPortClosed;
+
   /// No description provided for @socksPort.
   ///
   /// In en, this message translates to:

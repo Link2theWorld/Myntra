@@ -1763,6 +1763,20 @@ class AppLocalizationsRu extends AppLocalizations {
   String get mixedPort => 'Смешанный порт';
 
   @override
+  String get localPort => 'Локальный порт прокси';
+
+  @override
+  String get localPortDesc =>
+      'Локальный порт прокси по умолчанию закрыт. Он нужен только приложениям, в которых вы вручную указываете адрес прокси.';
+
+  @override
+  String get localPortSystemProxy => 'Используется системным прокси';
+
+  @override
+  String get localPortClosed =>
+      'Локальный порт прокси закрыт. Его можно открыть в настройках «Общие».';
+
+  @override
   String get socksPort => 'Порт SOCKS';
 
   @override
