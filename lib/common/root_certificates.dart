@@ -4,16 +4,16 @@ import 'package:flutter/foundation.dart';
 /// What sort of program adds certificates of this name. The same program is
 /// used everywhere, so its maker's country tells nothing about the person.
 enum RootMaker {
-  adBlocker('adguard|adlock|surge generated|quantumult|shadowrocket'),
+  adBlocker('adguard|adlock'),
   developer(
     'charles proxy|do_not_trust_fiddler|fiddler root|mitmproxy|proxyman|'
     'portswigger|http toolkit|mkcert|caddy local authority|^localhost\\b|'
-    'wireshark|reqable',
+    'reqable|surge generated|quantumult|shadowrocket',
   ),
   antivirus('kaspersky|eset ssl filter|avast|avg web|bitdefender|dr\\.?web'),
   workplace(
-    'zscaler|netskope|goskope|cisco umbrella|fortinet|fortigate|palo alto|'
-    'globalprotect|gateway ca - cloudflare|cloudflare for teams|sangfor',
+    'zscaler|netskope|goskope|cisco umbrella|fortinet|fortigate|palo alto networks|'
+    'globalprotect|gateway ca - cloudflare|cloudflare for teams',
   );
 
   const RootMaker(this._names);

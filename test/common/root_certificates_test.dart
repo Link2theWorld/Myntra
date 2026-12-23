@@ -100,6 +100,9 @@ void main() {
       },
     );
     expect(root('Zscaler Root CA', country: 'US').home, isNull);
+    // Sold to Chinese workplaces above all, so its country does tell.
+    expect(root('SANGFOR SSL CA', country: 'CN').home, 'CN');
+    expect(root('City of Palo Alto', country: 'US').home, 'US');
   });
 
   test('only one that vouches for sites is that of the channel', () {
