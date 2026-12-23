@@ -257,15 +257,20 @@ responsibility; the project and its developers have nothing to do with it.
 
 ## Disclaimer
 
-- Myntra is an open-source network proxy client. It provides no proxy server, node, subscription or network access
-  service, and has no partnership, agency or guarantee relationship with anyone who does.
-- Make sure that using it is lawful where you are. What you do with it, and what follows, is your own responsibility.
+- Myntra is a free, open-source tool. It provides no servers, nodes, subscriptions or network access service, and has no
+  partnership, agency or guarantee relationship with anyone who does.
+- Make sure using it is lawful in your country or region. How you use it, and what follows, is your own responsibility.
+- It lowers the chance of exposing your real IP address. It does not guarantee anonymity or keep your accounts from being
+  banned; see [Limitations](#limitations) for what it cannot cover. If being identified would put you in danger, do not
+  rely on it alone.
+- The desktop versions change the system's network and firewall settings. While the kill switch or strict mode is in
+  effect, the computer may have no internet access. Turn strict mode off before uninstalling; if the computer stays
+  offline afterwards, see the [FAQ](#my-computer-is-offline-after-removing-myntra).
 - It is provided "as is", without warranty of any kind. To the maximum extent permitted by law, the developers and
   contributors are not liable for losses arising from using it or being unable to use it.
 - The developers do not collect your subscriptions, nodes, browsing records or logs. Looking up the exit IP, testing the
-  network and checking your fingerprint contact third-party sites, which see the IP address you are using at the time.
-- While the kill switch or strict mode is in effect, the computer may have no internet access. If you removed Myntra and
-  the computer stays offline, see the [FAQ](#my-computer-is-offline-after-removing-myntra).
+  network and checking your fingerprint contact third-party sites, which see the IP address you are using at the time;
+  when you are not connected, that is your real IP address.
 
 The full statement is in the app under Settings › Disclaimer; each release carries the version that applies to it. It
 does not limit any right GPL-3.0 grants you.
