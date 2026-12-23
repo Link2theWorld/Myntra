@@ -104,7 +104,10 @@ Future<RootCertificate?> pickRootCertificate(
   ) => SelectionSection(
     label: label,
     items: roots.where(holds).toList(),
-    subtitleBuilder: (_, root) => wording.rootFactsOf(root),
+    subtitleBuilder: (_, root) {
+      final facts = wording.rootFactsOf(root);
+      return facts.isEmpty ? null : facts;
+    },
   );
   return showNestedSheet<RootCertificate>(
     context,
