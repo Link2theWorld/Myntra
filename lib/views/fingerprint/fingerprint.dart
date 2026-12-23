@@ -905,7 +905,14 @@ class _PrivacySection extends ConsumerWidget {
     );
     if (agreed != true || !ref.context.mounted) return;
     final state = ref.read(systemIdentityStateProvider.notifier);
-    _announce(l, await _attempt(l, () => state.removeRootCertificate(root)));
+    final prompt = '${l.delete}: ${root.name}';
+    _announce(
+      l,
+      await _attempt(
+        l,
+        () => state.removeRootCertificate(root, prompt: prompt),
+      ),
+    );
   }
 
   @override

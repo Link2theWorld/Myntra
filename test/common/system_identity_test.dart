@@ -137,7 +137,10 @@ void main() {
     test('a root certificate goes once the person agrees', () async {
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final shared = 'B' * 64;
       final asked = <Object?>[];
+      final commands = <String>[];
+      Object? certificate = {'data': 'TUlJ', 'identity': false};
       var agrees = true;
       messenger.setMockMethodCallHandler(MacOSIdentityHost.rootsChannel, (
         call,
@@ -145,11 +148,11 @@ void main() {
         if (call.method == 'read') {
           return [
             {'id': 'A', 'name': 'Wi-Fi', 'web': false, 'shared': false},
-            {'id': 'B', 'name': 'Proxy', 'web': true, 'shared': true},
+            {'id': shared, 'name': 'Proxy', 'web': true, 'shared': true},
           ];
         }
-        asked.add(call.arguments);
-        return agrees;
+        asked.add((call.method, (call.arguments as Map)['id']));
+        return call.method == 'shared' ? certificate : agrees;
       });
       addTearDown(
         () => messenger.setMockMethodCallHandler(
@@ -157,7 +160,17 @@ void main() {
           null,
         ),
       );
-      final host = MacOSIdentityHost(run: run);
+      final host = MacOSIdentityHost(
+        run: run,
+        readAsAdministrator: (command, prompt) async {
+          final path = RegExp("-d '([^']+)'").firstMatch(command)![1]!;
+          expect(File(path).readAsStringSync(), 'MII');
+          commands.add(command);
+          return agrees ? '' : null;
+        },
+      );
+      Future<SystemChange> remove(RootCertificate root) =>
+          host.removeRootCertificate(root, prompt: '');
 
       final roots = await host.rootCertificates();
       expect(roots, [
@@ -167,23 +180,31 @@ void main() {
           isForWeb: false,
           isShared: false,
         ),
-        const RootCertificate(
-          id: 'B',
+        RootCertificate(
+          id: shared,
           name: 'Proxy',
           isForWeb: true,
           isShared: true,
         ),
       ]);
       expect((await host.read()).rootCertificates, roots);
-      expect(await host.removeRootCertificate(roots!.last), SystemChange.done);
-      expect(asked, [
-        {'id': 'B', 'shared': true},
-      ]);
+      expect(await remove(roots!.first), SystemChange.done);
+      expect(commands, isEmpty);
+      expect(await remove(roots.last), SystemChange.done);
+      expect(asked, [('remove', 'A'), ('shared', shared)]);
+      expect(commands.single, contains('delete-certificate -Z $shared '));
+      final path = RegExp("-d '([^']+)'").firstMatch(commands.single)![1]!;
+      expect(File(path).parent.existsSync(), isFalse);
+
+      certificate = {'data': 'TUlJ', 'identity': true};
+      expect(await remove(roots.last), SystemChange.done);
+      expect(commands.last, isNot(contains('delete-certificate')));
+
       agrees = false;
-      expect(
-        await host.removeRootCertificate(roots.last),
-        SystemChange.declined,
-      );
+      expect(await remove(roots.first), SystemChange.declined);
+      expect(await remove(roots.last), SystemChange.declined);
+      certificate = null;
+      expect(await remove(roots.last), SystemChange.done);
     });
 
     test('a computer name is reported only once the system holds it', () async {
@@ -564,7 +585,7 @@ void main() {
         },
       );
       Future<SystemChange> remove({required bool isShared}) =>
-          host.removeRootCertificate(root(isShared: isShared));
+          host.removeRootCertificate(root(isShared: isShared), prompt: '');
 
       expect(await remove(isShared: false), SystemChange.done);
       expect(await remove(isShared: true), SystemChange.done);
@@ -597,6 +618,7 @@ void main() {
             isForWeb: true,
             isShared: true,
           ),
+          prompt: '',
         ),
         throwsArgumentError,
       );

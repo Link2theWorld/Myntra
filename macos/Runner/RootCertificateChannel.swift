@@ -14,11 +14,13 @@ enum RootCertificateChannel {
         channel.setMethodCallHandler { call, result in
             let arguments = call.arguments as? [String: Any]
             let work: () -> Any
-            switch (call.method, arguments?["id"] as? String, arguments?["shared"] as? Bool) {
-            case ("read", _, _):
+            switch (call.method, arguments?["id"] as? String) {
+            case ("read", _):
                 work = read
-            case let ("remove", id?, shared?):
-                work = { remove(id, from: shared ? .admin : .user) }
+            case let ("remove", id?):
+                work = { remove(id) }
+            case let ("shared", id?):
+                work = { shared(id) as Any }
             default:
                 result(FlutterMethodNotImplemented)
                 return
@@ -45,12 +47,18 @@ enum RootCertificateChannel {
         }
     }
 
-    /// Whether the person let it happen.
-    private static func remove(_ id: String, from domain: SecTrustSettingsDomain) -> Any {
-        guard let certificate = certificates(in: domain).first(where: { fingerprint(of: $0) == id }) else {
-            return true
+    /// What an administrator needs to remove one that counts for every account: only root may
+    /// take the certificate itself out of the system's keychain.
+    private static func shared(_ id: String) -> [String: Any]? {
+        certificate(id, in: .admin).map {
+            ["data": (SecCertificateCopyData($0) as Data).base64EncodedString(), "identity": isIdentity($0)]
         }
-        let status = SecTrustSettingsRemoveTrustSettings(certificate, domain)
+    }
+
+    /// Takes one from the account; whether the person let it happen.
+    private static func remove(_ id: String) -> Any {
+        guard let certificate = certificate(id, in: .user) else { return true }
+        let status = SecTrustSettingsRemoveTrustSettings(certificate, .user)
         if status == errAuthorizationCanceled || status == errSecUserCanceled {
             return false
         }
@@ -58,16 +66,24 @@ enum RootCertificateChannel {
             let message = SecCopyErrorMessageString(status, nil) as String?
             return FlutterError(code: "\(status)", message: message, details: nil)
         }
-        // Without its trust it does no harm, so one that stays behind is no failure; one with a
-        // private key is somebody's own identity.
-        var identity: SecIdentity?
-        if SecIdentityCreateWithCertificate(nil, certificate, &identity) != errSecSuccess {
+        // Without its trust it does no harm, so one that stays behind is no failure.
+        if !isIdentity(certificate) {
             SecItemDelete([
                 kSecClass: kSecClassCertificate,
                 kSecMatchItemList: [certificate],
             ] as CFDictionary)
         }
         return true
+    }
+
+    /// One with a private key is somebody's own, and more than a trust.
+    private static func isIdentity(_ certificate: SecCertificate) -> Bool {
+        var identity: SecIdentity?
+        return SecIdentityCreateWithCertificate(nil, certificate, &identity) == errSecSuccess
+    }
+
+    private static func certificate(_ id: String, in domain: SecTrustSettingsDomain) -> SecCertificate? {
+        certificates(in: domain).first { fingerprint(of: $0) == id }
     }
 
     private static func certificates(in domain: SecTrustSettingsDomain) -> [SecCertificate] {

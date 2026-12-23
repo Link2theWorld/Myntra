@@ -101,7 +101,10 @@ abstract interface class SystemIdentityHost {
   Future<List<RootCertificate>?> rootCertificates();
 
   /// The system asks for a password or a yes of its own first.
-  Future<SystemChange> removeRootCertificate(RootCertificate root);
+  Future<SystemChange> removeRootCertificate(
+    RootCertificate root, {
+    required String prompt,
+  });
 
   /// Whether [locationApps] costs the person a password.
   bool get locksLocationApps;
@@ -161,6 +164,7 @@ class MacOSIdentityHost implements SystemIdentityHost {
   static const privacyChannel = MethodChannel('$packageName/privacy');
   @visibleForTesting
   static const rootsChannel = MethodChannel('$packageName/root_certificates');
+  static const _systemKeychain = '/Library/Keychains/System.keychain';
 
   static const _localTime = '/etc/localtime';
   static const _zoneFiles = '/var/db/timezone/zoneinfo';
@@ -462,12 +466,56 @@ class MacOSIdentityHost implements SystemIdentityHost {
   }
 
   @override
-  Future<SystemChange> removeRootCertificate(RootCertificate root) async {
-    final removed = await rootsChannel.invokeMethod<bool>('remove', {
-      'id': root.id,
-      'shared': root.isShared,
-    });
-    return removed == true ? SystemChange.done : SystemChange.declined;
+  Future<SystemChange> removeRootCertificate(
+    RootCertificate root, {
+    required String prompt,
+  }) async {
+    final id = {'id': root.id};
+    if (!root.isShared) {
+      final removed = await rootsChannel.invokeMethod<bool>('remove', id);
+      return removed == true ? SystemChange.done : SystemChange.declined;
+    }
+    final shared = await rootsChannel.invokeMapMethod<String, Object>(
+      'shared',
+      id,
+    );
+    if (shared == null) return SystemChange.done;
+    final folder = await Directory.systemTemp.createTemp('root-certificate');
+    try {
+      final file = File('${folder.path}/root.cer');
+      await file.writeAsBytes(base64Decode(shared['data']! as String));
+      final read = readAsAdministrator ?? system.readShellAsMacOSAdministrator;
+      final output = await read(
+        sharedRootRemoval(
+          root.id,
+          file.path,
+          isIdentity: shared['identity']! as bool,
+        ),
+        prompt,
+      );
+      return output == null ? SystemChange.declined : SystemChange.done;
+    } finally {
+      await folder.delete(recursive: true);
+    }
+  }
+
+  /// Withdraws the trust in the certificate of [path] and takes it out of the
+  /// system's keychain, behind one password.
+  @visibleForTesting
+  static String sharedRootRemoval(
+    String id,
+    String path, {
+    required bool isIdentity,
+  }) {
+    if (!RegExp(r'^[0-9A-F]{64}$').hasMatch(id)) {
+      throw ArgumentError.value(id, 'id');
+    }
+    return [
+      "/usr/bin/security remove-trusted-cert -d '$path' || exit 1",
+      if (!isIdentity)
+        '/usr/bin/security delete-certificate -Z $id $_systemKeychain',
+      'exit 0',
+    ].join('; ');
   }
 
   @override
@@ -898,7 +946,10 @@ $apps = @(
 
   /// Windows asks for a yes of its own before it takes one from the account.
   @override
-  Future<SystemChange> removeRootCertificate(RootCertificate root) async {
+  Future<SystemChange> removeRootCertificate(
+    RootCertificate root, {
+    required String prompt,
+  }) async {
     if (!RegExp(r'^[0-9A-F]{40}$').hasMatch(root.id)) {
       throw ArgumentError.value(root.id, 'root');
     }

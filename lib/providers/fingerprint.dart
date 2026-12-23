@@ -73,8 +73,10 @@ class SystemIdentityState extends _$SystemIdentityState {
   Future<SystemChange> turnOffPersonalizedAds() =>
       _change((host) => host.turnOffPersonalizedAds());
 
-  Future<SystemChange> removeRootCertificate(RootCertificate root) =>
-      _change((host) => host.removeRootCertificate(root));
+  Future<SystemChange> removeRootCertificate(
+    RootCertificate root, {
+    required String prompt,
+  }) => _change((host) => host.removeRootCertificate(root, prompt: prompt));
 
   Future<SystemChange> _change(
     Future<SystemChange> Function(SystemIdentityHost host) change,

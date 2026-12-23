@@ -61,8 +61,10 @@ class FakeIdentityHost implements SystemIdentityHost {
       identity.rootCertificates;
 
   @override
-  Future<SystemChange> removeRootCertificate(RootCertificate root) =>
-      _change('root ${root.name}', removed: root);
+  Future<SystemChange> removeRootCertificate(
+    RootCertificate root, {
+    required String prompt,
+  }) => _change('root ${root.name}', removed: root);
 
   @override
   bool locksLocationApps = true;
