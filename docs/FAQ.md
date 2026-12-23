@@ -26,8 +26,8 @@ No. Myntra is a free, open-source (GPL-3.0) client only. Deploy your own VPS in 
 
 ## 中文常见问题
 
-### 1. Myntra 怎么防止 AI 助手（Claude Code / Codex / Cursor）泄露真实 IP？
-在电脑上使用**普通用户权限**运行 AI 助手和脚本，连接 Myntra 并保持路由模式为 **Global（全局）**。即使程序忽略系统代理、直连物理网卡、向运营商发 53 端口 DNS 或开 UDP 套接字，操作系统防火墙（Windows WFP / macOS pf / Linux nftables）也会把隧道外的所有数据包全部丢弃。注意不要在运行 AI 助手的电脑上开「中国大陆直连」。
+### 1. Myntra 怎么防止 AI 助手（Claude Code / Codex / Cursor）泄露真实 IP、降低 AI 封号风险？
+在电脑上使用**普通用户权限**运行 AI 助手和脚本，连接 Myntra 并保持路由模式为 **Global（全局）**，配合你自己的海外独立服务器出口（如干净的 VPS 或自备原生/住宅出口，Myntra 本身不提供任何节点）。即使程序忽略系统代理、直连物理网卡、向运营商发 53 端口 DNS 或开 UDP 套接字，操作系统防火墙（Windows WFP / macOS pf / Linux nftables）也会把隧道外的所有数据包全部丢弃。注意不要在运行 AI 助手的电脑上开「中国大陆直连」，同时可用「我的指纹」核对系统时区、语言与地区设置（注：Myntra 降低真实 IP 泄露概率，但不保证账号绝对不被封禁）。
 
 ### 2. 为什么不建议在安卓手机上用 Myntra 跑 Claude / ChatGPT？
 因为安卓应用能直接读取手机的系统语言、时区、SIM 卡运营商与国家码，也能检测到 VPN 处于开启状态，这些信号 Myntra 无法修改或隐藏，容易导致账号受限或封号。请改在电脑上使用。
