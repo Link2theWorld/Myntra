@@ -512,9 +512,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get search => 'Buscar';
 
   @override
-  String get allowBypass => 'Permitir que las apps eludan la VPN';
-
-  @override
   String get externalController => 'Controlador externo';
 
   @override
@@ -1218,7 +1215,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get disclaimerSoftwareContent =>
-      'El Software es un cliente proxy de red de código abierto. Las versiones de escritorio usan el núcleo Concord y la versión de iOS usa el núcleo mihomo. Es solo una herramienta para gestionar configuraciones, enrutar y reenviar tráfico, cortar la red en caso de emergencia, comprobar tu huella y gestionar tus propios servidores.\n\nNo ofrece servidores proxy, nodos, suscripciones ni servicios de acceso a la red, y sus desarrolladores no mantienen ninguna relación de asociación, representación ni garantía con quienes los ofrecen.\n\nLas versiones oficiales se publican gratis en GitHub. Quien cobre por el Software, lo venda en un paquete o monte un servicio comercial con él no tiene relación alguna con los desarrolladores, que no lo respaldan, apoyan ni garantizan.';
+      'El Software es un cliente proxy de red de código abierto. Las versiones de escritorio usan el núcleo Concord y las versiones de iOS y Android usan el núcleo mihomo. Es solo una herramienta para gestionar configuraciones, enrutar y reenviar tráfico, cortar la red en caso de emergencia, comprobar tu huella y gestionar tus propios servidores.\n\nNo ofrece servidores proxy, nodos, suscripciones ni servicios de acceso a la red, y sus desarrolladores no mantienen ninguna relación de asociación, representación ni garantía con quienes los ofrecen.\n\nLas versiones oficiales se publican gratis en GitHub. Quien cobre por el Software, lo venda en un paquete o monte un servicio comercial con él no tiene relación alguna con los desarrolladores, que no lo respaldan, apoyan ni garantizan.';
 
   @override
   String get disclaimerProhibitedTitle => 'Usos prohibidos';
@@ -1239,7 +1236,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get disclaimerLimitsContent =>
-      'El corte de red y la comprobación de la huella reducen la posibilidad de exponer tu IP real. No garantizan que seas anónimo, que los sitios, los servicios u otras personas no puedan reconocerte ni que no bloqueen tus cuentas.\n\nHay casos que quedan fuera de su alcance, por ejemplo:\n• Un programa con permisos de administrador puede retirar el corte de red.\n• En el modo China directo, los sitios y las aplicaciones a los que te conectas directamente ven tu IP real.\n• Si el modo estricto está desactivado, el tráfico sale directamente después de desconectar o salir.\n• La versión de iOS no tiene corte de red ni modo estricto.\n\nSi que te identifiquen pone en peligro tu seguridad, no dependas solo del Software.';
+      'El corte de red y la comprobación de la huella reducen la posibilidad de exponer tu IP real. No garantizan que seas anónimo, que los sitios, los servicios u otras personas no puedan reconocerte ni que no bloqueen tus cuentas.\n\nHay casos que quedan fuera de su alcance, por ejemplo:\n• Un programa con permisos de administrador puede retirar el corte de red.\n• En el modo China directo, los sitios y las aplicaciones a los que te conectas directamente ven tu IP real.\n• Si el modo estricto está desactivado, el tráfico sale directamente después de desconectar o salir.\n• La versión de iOS no tiene corte de red ni modo estricto. La versión de Android no tiene modo estricto, y su corte de red lo activas tú en los ajustes del sistema.\n• En un teléfono Android, las aplicaciones pueden leer el idioma, la zona horaria y los datos de la SIM, y saber que hay una VPN activa. No se recomienda usar allí aplicaciones de IA: podrían bloquear tu cuenta.\n\nSi que te identifiquen pone en peligro tu seguridad, no dependas solo del Software.';
 
   @override
   String get disclaimerSystemTitle => 'Cambios en tu equipo';
@@ -10994,4 +10991,29 @@ class AppLocalizationsEs extends AppLocalizations {
   String panelSpeedCost(String size) {
     return 'Esta prueba gastó unos $size';
   }
+
+  @override
+  String get guardTunnelDesc =>
+      'Mientras hay conexión, el tráfico va por el túnel. Sin interruptor de corte, sale directamente tras una desconexión o un fallo.';
+
+  @override
+  String get systemLockdown => 'Interruptor de corte';
+
+  @override
+  String get systemLockdownOff => 'El interruptor de corte está desactivado';
+
+  @override
+  String get systemLockdownDesc =>
+      'En los ajustes de VPN de Android, activa «VPN siempre activada» y «Bloquear conexiones sin VPN» para Myntra. Así el tráfico no saldrá directamente cuando se caiga el túnel.';
+
+  @override
+  String get openVpnSettings => 'Abrir ajustes de VPN';
+
+  @override
+  String get aiOnAndroid =>
+      'No se recomienda usar apps de IA en un teléfono Android: podrían bloquear tu cuenta';
+
+  @override
+  String get aiOnAndroidDesc =>
+      'No se recomienda usar apps de IA como Claude o ChatGPT en un teléfono Android. Podrían bloquear tu cuenta o causarte otros problemas.\n\nLas apps de Android pueden leer el idioma y la zona horaria del teléfono, el operador y el país de la SIM, y saber que hay una VPN activa. Myntra no puede cambiar ni ocultar nada de esto. Si no coincide con la IP de salida, tu cuenta puede quedar restringida o bloqueada.\n\nUsa las apps de IA en un ordenador.';
 }

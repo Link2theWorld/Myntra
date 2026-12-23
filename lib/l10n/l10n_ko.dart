@@ -488,9 +488,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get search => '검색';
 
   @override
-  String get allowBypass => '앱의 VPN 우회 허용';
-
-  @override
   String get externalController => '외부 컨트롤러';
 
   @override
@@ -1168,7 +1165,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get disclaimerSoftwareContent =>
-      '본 소프트웨어는 오픈 소스 네트워크 프록시 클라이언트입니다. 데스크톱 버전은 Concord 코어를, iOS 버전은 mihomo 코어를 사용합니다. 구성 관리, 트래픽 분류와 전달, 킬 스위치, 지문 확인, 사용자 본인의 서버 관리를 위한 도구일 뿐입니다.\n\n프록시 서버, 노드, 구독, 네트워크 접속 서비스를 제공하지 않으며, 개발자는 이를 제공하는 누구와도 제휴, 대리 또는 보증 관계가 없습니다.\n\n공식 버전은 GitHub에서 무료로 배포합니다. 본 소프트웨어를 돈을 받고 팔거나 끼워 팔거나 상용 서비스로 만드는 행위는 개발자와 무관하며, 개발자는 이를 보증하거나 지원하거나 보장하지 않습니다.';
+      '본 소프트웨어는 오픈 소스 네트워크 프록시 클라이언트입니다. 데스크톱 버전은 Concord 코어를, iOS 및 Android 버전은 mihomo 코어를 사용합니다. 구성 관리, 트래픽 분류와 전달, 킬 스위치, 지문 확인, 사용자 본인의 서버 관리를 위한 도구일 뿐입니다.\n\n프록시 서버, 노드, 구독, 네트워크 접속 서비스를 제공하지 않으며, 개발자는 이를 제공하는 누구와도 제휴, 대리 또는 보증 관계가 없습니다.\n\n공식 버전은 GitHub에서 무료로 배포합니다. 본 소프트웨어를 돈을 받고 팔거나 끼워 팔거나 상용 서비스로 만드는 행위는 개발자와 무관하며, 개발자는 이를 보증하거나 지원하거나 보장하지 않습니다.';
 
   @override
   String get disclaimerProhibitedTitle => '금지된 용도';
@@ -1189,7 +1186,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get disclaimerLimitsContent =>
-      '킬 스위치와 지문 확인은 실제 IP 주소가 노출될 가능성을 줄여 줍니다. 그러나 익명성, 사이트나 서비스 또는 다른 사람이 사용자를 알아보지 못하는 것, 계정이 정지되지 않는 것을 보장하지는 않습니다.\n\n예를 들어 다음과 같은 경우에는 보호할 수 없습니다.\n• 관리자 권한이 있는 프로그램은 킬 스위치를 해제할 수 있습니다.\n• 중국 직결 모드에서는 직접 연결되는 사이트와 앱이 실제 IP 주소를 볼 수 있습니다.\n• 엄격 모드가 꺼져 있으면 연결을 끊거나 종료한 뒤 트래픽이 직접 나갑니다.\n• iOS 버전에는 킬 스위치와 엄격 모드가 없습니다.\n\n신원이 드러나면 신변이 위험해질 수 있는 경우 본 소프트웨어에만 의존하지 마세요.';
+      '킬 스위치와 지문 확인은 실제 IP 주소가 노출될 가능성을 줄여 줍니다. 그러나 익명성, 사이트나 서비스 또는 다른 사람이 사용자를 알아보지 못하는 것, 계정이 정지되지 않는 것을 보장하지는 않습니다.\n\n예를 들어 다음과 같은 경우에는 보호할 수 없습니다.\n• 관리자 권한이 있는 프로그램은 킬 스위치를 해제할 수 있습니다.\n• 중국 직결 모드에서는 직접 연결되는 사이트와 앱이 실제 IP 주소를 볼 수 있습니다.\n• 엄격 모드가 꺼져 있으면 연결을 끊거나 종료한 뒤 트래픽이 직접 나갑니다.\n• iOS 버전에는 킬 스위치와 엄격 모드가 없습니다. Android 버전에는 엄격 모드가 없으며, 킬 스위치는 시스템 설정에서 직접 켜야 합니다.\n• Android 휴대전화의 앱은 언어, 시간대, SIM 정보를 읽을 수 있고 VPN이 켜져 있는지도 알 수 있습니다. 계정이 정지될 수 있으므로 Android 휴대전화에서 AI 앱을 사용하는 것은 권장하지 않습니다.\n\n신원이 드러나면 신변이 위험해질 수 있는 경우 본 소프트웨어에만 의존하지 마세요.';
 
   @override
   String get disclaimerSystemTitle => '컴퓨터에 적용되는 변경';
@@ -10367,4 +10364,28 @@ class AppLocalizationsKo extends AppLocalizations {
   String panelSpeedCost(String size) {
     return '이번에 약 $size 썼습니다';
   }
+
+  @override
+  String get guardTunnelDesc =>
+      '연결된 동안 트래픽은 터널을 통과합니다. 킬 스위치가 없으면 연결이 끊기거나 오류가 난 뒤 직접 나갑니다.';
+
+  @override
+  String get systemLockdown => '킬 스위치';
+
+  @override
+  String get systemLockdownOff => '킬 스위치가 꺼져 있음';
+
+  @override
+  String get systemLockdownDesc =>
+      'Android의 VPN 설정에서 Myntra의 ‘연결 유지 VPN’과 ‘VPN 없는 연결 차단’을 켜세요. 터널이 끊겨도 트래픽이 직접 나가지 않습니다.';
+
+  @override
+  String get openVpnSettings => 'VPN 설정 열기';
+
+  @override
+  String get aiOnAndroid => 'Android 휴대전화에서 AI 앱 사용은 권장하지 않습니다. 계정이 정지될 수 있습니다';
+
+  @override
+  String get aiOnAndroidDesc =>
+      'Android 휴대전화에서 Claude, ChatGPT 같은 AI 앱을 사용하는 것은 권장하지 않습니다. 계정 정지 등의 문제가 생길 수 있습니다.\n\nAndroid 앱은 휴대전화의 언어, 시간대, SIM 통신사와 국가를 읽을 수 있고 VPN이 켜져 있는 것도 알 수 있습니다. Myntra는 이를 바꾸거나 숨길 수 없습니다. 출구 IP와 맞지 않으면 계정이 제한되거나 정지될 수 있습니다.\n\nAI 앱은 컴퓨터에서 사용하세요.';
 }

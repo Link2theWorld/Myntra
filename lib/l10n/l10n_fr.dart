@@ -512,9 +512,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get search => 'Rechercher';
 
   @override
-  String get allowBypass => 'Autoriser les apps à contourner le VPN';
-
-  @override
   String get externalController => 'Contrôleur externe';
 
   @override
@@ -1219,7 +1216,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get disclaimerSoftwareContent =>
-      'Le Logiciel est un client proxy réseau open source. Les versions de bureau utilisent le cœur Concord et la version iOS utilise le cœur mihomo. Ce n’est qu’un outil pour gérer des configurations, router et transférer le trafic, couper le réseau par sécurité, vérifier votre empreinte et gérer vos propres serveurs.\n\nIl ne fournit aucun serveur proxy, nœud, abonnement ni service d’accès au réseau, et ses développeurs n’ont aucun partenariat, mandat ni lien de garantie avec ceux qui en fournissent.\n\nLes versions officielles sont publiées gratuitement sur GitHub. Quiconque fait payer le Logiciel, le vend dans une offre groupée ou en fait un service commercial agit sans aucun lien avec les développeurs, qui ne l’approuvent, ne le soutiennent ni ne le garantissent.';
+      'Le Logiciel est un client proxy réseau open source. Les versions de bureau utilisent le cœur Concord et les versions iOS et Android utilisent le cœur mihomo. Ce n’est qu’un outil pour gérer des configurations, router et transférer le trafic, couper le réseau par sécurité, vérifier votre empreinte et gérer vos propres serveurs.\n\nIl ne fournit aucun serveur proxy, nœud, abonnement ni service d’accès au réseau, et ses développeurs n’ont aucun partenariat, mandat ni lien de garantie avec ceux qui en fournissent.\n\nLes versions officielles sont publiées gratuitement sur GitHub. Quiconque fait payer le Logiciel, le vend dans une offre groupée ou en fait un service commercial agit sans aucun lien avec les développeurs, qui ne l’approuvent, ne le soutiennent ni ne le garantissent.';
 
   @override
   String get disclaimerProhibitedTitle => 'Usages interdits';
@@ -1240,7 +1237,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get disclaimerLimitsContent =>
-      'La coupure réseau et la vérification de l’empreinte réduisent le risque d’exposer votre adresse IP réelle. Elles ne garantissent ni que vous soyez anonyme, ni que les sites, les services ou d’autres personnes ne puissent pas vous reconnaître, ni que vos comptes ne soient pas bannis.\n\nCertains cas lui échappent, par exemple :\n• Un programme disposant des droits d’administrateur peut retirer la coupure réseau.\n• En mode « Chine en direct », les sites et les applications joints directement voient votre adresse IP réelle.\n• Si le mode strict est désactivé, le trafic sort directement après une déconnexion ou la fermeture du Logiciel.\n• La version iOS n’a ni coupure réseau ni mode strict.\n\nSi être identifié vous met en danger, ne comptez pas uniquement sur le Logiciel.';
+      'La coupure réseau et la vérification de l’empreinte réduisent le risque d’exposer votre adresse IP réelle. Elles ne garantissent ni que vous soyez anonyme, ni que les sites, les services ou d’autres personnes ne puissent pas vous reconnaître, ni que vos comptes ne soient pas bannis.\n\nCertains cas lui échappent, par exemple :\n• Un programme disposant des droits d’administrateur peut retirer la coupure réseau.\n• En mode « Chine en direct », les sites et les applications joints directement voient votre adresse IP réelle.\n• Si le mode strict est désactivé, le trafic sort directement après une déconnexion ou la fermeture du Logiciel.\n• La version iOS n’a ni coupure réseau ni mode strict. La version Android n’a pas de mode strict, et c’est à vous d’activer sa coupure réseau dans les réglages du système.\n• Sur un téléphone Android, les applications peuvent lire la langue, le fuseau horaire et les informations de la carte SIM, et savoir qu’un VPN est actif. Il est déconseillé d’y utiliser des applications d’IA : votre compte pourrait être banni.\n\nSi être identifié vous met en danger, ne comptez pas uniquement sur le Logiciel.';
 
   @override
   String get disclaimerSystemTitle => 'Modifications apportées à l’ordinateur';
@@ -11001,4 +10998,29 @@ class AppLocalizationsFr extends AppLocalizations {
   String panelSpeedCost(String size) {
     return 'Ce test a consommé environ $size';
   }
+
+  @override
+  String get guardTunnelDesc =>
+      'Pendant la connexion, le trafic passe par le tunnel. Sans coupe-circuit, il sort directement après une déconnexion ou une erreur.';
+
+  @override
+  String get systemLockdown => 'Coupe-circuit';
+
+  @override
+  String get systemLockdownOff => 'Coupe-circuit désactivé';
+
+  @override
+  String get systemLockdownDesc =>
+      'Dans les réglages VPN d’Android, activez « VPN permanent » et « Bloquer les connexions sans VPN » pour Myntra. Le trafic ne sortira alors plus directement quand le tunnel est coupé.';
+
+  @override
+  String get openVpnSettings => 'Ouvrir les réglages VPN';
+
+  @override
+  String get aiOnAndroid =>
+      'Applis d’IA déconseillées sur un téléphone Android : votre compte risque d’être banni';
+
+  @override
+  String get aiOnAndroidDesc =>
+      'Il est déconseillé d’utiliser des applis d’IA comme Claude ou ChatGPT sur un téléphone Android. Votre compte pourrait être banni, entre autres problèmes.\n\nLes applis Android peuvent lire la langue et le fuseau horaire du téléphone, l’opérateur et le pays de la carte SIM, et voir qu’un VPN est actif. Myntra ne peut ni modifier ni masquer ces informations. Si elles ne correspondent pas à l’IP de sortie, votre compte peut être restreint ou banni.\n\nUtilisez plutôt les applis d’IA sur un ordinateur.';
 }

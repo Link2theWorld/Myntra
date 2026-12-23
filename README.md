@@ -1,24 +1,27 @@
 <div align="center">
 
-<img src="assets/images/icon.png" alt="Myntra — Leak-Proof NaiveProxy Client for Windows, macOS, Linux and iOS" width="88">
+<img src="assets/images/icon.png" alt="Myntra — Leak-Proof NaiveProxy Client for Windows, macOS, Linux, iOS and Android" width="88">
 
 # Myntra — Leak-Proof NaiveProxy Client
 
 ***Every packet through the veil, or none at all.***
 
-**A leak-proof NaiveProxy client for Windows, macOS, Linux (deb- and rpm-based) and iOS (build it yourself); see [Supported systems](#supported-systems).** While connected, forced TUN strict routing and an OS-level WFP/pf/nftables firewall kill switch ensure every connection leaves through the tunnel or not at all—so neither a misbehaving app nor an AI agent can expose your real IP. [Limitations](#limitations) lists what it does not cover.
+**A leak-proof NaiveProxy client for Windows, macOS, Linux (deb- and rpm-based), Android and iOS (build it yourself); see [Supported systems](#supported-systems).** While connected, forced TUN strict routing and an OS-level WFP/pf/nftables firewall kill switch ensure every connection leaves through the tunnel or not at all—so neither a misbehaving app nor an AI agent can expose your real IP. [Limitations](#limitations) lists what it does not cover.
 
 **Use in mainland China and any fraud or abuse are prohibited.** See [Prohibited use](#prohibited-use).
 
+**Using AI apps on an Android phone is not recommended: your account may be banned.** See why in the
+[Android notes](android/README.md).
+
 [![Latest Release](https://img.shields.io/github/v/release/Link2theWorld/Myntra?style=flat-square&color=7C6AF6)](https://github.com/Link2theWorld/Myntra/releases/latest)
 [![License](https://img.shields.io/github/license/Link2theWorld/Myntra?style=flat-square)](LICENSE)
-[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20iOS-555?style=flat-square)](#supported-systems)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20iOS%20%7C%20Android-555?style=flat-square)](#supported-systems)
 [![Core](https://img.shields.io/badge/core-Concord-555?style=flat-square)](https://github.com/concord-net/concord)
 [![GitHub Stars](https://img.shields.io/github/stars/Link2theWorld/Myntra?style=flat-square&color=E55A8E)](https://github.com/Link2theWorld/Myntra/stargazers)
 
 **English** · [简体中文](README_zh_CN.md)
 
-[Why Myntra](#why-myntra) · [Quick start](#quick-start) · [Features](#features) · [Leak Protection](#how-the-leak-protection-works) · [Compare](#how-myntra-compares) · [FAQ](#faq) · [Download](#download) · [Mintyx Server](https://github.com/Link2theWorld/mintyx)
+[Why Myntra](#why-myntra) · [Quick start](#quick-start) · [Features](#features) · [Leak Protection](#how-the-leak-protection-works) · [Compare](#how-myntra-compares) · [FAQ](#faq) · [Knowledge Base](docs/README.md) · [llms.txt](llms.txt) · [Download](#download) · [Mintyx Server](https://github.com/Link2theWorld/mintyx)
 
 </div>
 
@@ -286,8 +289,10 @@ does not limit any right GPL-3.0 grants you.
 | Linux (deb-based) | Debian 13, Ubuntu 26.04, x86_64 | `.deb` with its own apt repository | Stays on 3.5.0 |
 | Linux (rpm-based) | Fedora, x86_64 | `.rpm` with its own dnf repository | Stays on 3.5.0 |
 | iOS | iOS 15 and later, iPhone and iPad | No download: build and sign it on a Mac with your own Apple developer account, as [ios/README.md](ios/README.md) explains | Rebuild from source yourself |
+| Android | Android 7.0 and later | `.apk` (arm64) from the [Android releases](https://github.com/Link2theWorld/Myntra/releases?q=android); see [android/README.md](android/README.md). **AI apps are not recommended on Android phones: your account may be banned** | Updated, with version numbers of its own |
 
-iOS gives apps no firewall, so the iOS app has no kill switch and no strict mode; see [Limitations](#limitations).
+iOS and Android let no app set up a firewall of its own, so the phone apps have no strict mode. There is no kill switch
+on iOS, and on Android you turn it on in the system settings; see [Limitations](#limitations).
 
 ### Get a release
 
@@ -360,6 +365,11 @@ carries a `SHA256SUMS` file and its signature.
 - **iOS:** there is no download, because the App Store lists VPN apps only from organizations. To use Myntra on an
   iPhone or iPad, build and sign it yourself with a Mac and a paid Apple developer account, as
   [ios/README.md](ios/README.md) explains. The iOS app has no kill switch; see [Limitations](#limitations).
+- **Android:** download the `.apk` from the [Android releases](https://github.com/Link2theWorld/Myntra/releases?q=android),
+  open it on the phone, then turn on the kill switch in the system settings, as
+  [android/README.md](android/README.md) explains. Using AI apps such as Claude or ChatGPT on an Android phone is not
+  recommended, because it may get your account banned or cause other problems: Android apps can read the phone's
+  language, time zone and SIM details and can tell that a VPN is on, and Myntra can't change or hide any of that.
 
 ## Build from source
 
@@ -378,7 +388,8 @@ Packages land in `dist/`. The Go core, the NaiveProxy library and the Rust helpe
 build. The Windows installer needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6; macOS needs Xcode and Node.js.
 
 There is no iOS download: the App Store lists VPN apps only from organizations. [ios/README.md](ios/README.md) explains
-how to build the iOS app and sign it with your own Apple developer account.
+how to build the iOS app and sign it with your own Apple developer account. [android/README.md](android/README.md) covers
+building the Android app.
 
 ## Limitations
 
@@ -401,6 +412,11 @@ how to build the iOS app and sign it with your own Apple developer account.
   install location makes the check hold against a program running as you.
 - iOS gives apps no firewall, so the iOS app has no kill switch and no strict mode: traffic goes through the tunnel
   while connected and straight out while disconnected. [The iOS notes](ios/README.md#how-ios-differs) list the other
+  differences.
+- On Android the kill switch comes from the system, and you turn it on in Android's VPN settings. While it is off,
+  traffic goes out directly after a disconnect or a failure. There is no strict mode either. Android apps can read the
+  phone's SIM, time zone and more, and can tell that a VPN is on, so using AI apps on an Android phone is not
+  recommended: your account may be banned. [The Android notes](android/README.md#how-android-differs) list the other
   differences.
 - In China direct mode, mainland-China destinations see your real IP by design. Use Global mode when that matters.
 - Without strict mode, disconnecting, quitting, or starting Myntra without auto-connect lets traffic out directly until
@@ -461,7 +477,8 @@ how to build the iOS app and sign it with your own Apple developer account.
 
 Thanks to the [FlClash](https://github.com/chen08209/FlClash) contributors for the original GPL-3.0 code, to
 [Concord](https://github.com/concord-net/concord) for the desktop proxy core, and to
-[mihomo](https://github.com/MetaCubeX/mihomo) for the core of the iOS app and earlier desktop versions.
+[mihomo](https://github.com/MetaCubeX/mihomo) for the core of the iOS and Android apps and earlier desktop
+versions.
 NaiveProxy support comes from [NaiveProxy](https://github.com/klzgrad/naiveproxy) and
 [cronet-go](https://github.com/SagerNet/cronet-go).
 
