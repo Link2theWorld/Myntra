@@ -1723,6 +1723,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mixedPort => '혼합 포트';
 
   @override
+  String get localPort => '로컬 프록시 포트';
+
+  @override
+  String get localPortDesc => '기본적으로 닫혀 있습니다. 다른 앱에 프록시 주소를 직접 입력할 때만 켜세요.';
+
+  @override
+  String get localPortSystemProxy => '시스템 프록시가 사용 중입니다';
+
+  @override
+  String get localPortClosed => '로컬 프록시 포트가 닫혀 있습니다. ‘일반’ 설정에서 열 수 있습니다.';
+
+  @override
   String get socksPort => 'SOCKS 포트';
 
   @override

@@ -647,6 +647,11 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
 - `lockConcordNetwork` is `lockdownRaw` for Concord: it overrides the profile's TUN and DNS, turns IPv6 off and drops
   the keys that open another way in or out.
 - Without a ready Helper the edition stays a local proxy and Home does not claim protection.
+- A guarded run leaves the mixed port closed (`localPortClosedProvider`), so no program finds a proxy here. The local
+  port switch or the system proxy opens it, live. Without the TUN it is the only way in, so
+  `SetupAction._effectivePatchConfig` keeps it open then. Whether a run is up is `ConcordService.running`, never the
+  port. The app's own requests take an open port, else the ordinary way while the block reads `protected`
+  (`ConcordService.tunnelsTraffic`), and otherwise fail in `FlClashHttpOverrides` rather than go out directly.
 - The macOS Helper answers only the app it was installed from, by the program the kernel names for the caller, as the
   standard edition's Core does; the Windows Helper checks the caller's image the same way. Known gap: a program of that
   account that can rewrite the app or load code into it still gets in. Closing that takes a Developer ID signature the
@@ -2034,8 +2039,9 @@ managed by `lib/providers/panel.dart`). Each server uses one of two transports (
   loopback, supporting bracketed IPv6), and speaks HTTP/1.1 with `Authorization: Bearer <token>` directly over the
   channel via a Dio `HttpClientAdapter` without binding a local listening port. One SSH connection is reused per server
   with coalesced connect, a 60-second idle disconnect, and a single reconnect on stale failure. Outbound SSH sockets
-  consult `request.proxyFor`: when the tunnel is active they dial through mihomo's mixed port via HTTP `CONNECT` (with
-  Basic proxy auth when configured), and otherwise use the system route — there is no direct bypass. "Open in browser"
+  consult `request.proxyFor`: when the tunnel is active they dial through the mixed port via HTTP `CONNECT` (with
+  Basic proxy auth when configured) or, where Concord keeps that closed, through its TUN, and otherwise use the system
+  route — there is no direct bypass. "Open in browser"
   for an SSH server starts a temporary `127.0.0.1`-only TCP forward closed on idle, server close, and application exit
   (`closeAllPanelBrowserForwards` in `SystemAction.cleanupExitResources`). Visitor subscription import reads
   `GET /api/settings` (`subscriptionBaseUrl`): if it gives a public base URL it imports a normal URL profile; otherwise

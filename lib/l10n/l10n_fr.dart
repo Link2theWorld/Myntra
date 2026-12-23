@@ -1781,6 +1781,20 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mixedPort => 'Port mixte';
 
   @override
+  String get localPort => 'Port proxy local';
+
+  @override
+  String get localPortDesc =>
+      'Fermé par défaut. Seules les apps où vous saisissez une adresse de proxy en ont besoin.';
+
+  @override
+  String get localPortSystemProxy => 'Utilisé par le proxy système';
+
+  @override
+  String get localPortClosed =>
+      'Le port proxy local est fermé. Vous pouvez l’ouvrir dans les réglages « Général ».';
+
+  @override
   String get socksPort => 'Port SOCKS';
 
   @override
