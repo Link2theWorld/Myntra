@@ -2,6 +2,7 @@ import 'package:fl_clash/common/browser_fingerprint.dart';
 import 'package:fl_clash/common/exposure_probe.dart';
 import 'package:fl_clash/common/fingerprint_marks.dart';
 import 'package:fl_clash/common/fingerprint_report.dart';
+import 'package:fl_clash/common/root_certificates.dart';
 import 'package:fl_clash/common/system_identity.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -494,6 +495,46 @@ void main() {
         FingerprintCheck.inputMethod,
       );
       expect(typing?.verdict, CheckVerdict.notice);
+    });
+
+    test('an added root certificate is judged by what it lets happen', () {
+      const wifi = (id: '1', name: 'Wi-Fi', isForWeb: false, isShared: false);
+      const blocker = (
+        id: '2',
+        name: 'Ad blocker',
+        isForWeb: true,
+        isShared: true,
+      );
+      const channel = (
+        id: '3',
+        name: 'Scholar Root CA v1',
+        isForWeb: true,
+        isShared: true,
+      );
+      FingerprintItem? roots(
+        List<RootCertificate> roots, {
+        List<Browser> browsers = const [],
+      }) => item(
+        of(SystemIdentity(rootCertificates: roots, browsers: browsers)),
+        FingerprintCheck.rootCertificates,
+      );
+
+      expect(roots([])?.verdict, CheckVerdict.good);
+      expect(roots([])?.value, isNull);
+      expect(roots([wifi])?.verdict, CheckVerdict.notice);
+      expect(roots([wifi])?.marks, {FingerprintMark.visited});
+      expect(roots([wifi, blocker])?.verdict, CheckVerdict.notice);
+      expect(roots([wifi, blocker])?.marks, {
+        FingerprintMark.visited,
+        FingerprintMark.vouching,
+      });
+      expect(roots([channel])?.verdict, CheckVerdict.risk);
+      expect(roots([channel])?.marks, {FingerprintMark.intercepting});
+
+      final browsing = roots([], browsers: [(id: 'a', name: 'Open浏览器')]);
+      expect(browsing?.verdict, CheckVerdict.risk);
+      expect(browsing?.marks, {FingerprintMark.intercepted});
+      expect(browsing?.value, 'Open浏览器');
     });
 
     test('shows only what the system tells', () {

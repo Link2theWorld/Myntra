@@ -15472,6 +15472,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Using AI apps such as Claude or ChatGPT on an Android phone is not recommended. It may get your account banned or cause other problems.\n\nAndroid apps can read the phone’s language, time zone, and SIM carrier and country, and can tell that a VPN is on. Myntra can’t change or hide any of this. When it doesn’t match the exit IP, your account may be restricted or banned.\n\nUse AI apps on a computer instead.'**
   String get aiOnAndroidDesc;
+
+  /// No description provided for @fingerprintRoots.
+  ///
+  /// In en, this message translates to:
+  /// **'Root certificates'**
+  String get fingerprintRoots;
+
+  /// No description provided for @fingerprintRootsAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} added'**
+  String fingerprintRootsAdded(Object count);
+
+  /// No description provided for @fingerprintRootChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Academic channel'**
+  String get fingerprintRootChannel;
+
+  /// No description provided for @fingerprintRootsForWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted for websites'**
+  String get fingerprintRootsForWeb;
+
+  /// No description provided for @fingerprintRootsForOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Wi-Fi sign-in and other uses only'**
+  String get fingerprintRootsForOther;
+
+  /// No description provided for @fingerprintRootChannelTip.
+  ///
+  /// In en, this message translates to:
+  /// **'High risk: this computer trusts the root certificate of China’s academic access channel (scholar.edu.cn). Whatever goes through that channel can be decrypted there, pages and passwords included. Remove it, and don’t sign in to accounts in the channel’s own browser.'**
+  String get fingerprintRootChannelTip;
+
+  /// No description provided for @fingerprintRootBrowserTip.
+  ///
+  /// In en, this message translates to:
+  /// **'High risk: a browser of China’s academic access channel (scholar.edu.cn) is installed, and it trusts the channel’s certificate by itself. What you open in it can be decrypted, passwords included. Don’t sign in to accounts there.'**
+  String get fingerprintRootBrowserTip;
+
+  /// No description provided for @fingerprintRootWebTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The system did not come with it. Whoever holds its key can pass for any website and read what you do there. Ad blockers, debugging tools and workplaces add such certificates; remove one you don’t recognize.'**
+  String get fingerprintRootWebTip;
+
+  /// No description provided for @fingerprintRootOtherTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually left behind by joining a workplace or school Wi-Fi. Every program installed here can read its name and guess where you have been.'**
+  String get fingerprintRootOtherTip;
+
+  /// No description provided for @fingerprintRootRemoval.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove it from this computer? A network or program that needs it will ask you to trust it again, or stop working.'**
+  String get fingerprintRootRemoval;
+
+  /// No description provided for @fingerprintRootAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Your pages could be read'**
+  String get fingerprintRootAlert;
 }
 
 class _AppLocalizationsDelegate

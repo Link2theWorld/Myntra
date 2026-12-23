@@ -1,5 +1,6 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/fingerprint_report.dart';
+import 'package:fl_clash/common/root_certificates.dart';
 import 'package:fl_clash/common/system_identity.dart';
 import 'package:fl_clash/features/form/selection_sheet.dart';
 import 'package:fl_clash/ui/ui.dart';
@@ -88,6 +89,40 @@ Future<Browser?> pickBrowser(BuildContext context, SystemIdentity identity) =>
       others: identity.browsers,
       labelOf: (browser) => browser.name,
     );
+
+/// The one to look at, the ones that open pages first.
+Future<RootCertificate?> pickRootCertificate(
+  BuildContext context,
+  List<RootCertificate> roots,
+) {
+  final l = context.appLocalizations;
+  return showNestedSheet<RootCertificate>(
+    context,
+    builder: (context) => SelectionSheet<RootCertificate>(
+      title: l.fingerprintRoots,
+      sections: [
+        SelectionSection(
+          label: l.fingerprintRootChannel,
+          items: roots.where(isAcademicChannelRoot).toList(),
+        ),
+        SelectionSection(
+          label: l.fingerprintRootsForWeb,
+          items: [
+            for (final root in roots)
+              if (root.isForWeb && !isAcademicChannelRoot(root)) root,
+          ],
+        ),
+        SelectionSection(
+          label: l.fingerprintRootsForOther,
+          items: roots.where((root) => !root.isForWeb).toList(),
+        ),
+      ],
+      labelBuilder: (root) => root.name,
+      selectedOf: (_) => null,
+      onSelected: (root) => Navigator.of(context).pop(root),
+    ),
+  );
+}
 
 /// Nodes carry no country but the one in their name, so the ones that say so
 /// come first and the choice stays with the person.

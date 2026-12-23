@@ -2565,5 +2565,16 @@
   "systemLockdownDesc": "En los ajustes de VPN de Android, activa «VPN siempre activada» y «Bloquear conexiones sin VPN» para Myntra. Así el tráfico no saldrá directamente cuando se caiga el túnel.",
   "openVpnSettings": "Abrir ajustes de VPN",
   "aiOnAndroid": "No se recomienda usar apps de IA en un teléfono Android: podrían bloquear tu cuenta",
-  "aiOnAndroidDesc": "No se recomienda usar apps de IA como Claude o ChatGPT en un teléfono Android. Podrían bloquear tu cuenta o causarte otros problemas.\n\nLas apps de Android pueden leer el idioma y la zona horaria del teléfono, el operador y el país de la SIM, y saber que hay una VPN activa. Myntra no puede cambiar ni ocultar nada de esto. Si no coincide con la IP de salida, tu cuenta puede quedar restringida o bloqueada.\n\nUsa las apps de IA en un ordenador."
+  "aiOnAndroidDesc": "No se recomienda usar apps de IA como Claude o ChatGPT en un teléfono Android. Podrían bloquear tu cuenta o causarte otros problemas.\n\nLas apps de Android pueden leer el idioma y la zona horaria del teléfono, el operador y el país de la SIM, y saber que hay una VPN activa. Myntra no puede cambiar ni ocultar nada de esto. Si no coincide con la IP de salida, tu cuenta puede quedar restringida o bloqueada.\n\nUsa las apps de IA en un ordenador.",
+  "fingerprintRoots": "Certificados raíz",
+  "fingerprintRootsAdded": "{count} añadidos",
+  "fingerprintRootChannel": "Canal académico",
+  "fingerprintRootsForWeb": "Válidos para sitios web",
+  "fingerprintRootsForOther": "Solo para acceso a Wi-Fi y otros usos",
+  "fingerprintRootChannelTip": "Riesgo alto: este ordenador confía en el certificado raíz del canal de acceso académico de China (scholar.edu.cn). Todo lo que pasa por ese canal se puede descifrar allí, incluidas las páginas y las contraseñas. Elimínalo y no inicies sesión en tus cuentas con el navegador de ese canal.",
+  "fingerprintRootBrowserTip": "Riesgo alto: hay instalado un navegador del canal de acceso académico de China (scholar.edu.cn), que confía por sí mismo en el certificado del canal. Lo que abras en él se puede descifrar, incluidas las contraseñas. No inicies sesión en tus cuentas ahí.",
+  "fingerprintRootWebTip": "No venía con el sistema. Quien tenga su clave puede hacerse pasar por cualquier sitio y leer lo que haces en él. Los bloqueadores de anuncios, las herramientas de depuración y las empresas añaden certificados así; elimina los que no reconozcas.",
+  "fingerprintRootOtherTip": "Suele quedar al conectarse al Wi-Fi de una empresa o un centro de estudios. Todos los programas instalados aquí pueden leer su nombre y adivinar dónde has estado.",
+  "fingerprintRootRemoval": "¿Eliminarlo de este ordenador? La red o el programa que lo necesite volverá a pedirte que confíes en él, o dejará de funcionar.",
+  "fingerprintRootAlert": "Podrían leer tus páginas"
 }

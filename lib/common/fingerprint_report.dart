@@ -3,6 +3,7 @@ import 'package:fl_clash/common/exposure_probe.dart';
 import 'package:fl_clash/common/fingerprint_marks.dart';
 import 'package:fl_clash/common/icu.dart';
 import 'package:fl_clash/common/privacy_settings.dart';
+import 'package:fl_clash/common/root_certificates.dart';
 import 'package:fl_clash/common/system_identity.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -42,6 +43,7 @@ enum FingerprintCheck {
   computerName(FingerprintGroup.privacy),
   inputMethod(FingerprintGroup.privacy),
   adTracking(FingerprintGroup.privacy),
+  rootCertificates(FingerprintGroup.privacy),
   browserAddress(FingerprintGroup.browser),
   webRtc(FingerprintGroup.browser),
   browserResolver(FingerprintGroup.browser),
@@ -302,12 +304,20 @@ class FingerprintReport {
     bool altered = false,
     bool named = false,
     bool online = false,
+    bool intercepting = false,
+    bool intercepted = false,
+    bool vouching = false,
+    bool visited = false,
   }) => {
     if (china) FingerprintMark.china,
     if (outdated) FingerprintMark.outdated,
     if (altered) FingerprintMark.altered,
     if (named) FingerprintMark.named,
     if (online) FingerprintMark.online,
+    if (intercepting) FingerprintMark.intercepting,
+    if (intercepted) FingerprintMark.intercepted,
+    if (vouching) FingerprintMark.vouching,
+    if (visited) FingerprintMark.visited,
   };
 
   final List<FingerprintItem> items;
@@ -523,7 +533,35 @@ class FingerprintReport {
         ),
       if (identity.hasPersonalizedAds case final isOn?)
         toggle(FingerprintCheck.adTracking, isOn),
+      if (identity.rootCertificates case final roots?)
+        _rootsItem(roots, [
+          for (final browser in identity.browsers)
+            if (isAcademicChannelBrowser(browser.name)) browser.name,
+        ]),
     ];
+  }
+
+  static FingerprintItem _rootsItem(
+    List<RootCertificate> roots,
+    List<String> channelBrowsers,
+  ) {
+    final isOpen = roots.any(isAcademicChannelRoot);
+    final names = [...channelBrowsers, for (final root in roots) root.name];
+    return FingerprintItem(
+      check: FingerprintCheck.rootCertificates,
+      fit: isOpen || channelBrowsers.isNotEmpty
+          ? CheckVerdict.risk
+          : CheckVerdict.good,
+      value: names.isEmpty ? null : names.join('\n'),
+      marks: _marks(
+        intercepting: isOpen,
+        intercepted: channelBrowsers.isNotEmpty,
+        vouching: roots.any(
+          (root) => root.isForWeb && !isAcademicChannelRoot(root),
+        ),
+        visited: roots.any((root) => !root.isForWeb),
+      ),
+    );
   }
 
   static final _virtualGpu = RegExp(

@@ -8765,4 +8765,44 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get aiOnAndroidDesc =>
       'Android 휴대전화에서 Claude, ChatGPT 같은 AI 앱을 사용하는 것은 권장하지 않습니다. 계정 정지 등의 문제가 생길 수 있습니다.\n\nAndroid 앱은 휴대전화의 언어, 시간대, SIM 통신사와 국가를 읽을 수 있고 VPN이 켜져 있는 것도 알 수 있습니다. Myntra는 이를 바꾸거나 숨길 수 없습니다. 출구 IP와 맞지 않으면 계정이 제한되거나 정지될 수 있습니다.\n\nAI 앱은 컴퓨터에서 사용하세요.';
+
+  @override
+  String get fingerprintRoots => '루트 인증서';
+
+  @override
+  String fingerprintRootsAdded(Object count) {
+    return '$count개 추가됨';
+  }
+
+  @override
+  String get fingerprintRootChannel => '학술 채널';
+
+  @override
+  String get fingerprintRootsForWeb => '웹사이트에 사용 가능';
+
+  @override
+  String get fingerprintRootsForOther => 'Wi-Fi 로그인 등에만 사용';
+
+  @override
+  String get fingerprintRootChannelTip =>
+      '고위험: 이 컴퓨터가 중국 학술 접속 채널(scholar.edu.cn)의 루트 인증서를 신뢰합니다. 이 채널을 거치는 통신은 페이지 내용과 비밀번호까지 상대방이 복호화할 수 있습니다. 삭제하고, 채널 전용 브라우저에서 계정에 로그인하지 마세요.';
+
+  @override
+  String get fingerprintRootBrowserTip =>
+      '고위험: 중국 학술 접속 채널(scholar.edu.cn)의 전용 브라우저가 설치되어 있으며, 채널의 인증서를 처음부터 신뢰합니다. 여기서 연 페이지는 비밀번호까지 복호화될 수 있으니 계정에 로그인하지 마세요.';
+
+  @override
+  String get fingerprintRootWebTip =>
+      '시스템에 기본으로 들어 있던 인증서가 아닙니다. 이 인증서의 키를 가진 사람은 어떤 사이트로든 위장해 거기서 하는 일을 볼 수 있습니다. 광고 차단기, 디버깅 도구, 직장에서 추가하기도 합니다. 모르는 것이면 삭제하세요.';
+
+  @override
+  String get fingerprintRootOtherTip =>
+      '대부분 직장이나 학교 Wi-Fi에 연결할 때 남은 것입니다. 이 컴퓨터에 설치된 모든 프로그램이 이름을 읽고 어디에 다녀왔는지 짐작할 수 있습니다.';
+
+  @override
+  String get fingerprintRootRemoval =>
+      '이 컴퓨터에서 삭제할까요? 필요한 네트워크나 프로그램은 다시 신뢰를 요청하거나 작동하지 않습니다.';
+
+  @override
+  String get fingerprintRootAlert => '페이지 내용이 노출될 수 있습니다';
 }

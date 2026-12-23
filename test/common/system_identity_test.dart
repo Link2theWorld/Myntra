@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fl_clash/common/root_certificates.dart';
 import 'package:fl_clash/common/system_identity.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -131,6 +132,48 @@ void main() {
       expect(bare.computerName, isNull);
       expect(bare.inputMethods, isNull);
       expect(bare.hasPersonalizedAds, isNull);
+    });
+
+    test('a root certificate goes once the person agrees', () async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final asked = <Object?>[];
+      var agrees = true;
+      messenger.setMockMethodCallHandler(MacOSIdentityHost.rootsChannel, (
+        call,
+      ) async {
+        if (call.method == 'read') {
+          return [
+            {'id': 'A', 'name': 'Wi-Fi', 'web': false, 'shared': false},
+            {'id': 'B', 'name': 'Proxy', 'web': true, 'shared': true},
+          ];
+        }
+        asked.add(call.arguments);
+        return agrees;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(
+          MacOSIdentityHost.rootsChannel,
+          null,
+        ),
+      );
+      final host = MacOSIdentityHost(run: run);
+
+      final roots = await host.rootCertificates();
+      expect(roots, [
+        (id: 'A', name: 'Wi-Fi', isForWeb: false, isShared: false),
+        (id: 'B', name: 'Proxy', isForWeb: true, isShared: true),
+      ]);
+      expect((await host.read()).rootCertificates, roots);
+      expect(await host.removeRootCertificate(roots!.last), SystemChange.done);
+      expect(asked, [
+        {'id': 'B', 'shared': true},
+      ]);
+      agrees = false;
+      expect(
+        await host.removeRootCertificate(roots.last),
+        SystemChange.declined,
+      );
     });
 
     test('a computer name is reported only once the system holds it', () async {
@@ -462,6 +505,61 @@ void main() {
       await expectLater(rename('PC-1'), throwsA(isA<ProcessException>()));
       await expectLater(rename("a'; b"), throwsArgumentError);
       expect(arguments, hasLength(3));
+    });
+
+    test('a root certificate counts as gone only once it is', () async {
+      final id = 'A1' * 20;
+      RootCertificate root({required bool isShared}) =>
+          (id: id, name: 'Proxy', isForWeb: true, isShared: isShared);
+      var left = '[]';
+      int? code = 0;
+      final lines = <String>[];
+      final host = WindowsIdentityHost(
+        run: (_, _) async => _ok('{"roots":$left}'),
+        runTool: (executable, arguments) async {
+          lines.add([executable, ...arguments].join(' '));
+          return ProcessResult(1, code!, '', '');
+        },
+        runAsAdministrator: (program, line) async {
+          lines.add('$program $line');
+          return code;
+        },
+      );
+      Future<SystemChange> remove({required bool isShared}) =>
+          host.removeRootCertificate(root(isShared: isShared));
+
+      expect(await remove(isShared: false), SystemChange.done);
+      expect(await remove(isShared: true), SystemChange.done);
+      expect(lines, [
+        'certutil -user -delstore Root $id',
+        'certutil.exe -delstore Root $id',
+      ]);
+
+      left = '[{"id":"$id","name":"Proxy","web":true,"shared":true}]';
+      expect(await host.rootCertificates(), [root(isShared: true)]);
+      await expectLater(
+        remove(isShared: true),
+        throwsA(isA<ProcessException>()),
+      );
+      left = 'null';
+      await expectLater(
+        remove(isShared: true),
+        throwsA(isA<ProcessException>()),
+      );
+
+      code = null;
+      expect(await remove(isShared: true), SystemChange.declined);
+      code = -2147023673;
+      expect(await remove(isShared: false), SystemChange.declined);
+      await expectLater(
+        host.removeRootCertificate((
+          id: 'x & y',
+          name: '',
+          isForWeb: true,
+          isShared: true,
+        )),
+        throwsArgumentError,
+      );
     });
 
     test('the list of apps takes no password', () async {

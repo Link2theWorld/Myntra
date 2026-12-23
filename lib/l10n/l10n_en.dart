@@ -9174,4 +9174,44 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aiOnAndroidDesc =>
       'Using AI apps such as Claude or ChatGPT on an Android phone is not recommended. It may get your account banned or cause other problems.\n\nAndroid apps can read the phone’s language, time zone, and SIM carrier and country, and can tell that a VPN is on. Myntra can’t change or hide any of this. When it doesn’t match the exit IP, your account may be restricted or banned.\n\nUse AI apps on a computer instead.';
+
+  @override
+  String get fingerprintRoots => 'Root certificates';
+
+  @override
+  String fingerprintRootsAdded(Object count) {
+    return '$count added';
+  }
+
+  @override
+  String get fingerprintRootChannel => 'Academic channel';
+
+  @override
+  String get fingerprintRootsForWeb => 'Trusted for websites';
+
+  @override
+  String get fingerprintRootsForOther => 'Wi-Fi sign-in and other uses only';
+
+  @override
+  String get fingerprintRootChannelTip =>
+      'High risk: this computer trusts the root certificate of China’s academic access channel (scholar.edu.cn). Whatever goes through that channel can be decrypted there, pages and passwords included. Remove it, and don’t sign in to accounts in the channel’s own browser.';
+
+  @override
+  String get fingerprintRootBrowserTip =>
+      'High risk: a browser of China’s academic access channel (scholar.edu.cn) is installed, and it trusts the channel’s certificate by itself. What you open in it can be decrypted, passwords included. Don’t sign in to accounts there.';
+
+  @override
+  String get fingerprintRootWebTip =>
+      'The system did not come with it. Whoever holds its key can pass for any website and read what you do there. Ad blockers, debugging tools and workplaces add such certificates; remove one you don’t recognize.';
+
+  @override
+  String get fingerprintRootOtherTip =>
+      'Usually left behind by joining a workplace or school Wi-Fi. Every program installed here can read its name and guess where you have been.';
+
+  @override
+  String get fingerprintRootRemoval =>
+      'Remove it from this computer? A network or program that needs it will ask you to trust it again, or stop working.';
+
+  @override
+  String get fingerprintRootAlert => 'Your pages could be read';
 }
