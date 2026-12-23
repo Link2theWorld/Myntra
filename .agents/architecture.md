@@ -904,11 +904,12 @@ country of the outbound IP. `lib/providers/fingerprint.dart` gathers four source
 
 - `RootCertificate` (`lib/common/root_certificates.dart`) is one a person or a program added, never one the system came
   with. macOS reads the user and the administrator trust settings (`RootCertificateChannel.swift`); Windows leaves out
-  what Microsoft's own list, kept in the registry, names. `isForWeb` is whether it can vouch for a site: a Wi-Fi server
-  certificate is trusted for EAP alone, and only gives away where the computer has been. The root of China's academic
-  channel (`isAcademicChannelRoot`) is a risk, and so is the channel's own browser, which trusts it without the system.
-  Removal goes through the system's own prompt. `AppStateManager` looks for that root each time the tunnel starts and
-  warns once a run; it never holds up the start, and a failed read is only logged.
+  what Microsoft's own list, kept in the registry, names, and without that list reports the academic channel's alone.
+  `isForWeb` is whether it can vouch for a site: a Wi-Fi server certificate is trusted for EAP alone, and only gives
+  away where the computer has been. The root of China's academic channel (`isAcademicChannelRoot`) is a risk, and so is
+  the channel's own browser, which trusts it without the system. Removal goes through the system's own prompt.
+  `AppStateManager` looks for that root each time the tunnel starts and warns once a run; it never holds up the start,
+  and a failed read is only logged.
 
 The page never alters what a browser reports: it detects, and changes only settings of the system.
 

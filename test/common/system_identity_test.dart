@@ -507,6 +507,30 @@ void main() {
       expect(arguments, hasLength(3));
     });
 
+    test('without the list of Microsoft only one root stands out', () async {
+      const own = '{"id":"1","name":"Microsoft Root","web":true,"shared":true}';
+      const channel =
+          '{"id":"2","name":"Scholar Root CA v1","web":true,"shared":true}';
+      Future<Iterable<String>?> names(
+        String roots, {
+        required bool hasList,
+      }) async {
+        final host = WindowsIdentityHost(
+          run: (_, _) async => _ok('{"roots":[$roots],"hasRootList":$hasList}'),
+          readBrowserId: () => null,
+        );
+        final found = await host.rootCertificates();
+        expect((await host.read()).rootCertificates, found);
+        return found?.map((root) => root.name);
+      }
+
+      expect(await names(own, hasList: true), ['Microsoft Root']);
+      expect(await names(own, hasList: false), isNull);
+      expect(await names('$own,$channel', hasList: false), [
+        'Scholar Root CA v1',
+      ]);
+    });
+
     test('a root certificate counts as gone only once it is', () async {
       final id = 'A1' * 20;
       RootCertificate root({required bool isShared}) =>

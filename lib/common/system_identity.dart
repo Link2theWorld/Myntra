@@ -527,12 +527,16 @@ class WindowsIdentityHost implements SystemIdentityHost {
 
   /// Microsoft's own list, by which Windows fetches the roots of its program as
   /// they are met, tells those from the ones somebody added. Expired ones, the
-  /// early roots of Windows among them, vouch for nothing.
+  /// early roots of Windows among them, vouch for nothing. The list leaves out
+  /// four that Microsoft develops and tests Windows with.
   static const _listRoots = r'''
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $listed = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\SystemCertificates\AuthRoot\AutoUpdate' -ErrorAction SilentlyContinue).EncodedCtl
+$hasList = !!$listed
 $listed = if ($listed) { [BitConverter]::ToString($listed).Replace('-', '') } else { '' }
+$listed += ' F8DB7E1C16F1FFD4AAAD4AAD8DFF0F2445184AEB 6CA22E5501CC80885FF281DD8B3338E89398EE18'
+$listed += ' A4B37F4F6DE956922273D5CB8E7E0AAFB7033B90 8A334AA8052DD244A647306A76B8178FA215F344'
 $met = @{}
 $roots = $null
 try { $roots = @(foreach ($place in @('AuthRoot', 'LocalMachine'), @('Root', 'LocalMachine'), @('Root', 'CurrentUser')) {
@@ -554,7 +558,7 @@ try { $roots = @(foreach ($place in @('AuthRoot', 'LocalMachine'), @('Root', 'Lo
   static const _rootsScript =
       _listRoots +
       r'''
-[pscustomobject]@{ roots = $roots } | ConvertTo-Json -Compress
+[pscustomobject]@{ roots = $roots; hasRootList = $hasList } | ConvertTo-Json -Depth 4 -Compress
 ''';
 
   static const _readScript =
@@ -605,6 +609,7 @@ $auto = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\tzautoupdate' 
   inputMethods = $inputMethods
   ads = if ($null -ne $ads) { $ads -ne 0 } else { $null }
   roots = $roots
+  hasRootList = $hasList
 } | ConvertTo-Json -Depth 4 -Compress
 ''';
 
@@ -763,7 +768,7 @@ $apps = @(
       ],
       inputMethods: inputMethodsOf(json['inputMethods']),
       hasPersonalizedAds: json['ads'] as bool?,
-      rootCertificates: rootCertificatesOf(json['roots']),
+      rootCertificates: _addedRoots(json),
     );
   }
 
@@ -866,7 +871,17 @@ $apps = @(
 
   @override
   Future<List<RootCertificate>?> rootCertificates() async =>
-      rootCertificatesOf((await _ask(_rootsScript))['roots']);
+      _addedRoots(await _ask(_rootsScript));
+
+  /// Without Microsoft's list, which a computer kept from updating it lacks,
+  /// those Windows came with look added. The academic channel's stands out
+  /// even so.
+  static List<RootCertificate>? _addedRoots(Map<String, dynamic> json) {
+    final roots = rootCertificatesOf(json['roots']);
+    if (json['hasRootList'] != false) return roots;
+    final channel = roots?.where(isAcademicChannelRoot).toList();
+    return channel == null || channel.isEmpty ? null : channel;
+  }
 
   /// Windows asks for a yes of its own before it takes one from the account.
   @override
@@ -889,7 +904,7 @@ $apps = @(
     }
     if (code == null) return SystemChange.declined;
     // certutil answers 0 for one it did not find in the store it looked in.
-    final left = await rootCertificates();
+    final left = rootCertificatesOf((await _ask(_rootsScript))['roots']);
     if (code != 0 || left == null || left.any((other) => other.id == root.id)) {
       throw ProcessException('certutil', [root.id], 'still trusted', code);
     }
