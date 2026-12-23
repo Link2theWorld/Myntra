@@ -281,6 +281,7 @@ class _PanelWindowViewState extends State<PanelWindowView>
                 child: _WindowContent(
                   key: ValueKey(widget.serverId),
                   window: _window,
+                  onLeave: () => widget.windows.leave(_window),
                   focused: widget.focused,
                   pageBuilder: widget.pageBuilder,
                 ),
@@ -438,11 +439,13 @@ class _WindowContent extends StatefulWidget {
   const _WindowContent({
     super.key,
     required this.window,
+    required this.onLeave,
     required this.focused,
     required this.pageBuilder,
   });
 
   final PanelWindow window;
+  final VoidCallback onLeave;
   final bool focused;
   final WidgetBuilder pageBuilder;
 
@@ -489,9 +492,8 @@ class _WindowContentState extends State<_WindowContent> {
     });
   }
 
-  Route<void> _firstRoute() => PageRouteBuilder<void>(
-    transitionDuration: Duration.zero,
-    reverseTransitionDuration: Duration.zero,
+  Route<void> _firstRoute() => _FirstRoute(
+    onLeave: () => widget.onLeave(),
     pageBuilder: (context, _, _) => widget.pageBuilder(context),
   );
 
@@ -541,6 +543,27 @@ class _WindowContentState extends State<_WindowContent> {
         );
       },
     );
+  }
+}
+
+/// The page a window opens on. Leaving it takes the window along, which keeps
+/// showing it on its way out.
+class _FirstRoute extends PageRouteBuilder<void> {
+  _FirstRoute({required this.onLeave, required super.pageBuilder})
+    : super(
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+      );
+
+  final VoidCallback onLeave;
+
+  @override
+  bool didPop(void result) {
+    if (willHandlePopInternally) {
+      return super.didPop(result);
+    }
+    onLeave();
+    return false;
   }
 }
 

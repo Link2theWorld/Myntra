@@ -6,6 +6,7 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
+import 'package:fl_clash/providers/panel_desk.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/deploy_panel_server.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
@@ -33,13 +34,14 @@ class PanelSettingsView extends ConsumerWidget {
   void _refresh(WidgetRef ref) => ref
     ..invalidate(panelSettingsProvider(serverId))
     ..invalidate(panelTrafficPolicyProvider(serverId))
-    ..invalidate(panelConnectionPolicyProvider(serverId));
+    ..invalidate(panelConnectionPolicyProvider(serverId))
+    ..invalidate(panelHostNetworkProvider(serverId));
 
   void _open(BuildContext context, Widget form) {
     unawaited(
       showFormSheet<void>(
         context: context,
-        props: SheetProps(backgroundColor: SkyColors.of(context).paper),
+        props: panelSheetProps(context),
         builder: (_) => form,
       ),
     );
@@ -74,7 +76,7 @@ class PanelSettingsView extends ConsumerWidget {
           onRetry: () => _refresh(ref),
           builder: (settings) => ListView(
             padding: context.listInsets.page().copyWith(
-              top: context.sectionsTopPadding,
+              top: context.contentTopPadding,
               bottom: 16 + context.bottomInset,
             ),
             children: [

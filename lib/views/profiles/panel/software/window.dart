@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/panel_client.dart';
@@ -6,6 +7,7 @@ import 'package:fl_clash/common/panel_pairing_issue.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
+import 'package:fl_clash/providers/panel_desk.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/profiles/deploy_panel_server.dart';
@@ -65,7 +67,9 @@ class PanelSoftwareWindow extends ConsumerStatefulWidget {
     this.terminalCommand,
     this.tabs = const [],
     this.needsRunning = true,
+    this.needsInstalled = true,
     this.servesCopies = false,
+    this.foreign = false,
     this.onRefresh,
     this.menuItems = const [],
   });
@@ -81,9 +85,18 @@ class PanelSoftwareWindow extends ConsumerStatefulWidget {
   final List<PanelSoftwareTab> tabs;
   final bool needsRunning;
 
+  /// Off for [tabs] that show what the panel itself reads, which works with
+  /// or without the software.
+  final bool needsInstalled;
+
   /// Whether the [tabs] cover the copies other accounts keep, so that one of
   /// those is enough to show them.
   final bool servesCopies;
+
+  /// Whether the software came from elsewhere than the panel, such as its
+  /// maker's own packages: the [tabs] show, but the panel can neither install,
+  /// start, stop nor remove it.
+  final bool foreign;
 
   /// Reloads what the [tabs] show, along with the software's own state.
   final VoidCallback? onRefresh;
@@ -105,6 +118,40 @@ class _PanelSoftwareWindowState extends ConsumerState<PanelSoftwareWindow>
   final _visited = {0};
   DateTime? _dismissedJob;
 
+  /// Whether [PanelSoftwareWindow.foreign] still speaks of the copy the panel
+  /// just removed.
+  var _foreignIsStale = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ref.listenManual(
+      panelAppsProvider(serverId).select(
+        (value) => switch (value.value?.apps
+            .where((app) => app.id == widget.appId)
+            .firstOrNull) {
+          final app? => (installed: app.installed, status: app.status),
+          null => null,
+        },
+      ),
+      (before, after) {
+        if (before == null) {
+          return;
+        }
+        _foreignIsStale = before.installed && !(after?.installed ?? false);
+        ref.read(panelDeskProvider.notifier).appChanged(serverId, widget.appId);
+      },
+    );
+  }
+
+  @override
+  void didUpdateWidget(PanelSoftwareWindow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.foreign) {
+      _foreignIsStale = false;
+    }
+  }
+
   @override
   String get serverId => widget.serverId;
 
@@ -118,14 +165,11 @@ class _PanelSoftwareWindowState extends ConsumerState<PanelSoftwareWindow>
   }
 
   void _openTerminal(PanelApp app) {
-    final open = app.open;
     openPanelTerminal(
       context,
       serverId: serverId,
       title: panelAppName(app.id),
-      command:
-          widget.terminalCommand ??
-          (open != null && open.kind == 'cli' ? open.command : ''),
+      command: widget.terminalCommand ?? panelAppTerminalCommand(app),
       onOpenTerminal: widget.onOpenTerminal,
     );
   }
@@ -140,12 +184,20 @@ class _PanelSoftwareWindowState extends ConsumerState<PanelSoftwareWindow>
     _ => null,
   };
 
+  bool _isForeign(PanelApp app) =>
+      widget.foreign && !app.installed && !_foreignIsStale;
+
   bool _isPresent(PanelApp app) =>
-      app.installed || (widget.servesCopies && app.others.isNotEmpty);
+      _isForeign(app) ||
+      app.installed ||
+      (widget.servesCopies && app.others.isNotEmpty);
 
   /// Kept up while the software restarts, so its page does not blink away.
   bool _showsTabs(PanelApps apps, PanelApp app) {
-    if (!apps.supported || !_isPresent(app)) {
+    if (_isForeign(app)) {
+      return true;
+    }
+    if (widget.needsInstalled && (!apps.supported || !_isPresent(app))) {
       return false;
     }
     final job = _ownJob(apps);
@@ -254,7 +306,7 @@ class _PanelSoftwareWindowState extends ConsumerState<PanelSoftwareWindow>
                 : () => unawaited(runAppAction(app, 'start')),
             icon: starting
                 ? const ActivityIndicator(size: 18)
-                : const GlyphIcon(AppGlyphs.power, fill: 1),
+                : const GlyphIcon(AppGlyphs.play, fill: 1),
             label: Text(l.panelAppStart),
           ),
         ),
@@ -267,17 +319,23 @@ class _PanelSoftwareWindowState extends ConsumerState<PanelSoftwareWindow>
     final action = app.installed ? 'remove' : 'install';
     return [
       ...widget.menuItems,
+      PopupMenuItem(
+        glyph: AppGlyphs.terminal,
+        label: l.panelOpenInTerminal,
+        onPressed: () => _openTerminal(app),
+      ),
       if (app.version.isNotEmpty)
         PopupMenuItem(label: l.panelAppVersion, detail: app.version),
-      PopupMenuItem(
-        label: panelAppActionLabel(l, action),
-        glyph: panelAppActionGlyph(action),
-        danger: app.installed,
-        section: const PopupMenuSection(),
-        onPressed: appsLocked(apps)
-            ? null
-            : () => unawaited(runAppAction(app, action)),
-      ),
+      if (!_isForeign(app))
+        PopupMenuItem(
+          label: panelAppActionLabel(l, action),
+          glyph: panelAppActionGlyph(action),
+          danger: app.installed,
+          section: const PopupMenuSection(),
+          onPressed: appsLocked(apps)
+              ? null
+              : () => unawaited(runAppAction(app, action)),
+        ),
     ];
   }
 
@@ -339,7 +397,6 @@ class _PanelSoftwareWindowState extends ConsumerState<PanelSoftwareWindow>
     final showsTabs = _showsTabs(apps, app);
     final installs = job != null && job.isRunning && job.action == 'install';
     final removes = job != null && job.isRunning && job.action == 'remove';
-    final margin = context.listInsets.margin;
     final failure = showsTabs ? _failureOf(apps) : null;
     return Padding(
       padding: EdgeInsets.only(top: context.contentTopPadding),
@@ -350,43 +407,53 @@ class _PanelSoftwareWindowState extends ConsumerState<PanelSoftwareWindow>
           inset: 0,
           child: TopInsetScope(
             inset: _tabGap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_isPresent(app) && !installs)
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: margin),
-                    child: _Heading(
-                      icon: _icon(48),
-                      app: app,
-                      job: job,
-                      sending: sendingApp == app.id,
-                      locked: appsLocked(apps),
-                      controls: showsTabs && app.installed && app.service,
-                      onAction: (action) =>
-                          unawaited(runAppAction(app, action)),
-                    ),
-                  ),
-                if (failure != null)
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(margin, 12, margin, 0),
-                    child: failure,
-                  ),
-                if (showsTabs && widget.tabs.length > 1) _tabBar(margin),
-                Expanded(
-                  child: installs || removes
-                      ? _JobProgress(
-                          picture: _icon(80),
+            child: WidthBuilder(
+              builder: (context, width) {
+                final margin = math.max(
+                  context.listInsets.margin,
+                  (width - panelContentWidth) / 2,
+                );
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_isPresent(app) && !installs)
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: margin),
+                        child: _Heading(
+                          icon: _icon(48),
+                          app: _isForeign(app)
+                              ? app.copyWith(installed: true, service: false)
+                              : app,
                           job: job,
-                          fromMaker: app.category == _makerCategory,
-                        )
-                      : showsTabs
-                      ? _tabs(app)
-                      : app.installed && apps.supported
-                      ? _notRunning(apps, app)
-                      : _landing(apps, app),
-                ),
-              ],
+                          sending: sendingApp == app.id,
+                          locked: appsLocked(apps),
+                          controls: showsTabs && app.installed && app.service,
+                          onAction: (action) =>
+                              unawaited(runAppAction(app, action)),
+                        ),
+                      ),
+                    if (failure != null)
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(margin, 12, margin, 0),
+                        child: failure,
+                      ),
+                    if (showsTabs && widget.tabs.length > 1) _tabBar(margin),
+                    Expanded(
+                      child: installs || removes
+                          ? _JobProgress(
+                              picture: _icon(80),
+                              job: job,
+                              fromMaker: app.category == _makerCategory,
+                            )
+                          : showsTabs
+                          ? _tabs(app)
+                          : app.installed && apps.supported
+                          ? _notRunning(apps, app)
+                          : _landing(apps, app),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),
@@ -414,19 +481,13 @@ class _PanelSoftwareWindowState extends ConsumerState<PanelSoftwareWindow>
                   ? () => unawaited(_openWeb(app))
                   : null,
             ),
-          if (app != null && app.onServer)
-            IconButtonData(
-              glyph: AppGlyphs.terminal,
-              tooltip: l.panelOpenInTerminal,
-              onPressed: () => _openTerminal(app),
-            ),
           IconButtonData(
             glyph: AppGlyphs.refresh,
             tooltip: l.refresh,
             onPressed: _refresh,
           ),
         ],
-        menuItems: app == null || !_isPresent(app)
+        menuItems: app == null || !(_isPresent(app) || app.onServer)
             ? const []
             : _menuItems(apps!, app),
         body: PanelSoftwareContent(
@@ -503,15 +564,16 @@ class _Heading extends StatelessWidget {
                 ),
               ),
             ),
-            PanelStatusPill(
-              status: busy
-                  ? (
-                      text: panelAppBusyText(l, job.action),
-                      tone: PanelTone.neutral,
-                    )
-                  : panelAppStatus(l, app),
-              busy: busy || sending,
-            ),
+            if (busy || sending || app.service || !app.installed)
+              PanelStatusPill(
+                status: busy
+                    ? (
+                        text: panelAppBusyText(l, job.action),
+                        tone: PanelTone.neutral,
+                      )
+                    : panelAppStatus(l, app),
+                busy: busy || sending,
+              ),
           ],
         ),
         if (description != null)

@@ -185,6 +185,9 @@ abstract class PanelFolder with _$PanelFolder {
     @Default('/') String path,
     @Default([]) List<PanelFileEntry> entries,
     @Default(false) bool truncated,
+
+    /// Bytes its disk still takes; null when the server cannot tell.
+    int? free,
   }) = _PanelFolder;
 
   factory PanelFolder.fromJson(Map<String, Object?> json) =>

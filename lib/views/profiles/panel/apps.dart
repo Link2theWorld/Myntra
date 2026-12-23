@@ -9,6 +9,8 @@ import 'package:fl_clash/views/profiles/panel/common.dart';
 import 'package:fl_clash/views/profiles/panel/desktop/app_icon.dart';
 import 'package:fl_clash/views/profiles/panel/software/catalog.dart';
 import 'package:fl_clash/views/profiles/panel/software/software.dart';
+import 'package:fl_clash/views/profiles/panel/software/widgets.dart';
+import 'package:fl_clash/views/profiles/panel/software/window.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,12 +25,18 @@ String _categoryTitle(AppLocalizations l, String category) =>
     };
 
 class PanelAppsView extends ConsumerStatefulWidget {
-  const PanelAppsView({super.key, required this.serverId, this.onOpenApp});
+  const PanelAppsView({
+    super.key,
+    required this.serverId,
+    this.onOpenApp,
+    this.onOpenTerminal,
+  });
 
   final String serverId;
 
   /// Shows an app in a window of its own; null pushes its page over this one.
   final ValueChanged<String>? onOpenApp;
+  final ValueChanged<String>? onOpenTerminal;
 
   @override
   ConsumerState<PanelAppsView> createState() => _PanelAppsViewState();
@@ -110,21 +118,22 @@ class _PanelAppsViewState extends ConsumerState<PanelAppsView>
         : null;
     final busy = sendingApp == app.id || jobAction != null;
     final status = panelAppStatus(l, app);
-    final locked = appsLocked(apps);
     final description = panelAppDescription(l, app.id);
+    final stacked = ViewScope.isMobileOf(context);
     return ContextMenuRegion(
       key: ValueKey(app.id),
-      menuItems: apps.supported
-          ? [
-              for (final action in panelAppActionsOf(app))
-                PopupMenuItem(
-                  glyph: panelAppActionGlyph(action),
-                  label: panelAppActionLabel(l, action),
-                  danger: action == 'remove',
-                  onPressed: locked ? null : () => runAppAction(app, action),
-                ),
-            ]
-          : null,
+      menuItems: appMenuItems(
+        apps,
+        app,
+        onOpen: () => _open(app.id),
+        onOpenTerminal: (command) => openPanelTerminal(
+          context,
+          serverId: serverId,
+          title: panelAppName(app.id),
+          command: command,
+          onOpenTerminal: widget.onOpenTerminal,
+        ),
+      ),
       child: DecorationListItem(
         leading: PanelAppIcon(
           art: panelSoftwareArt(app.id),
@@ -132,16 +141,25 @@ class _PanelAppsViewState extends ConsumerState<PanelAppsView>
           size: 40,
         ),
         title: Text(panelAppLabel(l, app.id)),
-        subtitle: description == null
-            ? null
-            : Text(description, maxLines: 4, overflow: TextOverflow.ellipsis),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (description != null)
+              Text(description, maxLines: 4, overflow: TextOverflow.ellipsis),
+            if (stacked && apps.supported)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: PanelStatusPill(status: status),
+              ),
+          ],
+        ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 6,
           children: [
             if (busy)
               const ActivityIndicator(size: 20)
-            else if (apps.supported)
+            else if (!stacked && apps.supported)
               Flexible(
                 child: Text(
                   status.text,
@@ -210,7 +228,7 @@ class _PanelAppsViewState extends ConsumerState<PanelAppsView>
     return PanelBackdrop(
       child: Scaffold(
         backgroundColor: SkyColors.of(context).clear,
-        title: l.panelApps,
+        title: l.panelAppCenter,
         iconActions: [
           IconButtonData(
             glyph: AppGlyphs.refresh,
@@ -223,9 +241,7 @@ class _PanelAppsViewState extends ConsumerState<PanelAppsView>
           onRetry: refreshApps,
           builder: (apps) => ListView(
             padding: context.listInsets.page().copyWith(
-              top: apps.supported
-                  ? context.sectionsTopPadding
-                  : context.contentTopPadding,
+              top: context.contentTopPadding,
               bottom: 16 + context.bottomInset,
             ),
             children: [_body(apps)],

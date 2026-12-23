@@ -970,8 +970,14 @@ class PanelApi {
   Future<void> createFolder(String path) =>
       _request('POST', 'api/files/folder', data: {'path': path});
 
-  Future<void> moveFile(String from, String to) =>
-      _request('POST', 'api/files/move', data: {'from': from, 'to': to});
+  /// Onto another disk the panel copies all of it before it answers, and goes
+  /// on when nobody waits any more.
+  Future<void> moveFile(String from, String to) => _request(
+    'POST',
+    'api/files/move',
+    data: {'from': from, 'to': to},
+    receiveTimeout: const Duration(minutes: 30),
+  );
 
   /// A folder that is not empty goes only with [recursive].
   Future<void> deleteFile(String path, {bool recursive = false}) => _request(
@@ -1020,7 +1026,8 @@ class PanelApi {
         try {
           await for (final chunk in body.stream) {
             await file.writeFrom(chunk);
-            onProgress?.call(done += chunk.length, body.contentLength);
+            done += chunk.length;
+            onProgress?.call(done, body.contentLength);
           }
         } finally {
           await file.close();
@@ -1046,7 +1053,7 @@ class PanelApi {
 
   /// A panel that refuses an upload hangs up on the rest of it, and its answer
   /// is lost with the connection. So what it would refuse is looked for first,
-  /// and a transfer cut short is checked for a full disk.
+  /// and again after a transfer cut short.
   Future<void> uploadFile(
     File source,
     String path, {
@@ -1063,6 +1070,7 @@ class PanelApi {
         field: 'exists',
       );
     }
+    await _refuseUnwritable(path);
     final stop = CancelToken();
     unawaited(cancel?.whenCancel.then((_) => stop.cancel()));
     var stalled = false;
@@ -1085,6 +1093,7 @@ class PanelApi {
           field: 'size',
         );
       }
+      _refuseFullDisk(folder, length);
       watch();
       await _transfer(
         (dio, headers) => dio.put<Object?>(
@@ -1136,26 +1145,60 @@ class PanelApi {
   /// ENOSPC, and ERROR_HANDLE_DISK_FULL and ERROR_DISK_FULL on Windows.
   static const _diskFullCodes = {28, 39, 112};
 
-  Future<void> _explainLostUpload(String path, int length) async {
-    final PanelHostHealth health;
+  /// Offers a revision no file has: the panel judges the place, then turns it
+  /// down without writing.
+  Future<void> _refuseUnwritable(String path) async {
     try {
-      health = await hostHealth();
-    } on Exception {
-      return;
-    }
-    PanelHostDisk? disk;
-    for (final candidate in health.disks) {
-      if ((candidate.mount == path || posix.isWithin(candidate.mount, path)) &&
-          candidate.mount.length > (disk?.mount.length ?? -1)) {
-        disk = candidate;
+      await _request(
+        'PUT',
+        'api/files/text',
+        data: {'path': path, 'text': '', 'revision': '-'},
+      );
+    } on PanelException catch (e) {
+      if (e.status != HttpStatus.notFound && !e.conflictsOn('revision')) {
+        rethrow;
       }
     }
-    if (disk != null && disk.free < length) {
+  }
+
+  /// Only writing tells a disk the system keeps read-only from one that is
+  /// not.
+  Future<void> _refuseReadOnly(String folder) async {
+    final probe = posix.join(
+      folder,
+      '.myntra-${DateTime.now().microsecondsSinceEpoch}',
+    );
+    await saveTextFile(probe, text: '');
+    await deleteFile(probe);
+  }
+
+  static void _refuseFullDisk(PanelFolder folder, int length) {
+    if (folder.free case final free? when free < length) {
       throw const PanelException(
         status: HttpStatus.conflict,
         code: 'conflict',
         field: 'space',
       );
+    }
+  }
+
+  Future<void> _explainLostUpload(String path, int length) async {
+    try {
+      final parent = posix.dirname(path);
+      await _refuseUnwritable(path);
+      _refuseFullDisk(await folder(parent), length);
+      await _refuseReadOnly(parent);
+    } on PanelException catch (e) {
+      const refusals = {
+        HttpStatus.forbidden,
+        HttpStatus.notFound,
+        HttpStatus.conflict,
+      };
+      if (refusals.contains(e.status) && !e.isNotPanel) {
+        rethrow;
+      }
+    } on Exception {
+      return;
     }
   }
 
@@ -1182,7 +1225,8 @@ class PanelApi {
     try {
       await send(forwarded ?? _dio, headers);
     } on DioException catch (e) {
-      throw _translate(e);
+      final error = _translate(e);
+      throw _viaToken ? _ofToken(error) : error;
     } on IOException catch (e) {
       if (e is FileSystemException) {
         rethrow;
@@ -2002,7 +2046,7 @@ class PanelApi {
       );
       return response.data;
     } on DioException catch (e) {
-      final error = _translate(e);
+      final error = _ofToken(_translate(e));
       if (login == null || !_refusesToken(error)) {
         throw error;
       }
@@ -2015,6 +2059,12 @@ class PanelApi {
       }
     }
   }
+
+  /// A panel that wants a stronger sign-in; a token has none.
+  static Exception _ofToken(Exception error) =>
+      error is PanelException && error.field == 'scope'
+      ? error._blaming('')
+      : error;
 
   static bool _refusesToken(Exception error) =>
       error is PanelException &&

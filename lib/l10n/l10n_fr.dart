@@ -7362,7 +7362,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelAppDescFail2ban =>
-      'Bloque un moment ceux qui cherchent à deviner le mot de passe du serveur. Trop d\'erreurs de votre part vous bloquent aussi : attendez un peu.';
+      'Bloque un moment ceux qui devinent le mot de passe. Vos propres erreurs comptent aussi.';
 
   @override
   String get panelAppDescClaudeCode =>
@@ -8399,7 +8399,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelHermesModelTip =>
-      'Seul le modèle change ; le fournisseur reste le même. Pour changer de fournisseur, connectez-vous d\'abord au nouveau : ouvrez une session SSH et lancez hermes model.';
+      'Seul le modèle change, pas le fournisseur.';
 
   @override
   String get panelHermesModelInvalid =>
@@ -8413,7 +8413,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelHermesSoulTip =>
-      'C\'est le SOUL.md de Hermes, remplacé en entier à l\'enregistrement. Le panneau conserve le propriétaire et les droits du fichier : une personnalité que seul root peut modifier le reste.';
+      'L’enregistrement remplace toute la personnalité.';
 
   @override
   String get panelHermesSoulTooLong =>
@@ -8425,7 +8425,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelHermesApplyTip =>
-      'Hermes prend en compte un nouveau modèle ou une nouvelle personnalité dans une nouvelle conversation (/new) ou après le redémarrage de sa passerelle.';
+      'Les changements servent dès la prochaine conversation.';
 
   @override
   String get panelHermesPause => 'Arrêt d\'urgence';
@@ -8438,7 +8438,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelHermesPauseTip =>
-      'À l\'arrêt, les tâches planifiées, le tableau et les passerelles ne démarrent plus de nouvelles conversations ; celles en cours ne sont pas interrompues. Reprenez pour revenir à la normale.';
+      'Les tâches planifiées et les réponses s’arrêtent. Les conversations en cours ne sont pas coupées.';
 
   @override
   String get panelHermesPauseReason => 'Motif';
@@ -8451,26 +8451,17 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le motif tient sur une ligne de 200 caractères au plus.';
 
   @override
-  String get panelHermesGateways => 'Passerelle';
+  String get panelHermesGateways => 'Réponses dans les applis de chat';
 
   @override
-  String get panelHermesGatewayMissing => 'Aucun service de passerelle';
+  String get panelHermesGatewayMissing => 'Aucun service de réponse trouvé';
 
   @override
   String get panelHermesGatewayNone =>
-      'La passerelle permet à Hermes de répondre en continu dans les applications de discussion. Installez-la via SSH avec hermes gateway install et elle apparaîtra ici.';
+      'Choisissez votre appli de chat dans le terminal. Pour l’exécution en arrière-plan, choisissez « System service » et l’utilisateur root.';
 
   @override
   String get panelHermesGatewayLog => 'Journal';
-
-  @override
-  String panelHermesGatewayStopConfirm(String unit) {
-    return 'Arrêter $unit ? Hermes ne répond plus dans les applications de discussion et la passerelle ne démarre plus au démarrage du serveur, jusqu\'à ce que vous la relanciez.';
-  }
-
-  @override
-  String get panelHermesGatewayTip =>
-      'Démarrer une passerelle l\'active aussi au démarrage, l\'arrêter le désactive. Son journal contient ce que l\'on a envoyé à Hermes : une connexion en lecture seule ne peut pas l\'ouvrir.';
 
   @override
   String panelHermesCommandFailed(String message) {
@@ -9236,10 +9227,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get panelAppPurposeWebsite => 'Sites web';
 
   @override
-  String get panelAppPurposeDocker => 'Applis en boîtes';
+  String get panelAppPurposeDocker => 'Applis isolées';
 
   @override
-  String get panelAppPurposeVnstat => 'Suivi du trafic';
+  String get panelAppPurposeVnstat => 'Trafic';
 
   @override
   String get panelAppPurposeIperf3 => 'Test de débit';
@@ -9473,4 +9464,1528 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get panelSiteTargetInvalid =>
       'Cette adresse ou ce dossier ne convient pas. Saisissez une adresse comme http://127.0.0.1:3000 ou le chemin complet d’un dossier existant qui ne contient que le site.';
+
+  @override
+  String get panelSpanUnderMinute => 'moins d’une minute';
+
+  @override
+  String panelSpanMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelSpanHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count heures',
+      one: '1 heure',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelSpanDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count jours',
+      one: '1 jour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelSpanWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count semaines',
+      one: '1 semaine',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelSpanMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mois',
+      one: '1 mois',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelSpanYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ans',
+      one: '1 an',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelDockerAppsHeading => 'Applications (conteneurs)';
+
+  @override
+  String get panelDockerImages => 'Paquets';
+
+  @override
+  String get panelDockerImagesHeading => 'Paquets (images)';
+
+  @override
+  String get panelDockerAppData => 'Données des applications';
+
+  @override
+  String get panelDockerCache => 'Cache d’installation';
+
+  @override
+  String get panelDockerSpace => 'Espace occupé';
+
+  @override
+  String get panelDockerSpaceCounting => 'Calcul de l’espace occupé…';
+
+  @override
+  String panelDockerTotal(int count) {
+    return '$count au total';
+  }
+
+  @override
+  String panelDockerCanFree(String size) {
+    return '$size à libérer';
+  }
+
+  @override
+  String get panelDockerNothingToFree => 'Rien à nettoyer';
+
+  @override
+  String get panelDockerClean => 'Nettoyer';
+
+  @override
+  String get panelDockerCleaning => 'Nettoyage…';
+
+  @override
+  String panelDockerCleanConfirm(String size) {
+    return 'Libère au moins $size. Seuls les paquets qu’aucune application n’utilise et le cache d’installation sont supprimés ; les applications et leurs données ne bougent pas.';
+  }
+
+  @override
+  String panelDockerCleaned(String size) {
+    return '$size libérés';
+  }
+
+  @override
+  String get panelCpu => 'Processeur';
+
+  @override
+  String get panelDockerEmpty => 'Pas encore d’applications';
+
+  @override
+  String get panelDockerEmptyTip =>
+      'Les applications installées depuis le terminal apparaissent ici.';
+
+  @override
+  String get panelDockerImagesEmpty => 'Pas encore de paquets';
+
+  @override
+  String get panelDockerUnhealthy => 'Fonctionne mal';
+
+  @override
+  String get panelDockerWarming => 'En préparation';
+
+  @override
+  String get panelDockerCrashed => 'Arrêtée par une erreur';
+
+  @override
+  String get panelDockerPaused => 'En pause';
+
+  @override
+  String get panelDockerRestarting => 'Redémarre sans cesse';
+
+  @override
+  String get panelDockerNeverRan => 'Jamais démarrée';
+
+  @override
+  String get panelDockerRemoving => 'Suppression…';
+
+  @override
+  String get panelDockerBroken => 'Endommagée';
+
+  @override
+  String panelDockerUpFor(String span) {
+    return 'En marche depuis $span';
+  }
+
+  @override
+  String panelDockerDownFor(String span) {
+    return 'Arrêtée depuis $span';
+  }
+
+  @override
+  String panelDockerKilledFor(String span) {
+    return 'Arrêtée de force depuis $span';
+  }
+
+  @override
+  String panelDockerFailedFor(String span, int code) {
+    return 'Arrêtée depuis $span, code d’erreur $code';
+  }
+
+  @override
+  String panelDockerErrorCode(int code) {
+    return 'Code d’erreur $code';
+  }
+
+  @override
+  String get panelDockerSeeLog => 'Voir le journal';
+
+  @override
+  String panelDockerOpenPort(int port) {
+    return 'Ouvrir le port $port dans le navigateur';
+  }
+
+  @override
+  String panelDockerInnerPort(int port) {
+    return 'Le port $port ne sert que sur le serveur';
+  }
+
+  @override
+  String panelDockerStopConfirm(String name) {
+    return 'Arrêter « $name » ? L’application sera inutilisable jusqu’à ce que vous la relanciez.';
+  }
+
+  @override
+  String panelDockerDeleteConfirm(String name) {
+    return 'Supprimer « $name » ? Ce qui est stocké dedans disparaît aussi, et il faudra la réinstaller pour s’en resservir. Les données conservées à part (volumes) restent sur le serveur.';
+  }
+
+  @override
+  String get panelDockerImageUnnamed => 'Ancien paquet sans nom';
+
+  @override
+  String panelDockerImageUsedBy(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Utilisé par $count applications',
+      one: 'Utilisé par 1 application',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelDockerImageUnused => 'Utilisé par aucune application';
+
+  @override
+  String get panelDockerImageInUse =>
+      'Une application l’utilise : suppression impossible';
+
+  @override
+  String get panelDockerImageNeeded =>
+      'Une application ou un autre paquet en a encore besoin. Supprimez-les d’abord.';
+
+  @override
+  String panelDockerImageDeleteConfirm(String name) {
+    return 'Supprimer le paquet « $name » ? Il faudra le retélécharger au besoin ; un paquet fait par vous est perdu pour de bon.';
+  }
+
+  @override
+  String get panelPortsOpen => 'Ports ouverts';
+
+  @override
+  String get panelPortsAllOpen => 'Tous les ports sont ouverts';
+
+  @override
+  String get panelPortsAllOpenTip => 'Aucun pare-feu actif n’a été trouvé.';
+
+  @override
+  String get panelPortsNone => 'Aucun port n’est ouvert';
+
+  @override
+  String get panelPortsTip =>
+      'Si le site de votre hébergeur a aussi un pare-feu (groupe de sécurité), ouvrez-y également le port.';
+
+  @override
+  String get panelPortOpen => 'Ouvrir un port';
+
+  @override
+  String get panelPortClose => 'Fermer';
+
+  @override
+  String panelPortCloseConfirm(String port) {
+    return 'Fermer le port $port ? Les logiciels qui l’utilisent ne seront plus joignables de l’extérieur.';
+  }
+
+  @override
+  String get panelPortForSsh => 'Sert à se connecter au serveur (SSH)';
+
+  @override
+  String get panelPortForPanel => 'Sert au panneau';
+
+  @override
+  String panelPortForLine(String name) {
+    return 'Utilisé par la ligne « $name »';
+  }
+
+  @override
+  String panelPortForStoppedLine(String name) {
+    return 'Pour la ligne « $name », désactivée';
+  }
+
+  @override
+  String get panelPortForCertificate => 'Sert à renouveler les certificats';
+
+  @override
+  String get panelPortForRule =>
+      'Soumis à des conditions ; à changer dans le terminal';
+
+  @override
+  String get panelPortKindTip => 'En cas de doute, choisissez « TCP et UDP ».';
+
+  @override
+  String get panelBoost => 'Accélération réseau';
+
+  @override
+  String get panelBoostTip =>
+      'Accélère les transferts longue distance ; mieux vaut la laisser activée.';
+
+  @override
+  String get panelBoostUnsupported =>
+      'Le système de ce serveur ne le prend pas en charge.';
+
+  @override
+  String panelMonthName(String month) {
+    String _temp0 = intl.Intl.selectLogic(month, {
+      '1': 'janv.',
+      '2': 'févr.',
+      '3': 'mars',
+      '4': 'avr.',
+      '5': 'mai',
+      '6': 'juin',
+      '7': 'juil.',
+      '8': 'août',
+      '9': 'sept.',
+      '10': 'oct.',
+      '11': 'nov.',
+      '12': 'déc.',
+      'other': '$month',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String panelMonthOfYear(String month, int year) {
+    String _temp0 = intl.Intl.selectLogic(month, {
+      '1': 'janv.',
+      '2': 'févr.',
+      '3': 'mars',
+      '4': 'avr.',
+      '5': 'mai',
+      '6': 'juin',
+      '7': 'juil.',
+      '8': 'août',
+      '9': 'sept.',
+      '10': 'oct.',
+      '11': 'nov.',
+      '12': 'déc.',
+      'other': '$month',
+    });
+    return '$_temp0 $year';
+  }
+
+  @override
+  String panelDayOfMonth(String month, int day) {
+    String _temp0 = intl.Intl.selectLogic(month, {
+      '1': 'janv.',
+      '2': 'févr.',
+      '3': 'mars',
+      '4': 'avr.',
+      '5': 'mai',
+      '6': 'juin',
+      '7': 'juil.',
+      '8': 'août',
+      '9': 'sept.',
+      '10': 'oct.',
+      '11': 'nov.',
+      '12': 'déc.',
+      'other': '$month',
+    });
+    return '$day $_temp0';
+  }
+
+  @override
+  String get panelTrafficToday => 'Aujourd\'hui';
+
+  @override
+  String get panelTrafficMonth => 'Ce mois-ci';
+
+  @override
+  String get panelTrafficTotal => 'Au total';
+
+  @override
+  String panelTrafficForecast(String size) {
+    return 'Environ $size en fin de mois';
+  }
+
+  @override
+  String get panelTrafficUsed => 'Ce qui a été utilisé';
+
+  @override
+  String get panelTraffic24Hours => '24 heures';
+
+  @override
+  String get panelTraffic30Days => '30 jours';
+
+  @override
+  String get panelTraffic12Months => '12 mois';
+
+  @override
+  String panelTrafficSum(String size) {
+    return '$size au total';
+  }
+
+  @override
+  String get panelTrafficEmpty => 'Le comptage commence';
+
+  @override
+  String get panelTrafficEmptyTip =>
+      'Tout juste installé. Les premiers chiffres arrivent dans quelques minutes.';
+
+  @override
+  String get panelTrafficPaused =>
+      'À l\'arrêt : le nouveau trafic n\'est pas compté';
+
+  @override
+  String get panelTrafficNicInternet => 'Connexion internet';
+
+  @override
+  String get panelTrafficNicDocker => 'Interne à Docker';
+
+  @override
+  String get panelTrafficNicTunnel => 'Tunnel';
+
+  @override
+  String get panelTrafficNicVirtual => 'Pour machines virtuelles';
+
+  @override
+  String get panelTrafficNicOther => 'Autre';
+
+  @override
+  String get panelTrafficPlan => 'Forfait mensuel';
+
+  @override
+  String get panelTrafficPlanTip =>
+      'Indiquez ce que votre forfait inclut pour voir ce qui reste.';
+
+  @override
+  String get panelTrafficPlanSet => 'Saisir le forfait';
+
+  @override
+  String get panelTrafficPlanLeft => 'restant';
+
+  @override
+  String get panelTrafficPlanOver => 'en trop';
+
+  @override
+  String get panelTrafficPlanEnough =>
+      'À ce rythme, il tient jusqu\'à la remise à zéro';
+
+  @override
+  String panelTrafficPlanRunsOut(String date) {
+    return 'À ce rythme, il sera épuisé vers le $date';
+  }
+
+  @override
+  String get panelTrafficPlanGone => 'Le forfait est épuisé';
+
+  @override
+  String panelTrafficPlanSince(String date) {
+    return 'Compté depuis le $date seulement ; ce qui précède n\'y est pas';
+  }
+
+  @override
+  String get panelTrafficPlanSize => 'Volume mensuel';
+
+  @override
+  String get panelTrafficPlanUnit => 'Unité';
+
+  @override
+  String get panelTrafficPlanCounts => 'Ce qui compte';
+
+  @override
+  String get panelTrafficPlanBoth => 'Les deux';
+
+  @override
+  String get panelTrafficPlanUpload => 'Envoi seul';
+
+  @override
+  String get panelTrafficPlanFormTip =>
+      'Tout figure sur la page du forfait chez votre hébergeur. Gardé sur cet appareil uniquement.';
+
+  @override
+  String get panelSpeedServers => 'Mes serveurs';
+
+  @override
+  String get panelSpeedElsewhere => 'Autre adresse';
+
+  @override
+  String get panelSpeedHere => 'Ce serveur';
+
+  @override
+  String get panelSpeedThere => 'En face';
+
+  @override
+  String get panelSpeedStart => 'Démarrer';
+
+  @override
+  String get panelSpeedAgain => 'Relancer';
+
+  @override
+  String get panelSpeedPreparing => 'Préparation…';
+
+  @override
+  String get panelSpeedDown => 'Mesure de la réception';
+
+  @override
+  String get panelSpeedUp => 'Mesure de l\'envoi';
+
+  @override
+  String panelSpeedSecondsLeft(int count) {
+    return 'Encore $count s environ';
+  }
+
+  @override
+  String get panelSpeedAlmost => 'Presque fini';
+
+  @override
+  String panelSpeedVideos(int count) {
+    return 'De quoi lire environ $count vidéos HD à la fois';
+  }
+
+  @override
+  String get panelSpeedVideosNone => 'Trop lent pour une vidéo HD';
+
+  @override
+  String get panelSpeedEverySecond => 'Seconde par seconde';
+
+  @override
+  String get panelSpeedRecent => 'Tests récents';
+
+  @override
+  String get panelSpeedAlone => 'Il n\'y a que ce serveur';
+
+  @override
+  String get panelSpeedAloneTip =>
+      'Ajoutez un autre serveur pour mesurer la vitesse entre les deux.';
+
+  @override
+  String get panelSpeedUseAddress => 'Saisir une adresse';
+
+  @override
+  String panelSpeedPeerMissing(String name) {
+    return '« $name » n\'a pas encore le test de débit';
+  }
+
+  @override
+  String get panelSpeedPeerMissingTip => 'Il le faut sur les deux serveurs.';
+
+  @override
+  String get panelSpeedPeerInstall => 'L\'installer';
+
+  @override
+  String panelSpeedPeerInstalling(String name) {
+    return 'Installation sur « $name »…';
+  }
+
+  @override
+  String panelSpeedPeerOutdated(String name) {
+    return 'Mintyx sur « $name » est trop ancien';
+  }
+
+  @override
+  String panelSpeedPeerOffline(String name) {
+    return 'Impossible de joindre « $name »';
+  }
+
+  @override
+  String get panelSpeedFailed => 'Le test n\'a pas abouti';
+
+  @override
+  String get panelSpeedRefused => 'Personne ne répond là-bas';
+
+  @override
+  String get panelSpeedRefusedTip =>
+      'Ouvrez d\'abord iPerf3 sur cette machine, puis réessayez.';
+
+  @override
+  String get panelSpeedBlocked => 'Connexion impossible';
+
+  @override
+  String panelSpeedBlockedServerTip(String name) {
+    return 'Un pare-feu chez l\'hébergeur de « $name » bloque sans doute. Sur son site, autorisez les ports TCP 20000–32767, puis réessayez.';
+  }
+
+  @override
+  String get panelSpeedBlockedAddressTip =>
+      'Vérifiez l\'adresse et le port. Le pare-feu d\'en face doit laisser passer ce port.';
+
+  @override
+  String get panelSpeedBusy => 'L\'autre côté fait déjà un test';
+
+  @override
+  String get panelSpeedJobBusy => 'Le test précédent n\'est pas fini';
+
+  @override
+  String get panelSpeedBusyTip => 'Attendez une demi-minute, puis réessayez.';
+
+  @override
+  String get panelSpeedUnknownHost => 'Adresse introuvable';
+
+  @override
+  String get panelSpeedUnknownHostTip => 'Vérifiez l\'orthographe.';
+
+  @override
+  String get panelSpeedSelf => 'C\'est ce même serveur';
+
+  @override
+  String get panelSpeedSelfTip => 'Choisissez une autre machine.';
+
+  @override
+  String get panelSiteAdd => 'Ajouter un site web';
+
+  @override
+  String get panelSiteEdit => 'Modifier le site web';
+
+  @override
+  String get panelSiteDelete => 'Supprimer le site web';
+
+  @override
+  String panelSiteDeleteTip(String name) {
+    return 'Supprimer $name ? Les visiteurs ne pourront plus l’ouvrir. Les pages et le service derrière restent en place.';
+  }
+
+  @override
+  String get panelSiteEmpty => 'Aucun site web pour l’instant';
+
+  @override
+  String get panelSiteKindProxy => 'Ouvrir un service de ce serveur';
+
+  @override
+  String get panelSiteKindProxyTip => 'Par exemple un blog dans Docker';
+
+  @override
+  String get panelSiteKindStatic => 'Afficher les pages d’un dossier';
+
+  @override
+  String get panelSiteKindStaticTip =>
+      'Par exemple une page personnelle déjà faite';
+
+  @override
+  String panelSiteToPort(int port) {
+    return 'Ouvre le port $port de ce serveur';
+  }
+
+  @override
+  String panelSiteToAddress(String address) {
+    return 'Ouvre $address';
+  }
+
+  @override
+  String panelSiteFromFolder(String path) {
+    return 'Affiche les pages de $path';
+  }
+
+  @override
+  String get panelSiteHandmade => 'Écrit à la main';
+
+  @override
+  String get panelSiteAnyDomain => 'Tous les domaines';
+
+  @override
+  String panelSiteDomainTip(String address) {
+    return 'Faites d’abord pointer le domaine vers ce serveur ($address) là où vous l’avez acheté. Sans domaine, saisissez l’adresse IP du serveur.';
+  }
+
+  @override
+  String get panelSiteTarget => 'Port du service';
+
+  @override
+  String get panelSiteTargetTip =>
+      'Le port utilisé par le service, par exemple 3000. S’il est sur une autre machine, son adresse complète, comme http://192.168.1.8:3000.';
+
+  @override
+  String get panelSiteTargetSelf =>
+      'C’est le port du site lui-même : les visiteurs tourneraient en rond. Saisissez le port du service.';
+
+  @override
+  String get panelSiteFolder => 'Dossier des pages';
+
+  @override
+  String get panelSiteFolderTip =>
+      'Saisissez le chemin complet, par exemple /var/www/blog.';
+
+  @override
+  String get panelSiteFolderMissing =>
+      'Ce dossier n’existe pas sur le serveur.';
+
+  @override
+  String panelSiteFolderDenied(String name) {
+    return '$name n’a pas le droit d’ouvrir ce dossier. Choisissez-en un autre, par exemple dans /var/www.';
+  }
+
+  @override
+  String get panelSiteFolderPrivate =>
+      'Ce dossier contient peut-être des choses à ne pas montrer. Choisissez-en un autre, par exemple /srv/blog.';
+
+  @override
+  String get panelSiteFolderUse => 'Utiliser ce dossier';
+
+  @override
+  String get panelSiteFolderUp => 'Dossier parent';
+
+  @override
+  String get panelSiteFolderNone => 'Aucun dossier ici';
+
+  @override
+  String get panelSiteHttps => 'Chiffrer automatiquement (https)';
+
+  @override
+  String get panelSiteHttpsTip =>
+      'Le domaine doit déjà pointer vers ce serveur. Le certificat est obtenu et renouvelé tout seul.';
+
+  @override
+  String get panelSiteVisitorPort => 'Port des visiteurs';
+
+  @override
+  String get panelSitePort443 =>
+      'Le port 443 est réservé aux sites chiffrés. Utilisez-en un autre, par exemple 80.';
+
+  @override
+  String get panelSitePort80 =>
+      'Le port 80 sert aux sites non chiffrés. Les sites chiffrés utilisent en général 443.';
+
+  @override
+  String panelSitePortLine(int port, String name) {
+    return 'Le port $port appartient à la ligne « $name ».';
+  }
+
+  @override
+  String panelSitePortProgram(int port, String name) {
+    return 'Le port $port est utilisé par $name.';
+  }
+
+  @override
+  String panelSitePortMixed(int port) {
+    return 'Un autre site est déjà sur le port $port. Un site chiffré et un site non chiffré ne peuvent pas partager un port.';
+  }
+
+  @override
+  String get panelSitePortChange => 'Essayez un autre port.';
+
+  @override
+  String get panelSitePort8443 =>
+      'Prenez 8443 : l’adresse se terminera par :8443, et le pare-feu du serveur doit le laisser passer.';
+
+  @override
+  String panelSiteHttpsNeeds80(String name) {
+    return 'Le chiffrement automatique a aussi besoin du port 80, utilisé par $name. Libérez-le d’abord.';
+  }
+
+  @override
+  String get panelSiteEncrypted => 'Chiffrés';
+
+  @override
+  String get panelSiteCheck => 'Contrôle des réglages';
+
+  @override
+  String get panelSiteCheckOk => 'Bon';
+
+  @override
+  String get panelSiteCheckBad => 'Erreurs';
+
+  @override
+  String get panelSiteConfigBroken =>
+      'Les réglages des sites contiennent une erreur';
+
+  @override
+  String get panelSiteConfigBrokenTip =>
+      'Corrigez ou supprimez le site en cause avant d’en ajouter un autre.';
+
+  @override
+  String get panelSiteConfigEnv =>
+      'Les réglages de Caddy utilisent des variables d’environnement : ici, les sites sont en lecture seule.';
+
+  @override
+  String get panelSiteReload => 'Recharger';
+
+  @override
+  String get panelSiteReloadTip =>
+      'À utiliser après une modification manuelle des réglages. Les visiteurs restent connectés.';
+
+  @override
+  String get panelSiteReloaded => 'Rechargé';
+
+  @override
+  String get panelSiteStoppedTip =>
+      'Aucun site ne s’ouvre pour l’instant. Démarrez-le pour en ajouter ou en modifier.';
+
+  @override
+  String get panelSiteVisits => 'Visites récentes';
+
+  @override
+  String get panelSiteVisitsUnit => 'visites';
+
+  @override
+  String get panelSiteVisitOk => 'Ouvertes';
+
+  @override
+  String get panelSiteVisitMoved => 'Redirigées';
+
+  @override
+  String get panelSiteVisitMissing => 'Introuvables ou refusées';
+
+  @override
+  String get panelSiteVisitFailed => 'En erreur';
+
+  @override
+  String get panelAgentStart => 'Commencer';
+
+  @override
+  String get panelAgentFolder => 'L’ouvrir dans ce dossier';
+
+  @override
+  String get panelAgentPickFolder => 'Choisir un dossier';
+
+  @override
+  String get panelAgentFolderGone =>
+      'Ce dossier n’existe plus. Choisissez-en un autre.';
+
+  @override
+  String get panelAgentSignInTitle => 'Connectez-vous d’abord';
+
+  @override
+  String panelAgentStepStart(String signIn) {
+    return 'Appuyez sur « $signIn » ci-dessous';
+  }
+
+  @override
+  String get panelAgentStepOpen =>
+      'Ouvrez le lien du terminal et connectez-vous sur la page';
+
+  @override
+  String get panelAgentStepPaste =>
+      'Collez dans le terminal le code de la page, puis Entrée';
+
+  @override
+  String get panelAgentStepEnter => 'Saisissez sur la page le code du terminal';
+
+  @override
+  String get panelAgentDeviceCode =>
+      'Avant la première connexion, activez ceci dans ChatGPT';
+
+  @override
+  String get panelAgentSecurity => 'Sécurité';
+
+  @override
+  String get panelAgentDeviceCodeSwitch => 'Connexion par code d’appareil';
+
+  @override
+  String get panelAgentDeviceCodeOpen => 'Ouvrir';
+
+  @override
+  String get panelAgentWaiting =>
+      'Tout se met à jour dès que vous êtes connecté';
+
+  @override
+  String get panelAgentSignedIn => 'Connecté';
+
+  @override
+  String panelAgentSignedInDone(String name) {
+    return '$name est connecté';
+  }
+
+  @override
+  String panelAgentSignedOutDone(String name) {
+    return '$name est déconnecté';
+  }
+
+  @override
+  String get panelAgentUnknown => 'Connexion non vérifiée';
+
+  @override
+  String panelAgentPlan(String plan) {
+    return 'Forfait $plan';
+  }
+
+  @override
+  String get panelAgentPlanApi => 'Clé API, paiement à l’usage';
+
+  @override
+  String get panelAgentPlanChatgpt => 'Compte ChatGPT';
+
+  @override
+  String panelAgentSignOutConfirm(String name) {
+    return 'Se déconnecter de $name ? Il faudra se reconnecter pour l’utiliser.';
+  }
+
+  @override
+  String get panelAgentModel => 'Modèle';
+
+  @override
+  String get panelAgentModelTip => 'Celui par défaut convient';
+
+  @override
+  String panelAgentModelSaved(String model) {
+    return '$model servira dès la prochaine ouverture';
+  }
+
+  @override
+  String get panelAgentModelRefused =>
+      'Son fichier de réglages ne peut pas être modifié ici. Ouvrez-le dans le terminal et tapez /model.';
+
+  @override
+  String get panelAgentModelHardest => 'Pour le plus difficile';
+
+  @override
+  String get panelAgentModelCoding => 'Pour coder et les tâches complexes';
+
+  @override
+  String get panelAgentModelDaily => 'Pour le quotidien';
+
+  @override
+  String get panelAgentModelQuick => 'Rapide et économe';
+
+  @override
+  String get panelAgentModelSimple => 'Le plus rapide, pour les tâches simples';
+
+  @override
+  String get panelAgentModelRepeat => 'Pour les petites tâches répétées';
+
+  @override
+  String get panelAgentModelPlan => 'Opus planifie, Sonnet exécute';
+
+  @override
+  String get panelBanOn => 'Protégé';
+
+  @override
+  String get panelBanOff => 'Non protégé';
+
+  @override
+  String get panelBanOffTip =>
+      'Il tourne, mais ne surveille pas la connexion SSH. Essayez de le redémarrer ci-dessus.';
+
+  @override
+  String panelBanRule(int tries, String window, String time) {
+    return '$tries mots de passe faux en $window : blocage de $time';
+  }
+
+  @override
+  String panelBanRuleForever(int tries, String window) {
+    return '$tries mots de passe faux en $window : blocage définitif';
+  }
+
+  @override
+  String get panelBanNow => 'Bloquées';
+
+  @override
+  String get panelBanTotal => 'Blocages au total';
+
+  @override
+  String get panelBanSinceStart => 'Depuis le dernier démarrage';
+
+  @override
+  String panelBanWatching(int count) {
+    return '$count sous surveillance';
+  }
+
+  @override
+  String get panelBanDaily => 'Blocages par jour';
+
+  @override
+  String get panelBanList => 'Adresses bloquées';
+
+  @override
+  String get panelBanListEmpty => 'Personne n’est bloqué en ce moment';
+
+  @override
+  String panelBanUntil(String time) {
+    return 'Débloquée dans $time';
+  }
+
+  @override
+  String get panelBanUntilSoon => 'Bientôt débloquée';
+
+  @override
+  String get panelBanUntilForever => 'Bloquée définitivement';
+
+  @override
+  String get panelBanRelease => 'Débloquer';
+
+  @override
+  String panelBanReleased(String ip) {
+    return '$ip n’est plus bloquée';
+  }
+
+  @override
+  String get panelBanTries => 'Erreurs avant blocage';
+
+  @override
+  String panelBanTimes(int count) {
+    return '$count fois';
+  }
+
+  @override
+  String get panelBanWindow => 'Comptées ensemble sur';
+
+  @override
+  String get panelBanLength => 'Durée du blocage';
+
+  @override
+  String get panelBanForever => 'Toujours';
+
+  @override
+  String get panelBanForeverTip =>
+      'Vos propres erreurs vous bloqueraient aussi pour toujours. Ajoutez d’abord votre adresse ci-dessous.';
+
+  @override
+  String get panelBanAllowed => 'Jamais bloquées';
+
+  @override
+  String get panelBanAddMine => 'Ajouter mon adresse';
+
+  @override
+  String get panelBanAddAddress => 'Ajouter une adresse';
+
+  @override
+  String get panelBanAddressInvalid =>
+      'Saisissez une adresse IP, comme 203.0.113.5';
+
+  @override
+  String get panelBanAddressListed => 'Cette adresse est déjà couverte';
+
+  @override
+  String panelBanAllowedFull(int count) {
+    return '$count adresses au maximum';
+  }
+
+  @override
+  String get panelBanLocked => 'Lecture seule';
+
+  @override
+  String get panelBanLockedTip =>
+      'Ces réglages ne viennent pas d’une installation faite ici, ou quelqu’un les a modifiés à la main. Ils ne se changent que dans le terminal.';
+
+  @override
+  String get panelBanPort => 'La connexion SSH n’est pas protégée';
+
+  @override
+  String panelBanPortTip(String actual, String guarded) {
+    return 'Elle passe par le port $actual, mais c’est le port $guarded qui est surveillé.';
+  }
+
+  @override
+  String get panelBanPortFix => 'Corriger';
+
+  @override
+  String get panelBanSaved => 'Réglages modifiés';
+
+  @override
+  String get panelBanSaving => 'Modification…';
+
+  @override
+  String get panelProcessName => 'Programme';
+
+  @override
+  String get panelProcessRolePanel => 'Panneau';
+
+  @override
+  String get panelProcessRoleProxy => 'Cœur proxy';
+
+  @override
+  String get panelProcessRoleSsh => 'Connexion SSH';
+
+  @override
+  String get panelProcessKeepSystem =>
+      'Le serveur en a besoin pour tourner, impossible de l’arrêter.';
+
+  @override
+  String get panelProcessKeepPanel =>
+      'Cette fenêtre passe par lui, impossible de l’arrêter.';
+
+  @override
+  String get panelProcessKeepProxy =>
+      'Vos lignes en dépendent. Pour les couper, passez par Lignes.';
+
+  @override
+  String get panelProcessKeepSsh =>
+      'Sans lui, plus personne ne pourrait se connecter au serveur.';
+
+  @override
+  String get panelProcessKernel => 'Noyau du système';
+
+  @override
+  String panelProcessKernelTasks(int count) {
+    return '$count tâches de fond';
+  }
+
+  @override
+  String get panelProcessEnd => 'Arrêter';
+
+  @override
+  String get panelProcessKill => 'Forcer l’arrêt';
+
+  @override
+  String panelProcessEndAsk(String name) {
+    return 'Arrêter « $name » ?';
+  }
+
+  @override
+  String get panelProcessEndTip =>
+      'Ce qu’il fait s’interrompt, et ce qui en dépend cesse de fonctionner.';
+
+  @override
+  String panelProcessKillAsk(String name) {
+    return 'Forcer l’arrêt de « $name » ?';
+  }
+
+  @override
+  String get panelProcessKillTip =>
+      'Il n’a pas le temps d’enregistrer : les données non enregistrées sont perdues.';
+
+  @override
+  String get panelProcessEnding => 'Arrêt…';
+
+  @override
+  String get panelProcessStuck => 'Il n’est pas encore arrêté';
+
+  @override
+  String panelProcessEnded(String name) {
+    return '« $name » est arrêté';
+  }
+
+  @override
+  String get panelProcessPid => 'Numéro';
+
+  @override
+  String get panelProcessInit => 'Lance tout le reste';
+
+  @override
+  String get panelProcessLog => 'Journal système';
+
+  @override
+  String get panelProcessLogin => 'Sessions';
+
+  @override
+  String get panelProcessHardware => 'Matériel';
+
+  @override
+  String get panelProcessResolver => 'Résolution de noms';
+
+  @override
+  String get panelProcessNetwork => 'Connexion réseau';
+
+  @override
+  String get panelProcessClock => 'Mise à l’heure';
+
+  @override
+  String get panelProcessBus => 'Communication entre programmes';
+
+  @override
+  String get panelProcessTimer => 'Tâches planifiées';
+
+  @override
+  String get panelProcessConsole => 'Écran de connexion local';
+
+  @override
+  String get panelProcessRights => 'Autorisations';
+
+  @override
+  String get panelProcessUpdate => 'Installe et met à jour';
+
+  @override
+  String get panelProcessFirewall => 'Pare-feu';
+
+  @override
+  String get panelProcessMail => 'E-mail';
+
+  @override
+  String get panelProcessDatabase => 'Base de données';
+
+  @override
+  String get panelProcessScript => 'Script';
+
+  @override
+  String get panelProcessShell => 'Ligne de commande';
+
+  @override
+  String get panelProcessTransfer => 'Transfert de fichiers';
+
+  @override
+  String get panelProcessShare => 'Partage de fichiers';
+
+  @override
+  String get panelProcessDownload => 'Téléchargement';
+
+  @override
+  String get panelProcessBackup => 'Sauvegarde et compression';
+
+  @override
+  String get panelProcessVideo => 'Conversion vidéo';
+
+  @override
+  String get panelProcessPhotos => 'Album photo';
+
+  @override
+  String get panelProcessMedia => 'Films et musique';
+
+  @override
+  String get panelProcessCode => 'Dépôt de code';
+
+  @override
+  String get panelProcessVpn => 'Réseau privé virtuel';
+
+  @override
+  String get panelProcessTunnel => 'Tunnel vers l’extérieur';
+
+  @override
+  String get panelProcessMonitor => 'Surveillance du serveur';
+
+  @override
+  String get panelProcessHoster => 'Outil de l’hébergeur';
+
+  @override
+  String get panelProcessDisk => 'Disques';
+
+  @override
+  String get panelProcessMiner => 'Peut-être un virus mineur';
+
+  @override
+  String get panelDockerAppFiles => 'Les applications';
+
+  @override
+  String get panelAgentFolderNameInvalid =>
+      'Le nom ne peut pas contenir « / » ni commencer par un point.';
+
+  @override
+  String get panelRouteTidy => 'Ranger';
+
+  @override
+  String get panelRouteShowAll => 'Tout afficher';
+
+  @override
+  String get panelRouteZoomIn => 'Zoom avant';
+
+  @override
+  String get panelRouteZoomOut => 'Zoom arrière';
+
+  @override
+  String get panelRouteDragHint =>
+      'Faites glisser un point vers une sortie pour l’utiliser';
+
+  @override
+  String get panelRouteTapHint => 'Touchez une ligne, puis une sortie';
+
+  @override
+  String get panelRouteTapTargetHint => 'Touchez maintenant sa destination';
+
+  @override
+  String panelRouteLineOffTip(String name) {
+    return 'Les appareils qui utilisent « $name » seront déconnectés.';
+  }
+
+  @override
+  String get panelFilesHome => 'Dossier personnel';
+
+  @override
+  String get panelFilesConfig => 'Système';
+
+  @override
+  String get panelFilesDisk => 'Disque entier';
+
+  @override
+  String get panelFilesKindFolder => 'Dossier';
+
+  @override
+  String get panelFilesKindConfig => 'Fichier de réglages';
+
+  @override
+  String get panelFilesKindCode => 'Code';
+
+  @override
+  String get panelFilesKindVideo => 'Vidéo';
+
+  @override
+  String get panelFilesKindAudio => 'Musique';
+
+  @override
+  String get panelFilesKindArchive => 'Archive';
+
+  @override
+  String get panelFilesKindDocument => 'Document';
+
+  @override
+  String get panelFilesKindSheet => 'Tableur';
+
+  @override
+  String get panelFilesKindKey => 'Clé ou certificat';
+
+  @override
+  String get panelFilesKindData => 'Données';
+
+  @override
+  String get panelFilesKindProgram => 'Programme';
+
+  @override
+  String get panelFilesKindLink => 'Raccourci';
+
+  @override
+  String get panelFilesKindSpecial => 'Élément système';
+
+  @override
+  String get panelFilesNobody => 'Personne';
+
+  @override
+  String get panelFilesOwnerOnly => 'Le propriétaire seulement';
+
+  @override
+  String get panelFilesOwnerGroup => 'Le propriétaire et son groupe';
+
+  @override
+  String get panelFilesEveryone => 'Tout le monde';
+
+  @override
+  String get panelFilesNameInvalid => 'Ce nom n’est pas possible';
+
+  @override
+  String get panelFilesNameSlash => 'Un nom ne peut pas contenir « / »';
+
+  @override
+  String get panelFilesNameLong => 'Ce nom est trop long';
+
+  @override
+  String get panelFilesChanged => 'Modifié';
+
+  @override
+  String get panelFilesSize => 'Taille';
+
+  @override
+  String get panelFilesUpload => 'Envoyer';
+
+  @override
+  String get panelFilesDownload => 'Télécharger';
+
+  @override
+  String get panelFilesNewFolder => 'Nouveau dossier';
+
+  @override
+  String get panelFilesForward => 'Suivant';
+
+  @override
+  String get panelFilesBackward => 'Précédent';
+
+  @override
+  String get panelFilesShowHidden => 'Afficher les fichiers cachés';
+
+  @override
+  String get panelFilesMoveTo => 'Déplacer vers…';
+
+  @override
+  String get panelFilesCopyPath => 'Copier le chemin';
+
+  @override
+  String get panelFilesDetails => 'Informations';
+
+  @override
+  String get panelFilesEmpty => 'Rien ici pour l’instant';
+
+  @override
+  String get panelFilesOnlyHidden => 'Il n’y a que des fichiers cachés';
+
+  @override
+  String get panelFilesGone => 'Ce dossier n’existe pas';
+
+  @override
+  String panelFilesTooMany(int count) {
+    return 'Il y en a plus : seuls les $count premiers sont affichés';
+  }
+
+  @override
+  String get panelFilesReadOnly =>
+      'Le système s’en sert : on peut seulement regarder';
+
+  @override
+  String get panelFilesSystemItem =>
+      'Le serveur en a besoin : impossible de le renommer, déplacer ou supprimer';
+
+  @override
+  String panelFilesDeleteTitle(String name) {
+    return 'Supprimer « $name » ?';
+  }
+
+  @override
+  String get panelFilesDeleteFile => 'Il ne pourra pas être récupéré.';
+
+  @override
+  String get panelFilesDeleteLink =>
+      'Seul le raccourci disparaît ; l’original reste.';
+
+  @override
+  String panelFilesDeleteFolder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Les $count éléments qu’il contient seront supprimés aussi, sans retour possible.',
+      one:
+          'L’élément qu’il contient sera supprimé aussi, sans retour possible.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelFilesDeleteFolderMany(int count) {
+    return 'Plus de $count éléments qu’il contient seront supprimés aussi, sans retour possible.';
+  }
+
+  @override
+  String get panelFilesDeleteEmpty => 'Il est vide.';
+
+  @override
+  String get panelFilesMoveInside => 'Impossible de le placer dans lui-même';
+
+  @override
+  String get panelFilesMoveSlow =>
+      'Il y a beaucoup à déplacer et le serveur continue. Actualisez dans un moment';
+
+  @override
+  String get panelFilesCannotOpen =>
+      'Ce type de fichier ne s’ouvre pas ici. Le télécharger pour le voir ?';
+
+  @override
+  String get panelFilesTooLargeToOpen =>
+      'Ce fichier est trop gros pour s’ouvrir ici. Le télécharger pour le voir ?';
+
+  @override
+  String get panelFilesSpecialItem =>
+      'Le système s’en sert, il n’y a rien à ouvrir';
+
+  @override
+  String panelFilesUploadTaken(String name) {
+    return '« $name » est déjà ici.';
+  }
+
+  @override
+  String panelFilesUploadTakenMany(int count) {
+    return '$count de ces noms sont déjà pris ici.';
+  }
+
+  @override
+  String get panelFilesKeepBoth => 'Envoyer sous un autre nom';
+
+  @override
+  String get panelFilesWaiting => 'En attente';
+
+  @override
+  String get panelFilesUploaded => 'Envoyé';
+
+  @override
+  String get panelFilesDownloaded => 'Téléchargé';
+
+  @override
+  String get panelFilesShowInFolder => 'Ouvrir son dossier';
+
+  @override
+  String get panelFilesPhoneTooLarge =>
+      'Ce fichier est trop gros pour un téléphone. Téléchargez-le sur un ordinateur.';
+
+  @override
+  String get panelFilesLocation => 'Emplacement';
+
+  @override
+  String get panelFilesOwner => 'Propriétaire';
+
+  @override
+  String get panelFilesWhoReads => 'Qui peut voir';
+
+  @override
+  String get panelFilesWhoWrites => 'Qui peut modifier';
+
+  @override
+  String get panelFilesPointsTo => 'Pointe vers';
+
+  @override
+  String get panelFilesInside => 'Contenu';
+
+  @override
+  String get panelFilesEdited => 'Pas encore enregistré';
+
+  @override
+  String get panelFilesEditConflict =>
+      'Pendant que vous modifiiez ce fichier, il a changé ailleurs.';
+
+  @override
+  String get panelFilesEditGone =>
+      'Pendant que vous modifiiez ce fichier, il a été supprimé ailleurs.';
+
+  @override
+  String get panelFilesReload => 'Recharger';
+
+  @override
+  String get panelFilesOverwrite => 'Garder le mien';
+
+  @override
+  String get panelFilesTextTooLarge =>
+      'Il y a trop de texte : on peut enregistrer 1 Mo au plus ici.';
+
+  @override
+  String get panelReachShort => 'Accès de Chine';
+
+  @override
+  String get panelAccountShort => 'Compte';
+
+  @override
+  String get panelHermesGatewayStopConfirm =>
+      'Ne plus répondre dans les applis de chat ? Cela reste arrêté, même après un redémarrage du serveur, jusqu’à ce que vous le relanciez.';
+
+  @override
+  String get panelHermesGatewayConnect => 'Connecter une appli de chat';
+
+  @override
+  String panelHermesGatewayElsewhere(String account) {
+    return 'Pour connecter une appli de chat, connectez-vous au serveur en tant que $account et lancez hermes gateway setup. Les services propres à ce compte ne s’affichent pas ici.';
+  }
+
+  @override
+  String get panelFilesDiscard => 'Ne pas enregistrer';
+
+  @override
+  String get panelHermesProviderChange => 'Changer';
+
+  @override
+  String panelHermesModelElsewhere(String account) {
+    return 'Seul le modèle change. Pour changer de fournisseur, connectez-vous au serveur en tant que $account et lancez hermes model.';
+  }
+
+  @override
+  String panelClockTime(String time, String half) {
+    return '$time $half';
+  }
+
+  @override
+  String panelServerPortBusy(String port) {
+    return 'Un autre programme utilise le port $port. Arrêtez-le, puis réessayez.';
+  }
+
+  @override
+  String get panelTrafficPlanResetDay => 'Jour de remise à zéro';
 }

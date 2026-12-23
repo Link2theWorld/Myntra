@@ -335,9 +335,9 @@ void main() {
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
-    await mouse.moveTo(tester.getCenter(find.text('Apps')));
+    await mouse.moveTo(tester.getCenter(find.text('App Center')));
     await tester.pump();
-    expect(highlighted(tester), 'Apps');
+    expect(highlighted(tester), 'App Center');
 
     await tester.tap(find.text('Attacks'), kind: PointerDeviceKind.mouse);
     await tester.pumpAndSettle();

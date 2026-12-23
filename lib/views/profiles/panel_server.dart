@@ -434,6 +434,7 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
         PanelFunction.apps => PanelAppsView(
           serverId: server.id,
           onOpenApp: (id) => _windows.open(PanelSoftwareApp(id)),
+          onOpenTerminal: _openTerminal,
         ),
         PanelFunction.files => PanelFilesView(
           serverId: server.id,

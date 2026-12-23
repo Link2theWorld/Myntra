@@ -487,6 +487,37 @@ void main() {
       );
     });
 
+    test('a port another program holds is named', () {
+      for (final reason in const [
+        'listen tcp4 0.0.0.0:8080: bind: address already in use',
+        'Bind for 0.0.0.0:8080 failed: port is already allocated',
+        'host port for 0.0.0.0:8080:172.17.0.2:80/tcp: address already in use',
+        'failed to bind host port [::]:8080/tcp: address already in use',
+      ]) {
+        final message =
+            'driver failed programming external connectivity on endpoint web '
+            '(7380647147d6): $reason';
+        expect(say(502, 'tool', '', message), zh.panelServerPortBusy('8080'));
+      }
+      expect(
+        say(502, 'tool', '', 'address already in use'),
+        zh.panelToolFailed('address already in use'),
+      );
+    });
+
+    test('a token is not sent to fetch a fingerprint', () async {
+      final (:api, panel: _) = _panel({
+        'GET api/host/processes': _refused(403, 'forbidden', 'scope'),
+      });
+      Object? refusal;
+      try {
+        await api.processes();
+      } on PanelException catch (e) {
+        refusal = e;
+      }
+      expect(userFacingErrorMessage(refusal!, zh), zh.panelReadOnly);
+    });
+
     test('what a program printed comes along', () {
       expect(say(502, 'tool', '', 'no such image'), contains('no such image'));
       expect(say(502, 'tool', ''), isNot(contains('：')));

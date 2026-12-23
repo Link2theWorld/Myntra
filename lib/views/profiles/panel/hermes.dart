@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/features/form/form.dart';
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
 import 'package:fl_clash/state.dart';
@@ -20,23 +21,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 const _jobPollInterval = Duration(seconds: 2);
 const _idlePollInterval = Duration(seconds: 30);
 const _setupCommand = 'hermes setup';
+const _connectCommand = 'hermes gateway setup';
+const _providerCommand = 'hermes model';
+const _updateCommand = 'hermes update';
+
+/// The account the terminal runs as: only its own agent takes commands there.
+const _terminalAccount = 'root';
 const _maxModel = 128;
 const _maxPauseReason = 200;
 const panelHermesMaxSoulBytes = 48 << 10;
 final _modelName = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._:/@+-]*$');
 
-({String text, Color? color}) _gatewayStatus(
-  BuildContext context,
+PanelSoftwareStatus _gatewayStatus(
+  AppLocalizations l,
   PanelHermesGateway gateway,
-) {
-  final l = context.appLocalizations;
-  final colors = context.colorScheme;
-  return switch (gateway.status) {
-    'running' => (text: l.running, color: colors.success),
-    'failed' => (text: l.panelAppStatusFailed, color: colors.error),
-    _ => (text: l.panelAppStatusStopped, color: null),
-  };
-}
+) => switch (gateway.status) {
+  'running' => (text: l.running, tone: PanelTone.good),
+  'failed' => (text: l.panelAppStatusFailed, tone: PanelTone.bad),
+  _ => (text: l.panelAppStatusStopped, tone: PanelTone.neutral),
+};
 
 /// Hermes Agent's window: a tab for every account that runs one.
 class PanelHermesWindow extends ConsumerWidget {
@@ -100,6 +103,7 @@ class PanelHermesWindow extends ConsumerWidget {
                     key: ValueKey(agent.account),
                     serverId: serverId,
                     account: agent.account,
+                    onOpenTerminal: onOpenTerminal,
                   ),
                 ),
             ],
@@ -113,10 +117,12 @@ class PanelHermesAgentPane extends ConsumerStatefulWidget {
     super.key,
     required this.serverId,
     required this.account,
+    this.onOpenTerminal,
   });
 
   final String serverId;
   final String account;
+  final ValueChanged<String>? onOpenTerminal;
 
   @override
   ConsumerState<PanelHermesAgentPane> createState() =>
@@ -187,11 +193,21 @@ class _PanelHermesAgentPaneState extends ConsumerState<PanelHermesAgentPane>
   bool _locked(PanelHermes hermes) =>
       !hermes.supported || _sending != null || (hermes.job?.isRunning ?? false);
 
+  bool get _takesCommands => widget.account == _terminalAccount;
+
+  void _openTerminal(String command) => openPanelTerminal(
+    context,
+    serverId: _serverId,
+    title: panelAppName(panelHermesId),
+    command: command,
+    onOpenTerminal: widget.onOpenTerminal,
+  );
+
   void _openForm(Widget form) {
     unawaited(
       showFormSheet<void>(
         context: context,
-        props: SheetProps(backgroundColor: SkyColors.of(context).paper),
+        props: panelSheetProps(context),
         builder: (_) => form,
       ),
     );
@@ -236,7 +252,7 @@ class _PanelHermesAgentPaneState extends ConsumerState<PanelHermesAgentPane>
     if (action == 'stop') {
       final confirmed = await dialogs.showMessage(
         title: panelAppActionLabel(l, action),
-        message: TextSpan(text: l.panelHermesGatewayStopConfirm(gateway.unit)),
+        message: TextSpan(text: l.panelHermesGatewayStopConfirm),
         confirmText: panelAppActionLabel(l, action),
         destructive: true,
       );
@@ -272,19 +288,117 @@ class _PanelHermesAgentPaneState extends ConsumerState<PanelHermesAgentPane>
     }
   }
 
-  Widget _overview(PanelHermesAgent agent) {
+  Widget _paused(PanelHermesAgent agent, bool locked) {
+    final l = context.appLocalizations;
+    return PanelNotice(
+      title: l.panelHermesPaused,
+      message: agent.pauseReason.isEmpty ? null : agent.pauseReason,
+      action: FilledButton.icon(
+        onPressed: locked ? null : () => unawaited(_resume()),
+        icon: _sending == 'pause'
+            ? const ActivityIndicator(size: 18)
+            : const GlyphIcon(AppGlyphs.play, fill: 1),
+        label: Text(l.panelHermesResume),
+      ),
+    );
+  }
+
+  Widget _gateway(
+    PanelHermes hermes,
+    PanelHermesGateway gateway, {
+    required bool locked,
+    required bool named,
+  }) {
+    final l = context.appLocalizations;
+    final job = hermes.job;
+    final ownJob =
+        job != null && job.app == panelHermesId && job.target == gateway.unit;
+    final failed = ownJob && !job.isRunning && job.state == 'failed';
+    VoidCallback? run(String action) =>
+        locked ? null : () => unawaited(_runGateway(gateway, action));
+    return PanelBlock(
+      title: l.panelHermesGateways,
+      detail: named ? gateway.unit : null,
+      trailing: PanelStatusPill(
+        status: _gatewayStatus(l, gateway),
+        busy: _sending == gateway.unit || (ownJob && job.isRunning),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          if (failed)
+            PanelNotice(
+              tone: PanelTone.bad,
+              title: panelAppFailedText(l, job),
+              message: job.error.isEmpty ? null : job.error,
+            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (gateway.status == 'running')
+                for (final action in const ['restart', 'stop'])
+                  TonalButton(
+                    size: TonalButtonSize.compact,
+                    glyph: panelAppActionGlyph(action),
+                    label: panelAppActionLabel(l, action),
+                    onPressed: run(action),
+                  )
+              else
+                FilledButton.icon(
+                  onPressed: run('start'),
+                  icon: const GlyphIcon(AppGlyphs.play, fill: 1),
+                  label: Text(l.panelAppStart),
+                ),
+              TonalButton(
+                size: TonalButtonSize.compact,
+                glyph: AppGlyphs.profiles,
+                label: l.panelHermesGatewayLog,
+                onPressed: () => unawaited(
+                  BaseNavigator.push(
+                    context,
+                    PanelGatewayLogView(
+                      serverId: _serverId,
+                      account: widget.account,
+                      unit: gateway.unit,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _noGateway() {
+    final l = context.appLocalizations;
+    return PanelNotice(
+      tone: PanelTone.neutral,
+      title: l.panelHermesGatewayMissing,
+      message: _takesCommands
+          ? l.panelHermesGatewayNone
+          : l.panelHermesGatewayElsewhere(widget.account),
+      action: _takesCommands
+          ? FilledButton.icon(
+              onPressed: () => _openTerminal(_connectCommand),
+              icon: const GlyphIcon(AppGlyphs.terminal, fill: 1),
+              label: Text(l.panelHermesGatewayConnect),
+            )
+          : null,
+    );
+  }
+
+  Widget _settings(PanelHermesAgent agent) {
     final l = context.appLocalizations;
     return generateSection(
       atTop: true,
       items: [
-        if (agent.version.isNotEmpty)
-          DecorationListItem(
-            title: Text(l.panelAppVersion),
-            trailing: Text(agent.version),
-          ),
         DecorationListItem(
+          leading: const GlyphIcon(AppGlyphs.sparkle),
           title: Text(l.panelHermesModel),
-          subtitle: agent.provider.isEmpty ? null : Text(agent.provider),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: 4,
@@ -303,8 +417,23 @@ class _PanelHermesAgentPaneState extends ConsumerState<PanelHermesAgentPane>
             PanelHermesModelForm(serverId: _serverId, agent: agent),
           ),
         ),
+        if (agent.provider.isNotEmpty)
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.key),
+            title: Text(l.panelHermesProvider),
+            subtitle: Text(agent.provider),
+            trailing: _takesCommands
+                ? TonalButton(
+                    size: TonalButtonSize.compact,
+                    label: l.panelHermesProviderChange,
+                    onPressed: () => _openTerminal(_providerCommand),
+                  )
+                : null,
+          ),
         DecorationListItem(
+          leading: const GlyphIcon(AppGlyphs.account),
           title: Text(l.panelHermesSoul),
+          subtitle: Text(l.panelHermesSoulHint),
           trailing: _loadingSoul
               ? const ActivityIndicator(size: 20)
               : Row(
@@ -317,128 +446,47 @@ class _PanelHermesAgentPaneState extends ConsumerState<PanelHermesAgentPane>
                 ),
           onPressed: _loadingSoul ? null : () => unawaited(_editSoul()),
         ),
+        if (agent.version.isNotEmpty)
+          DecorationListItem(
+            leading: const GlyphIcon(AppGlyphs.info),
+            title: Text(l.panelAppVersion),
+            subtitle: Text(agent.version),
+            trailing: _takesCommands
+                ? TonalButton(
+                    size: TonalButtonSize.compact,
+                    label: l.update,
+                    onPressed: () => _openTerminal(_updateCommand),
+                  )
+                : null,
+          ),
       ],
       footer: l.panelHermesApplyTip,
+      last: true,
     );
   }
 
-  Widget _pause(PanelHermesAgent agent, bool locked) {
+  Widget _pause(bool locked) {
     final l = context.appLocalizations;
     final colors = context.colorScheme;
-    final busy = _sending == 'pause';
-    final color = locked ? colors.onSurface.opacity38 : null;
-    return generateSection(
-      items: [
-        if (agent.paused)
-          DecorationListItem(
-            leading: GlyphIcon(AppGlyphs.warning, color: colors.warning),
-            title: Text(l.panelHermesPaused),
-            subtitle: agent.pauseReason.isEmpty
-                ? null
-                : Text(agent.pauseReason),
-          ),
-        DecorationListItem(
-          leading: busy
-              ? const ActivityIndicator(size: 20)
-              : GlyphIcon(
-                  agent.paused ? AppGlyphs.toggleOn : AppGlyphs.block,
-                  color: agent.paused ? color : (color ?? colors.error),
+    final color = locked ? colors.onSurface.opacity38 : colors.error;
+    return generateGroup([
+      DecorationListItem(
+        leading: GlyphIcon(AppGlyphs.block, color: color),
+        title: Text(l.panelHermesPause, style: TextStyle(color: color)),
+        subtitle: Text(l.panelHermesPauseTip),
+        onPressed: locked
+            ? null
+            : () => _openForm(
+                PanelHermesPauseForm(
+                  serverId: _serverId,
+                  account: widget.account,
                 ),
-          title: Text(
-            agent.paused ? l.panelHermesResume : l.panelHermesPause,
-            style: TextStyle(
-              color: agent.paused ? color : (color ?? colors.error),
-            ),
-          ),
-          onPressed: locked
-              ? null
-              : agent.paused
-              ? () => unawaited(_resume())
-              : () => _openForm(
-                  PanelHermesPauseForm(
-                    serverId: _serverId,
-                    account: widget.account,
-                  ),
-                ),
-        ),
-      ],
-      footer: l.panelHermesPauseTip,
-    );
-  }
-
-  Widget _gateway(
-    PanelHermes hermes,
-    PanelHermesGateway gateway, {
-    required bool locked,
-    required bool last,
-  }) {
-    final l = context.appLocalizations;
-    final colors = context.colorScheme;
-    final status = _gatewayStatus(context, gateway);
-    final job = hermes.job;
-    final ownJob =
-        job != null && job.app == panelHermesId && job.target == gateway.unit;
-    final busy = _sending == gateway.unit || (ownJob && job.isRunning);
-    final actionColor = locked ? colors.onSurface.opacity38 : null;
-    final actions = gateway.status == 'running'
-        ? ['restart', 'stop']
-        : ['start'];
-    return generateSection(
-      title: gateway.unit,
-      items: [
-        DecorationListItem(
-          title: Text(l.status),
-          subtitle: gateway.description.isEmpty
-              ? null
-              : Text(
-                  gateway.description,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-          trailing: busy
-              ? const ActivityIndicator(size: 20)
-              : Text(status.text, style: TextStyle(color: status.color)),
-        ),
-        if (ownJob && !job.isRunning && job.state == 'failed')
-          DecorationListItem(
-            leading: GlyphIcon(AppGlyphs.error, color: colors.error),
-            title: Text(panelAppFailedText(l, job)),
-            subtitle: job.error.isEmpty ? null : Text(job.error),
-          ),
-        for (final action in actions)
-          DecorationListItem(
-            leading: GlyphIcon(panelAppActionGlyph(action), color: actionColor),
-            title: Text(
-              panelAppActionLabel(l, action),
-              style: TextStyle(color: actionColor),
-            ),
-            onPressed: locked
-                ? null
-                : () => unawaited(_runGateway(gateway, action)),
-          ),
-        DecorationListItem(
-          leading: const GlyphIcon(AppGlyphs.logs),
-          title: Text(l.panelHermesGatewayLog),
-          trailing: const DisclosureIndicator(),
-          onPressed: () => unawaited(
-            BaseNavigator.push(
-              context,
-              PanelGatewayLogView(
-                serverId: _serverId,
-                account: widget.account,
-                unit: gateway.unit,
               ),
-            ),
-          ),
-        ),
-      ],
-      footer: last ? l.panelHermesGatewayTip : null,
-      last: last,
-    );
+      ),
+    ]);
   }
 
-  Widget _body(PanelHermes hermes) {
-    final l = context.appLocalizations;
+  Widget _page(PanelHermes hermes) {
     final agent = hermes.agents
         .where((agent) => agent.account == widget.account)
         .firstOrNull;
@@ -446,26 +494,19 @@ class _PanelHermesAgentPaneState extends ConsumerState<PanelHermesAgentPane>
       return const SizedBox.shrink();
     }
     final locked = _locked(hermes);
-    return Column(
+    return PanelSoftwarePage(
       children: [
-        _overview(agent),
-        _pause(agent, locked),
-        if (agent.gateways.isEmpty)
-          generateSection(
-            title: l.panelHermesGateways,
-            items: [
-              DecorationListItem(title: Text(l.panelHermesGatewayMissing)),
-            ],
-            footer: l.panelHermesGatewayNone,
-            last: true,
-          ),
-        for (final (index, gateway) in agent.gateways.indexed)
+        if (agent.paused) _paused(agent, locked),
+        if (agent.gateways.isEmpty) _noGateway(),
+        for (final gateway in agent.gateways)
           _gateway(
             hermes,
             gateway,
             locked: locked,
-            last: index == agent.gateways.length - 1,
+            named: agent.gateways.length > 1,
           ),
+        _settings(agent),
+        if (!agent.paused) _pause(locked),
       ],
     );
   }
@@ -476,7 +517,7 @@ class _PanelHermesAgentPaneState extends ConsumerState<PanelHermesAgentPane>
       serverId: _serverId,
       value: ref.watch(panelHermesProvider(_serverId)),
       onRetry: _refresh,
-      builder: (hermes) => PanelSoftwarePage(children: [_body(hermes)]),
+      builder: _page,
     );
   }
 }
@@ -619,7 +660,9 @@ class _PanelHermesModelFormState extends ConsumerState<PanelHermesModelForm>
                 trailing: Text(widget.agent.provider),
               ),
           ],
-          footer: l.panelHermesModelTip,
+          footer: widget.agent.account == _terminalAccount
+              ? l.panelHermesModelTip
+              : l.panelHermesModelElsewhere(widget.agent.account),
           last: true,
         ),
       ],

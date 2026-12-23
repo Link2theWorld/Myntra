@@ -31,11 +31,17 @@ class PanelDesktopIcons extends StatefulWidget {
   const PanelDesktopIcons({
     super.key,
     required this.apps,
+    required this.busy,
     required this.onOpen,
+    required this.menuOf,
   });
 
   final List<PanelDesktopApp> apps;
+
+  /// The apps the server is starting, stopping or removing right now.
+  final Set<PanelDesktopApp> busy;
   final ValueChanged<PanelDesktopApp> onOpen;
+  final List<PopupMenuItem> Function(PanelDesktopApp app) menuOf;
 
   @override
   State<PanelDesktopIcons> createState() => _PanelDesktopIconsState();
@@ -73,15 +79,19 @@ class _PanelDesktopIconsState extends State<PanelDesktopIcons> {
                 top: _edge / 2 + (index % rows) * _cellHeight,
                 width: _cellWidth,
                 height: _cellHeight,
-                child: _DesktopIcon(
+                child: ContextMenuRegion(
                   key: ValueKey(app),
-                  app: app,
-                  selected: app == _selected,
-                  onSelect: () => _select(app),
-                  onOpen: () {
-                    _select(app);
-                    widget.onOpen(app);
-                  },
+                  menuBuilder: (_) => widget.menuOf(app),
+                  child: _DesktopIcon(
+                    app: app,
+                    busy: widget.busy.contains(app),
+                    selected: app == _selected,
+                    onSelect: () => _select(app),
+                    onOpen: () {
+                      _select(app);
+                      widget.onOpen(app);
+                    },
+                  ),
                 ),
               ),
           ],
@@ -93,14 +103,15 @@ class _PanelDesktopIconsState extends State<PanelDesktopIcons> {
 
 class _DesktopIcon extends StatelessWidget {
   const _DesktopIcon({
-    super.key,
     required this.app,
+    required this.busy,
     required this.selected,
     required this.onSelect,
     required this.onOpen,
   });
 
   final PanelDesktopApp app;
+  final bool busy;
   final bool selected;
   final VoidCallback onSelect;
   final VoidCallback onOpen;
@@ -145,7 +156,11 @@ class _DesktopIcon extends StatelessWidget {
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(3),
-                    child: app.icon(size: _icon),
+                    child: PanelDesktopAppIcon(
+                      app: app,
+                      size: _icon,
+                      busy: busy,
+                    ),
                   ),
                 ),
                 Flexible(

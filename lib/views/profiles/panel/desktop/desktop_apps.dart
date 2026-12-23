@@ -3,6 +3,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/views/profiles/panel/desktop/app_icon.dart';
 import 'package:fl_clash/views/profiles/panel/destinations.dart';
 import 'package:fl_clash/views/profiles/panel/software/catalog.dart';
+import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
 /// A page of the panel's own as an app of the desktop, in the order the
@@ -68,7 +69,6 @@ enum PanelFunction {
     activity => appLocalizations.panelActivityMonitor,
     lines => appLocalizations.panelLines,
     visitors => appLocalizations.panelVisitors,
-    apps => appLocalizations.panelAppCenter,
     terminal => appLocalizations.panelTerminal,
     _ => page!.label(appLocalizations),
   };
@@ -132,6 +132,18 @@ final class PanelFunctionApp extends PanelDesktopApp {
   String label(AppLocalizations appLocalizations) =>
       function.label(appLocalizations);
 
+  /// Two names are too long for an icon in most languages.
+  @override
+  ({String title, String? detail}) heading(AppLocalizations appLocalizations) =>
+      (
+        title: switch (function) {
+          PanelFunction.reach => appLocalizations.panelReachShort,
+          PanelFunction.account => appLocalizations.panelAccountShort,
+          _ => label(appLocalizations),
+        },
+        detail: null,
+      );
+
   @override
   Widget icon({required double size}) =>
       PanelAppIcon(art: function.art, size: size);
@@ -174,8 +186,8 @@ final class PanelSoftwareApp extends PanelDesktopApp {
     'vnstat' => const Size(800, 600),
     'nginx' || 'caddy' => const Size(760, 600),
     'fail2ban' => const Size(760, 620),
-    'iperf3' => const Size(640, 600),
-    'claude-code' || 'codex' => const Size(600, 560),
+    'iperf3' => const Size(640, 670),
+    'claude-code' || 'codex' => const Size(600, 620),
     panelHermesId => const Size(660, 640),
     _ => const Size(560, 560),
   };
@@ -212,6 +224,45 @@ final class PanelTerminalApp extends PanelDesktopApp {
 
   @override
   int get hashCode => Object.hash(PanelTerminalApp, serial);
+}
+
+/// [app]'s icon, dimmed under a spinner while the server works on it.
+class PanelDesktopAppIcon extends StatelessWidget {
+  const PanelDesktopAppIcon({
+    super.key,
+    required this.app,
+    required this.size,
+    this.busy = false,
+  });
+
+  final PanelDesktopApp app;
+  final double size;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = app.icon(size: size);
+    if (!busy) {
+      return icon;
+    }
+    final colorScheme = context.colorScheme;
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        Opacity(opacity: 0.5, child: icon),
+        DecoratedBox(
+          decoration: ShapeDecoration(
+            color: SurfaceLevel.floatingOf(colorScheme).colorOf(colorScheme),
+            shape: AppShape.circle,
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(size / 12),
+            child: ActivityIndicator(size: size / 3),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 const panelTerminalLauncher = PanelFunctionApp(PanelFunction.terminal);

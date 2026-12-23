@@ -170,7 +170,6 @@ void main() {
     expect(find.text(l.panelAppDescNginx), findsOneWidget);
     expect(find.text(l.panelAppUsesPorts('80')), findsOneWidget);
     expect(find.text('count 0'), findsNothing);
-    expect(find.byTooltip(l.panelOpenInTerminal), findsNothing);
     expect(find.byTooltip(l.more), findsNothing);
 
     await tester.tap(find.text(l.panelAppInstall));
@@ -235,8 +234,8 @@ void main() {
     expect(find.text(l.panelAppInstall), findsOneWidget);
   });
 
-  testWidgets('the terminal opens on the command the software names, the '
-      'version and the removal wait in the menu', (tester) async {
+  testWidgets('the menu holds the terminal, on the command the software '
+      'names, the version and the removal', (tester) async {
     const htop = PanelApp(
       id: 'htop',
       installed: true,
@@ -251,7 +250,11 @@ void main() {
     );
     final l = currentAppLocalizations;
 
-    await tester.tap(find.byTooltip(l.panelOpenInTerminal));
+    expect(find.text(l.panelAppStatusInstalled), findsNothing);
+    await tester.tap(find.byTooltip(l.more));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.panelOpenInTerminal));
+    await tester.pumpAndSettle();
     expect(commands, ['htop']);
     await tester.tap(find.byTooltip(l.refresh));
     await tester.pumpAndSettle();

@@ -145,6 +145,18 @@ String? coreLaunchBlockedMessage(
   };
 }
 
+/// The port another program holds, from Docker's or a service's own words. The
+/// first address in them is the server's, the container's comes after it.
+String? _busyPort(String message) {
+  final busy = RegExp(
+    'address already in use|port is already allocated',
+    caseSensitive: false,
+  );
+  return busy.hasMatch(message)
+      ? RegExp(r'(?:\d\.\d+|\]):(\d+)').firstMatch(message)?.group(1)
+      : null;
+}
+
 String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
   return networkErrorMessage(error, appLocalizations) ??
       coreLaunchBlockedMessage(error, appLocalizations) ??
@@ -256,8 +268,12 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
           appLocalizations.panelHermesCommandFailed(message),
         PanelException(code: 'tool', message: '') =>
           appLocalizations.panelToolFailedSilently,
-        PanelException(code: 'tool', :final message) =>
-          appLocalizations.panelToolFailed(message),
+        PanelException(code: 'tool', :final message) => switch (_busyPort(
+          message,
+        )) {
+          final port? => appLocalizations.panelServerPortBusy(port),
+          _ => appLocalizations.panelToolFailed(message),
+        },
         PanelException(:final message) when message.isNotEmpty => message,
         PanelException(:final status) => appLocalizations.panelRequestFailed(
           status,

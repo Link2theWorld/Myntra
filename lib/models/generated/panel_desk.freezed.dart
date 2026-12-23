@@ -2917,7 +2917,8 @@ as String,
 /// @nodoc
 mixin _$PanelFolder {
 
- String get path; List<PanelFileEntry> get entries; bool get truncated;
+ String get path; List<PanelFileEntry> get entries; bool get truncated;/// Bytes its disk still takes; null when the server cannot tell.
+ int? get free;
 /// Create a copy of PanelFolder
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2931,20 +2932,20 @@ $PanelFolderCopyWith<PanelFolder> get copyWith => _$PanelFolderCopyWithImpl<Pane
 @override
 bool operator ==(Object other) {
   final _this = this as PanelFolder;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PanelFolder&&(identical(other.path, _this.path) || other.path == _this.path)&&const DeepCollectionEquality().equals(other.entries, _this.entries)&&(identical(other.truncated, _this.truncated) || other.truncated == _this.truncated));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PanelFolder&&(identical(other.path, _this.path) || other.path == _this.path)&&const DeepCollectionEquality().equals(other.entries, _this.entries)&&(identical(other.truncated, _this.truncated) || other.truncated == _this.truncated)&&(identical(other.free, _this.free) || other.free == _this.free));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PanelFolder;
-  return Object.hash(runtimeType,_this.path,const DeepCollectionEquality().hash(_this.entries),_this.truncated);
+  return Object.hash(runtimeType,_this.path,const DeepCollectionEquality().hash(_this.entries),_this.truncated,_this.free);
 }
 
 @override
 String toString() {
   final _this = this as PanelFolder;
-  return 'PanelFolder(path: ${_this.path}, entries: ${_this.entries}, truncated: ${_this.truncated})';
+  return 'PanelFolder(path: ${_this.path}, entries: ${_this.entries}, truncated: ${_this.truncated}, free: ${_this.free})';
 }
 
 
@@ -2955,7 +2956,7 @@ abstract mixin class $PanelFolderCopyWith<$Res>  {
   factory $PanelFolderCopyWith(PanelFolder value, $Res Function(PanelFolder) _then) = _$PanelFolderCopyWithImpl;
 @useResult
 $Res call({
- String path, List<PanelFileEntry> entries, bool truncated
+ String path, List<PanelFileEntry> entries, bool truncated, int? free
 });
 
 
@@ -2972,12 +2973,13 @@ class _$PanelFolderCopyWithImpl<$Res>
 
 /// Create a copy of PanelFolder
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? path = null,Object? entries = null,Object? truncated = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? path = null,Object? entries = null,Object? truncated = null,Object? free = freezed,}) {
   return _then(PanelFolder(
 path: null == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
 as String,entries: null == entries ? _self.entries : entries // ignore: cast_nullable_to_non_nullable
 as List<PanelFileEntry>,truncated: null == truncated ? _self.truncated : truncated // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,free: freezed == free ? _self.free : free // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -3062,10 +3064,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String path,  List<PanelFileEntry> entries,  bool truncated)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String path,  List<PanelFileEntry> entries,  bool truncated,  int? free)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PanelFolder() when $default != null:
-return $default(_that.path,_that.entries,_that.truncated);case _:
+return $default(_that.path,_that.entries,_that.truncated,_that.free);case _:
   return orElse();
 
 }
@@ -3083,10 +3085,10 @@ return $default(_that.path,_that.entries,_that.truncated);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String path,  List<PanelFileEntry> entries,  bool truncated)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String path,  List<PanelFileEntry> entries,  bool truncated,  int? free)  $default,) {final _that = this;
 switch (_that) {
 case _PanelFolder():
-return $default(_that.path,_that.entries,_that.truncated);case _:
+return $default(_that.path,_that.entries,_that.truncated,_that.free);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -3103,10 +3105,10 @@ return $default(_that.path,_that.entries,_that.truncated);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String path,  List<PanelFileEntry> entries,  bool truncated)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String path,  List<PanelFileEntry> entries,  bool truncated,  int? free)?  $default,) {final _that = this;
 switch (_that) {
 case _PanelFolder() when $default != null:
-return $default(_that.path,_that.entries,_that.truncated);case _:
+return $default(_that.path,_that.entries,_that.truncated,_that.free);case _:
   return null;
 
 }
@@ -3118,7 +3120,7 @@ return $default(_that.path,_that.entries,_that.truncated);case _:
 @JsonSerializable()
 
 class _PanelFolder implements PanelFolder {
-  const _PanelFolder({this.path = '/',  List<PanelFileEntry> entries = const [], this.truncated = false}): _entries = entries;
+  const _PanelFolder({this.path = '/',  List<PanelFileEntry> entries = const [], this.truncated = false, this.free}): _entries = entries;
   factory _PanelFolder.fromJson(Map<String, dynamic> json) => _$PanelFolderFromJson(json);
 
 @override@JsonKey() final  String path;
@@ -3130,6 +3132,8 @@ class _PanelFolder implements PanelFolder {
 }
 
 @override@JsonKey() final  bool truncated;
+/// Bytes its disk still takes; null when the server cannot tell.
+@override final  int? free;
 
 /// Create a copy of PanelFolder
 /// with the given fields replaced by the non-null parameter values.
@@ -3144,18 +3148,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PanelFolder&&(identical(other.path, path) || other.path == path)&&const DeepCollectionEquality().equals(other.entries, _entries)&&(identical(other.truncated, truncated) || other.truncated == truncated));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PanelFolder&&(identical(other.path, path) || other.path == path)&&const DeepCollectionEquality().equals(other.entries, _entries)&&(identical(other.truncated, truncated) || other.truncated == truncated)&&(identical(other.free, free) || other.free == free));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,path,const DeepCollectionEquality().hash(_entries),truncated);
+    return Object.hash(runtimeType,path,const DeepCollectionEquality().hash(_entries),truncated,free);
 }
 
 @override
 String toString() {
-    return 'PanelFolder(path: $path, entries: $entries, truncated: $truncated)';
+    return 'PanelFolder(path: $path, entries: $entries, truncated: $truncated, free: $free)';
 }
 
 
@@ -3166,7 +3170,7 @@ abstract mixin class _$PanelFolderCopyWith<$Res> implements $PanelFolderCopyWith
   factory _$PanelFolderCopyWith(_PanelFolder value, $Res Function(_PanelFolder) _then) = __$PanelFolderCopyWithImpl;
 @override @useResult
 $Res call({
- String path, List<PanelFileEntry> entries, bool truncated
+ String path, List<PanelFileEntry> entries, bool truncated, int? free
 });
 
 
@@ -3183,12 +3187,13 @@ class __$PanelFolderCopyWithImpl<$Res>
 
 /// Create a copy of PanelFolder
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? path = null,Object? entries = null,Object? truncated = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? path = null,Object? entries = null,Object? truncated = null,Object? free = freezed,}) {
   return _then(_PanelFolder(
 path: null == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
 as String,entries: null == entries ? _self._entries : entries // ignore: cast_nullable_to_non_nullable
 as List<PanelFileEntry>,truncated: null == truncated ? _self.truncated : truncated // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,free: freezed == free ? _self.free : free // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

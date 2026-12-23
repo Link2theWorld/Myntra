@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_clash/models/models.dart';
@@ -166,10 +167,34 @@ class PanelWindows extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether the page up in one of [windows] holds something not saved yet.
+  /// It is asked about it there, and its window has to stay.
+  bool asksToSave(Iterable<PanelWindow> windows) {
+    for (final window in windows) {
+      final navigator = window.navigator;
+      Route<Object?>? top;
+      navigator?.popUntil((route) {
+        top = route;
+        return true;
+      });
+      if (top?.popDisposition == RoutePopDisposition.doNotPop) {
+        focus(window);
+        unawaited(navigator!.maybePop());
+        return true;
+      }
+    }
+    return false;
+  }
+
   void close(PanelWindow window) {
-    if (window.isClosing || window.hasSheet) {
+    if (window.isClosing || window.hasSheet || asksToSave([window])) {
       return;
     }
+    leave(window);
+  }
+
+  /// Closes [window] once its first page let go of what it held.
+  void leave(PanelWindow window) {
     _exitTile();
     window._closing = true;
     notifyListeners();
@@ -188,6 +213,9 @@ class PanelWindows extends ChangeNotifier {
   /// Closes every window that can close. One with a sheet up stays open, as
   /// it does when closed on its own.
   void closeAll() {
+    if (asksToSave(windows.where((window) => !window.isClosing))) {
+      return;
+    }
     _exitTile();
     var changed = false;
     for (final window in _windows) {

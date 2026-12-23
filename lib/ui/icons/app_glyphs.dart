@@ -977,6 +977,9 @@ abstract final class AppGlyphs {
 
   static const stop = Glyph([GlyphBox(7.2, 7.2, 16.8, 16.8, 2.5)]);
 
+  /// [stop] as large as the glyphs it shares a row with.
+  static const stopLarge = Glyph([GlyphBox(5, 5, 19, 19, 3.2)]);
+
   /// Local apps, a chat among them, on the network at home.
   static const homeNetwork = Glyph([
     GlyphPolyline([
@@ -987,6 +990,20 @@ abstract final class AppGlyphs {
       GlyphVertex(3.4, 20.6, 2.5),
     ], closed: true),
     GlyphPath('M8 11.4H16V16.2H12L9.8 18.2V16.2H8Z', role: GlyphRole.detail),
+  ]);
+
+  static const home = Glyph([
+    GlyphPolyline([
+      GlyphVertex(3.4, 10.6, 1),
+      GlyphVertex(12, 3.2, 1.5),
+      GlyphVertex(20.6, 10.6, 1),
+      GlyphVertex(20.6, 20.6, 2.5),
+      GlyphVertex(3.4, 20.6, 2.5),
+    ], closed: true),
+    GlyphPolyline([
+      GlyphVertex(12, 14),
+      GlyphVertex(12, 17),
+    ], role: GlyphRole.detail),
   ]);
 
   static const wrench = Glyph([
@@ -1695,6 +1712,63 @@ abstract final class AppGlyphs {
       GlyphVertex(20.8, 19, 2.4),
       GlyphVertex(3.2, 19, 2.4),
     ], closed: true),
+  ]);
+
+  static const folderAdd = Glyph([
+    GlyphPolyline([
+      GlyphVertex(3.2, 5, 2),
+      GlyphVertex(9.4, 5, 1),
+      GlyphVertex(11.6, 7.4, 1),
+      GlyphVertex(20.8, 7.4, 2.4),
+      GlyphVertex(20.8, 19, 2.4),
+      GlyphVertex(3.2, 19, 2.4),
+    ], closed: true),
+    GlyphPolyline([
+      GlyphVertex(12, 10.4),
+      GlyphVertex(12, 16),
+    ], role: GlyphRole.detail),
+    GlyphPolyline([
+      GlyphVertex(9.2, 13.2),
+      GlyphVertex(14.8, 13.2),
+    ], role: GlyphRole.detail),
+  ]);
+
+  static const archive = Glyph([
+    GlyphPolyline([
+      GlyphVertex(4, 7.4, 1.4),
+      GlyphVertex(6.4, 3.6, 1.4),
+      GlyphVertex(17.6, 3.6, 1.4),
+      GlyphVertex(20, 7.4, 1.4),
+      GlyphVertex(20, 20.4, 2.4),
+      GlyphVertex(4, 20.4, 2.4),
+    ], closed: true),
+    GlyphPolyline([
+      GlyphVertex(4, 8.2),
+      GlyphVertex(20, 8.2),
+    ], role: GlyphRole.detail),
+    GlyphPolyline([
+      GlyphVertex(10, 12.4),
+      GlyphVertex(14, 12.4),
+    ], role: GlyphRole.detail),
+  ]);
+
+  static const play = Glyph([
+    GlyphPolyline([
+      GlyphVertex(7, 4, 1.8),
+      GlyphVertex(20, 12, 1.8),
+      GlyphVertex(7, 20, 1.8),
+    ], closed: true),
+  ]);
+
+  static const music = Glyph([
+    GlyphCircle(7, 17.4, 2.8),
+    GlyphCircle(17, 15.4, 2.8),
+    GlyphPolyline([
+      GlyphVertex(9.8, 17.4),
+      GlyphVertex(9.8, 5.6, 0.8),
+      GlyphVertex(19.8, 3.6, 0.8),
+      GlyphVertex(19.8, 15.4),
+    ], role: GlyphRole.line),
   ]);
 
   static const terminal = Glyph([

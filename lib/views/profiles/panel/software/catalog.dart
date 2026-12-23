@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -100,8 +102,8 @@ String panelAppActionLabel(AppLocalizations l, String action) =>
 Glyph panelAppActionGlyph(String action) => switch (action) {
   'install' => AppGlyphs.cloudDownload,
   'remove' => AppGlyphs.delete,
-  'start' => AppGlyphs.toggleOn,
-  'stop' => AppGlyphs.toggle,
+  'start' => AppGlyphs.play,
+  'stop' => AppGlyphs.stopLarge,
   _ => AppGlyphs.reset,
 };
 
@@ -114,12 +116,8 @@ String panelAppBusyText(AppLocalizations l, String action) => switch (action) {
   _ => action,
 };
 
-/// What a job acted on: a Hermes Agent gateway names its service.
-String _jobSubject(PanelAppJob job) =>
-    job.target.isEmpty ? panelAppName(job.app) : job.target;
-
 String panelAppDoneText(AppLocalizations l, PanelAppJob job) {
-  final name = _jobSubject(job);
+  final name = panelAppName(job.app);
   return switch (job.action) {
     'install' => l.panelAppDoneInstall(name),
     'remove' => l.panelAppDoneRemove(name),
@@ -130,7 +128,7 @@ String panelAppDoneText(AppLocalizations l, PanelAppJob job) {
 }
 
 String panelAppFailedText(AppLocalizations l, PanelAppJob job) {
-  final name = _jobSubject(job);
+  final name = panelAppName(job.app);
   return switch (job.action) {
     'install' => l.panelAppFailedInstall(name),
     'remove' => l.panelAppFailedRemove(name),
@@ -146,6 +144,12 @@ List<String> panelAppActionsOf(PanelApp app) => [
     ...(app.status == 'running' ? ['restart', 'stop'] : ['start']),
   if (app.installed) 'remove',
 ];
+
+/// What "open in terminal" runs in the server's shell; "" for the shell alone.
+String panelAppTerminalCommand(PanelApp app) {
+  final open = app.open;
+  return open != null && open.kind == 'cli' ? open.command : '';
+}
 
 PanelSoftwareStatus panelAppStatus(AppLocalizations l, PanelApp app) {
   if (!app.installed) {
@@ -193,6 +197,7 @@ mixin PanelAppActions<T extends ConsumerStatefulWidget>
   String get serverId;
 
   String? sendingApp;
+  ProviderSubscription<AsyncValue<PanelApps>>? _apps;
 
   bool get _jobRunning =>
       ref.read(panelAppsProvider(serverId)).value?.job?.isRunning ?? false;
@@ -214,7 +219,13 @@ mixin PanelAppActions<T extends ConsumerStatefulWidget>
   @override
   void initState() {
     super.initState();
-    ref.listenManual(
+    followApps();
+  }
+
+  /// To call again once [serverId] names another server.
+  void followApps() {
+    _apps?.close();
+    _apps = ref.listenManual(
       panelAppsProvider(serverId),
       (previous, next) => _jobChanged(previous?.value?.job, next.value?.job),
     );
@@ -254,6 +265,41 @@ mixin PanelAppActions<T extends ConsumerStatefulWidget>
   void refreshApps() => ref
     ..invalidate(panelAppsProvider(serverId))
     ..invalidate(panelHermesProvider(serverId));
+
+  /// What the context menu of [app]'s icon or row offers.
+  List<PopupMenuItem> appMenuItems(
+    PanelApps apps,
+    PanelApp app, {
+    required VoidCallback onOpen,
+    required ValueChanged<String> onOpenTerminal,
+  }) {
+    final l = context.appLocalizations;
+    final locked = appsLocked(apps);
+    return [
+      PopupMenuItem(
+        glyph: AppGlyphs.openExternal,
+        label: l.panelAppOpen,
+        onPressed: onOpen,
+      ),
+      if (app.onServer)
+        PopupMenuItem(
+          glyph: AppGlyphs.terminal,
+          label: l.panelOpenInTerminal,
+          onPressed: () => onOpenTerminal(panelAppTerminalCommand(app)),
+        ),
+      if (apps.supported)
+        for (final (index, action) in panelAppActionsOf(app).indexed)
+          PopupMenuItem(
+            section: index == 0 ? const PopupMenuSection() : null,
+            glyph: panelAppActionGlyph(action),
+            label: panelAppActionLabel(l, action),
+            danger: action == 'remove',
+            onPressed: locked
+                ? null
+                : () => unawaited(runAppAction(app, action)),
+          ),
+    ];
+  }
 
   Future<void> runAppAction(PanelApp app, String action) async {
     final l = context.appLocalizations;

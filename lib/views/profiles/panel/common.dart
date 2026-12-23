@@ -43,6 +43,14 @@ class PanelInWindow extends InheritedWidget {
   bool updateShouldNotify(PanelInWindow oldWidget) => false;
 }
 
+/// A form is of the paper that lies on the sky; in a window it is of what the
+/// window is made of.
+SheetProps panelSheetProps(BuildContext context) => SheetProps(
+  backgroundColor: PanelInWindow.of(context)
+      ? null
+      : SkyColors.of(context).paper,
+);
+
 class PanelAsyncBody<T> extends StatelessWidget {
   const PanelAsyncBody({
     super.key,

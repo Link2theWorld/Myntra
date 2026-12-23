@@ -69,7 +69,7 @@ enum PanelManagePage {
     routeGraph => appLocalizations.panelRouteGraph,
     reach => appLocalizations.panelReach,
     attacks => appLocalizations.panelAttacks,
-    apps => appLocalizations.panelApps,
+    apps => appLocalizations.panelAppCenter,
     files => appLocalizations.panelFiles,
     audit => appLocalizations.panelAudit,
     logs => appLocalizations.panelEngineLogs,

@@ -17,6 +17,10 @@ import '../helpers/fake_panel.dart';
 
 const _mib = 1 << 20;
 
+Map<String, Object> _refusal(String code, [String field = '']) => {
+  'error': {'code': code, 'message': '', 'field': field},
+};
+
 /// The file routes of a panel on a real socket, which is where a transfer
 /// breaks.
 class _FilePanel {
@@ -35,6 +39,12 @@ class _FilePanel {
   final requests = <({String call, HttpHeaders headers, Uri uri})>[];
   var stored = 0;
   var diskFree = 100 * _mib;
+
+  /// What the panel answers a text file sent to it, given its body.
+  (int, Object) Function(Map<String, Object?> body) save = (body) =>
+      body['revision'] == '-'
+      ? (HttpStatus.notFound, _refusal('not_found'))
+      : (HttpStatus.ok, {'revision': 'r1'});
 
   int get port => _server.port;
 
@@ -59,9 +69,13 @@ class _FilePanel {
   }
 
   Future<void> refuse(HttpRequest request, int status, String field) =>
-      _json(request, {
-        'error': {'code': 'conflict', 'message': '', 'field': field},
-      }, status);
+      _json(request, _refusal('conflict', field), status);
+
+  Future<void> _save(HttpRequest request) async {
+    final body = await utf8.decodeStream(request);
+    final (status, answer) = save(json.decode(body) as Map<String, Object?>);
+    await _json(request, answer, status);
+  }
 
   Future<void> _answer(HttpRequest request) async {
     final call = '${request.method} ${request.uri.path}';
@@ -73,15 +87,11 @@ class _FilePanel {
           'entries': [
             for (final name in names) {'name': name},
           ],
-        }),
-        'GET /api/host/health' => _json(request, {
-          'disks': [
-            {'mount': '/', 'total': 1000 * _mib, 'free': 900 * _mib},
-            {'mount': '/root', 'total': 200 * _mib, 'free': diskFree},
-          ],
+          'free': diskFree,
         }),
         'GET /api/files/content' => download(request),
         'PUT /api/files/content' => upload(request),
+        'PUT /api/files/text' => _save(request),
         _ => _json(request, <String, Object>{}),
       };
     } on IOException {
@@ -126,7 +136,7 @@ class _StuckChannel implements SSHSocket {
   _StuckChannel(this.answer) {
     _taking = _outgoing.stream.listen((chunk) {
       final request = latin1.decode(chunk, allowInvalid: true);
-      if (request.startsWith('PUT')) {
+      if (request.startsWith('PUT /api/files/content')) {
         _taking.pause();
       } else {
         _incoming.add(answer(request));
@@ -294,6 +304,12 @@ void main() {
         );
       });
 
+      test('a download nobody follows arrives too', () async {
+        panel.download = (request) => send(request, 2 * _mib);
+        await api.downloadFile('/root/照片.zip', local('照片.zip'));
+        expect(local('照片.zip').lengthSync(), 2 * _mib);
+      });
+
       test('a download cut short leaves no half file, and an older copy '
           'as it was', () async {
         panel.download = (request) => hangUp(request, promised: 6 * _mib);
@@ -405,16 +421,75 @@ void main() {
 
   test('an upload that filled the disk says so, though the refusal was lost '
       'with the connection', () async {
+    panel.upload = (request) async {
+      await request.first;
+      panel.diskFree = 30 * _mib;
+      await hangUp(request);
+    };
+    await expectLater(
+      direct.uploadFile(sized(40 * _mib), '/root/旅行.mp4'),
+      throwsA(isA<PanelException>().having((e) => e.field, 'field', 'space')),
+    );
+    expect(panel.calls, contains('PUT /api/files/content'));
+  });
+
+  test('a disk without the room says so before a byte is sent', () async {
+    panel.diskFree = 30 * _mib;
+    await expectLater(
+      direct.uploadFile(sized(40 * _mib), '/root/旅行.mp4'),
+      throwsA(isA<PanelException>().having((e) => e.field, 'field', 'space')),
+    );
+    expect(panel.calls, isNot(contains('PUT /api/files/content')));
+  });
+
+  test('a place that takes no files says so before a byte is sent', () async {
+    panel.save = (_) => (HttpStatus.forbidden, _refusal('forbidden', 'path'));
+    await expectLater(
+      direct.uploadFile(sized(_mib), '/proc/旅行.mp4'),
+      throwsA(isA<PanelException>().having((e) => e.field, 'field', 'path')),
+    );
+    expect(panel.calls, ['GET /api/files', 'PUT /api/files/text']);
+  });
+
+  test('an upload onto a read-only disk says so, though the refusal was lost '
+      'with the connection', () async {
     panel
-      ..diskFree = 30 * _mib
+      ..save = (body) {
+        return body['revision'] == '-'
+            ? (HttpStatus.notFound, _refusal('not_found'))
+            : (HttpStatus.forbidden, _refusal('forbidden', 'denied'));
+      }
       ..upload = (request) async {
         await request.first;
         await hangUp(request);
       };
     await expectLater(
       direct.uploadFile(sized(40 * _mib), '/root/旅行.mp4'),
-      throwsA(isA<PanelException>().having((e) => e.field, 'field', 'space')),
+      throwsA(isA<PanelException>().having((e) => e.field, 'field', 'denied')),
     );
+    expect(panel.calls, isNot(contains('DELETE /api/files')));
+  });
+
+  test('a broken upload leaves nothing behind from finding out why', () async {
+    final saved = <Object?>[];
+    panel
+      ..save = (body) {
+        if (body['revision'] == '-') {
+          return (HttpStatus.notFound, _refusal('not_found'));
+        }
+        saved.add(body['path']);
+        return (HttpStatus.ok, {'revision': 'r1'});
+      }
+      ..upload = (request) async {
+        await request.first;
+        await hangUp(request);
+      };
+    await expectLater(
+      direct.uploadFile(sized(40 * _mib), '/root/旅行.mp4'),
+      said(zh.networkConnectionError),
+    );
+    expect(panel.calls.last, 'DELETE /api/files');
+    expect(saved, [panel.requests.last.uri.queryParameters['path']]);
   });
 
   test('a local file that is gone, and a folder that is not there', () async {

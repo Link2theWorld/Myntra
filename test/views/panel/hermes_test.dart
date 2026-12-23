@@ -140,7 +140,8 @@ void main() {
     expect(find.text('hermes'), findsOneWidget);
     expect(find.text('grok-4.7'), findsOneWidget);
     expect(find.text('xai-oauth'), findsOneWidget);
-    expect(find.text(_unit), findsOneWidget);
+    expect(find.text(l.panelHermesGateways), findsOneWidget);
+    expect(find.text(_unit), findsNothing);
     expect(find.text(l.running), findsOneWidget);
     expect(find.text(l.panelHermesApplyTip), findsOneWidget);
 
@@ -298,7 +299,7 @@ void main() {
     expect(find.text(l.panelAppStart), findsNothing);
 
     await tapRow(tester, l.panelAppStop);
-    expect(find.text(l.panelHermesGatewayStopConfirm(_unit)), findsOneWidget);
+    expect(find.text(l.panelHermesGatewayStopConfirm), findsOneWidget);
     await tapDialogButton(tester, l.cancel);
     expect(panels.calls, isNot(contains('gateway hermes $_unit stop')));
 
@@ -336,9 +337,7 @@ void main() {
     expect(panels.calls, contains('gateway hermes $_unit restart'));
     expect(
       tester
-          .widget<DecorationListItem>(
-            find.widgetWithText(DecorationListItem, l.restart),
-          )
+          .widget<TonalButton>(find.widgetWithText(TonalButton, l.restart))
           .onPressed,
       isNull,
     );
@@ -353,7 +352,10 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
 
-    expect(find.text(l.panelAppFailedRestart(_unit)), findsWidgets);
+    expect(
+      find.text(l.panelAppFailedRestart(panelAppName(panelHermesId))),
+      findsWidgets,
+    );
     expect(find.text('Job for hermes-gateway.service failed.'), findsOneWidget);
   });
 
@@ -365,8 +367,66 @@ void main() {
     expect(find.text('maintenance'), findsOneWidget);
     expect(find.text(l.panelHermesResume), findsOneWidget);
     expect(find.text(l.panelHermesGatewayMissing), findsOneWidget);
-    expect(find.text(l.panelHermesGatewayNone), findsOneWidget);
+    expect(find.text(l.panelHermesGatewayElsewhere('opsbot')), findsOneWidget);
+    expect(find.text(l.panelHermesGatewayConnect), findsNothing);
     expect(find.text(l.panelHermesGatewayLog), findsNothing);
+    expect(find.text(l.update), findsNothing);
+  });
+
+  testWidgets('root connects its agent to a chat app and updates it in the '
+      'terminal', (tester) async {
+    final commands = <String>[];
+    panels
+      ..apps = PanelApps(
+        supported: true,
+        apps: [_hermesApp.copyWith(installed: true, others: const [])],
+      )
+      ..hermes = PanelHermes(
+        supported: true,
+        agents: [_bot.copyWith(account: 'root', gateways: const [])],
+      );
+    await pumpOpsPage(
+      tester,
+      panels,
+      PanelAppView(
+        serverId: 'tokyo',
+        appId: panelHermesId,
+        onOpenTerminal: commands.add,
+      ),
+    );
+    final l = currentAppLocalizations;
+
+    expect(find.text(l.panelHermesGatewayNone), findsOneWidget);
+    await tapRow(tester, l.panelHermesGatewayConnect);
+    await tapRow(tester, l.panelHermesProviderChange);
+    await tapRow(tester, l.update);
+
+    expect(commands, ['hermes gateway setup', 'hermes model', 'hermes update']);
+  });
+
+  testWidgets('two gateways of one account are told apart by name', (
+    tester,
+  ) async {
+    const second = 'hermes-work.service';
+    panels.hermes = PanelHermes(
+      supported: true,
+      agents: [
+        _bot.copyWith(
+          gateways: [
+            _gateway,
+            _gateway.copyWith(unit: second, status: 'stopped'),
+          ],
+        ),
+      ],
+    );
+    await pumpHermes(tester);
+    final l = currentAppLocalizations;
+
+    expect(find.text(_unit), findsOneWidget);
+    expect(find.text(second), findsOneWidget);
+    await tapRow(tester, l.panelAppStart);
+
+    expect(panels.calls, contains('gateway hermes $second start'));
   });
 
   testWidgets('a gateway log opens with its newest lines', (tester) async {

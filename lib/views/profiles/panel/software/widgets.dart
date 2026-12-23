@@ -324,7 +324,8 @@ int _columnsFor(double width, int count) {
   return empty(3) < empty(4) ? 3 : 4;
 }
 
-/// Rows of cards as tall as the tallest in them, as many across as fit.
+/// Rows of cards as tall as the tallest in them, as many across as fit. One
+/// left over from pairs takes its whole row.
 class PanelCardGrid extends StatelessWidget {
   const PanelCardGrid({super.key, required this.children});
 
@@ -347,11 +348,10 @@ class PanelCardGrid extends StatelessWidget {
                   spacing: _cardGap,
                   children: [
                     for (var index = start; index < start + columns; index++)
-                      Expanded(
-                        child: index < children.length
-                            ? RepaintBoundary(child: children[index])
-                            : const SizedBox.shrink(),
-                      ),
+                      if (index < children.length)
+                        Expanded(child: RepaintBoundary(child: children[index]))
+                      else if (columns > 2)
+                        const Spacer(),
                   ],
                 ),
               ),
@@ -584,7 +584,6 @@ class PanelNotice extends StatelessWidget {
             if (onDismiss != null)
               IconButton(
                 tooltip: context.appLocalizations.close,
-
                 onPressed: onDismiss,
                 icon: GlyphIcon(AppGlyphs.close, size: 18, color: ink),
               ),
@@ -703,14 +702,18 @@ class _PanelLogPaneState extends State<PanelLogPane>
       radius: AppCorner.xl,
       padding: EdgeInsets.zero,
       child: SelectionArea(
-        child: PrismListView(
-          controller: _scroll,
-          reverse: true,
-          padding: const EdgeInsets.all(12),
-          estimatedItemExtent: _logLineExtent,
-          itemCount: lines.length,
-          itemBuilder: (_, index) =>
-              Text(lines[lines.length - 1 - index], style: style),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: PrismListView(
+            controller: _scroll,
+            reverse: true,
+            shrinkWrap: true,
+            padding: const EdgeInsets.all(12),
+            estimatedItemExtent: _logLineExtent,
+            itemCount: lines.length,
+            itemBuilder: (_, index) =>
+                Text(lines[lines.length - 1 - index], style: style),
+          ),
         ),
       ),
     );

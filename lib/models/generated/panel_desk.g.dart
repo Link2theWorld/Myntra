@@ -251,6 +251,7 @@ _PanelFolder _$PanelFolderFromJson(Map<String, dynamic> json) => _PanelFolder(
           .toList() ??
       const [],
   truncated: json['truncated'] as bool? ?? false,
+  free: (json['free'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$PanelFolderToJson(_PanelFolder instance) =>
@@ -258,6 +259,7 @@ Map<String, dynamic> _$PanelFolderToJson(_PanelFolder instance) =>
       'path': instance.path,
       'entries': instance.entries,
       'truncated': instance.truncated,
+      'free': instance.free,
     };
 
 _PanelTextFile _$PanelTextFileFromJson(Map<String, dynamic> json) =>

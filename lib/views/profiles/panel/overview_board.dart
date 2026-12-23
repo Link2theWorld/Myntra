@@ -331,7 +331,7 @@ class _PanelOverviewBoardState extends ConsumerState<PanelOverviewBoard>
                 ? appLocalizations.panelHostMemoryOutHint
                 : _memoryReading(appLocalizations, health),
             fix: danger
-                ? _open(appLocalizations.panelApps, PanelManagePage.apps)
+                ? _open(appLocalizations.panelAppCenter, PanelManagePage.apps)
                 : null,
           );
         case 'load':

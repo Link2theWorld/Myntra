@@ -12249,7 +12249,7 @@ abstract class AppLocalizations {
   /// No description provided for @panelAppDescFail2ban.
   ///
   /// In en, this message translates to:
-  /// **'Shuts out anyone who keeps guessing the server\'s login password. Get your own wrong too often and you are shut out too; just wait a while.'**
+  /// **'Blocks anyone who keeps guessing the login password for a while. Your own wrong tries count too.'**
   String get panelAppDescFail2ban;
 
   /// No description provided for @panelAppDescClaudeCode.
@@ -13971,7 +13971,7 @@ abstract class AppLocalizations {
   /// No description provided for @panelHermesModelTip.
   ///
   /// In en, this message translates to:
-  /// **'Changes the model only; the provider stays. To switch providers, sign in to the new one first: connect over SSH and run hermes model.'**
+  /// **'Only the model changes, not the provider.'**
   String get panelHermesModelTip;
 
   /// No description provided for @panelHermesModelInvalid.
@@ -13995,7 +13995,7 @@ abstract class AppLocalizations {
   /// No description provided for @panelHermesSoulTip.
   ///
   /// In en, this message translates to:
-  /// **'This is Hermes\' SOUL.md, replaced as a whole when you save. The panel keeps the file\'s owner and permissions, so a persona only root may change stays that way.'**
+  /// **'Saving replaces the whole persona.'**
   String get panelHermesSoulTip;
 
   /// No description provided for @panelHermesSoulTooLong.
@@ -14013,7 +14013,7 @@ abstract class AppLocalizations {
   /// No description provided for @panelHermesApplyTip.
   ///
   /// In en, this message translates to:
-  /// **'Hermes picks up a new model or persona in a new conversation (/new) or after its gateway restarts.'**
+  /// **'A change is used from the next new conversation.'**
   String get panelHermesApplyTip;
 
   /// No description provided for @panelHermesPause.
@@ -14037,7 +14037,7 @@ abstract class AppLocalizations {
   /// No description provided for @panelHermesPauseTip.
   ///
   /// In en, this message translates to:
-  /// **'While stopped, scheduled jobs, the board and the gateways start no new conversations; ones already under way are not cut off. Resume to go back to normal.'**
+  /// **'Scheduled jobs and replies stop. What it is already answering is not cut off.'**
   String get panelHermesPauseTip;
 
   /// No description provided for @panelHermesPauseReason.
@@ -14061,19 +14061,19 @@ abstract class AppLocalizations {
   /// No description provided for @panelHermesGateways.
   ///
   /// In en, this message translates to:
-  /// **'Gateway'**
+  /// **'Replies in chat apps'**
   String get panelHermesGateways;
 
   /// No description provided for @panelHermesGatewayMissing.
   ///
   /// In en, this message translates to:
-  /// **'No gateway service'**
+  /// **'No reply service found'**
   String get panelHermesGatewayMissing;
 
   /// No description provided for @panelHermesGatewayNone.
   ///
   /// In en, this message translates to:
-  /// **'The gateway keeps Hermes answering in chat apps. Install it over SSH with hermes gateway install, and it shows up here.'**
+  /// **'Pick your chat app in the terminal. When asked how to run in the background, choose “System service” and enter root as the user.'**
   String get panelHermesGatewayNone;
 
   /// No description provided for @panelHermesGatewayLog.
@@ -14081,18 +14081,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Log'**
   String get panelHermesGatewayLog;
-
-  /// No description provided for @panelHermesGatewayStopConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop {unit}? Hermes stops answering in chat apps and the gateway no longer starts at boot, until you start it again.'**
-  String panelHermesGatewayStopConfirm(String unit);
-
-  /// No description provided for @panelHermesGatewayTip.
-  ///
-  /// In en, this message translates to:
-  /// **'Starting a gateway also starts it at boot; stopping it also stops that. Its log holds what people sent Hermes, so a read-only sign-in cannot open it.'**
-  String get panelHermesGatewayTip;
 
   /// No description provided for @panelHermesCommandFailed.
   ///
@@ -15434,7 +15422,7 @@ abstract class AppLocalizations {
   /// No description provided for @panelAppPurposeFail2ban.
   ///
   /// In en, this message translates to:
-  /// **'Break-in guard'**
+  /// **'Login guard'**
   String get panelAppPurposeFail2ban;
 
   /// No description provided for @panelAppPurposeCoding.
@@ -15820,6 +15808,2436 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This address or folder cannot be used. Write an address like http://127.0.0.1:3000, or the full path of a folder that holds only the website and that visitors may see.'**
   String get panelSiteTargetInvalid;
+
+  /// No description provided for @panelSpanUnderMinute.
+  ///
+  /// In en, this message translates to:
+  /// **'less than a minute'**
+  String get panelSpanUnderMinute;
+
+  /// No description provided for @panelSpanMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  String panelSpanMinutes(int count);
+
+  /// No description provided for @panelSpanHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String panelSpanHours(int count);
+
+  /// No description provided for @panelSpanDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String panelSpanDays(int count);
+
+  /// No description provided for @panelSpanWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 week} other{{count} weeks}}'**
+  String panelSpanWeeks(int count);
+
+  /// No description provided for @panelSpanMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 month} other{{count} months}}'**
+  String panelSpanMonths(int count);
+
+  /// No description provided for @panelSpanYears.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 year} other{{count} years}}'**
+  String panelSpanYears(int count);
+
+  /// No description provided for @panelDockerAppsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps (containers)'**
+  String get panelDockerAppsHeading;
+
+  /// No description provided for @panelDockerImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Packages'**
+  String get panelDockerImages;
+
+  /// No description provided for @panelDockerImagesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Packages (images)'**
+  String get panelDockerImagesHeading;
+
+  /// No description provided for @panelDockerAppData.
+  ///
+  /// In en, this message translates to:
+  /// **'App data'**
+  String get panelDockerAppData;
+
+  /// No description provided for @panelDockerCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Install cache'**
+  String get panelDockerCache;
+
+  /// No description provided for @panelDockerSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage used'**
+  String get panelDockerSpace;
+
+  /// No description provided for @panelDockerSpaceCounting.
+  ///
+  /// In en, this message translates to:
+  /// **'Working out how much is used…'**
+  String get panelDockerSpaceCounting;
+
+  /// No description provided for @panelDockerTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} in total'**
+  String panelDockerTotal(int count);
+
+  /// No description provided for @panelDockerCanFree.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} can be freed'**
+  String panelDockerCanFree(String size);
+
+  /// No description provided for @panelDockerNothingToFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to clean up'**
+  String get panelDockerNothingToFree;
+
+  /// No description provided for @panelDockerClean.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean up'**
+  String get panelDockerClean;
+
+  /// No description provided for @panelDockerCleaning.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleaning up…'**
+  String get panelDockerCleaning;
+
+  /// No description provided for @panelDockerCleanConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Frees at least {size}. Only packages no app uses and the install cache are deleted; apps and their data stay as they are.'**
+  String panelDockerCleanConfirm(String size);
+
+  /// No description provided for @panelDockerCleaned.
+  ///
+  /// In en, this message translates to:
+  /// **'Freed {size}'**
+  String panelDockerCleaned(String size);
+
+  /// No description provided for @panelCpu.
+  ///
+  /// In en, this message translates to:
+  /// **'Processor'**
+  String get panelCpu;
+
+  /// No description provided for @panelDockerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No apps yet'**
+  String get panelDockerEmpty;
+
+  /// No description provided for @panelDockerEmptyTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps installed from the terminal show up here.'**
+  String get panelDockerEmptyTip;
+
+  /// No description provided for @panelDockerImagesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No packages yet'**
+  String get panelDockerImagesEmpty;
+
+  /// No description provided for @panelDockerUnhealthy.
+  ///
+  /// In en, this message translates to:
+  /// **'Not working properly'**
+  String get panelDockerUnhealthy;
+
+  /// No description provided for @panelDockerWarming.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting ready'**
+  String get panelDockerWarming;
+
+  /// No description provided for @panelDockerCrashed.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped by an error'**
+  String get panelDockerCrashed;
+
+  /// No description provided for @panelDockerPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get panelDockerPaused;
+
+  /// No description provided for @panelDockerRestarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps restarting'**
+  String get panelDockerRestarting;
+
+  /// No description provided for @panelDockerNeverRan.
+  ///
+  /// In en, this message translates to:
+  /// **'Never started'**
+  String get panelDockerNeverRan;
+
+  /// No description provided for @panelDockerRemoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting…'**
+  String get panelDockerRemoving;
+
+  /// No description provided for @panelDockerBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'Broken'**
+  String get panelDockerBroken;
+
+  /// No description provided for @panelDockerUpFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Running for {span}'**
+  String panelDockerUpFor(String span);
+
+  /// No description provided for @panelDockerDownFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped for {span}'**
+  String panelDockerDownFor(String span);
+
+  /// No description provided for @panelDockerKilledFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Forced to stop, {span} so far'**
+  String panelDockerKilledFor(String span);
+
+  /// No description provided for @panelDockerFailedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped for {span}, error code {code}'**
+  String panelDockerFailedFor(String span, int code);
+
+  /// No description provided for @panelDockerErrorCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Error code {code}'**
+  String panelDockerErrorCode(int code);
+
+  /// No description provided for @panelDockerSeeLog.
+  ///
+  /// In en, this message translates to:
+  /// **'See its log'**
+  String get panelDockerSeeLog;
+
+  /// No description provided for @panelDockerOpenPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Open port {port} in the browser'**
+  String panelDockerOpenPort(int port);
+
+  /// No description provided for @panelDockerInnerPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port {port} works on the server only'**
+  String panelDockerInnerPort(int port);
+
+  /// No description provided for @panelDockerStopConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop “{name}”? It cannot be used until you start it again.'**
+  String panelDockerStopConfirm(String name);
+
+  /// No description provided for @panelDockerDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”? What is stored inside it goes too, and using it again means installing it anew. Data kept outside it (volumes) stays on the server.'**
+  String panelDockerDeleteConfirm(String name);
+
+  /// No description provided for @panelDockerImageUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Old package without a name'**
+  String get panelDockerImageUnnamed;
+
+  /// No description provided for @panelDockerImageUsedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Used by 1 app} other{Used by {count} apps}}'**
+  String panelDockerImageUsedBy(int count);
+
+  /// No description provided for @panelDockerImageUnused.
+  ///
+  /// In en, this message translates to:
+  /// **'Not used by any app'**
+  String get panelDockerImageUnused;
+
+  /// No description provided for @panelDockerImageInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'An app still uses it, so it cannot be deleted'**
+  String get panelDockerImageInUse;
+
+  /// No description provided for @panelDockerImageNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'An app or another package still needs it. Delete that first.'**
+  String get panelDockerImageNeeded;
+
+  /// No description provided for @panelDockerImageDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the package “{name}”? It has to be downloaded again when needed; one you built yourself is gone for good.'**
+  String panelDockerImageDeleteConfirm(String name);
+
+  /// No description provided for @panelPortsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open ports'**
+  String get panelPortsOpen;
+
+  /// No description provided for @panelPortsAllOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Every port is open'**
+  String get panelPortsAllOpen;
+
+  /// No description provided for @panelPortsAllOpenTip.
+  ///
+  /// In en, this message translates to:
+  /// **'No active firewall was found.'**
+  String get panelPortsAllOpenTip;
+
+  /// No description provided for @panelPortsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No port is open'**
+  String get panelPortsNone;
+
+  /// No description provided for @panelPortsTip.
+  ///
+  /// In en, this message translates to:
+  /// **'If your provider’s website has a firewall too (security group), open the port there as well.'**
+  String get panelPortsTip;
+
+  /// No description provided for @panelPortOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a port'**
+  String get panelPortOpen;
+
+  /// No description provided for @panelPortClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get panelPortClose;
+
+  /// No description provided for @panelPortCloseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Close port {port}? Software that uses it can no longer be reached from outside.'**
+  String panelPortCloseConfirm(String port);
+
+  /// No description provided for @panelPortForSsh.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed to sign in to the server (SSH)'**
+  String get panelPortForSsh;
+
+  /// No description provided for @panelPortForPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed by the panel'**
+  String get panelPortForPanel;
+
+  /// No description provided for @panelPortForLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by the line “{name}”'**
+  String panelPortForLine(String name);
+
+  /// No description provided for @panelPortForStoppedLine.
+  ///
+  /// In en, this message translates to:
+  /// **'For the line “{name}”, now off'**
+  String panelPortForStoppedLine(String name);
+
+  /// No description provided for @panelPortForCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed to renew certificates'**
+  String get panelPortForCertificate;
+
+  /// No description provided for @panelPortForRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Has extra conditions; change it in the terminal'**
+  String get panelPortForRule;
+
+  /// No description provided for @panelPortKindTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sure? Pick “TCP and UDP”.'**
+  String get panelPortKindTip;
+
+  /// No description provided for @panelBoost.
+  ///
+  /// In en, this message translates to:
+  /// **'Network boost'**
+  String get panelBoost;
+
+  /// No description provided for @panelBoostTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Speeds up long-distance transfers; best left on.'**
+  String get panelBoostTip;
+
+  /// No description provided for @panelBoostUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This server’s system does not support it.'**
+  String get panelBoostUnsupported;
+
+  /// No description provided for @panelMonthName.
+  ///
+  /// In en, this message translates to:
+  /// **'{month, select, 1{Jan} 2{Feb} 3{Mar} 4{Apr} 5{May} 6{Jun} 7{Jul} 8{Aug} 9{Sep} 10{Oct} 11{Nov} 12{Dec} other{{month}}}'**
+  String panelMonthName(String month);
+
+  /// No description provided for @panelMonthOfYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{month, select, 1{Jan} 2{Feb} 3{Mar} 4{Apr} 5{May} 6{Jun} 7{Jul} 8{Aug} 9{Sep} 10{Oct} 11{Nov} 12{Dec} other{{month}}} {year}'**
+  String panelMonthOfYear(String month, int year);
+
+  /// No description provided for @panelDayOfMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{month, select, 1{Jan} 2{Feb} 3{Mar} 4{Apr} 5{May} 6{Jun} 7{Jul} 8{Aug} 9{Sep} 10{Oct} 11{Nov} 12{Dec} other{{month}}} {day}'**
+  String panelDayOfMonth(String month, int day);
+
+  /// No description provided for @panelTrafficToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get panelTrafficToday;
+
+  /// No description provided for @panelTrafficMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get panelTrafficMonth;
+
+  /// No description provided for @panelTrafficTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get panelTrafficTotal;
+
+  /// No description provided for @panelTrafficForecast.
+  ///
+  /// In en, this message translates to:
+  /// **'About {size} by month end'**
+  String panelTrafficForecast(String size);
+
+  /// No description provided for @panelTrafficUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'How much was used'**
+  String get panelTrafficUsed;
+
+  /// No description provided for @panelTraffic24Hours.
+  ///
+  /// In en, this message translates to:
+  /// **'24 hours'**
+  String get panelTraffic24Hours;
+
+  /// No description provided for @panelTraffic30Days.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get panelTraffic30Days;
+
+  /// No description provided for @panelTraffic12Months.
+  ///
+  /// In en, this message translates to:
+  /// **'12 months'**
+  String get panelTraffic12Months;
+
+  /// No description provided for @panelTrafficSum.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} in all'**
+  String panelTrafficSum(String size);
+
+  /// No description provided for @panelTrafficEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting ready to count'**
+  String get panelTrafficEmpty;
+
+  /// No description provided for @panelTrafficEmptyTip.
+  ///
+  /// In en, this message translates to:
+  /// **'It was only just installed. The first numbers come in a few minutes.'**
+  String get panelTrafficEmptyTip;
+
+  /// No description provided for @panelTrafficPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped, so new traffic is not counted'**
+  String get panelTrafficPaused;
+
+  /// No description provided for @panelTrafficNicInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet connection'**
+  String get panelTrafficNicInternet;
+
+  /// No description provided for @panelTrafficNicDocker.
+  ///
+  /// In en, this message translates to:
+  /// **'Inside Docker'**
+  String get panelTrafficNicDocker;
+
+  /// No description provided for @panelTrafficNicTunnel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tunnel'**
+  String get panelTrafficNicTunnel;
+
+  /// No description provided for @panelTrafficNicVirtual.
+  ///
+  /// In en, this message translates to:
+  /// **'For virtual machines'**
+  String get panelTrafficNicVirtual;
+
+  /// No description provided for @panelTrafficNicOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get panelTrafficNicOther;
+
+  /// No description provided for @panelTrafficPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly plan'**
+  String get panelTrafficPlan;
+
+  /// No description provided for @panelTrafficPlanTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter what your plan includes to see what is left.'**
+  String get panelTrafficPlanTip;
+
+  /// No description provided for @panelTrafficPlanSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter plan'**
+  String get panelTrafficPlanSet;
+
+  /// No description provided for @panelTrafficPlanLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'left'**
+  String get panelTrafficPlanLeft;
+
+  /// No description provided for @panelTrafficPlanOver.
+  ///
+  /// In en, this message translates to:
+  /// **'over'**
+  String get panelTrafficPlanOver;
+
+  /// No description provided for @panelTrafficPlanEnough.
+  ///
+  /// In en, this message translates to:
+  /// **'At this pace it lasts until the reset'**
+  String get panelTrafficPlanEnough;
+
+  /// No description provided for @panelTrafficPlanRunsOut.
+  ///
+  /// In en, this message translates to:
+  /// **'At this pace it runs out around {date}'**
+  String panelTrafficPlanRunsOut(String date);
+
+  /// No description provided for @panelTrafficPlanGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The plan is used up'**
+  String get panelTrafficPlanGone;
+
+  /// No description provided for @panelTrafficPlanSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted from {date} only; what was used before is not in it'**
+  String panelTrafficPlanSince(String date);
+
+  /// No description provided for @panelTrafficPlanSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic a month'**
+  String get panelTrafficPlanSize;
+
+  /// No description provided for @panelTrafficPlanUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get panelTrafficPlanUnit;
+
+  /// No description provided for @panelTrafficPlanCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'What counts'**
+  String get panelTrafficPlanCounts;
+
+  /// No description provided for @panelTrafficPlanBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Both ways'**
+  String get panelTrafficPlanBoth;
+
+  /// No description provided for @panelTrafficPlanUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload only'**
+  String get panelTrafficPlanUpload;
+
+  /// No description provided for @panelTrafficPlanFormTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Your provider\'s plan page says all of this. It is kept on this device only.'**
+  String get panelTrafficPlanFormTip;
+
+  /// No description provided for @panelSpeedServers.
+  ///
+  /// In en, this message translates to:
+  /// **'My servers'**
+  String get panelSpeedServers;
+
+  /// No description provided for @panelSpeedElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Other address'**
+  String get panelSpeedElsewhere;
+
+  /// No description provided for @panelSpeedHere.
+  ///
+  /// In en, this message translates to:
+  /// **'This server'**
+  String get panelSpeedHere;
+
+  /// No description provided for @panelSpeedThere.
+  ///
+  /// In en, this message translates to:
+  /// **'Other side'**
+  String get panelSpeedThere;
+
+  /// No description provided for @panelSpeedStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get panelSpeedStart;
+
+  /// No description provided for @panelSpeedAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Test again'**
+  String get panelSpeedAgain;
+
+  /// No description provided for @panelSpeedPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting ready…'**
+  String get panelSpeedPreparing;
+
+  /// No description provided for @panelSpeedDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing download'**
+  String get panelSpeedDown;
+
+  /// No description provided for @panelSpeedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing upload'**
+  String get panelSpeedUp;
+
+  /// No description provided for @panelSpeedSecondsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'About {count} s left'**
+  String panelSpeedSecondsLeft(int count);
+
+  /// No description provided for @panelSpeedAlmost.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost there'**
+  String get panelSpeedAlmost;
+
+  /// No description provided for @panelSpeedVideos.
+  ///
+  /// In en, this message translates to:
+  /// **'Enough for about {count} HD videos at once'**
+  String panelSpeedVideos(int count);
+
+  /// No description provided for @panelSpeedVideosNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Too slow for an HD video'**
+  String get panelSpeedVideosNone;
+
+  /// No description provided for @panelSpeedEverySecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Second by second'**
+  String get panelSpeedEverySecond;
+
+  /// No description provided for @panelSpeedRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent tests'**
+  String get panelSpeedRecent;
+
+  /// No description provided for @panelSpeedAlone.
+  ///
+  /// In en, this message translates to:
+  /// **'There is only this server'**
+  String get panelSpeedAlone;
+
+  /// No description provided for @panelSpeedAloneTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another server to see how fast the two are together.'**
+  String get panelSpeedAloneTip;
+
+  /// No description provided for @panelSpeedUseAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Use an address'**
+  String get panelSpeedUseAddress;
+
+  /// No description provided for @panelSpeedPeerMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has no speed test yet'**
+  String panelSpeedPeerMissing(String name);
+
+  /// No description provided for @panelSpeedPeerMissingTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Both servers need it to test each other.'**
+  String get panelSpeedPeerMissingTip;
+
+  /// No description provided for @panelSpeedPeerInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install it there'**
+  String get panelSpeedPeerInstall;
+
+  /// No description provided for @panelSpeedPeerInstalling.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing on {name}…'**
+  String panelSpeedPeerInstalling(String name);
+
+  /// No description provided for @panelSpeedPeerOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Mintyx on {name} is too old for this'**
+  String panelSpeedPeerOutdated(String name);
+
+  /// No description provided for @panelSpeedPeerOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reach {name}'**
+  String panelSpeedPeerOffline(String name);
+
+  /// No description provided for @panelSpeedFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The test did not finish'**
+  String get panelSpeedFailed;
+
+  /// No description provided for @panelSpeedRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is waiting there'**
+  String get panelSpeedRefused;
+
+  /// No description provided for @panelSpeedRefusedTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Open iPerf3 on that machine first, then try again.'**
+  String get panelSpeedRefusedTip;
+
+  /// No description provided for @panelSpeedBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot get through'**
+  String get panelSpeedBlocked;
+
+  /// No description provided for @panelSpeedBlockedServerTip.
+  ///
+  /// In en, this message translates to:
+  /// **'A firewall at {name}\'s provider is the likely cause. On the provider\'s website, let TCP ports 20000–32767 in, then try again.'**
+  String panelSpeedBlockedServerTip(String name);
+
+  /// No description provided for @panelSpeedBlockedAddressTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the address and port. The firewall on the other side has to let this port in.'**
+  String get panelSpeedBlockedAddressTip;
+
+  /// No description provided for @panelSpeedBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The other side is busy with another test'**
+  String get panelSpeedBusy;
+
+  /// No description provided for @panelSpeedJobBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The last test is still finishing'**
+  String get panelSpeedJobBusy;
+
+  /// No description provided for @panelSpeedBusyTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait half a minute and try again.'**
+  String get panelSpeedBusyTip;
+
+  /// No description provided for @panelSpeedUnknownHost.
+  ///
+  /// In en, this message translates to:
+  /// **'No such address'**
+  String get panelSpeedUnknownHost;
+
+  /// No description provided for @panelSpeedUnknownHostTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the spelling.'**
+  String get panelSpeedUnknownHostTip;
+
+  /// No description provided for @panelSpeedSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'That is this same server'**
+  String get panelSpeedSelf;
+
+  /// No description provided for @panelSpeedSelfTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick another machine to test with.'**
+  String get panelSpeedSelfTip;
+
+  /// No description provided for @panelSiteAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add website'**
+  String get panelSiteAdd;
+
+  /// No description provided for @panelSiteEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit website'**
+  String get panelSiteEdit;
+
+  /// No description provided for @panelSiteDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete website'**
+  String get panelSiteDelete;
+
+  /// No description provided for @panelSiteDeleteTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}? Visitors can no longer open it. The web pages and the service behind it stay.'**
+  String panelSiteDeleteTip(String name);
+
+  /// No description provided for @panelSiteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No websites yet'**
+  String get panelSiteEmpty;
+
+  /// No description provided for @panelSiteKindProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a service on this server'**
+  String get panelSiteKindProxy;
+
+  /// No description provided for @panelSiteKindProxyTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Such as a blog in Docker'**
+  String get panelSiteKindProxyTip;
+
+  /// No description provided for @panelSiteKindStatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the web pages in a folder'**
+  String get panelSiteKindStatic;
+
+  /// No description provided for @panelSiteKindStaticTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Such as a home page you already made'**
+  String get panelSiteKindStaticTip;
+
+  /// No description provided for @panelSiteToPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens port {port} on this server'**
+  String panelSiteToPort(int port);
+
+  /// No description provided for @panelSiteToAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens {address}'**
+  String panelSiteToAddress(String address);
+
+  /// No description provided for @panelSiteFromFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the pages in {path}'**
+  String panelSiteFromFolder(String path);
+
+  /// No description provided for @panelSiteHandmade.
+  ///
+  /// In en, this message translates to:
+  /// **'Written by hand'**
+  String get panelSiteHandmade;
+
+  /// No description provided for @panelSiteAnyDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Any domain'**
+  String get panelSiteAnyDomain;
+
+  /// No description provided for @panelSiteDomainTip.
+  ///
+  /// In en, this message translates to:
+  /// **'First point the domain to this server ({address}) where you bought it. Without one, enter the server’s IP address.'**
+  String panelSiteDomainTip(String address);
+
+  /// No description provided for @panelSiteTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Service port'**
+  String get panelSiteTarget;
+
+  /// No description provided for @panelSiteTargetTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The port the service uses, such as 3000. On another machine, its full address, such as http://192.168.1.8:3000.'**
+  String get panelSiteTargetTip;
+
+  /// No description provided for @panelSiteTargetSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the website’s own port, so visitors would go in circles. Enter the port the service uses.'**
+  String get panelSiteTargetSelf;
+
+  /// No description provided for @panelSiteFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Web page folder'**
+  String get panelSiteFolder;
+
+  /// No description provided for @panelSiteFolderTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the full path, such as /var/www/blog.'**
+  String get panelSiteFolderTip;
+
+  /// No description provided for @panelSiteFolderMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no such folder on the server.'**
+  String get panelSiteFolderMissing;
+
+  /// No description provided for @panelSiteFolderDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is not allowed to open this folder. Choose another, such as one in /var/www.'**
+  String panelSiteFolderDenied(String name);
+
+  /// No description provided for @panelSiteFolderPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder may hold things visitors must not see. Choose another, such as /srv/blog.'**
+  String get panelSiteFolderPrivate;
+
+  /// No description provided for @panelSiteFolderUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this folder'**
+  String get panelSiteFolderUse;
+
+  /// No description provided for @panelSiteFolderUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Up one level'**
+  String get panelSiteFolderUp;
+
+  /// No description provided for @panelSiteFolderNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No folders in here'**
+  String get panelSiteFolderNone;
+
+  /// No description provided for @panelSiteHttps.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypt automatically (https)'**
+  String get panelSiteHttps;
+
+  /// No description provided for @panelSiteHttpsTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The domain must already point to this server. The certificate is requested and renewed by itself.'**
+  String get panelSiteHttpsTip;
+
+  /// No description provided for @panelSiteVisitorPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Visitor port'**
+  String get panelSiteVisitorPort;
+
+  /// No description provided for @panelSitePort443.
+  ///
+  /// In en, this message translates to:
+  /// **'443 is for encrypted websites only. Use another port here, such as 80.'**
+  String get panelSitePort443;
+
+  /// No description provided for @panelSitePort80.
+  ///
+  /// In en, this message translates to:
+  /// **'80 is for websites without encryption. Encrypted ones usually use 443.'**
+  String get panelSitePort80;
+
+  /// No description provided for @panelSitePortLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Port {port} belongs to the line “{name}”.'**
+  String panelSitePortLine(int port, String name);
+
+  /// No description provided for @panelSitePortProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Port {port} is in use by {name}.'**
+  String panelSitePortProgram(int port, String name);
+
+  /// No description provided for @panelSitePortMixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Port {port} has another website that is encrypted while this one is not, or the other way round. They cannot share a port.'**
+  String panelSitePortMixed(int port);
+
+  /// No description provided for @panelSitePortChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another port.'**
+  String get panelSitePortChange;
+
+  /// No description provided for @panelSitePort8443.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 8443 instead: the address then ends in :8443, and the server’s firewall must let it through.'**
+  String get panelSitePort8443;
+
+  /// No description provided for @panelSiteHttpsNeeds80.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic encryption also needs port 80, which {name} is using. Free it first.'**
+  String panelSiteHttpsNeeds80(String name);
+
+  /// No description provided for @panelSiteEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted'**
+  String get panelSiteEncrypted;
+
+  /// No description provided for @panelSiteCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings check'**
+  String get panelSiteCheck;
+
+  /// No description provided for @panelSiteCheckOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine'**
+  String get panelSiteCheckOk;
+
+  /// No description provided for @panelSiteCheckBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors'**
+  String get panelSiteCheckBad;
+
+  /// No description provided for @panelSiteConfigBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'The website settings have an error'**
+  String get panelSiteConfigBroken;
+
+  /// No description provided for @panelSiteConfigBrokenTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix or delete the website at fault before adding another.'**
+  String get panelSiteConfigBrokenTip;
+
+  /// No description provided for @panelSiteConfigEnv.
+  ///
+  /// In en, this message translates to:
+  /// **'Caddy’s settings use environment variables, so websites can only be viewed here.'**
+  String get panelSiteConfigEnv;
+
+  /// No description provided for @panelSiteReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload'**
+  String get panelSiteReload;
+
+  /// No description provided for @panelSiteReloadTip.
+  ///
+  /// In en, this message translates to:
+  /// **'After changing the settings by hand, reload to put them to use. Visitors stay connected.'**
+  String get panelSiteReloadTip;
+
+  /// No description provided for @panelSiteReloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Reloaded'**
+  String get panelSiteReloaded;
+
+  /// No description provided for @panelSiteStoppedTip.
+  ///
+  /// In en, this message translates to:
+  /// **'None of these websites open now. Start it to add or change one.'**
+  String get panelSiteStoppedTip;
+
+  /// No description provided for @panelSiteVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent visits'**
+  String get panelSiteVisits;
+
+  /// No description provided for @panelSiteVisitsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'visits'**
+  String get panelSiteVisitsUnit;
+
+  /// No description provided for @panelSiteVisitOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Opened'**
+  String get panelSiteVisitOk;
+
+  /// No description provided for @panelSiteVisitMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent elsewhere'**
+  String get panelSiteVisitMoved;
+
+  /// No description provided for @panelSiteVisitMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Not found or refused'**
+  String get panelSiteVisitMissing;
+
+  /// No description provided for @panelSiteVisitFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get panelSiteVisitFailed;
+
+  /// No description provided for @panelAgentStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get panelAgentStart;
+
+  /// No description provided for @panelAgentFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open it in this folder'**
+  String get panelAgentFolder;
+
+  /// No description provided for @panelAgentPickFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder'**
+  String get panelAgentPickFolder;
+
+  /// No description provided for @panelAgentFolderGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder is gone. Choose another one.'**
+  String get panelAgentFolderGone;
+
+  /// No description provided for @panelAgentSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in first'**
+  String get panelAgentSignInTitle;
+
+  /// No description provided for @panelAgentStepStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Press “{signIn}” below'**
+  String panelAgentStepStart(String signIn);
+
+  /// No description provided for @panelAgentStepOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Click the link in the terminal and sign in on the page'**
+  String get panelAgentStepOpen;
+
+  /// No description provided for @panelAgentStepPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the code from the page into the terminal and press Enter'**
+  String get panelAgentStepPaste;
+
+  /// No description provided for @panelAgentStepEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the code from the terminal into the page'**
+  String get panelAgentStepEnter;
+
+  /// No description provided for @panelAgentDeviceCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Before the first sign-in, turn this on in ChatGPT'**
+  String get panelAgentDeviceCode;
+
+  /// No description provided for @panelAgentSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get panelAgentSecurity;
+
+  /// No description provided for @panelAgentDeviceCodeSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Device code sign-in'**
+  String get panelAgentDeviceCodeSwitch;
+
+  /// No description provided for @panelAgentDeviceCodeOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open it'**
+  String get panelAgentDeviceCodeOpen;
+
+  /// No description provided for @panelAgentWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'This updates by itself once you have signed in'**
+  String get panelAgentWaiting;
+
+  /// No description provided for @panelAgentSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in'**
+  String get panelAgentSignedIn;
+
+  /// No description provided for @panelAgentSignedInDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is signed in'**
+  String panelAgentSignedInDone(String name);
+
+  /// No description provided for @panelAgentSignedOutDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is signed out'**
+  String panelAgentSignedOutDone(String name);
+
+  /// No description provided for @panelAgentUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in not known'**
+  String get panelAgentUnknown;
+
+  /// No description provided for @panelAgentPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'{plan} plan'**
+  String panelAgentPlan(String plan);
+
+  /// No description provided for @panelAgentPlanApi.
+  ///
+  /// In en, this message translates to:
+  /// **'API key, pay as you go'**
+  String get panelAgentPlanApi;
+
+  /// No description provided for @panelAgentPlanChatgpt.
+  ///
+  /// In en, this message translates to:
+  /// **'ChatGPT account'**
+  String get panelAgentPlanChatgpt;
+
+  /// No description provided for @panelAgentSignOutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of {name}? You will have to sign in again to use it.'**
+  String panelAgentSignOutConfirm(String name);
+
+  /// No description provided for @panelAgentModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get panelAgentModel;
+
+  /// No description provided for @panelAgentModelTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The default is fine'**
+  String get panelAgentModelTip;
+
+  /// No description provided for @panelAgentModelSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{model} is used from the next start'**
+  String panelAgentModelSaved(String model);
+
+  /// No description provided for @panelAgentModelRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Its settings file cannot be changed from here. Open it in the terminal and type /model.'**
+  String get panelAgentModelRefused;
+
+  /// No description provided for @panelAgentModelHardest.
+  ///
+  /// In en, this message translates to:
+  /// **'For the hardest work'**
+  String get panelAgentModelHardest;
+
+  /// No description provided for @panelAgentModelCoding.
+  ///
+  /// In en, this message translates to:
+  /// **'For coding and complex work'**
+  String get panelAgentModelCoding;
+
+  /// No description provided for @panelAgentModelDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'For everyday work'**
+  String get panelAgentModelDaily;
+
+  /// No description provided for @panelAgentModelQuick.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast and economical'**
+  String get panelAgentModelQuick;
+
+  /// No description provided for @panelAgentModelSimple.
+  ///
+  /// In en, this message translates to:
+  /// **'Fastest, for simple work'**
+  String get panelAgentModelSimple;
+
+  /// No description provided for @panelAgentModelRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'For small, repeated jobs'**
+  String get panelAgentModelRepeat;
+
+  /// No description provided for @panelAgentModelPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Opus plans, Sonnet does the work'**
+  String get panelAgentModelPlan;
+
+  /// No description provided for @panelBanOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Protected'**
+  String get panelBanOn;
+
+  /// No description provided for @panelBanOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Not protected'**
+  String get panelBanOff;
+
+  /// No description provided for @panelBanOffTip.
+  ///
+  /// In en, this message translates to:
+  /// **'It runs, but does not watch the SSH login. Try restarting it above.'**
+  String get panelBanOffTip;
+
+  /// No description provided for @panelBanRule.
+  ///
+  /// In en, this message translates to:
+  /// **'{tries, plural, =1{1 wrong password} other{{tries} wrong passwords}} within {window}: blocked for {time}'**
+  String panelBanRule(int tries, String window, String time);
+
+  /// No description provided for @panelBanRuleForever.
+  ///
+  /// In en, this message translates to:
+  /// **'{tries, plural, =1{1 wrong password} other{{tries} wrong passwords}} within {window}: blocked for good'**
+  String panelBanRuleForever(int tries, String window);
+
+  /// No description provided for @panelBanNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked now'**
+  String get panelBanNow;
+
+  /// No description provided for @panelBanTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked so far'**
+  String get panelBanTotal;
+
+  /// No description provided for @panelBanSinceStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Since it last started'**
+  String get panelBanSinceStart;
+
+  /// No description provided for @panelBanWatching.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Watching 1 address} other{Watching {count} addresses}}'**
+  String panelBanWatching(int count);
+
+  /// No description provided for @panelBanDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks per day'**
+  String get panelBanDaily;
+
+  /// No description provided for @panelBanList.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked addresses'**
+  String get panelBanList;
+
+  /// No description provided for @panelBanListEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is blocked right now'**
+  String get panelBanListEmpty;
+
+  /// No description provided for @panelBanUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Let in after {time}'**
+  String panelBanUntil(String time);
+
+  /// No description provided for @panelBanUntilSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'About to be let in'**
+  String get panelBanUntilSoon;
+
+  /// No description provided for @panelBanUntilForever.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked for good'**
+  String get panelBanUntilForever;
+
+  /// No description provided for @panelBanRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Let in'**
+  String get panelBanRelease;
+
+  /// No description provided for @panelBanReleased.
+  ///
+  /// In en, this message translates to:
+  /// **'{ip} is no longer blocked'**
+  String panelBanReleased(String ip);
+
+  /// No description provided for @panelBanTries.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong passwords before a block'**
+  String get panelBanTries;
+
+  /// No description provided for @panelBanTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 time} other{{count} times}}'**
+  String panelBanTimes(int count);
+
+  /// No description provided for @panelBanWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted together within'**
+  String get panelBanWindow;
+
+  /// No description provided for @panelBanLength.
+  ///
+  /// In en, this message translates to:
+  /// **'How long to block'**
+  String get panelBanLength;
+
+  /// No description provided for @panelBanForever.
+  ///
+  /// In en, this message translates to:
+  /// **'For good'**
+  String get panelBanForever;
+
+  /// No description provided for @panelBanForeverTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own typos would lock you out for good too. Add your address below first.'**
+  String get panelBanForeverTip;
+
+  /// No description provided for @panelBanAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Never blocked'**
+  String get panelBanAllowed;
+
+  /// No description provided for @panelBanAddMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add my address'**
+  String get panelBanAddMine;
+
+  /// No description provided for @panelBanAddAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an address'**
+  String get panelBanAddAddress;
+
+  /// No description provided for @panelBanAddressInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an IP address, such as 203.0.113.5'**
+  String get panelBanAddressInvalid;
+
+  /// No description provided for @panelBanAddressListed.
+  ///
+  /// In en, this message translates to:
+  /// **'This address is already covered'**
+  String get panelBanAddressListed;
+
+  /// No description provided for @panelBanAllowedFull.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {count} addresses'**
+  String panelBanAllowedFull(int count);
+
+  /// No description provided for @panelBanLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'View only'**
+  String get panelBanLocked;
+
+  /// No description provided for @panelBanLockedTip.
+  ///
+  /// In en, this message translates to:
+  /// **'These settings were not made by installing from here, or someone edited them by hand. They can only be changed in the terminal.'**
+  String get panelBanLockedTip;
+
+  /// No description provided for @panelBanPort.
+  ///
+  /// In en, this message translates to:
+  /// **'The SSH login is not guarded'**
+  String get panelBanPort;
+
+  /// No description provided for @panelBanPortTip.
+  ///
+  /// In en, this message translates to:
+  /// **'It uses port {actual}, but only port {guarded} is guarded.'**
+  String panelBanPortTip(String actual, String guarded);
+
+  /// No description provided for @panelBanPortFix.
+  ///
+  /// In en, this message translates to:
+  /// **'Guard it'**
+  String get panelBanPortFix;
+
+  /// No description provided for @panelBanSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings changed'**
+  String get panelBanSaved;
+
+  /// No description provided for @panelBanSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing…'**
+  String get panelBanSaving;
+
+  /// No description provided for @panelProcessName.
+  ///
+  /// In en, this message translates to:
+  /// **'Program'**
+  String get panelProcessName;
+
+  /// No description provided for @panelProcessRolePanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Panel'**
+  String get panelProcessRolePanel;
+
+  /// No description provided for @panelProcessRoleProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy core'**
+  String get panelProcessRoleProxy;
+
+  /// No description provided for @panelProcessRoleSsh.
+  ///
+  /// In en, this message translates to:
+  /// **'SSH login'**
+  String get panelProcessRoleSsh;
+
+  /// No description provided for @panelProcessKeepSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'The server needs it to run, so it cannot be ended.'**
+  String get panelProcessKeepSystem;
+
+  /// No description provided for @panelProcessKeepPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'This window talks to it, so it cannot be ended.'**
+  String get panelProcessKeepPanel;
+
+  /// No description provided for @panelProcessKeepProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your lines run on it. Turn a line off in Lines instead.'**
+  String get panelProcessKeepProxy;
+
+  /// No description provided for @panelProcessKeepSsh.
+  ///
+  /// In en, this message translates to:
+  /// **'Without it nobody could sign in to the server, so it cannot be ended.'**
+  String get panelProcessKeepSsh;
+
+  /// No description provided for @panelProcessKernel.
+  ///
+  /// In en, this message translates to:
+  /// **'System kernel'**
+  String get panelProcessKernel;
+
+  /// No description provided for @panelProcessKernelTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 background task} other{{count} background tasks}}'**
+  String panelProcessKernelTasks(int count);
+
+  /// No description provided for @panelProcessEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End'**
+  String get panelProcessEnd;
+
+  /// No description provided for @panelProcessKill.
+  ///
+  /// In en, this message translates to:
+  /// **'Force end'**
+  String get panelProcessKill;
+
+  /// No description provided for @panelProcessEndAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'End {name}?'**
+  String panelProcessEndAsk(String name);
+
+  /// No description provided for @panelProcessEndTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Whatever it is doing stops, and what relies on it stops working too.'**
+  String get panelProcessEndTip;
+
+  /// No description provided for @panelProcessKillAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Force {name} to end?'**
+  String panelProcessKillAsk(String name);
+
+  /// No description provided for @panelProcessKillTip.
+  ///
+  /// In en, this message translates to:
+  /// **'It gets no chance to save, so its unsaved data is lost.'**
+  String get panelProcessKillTip;
+
+  /// No description provided for @panelProcessEnding.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending…'**
+  String get panelProcessEnding;
+
+  /// No description provided for @panelProcessStuck.
+  ///
+  /// In en, this message translates to:
+  /// **'It has not ended yet'**
+  String get panelProcessStuck;
+
+  /// No description provided for @panelProcessEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} has ended'**
+  String panelProcessEnded(String name);
+
+  /// No description provided for @panelProcessPid.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get panelProcessPid;
+
+  /// No description provided for @panelProcessInit.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts everything else'**
+  String get panelProcessInit;
+
+  /// No description provided for @panelProcessLog.
+  ///
+  /// In en, this message translates to:
+  /// **'System log'**
+  String get panelProcessLog;
+
+  /// No description provided for @panelProcessLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in sessions'**
+  String get panelProcessLogin;
+
+  /// No description provided for @panelProcessHardware.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardware'**
+  String get panelProcessHardware;
+
+  /// No description provided for @panelProcessResolver.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain lookup'**
+  String get panelProcessResolver;
+
+  /// No description provided for @panelProcessNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network connection'**
+  String get panelProcessNetwork;
+
+  /// No description provided for @panelProcessClock.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps the clock right'**
+  String get panelProcessClock;
+
+  /// No description provided for @panelProcessBus.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets programs talk'**
+  String get panelProcessBus;
+
+  /// No description provided for @panelProcessTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled tasks'**
+  String get panelProcessTimer;
+
+  /// No description provided for @panelProcessConsole.
+  ///
+  /// In en, this message translates to:
+  /// **'Local sign-in screen'**
+  String get panelProcessConsole;
+
+  /// No description provided for @panelProcessRights.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get panelProcessRights;
+
+  /// No description provided for @panelProcessUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates and installs software'**
+  String get panelProcessUpdate;
+
+  /// No description provided for @panelProcessFirewall.
+  ///
+  /// In en, this message translates to:
+  /// **'Firewall'**
+  String get panelProcessFirewall;
+
+  /// No description provided for @panelProcessMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get panelProcessMail;
+
+  /// No description provided for @panelProcessDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'Database'**
+  String get panelProcessDatabase;
+
+  /// No description provided for @panelProcessScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Script'**
+  String get panelProcessScript;
+
+  /// No description provided for @panelProcessShell.
+  ///
+  /// In en, this message translates to:
+  /// **'Command line'**
+  String get panelProcessShell;
+
+  /// No description provided for @panelProcessTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'File transfer'**
+  String get panelProcessTransfer;
+
+  /// No description provided for @panelProcessShare.
+  ///
+  /// In en, this message translates to:
+  /// **'File sharing'**
+  String get panelProcessShare;
+
+  /// No description provided for @panelProcessDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get panelProcessDownload;
+
+  /// No description provided for @panelProcessBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup and compression'**
+  String get panelProcessBackup;
+
+  /// No description provided for @panelProcessVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video conversion'**
+  String get panelProcessVideo;
+
+  /// No description provided for @panelProcessPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo album'**
+  String get panelProcessPhotos;
+
+  /// No description provided for @panelProcessMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Films and music'**
+  String get panelProcessMedia;
+
+  /// No description provided for @panelProcessCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code storage'**
+  String get panelProcessCode;
+
+  /// No description provided for @panelProcessVpn.
+  ///
+  /// In en, this message translates to:
+  /// **'Virtual private network'**
+  String get panelProcessVpn;
+
+  /// No description provided for @panelProcessTunnel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tunnel to the outside'**
+  String get panelProcessTunnel;
+
+  /// No description provided for @panelProcessMonitor.
+  ///
+  /// In en, this message translates to:
+  /// **'Server monitoring'**
+  String get panelProcessMonitor;
+
+  /// No description provided for @panelProcessHoster.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosting provider’s tool'**
+  String get panelProcessHoster;
+
+  /// No description provided for @panelProcessDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Disks'**
+  String get panelProcessDisk;
+
+  /// No description provided for @panelProcessMiner.
+  ///
+  /// In en, this message translates to:
+  /// **'May be a mining virus'**
+  String get panelProcessMiner;
+
+  /// No description provided for @panelDockerAppFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps themselves'**
+  String get panelDockerAppFiles;
+
+  /// No description provided for @panelAgentFolderNameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'A name cannot contain / or start with a dot.'**
+  String get panelAgentFolderNameInvalid;
+
+  /// No description provided for @panelRouteTidy.
+  ///
+  /// In en, this message translates to:
+  /// **'Tidy up'**
+  String get panelRouteTidy;
+
+  /// No description provided for @panelRouteShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get panelRouteShowAll;
+
+  /// No description provided for @panelRouteZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get panelRouteZoomIn;
+
+  /// No description provided for @panelRouteZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get panelRouteZoomOut;
+
+  /// No description provided for @panelRouteDragHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a dot onto an exit to send traffic through it'**
+  String get panelRouteDragHint;
+
+  /// No description provided for @panelRouteTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a line, then an exit'**
+  String get panelRouteTapHint;
+
+  /// No description provided for @panelRouteTapTargetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Now tap where it should go'**
+  String get panelRouteTapTargetHint;
+
+  /// No description provided for @panelRouteLineOffTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices using “{name}” will be disconnected.'**
+  String panelRouteLineOffTip(String name);
+
+  /// No description provided for @panelFilesHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get panelFilesHome;
+
+  /// No description provided for @panelFilesConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get panelFilesConfig;
+
+  /// No description provided for @panelFilesDisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole disk'**
+  String get panelFilesDisk;
+
+  /// No description provided for @panelFilesKindFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder'**
+  String get panelFilesKindFolder;
+
+  /// No description provided for @panelFilesKindConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings file'**
+  String get panelFilesKindConfig;
+
+  /// No description provided for @panelFilesKindCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get panelFilesKindCode;
+
+  /// No description provided for @panelFilesKindVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get panelFilesKindVideo;
+
+  /// No description provided for @panelFilesKindAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get panelFilesKindAudio;
+
+  /// No description provided for @panelFilesKindArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get panelFilesKindArchive;
+
+  /// No description provided for @panelFilesKindDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Document'**
+  String get panelFilesKindDocument;
+
+  /// No description provided for @panelFilesKindSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Spreadsheet'**
+  String get panelFilesKindSheet;
+
+  /// No description provided for @panelFilesKindKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Key or certificate'**
+  String get panelFilesKindKey;
+
+  /// No description provided for @panelFilesKindData.
+  ///
+  /// In en, this message translates to:
+  /// **'Data'**
+  String get panelFilesKindData;
+
+  /// No description provided for @panelFilesKindProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Program'**
+  String get panelFilesKindProgram;
+
+  /// No description provided for @panelFilesKindLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortcut'**
+  String get panelFilesKindLink;
+
+  /// No description provided for @panelFilesKindSpecial.
+  ///
+  /// In en, this message translates to:
+  /// **'System item'**
+  String get panelFilesKindSpecial;
+
+  /// No description provided for @panelFilesNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'No one'**
+  String get panelFilesNobody;
+
+  /// No description provided for @panelFilesOwnerOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the owner'**
+  String get panelFilesOwnerOnly;
+
+  /// No description provided for @panelFilesOwnerGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'The owner and the group'**
+  String get panelFilesOwnerGroup;
+
+  /// No description provided for @panelFilesEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get panelFilesEveryone;
+
+  /// No description provided for @panelFilesNameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This name cannot be used'**
+  String get panelFilesNameInvalid;
+
+  /// No description provided for @panelFilesNameSlash.
+  ///
+  /// In en, this message translates to:
+  /// **'A name cannot contain “/”'**
+  String get panelFilesNameSlash;
+
+  /// No description provided for @panelFilesNameLong.
+  ///
+  /// In en, this message translates to:
+  /// **'This name is too long'**
+  String get panelFilesNameLong;
+
+  /// No description provided for @panelFilesChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed'**
+  String get panelFilesChanged;
+
+  /// No description provided for @panelFilesSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get panelFilesSize;
+
+  /// No description provided for @panelFilesUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get panelFilesUpload;
+
+  /// No description provided for @panelFilesDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get panelFilesDownload;
+
+  /// No description provided for @panelFilesNewFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'New folder'**
+  String get panelFilesNewFolder;
+
+  /// No description provided for @panelFilesForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward'**
+  String get panelFilesForward;
+
+  /// No description provided for @panelFilesBackward.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get panelFilesBackward;
+
+  /// No description provided for @panelFilesShowHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Show hidden files'**
+  String get panelFilesShowHidden;
+
+  /// No description provided for @panelFilesMoveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to…'**
+  String get panelFilesMoveTo;
+
+  /// No description provided for @panelFilesCopyPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy path'**
+  String get panelFilesCopyPath;
+
+  /// No description provided for @panelFilesDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get panelFilesDetails;
+
+  /// No description provided for @panelFilesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get panelFilesEmpty;
+
+  /// No description provided for @panelFilesOnlyHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Only hidden files here'**
+  String get panelFilesOnlyHidden;
+
+  /// No description provided for @panelFilesGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This folder does not exist'**
+  String get panelFilesGone;
+
+  /// No description provided for @panelFilesTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'There is more here: only the first {count} are shown'**
+  String panelFilesTooMany(int count);
+
+  /// No description provided for @panelFilesReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'The system runs on this folder, so it can only be looked at'**
+  String get panelFilesReadOnly;
+
+  /// No description provided for @panelFilesSystemItem.
+  ///
+  /// In en, this message translates to:
+  /// **'The server cannot do without it, so it stays where it is'**
+  String get panelFilesSystemItem;
+
+  /// No description provided for @panelFilesDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”?'**
+  String panelFilesDeleteTitle(String name);
+
+  /// No description provided for @panelFilesDeleteFile.
+  ///
+  /// In en, this message translates to:
+  /// **'It cannot be brought back.'**
+  String get panelFilesDeleteFile;
+
+  /// No description provided for @panelFilesDeleteLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the shortcut goes; what it points to stays.'**
+  String get panelFilesDeleteLink;
+
+  /// No description provided for @panelFilesDeleteFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The 1 item inside goes with it and cannot be brought back.} other{The {count} items inside go with it and cannot be brought back.}}'**
+  String panelFilesDeleteFolder(int count);
+
+  /// No description provided for @panelFilesDeleteFolderMany.
+  ///
+  /// In en, this message translates to:
+  /// **'More than {count} items inside go with it and cannot be brought back.'**
+  String panelFilesDeleteFolderMany(int count);
+
+  /// No description provided for @panelFilesDeleteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'There is nothing in it.'**
+  String get panelFilesDeleteEmpty;
+
+  /// No description provided for @panelFilesMoveInside.
+  ///
+  /// In en, this message translates to:
+  /// **'It cannot go inside itself'**
+  String get panelFilesMoveInside;
+
+  /// No description provided for @panelFilesMoveSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'There is a lot to move and the server is still at it. Refresh in a while.'**
+  String get panelFilesMoveSlow;
+
+  /// No description provided for @panelFilesCannotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'This kind of file does not open here. Download it to look at it?'**
+  String get panelFilesCannotOpen;
+
+  /// No description provided for @panelFilesTooLargeToOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is too large to open here. Download it to look at it?'**
+  String get panelFilesTooLargeToOpen;
+
+  /// No description provided for @panelFilesSpecialItem.
+  ///
+  /// In en, this message translates to:
+  /// **'The system uses this itself, so there is nothing to open'**
+  String get panelFilesSpecialItem;
+
+  /// No description provided for @panelFilesUploadTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is already here.'**
+  String panelFilesUploadTaken(String name);
+
+  /// No description provided for @panelFilesUploadTakenMany.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of these names are already here.'**
+  String panelFilesUploadTakenMany(int count);
+
+  /// No description provided for @panelFilesKeepBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename and upload'**
+  String get panelFilesKeepBoth;
+
+  /// No description provided for @panelFilesWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get panelFilesWaiting;
+
+  /// No description provided for @panelFilesUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded'**
+  String get panelFilesUploaded;
+
+  /// No description provided for @panelFilesDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get panelFilesDownloaded;
+
+  /// No description provided for @panelFilesShowInFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Open its folder'**
+  String get panelFilesShowInFolder;
+
+  /// No description provided for @panelFilesPhoneTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is too large for a phone. Download it on a computer.'**
+  String get panelFilesPhoneTooLarge;
+
+  /// No description provided for @panelFilesLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Where'**
+  String get panelFilesLocation;
+
+  /// No description provided for @panelFilesOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get panelFilesOwner;
+
+  /// No description provided for @panelFilesWhoReads.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can look'**
+  String get panelFilesWhoReads;
+
+  /// No description provided for @panelFilesWhoWrites.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can change it'**
+  String get panelFilesWhoWrites;
+
+  /// No description provided for @panelFilesPointsTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Points to'**
+  String get panelFilesPointsTo;
+
+  /// No description provided for @panelFilesInside.
+  ///
+  /// In en, this message translates to:
+  /// **'Inside'**
+  String get panelFilesInside;
+
+  /// No description provided for @panelFilesEdited.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved yet'**
+  String get panelFilesEdited;
+
+  /// No description provided for @panelFilesEditConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This file was changed elsewhere while you were editing.'**
+  String get panelFilesEditConflict;
+
+  /// No description provided for @panelFilesEditGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This file was deleted elsewhere while you were editing.'**
+  String get panelFilesEditGone;
+
+  /// No description provided for @panelFilesReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Load the new one'**
+  String get panelFilesReload;
+
+  /// No description provided for @panelFilesOverwrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep mine'**
+  String get panelFilesOverwrite;
+
+  /// No description provided for @panelFilesTextTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'There is too much text: 1 MB is the most that can be saved here.'**
+  String get panelFilesTextTooLarge;
+
+  /// No description provided for @panelReachShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Reach from China'**
+  String get panelReachShort;
+
+  /// No description provided for @panelAccountShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get panelAccountShort;
+
+  /// No description provided for @panelHermesGatewayStopConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop answering in chat apps? It stays off, even after the server restarts, until you start it again.'**
+  String get panelHermesGatewayStopConfirm;
+
+  /// No description provided for @panelHermesGatewayConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a chat app'**
+  String get panelHermesGatewayConnect;
+
+  /// No description provided for @panelHermesGatewayElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'To connect a chat app, sign in to the server as {account} and run hermes gateway setup. A service that account runs for itself is not shown here.'**
+  String panelHermesGatewayElsewhere(String account);
+
+  /// No description provided for @panelFilesDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t save'**
+  String get panelFilesDiscard;
+
+  /// No description provided for @panelHermesProviderChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get panelHermesProviderChange;
+
+  /// No description provided for @panelHermesModelElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the model changes, not the provider. To change that, sign in to the server as {account} and run hermes model.'**
+  String panelHermesModelElsewhere(String account);
+
+  /// No description provided for @panelClockTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} {half}'**
+  String panelClockTime(String time, String half);
+
+  /// No description provided for @panelServerPortBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Another program is using port {port}. Stop it, then try again.'**
+  String panelServerPortBusy(String port);
+
+  /// No description provided for @panelTrafficPlanResetDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Resets on day'**
+  String get panelTrafficPlanResetDay;
 }
 
 class _AppLocalizationsDelegate
