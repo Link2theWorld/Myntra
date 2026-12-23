@@ -12,7 +12,7 @@
 
 ## Download and install
 
-1. Get the newest `Myntra-<version>-android-arm64.apk` from the [Android releases](https://github.com/Link2theWorld/Myntra/releases?q=android-v).
+1. Get the newest `Myntra-<version>-android-arm64.apk` from the [Android releases](https://github.com/Link2theWorld/Myntra/releases?q=android).
    It needs Android 7.0 or later and an arm64 processor, which phones of recent years all have.
 2. Open the file on the phone. Android first asks whether this browser or file manager may install apps; allow it.
 3. Open Myntra, import a subscription and connect. The first time, Android asks whether to let Myntra set up a VPN.

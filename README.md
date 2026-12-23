@@ -289,7 +289,7 @@ does not limit any right GPL-3.0 grants you.
 | Linux (deb-based) | Debian 13, Ubuntu 26.04, x86_64 | `.deb` with its own apt repository | Stays on 3.5.0 |
 | Linux (rpm-based) | Fedora, x86_64 | `.rpm` with its own dnf repository | Stays on 3.5.0 |
 | iOS | iOS 15 and later, iPhone and iPad | No download: build and sign it on a Mac with your own Apple developer account, as [ios/README.md](ios/README.md) explains | Rebuild from source yourself |
-| Android | Android 7.0 and later | `.apk` (arm64) from the [Android releases](https://github.com/Link2theWorld/Myntra/releases?q=android-v); see [android/README.md](android/README.md). **AI apps are not recommended on Android phones: your account may be banned** | Updated, with version numbers of its own |
+| Android | Android 7.0 and later | `.apk` (arm64) from the [Android releases](https://github.com/Link2theWorld/Myntra/releases?q=android); see [android/README.md](android/README.md). **AI apps are not recommended on Android phones: your account may be banned** | Updated, with version numbers of its own |
 
 iOS and Android let no app set up a firewall of its own, so the phone apps have no strict mode. There is no kill switch
 on iOS, and on Android you turn it on in the system settings; see [Limitations](#limitations).
@@ -365,7 +365,7 @@ carries a `SHA256SUMS` file and its signature.
 - **iOS:** there is no download, because the App Store lists VPN apps only from organizations. To use Myntra on an
   iPhone or iPad, build and sign it yourself with a Mac and a paid Apple developer account, as
   [ios/README.md](ios/README.md) explains. The iOS app has no kill switch; see [Limitations](#limitations).
-- **Android:** download the `.apk` from the [Android releases](https://github.com/Link2theWorld/Myntra/releases?q=android-v),
+- **Android:** download the `.apk` from the [Android releases](https://github.com/Link2theWorld/Myntra/releases?q=android),
   open it on the phone, then turn on the kill switch in the system settings, as
   [android/README.md](android/README.md) explains. Using AI apps such as Claude or ChatGPT on an Android phone is not
   recommended, because it may get your account banned or cause other problems: Android apps can read the phone's

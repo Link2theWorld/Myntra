@@ -245,7 +245,7 @@ Myntra 只为个人在自己的电脑上保护隐私而做。以下用途一律�
 | Linux（deb 系） | Debian 13、Ubuntu 26.04，x86_64 | `.deb`，自带 apt 软件源 | 停在 3.5.0 |
 | Linux（rpm 系） | Fedora，x86_64 | `.rpm`，自带 dnf 软件源 | 停在 3.5.0 |
 | iOS | iOS 15 及以上，iPhone 和 iPad | 不提供安装包，用 Mac 和自己的 Apple 开发者账号编译签名，见 [ios/README_zh_CN.md](ios/README_zh_CN.md) | 自己从源码重新编译 |
-| 安卓 | Android 7.0 及以上 | `.apk`（arm64），在[安卓版的发布页](https://github.com/Link2theWorld/Myntra/releases?q=android-v)下载，见 [android/README_zh_CN.md](android/README_zh_CN.md)。**不建议在安卓手机上使用 AI 软件，可能会被封号** | 有更新，版本号单独计算 |
+| 安卓 | Android 7.0 及以上 | `.apk`（arm64），在[安卓版的发布页](https://github.com/Link2theWorld/Myntra/releases?q=android)下载，见 [android/README_zh_CN.md](android/README_zh_CN.md)。**不建议在安卓手机上使用 AI 软件，可能会被封号** | 有更新，版本号单独计算 |
 
 iOS 和安卓都不让应用自己设防火墙，所以手机版没有严格模式，断网保护在 iOS 上没有，在安卓上要到系统设置里打开，见[局限](#局限)。
 
@@ -313,7 +313,7 @@ Windows 优先用安装包，便携版少了哪些保护见[局限](#局限)。�
 
 - **iOS：** 不提供安装包，App Store 只允许机构上架 VPN 应用。要在 iPhone 或 iPad 上用，需要一台 Mac 和付费的 Apple
   开发者账号，自己构建、签名，步骤见 [ios/README_zh_CN.md](ios/README_zh_CN.md)。iOS 版没有断网保护，见[局限](#局限)。
-- **安卓：** 在[安卓版的发布页](https://github.com/Link2theWorld/Myntra/releases?q=android-v)下载 `.apk`，传到手机上打开，再到系统设置里打开断网保护，
+- **安卓：** 在[安卓版的发布页](https://github.com/Link2theWorld/Myntra/releases?q=android)下载 `.apk`，传到手机上打开，再到系统设置里打开断网保护，
   步骤见 [android/README_zh_CN.md](android/README_zh_CN.md)。不建议在安卓手机上使用 AI 软件
   （比如 Claude、ChatGPT），可能会导致封号等问题：安卓软件能读到手机的语言、时区和 SIM 卡信息，也能看出手机开着 VPN，
   这些 Myntra 都改不了，也遮不住。

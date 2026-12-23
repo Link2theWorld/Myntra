@@ -10,7 +10,7 @@
 
 ## 下载和安装
 
-1. 到[安卓版的发布页](https://github.com/Link2theWorld/Myntra/releases?q=android-v)下载最新的
+1. 到[安卓版的发布页](https://github.com/Link2theWorld/Myntra/releases?q=android)下载最新的
    `Myntra-版本号-android-arm64.apk`。需要 Android 7.0 或更新版本，处理器是 arm64，近几年的手机都是。
 2. 在手机上打开安装包。安卓会先问是否允许这个浏览器或文件管理器安装应用，允许后继续。
 3. 打开 Myntra，导入订阅后连接。第一次连接时，安卓会询问是否允许 Myntra 建立 VPN。
