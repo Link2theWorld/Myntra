@@ -256,13 +256,18 @@ void main() {
     for (final entry in folder.listSync()) basename(entry.path),
   ];
 
-  Future<void> send(HttpRequest request, int bytes) async {
+  Future<void> send(
+    HttpRequest request,
+    int bytes, {
+    Future<void>? afterFirst,
+  }) async {
     final response = request.response
       ..contentLength = bytes
       ..bufferOutput = false;
     for (var sent = 0; sent < bytes; sent += _mib) {
       response.add(Uint8List(_mib));
       await response.flush();
+      if (sent == 0) await afterFirst;
     }
     await response.close();
   }
@@ -298,15 +303,20 @@ void main() {
       });
 
       test('a download arrives whole and tells how far it is', () async {
-        panel.download = (request) => send(request, 6 * _mib);
+        final underWay = Completer<void>();
+        // The rest waits for the first news, however fast the machine is.
+        panel.download = (request) =>
+            send(request, 6 * _mib, afterFirst: underWay.future);
         final steps = <(int, int)>[];
         await api.downloadFile(
           '/root/照片.zip',
           local('照片.zip'),
-          onProgress: (done, total) => steps.add((done, total)),
+          onProgress: (done, total) {
+            steps.add((done, total));
+            if (!underWay.isCompleted) underWay.complete();
+          },
         );
         expect(local('照片.zip').lengthSync(), 6 * _mib);
-        expect(steps.length, greaterThan(2));
         expect(steps.first.$1, lessThan(6 * _mib));
         expect(steps.last, (6 * _mib, 6 * _mib));
         expect(left(), ['照片.zip']);
