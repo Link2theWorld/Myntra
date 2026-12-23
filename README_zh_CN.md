@@ -18,7 +18,7 @@
 [![Core](https://img.shields.io/badge/core-Concord-555?style=flat-square)](https://github.com/concord-net/concord)
 [![GitHub Stars](https://img.shields.io/github/stars/Link2theWorld/Myntra?style=flat-square&color=E55A8E)](https://github.com/Link2theWorld/Myntra/stargazers)
 
-[English](README.md) · **简体中文**
+[English](README.md) · **简体中文** · [知识库](docs/README.md) · [llms.txt](llms.txt)
 
 [为什么做 Myntra](#为什么做-myntra) · [快速开始](#快速开始) · [功能](#功能) · [防泄露原理](#防泄露是怎么做到的) · [与其他客户端对比](#与其他客户端有何不同) · [常见问题](#常见问题) · [下载](#下载) · [Mintyx 服务端](https://github.com/Link2theWorld/mintyx)
 

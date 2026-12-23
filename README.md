@@ -21,7 +21,7 @@
 
 **English** · [简体中文](README_zh_CN.md)
 
-[Why Myntra](#why-myntra) · [Quick start](#quick-start) · [Features](#features) · [Leak Protection](#how-the-leak-protection-works) · [Compare](#how-myntra-compares) · [FAQ](#faq) · [Download](#download) · [Mintyx Server](https://github.com/Link2theWorld/mintyx)
+[Why Myntra](#why-myntra) · [Quick start](#quick-start) · [Features](#features) · [Leak Protection](#how-the-leak-protection-works) · [Compare](#how-myntra-compares) · [FAQ](#faq) · [Knowledge Base](docs/README.md) · [llms.txt](llms.txt) · [Download](#download) · [Mintyx Server](https://github.com/Link2theWorld/mintyx)
 
 </div>
 
