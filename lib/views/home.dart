@@ -53,13 +53,13 @@ class _HomeViewState extends ConsumerState<HomeView>
   Duration get pollInterval => const Duration(seconds: 2);
 
   @override
-  bool get canPoll => super.canPoll && ref.read(isStartProvider);
+  bool get canPoll => super.canPoll && ref.read(isRunUpProvider);
 
   @override
   void initState() {
     super.initState();
     _probe = ref.read(outboundIpProbeProvider.notifier)..watch(routedOutbound);
-    ref.listenManual(isStartProvider, (_, running) {
+    ref.listenManual(isRunUpProvider, (_, running) {
       if (!running) _status.value = null;
       restartPolling();
     });
@@ -75,7 +75,7 @@ class _HomeViewState extends ConsumerState<HomeView>
 
   @override
   Future<void> poll(PollGuard isCurrent) async {
-    if (!ref.read(isStartProvider)) return;
+    if (!ref.read(isRunUpProvider)) return;
     final status = await ref.read(coreHandlerProvider).getGuardStatus();
     if (isCurrent()) _status.value = status;
   }
@@ -87,7 +87,7 @@ class _HomeViewState extends ConsumerState<HomeView>
     return HomeTipScope(
       controller: _tips,
       child: TweenAnimationBuilder<double>(
-        tween: Tween(end: ref.watch(isStartProvider) ? 1 : colors.overcast),
+        tween: Tween(end: ref.watch(isRunUpProvider) ? 1 : colors.overcast),
         duration: context.motionDuration(HomeView._skyDuration),
         builder: (context, saturation, body) => Stack(
           children: [
