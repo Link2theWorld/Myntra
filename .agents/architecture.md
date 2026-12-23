@@ -856,7 +856,8 @@ country of the outbound IP. `lib/providers/fingerprint.dart` gathers four source
 
 - The exit is `outboundIpProbeProvider`'s answer for `routedOutbound`, with `ipQuality` and `ipLocation`. Without one
   every value still shows, unjudged. `ExitExpectation` compares clocks rather than zone names.
-- `SystemIdentityHost` reads and changes the time zone, language and default browser, each only when the person asks.
+- `SystemIdentityHost` reads and changes the time zone, language, default browser, computer name and personalized ads,
+  each only when the person asks.
   The macOS time zone goes through the administrator dialog; Windows lets no program pick the browser, so that change
   opens its settings page and answers `SystemChange.handedOver`. Safe mode declines every change in
   `SystemIdentityState`.
@@ -885,6 +886,15 @@ country of the outbound IP. `lib/providers/fingerprint.dart` gathers four source
   request. `BrowserQuirk` is found by the page itself (known pixels and samples read back, functions that are no longer
   native) and by comparing its answer with the request headers. `outerWidth` is 0 in a tab just opened in the background,
   so it proves nothing. The sales country is the Mac's `region-info`, or Windows' `CoreCountrySpecific` edition.
+
+- The privacy group is judged by itself, connected or not, and never moved by the match button. A setting the system does
+  not tell (`null`) has no tile. The location is only shown, with a way to the system's settings and the list of apps
+  let in. macOS keeps that list in `/var/db/locationd/clients.plist`, readable by an administrator alone, and its public
+  API speaks for the asking app only, so the list costs a password there and is read on request; `parseLocationClients`
+  reads it. Windows lists it in the registry's `ConsentStore`. A Windows computer name is the one stored for the next
+  start, so the tile shows a new name before the restart that applies it. A Chinese input method is a notice, and one
+  that looks words up on its maker's servers (`isOnlineInputMethod`) a risk. `browserInterface` is the locale the page's
+  `Intl` writes dates in, which is that of the browser's menus and not of `navigator.languages`.
 
 The page never alters what a browser reports: it detects, and changes only settings of the system.
 
