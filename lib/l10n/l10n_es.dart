@@ -1187,113 +1187,120 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get disclaimerDesc =>
-      'Antes de usar Myntra («el Software»), lee atentamente esta declaración y asegúrate de entenderla. Tocar «Aceptar» significa que has leído y entendido lo que sigue. Si no quieres continuar, toca «Salir».';
+      'Myntra («el Software») es una herramienta gratuita y de código abierto. Antes de usarla, ten claro qué hace, qué no puede hacer y de qué eres responsable tú.';
 
   @override
-  String get disclaimerSoftwareTitle => 'Naturaleza del software';
+  String get disclaimerPointNoService =>
+      'No ofrece servidores, nodos, suscripciones ni acceso a internet. Los pones tú.';
+
+  @override
+  String get disclaimerPointProhibited =>
+      'Se prohíben el uso en China continental y cualquier fraude o abuso.';
+
+  @override
+  String get disclaimerPointLawful =>
+      'Asegúrate de que usarlo sea legal donde estás. Cómo lo usas y lo que ocurra después es responsabilidad tuya.';
+
+  @override
+  String get disclaimerPointNoGuarantee =>
+      'Reduce la posibilidad de exponer tu IP real, pero no garantiza el anonimato ni evita que bloqueen tus cuentas.';
+
+  @override
+  String get disclaimerPointSystem =>
+      'Las versiones de escritorio cambian los ajustes de red y cortafuegos del sistema. Mientras la protección esté activa, es posible que el equipo no tenga acceso a internet.';
+
+  @override
+  String get disclaimerPointPrivacy =>
+      'Los desarrolladores no recopilan tus suscripciones, tu historial de navegación ni tus registros.';
+
+  @override
+  String get disclaimerSoftwareTitle => 'Qué es el Software';
 
   @override
   String get disclaimerSoftwareContent =>
-      'El Software es un cliente proxy de red de código abierto. Las versiones de escritorio usan el núcleo Concord y la versión de iOS usa el núcleo mihomo. Solo ofrece herramientas como la gestión de configuración, el enrutamiento basado en reglas, el reenvío de tráfico, el corte de red de emergencia y la gestión de tus propios servidores.\n\nLas versiones de escritorio cambian los ajustes de red, cortafuegos, zona horaria, idioma y región del sistema según lo que indiques. Mientras el corte de red o el modo estricto estén activos, es posible que el equipo no tenga acceso a internet.';
-
-  @override
-  String get disclaimerNoServiceStatement =>
-      'El Software en sí no proporciona ningún servidor proxy, nodo, suscripción ni servicio de acceso a la red, y no mantiene ninguna relación de asociación, representación ni garantía con ningún proveedor de dichos servicios.';
-
-  @override
-  String get disclaimerUsageTitle => 'Sobre el uso';
-
-  @override
-  String get disclaimerUsageContent =>
-      'Cualquier actividad comercial que alguien realice con el Software, incluida la distribución de pago, la venta en paquete o su uso como parte de un servicio comercial, no tiene relación con los desarrolladores del Software, que no la respaldan, apoyan ni garantizan.\n\nEres responsable de cumplir las leyes del país o región donde te encuentres y asumes las consecuencias de cualquier uso ilegal del Software.';
+      'El Software es un cliente proxy de red de código abierto. Las versiones de escritorio usan el núcleo Concord y la versión de iOS usa el núcleo mihomo. Es solo una herramienta para gestionar configuraciones, enrutar y reenviar tráfico, cortar la red en caso de emergencia, comprobar tu huella y gestionar tus propios servidores.\n\nNo ofrece servidores proxy, nodos, suscripciones ni servicios de acceso a la red, y sus desarrolladores no mantienen ninguna relación de asociación, representación ni garantía con quienes los ofrecen.\n\nLas versiones oficiales se publican gratis en GitHub. Quien cobre por el Software, lo venda en un paquete o monte un servicio comercial con él no tiene relación alguna con los desarrolladores, que no lo respaldan, apoyan ni garantizan.';
 
   @override
   String get disclaimerProhibitedTitle => 'Usos prohibidos';
 
   @override
   String get disclaimerProhibitedContent =>
-      'El Software está hecho para que cada persona proteja su privacidad en sus propios dispositivos. Se prohíbe su uso en China continental. También se prohíbe usarlo para fraudes, apuestas, blanqueo de dinero o difusión de contenido ilegal; para el registro masivo de cuentas o la gestión de grupos de cuentas; para comprar, vender, alquilar o compartir cuentas; para revender o retransmitir el acceso a API; para eludir los bloqueos o las medidas antiabuso de un servicio; y para tráfico falso, relleno de credenciales, extracción abusiva de datos y abusos similares.\n\nLos desarrolladores no prestan ninguna ayuda para estos usos. Quien use el Software de este modo asume toda la responsabilidad legal, y los desarrolladores no tienen relación alguna con ello.';
+      'El Software está hecho para que cada persona proteja su privacidad en sus propios dispositivos. Se prohíben los siguientes usos:\n• Cualquier uso en China continental.\n• Fraudes, apuestas, blanqueo de dinero, difusión de contenido ilegal y cualquier otra actividad contraria a la ley del lugar donde estés.\n• Registro masivo, cultivo o acumulación de cuentas, o gestión de grupos de cuentas.\n• Compra, venta, alquiler o uso compartido de cuentas, o reventa o retransmisión del acceso a API.\n• Eludir los bloqueos o las medidas antiabuso de un servicio, incluido volver con otra cuenta o IP tras un bloqueo.\n• Tráfico falso, pedidos falsos, abuso de promociones, relleno de credenciales, extracción abusiva de datos y otros abusos automatizados.\n\nLos desarrolladores no prestan ninguna ayuda para estos usos. Quien use el Software de este modo asume toda la responsabilidad legal, y los desarrolladores no tienen relación alguna con ello.';
 
   @override
   String get disclaimerResponsibilityTitle => 'Tu responsabilidad';
 
   @override
   String get disclaimerResponsibilityContent =>
-      'Eres responsable de asegurarte de que el uso del Software sea legal donde vives, y asumes tú solo la responsabilidad legal de todo lo que hagas con él y de sus consecuencias.\n\nLas suscripciones, los nodos y las configuraciones que importas son decisión tuya. Que su origen sea legal, su contenido seguro y su servicio fiable es un asunto entre tú y sus proveedores.';
+      'Antes de usar el Software, asegúrate de que sea legal en tu país o región y cumple la ley del lugar. La responsabilidad legal de lo que hagas con él y de sus consecuencias es tuya.\n\nTú eliges y añades los servidores, las suscripciones, los nodos, las configuraciones, las reglas y los scripts. La mayoría proviene de terceros. Los desarrolladores no los revisan ni garantizan que sean legales, exactos, seguros o fiables. Tu tráfico pasa por el servidor que elijas y quien lo administra puede ver qué sitios visitas, así que usa solo servidores de confianza.\n\nCualquier fuga de datos, pérdida económica, bloqueo de cuenta u otra pérdida causada por contenido o servicios de terceros debe resolverse entre tú y el tercero; los desarrolladores no asumen ninguna responsabilidad por ello.';
 
   @override
-  String get disclaimerThirdPartyTitle => 'Contenido de terceros';
+  String get disclaimerLimitsTitle => 'De qué no puede protegerte';
 
   @override
-  String get disclaimerThirdPartyContent =>
-      'Los enlaces de suscripción, los archivos de configuración, los conjuntos de reglas, los scripts, los recursos externos y los enlaces externos los proporcionan terceros. Los desarrolladores no pueden revisar ni garantizar, ni lo hacen, su legalidad, exactitud, seguridad o disponibilidad.\n\nCualquier fuga de datos, pérdida económica, bloqueo de cuenta u otra pérdida causada por contenido de terceros debe resolverse entre tú y el tercero; los desarrolladores no asumen ninguna responsabilidad por ello.';
+  String get disclaimerLimitsContent =>
+      'El corte de red y la comprobación de la huella reducen la posibilidad de exponer tu IP real. No garantizan que seas anónimo, que los sitios, los servicios u otras personas no puedan reconocerte ni que no bloqueen tus cuentas.\n\nHay casos que quedan fuera de su alcance, por ejemplo:\n• Un programa con permisos de administrador puede retirar el corte de red.\n• En el modo China directo, los sitios y las aplicaciones a los que te conectas directamente ven tu IP real.\n• Si el modo estricto está desactivado, el tráfico sale directamente después de desconectar o salir.\n• La versión de iOS no tiene corte de red ni modo estricto.\n\nSi que te identifiquen pone en peligro tu seguridad, no dependas solo del Software.';
 
   @override
-  String get disclaimerWarrantyTitle => 'Sin garantía';
+  String get disclaimerSystemTitle => 'Cambios en tu equipo';
+
+  @override
+  String get disclaimerSystemContent =>
+      'Las versiones de escritorio necesitan permisos de administrador y cambian los ajustes de red y cortafuegos del sistema. Cuando actúas en «Mi huella», también cambian la zona horaria, el idioma, la región, el nombre del equipo y los ajustes de anuncios. Estos cambios afectan a todo el equipo.\n\nMientras el corte de red o el modo estricto estén activos, es posible que el equipo no tenga acceso a internet. Antes de desinstalar, desactiva el modo estricto y luego desinstala de la forma habitual en tu sistema; de lo contrario, el equipo puede quedarse sin conexión. La página del proyecto en GitHub explica cómo repararlo.\n\nCuando gestionas un servidor en el Software, lo que haces se aplica de inmediato en ese servidor. Haz tú las copias de seguridad de lo importante.';
+
+  @override
+  String get disclaimerWarrantyTitle =>
+      'Sin garantía y con responsabilidad limitada';
 
   @override
   String get disclaimerWarrantyContent =>
-      'El Software se proporciona “tal cual” y “según disponibilidad”, sin garantía de ningún tipo, expresa o implícita, incluidas, entre otras, las garantías de comerciabilidad, idoneidad para un fin concreto, no infracción, disponibilidad ininterrumpida, ausencia de errores o ausencia de vulnerabilidades de seguridad.\n\nLos desarrolladores no garantizan que el Software satisfaga tus necesidades ni que funcione sin interrupciones ni errores.';
+      'El Software se proporciona “tal cual” y “según disponibilidad”, sin garantía de ningún tipo, expresa o implícita, incluidas, entre otras, las garantías de comerciabilidad, idoneidad para un fin concreto, no infracción, disponibilidad ininterrumpida, ausencia de errores o ausencia de vulnerabilidades de seguridad.\n\nEn la máxima medida permitida por la ley aplicable, ni los desarrolladores ni ningún colaborador serán responsables de ningún daño directo, indirecto, incidental, especial, punitivo o emergente derivado del uso o de la imposibilidad de usar el Software, incluidos, entre otros, la pérdida de datos, los daños al dispositivo, la falta de acceso a internet, la exposición de tu IP real, el bloqueo de cuentas, la interrupción de la actividad, el lucro cesante o cualquier disputa legal resultante, incluso si se les hubiera advertido de la posibilidad de tales daños.';
 
   @override
-  String get disclaimerLiabilityTitle => 'Limitación de responsabilidad';
-
-  @override
-  String get disclaimerLiabilityContent =>
-      'En la máxima medida permitida por la ley aplicable, ni los desarrolladores ni ningún colaborador serán responsables de ningún daño directo, indirecto, incidental, especial, punitivo o emergente derivado del uso o de la imposibilidad de usar el Software, incluidos, entre otros, la pérdida de datos, los daños al dispositivo, los fallos de red, la interrupción de la actividad, el lucro cesante o cualquier disputa legal resultante, incluso si se les hubiera advertido de la posibilidad de tales daños.';
-
-  @override
-  String get disclaimerPrivacyTitle => 'Recopilación de datos y privacidad';
+  String get disclaimerPrivacyTitle => 'Datos y privacidad';
 
   @override
   String get disclaimerPrivacyContent =>
-      'Los desarrolladores no recopilan tus URL de suscripción, los detalles de los nodos, el contenido de las configuraciones, los sitios web visitados, los registros de conexión, el contenido del tráfico ni los registros, y no tienen acceso a ellos. Estos datos permanecen en tu dispositivo y solo se envían a otro lugar, el que tú elijas, si configuras una función que lo haga, como la copia de seguridad WebDAV.\n\nEl Software accede a la red para sus funciones: por ejemplo, obtiene la URL de suscripción que indicaste al actualizar un perfil, se conecta a GitHub al buscar actualizaciones, a sitios de terceros al consultar la IP de salida, probar la red o comprobar tu huella, y a tus propios servidores cuando los gestionas. Esos sitios y servidores ven la dirección IP que usas en ese momento.\n\nEl Software no incluye ningún servicio de analítica ni de informes de fallos en ninguna plataforma.';
+      'Los desarrolladores no recopilan tus suscripciones, nodos, configuraciones, sitios web visitados, registros de conexión, contenido del tráfico ni registros, y no tienen acceso a ellos. Estos datos permanecen en tu dispositivo y solo se envían a otro lugar, el que tú elijas, si configuras una función que lo haga, como la copia de seguridad WebDAV. El Software no incluye ningún servicio de analítica ni de informes de fallos.\n\nAlgunas funciones acceden a redes externas: actualizar una suscripción se conecta a la dirección que indicaste; buscar actualizaciones, a GitHub; consultar la IP de salida, probar la red y comprobar tu huella, a sitios de terceros; y gestionar un servidor, a tu propio servidor. Todos ellos ven la dirección IP que usas en ese momento; si no estás conectado, es tu IP real.';
 
   @override
-  String get disclaimerLicenseTitle => 'Licencia de código abierto';
+  String get disclaimerLicenseTitle =>
+      'Licencia de código abierto y esta declaración';
 
   @override
   String get disclaimerLicenseContent =>
-      'El Software es de código abierto bajo la licencia GPL-3.0. Según esa licencia puedes ejecutarlo, estudiarlo, modificarlo y distribuirlo; al distribuir el Software o una versión modificada, debes proporcionar también su código fuente bajo GPL-3.0 y conservar los avisos de derechos de autor originales.\n\nLos componentes de terceros del Software, incluidos los núcleos Concord y mihomo, siguen sus propias licencias. Los autores originales no son responsables de los problemas de las versiones modificadas o distribuidas por otros.';
+      'El Software es de código abierto bajo la licencia GPL-3.0. Según esa licencia puedes ejecutarlo, estudiarlo, modificarlo y distribuirlo. Al distribuir el Software o una versión modificada, debes proporcionar también su código fuente bajo GPL-3.0 y conservar los avisos de derechos de autor originales. Los componentes de terceros, incluidos los núcleos Concord y mihomo, siguen sus propias licencias. Los autores originales no son responsables de los problemas de las versiones modificadas o distribuidas por otros.\n\nEsta declaración explica la naturaleza, los riesgos y las responsabilidades del uso del Software. No es un término adicional a la GPL-3.0 ni limita ninguno de los derechos que esa licencia te otorga. Si ambas difieren, prevalece la GPL-3.0. La declaración puede cambiar entre versiones; se aplica la que acompaña a la versión que usas.';
 
   @override
-  String get disclaimerChangesTitle => 'Cambios en esta declaración';
+  String get disclaimerConsentTip =>
+      'Tocar «Aceptar» significa que has leído y entendido esta declaración.';
 
   @override
-  String get disclaimerChangesContent =>
-      'Esta declaración puede revisarse en versiones posteriores; cada versión incluye la que le corresponde.';
-
-  @override
-  String get disclaimerAcceptTitle =>
-      'Relación con la licencia de código abierto';
-
-  @override
-  String get disclaimerAcceptContent =>
-      'Esta declaración explica la naturaleza, los riesgos y las responsabilidades del uso del Software. No es un término adicional a la GPL-3.0 ni limita ninguno de los derechos que esa licencia te otorga, incluidos los de ejecutar, copiar, modificar y distribuir el Software. Si ambas difieren, prevalece la GPL-3.0.';
-
-  @override
-  String get disclaimerRestateTitle => 'Repite la declaración';
+  String get disclaimerRestateTitle => 'Escribe una frase';
 
   @override
   String get disclaimerRestateTip =>
-      'Para confirmar que lo entiendes, escribe la siguiente declaración completa en el campo de abajo:';
+      'Para confirmar que lo entiendes, escribe la frase siguiente tal como aparece:';
 
   @override
-  String get disclaimerRestateHint => 'Escribe la declaración anterior';
+  String get disclaimerRestateStatement =>
+      'Este software no ofrece nodos ni acceso a internet. Lo usaré de forma legal y asumo las consecuencias.';
 
   @override
-  String get disclaimerRestateMismatch => 'No coincide con la declaración';
+  String get disclaimerRestateHint => 'Escribe la frase anterior';
 
   @override
-  String get disclaimerAcknowledgeTitle => 'Confirma la declaración';
+  String get disclaimerRestateMismatch => 'No coincide con la frase anterior';
+
+  @override
+  String get disclaimerAcknowledgeTitle => 'Última comprobación';
 
   @override
   String get disclaimerAcknowledgeTip =>
-      'Para confirmar que lo entiendes, lee la siguiente declaración y marca la casilla de abajo:';
+      'Lee la frase siguiente y marca la casilla:';
 
   @override
-  String get disclaimerAcknowledgeLabel =>
-      'He leído y entiendo esta declaración';
+  String get disclaimerAcknowledgeLabel => 'Entiendo y confirmo esta frase';
 
   @override
   String get agree => 'Aceptar';

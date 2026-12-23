@@ -1173,112 +1173,119 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disclaimerDesc =>
-      'Before using Myntra (\"the Software\"), please read this statement carefully and make sure you understand it. Tapping \"Agree\" means you have read and understood what follows. If you do not want to continue, tap \"Exit\".';
+      'Myntra (\"the Software\") is a free, open-source tool. Before you use it, know what it does, what it cannot do, and what you are responsible for.';
 
   @override
-  String get disclaimerSoftwareTitle => 'Nature of the software';
+  String get disclaimerPointNoService =>
+      'It provides no servers, nodes, subscriptions, or internet access. You bring your own.';
+
+  @override
+  String get disclaimerPointProhibited =>
+      'Use in mainland China and any fraud or abuse are prohibited.';
+
+  @override
+  String get disclaimerPointLawful =>
+      'Make sure using it is lawful where you are. How you use it, and what follows, is your own responsibility.';
+
+  @override
+  String get disclaimerPointNoGuarantee =>
+      'It lowers the chance of exposing your real IP address. It does not guarantee anonymity or keep your accounts from being banned.';
+
+  @override
+  String get disclaimerPointSystem =>
+      'The desktop versions change the system\'s network and firewall settings. While protection is on, the computer may have no internet access.';
+
+  @override
+  String get disclaimerPointPrivacy =>
+      'The developers do not collect your subscriptions, browsing records, or logs.';
+
+  @override
+  String get disclaimerSoftwareTitle => 'What the Software is';
 
   @override
   String get disclaimerSoftwareContent =>
-      'The Software is an open-source network proxy client. The desktop versions use the Concord core and the iOS version uses the mihomo core. It only provides tools such as configuration management, rule-based routing, traffic forwarding, a kill switch, and management of your own servers.\n\nThe desktop versions change the system\'s network, firewall, time zone, language, and region settings as you direct. While the kill switch or strict mode is in effect, the computer may have no internet access.';
-
-  @override
-  String get disclaimerNoServiceStatement =>
-      'The Software itself does not provide any proxy server, node, subscription, or network access service, and has no partnership, agency, or guarantee relationship with any provider of such services.';
-
-  @override
-  String get disclaimerUsageTitle => 'About use';
-
-  @override
-  String get disclaimerUsageContent =>
-      'Any commercial activity anyone carries out with the Software, including paid distribution, bundled sales, or use as part of a commercial service, is unrelated to the Software\'s developers, who do not endorse, support, or guarantee it.\n\nYou are responsible for complying with the laws where you live, and you bear the consequences of any unlawful use of the Software.';
+      'The Software is an open-source network proxy client. The desktop versions use the Concord core and the iOS version uses the mihomo core. It is only a tool for managing configurations, routing and forwarding traffic, blocking leaks with a kill switch, checking your fingerprint, and managing your own servers.\n\nIt provides no proxy server, node, subscription, or network access service, and its developers have no partnership, agency, or guarantee relationship with anyone who does.\n\nOfficial releases are free on GitHub. Anyone who charges for the Software, bundles it for sale, or builds a commercial service on it does so with no connection to the developers, who do not endorse, support, or guarantee it.';
 
   @override
   String get disclaimerProhibitedTitle => 'Prohibited use';
 
   @override
   String get disclaimerProhibitedContent =>
-      'The Software is made for individuals protecting their privacy on their own devices. Use in mainland China is prohibited. So is use for fraud, gambling, money laundering, or spreading illegal content; for mass account registration or running account pools; for buying, selling, renting, or sharing accounts; for reselling or relaying API access; for evading a service\'s bans or anti-abuse measures; and for fake traffic, credential stuffing, abusive scraping, or similar abuse.\n\nThe developers give these uses no help of any kind. Anyone who uses the Software this way bears the full legal responsibility, and the developers have no part in it.';
+      'The Software is made for individuals protecting their privacy on their own devices. The following uses are prohibited:\n• Any use in mainland China.\n• Fraud, gambling, money laundering, spreading illegal content, and anything else that breaks the law where you are.\n• Mass account registration, account farming or stockpiling, or running account pools.\n• Buying, selling, renting, or sharing accounts, or reselling or relaying API access.\n• Evading a service\'s bans or anti-abuse measures, including returning with a new account or IP address after a ban.\n• Fake traffic, fake orders, promotion abuse, credential stuffing, abusive scraping, and other automated abuse.\n\nThe developers give these uses no help of any kind. Anyone who uses the Software this way bears the full legal responsibility, and the developers have no part in it.';
 
   @override
   String get disclaimerResponsibilityTitle => 'Your responsibility';
 
   @override
   String get disclaimerResponsibilityContent =>
-      'You are responsible for making sure that using the Software is lawful where you live, and you alone bear the legal responsibility for everything you do with it and its consequences.\n\nThe subscriptions, nodes, and configurations you import are your own choice. Whether their source is lawful, their content is safe, and their service is reliable is a matter between you and their providers.';
+      'Before using the Software, make sure it is lawful in your country or region, and follow the law there. You bear the legal responsibility for what you do with it and for what follows.\n\nYou choose and add the servers, subscriptions, nodes, configurations, rules, and scripts. Most of them come from third parties. The developers do not review them or guarantee that they are lawful, accurate, safe, or reliable. Your traffic passes through the server you choose, and whoever runs it may see which sites you visit, so use only servers you trust.\n\nAny data leak, financial loss, account ban, or other loss caused by third-party content or services is to be settled between you and the third party. The developers bear no responsibility for it.';
 
   @override
-  String get disclaimerThirdPartyTitle => 'Third-party content';
+  String get disclaimerLimitsTitle => 'What it cannot protect you from';
 
   @override
-  String get disclaimerThirdPartyContent =>
-      'Subscription links, configuration files, rule sets, scripts, external resources, and external links are all provided by third parties. The developers cannot and do not review or guarantee their legality, accuracy, security, or availability.\n\nAny data leak, financial loss, account ban, or other loss caused by third-party content is to be settled between you and the third party; the developers bear no responsibility for it.';
+  String get disclaimerLimitsContent =>
+      'The kill switch and the fingerprint check lower the chance of exposing your real IP address. They do not guarantee that you are anonymous, that sites, services, or other people cannot recognize you, or that your accounts will not be banned.\n\nSome things are beyond its reach, for example:\n• A program with administrator rights can remove the kill switch.\n• In China direct mode, sites and apps that are reached directly see your real IP address.\n• Unless strict mode is on, traffic goes out directly after you disconnect or quit.\n• The iOS version has no kill switch or strict mode.\n\nIf being identified would put you in danger, do not rely on the Software alone.';
 
   @override
-  String get disclaimerWarrantyTitle => 'No warranty';
+  String get disclaimerSystemTitle => 'Changes to your computer';
+
+  @override
+  String get disclaimerSystemContent =>
+      'The desktop versions need administrator rights and change the system\'s network and firewall settings. When you act in My fingerprint, they also change the time zone, language, region, computer name, and ad settings. These changes apply to the whole computer.\n\nWhile the kill switch or strict mode is in effect, the computer may have no internet access. Before uninstalling, turn strict mode off, then uninstall the way your system normally does; otherwise the computer may stay offline. The project page on GitHub explains how to repair it.\n\nWhen you manage a server in the Software, what you do takes effect on that server right away. Back up anything important yourself.';
+
+  @override
+  String get disclaimerWarrantyTitle => 'No warranty, limited liability';
 
   @override
   String get disclaimerWarrantyContent =>
-      'The Software is provided \"as is\" and \"as available\", without warranty of any kind, express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, non-infringement, uninterrupted availability, freedom from errors, or freedom from security vulnerabilities.\n\nThe developers do not guarantee that the Software will meet your needs or that it will run without interruption or error.';
+      'The Software is provided \"as is\" and \"as available\", without warranty of any kind, express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, non-infringement, uninterrupted availability, freedom from errors, or freedom from security vulnerabilities.\n\nTo the maximum extent permitted by applicable law, neither the developers nor any contributor shall be liable for any direct, indirect, incidental, special, punitive, or consequential damages arising from the use of or inability to use the Software, including but not limited to data loss, device damage, loss of internet access, exposure of your real IP address, account bans, business interruption, lost profits, or any resulting legal dispute, even if advised of the possibility of such damages.';
 
   @override
-  String get disclaimerLiabilityTitle => 'Limitation of liability';
-
-  @override
-  String get disclaimerLiabilityContent =>
-      'To the maximum extent permitted by applicable law, neither the developers nor any contributor shall be liable for any direct, indirect, incidental, special, punitive, or consequential damages arising from the use of or inability to use the Software, including but not limited to data loss, device damage, network failures, business interruption, lost profits, or any resulting legal dispute, even if advised of the possibility of such damages.';
-
-  @override
-  String get disclaimerPrivacyTitle => 'Data collection and privacy';
+  String get disclaimerPrivacyTitle => 'Data and privacy';
 
   @override
   String get disclaimerPrivacyContent =>
-      'The developers do not collect your subscription URLs, node details, configuration content, visited websites, connection records, traffic content, or logs, and have no access to them. This data stays on your device and is sent elsewhere only when you set up a feature that does so, such as WebDAV backup, and only to the place you choose.\n\nThe Software reaches the network for its features, such as fetching the subscription URL you provided when updating a profile, contacting GitHub when checking for updates, contacting third-party sites when looking up the exit IP, testing the network, or checking your fingerprint, and contacting your own servers when you manage them. Those sites and servers see the IP address you are using at the time.\n\nThe Software includes no analytics or crash reporting service on any platform.';
+      'The developers do not collect your subscriptions, nodes, configurations, visited websites, connection records, traffic content, or logs, and have no access to them. This data stays on your device and is sent elsewhere only when you set up a feature that does so, such as WebDAV backup, and only to the place you choose. The Software includes no analytics or crash reporting service.\n\nSome features reach outside networks: updating a subscription contacts the address you entered, checking for updates contacts GitHub, looking up the exit IP, testing the network, and checking your fingerprint contact third-party sites, and managing a server contacts your own server. They see the IP address you are using at the time; when you are not connected, that is your real IP address.';
 
   @override
-  String get disclaimerLicenseTitle => 'Open-source license';
+  String get disclaimerLicenseTitle => 'Open-source license and this statement';
 
   @override
   String get disclaimerLicenseContent =>
-      'The Software is open source under the GPL-3.0 license. Under that license you may run, study, modify, and distribute it; when you distribute the Software or a modified version, you must provide its source code under GPL-3.0 as well and keep the original copyright notices.\n\nThird-party components in the Software, including the Concord and mihomo cores, follow their own licenses. The original authors are not responsible for any problem arising from versions modified or distributed by others.';
+      'The Software is open source under the GPL-3.0 license. Under that license you may run, study, modify, and distribute it. When you distribute the Software or a modified version, you must also provide its source code under GPL-3.0 and keep the original copyright notices. Third-party components, including the Concord and mihomo cores, follow their own licenses. The original authors are not responsible for problems in versions modified or distributed by others.\n\nThis statement explains the nature, risks, and responsibilities of using the Software. It is not an additional term beyond GPL-3.0 and does not limit any right that license grants you. Where the two differ, GPL-3.0 prevails. This statement may change between releases; the one that comes with the version you use applies.';
 
   @override
-  String get disclaimerChangesTitle => 'Changes to this statement';
+  String get disclaimerConsentTip =>
+      'Tapping \"Agree\" means you have read and understood this statement.';
 
   @override
-  String get disclaimerChangesContent =>
-      'This statement may be revised in later releases; each release carries the version that applies to it.';
-
-  @override
-  String get disclaimerAcceptTitle => 'Relation to the open-source license';
-
-  @override
-  String get disclaimerAcceptContent =>
-      'This statement explains the nature, risks, and responsibilities of using the Software. It is not an additional term beyond GPL-3.0 and does not limit any right that license grants you, including to run, copy, modify, and distribute the Software. Where the two differ, GPL-3.0 prevails.';
-
-  @override
-  String get disclaimerRestateTitle => 'Restate the statement';
+  String get disclaimerRestateTitle => 'Type one sentence';
 
   @override
   String get disclaimerRestateTip =>
-      'To confirm you understand, enter the following statement in full in the field below:';
+      'To confirm you understand, type the sentence below exactly as it is written:';
 
   @override
-  String get disclaimerRestateHint => 'Enter the statement above';
+  String get disclaimerRestateStatement =>
+      'This software provides no nodes or internet service. I will use it lawfully and take responsibility for what follows.';
 
   @override
-  String get disclaimerRestateMismatch => 'Does not match the statement';
+  String get disclaimerRestateHint => 'Type the sentence above';
 
   @override
-  String get disclaimerAcknowledgeTitle => 'Confirm the statement';
+  String get disclaimerRestateMismatch => 'Does not match the sentence above';
+
+  @override
+  String get disclaimerAcknowledgeTitle => 'One last check';
 
   @override
   String get disclaimerAcknowledgeTip =>
-      'To confirm you understand, read the following statement and check the box below:';
+      'Read the sentence below, then check the box:';
 
   @override
   String get disclaimerAcknowledgeLabel =>
-      'I have read and understand this statement';
+      'I understand and confirm this sentence';
 
   @override
   String get agree => 'Agree';
