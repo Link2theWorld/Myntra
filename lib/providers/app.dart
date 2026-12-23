@@ -326,6 +326,16 @@ class RunStarting extends _$RunStarting with AutoDisposeNotifierMixin {
   }
 }
 
+/// A run Android has taken but not brought up, such as one waiting for the
+/// user to allow the VPN.
+@Riverpod(keepAlive: true)
+class ServiceStarting extends _$ServiceStarting with AutoDisposeNotifierMixin {
+  @override
+  bool build() {
+    return false;
+  }
+}
+
 /// Each node's rates over the Core's last second; idle nodes are absent.
 @Riverpod(keepAlive: true)
 class NodeSpeeds extends _$NodeSpeeds with AutoDisposeNotifierMixin {

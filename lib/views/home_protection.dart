@@ -33,8 +33,9 @@ class HomeProtection {
     AppLocalizations appLocalizations,
     GuardStatus? status,
   ) {
-    final running = read(isStartProvider);
-    final starting = !running && read(runStartingProvider);
+    final running = read(isRunUpProvider);
+    final starting =
+        !running && (read(isStartProvider) || read(runStartingProvider));
     final core = read(coreHandlerProvider);
     final localProxy = !core.guardsTraffic;
     // Strict mode holds the block with no run, and the Core says so.

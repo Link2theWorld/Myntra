@@ -1369,6 +1369,27 @@ void main() {
     expect(setup.runs, [false]);
   });
 
+  testWidgets('a run still waiting for consent reads as connecting', (
+    tester,
+  ) async {
+    _useTallView(tester);
+    final setup = _RecordingSetupAction();
+    await tester.pumpWidget(
+      _app(
+        core: core,
+        extra: [
+          setupActionProvider.overrideWith(() => setup),
+          serviceStartingProvider.overrideWithBuild((_, _) => true),
+        ],
+      ),
+    );
+    await tester.pump();
+
+    expect(_state(currentAppLocalizations.connecting), findsOneWidget);
+    await tester.tap(find.widgetWithGlyph(PowerButton, AppGlyphs.stop));
+    expect(setup.runs, [false]);
+  });
+
   group('the strict mode switch', () {
     Future<_RecordingCommonAction> pumpSwitch(
       WidgetTester tester, {

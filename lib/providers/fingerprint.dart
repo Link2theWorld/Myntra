@@ -91,7 +91,7 @@ class SystemIdentityState extends _$SystemIdentityState {
 
 /// Null while disconnected or before the first answer.
 @riverpod
-IpInfo? fingerprintExitInfo(Ref ref) => ref.watch(isStartProvider)
+IpInfo? fingerprintExitInfo(Ref ref) => ref.watch(isRunUpProvider)
     ? ref.watch(
         outboundIpProbeProvider.select(
           (state) => state.valueOf(routedOutbound),
