@@ -488,9 +488,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get search => '検索';
 
   @override
-  String get allowBypass => 'アプリによるVPNバイパスを許可';
-
-  @override
   String get externalController => '外部コントローラー';
 
   @override
@@ -1168,7 +1165,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get disclaimerSoftwareContent =>
-      '本ソフトウェアはオープンソースのネットワークプロキシクライアントです。デスクトップ版は Concord コア、iOS 版は mihomo コアを使用します。設定の管理、トラフィックの振り分けと転送、キルスイッチ、フィンガープリントの確認、ご自身のサーバーの管理を行うためのツールにすぎません。\n\nプロキシサーバー、ノード、サブスクリプション、ネットワーク接続サービスは提供しません。開発者は、それらを提供する者と提携、代理、保証の関係にありません。\n\n公式版は GitHub で無料で公開しています。本ソフトウェアを有料で配布する、抱き合わせで販売する、商用サービスに組み込むといった行為は開発者とは無関係であり、開発者はそれを推奨、支援、保証しません。';
+      '本ソフトウェアはオープンソースのネットワークプロキシクライアントです。デスクトップ版は Concord コア、iOS 版と Android 版は mihomo コアを使用します。設定の管理、トラフィックの振り分けと転送、キルスイッチ、フィンガープリントの確認、ご自身のサーバーの管理を行うためのツールにすぎません。\n\nプロキシサーバー、ノード、サブスクリプション、ネットワーク接続サービスは提供しません。開発者は、それらを提供する者と提携、代理、保証の関係にありません。\n\n公式版は GitHub で無料で公開しています。本ソフトウェアを有料で配布する、抱き合わせで販売する、商用サービスに組み込むといった行為は開発者とは無関係であり、開発者はそれを推奨、支援、保証しません。';
 
   @override
   String get disclaimerProhibitedTitle => '禁止される用途';
@@ -1189,7 +1186,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get disclaimerLimitsContent =>
-      'キルスイッチとフィンガープリントの確認は、実際の IP アドレスが漏れる可能性を減らします。ただし、匿名であること、サイトやサービス、他者に識別されないこと、アカウントが停止されないことは保証しません。\n\nたとえば、次の場合は保護が及びません。\n• 管理者権限を持つプログラムは、キルスイッチを解除できます。\n• 中国直結モードでは、直接接続するサイトやアプリに実際の IP アドレスが見えます。\n• 厳格モードがオフのときは、切断または終了した後、トラフィックが直接外へ出ます。\n• iOS 版にはキルスイッチと厳格モードがありません。\n\n身元が知られると身に危険が及ぶ場合は、本ソフトウェアだけに頼らないでください。';
+      'キルスイッチとフィンガープリントの確認は、実際の IP アドレスが漏れる可能性を減らします。ただし、匿名であること、サイトやサービス、他者に識別されないこと、アカウントが停止されないことは保証しません。\n\nたとえば、次の場合は保護が及びません。\n• 管理者権限を持つプログラムは、キルスイッチを解除できます。\n• 中国直結モードでは、直接接続するサイトやアプリに実際の IP アドレスが見えます。\n• 厳格モードがオフのときは、切断または終了した後、トラフィックが直接外へ出ます。\n• iOS 版にはキルスイッチと厳格モードがありません。Android 版には厳格モードがなく、キルスイッチはシステム設定でご自身がオンにする必要があります。\n• Android スマートフォンのアプリは、言語、タイムゾーン、SIM の情報を読み取ることができ、VPN がオンであることも検知できます。アカウントが停止されるおそれがあるため、Android スマートフォンでの AI アプリの使用はお勧めしません。\n\n身元が知られると身に危険が及ぶ場合は、本ソフトウェアだけに頼らないでください。';
 
   @override
   String get disclaimerSystemTitle => 'コンピューターへの変更';
@@ -8654,4 +8651,29 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get youAreHere => '現在地';
+
+  @override
+  String get guardTunnelDesc =>
+      '接続中の通信はトンネルを通ります。キルスイッチがない場合、切断やエラーの後は直接外に出ます。';
+
+  @override
+  String get systemLockdown => 'キルスイッチ';
+
+  @override
+  String get systemLockdownOff => 'キルスイッチがオフです';
+
+  @override
+  String get systemLockdownDesc =>
+      'Android の VPN 設定で、Myntra の「常時接続 VPN」と「VPN 以外の接続のブロック」をオンにしてください。トンネルが切れても、通信が直接外に出なくなります。';
+
+  @override
+  String get openVpnSettings => 'VPN 設定を開く';
+
+  @override
+  String get aiOnAndroid =>
+      'Android スマホでの AI アプリの使用はおすすめしません。アカウントが停止されるおそれがあります';
+
+  @override
+  String get aiOnAndroidDesc =>
+      'Android スマホで Claude や ChatGPT などの AI アプリを使うことはおすすめしません。アカウント停止などの問題につながるおそれがあります。\n\nAndroid アプリは、端末の言語、タイムゾーン、SIM の通信事業者と国を読み取れ、VPN がオンであることもわかります。Myntra はこれらを変えることも隠すこともできません。出口 IP と一致しないと、アカウントが制限または停止されることがあります。\n\nAI アプリはパソコンで使ってください。';
 }

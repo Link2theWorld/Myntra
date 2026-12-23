@@ -24,6 +24,7 @@ class HomeProtection {
     required this.note,
     required this.canReauthorize,
     required this.canAllowDirect,
+    required this.canLockDown,
   });
 
   /// [status] is null until the Core first answers a run.
@@ -34,7 +35,8 @@ class HomeProtection {
   ) {
     final running = read(isStartProvider);
     final starting = !running && read(runStartingProvider);
-    final localProxy = !read(coreHandlerProvider).guardsTraffic;
+    final core = read(coreHandlerProvider);
+    final localProxy = !core.guardsTraffic;
     // Strict mode holds the block with no run, and the Core says so.
     final strictStopped = !running && read(strictHoldsProvider);
     final state = running
@@ -55,12 +57,18 @@ class HomeProtection {
         ? authorization.blocker(appLocalizations) ??
               (askAgain ? appLocalizations.coreNotAuthorized : null)
         : null;
+    final canLockDown =
+        running &&
+        status?.state == GuardState.off &&
+        read(systemLockdownReadableProvider);
     final (tone, badge, alerts, title, detail, note) = _describe(
       appLocalizations,
       state: state,
       running: running,
       connecting: starting || running && !localProxy && status == null,
       localProxy: localProxy,
+      hostOwnsTun: core.hostOwnsTun,
+      canLockDown: canLockDown,
       opened: read(strictOpenedProvider),
       paused: read(
         appSettingProvider.select((state) => state.protectionPaused),
@@ -79,6 +87,7 @@ class HomeProtection {
       note: refusal ?? note,
       canReauthorize: askAgain,
       canAllowDirect: strictStopped && state == GuardState.blocked,
+      canLockDown: canLockDown,
     );
   }
 
@@ -88,6 +97,8 @@ class HomeProtection {
     required bool running,
     required bool connecting,
     required bool localProxy,
+    required bool hostOwnsTun,
+    required bool canLockDown,
     required bool opened,
     required bool paused,
     required bool unprotected,
@@ -139,6 +150,14 @@ class HomeProtection {
         l.guardExposedDesc,
         l.guardExposed,
       ),
+      GuardState.off when hostOwnsTun => (
+        running ? on : idle,
+        running ? lock : open,
+        false,
+        running ? l.connected : l.guardOff,
+        l.guardTunnelDesc,
+        canLockDown ? l.systemLockdownOff : null,
+      ),
       GuardState.off when opened => (
         idle,
         open,
@@ -181,6 +200,9 @@ class HomeProtection {
   final String? note;
   final bool canReauthorize;
   final bool canAllowDirect;
+
+  /// The run has no kill switch, and Android's VPN settings can add one.
+  final bool canLockDown;
 
   String get spoken => detail.isEmpty ? title : '$title\n$detail';
 

@@ -121,6 +121,11 @@ bool strictModeSupported(Ref ref) {
   );
 }
 
+/// Whether the app can read Android's own block on traffic outside the VPN.
+@Riverpod(keepAlive: true)
+bool systemLockdownReadable(Ref ref) =>
+    system.isAndroid && !system.isTV && ref.watch(versionProvider) >= 29;
+
 @Riverpod(keepAlive: true)
 bool strictHolds(Ref ref) =>
     ref.watch(strictModeProvider) == true &&

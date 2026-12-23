@@ -484,9 +484,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get search => '搜索';
 
   @override
-  String get allowBypass => '允许应用绕过VPN';
-
-  @override
   String get externalController => '外部控制器';
 
   @override
@@ -1160,7 +1157,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get disclaimerSoftwareContent =>
-      '本软件是开源的网络代理客户端，电脑版使用 Concord 内核，iOS 版使用 mihomo 内核。它只是工具，用来管理配置、分流和转发流量、断网保护、检测指纹，以及管理你自己的服务器。\n\n它不提供代理服务器、节点、订阅、机场或网络接入服务，开发者和提供这些服务的人也没有合作、代理或担保关系。\n\n官方版本在 GitHub 上免费发布。任何人拿它收费、捆绑销售或做成商业服务，都与开发者无关，开发者不为其背书、提供支持或担保。';
+      '本软件是开源的网络代理客户端，电脑版使用 Concord 内核，iOS 版和安卓版使用 mihomo 内核。它只是工具，用来管理配置、分流和转发流量、断网保护、检测指纹，以及管理你自己的服务器。\n\n它不提供代理服务器、节点、订阅、机场或网络接入服务，开发者和提供这些服务的人也没有合作、代理或担保关系。\n\n官方版本在 GitHub 上免费发布。任何人拿它收费、捆绑销售或做成商业服务，都与开发者无关，开发者不为其背书、提供支持或担保。';
 
   @override
   String get disclaimerProhibitedTitle => '禁止用途';
@@ -1181,7 +1178,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get disclaimerLimitsContent =>
-      '断网保护和指纹检测能减少真实 IP 暴露的机会，但不能保证你匿名，不能保证网站、服务商或其他人认不出你，也不能保证你的账号不被封。\n\n有些情况它管不到，例如：\n• 有管理员权限的程序可以撤掉断网保护。\n• 国内直连模式下，直接连接的网站和应用会看到你的真实 IP。\n• 没有打开严格模式时，断开连接或退出之后，流量会直接连出。\n• iOS 版没有断网保护和严格模式。\n\n如果身份暴露会危及你的人身安全，请不要只依靠本软件。';
+      '断网保护和指纹检测能减少真实 IP 暴露的机会，但不能保证你匿名，不能保证网站、服务商或其他人认不出你，也不能保证你的账号不被封。\n\n有些情况它管不到，例如：\n• 有管理员权限的程序可以撤掉断网保护。\n• 国内直连模式下，直接连接的网站和应用会看到你的真实 IP。\n• 没有打开严格模式时，断开连接或退出之后，流量会直接连出。\n• iOS 版没有断网保护和严格模式。安卓版没有严格模式，断网保护要你自己到系统设置里打开。\n• 安卓手机上的软件能读到语言、时区和 SIM 卡信息，也能看出开着 VPN。不建议在安卓手机上使用 AI 软件，可能会被封号。\n\n如果身份暴露会危及你的人身安全，请不要只依靠本软件。';
 
   @override
   String get disclaimerSystemTitle => '对电脑的改动';
@@ -8495,4 +8492,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get youAreHere => '你在这里';
+
+  @override
+  String get guardTunnelDesc => '连接期间流量走隧道。没有断网保护时，断开或出错后会直连。';
+
+  @override
+  String get systemLockdown => '断网保护';
+
+  @override
+  String get systemLockdownOff => '断网保护没开';
+
+  @override
+  String get systemLockdownDesc =>
+      '在系统的 VPN 设置里，给 Myntra 打开「始终开启的 VPN」和「屏蔽未使用 VPN 的所有连接」。这样隧道断开时，流量不会直连。';
+
+  @override
+  String get openVpnSettings => '打开系统 VPN 设置';
+
+  @override
+  String get aiOnAndroid => '不建议在安卓手机上使用 AI 软件，可能会被封号';
+
+  @override
+  String get aiOnAndroidDesc =>
+      '不建议在安卓手机上使用 Claude、ChatGPT 这类 AI 软件，可能会导致封号等问题。\n\n安卓软件能直接读到手机的语言、时区、SIM 卡的运营商和国家，也能看出手机开着 VPN。这些 Myntra 都改不了，也遮不住。它们和出口 IP 对不上时，账号可能被限制或封禁。\n\n要用 AI 软件，请在电脑上用。';
 }

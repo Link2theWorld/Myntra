@@ -504,9 +504,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get search => 'Search';
 
   @override
-  String get allowBypass => 'Allow apps to bypass VPN';
-
-  @override
   String get externalController => 'External controller';
 
   @override
@@ -1204,7 +1201,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disclaimerSoftwareContent =>
-      'The Software is an open-source network proxy client. The desktop versions use the Concord core and the iOS version uses the mihomo core. It is only a tool for managing configurations, routing and forwarding traffic, blocking leaks with a kill switch, checking your fingerprint, and managing your own servers.\n\nIt provides no proxy server, node, subscription, or network access service, and its developers have no partnership, agency, or guarantee relationship with anyone who does.\n\nOfficial releases are free on GitHub. Anyone who charges for the Software, bundles it for sale, or builds a commercial service on it does so with no connection to the developers, who do not endorse, support, or guarantee it.';
+      'The Software is an open-source network proxy client. The desktop versions use the Concord core and the iOS and Android versions use the mihomo core. It is only a tool for managing configurations, routing and forwarding traffic, blocking leaks with a kill switch, checking your fingerprint, and managing your own servers.\n\nIt provides no proxy server, node, subscription, or network access service, and its developers have no partnership, agency, or guarantee relationship with anyone who does.\n\nOfficial releases are free on GitHub. Anyone who charges for the Software, bundles it for sale, or builds a commercial service on it does so with no connection to the developers, who do not endorse, support, or guarantee it.';
 
   @override
   String get disclaimerProhibitedTitle => 'Prohibited use';
@@ -1225,7 +1222,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disclaimerLimitsContent =>
-      'The kill switch and the fingerprint check lower the chance of exposing your real IP address. They do not guarantee that you are anonymous, that sites, services, or other people cannot recognize you, or that your accounts will not be banned.\n\nSome things are beyond its reach, for example:\n• A program with administrator rights can remove the kill switch.\n• In China direct mode, sites and apps that are reached directly see your real IP address.\n• Unless strict mode is on, traffic goes out directly after you disconnect or quit.\n• The iOS version has no kill switch or strict mode.\n\nIf being identified would put you in danger, do not rely on the Software alone.';
+      'The kill switch and the fingerprint check lower the chance of exposing your real IP address. They do not guarantee that you are anonymous, that sites, services, or other people cannot recognize you, or that your accounts will not be banned.\n\nSome things are beyond its reach, for example:\n• A program with administrator rights can remove the kill switch.\n• In China direct mode, sites and apps that are reached directly see your real IP address.\n• Unless strict mode is on, traffic goes out directly after you disconnect or quit.\n• The iOS version has no kill switch or strict mode. The Android version has no strict mode, and its kill switch is one you turn on in the system settings.\n• On an Android phone, apps can read the language, time zone, and SIM details and can tell that a VPN is on. Using AI apps there is not recommended: your account may be banned.\n\nIf being identified would put you in danger, do not rely on the Software alone.';
 
   @override
   String get disclaimerSystemTitle => 'Changes to your computer';
@@ -9152,4 +9149,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get youAreHere => 'You are here';
+
+  @override
+  String get guardTunnelDesc =>
+      'While connected, traffic goes through the tunnel. Without a kill switch, it goes out directly after a disconnect or a failure.';
+
+  @override
+  String get systemLockdown => 'Kill switch';
+
+  @override
+  String get systemLockdownOff => 'Kill switch is off';
+
+  @override
+  String get systemLockdownDesc =>
+      'In Android’s VPN settings, turn on “Always-on VPN” and “Block connections without VPN” for Myntra. Traffic then can’t go out directly while the tunnel is down.';
+
+  @override
+  String get openVpnSettings => 'Open VPN settings';
+
+  @override
+  String get aiOnAndroid =>
+      'AI apps are not recommended on Android phones: your account may be banned';
+
+  @override
+  String get aiOnAndroidDesc =>
+      'Using AI apps such as Claude or ChatGPT on an Android phone is not recommended. It may get your account banned or cause other problems.\n\nAndroid apps can read the phone’s language, time zone, and SIM carrier and country, and can tell that a VPN is on. Myntra can’t change or hide any of this. When it doesn’t match the exit IP, your account may be restricted or banned.\n\nUse AI apps on a computer instead.';
 }
