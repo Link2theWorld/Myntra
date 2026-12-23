@@ -25,6 +25,8 @@ import 'package:fl_clash/views/profiles/panel/lines.dart';
 import 'package:fl_clash/views/profiles/panel/overview_board.dart';
 import 'package:fl_clash/views/profiles/panel/quick_open.dart';
 import 'package:fl_clash/views/profiles/panel/settings.dart';
+import 'package:fl_clash/views/profiles/panel/software/files.dart';
+import 'package:fl_clash/views/profiles/panel/software/software.dart';
 import 'package:fl_clash/views/profiles/panel/terminal.dart';
 import 'package:fl_clash/views/profiles/panel/visitors.dart';
 import 'package:fl_clash/views/profiles/panel/visitors_detail.dart';
@@ -429,6 +431,14 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
           serverId: server.id,
           onOpenPage: _openManagePage,
         ),
+        PanelFunction.apps => PanelAppsView(
+          serverId: server.id,
+          onOpenApp: (id) => _windows.open(PanelSoftwareApp(id)),
+        ),
+        PanelFunction.files => PanelFilesView(
+          serverId: server.id,
+          onOpenTerminal: _openTerminal,
+        ),
         _ => function.page!.page(server.id),
       },
     };
@@ -767,7 +777,7 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
       children: [
         for (final tab in PanelDesktopTab.values)
           if (_visited.contains(tab))
-            _TabSlot(
+            PanelTabSlot(
               key: ValueKey(tab),
               active: tab == _tab,
               pageActive: pageActive,
@@ -1073,40 +1083,6 @@ class _DockFrame extends StatelessWidget {
 
 /// A section on a phone: off stage, still and out of focus while another
 /// shows, so what it polls waits for its return.
-class _TabSlot extends StatelessWidget {
-  const _TabSlot({
-    super.key,
-    required this.active,
-    required this.pageActive,
-    required this.opacity,
-    required this.child,
-  });
-
-  final bool active;
-
-  /// Whether the desktop's page shows, which a section can only narrow.
-  final bool pageActive;
-  final Animation<double> opacity;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Offstage(
-      offstage: !active,
-      child: PageActivityScope(
-        isActive: active && pageActive,
-        child: TickerMode(
-          enabled: active,
-          child: ExcludeFocus(
-            excluding: !active,
-            child: FadeTransition(opacity: opacity, child: child),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 const _pollInterval = Duration(seconds: 30);
 
 /// Asks a panel that never answered again on coming into view and every 30

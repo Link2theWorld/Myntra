@@ -7325,60 +7325,56 @@ class AppLocalizationsFr extends AppLocalizations {
       'Aucune app de messagerie n’a ouvert le signalement. Utilisez « Tout copier » et collez-le dans votre e-mail.';
 
   @override
-  String get panelAppCategoryWeb => 'Serveurs web';
+  String get panelAppCategoryWeb => 'Sites web';
 
   @override
-  String get panelAppCategoryContainer => 'Conteneurs';
+  String get panelAppCategoryContainer => 'Exécution d\'applis';
 
   @override
   String get panelAppCategoryTools => 'Outils';
 
   @override
-  String get panelAppCategoryAi => 'Agents IA';
+  String get panelAppCategoryAi => 'Assistants IA';
 
   @override
   String get panelAppDescNginx =>
-      'Serveur web qui sert aussi de proxy inverse. Utilise le port 80 une fois installé.';
+      'Met votre site en ligne et peut diriger un domaine vers un autre service de ce serveur.';
 
   @override
   String get panelAppDescCaddy =>
-      'Serveur web simple à configurer qui obtient seul ses certificats HTTPS. Utilise le port 80 une fois installé.';
+      'Met votre site en ligne. Il obtient et renouvelle seul le certificat HTTPS.';
 
   @override
   String get panelAppDescDocker =>
-      'Exécute des services prêts à l’emploi dans des conteneurs.';
+      'Exécute chaque appli dans sa propre boîte : elles ne se gênent pas et s\'enlèvent facilement.';
 
   @override
   String get panelAppDescVnstat =>
-      'Comptabilise le trafic de tout le serveur par jour et par mois.';
+      'Compte le trafic utilisé par ce serveur chaque heure, chaque jour et chaque mois.';
 
   @override
   String get panelAppDescIperf3 =>
-      'Mesure la bande passante entre ce serveur et une autre machine.';
+      'Mesure la vitesse de la connexion entre ce serveur et une autre machine.';
 
   @override
   String get panelAppDescHtop =>
-      'Affiche l’utilisation du processeur, de la mémoire et des processus dans un terminal.';
+      'Montre quels programmes utilisent le processeur et la mémoire, et arrête ceux qui sont bloqués.';
 
   @override
   String get panelAppDescFail2ban =>
-      'Bloque les adresses qui essaient sans cesse de deviner le mot de passe SSH : par défaut, 5 échecs de connexion en 10 minutes empêchent une adresse d’accéder à SSH pendant 10 minutes. Ne surveille que SSH, pas les lignes. Si vous vous trompez vous-même trop souvent, vous êtes aussi bloqué ; attendez 10 minutes.';
+      'Bloque un moment ceux qui cherchent à deviner le mot de passe du serveur. Trop d\'erreurs de votre part vous bloquent aussi : attendez un peu.';
 
   @override
   String get panelAppDescClaudeCode =>
-      'L’agent de programmation d’Anthropic, à utiliser dans un terminal. Une fois installé, connectez-vous au serveur en SSH et lancez claude pour vous identifier.';
+      'L\'assistant de code IA d\'Anthropic. Dites ce que vous voulez : il écrit du code, modifie des fichiers et lance des commandes.';
 
   @override
   String get panelAppDescCodex =>
-      'L’agent de programmation d’OpenAI, à utiliser dans un terminal ; il accepte un compte ChatGPT. Une fois installé, connectez-vous au serveur en SSH et lancez codex.';
+      'L\'assistant de code IA d\'OpenAI. Connectez-vous avec un compte ChatGPT : il écrit du code et modifie des fichiers pour vous.';
 
   @override
   String get panelAppDescHermesAgent =>
-      'Agent open source de Nous Research, joignable aussi depuis des messageries comme Telegram. Une fois installé, connectez-vous au serveur en SSH et lancez hermes setup pour le configurer, puis hermes gateway install pour qu\'il reste joignable depuis les messageries.';
-
-  @override
-  String get panelAppDescOpenclaw =>
-      'Assistant IA personnel open source, avec lequel on discute dans des messageries comme WhatsApp et Telegram. Une fois installé, connectez-vous au serveur en SSH et lancez openclaw onboard --install-daemon pour le configurer et le garder en marche.';
+      'Un assistant IA open source à qui parler dans des applis comme Telegram pour le faire travailler sur ce serveur.';
 
   @override
   String get panelAppStatusNotInstalled => 'Non installé';
@@ -7592,16 +7588,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get panelAuditActionApiCall => 'Appel d’API par jeton';
 
   @override
-  String get panelAuditActionFirewallOpen =>
-      'Port d’une ligne ouvert dans le pare-feu';
+  String get panelAuditActionFirewallOpen => 'Port ouvert dans le pare-feu';
 
   @override
   String get panelAuditActionFirewallOpenFail =>
       'Échec de l’ouverture d’un port dans le pare-feu';
 
   @override
-  String get panelAuditActionFirewallClose =>
-      'Port d’une ligne fermé dans le pare-feu';
+  String get panelAuditActionFirewallClose => 'Port fermé dans le pare-feu';
 
   @override
   String get panelAuditActionFirewallCloseFail =>
@@ -8388,11 +8382,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get panelAppOpen => 'Ouvrir';
 
   @override
-  String panelAppOpenStartConfirm(String name) {
-    return '$name n’est pas en cours d’exécution. Le démarrer d’abord ?';
-  }
-
-  @override
   String get panelAppStatusOthers => 'Installé par d\'autres comptes';
 
   @override
@@ -8401,22 +8390,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get panelAppOthersTip =>
       'Ces comptes l\'ont installé dans leur propre dossier personnel. Le panneau affiche ces copies mais ne les désinstalle jamais ; vous pouvez toujours en installer une pour root.';
-
-  @override
-  String get panelHermesAgents => 'Hermes sur ce serveur';
-
-  @override
-  String get panelHermesAgentsTip =>
-      'Chacun tourne sous son propre compte ; le panneau exécute les commandes de Hermes en tant que ce compte, jamais en root.';
-
-  @override
-  String get panelHermesOutdated =>
-      'Le Mintyx de ce serveur est trop ancien ; mettez-le à jour pour gérer Hermes Agent ici.';
-
-  @override
-  String panelHermesTitle(String account) {
-    return 'Hermes ($account)';
-  }
 
   @override
   String get panelHermesModel => 'Modèle par défaut';
@@ -8486,11 +8459,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get panelHermesGatewayNone =>
       'La passerelle permet à Hermes de répondre en continu dans les applications de discussion. Installez-la via SSH avec hermes gateway install et elle apparaîtra ici.';
-
-  @override
-  String panelHermesGatewaysUp(int running, int total) {
-    return 'Passerelles actives $running/$total';
-  }
 
   @override
   String get panelHermesGatewayLog => 'Journal';
@@ -9258,4 +9226,251 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get youAreHere => 'Vous êtes ici';
+
+  @override
+  String panelAppLabel(String name, String purpose) {
+    return '$name – $purpose';
+  }
+
+  @override
+  String get panelAppPurposeWebsite => 'Sites web';
+
+  @override
+  String get panelAppPurposeDocker => 'Applis en boîtes';
+
+  @override
+  String get panelAppPurposeVnstat => 'Suivi du trafic';
+
+  @override
+  String get panelAppPurposeIperf3 => 'Test de débit';
+
+  @override
+  String get panelAppPurposeHtop => 'Tâches';
+
+  @override
+  String get panelAppPurposeFail2ban => 'Anti-intrusion';
+
+  @override
+  String get panelAppPurposeCoding => 'IA pour coder';
+
+  @override
+  String get panelAppPurposeChat => 'Chat IA';
+
+  @override
+  String get panelRouteGraph => 'Carte des routes';
+
+  @override
+  String get panelFiles => 'Fichiers';
+
+  @override
+  String get panelOpenInTerminal => 'Ouvrir dans le terminal';
+
+  @override
+  String panelAppNotRunning(String name) {
+    return '$name n\'est pas en marche';
+  }
+
+  @override
+  String get panelAppNotRunningTip =>
+      'Démarrez-le pour voir et régler les choses ici.';
+
+  @override
+  String panelAppUsesPorts(String ports) {
+    return 'Une fois installé, utilise le port $ports';
+  }
+
+  @override
+  String get panelInstallPrepare => 'Préparation';
+
+  @override
+  String get panelInstallFetch => 'Téléchargement et installation';
+
+  @override
+  String get panelInstallFinish => 'Finalisation';
+
+  @override
+  String get panelInstallBackground =>
+      'Le serveur s\'en charge. Vous pouvez fermer cette fenêtre, cela continue.';
+
+  @override
+  String panelLogRecent(int count) {
+    return 'Lignes affichées : $count, les plus récentes en bas';
+  }
+
+  @override
+  String get panelHermesSetup => 'Pas encore configuré';
+
+  @override
+  String get panelHermesSetupTip =>
+      'Suivez les étapes dans le terminal pour choisir un fournisseur et vous connecter.';
+
+  @override
+  String get panelHermesSetupStart => 'Configurer';
+
+  @override
+  String panelToolFailed(Object message) {
+    return 'Le logiciel du serveur n’a pas pu le faire. Son message : $message';
+  }
+
+  @override
+  String get panelToolFailedSilently =>
+      'Le logiciel du serveur n’a pas pu le faire et n’a donné aucune raison. Réessayez dans un instant.';
+
+  @override
+  String get panelStateRefused =>
+      'Ce n’est pas possible pour le moment. Actualisez pour voir l’état actuel, puis réessayez.';
+
+  @override
+  String get panelFileChangedElsewhere =>
+      'Ce fichier a été modifié ailleurs après son ouverture. Rouvrez-le pour voir la dernière version, puis refaites votre modification.';
+
+  @override
+  String get panelFileExists => 'Un fichier ou un dossier porte déjà ce nom';
+
+  @override
+  String get panelFolderNotEmpty => 'Ce dossier contient encore des éléments';
+
+  @override
+  String get panelServerDiskFull =>
+      'Le disque du serveur est plein. Libérez de l’espace, puis réessayez.';
+
+  @override
+  String get panelProtectedPath =>
+      'Le système ou le panneau en a besoin : impossible de le modifier ou de le supprimer ici';
+
+  @override
+  String get panelProtectedProcess =>
+      'Le système ou le panneau a besoin de ce programme : impossible de l’arrêter ici';
+
+  @override
+  String get panelPortLocked =>
+      'Ce port sert encore à SSH, au panneau, à une ligne ou à un certificat : impossible de le fermer ici';
+
+  @override
+  String panelSiteConfigRejected(Object message) {
+    return 'La configuration du site n’a pas passé la vérification ; rien n’a été modifié. Message : $message';
+  }
+
+  @override
+  String get panelDomainInvalid =>
+      'Ce n’est pas un nom de domaine. Saisissez par exemple blog.example.com.';
+
+  @override
+  String get panelLocalFileUnreadable =>
+      'Impossible de lire ce fichier sur votre appareil';
+
+  @override
+  String get panelLocalFileUnwritable =>
+      'Impossible d’enregistrer le fichier à cet endroit. Choisissez un autre dossier.';
+
+  @override
+  String get panelLocalDiskFull =>
+      'Cet appareil n’a plus d’espace : le fichier n’a pas été enregistré';
+
+  @override
+  String get panelAuditActionDockerStart => 'Application Docker démarrée';
+
+  @override
+  String get panelAuditActionDockerStop => 'Application Docker arrêtée';
+
+  @override
+  String get panelAuditActionDockerRestart => 'Application Docker redémarrée';
+
+  @override
+  String get panelAuditActionDockerRemove => 'Application Docker supprimée';
+
+  @override
+  String get panelAuditActionDockerImageRemove => 'Image Docker supprimée';
+
+  @override
+  String get panelAuditActionDockerPrune => 'Espace occupé par Docker libéré';
+
+  @override
+  String get panelAuditActionSiteCreate => 'Site web ajouté';
+
+  @override
+  String get panelAuditActionSiteUpdate => 'Site web modifié';
+
+  @override
+  String get panelAuditActionSiteDelete => 'Site web supprimé';
+
+  @override
+  String get panelAuditActionSiteReload => 'Configuration des sites rechargée';
+
+  @override
+  String get panelAuditActionFileSave => 'Fichier enregistré';
+
+  @override
+  String get panelAuditActionFileUpload => 'Fichier envoyé';
+
+  @override
+  String get panelAuditActionFileDownload => 'Fichier téléchargé';
+
+  @override
+  String get panelAuditActionFileFolder => 'Dossier créé';
+
+  @override
+  String get panelAuditActionFileMove => 'Fichier déplacé ou renommé';
+
+  @override
+  String get panelAuditActionFileDelete => 'Fichier supprimé';
+
+  @override
+  String get panelAuditActionFail2banUnban => 'Adresse débloquée';
+
+  @override
+  String get panelAuditActionFail2banSettings =>
+      'Protection contre les essais de mot de passe modifiée';
+
+  @override
+  String get panelAuditActionIperf3Listen => 'En attente d’un test de débit';
+
+  @override
+  String get panelAuditActionIperf3Run => 'Test de débit effectué';
+
+  @override
+  String get panelAuditActionProcessEnd => 'Programme arrêté';
+
+  @override
+  String get panelAuditActionBoostOn => 'Accélération réseau activée';
+
+  @override
+  String get panelAuditActionBoostOff => 'Accélération réseau désactivée';
+
+  @override
+  String get panelAuditActionAgentModel => 'Modèle de l’assistant IA modifié';
+
+  @override
+  String get panelFileDenied =>
+      'Le système du serveur le refuse : le disque est en lecture seule ou le fichier est verrouillé';
+
+  @override
+  String get panelFileTooLarge => 'Un fichier peut faire au maximum 2 Go';
+
+  @override
+  String get panelAuditActionFileMoveFail =>
+      'Déplacement du fichier interrompu';
+
+  @override
+  String get panelAuditActionFileDeleteFail =>
+      'Suppression du fichier interrompue';
+
+  @override
+  String get panelNeedsUpdate => 'Mintyx doit être mis à jour';
+
+  @override
+  String get panelBoostElsewhere =>
+      'Cette accélération est aussi réglée en dehors du panneau. Modifiez-la là-bas.';
+
+  @override
+  String get panelSiteExists =>
+      'Il existe déjà un site web avec ce domaine et ce port';
+
+  @override
+  String get panelSiteHttpsNeedsDomain =>
+      'HTTPS nécessite Caddy et un domaine public qui pointe vers ce serveur';
+
+  @override
+  String get panelSiteTargetInvalid =>
+      'Cette adresse ou ce dossier ne convient pas. Saisissez une adresse comme http://127.0.0.1:3000 ou le chemin complet d’un dossier existant qui ne contient que le site.';
 }

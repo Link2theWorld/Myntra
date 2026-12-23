@@ -1,7 +1,8 @@
 import 'package:fl_clash/l10n/l10n.dart';
-import 'package:fl_clash/views/profiles/panel/apps.dart';
+import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/views/profiles/panel/desktop/app_icon.dart';
 import 'package:fl_clash/views/profiles/panel/destinations.dart';
+import 'package:fl_clash/views/profiles/panel/software/catalog.dart';
 import 'package:flutter/widgets.dart';
 
 /// A page of the panel's own as an app of the desktop, in the order the
@@ -13,8 +14,10 @@ enum PanelFunction {
   visitors,
   exits,
   rules,
+  routeGraph,
   reach,
   attacks,
+  files,
   audit,
   logs,
   apps,
@@ -32,9 +35,11 @@ enum PanelFunction {
   static PanelFunction ofPage(PanelManagePage page) => switch (page) {
     PanelManagePage.exits => exits,
     PanelManagePage.rules => rules,
+    PanelManagePage.routeGraph => routeGraph,
     PanelManagePage.reach => reach,
     PanelManagePage.attacks => attacks,
     PanelManagePage.apps => apps,
+    PanelManagePage.files => files,
     PanelManagePage.audit => audit,
     PanelManagePage.logs => logs,
     PanelManagePage.settings => settings,
@@ -46,9 +51,11 @@ enum PanelFunction {
     overview || activity || lines || visitors => null,
     exits => PanelManagePage.exits,
     rules => PanelManagePage.rules,
+    routeGraph => PanelManagePage.routeGraph,
     reach => PanelManagePage.reach,
     attacks => PanelManagePage.attacks,
     apps => PanelManagePage.apps,
+    files => PanelManagePage.files,
     audit => PanelManagePage.audit,
     logs => PanelManagePage.logs,
     settings => PanelManagePage.settings,
@@ -73,8 +80,10 @@ enum PanelFunction {
     visitors => PanelIconArt.visitors,
     exits => PanelIconArt.exits,
     rules => PanelIconArt.rules,
+    routeGraph => PanelIconArt.routeGraph,
     reach => PanelIconArt.reach,
     attacks => PanelIconArt.attacks,
+    files => PanelIconArt.files,
     audit => PanelIconArt.audit,
     logs => PanelIconArt.logs,
     apps => PanelIconArt.store,
@@ -88,6 +97,8 @@ enum PanelFunction {
     activity => const Size(760, 640),
     lines || visitors => const Size(660, 600),
     attacks || logs => const Size(800, 600),
+    routeGraph => const Size(980, 680),
+    files => const Size(860, 600),
     apps => const Size(720, 620),
     settings || account => const Size(620, 580),
     terminal => const Size(760, 520),
@@ -102,6 +113,10 @@ sealed class PanelDesktopApp {
   const PanelDesktopApp();
 
   String label(AppLocalizations appLocalizations);
+
+  /// [label] for the two lines under a desktop icon.
+  ({String title, String? detail}) heading(AppLocalizations appLocalizations) =>
+      (title: label(appLocalizations), detail: null);
 
   Widget icon({required double size});
 
@@ -138,7 +153,12 @@ final class PanelSoftwareApp extends PanelDesktopApp {
   final String id;
 
   @override
-  String label(AppLocalizations appLocalizations) => panelAppName(id);
+  String label(AppLocalizations appLocalizations) =>
+      panelAppLabel(appLocalizations, id);
+
+  @override
+  ({String title, String? detail}) heading(AppLocalizations appLocalizations) =>
+      panelAppHeading(appLocalizations, id);
 
   @override
   Widget icon({required double size}) => PanelAppIcon(
@@ -148,7 +168,17 @@ final class PanelSoftwareApp extends PanelDesktopApp {
   );
 
   @override
-  Size get windowSize => const Size(520, 560);
+  Size get windowSize => switch (id) {
+    'docker' => const Size(820, 620),
+    'htop' => const Size(820, 640),
+    'vnstat' => const Size(800, 600),
+    'nginx' || 'caddy' => const Size(760, 600),
+    'fail2ban' => const Size(760, 620),
+    'iperf3' => const Size(640, 600),
+    'claude-code' || 'codex' => const Size(600, 560),
+    panelHermesId => const Size(660, 640),
+    _ => const Size(560, 560),
+  };
 
   @override
   bool operator ==(Object other) => other is PanelSoftwareApp && other.id == id;
@@ -195,6 +225,8 @@ const panelDockFunctions = [
   PanelFunction.rules,
   PanelFunction.reach,
   PanelFunction.attacks,
+  PanelFunction.routeGraph,
+  PanelFunction.files,
 ];
 
 /// The dock's end, past the software, where macOS keeps its store and settings.

@@ -3091,21 +3091,20 @@
   "panelAttackLookupDisclosure": "Attack records come from this server's own logs and need no network access. With this on, the panel also finds out which country and network each source belongs to, and where to report it. Lookups use the public RDAP service of the regional internet registries: the panel connects to IANA (data.iana.org) and to registries such as APNIC, ARIN, RIPE NCC, LACNIC and AFRINIC, and sends them the attackers' IP addresses; they also see this server's address. No other third party is involved, and nothing goes through the Mintyx project's servers.",
   "panelAttackCopyIp": "Copy IP",
   "panelAttackReportNoMailApp": "No mail app opened the report. Copy everything and paste it into your mail instead.",
-  "panelAppCategoryWeb": "Web servers",
-  "panelAppCategoryContainer": "Containers",
+  "panelAppCategoryWeb": "Websites",
+  "panelAppCategoryContainer": "Running apps",
   "panelAppCategoryTools": "Tools",
-  "panelAppCategoryAi": "AI agents",
-  "panelAppDescNginx": "A web server that also works as a reverse proxy. Uses port 80 once installed.",
-  "panelAppDescCaddy": "An easy-to-configure web server that gets HTTPS certificates by itself. Uses port 80 once installed.",
-  "panelAppDescDocker": "Runs ready-made services in containers.",
-  "panelAppDescVnstat": "Keeps daily and monthly traffic totals for the whole server.",
-  "panelAppDescIperf3": "Measures the bandwidth between this server and another machine.",
-  "panelAppDescHtop": "Shows CPU, memory and process usage in a terminal.",
-  "panelAppDescFail2ban": "Shuts out addresses that keep guessing SSH passwords: by default, 5 failed logins within 10 minutes keep an address off SSH for 10 minutes. It watches SSH only, not the lines. Get your own password wrong too often and you are shut out as well; wait 10 minutes.",
-  "panelAppDescClaudeCode": "Anthropic's coding agent for the terminal. Once installed, connect to the server over SSH and run claude to sign in.",
-  "panelAppDescCodex": "OpenAI's coding agent for the terminal; it accepts a ChatGPT account. Once installed, connect to the server over SSH and run codex.",
-  "panelAppDescHermesAgent": "An open-source agent from Nous Research that you can also reach from chat apps like Telegram. Once installed, connect to the server over SSH and run hermes setup to set it up; to keep it running for chat apps, also run hermes gateway install.",
-  "panelAppDescOpenclaw": "An open-source personal AI assistant you talk to in chat apps like WhatsApp and Telegram. Once installed, connect to the server over SSH and run openclaw onboard --install-daemon to set it up and keep it running.",
+  "panelAppCategoryAi": "AI assistants",
+  "panelAppDescNginx": "Puts your website online, and can point a domain at another service on this server.",
+  "panelAppDescCaddy": "Puts your website online. It gets and renews the HTTPS certificate by itself.",
+  "panelAppDescDocker": "Runs each app in a box of its own, so they stay out of each other's way and are easy to remove.",
+  "panelAppDescVnstat": "Keeps count of how much traffic this server uses every hour, day and month.",
+  "panelAppDescIperf3": "Measures how fast the connection is between this server and another machine.",
+  "panelAppDescHtop": "Shows which programs are using the processor and memory, and ends the ones that hang.",
+  "panelAppDescFail2ban": "Shuts out anyone who keeps guessing the server's login password. Get your own wrong too often and you are shut out too; just wait a while.",
+  "panelAppDescClaudeCode": "Anthropic's AI coding assistant. Say what you want and it writes code, edits files and runs commands.",
+  "panelAppDescCodex": "OpenAI's AI coding assistant. Sign in with a ChatGPT account and it writes code and edits files for you.",
+  "panelAppDescHermesAgent": "An open-source AI assistant you can talk to in chat apps like Telegram and have work on this server.",
   "panelAppStatusNotInstalled": "Not installed",
   "panelAppStatusInstalled": "Installed",
   "panelAppStatusStopped": "Stopped",
@@ -3278,9 +3277,9 @@
   "panelAuditActionTokenRevoke": "Revoked an API token",
   "panelAuditActionTokenRefused": "Refused a token's call",
   "panelAuditActionApiCall": "API call with a token",
-  "panelAuditActionFirewallOpen": "Opened a line's port in the firewall",
+  "panelAuditActionFirewallOpen": "Opened a port in the firewall",
   "panelAuditActionFirewallOpenFail": "Could not open a port in the firewall",
-  "panelAuditActionFirewallClose": "Closed a line's port in the firewall",
+  "panelAuditActionFirewallClose": "Closed a port in the firewall",
   "panelAuditActionFirewallCloseFail": "Could not close a port in the firewall",
   "panelAuditActionLineCreate": "Line created",
   "panelAuditActionLineUpdate": "Line changed",
@@ -3607,28 +3606,9 @@
     }
   },
   "panelAppOpen": "Open",
-  "panelAppOpenStartConfirm": "{name} is not running. Start it first?",
-  "@panelAppOpenStartConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "panelAppStatusOthers": "Installed by other accounts",
   "panelAppOthers": "Other accounts' copies",
   "panelAppOthersTip": "These accounts installed it in their own home folders. The panel lists those copies but never uninstalls them; you can still install one for root.",
-  "panelHermesAgents": "Hermes Agents on this server",
-  "panelHermesAgentsTip": "Each one runs under its own account; the panel runs Hermes' commands as that account, never as root.",
-  "panelHermesOutdated": "The Mintyx on this server is older; update it to manage Hermes Agent here.",
-  "panelHermesTitle": "Hermes ({account})",
-  "@panelHermesTitle": {
-    "placeholders": {
-      "account": {
-        "type": "String"
-      }
-    }
-  },
   "panelHermesModel": "Default model",
   "panelHermesProvider": "Provider",
   "panelHermesModelTip": "Changes the model only; the provider stays. To switch providers, sign in to the new one first: connect over SSH and run hermes model.",
@@ -3649,17 +3629,6 @@
   "panelHermesGateways": "Gateway",
   "panelHermesGatewayMissing": "No gateway service",
   "panelHermesGatewayNone": "The gateway keeps Hermes answering in chat apps. Install it over SSH with hermes gateway install, and it shows up here.",
-  "panelHermesGatewaysUp": "Gateways running {running}/{total}",
-  "@panelHermesGatewaysUp": {
-    "placeholders": {
-      "running": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
   "panelHermesGatewayLog": "Log",
   "panelHermesGatewayStopConfirm": "Stop {unit}? Hermes stops answering in chat apps and the gateway no longer starts at boot, until you start it again.",
   "@panelHermesGatewayStopConfirm": {
@@ -3929,5 +3898,107 @@
   "fingerprintAdTrackingTip": "The system lets ads be picked by what it knows about you. Turned off, there are as many ads, but not chosen for you.",
   "fingerprintInterfaceLanguage": "Menu language",
   "fingerprintInterfaceLanguageTip": "Sites can tell the language of the browser’s menus by the way it writes dates. Change it in the browser’s own settings.",
-  "youAreHere": "You are here"
+  "youAreHere": "You are here",
+  "panelAppLabel": "{name} – {purpose}",
+  "@panelAppLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "purpose": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppPurposeWebsite": "Websites",
+  "panelAppPurposeDocker": "Runs apps",
+  "panelAppPurposeVnstat": "Traffic stats",
+  "panelAppPurposeIperf3": "Speed test",
+  "panelAppPurposeHtop": "Task manager",
+  "panelAppPurposeFail2ban": "Break-in guard",
+  "panelAppPurposeCoding": "AI coding",
+  "panelAppPurposeChat": "AI chat",
+  "panelRouteGraph": "Route map",
+  "panelFiles": "Files",
+  "panelOpenInTerminal": "Open in terminal",
+  "panelAppNotRunning": "{name} is not running",
+  "@panelAppNotRunning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppNotRunningTip": "Start it to see and change things here.",
+  "panelAppUsesPorts": "Uses port {ports} once installed",
+  "@panelAppUsesPorts": {
+    "placeholders": {
+      "ports": {
+        "type": "String"
+      }
+    }
+  },
+  "panelInstallPrepare": "Prepare",
+  "panelInstallFetch": "Download and install",
+  "panelInstallFinish": "Finish up",
+  "panelInstallBackground": "The server does this by itself. You can close this window and it carries on.",
+  "panelLogRecent": "Lines shown: {count}, newest at the bottom",
+  "@panelLogRecent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelHermesSetup": "Not set up yet",
+  "panelHermesSetupTip": "Follow the steps in the terminal to pick a provider and sign in.",
+  "panelHermesSetupStart": "Set up",
+  "panelToolFailed": "The software on the server could not do this. It said: {message}",
+  "panelToolFailedSilently": "The software on the server could not do this and gave no reason. Try again in a moment.",
+  "panelStateRefused": "This is not possible right now. Refresh to see how things stand, then try again.",
+  "panelFileChangedElsewhere": "This file was changed somewhere else after you opened it. Open it again to see the latest version, then make your change.",
+  "panelFileExists": "There is already a file or folder with this name",
+  "panelFolderNotEmpty": "This folder still has things in it",
+  "panelServerDiskFull": "The server's disk is full. Free some space, then try again.",
+  "panelProtectedPath": "The system or the panel needs this, so it cannot be changed or deleted here",
+  "panelProtectedProcess": "The system or the panel needs this program, so it cannot be ended here",
+  "panelPortLocked": "This port is still needed, for SSH, the panel, a line or a certificate, so it cannot be closed here",
+  "panelSiteConfigRejected": "The website settings did not pass the check, so nothing was changed. It said: {message}",
+  "panelDomainInvalid": "This does not look like a domain. Use one like blog.example.com.",
+  "panelLocalFileUnreadable": "Could not read this file on your device",
+  "panelLocalFileUnwritable": "Could not save the file there. Choose another folder.",
+  "panelLocalDiskFull": "This device is out of space, so the file was not saved",
+  "panelAuditActionDockerStart": "Started a Docker app",
+  "panelAuditActionDockerStop": "Stopped a Docker app",
+  "panelAuditActionDockerRestart": "Restarted a Docker app",
+  "panelAuditActionDockerRemove": "Deleted a Docker app",
+  "panelAuditActionDockerImageRemove": "Deleted a Docker image",
+  "panelAuditActionDockerPrune": "Freed space used by Docker",
+  "panelAuditActionSiteCreate": "Website added",
+  "panelAuditActionSiteUpdate": "Website changed",
+  "panelAuditActionSiteDelete": "Website deleted",
+  "panelAuditActionSiteReload": "Website settings reloaded",
+  "panelAuditActionFileSave": "Saved a file",
+  "panelAuditActionFileUpload": "Uploaded a file",
+  "panelAuditActionFileDownload": "Downloaded a file",
+  "panelAuditActionFileFolder": "Created a folder",
+  "panelAuditActionFileMove": "Moved or renamed a file",
+  "panelAuditActionFileDelete": "Deleted a file",
+  "panelAuditActionFail2banUnban": "Unblocked an address",
+  "panelAuditActionFail2banSettings": "Changed the password-guessing protection",
+  "panelAuditActionIperf3Listen": "Waited for a speed test",
+  "panelAuditActionIperf3Run": "Ran a speed test",
+  "panelAuditActionProcessEnd": "Ended a program",
+  "panelAuditActionBoostOn": "Network boost turned on",
+  "panelAuditActionBoostOff": "Network boost turned off",
+  "panelAuditActionAgentModel": "AI coding assistant's model changed",
+  "panelFileDenied": "The server's system refuses this: the disk is read-only or the file is locked",
+  "panelFileTooLarge": "A file can be at most 2 GB",
+  "panelAuditActionFileMoveFail": "Moving a file failed partway",
+  "panelAuditActionFileDeleteFail": "Deleting a file failed partway",
+  "panelNeedsUpdate": "Mintyx needs an update",
+  "panelBoostElsewhere": "This speed-up is also set somewhere outside the panel. Change it there.",
+  "panelSiteExists": "There is already a website with this domain and port",
+  "panelSiteHttpsNeedsDomain": "HTTPS needs Caddy and a public domain that points to this server",
+  "panelSiteTargetInvalid": "This address or folder cannot be used. Write an address like http://127.0.0.1:3000, or the full path of a folder that holds only the website and that visitors may see."
 }

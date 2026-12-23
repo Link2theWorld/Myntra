@@ -1673,6 +1673,43 @@ abstract final class AppGlyphs {
     ], role: GlyphRole.line),
   ]);
 
+  static const routeGraph = Glyph([
+    GlyphCircle(5, 12, 2.2),
+    GlyphCircle(18.8, 5.2, 2.2),
+    GlyphCircle(18.8, 12, 2.2),
+    GlyphCircle(18.8, 18.8, 2.2),
+    GlyphPolyline([
+      GlyphVertex(7.2, 12),
+      GlyphVertex(16.6, 12),
+    ], role: GlyphRole.line),
+    GlyphPath('M7.2 12C12 12 11.2 5.2 16.6 5.2', role: GlyphRole.line),
+    GlyphPath('M7.2 12C12 12 11.2 18.8 16.6 18.8', role: GlyphRole.line),
+  ]);
+
+  static const folder = Glyph([
+    GlyphPolyline([
+      GlyphVertex(3.2, 5, 2),
+      GlyphVertex(9.4, 5, 1),
+      GlyphVertex(11.6, 7.4, 1),
+      GlyphVertex(20.8, 7.4, 2.4),
+      GlyphVertex(20.8, 19, 2.4),
+      GlyphVertex(3.2, 19, 2.4),
+    ], closed: true),
+  ]);
+
+  static const terminal = Glyph([
+    GlyphBox(3, 4.6, 21, 19.4, 3),
+    GlyphPolyline([
+      GlyphVertex(7.2, 9),
+      GlyphVertex(10.2, 12, 0.5),
+      GlyphVertex(7.2, 15),
+    ], role: GlyphRole.detail),
+    GlyphPolyline([
+      GlyphVertex(12.4, 15),
+      GlyphVertex(16.4, 15),
+    ], role: GlyphRole.detail),
+  ]);
+
   static const updateChannel = Glyph([
     GlyphCircle(7, 5.6, 2.2),
     GlyphCircle(7, 18.4, 2.2),

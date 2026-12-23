@@ -296,3 +296,39 @@ void panelAskAgain(
     }
   }
 }
+
+/// One of several pages stacked in one place, kept as it was while another
+/// shows.
+class PanelTabSlot extends StatelessWidget {
+  const PanelTabSlot({
+    super.key,
+    required this.active,
+    required this.pageActive,
+    this.opacity = kAlwaysCompleteAnimation,
+    required this.child,
+  });
+
+  final bool active;
+
+  /// Whether the page around it shows, which a slot can only narrow.
+  final bool pageActive;
+  final Animation<double> opacity;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Offstage(
+      offstage: !active,
+      child: PageActivityScope(
+        isActive: active && pageActive,
+        child: TickerMode(
+          enabled: active,
+          child: ExcludeFocus(
+            excluding: !active,
+            child: FadeTransition(opacity: opacity, child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/views/profiles/panel/desktop/desktop_apps.dart';
 import 'package:flutter/widgets.dart';
 
@@ -527,7 +528,7 @@ class PanelWindows extends ChangeNotifier {
           }
         }
       case 'software':
-        if (id.isNotEmpty) {
+        if (id.isNotEmpty && !panelRetiredApps.contains(id)) {
           return PanelSoftwareApp(id);
         }
     }

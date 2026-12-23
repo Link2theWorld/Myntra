@@ -6720,54 +6720,50 @@ class AppLocalizationsZh extends AppLocalizations {
       '没有邮件 App 能打开这封举报信。请点“复制全部”，再粘贴到你的邮箱里发送。';
 
   @override
-  String get panelAppCategoryWeb => '网站服务';
+  String get panelAppCategoryWeb => '网站';
 
   @override
-  String get panelAppCategoryContainer => '容器';
+  String get panelAppCategoryContainer => '运行应用';
 
   @override
   String get panelAppCategoryTools => '工具';
 
   @override
-  String get panelAppCategoryAi => 'AI 智能体';
+  String get panelAppCategoryAi => 'AI 助手';
 
   @override
-  String get panelAppDescNginx => '网站服务器，也能做反向代理。装好后占用 80 端口。';
+  String get panelAppDescNginx => '把网站放到网上给别人看，也能把域名转到这台服务器上的其他服务。';
 
   @override
-  String get panelAppDescCaddy => '配置简单的网站服务器，能自动申请 HTTPS 证书。装好后占用 80 端口。';
+  String get panelAppDescCaddy => '把网站放到网上给别人看，加密用的 HTTPS 证书会自动申请、自动续期。';
 
   @override
-  String get panelAppDescDocker => '用容器运行各种现成的服务。';
+  String get panelAppDescDocker => '每个应用装在自己的盒子里运行，互不影响，不要了整个删掉就行。';
 
   @override
-  String get panelAppDescVnstat => '按天、按月统计整台服务器网卡的流量。';
+  String get panelAppDescVnstat => '记下这台服务器每小时、每天、每月用了多少流量。';
 
   @override
-  String get panelAppDescIperf3 => '测速工具，用来测服务器和另一台机器之间的带宽。';
+  String get panelAppDescIperf3 => '测这台服务器和另一台机器之间的网速有多快。';
 
   @override
-  String get panelAppDescHtop => '在终端里看 CPU、内存和进程的占用。';
+  String get panelAppDescHtop => '看哪些程序在占用处理器和内存，卡住的可以直接结束。';
 
   @override
   String get panelAppDescFail2ban =>
-      '拦住反复猜 SSH 密码的 IP：默认 10 分钟内登录失败 5 次，这个 IP 就有 10 分钟连不上 SSH。只管 SSH，不管线路。自己输错太多次也会被拦住，等 10 分钟就好。';
+      '有人反复猜服务器的登录密码时，自动把他拦住一段时间。自己输错太多次也会被拦，等一会儿就好。';
 
   @override
   String get panelAppDescClaudeCode =>
-      'Anthropic 的编程智能体，在终端里使用。装好后用 SSH 登录服务器，运行 claude 登录账号。';
+      'Anthropic 做的 AI 编程助手：说出你想做什么，它来写代码、改文件、跑命令。';
 
   @override
   String get panelAppDescCodex =>
-      'OpenAI 的编程智能体，在终端里使用，可以用 ChatGPT 账号登录。装好后用 SSH 登录服务器，运行 codex。';
+      'OpenAI 做的 AI 编程助手：用 ChatGPT 账号登录，让它帮你写代码、改文件。';
 
   @override
   String get panelAppDescHermesAgent =>
-      'Nous Research 的开源智能体，也能在 Telegram 等聊天软件里用。装好后用 SSH 登录服务器，运行 hermes setup 完成设置；要在聊天软件里一直能用，再运行 hermes gateway install。';
-
-  @override
-  String get panelAppDescOpenclaw =>
-      '开源的个人 AI 助理，在 WhatsApp、Telegram 等聊天软件里和它对话。装好后用 SSH 登录服务器，运行 openclaw onboard --install-daemon 完成设置并让它常驻。';
+      '开源的 AI 助手，可以在 Telegram 等聊天软件里和它说话，让它在这台服务器上做事。';
 
   @override
   String get panelAppStatusNotInstalled => '未安装';
@@ -6973,13 +6969,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelAuditActionApiCall => '令牌调用接口';
 
   @override
-  String get panelAuditActionFirewallOpen => '防火墙放行线路端口';
+  String get panelAuditActionFirewallOpen => '防火墙放行端口';
 
   @override
   String get panelAuditActionFirewallOpenFail => '防火墙放行端口失败';
 
   @override
-  String get panelAuditActionFirewallClose => '撤掉线路端口的放行';
+  String get panelAuditActionFirewallClose => '撤掉端口的放行';
 
   @override
   String get panelAuditActionFirewallCloseFail => '撤掉端口放行失败';
@@ -7694,11 +7690,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelAppOpen => '打开';
 
   @override
-  String panelAppOpenStartConfirm(String name) {
-    return '$name 尚未运行。要先启动它吗？';
-  }
-
-  @override
   String get panelAppStatusOthers => '其他账户已安装';
 
   @override
@@ -7707,22 +7698,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get panelAppOthersTip =>
       '这些账户在自己的家目录里装了一份。面板只列出来，不会卸载它们；需要的话仍可以给 root 另装一份。';
-
-  @override
-  String get panelHermesAgents => '这台服务器上的 Hermes';
-
-  @override
-  String get panelHermesAgentsTip =>
-      '每一个都在自己的账户下运行，面板也以那个账户的身份执行 Hermes 的命令，不会用 root。';
-
-  @override
-  String get panelHermesOutdated =>
-      '这台服务器上的 Mintyx 版本较旧，更新后才能在这里管理 Hermes Agent。';
-
-  @override
-  String panelHermesTitle(String account) {
-    return 'Hermes（$account）';
-  }
 
   @override
   String get panelHermesModel => '默认模型';
@@ -7789,11 +7764,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get panelHermesGatewayNone =>
       '网关让 Hermes 在聊天软件里一直能回复。用 SSH 登录服务器运行 hermes gateway install 装好后，就会显示在这里。';
-
-  @override
-  String panelHermesGatewaysUp(int running, int total) {
-    return '网关 $running/$total 运行中';
-  }
 
   @override
   String get panelHermesGatewayLog => '日志';
@@ -8495,4 +8465,230 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get youAreHere => '你在这里';
+
+  @override
+  String panelAppLabel(String name, String purpose) {
+    return '$purpose $name';
+  }
+
+  @override
+  String get panelAppPurposeWebsite => '网站';
+
+  @override
+  String get panelAppPurposeDocker => '装应用的盒子';
+
+  @override
+  String get panelAppPurposeVnstat => '流量统计';
+
+  @override
+  String get panelAppPurposeIperf3 => '测速';
+
+  @override
+  String get panelAppPurposeHtop => '任务管理';
+
+  @override
+  String get panelAppPurposeFail2ban => '防破解';
+
+  @override
+  String get panelAppPurposeCoding => 'AI 编程助手';
+
+  @override
+  String get panelAppPurposeChat => 'AI 聊天助手';
+
+  @override
+  String get panelRouteGraph => '线路图';
+
+  @override
+  String get panelFiles => '文件';
+
+  @override
+  String get panelOpenInTerminal => '在终端中打开';
+
+  @override
+  String panelAppNotRunning(String name) {
+    return '$name 没有在运行';
+  }
+
+  @override
+  String get panelAppNotRunningTip => '启动后就能在这里查看和设置。';
+
+  @override
+  String panelAppUsesPorts(String ports) {
+    return '装好后会用到端口 $ports';
+  }
+
+  @override
+  String get panelInstallPrepare => '准备';
+
+  @override
+  String get panelInstallFetch => '下载安装';
+
+  @override
+  String get panelInstallFinish => '收尾';
+
+  @override
+  String get panelInstallBackground => '由服务器自己安装，关掉这个窗口也会继续。';
+
+  @override
+  String panelLogRecent(int count) {
+    return '最近 $count 行，最新的在最下面';
+  }
+
+  @override
+  String get panelHermesSetup => '还没设置好';
+
+  @override
+  String get panelHermesSetupTip => '在终端里按提示选服务商、登录账号。';
+
+  @override
+  String get panelHermesSetupStart => '开始设置';
+
+  @override
+  String panelToolFailed(Object message) {
+    return '服务器上的软件没能完成这一步，它的提示是：$message';
+  }
+
+  @override
+  String get panelToolFailedSilently => '服务器上的软件没能完成这一步，也没说原因。过一会儿再试试。';
+
+  @override
+  String get panelStateRefused => '现在的状态不能这样做。刷新一下，看看最新情况再试。';
+
+  @override
+  String get panelFileChangedElsewhere => '你打开以后，这个文件又被别处改过了。重新打开看看最新内容，再改一次。';
+
+  @override
+  String get panelFileExists => '这里已经有同名的文件或文件夹了';
+
+  @override
+  String get panelFolderNotEmpty => '这个文件夹里还有东西';
+
+  @override
+  String get panelServerDiskFull => '服务器的磁盘满了，先清理一些空间再试。';
+
+  @override
+  String get panelProtectedPath => '这是系统或面板要用的，不能在这里改动或删除';
+
+  @override
+  String get panelProtectedProcess => '系统或面板正靠它运行，不能在这里结束';
+
+  @override
+  String get panelPortLocked => '这个端口还有用，比如远程登录、面板、线路或证书，不能在这里关';
+
+  @override
+  String panelSiteConfigRejected(Object message) {
+    return '网站设置没有通过检查，已经恢复原样。检查的提示是：$message';
+  }
+
+  @override
+  String get panelDomainInvalid => '域名填得不对，要像 blog.example.com 这样。';
+
+  @override
+  String get panelLocalFileUnreadable => '读不了你电脑上的这个文件，看看它是不是被移走了，或者没有权限';
+
+  @override
+  String get panelLocalFileUnwritable => '文件存不进这个位置，换个文件夹试试。';
+
+  @override
+  String get panelLocalDiskFull => '你电脑上的磁盘满了，文件没有存下来';
+
+  @override
+  String get panelAuditActionDockerStart => '启动 Docker 里的应用';
+
+  @override
+  String get panelAuditActionDockerStop => '停止 Docker 里的应用';
+
+  @override
+  String get panelAuditActionDockerRestart => '重启 Docker 里的应用';
+
+  @override
+  String get panelAuditActionDockerRemove => '删除 Docker 里的应用';
+
+  @override
+  String get panelAuditActionDockerImageRemove => '删除 Docker 安装包（镜像）';
+
+  @override
+  String get panelAuditActionDockerPrune => '清理 Docker 占用的空间';
+
+  @override
+  String get panelAuditActionSiteCreate => '添加网站';
+
+  @override
+  String get panelAuditActionSiteUpdate => '修改网站';
+
+  @override
+  String get panelAuditActionSiteDelete => '删除网站';
+
+  @override
+  String get panelAuditActionSiteReload => '重新加载网站设置';
+
+  @override
+  String get panelAuditActionFileSave => '保存文件';
+
+  @override
+  String get panelAuditActionFileUpload => '上传文件';
+
+  @override
+  String get panelAuditActionFileDownload => '下载文件';
+
+  @override
+  String get panelAuditActionFileFolder => '新建文件夹';
+
+  @override
+  String get panelAuditActionFileMove => '移动或改名文件';
+
+  @override
+  String get panelAuditActionFileDelete => '删除文件';
+
+  @override
+  String get panelAuditActionFail2banUnban => '解除对一个 IP 的拦截';
+
+  @override
+  String get panelAuditActionFail2banSettings => '修改防破解设置';
+
+  @override
+  String get panelAuditActionIperf3Listen => '等待另一台机器来测速';
+
+  @override
+  String get panelAuditActionIperf3Run => '测速';
+
+  @override
+  String get panelAuditActionProcessEnd => '结束程序';
+
+  @override
+  String get panelAuditActionBoostOn => '开启网络加速';
+
+  @override
+  String get panelAuditActionBoostOff => '关闭网络加速';
+
+  @override
+  String get panelAuditActionAgentModel => '更换 AI 编程助手的模型';
+
+  @override
+  String get panelFileDenied => '服务器的系统不让改这里：磁盘是只读的，或者文件被锁住了';
+
+  @override
+  String get panelFileTooLarge => '单个文件最大 2 GB，这个文件太大了';
+
+  @override
+  String get panelAuditActionFileMoveFail => '移动文件中途失败';
+
+  @override
+  String get panelAuditActionFileDeleteFail => '删除文件中途失败';
+
+  @override
+  String get panelNeedsUpdate => '需要更新 Mintyx';
+
+  @override
+  String get panelBoostElsewhere => '这项加速在面板以外的地方也设置过，要去那里改。';
+
+  @override
+  String get panelSiteExists => '这个域名和端口已经有网站了';
+
+  @override
+  String get panelSiteHttpsNeedsDomain => '自动开通 HTTPS 要用 Caddy，还要有一个指向这台服务器的域名';
+
+  @override
+  String get panelSiteTargetInvalid =>
+      '这个地址或文件夹用不了。地址要像 http://127.0.0.1:3000 这样；文件夹要写完整路径，已经建好，里面只放网站的文件。';
 }

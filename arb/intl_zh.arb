@@ -2012,21 +2012,20 @@
   "panelAttackLookupDisclosure": "攻击记录只读取这台服务器自己的日志，默认不联网。开启后，面板会查询每个来源 IP 属于哪个国家、哪家运营商，以及该向谁举报。查询使用各地区互联网注册机构的公开接口（RDAP）：面板会连接 IANA（data.iana.org）以及 APNIC、ARIN、RIPE NCC、LACNIC、AFRINIC 等注册机构的服务器，并把攻击者的 IP 发给它们，对方也会看到这台服务器的地址。不经过其他第三方，也不经过 Mintyx 项目方的服务器。",
   "panelAttackCopyIp": "复制 IP",
   "panelAttackReportNoMailApp": "没有邮件 App 能打开这封举报信。请点“复制全部”，再粘贴到你的邮箱里发送。",
-  "panelAppCategoryWeb": "网站服务",
-  "panelAppCategoryContainer": "容器",
+  "panelAppCategoryWeb": "网站",
+  "panelAppCategoryContainer": "运行应用",
   "panelAppCategoryTools": "工具",
-  "panelAppCategoryAi": "AI 智能体",
-  "panelAppDescNginx": "网站服务器，也能做反向代理。装好后占用 80 端口。",
-  "panelAppDescCaddy": "配置简单的网站服务器，能自动申请 HTTPS 证书。装好后占用 80 端口。",
-  "panelAppDescDocker": "用容器运行各种现成的服务。",
-  "panelAppDescVnstat": "按天、按月统计整台服务器网卡的流量。",
-  "panelAppDescIperf3": "测速工具，用来测服务器和另一台机器之间的带宽。",
-  "panelAppDescHtop": "在终端里看 CPU、内存和进程的占用。",
-  "panelAppDescFail2ban": "拦住反复猜 SSH 密码的 IP：默认 10 分钟内登录失败 5 次，这个 IP 就有 10 分钟连不上 SSH。只管 SSH，不管线路。自己输错太多次也会被拦住，等 10 分钟就好。",
-  "panelAppDescClaudeCode": "Anthropic 的编程智能体，在终端里使用。装好后用 SSH 登录服务器，运行 claude 登录账号。",
-  "panelAppDescCodex": "OpenAI 的编程智能体，在终端里使用，可以用 ChatGPT 账号登录。装好后用 SSH 登录服务器，运行 codex。",
-  "panelAppDescHermesAgent": "Nous Research 的开源智能体，也能在 Telegram 等聊天软件里用。装好后用 SSH 登录服务器，运行 hermes setup 完成设置；要在聊天软件里一直能用，再运行 hermes gateway install。",
-  "panelAppDescOpenclaw": "开源的个人 AI 助理，在 WhatsApp、Telegram 等聊天软件里和它对话。装好后用 SSH 登录服务器，运行 openclaw onboard --install-daemon 完成设置并让它常驻。",
+  "panelAppCategoryAi": "AI 助手",
+  "panelAppDescNginx": "把网站放到网上给别人看，也能把域名转到这台服务器上的其他服务。",
+  "panelAppDescCaddy": "把网站放到网上给别人看，加密用的 HTTPS 证书会自动申请、自动续期。",
+  "panelAppDescDocker": "每个应用装在自己的盒子里运行，互不影响，不要了整个删掉就行。",
+  "panelAppDescVnstat": "记下这台服务器每小时、每天、每月用了多少流量。",
+  "panelAppDescIperf3": "测这台服务器和另一台机器之间的网速有多快。",
+  "panelAppDescHtop": "看哪些程序在占用处理器和内存，卡住的可以直接结束。",
+  "panelAppDescFail2ban": "有人反复猜服务器的登录密码时，自动把他拦住一段时间。自己输错太多次也会被拦，等一会儿就好。",
+  "panelAppDescClaudeCode": "Anthropic 做的 AI 编程助手：说出你想做什么，它来写代码、改文件、跑命令。",
+  "panelAppDescCodex": "OpenAI 做的 AI 编程助手：用 ChatGPT 账号登录，让它帮你写代码、改文件。",
+  "panelAppDescHermesAgent": "开源的 AI 助手，可以在 Telegram 等聊天软件里和它说话，让它在这台服务器上做事。",
   "panelAppStatusNotInstalled": "未安装",
   "panelAppStatusInstalled": "已安装",
   "panelAppStatusStopped": "已停止",
@@ -2084,9 +2083,9 @@
   "panelAuditActionTokenRevoke": "撤销 API 令牌",
   "panelAuditActionTokenRefused": "拒绝令牌调用",
   "panelAuditActionApiCall": "令牌调用接口",
-  "panelAuditActionFirewallOpen": "防火墙放行线路端口",
+  "panelAuditActionFirewallOpen": "防火墙放行端口",
   "panelAuditActionFirewallOpenFail": "防火墙放行端口失败",
-  "panelAuditActionFirewallClose": "撤掉线路端口的放行",
+  "panelAuditActionFirewallClose": "撤掉端口的放行",
   "panelAuditActionFirewallCloseFail": "撤掉端口放行失败",
   "panelAuditActionLineCreate": "新建线路",
   "panelAuditActionLineUpdate": "修改线路",
@@ -2305,21 +2304,9 @@
   "panelTerminalClosed": "终端连接已断开",
   "panelTerminalExited": "进程已退出，代码 {code}",
   "panelAppOpen": "打开",
-  "panelAppOpenStartConfirm": "{name} 尚未运行。要先启动它吗？",
-  "@panelAppOpenStartConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "panelAppStatusOthers": "其他账户已安装",
   "panelAppOthers": "其他账户装的",
   "panelAppOthersTip": "这些账户在自己的家目录里装了一份。面板只列出来，不会卸载它们；需要的话仍可以给 root 另装一份。",
-  "panelHermesAgents": "这台服务器上的 Hermes",
-  "panelHermesAgentsTip": "每一个都在自己的账户下运行，面板也以那个账户的身份执行 Hermes 的命令，不会用 root。",
-  "panelHermesOutdated": "这台服务器上的 Mintyx 版本较旧，更新后才能在这里管理 Hermes Agent。",
-  "panelHermesTitle": "Hermes（{account}）",
   "panelHermesModel": "默认模型",
   "panelHermesProvider": "服务商",
   "panelHermesModelTip": "只换模型，服务商不变。要换服务商得先登录新的服务商，请用 SSH 登录服务器运行 hermes model。",
@@ -2340,7 +2327,6 @@
   "panelHermesGateways": "网关",
   "panelHermesGatewayMissing": "没有网关服务",
   "panelHermesGatewayNone": "网关让 Hermes 在聊天软件里一直能回复。用 SSH 登录服务器运行 hermes gateway install 装好后，就会显示在这里。",
-  "panelHermesGatewaysUp": "网关 {running}/{total} 运行中",
   "panelHermesGatewayLog": "日志",
   "panelHermesGatewayStopConfirm": "停止 {unit}？停下后 Hermes 不再回复聊天软件里的消息，在你再次启动之前，开机时也不会自动启动。",
   "panelHermesGatewayTip": "启动网关会同时设为开机启动，停止会同时取消。日志里有别人发给 Hermes 的内容，只读的登录方式看不了。",
@@ -2559,5 +2545,107 @@
   "fingerprintAdTrackingTip": "系统会按你的信息挑选广告。关掉后广告不会变少，但不再按你的信息挑选。",
   "fingerprintInterfaceLanguage": "界面语言",
   "fingerprintInterfaceLanguageTip": "网页能从日期的写法看出浏览器菜单用的语言。要在浏览器自己的设置里改。",
-  "youAreHere": "你在这里"
+  "youAreHere": "你在这里",
+  "panelAppLabel": "{purpose} {name}",
+  "@panelAppLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "purpose": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppPurposeWebsite": "网站",
+  "panelAppPurposeDocker": "装应用的盒子",
+  "panelAppPurposeVnstat": "流量统计",
+  "panelAppPurposeIperf3": "测速",
+  "panelAppPurposeHtop": "任务管理",
+  "panelAppPurposeFail2ban": "防破解",
+  "panelAppPurposeCoding": "AI 编程助手",
+  "panelAppPurposeChat": "AI 聊天助手",
+  "panelRouteGraph": "线路图",
+  "panelFiles": "文件",
+  "panelOpenInTerminal": "在终端中打开",
+  "panelAppNotRunning": "{name} 没有在运行",
+  "@panelAppNotRunning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppNotRunningTip": "启动后就能在这里查看和设置。",
+  "panelAppUsesPorts": "装好后会用到端口 {ports}",
+  "@panelAppUsesPorts": {
+    "placeholders": {
+      "ports": {
+        "type": "String"
+      }
+    }
+  },
+  "panelInstallPrepare": "准备",
+  "panelInstallFetch": "下载安装",
+  "panelInstallFinish": "收尾",
+  "panelInstallBackground": "由服务器自己安装，关掉这个窗口也会继续。",
+  "panelLogRecent": "最近 {count} 行，最新的在最下面",
+  "@panelLogRecent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelHermesSetup": "还没设置好",
+  "panelHermesSetupTip": "在终端里按提示选服务商、登录账号。",
+  "panelHermesSetupStart": "开始设置",
+  "panelToolFailed": "服务器上的软件没能完成这一步，它的提示是：{message}",
+  "panelToolFailedSilently": "服务器上的软件没能完成这一步，也没说原因。过一会儿再试试。",
+  "panelStateRefused": "现在的状态不能这样做。刷新一下，看看最新情况再试。",
+  "panelFileChangedElsewhere": "你打开以后，这个文件又被别处改过了。重新打开看看最新内容，再改一次。",
+  "panelFileExists": "这里已经有同名的文件或文件夹了",
+  "panelFolderNotEmpty": "这个文件夹里还有东西",
+  "panelServerDiskFull": "服务器的磁盘满了，先清理一些空间再试。",
+  "panelProtectedPath": "这是系统或面板要用的，不能在这里改动或删除",
+  "panelProtectedProcess": "系统或面板正靠它运行，不能在这里结束",
+  "panelPortLocked": "这个端口还有用，比如远程登录、面板、线路或证书，不能在这里关",
+  "panelSiteConfigRejected": "网站设置没有通过检查，已经恢复原样。检查的提示是：{message}",
+  "panelDomainInvalid": "域名填得不对，要像 blog.example.com 这样。",
+  "panelLocalFileUnreadable": "读不了你电脑上的这个文件，看看它是不是被移走了，或者没有权限",
+  "panelLocalFileUnwritable": "文件存不进这个位置，换个文件夹试试。",
+  "panelLocalDiskFull": "你电脑上的磁盘满了，文件没有存下来",
+  "panelAuditActionDockerStart": "启动 Docker 里的应用",
+  "panelAuditActionDockerStop": "停止 Docker 里的应用",
+  "panelAuditActionDockerRestart": "重启 Docker 里的应用",
+  "panelAuditActionDockerRemove": "删除 Docker 里的应用",
+  "panelAuditActionDockerImageRemove": "删除 Docker 安装包（镜像）",
+  "panelAuditActionDockerPrune": "清理 Docker 占用的空间",
+  "panelAuditActionSiteCreate": "添加网站",
+  "panelAuditActionSiteUpdate": "修改网站",
+  "panelAuditActionSiteDelete": "删除网站",
+  "panelAuditActionSiteReload": "重新加载网站设置",
+  "panelAuditActionFileSave": "保存文件",
+  "panelAuditActionFileUpload": "上传文件",
+  "panelAuditActionFileDownload": "下载文件",
+  "panelAuditActionFileFolder": "新建文件夹",
+  "panelAuditActionFileMove": "移动或改名文件",
+  "panelAuditActionFileDelete": "删除文件",
+  "panelAuditActionFail2banUnban": "解除对一个 IP 的拦截",
+  "panelAuditActionFail2banSettings": "修改防破解设置",
+  "panelAuditActionIperf3Listen": "等待另一台机器来测速",
+  "panelAuditActionIperf3Run": "测速",
+  "panelAuditActionProcessEnd": "结束程序",
+  "panelAuditActionBoostOn": "开启网络加速",
+  "panelAuditActionBoostOff": "关闭网络加速",
+  "panelAuditActionAgentModel": "更换 AI 编程助手的模型",
+  "panelFileDenied": "服务器的系统不让改这里：磁盘是只读的，或者文件被锁住了",
+  "panelFileTooLarge": "单个文件最大 2 GB，这个文件太大了",
+  "panelAuditActionFileMoveFail": "移动文件中途失败",
+  "panelAuditActionFileDeleteFail": "删除文件中途失败",
+  "panelNeedsUpdate": "需要更新 Mintyx",
+  "panelBoostElsewhere": "这项加速在面板以外的地方也设置过，要去那里改。",
+  "panelSiteExists": "这个域名和端口已经有网站了",
+  "panelSiteHttpsNeedsDomain": "自动开通 HTTPS 要用 Caddy，还要有一个指向这台服务器的域名",
+  "panelSiteTargetInvalid": "这个地址或文件夹用不了。地址要像 http://127.0.0.1:3000 这样；文件夹要写完整路径，已经建好，里面只放网站的文件。"
 }

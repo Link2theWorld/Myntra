@@ -170,6 +170,12 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
           appLocalizations.panelSignInReadOnly,
         PanelException(status: 403, field: 'pairing') =>
           appLocalizations.panelSignInNotPairingToken,
+        PanelException(status: 403, field: 'path') =>
+          appLocalizations.panelProtectedPath,
+        PanelException(status: 403, field: 'denied') =>
+          appLocalizations.panelFileDenied,
+        PanelException(status: 403, field: 'pid') =>
+          appLocalizations.panelProtectedProcess,
         PanelException(status: 403) => appLocalizations.panelReadOnly,
         PanelException(status: 400, field: 'password') =>
           appLocalizations.panelAccountWrongPassword,
@@ -190,6 +196,26 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
           appLocalizations.panelSubTokenTaken,
         PanelException(code: 'conflict', field: 'protocol') =>
           appLocalizations.panelNoCaddy,
+        PanelException(code: 'conflict', field: 'lockedPort') =>
+          appLocalizations.panelPortLocked,
+        PanelException(code: 'conflict', field: 'boost') =>
+          appLocalizations.panelBoostElsewhere,
+        PanelException(code: 'conflict', field: 'domain') =>
+          appLocalizations.panelSiteExists,
+        PanelException(code: 'conflict', field: 'revision') =>
+          appLocalizations.panelFileChangedElsewhere,
+        PanelException(code: 'conflict', field: 'exists') =>
+          appLocalizations.panelFileExists,
+        PanelException(code: 'conflict', field: 'notEmpty') =>
+          appLocalizations.panelFolderNotEmpty,
+        PanelException(code: 'conflict', field: 'space') =>
+          appLocalizations.panelServerDiskFull,
+        PanelException(code: 'conflict', field: 'job') =>
+          appLocalizations.panelAppJobBusy,
+        PanelException(code: 'conflict', field: 'host') =>
+          appLocalizations.panelAppUnsupported,
+        PanelException(code: 'conflict', field: 'state') =>
+          appLocalizations.panelStateRefused,
         PanelException(code: 'certificate', field: 'no_address') =>
           appLocalizations.panelCertNoAddress,
         PanelException(code: 'certificate', field: 'elsewhere') =>
@@ -210,6 +236,16 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
           :final message,
         ) =>
           appLocalizations.panelCertCaRefused(message),
+        PanelException(code: 'invalid', field: 'config', :final message) =>
+          appLocalizations.panelSiteConfigRejected(message),
+        PanelException(code: 'invalid', field: 'size') =>
+          appLocalizations.panelFileTooLarge,
+        PanelException(code: 'invalid', field: 'domain') =>
+          appLocalizations.panelDomainInvalid,
+        PanelException(code: 'invalid', field: 'https') =>
+          appLocalizations.panelSiteHttpsNeedsDomain,
+        PanelException(code: 'invalid', field: 'target') =>
+          appLocalizations.panelSiteTargetInvalid,
         PanelException(code: 'invalid', :final message)
             when message.isNotEmpty =>
           appLocalizations.panelInvalid(message),
@@ -218,10 +254,20 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
         PanelException(code: 'internal') => appLocalizations.panelInternalError,
         PanelException(status: 502, code: 'agent', :final message) =>
           appLocalizations.panelHermesCommandFailed(message),
+        PanelException(code: 'tool', message: '') =>
+          appLocalizations.panelToolFailedSilently,
+        PanelException(code: 'tool', :final message) =>
+          appLocalizations.panelToolFailed(message),
         PanelException(:final message) when message.isNotEmpty => message,
         PanelException(:final status) => appLocalizations.panelRequestFailed(
           status,
         ),
+        PanelLocalFileException(issue: PanelLocalFileIssue.read) =>
+          appLocalizations.panelLocalFileUnreadable,
+        PanelLocalFileException(issue: PanelLocalFileIssue.write) =>
+          appLocalizations.panelLocalFileUnwritable,
+        PanelLocalFileException(issue: PanelLocalFileIssue.full) =>
+          appLocalizations.panelLocalDiskFull,
         PanelLineException(issue: PanelLineIssue.outdated) =>
           appLocalizations.panelOutdated,
         PanelLineException(issue: PanelLineIssue.missing) =>

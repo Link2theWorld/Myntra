@@ -108,7 +108,15 @@ class _DesktopIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final label = app.label(context.appLocalizations);
+    final l = context.appLocalizations;
+    final label = app.label(l);
+    final (:title, :detail) = app.heading(l);
+    final style = AppTextStyle.caption1
+        .of(context)
+        .copyWith(
+          color: selected ? colorScheme.onPrimary : Colors.white,
+          shadows: selected ? null : _labelShadows,
+        );
     return Semantics(
       button: true,
       selected: selected,
@@ -150,20 +158,29 @@ class _DesktopIcon extends StatelessWidget {
                     ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: AppTextStyle.caption1
-                            .of(context)
-                            .copyWith(
-                              color: selected
-                                  ? colorScheme.onPrimary
-                                  : Colors.white,
-                              shadows: selected ? null : _labelShadows,
+                      child: detail == null
+                          ? Text(
+                              title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: style,
+                            )
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (final (line, style) in [
+                                  (title, style),
+                                  (detail, style.toLight),
+                                ])
+                                  Text(
+                                    line,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: style,
+                                  ),
+                              ],
                             ),
-                      ),
                     ),
                   ),
                 ),

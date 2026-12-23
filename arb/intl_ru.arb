@@ -2012,21 +2012,20 @@
   "panelAttackLookupDisclosure": "Записи об атаках берутся из собственных журналов этого сервера и не требуют выхода в сеть. Если включить эту функцию, панель также выяснит, какой стране и сети принадлежит каждый источник и куда на него жаловаться. Для этого используется публичный сервис RDAP региональных интернет-регистраторов: панель подключается к IANA (data.iana.org) и к регистраторам вроде APNIC, ARIN, RIPE NCC, LACNIC и AFRINIC и передаёт им IP-адреса атакующих; они также видят адрес этого сервера. Никаких других третьих сторон, и ничего не проходит через серверы проекта Mintyx.",
   "panelAttackCopyIp": "Скопировать IP",
   "panelAttackReportNoMailApp": "Ни одно почтовое приложение не открыло жалобу. Нажмите «Скопировать всё» и вставьте текст в письмо.",
-  "panelAppCategoryWeb": "Веб-серверы",
-  "panelAppCategoryContainer": "Контейнеры",
+  "panelAppCategoryWeb": "Сайты",
+  "panelAppCategoryContainer": "Запуск приложений",
   "panelAppCategoryTools": "Инструменты",
-  "panelAppCategoryAi": "ИИ-агенты",
-  "panelAppDescNginx": "Веб-сервер, который также работает как обратный прокси. После установки занимает порт 80.",
-  "panelAppDescCaddy": "Простой в настройке веб-сервер, который сам получает HTTPS-сертификаты. После установки занимает порт 80.",
-  "panelAppDescDocker": "Запускает готовые сервисы в контейнерах.",
-  "panelAppDescVnstat": "Ведёт суточную и месячную статистику трафика всего сервера.",
-  "panelAppDescIperf3": "Измеряет пропускную способность между этим сервером и другой машиной.",
-  "panelAppDescHtop": "Показывает загрузку процессора, памяти и процессы в терминале.",
-  "panelAppDescFail2ban": "Не пускает адреса, которые подбирают пароль к SSH: по умолчанию после 5 неудачных входов за 10 минут адрес не может подключиться к SSH 10 минут. Следит только за SSH, не за линиями. Если вы сами слишком часто ошибётесь с паролем, вас тоже не пустят — подождите 10 минут.",
-  "panelAppDescClaudeCode": "Агент для программирования от Anthropic, работает в терминале. После установки подключитесь к серверу по SSH и запустите claude, чтобы войти.",
-  "panelAppDescCodex": "Агент для программирования от OpenAI, работает в терминале; можно войти с аккаунтом ChatGPT. После установки подключитесь к серверу по SSH и запустите codex.",
-  "panelAppDescHermesAgent": "Агент с открытым исходным кодом от Nous Research, доступный и из мессенджеров вроде Telegram. После установки подключитесь к серверу по SSH и запустите hermes setup для настройки, а чтобы он всегда был доступен в мессенджерах, ещё и hermes gateway install.",
-  "panelAppDescOpenclaw": "Личный ИИ-ассистент с открытым исходным кодом, с которым общаются в мессенджерах вроде WhatsApp и Telegram. После установки подключитесь к серверу по SSH и запустите openclaw onboard --install-daemon, чтобы настроить его и оставить работать постоянно.",
+  "panelAppCategoryAi": "ИИ-помощники",
+  "panelAppDescNginx": "Публикует ваш сайт и может направить домен на другой сервис этого сервера.",
+  "panelAppDescCaddy": "Публикует ваш сайт. Сертификат HTTPS получает и продлевает сам.",
+  "panelAppDescDocker": "Запускает каждое приложение в отдельной коробке: они не мешают друг другу и легко удаляются.",
+  "panelAppDescVnstat": "Считает, сколько трафика сервер расходует за час, день и месяц.",
+  "panelAppDescIperf3": "Измеряет скорость соединения между этим сервером и другой машиной.",
+  "panelAppDescHtop": "Показывает, какие программы занимают процессор и память, и завершает зависшие.",
+  "panelAppDescFail2ban": "На время блокирует тех, кто подбирает пароль для входа на сервер. Если сами ошибётесь слишком много раз, вас тоже заблокирует — просто подождите.",
+  "panelAppDescClaudeCode": "ИИ-помощник для кода от Anthropic: скажите, что нужно, и он напишет код, исправит файлы и выполнит команды.",
+  "panelAppDescCodex": "ИИ-помощник для кода от OpenAI: войдите через аккаунт ChatGPT, и он будет писать код и править файлы.",
+  "panelAppDescHermesAgent": "ИИ-помощник с открытым кодом: общайтесь с ним в Telegram и других чатах и поручайте дела на этом сервере.",
   "panelAppStatusNotInstalled": "Не установлено",
   "panelAppStatusInstalled": "Установлено",
   "panelAppStatusStopped": "Остановлено",
@@ -2084,9 +2083,9 @@
   "panelAuditActionTokenRevoke": "Отозван API-токен",
   "panelAuditActionTokenRefused": "Отклонён вызов по токену",
   "panelAuditActionApiCall": "Вызов API по токену",
-  "panelAuditActionFirewallOpen": "Порт линии открыт в брандмауэре",
+  "panelAuditActionFirewallOpen": "Порт открыт в брандмауэре",
   "panelAuditActionFirewallOpenFail": "Не удалось открыть порт в брандмауэре",
-  "panelAuditActionFirewallClose": "Порт линии закрыт в брандмауэре",
+  "panelAuditActionFirewallClose": "Порт закрыт в брандмауэре",
   "panelAuditActionFirewallCloseFail": "Не удалось закрыть порт в брандмауэре",
   "panelAuditActionLineCreate": "Линия создана",
   "panelAuditActionLineUpdate": "Линия изменена",
@@ -2305,21 +2304,9 @@
   "panelTerminalClosed": "Терминал отключился",
   "panelTerminalExited": "Процесс завершился с кодом {code}",
   "panelAppOpen": "Открыть",
-  "panelAppOpenStartConfirm": "{name} не запущено. Сначала запустить?",
-  "@panelAppOpenStartConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "panelAppStatusOthers": "Установлено другими учётными записями",
   "panelAppOthers": "Копии других учётных записей",
   "panelAppOthersTip": "Эти учётные записи установили его в свои домашние папки. Панель показывает эти копии, но никогда их не удаляет; для root можно установить отдельную копию.",
-  "panelHermesAgents": "Hermes на этом сервере",
-  "panelHermesAgentsTip": "Каждый работает под своей учётной записью; панель выполняет команды Hermes от её имени, а не от root.",
-  "panelHermesOutdated": "Mintyx на этом сервере устарел; обновите его, чтобы управлять Hermes Agent здесь.",
-  "panelHermesTitle": "Hermes ({account})",
   "panelHermesModel": "Модель по умолчанию",
   "panelHermesProvider": "Провайдер",
   "panelHermesModelTip": "Меняется только модель, провайдер остаётся прежним. Чтобы сменить провайдера, сначала войдите в новый: подключитесь по SSH и выполните hermes model.",
@@ -2340,7 +2327,6 @@
   "panelHermesGateways": "Шлюз",
   "panelHermesGatewayMissing": "Нет службы шлюза",
   "panelHermesGatewayNone": "Шлюз позволяет Hermes постоянно отвечать в мессенджерах. Установите его по SSH командой hermes gateway install, и он появится здесь.",
-  "panelHermesGatewaysUp": "Шлюзы работают {running}/{total}",
   "panelHermesGatewayLog": "Журнал",
   "panelHermesGatewayStopConfirm": "Остановить {unit}? Hermes перестанет отвечать в мессенджерах, а шлюз не будет запускаться при загрузке, пока вы снова его не запустите.",
   "panelHermesGatewayTip": "Запуск шлюза также включает автозапуск, остановка его отключает. В журнале есть то, что люди писали Hermes, поэтому вход только для чтения его не откроет.",
@@ -2559,5 +2545,107 @@
   "fingerprintAdTrackingTip": "Система подбирает рекламу по данным о вас. Если выключить, рекламы не станет меньше, но она не будет подобрана под вас.",
   "fingerprintInterfaceLanguage": "Язык интерфейса",
   "fingerprintInterfaceLanguageTip": "Сайты узнают язык меню браузера по записи дат. Смените его в настройках браузера.",
-  "youAreHere": "Вы здесь"
+  "youAreHere": "Вы здесь",
+  "panelAppLabel": "{name} – {purpose}",
+  "@panelAppLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "purpose": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppPurposeWebsite": "Сайты",
+  "panelAppPurposeDocker": "Приложения",
+  "panelAppPurposeVnstat": "Учёт трафика",
+  "panelAppPurposeIperf3": "Тест скорости",
+  "panelAppPurposeHtop": "Процессы",
+  "panelAppPurposeFail2ban": "Антивзлом",
+  "panelAppPurposeCoding": "ИИ для кода",
+  "panelAppPurposeChat": "ИИ-чат",
+  "panelRouteGraph": "Схема маршрутов",
+  "panelFiles": "Файлы",
+  "panelOpenInTerminal": "Открыть в терминале",
+  "panelAppNotRunning": "{name} не запущен",
+  "@panelAppNotRunning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppNotRunningTip": "Запустите его, чтобы смотреть и настраивать здесь.",
+  "panelAppUsesPorts": "После установки занимает порт {ports}",
+  "@panelAppUsesPorts": {
+    "placeholders": {
+      "ports": {
+        "type": "String"
+      }
+    }
+  },
+  "panelInstallPrepare": "Подготовка",
+  "panelInstallFetch": "Загрузка и установка",
+  "panelInstallFinish": "Завершение",
+  "panelInstallBackground": "Сервер делает это сам. Окно можно закрыть, установка продолжится.",
+  "panelLogRecent": "Последних строк: {count}, новые внизу",
+  "@panelLogRecent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelHermesSetup": "Ещё не настроен",
+  "panelHermesSetupTip": "Следуйте шагам в терминале: выберите провайдера и войдите.",
+  "panelHermesSetupStart": "Настроить",
+  "panelToolFailed": "Программа на сервере не смогла это сделать. Её сообщение: {message}",
+  "panelToolFailedSilently": "Программа на сервере не смогла это сделать и не назвала причину. Повторите попытку чуть позже.",
+  "panelStateRefused": "Сейчас это сделать нельзя. Обновите, посмотрите текущее состояние и повторите.",
+  "panelFileChangedElsewhere": "После открытия этот файл изменили в другом месте. Откройте его заново, посмотрите новое содержимое и внесите правку ещё раз.",
+  "panelFileExists": "Файл или папка с таким именем уже есть",
+  "panelFolderNotEmpty": "В этой папке ещё что-то есть",
+  "panelServerDiskFull": "Диск сервера заполнен. Освободите место и повторите попытку.",
+  "panelProtectedPath": "Это нужно системе или панели, поэтому изменить или удалить это здесь нельзя",
+  "panelProtectedProcess": "Эта программа нужна системе или панели, поэтому завершить её здесь нельзя",
+  "panelPortLocked": "Этот порт ещё нужен: для SSH, панели, линии или сертификата. Закрыть его здесь нельзя",
+  "panelSiteConfigRejected": "Настройки сайта не прошли проверку, всё осталось как было. Сообщение: {message}",
+  "panelDomainInvalid": "Это не похоже на домен. Введите, например, blog.example.com.",
+  "panelLocalFileUnreadable": "Не удалось прочитать файл на этом устройстве",
+  "panelLocalFileUnwritable": "Не удалось сохранить файл в этом месте. Выберите другую папку.",
+  "panelLocalDiskFull": "На этом устройстве закончилось место, файл не сохранён",
+  "panelAuditActionDockerStart": "Приложение в Docker запущено",
+  "panelAuditActionDockerStop": "Приложение в Docker остановлено",
+  "panelAuditActionDockerRestart": "Приложение в Docker перезапущено",
+  "panelAuditActionDockerRemove": "Приложение в Docker удалено",
+  "panelAuditActionDockerImageRemove": "Образ Docker удалён",
+  "panelAuditActionDockerPrune": "Освобождено место, занятое Docker",
+  "panelAuditActionSiteCreate": "Сайт добавлен",
+  "panelAuditActionSiteUpdate": "Сайт изменён",
+  "panelAuditActionSiteDelete": "Сайт удалён",
+  "panelAuditActionSiteReload": "Настройки сайтов перечитаны",
+  "panelAuditActionFileSave": "Файл сохранён",
+  "panelAuditActionFileUpload": "Файл загружен на сервер",
+  "panelAuditActionFileDownload": "Файл скачан",
+  "panelAuditActionFileFolder": "Папка создана",
+  "panelAuditActionFileMove": "Файл перемещён или переименован",
+  "panelAuditActionFileDelete": "Файл удалён",
+  "panelAuditActionFail2banUnban": "Адрес разблокирован",
+  "panelAuditActionFail2banSettings": "Изменена защита от подбора пароля",
+  "panelAuditActionIperf3Listen": "Ожидание теста скорости",
+  "panelAuditActionIperf3Run": "Выполнен тест скорости",
+  "panelAuditActionProcessEnd": "Программа завершена",
+  "panelAuditActionBoostOn": "Ускорение сети включено",
+  "panelAuditActionBoostOff": "Ускорение сети выключено",
+  "panelAuditActionAgentModel": "Модель ИИ-помощника изменена",
+  "panelFileDenied": "Система сервера не позволяет: диск доступен только для чтения или файл заблокирован",
+  "panelFileTooLarge": "Размер одного файла — не больше 2 ГБ",
+  "panelAuditActionFileMoveFail": "Перемещение файла прервалось",
+  "panelAuditActionFileDeleteFail": "Удаление файла прервалось",
+  "panelNeedsUpdate": "Нужно обновить Mintyx",
+  "panelBoostElsewhere": "Это ускорение настроено ещё и вне панели. Измените его там.",
+  "panelSiteExists": "Сайт с таким доменом и портом уже есть",
+  "panelSiteHttpsNeedsDomain": "Для HTTPS нужны Caddy и публичный домен, который ведёт на этот сервер",
+  "panelSiteTargetInvalid": "Этот адрес или папку использовать нельзя. Укажите адрес вида http://127.0.0.1:3000 или полный путь к существующей папке, где лежат только файлы сайта."
 }

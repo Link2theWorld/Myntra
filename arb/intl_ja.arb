@@ -2012,21 +2012,20 @@
   "panelAttackLookupDisclosure": "攻撃記録はこのサーバー自身のログから読み取るもので、ネットワークには接続しません。これをオンにすると、各送信元がどの国・ネットワークに属し、どこに通報すればよいかも調べます。照会には各地域インターネットレジストリの公開サービス（RDAP）を使います。パネルは IANA（data.iana.org）と APNIC、ARIN、RIPE NCC、LACNIC、AFRINIC などのレジストリに接続して攻撃者の IP アドレスを送り、相手にはこのサーバーのアドレスも見えます。ほかの第三者も、Mintyx プロジェクトのサーバーも経由しません。",
   "panelAttackCopyIp": "IP をコピー",
   "panelAttackReportNoMailApp": "報告を開けるメールアプリがありません。「すべてコピー」してメールに貼り付けてください。",
-  "panelAppCategoryWeb": "Web サーバー",
-  "panelAppCategoryContainer": "コンテナ",
+  "panelAppCategoryWeb": "ウェブサイト",
+  "panelAppCategoryContainer": "アプリの実行",
   "panelAppCategoryTools": "ツール",
-  "panelAppCategoryAi": "AI エージェント",
-  "panelAppDescNginx": "リバースプロキシとしても使える Web サーバーです。インストール後はポート 80 を使います。",
-  "panelAppDescCaddy": "設定が簡単で、HTTPS 証明書を自動で取得する Web サーバーです。インストール後はポート 80 を使います。",
-  "panelAppDescDocker": "既製のサービスをコンテナで動かします。",
-  "panelAppDescVnstat": "サーバー全体の通信量を日ごと・月ごとに集計します。",
-  "panelAppDescIperf3": "このサーバーと別のマシンの間の帯域幅を測定します。",
-  "panelAppDescHtop": "CPU・メモリ・プロセスの使用状況をターミナルで表示します。",
-  "panelAppDescFail2ban": "SSH のパスワードを何度も試す IP を締め出します。初期設定では、10 分以内にログインに 5 回失敗した IP は 10 分間 SSH に接続できません。見張るのは SSH だけで、ラインは対象外です。自分で何度も入力を間違えた場合も締め出されるので、10 分待ってください。",
-  "panelAppDescClaudeCode": "ターミナルで使う Anthropic のコーディングエージェントです。インストール後は SSH でサーバーに接続し、claude を実行してサインインします。",
-  "panelAppDescCodex": "ターミナルで使う OpenAI のコーディングエージェントです。ChatGPT アカウントでサインインできます。インストール後は SSH でサーバーに接続し、codex を実行します。",
-  "panelAppDescHermesAgent": "Nous Research のオープンソースのエージェントです。Telegram などのチャットアプリからも使えます。インストール後は SSH でサーバーに接続し、hermes setup を実行して設定します。チャットアプリからいつでも使えるようにするには、続けて hermes gateway install を実行します。",
-  "panelAppDescOpenclaw": "WhatsApp や Telegram などのチャットアプリで話しかける、オープンソースの個人向け AI アシスタントです。インストール後は SSH でサーバーに接続し、openclaw onboard --install-daemon を実行して設定と常駐を済ませます。",
+  "panelAppCategoryAi": "AI アシスタント",
+  "panelAppDescNginx": "ウェブサイトを公開します。ドメインをこのサーバーの別のサービスへつなぐこともできます。",
+  "panelAppDescCaddy": "ウェブサイトを公開します。HTTPS 証明書の取得と更新は自動です。",
+  "panelAppDescDocker": "アプリを一つずつ専用の箱で動かします。互いに影響せず、不要になれば箱ごと消せます。",
+  "panelAppDescVnstat": "このサーバーの通信量を時間ごと、日ごと、月ごとに記録します。",
+  "panelAppDescIperf3": "このサーバーと別のマシンの間の通信速度を測ります。",
+  "panelAppDescHtop": "どのプログラムが CPU とメモリを使っているかを表示し、固まったものを終了できます。",
+  "panelAppDescFail2ban": "サーバーのログインパスワードを何度も試す相手を、しばらく締め出します。自分が何度も間違えたときも締め出されますが、少し待てば戻ります。",
+  "panelAppDescClaudeCode": "Anthropic の AI コーディング助手です。やりたいことを伝えると、コードを書き、ファイルを直し、コマンドを実行します。",
+  "panelAppDescCodex": "OpenAI の AI コーディング助手です。ChatGPT のアカウントでログインすると、コードを書き、ファイルを直してくれます。",
+  "panelAppDescHermesAgent": "オープンソースの AI アシスタントです。Telegram などのチャットアプリで話しかけ、このサーバーで作業を頼めます。",
   "panelAppStatusNotInstalled": "未インストール",
   "panelAppStatusInstalled": "インストール済み",
   "panelAppStatusStopped": "停止中",
@@ -2084,9 +2083,9 @@
   "panelAuditActionTokenRevoke": "API トークンを取り消し",
   "panelAuditActionTokenRefused": "トークンの呼び出しを拒否",
   "panelAuditActionApiCall": "トークンによる API 呼び出し",
-  "panelAuditActionFirewallOpen": "ファイアウォールでラインのポートを開放",
+  "panelAuditActionFirewallOpen": "ファイアウォールでポートを開放",
   "panelAuditActionFirewallOpenFail": "ファイアウォールでポートを開放できず",
-  "panelAuditActionFirewallClose": "ファイアウォールでラインのポートを閉鎖",
+  "panelAuditActionFirewallClose": "ファイアウォールでポートを閉鎖",
   "panelAuditActionFirewallCloseFail": "ファイアウォールでポートを閉鎖できず",
   "panelAuditActionLineCreate": "ラインを作成",
   "panelAuditActionLineUpdate": "ラインを変更",
@@ -2305,21 +2304,9 @@
   "panelTerminalClosed": "ターミナル接続が閉じられました",
   "panelTerminalExited": "プロセスはコード {code} で終了しました",
   "panelAppOpen": "開く",
-  "panelAppOpenStartConfirm": "{name} は実行されていません。先に起動しますか？",
-  "@panelAppOpenStartConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "panelAppStatusOthers": "他のアカウントがインストール済み",
   "panelAppOthers": "他のアカウントのコピー",
   "panelAppOthersTip": "これらのアカウントが自分のホームフォルダーにインストールしたものです。パネルは一覧に表示するだけで、アンインストールはしません。必要なら root 用に別途インストールできます。",
-  "panelHermesAgents": "このサーバーの Hermes",
-  "panelHermesAgentsTip": "それぞれ自分のアカウントで動いています。パネルも Hermes のコマンドをそのアカウントとして実行し、root では実行しません。",
-  "panelHermesOutdated": "このサーバーの Mintyx は古いバージョンです。更新すると、ここで Hermes Agent を管理できます。",
-  "panelHermesTitle": "Hermes（{account}）",
   "panelHermesModel": "既定のモデル",
   "panelHermesProvider": "プロバイダー",
   "panelHermesModelTip": "モデルだけを変更し、プロバイダーはそのままです。プロバイダーを変えるには、先に新しいプロバイダーにログインする必要があります。SSH でサーバーに接続し、hermes model を実行してください。",
@@ -2340,7 +2327,6 @@
   "panelHermesGateways": "ゲートウェイ",
   "panelHermesGatewayMissing": "ゲートウェイサービスなし",
   "panelHermesGatewayNone": "ゲートウェイがあると、Hermes はチャットアプリでいつでも返信できます。SSH でサーバーに接続して hermes gateway install でインストールすると、ここに表示されます。",
-  "panelHermesGatewaysUp": "ゲートウェイ {running}/{total} 稼働中",
   "panelHermesGatewayLog": "ログ",
   "panelHermesGatewayStopConfirm": "{unit} を停止しますか？停止すると Hermes はチャットアプリで返信しなくなり、再び起動するまでサーバー起動時にも自動では起動しません。",
   "panelHermesGatewayTip": "ゲートウェイを起動すると自動起動も有効になり、停止すると自動起動も解除されます。ログには Hermes に送られたメッセージが含まれるため、読み取り専用のサインインでは開けません。",
@@ -2559,5 +2545,107 @@
   "fingerprintAdTrackingTip": "システムがあなたの情報をもとに広告を選びます。オフにしても広告の数は変わりませんが、あなたに合わせて選ばれなくなります。",
   "fingerprintInterfaceLanguage": "表示言語",
   "fingerprintInterfaceLanguageTip": "サイトは日付の書き方からブラウザの表示言語を読み取れます。ブラウザの設定で変えてください。",
-  "youAreHere": "現在地"
+  "youAreHere": "現在地",
+  "panelAppLabel": "{purpose}（{name}）",
+  "@panelAppLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "purpose": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppPurposeWebsite": "ウェブサイト",
+  "panelAppPurposeDocker": "アプリの箱",
+  "panelAppPurposeVnstat": "通信量の記録",
+  "panelAppPurposeIperf3": "速度測定",
+  "panelAppPurposeHtop": "タスク管理",
+  "panelAppPurposeFail2ban": "侵入対策",
+  "panelAppPurposeCoding": "AI コーディング",
+  "panelAppPurposeChat": "AI チャット",
+  "panelRouteGraph": "ルートマップ",
+  "panelFiles": "ファイル",
+  "panelOpenInTerminal": "ターミナルで開く",
+  "panelAppNotRunning": "{name} は動いていません",
+  "@panelAppNotRunning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppNotRunningTip": "起動すると、ここで確認や設定ができます。",
+  "panelAppUsesPorts": "インストール後はポート {ports} を使います",
+  "@panelAppUsesPorts": {
+    "placeholders": {
+      "ports": {
+        "type": "String"
+      }
+    }
+  },
+  "panelInstallPrepare": "準備",
+  "panelInstallFetch": "ダウンロードとインストール",
+  "panelInstallFinish": "仕上げ",
+  "panelInstallBackground": "サーバーが自動で進めます。このウィンドウを閉じても続きます。",
+  "panelLogRecent": "最新の {count} 行（下ほど新しい）",
+  "@panelLogRecent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelHermesSetup": "まだ設定されていません",
+  "panelHermesSetupTip": "ターミナルの案内に沿って、プロバイダーを選びログインします。",
+  "panelHermesSetupStart": "設定する",
+  "panelToolFailed": "サーバー上のソフトがこの操作を完了できませんでした。メッセージ：{message}",
+  "panelToolFailedSilently": "サーバー上のソフトがこの操作を完了できず、理由も示しませんでした。少し待ってからもう一度お試しください。",
+  "panelStateRefused": "今の状態ではこの操作はできません。更新して最新の状態を確認してからお試しください。",
+  "panelFileChangedElsewhere": "開いた後に、このファイルが別の場所で変更されました。開き直して最新の内容を確認してから、もう一度変更してください。",
+  "panelFileExists": "同じ名前のファイルかフォルダーがすでにあります",
+  "panelFolderNotEmpty": "このフォルダーにはまだ中身があります",
+  "panelServerDiskFull": "サーバーのディスクがいっぱいです。空き容量を増やしてからお試しください。",
+  "panelProtectedPath": "システムかパネルが使っているため、ここでは変更も削除もできません",
+  "panelProtectedProcess": "システムかパネルに必要なプログラムのため、ここでは終了できません",
+  "panelPortLocked": "このポートは SSH、パネル、ライン、証明書などで使われているため、ここでは閉じられません",
+  "panelSiteConfigRejected": "サイトの設定が検査を通らなかったため、元に戻しました。メッセージ：{message}",
+  "panelDomainInvalid": "ドメインの形になっていません。blog.example.com のように入力してください。",
+  "panelLocalFileUnreadable": "この端末にあるファイルを読み取れませんでした",
+  "panelLocalFileUnwritable": "その場所には保存できませんでした。別のフォルダーを選んでください。",
+  "panelLocalDiskFull": "この端末の空き容量が足りず、ファイルを保存できませんでした",
+  "panelAuditActionDockerStart": "Docker のアプリを起動",
+  "panelAuditActionDockerStop": "Docker のアプリを停止",
+  "panelAuditActionDockerRestart": "Docker のアプリを再起動",
+  "panelAuditActionDockerRemove": "Docker のアプリを削除",
+  "panelAuditActionDockerImageRemove": "Docker イメージを削除",
+  "panelAuditActionDockerPrune": "Docker の使用容量を整理",
+  "panelAuditActionSiteCreate": "サイトを追加",
+  "panelAuditActionSiteUpdate": "サイトを変更",
+  "panelAuditActionSiteDelete": "サイトを削除",
+  "panelAuditActionSiteReload": "サイト設定を再読み込み",
+  "panelAuditActionFileSave": "ファイルを保存",
+  "panelAuditActionFileUpload": "ファイルをアップロード",
+  "panelAuditActionFileDownload": "ファイルをダウンロード",
+  "panelAuditActionFileFolder": "フォルダーを作成",
+  "panelAuditActionFileMove": "ファイルを移動または名前変更",
+  "panelAuditActionFileDelete": "ファイルを削除",
+  "panelAuditActionFail2banUnban": "アドレスのブロックを解除",
+  "panelAuditActionFail2banSettings": "総当たり対策の設定を変更",
+  "panelAuditActionIperf3Listen": "速度測定を待機",
+  "panelAuditActionIperf3Run": "速度を測定",
+  "panelAuditActionProcessEnd": "プログラムを終了",
+  "panelAuditActionBoostOn": "ネットワーク高速化をオン",
+  "panelAuditActionBoostOff": "ネットワーク高速化をオフ",
+  "panelAuditActionAgentModel": "AI コーディングアシスタントのモデルを変更",
+  "panelFileDenied": "サーバーのシステムが拒否しました。ディスクが読み取り専用か、ファイルがロックされています",
+  "panelFileTooLarge": "ファイルは 1 つにつき最大 2 GB です",
+  "panelAuditActionFileMoveFail": "ファイルの移動が途中で失敗",
+  "panelAuditActionFileDeleteFail": "ファイルの削除が途中で失敗",
+  "panelNeedsUpdate": "Mintyx の更新が必要です",
+  "panelBoostElsewhere": "この高速化はパネル以外の場所でも設定されています。そちらで変更してください。",
+  "panelSiteExists": "このドメインとポートのサイトはすでにあります",
+  "panelSiteHttpsNeedsDomain": "HTTPS には Caddy と、このサーバーを指す公開ドメインが必要です",
+  "panelSiteTargetInvalid": "このアドレスまたはフォルダーは使えません。アドレスは http://127.0.0.1:3000 のように、フォルダーはサイトのファイルだけを入れた既存のフォルダーのフルパスで入力してください。"
 }

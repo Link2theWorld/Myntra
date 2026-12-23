@@ -2012,21 +2012,20 @@
   "panelAttackLookupDisclosure": "Les relevés d’attaques proviennent des propres journaux de ce serveur et ne nécessitent aucun accès réseau. Une fois cette option activée, le panneau découvre aussi à quel pays et à quel réseau appartient chaque source, et où la signaler. Les recherches utilisent le service public RDAP des registres Internet régionaux : le panneau se connecte à l’IANA (data.iana.org) et à des registres comme APNIC, ARIN, RIPE NCC, LACNIC et AFRINIC, et leur envoie les adresses IP des attaquants ; ils voient aussi l’adresse de ce serveur. Aucun autre tiers n’intervient, et rien ne passe par les serveurs du projet Mintyx.",
   "panelAttackCopyIp": "Copier l’IP",
   "panelAttackReportNoMailApp": "Aucune app de messagerie n’a ouvert le signalement. Utilisez « Tout copier » et collez-le dans votre e-mail.",
-  "panelAppCategoryWeb": "Serveurs web",
-  "panelAppCategoryContainer": "Conteneurs",
+  "panelAppCategoryWeb": "Sites web",
+  "panelAppCategoryContainer": "Exécution d'applis",
   "panelAppCategoryTools": "Outils",
-  "panelAppCategoryAi": "Agents IA",
-  "panelAppDescNginx": "Serveur web qui sert aussi de proxy inverse. Utilise le port 80 une fois installé.",
-  "panelAppDescCaddy": "Serveur web simple à configurer qui obtient seul ses certificats HTTPS. Utilise le port 80 une fois installé.",
-  "panelAppDescDocker": "Exécute des services prêts à l’emploi dans des conteneurs.",
-  "panelAppDescVnstat": "Comptabilise le trafic de tout le serveur par jour et par mois.",
-  "panelAppDescIperf3": "Mesure la bande passante entre ce serveur et une autre machine.",
-  "panelAppDescHtop": "Affiche l’utilisation du processeur, de la mémoire et des processus dans un terminal.",
-  "panelAppDescFail2ban": "Bloque les adresses qui essaient sans cesse de deviner le mot de passe SSH : par défaut, 5 échecs de connexion en 10 minutes empêchent une adresse d’accéder à SSH pendant 10 minutes. Ne surveille que SSH, pas les lignes. Si vous vous trompez vous-même trop souvent, vous êtes aussi bloqué ; attendez 10 minutes.",
-  "panelAppDescClaudeCode": "L’agent de programmation d’Anthropic, à utiliser dans un terminal. Une fois installé, connectez-vous au serveur en SSH et lancez claude pour vous identifier.",
-  "panelAppDescCodex": "L’agent de programmation d’OpenAI, à utiliser dans un terminal ; il accepte un compte ChatGPT. Une fois installé, connectez-vous au serveur en SSH et lancez codex.",
-  "panelAppDescHermesAgent": "Agent open source de Nous Research, joignable aussi depuis des messageries comme Telegram. Une fois installé, connectez-vous au serveur en SSH et lancez hermes setup pour le configurer, puis hermes gateway install pour qu'il reste joignable depuis les messageries.",
-  "panelAppDescOpenclaw": "Assistant IA personnel open source, avec lequel on discute dans des messageries comme WhatsApp et Telegram. Une fois installé, connectez-vous au serveur en SSH et lancez openclaw onboard --install-daemon pour le configurer et le garder en marche.",
+  "panelAppCategoryAi": "Assistants IA",
+  "panelAppDescNginx": "Met votre site en ligne et peut diriger un domaine vers un autre service de ce serveur.",
+  "panelAppDescCaddy": "Met votre site en ligne. Il obtient et renouvelle seul le certificat HTTPS.",
+  "panelAppDescDocker": "Exécute chaque appli dans sa propre boîte : elles ne se gênent pas et s'enlèvent facilement.",
+  "panelAppDescVnstat": "Compte le trafic utilisé par ce serveur chaque heure, chaque jour et chaque mois.",
+  "panelAppDescIperf3": "Mesure la vitesse de la connexion entre ce serveur et une autre machine.",
+  "panelAppDescHtop": "Montre quels programmes utilisent le processeur et la mémoire, et arrête ceux qui sont bloqués.",
+  "panelAppDescFail2ban": "Bloque un moment ceux qui cherchent à deviner le mot de passe du serveur. Trop d'erreurs de votre part vous bloquent aussi : attendez un peu.",
+  "panelAppDescClaudeCode": "L'assistant de code IA d'Anthropic. Dites ce que vous voulez : il écrit du code, modifie des fichiers et lance des commandes.",
+  "panelAppDescCodex": "L'assistant de code IA d'OpenAI. Connectez-vous avec un compte ChatGPT : il écrit du code et modifie des fichiers pour vous.",
+  "panelAppDescHermesAgent": "Un assistant IA open source à qui parler dans des applis comme Telegram pour le faire travailler sur ce serveur.",
   "panelAppStatusNotInstalled": "Non installé",
   "panelAppStatusInstalled": "Installé",
   "panelAppStatusStopped": "Arrêté",
@@ -2084,9 +2083,9 @@
   "panelAuditActionTokenRevoke": "Jeton d’API révoqué",
   "panelAuditActionTokenRefused": "Appel par jeton refusé",
   "panelAuditActionApiCall": "Appel d’API par jeton",
-  "panelAuditActionFirewallOpen": "Port d’une ligne ouvert dans le pare-feu",
+  "panelAuditActionFirewallOpen": "Port ouvert dans le pare-feu",
   "panelAuditActionFirewallOpenFail": "Échec de l’ouverture d’un port dans le pare-feu",
-  "panelAuditActionFirewallClose": "Port d’une ligne fermé dans le pare-feu",
+  "panelAuditActionFirewallClose": "Port fermé dans le pare-feu",
   "panelAuditActionFirewallCloseFail": "Échec de la fermeture d’un port dans le pare-feu",
   "panelAuditActionLineCreate": "Ligne créée",
   "panelAuditActionLineUpdate": "Ligne modifiée",
@@ -2305,21 +2304,9 @@
   "panelTerminalClosed": "La connexion du terminal est fermée",
   "panelTerminalExited": "Le processus s’est terminé avec le code {code}",
   "panelAppOpen": "Ouvrir",
-  "panelAppOpenStartConfirm": "{name} n’est pas en cours d’exécution. Le démarrer d’abord ?",
-  "@panelAppOpenStartConfirm": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "panelAppStatusOthers": "Installé par d'autres comptes",
   "panelAppOthers": "Copies d'autres comptes",
   "panelAppOthersTip": "Ces comptes l'ont installé dans leur propre dossier personnel. Le panneau affiche ces copies mais ne les désinstalle jamais ; vous pouvez toujours en installer une pour root.",
-  "panelHermesAgents": "Hermes sur ce serveur",
-  "panelHermesAgentsTip": "Chacun tourne sous son propre compte ; le panneau exécute les commandes de Hermes en tant que ce compte, jamais en root.",
-  "panelHermesOutdated": "Le Mintyx de ce serveur est trop ancien ; mettez-le à jour pour gérer Hermes Agent ici.",
-  "panelHermesTitle": "Hermes ({account})",
   "panelHermesModel": "Modèle par défaut",
   "panelHermesProvider": "Fournisseur",
   "panelHermesModelTip": "Seul le modèle change ; le fournisseur reste le même. Pour changer de fournisseur, connectez-vous d'abord au nouveau : ouvrez une session SSH et lancez hermes model.",
@@ -2340,7 +2327,6 @@
   "panelHermesGateways": "Passerelle",
   "panelHermesGatewayMissing": "Aucun service de passerelle",
   "panelHermesGatewayNone": "La passerelle permet à Hermes de répondre en continu dans les applications de discussion. Installez-la via SSH avec hermes gateway install et elle apparaîtra ici.",
-  "panelHermesGatewaysUp": "Passerelles actives {running}/{total}",
   "panelHermesGatewayLog": "Journal",
   "panelHermesGatewayStopConfirm": "Arrêter {unit} ? Hermes ne répond plus dans les applications de discussion et la passerelle ne démarre plus au démarrage du serveur, jusqu'à ce que vous la relanciez.",
   "panelHermesGatewayTip": "Démarrer une passerelle l'active aussi au démarrage, l'arrêter le désactive. Son journal contient ce que l'on a envoyé à Hermes : une connexion en lecture seule ne peut pas l'ouvrir.",
@@ -2559,5 +2545,107 @@
   "fingerprintAdTrackingTip": "Le système laisse choisir les publicités selon ce qu’il sait de vous. Désactivée, il y en a autant, mais elles ne vous ciblent plus.",
   "fingerprintInterfaceLanguage": "Langue des menus",
   "fingerprintInterfaceLanguageTip": "Les sites devinent la langue des menus du navigateur à sa façon d’écrire les dates. Changez-la dans ses propres réglages.",
-  "youAreHere": "Vous êtes ici"
+  "youAreHere": "Vous êtes ici",
+  "panelAppLabel": "{name} – {purpose}",
+  "@panelAppLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "purpose": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppPurposeWebsite": "Sites web",
+  "panelAppPurposeDocker": "Applis en boîtes",
+  "panelAppPurposeVnstat": "Suivi du trafic",
+  "panelAppPurposeIperf3": "Test de débit",
+  "panelAppPurposeHtop": "Tâches",
+  "panelAppPurposeFail2ban": "Anti-intrusion",
+  "panelAppPurposeCoding": "IA pour coder",
+  "panelAppPurposeChat": "Chat IA",
+  "panelRouteGraph": "Carte des routes",
+  "panelFiles": "Fichiers",
+  "panelOpenInTerminal": "Ouvrir dans le terminal",
+  "panelAppNotRunning": "{name} n'est pas en marche",
+  "@panelAppNotRunning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "panelAppNotRunningTip": "Démarrez-le pour voir et régler les choses ici.",
+  "panelAppUsesPorts": "Une fois installé, utilise le port {ports}",
+  "@panelAppUsesPorts": {
+    "placeholders": {
+      "ports": {
+        "type": "String"
+      }
+    }
+  },
+  "panelInstallPrepare": "Préparation",
+  "panelInstallFetch": "Téléchargement et installation",
+  "panelInstallFinish": "Finalisation",
+  "panelInstallBackground": "Le serveur s'en charge. Vous pouvez fermer cette fenêtre, cela continue.",
+  "panelLogRecent": "Lignes affichées : {count}, les plus récentes en bas",
+  "@panelLogRecent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "panelHermesSetup": "Pas encore configuré",
+  "panelHermesSetupTip": "Suivez les étapes dans le terminal pour choisir un fournisseur et vous connecter.",
+  "panelHermesSetupStart": "Configurer",
+  "panelToolFailed": "Le logiciel du serveur n’a pas pu le faire. Son message : {message}",
+  "panelToolFailedSilently": "Le logiciel du serveur n’a pas pu le faire et n’a donné aucune raison. Réessayez dans un instant.",
+  "panelStateRefused": "Ce n’est pas possible pour le moment. Actualisez pour voir l’état actuel, puis réessayez.",
+  "panelFileChangedElsewhere": "Ce fichier a été modifié ailleurs après son ouverture. Rouvrez-le pour voir la dernière version, puis refaites votre modification.",
+  "panelFileExists": "Un fichier ou un dossier porte déjà ce nom",
+  "panelFolderNotEmpty": "Ce dossier contient encore des éléments",
+  "panelServerDiskFull": "Le disque du serveur est plein. Libérez de l’espace, puis réessayez.",
+  "panelProtectedPath": "Le système ou le panneau en a besoin : impossible de le modifier ou de le supprimer ici",
+  "panelProtectedProcess": "Le système ou le panneau a besoin de ce programme : impossible de l’arrêter ici",
+  "panelPortLocked": "Ce port sert encore à SSH, au panneau, à une ligne ou à un certificat : impossible de le fermer ici",
+  "panelSiteConfigRejected": "La configuration du site n’a pas passé la vérification ; rien n’a été modifié. Message : {message}",
+  "panelDomainInvalid": "Ce n’est pas un nom de domaine. Saisissez par exemple blog.example.com.",
+  "panelLocalFileUnreadable": "Impossible de lire ce fichier sur votre appareil",
+  "panelLocalFileUnwritable": "Impossible d’enregistrer le fichier à cet endroit. Choisissez un autre dossier.",
+  "panelLocalDiskFull": "Cet appareil n’a plus d’espace : le fichier n’a pas été enregistré",
+  "panelAuditActionDockerStart": "Application Docker démarrée",
+  "panelAuditActionDockerStop": "Application Docker arrêtée",
+  "panelAuditActionDockerRestart": "Application Docker redémarrée",
+  "panelAuditActionDockerRemove": "Application Docker supprimée",
+  "panelAuditActionDockerImageRemove": "Image Docker supprimée",
+  "panelAuditActionDockerPrune": "Espace occupé par Docker libéré",
+  "panelAuditActionSiteCreate": "Site web ajouté",
+  "panelAuditActionSiteUpdate": "Site web modifié",
+  "panelAuditActionSiteDelete": "Site web supprimé",
+  "panelAuditActionSiteReload": "Configuration des sites rechargée",
+  "panelAuditActionFileSave": "Fichier enregistré",
+  "panelAuditActionFileUpload": "Fichier envoyé",
+  "panelAuditActionFileDownload": "Fichier téléchargé",
+  "panelAuditActionFileFolder": "Dossier créé",
+  "panelAuditActionFileMove": "Fichier déplacé ou renommé",
+  "panelAuditActionFileDelete": "Fichier supprimé",
+  "panelAuditActionFail2banUnban": "Adresse débloquée",
+  "panelAuditActionFail2banSettings": "Protection contre les essais de mot de passe modifiée",
+  "panelAuditActionIperf3Listen": "En attente d’un test de débit",
+  "panelAuditActionIperf3Run": "Test de débit effectué",
+  "panelAuditActionProcessEnd": "Programme arrêté",
+  "panelAuditActionBoostOn": "Accélération réseau activée",
+  "panelAuditActionBoostOff": "Accélération réseau désactivée",
+  "panelAuditActionAgentModel": "Modèle de l’assistant IA modifié",
+  "panelFileDenied": "Le système du serveur le refuse : le disque est en lecture seule ou le fichier est verrouillé",
+  "panelFileTooLarge": "Un fichier peut faire au maximum 2 Go",
+  "panelAuditActionFileMoveFail": "Déplacement du fichier interrompu",
+  "panelAuditActionFileDeleteFail": "Suppression du fichier interrompue",
+  "panelNeedsUpdate": "Mintyx doit être mis à jour",
+  "panelBoostElsewhere": "Cette accélération est aussi réglée en dehors du panneau. Modifiez-la là-bas.",
+  "panelSiteExists": "Il existe déjà un site web avec ce domaine et ce port",
+  "panelSiteHttpsNeedsDomain": "HTTPS nécessite Caddy et un domaine public qui pointe vers ce serveur",
+  "panelSiteTargetInvalid": "Cette adresse ou ce dossier ne convient pas. Saisissez une adresse comme http://127.0.0.1:3000 ou le chemin complet d’un dossier existant qui ne contient que le site."
 }

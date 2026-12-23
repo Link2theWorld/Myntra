@@ -8,21 +8,22 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/profiles/panel/apps.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
 import 'package:fl_clash/views/profiles/panel/logs.dart';
+import 'package:fl_clash/views/profiles/panel/software/catalog.dart';
+import 'package:fl_clash/views/profiles/panel/software/widgets.dart';
+import 'package:fl_clash/views/profiles/panel/software/window.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const _jobPollInterval = Duration(seconds: 2);
 const _idlePollInterval = Duration(seconds: 30);
+const _setupCommand = 'hermes setup';
 const _maxModel = 128;
 const _maxPauseReason = 200;
 const panelHermesMaxSoulBytes = 48 << 10;
 final _modelName = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._:/@+-]*$');
-
-bool _outdated(Object? error) => error is PanelException && error.isOutdated;
 
 ({String text, Color? color}) _gatewayStatus(
   BuildContext context,
@@ -37,74 +38,78 @@ bool _outdated(Object? error) => error is PanelException && error.isOutdated;
   };
 }
 
-String _agentSummary(BuildContext context, PanelHermesAgent agent) {
-  final l = context.appLocalizations;
-  final running = agent.gateways.where((g) => g.status == 'running').length;
-  return [
-    if (agent.paused) l.panelHermesPaused,
-    if (agent.model.isNotEmpty) agent.model,
-    if (agent.gateways.isEmpty)
-      l.panelHermesGatewayMissing
-    else
-      l.panelHermesGatewaysUp(running, agent.gateways.length),
-  ].join(' · ');
-}
-
-/// The Hermes Agents the panel found, each opening its own page; shown on the
-/// Hermes Agent app's page.
-class PanelHermesSection extends ConsumerWidget {
-  const PanelHermesSection({super.key, required this.serverId});
+/// Hermes Agent's window: a tab for every account that runs one.
+class PanelHermesWindow extends ConsumerWidget {
+  const PanelHermesWindow({
+    super.key,
+    required this.serverId,
+    this.onOpenTerminal,
+  });
 
   final String serverId;
+  final ValueChanged<String>? onOpenTerminal;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.appLocalizations;
     final hermes = ref.watch(panelHermesProvider(serverId));
+    void refresh() => ref.invalidate(panelHermesProvider(serverId));
     final agents = hermes.value?.agents ?? const <PanelHermesAgent>[];
-    final error = hermes.hasValue ? null : hermes.error;
-    if (error == null && agents.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    return generateSection(
-      title: l.panelHermesAgents,
-      items: [
-        if (error != null)
-          DecorationListItem(
-            leading: GlyphIcon(
-              AppGlyphs.warning,
-              color: context.colorScheme.warning,
-            ),
-            title: Text(
-              _outdated(error)
-                  ? l.panelHermesOutdated
-                  : panelErrorMessage(error),
-            ),
-          ),
-        for (final agent in agents)
-          DecorationListItem(
-            title: Text(agent.account),
-            subtitle: Text(
-              _agentSummary(context, agent),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: const DisclosureIndicator(),
-            onPressed: () => unawaited(
-              BaseNavigator.push(
-                context,
-                PanelHermesView(serverId: serverId, account: agent.account),
+    return PanelSoftwareWindow(
+      serverId: serverId,
+      appId: panelHermesId,
+      onOpenTerminal: onOpenTerminal,
+      servesCopies: true,
+      onRefresh: refresh,
+      tabs: agents.isEmpty
+          ? [
+              (
+                label: '',
+                builder: (context) => PanelSoftwareContent(
+                  serverId: serverId,
+                  value: hermes,
+                  onRetry: refresh,
+                  builder: (_) => PanelSoftwarePage(
+                    children: [
+                      PanelEmptyState(
+                        glyph: AppGlyphs.sparkle,
+                        title: l.panelHermesSetup,
+                        message: l.panelHermesSetupTip,
+                        action: FilledButton.icon(
+                          onPressed: () => openPanelTerminal(
+                            context,
+                            serverId: serverId,
+                            title: panelAppName(panelHermesId),
+                            command: _setupCommand,
+                            onOpenTerminal: onOpenTerminal,
+                          ),
+                          icon: const GlyphIcon(AppGlyphs.terminal, fill: 1),
+                          label: Text(l.panelHermesSetupStart),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ),
-      ],
-      footer: error == null ? l.panelHermesAgentsTip : null,
+            ]
+          : [
+              for (final agent in agents)
+                (
+                  label: agent.account,
+                  builder: (_) => PanelHermesAgentPane(
+                    key: ValueKey(agent.account),
+                    serverId: serverId,
+                    account: agent.account,
+                  ),
+                ),
+            ],
     );
   }
 }
 
-class PanelHermesView extends ConsumerStatefulWidget {
-  const PanelHermesView({
+/// One account's agent: its model, its emergency stop and its gateways.
+class PanelHermesAgentPane extends ConsumerStatefulWidget {
+  const PanelHermesAgentPane({
     super.key,
     required this.serverId,
     required this.account,
@@ -114,11 +119,12 @@ class PanelHermesView extends ConsumerStatefulWidget {
   final String account;
 
   @override
-  ConsumerState<PanelHermesView> createState() => _PanelHermesViewState();
+  ConsumerState<PanelHermesAgentPane> createState() =>
+      _PanelHermesAgentPaneState();
 }
 
-class _PanelHermesViewState extends ConsumerState<PanelHermesView>
-    with WidgetsBindingObserver, ActivePollingMixin<PanelHermesView> {
+class _PanelHermesAgentPaneState extends ConsumerState<PanelHermesAgentPane>
+    with WidgetsBindingObserver, ActivePollingMixin<PanelHermesAgentPane> {
   /// The gateway or `pause` a request is out for.
   String? _sending;
   var _loadingSoul = false;
@@ -466,31 +472,11 @@ class _PanelHermesViewState extends ConsumerState<PanelHermesView>
 
   @override
   Widget build(BuildContext context) {
-    final l = context.appLocalizations;
-    final hermes = ref.watch(panelHermesProvider(_serverId));
-    return PanelBackdrop(
-      child: Scaffold(
-        backgroundColor: SkyColors.of(context).clear,
-        title: l.panelHermesTitle(widget.account),
-        iconActions: [
-          IconButtonData(
-            glyph: AppGlyphs.refresh,
-            tooltip: l.refresh,
-            onPressed: _refresh,
-          ),
-        ],
-        body: PanelAsyncBody(
-          value: hermes,
-          onRetry: _refresh,
-          builder: (hermes) => ListView(
-            padding: context.listInsets.page().copyWith(
-              top: context.contentTopPadding,
-              bottom: 16 + context.bottomInset,
-            ),
-            children: [_body(hermes)],
-          ),
-        ),
-      ),
+    return PanelSoftwareContent(
+      serverId: _serverId,
+      value: ref.watch(panelHermesProvider(_serverId)),
+      onRetry: _refresh,
+      builder: (hermes) => PanelSoftwarePage(children: [_body(hermes)]),
     );
   }
 }

@@ -5,6 +5,8 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/views/profiles/panel/apps.dart';
 import 'package:fl_clash/views/profiles/panel/hermes.dart';
 import 'package:fl_clash/views/profiles/panel/logs.dart';
+import 'package:fl_clash/views/profiles/panel/software/catalog.dart';
+import 'package:fl_clash/views/profiles/panel/software/software.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -65,12 +67,20 @@ void main() {
       ..hermes = const PanelHermes(supported: true, agents: [_bot, _ops]);
   });
 
-  Future<void> pumpAgent(WidgetTester tester, [String account = 'hermes']) =>
-      pumpOpsPage(
-        tester,
-        panels,
-        PanelHermesView(serverId: 'tokyo', account: account),
-      );
+  Future<void> pumpHermes(WidgetTester tester) => pumpOpsPage(
+    tester,
+    panels,
+    const PanelAppView(serverId: 'tokyo', appId: panelHermesId),
+  );
+
+  Future<void> pumpAgent(
+    WidgetTester tester, [
+    String account = 'hermes',
+  ]) async {
+    await pumpHermes(tester);
+    await tester.tap(find.text(account));
+    await tester.pumpAndSettle();
+  }
 
   Finder inForm(Finder finder) =>
       find.descendant(of: find.byType(FormPage), matching: finder);
@@ -109,7 +119,7 @@ void main() {
 
     expect(find.text(l.panelAppStatusOthers), findsNWidgets(2));
 
-    await tester.tap(find.text('Codex'));
+    await tester.tap(find.text(panelAppLabel(l, 'codex')));
     await tester.pumpAndSettle();
 
     expect(find.text(l.panelAppOthers), findsOneWidget);
@@ -120,39 +130,49 @@ void main() {
     expect(panels.calls, isNot(contains('hermes')));
   });
 
-  testWidgets('the Hermes Agent page lists each agent, opening its own page', (
-    tester,
-  ) async {
-    await pumpOpsPage(
-      tester,
-      panels,
-      const PanelAppView(serverId: 'tokyo', appId: panelHermesId),
-    );
+  testWidgets('the Hermes Agent window keeps a tab for each agent, though '
+      'root has none of its own', (tester) async {
+    await pumpHermes(tester);
     final l = currentAppLocalizations;
 
-    expect(find.text(l.panelHermesAgents), findsOneWidget);
-    expect(
-      find.text('grok-4.7 · ${l.panelHermesGatewaysUp(1, 1)}'),
-      findsOneWidget,
-    );
-    expect(
-      find.text(
-        '${l.panelHermesPaused} · claude-sonnet · '
-        '${l.panelHermesGatewayMissing}',
-      ),
-      findsOneWidget,
-    );
-    expect(find.text(l.panelAppOthers), findsNothing);
-
-    await tapRow(tester, 'hermes');
-
-    expect(find.byType(PanelHermesView), findsOneWidget);
-    expect(find.text(l.panelHermesTitle('hermes')), findsOneWidget);
+    expect(find.text(l.panelAppPurposeChat), findsOneWidget);
+    expect(find.text(l.panelAppStatusOthers), findsOneWidget);
+    expect(find.text('hermes'), findsOneWidget);
     expect(find.text('grok-4.7'), findsOneWidget);
     expect(find.text('xai-oauth'), findsOneWidget);
     expect(find.text(_unit), findsOneWidget);
     expect(find.text(l.running), findsOneWidget);
     expect(find.text(l.panelHermesApplyTip), findsOneWidget);
+
+    await tester.tap(find.text('opsbot'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('claude-sonnet'), findsOneWidget);
+    expect(find.text('grok-4.7'), findsNothing);
+    expect(find.text(l.panelHermesPaused), findsOneWidget);
+  });
+
+  testWidgets('an installed agent nobody has set up offers its setup in the '
+      'terminal', (tester) async {
+    final commands = <String>[];
+    panels
+      ..apps = PanelApps(
+        supported: true,
+        apps: [_hermesApp.copyWith(installed: true, others: const [])],
+      )
+      ..hermes = const PanelHermes(supported: true);
+    await pumpOpsPage(
+      tester,
+      panels,
+      PanelAppView(
+        serverId: 'tokyo',
+        appId: panelHermesId,
+        onOpenTerminal: commands.add,
+      ),
+    );
+
+    await tester.tap(find.text(currentAppLocalizations.panelHermesSetupStart));
+    expect(commands, ['hermes setup']);
   });
 
   testWidgets('a panel without the Hermes endpoints says to update it', (
@@ -160,16 +180,9 @@ void main() {
   ) async {
     panels.failures['${opsServer.name} hermes'] =
         const PanelException.outdated();
-    await pumpOpsPage(
-      tester,
-      panels,
-      const PanelAppView(serverId: 'tokyo', appId: panelHermesId),
-    );
+    await pumpHermes(tester);
 
-    expect(
-      find.text(currentAppLocalizations.panelHermesOutdated),
-      findsOneWidget,
-    );
+    expect(find.text(currentAppLocalizations.panelNeedsUpdate), findsOneWidget);
   });
 
   testWidgets('an emergency stop takes an optional reason and a resume '
