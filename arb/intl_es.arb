@@ -155,7 +155,6 @@
   "unknown": "Desconocido",
   "country": "Región",
   "search": "Buscar",
-  "allowBypass": "Permitir que las apps eludan la VPN",
   "externalController": "Controlador externo",
   "externalControllerDesc": "El controlador externo escucha en el puerto 9090.",
   "externalControllerSecret": "Clave del controlador externo",
@@ -368,7 +367,7 @@
   "disclaimer": "Aviso legal",
   "disclaimerDesc": "Antes de usar Myntra («el Software»), lee atentamente esta declaración y asegúrate de entenderla. Tocar «Aceptar» significa que has leído y entendido lo que sigue. Si no quieres continuar, toca «Salir».",
   "disclaimerSoftwareTitle": "Naturaleza del software",
-  "disclaimerSoftwareContent": "El Software es un cliente proxy de red de código abierto. Las versiones de escritorio usan el núcleo Concord y la versión de iOS usa el núcleo mihomo. Solo ofrece herramientas como la gestión de configuración, el enrutamiento basado en reglas, el reenvío de tráfico, el corte de red de emergencia y la gestión de tus propios servidores.\n\nLas versiones de escritorio cambian los ajustes de red, cortafuegos, zona horaria, idioma y región del sistema según lo que indiques. Mientras el corte de red o el modo estricto estén activos, es posible que el equipo no tenga acceso a internet.",
+  "disclaimerSoftwareContent": "El Software es un cliente proxy de red de código abierto. Las versiones de escritorio usan el núcleo Concord y las versiones de iOS y Android usan el núcleo mihomo. Solo ofrece herramientas como la gestión de configuración, el enrutamiento basado en reglas, el reenvío de tráfico, el corte de red de emergencia y la gestión de tus propios servidores.\n\nLas versiones de escritorio cambian los ajustes de red, cortafuegos, zona horaria, idioma y región del sistema según lo que indiques. Mientras el corte de red o el modo estricto estén activos, es posible que el equipo no tenga acceso a internet.",
   "disclaimerNoServiceStatement": "El Software en sí no proporciona ningún servidor proxy, nodo, suscripción ni servicio de acceso a la red, y no mantiene ninguna relación de asociación, representación ni garantía con ningún proveedor de dichos servicios.",
   "disclaimerUsageTitle": "Sobre el uso",
   "disclaimerUsageContent": "Cualquier actividad comercial que alguien realice con el Software, incluida la distribución de pago, la venta en paquete o su uso como parte de un servicio comercial, no tiene relación con los desarrolladores del Software, que no la respaldan, apoyan ni garantizan.\n\nEres responsable de cumplir las leyes del país o región donde te encuentres y asumes las consecuencias de cualquier uso ilegal del Software.",
@@ -2558,5 +2557,12 @@
   "fingerprintAdTrackingTip": "El sistema permite elegir anuncios según lo que sabe de ti. Si lo desactivas verás los mismos, pero no elegidos para ti.",
   "fingerprintInterfaceLanguage": "Idioma de los menús",
   "fingerprintInterfaceLanguageTip": "Los sitios deducen el idioma de los menús del navegador por cómo escribe las fechas. Cámbialo en sus propios ajustes.",
-  "youAreHere": "Estás aquí"
+  "youAreHere": "Estás aquí",
+  "guardTunnelDesc": "Mientras hay conexión, el tráfico va por el túnel. Sin interruptor de corte, sale directamente tras una desconexión o un fallo.",
+  "systemLockdown": "Interruptor de corte",
+  "systemLockdownOff": "El interruptor de corte está desactivado",
+  "systemLockdownDesc": "En los ajustes de VPN de Android, activa «VPN siempre activada» y «Bloquear conexiones sin VPN» para Myntra. Así el tráfico no saldrá directamente cuando se caiga el túnel.",
+  "openVpnSettings": "Abrir ajustes de VPN",
+  "aiOnAndroid": "No se recomienda usar apps de IA en un teléfono Android: podrían bloquear tu cuenta",
+  "aiOnAndroidDesc": "No se recomienda usar apps de IA como Claude o ChatGPT en un teléfono Android. Podrían bloquear tu cuenta o causarte otros problemas.\n\nLas apps de Android pueden leer el idioma y la zona horaria del teléfono, el operador y el país de la SIM, y saber que hay una VPN activa. Myntra no puede cambiar ni ocultar nada de esto. Si no coincide con la IP de salida, tu cuenta puede quedar restringida o bloqueada.\n\nUsa las apps de IA en un ordenador."
 }

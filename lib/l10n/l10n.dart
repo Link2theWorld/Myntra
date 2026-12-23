@@ -1044,12 +1044,6 @@ abstract class AppLocalizations {
   /// **'Search'**
   String get search;
 
-  /// No description provided for @allowBypass.
-  ///
-  /// In en, this message translates to:
-  /// **'Allow apps to bypass VPN'**
-  String get allowBypass;
-
   /// No description provided for @externalController.
   ///
   /// In en, this message translates to:
@@ -2325,7 +2319,7 @@ abstract class AppLocalizations {
   /// No description provided for @disclaimerSoftwareContent.
   ///
   /// In en, this message translates to:
-  /// **'The Software is an open-source network proxy client. The desktop versions use the Concord core and the iOS version uses the mihomo core. It only provides tools such as configuration management, rule-based routing, traffic forwarding, a kill switch, and management of your own servers.\n\nThe desktop versions change the system\'s network, firewall, time zone, language, and region settings as you direct. While the kill switch or strict mode is in effect, the computer may have no internet access.'**
+  /// **'The Software is an open-source network proxy client. The desktop versions use the Concord core and the iOS and Android versions use the mihomo core. It only provides tools such as configuration management, rule-based routing, traffic forwarding, a kill switch, and management of your own servers.\n\nThe desktop versions change the system\'s network, firewall, time zone, language, and region settings as you direct. While the kill switch or strict mode is in effect, the computer may have no internet access.'**
   String get disclaimerSoftwareContent;
 
   /// No description provided for @disclaimerNoServiceStatement.
@@ -15430,6 +15424,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You are here'**
   String get youAreHere;
+
+  /// No description provided for @guardTunnelDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'While connected, traffic goes through the tunnel. Without a kill switch, it goes out directly after a disconnect or a failure.'**
+  String get guardTunnelDesc;
+
+  /// No description provided for @systemLockdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Kill switch'**
+  String get systemLockdown;
+
+  /// No description provided for @systemLockdownOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Kill switch is off'**
+  String get systemLockdownOff;
+
+  /// No description provided for @systemLockdownDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'In Android’s VPN settings, turn on “Always-on VPN” and “Block connections without VPN” for Myntra. Traffic then can’t go out directly while the tunnel is down.'**
+  String get systemLockdownDesc;
+
+  /// No description provided for @openVpnSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open VPN settings'**
+  String get openVpnSettings;
+
+  /// No description provided for @aiOnAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'AI apps are not recommended on Android phones: your account may be banned'**
+  String get aiOnAndroid;
+
+  /// No description provided for @aiOnAndroidDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Using AI apps such as Claude or ChatGPT on an Android phone is not recommended. It may get your account banned or cause other problems.\n\nAndroid apps can read the phone’s language, time zone, and SIM carrier and country, and can tell that a VPN is on. Myntra can’t change or hide any of this. When it doesn’t match the exit IP, your account may be restricted or banned.\n\nUse AI apps on a computer instead.'**
+  String get aiOnAndroidDesc;
 }
 
 class _AppLocalizationsDelegate

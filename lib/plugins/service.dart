@@ -181,6 +181,11 @@ class Service {
     return DateTime.fromMillisecondsSinceEpoch(ms);
   }
 
+  /// Whether Android itself blocks traffic outside the tunnel.
+  Future<bool> isLockdown() async {
+    return await methodChannel.invokeMethod<bool>('isLockdown') ?? false;
+  }
+
   bool get hasListeners {
     return _listeners.isNotEmpty;
   }

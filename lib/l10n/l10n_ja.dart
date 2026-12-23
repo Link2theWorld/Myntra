@@ -488,9 +488,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get search => '検索';
 
   @override
-  String get allowBypass => 'アプリによるVPNバイパスを許可';
-
-  @override
   String get externalController => '外部コントローラー';
 
   @override
@@ -1146,7 +1143,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get disclaimerSoftwareContent =>
-      '本ソフトウェアはオープンソースのネットワークプロキシクライアントです。デスクトップ版は Concord コア、iOS 版は mihomo コアを使用し、設定管理、ルールによる振り分け、トラフィック転送、キルスイッチ、ご自身のサーバーの管理などのツール機能のみを提供します。\n\nデスクトップ版は、お客様の操作に応じてシステムのネットワーク、ファイアウォール、タイムゾーン、言語、地域の設定を変更します。キルスイッチや厳格モードが有効な間は、インターネットに接続できないことがあります。';
+      '本ソフトウェアはオープンソースのネットワークプロキシクライアントです。デスクトップ版は Concord コア、iOS 版と Android 版は mihomo コアを使用し、設定管理、ルールによる振り分け、トラフィック転送、キルスイッチ、ご自身のサーバーの管理などのツール機能のみを提供します。\n\nデスクトップ版は、お客様の操作に応じてシステムのネットワーク、ファイアウォール、タイムゾーン、言語、地域の設定を変更します。キルスイッチや厳格モードが有効な間は、インターネットに接続できないことがあります。';
 
   @override
   String get disclaimerNoServiceStatement =>
@@ -8652,4 +8649,29 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get youAreHere => '現在地';
+
+  @override
+  String get guardTunnelDesc =>
+      '接続中の通信はトンネルを通ります。キルスイッチがない場合、切断やエラーの後は直接外に出ます。';
+
+  @override
+  String get systemLockdown => 'キルスイッチ';
+
+  @override
+  String get systemLockdownOff => 'キルスイッチがオフです';
+
+  @override
+  String get systemLockdownDesc =>
+      'Android の VPN 設定で、Myntra の「常時接続 VPN」と「VPN 以外の接続のブロック」をオンにしてください。トンネルが切れても、通信が直接外に出なくなります。';
+
+  @override
+  String get openVpnSettings => 'VPN 設定を開く';
+
+  @override
+  String get aiOnAndroid =>
+      'Android スマホでの AI アプリの使用はおすすめしません。アカウントが停止されるおそれがあります';
+
+  @override
+  String get aiOnAndroidDesc =>
+      'Android スマホで Claude や ChatGPT などの AI アプリを使うことはおすすめしません。アカウント停止などの問題につながるおそれがあります。\n\nAndroid アプリは、端末の言語、タイムゾーン、SIM の通信事業者と国を読み取れ、VPN がオンであることもわかります。Myntra はこれらを変えることも隠すこともできません。出口 IP と一致しないと、アカウントが制限または停止されることがあります。\n\nAI アプリはパソコンで使ってください。';
 }

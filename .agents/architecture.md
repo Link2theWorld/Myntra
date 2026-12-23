@@ -35,7 +35,8 @@ iOS lib mode reuses the Android Dart path (`CoreLib`, `Service`, `AndroidManager
   `coreChanged`, on which `SetupAction.adoptCore` re-applies the profile to it. Calls that only parse, such as
   `config.validate` on a file in the app's temporary directory, always go to the app's Core.
 - `hostOwnsTun` in `core/lockdown.go` covers Android and iOS: the host hands the Core its TUN, so the Core builds no TUN
-  of its own and engages no kill switch.
+  of its own and engages no kill switch. On Android `CoreLib.getGuardStatus` reports `protected` for a run the system
+  holds under **Block connections without VPN**, which only a running `VpnService` can read (API 29 and later).
 - Dart's data directory is the App Group container so the tunnel reads the same profiles and providers. The SQLite
   database and the app Core's `cache.db` stay app-private: iOS kills a suspended app holding a lock on a file in a
   shared container, and the tunnel's Core holds the shared `cache.db`.

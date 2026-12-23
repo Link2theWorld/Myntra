@@ -504,9 +504,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get search => 'Search';
 
   @override
-  String get allowBypass => 'Allow apps to bypass VPN';
-
-  @override
   String get externalController => 'External controller';
 
   @override
@@ -1180,7 +1177,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disclaimerSoftwareContent =>
-      'The Software is an open-source network proxy client. The desktop versions use the Concord core and the iOS version uses the mihomo core. It only provides tools such as configuration management, rule-based routing, traffic forwarding, a kill switch, and management of your own servers.\n\nThe desktop versions change the system\'s network, firewall, time zone, language, and region settings as you direct. While the kill switch or strict mode is in effect, the computer may have no internet access.';
+      'The Software is an open-source network proxy client. The desktop versions use the Concord core and the iOS and Android versions use the mihomo core. It only provides tools such as configuration management, rule-based routing, traffic forwarding, a kill switch, and management of your own servers.\n\nThe desktop versions change the system\'s network, firewall, time zone, language, and region settings as you direct. While the kill switch or strict mode is in effect, the computer may have no internet access.';
 
   @override
   String get disclaimerNoServiceStatement =>
@@ -9145,4 +9142,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get youAreHere => 'You are here';
+
+  @override
+  String get guardTunnelDesc =>
+      'While connected, traffic goes through the tunnel. Without a kill switch, it goes out directly after a disconnect or a failure.';
+
+  @override
+  String get systemLockdown => 'Kill switch';
+
+  @override
+  String get systemLockdownOff => 'Kill switch is off';
+
+  @override
+  String get systemLockdownDesc =>
+      'In Android’s VPN settings, turn on “Always-on VPN” and “Block connections without VPN” for Myntra. Traffic then can’t go out directly while the tunnel is down.';
+
+  @override
+  String get openVpnSettings => 'Open VPN settings';
+
+  @override
+  String get aiOnAndroid =>
+      'AI apps are not recommended on Android phones: your account may be banned';
+
+  @override
+  String get aiOnAndroidDesc =>
+      'Using AI apps such as Claude or ChatGPT on an Android phone is not recommended. It may get your account banned or cause other problems.\n\nAndroid apps can read the phone’s language, time zone, and SIM carrier and country, and can tell that a VPN is on. Myntra can’t change or hide any of this. When it doesn’t match the exit IP, your account may be restricted or banned.\n\nUse AI apps on a computer instead.';
 }

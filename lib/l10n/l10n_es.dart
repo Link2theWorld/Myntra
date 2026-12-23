@@ -512,9 +512,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get search => 'Buscar';
 
   @override
-  String get allowBypass => 'Permitir que las apps eludan la VPN';
-
-  @override
   String get externalController => 'Controlador externo';
 
   @override
@@ -1194,7 +1191,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get disclaimerSoftwareContent =>
-      'El Software es un cliente proxy de red de código abierto. Las versiones de escritorio usan el núcleo Concord y la versión de iOS usa el núcleo mihomo. Solo ofrece herramientas como la gestión de configuración, el enrutamiento basado en reglas, el reenvío de tráfico, el corte de red de emergencia y la gestión de tus propios servidores.\n\nLas versiones de escritorio cambian los ajustes de red, cortafuegos, zona horaria, idioma y región del sistema según lo que indiques. Mientras el corte de red o el modo estricto estén activos, es posible que el equipo no tenga acceso a internet.';
+      'El Software es un cliente proxy de red de código abierto. Las versiones de escritorio usan el núcleo Concord y las versiones de iOS y Android usan el núcleo mihomo. Solo ofrece herramientas como la gestión de configuración, el enrutamiento basado en reglas, el reenvío de tráfico, el corte de red de emergencia y la gestión de tus propios servidores.\n\nLas versiones de escritorio cambian los ajustes de red, cortafuegos, zona horaria, idioma y región del sistema según lo que indiques. Mientras el corte de red o el modo estricto estén activos, es posible que el equipo no tenga acceso a internet.';
 
   @override
   String get disclaimerNoServiceStatement =>
@@ -9240,4 +9237,29 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get youAreHere => 'Estás aquí';
+
+  @override
+  String get guardTunnelDesc =>
+      'Mientras hay conexión, el tráfico va por el túnel. Sin interruptor de corte, sale directamente tras una desconexión o un fallo.';
+
+  @override
+  String get systemLockdown => 'Interruptor de corte';
+
+  @override
+  String get systemLockdownOff => 'El interruptor de corte está desactivado';
+
+  @override
+  String get systemLockdownDesc =>
+      'En los ajustes de VPN de Android, activa «VPN siempre activada» y «Bloquear conexiones sin VPN» para Myntra. Así el tráfico no saldrá directamente cuando se caiga el túnel.';
+
+  @override
+  String get openVpnSettings => 'Abrir ajustes de VPN';
+
+  @override
+  String get aiOnAndroid =>
+      'No se recomienda usar apps de IA en un teléfono Android: podrían bloquear tu cuenta';
+
+  @override
+  String get aiOnAndroidDesc =>
+      'No se recomienda usar apps de IA como Claude o ChatGPT en un teléfono Android. Podrían bloquear tu cuenta o causarte otros problemas.\n\nLas apps de Android pueden leer el idioma y la zona horaria del teléfono, el operador y el país de la SIM, y saber que hay una VPN activa. Myntra no puede cambiar ni ocultar nada de esto. Si no coincide con la IP de salida, tu cuenta puede quedar restringida o bloqueada.\n\nUsa las apps de IA en un ordenador.';
 }

@@ -484,9 +484,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get search => '搜索';
 
   @override
-  String get allowBypass => '允许应用绕过VPN';
-
-  @override
   String get externalController => '外部控制器';
 
   @override
@@ -1142,7 +1139,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get disclaimerSoftwareContent =>
-      '本软件是开源的网络代理客户端，电脑版使用 Concord 内核，iOS 版使用 mihomo 内核，仅提供配置管理、规则分流、流量转发、断网保护和管理你自己的服务器等工具功能。\n\n电脑版会按你的操作修改系统的网络、防火墙、时区、语言和地区设置。断网保护或严格模式生效时，电脑可能无法上网。';
+      '本软件是开源的网络代理客户端，电脑版使用 Concord 内核，iOS 版和安卓版使用 mihomo 内核，仅提供配置管理、规则分流、流量转发、断网保护和管理你自己的服务器等工具功能。\n\n电脑版会按你的操作修改系统的网络、防火墙、时区、语言和地区设置。断网保护或严格模式生效时，电脑可能无法上网。';
 
   @override
   String get disclaimerNoServiceStatement =>
@@ -8495,4 +8492,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get youAreHere => '你在这里';
+
+  @override
+  String get guardTunnelDesc => '连接期间流量走隧道。没有断网保护时，断开或出错后会直连。';
+
+  @override
+  String get systemLockdown => '断网保护';
+
+  @override
+  String get systemLockdownOff => '断网保护没开';
+
+  @override
+  String get systemLockdownDesc =>
+      '在系统的 VPN 设置里，给 Myntra 打开「始终开启的 VPN」和「屏蔽未使用 VPN 的所有连接」。这样隧道断开时，流量不会直连。';
+
+  @override
+  String get openVpnSettings => '打开系统 VPN 设置';
+
+  @override
+  String get aiOnAndroid => '不建议在安卓手机上使用 AI 软件，可能会被封号';
+
+  @override
+  String get aiOnAndroidDesc =>
+      '不建议在安卓手机上使用 Claude、ChatGPT 这类 AI 软件，可能会导致封号等问题。\n\n安卓软件能直接读到手机的语言、时区、SIM 卡的运营商和国家，也能看出手机开着 VPN。这些 Myntra 都改不了，也遮不住。它们和出口 IP 对不上时，账号可能被限制或封禁。\n\n要用 AI 软件，请在电脑上用。';
 }

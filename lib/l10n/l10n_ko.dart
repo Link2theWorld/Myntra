@@ -488,9 +488,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get search => '검색';
 
   @override
-  String get allowBypass => '앱의 VPN 우회 허용';
-
-  @override
   String get externalController => '외부 컨트롤러';
 
   @override
@@ -1146,7 +1143,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get disclaimerSoftwareContent =>
-      '본 소프트웨어는 오픈 소스 네트워크 프록시 클라이언트입니다. 데스크톱 버전은 Concord 코어를, iOS 버전은 mihomo 코어를 사용하며, 구성 관리, 규칙 기반 라우팅, 트래픽 전달, 킬 스위치, 사용자 본인의 서버 관리와 같은 도구만 제공합니다.\n\n데스크톱 버전은 사용자의 조작에 따라 시스템의 네트워크, 방화벽, 시간대, 언어, 지역 설정을 변경합니다. 킬 스위치나 엄격 모드가 적용되는 동안에는 컴퓨터가 인터넷에 연결되지 않을 수 있습니다.';
+      '본 소프트웨어는 오픈 소스 네트워크 프록시 클라이언트입니다. 데스크톱 버전은 Concord 코어를, iOS 및 Android 버전은 mihomo 코어를 사용하며, 구성 관리, 규칙 기반 라우팅, 트래픽 전달, 킬 스위치, 사용자 본인의 서버 관리와 같은 도구만 제공합니다.\n\n데스크톱 버전은 사용자의 조작에 따라 시스템의 네트워크, 방화벽, 시간대, 언어, 지역 설정을 변경합니다. 킬 스위치나 엄격 모드가 적용되는 동안에는 컴퓨터가 인터넷에 연결되지 않을 수 있습니다.';
 
   @override
   String get disclaimerNoServiceStatement =>
@@ -8742,4 +8739,28 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get youAreHere => '현재 위치';
+
+  @override
+  String get guardTunnelDesc =>
+      '연결된 동안 트래픽은 터널을 통과합니다. 킬 스위치가 없으면 연결이 끊기거나 오류가 난 뒤 직접 나갑니다.';
+
+  @override
+  String get systemLockdown => '킬 스위치';
+
+  @override
+  String get systemLockdownOff => '킬 스위치가 꺼져 있음';
+
+  @override
+  String get systemLockdownDesc =>
+      'Android의 VPN 설정에서 Myntra의 ‘연결 유지 VPN’과 ‘VPN 없는 연결 차단’을 켜세요. 터널이 끊겨도 트래픽이 직접 나가지 않습니다.';
+
+  @override
+  String get openVpnSettings => 'VPN 설정 열기';
+
+  @override
+  String get aiOnAndroid => 'Android 휴대전화에서 AI 앱 사용은 권장하지 않습니다. 계정이 정지될 수 있습니다';
+
+  @override
+  String get aiOnAndroidDesc =>
+      'Android 휴대전화에서 Claude, ChatGPT 같은 AI 앱을 사용하는 것은 권장하지 않습니다. 계정 정지 등의 문제가 생길 수 있습니다.\n\nAndroid 앱은 휴대전화의 언어, 시간대, SIM 통신사와 국가를 읽을 수 있고 VPN이 켜져 있는 것도 알 수 있습니다. Myntra는 이를 바꾸거나 숨길 수 없습니다. 출구 IP와 맞지 않으면 계정이 제한되거나 정지될 수 있습니다.\n\nAI 앱은 컴퓨터에서 사용하세요.';
 }

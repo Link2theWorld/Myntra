@@ -561,6 +561,53 @@ final class StrictModeSupportedProvider
 String _$strictModeSupportedHash() =>
     r'85ce41b2e36454b0a626af47583674681e2a3adf';
 
+/// Whether the app can read Android's own block on traffic outside the VPN.
+
+@ProviderFor(systemLockdownReadable)
+final systemLockdownReadableProvider = SystemLockdownReadableProvider._();
+
+/// Whether the app can read Android's own block on traffic outside the VPN.
+
+final class SystemLockdownReadableProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether the app can read Android's own block on traffic outside the VPN.
+  SystemLockdownReadableProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'systemLockdownReadableProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$systemLockdownReadableHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return systemLockdownReadable(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$systemLockdownReadableHash() =>
+    r'aa04076f19b7ee0d4a86784e28b92870d4cd27e6';
+
 @ProviderFor(strictHolds)
 final strictHoldsProvider = StrictHoldsProvider._();
 

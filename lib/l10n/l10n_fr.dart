@@ -512,9 +512,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get search => 'Rechercher';
 
   @override
-  String get allowBypass => 'Autoriser les apps à contourner le VPN';
-
-  @override
   String get externalController => 'Contrôleur externe';
 
   @override
@@ -1195,7 +1192,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get disclaimerSoftwareContent =>
-      'Le Logiciel est un client proxy réseau open source. Les versions de bureau utilisent le cœur Concord et la version iOS utilise le cœur mihomo. Il se limite à fournir des outils tels que la gestion de la configuration, le routage par règles, le transfert du trafic, la coupure réseau de sécurité et la gestion de vos propres serveurs.\n\nLes versions de bureau modifient, selon vos actions, les réglages système du réseau, du pare-feu, du fuseau horaire, de la langue et de la région. Tant que la coupure réseau ou le mode strict est actif, l\'ordinateur peut ne pas avoir accès à Internet.';
+      'Le Logiciel est un client proxy réseau open source. Les versions de bureau utilisent le cœur Concord et les versions iOS et Android utilisent le cœur mihomo. Il se limite à fournir des outils tels que la gestion de la configuration, le routage par règles, le transfert du trafic, la coupure réseau de sécurité et la gestion de vos propres serveurs.\n\nLes versions de bureau modifient, selon vos actions, les réglages système du réseau, du pare-feu, du fuseau horaire, de la langue et de la région. Tant que la coupure réseau ou le mode strict est actif, l\'ordinateur peut ne pas avoir accès à Internet.';
 
   @override
   String get disclaimerNoServiceStatement =>
@@ -9248,4 +9245,29 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get youAreHere => 'Vous êtes ici';
+
+  @override
+  String get guardTunnelDesc =>
+      'Pendant la connexion, le trafic passe par le tunnel. Sans coupe-circuit, il sort directement après une déconnexion ou une erreur.';
+
+  @override
+  String get systemLockdown => 'Coupe-circuit';
+
+  @override
+  String get systemLockdownOff => 'Coupe-circuit désactivé';
+
+  @override
+  String get systemLockdownDesc =>
+      'Dans les réglages VPN d’Android, activez « VPN permanent » et « Bloquer les connexions sans VPN » pour Myntra. Le trafic ne sortira alors plus directement quand le tunnel est coupé.';
+
+  @override
+  String get openVpnSettings => 'Ouvrir les réglages VPN';
+
+  @override
+  String get aiOnAndroid =>
+      'Applis d’IA déconseillées sur un téléphone Android : votre compte risque d’être banni';
+
+  @override
+  String get aiOnAndroidDesc =>
+      'Il est déconseillé d’utiliser des applis d’IA comme Claude ou ChatGPT sur un téléphone Android. Votre compte pourrait être banni, entre autres problèmes.\n\nLes applis Android peuvent lire la langue et le fuseau horaire du téléphone, l’opérateur et le pays de la carte SIM, et voir qu’un VPN est actif. Myntra ne peut ni modifier ni masquer ces informations. Si elles ne correspondent pas à l’IP de sortie, votre compte peut être restreint ou banni.\n\nUtilisez plutôt les applis d’IA sur un ordinateur.';
 }

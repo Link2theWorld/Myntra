@@ -155,7 +155,6 @@
   "unknown": "Unknown",
   "country": "Region",
   "search": "Search",
-  "allowBypass": "Allow apps to bypass VPN",
   "externalController": "External controller",
   "externalControllerDesc": "The external controller listens on port 9090.",
   "externalControllerSecret": "External controller secret",
@@ -417,7 +416,7 @@
   "disclaimer": "Disclaimer",
   "disclaimerDesc": "Before using Myntra (\"the Software\"), please read this statement carefully and make sure you understand it. Tapping \"Agree\" means you have read and understood what follows. If you do not want to continue, tap \"Exit\".",
   "disclaimerSoftwareTitle": "Nature of the software",
-  "disclaimerSoftwareContent": "The Software is an open-source network proxy client. The desktop versions use the Concord core and the iOS version uses the mihomo core. It only provides tools such as configuration management, rule-based routing, traffic forwarding, a kill switch, and management of your own servers.\n\nThe desktop versions change the system's network, firewall, time zone, language, and region settings as you direct. While the kill switch or strict mode is in effect, the computer may have no internet access.",
+  "disclaimerSoftwareContent": "The Software is an open-source network proxy client. The desktop versions use the Concord core and the iOS and Android versions use the mihomo core. It only provides tools such as configuration management, rule-based routing, traffic forwarding, a kill switch, and management of your own servers.\n\nThe desktop versions change the system's network, firewall, time zone, language, and region settings as you direct. While the kill switch or strict mode is in effect, the computer may have no internet access.",
   "disclaimerNoServiceStatement": "The Software itself does not provide any proxy server, node, subscription, or network access service, and has no partnership, agency, or guarantee relationship with any provider of such services.",
   "disclaimerUsageTitle": "About use",
   "disclaimerUsageContent": "Any commercial activity anyone carries out with the Software, including paid distribution, bundled sales, or use as part of a commercial service, is unrelated to the Software's developers, who do not endorse, support, or guarantee it.\n\nYou are responsible for complying with the laws where you live, and you bear the consequences of any unlawful use of the Software.",
@@ -3928,5 +3927,12 @@
   "fingerprintAdTrackingTip": "The system lets ads be picked by what it knows about you. Turned off, there are as many ads, but not chosen for you.",
   "fingerprintInterfaceLanguage": "Menu language",
   "fingerprintInterfaceLanguageTip": "Sites can tell the language of the browser’s menus by the way it writes dates. Change it in the browser’s own settings.",
-  "youAreHere": "You are here"
+  "youAreHere": "You are here",
+  "guardTunnelDesc": "While connected, traffic goes through the tunnel. Without a kill switch, it goes out directly after a disconnect or a failure.",
+  "systemLockdown": "Kill switch",
+  "systemLockdownOff": "Kill switch is off",
+  "systemLockdownDesc": "In Android’s VPN settings, turn on “Always-on VPN” and “Block connections without VPN” for Myntra. Traffic then can’t go out directly while the tunnel is down.",
+  "openVpnSettings": "Open VPN settings",
+  "aiOnAndroid": "AI apps are not recommended on Android phones: your account may be banned",
+  "aiOnAndroidDesc": "Using AI apps such as Claude or ChatGPT on an Android phone is not recommended. It may get your account banned or cause other problems.\n\nAndroid apps can read the phone’s language, time zone, and SIM carrier and country, and can tell that a VPN is on. Myntra can’t change or hide any of this. When it doesn’t match the exit IP, your account may be restricted or banned.\n\nUse AI apps on a computer instead."
 }
