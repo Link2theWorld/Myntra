@@ -376,9 +376,9 @@ The kill switch (`core/killswitch`) also holds the machine from boot until Myntr
 - A deliberate stop (`listener.stop`, also sent as the app starts without a run and as it quits) calls
   `killswitch.Open`: traffic flows until a restart, which comes up blocked again. A Core that dies still leaves the
   block in place. One that exits while a run is up (`SIGTERM`, or its host's pipe closing) first swaps in the hold
-  (`holdRunAtExit`), since the run's permit for the Core outlives it: on macOS that is `user root`, which would pass
-  every root process. An open that fails reports `blocked` and leaves the block as it is, never falling back to a
-  release.
+  (`holdRunAtExit`), since the run's permit for the Core outlives it: in the standard edition on macOS that is
+  `user root`, which would pass every root process. An open that fails reports `blocked` and leaves the block as it is,
+  never falling back to a release.
 - `AppSettingProps.protectionPaused` reaches the Core through `core.guardPause`, which `CoreAction.initCore` sends on
   every connect. While paused, a stop calls `killswitch.Release`, which also removes the boot block, and startup
   skips `autoRun`. The setting is a file the user, and so any agent, can write, so the Core takes a pause only once
@@ -440,7 +440,11 @@ program can bind the client ports 68 and 546 and would otherwise reach any addre
 waits for the broadcast rebind. On Windows the Core is matched by its app ID and by `FWPM_CONDITION_ALE_USER_ID`
 against a descriptor granting SYSTEM and elevated administrators only, so a copy of `MyntraCore.exe` the user starts is
 blocked like any other program; wf takes that descriptor in absolute form and fails `FwpmFilterAdd` with "parameter is
-incorrect" on a self-relative one. On macOS the Core passes as `user root`.
+incorrect" on a self-relative one. On macOS the standard edition's Core passes as `user root`.
+Concord's passes as `user root group <n>`: the Helper picks a group no account uses when it starts, gives it to the Core
+it spawns as the effective one, and names it in the running rules only (`core_bypass_gid`), so another root daemon that
+names the adapter itself is blocked too. The boot rules let no Core out, strict or not. That holds a daemon that does not
+know of Myntra; one that does can still take the group or clear the rules, as root can.
 
 Because the Core passes, lockdown sets `disable-icmp-forwarding`. With forwarding on, mihomo answers a ping to a real
 address by pinging it from the Core through the physical adapter (`PrepareConnection` in
@@ -539,7 +543,8 @@ Known gaps, where traffic still leaves outside the block or the block opens with
 - Strict mode turns on with no prompt, so any program can leave the machine offline until an administrator lets it
   out. Its administrator prompts are only as strong as the person answering them: the Windows one names MyntraCore
   and not the action, and an administrator credential the system still caches, such as `sudo` in the same terminal,
-  lets a program run the flags with no prompt at all. While a run is up on macOS every root process passes, as before.
+  lets a program run the flags with no prompt at all. While a run of the standard edition is up on macOS
+  every root process passes, as before.
 - Windows Shut down with Fast Startup resumes the kernel instead of booting it, so a permit that lasts until a restart
   can outlast it; Restart always drops it.
 - Nodes are the user's to add, so an agent can add one on a server it controls, and the Core dials every node from
