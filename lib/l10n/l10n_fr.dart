@@ -11023,4 +11023,77 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get aiOnAndroidDesc =>
       'Il est déconseillé d’utiliser des applis d’IA comme Claude ou ChatGPT sur un téléphone Android. Votre compte pourrait être banni, entre autres problèmes.\n\nLes applis Android peuvent lire la langue et le fuseau horaire du téléphone, l’opérateur et le pays de la carte SIM, et voir qu’un VPN est actif. Myntra ne peut ni modifier ni masquer ces informations. Si elles ne correspondent pas à l’IP de sortie, votre compte peut être restreint ou banni.\n\nUtilisez plutôt les applis d’IA sur un ordinateur.';
+
+  @override
+  String get fingerprintRoots => 'Certificats racine';
+
+  @override
+  String fingerprintRootsAdded(Object count) {
+    return '$count en plus';
+  }
+
+  @override
+  String get fingerprintRootChannel => 'Canal universitaire';
+
+  @override
+  String get fingerprintRootsForWeb => 'Valables pour les sites';
+
+  @override
+  String get fingerprintRootsForOther =>
+      'Connexion Wi-Fi et autres usages seulement';
+
+  @override
+  String get fingerprintRootChannelTip =>
+      'Risque élevé : cet ordinateur fait confiance au certificat racine du canal d’accès universitaire chinois (scholar.edu.cn). Tout ce qui passe par ce canal peut y être déchiffré, pages et mots de passe compris. Supprimez-le et ne vous connectez à aucun compte dans le navigateur de ce canal.';
+
+  @override
+  String get fingerprintRootBrowserTip =>
+      'Risque élevé : un navigateur du canal d’accès universitaire chinois (scholar.edu.cn) est installé, et il fait de lui-même confiance au certificat du canal. Ce que vous y ouvrez peut être déchiffré, mots de passe compris. N’y connectez aucun compte.';
+
+  @override
+  String get fingerprintRootWebTip =>
+      'Il n’était pas fourni avec le système. Qui détient sa clé peut se faire passer pour n’importe quel site et lire ce que vous y faites. Les bloqueurs de publicité, les outils de débogage et les entreprises en ajoutent ; supprimez ceux que vous ne reconnaissez pas.';
+
+  @override
+  String get fingerprintRootOtherTip =>
+      'Il reste souvent après la connexion au Wi-Fi d’une entreprise ou d’une école. Tous les programmes installés ici peuvent lire son nom et deviner où vous êtes allé.';
+
+  @override
+  String get fingerprintRootRemoval =>
+      'Le supprimer de cet ordinateur ? Un réseau ou un programme qui en a besoin vous redemandera de l’approuver, ou cessera de fonctionner.';
+
+  @override
+  String get fingerprintRootAlert => 'Vos pages pourraient être lues';
+
+  @override
+  String get fingerprintRootAdBlocker => 'Bloqueur de publicité';
+
+  @override
+  String get fingerprintRootDeveloper =>
+      'Outil de débogage ou de développement';
+
+  @override
+  String get fingerprintRootAntivirus => 'Antivirus';
+
+  @override
+  String get fingerprintRootWorkplace => 'Contrôle du réseau d’entreprise';
+
+  @override
+  String fingerprintRootUntil(Object date) {
+    return 'jusqu’au $date';
+  }
+
+  @override
+  String fingerprintRootForeignTip(String country, String expected) {
+    return 'Pays : $country. Cela ne ressemble pas à quelqu’un du pays attendu ($expected).';
+  }
+
+  @override
+  String fingerprintRootLocalTip(Object country) {
+    return 'Pays : $country, comme pour quelqu’un du pays.';
+  }
+
+  @override
+  String get fingerprintRootUnplacedTip =>
+      'Rien n’indique de quel pays il vient.';
 }

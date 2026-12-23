@@ -10082,4 +10082,73 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get aiOnAndroidDesc =>
       '不建议在安卓手机上使用 Claude、ChatGPT 这类 AI 软件，可能会导致封号等问题。\n\n安卓软件能直接读到手机的语言、时区、SIM 卡的运营商和国家，也能看出手机开着 VPN。这些 Myntra 都改不了，也遮不住。它们和出口 IP 对不上时，账号可能被限制或封禁。\n\n要用 AI 软件，请在电脑上用。';
+
+  @override
+  String get fingerprintRoots => '根证书';
+
+  @override
+  String fingerprintRootsAdded(Object count) {
+    return '多出 $count 张';
+  }
+
+  @override
+  String get fingerprintRootChannel => '学术通道';
+
+  @override
+  String get fingerprintRootsForWeb => '能用于网站';
+
+  @override
+  String get fingerprintRootsForOther => '只用于无线网登录等';
+
+  @override
+  String get fingerprintRootChannelTip =>
+      '高危：这台电脑装了“国际学术资源访问通道”的根证书。上网经过这个通道时，对方能解开加密，看到网页内容和密码。建议删掉，也别在它的专用浏览器里登录账号。';
+
+  @override
+  String get fingerprintRootBrowserTip =>
+      '高危：装了“国际学术资源访问通道”的专用浏览器，它自带对方的根证书。用它打开的网页能被解开加密，密码也看得到，别在里面登录账号。';
+
+  @override
+  String get fingerprintRootWebTip =>
+      '它不是系统自带的。拿着它密钥的人能冒充任何网站，看到你在上面做什么。广告拦截、抓包工具和公司会装这种证书，不认识的就删掉。';
+
+  @override
+  String get fingerprintRootOtherTip =>
+      '多半是连公司或学校的无线网时留下的。装在这台电脑上的软件都能读到它的名字，猜出你去过哪里。';
+
+  @override
+  String get fingerprintRootRemoval => '要从这台电脑上删掉它吗？还要用它的网络或软件会重新问你，或者用不了。';
+
+  @override
+  String get fingerprintRootAlert => '你的网页内容可能被看到';
+
+  @override
+  String get fingerprintRootAdBlocker => '广告拦截软件';
+
+  @override
+  String get fingerprintRootDeveloper => '抓包或开发工具';
+
+  @override
+  String get fingerprintRootAntivirus => '杀毒软件';
+
+  @override
+  String get fingerprintRootWorkplace => '公司网络管控';
+
+  @override
+  String fingerprintRootUntil(Object date) {
+    return '$date 到期';
+  }
+
+  @override
+  String fingerprintRootForeignTip(String country, String expected) {
+    return '来自$country，不像$expected的本地用户。';
+  }
+
+  @override
+  String fingerprintRootLocalTip(Object country) {
+    return '来自$country，像当地用户。';
+  }
+
+  @override
+  String get fingerprintRootUnplacedTip => '看不出是哪个国家的。';
 }

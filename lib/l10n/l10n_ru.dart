@@ -10926,4 +10926,74 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get aiOnAndroidDesc =>
       'Не рекомендуем пользоваться на телефоне Android ИИ-приложениями, такими как Claude или ChatGPT. Это может привести к блокировке аккаунта и другим проблемам.\n\nПриложения Android видят язык и часовой пояс телефона, оператора и страну SIM-карты, а также то, что включён VPN. Myntra не может ни изменить, ни скрыть это. Если эти данные не совпадают с выходным IP, аккаунт могут ограничить или заблокировать.\n\nПользуйтесь ИИ-приложениями на компьютере.';
+
+  @override
+  String get fingerprintRoots => 'Корневые сертификаты';
+
+  @override
+  String fingerprintRootsAdded(Object count) {
+    return 'Добавлено: $count';
+  }
+
+  @override
+  String get fingerprintRootChannel => 'Академический канал';
+
+  @override
+  String get fingerprintRootsForWeb => 'Действуют для сайтов';
+
+  @override
+  String get fingerprintRootsForOther => 'Только для входа в Wi-Fi и подобного';
+
+  @override
+  String get fingerprintRootChannelTip =>
+      'Высокий риск: этот компьютер доверяет корневому сертификату китайского канала академического доступа (scholar.edu.cn). Всё, что идёт через этот канал, там могут расшифровать, включая страницы и пароли. Удалите его и не входите в аккаунты в браузере этого канала.';
+
+  @override
+  String get fingerprintRootBrowserTip =>
+      'Высокий риск: установлен браузер китайского канала академического доступа (scholar.edu.cn), который сам доверяет сертификату канала. Всё, что вы в нём открываете, могут расшифровать, включая пароли. Не входите в нём в аккаунты.';
+
+  @override
+  String get fingerprintRootWebTip =>
+      'Его не было в системе изначально. Владелец его ключа может выдать себя за любой сайт и видеть, что вы там делаете. Такие сертификаты добавляют блокировщики рекламы, средства отладки и работодатели. Незнакомый лучше удалить.';
+
+  @override
+  String get fingerprintRootOtherTip =>
+      'Обычно остаётся после подключения к Wi-Fi на работе или в учебном заведении. Все установленные здесь программы могут прочитать его название и догадаться, где вы бывали.';
+
+  @override
+  String get fingerprintRootRemoval =>
+      'Удалить его с этого компьютера? Сеть или программа, которой он нужен, снова попросит доверять ему или перестанет работать.';
+
+  @override
+  String get fingerprintRootAlert => 'Ваши страницы могут прочитать';
+
+  @override
+  String get fingerprintRootAdBlocker => 'Блокировщик рекламы';
+
+  @override
+  String get fingerprintRootDeveloper => 'Средство отладки или разработки';
+
+  @override
+  String get fingerprintRootAntivirus => 'Антивирус';
+
+  @override
+  String get fingerprintRootWorkplace => 'Контроль рабочей сети';
+
+  @override
+  String fingerprintRootUntil(Object date) {
+    return 'до $date';
+  }
+
+  @override
+  String fingerprintRootForeignTip(String country, String expected) {
+    return 'Страна: $country. Не похоже на местного жителя ($expected).';
+  }
+
+  @override
+  String fingerprintRootLocalTip(Object country) {
+    return 'Страна: $country. Похоже на местного жителя.';
+  }
+
+  @override
+  String get fingerprintRootUnplacedTip => 'Не видно, из какой он страны.';
 }

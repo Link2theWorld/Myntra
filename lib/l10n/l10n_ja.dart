@@ -10255,4 +10255,74 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get aiOnAndroidDesc =>
       'Android スマホで Claude や ChatGPT などの AI アプリを使うことはおすすめしません。アカウント停止などの問題につながるおそれがあります。\n\nAndroid アプリは、端末の言語、タイムゾーン、SIM の通信事業者と国を読み取れ、VPN がオンであることもわかります。Myntra はこれらを変えることも隠すこともできません。出口 IP と一致しないと、アカウントが制限または停止されることがあります。\n\nAI アプリはパソコンで使ってください。';
+
+  @override
+  String get fingerprintRoots => 'ルート証明書';
+
+  @override
+  String fingerprintRootsAdded(Object count) {
+    return '$count 件追加';
+  }
+
+  @override
+  String get fingerprintRootChannel => '学術チャネル';
+
+  @override
+  String get fingerprintRootsForWeb => 'サイトに使用可能';
+
+  @override
+  String get fingerprintRootsForOther => 'Wi-Fi 認証などのみ';
+
+  @override
+  String get fingerprintRootChannelTip =>
+      '高リスク：このコンピューターは、中国の学術アクセスチャネル（scholar.edu.cn）のルート証明書を信頼しています。このチャネルを通る通信は、ページの内容もパスワードも相手側で復号できます。削除し、専用ブラウザーでアカウントにログインしないでください。';
+
+  @override
+  String get fingerprintRootBrowserTip =>
+      '高リスク：中国の学術アクセスチャネル（scholar.edu.cn）の専用ブラウザーがインストールされています。相手側の証明書を最初から信頼しており、開いたページはパスワードも含めて復号できます。そこでアカウントにログインしないでください。';
+
+  @override
+  String get fingerprintRootWebTip =>
+      'システムに最初から入っていた証明書ではありません。その鍵を持つ人は、どのサイトにもなりすまし、そこでの操作を読み取れます。広告ブロッカーやデバッグツール、職場が追加することがあります。心当たりがなければ削除してください。';
+
+  @override
+  String get fingerprintRootOtherTip =>
+      '多くは職場や学校の Wi-Fi に接続したときに残ったものです。このコンピューターのすべてのアプリが名前を読み取り、行ったことのある場所を推測できます。';
+
+  @override
+  String get fingerprintRootRemoval =>
+      'このコンピューターから削除しますか？必要とするネットワークやアプリは、もう一度信頼を求めるか、使えなくなります。';
+
+  @override
+  String get fingerprintRootAlert => 'ページの内容を読み取られるおそれがあります';
+
+  @override
+  String get fingerprintRootAdBlocker => '広告ブロッカー';
+
+  @override
+  String get fingerprintRootDeveloper => 'デバッグ・開発ツール';
+
+  @override
+  String get fingerprintRootAntivirus => 'ウイルス対策ソフト';
+
+  @override
+  String get fingerprintRootWorkplace => '職場のネットワーク管理';
+
+  @override
+  String fingerprintRootUntil(Object date) {
+    return '$date まで';
+  }
+
+  @override
+  String fingerprintRootForeignTip(String country, String expected) {
+    return '$countryのものです。$expectedの現地ユーザーらしくありません。';
+  }
+
+  @override
+  String fingerprintRootLocalTip(Object country) {
+    return '$countryのもので、現地ユーザーらしく見えます。';
+  }
+
+  @override
+  String get fingerprintRootUnplacedTip => 'どの国のものかは分かりません。';
 }
