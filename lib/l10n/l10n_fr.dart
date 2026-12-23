@@ -9159,5 +9159,79 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le chinois figure dans la liste des langues et « Tout aligner » l’y laisse. Retirez-le dans les réglages du système.';
 
   @override
+  String get fingerprintGroupPrivacy => 'Confidentialité';
+
+  @override
+  String get fingerprintLocation => 'Position';
+
+  @override
+  String get fingerprintLocationTip =>
+      'Les sites et les apps que vous avez autorisés peuvent lire votre position réelle, quel que soit le nœud. La désactiver coupe aussi Localiser et l’exclusion par nom de Wi-Fi.';
+
+  @override
+  String get fingerprintLocationApps => 'Apps autorisées';
+
+  @override
+  String get fingerprintLocationAppsNone => 'Aucune app n’est autorisée.';
+
+  @override
+  String get fingerprintLocationAppsRefused =>
+      'Le système n’a pas donné la liste. Consultez-la dans ses réglages.';
+
+  @override
+  String get fingerprintLocationAdminPrompt =>
+      'Myntra a besoin d’un mot de passe administrateur pour voir quelles apps accèdent à la position.';
+
+  @override
+  String get fingerprintOpenSettings => 'Réglages système';
+
+  @override
+  String get fingerprintComputerName => 'Nom de l’ordinateur';
+
+  @override
+  String get fingerprintComputerNameTip =>
+      'Il contient votre nom. Les appareils du même réseau et tous les programmes installés ici le voient.';
+
+  @override
+  String get fingerprintComputerNameInvalid =>
+      'Choisissez un nom court, en lettres sans accent et en chiffres.';
+
+  @override
+  String get fingerprintComputerNameAdminPrompt =>
+      'Myntra a besoin d’un mot de passe administrateur pour changer le nom de l’ordinateur.';
+
+  @override
+  String get fingerprintRename => 'Renommer';
+
+  @override
+  String get fingerprintChangedAfterRestart =>
+      'Modifié. Prend effet après un redémarrage.';
+
+  @override
+  String get fingerprintInputMethod => 'Méthode de saisie';
+
+  @override
+  String get fingerprintChineseInputTip =>
+      'Il sert à écrire en chinois. Aucun site ne peut le lire, mais tous les programmes installés ici le peuvent.';
+
+  @override
+  String get fingerprintOnlineInputTip =>
+      'Risque élevé : il se connecte pour proposer des mots, et ce que vous tapez peut donc parvenir à son éditeur. Le mode de saisie fourni avec le système est plus sûr.';
+
+  @override
+  String get fingerprintAdTracking => 'Publicité personnalisée';
+
+  @override
+  String get fingerprintAdTrackingTip =>
+      'Le système laisse choisir les publicités selon ce qu’il sait de vous. Désactivée, il y en a autant, mais elles ne vous ciblent plus.';
+
+  @override
+  String get fingerprintInterfaceLanguage => 'Langue des menus';
+
+  @override
+  String get fingerprintInterfaceLanguageTip =>
+      'Les sites devinent la langue des menus du navigateur à sa façon d’écrire les dates. Changez-la dans ses propres réglages.';
+
+  @override
   String get youAreHere => 'Vous êtes ici';
 }
