@@ -6909,56 +6909,54 @@ class AppLocalizationsKo extends AppLocalizations {
       '신고 메일을 열 수 있는 메일 앱이 없습니다. \'모두 복사\'를 눌러 메일에 붙여 넣으세요.';
 
   @override
-  String get panelAppCategoryWeb => '웹 서버';
+  String get panelAppCategoryWeb => '웹사이트';
 
   @override
-  String get panelAppCategoryContainer => '컨테이너';
+  String get panelAppCategoryContainer => '앱 실행';
 
   @override
   String get panelAppCategoryTools => '도구';
 
   @override
-  String get panelAppCategoryAi => 'AI 에이전트';
+  String get panelAppCategoryAi => 'AI 도우미';
 
   @override
   String get panelAppDescNginx =>
-      '리버스 프록시로도 쓸 수 있는 웹 서버입니다. 설치하면 80번 포트를 사용합니다.';
+      '웹사이트를 인터넷에 공개하고, 도메인을 이 서버의 다른 서비스로 연결할 수도 있습니다.';
 
   @override
   String get panelAppDescCaddy =>
-      '설정이 쉽고 HTTPS 인증서를 알아서 발급받는 웹 서버입니다. 설치하면 80번 포트를 사용합니다.';
+      '웹사이트를 인터넷에 공개합니다. HTTPS 인증서는 자동으로 발급되고 갱신됩니다.';
 
   @override
-  String get panelAppDescDocker => '미리 만들어진 서비스를 컨테이너로 실행합니다.';
+  String get panelAppDescDocker =>
+      '앱마다 따로 상자에 담아 실행합니다. 서로 영향을 주지 않고, 필요 없으면 통째로 지우면 됩니다.';
 
   @override
-  String get panelAppDescVnstat => '서버 전체의 트래픽을 일별·월별로 집계합니다.';
+  String get panelAppDescVnstat => '이 서버가 시간별, 일별, 월별로 쓴 트래픽을 기록합니다.';
 
   @override
-  String get panelAppDescIperf3 => '이 서버와 다른 컴퓨터 사이의 대역폭을 측정합니다.';
+  String get panelAppDescIperf3 => '이 서버와 다른 컴퓨터 사이의 속도를 잽니다.';
 
   @override
-  String get panelAppDescHtop => '터미널에서 CPU, 메모리, 프로세스 사용량을 보여 줍니다.';
+  String get panelAppDescHtop =>
+      '어떤 프로그램이 프로세서와 메모리를 쓰는지 보여 주고, 멈춘 프로그램을 끝낼 수 있습니다.';
 
   @override
   String get panelAppDescFail2ban =>
-      'SSH 비밀번호를 계속 추측하는 IP를 막습니다. 기본 설정에서는 10분 안에 로그인에 5번 실패한 IP가 10분 동안 SSH에 접속할 수 없습니다. SSH만 지키고 라인은 대상이 아닙니다. 직접 비밀번호를 여러 번 틀려도 막히니, 그때는 10분 기다리세요.';
+      '로그인 비밀번호를 계속 추측하는 상대를 한동안 차단합니다. 본인이 틀린 횟수도 셉니다.';
 
   @override
   String get panelAppDescClaudeCode =>
-      '터미널에서 쓰는 Anthropic의 코딩 에이전트입니다. 설치한 뒤 SSH로 서버에 접속해 claude를 실행하고 로그인하세요.';
+      'Anthropic이 만든 AI 코딩 도우미입니다. 원하는 일을 말하면 코드를 쓰고 파일을 고치고 명령을 실행합니다.';
 
   @override
   String get panelAppDescCodex =>
-      '터미널에서 쓰는 OpenAI의 코딩 에이전트로, ChatGPT 계정으로 로그인할 수 있습니다. 설치한 뒤 SSH로 서버에 접속해 codex를 실행하세요.';
+      'OpenAI가 만든 AI 코딩 도우미입니다. ChatGPT 계정으로 로그인하면 코드를 쓰고 파일을 고쳐 줍니다.';
 
   @override
   String get panelAppDescHermesAgent =>
-      'Nous Research의 오픈 소스 에이전트로, Telegram 같은 채팅 앱에서도 쓸 수 있습니다. 설치한 뒤 SSH로 서버에 접속해 hermes setup을 실행해 설정하세요. 채팅 앱에서 늘 쓰려면 hermes gateway install도 실행하세요.';
-
-  @override
-  String get panelAppDescOpenclaw =>
-      'WhatsApp, Telegram 같은 채팅 앱으로 대화하는 오픈 소스 개인 AI 비서입니다. 설치한 뒤 SSH로 서버에 접속해 openclaw onboard --install-daemon을 실행해 설정하고 계속 실행되게 하세요.';
+      '오픈 소스 AI 도우미입니다. Telegram 같은 채팅 앱에서 말을 걸어 이 서버에서 일을 시킬 수 있습니다.';
 
   @override
   String get panelAppStatusNotInstalled => '설치 안 됨';
@@ -7167,13 +7165,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelAuditActionApiCall => '토큰으로 API 호출';
 
   @override
-  String get panelAuditActionFirewallOpen => '방화벽에서 라인 포트 열기';
+  String get panelAuditActionFirewallOpen => '방화벽에서 포트 열기';
 
   @override
   String get panelAuditActionFirewallOpenFail => '방화벽에서 포트 열기 실패';
 
   @override
-  String get panelAuditActionFirewallClose => '방화벽에서 라인 포트 닫기';
+  String get panelAuditActionFirewallClose => '방화벽에서 포트 닫기';
 
   @override
   String get panelAuditActionFirewallCloseFail => '방화벽에서 포트 닫기 실패';
@@ -7912,11 +7910,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelAppOpen => '열기';
 
   @override
-  String panelAppOpenStartConfirm(String name) {
-    return '$name이(가) 실행 중이 아닙니다. 먼저 시작할까요?';
-  }
-
-  @override
   String get panelAppStatusOthers => '다른 계정에 설치됨';
 
   @override
@@ -7927,30 +7920,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 계정들이 각자의 홈 폴더에 설치한 것입니다. 패널은 목록에 표시만 하고 제거하지 않습니다. 필요하면 root용으로 따로 설치할 수 있습니다.';
 
   @override
-  String get panelHermesAgents => '이 서버의 Hermes';
-
-  @override
-  String get panelHermesAgentsTip =>
-      '각각 자신의 계정으로 실행됩니다. 패널도 Hermes 명령을 해당 계정으로 실행하며 root로는 실행하지 않습니다.';
-
-  @override
-  String get panelHermesOutdated =>
-      '이 서버의 Mintyx 버전이 오래되었습니다. 업데이트하면 여기서 Hermes Agent를 관리할 수 있습니다.';
-
-  @override
-  String panelHermesTitle(String account) {
-    return 'Hermes ($account)';
-  }
-
-  @override
   String get panelHermesModel => '기본 모델';
 
   @override
   String get panelHermesProvider => '제공자';
 
   @override
-  String get panelHermesModelTip =>
-      '모델만 바꾸고 제공자는 그대로입니다. 제공자를 바꾸려면 먼저 새 제공자에 로그인해야 합니다. SSH로 서버에 접속해 hermes model을 실행하세요.';
+  String get panelHermesModelTip => '모델만 바뀌고 제공자는 그대로입니다.';
 
   @override
   String get panelHermesModelInvalid =>
@@ -7963,8 +7939,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelHermesSoulHint => 'Hermes가 누구이고 어떻게 말하는지';
 
   @override
-  String get panelHermesSoulTip =>
-      'Hermes의 SOUL.md이며 저장하면 파일 전체가 바뀝니다. 패널은 파일의 소유자와 권한을 그대로 유지하므로, root만 바꿀 수 있던 페르소나는 저장 후에도 그대로입니다.';
+  String get panelHermesSoulTip => '저장하면 페르소나 전체가 바뀝니다.';
 
   @override
   String get panelHermesSoulTooLong => '페르소나는 48 KiB 이하의 텍스트여야 합니다.';
@@ -7974,8 +7949,7 @@ class AppLocalizationsKo extends AppLocalizations {
       '페르소나 파일이 링크이거나 일반 파일이 아니거나 너무 커서 패널이 건드리지 않습니다. SSH로 변경하세요.';
 
   @override
-  String get panelHermesApplyTip =>
-      '모델이나 페르소나를 바꾸면 새 대화(/new)나 게이트웨이를 다시 시작한 뒤에 적용됩니다.';
+  String get panelHermesApplyTip => '바꾼 내용은 새 대화부터 적용됩니다.';
 
   @override
   String get panelHermesPause => '긴급 정지';
@@ -7987,8 +7961,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelHermesPaused => '긴급 정지됨';
 
   @override
-  String get panelHermesPauseTip =>
-      '긴급 정지 중에는 예약 작업, 보드, 게이트웨이가 새 대화를 시작하지 않으며 진행 중인 대화는 끊기지 않습니다. 재개하면 평소처럼 동작합니다.';
+  String get panelHermesPauseTip => '예약 작업과 자동 답장을 멈춥니다. 진행 중인 대화는 끊기지 않습니다.';
 
   @override
   String get panelHermesPauseReason => '사유';
@@ -8000,31 +7973,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelHermesPauseReasonInvalid => '사유는 한 줄, 최대 200자입니다.';
 
   @override
-  String get panelHermesGateways => '게이트웨이';
+  String get panelHermesGateways => '채팅 앱 자동 답장';
 
   @override
-  String get panelHermesGatewayMissing => '게이트웨이 서비스 없음';
+  String get panelHermesGatewayMissing => '자동 답장 서비스를 찾지 못했습니다';
 
   @override
   String get panelHermesGatewayNone =>
-      '게이트웨이가 있으면 Hermes가 채팅 앱에서 계속 답장합니다. SSH로 서버에 접속해 hermes gateway install로 설치하면 여기에 표시됩니다.';
-
-  @override
-  String panelHermesGatewaysUp(int running, int total) {
-    return '게이트웨이 $running/$total 실행 중';
-  }
+      '터미널에서 채팅 앱을 고르세요. 백그라운드 실행 방법을 물으면 “System service”를 고르고 사용자에 root를 입력하세요.';
 
   @override
   String get panelHermesGatewayLog => '로그';
-
-  @override
-  String panelHermesGatewayStopConfirm(String unit) {
-    return '$unit을(를) 중지할까요? 중지하면 Hermes가 채팅 앱에서 답장하지 않고, 다시 시작할 때까지 부팅 시에도 자동으로 시작되지 않습니다.';
-  }
-
-  @override
-  String get panelHermesGatewayTip =>
-      '게이트웨이를 시작하면 부팅 시 자동 시작도 켜지고, 중지하면 함께 꺼집니다. 로그에는 Hermes에게 보낸 메시지가 들어 있어 읽기 전용 로그인으로는 열 수 없습니다.';
 
   @override
   String panelHermesCommandFailed(String message) {
@@ -8741,6 +8700,1670 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get youAreHere => '현재 위치';
+
+  @override
+  String panelAppLabel(String name, String purpose) {
+    return '$purpose $name';
+  }
+
+  @override
+  String get panelAppPurposeWebsite => '웹사이트';
+
+  @override
+  String get panelAppPurposeDocker => '앱 상자';
+
+  @override
+  String get panelAppPurposeVnstat => '트래픽 통계';
+
+  @override
+  String get panelAppPurposeIperf3 => '속도 측정';
+
+  @override
+  String get panelAppPurposeHtop => '작업 관리자';
+
+  @override
+  String get panelAppPurposeFail2ban => '로그인 보호';
+
+  @override
+  String get panelAppPurposeCoding => 'AI 코딩';
+
+  @override
+  String get panelAppPurposeChat => 'AI 채팅';
+
+  @override
+  String get panelRouteGraph => '경로 지도';
+
+  @override
+  String get panelFiles => '파일';
+
+  @override
+  String get panelOpenInTerminal => '터미널에서 열기';
+
+  @override
+  String panelAppNotRunning(String name) {
+    return '$name이(가) 실행 중이 아닙니다';
+  }
+
+  @override
+  String get panelAppNotRunningTip => '시작하면 여기에서 보고 설정할 수 있습니다.';
+
+  @override
+  String panelAppUsesPorts(String ports) {
+    return '설치하면 포트 $ports을(를) 사용합니다';
+  }
+
+  @override
+  String get panelInstallPrepare => '준비';
+
+  @override
+  String get panelInstallFetch => '다운로드 및 설치';
+
+  @override
+  String get panelInstallFinish => '마무리';
+
+  @override
+  String get panelInstallBackground => '서버가 알아서 설치합니다. 이 창을 닫아도 계속됩니다.';
+
+  @override
+  String panelLogRecent(int count) {
+    return '최근 $count줄, 아래로 갈수록 최신';
+  }
+
+  @override
+  String get panelHermesSetup => '아직 설정되지 않았습니다';
+
+  @override
+  String get panelHermesSetupTip => '터미널의 안내에 따라 서비스 업체를 고르고 로그인하세요.';
+
+  @override
+  String get panelHermesSetupStart => '설정하기';
+
+  @override
+  String panelToolFailed(Object message) {
+    return '서버의 프로그램이 이 작업을 마치지 못했습니다. 메시지: $message';
+  }
+
+  @override
+  String get panelToolFailedSilently =>
+      '서버의 프로그램이 이 작업을 마치지 못했고 이유도 알려 주지 않았습니다. 잠시 후 다시 시도하세요.';
+
+  @override
+  String get panelStateRefused =>
+      '지금 상태에서는 할 수 없습니다. 새로 고쳐 최신 상태를 확인한 뒤 다시 시도하세요.';
+
+  @override
+  String get panelFileChangedElsewhere =>
+      '파일을 연 뒤에 다른 곳에서 내용이 바뀌었습니다. 다시 열어 최신 내용을 확인한 뒤 수정하세요.';
+
+  @override
+  String get panelFileExists => '같은 이름의 파일이나 폴더가 이미 있습니다';
+
+  @override
+  String get panelFolderNotEmpty => '이 폴더에는 아직 내용이 있습니다';
+
+  @override
+  String get panelServerDiskFull => '서버 디스크가 가득 찼습니다. 공간을 비운 뒤 다시 시도하세요.';
+
+  @override
+  String get panelProtectedPath => '시스템이나 패널이 쓰는 항목이라 여기서 바꾸거나 삭제할 수 없습니다';
+
+  @override
+  String get panelProtectedProcess => '시스템이나 패널에 필요한 프로그램이라 여기서 종료할 수 없습니다';
+
+  @override
+  String get panelPortLocked =>
+      '이 포트는 SSH, 패널, 라인 또는 인증서에 아직 필요해서 여기서 닫을 수 없습니다';
+
+  @override
+  String panelSiteConfigRejected(Object message) {
+    return '웹사이트 설정이 검사를 통과하지 못해 원래대로 되돌렸습니다. 메시지: $message';
+  }
+
+  @override
+  String get panelDomainInvalid => '도메인 형식이 아닙니다. blog.example.com처럼 입력하세요.';
+
+  @override
+  String get panelLocalFileUnreadable => '이 기기에 있는 파일을 읽을 수 없습니다';
+
+  @override
+  String get panelLocalFileUnwritable => '그 위치에 저장할 수 없습니다. 다른 폴더를 선택하세요.';
+
+  @override
+  String get panelLocalDiskFull => '이 기기의 저장 공간이 부족해 파일을 저장하지 못했습니다';
+
+  @override
+  String get panelAuditActionDockerStart => 'Docker 앱 시작';
+
+  @override
+  String get panelAuditActionDockerStop => 'Docker 앱 중지';
+
+  @override
+  String get panelAuditActionDockerRestart => 'Docker 앱 다시 시작';
+
+  @override
+  String get panelAuditActionDockerRemove => 'Docker 앱 삭제';
+
+  @override
+  String get panelAuditActionDockerImageRemove => 'Docker 이미지 삭제';
+
+  @override
+  String get panelAuditActionDockerPrune => 'Docker 저장 공간 정리';
+
+  @override
+  String get panelAuditActionSiteCreate => '웹사이트 추가';
+
+  @override
+  String get panelAuditActionSiteUpdate => '웹사이트 수정';
+
+  @override
+  String get panelAuditActionSiteDelete => '웹사이트 삭제';
+
+  @override
+  String get panelAuditActionSiteReload => '웹사이트 설정 다시 불러오기';
+
+  @override
+  String get panelAuditActionFileSave => '파일 저장';
+
+  @override
+  String get panelAuditActionFileUpload => '파일 업로드';
+
+  @override
+  String get panelAuditActionFileDownload => '파일 다운로드';
+
+  @override
+  String get panelAuditActionFileFolder => '폴더 만들기';
+
+  @override
+  String get panelAuditActionFileMove => '파일 이동 또는 이름 변경';
+
+  @override
+  String get panelAuditActionFileDelete => '파일 삭제';
+
+  @override
+  String get panelAuditActionFail2banUnban => '주소 차단 해제';
+
+  @override
+  String get panelAuditActionFail2banSettings => '무차별 대입 차단 설정 변경';
+
+  @override
+  String get panelAuditActionIperf3Listen => '속도 측정 대기';
+
+  @override
+  String get panelAuditActionIperf3Run => '속도 측정';
+
+  @override
+  String get panelAuditActionProcessEnd => '프로그램 종료';
+
+  @override
+  String get panelAuditActionBoostOn => '네트워크 가속 켜기';
+
+  @override
+  String get panelAuditActionBoostOff => '네트워크 가속 끄기';
+
+  @override
+  String get panelAuditActionAgentModel => 'AI 코딩 도우미 모델 변경';
+
+  @override
+  String get panelFileDenied => '서버 시스템이 거부했습니다. 디스크가 읽기 전용이거나 파일이 잠겨 있습니다';
+
+  @override
+  String get panelFileTooLarge => '파일은 하나에 최대 2GB까지 가능합니다';
+
+  @override
+  String get panelAuditActionFileMoveFail => '파일 이동이 도중에 실패';
+
+  @override
+  String get panelAuditActionFileDeleteFail => '파일 삭제가 도중에 실패';
+
+  @override
+  String get panelNeedsUpdate => 'Mintyx 업데이트가 필요합니다';
+
+  @override
+  String get panelBoostElsewhere => '이 가속은 패널 밖의 다른 곳에서도 설정되어 있습니다. 그곳에서 바꾸세요.';
+
+  @override
+  String get panelSiteExists => '이 도메인과 포트를 쓰는 웹사이트가 이미 있습니다';
+
+  @override
+  String get panelSiteHttpsNeedsDomain =>
+      'HTTPS에는 Caddy와 이 서버를 가리키는 공개 도메인이 필요합니다';
+
+  @override
+  String get panelSiteTargetInvalid =>
+      '이 주소나 폴더는 쓸 수 없습니다. 주소는 http://127.0.0.1:3000처럼, 폴더는 웹사이트 파일만 들어 있는 기존 폴더의 전체 경로로 입력하세요.';
+
+  @override
+  String get panelSpanUnderMinute => '1분 미만';
+
+  @override
+  String panelSpanMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count분',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelSpanHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count시간',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelSpanDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count일',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelSpanWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count주',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelSpanMonths(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개월',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String panelSpanYears(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count년',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelDockerAppsHeading => '앱(컨테이너)';
+
+  @override
+  String get panelDockerImages => '설치 파일';
+
+  @override
+  String get panelDockerImagesHeading => '설치 파일(이미지)';
+
+  @override
+  String get panelDockerAppData => '앱 데이터';
+
+  @override
+  String get panelDockerCache => '설치 캐시';
+
+  @override
+  String get panelDockerSpace => '사용 공간';
+
+  @override
+  String get panelDockerSpaceCounting => '사용 공간을 계산하는 중…';
+
+  @override
+  String panelDockerTotal(int count) {
+    return '총 $count개';
+  }
+
+  @override
+  String panelDockerCanFree(String size) {
+    return '$size 비울 수 있음';
+  }
+
+  @override
+  String get panelDockerNothingToFree => '정리할 것이 없습니다';
+
+  @override
+  String get panelDockerClean => '정리';
+
+  @override
+  String get panelDockerCleaning => '정리하는 중…';
+
+  @override
+  String panelDockerCleanConfirm(String size) {
+    return '최소 $size를 비웁니다. 어떤 앱도 쓰지 않는 설치 파일과 설치 캐시만 삭제하고, 앱과 데이터는 건드리지 않습니다.';
+  }
+
+  @override
+  String panelDockerCleaned(String size) {
+    return '$size를 비웠습니다';
+  }
+
+  @override
+  String get panelCpu => '프로세서';
+
+  @override
+  String get panelDockerEmpty => '아직 앱이 없습니다';
+
+  @override
+  String get panelDockerEmptyTip => '터미널에서 설치한 앱이 여기에 나타납니다.';
+
+  @override
+  String get panelDockerImagesEmpty => '아직 설치 파일이 없습니다';
+
+  @override
+  String get panelDockerUnhealthy => '제대로 작동하지 않음';
+
+  @override
+  String get panelDockerWarming => '준비 중';
+
+  @override
+  String get panelDockerCrashed => '오류로 중지됨';
+
+  @override
+  String get panelDockerPaused => '일시 중지됨';
+
+  @override
+  String get panelDockerRestarting => '계속 다시 시작됨';
+
+  @override
+  String get panelDockerNeverRan => '시작한 적 없음';
+
+  @override
+  String get panelDockerRemoving => '삭제하는 중…';
+
+  @override
+  String get panelDockerBroken => '손상됨';
+
+  @override
+  String panelDockerUpFor(String span) {
+    return '실행 시간: $span';
+  }
+
+  @override
+  String panelDockerDownFor(String span) {
+    return '중지 후 $span';
+  }
+
+  @override
+  String panelDockerKilledFor(String span) {
+    return '강제 중지 후 $span';
+  }
+
+  @override
+  String panelDockerFailedFor(String span, int code) {
+    return '중지 후 $span, 오류 코드 $code';
+  }
+
+  @override
+  String panelDockerErrorCode(int code) {
+    return '오류 코드 $code';
+  }
+
+  @override
+  String get panelDockerSeeLog => '로그 보기';
+
+  @override
+  String panelDockerOpenPort(int port) {
+    return '브라우저에서 포트 $port 열기';
+  }
+
+  @override
+  String panelDockerInnerPort(int port) {
+    return '포트 $port은 서버 안에서만 사용';
+  }
+
+  @override
+  String panelDockerStopConfirm(String name) {
+    return '“$name”을(를) 중지할까요? 다시 시작할 때까지 쓸 수 없습니다.';
+  }
+
+  @override
+  String panelDockerDeleteConfirm(String name) {
+    return '“$name”을(를) 삭제할까요? 안에 저장된 내용도 함께 사라지며, 다시 쓰려면 새로 설치해야 합니다. 밖에 따로 둔 데이터(볼륨)는 서버에 남습니다.';
+  }
+
+  @override
+  String get panelDockerImageUnnamed => '이름 없는 이전 설치 파일';
+
+  @override
+  String panelDockerImageUsedBy(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '앱 $count개가 사용 중',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get panelDockerImageUnused => '쓰는 앱 없음';
+
+  @override
+  String get panelDockerImageInUse => '앱이 쓰고 있어 삭제할 수 없습니다';
+
+  @override
+  String get panelDockerImageNeeded => '앱이나 다른 설치 파일이 아직 필요로 합니다. 그것부터 삭제하세요.';
+
+  @override
+  String panelDockerImageDeleteConfirm(String name) {
+    return '설치 파일 “$name”을(를) 삭제할까요? 다시 쓰려면 새로 내려받아야 하며, 직접 만든 것은 되돌릴 수 없습니다.';
+  }
+
+  @override
+  String get panelPortsOpen => '열린 포트';
+
+  @override
+  String get panelPortsAllOpen => '모든 포트가 열려 있습니다';
+
+  @override
+  String get panelPortsAllOpenTip => '켜져 있는 방화벽을 찾지 못했습니다.';
+
+  @override
+  String get panelPortsNone => '열린 포트가 없습니다';
+
+  @override
+  String get panelPortsTip => '서비스 업체 웹사이트에도 방화벽(보안 그룹)이 있으면 거기서도 열어야 합니다.';
+
+  @override
+  String get panelPortOpen => '포트 열기';
+
+  @override
+  String get panelPortClose => '닫기';
+
+  @override
+  String panelPortCloseConfirm(String port) {
+    return '포트 $port을(를) 닫을까요? 이 포트를 쓰는 소프트웨어에 밖에서 연결할 수 없게 됩니다.';
+  }
+
+  @override
+  String get panelPortForSsh => '서버 원격 로그인(SSH)에 필요';
+
+  @override
+  String get panelPortForPanel => '패널에 필요';
+
+  @override
+  String panelPortForLine(String name) {
+    return '라인 “$name”이(가) 사용 중';
+  }
+
+  @override
+  String panelPortForStoppedLine(String name) {
+    return '라인 “$name”용, 지금은 꺼짐';
+  }
+
+  @override
+  String get panelPortForCertificate => '인증서 자동 갱신에 필요';
+
+  @override
+  String get panelPortForRule => '추가 조건이 있어 터미널에서만 변경';
+
+  @override
+  String get panelPortKindTip => '잘 모르겠으면 “TCP 및 UDP”를 고르세요.';
+
+  @override
+  String get panelBoost => '네트워크 가속';
+
+  @override
+  String get panelBoostTip => '먼 거리 전송을 빠르게 합니다. 보통 켜 두면 됩니다.';
+
+  @override
+  String get panelBoostUnsupported => '이 서버의 시스템은 지원하지 않습니다.';
+
+  @override
+  String panelMonthName(String month) {
+    return '$month월';
+  }
+
+  @override
+  String panelMonthOfYear(String month, int year) {
+    return '$year년 $month월';
+  }
+
+  @override
+  String panelDayOfMonth(String month, int day) {
+    return '$month월 $day일';
+  }
+
+  @override
+  String get panelTrafficToday => '오늘';
+
+  @override
+  String get panelTrafficMonth => '이번 달';
+
+  @override
+  String get panelTrafficTotal => '전체';
+
+  @override
+  String panelTrafficForecast(String size) {
+    return '이대로면 월말에 약 $size';
+  }
+
+  @override
+  String get panelTrafficUsed => '사용량';
+
+  @override
+  String get panelTraffic24Hours => '24시간';
+
+  @override
+  String get panelTraffic30Days => '30일';
+
+  @override
+  String get panelTraffic12Months => '12개월';
+
+  @override
+  String panelTrafficSum(String size) {
+    return '모두 $size';
+  }
+
+  @override
+  String get panelTrafficEmpty => '기록을 시작하는 중';
+
+  @override
+  String get panelTrafficEmptyTip => '방금 설치했습니다. 몇 분 뒤에 나옵니다.';
+
+  @override
+  String get panelTrafficPaused => '멈춰 있어 새 트래픽은 기록되지 않습니다';
+
+  @override
+  String get panelTrafficNicInternet => '인터넷용';
+
+  @override
+  String get panelTrafficNicDocker => 'Docker 내부';
+
+  @override
+  String get panelTrafficNicTunnel => '터널';
+
+  @override
+  String get panelTrafficNicVirtual => '가상 머신용';
+
+  @override
+  String get panelTrafficNicOther => '기타';
+
+  @override
+  String get panelTrafficPlan => '월 요금제';
+
+  @override
+  String get panelTrafficPlanTip => '매달 쓸 수 있는 양을 넣으면 남은 양이 보입니다.';
+
+  @override
+  String get panelTrafficPlanSet => '요금제 입력';
+
+  @override
+  String get panelTrafficPlanLeft => '남음';
+
+  @override
+  String get panelTrafficPlanOver => '초과';
+
+  @override
+  String get panelTrafficPlanEnough => '이대로면 초기화까지 충분합니다';
+
+  @override
+  String panelTrafficPlanRunsOut(String date) {
+    return '이대로면 $date쯤 다 씁니다';
+  }
+
+  @override
+  String get panelTrafficPlanGone => '이번 달 요금제를 다 썼습니다';
+
+  @override
+  String panelTrafficPlanSince(String date) {
+    return '$date부터 기록했습니다. 그 전에 쓴 양은 빠져 있습니다';
+  }
+
+  @override
+  String get panelTrafficPlanSize => '월 제공량';
+
+  @override
+  String get panelTrafficPlanUnit => '단위';
+
+  @override
+  String get panelTrafficPlanCounts => '계산 방식';
+
+  @override
+  String get panelTrafficPlanBoth => '양쪽';
+
+  @override
+  String get panelTrafficPlanUpload => '업로드만';
+
+  @override
+  String get panelTrafficPlanFormTip =>
+      '모두 서버 업체의 요금제 페이지에 나와 있습니다. 이 기기에만 저장됩니다.';
+
+  @override
+  String get panelSpeedServers => '내 서버';
+
+  @override
+  String get panelSpeedElsewhere => '다른 주소';
+
+  @override
+  String get panelSpeedHere => '이 서버';
+
+  @override
+  String get panelSpeedThere => '상대';
+
+  @override
+  String get panelSpeedStart => '측정 시작';
+
+  @override
+  String get panelSpeedAgain => '다시 측정';
+
+  @override
+  String get panelSpeedPreparing => '준비 중…';
+
+  @override
+  String get panelSpeedDown => '다운로드 측정 중';
+
+  @override
+  String get panelSpeedUp => '업로드 측정 중';
+
+  @override
+  String panelSpeedSecondsLeft(int count) {
+    return '약 $count초 남음';
+  }
+
+  @override
+  String get panelSpeedAlmost => '거의 다 됐습니다';
+
+  @override
+  String panelSpeedVideos(int count) {
+    return 'HD 영상 약 $count개를 동시에 볼 수 있습니다';
+  }
+
+  @override
+  String get panelSpeedVideosNone => 'HD 영상은 끊길 수 있습니다';
+
+  @override
+  String get panelSpeedEverySecond => '초마다의 속도';
+
+  @override
+  String get panelSpeedRecent => '최근 측정';
+
+  @override
+  String get panelSpeedAlone => '서버가 이 한 대뿐입니다';
+
+  @override
+  String get panelSpeedAloneTip => '서버를 하나 더 추가하면 두 대 사이의 속도를 잴 수 있습니다.';
+
+  @override
+  String get panelSpeedUseAddress => '주소로 측정';
+
+  @override
+  String panelSpeedPeerMissing(String name) {
+    return '「$name」에 측정 프로그램이 없습니다';
+  }
+
+  @override
+  String get panelSpeedPeerMissingTip => '두 서버 모두 설치되어 있어야 합니다.';
+
+  @override
+  String get panelSpeedPeerInstall => '설치하기';
+
+  @override
+  String panelSpeedPeerInstalling(String name) {
+    return '「$name」에 설치 중…';
+  }
+
+  @override
+  String panelSpeedPeerOutdated(String name) {
+    return '「$name」의 Mintyx가 오래되어 측정할 수 없습니다';
+  }
+
+  @override
+  String panelSpeedPeerOffline(String name) {
+    return '「$name」에 연결할 수 없습니다';
+  }
+
+  @override
+  String get panelSpeedFailed => '측정하지 못했습니다';
+
+  @override
+  String get panelSpeedRefused => '상대가 기다리고 있지 않습니다';
+
+  @override
+  String get panelSpeedRefusedTip => '먼저 그 컴퓨터에서 iPerf3를 연 다음 다시 해 보세요.';
+
+  @override
+  String get panelSpeedBlocked => '상대에 연결되지 않습니다';
+
+  @override
+  String panelSpeedBlockedServerTip(String name) {
+    return '「$name」 업체의 방화벽이 막고 있는 것 같습니다. 업체 웹사이트에서 TCP 포트 20000–32767을 허용한 뒤 다시 해 보세요.';
+  }
+
+  @override
+  String get panelSpeedBlockedAddressTip =>
+      '주소와 포트를 확인하세요. 상대 방화벽도 이 포트를 허용해야 합니다.';
+
+  @override
+  String get panelSpeedBusy => '상대가 다른 측정을 하고 있습니다';
+
+  @override
+  String get panelSpeedJobBusy => '지난 측정이 아직 끝나지 않았습니다';
+
+  @override
+  String get panelSpeedBusyTip => '30초쯤 뒤에 다시 해 보세요.';
+
+  @override
+  String get panelSpeedUnknownHost => '주소를 찾을 수 없습니다';
+
+  @override
+  String get panelSpeedUnknownHostTip => '오타가 없는지 확인하세요.';
+
+  @override
+  String get panelSpeedSelf => '바로 이 서버입니다';
+
+  @override
+  String get panelSpeedSelfTip => '다른 컴퓨터로 측정하세요.';
+
+  @override
+  String get panelSiteAdd => '웹사이트 추가';
+
+  @override
+  String get panelSiteEdit => '웹사이트 수정';
+
+  @override
+  String get panelSiteDelete => '웹사이트 삭제';
+
+  @override
+  String panelSiteDeleteTip(String name) {
+    return '$name을(를) 삭제할까요? 방문자는 바로 열 수 없게 됩니다. 웹페이지 파일과 뒤의 서비스는 그대로 남습니다.';
+  }
+
+  @override
+  String get panelSiteEmpty => '아직 웹사이트가 없습니다';
+
+  @override
+  String get panelSiteKindProxy => '이 서버의 서비스로 연결';
+
+  @override
+  String get panelSiteKindProxyTip => 'Docker에 설치한 블로그 등';
+
+  @override
+  String get panelSiteKindStatic => '폴더 안의 웹페이지 보여 주기';
+
+  @override
+  String get panelSiteKindStaticTip => '만들어 둔 홈페이지 등';
+
+  @override
+  String panelSiteToPort(int port) {
+    return '이 서버의 $port번 포트로 연결';
+  }
+
+  @override
+  String panelSiteToAddress(String address) {
+    return '$address(으)로 연결';
+  }
+
+  @override
+  String panelSiteFromFolder(String path) {
+    return '$path 안의 웹페이지 표시';
+  }
+
+  @override
+  String get panelSiteHandmade => '직접 쓴 설정';
+
+  @override
+  String get panelSiteAnyDomain => '모든 도메인';
+
+  @override
+  String panelSiteDomainTip(String address) {
+    return '먼저 도메인을 산 곳에서 도메인이 이 서버($address)를 가리키게 하세요. 도메인이 없으면 서버 IP를 입력하세요.';
+  }
+
+  @override
+  String get panelSiteTarget => '서비스 포트';
+
+  @override
+  String get panelSiteTargetTip =>
+      '서비스가 쓰는 포트를 입력하세요. 예: 3000. 다른 기기에 있으면 http://192.168.1.8:3000처럼 전체 주소를 입력하세요.';
+
+  @override
+  String get panelSiteTargetSelf =>
+      '웹사이트 자신의 포트라서 방문자가 계속 맴돌게 됩니다. 서비스가 쓰는 포트를 입력하세요.';
+
+  @override
+  String get panelSiteFolder => '웹페이지 폴더';
+
+  @override
+  String get panelSiteFolderTip => '/var/www/blog처럼 전체 경로를 입력하세요.';
+
+  @override
+  String get panelSiteFolderMissing => '서버에 이 폴더가 없습니다.';
+
+  @override
+  String panelSiteFolderDenied(String name) {
+    return '$name이(가) 이 폴더를 열 권한이 없습니다. /var/www 안의 폴더 등 다른 폴더를 고르세요.';
+  }
+
+  @override
+  String get panelSiteFolderPrivate =>
+      '이 폴더에는 공개하면 안 되는 것이 있을 수 있습니다. /srv/blog 등 다른 폴더를 고르세요.';
+
+  @override
+  String get panelSiteFolderUse => '이 폴더 사용';
+
+  @override
+  String get panelSiteFolderUp => '상위 폴더';
+
+  @override
+  String get panelSiteFolderNone => '이 안에는 폴더가 없습니다';
+
+  @override
+  String get panelSiteHttps => '자동 암호화(https)';
+
+  @override
+  String get panelSiteHttpsTip =>
+      '도메인이 이미 이 서버를 가리키고 있어야 합니다. 인증서는 자동으로 발급되고 갱신됩니다.';
+
+  @override
+  String get panelSiteVisitorPort => '방문자용 포트';
+
+  @override
+  String get panelSitePort443 =>
+      '443은 암호화된 웹사이트용입니다. 암호화하지 않으면 80 같은 다른 포트를 쓰세요.';
+
+  @override
+  String get panelSitePort80 =>
+      '80은 암호화하지 않는 웹사이트용입니다. 암호화된 웹사이트는 보통 443을 씁니다.';
+
+  @override
+  String panelSitePortLine(int port, String name) {
+    return '$port번 포트는 라인 “$name”이(가) 쓰고 있습니다.';
+  }
+
+  @override
+  String panelSitePortProgram(int port, String name) {
+    return '$port번 포트는 $name이(가) 사용 중입니다.';
+  }
+
+  @override
+  String panelSitePortMixed(int port) {
+    return '$port번 포트에 이미 다른 웹사이트가 있습니다. 암호화한 것과 안 한 것은 같은 포트를 쓸 수 없습니다.';
+  }
+
+  @override
+  String get panelSitePortChange => '다른 포트를 써 보세요.';
+
+  @override
+  String get panelSitePort8443 =>
+      '대신 8443을 쓰면 됩니다. 주소 끝에 :8443이 붙고, 서버 방화벽에서도 허용해야 합니다.';
+
+  @override
+  String panelSiteHttpsNeeds80(String name) {
+    return '자동 암호화에는 80번 포트도 필요한데 $name이(가) 쓰고 있습니다. 먼저 비워 주세요.';
+  }
+
+  @override
+  String get panelSiteEncrypted => '암호화';
+
+  @override
+  String get panelSiteCheck => '설정 검사';
+
+  @override
+  String get panelSiteCheckOk => '정상';
+
+  @override
+  String get panelSiteCheckBad => '오류 있음';
+
+  @override
+  String get panelSiteConfigBroken => '웹사이트 설정에 오류가 있습니다';
+
+  @override
+  String get panelSiteConfigBrokenTip =>
+      '문제가 있는 웹사이트를 고치거나 삭제해야 새로 추가할 수 있습니다.';
+
+  @override
+  String get panelSiteConfigEnv => 'Caddy 설정에 환경 변수가 쓰여 여기서는 보기만 할 수 있습니다.';
+
+  @override
+  String get panelSiteReload => '다시 불러오기';
+
+  @override
+  String get panelSiteReloadTip =>
+      '설정 파일을 직접 고친 뒤 누르면 적용됩니다. 방문자 연결은 끊기지 않습니다.';
+
+  @override
+  String get panelSiteReloaded => '다시 불러왔습니다';
+
+  @override
+  String get panelSiteStoppedTip =>
+      '지금은 웹사이트가 모두 열리지 않습니다. 시작해야 추가하거나 수정할 수 있습니다.';
+
+  @override
+  String get panelSiteVisits => '최근 방문';
+
+  @override
+  String get panelSiteVisitsUnit => '회';
+
+  @override
+  String get panelSiteVisitOk => '정상 열림';
+
+  @override
+  String get panelSiteVisitMoved => '다른 주소로 이동';
+
+  @override
+  String get panelSiteVisitMissing => '없거나 거부됨';
+
+  @override
+  String get panelSiteVisitFailed => '웹사이트 오류';
+
+  @override
+  String get panelAgentStart => '시작하기';
+
+  @override
+  String get panelAgentFolder => '어느 폴더에서 열까요?';
+
+  @override
+  String get panelAgentPickFolder => '폴더 선택';
+
+  @override
+  String get panelAgentFolderGone => '이 폴더가 없어졌습니다. 다른 폴더를 선택하세요.';
+
+  @override
+  String get panelAgentSignInTitle => '먼저 로그인하세요';
+
+  @override
+  String panelAgentStepStart(String signIn) {
+    return '아래 ‘$signIn’을 누릅니다';
+  }
+
+  @override
+  String get panelAgentStepOpen => '터미널에 나온 링크를 눌러 웹페이지에서 로그인합니다';
+
+  @override
+  String get panelAgentStepPaste => '웹페이지에 나온 코드를 터미널에 붙여 넣고 Enter를 누릅니다';
+
+  @override
+  String get panelAgentStepEnter => '터미널에 나온 코드를 웹페이지에 입력합니다';
+
+  @override
+  String get panelAgentDeviceCode => '처음 로그인하기 전에 ChatGPT에서 이 설정을 켜세요';
+
+  @override
+  String get panelAgentSecurity => '보안';
+
+  @override
+  String get panelAgentDeviceCodeSwitch => '기기 코드 로그인';
+
+  @override
+  String get panelAgentDeviceCodeOpen => '열기';
+
+  @override
+  String get panelAgentWaiting => '로그인하면 자동으로 바뀝니다';
+
+  @override
+  String get panelAgentSignedIn => '로그인됨';
+
+  @override
+  String panelAgentSignedInDone(String name) {
+    return '$name에 로그인했습니다';
+  }
+
+  @override
+  String panelAgentSignedOutDone(String name) {
+    return '$name에서 로그아웃했습니다';
+  }
+
+  @override
+  String get panelAgentUnknown => '로그인 상태를 확인하지 못했습니다';
+
+  @override
+  String panelAgentPlan(String plan) {
+    return '$plan 요금제';
+  }
+
+  @override
+  String get panelAgentPlanApi => 'API 키, 사용한 만큼 결제';
+
+  @override
+  String get panelAgentPlanChatgpt => 'ChatGPT 계정';
+
+  @override
+  String panelAgentSignOutConfirm(String name) {
+    return '$name에서 로그아웃할까요? 다시 쓰려면 새로 로그인해야 합니다.';
+  }
+
+  @override
+  String get panelAgentModel => '모델';
+
+  @override
+  String get panelAgentModelTip => '기본값이면 충분합니다';
+
+  @override
+  String panelAgentModelSaved(String model) {
+    return '다음에 열 때부터 $model 모델을 씁니다';
+  }
+
+  @override
+  String get panelAgentModelRefused =>
+      '여기서는 설정 파일을 바꿀 수 없습니다. 터미널에서 열고 /model을 입력하세요.';
+
+  @override
+  String get panelAgentModelHardest => '가장 어려운 작업용';
+
+  @override
+  String get panelAgentModelCoding => '코딩과 복잡한 작업용';
+
+  @override
+  String get panelAgentModelDaily => '일상 작업용';
+
+  @override
+  String get panelAgentModelQuick => '빠르고 경제적';
+
+  @override
+  String get panelAgentModelSimple => '가장 빠름, 간단한 작업용';
+
+  @override
+  String get panelAgentModelRepeat => '반복되는 작은 작업용';
+
+  @override
+  String get panelAgentModelPlan => 'Opus가 계획하고 Sonnet이 작업';
+
+  @override
+  String get panelBanOn => '보호 중';
+
+  @override
+  String get panelBanOff => '보호하지 않음';
+
+  @override
+  String get panelBanOffTip => '실행 중이지만 SSH 로그인을 지키지 않습니다. 위의 ‘다시 시작’을 눌러 보세요.';
+
+  @override
+  String panelBanRule(int tries, String window, String time) {
+    return '$window 안에 $tries번 틀리면 $time 동안 차단';
+  }
+
+  @override
+  String panelBanRuleForever(int tries, String window) {
+    return '$window 안에 $tries번 틀리면 계속 차단';
+  }
+
+  @override
+  String get panelBanNow => '현재 차단 중';
+
+  @override
+  String get panelBanTotal => '누적 차단';
+
+  @override
+  String get panelBanSinceStart => '마지막 시작 이후';
+
+  @override
+  String panelBanWatching(int count) {
+    return '주소 $count개 주시 중';
+  }
+
+  @override
+  String get panelBanDaily => '하루 차단 횟수';
+
+  @override
+  String get panelBanList => '차단된 주소';
+
+  @override
+  String get panelBanListEmpty => '지금은 차단된 주소가 없습니다';
+
+  @override
+  String panelBanUntil(String time) {
+    return '$time 후 해제';
+  }
+
+  @override
+  String get panelBanUntilSoon => '곧 해제';
+
+  @override
+  String get panelBanUntilForever => '계속 차단';
+
+  @override
+  String get panelBanRelease => '해제';
+
+  @override
+  String panelBanReleased(String ip) {
+    return '$ip 차단을 해제했습니다';
+  }
+
+  @override
+  String get panelBanTries => '몇 번 틀리면 차단할지';
+
+  @override
+  String panelBanTimes(int count) {
+    return '$count번';
+  }
+
+  @override
+  String get panelBanWindow => '함께 세는 시간';
+
+  @override
+  String get panelBanLength => '얼마나 차단할지';
+
+  @override
+  String get panelBanForever => '계속';
+
+  @override
+  String get panelBanForeverTip => '본인이 틀려도 계속 차단됩니다. 먼저 아래에 본인 주소를 추가하세요.';
+
+  @override
+  String get panelBanAllowed => '절대 차단하지 않을 주소';
+
+  @override
+  String get panelBanAddMine => '내 현재 주소 추가';
+
+  @override
+  String get panelBanAddAddress => '주소 추가';
+
+  @override
+  String get panelBanAddressInvalid => 'IP 주소를 입력하세요. 예: 203.0.113.5';
+
+  @override
+  String get panelBanAddressListed => '이미 포함된 주소입니다';
+
+  @override
+  String panelBanAllowedFull(int count) {
+    return '주소는 최대 $count개입니다';
+  }
+
+  @override
+  String get panelBanLocked => '여기서는 볼 수만 있습니다';
+
+  @override
+  String get panelBanLockedTip =>
+      '여기서 설치할 때 만든 설정이 아니거나 누군가 직접 수정했습니다. 터미널에서만 바꿀 수 있습니다.';
+
+  @override
+  String get panelBanPort => 'SSH 로그인을 지키지 못하고 있습니다';
+
+  @override
+  String panelBanPortTip(String actual, String guarded) {
+    return '로그인은 포트 $actual을(를) 쓰지만 지금 지키는 포트는 $guarded입니다.';
+  }
+
+  @override
+  String get panelBanPortFix => '지키도록 고치기';
+
+  @override
+  String get panelBanSaved => '변경했습니다';
+
+  @override
+  String get panelBanSaving => '변경 중…';
+
+  @override
+  String get panelProcessName => '프로그램';
+
+  @override
+  String get panelProcessRolePanel => '패널';
+
+  @override
+  String get panelProcessRoleProxy => '프록시 코어';
+
+  @override
+  String get panelProcessRoleSsh => 'SSH 로그인';
+
+  @override
+  String get panelProcessKeepSystem => '서버가 이것으로 동작하므로 끝낼 수 없습니다.';
+
+  @override
+  String get panelProcessKeepPanel => '이 창이 이것을 통해 표시되므로 끝낼 수 없습니다.';
+
+  @override
+  String get panelProcessKeepProxy => '라인이 이것으로 동작합니다. 멈추려면 ‘라인’에서 끄세요.';
+
+  @override
+  String get panelProcessKeepSsh => '끝내면 서버에 로그인할 수 없게 되므로 끝낼 수 없습니다.';
+
+  @override
+  String get panelProcessKernel => '시스템 커널';
+
+  @override
+  String panelProcessKernelTasks(int count) {
+    return '백그라운드 작업 $count개';
+  }
+
+  @override
+  String get panelProcessEnd => '끝내기';
+
+  @override
+  String get panelProcessKill => '강제로 끝내기';
+
+  @override
+  String panelProcessEndAsk(String name) {
+    return '‘$name’을(를) 끝낼까요?';
+  }
+
+  @override
+  String get panelProcessEndTip => '하던 일이 멈추고, 이것에 의존하는 것도 쓸 수 없게 됩니다.';
+
+  @override
+  String panelProcessKillAsk(String name) {
+    return '‘$name’을(를) 강제로 끝낼까요?';
+  }
+
+  @override
+  String get panelProcessKillTip => '저장할 틈 없이 닫히므로 저장하지 않은 데이터는 사라집니다.';
+
+  @override
+  String get panelProcessEnding => '끝내는 중…';
+
+  @override
+  String get panelProcessStuck => '아직 끝나지 않았습니다';
+
+  @override
+  String panelProcessEnded(String name) {
+    return '‘$name’을(를) 끝냈습니다';
+  }
+
+  @override
+  String get panelProcessPid => '번호';
+
+  @override
+  String get panelProcessInit => '모든 것을 시작하는 관리자';
+
+  @override
+  String get panelProcessLog => '시스템 로그';
+
+  @override
+  String get panelProcessLogin => '로그인 관리';
+
+  @override
+  String get panelProcessHardware => '하드웨어 관리';
+
+  @override
+  String get panelProcessResolver => '도메인 조회';
+
+  @override
+  String get panelProcessNetwork => '네트워크 연결';
+
+  @override
+  String get panelProcessClock => '시간 맞춤';
+
+  @override
+  String get panelProcessBus => '프로그램 간 통신';
+
+  @override
+  String get panelProcessTimer => '예약 작업';
+
+  @override
+  String get panelProcessConsole => '본체 로그인 화면';
+
+  @override
+  String get panelProcessRights => '권한 관리';
+
+  @override
+  String get panelProcessUpdate => '소프트웨어 설치와 업데이트';
+
+  @override
+  String get panelProcessFirewall => '방화벽';
+
+  @override
+  String get panelProcessMail => '이메일';
+
+  @override
+  String get panelProcessDatabase => '데이터베이스';
+
+  @override
+  String get panelProcessScript => '스크립트';
+
+  @override
+  String get panelProcessShell => '명령줄';
+
+  @override
+  String get panelProcessTransfer => '파일 전송';
+
+  @override
+  String get panelProcessShare => '파일 공유';
+
+  @override
+  String get panelProcessDownload => '다운로드';
+
+  @override
+  String get panelProcessBackup => '백업과 압축';
+
+  @override
+  String get panelProcessVideo => '동영상 변환';
+
+  @override
+  String get panelProcessPhotos => '사진 앨범';
+
+  @override
+  String get panelProcessMedia => '영상과 음악';
+
+  @override
+  String get panelProcessCode => '코드 저장소';
+
+  @override
+  String get panelProcessVpn => '가상 사설망';
+
+  @override
+  String get panelProcessTunnel => '외부 연결 터널';
+
+  @override
+  String get panelProcessMonitor => '서버 모니터링';
+
+  @override
+  String get panelProcessHoster => '호스팅 업체 도구';
+
+  @override
+  String get panelProcessDisk => '디스크 관리';
+
+  @override
+  String get panelProcessMiner => '채굴 바이러스일 수 있음';
+
+  @override
+  String get panelDockerAppFiles => '앱 자체';
+
+  @override
+  String get panelAgentFolderNameInvalid => '이름에 ‘/’를 넣거나 ‘.’으로 시작할 수 없습니다.';
+
+  @override
+  String get panelRouteTidy => '정렬';
+
+  @override
+  String get panelRouteShowAll => '전체 보기';
+
+  @override
+  String get panelRouteZoomIn => '확대';
+
+  @override
+  String get panelRouteZoomOut => '축소';
+
+  @override
+  String get panelRouteDragHint => '점을 출구로 끌어다 놓으면 그 출구로 나갑니다';
+
+  @override
+  String get panelRouteTapHint => '라인을 누른 다음 출구를 누르세요';
+
+  @override
+  String get panelRouteTapTargetHint => '이제 보낼 곳을 누르세요';
+
+  @override
+  String panelRouteLineOffTip(String name) {
+    return '‘$name’을(를) 사용 중인 기기의 연결이 끊어집니다.';
+  }
+
+  @override
+  String get panelFilesHome => '홈';
+
+  @override
+  String get panelFilesConfig => '시스템 설정';
+
+  @override
+  String get panelFilesDisk => '전체 디스크';
+
+  @override
+  String get panelFilesKindFolder => '폴더';
+
+  @override
+  String get panelFilesKindConfig => '설정 파일';
+
+  @override
+  String get panelFilesKindCode => '코드';
+
+  @override
+  String get panelFilesKindVideo => '동영상';
+
+  @override
+  String get panelFilesKindAudio => '음악';
+
+  @override
+  String get panelFilesKindArchive => '압축 파일';
+
+  @override
+  String get panelFilesKindDocument => '문서';
+
+  @override
+  String get panelFilesKindSheet => '스프레드시트';
+
+  @override
+  String get panelFilesKindKey => '키 또는 인증서';
+
+  @override
+  String get panelFilesKindData => '데이터';
+
+  @override
+  String get panelFilesKindProgram => '프로그램';
+
+  @override
+  String get panelFilesKindLink => '바로가기';
+
+  @override
+  String get panelFilesKindSpecial => '시스템 전용';
+
+  @override
+  String get panelFilesNobody => '아무도 안 됨';
+
+  @override
+  String get panelFilesOwnerOnly => '소유자만';
+
+  @override
+  String get panelFilesOwnerGroup => '소유자와 그룹';
+
+  @override
+  String get panelFilesEveryone => '모두';
+
+  @override
+  String get panelFilesNameInvalid => '사용할 수 없는 이름입니다';
+
+  @override
+  String get panelFilesNameSlash => '이름에 “/”는 쓸 수 없습니다';
+
+  @override
+  String get panelFilesNameLong => '이름이 너무 깁니다';
+
+  @override
+  String get panelFilesChanged => '수정한 시간';
+
+  @override
+  String get panelFilesSize => '크기';
+
+  @override
+  String get panelFilesUpload => '업로드';
+
+  @override
+  String get panelFilesDownload => '다운로드';
+
+  @override
+  String get panelFilesNewFolder => '새 폴더';
+
+  @override
+  String get panelFilesForward => '앞으로';
+
+  @override
+  String get panelFilesBackward => '뒤로';
+
+  @override
+  String get panelFilesShowHidden => '숨긴 파일 표시';
+
+  @override
+  String get panelFilesMoveTo => '이동…';
+
+  @override
+  String get panelFilesCopyPath => '경로 복사';
+
+  @override
+  String get panelFilesDetails => '정보';
+
+  @override
+  String get panelFilesEmpty => '아직 아무것도 없습니다';
+
+  @override
+  String get panelFilesOnlyHidden => '숨긴 파일만 있습니다';
+
+  @override
+  String get panelFilesGone => '이 폴더가 없습니다';
+
+  @override
+  String panelFilesTooMany(int count) {
+    return '항목이 많아 처음 $count개만 표시합니다';
+  }
+
+  @override
+  String get panelFilesReadOnly => '시스템이 쓰는 곳이라 볼 수만 있습니다';
+
+  @override
+  String get panelFilesSystemItem => '서버에 꼭 필요해서 이름을 바꾸거나 옮기거나 지울 수 없습니다';
+
+  @override
+  String panelFilesDeleteTitle(String name) {
+    return '“$name”을(를) 삭제할까요?';
+  }
+
+  @override
+  String get panelFilesDeleteFile => '삭제하면 되돌릴 수 없습니다.';
+
+  @override
+  String get panelFilesDeleteLink => '바로가기만 지워지고 원본은 그대로 남습니다.';
+
+  @override
+  String panelFilesDeleteFolder(int count) {
+    return '안에 있는 $count개도 함께 지워지며 되돌릴 수 없습니다.';
+  }
+
+  @override
+  String panelFilesDeleteFolderMany(int count) {
+    return '안에 있는 $count개 이상도 함께 지워지며 되돌릴 수 없습니다.';
+  }
+
+  @override
+  String get panelFilesDeleteEmpty => '비어 있습니다.';
+
+  @override
+  String get panelFilesMoveInside => '자기 자신 안으로는 옮길 수 없습니다';
+
+  @override
+  String get panelFilesMoveSlow => '옮길 것이 많아 서버가 아직 옮기는 중입니다. 잠시 뒤 새로 고침하세요';
+
+  @override
+  String get panelFilesCannotOpen => '이 종류의 파일은 여기서 열 수 없습니다. 내려받아서 볼까요?';
+
+  @override
+  String get panelFilesTooLargeToOpen => '파일이 너무 커서 여기서 열 수 없습니다. 내려받아서 볼까요?';
+
+  @override
+  String get panelFilesSpecialItem => '시스템 전용이라 열어 볼 내용이 없습니다';
+
+  @override
+  String panelFilesUploadTaken(String name) {
+    return '“$name”이(가) 이미 있습니다.';
+  }
+
+  @override
+  String panelFilesUploadTakenMany(int count) {
+    return '$count개의 이름이 이미 있습니다.';
+  }
+
+  @override
+  String get panelFilesKeepBoth => '이름 바꿔 올리기';
+
+  @override
+  String get panelFilesWaiting => '대기 중';
+
+  @override
+  String get panelFilesUploaded => '업로드했습니다';
+
+  @override
+  String get panelFilesDownloaded => '다운로드했습니다';
+
+  @override
+  String get panelFilesShowInFolder => '폴더 열기';
+
+  @override
+  String get panelFilesPhoneTooLarge =>
+      '파일이 너무 커서 휴대폰에서는 받을 수 없습니다. 컴퓨터에서 내려받으세요.';
+
+  @override
+  String get panelFilesLocation => '위치';
+
+  @override
+  String get panelFilesOwner => '소유자';
+
+  @override
+  String get panelFilesWhoReads => '볼 수 있는 사람';
+
+  @override
+  String get panelFilesWhoWrites => '바꿀 수 있는 사람';
+
+  @override
+  String get panelFilesPointsTo => '가리키는 곳';
+
+  @override
+  String get panelFilesInside => '들어 있는 것';
+
+  @override
+  String get panelFilesEdited => '아직 저장하지 않았습니다';
+
+  @override
+  String get panelFilesEditConflict => '편집하는 동안 다른 곳에서 이 파일이 바뀌었습니다.';
+
+  @override
+  String get panelFilesEditGone => '편집하는 동안 다른 곳에서 이 파일이 삭제되었습니다.';
+
+  @override
+  String get panelFilesReload => '다시 불러오기';
+
+  @override
+  String get panelFilesOverwrite => '내 것으로 덮어쓰기';
+
+  @override
+  String get panelFilesTextTooLarge => '글자가 너무 많습니다. 여기서는 1 MB까지 저장할 수 있습니다.';
+
+  @override
+  String get panelReachShort => '중국 접속성';
+
+  @override
+  String get panelAccountShort => '계정 및 보안';
+
+  @override
+  String get panelHermesGatewayStopConfirm =>
+      '채팅 앱 자동 답장을 중지할까요? 다시 시작할 때까지 서버를 재부팅해도 켜지지 않습니다.';
+
+  @override
+  String get panelHermesGatewayConnect => '채팅 앱 연결';
+
+  @override
+  String panelHermesGatewayElsewhere(String account) {
+    return '채팅 앱을 연결하려면 서버에 $account 계정으로 로그인해 hermes gateway setup을 실행하세요. 그 계정이 직접 실행한 서비스는 여기에 표시되지 않습니다.';
+  }
+
+  @override
+  String get panelFilesDiscard => '저장 안 함';
+
+  @override
+  String get panelHermesProviderChange => '변경';
+
+  @override
+  String panelHermesModelElsewhere(String account) {
+    return '모델만 바뀝니다. 제공자를 바꾸려면 서버에 $account 계정으로 로그인해 hermes model을 실행하세요.';
+  }
+
+  @override
+  String panelClockTime(String time, String half) {
+    return '$half $time';
+  }
+
+  @override
+  String panelServerPortBusy(String port) {
+    return '다른 프로그램이 포트 $port을(를) 쓰고 있습니다. 그 프로그램을 멈춘 뒤 다시 시도하세요.';
+  }
+
+  @override
+  String get panelTrafficPlanResetDay => '매월 초기화일';
+
+  @override
+  String panelUsageAbout(String used, String quota) {
+    return '약 $used / $quota';
+  }
+
+  @override
+  String get panelSpeedCosts => '데이터를 조금 씁니다';
+
+  @override
+  String panelSpeedCost(String size) {
+    return '이번에 약 $size 썼습니다';
+  }
 
   @override
   String get guardTunnelDesc =>

@@ -44,9 +44,9 @@ Key security limitations to cite accurately:
 ## 3. Supported Platforms, Versions & Verification
 
 - **Active updates:**
-  - Windows 10/11 x64 (`Myntra-<version>-windows-amd64-setup.exe` or `-portable.zip`, currently `concord-v4.1.1`)
+  - Windows 10/11 x64 (`Myntra-<version>-windows-amd64-setup.exe` or `-portable.zip`, currently `concord-v4.2.0`)
   - macOS 12+ Apple Silicon (`Myntra-<version>-macos-arm64.dmg`; drag to `/Applications`, running from DMG cannot enable the kill switch)
-  - Android 7.0+ arm64 (`Myntra-<version>-android-arm64.apk`, independent versioning currently `android-v1.0.0`, APK signing cert SHA-256: `9176e12564f3fedbb3dfbcce67514d4a40ad191e550f5e1f7db8eb4a052abff9`; turn on Always-on VPN + Block connections without VPN in Android 8.0+ system settings)
+  - Android 7.0+ arm64 (`Myntra-<version>-android-arm64.apk`, independent versioning currently `android-v1.0.1`, APK signing cert SHA-256: `9176e12564f3fedbb3dfbcce67514d4a40ad191e550f5e1f7db8eb4a052abff9`; turn on Always-on VPN + Block connections without VPN in Android 8.0+ system settings)
 - **Frozen on Concord 3.5.0** (`https://github.com/Link2theWorld/Myntra/releases/tag/concord-v3.5.0`):
   - Windows ARM64, macOS Intel, Fedora `x86_64` (`.rpm`, GPG key `E229C704ABB90E2264DB55830AA57416EDF040CF`, repo `https://link2theworld.github.io/Myntra/rpm/`), Debian 13 & Ubuntu 26.04 `x86_64` (`.deb`, repo `https://link2theworld.github.io/Myntra/deb/`, requires `systemd-resolved`). AppImage and Linux arm64 are not provided.
 - **iOS 15+:** No prebuilt download (App Store restricts VPN apps to organizations). Build and sign from source on macOS per `ios/README.md`. No kill switch or strict mode on iOS.
