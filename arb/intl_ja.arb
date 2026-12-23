@@ -3619,5 +3619,25 @@
       }
     }
   },
-  "panelTrafficPlanResetDay": "毎月のリセット日"
+  "panelTrafficPlanResetDay": "毎月のリセット日",
+  "panelUsageAbout": "約 {used} / {quota}",
+  "@panelUsageAbout": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "quota": {
+        "type": "String"
+      }
+    }
+  },
+  "panelSpeedCosts": "通信量を少し使います",
+  "panelSpeedCost": "今回は約 {size} 使いました",
+  "@panelSpeedCost": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

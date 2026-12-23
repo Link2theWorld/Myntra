@@ -365,6 +365,19 @@ class PanelSshSession {
                connectSshSocket(h, p, findProxy: findProxy, timeout: timeout)),
        _clientConnector = clientConnector;
 
+  /// Another connection to where [other] goes, open until it is closed itself.
+  PanelSshSession.like(PanelSshSession other)
+    : host = other.host,
+      port = other.port,
+      user = other.user,
+      connectTimeout = other.connectTimeout,
+      idleTimeout = other.idleTimeout,
+      browserIdleTimeout = other.browserIdleTimeout,
+      _pinned = other._pinned,
+      _keyPair = other._keyPair,
+      _socketOpener = other._socketOpener,
+      _clientConnector = other._clientConnector;
+
   final String host;
   final int port;
   final String user;

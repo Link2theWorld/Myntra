@@ -191,6 +191,9 @@ class FakePanels {
 
   /// Makes the first change of each call named here, then loses its answer.
   final answersLost = <String, Exception>{};
+
+  /// How large the panel says a file being downloaded is, by path.
+  final sizes = <String, int>{};
   var _nextId = 100;
 
   int nextId() => _nextId++;
@@ -1257,8 +1260,15 @@ class FakePanelApi extends Fake implements PanelApi {
     }
     final bytes =
         _panels.uploads[path] ?? utf8.encode(_panels.texts[path] ?? '');
-    onProgress?.call(bytes.length, bytes.length);
-    target.writeAsBytesSync(bytes);
+    onProgress?.call(bytes.length, _panels.sizes[path] ?? bytes.length);
+    // The mark of a part takes room in the name, as with the real one.
+    try {
+      File('${target.path}.part')
+        ..writeAsBytesSync(bytes)
+        ..renameSync(target.path);
+    } on FileSystemException {
+      throw const PanelLocalFileException(PanelLocalFileIssue.write);
+    }
   });
 
   @override

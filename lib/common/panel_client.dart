@@ -211,12 +211,7 @@ class PanelApi {
        _sshSession = null,
        _panelAddress = null {
     _dio = _createDio('$url/', token);
-    _dio.httpClientAdapter =
-        adapter ??
-        IOHttpClientAdapter(
-          createHttpClient: _createHttpClient,
-          validateCertificate: fingerprint.isEmpty ? null : _matchesPin,
-        );
+    _dio.httpClientAdapter = adapter ?? _createAdapter();
   }
 
   factory PanelApi.ssh({
@@ -335,6 +330,11 @@ class PanelApi {
       _rejected = presented;
     },
   )..findProxy = _findProxy;
+
+  HttpClientAdapter _createAdapter() => IOHttpClientAdapter(
+    createHttpClient: _createHttpClient,
+    validateCertificate: fingerprint.isEmpty ? null : _matchesPin,
+  );
 
   bool _matchesPin(X509Certificate? certificate, String _, int _) =>
       certificateMatchesPin(certificate, fingerprint);
@@ -1070,7 +1070,7 @@ class PanelApi {
         field: 'exists',
       );
     }
-    await _refuseUnwritable(path);
+    await _refuseUnwritable(path, taken: overwrite);
     final stop = CancelToken();
     unawaited(cancel?.whenCancel.then((_) => stop.cancel()));
     var stalled = false;
@@ -1146,8 +1146,9 @@ class PanelApi {
   static const _diskFullCodes = {28, 39, 112};
 
   /// Offers a revision no file has: the panel judges the place, then turns it
-  /// down without writing.
-  Future<void> _refuseUnwritable(String path) async {
+  /// down without writing. A file already there is refused unless it may be
+  /// [taken]; a long folder lists only part of what it holds.
+  Future<void> _refuseUnwritable(String path, {bool taken = true}) async {
     try {
       await _request(
         'PUT',
@@ -1155,7 +1156,11 @@ class PanelApi {
         data: {'path': path, 'text': '', 'revision': '-'},
       );
     } on PanelException catch (e) {
-      if (e.status != HttpStatus.notFound && !e.conflictsOn('revision')) {
+      if (e.conflictsOn('revision')) {
+        if (!taken) {
+          throw e._blaming('exists');
+        }
+      } else if (e.status != HttpStatus.notFound) {
         rethrow;
       }
     }
@@ -1202,8 +1207,11 @@ class PanelApi {
     }
   }
 
-  /// Sends a file on the sign-in the call before it settled. The SSH adapter
-  /// holds whole bodies in memory, so there it takes the loopback forward.
+  /// Sends a file on the sign-in the call before it settled, over a connection
+  /// of its own: anything asked meanwhile would wait behind the file until it
+  /// gave up on the connection, and [close] ends what goes over the others.
+  /// The SSH adapter holds whole bodies in memory, so there it takes a loopback
+  /// forward.
   Future<void> _transfer(
     Future<void> Function(Dio dio, Map<String, Object?> headers) send,
   ) async {
@@ -1215,15 +1223,24 @@ class PanelApi {
             '${PanelSession.cookieName}=${await _keyCookie(login, write: true)}',
       },
     };
-    final forwarded = _sshSession == null
-        ? null
-        : (_createDio('${await openBrowserUrl()}', _token)
-            ..httpClientAdapter = IOHttpClientAdapter(
-              createHttpClient: () => HttpClient()..findProxy = (_) => 'DIRECT',
-            ));
+    final tunnel = switch (_sshSession) {
+      final session? => PanelSshSession.like(session),
+      null => null,
+    };
+    Dio? dio;
     _rejected = null;
     try {
-      await send(forwarded ?? _dio, headers);
+      dio = tunnel == null
+          ? (_createDio('$url/', _token)..httpClientAdapter = _createAdapter())
+          : (_createDio(
+                '${await tunnel.openBrowserForward(_panelAddress!)}',
+                _token,
+              )
+              ..httpClientAdapter = IOHttpClientAdapter(
+                createHttpClient: () =>
+                    HttpClient()..findProxy = (_) => 'DIRECT',
+              ));
+      await send(dio, headers);
     } on DioException catch (e) {
       final error = _translate(e);
       throw _viaToken ? _ofToken(error) : error;
@@ -1237,7 +1254,8 @@ class PanelApi {
         error: e,
       );
     } finally {
-      forwarded?.close(force: true);
+      dio?.close(force: true);
+      tunnel?.close();
     }
   }
 

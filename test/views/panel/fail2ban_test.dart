@@ -206,6 +206,35 @@ void main() {
       expect(find.text('198.51.100.61'), findsOneWidget);
     });
 
+    testWidgets('a block that ran out waits for a list already on its way', (
+      tester,
+    ) async {
+      final now = DateTime.now();
+      panels.fail2ban = panels.fail2ban.copyWith(
+        addresses: [
+          PanelBannedAddress(
+            ip: '203.0.113.7',
+            since: now.subtract(const Duration(hours: 1)),
+            until: now.subtract(const Duration(minutes: 1)),
+          ),
+        ],
+      );
+      await pumpTab(tester, (l) => l.overview);
+      final gate = panels.gates['Tokyo fail2ban'] = Completer<void>();
+      int reads() =>
+          panels.requests.where((read) => read == 'Tokyo fail2ban').length;
+      final before = reads();
+      await tester.pump(const Duration(seconds: 30));
+      expect(reads(), before + 1);
+
+      await tester.tap(find.text(currentAppLocalizations.panelBanList));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+      expect(reads(), before + 1);
+      gate.complete();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('says that nobody is blocked', (tester) async {
       panels.fail2ban = panels.fail2ban.copyWith(addresses: []);
       await pumpTab(tester, (l) => l.panelBanList);

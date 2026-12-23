@@ -1175,6 +1175,39 @@ void main() {
       panels.failures.remove('Tokyo apps');
     });
 
+    testWidgets('leaving before the server answered keeps its saved windows', (
+      tester,
+    ) async {
+      final saved = {
+        '$panelWindowLayoutKey.tokyo': json.encode([
+          {
+            'app': {'type': 'function', 'id': PanelFunction.lines.name},
+            'frame': [40, 40, 600, 500],
+          },
+        ]),
+      };
+      final apps = panels.gates['Tokyo apps'] = Completer<void>();
+      await pumpOpsPage(
+        tester,
+        panels,
+        PanelServerView(serverId: 'tokyo'),
+        servers: _servers,
+        size: _desktop,
+        preferenceValues: saved,
+        settle: false,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await _switchServer(tester, 'Tokyo', 'Osaka');
+      await tester.runAsync(pumpEventQueue);
+      expect(await preferences.getPanelWindowLayout('tokyo'), hasLength(1));
+
+      await _switchServer(tester, 'Osaka', 'Tokyo');
+      await tester.pumpWidget(const SizedBox());
+      await tester.runAsync(pumpEventQueue);
+      expect(await preferences.getPanelWindowLayout('tokyo'), hasLength(1));
+      apps.complete();
+    });
+
     testWidgets(
       'a desktop opened again from the same widget comes back on '
       'its server with its windows; one opened anew without a saved layout starts over',

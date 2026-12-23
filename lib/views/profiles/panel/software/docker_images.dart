@@ -59,6 +59,11 @@ class _PanelDockerImagesState extends ConsumerState<PanelDockerImages> {
       }
     });
     if (mounted) {
+      await ref
+          .read(panelDockerProvider(widget.serverId).future)
+          .then<void>((_) {}, onError: (Object _) {});
+    }
+    if (mounted) {
       setState(() => _removing.remove(image.id));
     }
   }

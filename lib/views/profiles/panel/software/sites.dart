@@ -143,9 +143,7 @@ class _SitesPageState extends ConsumerState<_SitesPage> {
         if (old.id == id || old.id != site?.id) old,
     ];
     final at = sites.indexWhere((old) => old.id == id);
-    if (at >= 0) {
-      sites.removeAt(at);
-    }
+    sites.removeWhere((old) => old.id == id);
     if (site != null) {
       sites.insert(at < 0 ? sites.length : at, site);
     }
@@ -182,13 +180,15 @@ class _SitesPageState extends ConsumerState<_SitesPage> {
     );
     if (deleted) {
       _changed(site.id, null);
-    } else {
-      ref.invalidate(_provider);
     }
     if (mounted) {
       setState(() => _deleting = null);
     }
   }
+
+  /// Saving would undo what a certificate tool added to the panel's file.
+  bool _canEdit(PanelSite site) =>
+      site.kind != 'other' && (!site.https || widget.server == 'caddy');
 
   Widget _addButton(PanelSites data) => FilledButton.icon(
     onPressed: data.running && data.configOk ? () => unawaited(_edit()) : null,
@@ -218,12 +218,12 @@ class _SitesPageState extends ConsumerState<_SitesPage> {
           ),
           for (final (index, site) in sites.indexed)
             _SiteCard(
-              key: ValueKey(site.id.isEmpty ? index : site.id),
+              key: ValueKey((site.id, index)),
               site: site,
               url: site.urlOn(host),
               running: data.running,
               deleting: _deleting == site.id && site.managed,
-              onEdit: data.running && !readOnly
+              onEdit: data.running && !readOnly && _canEdit(site)
                   ? () => unawaited(_edit(site))
                   : null,
               onDelete: _deleting == null && !readOnly

@@ -10220,4 +10220,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get panelTrafficPlanResetDay => '毎月のリセット日';
+
+  @override
+  String panelUsageAbout(String used, String quota) {
+    return '約 $used / $quota';
+  }
+
+  @override
+  String get panelSpeedCosts => '通信量を少し使います';
+
+  @override
+  String panelSpeedCost(String size) {
+    return '今回は約 $size 使いました';
+  }
 }

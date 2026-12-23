@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:fl_clash/common/common.dart';
@@ -455,7 +454,7 @@ class _WindowContent extends StatefulWidget {
 
 class _WindowContentState extends State<_WindowContent> {
   final _navigatorKey = GlobalKey<NavigatorState>();
-  late final _sheets = _SheetObserver(widget.window);
+  late final _routes = _RouteObserver(widget.window);
   final _scope = FocusScopeNode(debugLabel: 'panel window');
 
   @override
@@ -479,7 +478,7 @@ class _WindowContentState extends State<_WindowContent> {
   void dispose() {
     widget.window
       ..detachNavigator(_navigatorKey)
-      ..sheetsUp = 0;
+      ..routes.clear();
     _scope.dispose();
     super.dispose();
   }
@@ -531,7 +530,7 @@ class _WindowContentState extends State<_WindowContent> {
                     child: HeroControllerScope.none(
                       child: Navigator(
                         key: _navigatorKey,
-                        observers: [_sheets],
+                        observers: [_routes],
                         onGenerateInitialRoutes: (_, _) => [_firstRoute()],
                       ),
                     ),
@@ -567,34 +566,30 @@ class _FirstRoute extends PageRouteBuilder<void> {
   }
 }
 
-/// Keeps [PanelWindow.sheetsUp] to the popups over the window's pages.
-class _SheetObserver extends NavigatorObserver {
-  _SheetObserver(this.window);
+/// Keeps [PanelWindow.routes] to what the window's navigator shows.
+class _RouteObserver extends NavigatorObserver {
+  _RouteObserver(this.window);
 
   final PanelWindow window;
 
-  void _count(Route<Object?>? route, int by) {
-    if (route is PopupRoute) {
-      window.sheetsUp = math.max(0, window.sheetsUp + by);
-    }
-  }
-
   @override
   void didPush(Route<Object?> route, Route<Object?>? previousRoute) =>
-      _count(route, 1);
+      window.routes.add(route);
 
   @override
   void didPop(Route<Object?> route, Route<Object?>? previousRoute) =>
-      _count(route, -1);
+      window.routes.remove(route);
 
   @override
   void didRemove(Route<Object?> route, Route<Object?>? previousRoute) =>
-      _count(route, -1);
+      window.routes.remove(route);
 
   @override
   void didReplace({Route<Object?>? newRoute, Route<Object?>? oldRoute}) {
-    _count(oldRoute, -1);
-    _count(newRoute, 1);
+    final at = oldRoute == null ? -1 : window.routes.indexOf(oldRoute);
+    if (at >= 0 && newRoute != null) {
+      window.routes[at] = newRoute;
+    }
   }
 }
 

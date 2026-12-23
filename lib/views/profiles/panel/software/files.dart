@@ -58,7 +58,7 @@ class _PanelFilesViewState extends ConsumerState<PanelFilesView> {
   var _grid = false;
   var _hidden = false;
   var _query = '';
-  List<PanelFileEntry> _arrangedFrom = const [];
+  PanelFolder? _arrangedFrom;
   Object? _arrangedBy;
   var _arranged = const <PanelFileEntry>[];
 
@@ -141,13 +141,13 @@ class _PanelFilesViewState extends ConsumerState<PanelFilesView> {
     );
   });
 
-  List<PanelFileEntry> _arrange(List<PanelFileEntry> entries) {
+  List<PanelFileEntry> _arrange(PanelFolder folder) {
     final by = (_sort, _hidden, _query);
-    if (!identical(entries, _arrangedFrom) || by != _arrangedBy) {
-      _arrangedFrom = entries;
+    if (!identical(folder, _arrangedFrom) || by != _arrangedBy) {
+      _arrangedFrom = folder;
       _arrangedBy = by;
       _arranged = arrangePanelFiles(
-        entries,
+        folder.entries,
         sort: _sort,
         hidden: _hidden,
         query: _query,
@@ -253,7 +253,8 @@ class _PanelFilesViewState extends ConsumerState<PanelFilesView> {
       try {
         await _desk.moveFile(_serverId, path, posix.join(folder, entry.name));
       } on DioException catch (error) {
-        if (error.type != DioExceptionType.receiveTimeout) {
+        if (error.type != DioExceptionType.receiveTimeout &&
+            error.error is! TimeoutException) {
           rethrow;
         }
         _say(currentAppLocalizations.panelFilesMoveSlow);
@@ -267,6 +268,9 @@ class _PanelFilesViewState extends ConsumerState<PanelFilesView> {
     }
     final l = context.appLocalizations;
     final path = _pathOf(entry);
+    if (_busy.contains(path)) {
+      return;
+    }
     PanelFolder? inside;
     if (entry.kind == 'dir' &&
         !await _run(path, () async {
@@ -596,7 +600,7 @@ class _PanelFilesViewState extends ConsumerState<PanelFilesView> {
   }) {
     final l = context.appLocalizations;
     final path = _path;
-    final entries = _arrange(folder.entries);
+    final entries = _arrange(folder);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

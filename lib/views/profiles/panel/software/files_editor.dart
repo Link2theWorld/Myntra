@@ -49,11 +49,16 @@ class _PanelFileEditorState extends ConsumerState<PanelFileEditor> {
 
   /// The editor keeps lines by themselves, so a file from Windows would lose
   /// how it ends them.
-  late var _windowsLines = widget.file.text.contains('\r\n');
+  late var _windowsLines = _hasWindowsLines(widget.file.text);
   CodeForgeDocument? _document;
   int? _savedVersion;
   var _saving = false;
   var _bar = (dirty: false, undo: false, redo: false);
+
+  /// Most of them, not any: one stray would turn a whole script into lines the
+  /// server cannot run.
+  static bool _hasWindowsLines(String text) =>
+      '\r\n'.allMatches(text).length * 2 > '\n'.allMatches(text).length;
 
   bool get _dirty {
     final controller = _editorKey.currentState?.controller;
@@ -92,7 +97,7 @@ class _PanelFileEditorState extends ConsumerState<PanelFileEditor> {
     setState(() {
       _document = document;
       _revision = file.revision;
-      _windowsLines = file.text.contains('\r\n');
+      _windowsLines = _hasWindowsLines(file.text);
       _savedVersion = null;
     });
     previous?.dispose();

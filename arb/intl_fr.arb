@@ -3619,5 +3619,25 @@
       }
     }
   },
-  "panelTrafficPlanResetDay": "Jour de remise à zéro"
+  "panelTrafficPlanResetDay": "Jour de remise à zéro",
+  "panelUsageAbout": "Environ {used} sur {quota}",
+  "@panelUsageAbout": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "quota": {
+        "type": "String"
+      }
+    }
+  },
+  "panelSpeedCosts": "Consomme un peu de données",
+  "panelSpeedCost": "Ce test a consommé environ {size}",
+  "@panelSpeedCost": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

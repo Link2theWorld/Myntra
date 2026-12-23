@@ -57,6 +57,13 @@ class PanelSpeedRecord {
     PanelSpeedWay.up => up,
   };
 
+  /// What the test sent, going by the speeds it found.
+  int get bytes => PanelSpeedWay.values.fold(
+    0,
+    (sum, way) =>
+        sum + (of(way)?.bitsPerSecond ?? 0) * panelSpeedRunTime.inSeconds ~/ 8,
+  );
+
   PanelSpeedRecord _with(PanelSpeedWay way, PanelIperf3Result result) =>
       PanelSpeedRecord(
         target: target,
@@ -84,6 +91,7 @@ class PanelSpeedState {
   const PanelSpeedState({
     this.phase = PanelSpeedPhase.idle,
     this.way = PanelSpeedWay.down,
+    this.since,
     this.record,
     this.error,
     this.history = const [],
@@ -93,6 +101,9 @@ class PanelSpeedState {
 
   /// The way being tested, or last tested.
   final PanelSpeedWay way;
+
+  /// When [way] began to be tested, while it is.
+  final DateTime? since;
 
   /// What the test on show has measured so far.
   final PanelSpeedRecord? record;
@@ -139,6 +150,7 @@ class PanelSpeedTester extends Notifier<PanelSpeedState> {
   }) => state = PanelSpeedState(
     phase: phase,
     way: way ?? state.way,
+    since: phase == PanelSpeedPhase.testing ? DateTime.now() : null,
     record: record,
     error: error,
     history: history ?? state.history,
@@ -237,7 +249,7 @@ class PanelSpeedTester extends Notifier<PanelSpeedState> {
     _run = null;
     _show(PanelSpeedPhase.idle);
     if (peer != null) {
-      unawaited(_release(_desk, peer));
+      _last = Future.wait([_last, _release(_desk, peer)]);
     }
   }
 

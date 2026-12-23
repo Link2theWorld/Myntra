@@ -222,6 +222,11 @@ void main() {
       expect(find.byType(PanelDonut), findsOneWidget);
       expect(find.text(l.panelLoadFailed), findsOneWidget);
 
+      final slow = panels.gates['Tokyo docker-stats'] = Completer<void>();
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.text(l.panelLoadFailed), findsOneWidget);
+      slow.complete();
+
       panels.failures.clear();
       await tester.tap(find.text(l.retry));
       await tester.pumpAndSettle();
@@ -352,6 +357,24 @@ void main() {
       expect(inRow(_blog, l.panelAppStart), findsOneWidget);
     });
 
+    testWidgets('can finish stopping after the window closed', (tester) async {
+      await pumpDocker(tester, size: const Size(760, 1000));
+      final l = currentAppLocalizations;
+      await showTab(tester, l.panelApps);
+      final gate =
+          panels.gates['Tokyo docker ${PanelDeskSamples.blogId} stop'] =
+              Completer<void>();
+      await tester.tap(inRow(_blog, l.panelAppStop));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, l.panelAppStop));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpWidget(const SizedBox());
+
+      gate.complete();
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('are stopped before they are deleted', (tester) async {
       await pumpDocker(tester, size: const Size(760, 1000));
       final l = currentAppLocalizations;
@@ -434,6 +457,28 @@ void main() {
         findsOneWidget,
       );
       await tapDialogButton(tester, l.delete);
+      expect(find.text(unnamed), findsNothing);
+    });
+
+    testWidgets('one deleted is busy until the list comes again', (
+      tester,
+    ) async {
+      await pumpDocker(tester, size: const Size(760, 1000));
+      final l = currentAppLocalizations;
+      await showTab(tester, l.panelDockerImages);
+      final unnamed = l.panelDockerImageUnnamed;
+      final again = panels.gates['Tokyo docker'] = Completer<void>();
+      await tester.tap(inRow(unnamed, l.delete));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, l.delete));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(changes().last, startsWith('docker-image-remove'));
+      expect(rowOf(unnamed), findsOneWidget);
+      expect(inRow(unnamed, l.delete), findsNothing);
+
+      again.complete();
+      await tester.pumpAndSettle();
       expect(find.text(unnamed), findsNothing);
     });
 

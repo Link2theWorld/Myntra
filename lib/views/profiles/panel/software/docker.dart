@@ -345,9 +345,13 @@ class _AppLoadState extends ConsumerState<_AppLoad>
   bool get pollOnStart => false;
 
   @override
-  Future<void> poll(PollGuard isCurrent) => ref.read(_provider).isLoading
-      ? Future.value()
-      : ref.refresh(_provider.future);
+  Future<void> poll(PollGuard isCurrent) {
+    final value = ref.read(_provider);
+    if (!value.hasValue || value.isLoading) {
+      return Future.value();
+    }
+    return ref.refresh(_provider.future);
+  }
 
   static String _percent(double value) =>
       '${value.toStringAsFixed(value < 10 ? 1 : 0)}%';

@@ -154,9 +154,7 @@ class _SiteForm extends ConsumerStatefulWidget {
 }
 
 class _SiteFormState extends ConsumerState<_SiteForm> {
-  late final _domain = TextEditingController(
-    text: panelSiteDomainText(widget.site?.domains.firstOrNull ?? ''),
-  );
+  late final _domain = TextEditingController(text: _writtenDomain);
   late final _target = TextEditingController(text: _writtenTarget);
   late final _port = TextEditingController(
     text: widget.site?.visitorPort.toString(),
@@ -170,14 +168,18 @@ class _SiteFormState extends ConsumerState<_SiteForm> {
 
   bool get _canEncrypt => widget.server == 'caddy';
 
-  /// As short as it can be typed: a port alone for a service on this server.
-  String get _writtenTarget {
-    final target = widget.site?.target ?? '';
-    final port = _isStatic || target.startsWith('https')
-        ? null
-        : panelSiteLocalPort(target);
-    return port == null ? target : '$port';
+  /// In its own letters, unless those would not be taken back, as an emoji's.
+  String get _writtenDomain {
+    final domain = widget.site?.domains.firstOrNull ?? '';
+    final text = panelSiteDomainText(domain);
+    return parsePanelSiteDomain(text) == domain ? text : domain;
   }
+
+  /// As short as it can be typed: the port alone where that means the same.
+  String get _writtenTarget => (widget.site?.target ?? '').replaceFirst(
+    RegExp(r'^http://127\.0\.0\.1:(?=\d+$)'),
+    '',
+  );
 
   String? get _lineOn443 {
     if (!_canEncrypt || !_https) {

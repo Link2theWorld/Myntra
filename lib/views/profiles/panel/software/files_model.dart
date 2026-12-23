@@ -61,7 +61,7 @@ enum PanelFileType {
 
   /// Whether the editor is worth trying: the rest the panel would only refuse.
   bool get mayBeText => switch (this) {
-    text || config || code || key || other => true,
+    text || config || code || key || data || program || other => true,
     _ => false,
   };
 

@@ -10354,4 +10354,17 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get panelTrafficPlanResetDay => '매월 초기화일';
+
+  @override
+  String panelUsageAbout(String used, String quota) {
+    return '약 $used / $quota';
+  }
+
+  @override
+  String get panelSpeedCosts => '데이터를 조금 씁니다';
+
+  @override
+  String panelSpeedCost(String size) {
+    return '이번에 약 $size 썼습니다';
+  }
 }

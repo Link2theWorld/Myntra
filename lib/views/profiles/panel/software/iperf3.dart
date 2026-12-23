@@ -343,6 +343,7 @@ class _SpeedPageState extends ConsumerState<_SpeedPage> {
               : speed.phase == PanelSpeedPhase.testing
               ? _Countdown(
                   key: ValueKey(speed.way),
+                  since: speed.since,
                   title: down ? l.panelSpeedDown : l.panelSpeedUp,
                 )
               : speed.isBusy
@@ -388,6 +389,14 @@ class _SpeedPageState extends ConsumerState<_SpeedPage> {
                   ),
           ),
         ),
+        const SizedBox(height: 8),
+        Text(
+          speed.isBusy || record == null || rates.isEmpty
+              ? l.panelSpeedCosts
+              : l.panelSpeedCost(record.bytes.traffic.show),
+          style: caption,
+          textAlign: TextAlign.center,
+        ),
       ],
     );
   }
@@ -396,8 +405,10 @@ class _SpeedPageState extends ConsumerState<_SpeedPage> {
 /// A test always takes about as long, so the wait can be counted down though
 /// nothing of the result is known yet.
 class _Countdown extends StatefulWidget {
-  const _Countdown({super.key, required this.title});
+  const _Countdown({super.key, required this.since, required this.title});
 
+  /// Earlier than this was built where the window was opened mid-test.
+  final DateTime? since;
   final String title;
 
   @override
@@ -406,14 +417,17 @@ class _Countdown extends StatefulWidget {
 
 class _CountdownState extends State<_Countdown> {
   late final Timer _timer;
-  var _left = panelSpeedRunTime.inSeconds;
+  late int _left;
 
   @override
   void initState() {
     super.initState();
+    final now = DateTime.now();
+    final gone = now.difference(widget.since ?? now);
+    _left = panelSpeedRunTime.inSeconds - gone.inSeconds;
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       setState(() => _left--);
-      if (_left == 0) {
+      if (_left <= 0) {
         timer.cancel();
       }
     });

@@ -10988,4 +10988,17 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelTrafficPlanResetDay => 'Jour de remise à zéro';
+
+  @override
+  String panelUsageAbout(String used, String quota) {
+    return 'Environ $used sur $quota';
+  }
+
+  @override
+  String get panelSpeedCosts => 'Consomme un peu de données';
+
+  @override
+  String panelSpeedCost(String size) {
+    return 'Ce test a consommé environ $size';
+  }
 }

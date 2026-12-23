@@ -88,9 +88,11 @@ class _PanelDockerAppsState extends ConsumerState<PanelDockerApps> {
           ? _remove(desk, serverId, container)
           : desk.runDockerAction(serverId, container.id, action),
     );
-    await ref
-        .read(panelDockerProvider(serverId).future)
-        .then<void>((_) {}, onError: (Object _) {});
+    if (mounted) {
+      await ref
+          .read(panelDockerProvider(serverId).future)
+          .then<void>((_) {}, onError: (Object _) {});
+    }
     if (mounted) {
       setState(() => _sending.remove(container.id));
     }

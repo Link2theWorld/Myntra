@@ -372,10 +372,12 @@ class _BannedState extends ConsumerState<_Banned>
       final until = address.until;
       return until != null && now.isAfter(until.add(_grace));
     });
+    final provider = panelFail2banProvider(widget.serverId);
     if (ranOut &&
-        (reloadedAt == null || now.difference(reloadedAt) > _expiryReload)) {
+        (reloadedAt == null || now.difference(reloadedAt) > _expiryReload) &&
+        !ref.read(provider).isLoading) {
       _reloadedAt = now;
-      ref.invalidate(panelFail2banProvider(widget.serverId));
+      ref.invalidate(provider);
     }
   }
 

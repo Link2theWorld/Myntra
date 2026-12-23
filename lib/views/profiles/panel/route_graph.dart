@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
@@ -24,6 +25,7 @@ import 'package:fl_clash/views/profiles/panel/software/widgets.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderBase;
 
 typedef _GraphData = ({
   PanelServer server,
@@ -89,6 +91,16 @@ class _PanelRouteGraphViewState extends ConsumerState<PanelRouteGraphView>
 
   @override
   Future<void> poll(PollGuard isCurrent) async {
+    final answers = <ProviderBase<AsyncValue<Object?>>>[
+      panelExitsProvider(_serverId),
+      panelRoutingProvider(_serverId),
+      panelLineListProvider(_serverId),
+      panelGraphLayoutProvider(_serverId),
+    ];
+    panelAskAgain(ref, _serverId, [
+      for (final answer in answers)
+        if (ref.read(answer).hasError) answer,
+    ]);
     ref.invalidate(panelExitLatenciesProvider(_serverId));
     await ref.read(panelExitLatenciesProvider(_serverId).future);
   }
@@ -214,18 +226,18 @@ class _PanelRouteGraphViewState extends ConsumerState<PanelRouteGraphView>
     }
     // The changes stay drawn until the panel's own wiring shows them, or the
     // wires would jump back for as long as it takes to read.
-    if (saved) {
-      try {
-        await ref.read(panelRoutingProvider(_serverId).future);
-      } catch (_) {
-        // The page says so itself where it shows what it could read.
-      }
-    }
+    final read =
+        saved &&
+        await ref
+            .read(panelRoutingProvider(_serverId).future)
+            .then((_) => true, onError: (Object _) => false);
     if (mounted) {
       setState(() {
         _applying = false;
         if (saved) {
-          _edits = _edits.acknowledge(sent);
+          if (read) {
+            _edits = _edits.acknowledge(sent);
+          }
           _history.clear();
         }
       });
@@ -235,6 +247,9 @@ class _PanelRouteGraphViewState extends ConsumerState<PanelRouteGraphView>
 
   /// True once the page may close: the edits went out or were dropped.
   Future<bool> _leave(PanelRouting routing, int pending) async {
+    if (_applying) {
+      return false;
+    }
     final l = context.appLocalizations;
     final apply = await dialogs.showMessage(
       title: l.panelExitRoutingPending,
@@ -370,11 +385,16 @@ class _PanelRouteGraphViewState extends ConsumerState<PanelRouteGraphView>
       ).select((visitors) => visitors.value?.length),
     );
     final latencies = ref.watch(panelExitLatenciesProvider(_serverId)).value;
+    // An arrangement that could not be read would be lost to the next move.
+    final unarranged = switch (layout.error) {
+      final PanelException error => error.isOutdated,
+      _ => false,
+    };
     if (server != null &&
         exits.hasValue &&
         routing.hasValue &&
         lines.hasValue &&
-        (layout.hasValue || layout.hasError)) {
+        (layout.hasValue || unarranged)) {
       return AsyncData((
         server: server,
         lines: [
@@ -392,7 +412,7 @@ class _PanelRouteGraphViewState extends ConsumerState<PanelRouteGraphView>
         measuring: _measuring || latencies?.refreshing == true,
       ));
     }
-    for (final value in [exits, routing, lines]) {
+    for (final value in [exits, routing, lines, layout]) {
       if (value.hasError && !value.hasValue && !value.isLoading) {
         return AsyncError(value.error!, value.stackTrace ?? StackTrace.empty);
       }
@@ -480,6 +500,7 @@ class _PanelRouteGraphViewState extends ConsumerState<PanelRouteGraphView>
         return line == null
             ? null
             : RouteNodeDetails.line(
+                key: ValueKey(node),
                 server: data.server,
                 line: line,
                 onCut: cut(draft.lineExit[line.id]),

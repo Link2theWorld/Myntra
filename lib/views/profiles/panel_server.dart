@@ -134,6 +134,12 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
   late PanelWindows _windows;
   Timer? _layoutSave;
 
+  final _restoring = <String>{};
+
+  /// The key press a shortcut took. What has the focus is given it all the
+  /// same, so the desktop keeps it from the app's own shortcuts.
+  KeyEvent? _takenKey;
+
   @override
   void initState() {
     super.initState();
@@ -141,14 +147,14 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
     _listenToWindows(_windows);
     unawaited(_restoreWindows(_serverId));
     if (system.isDesktop) {
-      HardwareKeyboard.instance.addHandler(_handleShortcut);
+      HardwareKeyboard.instance.addHandler(_onKey);
     }
   }
 
   @override
   void dispose() {
     _reconnectGeneration++;
-    HardwareKeyboard.instance.removeHandler(_handleShortcut);
+    HardwareKeyboard.instance.removeHandler(_onKey);
     _layoutSave?.cancel();
     _stopListeningToWindows(_windows);
     unawaited(_saveWindowLayout(_serverId, _windows));
@@ -183,6 +189,9 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
   }
 
   Future<void> _saveWindowLayout(String serverId, PanelWindows windows) async {
+    if (_restoring.contains(serverId) && windows.windows.isEmpty) {
+      return;
+    }
     try {
       await preferences.savePanelWindowLayout(serverId, windows.snapshot());
     } catch (e) {
@@ -198,6 +207,15 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
     if (windows.windows.isNotEmpty) {
       return;
     }
+    _restoring.add(serverId);
+    try {
+      await _restoreLayout(serverId, windows);
+    } finally {
+      _restoring.remove(serverId);
+    }
+  }
+
+  Future<void> _restoreLayout(String serverId, PanelWindows windows) async {
     final layout = await preferences.getPanelWindowLayout(serverId);
     if (layout.isEmpty || !mounted || windows.windows.isNotEmpty) {
       return;
@@ -506,7 +524,7 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
   /// Keeps the route, the section and the windows, and builds only what
   /// shows anew; the old server's software goes with it.
   void _switchServer(String serverId) {
-    if (serverId == _serverId) {
+    if (serverId == _serverId || _windows.asksToSave(_windows.windows)) {
       return;
     }
     final previousId = _serverId;
@@ -613,6 +631,32 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
       FocusManager.instance.primaryFocus?.context
               ?.findAncestorWidgetOfExactType<PanelTerminalView>() !=
           null;
+
+  bool _onKey(KeyEvent event) {
+    final taken = _handleShortcut(event);
+    _takenKey = taken ? event : null;
+    return taken;
+  }
+
+  /// Escape goes back in the window in front before it leaves the desktop.
+  KeyEventResult _onDesktopKey(FocusNode _, KeyEvent event) {
+    if (identical(event, _takenKey)) {
+      return KeyEventResult.handled;
+    }
+    if (!const SingleActivator(
+      LogicalKeyboardKey.escape,
+    ).accepts(event, HardwareKeyboard.instance)) {
+      return KeyEventResult.ignored;
+    }
+    final front = _windows.focused?.navigator;
+    if (front != null && front.canPop()) {
+      unawaited(front.maybePop());
+      return KeyEventResult.handled;
+    }
+    return _windows.asksToSave(_windows.windows)
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
+  }
 
   bool _handleShortcut(KeyEvent event) {
     if (event is! KeyDownEvent || !_isFrontmost || _terminalHasKeys) {
@@ -935,29 +979,36 @@ class _PanelServerViewState extends ConsumerState<PanelServerView>
           suspended: _reconnectPaused,
           child: desktop!,
         ),
-        child: PanelDesktop(
-          server: server,
-          windows: _windows,
-          answered: _docked,
-          loading: firstLoad,
-          refreshing: _refreshing,
-          connection: _connection,
-          connectionError: _connectionError,
-          onReconnect: _reconnectManually,
-          serverMenu: () => [
-            for (final other in servers)
-              PopupMenuItem(
-                label: other.name,
-                checked: other.id == serverId,
-                onPressed: () => _switchServer(other.id),
-              ),
-            ...actions,
-          ],
-          unreachable: _neverAnswered(appLocalizations, server, overview.error),
-          pageOf: (context, app) => _pageOf(context, app, server),
-          onRefresh: _refresh,
-          onQuickOpen: _quickOpen,
-          onOpenTerminal: _openTerminal,
+        child: FocusScope(
+          onKeyEvent: _onDesktopKey,
+          child: PanelDesktop(
+            server: server,
+            windows: _windows,
+            answered: _docked,
+            loading: firstLoad,
+            refreshing: _refreshing,
+            connection: _connection,
+            connectionError: _connectionError,
+            onReconnect: _reconnectManually,
+            serverMenu: () => [
+              for (final other in servers)
+                PopupMenuItem(
+                  label: other.name,
+                  checked: other.id == serverId,
+                  onPressed: () => _switchServer(other.id),
+                ),
+              ...actions,
+            ],
+            unreachable: _neverAnswered(
+              appLocalizations,
+              server,
+              overview.error,
+            ),
+            pageOf: (context, app) => _pageOf(context, app, server),
+            onRefresh: _refresh,
+            onQuickOpen: _quickOpen,
+            onOpenTerminal: _openTerminal,
+          ),
         ),
       );
     }
@@ -1082,8 +1133,6 @@ class _DockFrame extends StatelessWidget {
   }
 }
 
-/// A section on a phone: off stage, still and out of focus while another
-/// shows, so what it polls waits for its return.
 const _pollInterval = Duration(seconds: 30);
 
 /// Asks a panel that never answered again on coming into view and every 30

@@ -245,11 +245,13 @@ String? panelSiteSource(AppLocalizations l, String kind, String target) {
   switch (kind) {
     case 'proxy':
       final port = panelSiteLocalPort(target);
-      return port == null
-          ? l.panelSiteToAddress(
-              target.replaceFirst(_scheme, '').replaceFirst(_path, ''),
-            )
-          : l.panelSiteToPort(port);
+      if (port != null) {
+        return l.panelSiteToPort(port);
+      }
+      final address = target.replaceFirst(_scheme, '');
+      return l.panelSiteToAddress(
+        address.startsWith('unix:') ? address : address.replaceFirst(_path, ''),
+      );
     case 'static':
       return l.panelSiteFromFolder(target);
     default:

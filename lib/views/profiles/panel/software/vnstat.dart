@@ -460,7 +460,7 @@ class _PlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.appLocalizations;
     final colorScheme = context.colorScheme;
-    final (:used, :limit, :resetsAt, :runsOut, :since) = use;
+    final (:used, :guessed, :limit, :resetsAt, :runsOut, :since) = use;
     final left = limit - used;
     final tone = left < limit * _lowShare
         ? PanelTone.bad
@@ -519,7 +519,9 @@ class _PlanCard extends StatelessWidget {
               spacing: 8,
               children: [
                 Text(
-                  l.panelUsage(used.traffic.show, limit.traffic.show),
+                  guessed
+                      ? l.panelUsageAbout(used.traffic.show, limit.traffic.show)
+                      : l.panelUsage(used.traffic.show, limit.traffic.show),
                   style: AppTextStyle.headline.of(context).toTabular,
                 ),
                 line(

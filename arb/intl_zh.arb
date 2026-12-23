@@ -3619,5 +3619,25 @@
       }
     }
   },
-  "panelTrafficPlanResetDay": "每月几号重置"
+  "panelTrafficPlanResetDay": "每月几号重置",
+  "panelUsageAbout": "已用约 {used} / {quota}",
+  "@panelUsageAbout": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "quota": {
+        "type": "String"
+      }
+    }
+  },
+  "panelSpeedCosts": "会用掉一些流量",
+  "panelSpeedCost": "这次用了约 {size}",
+  "@panelSpeedCost": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

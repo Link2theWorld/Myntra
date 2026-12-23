@@ -106,6 +106,10 @@ void main() {
     expect(source('proxy', 'https://[::1]:8443'), '转到本机 8443 端口');
     expect(source('proxy', 'http://192.168.1.8:3000'), '转到 192.168.1.8:3000');
     expect(source('proxy', 'http://backend'), '转到 backend');
+    expect(
+      source('proxy', 'http://unix:/run/app.sock'),
+      '转到 unix:/run/app.sock',
+    );
     expect(source('static', '/var/www/blog'), '显示 /var/www/blog 里的网页');
     expect(source('other', ''), isNull);
   });

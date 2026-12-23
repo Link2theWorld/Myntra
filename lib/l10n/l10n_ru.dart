@@ -10891,4 +10891,17 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get panelTrafficPlanResetDay => 'День сброса';
+
+  @override
+  String panelUsageAbout(String used, String quota) {
+    return 'Около $used из $quota';
+  }
+
+  @override
+  String get panelSpeedCosts => 'Израсходует немного трафика';
+
+  @override
+  String panelSpeedCost(String size) {
+    return 'Израсходовано около $size';
+  }
 }

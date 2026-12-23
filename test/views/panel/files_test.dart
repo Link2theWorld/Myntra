@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/pages/editor.dart';
+import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_desk.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/panel/software/files.dart';
@@ -23,6 +24,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import '../../helpers/app_paths.dart';
 import '../../helpers/fake_panel.dart';
 import '../../helpers/glyph_finders.dart';
 import '../../plugins/code_forge/support.dart' show initEditorNative;
@@ -276,6 +278,17 @@ void main() {
       expect(shown(tester), ['zoo', 'b 2.txt', 'a.txt', 'b 10.txt']);
     });
 
+    testWidgets('picking one does not sort them all again', (tester) async {
+      List<PanelFileEntry> entries() => tester
+          .widget<PanelFileEntries>(find.byType(PanelFileEntries))
+          .entries;
+      await pumpOpsPage(tester, panels, view());
+      final before = entries();
+      await click(tester, entry('backup.sh'));
+      await tester.pumpAndSettle();
+      expect(entries(), same(before));
+    });
+
     testWidgets('hidden files come out when asked for', (tester) async {
       panels.folders['/root'] = [_file('.bashrc')];
       await pumpOpsPage(tester, panels, view());
@@ -453,6 +466,42 @@ void main() {
       );
     });
 
+    testWidgets('a slow move over SSH, which times out by another name, is no '
+        'error either', (tester) async {
+      await pumpOpsPage(tester, panels, view());
+      panels.answersLost['moveFile'] = DioException(
+        requestOptions: RequestOptions(),
+        error: TimeoutException(null),
+      );
+      await menu(tester, 'backup.sh', 'Move to…');
+      await tester.tap(find.text('下载').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Use this folder'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.textContaining('still at it'), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a held delete key asks once', (tester) async {
+      await pumpOpsPage(tester, panels, view());
+      await click(tester, entry('照片备份'));
+      final gate = panels.gates['Tokyo folder /root/照片备份'] = Completer<void>();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.delete);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.delete);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.delete);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.delete);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Delete “照片备份”?'), findsOneWidget);
+      await tapDialogButton(tester, 'Cancel');
+      expect(find.text('Delete “照片备份”?'), findsNothing);
+      expect(
+        panels.requests.where((call) => call == 'Tokyo folder /root/照片备份'),
+        hasLength(1),
+      );
+    });
+
     testWidgets('what the server cannot do without stays', (tester) async {
       await pumpOpsPage(tester, panels, view());
       await tester.tap(find.text('Whole disk'));
@@ -556,6 +605,72 @@ void main() {
       expect(File(p.join(local.path, 'backup.sh')).readAsStringSync(), 'older');
     });
 
+    testWidgets('a download steps aside for what another program saved under '
+        'its name meanwhile', (tester) async {
+      final gate = panels.gates['Tokyo download /root/backup.sh'] =
+          Completer<void>();
+      await pumpOpsPage(tester, panels, view());
+      await menu(tester, 'backup.sh', 'Download', settle: false);
+      made('backup.sh', 'theirs');
+      gate.complete();
+      await settleFiles(tester);
+      expect(
+        {
+          for (final file in local.listSync().cast<File>())
+            p.basename(file.path): file.readAsStringSync(),
+        },
+        {'backup.sh': 'theirs', 'backup 2.sh': contains('restic')},
+      );
+    });
+
+    testWidgets('a name as long as names get comes down too', (tester) async {
+      final name = 'a' * 255;
+      panels.folders['/root'] = [_file(name)];
+      final container = await pumpOpsPage(tester, panels, view());
+      container.read(panelTransfersProvider('tokyo')).download('/root/$name');
+      await settleFiles(tester);
+      expect(find.text('Downloaded'), findsOneWidget);
+      expect(p.basename(local.listSync().single.path), name);
+    });
+
+    testWidgets('a phone is not made to hold a huge file behind a link', (
+      tester,
+    ) async {
+      await useAppPaths(local);
+      PanelTransfers.savesThroughDialog = true;
+      addTearDown(() => PanelTransfers.savesThroughDialog = false);
+      panels.sizes['/root/backup.sh'] = 2 << 30;
+      await pumpOpsPage(tester, panels, view());
+      await menu(tester, 'backup.sh', 'Download', settle: false);
+      expect(find.textContaining('too large for a phone'), findsOneWidget);
+      expect(local.listSync(), isEmpty);
+    });
+
+    testWidgets('a transfer of a server that was removed is called off', (
+      tester,
+    ) async {
+      final gate = panels.gates['Tokyo download /root/backup.sh'] =
+          Completer<void>();
+      final container = await pumpOpsPage(tester, panels, view());
+      await tester.pumpWidget(const SizedBox());
+      final transfers = container.read(panelTransfersProvider('tokyo'))
+        ..download('/root/backup.sh')
+        ..download('/root/backup.sh')
+        ..download('/root/backup.sh');
+      await settleFiles(tester);
+      await tester.runAsync(
+        () => container.read(panelServersProvider.notifier).remove('tokyo'),
+      );
+      expect(container.read(panelTransfersProvider('tokyo')).items, isEmpty);
+      gate.complete();
+      await settleFiles(tester);
+      expect(transfers.items, hasLength(1));
+      expect(
+        panels.requests.where((call) => call.startsWith('Tokyo download')),
+        hasLength(2),
+      );
+    });
+
     testWidgets('a transfer outlives its page', (tester) async {
       pick([made('旅行.mp4')]);
       final gate = panels.gates['Tokyo upload /root/旅行.mp4'] =
@@ -644,6 +759,38 @@ void main() {
       await tester.tap(save());
       await settleFiles(tester);
       expect(panels.texts['/root/backup.sh'], 'zero\r\none\r\ntwo\r\n');
+    });
+
+    testWidgets('one stray Windows line does not turn a whole script into '
+        'Windows lines', (tester) async {
+      panels.texts['/root/backup.sh'] = '#!/bin/sh\necho 1\r\necho 2\n';
+      await pumpOpsPage(tester, panels, view());
+      final controller = await open(tester, 'backup.sh');
+      controller.replaceRange(controller.length, controller.length, 'echo 3\n');
+      await settleFiles(tester);
+      await tester.tap(save());
+      await settleFiles(tester);
+      expect(
+        panels.texts['/root/backup.sh'],
+        '#!/bin/sh\necho 1\necho 2\necho 3\n',
+      );
+    });
+
+    testWidgets('a script or an old copy opens whatever its name says', (
+      tester,
+    ) async {
+      panels.folders['/root'] = [
+        _file('apt-compat', mode: '0755'),
+        _file('sshd_config.bak'),
+      ];
+      panels
+        ..texts['/root/apt-compat'] = '#!/bin/sh\n'
+        ..texts['/root/sshd_config.bak'] = 'Port 22\n';
+      await pumpOpsPage(tester, panels, view());
+      expect((await open(tester, 'apt-compat')).text, '#!/bin/sh\n');
+      await tester.binding.handlePopRoute();
+      await settleFiles(tester);
+      expect((await open(tester, 'sshd_config.bak')).text, 'Port 22\n');
     });
 
     testWidgets('leaving with an edit asks first', (tester) async {

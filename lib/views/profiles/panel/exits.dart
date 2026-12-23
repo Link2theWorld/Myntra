@@ -189,6 +189,9 @@ class _PanelExitsViewState extends ConsumerState<PanelExitsView>
 
   /// True once the page may close: the edits went out or were dropped.
   Future<bool> _leave(PanelRoutingDraft draft) async {
+    if (_applying) {
+      return false;
+    }
     final appLocalizations = context.appLocalizations;
     final apply = await dialogs.showMessage(
       title: appLocalizations.panelExitRoutingPending,

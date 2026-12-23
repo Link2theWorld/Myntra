@@ -172,8 +172,17 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text(currentAppLocalizations.panelHermesSetupStart));
+    final l = currentAppLocalizations;
+    panels.hermes = PanelHermes(
+      supported: true,
+      agents: [_bot.copyWith(account: 'root')],
+    );
+    await tester.tap(find.text(l.panelHermesSetupStart));
     expect(commands, ['hermes setup']);
+
+    await tester.pumpAndSettle();
+    expect(find.text(l.panelHermesSetupStart), findsNothing);
+    expect(find.text('grok-4.7'), findsOneWidget);
   });
 
   testWidgets('a panel without the Hermes endpoints says to update it', (

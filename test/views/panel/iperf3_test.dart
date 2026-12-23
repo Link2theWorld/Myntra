@@ -50,6 +50,20 @@ Future<void> _finish(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+class _Halfway extends PanelSpeedTester {
+  _Halfway(super.serverId);
+
+  @override
+  PanelSpeedState build() => PanelSpeedState(
+    phase: PanelSpeedPhase.testing,
+    since: DateTime.now().subtract(const Duration(milliseconds: 6200)),
+    record: PanelSpeedRecord(
+      target: const PanelSpeedTarget.server('seoul', 'Seoul'),
+      at: DateTime.now(),
+    ),
+  );
+}
+
 PanelException _said(String message) =>
     PanelException(status: 502, code: 'tool', message: 'iperf3: $message');
 
@@ -76,6 +90,7 @@ void main() {
     await pumpOpsPage(tester, panels, _window, servers: _both);
     expect(find.text('Tokyo'), findsOneWidget);
     expect(find.text('Seoul'), findsOneWidget);
+    expect(find.text('This uses some data'), findsOneWidget);
 
     await tester.tap(find.text('Start'));
     await tester.pump(const Duration(milliseconds: 50));
@@ -106,10 +121,31 @@ void main() {
     expect(panels.bodies['runIperf3'], containsPair('reverse', false));
     expect(find.text('Enough for about 100 HD videos at once'), findsOneWidget);
     expect(find.text('Test again'), findsOneWidget);
+    // Ten seconds at 800 Mbps, twice.
+    expect(find.text('That used about 1.9GB'), findsOneWidget);
+    expect(find.text('This uses some data'), findsNothing);
     expect(find.byType(PanelSpeedLines), findsOneWidget);
     expect(find.text('800 Mbps'), findsNWidgets(3));
     // One test alone has nothing to be compared with.
     expect(find.text('Recent tests'), findsNothing);
+  });
+
+  testWidgets('Opened again in the middle of a test, the window counts down '
+      'from there', (tester) async {
+    await pumpOpsPage(
+      tester,
+      _panels(),
+      _window,
+      servers: _both,
+      settle: false,
+      overrides: [
+        panelSpeedTesterProvider('tokyo').overrideWith(() => _Halfway('tokyo')),
+      ],
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('About 4 s left'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('Almost there'), findsOneWidget);
   });
 
   testWidgets('The last tests are kept for comparison', (tester) async {
@@ -167,6 +203,37 @@ void main() {
       container.read(panelSpeedTesterProvider('tokyo')).history,
       hasLength(1),
     );
+  });
+
+  testWidgets('A test begun right after cancelling waits until the other '
+      'server has let go', (tester) async {
+    final panels = _panels();
+    final container = await pumpOpsPage(
+      tester,
+      panels,
+      _window,
+      servers: _both,
+    );
+    PanelSpeedState speed() =>
+        container.read(panelSpeedTesterProvider('tokyo'));
+    await tester.tap(find.text('Start'));
+    while (speed().phase != PanelSpeedPhase.reading) {
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+    final letGo = panels.gates['Seoul stopIperf3'] = Completer<void>();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start'));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // The late answer would end the new wait along with the old one.
+    expect(
+      _tests(panels).where((request) => request == 'Seoul listenIperf3'),
+      hasLength(1),
+    );
+    letGo.complete();
+    await _finish(tester);
+    expect(speed().history, hasLength(1));
   });
 
   testWidgets('An address is tested as it was typed', (tester) async {

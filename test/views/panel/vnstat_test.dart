@@ -135,6 +135,7 @@ void main() {
         DateTime.utc(2026, 12, 24, 12),
       ).useOf(const PanelTrafficPlan(limitGb: 1000, resetDay: 15));
       expect(use.used, 150 * _gb);
+      expect(use.guessed, isFalse);
       expect(use.resetsAt, DateTime.utc(2027, 1, 15));
       expect(use.runsOut, isNull);
       expect(use.since, isNull);
@@ -161,6 +162,30 @@ void main() {
         days: 3,
       ).useOf(const PanelTrafficPlan(limitGb: 1000, resetDay: 15));
       expect(use.since, DateTime.utc(2026, 12, 21));
+    });
+
+    test('has the first of its 31 days filled in from the month', () {
+      PanelTrafficPlanUse useWith(int days) => PanelTraffic(
+        PanelTrafficInterface(
+          name: 'eth0',
+          days: [
+            for (var i = days - 1; i >= 0; i--)
+              _slot(DateTime.utc(2027, 1, 14 - i), 10 * _gb, 5 * _gb),
+          ],
+          months: [
+            _slot(DateTime.utc(2026, 12), 310 * _gb, 155 * _gb),
+            _slot(DateTime.utc(2027), 140 * _gb, 70 * _gb),
+          ],
+        ),
+        DateTime.utc(2027, 1, 14, 20),
+      ).useOf(const PanelTrafficPlan(limitGb: 1000, resetDay: 15));
+
+      final guessed = useWith(30);
+      expect(guessed.used, 465 * _gb);
+      expect(guessed.guessed, isTrue);
+      final listed = useWith(31);
+      expect(listed.used, 465 * _gb);
+      expect(listed.guessed, isFalse);
     });
 
     test('is read back as it was stored, and not from anything else', () {
@@ -270,6 +295,43 @@ void main() {
     expect(find.text('Enter plan'), findsNothing);
     expect(find.byType(PanelRing), findsOneWidget);
     expect(find.text('left'), findsOneWidget);
+  });
+
+  testWidgets('A use with a guessed day in it is said to be about right', (
+    tester,
+  ) async {
+    final real = DateTime.now().toUtc();
+    PanelTrafficSlot at(DateTime serverTime) => PanelTrafficSlot(
+      at: real,
+      serverTime: serverTime,
+      rx: serverTime.day == 1 ? 310 * _gb : 10 * _gb,
+    );
+    await pumpOpsPage(
+      tester,
+      _panels(
+        PanelVnstat(
+          supported: true,
+          installed: true,
+          running: true,
+          interfaces: [
+            PanelTrafficInterface(
+              name: 'eth0',
+              rx: _gb,
+              days: [
+                for (var i = 29; i >= 0; i--) at(DateTime.utc(2027, 1, 14 - i)),
+              ],
+              months: [at(DateTime.utc(2026, 12)), at(DateTime.utc(2027))],
+            ),
+          ],
+        ),
+      ),
+      _window,
+      preferenceValues: const {_planKey: '{"limitGb":1000,"resetDay":15}'},
+    );
+    expect(
+      find.textContaining(RegExp(r'^About \S+ of 1000GB$')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('A plan that is used up says so, and can be removed', (

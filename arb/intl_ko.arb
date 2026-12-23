@@ -3619,5 +3619,25 @@
       }
     }
   },
-  "panelTrafficPlanResetDay": "매월 초기화일"
+  "panelTrafficPlanResetDay": "매월 초기화일",
+  "panelUsageAbout": "약 {used} / {quota}",
+  "@panelUsageAbout": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "quota": {
+        "type": "String"
+      }
+    }
+  },
+  "panelSpeedCosts": "데이터를 조금 씁니다",
+  "panelSpeedCost": "이번에 약 {size} 썼습니다",
+  "@panelSpeedCost": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

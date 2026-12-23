@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_desk.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
@@ -32,6 +34,8 @@ final panelTransfersProvider = Provider.family<PanelTransfers, String>((
   ref,
   serverId,
 ) {
+  // Taking the server off the list calls off what still goes to it.
+  ref.watch(panelServerProvider(serverId).select((server) => server == null));
   final transfers = PanelTransfers._(ref, serverId);
   ref.onDispose(transfers.dispose);
   return transfers;
@@ -74,7 +78,6 @@ class PanelTransfers extends ChangeNotifier {
   final Ref _ref;
   final String _serverId;
   final _items = <PanelTransfer>[];
-  final _localTargets = <String>{};
   final _lingering = <Timer>{};
   Timer? _progress;
   var _disposed = false;
@@ -110,17 +113,21 @@ class PanelTransfers extends ChangeNotifier {
     PanelTransfer._(
       path: path,
       isUpload: false,
-      run: system.isDesktop ? _toDownloads : _toSaveDialog,
+      run: savesThroughDialog ? _toSaveDialog : _toDownloads,
     ),
   );
 
-  Future<void> _fetch(PanelTransfer transfer, File target) => _ref
+  Future<void> _fetch(
+    PanelTransfer transfer,
+    File target, {
+    PanelTransferProgress? onProgress,
+  }) => _ref
       .read(panelDeskProvider.notifier)
       .downloadFile(
         _serverId,
         transfer.path,
         target,
-        onProgress: _reporterOf(transfer),
+        onProgress: onProgress ?? _reporterOf(transfer),
         cancel: transfer._cancel,
       );
 
@@ -130,19 +137,25 @@ class PanelTransfers extends ChangeNotifier {
     if (folder == null) {
       return null;
     }
-    final name = panelFreeFileName(panelLocalFileName(transfer.name), (name) {
-      final path = p.join(folder, name);
-      return _localTargets.contains(path) ||
-          FileSystemEntity.typeSync(path) != FileSystemEntityType.notFound;
-    });
-    final target = p.join(folder, name);
-    _localTargets.add(target);
+    // Named only once it is all here: another program may take the name in the
+    // meantime, and a long one would leave no room for the mark of a part.
+    final held = File(p.join(folder, 'myntra-${transfer.hashCode}'));
+    await _fetch(transfer, held);
     try {
-      await _fetch(transfer, File(target));
-    } finally {
-      _localTargets.remove(target);
+      final name = panelFreeFileName(
+        panelLocalFileName(transfer.name),
+        (name) =>
+            FileSystemEntity.typeSync(
+              p.join(folder, name),
+              followLinks: false,
+            ) !=
+            FileSystemEntityType.notFound,
+      );
+      return held.renameSync(p.join(folder, name)).path;
+    } on FileSystemException {
+      await held.safeDelete();
+      throw const PanelLocalFileException(PanelLocalFileIssue.write);
     }
-    return target;
   }
 
   @visibleForTesting
@@ -158,9 +171,25 @@ class PanelTransfers extends ChangeNotifier {
     }
   }
 
+  @visibleForTesting
+  static bool savesThroughDialog = !system.isDesktop;
+
   Future<String?> _toSaveDialog(PanelTransfer transfer) async {
     final held = await appPath.tempFilePath;
-    await _fetch(transfer, File(held));
+    final report = _reporterOf(transfer);
+    await _fetch(
+      transfer,
+      File(held),
+      onProgress: (done, total) {
+        // A link does not tell the size of what it leads to.
+        if (math.max(done, total) > panelPhoneDownloadBytes) {
+          throw MessageException(
+            currentAppLocalizations.panelFilesPhoneTooLarge,
+          );
+        }
+        report(done, total);
+      },
+    );
     final saved = await picker.saveFileWithPath(
       panelLocalFileName(transfer.name),
       held,

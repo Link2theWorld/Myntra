@@ -83,9 +83,11 @@ class PanelTrafficPlan {
 
 /// How a plan stands: [runsOut] is when it is used up at the present pace, if
 /// that comes before [resetsAt]; [since] is when counting began, if only
-/// after the period did.
+/// after the period did; [guessed] is whether [used] has a day in it that the
+/// server no longer lists.
 typedef PanelTrafficPlanUse = ({
   int used,
+  bool guessed,
   int limit,
   DateTime resetsAt,
   DateTime? runsOut,
@@ -190,11 +192,34 @@ class PanelTraffic {
     return used + (pace * left.inSeconds).round();
   }
 
+  /// The day a period of 31 began on, once the server lists only the 30 after
+  /// it: an even share of what those leave of its month.
+  PanelTrafficBar? _unlistedDay(DateTime start) {
+    if (start.day == 1 ||
+        !start.isBefore(days.first.at) ||
+        _countedSince(start) != null ||
+        source.days.any((slot) => _dayOf(slot.serverTime) == start)) {
+      return null;
+    }
+    final month = _monthOf(start);
+    final total = months.firstWhere((bar) => bar.at == month);
+    final listed = days.where((day) => _monthOf(day.at) == month);
+    int share(int Function(PanelTrafficBar bar) of) =>
+        math.max(0, of(total) - listed.map(of).sum) ~/ start.day;
+    return (at: start, rx: share((bar) => bar.rx), tx: share((bar) => bar.tx));
+  }
+
   PanelTrafficPlanUse useOf(PanelTrafficPlan plan) {
     final (:start, :end) = plan.periodAt(now);
+    final unlisted = _unlistedDay(start);
     final parts = start.day == 1
         ? [month]
-        : days.where((day) => !day.at.isBefore(start));
+        : [
+            ?unlisted,
+            for (final slot in source.days)
+              if (!_dayOf(slot.serverTime).isBefore(start))
+                (at: slot.serverTime, rx: slot.rx, tx: slot.tx),
+          ];
     final used = parts.fold(
       0,
       (sum, part) => sum + (plan.uploadOnly ? 0 : part.rx) + part.tx,
@@ -206,6 +231,7 @@ class PanelTraffic {
         : left / pace;
     return (
       used: used,
+      guessed: unlisted != null,
       limit: plan.limitBytes,
       resetsAt: end,
       runsOut: lasts < end.difference(now).inSeconds

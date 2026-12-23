@@ -105,6 +105,7 @@ class _SshClient implements PanelSshClientHandle {
 
   final Future<SSHSocket> Function(String host, int port) connect;
   final _done = Completer<void>();
+  final _channels = <SSHSocket>[];
 
   @override
   Future<void> get authenticated async {}
@@ -116,13 +117,19 @@ class _SshClient implements PanelSshClientHandle {
   bool get isClosed => _done.isCompleted;
 
   @override
-  Future<SSHSocket> forwardLocal(String remoteHost, int remotePort) =>
-      connect(remoteHost, remotePort);
+  Future<SSHSocket> forwardLocal(String remoteHost, int remotePort) async {
+    final channel = await connect(remoteHost, remotePort);
+    _channels.add(channel);
+    return channel;
+  }
 
   @override
   Future<void> close() async {
     if (!_done.isCompleted) {
       _done.complete();
+      for (final channel in _channels) {
+        channel.destroy();
+      }
     }
   }
 
@@ -180,7 +187,11 @@ class _StuckChannel implements SSHSocket {
   Future<void> flush() async {}
 }
 
-PanelApi _sshApi(int port, Future<SSHSocket> Function(String, int) connect) {
+PanelApi _sshApi(
+  int port,
+  Future<SSHSocket> Function(String, int) connect, {
+  List<_SshClient>? clients,
+}) {
   final api = PanelApi.ssh(
     host: '203.0.113.7',
     port: 22,
@@ -205,7 +216,11 @@ PanelApi _sshApi(int port, Future<SSHSocket> Function(String, int) connect) {
             required pinned,
             required keyPair,
             required connectTimeout,
-          }) async => _SshClient(connect),
+          }) async {
+            final client = _SshClient(connect);
+            clients?.add(client);
+            return client;
+          },
     ),
   );
   addTearDown(api.close);
@@ -345,6 +360,17 @@ void main() {
         await gone.future.timeout(const Duration(seconds: 20));
       });
 
+      test('a transfer goes on when the panel is connected to anew', () async {
+        // More than the system takes in ahead of the reader.
+        panel.download = (request) => send(request, 60 * _mib);
+        await api.downloadFile(
+          '/root/照片.zip',
+          local('照片.zip'),
+          onProgress: (_, _) => api.close(),
+        );
+        expect(local('照片.zip').lengthSync(), 60 * _mib);
+      });
+
       test('a refused download says why', () async {
         panel.download = (request) => panel.refuse(request, 409, 'state');
         await expectLater(
@@ -397,7 +423,11 @@ void main() {
           api.uploadFile(
             sized(40 * _mib),
             '/root/旅行.mp4',
-            onProgress: (_, _) => cancel.cancel(),
+            onProgress: (_, _) {
+              if (panel.stored > 0) {
+                cancel.cancel();
+              }
+            },
             cancel: cancel,
           ),
           said(zh.networkCancelledError),
@@ -417,6 +447,18 @@ void main() {
     expect(panel.calls, ['GET /api/files']);
     await direct.uploadFile(sized(_mib), '/root/旧文件.txt', overwrite: true);
     expect(panel.requests.last.uri.queryParameters['overwrite'], '1');
+  });
+
+  test('a taken name past the end of a long list is told before a byte is '
+      'sent', () async {
+    panel.save = (_) => (HttpStatus.conflict, _refusal('conflict', 'revision'));
+    await expectLater(
+      direct.uploadFile(sized(_mib), '/root/列表外.txt'),
+      throwsA(isA<PanelException>().having((e) => e.field, 'field', 'exists')),
+    );
+    expect(panel.calls, isNot(contains('PUT /api/files/content')));
+    await direct.uploadFile(sized(_mib), '/root/列表外.txt', overwrite: true);
+    expect(panel.stored, _mib);
   });
 
   test('an upload that filled the disk says so, though the refusal was lost '
@@ -505,6 +547,29 @@ void main() {
       direct.downloadFile('/root/a', local(join('nowhere', 'a'))),
       local_(PanelLocalFileIssue.write),
     );
+  });
+
+  test('a file goes over an SSH connection of its own, so that what is asked '
+      'meanwhile neither waits for it nor breaks it off', () async {
+    final clients = <_SshClient>[];
+    final api = _sshApi(panel.port, SSHSocket.connect, clients: clients);
+    final arrived = Completer<void>();
+    final answer = Completer<void>();
+    panel.upload = (request) async {
+      await request.drain<void>();
+      arrived.complete();
+      await answer.future;
+      request.response.statusCode = HttpStatus.created;
+      await request.response.close();
+    };
+    final upload = api.uploadFile(sized(_mib), '/root/旅行.mp4');
+    await arrived.future;
+    expect(clients, hasLength(2));
+    await api.folder('/root');
+    expect([for (final client in clients) client.isClosed], [false, false]);
+    answer.complete();
+    await upload;
+    expect([for (final client in clients) client.isClosed], [false, true]);
   });
 
   test('an upload waits for the SSH channel instead of piling up', () async {

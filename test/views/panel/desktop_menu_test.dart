@@ -1,17 +1,26 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/manager/hotkey_manager.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/pages/home.dart';
+import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/views/profiles/panel/apps.dart';
 import 'package:fl_clash/views/profiles/panel/desktop/desktop_apps.dart';
 import 'package:fl_clash/views/profiles/panel/desktop/desktop_icons.dart';
 import 'package:fl_clash/views/profiles/panel/desktop/dock.dart';
 import 'package:fl_clash/views/profiles/panel/desktop/window_frame.dart';
+import 'package:fl_clash/views/profiles/panel/desktop_tabs.dart';
+import 'package:fl_clash/views/profiles/panel/route_graph.dart';
+import 'package:fl_clash/views/profiles/panel/route_graph/nodes.dart';
 import 'package:fl_clash/views/profiles/panel/software/catalog.dart';
 import 'package:fl_clash/views/profiles/panel/terminal.dart';
 import 'package:fl_clash/views/profiles/panel_server.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/context_menu.dart';
@@ -50,6 +59,52 @@ const _software = [
   PanelApp(id: panelHermesId, category: 'ai', installed: true),
 ];
 
+const _osaka = PanelServer(
+  id: 'osaka',
+  name: 'Osaka',
+  url: 'https://osaka.example.com/mintyx',
+  fingerprint: fakePanelCertificate,
+);
+
+/// The desktop where the app has it: on the page's own navigator, with the
+/// escape key going back.
+class _InHome extends StatelessWidget {
+  const _InHome();
+
+  @override
+  Widget build(BuildContext context) {
+    return HotKeyManager(
+      child: HomeBackScopeContainer(
+        child: Navigator(
+          onGenerateInitialRoutes: (_, _) => [
+            FadePageRoute<void>(
+              builder: (_) => const Text(
+                'Servers',
+                key: GlobalObjectKey(PageLabel.dashboard),
+              ),
+            ),
+            FadePageRoute<void>(
+              builder: (_) => PanelServerView(serverId: 'tokyo'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HidingAction extends SystemAction {
+  _HidingAction(this.onHide);
+
+  final VoidCallback onHide;
+
+  @override
+  void build() {}
+
+  @override
+  Future<void> handleClose([bool exit = true]) async => onHide();
+}
+
 void main() {
   late FakePanels panels;
 
@@ -78,10 +133,11 @@ void main() {
   Set<PanelDesktopApp> spinning(WidgetTester tester) =>
       tester.widget<PanelDesktopIcons>(find.byType(PanelDesktopIcons)).busy;
 
-  Future<void> pumpDesktop(WidgetTester tester) => pumpOpsPage(
+  Future<void> pumpDesktop(WidgetTester tester, {Widget? page}) => pumpOpsPage(
     tester,
     panels,
-    PanelServerView(serverId: 'tokyo'),
+    page ?? PanelServerView(serverId: 'tokyo'),
+    servers: const [opsServer, _osaka],
     size: const Size(1280, 900),
   );
 
@@ -237,8 +293,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Future<AppLocalizations> change(WidgetTester tester) async {
-      await pumpDesktop(tester);
+    Future<AppLocalizations> change(WidgetTester tester, {Widget? page}) async {
+      await pumpDesktop(tester, page: page);
       final l = currentAppLocalizations;
       await tester.tap(onDock(label('fail2ban')));
       await tester.pumpAndSettle();
@@ -289,6 +345,162 @@ void main() {
       expect(panels.calls, contains('updateFail2ban'));
       expect(dots(tester), isEmpty);
     });
+
+    testWidgets('asks before another server takes the desktop', (tester) async {
+      final l = await change(tester);
+      Future<void> switchServer() async {
+        await openPanelMenu(tester, 'Tokyo');
+        await tester.tap(find.text('Osaka').last);
+        await tester.pumpAndSettle();
+      }
+
+      await switchServer();
+      expect(find.text(l.saveChanges), findsOneWidget);
+      await tester.tapAt(const Offset(4, 500));
+      await tester.pumpAndSettle();
+      expect(find.text('Tokyo'), findsOneWidget);
+      expect(dots(tester), {guard});
+
+      await switchServer();
+      await tester.tap(find.text(l.panelFilesDiscard));
+      await tester.pumpAndSettle();
+      await switchServer();
+      expect(find.text('Tokyo'), findsNothing);
+      expect(find.text('Osaka'), findsOneWidget);
+    });
+
+    testWidgets('asks when the escape key goes back', (tester) async {
+      final l = await change(tester, page: const _InHome());
+
+      for (final minimized in [false, true]) {
+        if (minimized) {
+          await press(tester, l.minimize);
+        }
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byType(PanelServerView), findsOneWidget);
+        expect(find.text(l.saveChanges), findsOneWidget);
+        await tester.tapAt(const Offset(4, 500));
+        await tester.pumpAndSettle();
+      }
+
+      await press(tester, l.close);
+      await tester.tap(find.text(l.panelFilesDiscard));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(PanelServerView), findsNothing);
+    });
+  });
+
+  testWidgets('the escape key closes the sheet in front before it leaves', (
+    tester,
+  ) async {
+    await pumpDesktop(tester, page: const _InHome());
+    final l = currentAppLocalizations;
+    await tester.tap(onDock(l.panelLines));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(l.panelAddLine));
+    await tester.pumpAndSettle();
+    expect(find.text('NaiveProxy'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('NaiveProxy'), findsNothing);
+    expect(dots(tester), {const PanelFunctionApp(PanelFunction.lines)});
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(PanelServerView), findsNothing);
+  });
+
+  testWidgets('the key that closes a window leaves the app up', (tester) async {
+    var hidden = 0;
+    await pumpDesktop(
+      tester,
+      page: ProviderScope(
+        overrides: [
+          systemActionProvider.overrideWith(
+            () => _HidingAction(() => hidden++),
+          ),
+        ],
+        child: const _InHome(),
+      ),
+    );
+    await tester.tap(onDock(currentAppLocalizations.panelLines));
+    await tester.pumpAndSettle();
+    Future<void> closeKey() async {
+      final modifier = controlSingleActivator(LogicalKeyboardKey.keyW).meta
+          ? LogicalKeyboardKey.metaLeft
+          : LogicalKeyboardKey.controlLeft;
+      await tester.sendKeyDownEvent(modifier);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyW);
+      await tester.sendKeyUpEvent(modifier);
+      await tester.pumpAndSettle();
+    }
+
+    await closeKey();
+    expect(dots(tester), isEmpty);
+    expect(hidden, 0);
+
+    await closeKey();
+    expect(hidden, 1);
+  });
+
+  testWidgets('closing every window leaves the one with a sheet up as it is', (
+    tester,
+  ) async {
+    await pumpDesktop(tester);
+    final l = currentAppLocalizations;
+    await tester.tap(onDock(l.panelLines));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(l.panelAddLine));
+    await tester.pumpAndSettle();
+    await tester.tap(onDock(l.panelVisitors));
+    await tester.pumpAndSettle();
+
+    await openPanelMenu(tester, l.panelDesktopWindow);
+    await tester.tap(find.text(l.closeAllWindows));
+    await tester.pumpAndSettle();
+    expect(find.text('NaiveProxy'), findsOneWidget);
+    expect(dots(tester), {const PanelFunctionApp(PanelFunction.lines)});
+  });
+
+  testWidgets('wires not applied are asked about under a page over them', (
+    tester,
+  ) async {
+    panels
+      ..lines = const [PanelLine(id: 1, name: 'Main', exitId: 1)]
+      ..exits = const [PanelExit(id: 1, name: 'Seattle')];
+    await pumpDesktop(tester);
+    final l = currentAppLocalizations;
+    const graph = PanelFunctionApp(PanelFunction.routeGraph);
+    await tester.tap(onDock(l.panelRouteGraph));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(RouteNodeTile, 'Main'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.disconnect));
+    await tester.pumpAndSettle();
+    expect(find.text(l.panelExitRoutingApply(1)), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(PanelRouteGraphView),
+        matching: find.text(l.panelLines),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(PanelLinesTab), findsOneWidget);
+
+    await tester.tap(
+      find.descendant(of: frontPanelWindow, matching: findLabeled(l.close)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(l.panelExitRoutingLeaveTip), findsOneWidget);
+    expect(dots(tester), {graph});
+
+    await tapDialogButton(tester, l.panelExitRoutingDiscard);
+    expect(dots(tester), isEmpty);
+    expect(panels.calls, isNot(contains('updateRouting')));
   });
 
   testWidgets('a function\'s menu opens it, and closes it once open', (

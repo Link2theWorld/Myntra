@@ -3619,5 +3619,25 @@
       }
     }
   },
-  "panelTrafficPlanResetDay": "Día de reinicio"
+  "panelTrafficPlanResetDay": "Día de reinicio",
+  "panelUsageAbout": "Unos {used} de {quota}",
+  "@panelUsageAbout": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "quota": {
+        "type": "String"
+      }
+    }
+  },
+  "panelSpeedCosts": "Gasta algo de datos",
+  "panelSpeedCost": "Esta prueba gastó unos {size}",
+  "@panelSpeedCost": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

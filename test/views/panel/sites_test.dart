@@ -498,6 +498,84 @@ void main() {
     });
   });
 
+  testWidgets('a website a certificate tool split in two goes as one', (
+    tester,
+  ) async {
+    const secured = PanelSite(
+      id: 'shop.example.com-80',
+      domains: ['shop.example.com'],
+      ports: [443],
+      https: true,
+      kind: 'proxy',
+      target: 'http://127.0.0.1:3000',
+      managed: true,
+    );
+    panels.sites['nginx'] = _running.copyWith(
+      sites: [
+        secured,
+        secured.copyWith(ports: [80], https: false, kind: 'other', target: ''),
+      ],
+    );
+    await pumpSites(tester, 'nginx');
+    expect(tester.takeException(), isNull);
+    expect(card('shop.example.com'), findsNWidgets(2));
+    for (final at in [0, 1]) {
+      expect(
+        isEnabled(tester, action('shop.example.com', l.edit).at(at)),
+        isFalse,
+      );
+    }
+
+    panels.gates['Tokyo sites nginx'] = Completer<void>();
+    await tester.tap(action('shop.example.com', l.delete).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, l.delete));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(card('shop.example.com'), findsNothing);
+    panels.gates.remove('Tokyo sites nginx')!.complete();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('what the form cannot shorten goes back as it came', (
+    tester,
+  ) async {
+    for (final site in [
+      _encrypted.copyWith(target: 'http://localhost:3000'),
+      _encrypted.copyWith(target: 'http://[::1]:3000'),
+      _encrypted.copyWith(domains: ['xn--i-7iq.ws']),
+    ]) {
+      panels
+        ..bodies.clear()
+        ..sites['caddy'] = _running.copyWith(sites: [site]);
+      await pumpSites(tester, 'caddy');
+      await tap(tester, action('', l.edit));
+      await save(tester);
+
+      final body = sent('updateSite caddy');
+      expect(body, containsPair('target', site.target));
+      expect(body, containsPair('domain', site.domains.single));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    }
+  });
+
+  testWidgets('a deletion can fail after the window closed', (tester) async {
+    await pumpSites(tester, 'nginx');
+    final gate = panels.gates['Tokyo deleteSite nginx blog.example.com-80'] =
+        Completer<void>();
+    panels.callFailures['deleteSite'] = const PanelException(status: 502);
+    await tap(tester, action('blog.example.com', l.delete));
+    await tester.tap(find.widgetWithText(TextButton, l.delete));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpWidget(const SizedBox());
+
+    gate.complete();
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 10));
+  });
+
   group('settings with an error', () {
     const output = 'nginx: [emerg] unexpected "}" in shop.conf:12';
 

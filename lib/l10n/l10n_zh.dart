@@ -10049,4 +10049,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelTrafficPlanResetDay => '每月几号重置';
+
+  @override
+  String panelUsageAbout(String used, String quota) {
+    return '已用约 $used / $quota';
+  }
+
+  @override
+  String get panelSpeedCosts => '会用掉一些流量';
+
+  @override
+  String panelSpeedCost(String size) {
+    return '这次用了约 $size';
+  }
 }

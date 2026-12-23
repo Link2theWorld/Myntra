@@ -18238,6 +18238,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Resets on day'**
   String get panelTrafficPlanResetDay;
+
+  /// No description provided for @panelUsageAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About {used} of {quota}'**
+  String panelUsageAbout(String used, String quota);
+
+  /// No description provided for @panelSpeedCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'This uses some data'**
+  String get panelSpeedCosts;
+
+  /// No description provided for @panelSpeedCost.
+  ///
+  /// In en, this message translates to:
+  /// **'That used about {size}'**
+  String panelSpeedCost(String size);
 }
 
 class _AppLocalizationsDelegate

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:collection/collection.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/views/profiles/panel/desktop/desktop_apps.dart';
 import 'package:flutter/widgets.dart';
@@ -33,9 +34,11 @@ class PanelWindow {
     }
   }
 
+  final routes = <Route<Object?>>[];
+
   /// How many sheets and dialogs are up over the window's pages: while any
   /// is, the window stays open, as macOS keeps a window with a sheet.
-  int sheetsUp = 0;
+  int get sheetsUp => routes.whereType<PopupRoute<Object?>>().length;
 
   bool get hasSheet => sheetsUp > 0;
 
@@ -167,19 +170,20 @@ class PanelWindows extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Whether the page up in one of [windows] holds something not saved yet.
+  /// Whether a page of one of [windows] holds something not saved yet.
   /// It is asked about it there, and its window has to stay.
   bool asksToSave(Iterable<PanelWindow> windows) {
     for (final window in windows) {
       final navigator = window.navigator;
-      Route<Object?>? top;
-      navigator?.popUntil((route) {
-        top = route;
-        return true;
-      });
-      if (top?.popDisposition == RoutePopDisposition.doNotPop) {
+      final held = window.routes.lastWhereOrNull(
+        (route) =>
+            route is! PopupRoute &&
+            route.popDisposition == RoutePopDisposition.doNotPop,
+      );
+      if (navigator != null && held != null) {
         focus(window);
-        unawaited(navigator!.maybePop());
+        navigator.popUntil((route) => identical(route, held));
+        unawaited(navigator.maybePop());
         return true;
       }
     }
@@ -213,18 +217,18 @@ class PanelWindows extends ChangeNotifier {
   /// Closes every window that can close. One with a sheet up stays open, as
   /// it does when closed on its own.
   void closeAll() {
-    if (asksToSave(windows.where((window) => !window.isClosing))) {
+    final closing = [
+      for (final window in _windows)
+        if (!window.isClosing && !window.hasSheet) window,
+    ];
+    if (asksToSave(closing)) {
       return;
     }
     _exitTile();
-    var changed = false;
-    for (final window in _windows) {
-      if (!window.isClosing && !window.hasSheet) {
-        window._closing = true;
-        changed = true;
-      }
+    for (final window in closing) {
+      window._closing = true;
     }
-    if (changed) {
+    if (closing.isNotEmpty) {
       notifyListeners();
     }
   }

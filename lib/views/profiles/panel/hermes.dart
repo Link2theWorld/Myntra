@@ -79,13 +79,18 @@ class PanelHermesWindow extends ConsumerWidget {
                         title: l.panelHermesSetup,
                         message: l.panelHermesSetupTip,
                         action: FilledButton.icon(
-                          onPressed: () => openPanelTerminal(
-                            context,
-                            serverId: serverId,
-                            title: panelAppName(panelHermesId),
-                            command: _setupCommand,
-                            onOpenTerminal: onOpenTerminal,
-                          ),
+                          onPressed: () {
+                            openPanelTerminal(
+                              context,
+                              serverId: serverId,
+                              title: panelAppName(panelHermesId),
+                              command: _setupCommand,
+                              onOpenTerminal: onOpenTerminal,
+                            );
+                            // By now the panel lists the new agent, whose tab
+                            // keeps up with what the setup changes.
+                            refresh();
+                          },
                           icon: const GlyphIcon(AppGlyphs.terminal, fill: 1),
                           label: Text(l.panelHermesSetupStart),
                         ),

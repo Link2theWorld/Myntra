@@ -8,6 +8,7 @@ import 'package:fl_clash/views/profiles/panel/desktop_tabs.dart';
 import 'package:fl_clash/views/profiles/panel/exits_form.dart';
 import 'package:fl_clash/views/profiles/panel/route_graph.dart';
 import 'package:fl_clash/views/profiles/panel/route_graph/board.dart';
+import 'package:fl_clash/views/profiles/panel/route_graph/model.dart';
 import 'package:fl_clash/views/profiles/panel/route_graph/nodes.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/gestures.dart';
@@ -235,6 +236,33 @@ void main() {
     );
   });
 
+  testWidgets('wires applied stay drawn while what the panel has cannot be '
+      'read, and it is asked again', (tester) async {
+    final panels = _panels();
+    await pumpOpsPage(tester, panels, _page);
+    await _draw(tester, 'Video', tester.getCenter(_node('Seattle')));
+    RouteNode videoTo() => tester
+        .widget<RouteFlow>(find.byType(RouteFlow))
+        .board
+        .tracks
+        .firstWhere((track) => track.wire.from == lineNode(2))
+        .wire
+        .to;
+    expect(videoTo(), exitNode(3));
+
+    panels.failures['Tokyo routing'] = const PanelException(status: 502);
+    await tester.tap(find.text(l.panelExitRoutingApply(1)));
+    await tester.pumpAndSettle();
+    expect(panels.lines.last.exitId, 3);
+    expect(videoTo(), exitNode(3));
+
+    panels.failures.clear();
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pumpAndSettle();
+    expect(videoTo(), exitNode(3));
+    expect(find.text(l.panelExitRoutingPending), findsNothing);
+  });
+
   testWidgets('changes the panel refuses stay to be applied again', (
     tester,
   ) async {
@@ -310,6 +338,37 @@ void main() {
       panels.graphLayout.positions['exit-3']!.y,
       at.value.top.roundToDouble(),
     );
+  });
+
+  testWidgets('an arrangement that could not be read is waited for, not saved '
+      'over', (tester) async {
+    const osaka = PanelGraphPoint(x: 777, y: 333);
+    final panels = _panels()
+      ..graphLayout = const PanelGraphLayout(positions: {'exit-1': osaka})
+      ..failures['Tokyo graphLayout'] = const PanelException(status: 502);
+    await pumpOpsPage(tester, panels, _page);
+    expect(find.byType(RouteFlow), findsNothing);
+
+    panels.failures.clear();
+    await tester.pump(const Duration(seconds: 16));
+    await tester.pumpAndSettle();
+    await tester.dragFrom(
+      tester.getCenter(_node('Seattle')),
+      const Offset(0, 30),
+    );
+    await tester.pumpAndSettle();
+    expect(panels.graphLayout.positions, hasLength(greaterThan(1)));
+    expect(panels.graphLayout.positions['exit-1'], osaka);
+  });
+
+  testWidgets('a panel that keeps no arrangement still shows the graph', (
+    tester,
+  ) async {
+    final panels = _panels()
+      ..failures['Tokyo graphLayout'] = const PanelException.outdated();
+    await pumpOpsPage(tester, panels, _page);
+
+    expect(_node('Seattle'), findsOneWidget);
   });
 
   testWidgets('a node stands where the web panel put it', (tester) async {
@@ -447,6 +506,32 @@ void main() {
     });
   });
 
+  testWidgets('on a phone a line going off says nothing of the next one '
+      'tapped', (tester) async {
+    final panels = _panels();
+    await pumpOpsPage(tester, panels, _page, size: _phone);
+    await tester.tap(_node('Main'));
+    await tester.pumpAndSettle();
+    final answer = panels.gates['Tokyo line 1 false'] = Completer<void>();
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, l.turnOff));
+    await tester.pump();
+    final sending = find.descendant(
+      of: find.byType(RouteNodeDetails),
+      matching: find.byType(ActivityIndicator),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(sending, findsOneWidget);
+
+    await tester.tap(_node('Video'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(sending, findsNothing);
+    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNotNull);
+    answer.complete();
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('a window too low to spread the graph out shows it in columns', (
     tester,
   ) async {
@@ -567,6 +652,41 @@ void main() {
 
     expect(find.byType(PanelRouteGraphView), findsNothing);
     expect(panels.calls, isNot(contains('updateRouting')));
+  });
+
+  testWidgets('wires on their way out are not offered to be dropped', (
+    tester,
+  ) async {
+    final panels = _panels();
+    await pumpOpsPage(
+      tester,
+      panels,
+      Builder(
+        builder: (context) => Center(
+          child: FilledButton(
+            onPressed: () => BaseNavigator.push<void>(context, _page),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await _draw(tester, 'Video', tester.getCenter(_node('Seattle')));
+    final answer = panels.gates['Tokyo updateRouting'] = Completer<void>();
+    await tester.tap(find.text(l.panelExitRoutingApply(1)));
+    await tester.pump();
+
+    await tester.pageBack();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text(l.panelExitRoutingLeaveTip), findsNothing);
+    expect(find.byType(PanelRouteGraphView), findsOneWidget);
+
+    answer.complete();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(PanelRouteGraphView), findsNothing);
   });
 
   testWidgets('a refused arrangement is reported once', (tester) async {

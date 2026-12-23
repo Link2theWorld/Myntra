@@ -4965,5 +4965,25 @@
       }
     }
   },
-  "panelTrafficPlanResetDay": "Resets on day"
+  "panelTrafficPlanResetDay": "Resets on day",
+  "panelUsageAbout": "About {used} of {quota}",
+  "@panelUsageAbout": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "quota": {
+        "type": "String"
+      }
+    }
+  },
+  "panelSpeedCosts": "This uses some data",
+  "panelSpeedCost": "That used about {size}",
+  "@panelSpeedCost": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }
