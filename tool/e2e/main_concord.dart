@@ -1,18 +1,32 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
-import 'package:fl_clash/common/constant.dart';
-import 'package:fl_clash/common/path.dart';
+import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/migration.dart';
+import 'package:fl_clash/common/preferences_store.dart';
+import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord_service.dart';
 import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:fl_clash/core/desktop/helper_client.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/manager/core_manager.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/ai_activity.dart';
+import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/server_places.dart';
+import 'package:fl_clash/state.dart';
+import 'package:fl_clash/views/home_protection.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:rust_api/rust_api.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+
+part 'own_group_exam.dart';
 
 /// A public address that answers plain HTTP. Every node here is a stand-in that
 /// answers with its own name, so any other answer came past the proxy.
@@ -117,6 +131,7 @@ Future<void> main() async {
       _say('${unit.stdout}${unit.stderr}');
     }
   }
+  if (_stage == null && !Platform.isLinux) await _examineOwnGroups();
   _say(_failures == 0 ? 'ALL PASSED' : '$_failures FAILED');
   await _log.flush();
   exit(_failures == 0 ? 0 : 1);
@@ -1422,6 +1437,9 @@ final class _Node {
   static const bytes = 256 << 20;
   static final _chunk = Uint8List(1 << 20);
 
+  /// What a subscription behind a server answers `/nodes` with.
+  static var nested = '';
+
   static Future<_Node> open(String name) async {
     final server = await ServerSocket.bind(
       InternetAddress.loopbackIPv4,
@@ -1458,7 +1476,7 @@ final class _Node {
             await socket.flush();
           }
         } else {
-          final body = 'via-$name';
+          final body = line.contains('/nodes') ? nested : 'via-$name';
           socket.write(
             'HTTP/1.1 200 OK\r\nContent-Length: ${body.length}\r\n'
             'Connection: close\r\n\r\n$body',
