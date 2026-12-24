@@ -59,7 +59,16 @@ For Windows x64 and Macs with Apple silicon, since 4.0.0.
 - Lists root certificates added to the computer and says whose they are (4.2.0).
 - The browser check runs on a page served by this computer. It only reads and does not alter the browser.
 
-## 4. Your server, as a desktop
+## 4. Conversations at work
+
+For Windows x64 and Macs with Apple silicon, since 4.3.0.
+
+- The home page shows how many conversations Claude, Codex and Antigravity are running at once on this computer, in three levels whose numbers you can change.
+- A page behind it lists the other programs that connected to those vendors in the last 10 minutes, such as coding apps, quota monitors, relays and scripts, with about how often.
+- It points out conversations still running over an hour after you left, and several accounts of one vendor signed in through other tools.
+- It only counts and warns, and blocks nothing. The counts come from records those programs keep on this computer. No vendor publishes a number that is safe, and Myntra can't tell you one.
+
+## 5. Your server, as a desktop
 
 For Windows and macOS. What came with 4.2.0 needs Windows x64 or a Mac with Apple silicon.
 
@@ -70,12 +79,12 @@ For Windows and macOS. What came with 4.2.0 needs Windows x64 or a Mac with Appl
 
 It is a view for managing the server, not remote desktop software.
 
-## 5. Platforms and downloads
+## 6. Platforms and downloads
 
 | System | Version | File |
 |---|---|---|
-| Windows 10 and later, x64 | 4.2.0 (`concord-v4.2.0`) | `Myntra-Concord-<version>-windows-amd64-setup.exe` or `-portable.zip` |
-| macOS 12 and later, Apple silicon | 4.2.0 (`concord-v4.2.0`) | `Myntra-Concord-<version>-macos-arm64.dmg`; run it from Applications, or the kill switch cannot turn on |
+| Windows 10 and later, x64 | 4.3.0 (`concord-v4.3.0`) | `Myntra-Concord-<version>-windows-amd64-setup.exe` or `-portable.zip` |
+| macOS 12 and later, Apple silicon | 4.3.0 (`concord-v4.3.0`) | `Myntra-Concord-<version>-macos-arm64.dmg`; run it from Applications, or the kill switch cannot turn on |
 | Android 7.0 and later, arm64 | 1.0.1 (`android-v1.0.1`), numbered on its own | `Myntra-<version>-android-arm64.apk` |
 | Windows ARM64, Intel Macs | stay on 3.5.0 | https://github.com/Link2theWorld/Myntra/releases/tag/concord-v3.5.0 |
 | Fedora, `x86_64` | stays on 3.5.0 | `.rpm`, or the dnf repository `https://link2theworld.github.io/Myntra/rpm/stable/` |
@@ -88,7 +97,7 @@ It is a view for managing the server, not remote desktop software.
 - iOS has no kill switch and no strict mode. On Android the kill switch is in the system settings: turn on **Always-on VPN** and **Block connections without VPN** (Android 8.0 and later).
 - **Using AI apps such as Claude or ChatGPT on an Android phone is not recommended and may get your account banned.** Android apps can read the phone's language, time zone, and SIM carrier and country, and can tell that a VPN is on. Myntra can't change or hide that. Use a computer instead.
 
-## 6. Offline after removing Myntra
+## 7. Offline after removing Myntra
 
 If Myntra was removed with strict mode on, or without its uninstaller or package manager, its firewall block stays. To lift it:
 
@@ -96,13 +105,13 @@ If Myntra was removed with strict mode on, or without its uninstaller or package
 - **macOS:** run `MyntraRepair.command` from https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip. By hand: `sudo MyntraCore --release-kill-switch`, then delete `/Library/Application Support/Myntra/Core`.
 - **Linux:** run `sudo /usr/libexec/myntra-concord/MyntraConcordHelper --repair`. To uninstall cleanly, use `sudo dnf remove myntra-concord` or `sudo apt purge myntra-concord`. If the files were deleted by hand, use the one-line command in https://github.com/Link2theWorld/Myntra/blob/main/docs/KILL_SWITCH_AND_RECOVERY.md.
 
-## 7. Protocols
+## 8. Protocols
 
 - NaiveProxy (`naive+https://`, `naive+quic://`, on Chromium's network stack through `cronet-go`), Hysteria2 (`hy2://`, `hysteria2://`), TUIC, VLESS (REALITY, XHTTP), VMess, Trojan, Shadowsocks, AnyTLS, SOCKS.
 - NaiveProxy carries no UDP. Give it a Hysteria2, TUIC or Hysteria node on the same server address and Myntra pairs the two, so both leave from one IP address. Without one, UDP is refused.
 - The desktop app is built on the Concord core. iOS and Android use mihomo.
 
-## 8. 普通话
+## 9. 普通话
 
 你好，世界。
 
@@ -110,8 +119,9 @@ Myntra 是给 AI 开发者用的开源软件，支持 Windows 和 macOS。连接
 
 - 服务器要自己租，Myntra 不提供。断网保护只管装了 Myntra 的这台电脑，不管服务器。
 - 「我的指纹」让你看到网站和程序能从这台电脑读到什么，和出口对不对得上。
+- 「正在对话」显示 Claude、Codex、Antigravity 各有几条对话同时在跑，还有哪些软件在连它们。只统计和提醒，各家都没有公布过多少条算安全。
 - 可以在自己的服务器上装 Claude Code、Codex 和 Hermes Agent。前两个的登录、换模型和更新是按钮，对话仍在终端里，账号自备。
-- Windows x64 和 Apple 芯片的 Mac 持续更新，最新是 4.2.0。Windows ARM64、Intel Mac 和 Linux 停在 3.5.0。
+- Windows x64 和 Apple 芯片的 Mac 持续更新，最新是 4.3.0。Windows ARM64、Intel Mac 和 Linux 停在 3.5.0。
 - Mac 从 4.1.1 起只放行 Myntra 自己的核心。停在 3.5.0 的 Intel Mac 仍会放行所有以 root 运行的程序。
 - 有管理员权限的程序能删掉防火墙规则，所以请用普通用户身份运行 AI 助手。
 - 它能减少真实 IP 暴露的机会，但不保证匿名，也不保证账号不被封。

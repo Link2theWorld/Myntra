@@ -16,7 +16,7 @@ body:
     attributes:
       label: 版本 / Version
       description: 在“设置 → 关于”里，图标下方的版本号。/ Settings → About, the version under the icon.
-      placeholder: 4.2.0
+      placeholder: 4.3.0
     validations:
       required: true
   - type: dropdown
