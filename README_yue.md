@@ -237,9 +237,9 @@ Myntra 仲裝住嘅話，喺佢嘅設定度閂咗嚴格模式就得。已經刪�
   再將第一行換做佢，好似 `pushd "C:\Users\Me\Downloads\Myntra"` 噉。
 
   乜都冇顯示就係搞掂咗。出現 `os error 5`，即係個視窗唔係管理員嘅，重新打開再嚟一次。出現其他錯誤，睇吓有冇打錯先。
-  個網仲係唔通嘅話，用另一部裝置下載 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
+  個網仲係唔通嘅話，用另一部裝置下載修復工具 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
   （ARM 電腦用 [arm64 版](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)），
-  抄過嚟撳兩下，撳「是」。如果彈出「Windows 已保護您的電腦」，撳「其他資訊」→「仍要執行」。搞掂之後，再喺管理員視窗度執行
+  抄過嚟撳兩下，撳「是」。如果彈出「Windows 已保護您的電腦」，撳「其他資訊」→「仍要執行」。用佢搞掂之後，再喺管理員視窗度執行
   `sc.exe delete MyntraConcordHelper`，刪走佢漏低嘅開機啟動項。
 - **macOS**：用管理員帳戶開「終端機」，貼上呢一行，撳 Enter，再輸入開機密碼（輸入嗰陣畫面唔會顯示）：
 
@@ -247,7 +247,7 @@ Myntra 仲裝住嘅話，喺佢嘅設定度閂咗嚴格模式就得。已經刪�
   h='/Library/Application Support/Myntra Concord/MyntraConcordHelper'; sudo "$h" --release-kill-switch && sudo "$h" uninstall
   ```
 
-  輸完密碼乜都冇顯示就係搞掂咗。出現 `command not found`、個網仲係唔通嘅話，用另一部裝置下載
+  輸完密碼乜都冇顯示就係搞掂咗。出現 `command not found`、個網仲係唔通嘅話，用另一部裝置下載修復工具
   [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip)，
   抄過嚟解壓，撳兩下 `MyntraRepair.command`，輸入開機密碼。系統話開唔到嘅話，喺「終端機」度打 `sudo sh `（最尾有個空格），將
   `MyntraRepair.command` 拖入視窗，撳 Enter，再輸入開機密碼。

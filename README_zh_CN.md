@@ -241,9 +241,9 @@ Myntra 还装着的话，在它的设置里关掉严格模式就行。已经删�
   再把第一行换成它，比如 `pushd "C:\Users\Me\Downloads\Myntra"`。
 
   什么都没显示就是修好了。出现 `os error 5`，说明窗口不是管理员的，重新打开再来一遍。出现别的报错，先看有没有打错。
-  网还是不通的话，用另一台设备下载 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
+  网还是不通的话，用另一台设备下载修复工具 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
   （ARM 电脑用 [arm64 版](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)），
-  拷过来双击，点“是”。弹出“Windows 已保护你的电脑”的话，点“更多信息”→“仍要运行”。修好后，再在管理员窗口里执行
+  拷过来双击，点“是”。弹出“Windows 已保护你的电脑”的话，点“更多信息”→“仍要运行”。用它修好以后，再在管理员窗口里执行
   `sc.exe delete MyntraConcordHelper`，删掉它漏下的开机启动项。
 - **macOS**：用管理员账户打开“终端”，粘贴这一行，按回车，再输入开机密码（输入时屏幕上不显示）：
 
@@ -251,7 +251,7 @@ Myntra 还装着的话，在它的设置里关掉严格模式就行。已经删�
   h='/Library/Application Support/Myntra Concord/MyntraConcordHelper'; sudo "$h" --release-kill-switch && sudo "$h" uninstall
   ```
 
-  输完密码什么都没显示就是修好了。出现 `command not found`、网还是不通的话，用另一台设备下载
+  输完密码什么都没显示就是修好了。出现 `command not found`、网还是不通的话，用另一台设备下载修复工具
   [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip)，
   拷过来解压，双击 `MyntraRepair.command`，输入开机密码。系统说打不开的话，在“终端”里输入 `sudo sh `（末尾有空格），把
   `MyntraRepair.command` 拖进窗口，按回车，再输入开机密码。

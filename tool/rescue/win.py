@@ -17,7 +17,6 @@ from bench import BUNDLE, CUT, DIRECT, HELPER, NAME, PROXIED, run
 
 INSTALLED = Path(os.environ['ProgramFiles']) / NAME
 DOWNLOADED = Path.home() / 'Downloads' / 'Myntra'
-OTHER_DRIVE = Path('D:\\Apps') / NAME
 HOME = Path(os.environ['APPDATA']) / BUNDLE
 SYSTEM = Path(os.environ['SystemRoot']) / 'System32'
 SERVICE = rf'SYSTEM\CurrentControlSet\Services\{HELPER}'
@@ -66,21 +65,19 @@ class Win:
 
     # What a person has and does.
 
-    def install(self, folder=INSTALLED):
-        """The first setup picks the folder itself, which has to be the manual's."""
-        self.home = folder
-        if (folder / f'{HELPER}.exe').exists() and (folder / f'{NAME}.exe').exists():
+    def install(self):
+        self.home = INSTALLED
+        if (INSTALLED / f'{HELPER}.exe').exists() and (INSTALLED / f'{NAME}.exe').exists():
             return
-        kept = self.keep / f'{HELPER}.exe'
         code, said = run(
             *(self.package, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-'),
-            *((f'/DIR={folder}',) if kept.exists() else ()),
             seconds=240,
         )
         if code != 0:
             raise RuntimeError(f'setup exited with {code}: {said}')
+        kept = self.keep / f'{HELPER}.exe'
         if not kept.exists():
-            shutil.copy(folder / f'{HELPER}.exe', kept)
+            shutil.copy(INSTALLED / f'{HELPER}.exe', kept)
 
     def unpack(self, folder):
         shutil.rmtree(folder, ignore_errors=True)
@@ -165,15 +162,8 @@ class Win:
         if not self.exam.check('严格模式打开了', '"strict":true' in said, said):
             raise RuntimeError('strict mode is not on')
 
-    def connect(
-        self,
-        strict=True,
-        system_proxy=False,
-        quietly=False,
-        portable=None,
-        folder=INSTALLED,
-    ):
-        self.unpack(portable) if portable else self.install(folder)
+    def connect(self, strict=True, system_proxy=False, quietly=False, portable=None):
+        self.unpack(portable) if portable else self.install()
         self.install_helper()
         bench.seed(HOME, self.node.port, system_proxy)
         if strict:
@@ -425,36 +415,31 @@ class Win:
         self.rescue(program, self.lines)
         self.clean('手打以后不留东西')
 
-    def elsewhere(self, program, folder, portable=False):
+    def elsewhere(self, program):
         """Not where the first line looks: the manual says how to find it."""
-        if portable:
-            self.connect(quietly=True, portable=folder)
-        else:
-            self.closed_to_others(folder.parent)
-            self.connect(quietly=True, folder=folder)
-        self.exam.say(f'装在 {self.home}')
+        self.connect(quietly=True, portable=DOWNLOADED)
         self.quit()
         self.delete()
         self.exam.cut('删掉以后网是断的')
         first, where = self.type([self.lines[0], self.where], program)
         self.exam.check('第一行说找不到路径', bool(first[0]), first[0][:1])
         shown = ''.join(''.join(where[0]).split())
-        place = ''.join(str(self.home).split())
-        self.exam.check('看得出装在哪个文件夹', place in shown)
-        moved = self.pushd.split('"')[0] + f'"{self.home}"'
-        self.rescue(program, (moved, *self.lines[1:]))
+        self.exam.check('看得出装在哪个文件夹', str(self.home) in shown, str(self.home))
+        self.rescue(program, self.lines_from(self.home))
         self.clean('装在别处')
 
-    def closed_to_others(self, folder):
-        """The helper refuses a folder that other accounts may change or move."""
-        run('icacls', folder.anchor, '/remove:g', '*S-1-5-11', seconds=300)
-        folder.mkdir(parents=True, exist_ok=True)
-        run(
-            *('icacls', folder, '/inheritance:r', '/grant', '*S-1-5-18:(OI)(CI)F'),
-            *('*S-1-5-32-544:(OI)(CI)F', '*S-1-5-32-545:(OI)(CI)RX'),
-        )
-        for place in (folder.anchor, folder):
-            self.exam.say(' '.join(run('icacls', place)[1].split()))
+    def lines_from(self, folder):
+        return (self.pushd.split('"')[0] + f'"{folder}"', *self.lines[1:])
+
+    def other_drive(self, program):
+        """The same program on a drive that the window does not start in."""
+        self.connect(quietly=True)
+        self.quit()
+        self.delete()
+        self.exam.cut('删掉以后网是断的')
+        self.exam.check('这个文件夹在另一个盘', self.keep.drive != SYSTEM.drive, str(self.keep))
+        self.rescue(program, self.lines_from(self.keep))
+        self.clean('换了盘')
 
     def still_installed(self):
         self.connect()
@@ -533,17 +518,11 @@ class Win:
         self.exam.check('换个普通文件夹，删得进回收站', not plain.exists())
         self.in_explorer(self.home)
         left = self.files()
-        self.exam.say(f'在资源管理器里删除，原处剩下 {len(left)} 个：{left[:4]}')
-        self.exam.say(f'系统服务{self.service()}')
+        kept = f'{HELPER}.exe' in left
+        self.exam.check('服务在跑，它的程序删不掉', kept, f'剩下 {len(left)} 个文件')
         self.exam.cut('在资源管理器里删除以后，网是断的')
-        if f'{HELPER}.exe' in left:
-            self.rescue(program)
-            self.clean('在资源管理器里删除')
-            return
-        self.paste(self.command, program)
-        self.type((self.lines[0], self.where), program)
-        self.exam.say(f'这时网{bench.ask()}')
-        self.repaired(program)
+        self.rescue(program)
+        self.clean('在资源管理器里删除')
 
     def in_explorer(self, folder):
         """The Delete key in Explorer, and a picture of what it answers."""
@@ -608,13 +587,14 @@ class Win:
             ('软件还开着', self.still_running, int(os.environ.get('ROUNDS', '3'))),
             ('没开严格模式，系统代理开着', self.system_proxy_left),
             ('便携版', self.portable_deleted),
-            ('便携版，手打', self.elsewhere, OLD_SHELL, DOWNLOADED, True),
-            ('便携版，老式的命令提示符窗口里手打', self.elsewhere, PROMPT, DOWNLOADED, True),
+            ('便携版，手打', self.elsewhere, OLD_SHELL),
+            ('便携版，老式的命令提示符窗口里手打', self.elsewhere, PROMPT),
+            ('在另一个盘，手打', self.other_drive, OLD_SHELL),
+            ('在另一个盘，老式的命令提示符窗口里手打', self.other_drive, PROMPT),
             ('在资源管理器里删除', self.thrown_away, OLD_SHELL),
             ('没用命令，直接用修复工具', self.helper_alive, PROMPT),
             ('系统服务的程序也没了', self.helper_gone, OLD_SHELL),
             ('系统服务的程序也没了，老式的命令提示符窗口', self.helper_gone, PROMPT),
-            ('装在另一个盘，手打', self.elsewhere, PROMPT, OTHER_DRIVE),
         ]
         for title, body, *arguments in questions:
             self.exam.case(title, body, *arguments)

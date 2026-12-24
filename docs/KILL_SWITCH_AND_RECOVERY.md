@@ -59,7 +59,7 @@ If the computer is still offline at the end, restart it.
    ```
    If the first line cannot find the path, Myntra was probably in another folder: run `sc.exe qc MyntraConcordHelper`, see which folder `BINARY_PATH_NAME` gives, and replace the first line with it, as in `pushd "C:\Users\Me\Downloads\Myntra"`.
 2. Nothing is printed when it is done. If it prints `os error 5`, the window is not an administrator one: open the entry marked *Admin* and start again. If it prints any other error, check your typing first.
-3. If the computer is still offline, download **`MyntraRepair-windows-amd64.exe`** ([amd64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe) / [arm64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)) on another device, copy it over, run it and choose **Yes** (SmartScreen: *More info → Run anyway*). Once it is done, run `sc.exe delete MyntraConcordHelper` in an administrator window to delete the startup entry it misses.
+3. If the computer is still offline, download the repair tool, **`MyntraRepair-windows-amd64.exe`** ([amd64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe) / [arm64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)) on another device, copy it over, run it and choose **Yes** (SmartScreen: *More info → Run anyway*). Once the tool is done, run `sc.exe delete MyntraConcordHelper` in an administrator window to delete the startup entry it misses.
 
 ### macOS
 
@@ -67,7 +67,7 @@ If the computer is still offline at the end, restart it.
    ```bash
    h='/Library/Application Support/Myntra Concord/MyntraConcordHelper'; sudo "$h" --release-kill-switch && sudo "$h" uninstall
    ```
-2. Nothing is printed after the password when it is done. If it prints `command not found` and the computer is still offline, download [`MyntraRepair-macos.zip`](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip) on another device, copy it over, unzip it and double-click `MyntraRepair.command` (or run `sudo sh <path-to-MyntraRepair.command>` in Terminal).
+2. Nothing is printed after the password when it is done. If it prints `command not found` and the computer is still offline, download the repair tool, [`MyntraRepair-macos.zip`](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip) on another device, copy it over, unzip it and double-click `MyntraRepair.command` (or run `sudo sh <path-to-MyntraRepair.command>` in Terminal).
 
 ### Web pages still do not open on Windows or macOS
 

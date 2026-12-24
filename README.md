@@ -295,11 +295,11 @@ steps. None of them needs a network:
 
   Nothing is printed when it is done. If it prints `os error 5`, the window is not an administrator one: open the entry
   marked Admin and start again. If it prints any other error, check your typing first. If the computer is still offline,
-  download [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
+  download the repair tool, [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
   ([arm64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe) on an ARM
   PC) on another device, copy it over, run it and choose Yes. If "Windows protected your PC" appears, choose More info,
-  then Run anyway. Once it is done, run `sc.exe delete MyntraConcordHelper` in an administrator window to delete the
-  startup entry it misses.
+  then Run anyway. Once the tool is done, run `sc.exe delete MyntraConcordHelper` in an administrator window to delete
+  the startup entry it misses.
 - **macOS**: on an administrator account, open Terminal, paste this line, press Return and enter your login password,
   which does not show as you type:
 
@@ -308,7 +308,7 @@ steps. None of them needs a network:
   ```
 
   Nothing is printed after the password when it is done. If it prints `command not found` and the computer is still
-  offline, download [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip)
+  offline, download the repair tool, [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip)
   on another device, copy it over, unzip it, double-click `MyntraRepair.command` and enter your login password. If macOS
   will not open it, type `sudo sh ` with a trailing space in Terminal, drag `MyntraRepair.command` into the window,
   press Return and enter your password.

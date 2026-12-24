@@ -291,11 +291,11 @@ Cursor не посмотрят на настройки прокси, привя�
 
   Если ничего не появилось, всё готово. Если появилось `os error 5`, окно открыто без прав администратора: откройте его
   заново и повторите. При другой ошибке сначала проверьте, нет ли опечатки. Если интернета по-прежнему нет, скачайте на
-  другом устройстве [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
+  другом устройстве утилиту восстановления [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
   (для ПК на ARM — [версию arm64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)),
   перенесите её на этот компьютер, запустите и нажмите «Да». Если появится «Система Windows защитила ваш компьютер»,
-  нажмите «Подробнее» → «Выполнить в любом случае». Затем выполните в окне администратора
-  `sc.exe delete MyntraConcordHelper`: это удалит запись автозапуска, которую утилита пропускает.
+  нажмите «Подробнее» → «Выполнить в любом случае». После утилиты выполните в окне администратора
+  `sc.exe delete MyntraConcordHelper`: это удалит запись автозапуска, которую она пропускает.
 - **macOS**: в учётной записи администратора откройте «Терминал», вставьте эту строку, нажмите Return и введите пароль от
   компьютера (при вводе он не отображается):
 
@@ -304,7 +304,7 @@ Cursor не посмотрят на настройки прокси, привя�
   ```
 
   Если после пароля ничего не появилось, всё готово. Если появилось `command not found`, а интернета по-прежнему нет, скачайте
-  на другом устройстве [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip),
+  на другом устройстве утилиту восстановления [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip),
   перенесите на этот компьютер, распакуйте, дважды щёлкните `MyntraRepair.command` и введите пароль от компьютера. Если macOS
   не даёт его открыть, введите в «Терминале» `sudo sh ` (с пробелом в конце), перетащите `MyntraRepair.command` в окно, нажмите
   Return и введите пароль.
