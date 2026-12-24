@@ -234,6 +234,14 @@ const _cases = [
     host: _otherTarget,
   ),
   _Case(
+    'module-rule-says-direct',
+    sections: [
+      'mitm:',
+      '  modules:',
+      r'    - {name: sample, text: "[Rule]\nNETWORK,TCP,DIRECT\n"}',
+    ],
+  ),
+  _Case(
     'own-udp-group-starts-direct',
     groups: [_proxy, '{name: Myntra UDP, type: select, proxies: [DIRECT, A]}'],
     rules: ['NETWORK,UDP,Myntra UDP', 'MATCH,Proxy'],
