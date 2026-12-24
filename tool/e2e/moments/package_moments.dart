@@ -126,6 +126,14 @@ Future<void> _update(Exam<PackageDrive> exam) async {
 Future<void> _uninstall(Exam<PackageDrive> exam) async {
   await _open(exam);
   await exam.opens('卸载后能直接上网', exam.drive.uninstall, within: _start);
-  final service = await Machine.run('sc.exe', ['query', windowsHelperService]);
-  exam.check('系统服务也没留下', !service.contains('SERVICE_NAME'));
+  // The uninstaller hands over to a copy of itself and ends.
+  var left = true;
+  for (var i = 0; i < 60 && left; i++) {
+    await exam.rest(500);
+    final service = await Machine.run('sc.exe', [
+      ...['query', windowsHelperService],
+    ]);
+    left = service.contains('SERVICE_NAME');
+  }
+  exam.check('系统服务也没留下', !left);
 }

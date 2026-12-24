@@ -37,7 +37,7 @@ Future<void> main(List<String> args) async {
   final a = await Node.open('A');
   final b = await Node.open('B');
   final exam = Exam(
-    drive: PackageDrive(args.single, a, b),
+    drive: PackageDrive(File(args.single).absolute.path, a, b),
     adapter: adapter,
     a: a,
     b: b,
