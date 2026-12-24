@@ -153,15 +153,7 @@ const roster = [
     windows: 9,
     owed: '坏订阅那一份',
   ),
-  Entry(
-    'dhcp-profile',
-    '订阅里的域名服务器写法不认',
-    _push,
-    _app,
-    macOS: 5,
-    windows: 9,
-    owed: '坏订阅那一份',
-  ),
+  Entry('dhcp-profile', '订阅里的域名服务器写法不认', _push, _app, macOS: 5, windows: 9),
   Entry(
     'server-gone',
     '正在用的服务器从订阅里没了',
