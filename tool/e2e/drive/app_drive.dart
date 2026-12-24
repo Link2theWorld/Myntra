@@ -152,6 +152,17 @@ rules: ['${[...rules, 'MATCH,Proxy'].join("', '")}']
   Future<void> use(Profile profile) async =>
       _read(currentProfileIdProvider.notifier).value = profile.id;
 
+  /// The app lets a change lie for two to ten seconds before it takes it up.
+  Future<bool> applied() async {
+    for (var i = 0; i < 150; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      if (await _read(setupActionProvider.notifier).inputsApplied()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   @override
   Future<Map<String, Claim>> says() async {
     final status = _read(isRunUpProvider) ? _shown : null;

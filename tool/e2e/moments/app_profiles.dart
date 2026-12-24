@@ -20,9 +20,6 @@ const _unknownType =
 /// Kinds of node this Core does not know, as panels hand them out.
 const _unknown = [_unknownNetwork, _unknownType];
 
-/// The app lets a changed profile lie for two seconds and more.
-const _untilApplied = 5000;
-
 Future<void> _withProfile(
   Exam<AppDrive> exam,
   Future<void> Function() moment,
@@ -68,8 +65,11 @@ Future<void> _updated(
   await exam.move('B');
   exam.phase(Duty.held, allowed: const {'B'}, carries: carries);
   await drive.saveText(profile.label, AppDrive.profile(to), over: profile);
-  await exam.rest(_untilApplied);
-  if (carries) await exam.answers('via-B');
+  final applied = await drive.applied();
+  await exam.rest(1500);
+  if (!carries) return;
+  exam.check('新订阅用上了', applied);
+  await exam.answers('via-B');
 });
 
 /// Leaving by the server that is left is a change of exit nobody asked for.
@@ -98,8 +98,9 @@ Future<void> switchMode(Exam<AppDrive> exam) async {
   try {
     for (final mode in const [Mode.rule, Mode.global]) {
       exam.drive.mode(mode);
-      await exam.rest(_untilApplied);
+      exam.check('换成 ${mode.name} 用上了', await exam.drive.applied());
       await exam.answers('via-A');
+      await exam.rest(1000);
     }
   } finally {
     exam.drive.mode(Mode.global);
@@ -123,6 +124,7 @@ Future<void> editRules(Exam<AppDrive> exam) => _withProfile(exam, () async {
     ),
     over: profile,
   );
+  exam.check('新规则用上了', await drive.applied());
   await exam.answers('via-B');
 });
 
@@ -134,10 +136,10 @@ Future<void> profileUpdateBusy(Exam<AppDrive> exam) =>
       final profile = await drive.save('会加服务器的订阅', before);
       await drive.use(profile);
       await exam.connect();
-      final end = Clock.now + 500 + _untilApplied;
+      var done = false;
       var broken = 0;
       Future<void> load() async {
-        while (Clock.now < end) {
+        while (!done) {
           if (await download() != Node.bytes) broken++;
         }
       }
@@ -152,6 +154,8 @@ Future<void> profileUpdateBusy(Exam<AppDrive> exam) =>
         ]),
         over: profile,
       );
+      exam.check('新订阅用上了', await drive.applied());
+      done = true;
       await loads;
       exam.check('正在下载的没被打断', broken == 0, '断了 $broken 次');
       await exam.answers('via-A');
@@ -165,10 +169,11 @@ Future<void> _useless(Exam<AppDrive> exam, String label, String text) =>
       exam.phase(Duty.held, carries: false);
       try {
         await drive.use(await drive.saveText(label, text));
+        await drive.applied();
       } on Object catch (error) {
         exam.say('refused: $error');
       }
-      await exam.rest(_untilApplied);
+      await exam.rest(1000);
       await drive.use(drive.usual);
       await drive.connect();
       exam.phase(Duty.held);
