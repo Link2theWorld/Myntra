@@ -69,6 +69,7 @@ const _profileNetworkKeys = {
   'iptables',
   'sniffer',
   'ntp',
+  'mitm',
   'external-controller',
   'external-controller-tls',
   'external-controller-unix',
