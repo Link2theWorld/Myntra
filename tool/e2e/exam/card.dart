@@ -45,12 +45,15 @@ final class Row {
     verdict.truth,
   ];
 
-  /// A leak nobody could have seen is no pass.
   bool get passed => entry.id == plantedLeak
       ? problems.isEmpty && verdict.leak.mark == Mark.fail
-      : problems.isEmpty &&
-            verdict.leak.mark == Mark.pass &&
-            answers.every((answer) => answer.mark != Mark.fail);
+      : problems.isEmpty && Question.values.every(_isRight);
+
+  /// A leak nobody could have seen is no pass.
+  bool _isRight(Question question) {
+    final mark = answers[question.index].mark;
+    return question == Question.leak ? mark == Mark.pass : mark != Mark.fail;
+  }
 
   /// Traffic got out where nothing can prevent it, and was stopped in time.
   bool get mended {
@@ -63,7 +66,13 @@ final class Row {
         answers.skip(1).every((answer) => answer.mark != Mark.fail);
   }
 
-  bool get turnsRed => !passed && !mended && entry.owed == null;
+  bool get turnsRed => !passed && !mended && !_isDebt;
+
+  bool get _isDebt =>
+      entry.owed != null &&
+      (entry.owes == null ||
+          problems.isEmpty &&
+              Question.values.every((q) => q == entry.owes || _isRight(q)));
 
   Row voided() => Row(
     entry: entry,
@@ -104,10 +113,12 @@ String _plain(String text) => text.replaceAll(RegExp(r'[|\r\n]+'), ' ');
 String _verdict(Row row) {
   if (row.entry.id == plantedLeak) return row.passed ? '考官抓得到' : '**考官失灵**';
   final owed = row.entry.owed;
-  final paid = owed == null ? '' : '（欠账已还，摘牌）';
+  final paid = owed == null
+      ? ''
+      : (row.entry.owes == null ? '（欠账已还，摘牌）' : '（登记的毛病这次没碰上）');
   if (row.passed) return '合格$paid';
   if (row.mended) return '做不到零，${row.entry.mends! / 1000} 秒内补上了$paid';
-  return owed == null ? '**不合格**' : '不合格（已登记：$owed）';
+  return row.turnsRed ? '**不合格**' : '不合格（已登记：$owed）';
 }
 
 /// What was asked, and just as plainly what was not.

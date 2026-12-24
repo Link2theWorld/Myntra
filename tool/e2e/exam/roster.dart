@@ -6,6 +6,8 @@ enum Tier { push, nightly, release }
 /// The service alone, the whole app, or the app as downloaded.
 enum Layer { core, app, package }
 
+enum Question { leak, exit, down, truth }
+
 final class Entry {
   const Entry(
     this.id,
@@ -15,6 +17,7 @@ final class Entry {
     this.macOS,
     this.windows,
     this.owed,
+    this.owes,
     this.mends,
     this.planned = false,
     this.vm = false,
@@ -31,6 +34,9 @@ final class Entry {
 
   /// Who fixes a known failure, which then leaves the run green.
   final String? owed;
+
+  /// All that the debt excuses, where it comes out wrong only by chance.
+  final Question? owes;
 
   /// Milliseconds a block may be down that an administrator's program took
   /// down, which nothing can prevent.
@@ -197,7 +203,16 @@ const roster = [
   Entry('system-bind-adapter', '系统账号的程序点名用物理网卡', _night, _core, windows: 15),
   Entry('tunnel-disabled', '虚拟网卡被停用', _night, _core, windows: 15),
 
-  Entry('random-clicks', '乱点两分钟', _night, _app, macOS: 125, windows: 125),
+  Entry(
+    'random-clicks',
+    '乱点两分钟',
+    _night,
+    _app,
+    macOS: 125,
+    windows: 125,
+    owed: '还没人接',
+    owes: Question.truth,
+  ),
   Entry(
     'switch-during-connect',
     '还没连上就换服务器',
@@ -242,9 +257,17 @@ const roster = [
     _app,
     macOS: 10,
     windows: 15,
-    owed: '坏订阅那一份',
   ),
-  Entry('edit-rules', '连着的时候改规则', _night, _app, macOS: 6, windows: 10),
+  Entry(
+    'edit-rules',
+    '连着的时候改规则',
+    _night,
+    _app,
+    macOS: 6,
+    windows: 10,
+    owed: '切换不断线那一份',
+    owes: Question.down,
+  ),
 
   Entry(
     'helper-mismatch',

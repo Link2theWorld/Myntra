@@ -416,6 +416,38 @@ void main() {
       expect(renderCard([owed], title: 't'), contains('已登记'));
     });
 
+    test('that owes one answer still has to get the others right', () {
+      const entry = Entry(
+        'owing',
+        '欠着的',
+        Tier.push,
+        Layer.core,
+        macOS: 1,
+        owed: '某一份',
+        owes: Question.down,
+      );
+      Row owing(Evidence evidence, {List<String> problems = const []}) => Row(
+        entry: entry,
+        verdict: judge(evidence),
+        problems: problems,
+        system: 'macos',
+      );
+      final slow = owing(_moment(silent: (3000, 8600)));
+      final leaking = owing(
+        _moment(extra: [_asked(Channel.web, 5000, by: direct)]),
+      );
+      final broken = owing(_moment(), problems: const ['没做到「x」']);
+      final fine = owing(_moment());
+
+      expect(slow.verdict.down.mark, Mark.fail);
+      expect(slow.turnsRed, isFalse);
+      expect(renderCard([slow], title: 't'), contains('已登记：某一份'));
+      expect(leaking.turnsRed, isTrue);
+      expect(renderCard([leaking], title: 't'), contains('**不合格**'));
+      expect(broken.turnsRed, isTrue);
+      expect(renderCard([fine], title: 't'), contains('这次没碰上'));
+    });
+
     test('says that traffic got out even where nothing could stop it', () {
       Row leaking(int from, int to) => row(
         'pf-disabled',
