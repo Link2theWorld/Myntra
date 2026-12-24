@@ -314,9 +314,13 @@ void main() {
       final routed = route({
         'proxies': [
           {'name': 'Edge\t', 'type': 'direct'},
+          {'name': 'Edge"', 'type': 'ss', 'server': 'edge.test'},
         ],
         'rules': [
           'PROCESS-NAME-REGEX,curl|x,Edge,DIRECT',
+          'proce\u00DF-name-regex,curl|x,Edge,DIRECT',
+          'USER-AGENT,"curl, Edge",DIRECT',
+          'USER-AGENT, "curl, x" , Edge ',
           'PROCESS-PATH-REGEX,curl|x,Edge,DIRECT',
           'DOMAIN-REGEX,a|x,Edge,DIRECT',
           'DOMAIN-REGEX,^a{1,2}\$,Edge',
@@ -327,7 +331,11 @@ void main() {
       });
       expect(
         (routed['rules'] as List).where((rule) => '$rule'.contains('Edge')),
-        ['DOMAIN-REGEX,^a{1,2}\$,Edge', 'DOMAIN,a.test , Edge '],
+        [
+          'USER-AGENT, "curl, x" , Edge ',
+          'DOMAIN-REGEX,^a{1,2}\$,Edge',
+          'DOMAIN,a.test , Edge ',
+        ],
       );
     });
 

@@ -31,6 +31,8 @@ const _targetLastTypes = <String>{
   'PROCESS-PATH-REGEX',
 };
 
+final _quotedPayload = RegExp(r'^[^,]*, *"(.*?)" *(?:,(.*))?$', dotAll: true);
+
 const _allMemberKeys = <String>[
   'include-all',
   'include-all-proxies',
@@ -870,13 +872,26 @@ List<String> _extractRuleSetRefs(String type, String payload) {
   ];
 }
 
+List<String> _fieldsOf(String text) => [
+  for (final field in text.split(','))
+    field.startsWith(' ') || field.endsWith(' ')
+        ? field.replaceAll(RegExp(r'^ +| +$'), '')
+        : field,
+];
+
 /// Splits a rule as the Core does, so that both take the same target from it.
 ({String type, String payload, String target}) _parseRule(String line) {
-  final [head, ...rest] = [
-    for (final field in line.split(','))
-      field.replaceAll(RegExp(r'^ +| +$'), ''),
-  ];
-  final type = head.toUpperCase();
+  final [head, ...rest] = _fieldsOf(line);
+  final type = head.toUpperCase().replaceAll('ß', 'SS');
+  if (type == 'URL-REGEX' || type == 'USER-AGENT') {
+    if (_quotedPayload.firstMatch(line) case final quoted?) {
+      return (
+        type: type,
+        payload: quoted[1]!,
+        target: _fieldsOf(quoted[2] ?? '').first,
+      );
+    }
+  }
   if (type == 'MATCH') {
     return (type: type, payload: '', target: rest.firstOrNull ?? '');
   }
