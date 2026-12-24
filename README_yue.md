@@ -234,7 +234,7 @@ Myntra 仲裝住嘅話，喺佢嘅設定度閂咗嚴格模式就得。已經刪�
   ```
 
   第一行話搵唔到路徑，即係裝咗喺第二個資料夾：執行 `sc.exe qc MyntraConcordHelper`，睇 `BINARY_PATH_NAME` 後面係邊個資料夾，
-  再將第一行換做佢，好似 `pushd "D:\Apps\Myntra Concord"` 噉。
+  再將第一行換做佢，好似 `pushd "C:\Users\Me\Downloads\Myntra"` 噉。
 
   乜都冇顯示就係搞掂咗。出現 `os error 5`，即係個視窗唔係管理員嘅，重新打開再嚟一次。出現其他錯誤，睇吓有冇打錯先。
   個網仲係唔通嘅話，用另一部裝置下載 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)

@@ -1,7 +1,6 @@
 """The walk on Windows."""
 
 import csv
-import ctypes
 import io
 import os
 import re
@@ -10,7 +9,6 @@ import subprocess
 import time
 import winreg
 import zipfile
-from ctypes import wintypes
 from pathlib import Path
 
 import bench
@@ -18,6 +16,8 @@ import manual
 from bench import BUNDLE, CUT, DIRECT, HELPER, NAME, PROXIED, run
 
 INSTALLED = Path(os.environ['ProgramFiles']) / NAME
+DOWNLOADED = Path.home() / 'Downloads' / 'Myntra'
+OTHER_DRIVE = Path('D:\\Apps') / NAME
 HOME = Path(os.environ['APPDATA']) / BUNDLE
 SYSTEM = Path(os.environ['SystemRoot']) / 'System32'
 SERVICE = rf'SYSTEM\CurrentControlSet\Services\{HELPER}'
@@ -49,28 +49,6 @@ def exists(key):
         return True
     except OSError:
         return False
-
-
-class FileOperation(ctypes.Structure):
-    _fields_ = [
-        ('window', wintypes.HWND),
-        ('what', wintypes.UINT),
-        ('source', wintypes.LPCWSTR),
-        ('target', wintypes.LPCWSTR),
-        ('flags', wintypes.WORD),
-        ('aborted', wintypes.BOOL),
-        ('mappings', ctypes.c_void_p),
-        ('title', wintypes.LPCWSTR),
-    ]
-
-
-def recycle(folder):
-    """What the Delete key does to a folder in Explorer."""
-    source = ctypes.create_unicode_buffer(f'{folder}\0')
-    asked = FileOperation(what=3, flags=0x4 | 0x10 | 0x40 | 0x400)
-    asked.source = ctypes.cast(source, wintypes.LPCWSTR)
-    code = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(asked))
-    return f'返回 {code:#x}{"，没做完" if asked.aborted else ""}'
 
 
 class Win:
@@ -447,34 +425,31 @@ class Win:
         self.rescue(program, self.lines)
         self.clean('手打以后不留东西')
 
-    def elsewhere(self, program, portable=None):
+    def elsewhere(self, program, folder, portable=False):
         """Not where the first line looks: the manual says how to find it."""
-        named = Path(re.search('"(.*)"', self.pushd)[1])
-        if not portable:
-            self.closed_to_others(named.parent)
-        self.connect(quietly=True, portable=portable, folder=named)
+        if portable:
+            self.connect(quietly=True, portable=folder)
+        else:
+            self.closed_to_others(folder.anchor)
+            self.connect(quietly=True, folder=folder)
         self.exam.say(f'装在 {self.home}')
         self.quit()
         self.delete()
         self.exam.cut('删掉以后网是断的')
         first, where = self.type([self.lines[0], self.where], program)
-        self.exam.check('第一行说找不到路径', bool(first[0]), first[0])
+        self.exam.check('第一行说找不到路径', bool(first[0]), first[0][:1])
         shown = ''.join(''.join(where[0]).split())
         place = ''.join(str(self.home).split())
         self.exam.check('看得出装在哪个文件夹', place in shown)
-        moved = self.pushd.replace(str(named), str(self.home))
+        moved = self.pushd.split('"')[0] + f'"{self.home}"'
         self.rescue(program, (moved, *self.lines[1:]))
         self.clean('装在别处')
 
-    def closed_to_others(self, folder):
-        """The helper refuses a folder that other accounts may change."""
-        self.exam.say(run('icacls', folder.anchor)[1])
-        folder.mkdir(parents=True, exist_ok=True)
-        _, said = run(
-            *('icacls', folder, '/inheritance:r', '/grant', '*S-1-5-18:(OI)(CI)F'),
-            *('*S-1-5-32-544:(OI)(CI)F', '*S-1-5-32-545:(OI)(CI)RX'),
-        )
-        self.exam.say(said)
+    def closed_to_others(self, drive):
+        """The helper refuses a drive whose folders any account may rename."""
+        self.exam.say(run('icacls', drive)[1])
+        run('icacls', drive, '/remove:g', '*S-1-5-11', seconds=300)
+        self.exam.say(run('icacls', drive)[1])
 
     def still_installed(self):
         self.connect()
@@ -543,24 +518,44 @@ class Win:
         self.clean('便携版')
 
     def thrown_away(self, program):
-        """The whole folder into the Recycle Bin, with the service still at work."""
+        """The Delete key on the whole folder, with the service still at work."""
         self.connect(quietly=True)
         self.quit()
-        self.exam.say(f'放进回收站：{recycle(self.home)}，原处剩下 {self.files()}')
-        _, said = run(
-            *('powershell', '-NoProfile', '-Command'),
-            f"(Get-CimInstance Win32_Process -Filter \"Name='{HELPER}.exe'\").ExecutablePath",
-        )
-        self.exam.say(f'系统服务{self.service()}，它的程序在 {said}')
-        self.exam.cut('放进回收站以后网是断的')
-        if (self.home / f'{HELPER}.exe').exists():
+        plain = self.keep / '对照'
+        plain.mkdir(exist_ok=True)
+        (plain / 'a.txt').write_text('a')
+        self.in_explorer(plain)
+        self.exam.check('换个普通文件夹，删得进回收站', not plain.exists())
+        self.in_explorer(self.home)
+        left = self.files()
+        self.exam.say(f'在资源管理器里删除，原处剩下 {len(left)} 个：{left[:4]}')
+        self.exam.say(f'系统服务{self.service()}')
+        self.exam.cut('在资源管理器里删除以后，网是断的')
+        if f'{HELPER}.exe' in left:
             self.rescue(program)
-            self.clean('放进回收站')
+            self.clean('在资源管理器里删除')
             return
         self.paste(self.command, program)
-        self.type(self.lines, program)
-        self.exam.say(f'两种命令都试过，网{bench.ask()}')
+        self.type((self.lines[0], self.where), program)
+        self.exam.say(f'这时网{bench.ask()}')
         self.repaired(program)
+
+    def in_explorer(self, folder):
+        """The Delete key in Explorer, and a picture of what it answers."""
+        shell = subprocess.Popen(
+            [
+                *('powershell', '-NoProfile', '-Command'),
+                f"(New-Object -ComObject Shell.Application).Namespace('{folder.parent}')"
+                f".ParseName('{folder.name}').InvokeVerb('delete'); Start-Sleep 60",
+            ],
+            **bench.HIDDEN,
+        )
+        for _ in range(40):
+            time.sleep(0.5)
+            if not folder.exists():
+                break
+        self.shot(f'在资源管理器里删除 {folder.name}')
+        shell.kill()
 
     def helper_alive(self, program):
         """Somebody who goes for the repair tool without trying the command."""
@@ -608,13 +603,13 @@ class Win:
             ('软件还开着', self.still_running, int(os.environ.get('ROUNDS', '3'))),
             ('没开严格模式，系统代理开着', self.system_proxy_left),
             ('便携版', self.portable_deleted),
-            ('便携版，手打', self.elsewhere, OLD_SHELL, Path.home() / 'Downloads/Myntra'),
-            ('整个文件夹放进回收站', self.thrown_away, OLD_SHELL),
+            ('便携版，手打', self.elsewhere, OLD_SHELL, DOWNLOADED, True),
+            ('便携版，老式的命令提示符窗口里手打', self.elsewhere, PROMPT, DOWNLOADED, True),
+            ('在资源管理器里删除', self.thrown_away, OLD_SHELL),
             ('没用命令，直接用修复工具', self.helper_alive, PROMPT),
             ('系统服务的程序也没了', self.helper_gone, OLD_SHELL),
             ('系统服务的程序也没了，老式的命令提示符窗口', self.helper_gone, PROMPT),
-            ('装在另一个盘，手打', self.elsewhere, PROMPT),
-            ('装在另一个盘，换个窗口手打', self.elsewhere, OLD_SHELL),
+            ('装在另一个盘，手打', self.elsewhere, PROMPT, OTHER_DRIVE),
         ]
         for title, body, *arguments in questions:
             self.exam.case(title, body, *arguments)

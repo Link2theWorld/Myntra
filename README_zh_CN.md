@@ -238,7 +238,7 @@ Myntra 还装着的话，在它的设置里关掉严格模式就行。已经删�
   ```
 
   第一行说找不到路径，是装在了别的文件夹：执行 `sc.exe qc MyntraConcordHelper`，看 `BINARY_PATH_NAME` 后面是哪个文件夹，
-  再把第一行换成它，比如 `pushd "D:\Apps\Myntra Concord"`。
+  再把第一行换成它，比如 `pushd "C:\Users\Me\Downloads\Myntra"`。
 
   什么都没显示就是修好了。出现 `os error 5`，说明窗口不是管理员的，重新打开再来一遍。出现别的报错，先看有没有打错。
   网还是不通的话，用另一台设备下载 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)

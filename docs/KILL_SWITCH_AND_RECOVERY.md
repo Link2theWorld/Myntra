@@ -43,7 +43,7 @@ If desktop Myntra is still installed, turning **Strict Mode off** in its setting
 2. If Myntra is still running, right-click its tray icon (menu bar icon on macOS) and choose **Exit**. Closing the window is not enough.
 3. Open this page on another computer, save the command for your system in a text file, bring it over on a USB drive, then copy and paste it. If all you have is a phone, type it by hand.
 
-If the computer is still offline afterwards, restart it.
+If the computer is still offline at the end, restart it.
 
 ### Windows
 
@@ -57,19 +57,21 @@ If the computer is still offline afterwards, restart it.
    .\MyntraConcordHelper uninstall
    .\MyntraConcordHelper --release-kill-switch
    ```
-   If the first line cannot find the path, Myntra was in another folder: run `sc.exe qc MyntraConcordHelper`, see which folder `BINARY_PATH_NAME` gives, and use it in the first line, as in `pushd "D:\Apps\Myntra Concord"`.
+   If the first line cannot find the path, Myntra was in another folder: run `sc.exe qc MyntraConcordHelper`, see which folder `BINARY_PATH_NAME` gives, and replace the first line with it, as in `pushd "C:\Users\Me\Downloads\Myntra"`.
 2. Nothing is printed when it is done. If it prints `os error 5`, the window is not an administrator one: open the entry marked *Admin* and start again. If it prints any other error, check your typing first.
 3. If the computer is still offline, download **`MyntraRepair-windows-amd64.exe`** ([amd64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe) / [arm64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)) on another device, copy it over, run it and choose **Yes** (SmartScreen: *More info → Run anyway*). Once it is done, run `sc.exe delete MyntraConcordHelper` in an administrator window to delete the startup entry it misses.
 
 ### macOS
 
-1. On an administrator account, open Terminal, paste this line, press Return and enter your login password, which does not show as you type:
+1. On an administrator account, open Terminal, paste this line, press Return and enter your login password. Run it too when you delete the app yourself, offline or not.
    ```bash
    h='/Library/Application Support/Myntra Concord/MyntraConcordHelper'; sudo "$h" --release-kill-switch && sudo "$h" uninstall
    ```
 2. Nothing is printed after the password when it is done. If it prints `command not found` and the computer is still offline, download [`MyntraRepair-macos.zip`](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip) on another device, copy it over, unzip it and double-click `MyntraRepair.command` (or run `sudo sh <path-to-MyntraRepair.command>` in Terminal).
 
-Run the same line when you delete the app yourself: it also removes the service and the copy of the core that run as root.
+### Web pages still do not open on Windows or macOS
+
+If the block is gone but a browser still fails, the system proxy is probably still on, pointing at the app that was deleted. Turn it off: on Windows, *Settings → Network & internet → Proxy → Use a proxy server*; on macOS, *System Settings → Network → the network in use → Details → Proxies*.
 
 ### Linux (Myntra Concord)
 
@@ -85,10 +87,6 @@ Run the same line when you delete the app yourself: it also removes the service 
   sudo sh -c 'systemctl disable --now myntra-concord-helper.service myntra-concord-bootguard.service 2>/dev/null; rm -f /etc/systemd/system/myntra-concord-helper.service /etc/systemd/system/myntra-concord-bootguard.service; systemctl daemon-reload 2>/dev/null; nft delete table inet myntra_killswitch 2>/dev/null; resolvectl revert myntra0 2>/dev/null; rm -rf /etc/myntra-concord /var/lib/myntra-concord /run/myntra-concord; true'
   ```
 
-### Web pages still do not open on Windows or macOS
-
-If the block is gone but a browser still fails, the system proxy is probably still on, pointing at the app that was deleted. Turn it off: on Windows, *Settings → Network & internet → Proxy → Use a proxy server*; on macOS, *System Settings → Network → the network in use → Details → Proxies*.
-
 ### Why it happens
 
-Removing Myntra with Strict Mode on, or deleting its files without its uninstaller or package manager, leaves the firewall block in place. That blocks the LAN too, except for devices on the allowlist. The steps above lift the block and turn Strict Mode off, and on Windows give WSL back its network settings. The source of the repair tool is in [`core/cmd/repair`](../core/cmd/repair).
+Removing Myntra with Strict Mode on, or deleting its files without its uninstaller or package manager, leaves its block in place. That blocks the LAN too, except for devices on the allowlist. These steps lift the block and turn Strict Mode off, and on Windows give WSL back its network settings. The source of the repair tool is in [`core/cmd/repair`](../core/cmd/repair).
