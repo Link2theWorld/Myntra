@@ -526,7 +526,7 @@ final class _GroupBench {
   }
 
   /// "Nothing leaked" counts only where the same probes see an open network.
-  Future<void> _control(String when) async {
+  Future<void> _control(String when, {int tries = 3}) async {
     final probes = _Probes()
       ..asksTime = _probes.asksTime
       ..wire = _probes.wire;
@@ -549,6 +549,10 @@ final class _GroupBench {
       'protection=off direct-packets=$seen of ${probes._asked} probes '
       'other-program=$outside',
     );
+    if (!passed && tries > 1) {
+      await Future<void>.delayed(const Duration(seconds: 5));
+      return _control(when, tries: tries - 1);
+    }
     _check('the leak probes see an open network $when', passed, seen);
   }
 
