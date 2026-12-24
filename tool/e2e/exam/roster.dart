@@ -17,6 +17,7 @@ final class Entry {
     this.macOS,
     this.windows,
     this.owed,
+    this.owedOn,
     this.owes,
     this.mends,
     this.planned = false,
@@ -35,6 +36,9 @@ final class Entry {
   /// Who fixes a known failure, which then leaves the run green.
   final String? owed;
 
+  /// The only system with that failure, null where both have it.
+  final String? owedOn;
+
   /// All that the debt excuses, where it comes out wrong only by chance.
   final Question? owes;
 
@@ -48,6 +52,9 @@ final class Entry {
   final bool vm;
 
   int? on(String system) => system == 'windows' ? windows : macOS;
+
+  String? debtOn(String system) =>
+      owedOn == null || owedOn == system ? owed : null;
 
   int get seconds => on(Platform.operatingSystem) ?? 0;
 }
@@ -64,6 +71,7 @@ const _release = Tier.release;
 const _core = Layer.core;
 const _app = Layer.app;
 const _package = Layer.package;
+const _switching = '切换不断线那一份';
 
 const roster = [
   Entry(plantedLeak, '（自检）故意放一次漏', _push, _core, macOS: 4, windows: 8),
@@ -159,7 +167,17 @@ const roster = [
     windows: 9,
     owed: '坏订阅那一份',
   ),
-  Entry('dhcp-profile', '订阅里的域名服务器写法不认', _push, _app, macOS: 5, windows: 9),
+  Entry(
+    'dhcp-profile',
+    '订阅里的域名服务器写法不认',
+    _push,
+    _app,
+    macOS: 5,
+    windows: 9,
+    owed: _switching,
+    owedOn: 'windows',
+    owes: Question.down,
+  ),
   Entry(
     'server-gone',
     '正在用的服务器从订阅里没了',
@@ -169,9 +187,38 @@ const roster = [
     windows: 12,
     owed: '同服务器那一份',
   ),
-  Entry('switch-profile', '换订阅', _push, _app, macOS: 7, windows: 10),
-  Entry('switch-mode', '换分流方式', _push, _app, macOS: 14, windows: 17),
-  Entry('fast-clicks', '连着狂点开关', _push, _app, macOS: 8, windows: 12),
+  Entry(
+    'switch-profile',
+    '换订阅',
+    _push,
+    _app,
+    macOS: 7,
+    windows: 10,
+    owed: _switching,
+    owedOn: 'windows',
+    owes: Question.down,
+  ),
+  Entry(
+    'switch-mode',
+    '换分流方式',
+    _push,
+    _app,
+    macOS: 14,
+    windows: 17,
+    owed: _switching,
+    owedOn: 'windows',
+    owes: Question.down,
+  ),
+  Entry(
+    'fast-clicks',
+    '连着狂点开关',
+    _push,
+    _app,
+    macOS: 8,
+    windows: 12,
+    owed: '还没人接',
+    owes: Question.truth,
+  ),
 
   Entry('killed-core-100', '核心被强杀一百次', _night, _core, macOS: 170, windows: 340),
   Entry('frozen-core', '核心卡死不动', _night, _core, macOS: 15, windows: 20),
@@ -228,7 +275,7 @@ const roster = [
     _app,
     macOS: 10,
     windows: 15,
-    owed: '切换不断线那一份',
+    owed: _switching,
   ),
   Entry(
     'server-renamed',
@@ -265,7 +312,8 @@ const roster = [
     _app,
     macOS: 6,
     windows: 10,
-    owed: '切换不断线那一份',
+    owed: _switching,
+    owedOn: 'windows',
     owes: Question.down,
   ),
 

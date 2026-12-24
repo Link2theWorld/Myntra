@@ -135,7 +135,8 @@ builds the Windows installer, updates with it and removes it, and sits the exam 
 once per system, hands the bundle to several machines and prints one card: for every moment whether an address
 leaked, whether the exit changed, how long the network was gone and whether the app said so.
 `tool/e2e/exam/roster.dart` names the moments, the tier of each (`push`, `nightly` or `release`) and its seconds. An
-entry with `owed` may fail without failing the run, and with `owes` as well only in that one answer.
+entry with `owed` may fail without failing the run, with `owedOn` only on that system and with `owes` only in that
+one answer.
 `tool/e2e/moments/` holds their code and `moments.dart` ties the two together, so a new moment is a line and a
 file. A push sits its own tier. The night sits the `nightly` one, and on Windows `tool/e2e/package_exam.dart` puts
 the installer through the `release` one. Start the workflow by hand with `tier` for either, or with `moments` to sit

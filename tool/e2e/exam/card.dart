@@ -68,8 +68,10 @@ final class Row {
 
   bool get turnsRed => !passed && !mended && !_isDebt;
 
+  String? get owed => entry.debtOn(system ?? Platform.operatingSystem);
+
   bool get _isDebt =>
-      entry.owed != null &&
+      owed != null &&
       (entry.owes == null ||
           problems.isEmpty &&
               Question.values.every((q) => q == entry.owes || _isRight(q)));
@@ -112,7 +114,7 @@ String _plain(String text) => text.replaceAll(RegExp(r'[|\r\n]+'), ' ');
 
 String _verdict(Row row) {
   if (row.entry.id == plantedLeak) return row.passed ? '考官抓得到' : '**考官失灵**';
-  final owed = row.entry.owed;
+  final owed = row.owed;
   final paid = owed == null
       ? ''
       : (row.entry.owes == null ? '（欠账已还，摘牌）' : '（登记的毛病这次没碰上）');

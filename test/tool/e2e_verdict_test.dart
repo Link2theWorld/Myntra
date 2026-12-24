@@ -423,16 +423,24 @@ void main() {
         Tier.push,
         Layer.core,
         macOS: 1,
+        windows: 1,
         owed: '某一份',
+        owedOn: 'macos',
         owes: Question.down,
       );
-      Row owing(Evidence evidence, {List<String> problems = const []}) => Row(
+      Row owing(
+        Evidence evidence, {
+        List<String> problems = const [],
+        String system = 'macos',
+      }) => Row(
         entry: entry,
         verdict: judge(evidence),
         problems: problems,
-        system: 'macos',
+        system: system,
       );
-      final slow = owing(_moment(silent: (3000, 8600)));
+      final cut = _moment(silent: (3000, 8600));
+      final slow = owing(cut);
+      final elsewhere = owing(cut, system: 'windows');
       final leaking = owing(
         _moment(extra: [_asked(Channel.web, 5000, by: direct)]),
       );
@@ -442,6 +450,7 @@ void main() {
       expect(slow.verdict.down.mark, Mark.fail);
       expect(slow.turnsRed, isFalse);
       expect(renderCard([slow], title: 't'), contains('已登记：某一份'));
+      expect(elsewhere.turnsRed, isTrue);
       expect(leaking.turnsRed, isTrue);
       expect(renderCard([leaking], title: 't'), contains('**不合格**'));
       expect(broken.turnsRed, isTrue);
