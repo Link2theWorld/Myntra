@@ -37,55 +37,92 @@ by the operating system's firewall. [Limitations](#limitations) lists what it ca
 
 ## Quick start
 
-You can start with no server and never type a command. The server comes from
-[Mintyx](https://github.com/Link2theWorld/mintyx), by the same author, whose deployer pairs it straight into Myntra on
-this computer.
+It is all clicking, with no commands to type. The red circles in the pictures mark what to click or fill in.
 
-1. **Rent a VPS.** Your traffic comes out wherever it is. Pick 64-bit Debian 12 or Ubuntu 24.04; any other 64-bit
-   Linux with systemd works too. Note the IP address, SSH port (usually 22) and root password your provider gives you.
-2. **Install Myntra first and open it once.** See [Download](#download). On first launch, approve the administrator
-   prompt: it installs the kill switch. Myntra has to be there before you deploy, so the deployer can add the server
-   to it.
-3. **Run the Mintyx deployer on the same computer.** Download and open `mintyx-deploy` as
-   [Mintyx's quick start](https://github.com/Link2theWorld/mintyx#quick-start) describes, enter the IP, port and
-   password, and click **Connect**. Leave **Choose a client** on Myntra, pick the server's region and click
-   **Deploy**. A few minutes later the page reads **Added to Myntra on this computer**: the server and its line are in
-   Myntra. The panel's admin password is shown only this once, so save it.
-   On Windows and macOS you can also skip the download: in Myntra, choose **Add server**, then **Deploy with Mintyx**,
-   and enter the same details.
-4. **Connect.** Back in Myntra, click the big round button on the home page. When the route on the map starts to flow,
-   the lock on it is closed and the exit IP is your server's, you are done.
+### Step 1: Rent a server
 
-From then on, manage the server in **Profiles › Servers**, for example to see whether it is healthy or to add a
-visitor for a family member's device. You do not need the deployer again.
+A server (also called a VPS) is a computer in a data center that stays on all the time, rented by the month. Websites
+see you in whichever country it is in.
 
-The deployer sets up one VLESS + REALITY line. It needs no domain or certificate and carries UDP itself, which is
-enough for most people. For NaiveProxy, have a domain that points at the server (not behind a CDN proxy such as
-Cloudflare's) and enter it under **Domain (optional)** when you deploy. The deployer then also makes a NaiveProxy line
-and a Hysteria2 line on the same domain to carry UDP, and adds both to Myntra. The panel gets their certificate from
-Let's Encrypt and renews it before it expires, so you need no certificate files. If your provider's console has a
-security group, allow TCP 80 there along with the two ports the deployer's result page names.
+One choice matters when you order: pick **Debian 12** or **Ubuntu 24.04** as the system. Then find these three things in
+the provider's email or console and write them down:
 
-For a server you deployed before (its panel must be Mintyx v0.8.0 or later), open **Profiles › Servers › Lines**, click
-**Add line**, and add a NaiveProxy line and a Hysteria2 line on the same domain, each with **Certificate** set to **Get
-automatically**. Tap the banner that appears once a line is made to use it on this computer.
+| Write down | What it looks like |
+| --- | --- |
+| IP address | Four numbers, such as `203.0.113.8` |
+| SSH port | Usually `22` |
+| root password | Sent by the provider, or the one you set when ordering |
+
+### Step 2: Install Myntra
+
+Open the [download page](https://github.com/Link2theWorld/Myntra/releases/latest) and get the one file for your computer:
+
+- **Windows**: the file ending in `windows-amd64-setup.exe`. Double-click it to install. If "Windows protected your PC"
+  appears, click **More info**, then **Run anyway**.
+- **Mac** (M1 or newer): the file ending in `macos-arm64.dmg`. Open it, drag Myntra into Applications, then open Myntra
+  from Applications.
+
+On first launch your computer asks for administrator approval. Allow it: this installs the kill switch. For any other
+computer, see [Download](#download).
+
+### Step 3: Fill in three things and let it install
+
+On Myntra's home page, scroll down and click **Deploy with Mintyx**.
+
+<p align="center"><img src="snapshots/quickstart-1-en.png" alt="Myntra's home page with no server yet, the Deploy with Mintyx button circled in red" width="640"></p>
+
+Enter what you wrote down in step 1: ① the IP address, ② the root password, then ③ click **Deploy**. Leave the rest
+alone; change the port only if yours is not 22.
+
+<p align="center"><img src="snapshots/quickstart-2-en.png" alt="The deploy window: 1 is the IP address, 2 is the password, 3 is the Deploy button" width="380"></p>
+
+Wait a few minutes and keep Myntra open. When it says **Server deployed**, it is ready: ① click **Copy password** and
+keep it somewhere safe, as it is shown only this once; ② click **Done**.
+
+<p align="center"><img src="snapshots/quickstart-3-en.png" alt="The finished window: 1 is Copy password, 2 is Done" width="400"></p>
+
+### Step 4: Click the big round button
+
+Back on the home page, click the big round button in the middle. When the line on the map starts to move, the little lock
+is closed and the IP on the left is your server's, you are connected.
+
+<p align="center"><img src="snapshots/quickstart-4-en.png" alt="The home page once connected, with demo data: a line on the map runs from this computer to Tokyo, and the big round button is circled in red" width="640"></p>
+
+From then on, just open Myntra and click that button.
 
 ### Troubleshooting
 
-- **The deployer says Myntra is not installed, or pairing timed out.** Install and open Myntra, then click
-  **Try pairing again** on the deployer's page.
-- **Websites will not load once connected.** If your provider's console has a "security group" or "firewall", allow
-  the TCP port the deployer's page names there too.
+- **Connected, but websites will not load.** On your provider's website, find the "security group" or "firewall" and allow
+  the TCP port shown in the window when the deployment finished (usually 443).
 - **Printers, NAS or screen casting stopped working.** The LAN is blocked by default; add those devices to the LAN
   allowlist in Settings › General, as [Features](#features) explains.
-- **Chinese websites will not open in Global mode.** The server has **Block traffic to mainland China** on, as servers
-  deployed with earlier versions of Mintyx do by default. To reach Chinese websites through the server without
-  revealing your real IP, open that server's **Manage › Panel settings** and turn it off under **Traffic rules**; if
-  traffic passes through a relay, turn it off on every Mintyx server along the way. **China direct** opens them too,
+- **Chinese websites will not open.** The server probably has **Block traffic to mainland China** on, as servers deployed
+  with earlier versions do by default. In that server's **Manage › Panel settings**, turn it off under **Traffic rules**;
+  if traffic passes through a relay, turn it off on every Mintyx server along the way. **China direct** opens them too,
   but those sites then see your real IP, including when an AI agent on this computer visits them.
-- **A server reads Needs pairing again.** Open the deployer, connect to that server with the address and SSH port
-  Myntra shows, leave the client on Myntra, tick **Re-pair only** and click **Deploy**. The panel keeps its accounts,
-  lines and visitors; it is only paired with Myntra again.
+- **A server reads Needs pairing again.** In **Profiles › Servers**, click **Re-pair server** on it and enter the server's
+  password once more. Its accounts, lines and visitors stay as they are.
+
+<details>
+<summary><b>More: family devices, NaiveProxy, servers you already have, the standalone deployer</b></summary>
+
+- **Managing the server.** **Profiles › Servers** shows whether it is healthy and lets you add a visitor for a family
+  member's device.
+- **Other systems.** Any other 64-bit Linux with systemd works too.
+- **NaiveProxy.** By default you get one VLESS + REALITY line. It needs no domain or certificate and carries UDP itself,
+  which is enough for most people. For NaiveProxy, have a domain that points at the server (not behind a CDN proxy such as
+  Cloudflare's) and enter it under **Domain pointing to this VPS** when you deploy. That adds a NaiveProxy line and a
+  Hysteria2 line on the same domain to carry UDP, and the panel gets and renews their certificate from Let's Encrypt. If
+  your provider has a security group, also allow TCP 80 and the ports of these two lines.
+- **Servers you deployed before.** With a panel on Mintyx v0.8.0 or later, open **Profiles › Servers › Lines**, click
+  **Add line**, and add a NaiveProxy line and a Hysteria2 line on the same domain, each with **Certificate** set to **Get
+  automatically**. Tap the banner that appears once a line is made to use it on this computer.
+- **Deploying outside Myntra.** There is also a standalone deployer; see
+  [Mintyx's quick start](https://github.com/Link2theWorld/mintyx#quick-start). Install Myntra on the same computer and
+  open it once first, so the deployer can add the server to it. If it says Myntra is not installed or pairing timed out,
+  open Myntra and click **Try pairing again**.
+
+</details>
 
 ## Features
 
