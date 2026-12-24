@@ -263,27 +263,30 @@ Cursor не посмотрят на настройки прокси, привя�
 Если удалить Myntra при включённом строгом режиме или без деинсталлятора либо менеджера пакетов (портативную версию для
 Windows иначе не удалить; в Linux — если стереть файлы вручную), блокировка останется, и работать будет только локальная сеть.
 В Windows и macOS её может снять сама оставшаяся служба Myntra: достаточно одной команды на этом компьютере, интернет не нужен.
-Если Myntra ещё запущена, сначала выйдите из неё, иначе она вернёт блокировку:
+Если Myntra ещё запущена, сначала выйдите из неё, иначе она может вернуть блокировку:
 
-- **Windows**: щёлкните правой кнопкой мыши по кнопке «Пуск», выберите «Терминал» или «Windows PowerShell» с пометкой
-  «Администратор», нажмите «Да» в запросе прав администратора, вставьте эту строку и нажмите Enter:
+- **Windows**: щёлкните правой кнопкой мыши по кнопке «Пуск», выберите пункт с пометкой «Администратор» (подойдут «Терминал»,
+  «Windows PowerShell» и «Командная строка»), нажмите «Да» в запросе прав администратора, вставьте эту строку и нажмите Enter:
 
   ```powershell
   powershell -NoProfile -Command "Set-Variable ErrorActionPreference Stop; cd -LiteralPath (Split-Path ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -replace '^\W|\W? --owner-sid.*')); .\MyntraConcordHelper uninstall; .\MyntraConcordHelper --release-kill-switch"
   ```
 
-  Если появится ошибка красным текстом, скачайте на другом устройстве [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
+  Если ничего не появилось, всё готово. Если появилось `os error 5`, окно открыто без прав администратора: откройте пункт с
+  пометкой «Администратор» и вставьте строку ещё раз. Если появилась ошибка красным текстом, а интернета по-прежнему нет,
+  скачайте на другом устройстве [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
   (для ПК на ARM — [версию arm64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)),
   перенесите её на этот компьютер, запустите и нажмите «Да» в запросе прав администратора. Если появится «Система Windows
   защитила ваш компьютер», нажмите «Подробнее» → «Выполнить в любом случае».
-- **macOS**: откройте «Терминал», вставьте эту строку, нажмите Return и введите пароль от компьютера (при вводе он не
-  отображается):
+- **macOS**: в учётной записи администратора откройте «Терминал», вставьте эту строку, нажмите Return и введите пароль от
+  компьютера (при вводе он не отображается):
 
   ```bash
   h='/Library/Application Support/Myntra Concord/MyntraConcordHelper'; sudo "$h" --release-kill-switch && sudo "$h" uninstall
   ```
 
-  Если появится `command not found`, скачайте на другом устройстве [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip),
+  Если после пароля ничего не появилось, всё готово. Если появилось `command not found`, а интернета по-прежнему нет, скачайте
+  на другом устройстве [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip),
   перенесите на этот компьютер, распакуйте, дважды щёлкните `MyntraRepair.command` и введите пароль от компьютера. Если macOS
   не даёт его открыть, введите в «Терминале» `sudo sh ` (с пробелом в конце), перетащите `MyntraRepair.command` в окно, нажмите
   Return и введите пароль.

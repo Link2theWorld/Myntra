@@ -317,6 +317,8 @@ class Mac:
         self.exam.say(f'说明书里的命令：{self.command}')
         same = len(set(found.values())) == 1
         self.exam.check('六份说明书里的命令一字不差', same, list(found))
+        missing = manual.silent(self.docs, self.system)
+        self.exam.check('六份说明书都写了窗口可能回什么、该怎么办', not missing, missing)
         self.exam.expect(DIRECT, '一开始能直接上网')
         self.exam.say(f'一开始：{self.state()}')
         self.keep.mkdir(parents=True, exist_ok=True)

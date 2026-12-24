@@ -215,24 +215,27 @@ NaiveProxy 節點同佢嘅 UDP 節點填同一個伺服器地址，Myntra 會自
 
 開住嚴格模式就刪咗 Myntra，或者冇經解除安裝程式 / 套件管理員就直接刪咗檔案（Windows 可攜版淨係可以噉刪，又或者喺 Linux 上面手動刪咗檔案），斷網
 攔截會留喺部電腦度，淨係局域網用得。Windows 同 macOS 上面，剩低嗰個系統服務自己就識撤走佢，喺呢部電腦度行一句指令就得，唔使上網。Myntra 仲開住嘅話
-退出先，唔係佢會裝返個攔截：
+退出先，唔係佢可能會裝返個攔截：
 
-- **Windows**：右撳「開始」掣，揀寫住「系統管理員」嘅「終端機」或者「Windows PowerShell」，喺管理員提示度撳「是」，貼上呢一行，撳 Enter：
+- **Windows**：右撳「開始」掣，揀寫住「系統管理員」嗰一項（「終端機」、「Windows PowerShell」、「命令提示字元」都得），喺管理員提示度撳「是」，
+  貼上呢一行，撳 Enter：
 
   ```powershell
   powershell -NoProfile -Command "Set-Variable ErrorActionPreference Stop; cd -LiteralPath (Split-Path ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -replace '^\W|\W? --owner-sid.*')); .\MyntraConcordHelper uninstall; .\MyntraConcordHelper --release-kill-switch"
   ```
 
-  出現紅字錯誤嘅話，用另一部裝置下載 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
+  乜都冇顯示就係搞掂咗。出現 `os error 5`，即係呢個視窗唔係管理員嘅，重新打開寫住「系統管理員」嗰一項，再貼一次。出現紅字錯誤、個網又仲係唔通嘅話，
+  用另一部裝置下載 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
   （ARM 電腦用 [arm64 版](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)），抄過去撳兩下執行，喺
   管理員提示度撳「是」。如果彈出「Windows 已保護您的電腦」，撳「其他資訊」→「仍要執行」。
-- **macOS**：開「終端機」，貼上呢一行，撳 Enter，再輸入開機密碼（輸入嗰陣畫面唔會顯示）：
+- **macOS**：用管理員帳戶開「終端機」，貼上呢一行，撳 Enter，再輸入開機密碼（輸入嗰陣畫面唔會顯示）：
 
   ```bash
   h='/Library/Application Support/Myntra Concord/MyntraConcordHelper'; sudo "$h" --release-kill-switch && sudo "$h" uninstall
   ```
 
-  出現 `command not found` 嘅話，用另一部裝置下載 [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip)，抄過去解壓，撳兩下
+  輸完密碼乜都冇顯示就係搞掂咗。出現 `command not found`、個網又仲係唔通嘅話，用另一部裝置下載
+  [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip)，抄過去解壓，撳兩下
   `MyntraRepair.command`，輸入開機密碼。系統話開唔到嘅話，喺「終端機」度打 `sudo sh `（最尾有個空格），將 `MyntraRepair.command` 拖入視窗，
   撳 Enter，再輸入開機密碼。
 - **Linux（Myntra Concord）**：軟件仲裝住嘅話，行：

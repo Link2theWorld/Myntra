@@ -14,6 +14,10 @@ PAGES = (
     'llms-full.txt',
 )
 FENCES = {'Windows': 'powershell', 'macOS': 'bash'}
+REPLIES = {
+    'Windows': ('`os error 5`', 'MyntraRepair-windows-amd64.exe'),
+    'macOS': ('`command not found`', 'MyntraRepair-macos.zip'),
+}
 HELPER = 'MyntraConcordHelper'
 
 
@@ -43,6 +47,16 @@ def commands(root, system):
     return {page: command(root, page, system) for page in PAGES}
 
 
+def silent(root, system):
+    """The pages that leave out what the window may answer, or what to do then."""
+    missing = []
+    for page in PAGES:
+        text = (Path(root) / page).read_text(encoding='utf-8')
+        told = ' '.join(_segments(text, system))
+        missing += [(page, reply) for reply in REPLIES[system] if reply not in told]
+    return missing
+
+
 def former(root, system):
     """The lines the manual gave before, which this exam also runs once."""
     text = (Path(root) / 'docs/KILL_SWITCH_AND_RECOVERY.md').read_text(
@@ -68,3 +82,5 @@ if __name__ == '__main__':
             print(f'{name} {page}: {line}')
         if len(set(found.values())) != 1:
             sys.exit(f'the pages differ on {name}')
+        if missing := silent(sys.argv[1], name):
+            sys.exit(f'left out: {missing}')

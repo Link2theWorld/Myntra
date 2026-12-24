@@ -219,24 +219,27 @@ Myntra 接手。
 
 开着严格模式就删了 Myntra，或者没有通过卸载程序 / 包管理器直接删了文件（Windows 便携版只能这么删，或 Linux 上手动删除了文件），断网拦截会留在电脑上，
 只剩局域网能用。Windows 和 macOS 上，留下的系统服务自己就能撤掉它，在这台电脑上运行一条命令就行，不用上网。Myntra 还开着的话
-先退出，不然它会把拦截装回去：
+先退出，不然它可能会把拦截装回去：
 
-- **Windows**：右键点“开始”按钮，选写着“管理员”的“终端”或“Windows PowerShell”，在管理员提示里点“是”，粘贴这一行，按回车：
+- **Windows**：右键点“开始”按钮，选写着“管理员”的那一项（“终端”“Windows PowerShell”“命令提示符”都行），在管理员提示里点“是”，
+  粘贴这一行，按回车：
 
   ```powershell
   powershell -NoProfile -Command "Set-Variable ErrorActionPreference Stop; cd -LiteralPath (Split-Path ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -replace '^\W|\W? --owner-sid.*')); .\MyntraConcordHelper uninstall; .\MyntraConcordHelper --release-kill-switch"
   ```
 
-  出现红字报错的话，用另一台设备下载 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
+  什么都没显示就是修好了。出现 `os error 5`，说明这个窗口不是管理员的，重新打开写着“管理员”的那一项，再粘贴一遍。出现红字报错、
+  网也还是不通的话，用另一台设备下载 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
   （ARM 电脑用 [arm64 版](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)），
   拷过来双击运行，在管理员提示里点“是”。弹出“Windows 已保护你的电脑”的话，点“更多信息”→“仍要运行”。
-- **macOS**：打开“终端”，粘贴这一行，按回车，再输入开机密码（输入时屏幕上不显示）：
+- **macOS**：用管理员账户打开“终端”，粘贴这一行，按回车，再输入开机密码（输入时屏幕上不显示）：
 
   ```bash
   h='/Library/Application Support/Myntra Concord/MyntraConcordHelper'; sudo "$h" --release-kill-switch && sudo "$h" uninstall
   ```
 
-  出现 `command not found` 的话，用另一台设备下载 [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip)，
+  输完密码什么都没显示就是修好了。出现 `command not found`、网也还是不通的话，用另一台设备下载
+  [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip)，
   拷过来解压，双击 `MyntraRepair.command`，输入开机密码。系统说打不开的话，在“终端”里输入 `sudo sh `（末尾有空格），把
   `MyntraRepair.command` 拖进窗口，按回车，再输入开机密码。
 - **Linux（Myntra Concord）**：软件还装着时运行：

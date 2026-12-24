@@ -24,6 +24,7 @@ env:
   FORMER: 773ae4206438d2d35661e41cae992e91000e9a16
   GH_TOKEN: ${{ github.token }}
   PYTHONUTF8: '1'
+  ROUNDS: '4'
 
 jobs:
   macos:

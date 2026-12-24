@@ -299,6 +299,8 @@ class Win:
         self.exam.say(f'说明书里的命令：{self.command}')
         same = len(set(found.values())) == 1
         self.exam.check('六份说明书里的命令一字不差', same, list(found))
+        missing = manual.silent(self.docs, self.system)
+        self.exam.check('六份说明书都写了窗口可能回什么、该怎么办', not missing, missing)
         self.exam.expect(DIRECT, '一开始能直接上网')
         for ordinary in (True, False):
             lines, _ = self.paste(
@@ -311,6 +313,12 @@ class Win:
             self.exam.check(f'{"普通" if ordinary else "管理员"}窗口是真的', right, lines)
         self.install()
         self.exam.say(f'装好以后：{self.state()}')
+        _, shown = run(
+            *('powershell', '-NoProfile', '-Command'),
+            f"(Get-Item '{INSTALLED / HELPER}.exe').VersionInfo"
+            ' | Format-List FileDescription, ProductName, OriginalFilename',
+        )
+        self.exam.say(f'系统服务程序自带的名称：{" ".join(shown.split())}')
         self.launch()
         settings = HOME / 'shared_preferences.json'
         for _ in range(200):

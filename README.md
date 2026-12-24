@@ -268,27 +268,30 @@ outlives the core and holds from boot until Myntra takes over.
 Removing Myntra with strict mode on, or without its uninstaller/package manager (such as deleting the Windows portable
 zip or manually deleting files on Linux), leaves its block in place, so nothing but the LAN gets through. On Windows and
 macOS the service it left can lift the block itself: one command on this computer does it, with no network. If Myntra is
-still running, quit it first, or it puts the block back:
+still running, quit it first, or it may put the block back:
 
-- **Windows**: right-click Start, choose the Terminal or Windows PowerShell entry marked Admin, choose Yes at the
-  administrator prompt, paste this line and press Enter:
+- **Windows**: right-click Start, choose the entry marked Admin (Terminal, Windows PowerShell and Command Prompt all
+  work), choose Yes at the administrator prompt, paste this line and press Enter:
 
   ```powershell
   powershell -NoProfile -Command "Set-Variable ErrorActionPreference Stop; cd -LiteralPath (Split-Path ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -replace '^\W|\W? --owner-sid.*')); .\MyntraConcordHelper uninstall; .\MyntraConcordHelper --release-kill-switch"
   ```
 
-  If it prints an error in red, download [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
+  Nothing is printed when it is done. If it prints `os error 5`, the window is not an administrator one: open the entry
+  marked Admin and paste the line again. If it prints an error in red and the computer is still offline, download
+  [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
   ([arm64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe) on an ARM
   PC) on another device, copy it over, run it and choose Yes at the administrator prompt. If "Windows protected your PC"
   appears, choose More info, then Run anyway.
-- **macOS**: open Terminal, paste this line, press Return and enter your login password, which does not show as you
-  type:
+- **macOS**: on an administrator account, open Terminal, paste this line, press Return and enter your login password,
+  which does not show as you type:
 
   ```bash
   h='/Library/Application Support/Myntra Concord/MyntraConcordHelper'; sudo "$h" --release-kill-switch && sudo "$h" uninstall
   ```
 
-  If it prints `command not found`, download [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip)
+  Nothing is printed after the password when it is done. If it prints `command not found` and the computer is still
+  offline, download [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip)
   on another device, copy it over, unzip it, double-click `MyntraRepair.command` and enter your login password. If macOS
   will not open it, type `sudo sh ` with a trailing space in Terminal, drag `MyntraRepair.command` into the window,
   press Return and enter your password.
