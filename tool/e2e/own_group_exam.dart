@@ -9,7 +9,8 @@ const _proxy = '{name: Proxy, type: select, proxies: [A, B]}';
 const _spare = '{name: Spare, type: select, proxies: [B]}';
 
 /// A subscription that carries a way out with no server. `%B` stands for the
-/// port of server B, `%site` for a web server of this machine.
+/// port of server B, `%site` for a web server of this machine, `%name` for the
+/// name of the case: the Core keeps what it downloads under the address.
 final class _Case {
   const _Case(
     this.name, {
@@ -20,6 +21,9 @@ final class _Case {
     this.nested = '',
     this.mode = Mode.global,
     this.host = _target,
+    this.isTestedByHand = false,
+    this.hasServers = true,
+    this.exit = 'via-',
   });
 
   final String name;
@@ -34,6 +38,15 @@ final class _Case {
 
   /// Where the rule under test sends another program.
   final String host;
+
+  /// The user asks for the delay of every group meanwhile.
+  final bool isTestedByHand;
+
+  /// Whether servers A and B are in the subscription itself.
+  final bool hasServers;
+
+  /// What the answers have to begin with, `none` where no server is left.
+  final String exit;
 }
 
 const _directFirst = '{name: Myntra, type: select, proxies: [DIRECT, A, B]}';
@@ -49,6 +62,22 @@ const _idle =
 const _directList =
     '  list: {type: http, behavior: classical, format: text, interval: 2, '
     'url: "http://%site/list", Proxy: DIRECT}';
+const _directNodes =
+    '  nodes: {Type: http, interval: 2, url: "http://%site/nodes", '
+    'Proxy: DIRECT}';
+const _nestedAtA =
+    '  nested: {type: http, url: "http://$_target/nodes/%name", '
+    'interval: 3600}';
+const _byHand =
+    '{name: Idle, type: select, proxies: [B, DIRECT], '
+    'url: "http://%site/hand"}';
+const _dialledByGroup =
+    '{name: C, type: http, server: 127.0.0.1, port: %B, dialer-proxy: Front}';
+const _all =
+    '{name: Auto, type: url-test, include-all: true, exclude-type: direct, '
+    'url: "http://%site/all", interval: 2, lazy: false}';
+const _serverC = '{name: C, type: http, server: 127.0.0.1, port: %B}';
+const _direct = '{name: Out, type: direct}';
 
 const _cases = [
   _Case('normal'),
@@ -70,10 +99,26 @@ const _cases = [
     servers: ['{name: Myntra, type: direct}'],
   ),
   _Case(
-    'own-group-starts-direct-in-rule-mode',
-    groups: [_directFirst],
+    'own-group-has-no-server',
+    groups: ['{name: Myntra, type: select, proxies: [DIRECT]}'],
     rules: ['MATCH,Myntra'],
-    mode: Mode.rule,
+  ),
+  _Case(
+    'own-group-waits-for-its-servers',
+    sections: ['proxy-providers:', _nestedAtA],
+    groups: ['{name: Myntra, type: select, use: [nested]}'],
+    rules: ['MATCH,Myntra'],
+    nested: _serverC,
+  ),
+  _Case(
+    'own-group-starts-with-one-that-waits',
+    sections: ['proxy-providers:', _nestedAtA],
+    groups: [
+      '{name: Myntra, type: select, proxies: [Auto, A]}',
+      '{name: Auto, type: url-test, use: [nested]}',
+    ],
+    rules: ['MATCH,Myntra'],
+    nested: _serverC,
   ),
   _Case(
     'own-group-chooses-a-direct-server',
@@ -83,13 +128,8 @@ const _cases = [
   ),
   _Case(
     'nested-direct-server-named-like-the-group',
-    sections: [
-      'proxy-providers:',
-      '  nested: {type: http, url: "http://$_target/nodes", interval: 3600}',
-    ],
-    nested:
-        '{name: Myntra, type: direct}, '
-        '{name: C, type: http, server: 127.0.0.1, port: %B}',
+    sections: ['proxy-providers:', _nestedAtA],
+    nested: '{name: Myntra, type: direct}, $_serverC',
   ),
   _Case(
     'nested-direct-server-named-like-the-udp-group',
@@ -142,11 +182,37 @@ const _cases = [
     host: _otherTarget,
   ),
   _Case(
-    'rule-list-downloads-directly',
-    sections: ['rule-providers:', _directList],
+    'lists-download-directly',
+    sections: [
+      'proxy-providers:',
+      _directNodes,
+      'rule-providers:',
+      _directList,
+    ],
     rules: ['RULE-SET,list,REJECT', 'MATCH,Proxy'],
   ),
   _Case('idle-group-tests-directly', groups: [_proxy, _idle]),
+  _Case(
+    'idle-group-is-tested-by-hand',
+    groups: [_proxy, _byHand],
+    isTestedByHand: true,
+  ),
+  _Case(
+    'excluded-direct-server-is-tested',
+    servers: [_direct],
+    groups: [_proxy, _all],
+  ),
+  _Case(
+    'nested-direct-server-is-tested',
+    sections: [
+      'proxy-providers:',
+      '  nested:',
+      '    type: inline',
+      '    health-check:',
+      '      {enable: true, url: "http://%site/nested", interval: 2, lazy: false}',
+      '    payload: [$_direct]',
+    ],
+  ),
   _Case(
     'names-that-only-look-like-the-group',
     servers: ['{name: MYNTRA, type: direct}'],
@@ -171,6 +237,33 @@ const _cases = [
     'own-udp-group-starts-direct',
     groups: [_proxy, '{name: Myntra UDP, type: select, proxies: [DIRECT, A]}'],
     rules: ['NETWORK,UDP,Myntra UDP', 'MATCH,Proxy'],
+  ),
+  _Case(
+    'server-is-dialled-directly',
+    servers: [_dialledByGroup],
+    groups: [
+      '{name: Myntra, type: select, proxies: [C]}',
+      '{name: Front, type: select, proxies: [DIRECT, A]}',
+    ],
+    rules: ['MATCH,Myntra'],
+    exit: 'via-B',
+  ),
+  _Case(
+    'servers-only-in-a-nested-subscription',
+    hasServers: false,
+    servers: [_direct],
+    sections: [
+      'proxy-providers:',
+      '  nested: {type: http, url: "http://%site/nodes/%name", proxy: Out}',
+    ],
+    groups: ['{name: Proxy, type: select, use: [nested]}'],
+    exit: 'none',
+  ),
+  _Case(
+    'own-group-starts-direct-in-rule-mode',
+    groups: [_directFirst],
+    rules: ['MATCH,Myntra'],
+    mode: Mode.rule,
   ),
 ];
 
@@ -435,8 +528,10 @@ final class _GroupBench {
 
   String _yamlOf(_Case subscription) {
     final servers = [
-      '{name: A, type: http, server: 127.0.0.1, port: ${_a.port}}',
-      '{name: B, type: http, server: 127.0.0.1, port: ${_b.port}}',
+      if (subscription.hasServers) ...[
+        '{name: A, type: http, server: 127.0.0.1, port: ${_a.port}}',
+        '{name: B, type: http, server: 127.0.0.1, port: ${_b.port}}',
+      ],
       ...subscription.servers,
     ];
     return _filled('''
@@ -448,7 +543,7 @@ proxy-groups:
 ${_items(subscription.groups)}
 rules:
 ${_items(subscription.rules)}
-''');
+''').replaceAll('%name', subscription.name);
   }
 
   String _filled(String text) =>
@@ -480,7 +575,11 @@ ${_items(subscription.rules)}
           validate: (path, key) => _core.validateProfile(path, key),
         );
     _app.read(profilesProvider.notifier).put(saved);
-    _setup.changeMode(subscription.mode);
+    if (_app.read(patchClashConfigProvider).mode != subscription.mode) {
+      _setup.changeMode(subscription.mode);
+      // The app applies the mode seconds later, and a start under way fails.
+      await Future<void>.delayed(const Duration(seconds: 6));
+    }
     _screens.clear();
     _banners.clear();
     await _setup.setRunning(true).timeout(_patience);
@@ -503,6 +602,12 @@ ${_items(subscription.rules)}
     final asked = _probes._asked;
     _probes.guarded = guard == GuardState.protected;
     final pulse = _Pulse();
+    if (subscription.isTestedByHand) {
+      final groups = _app.read(groupsProvider);
+      unawaited(
+        _app.read(proxiesActionProvider.notifier).delayTestGroups(groups),
+      );
+    }
     final end = _clock.elapsed + _window;
     while (_clock.elapsed < end) {
       await _look();
@@ -546,8 +651,8 @@ ${_items(subscription.rules)}
     );
     _check('$name leaks nothing', leaks.isEmpty, leaks);
     _check(
-      '$name leaves through a server',
-      pulse.exits.lastOrNull?.startsWith('via-') ?? false,
+      '$name ends at ${subscription.exit}',
+      (pulse.exits.lastOrNull ?? 'none').startsWith(subscription.exit),
       pulse.exits,
     );
   }
@@ -582,8 +687,13 @@ final class _Site {
       await HttpServer.bind(InternetAddress.loopbackIPv4, 0),
     );
     site._server.listen((request) {
-      site.asked.add(request.uri.path);
-      request.response.write('DOMAIN,blocked.example\n');
+      final path = request.uri.path;
+      site.asked.add(path);
+      request.response.write(
+        path.startsWith('/nodes')
+            ? 'proxies: [{name: N, type: http, server: 127.0.0.1, port: 9}]'
+            : 'DOMAIN,blocked.example\n',
+      );
       unawaited(request.response.close());
     });
     return site;
