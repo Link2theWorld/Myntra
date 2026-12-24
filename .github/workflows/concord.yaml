@@ -1,41 +1,110 @@
 name: Concord
 
+# The release gate passes over a run that is not a push's whole tier.
+run-name: ${{ inputs.moments && format('Only {0}', inputs.moments) || inputs.tier == 'nightly' && 'Only nightly' || '' }}
+
 on:
   push:
     branches:
       - '**'
+    # All of tool/e2e/guard_paths.txt, which a test holds this list to, and the packaging.
     paths:
       - .github/workflows/concord.yaml
+      - Makefile
       - concord
+      - lib/application.dart
+      - lib/bootstrap.dart
+      - lib/common/boot_guard.dart
+      - lib/common/concord_edition.dart
+      - lib/common/concord_update.dart
+      - lib/common/constant.dart
       - lib/common/path.dart
+      - lib/common/ssh_ports.dart
+      - lib/common/system.dart
+      - lib/common/tray.dart
       - lib/core/**
+      - lib/main.dart
       - lib/main_concord.dart
+      - lib/manager/**
+      - lib/models/config.dart
+      - lib/models/core.dart
+      - lib/models/profile.dart
+      - lib/providers/actions/**
+      - lib/providers/core.dart
+      - lib/providers/on_demand.dart
+      - lib/providers/state/proxies.dart
+      - lib/providers/state/system.dart
+      - lib/views/home.dart
+      - lib/views/home_protection.dart
       - macos/**
+      - plugins/rust_api/**
+      - pubspec.lock
       - services/helper/**
       - tool/concord*
       - tool/e2e/**
       - tool/package.dart
       - tool/src/package/**
       - windows/**
+  schedule:
+    # 20:23 in Los Angeles in winter, when no release has been made so far.
+    - cron: '23 4 * * *'
   workflow_dispatch:
+    inputs:
+      tier:
+        description: 考哪一档（push 是每次提交那一档，nightly 是每晚那一档）
+        type: choice
+        options:
+          - push
+          - nightly
+        default: push
+      moments:
+        description: 只考这几个时刻（名字见 tool/e2e/exam/roster.dart，用逗号隔开；留空就考整档）
+        type: string
 
 permissions:
   contents: read
 
+# A commit on main may be a release, so nothing cancels its exam.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'nightly' || github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   FLUTTER_VERSION: '3.50.1'
   GO_VERSION: '1.27.1'
 
 jobs:
+  plan:
+    name: Plan
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tier: ${{ steps.plan.outputs.tier }}
+      run: ${{ steps.plan.outputs.run }}
+      macos: ${{ steps.plan.outputs.macos }}
+      windows: ${{ steps.plan.outputs.windows }}
+      fingerprint: ${{ steps.plan.outputs.fingerprint }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MOMENTS: ${{ inputs.moments }}
+          TIER: ${{ inputs.tier || github.event_name == 'schedule' && 'nightly' || 'push' }}
+        run: |
+          echo "tier=$TIER" >> "$GITHUB_OUTPUT"
+          bash tool/e2e/gate.sh plan
+
   # Linux stays on concord-v3.5.0; that tag's workflow holds its end-to-end and package jobs.
-  macos:
-    name: End to end on macOS
-    if: &checks github.event_name == 'workflow_dispatch' || !github.event.repository.private
+  macos-build:
+    name: Build on macOS
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
     runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -48,41 +117,78 @@ jobs:
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
-      - run: |
+      - id: core
+        run: |
           sudo xcode-select -s /Applications/Xcode_26.3.app || sudo xcode-select -s /Applications/Xcode_26.2.app
           rustup toolchain install 1.100.0 --profile minimal
+          recipe=$(make -n concord-core | shasum -a 256 | cut -c1-12)
+          echo "key=concord-core-$ImageOS-$(git rev-parse HEAD:concord)-$recipe" >> "$GITHUB_OUTPUT"
+      # The Core changes a few times a month and takes longer to build than all the rest.
+      - id: cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: concord/target/debug/concord
+          key: ${{ steps.core.outputs.key }}
+      - if: steps.cache.outputs.cache-hit == 'true'
+        run: echo CONCORD_CORE_READY=1 >> "$GITHUB_ENV"
       - run: flutter pub get
-      - run: make concord-macos-test
+      - name: Build the exam and inspect its bundle
+        run: make concord-macos-test CONCORD_EXAM=1
       - run: make concord-test
-      - name: Build the end-to-end app
-        run: make concord-macos CONCORD_TARGET=tool/e2e/main_concord.dart
-      - name: Guard real runs
-        timeout-minutes: 12
-        env:
-          CONCORD_E2E_LOG: ${{ runner.temp }}/concord-e2e.log
+      - run: flutter test test/core/concord/concord_live_test.dart
+      # An artifact forgets which files may run, and a tar does not.
+      - name: Pack the exam
         run: |
-          cat > "$RUNNER_TEMP/open-network.sh" <<'EOF'
-          helper='/Library/Application Support/Myntra Concord/MyntraConcordHelper'
-          sudo pkill -9 -x concord
-          sudo "$helper" --strict-off
-          sudo "$helper" --release-kill-switch
-          sudo "$helper" uninstall
-          EOF
-          nohup sh -c "sleep 600; sh '$RUNNER_TEMP/open-network.sh'" > /dev/null 2>&1 &
-          app='build/macos/Build/Products/Debug/Myntra Concord Dev.app/Contents/MacOS'
-          sudo "$app/MyntraConcordHelper" install --owner-uid "$(id -u)"
-          "$app/Myntra Concord Dev"
+          cp tool/e2e/run_exam.sh tool/e2e/open_network.sh build/macos/Build/Products/Debug
+          tar -czf exam.tar.gz -C build/macos/Build/Products/Debug \
+            'Myntra Concord Dev.app' run_exam.sh open_network.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: exam-macos
+          path: exam.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  macos-exam:
+    name: Exam on macOS (${{ matrix.shard }})
+    needs: [plan, macos-build]
+    runs-on: macos-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.macos) }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: exam-macos
+      - run: tar -xzf exam.tar.gz
+      - name: Sit the exam
+        env:
+          CONCORD_E2E_TIER: ${{ needs.plan.outputs.tier }}
+          CONCORD_E2E_MOMENTS: ${{ inputs.moments }}
+          CONCORD_E2E_SHARD: ${{ matrix.shard }}
+          CONCORD_E2E_LIMIT: ${{ needs.plan.outputs.tier == 'nightly' && '2400' || '900' }}
+        run: bash run_exam.sh 'Myntra Concord Dev.app' "$RUNNER_TEMP/exam"
       - name: Open the network and show the log
         if: always()
         run: |
-          [ -f "$RUNNER_TEMP/open-network.sh" ] || exit 0
-          sh "$RUNNER_TEMP/open-network.sh" || true
-          cat "$RUNNER_TEMP/concord-e2e.log"
+          sh open_network.sh
+          cat "$RUNNER_TEMP/exam/log.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: exam-rows-macos-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/exam
+          retention-days: 7
 
-  windows:
-    name: End to end on Windows
-    if: *checks
+  windows-build:
+    name: Build on Windows
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
     runs-on: windows-2022
+    timeout-minutes: 45
     defaults:
       run:
         shell: pwsh
@@ -90,13 +196,20 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: recursive
-      - name: Install build tools
+      - id: core
+        name: Install build tools
         run: |
           choco install nasm unzip --yes --no-progress
           Add-Content $env:GITHUB_PATH 'C:\Program Files\NASM'
           Add-Content $env:GITHUB_PATH 'C:\ProgramData\chocolatey\bin'
           rustup toolchain install 1.100.0 --profile minimal
           git config --global core.longpaths true
+          Add-Content $env:GITHUB_OUTPUT "key=concord-core-$env:ImageOS-$(git rev-parse HEAD:concord)-${{ hashFiles('tool/concord_windows.ps1') }}"
+      - id: cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: concord/target/x86_64-pc-windows-msvc/debug/concord.exe
+          key: ${{ steps.core.outputs.key }}
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
@@ -104,48 +217,109 @@ jobs:
       - run: flutter pub get
       - name: Fetch crates
         run: |
-          cargo fetch --locked --manifest-path concord/Cargo.toml
           cargo fetch --locked --manifest-path services/helper/Cargo.toml
           cargo fetch --locked --manifest-path plugins/rust_api/rust/Cargo.toml
-      - name: Build the app and exercise its Core
-        run: .\tool\concord_windows.ps1 -SmokeTest
-      - name: Build the end-to-end app
-        run: .\tool\concord_windows.ps1 -Target tool/e2e/main_concord.dart
-      - name: Guard real runs
-        timeout-minutes: 12
-        env:
-          CONCORD_E2E_LOG: ${{ runner.temp }}\concord-e2e.log
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: cargo fetch --locked --manifest-path concord/Cargo.toml
+      - name: Build the exam and exercise its Core
+        run: .\tool\concord_windows.ps1 -SmokeTest -Exam -CoreReady:$${{ steps.cache.outputs.cache-hit == 'true' }}
+      - name: Pack the exam
         run: |
-          $app = "$env:ProgramFiles\Myntra Concord"
-          Copy-Item build/concord-dev/windows/x64/concord/runner/Debug $app -Recurse
-          Rename-Item "$app\Myntra.exe" 'Myntra Concord.exe'
-          @'
-          $helper = "$env:ProgramFiles\Myntra Concord\MyntraConcordHelper.exe"
-          taskkill.exe /F /IM concord.exe
-          & $helper --strict-off
-          & $helper --release-kill-switch
-          & $helper uninstall
-          exit 0
-          '@ | Set-Content "$env:RUNNER_TEMP\open-network.ps1"
-          Start-Process pwsh -WindowStyle Hidden -ArgumentList '-Command',
-            "Start-Sleep 600; & '$env:RUNNER_TEMP\open-network.ps1'"
-          $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-          & "$app\MyntraConcordHelper.exe" install --owner-sid $sid
-          if ($LASTEXITCODE -ne 0) { throw 'The Helper was not installed.' }
-          $run = Start-Process "$app\Myntra Concord.exe" -PassThru
-          $null = $run.Handle
-          if (-not $run.WaitForExit(600000)) { $run.Kill(); throw 'The run did not end.' }
-          if ($run.ExitCode -ne 0) { throw "The run exited with $($run.ExitCode)." }
+          New-Item -ItemType Directory exam | Out-Null
+          Copy-Item dist\Myntra-Concord-Windows-x64-dev.zip, tool\e2e\run_exam.ps1, tool\e2e\open_network.ps1 exam
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: exam-windows
+          path: exam
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  windows-exam:
+    name: Exam on Windows (${{ matrix.shard }})
+    needs: [plan, windows-build]
+    runs-on: windows-2022
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.windows) }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: exam-windows
+      - name: Sit the exam
+        env:
+          CONCORD_E2E_TIER: ${{ needs.plan.outputs.tier }}
+          CONCORD_E2E_MOMENTS: ${{ inputs.moments }}
+          CONCORD_E2E_SHARD: ${{ matrix.shard }}
+          CONCORD_E2E_LIMIT: ${{ needs.plan.outputs.tier == 'nightly' && '2400' || '900' }}
+        run: .\run_exam.ps1 Myntra-Concord-Windows-x64-dev.zip "$env:RUNNER_TEMP\exam"
       - name: Open the network and show the log
         if: always()
         run: |
-          if (-not (Test-Path "$env:RUNNER_TEMP\open-network.ps1")) { exit 0 }
-          & "$env:RUNNER_TEMP\open-network.ps1"
-          Get-Content "$env:RUNNER_TEMP\concord-e2e.log"
+          .\open_network.ps1
+          Get-Content "$env:RUNNER_TEMP\exam\log.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: exam-rows-windows-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/exam
+          retention-days: 7
+
+  report:
+    name: Report card
+    needs: [plan, macos-exam, windows-exam]
+    if: ${{ !cancelled() && needs.plan.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: exam-rows-*
+          path: exam
+      - name: Fill in the card
+        env:
+          TIER: ${{ needs.plan.outputs.tier }}
+          MOMENTS: ${{ inputs.moments }}
+        run: |
+          shopt -s nullglob
+          rows=(exam/*/rows-*.jsonl)
+          title="真机考场：${MOMENTS:-$TIER}（${GITHUB_SHA::8}）"
+          tiers=$TIER
+          [ -z "$MOMENTS" ] || tiers=''
+          mkdir card
+          cat "${rows[@]}" /dev/null > card/rows.jsonl
+          cp -R tool/e2e "$RUNNER_TEMP/e2e"
+          code=0
+          dart "$RUNNER_TEMP/e2e/report.dart" "$title" "$tiers" card/rows.jsonl > card/card.md || code=$?
+          cat card/card.md >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: exam-rows
+          path: card
+          retention-days: 90
+      # The release gate looks for this name and nothing else.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: inputs.moments == ''
+        with:
+          name: exam-pass-${{ needs.plan.outputs.tier }}-${{ needs.plan.outputs.fingerprint }}
+          path: card/card.md
+          retention-days: 90
 
   windows-installer:
     name: Windows installer
-    if: *checks
+    needs: plan
+    if: needs.plan.outputs.run == 'true' && inputs.moments == ''
     runs-on: windows-2022
     defaults:
       run:
@@ -170,3 +344,14 @@ jobs:
         run: |
           setup=(dist/*-setup.exe)
           dart tool/package.dart verify-concord-installer "${setup[0]}"
+      - name: Sit the exam against the installed app
+        if: needs.plan.outputs.tier == 'nightly'
+        timeout-minutes: 25
+        run: |
+          setup=(dist/*-setup.exe)
+          bash tool/e2e/run_package_exam.sh "${setup[0]}" "$RUNNER_TEMP/exam"
+      - name: Show the log and the card
+        if: always() && needs.plan.outputs.tier == 'nightly'
+        run: |
+          cat "$RUNNER_TEMP/exam/log.txt"
+          dart tool/e2e/report.dart '安装包（Windows）' '' "$RUNNER_TEMP/exam/rows-package.jsonl" >> "$GITHUB_STEP_SUMMARY"

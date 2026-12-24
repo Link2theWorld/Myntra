@@ -131,15 +131,22 @@ Linux stay on `concord-v3.5.0`: its release and CI workflows hold their jobs, an
 or tested. Bring one back only when the maintainer asks.
 
 `.github/workflows/concord.yaml` runs `tool/concord_smoke_test.dart` against the live core on macOS and Windows,
-builds the Windows installer, updates with it and removes it, and runs `tool/e2e/main_concord.dart` on macOS and
-Windows. That entry point takes the machine's routes, kills the Core and the Helper and blocks every other way out
-while it keeps asking from outside the proxy, so it starts only on a GitHub-hosted runner, or on a Windows Compute
-Engine or Azure VM that is deleted afterwards. Never run it on your own machine. Compute Engine cannot run WSL 2;
-an Azure Dv4 VM can. A runner cannot restart, so the VM runs it with
-`CONCORD_E2E_VM=before-restart`, restarts and runs it again with `after-restart`; `CONCORD_E2E_WSL=<distribution>`
-adds WSL probes there.
-The macOS runner's network refuses UDP, so there the test captures the physical interface with `tcpdump` and counts a
-probe that shows on it as a leak, after checking that an unblocked one does.
+builds the Windows installer, updates with it and removes it, and sits the exam of `tool/e2e`. It builds the exam
+once per system, hands the bundle to several machines and prints one card: for every moment whether an address
+leaked, whether the exit changed, how long the network was gone and whether the app said so.
+`tool/e2e/exam/roster.dart` names the moments, the tier of each (`push`, `nightly` or `release`) and its seconds.
+`tool/e2e/moments/` holds their code and `moments.dart` ties the two together, so a new moment is a line and a
+file. Start the workflow by hand with `moments` to sit a few alone.
+
+The exam takes the machine's routes, kills the Core and the Helper and blocks every other way out while it keeps
+asking from outside the proxy, so it starts only on a GitHub-hosted runner, or on a Windows Compute Engine or Azure
+VM that is deleted afterwards. Never run it on your own machine. Compute Engine cannot run WSL 2; an Azure Dv4 VM
+can. A runner cannot restart, so the VM runs it with `CONCORD_E2E_VM=before-restart`, restarts and runs it again
+with `after-restart`; `CONCORD_E2E_WSL=<distribution>` and `CONCORD_E2E_MOMENTS=wsl` ask from inside WSL there.
+Every probe carries its number in its destination, and one that shows on the physical adapter, in `tcpdump` on
+macOS and in `pktmon` on Windows, is a leak. The TUN takes every kind of probe but the one that names the adapter,
+so that one alone shows a gap in the block during a run. Each moment starts with the network open and counts only
+if the capture saw that stretch's probes.
 
 Use the native packaging targets for a local build:
 
@@ -661,6 +668,8 @@ builds therefore start cold; branch runs, chiefly `dev`, keep the caches.
 - setup-go keys its entry on the `cache-dependency-path` files alone and saves only on a miss, so jobs listing the
   same files share one entry holding the build cache of whichever finished first. `desktop` and `android` each add
   the file that drives their Core build to get an entry of their own.
+- `concord.yaml` keeps the Concord Core alone, under its submodule commit and the command that builds it. A release
+  never takes that Core.
 - setup-gradle writes only on the default branch unless told otherwise, so `android` lets `dev` write as well. Its
   entries are keyed by job, which is one more reason the release build gains nothing from caching.
 

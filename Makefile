@@ -170,10 +170,13 @@ run: ## Run a safe mode debug build, the only kind allowed on a shared host; DEV
 CONCORD_MACOS_NAME := Myntra Concord Dev
 CONCORD_MACOS_APP := build/macos/Build/Products/Debug/$(CONCORD_MACOS_NAME).app
 
-CONCORD_TARGET ?= lib/main_concord.dart
+# CONCORD_EXAM=1 builds the exam of tool/e2e, which runs the whole app with the
+# Helper that safe mode leaves off. CONCORD_CORE_READY=1 takes the Core as built.
+CONCORD_TARGET ?= $(if $(CONCORD_EXAM),tool/e2e/main_concord.dart,lib/main_concord.dart)
+CONCORD_SAFE_MODE = $(if $(CONCORD_EXAM),false,true)
 
 concord-core: ## Build the pinned Concord desktop core for local validation
-	cd concord && CARGO_PROFILE_DEV_DEBUG=0 cargo +1.100.0 build --locked -p concord-desktop
+	$(if $(CONCORD_CORE_READY),test -x concord/target/debug/concord,cd concord && CARGO_PROFILE_DEV_DEBUG=0 cargo +1.100.0 build --locked -p concord-desktop)
 
 concord-helper: ## Build the macOS Helper that runs the Concord TUN and kill switch
 	CORE_NAME=concord $(CARGO) build --locked --manifest-path services/helper/Cargo.toml --target-dir build/concord-helper
@@ -186,7 +189,7 @@ concord-linux: concord-core ## Build the standalone Linux debug bundle
 
 concord-macos: concord-core concord-helper ## Build the standalone macOS debug app
 	XCODE_XCCONFIG_FILE="$(CURDIR)/macos/Runner/Configs/Concord.xcconfig" \
-		flutter build macos --debug --dart-define=SAFE_MODE=true -t $(CONCORD_TARGET)
+		flutter build macos --debug --dart-define=SAFE_MODE=$(CONCORD_SAFE_MODE) -t $(CONCORD_TARGET)
 
 concord-macos-test: concord-macos ## Verify the macOS app bundle and run its loopback check
 	test "$$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$(CONCORD_MACOS_APP)/Contents/Info.plist")" = io.github.link2theworld.myntra.concord.dev
