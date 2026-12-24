@@ -15,7 +15,9 @@ Myntra is a free, open-source app for Windows and macOS that helps keep AI codin
 [![Latest release](https://img.shields.io/github/v/release/Link2theWorld/Myntra?style=flat-square&color=555)](https://github.com/Link2theWorld/Myntra/releases/latest)
 [![License](https://img.shields.io/github/license/Link2theWorld/Myntra?style=flat-square&color=555)](LICENSE)
 
-[普通话](README_zh_CN.md) · [Quick start](#quick-start) · [Download](#download) · [Features](#features) · [Limitations](#limitations) · [FAQ](#faq)
+[普通话](README_zh_CN.md) · [粵語](README_yue.md) · **English** · [Русский](README_ru.md)
+
+[Quick start](#quick-start) · [Download](#download) · [Features](#features) · [Limitations](#limitations) · [FAQ](#faq)
 
 </div>
 

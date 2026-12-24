@@ -15,7 +15,9 @@ Myntra 是给 AI 开发者用的开源软件，支持 Windows 和 macOS。连接
 [![最新版](https://img.shields.io/github/v/release/Link2theWorld/Myntra?style=flat-square&color=555)](https://github.com/Link2theWorld/Myntra/releases/latest)
 [![许可证](https://img.shields.io/github/license/Link2theWorld/Myntra?style=flat-square&color=555)](LICENSE)
 
-[English](README.md) · [快速开始](#快速开始) · [下载](#下载) · [功能](#功能) · [局限](#局限) · [常见问题](#常见问题)
+**普通话** · [粵語](README_yue.md) · [English](README.md) · [Русский](README_ru.md)
+
+[快速开始](#快速开始) · [下载](#下载) · [功能](#功能) · [局限](#局限) · [常见问题](#常见问题)
 
 </div>
 

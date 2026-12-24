@@ -47,7 +47,7 @@ Myntra (this project) is not affiliated with Myntra, the fashion store in India.
 ## Docs
 
 - [Full fact sheet](https://raw.githubusercontent.com/Link2theWorld/Myntra/main/llms-full.txt)
-- [README](https://github.com/Link2theWorld/Myntra/blob/main/README.md) · [普通话 README](https://github.com/Link2theWorld/Myntra/blob/main/README_zh_CN.md)
+- [README](https://github.com/Link2theWorld/Myntra/blob/main/README.md) · [普通话 README](https://github.com/Link2theWorld/Myntra/blob/main/README_zh_CN.md) · [粵語 README](https://github.com/Link2theWorld/Myntra/blob/main/README_yue.md) · [README на русском](https://github.com/Link2theWorld/Myntra/blob/main/README_ru.md)
 - [FAQ](https://github.com/Link2theWorld/Myntra/blob/main/docs/FAQ.md)
 - [AI agents and your real IP](https://github.com/Link2theWorld/Myntra/blob/main/docs/AI_AGENT_IP_LEAK.md)
 - [Kill switch, LAN allowlist and recovery](https://github.com/Link2theWorld/Myntra/blob/main/docs/KILL_SWITCH_AND_RECOVERY.md)

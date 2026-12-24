@@ -13,7 +13,7 @@ Myntra is a free, open-source app for Windows and macOS that helps keep AI codin
 
 ## Elsewhere
 
-- README: [English](../README.md) · [普通话](../README_zh_CN.md)
+- README: [English](../README.md) · [普通话](../README_zh_CN.md) · [粵語](../README_yue.md) · [Русский](../README_ru.md)
 - Android: [English](../android/README.md) · [普通话](../android/README_zh_CN.md)
 - iOS: [English](../ios/README.md) · [普通话](../ios/README_zh_CN.md)
 - [Security policy](../SECURITY.md) · [Releases](https://github.com/Link2theWorld/Myntra/releases)
