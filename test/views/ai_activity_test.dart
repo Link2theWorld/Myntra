@@ -4,6 +4,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/ai_activity.dart';
 import 'package:fl_clash/providers/config.dart';
+import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/ai_activity/ai_activity.dart';
 import 'package:fl_clash/views/ai_activity/capsule.dart';
@@ -54,6 +55,7 @@ Future<ProviderContainer> _pump(
   AiActivity activity, {
   Widget child = const Align(child: AiActivityCapsule()),
   double width = 1000,
+  bool isRunning = true,
 }) async {
   tester.view.physicalSize = Size(width, 900);
   tester.view.devicePixelRatio = 1;
@@ -64,6 +66,7 @@ Future<ProviderContainer> _pump(
       locale: const Locale('zh'),
       overrides: [
         aiActivityStateProvider.overrideWithBuild((_, _) => activity),
+        isRunUpProvider.overrideWithValue(isRunning),
         appSettingProvider.overrideWithBuild((_, _) => const AppSettingProps()),
       ],
       child: child,
@@ -151,6 +154,15 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('details claim nothing about other programs while stopped', (
+    tester,
+  ) async {
+    await _pump(tester, _calm, child: const AiActivityView(), isRunning: false);
+    final l = tester.element(find.byType(AiActivityView)).appLocalizations;
+    expect(find.text(l.aiBehind), findsNothing);
+    expect(find.text(l.aiBehindNone), findsNothing);
   });
 
   testWidgets('raising the calm limit pushes the next one along', (

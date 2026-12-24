@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:fl_clash/common/ai_callers.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/providers/ai_activity.dart';
+import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -31,6 +32,8 @@ class AiActivityView extends ConsumerWidget {
     final limits = ref.watch(aiLimitsProvider);
     final talks = activity.machine.talks;
     final callers = activity.callers;
+    // Nothing is seen of other programs until traffic goes through the core.
+    final showsCallers = callers.isNotEmpty || ref.watch(isRunUpProvider);
     final notices = [
       if (activity.away case final away?) AiAwayNotice(away),
       if (activity.manyAccounts case final it?)
@@ -78,34 +81,35 @@ class AiActivityView extends ConsumerWidget {
                     ),
                     if (notices.isNotEmpty)
                       _Cards(columns: math.min(columns, 2), children: notices),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(6, _gap, 6, 0),
-                      child: Row(
-                        spacing: 5,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l.aiBehind,
-                              style: AppTextStyle.subheadline
-                                  .of(context, emphasized: true)
-                                  .copyWith(color: colors.ink),
+                    if (showsCallers)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(6, _gap, 6, 0),
+                        child: Row(
+                          spacing: 5,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l.aiBehind,
+                                style: AppTextStyle.subheadline
+                                    .of(context, emphasized: true)
+                                    .copyWith(color: colors.ink),
+                              ),
                             ),
-                          ),
-                          GlyphIcon(
-                            AppGlyphs.clock,
-                            size: 16,
-                            color: colors.inkMuted,
-                          ),
-                          Text(
-                            l.aiBehindWindow,
-                            style: AppTextStyle.footnote
-                                .of(context)
-                                .copyWith(color: colors.inkMuted),
-                          ),
-                        ],
+                            GlyphIcon(
+                              AppGlyphs.clock,
+                              size: 16,
+                              color: colors.inkMuted,
+                            ),
+                            Text(
+                              l.aiBehindWindow,
+                              style: AppTextStyle.footnote
+                                  .of(context)
+                                  .copyWith(color: colors.inkMuted),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    if (callers.isEmpty)
+                    if (showsCallers && callers.isEmpty)
                       SkyCard(
                         child: Row(
                           spacing: 10,

@@ -278,10 +278,10 @@ class AiMachineReader {
 
   List<Row> _summaries(String path, Iterable<String> written) {
     final uri = Uri.file(path);
-    // The program holds it open in WAL mode while it runs; once it has quit
-    // there is no log left to read along with, and only this opens it.
-    for (final query in const [
-      {'mode': 'ro'},
+    // The program keeps a log beside it while it runs. Once that is gone, a
+    // plain read-only open would leave a log of its own in the folder.
+    for (final query in [
+      if (File('$path-wal').existsSync()) {'mode': 'ro'},
       {'mode': 'ro', 'immutable': '1'},
     ]) {
       Database? database;

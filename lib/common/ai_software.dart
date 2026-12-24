@@ -63,7 +63,9 @@ AiSoftware? aiSoftwareOf(String process, String path) {
       .map((step) => step.substring(0, step.length - 4))
       .firstOrNull;
   final app = bundle?.toLowerCase();
-  if (_isVendorProgram(key, steps) || _vendorApps.contains(app)) return null;
+  if (_isVendorProgram(key, steps) || _vendorApps.contains(app ?? key)) {
+    return null;
+  }
   if (_browsers.any((name) => app == name || key.startsWith(name)) ||
       (app ?? key).startsWith('myntra')) {
     return null;
@@ -73,7 +75,7 @@ AiSoftware? aiSoftwareOf(String process, String path) {
   if (_relayCores.any(key.startsWith)) {
     return const AiSoftware('CLIProxyAPI', AiCallKind.relay);
   }
-  if (app != null && app.startsWith('t3 code')) return _t3Code;
+  if ((app ?? key).startsWith('t3 code')) return _t3Code;
   if (bundle != null) return AiSoftware(bundle, AiCallKind.other);
   final script = _interpreters.entries
       .where((entry) => entry.key.hasMatch(key))
@@ -85,9 +87,11 @@ AiSoftware? aiSoftwareOf(String process, String path) {
 
 final _separator = RegExp(r'[/\\]');
 
-String _withoutExe(String file) => file.toLowerCase().endsWith('.exe')
-    ? file.substring(0, file.length - 4)
-    : file;
+/// Claude Code updates itself on Windows by renaming the file that is running,
+/// to `claude.exe.old.<time>.<pid>`, and conversations already open go on from it.
+final _exe = RegExp(r'\.exe(\.old(\.\d+)*)?$', caseSensitive: false);
+
+String _withoutExe(String file) => file.replaceFirst(_exe, '');
 
 bool _isVendorProgram(String key, List<String> steps) {
   if (const {

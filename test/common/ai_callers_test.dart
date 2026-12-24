@@ -44,6 +44,8 @@ void main() {
         '/Users/a/Library/Application Support/Claude/claude-code/2.1.355/x/claude.app/Contents/MacOS/claude',
         '/Users/a/.local/share/claude/versions/2.1.354',
         r'C:\Users\a\.local\bin\claude.exe',
+        r'C:\Users\a\.local\bin\claude.exe.old.1797061799974.32740',
+        r'C:\Users\a\AppData\Local\Programs\Antigravity IDE\Antigravity IDE.exe',
         '/Users/a/Library/Application Support/com.conductor.app/bin/claude',
         '$_apps/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex',
         r'C:\Tools\codex-x86_64-pc-windows-msvc.exe',
@@ -89,6 +91,10 @@ void main() {
           AiCallKind.relay,
         ),
         '$_apps/T3 Code (Nightly).app/Contents/MacOS/T3 Code (Nightly)': (
+          'T3 Code',
+          AiCallKind.coding,
+        ),
+        r'C:\Users\a\AppData\Local\Programs\T3 Code\T3 Code (Nightly).exe': (
           'T3 Code',
           AiCallKind.coding,
         ),

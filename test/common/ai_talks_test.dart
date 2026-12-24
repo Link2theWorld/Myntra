@@ -225,6 +225,28 @@ void main() {
       });
     });
 
+    test('reads along with the log, and leaves none of its own', () async {
+      summaries('.gemini/antigravity', [('a', 'RUNNING', '', Duration.zero)]);
+      final path = at('.gemini/antigravity/conversation_summaries.db');
+      final database = sqlite3.open(path)
+        ..execute('PRAGMA journal_mode = WAL')
+        ..execute(
+          'INSERT INTO conversation_summaries '
+          "SELECT 'b', status, '', last_modified_time "
+          'FROM conversation_summaries',
+        );
+      File(path).setLastModifiedSync(now);
+      expect(File('$path-wal').existsSync(), isTrue);
+      expect((await read()).talks[AiVendor.antigravity]?.talks, 2);
+
+      database.close();
+      File(path).setLastModifiedSync(now);
+      expect(File('$path-wal').existsSync(), isFalse);
+      expect((await read()).talks[AiVendor.antigravity]?.talks, 2);
+      expect(File('$path-wal').existsSync(), isFalse);
+      expect(File('$path-shm').existsSync(), isFalse);
+    });
+
     test('takes a conversation being written for one at work', () async {
       summaries('.gemini/antigravity', [
         ('a', 'IDLE', '', const Duration(minutes: 3)),
