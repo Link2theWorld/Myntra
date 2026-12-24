@@ -265,15 +265,15 @@ outlives the core and holds from boot until Myntra takes over.
 
 ### My computer is offline after removing Myntra
 
-If Myntra is still installed, turning strict mode off in its settings is all it takes. If it is gone, follow these
-steps. None of them needs a network:
+If Myntra is still installed, turn strict mode off in its settings. If it is gone, follow these steps, which need no
+network:
 
 1. Close any AI agent that is running. Afterwards Myntra no longer protects this computer, which connects directly from
    your real IP address.
 2. If Myntra is still running, right-click its tray icon (menu bar icon on macOS) and choose Exit. Closing the window is
    not enough.
 3. Open this page on another computer, save the command below in a text file, bring it over on a USB drive, then copy
-   and paste it. If all you have is a phone, type it by hand.
+   and paste it. If you only have a phone, type it by hand.
 
 - **Windows**: right-click Start, choose the entry marked Admin, then Yes. Paste this line and press Enter:
 
