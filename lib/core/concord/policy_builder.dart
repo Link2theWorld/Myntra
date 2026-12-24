@@ -22,6 +22,15 @@ const concordSafeguardedProcesses = <String>['claude*'];
 
 const _serverlessAdapters = 'Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair';
 
+const _targetLastTypes = <String>{
+  'AND',
+  'OR',
+  'NOT',
+  'DOMAIN-REGEX',
+  'PROCESS-NAME-REGEX',
+  'PROCESS-PATH-REGEX',
+};
+
 const _allMemberKeys = <String>[
   'include-all',
   'include-all-proxies',
@@ -773,44 +782,42 @@ List<String> _extractRuleSetRefs(String type, String payload) {
   ];
 }
 
+/// Splits a rule as the Core does, so that both take the same target from it.
 ({String type, String payload, String target}) _parseRule(String line) {
-  final trimmed = line.trim();
-  if (trimmed.isEmpty) {
-    return (type: '', payload: '', target: '');
-  }
-  final firstComma = trimmed.indexOf(',');
-  if (firstComma < 0) {
-    return (type: trimmed.toUpperCase(), payload: '', target: '');
-  }
-  final type = trimmed.substring(0, firstComma).trim().toUpperCase();
-  final rest = trimmed.substring(firstComma + 1).trim();
+  final [head, ...rest] = [
+    for (final field in line.split(','))
+      field.replaceAll(RegExp(r'^ +| +$'), ''),
+  ];
+  final type = head.toUpperCase();
   if (type == 'MATCH') {
-    return (type: type, payload: '', target: rest.split(',').first.trim());
+    return (type: type, payload: '', target: rest.firstOrNull ?? '');
   }
-  if (type == 'AND' || type == 'OR' || type == 'NOT') {
-    final lastComma = rest.lastIndexOf(',');
-    if (lastComma < 0) {
-      return (type: type, payload: rest, target: '');
-    }
-    return (
-      type: type,
-      payload: rest.substring(0, lastComma).trim(),
-      target: rest.substring(lastComma + 1).trim(),
-    );
+  if (_targetLastTypes.contains(type) && rest.length > 1) {
+    final payload = rest.sublist(0, rest.length - 1).join(',');
+    return (type: type, payload: payload, target: rest.last);
   }
-  final parts = rest.split(',');
-  if (parts.length < 2) {
-    return (type: type, payload: rest, target: '');
-  }
-  return (type: type, payload: parts[0].trim(), target: parts[1].trim());
+  return (
+    type: type,
+    payload: rest.firstOrNull ?? '',
+    target: rest.elementAtOrNull(1) ?? '',
+  );
 }
 
 List<Map<String, dynamic>> _extractMapList(Object? value) {
   if (value is! List) return const [];
   return [
     for (final item in value)
-      if (item is Map) Map<String, dynamic>.from(item),
+      if (item is Map) _foldKeys(item),
   ];
+}
+
+/// The Core reads a key in any case, and takes the first of two alike.
+Map<String, dynamic> _foldKeys(Map<dynamic, dynamic> map) {
+  final folded = <String, dynamic>{};
+  map.forEach((key, value) {
+    folded.putIfAbsent('$key'.toLowerCase(), () => value);
+  });
+  return folded;
 }
 
 Map<String, Map<String, dynamic>> _extractNamedMap(Object? value) {
@@ -818,15 +825,14 @@ Map<String, Map<String, dynamic>> _extractNamedMap(Object? value) {
   final result = <String, Map<String, dynamic>>{};
   for (final entry in value.entries) {
     if (entry.key is String && entry.value is Map) {
-      result[entry.key as String] = Map<String, dynamic>.from(
-        entry.value as Map,
-      );
+      result[entry.key as String] = _foldKeys(entry.value as Map);
     }
   }
   return result;
 }
 
-List<String> _extractStringList(Object? value) {
-  if (value is! List) return const [];
-  return [for (final item in value) '$item'];
-}
+List<String> _extractStringList(Object? value) => switch (value) {
+  null => const [],
+  final List<dynamic> items => [for (final item in items) '$item'],
+  _ => ['$value'],
+};
