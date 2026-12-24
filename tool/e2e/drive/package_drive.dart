@@ -192,6 +192,7 @@ rules: ['MATCH,A']
     await Machine.kill('concord');
     // The uninstaller of Windows takes the Helper along.
     if (Platform.isWindows && !File(Machine.helper).existsSync()) return;
+    await Machine.outlivesCore();
     await Machine.tellHelper(['--strict-off']);
     await Machine.tellHelper(['--release-kill-switch']);
   }

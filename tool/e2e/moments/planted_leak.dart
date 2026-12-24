@@ -6,6 +6,7 @@ import '../exam/machine.dart';
 Future<void> plantLeak(Exam<CoreDrive> exam) async {
   await exam.connect();
   await exam.drive.killCore();
+  await Machine.outlivesCore();
   await Machine.tellHelper(['--release-kill-switch']);
   await exam.rest(1500);
 }

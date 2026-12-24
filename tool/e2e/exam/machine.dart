@@ -109,6 +109,11 @@ abstract final class Machine {
   static Future<bool> tellHelper(List<String> arguments) =>
       admin(helper, arguments);
 
+  /// The Helper takes a moment to look at the block of a dead Core and then
+  /// sets it again, which undoes a release in between.
+  static Future<void> outlivesCore() =>
+      Future<void>.delayed(const Duration(seconds: 3));
+
   /// The block as it stands, for whoever reads the log of a failed moment.
   static Future<String> rules() => Platform.isWindows
       ? run('sc.exe', ['query', windowsHelperService])
