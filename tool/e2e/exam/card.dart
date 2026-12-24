@@ -135,7 +135,10 @@ String renderCard(
       ..writeln('### ${systems[system]}：$passed / ${moments.length} 合格$aside\n')
       ..writeln('| 倒霉时刻 | 漏没漏 | 换没换出口 | 断多久 | 说没说真话 | 结果 |')
       ..writeln('| --- | --- | --- | --- | --- | --- |');
-    for (final row in sat.values) {
+    int place(Row row) => roster.indexWhere((e) => e.id == row.entry.id);
+    final sorted = [...sat.values]
+      ..sort((a, b) => place(a).compareTo(place(b)));
+    for (final row in sorted) {
       final cells = row.answers.map(_cell).join(' | ');
       final note = row.problems.isEmpty
           ? ''

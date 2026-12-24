@@ -381,6 +381,22 @@ void main() {
       expect(row(plantedLeak, _moment()).passed, isFalse);
     });
 
+    test('has its place in the roster, whichever machine came first', () {
+      final caught = _moment(extra: [_asked(Channel.web, 5000, by: direct)]);
+      final card = renderCard([
+        row('toggle', _moment()),
+        row('ping', _moment()),
+        row(plantedLeak, caught),
+      ], title: 't');
+      final places = [
+        for (final id in [plantedLeak, 'ping', 'toggle'])
+          card.indexOf('| ${entryOf(id).title} |'),
+      ];
+
+      expect(places, isNot(contains(-1)));
+      expect(places, [...places]..sort());
+    });
+
     test('that is owed fails on the card and not in the run', () {
       final owed = Row(
         entry: const Entry(
