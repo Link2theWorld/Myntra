@@ -46,7 +46,7 @@ It is all clicking, with no commands to type. The red circles in the pictures ma
 A server (also called a VPS) is a computer in a data center that stays on all the time, rented by the month. Websites
 see you in whichever country it is in.
 
-One choice matters when you order: pick **Debian 12** or **Ubuntu 24.04** as the system. Then find these three things in
+One choice matters when you order: pick **Debian 13** or **Fedora 45** as the system. Then find these three things in
 the provider's email or console and write them down:
 
 | Write down | What it looks like |
