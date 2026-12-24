@@ -136,7 +136,9 @@ once per system, hands the bundle to several machines and prints one card: for e
 leaked, whether the exit changed, how long the network was gone and whether the app said so.
 `tool/e2e/exam/roster.dart` names the moments, the tier of each (`push`, `nightly` or `release`) and its seconds.
 `tool/e2e/moments/` holds their code and `moments.dart` ties the two together, so a new moment is a line and a
-file. Start the workflow by hand with `moments` to sit a few alone.
+file. A push sits its own tier. The night sits the `nightly` one, and on Windows `tool/e2e/package_exam.dart` puts
+the installer through the `release` one. Start the workflow by hand with `tier` for either, or with `moments` to sit
+a few alone.
 
 The exam takes the machine's routes, kills the Core and the Helper and blocks every other way out while it keeps
 asking from outside the proxy, so it starts only on a GitHub-hosted runner, or on a Windows Compute Engine or Azure
