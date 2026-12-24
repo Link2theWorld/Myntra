@@ -128,6 +128,85 @@ void main() {
     });
   });
 
+  group('a guarded run', () {
+    Map<String, dynamic> route(Map<String, dynamic> profile) =>
+        routeConcordProfile({
+          ...profile,
+          'proxies': [
+            {'name': 'Edge', 'type': 'ss', 'server': 'edge.test'},
+            {'name': 'Plain', 'type': 'direct'},
+            ...?profile['proxies'] as List?,
+          ],
+        }, guarded: true);
+
+    test('reads the target of a rule where the Core does', () {
+      final routed = route({
+        'proxies': [
+          {'name': 'Edge\t', 'type': 'direct'},
+        ],
+        'rules': [
+          'PROCESS-NAME-REGEX,curl|x,Edge,DIRECT',
+          'PROCESS-PATH-REGEX,curl|x,Edge,DIRECT',
+          'DOMAIN-REGEX,a|x,Edge,DIRECT',
+          'DOMAIN-REGEX,^a{1,2}\$,Edge',
+          'DOMAIN,a.test,Edge\t',
+          'DOMAIN,a.test , Edge ',
+          'MATCH,DIRECT',
+        ],
+      });
+      expect(
+        (routed['rules'] as List).where((rule) => '$rule'.contains('Edge')),
+        ['DOMAIN-REGEX,^a{1,2}\$,Edge', 'DOMAIN,a.test , Edge '],
+      );
+    });
+
+    test('reads keys in any case, as the Core does', () {
+      final routed = route({
+        'proxy-groups': [
+          {
+            'name': 'Spare',
+            'type': 'select',
+            'Proxies': ['DIRECT', 'Edge'],
+            'proxies': ['Edge'],
+            'Exclude-Type': 'ss',
+            'Empty-Fallback': 'DIRECT',
+          },
+        ],
+        'proxy-providers': {
+          'nested': {
+            'type': 'http',
+            'url': 'https://nested.test',
+            'Proxy': 'DIRECT',
+          },
+        },
+        'rule-providers': {
+          'list': {
+            'Type': 'http',
+            'behavior': 'domain',
+            'url': 'https://list.test',
+            'Proxy': 'DIRECT',
+          },
+        },
+        'rules': ['RULE-SET,list,Spare', 'MATCH,DIRECT'],
+      });
+      expect(_groupOf(routed, 'Spare'), {
+        'name': 'Spare',
+        'type': 'select',
+        'proxies': ['Edge'],
+        'exclude-type': startsWith('ss|Direct|'),
+        'empty-fallback': 'REJECT',
+      });
+      for (final (section, name) in [
+        ('proxy-providers', 'nested'),
+        ('rule-providers', 'list'),
+      ]) {
+        final provider = (routed[section] as Map)[name] as Map;
+        expect(provider, containsPair('proxy', 'Myntra'));
+        expect(provider, isNot(contains('Proxy')));
+      }
+    });
+  });
+
   group('buildConcordPolicy', () {
     test(
       'builds lockdown groups, UDP pairing, Safeguard, and fail-closed rules',
