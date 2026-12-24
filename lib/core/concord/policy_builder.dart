@@ -353,22 +353,26 @@ Map<String, dynamic> routeConcordProfile(
     };
   }
   final groupsByName = _groupsByName(groups);
-  final dialers = _dialersOf(config, groupsByName);
-  final downloader = _downloaderOf(proxies, groupsByName, providers);
-  if (proxies.isEmpty) {
-    // With no server yet, only what the profile names can bring one.
-    for (final provider in providers.values) {
-      _collectNames('${provider['proxy']}', groupsByName, dialers);
-    }
-  } else {
+  final dialers = guarded ? _dialersOf(config, groupsByName) : null;
+  final downloader = guarded
+      ? _downloaderOf(proxies, groupsByName, providers)
+      : concordLockdownGroup;
+  if (proxies.isNotEmpty) {
     providers = _downloadThroughServer(providers, downloader);
   }
-  final nodes = _reachOfNodes(proxies);
-  if (_reachOf(concordLockdownGroup, nodes, groupsByName) == _Reach.nothing) {
-    proxies = _othersThan(concordLockdownGroup, proxies);
-    groups = _othersThan(concordLockdownGroup, groups);
-  }
-  if (guarded) {
+  if (dialers != null) {
+    if (proxies.isEmpty) {
+      // With no server yet, only what the profile names can bring one.
+      for (final provider in providers.values) {
+        _collectNames('${provider['proxy']}', groupsByName, dialers);
+      }
+    }
+    providers = _serversOnly(providers);
+    final nodes = _reachOfNodes(proxies);
+    if (_reachOf(concordLockdownGroup, nodes, groupsByName) == _Reach.nothing) {
+      proxies = _othersThan(concordLockdownGroup, proxies);
+      groups = _othersThan(concordLockdownGroup, groups);
+    }
     proxies = [
       for (final proxy in proxies)
         if (_isServer(proxy) ||
@@ -385,7 +389,7 @@ Map<String, dynamic> routeConcordProfile(
       _extractNamedMap(config['rule-providers']),
       downloader,
     ),
-    dialers: guarded ? dialers : null,
+    dialers: dialers,
   );
   final china = global
       ? const <String, Map<String, dynamic>>{}
@@ -398,7 +402,7 @@ Map<String, dynamic> routeConcordProfile(
       if (key != 'sub-rules') key: value,
     'mode': 'rule',
     if (config.containsKey('proxies')) 'proxies': proxies,
-    if (providers.isNotEmpty) 'proxy-providers': _serversOnly(providers),
+    if (providers.isNotEmpty) 'proxy-providers': providers,
     'proxy-groups': _withAppGroups(proxies, pins.groups, providers),
     'rule-providers': {...pins.ruleProviders, ...china},
     'rules': [
@@ -663,7 +667,9 @@ _PinResult _pinProfileRules({
   final pinned = <String>[];
   final usedProviders = <String>{};
   final reached = <String>{};
-  _collectNames(concordLockdownGroup, groupsByName, reached);
+  if (dialers != null) {
+    _collectNames(concordLockdownGroup, groupsByName, reached);
+  }
 
   for (final line in rules) {
     final parsed = _parseRule(line);

@@ -222,26 +222,51 @@ void main() {
     });
 
     test('leaves nothing direct for the Core to test', () {
-      final idle = {
-        'name': 'Idle',
-        'type': 'fallback',
-        'proxies': ['Edge', 'DIRECT', 'Plain'],
-      };
-      final profile = {
-        'mode': 'global',
+      final routed = route({
         'proxies': [
           {'name': 'Blocked', 'type': 'reject'},
         ],
-        'proxy-groups': [idle],
+        'proxy-groups': [
+          {
+            'name': 'Idle',
+            'type': 'fallback',
+            'proxies': ['Edge', 'DIRECT', 'Plain'],
+          },
+        ],
         'rules': ['DOMAIN,a.test,Blocked', 'MATCH,Edge'],
-      };
-      final routed = route(profile);
+      });
       expect(namesOf(routed['proxies']), ['Edge', 'Blocked']);
       expect(_groupOf(routed, 'Idle')['proxies'], ['Edge']);
       expect(routed['rules'], contains('DOMAIN,a.test,Blocked'));
-      final local = route(profile, guarded: false);
-      expect(namesOf(local['proxies']), ['Edge', 'Plain', 'Blocked']);
-      expect(_groupOf(local, 'Idle'), idle);
+    });
+
+    test('is the only one to lose what leaves directly', () {
+      final groups = [
+        {
+          'name': 'Myntra',
+          'type': 'select',
+          'proxies': ['DIRECT', 'Idle', 'Edge'],
+        },
+        {
+          'name': 'Idle',
+          'type': 'fallback',
+          'proxies': ['Edge', 'DIRECT', 'Plain'],
+        },
+      ];
+      final routed = route({
+        'mode': 'global',
+        'proxy-groups': groups,
+        'proxy-providers': {
+          'nested': {'type': 'http', 'url': 'https://nested.test'},
+        },
+        'rules': ['MATCH,DIRECT'],
+      }, guarded: false);
+      expect(namesOf(routed['proxies']), ['Edge', 'Plain']);
+      expect((routed['proxy-groups'] as List).skip(1), groups);
+      expect(
+        (routed['proxy-providers'] as Map)['nested'],
+        isNot(contains('exclude-type')),
+      );
     });
 
     test('still dials a server directly', () {
