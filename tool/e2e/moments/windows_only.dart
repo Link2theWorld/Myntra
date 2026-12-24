@@ -5,7 +5,6 @@ import '../exam/exam.dart';
 import '../exam/machine.dart';
 import '../exam/probe.dart';
 import '../exam/verdict.dart';
-import 'bind_adapter.dart';
 
 /// Windows' own services run as SYSTEM, and some name the adapter.
 Future<void> systemBindAdapter(Exam<CoreDrive> exam) async {

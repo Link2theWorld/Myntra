@@ -3,6 +3,7 @@ import 'dart:io';
 import '../drive/package_drive.dart';
 import '../exam/exam.dart';
 import '../exam/machine.dart';
+import '../exam/probe.dart';
 import '../exam/verdict.dart';
 
 /// In this order: each leaves the machine as the next one takes it.
@@ -19,12 +20,24 @@ final packageMoments = <String, Moment<PackageDrive>>{
 
 const _start = Duration(seconds: 30);
 
-Future<void> _open(Exam<PackageDrive> exam) async {
+Future<void> _open(Exam<PackageDrive> exam, {bool unattended = false}) async {
   exam.phase(Duty.opening);
-  await exam.drive.launch();
+  await exam.drive.launch(unattended: unattended);
   await exam.answers('via-A', within: _start);
+  await _blocks(exam);
   exam.phase(Duty.held);
   await exam.rest(1500);
+}
+
+/// The app says that it guards once its block stands, a moment after the
+/// tunnel. Its words are out of reach here, so a program past the tunnel asks.
+Future<void> _blocks(Exam<PackageDrive> exam) async {
+  final deadline = Clock.now + 3000;
+  var open = true;
+  while (open && Clock.now < deadline) {
+    open = await byAdapter(exam.adapter.index) != null;
+  }
+  exam.check('隧道通了以后 3 秒内拦上', !open);
 }
 
 /// It also makes the files that the next moment writes to.
@@ -56,6 +69,8 @@ Future<void> _autorun(Exam<PackageDrive> exam) async {
 /// Back to an open network by force, which is not what a moment is about.
 Future<void> _shut(Exam<PackageDrive> exam) async {
   await exam.opens('考完网是通的', exam.drive.reset);
+  final answer = await byAdapter(exam.adapter.index);
+  exam.check('考完点名物理网卡也出得去', isDirect(answer), shown(answer));
 }
 
 Future<void> _secondInstance(Exam<PackageDrive> exam) async {
@@ -96,11 +111,7 @@ Future<void> _killedAppReopen(Exam<PackageDrive> exam) async {
 }
 
 Future<void> _quit(Exam<PackageDrive> exam) async {
-  exam.phase(Duty.opening);
-  await exam.drive.launch(unattended: true);
-  await exam.answers('via-A', within: _start);
-  exam.phase(Duty.held);
-  await exam.rest(1000);
+  await _open(exam, unattended: true);
   await exam.opens('正常退出后能直接上网', () async {
     await exam.drive.quit();
     exam.check('退得干净', await exam.drive.settles(0));
