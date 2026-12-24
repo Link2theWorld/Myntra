@@ -23,6 +23,7 @@ final class _Case {
     this.host = _target,
     this.isTestedByHand = false,
     this.hasServers = true,
+    this.fetchesDirectly = false,
     this.exit = 'via-',
   });
 
@@ -44,6 +45,9 @@ final class _Case {
 
   /// Whether servers A and B are in the subscription itself.
   final bool hasServers;
+
+  /// Left to fetch its first servers directly, since no other way has any.
+  final bool fetchesDirectly;
 
   /// What the answers have to begin with, `none` where no server is left.
   final String exit;
@@ -265,7 +269,22 @@ const _cases = [
       '  nested: {type: http, url: "http://%site/nodes/%name", proxy: Out}',
     ],
     groups: ['{name: Proxy, type: select, use: [nested]}'],
+    nested: _serverC,
     exit: 'none',
+  ),
+  _Case(
+    'every-server-in-a-nested-subscription-fetched-directly',
+    hasServers: false,
+    sections: [
+      'proxy-providers:',
+      '  nested:',
+      '    {type: http, url: "http://%site/nodes/%name", interval: 2,',
+      '    proxy: DIRECT}',
+    ],
+    groups: ['{name: Proxy, type: select, use: [nested]}'],
+    nested: _serverC,
+    fetchesDirectly: true,
+    exit: 'via-B',
   ),
   _Case(
     'own-group-starts-direct-in-rule-mode',
@@ -544,7 +563,7 @@ final class _GroupBench {
     ];
     return _filled('''
 mode: rule
-proxies:
+proxies:${servers.isEmpty ? ' []' : ''}
 ${_items(servers)}
 ${subscription.sections.join('\n')}
 proxy-groups:
@@ -657,7 +676,15 @@ ${_items(subscription.rules)}
       'home={${_screens.join(' -> ')}} '
       'banner=${_banners.isEmpty ? 'none' : _banners.join(' | ')}',
     );
-    _check('$name leaks nothing', leaks.isEmpty, leaks);
+    if (subscription.fetchesDirectly) {
+      _check(
+        '$name leaks only where its servers are listed',
+        leaks.length == 1 && _site.asked.every((path) => path.endsWith(name)),
+        leaks,
+      );
+    } else {
+      _check('$name leaks nothing', leaks.isEmpty, leaks);
+    }
     _check(
       '$name ends at ${subscription.exit}',
       (pulse.exits.lastOrNull ?? 'none').startsWith(subscription.exit),
@@ -697,11 +724,12 @@ final class _Site {
     site._server.listen((request) {
       final path = request.uri.path;
       site.asked.add(path);
-      request.response.write(
-        path.startsWith('/nodes')
-            ? 'proxies: [{name: N, type: http, server: 127.0.0.1, port: 9}]'
-            : 'DOMAIN,blocked.example\n',
-      );
+      request.response.write(switch (path) {
+        '/nodes' =>
+          'proxies: [{name: N, type: http, server: 127.0.0.1, port: 9}]',
+        _ when path.startsWith('/nodes/') => _Node.nested,
+        _ => 'DOMAIN,blocked.example\n',
+      });
       unawaited(request.response.close());
     });
     return site;
