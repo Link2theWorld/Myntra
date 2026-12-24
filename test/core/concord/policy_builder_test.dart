@@ -129,15 +129,186 @@ void main() {
   });
 
   group('a guarded run', () {
-    Map<String, dynamic> route(Map<String, dynamic> profile) =>
-        routeConcordProfile({
-          ...profile,
-          'proxies': [
-            {'name': 'Edge', 'type': 'ss', 'server': 'edge.test'},
-            {'name': 'Plain', 'type': 'direct'},
-            ...?profile['proxies'] as List?,
+    Map<String, dynamic> route(
+      Map<String, dynamic> profile, {
+      bool guarded = true,
+    }) => routeConcordProfile({
+      ...profile,
+      'proxies': [
+        {'name': 'Edge', 'type': 'ss', 'server': 'edge.test'},
+        {'name': 'Plain', 'type': 'direct'},
+        ...?profile['proxies'] as List?,
+      ],
+    }, guarded: guarded);
+
+    List<Object?> namesOf(Object? items) => [
+      for (final item in items as List) (item as Map)['name'],
+    ];
+
+    test('leaves a group named like ours only its servers', () {
+      final routed = route({
+        'proxy-groups': [
+          {
+            'name': 'Myntra',
+            'type': 'select',
+            'proxies': ['DIRECT', 'Plain', 'Out', 'Auto', 'Edge'],
+          },
+          {
+            'name': 'Out',
+            'type': 'select',
+            'proxies': ['DIRECT'],
+          },
+          {
+            'name': 'Auto',
+            'type': 'url-test',
+            'proxies': ['DIRECT', 'Edge'],
+          },
+        ],
+        'rules': ['MATCH,Myntra'],
+      });
+      expect(_groupOf(routed, 'Myntra')['proxies'], ['Auto', 'Edge']);
+      expect(_groupOf(routed, 'Auto')['proxies'], ['Edge']);
+    });
+
+    test('puts our group where one named like it has no server', () {
+      for (final profile in [
+        {
+          'proxy-groups': [
+            {
+              'name': 'Myntra',
+              'type': 'select',
+              'proxies': ['DIRECT', 'Plain'],
+            },
           ],
-        }, guarded: true);
+          'rules': ['DOMAIN,a.test,Myntra', 'MATCH,DIRECT'],
+        },
+        {
+          'proxies': [
+            {'name': 'Myntra', 'type': 'direct'},
+          ],
+          'rules': ['DOMAIN,a.test,Myntra', 'MATCH,DIRECT'],
+        },
+      ]) {
+        final routed = route(profile);
+        expect(namesOf(routed['proxies']), ['Edge']);
+        expect(namesOf(routed['proxy-groups']), ['Myntra', 'Myntra UDP']);
+        expect(_groupOf(routed, 'Myntra')['proxies'], ['Edge']);
+        expect(routed['rules'], isNot(contains('DOMAIN,a.test,Myntra')));
+      }
+    });
+
+    test('downloads through a server what our group would wait for', () {
+      final routed = route({
+        'proxy-groups': [
+          {'name': 'Myntra', 'type': 'select', 'use': 'nested'},
+        ],
+        'proxy-providers': {
+          'nested': {'type': 'http', 'url': 'https://nested.test'},
+        },
+        'rules': ['MATCH,Myntra'],
+      });
+      expect(_groupOf(routed, 'Myntra'), {
+        'name': 'Myntra',
+        'type': 'select',
+        'use': 'nested',
+        'proxies': <String>[],
+        'exclude-type': contains('Direct'),
+        'empty-fallback': 'REJECT',
+      });
+      expect(
+        (routed['proxy-providers'] as Map)['nested'],
+        containsPair('proxy', 'Edge'),
+      );
+    });
+
+    test('leaves nothing direct for the Core to test', () {
+      final idle = {
+        'name': 'Idle',
+        'type': 'fallback',
+        'proxies': ['Edge', 'DIRECT', 'Plain'],
+      };
+      final profile = {
+        'mode': 'global',
+        'proxies': [
+          {'name': 'Blocked', 'type': 'reject'},
+        ],
+        'proxy-groups': [idle],
+        'rules': ['DOMAIN,a.test,Blocked', 'MATCH,Edge'],
+      };
+      final routed = route(profile);
+      expect(namesOf(routed['proxies']), ['Edge', 'Blocked']);
+      expect(_groupOf(routed, 'Idle')['proxies'], ['Edge']);
+      expect(routed['rules'], contains('DOMAIN,a.test,Blocked'));
+      final local = route(profile, guarded: false);
+      expect(namesOf(local['proxies']), ['Edge', 'Plain', 'Blocked']);
+      expect(_groupOf(local, 'Idle'), idle);
+    });
+
+    test('still dials a server directly', () {
+      final front = {
+        'name': 'Front',
+        'type': 'select',
+        'proxies': ['Plain', 'Edge'],
+      };
+      final routed = route({
+        'proxies': [
+          {
+            'name': 'Far',
+            'type': 'ss',
+            'server': 'far.test',
+            'dialer_proxy': 'Front',
+          },
+        ],
+        'proxy-groups': [front],
+        'rules': ['MATCH,Far'],
+      });
+      expect(_groupOf(routed, 'Front'), front);
+      expect(namesOf(routed['proxies']), ['Edge', 'Plain', 'Far']);
+    });
+
+    test('lets a profile with no server fetch its first ones its own way', () {
+      final front = {
+        'name': 'Front',
+        'type': 'select',
+        'proxies': ['DIRECT'],
+      };
+      final routed = routeConcordProfile({
+        'proxy-groups': [front],
+        'proxy-providers': {
+          'nested': {
+            'type': 'http',
+            'url': 'https://nested.test',
+            'proxy': 'Front',
+          },
+        },
+        'rules': ['MATCH,DIRECT'],
+      }, guarded: true);
+      expect(_groupOf(routed, 'Front'), front);
+      expect(
+        (routed['proxy-providers'] as Map)['nested'],
+        containsPair('proxy', 'Front'),
+      );
+    });
+
+    test('takes only servers from a nested subscription', () {
+      final routed = route({
+        'proxy-providers': {
+          'plain': {'type': 'http', 'url': 'https://plain.test'},
+          'picky': {
+            'type': 'inline',
+            'exclude-type': 'ssh',
+            'payload': [
+              {'name': 'Myntra', 'type': 'direct'},
+            ],
+          },
+        },
+        'rules': ['MATCH,Edge'],
+      });
+      final {'plain': Map plain, 'picky': Map picky} =
+          routed['proxy-providers'] as Map;
+      expect(plain['exclude-type'], startsWith('Direct|Compatible|'));
+      expect(picky['exclude-type'], startsWith('ssh|Direct|Compatible|'));
+    });
 
     test('reads the target of a rule where the Core does', () {
       final routed = route({
