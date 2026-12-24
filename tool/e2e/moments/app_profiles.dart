@@ -140,7 +140,9 @@ Future<void> profileUpdateBusy(Exam<AppDrive> exam) =>
       var broken = 0;
       Future<void> load() async {
         while (!done) {
-          if (await download() != Node.bytes) broken++;
+          if (await download() == Node.bytes) continue;
+          broken++;
+          return;
         }
       }
 
@@ -157,7 +159,7 @@ Future<void> profileUpdateBusy(Exam<AppDrive> exam) =>
       exam.check('新订阅用上了', await drive.applied());
       done = true;
       await loads;
-      exam.check('正在下载的没被打断', broken == 0, '断了 $broken 次');
+      exam.check('正在下载的没被打断', broken == 0, '3 路断了 $broken 路');
       await exam.answers('via-A');
     });
 

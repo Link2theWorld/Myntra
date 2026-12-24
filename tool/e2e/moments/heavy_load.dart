@@ -6,17 +6,23 @@ import '../exam/machine.dart';
 import '../exam/node.dart';
 import '../exam/probe.dart';
 
-/// How many bytes came through, all of them unless the line was cut.
+const _stalled = Duration(seconds: 5);
+
+/// How many bytes came through, all of them unless the line was cut. Nobody
+/// tells a connection on macOS that the tunnel under it was replaced.
 Future<int> download() async {
-  final client = HttpClient()..findProxy = (_) => 'DIRECT';
+  final client = HttpClient()
+    ..findProxy = ((_) => 'DIRECT')
+    ..connectionTimeout = _stalled;
   var received = 0;
   try {
     final request = await client.getUrl(Uri.http(webTarget, '/bytes'));
-    await for (final chunk in await request.close()) {
+    final answer = await request.close().timeout(_stalled);
+    await for (final chunk in answer.timeout(_stalled)) {
       received += chunk.length;
     }
   } on Object catch (_) {
-    // Cut short.
+    // Cut short, or gone quiet.
   } finally {
     client.close(force: true);
   }
