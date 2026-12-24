@@ -165,6 +165,13 @@ computer, says whose they are and whether a computer in the exit's country would
 you when the certificate of China's academic access channel is there, since that channel can decrypt what goes through
 it. The browser check opens a page served by this computer; it only reads and does not alter the browser.
 
+### Conversations at work
+
+On Windows and macOS, the home page shows how many conversations Claude, Codex and Antigravity are running at once, in
+three levels whose numbers you can change. A page behind it lists the other programs that connect to them, such as
+coding apps, quota monitors, relays and scripts, with about how often. It only counts and warns, and reads the programs'
+own records on this computer; no vendor publishes a number that is safe.
+
 ### Your server, opened like a desktop
 
 - **Your own servers, managed in Myntra.** Servers deployed and paired with [Mintyx](https://github.com/Link2theWorld/mintyx)
