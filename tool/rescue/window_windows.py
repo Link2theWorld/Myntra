@@ -235,7 +235,7 @@ class Window:
             rows.append((line.rstrip(), red))
         return rows
 
-    def _settle(self, first, seconds):
+    def _settle(self, first, seconds, ending=None):
         deadline = time.monotonic() + seconds
         before, since = None, time.monotonic()
         rows = []
@@ -245,12 +245,15 @@ class Window:
             if rows != before:
                 before, since = rows, time.monotonic()
                 continue
-            ready = rows and PROMPT.match(rows[-1][0])
+            shown = [line for line, _ in rows if line]
+            ready = shown and (
+                PROMPT.match(shown[-1]) or ending and ending in shown[-1]
+            )
             if ready and time.monotonic() - since > QUIET:
                 break
         return rows
 
-    def run(self, text, seconds=120):
+    def run(self, text, seconds=120, ending=None):
         """The rows after the pasted line, and whether any of them is red."""
         info = self._info()
         first, width, column = info.cursor.y, info.size.x, info.cursor.x
@@ -273,7 +276,7 @@ class Window:
             )
         )
         echo = (column + len(text)) // width + 1
-        rows = self._settle(first + 1, seconds)[echo - 1 :]
+        rows = self._settle(first + 1, seconds, ending)[echo - 1 :]
         body = [(line, red) for line, red in rows if line.strip()]
         if body and PROMPT.match(body[-1][0]):
             body.pop()

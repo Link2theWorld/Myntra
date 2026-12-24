@@ -14,6 +14,7 @@ NOISE = re.compile(
     r'\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[=>()78][0-9A-Z]?'
 )
 PROMPT = re.compile(r'[%$#] $')
+ASKS = re.compile(rb'(?:^|[\r\n])Password:')
 QUIET = 1.2
 
 
@@ -28,11 +29,11 @@ class Window:
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
             os.execvp('sudo', ['sudo', '-n', '/usr/bin/login', '-f', account])
-        fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack('4H', 50, 220, 0, 0))
+        fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack('4H', 50, 500, 0, 0))
         self.greeting = self._read(30)
 
     def _read(self, seconds, answers=0):
-        data = b''
+        data, asked = b'', 0
         last = time.monotonic()
         deadline = last + seconds
         while time.monotonic() < deadline:
@@ -46,15 +47,15 @@ class Window:
                     break
                 data += chunk
                 last = time.monotonic()
-                if answers and re.search(rb'[Pp]assword:\s*$', data):
-                    answers -= 1
+                prompts = len(ASKS.findall(data))
+                if asked < min(prompts, answers):
+                    asked = prompts
                     time.sleep(0.3)
                     os.write(self.fd, self.password.encode() + b'\r')
-                    data += b' '
                 continue
             if time.monotonic() - last > QUIET and PROMPT.search(_plain(data)):
                 break
-        return _plain(data)
+        return _plain(data).replace(self.password, '***')
 
     def run(self, text, seconds=90):
         """What the window shows from the paste on; the password never does."""
@@ -62,9 +63,9 @@ class Window:
         time.sleep(0.5)
         os.write(self.fd, b'\r')
         shown = self._read(seconds, answers=3)
-        lines = [line.rstrip() for line in shown.split('\n')]
-        lines = [line for line in lines if line.strip() and line != '%']
-        if lines and text in lines[0]:
+        lines = [line.strip() for line in shown.split('\n')]
+        lines = [line for line in lines if line not in ('', '%')]
+        while lines and text in lines[0]:
             lines.pop(0)
         if lines and PROMPT.search(lines[-1] + ' '):
             lines.pop()

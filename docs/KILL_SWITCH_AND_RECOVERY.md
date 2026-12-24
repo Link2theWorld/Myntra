@@ -45,7 +45,7 @@ If you already removed Myntra with Strict Mode on, deleted the Windows portable 
 
 1. Right-click **Start**, choose the **Terminal** or **Windows PowerShell** entry marked *Admin*, and paste this line. It needs no network: it uses the service Myntra left, removes it, lifts the block, turns Strict Mode off and gives WSL back its network settings.
    ```powershell
-   $h = ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -split ' --owner-sid')[0].Trim('"'); & $h uninstall; & $h --release-kill-switch
+   powershell -NoProfile -Command "Set-Variable ErrorActionPreference Stop; cd -LiteralPath (Split-Path ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -replace '^\W|\W? --owner-sid.*')); .\MyntraConcordHelper uninstall; .\MyntraConcordHelper --release-kill-switch"
    ```
 2. If it prints an error in red, that service or its program is gone. Download **`MyntraRepair-windows-amd64.exe`** ([amd64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe) / [arm64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)) on another device, transfer it over, and run as Administrator (SmartScreen: *More info → Run anyway*).
 

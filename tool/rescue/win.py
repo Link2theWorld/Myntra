@@ -158,7 +158,8 @@ class Win:
             app.unlink()
         finally:
             aside.rename(app)
-        self.exam.check('严格模式打开了', '"strict":true' in said, said)
+        if not self.exam.check('严格模式打开了', '"strict":true' in said, said):
+            raise RuntimeError('strict mode is not on')
 
     def connect(self, strict=True, system_proxy=False, quietly=False, portable=None):
         self.unpack(portable) if portable else self.install()
@@ -171,6 +172,10 @@ class Win:
         if not connected:
             self.shot('没连上')
             raise RuntimeError('the app did not connect')
+        for _ in range(60):
+            if self.proxy().startswith('开着') == system_proxy:
+                break
+            time.sleep(0.3)
         if not quietly:
             self.exam.say(f'现状：{self.state()}')
 
@@ -211,22 +216,27 @@ class Win:
         with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, UNINSTALL) as opened:
             for at in range(winreg.QueryInfoKey(opened)[0]):
                 name = winreg.EnumKey(opened, at)
-                if value(winreg.HKEY_LOCAL_MACHINE, rf'{UNINSTALL}\{name}', 'DisplayName') == NAME:
-                    names.append(name)
+                shown = value(
+                    winreg.HKEY_LOCAL_MACHINE, rf'{UNINSTALL}\{name}', 'DisplayName'
+                )
+                if str(shown).startswith('Myntra'):
+                    names.append(shown)
         return names
 
     def state(self):
+        files = self.files()
         return {
             '系统服务': self.service(),
             '拦截规则条数': self.rules(),
             '严格模式': value(winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\Myntra\Strict', 'On') == 1,
             '虚拟系统的备份': exists(r'SOFTWARE\Myntra\WSLGuard'),
             '系统代理': self.proxy(),
-            '程序文件': sorted(at.name for at in self.home.iterdir())
-            if self.home.exists()
-            else [],
-            '应用列表里': bool(self.listed()),
+            '程序文件': files if len(files) < 6 else f'{len(files)} 个',
+            '应用列表里': self.listed(),
         }
+
+    def files(self):
+        return sorted(at.name for at in self.home.iterdir()) if self.home.exists() else []
 
     def clean(self, what='执行后不留东西', proxy='关着'):
         state = self.state()
@@ -239,14 +249,16 @@ class Win:
 
     # The window.
 
-    def paste(self, text, program=OLD_SHELL, ordinary=False, folder='C:\\'):
+    def paste(
+        self, text, program=OLD_SHELL, ordinary=False, folder='C:\\', ending=None
+    ):
         import window_windows
 
         window = window_windows.Window(program, ordinary, folder)
         try:
             kind = '普通' if ordinary else '管理员'
             self.exam.say(f'在{kind}的“{TITLES[program]}”窗口里粘贴：{text}')
-            lines, red = window.run(text)
+            lines, red = window.run(text, ending=ending)
         finally:
             window.close()
         self.exam.shows(lines)
@@ -312,10 +324,12 @@ class Win:
         self.reset()
 
     def strict_then_deleted(self):
-        self.connect()
+        self.connect(system_proxy=True)
+        self.exam.check('系统代理开着', self.proxy().startswith('开着'), self.proxy())
         path = value(winreg.HKEY_LOCAL_MACHINE, SERVICE, 'ImagePath')
         self.exam.say(f'系统服务登记的程序：{path}')
         self.quit()
+        self.exam.check('正常退出会关掉系统代理', self.proxy() == '关着', self.proxy())
         self.exam.cut('开着严格模式退出，网是断的')
         self.delete()
         self.exam.cut('没卸载就直接删掉，网还是断的')
@@ -325,30 +339,43 @@ class Win:
             self.paste(line, folder=folder)
         self.exam.cut('照原来的说明书做完，网还是断的')
         for program in (OLD_SHELL, PROMPT):
-            self.paste(self.command, program, ordinary=True)
+            lines, _ = self.paste(self.command, program, ordinary=True)
+            told = any('os error 5' in line for line in lines)
+            self.exam.check('普通窗口报的是 os error 5', told)
             self.exam.cut(f'普通的“{TITLES[program]}”窗口里执行，网还是断的')
-        self.paste(self.command)
-        self.exam.expect(DIRECT, '管理员的“Windows PowerShell”窗口里执行后网恢复了')
-        self.exam.check('网址也打得开', bench.ask(bench.NAMED) == DIRECT)
+        self.rescue(OLD_SHELL)
         self.clean()
-        self.paste(self.command)
-        self.exam.expect(DIRECT, '再执行一遍，网还是通的')
+        self.delete()
+        self.exam.check('剩下的文件这时删得掉', not self.files(), self.files())
+        for program in (OLD_SHELL, PROMPT):
+            self.paste(self.command, program)
+            self.exam.expect(DIRECT, '再执行一遍，网还是通的')
+
+    def rescue(self, program):
+        lines, red = self.paste(self.command, program)
+        self.exam.check('什么都没显示', not lines and not red, lines)
+        what = f'管理员的“{TITLES[program]}”窗口里执行后网恢复了'
+        self.exam.expect(DIRECT, what)
+        if bench.ask(bench.NAMED) != DIRECT:
+            for command in (('nslookup', bench.NAMED), ('ipconfig', '/displaydns')):
+                _, said = run(*command)
+                at = said.lower().find(bench.NAMED)
+                self.exam.say(f'{command[0]}：{" ".join(said[max(at, 0):][:400].split())}')
+        self.exam.expect(DIRECT, '网址也打得开', 120, bench.NAMED)
 
     def in_window(self, program):
         self.connect(quietly=True)
         self.quit()
         self.delete()
         self.exam.cut('删掉以后网是断的')
-        self.paste(self.command, program)
-        self.exam.expect(DIRECT, f'管理员的“{TITLES[program]}”窗口里执行后网恢复了', 20)
+        self.rescue(program)
         self.clean()
 
     def still_installed(self):
         self.connect()
         self.quit()
         self.exam.cut('退出后网是断的')
-        self.paste(self.command)
-        self.exam.expect(DIRECT, '软件还在、没开着的时候执行，网恢复了')
+        self.rescue(OLD_SHELL)
         self.clean()
         self.connect(strict=False)
         self.exam.say('软件重新打开、重新授权后又连得上')
@@ -381,14 +408,17 @@ class Win:
         self.connect(strict=False, system_proxy=True)
         left = self.proxy()
         self.exam.check('系统代理开着', left.startswith('开着'), left)
-        self.exam.say(f'这时用浏览器打开网页：{self.browse()}')
+        self.node.asked.clear()
+        self.browse()
+        asked = any(bench.NAMED in line for line in self.node.asked)
+        self.exam.check('这时浏览器走的是假服务器', asked)
         self.kill()
         self.delete()
         self.exam.cut('没开严格模式，连着的时候硬关再删，网是断的')
-        self.paste(self.command, NEW_SHELL)
-        self.exam.expect(DIRECT, '管理员的“PowerShell 7”窗口里执行后网恢复了')
+        self.rescue(NEW_SHELL)
         self.clean('没开严格模式', left)
-        self.exam.say(f'系统代理还开着，浏览器打开网页：{self.browse()}')
+        page = self.browse()
+        self.exam.check('系统代理还开着，浏览器打不开网页', page != DIRECT, page)
         self.proxies_off()
         page = self.browse()
         self.exam.check('照说明书关掉系统代理，浏览器打得开网页', page == DIRECT, page)
@@ -404,8 +434,7 @@ class Win:
         self.quit()
         self.delete()
         self.exam.cut('便携版直接删掉，网是断的')
-        self.paste(self.command)
-        self.exam.expect(DIRECT, '执行后网恢复了')
+        self.rescue(PROMPT)
         self.clean('便携版')
 
     def helper_gone(self):
@@ -420,7 +449,7 @@ class Win:
         self.exam.cut('连系统服务的程序也删了，网还是断的')
         self.paste(self.command)
         self.exam.cut('没有程序可用，命令撤不掉')
-        self.paste(f"& '{self.repair}'")
+        self.paste(f"& '{self.repair}'", ending='Press Enter to close this window.')
         self.exam.expect(DIRECT, '照说明书改用修复工具，网恢复了')
         self.exam.say(f'修复工具之后：{self.state()}')
 

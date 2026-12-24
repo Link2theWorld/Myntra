@@ -149,11 +149,16 @@ class Mac:
         there = INSIDE / f'{NAME} Dev'
         shutil.copy(built, there)
         try:
-            code, said = run(there)
+            for _ in range(40):
+                code, said = run(there)
+                if code == 0:
+                    break
+                time.sleep(0.25)
         finally:
             there.unlink()
         answer = said.split('\r\n\r\n')[-1].strip()
-        self.exam.check('严格模式打开了', '"strict":true' in answer, answer)
+        if not self.exam.check('严格模式打开了', '"strict":true' in answer, answer):
+            raise RuntimeError('strict mode is not on')
 
     def connect(self, strict=True, system_proxy=False, quietly=False):
         self.install()
@@ -167,8 +172,8 @@ class Mac:
         if not connected:
             self.shot('没连上')
             raise RuntimeError('the app did not connect')
-        for _ in range(20):
-            if self.rules():
+        for _ in range(40):
+            if self.rules() and bool(self.proxies()) == system_proxy:
                 break
             time.sleep(0.3)
         if not quietly:
@@ -212,7 +217,7 @@ class Mac:
             '系统服务': self.job(),
             '开机守护': self.job(BOOT_JOB),
             '拦截规则条数': self.rules(),
-            '防火墙': enabled.splitlines()[0].split(' for ')[0] if enabled else '',
+            '防火墙': ''.join(re.findall(r'^Status: (\w+)', enabled, re.M)),
             '系统代理': self.proxies(),
             '留下的东西': self.traces(),
             '还在跑': len([1 for line in names.splitlines() if 'pgrep' not in line]),
@@ -223,7 +228,7 @@ class Mac:
         folders = {str(SUPPORT / 'Myntra'), str(SUPPORT / 'Myntra Concord')}
         self.exam.say(f'执行后：{state}')
         self.exam.check(f'{what}：系统服务没了', state['系统服务'] == '没有')
-        self.exam.check(f'{what}：开机守护没了', state['开机守护'] == '没有')
+        self.exam.check(f'{what}：开机守护没了', BOOT_DAEMON not in state['留下的东西'])
         self.exam.check(f'{what}：拦截规则没了', state['拦截规则条数'] == 0)
         self.exam.check(
             f'{what}：没有留下文件（空文件夹不算）',
@@ -259,7 +264,16 @@ class Mac:
             self.exam.say(f'新建账户 {name}：{code} {said.splitlines()[-1:]}')
             root('sh', '-c', f'touch ~{name}/.zshrc && chown {name} ~{name}/.zshrc')
         _, groups = run('id', '-Gn', ADMIN)
-        self.exam.check('管理员账户是管理员', 'admin' in groups.split(), groups)
+        self.exam.check('管理员账户是管理员', 'admin' in groups.split())
+        rule = self.keep / 'sudoers'
+        rule.write_text(f'{ADMIN} ALL=(ALL) PASSWD: ALL\n')
+        root(
+            *('sh', '-c', 'visudo -cf "$1" && install -m 440 "$1" "$2"', 'sh'),
+            *(rule, '/etc/sudoers.d/zz-rescue'),
+        )
+        lines = self.paste('sudo whoami')
+        asks = lines == ['Password:', 'root']
+        self.exam.check('和普通的苹果电脑一样，要输开机密码', asks, lines)
 
     def reboot(self):
         """The kernel forgets pf's rules at a restart, and launchd starts anew."""
@@ -278,6 +292,7 @@ class Mac:
 
     def reset(self):
         self.kill()
+        root('launchctl', 'bootout', BOOT_JOB)
         helper = self.keep / f'{NAME}.app/Contents/MacOS' / bench.HELPER
         if helper.exists():
             root(helper, 'uninstall')
@@ -304,6 +319,7 @@ class Mac:
         self.exam.check('六份说明书里的命令一字不差', same, list(found))
         self.exam.expect(DIRECT, '一开始能直接上网')
         self.exam.say(f'一开始：{self.state()}')
+        self.keep.mkdir(parents=True, exist_ok=True)
         self.accounts()
         self.install()
         self.install_helper()
@@ -319,8 +335,10 @@ class Mac:
         self.reset()
 
     def strict_then_trashed(self):
-        self.connect()
+        self.connect(system_proxy=True)
+        self.exam.check('系统代理开着', bool(self.proxies()), self.proxies())
         self.quit()
+        self.exam.check('正常退出会关掉系统代理', not self.proxies(), self.proxies())
         self.exam.cut('开着严格模式退出，网是断的')
         self.trash()
         time.sleep(2)
@@ -331,9 +349,7 @@ class Mac:
         self.exam.cut('照原来的说明书做完，网还是断的')
         self.paste(self.command, PLAIN)
         self.exam.cut('不是管理员的账户执行，网还是断的')
-        self.paste(self.command)
-        self.exam.expect(DIRECT, '管理员账户执行后网恢复了')
-        self.exam.check('网址也打得开', bench.ask(bench.NAMED) == DIRECT)
+        self.rescue('管理员账户')
         self.clean()
         self.paste(self.command)
         self.exam.expect(DIRECT, '再执行一遍，网还是通的')
@@ -347,16 +363,14 @@ class Mac:
         self.reboot()
         self.exam.cut('删掉软件再重启，网还是断的')
         self.exam.say(f'重启以后：{self.state()}')
-        self.paste(self.command)
-        self.exam.expect(DIRECT, '执行后网恢复了')
+        self.rescue('重启以后')
         self.clean()
 
     def still_installed(self):
         self.connect()
         self.quit()
         self.exam.cut('退出后网是断的')
-        self.paste(self.command)
-        self.exam.expect(DIRECT, '软件还在、没开着的时候执行，网恢复了')
+        self.rescue('软件还在、没开着的时候')
         self.clean()
         self.connect(strict=False)
         self.exam.say('软件重新打开、重新授权后又连得上')
@@ -367,7 +381,7 @@ class Mac:
             self.connect(quietly=True)
             time.sleep(turn * 0.7 % 5)
             watch = bench.Watch()
-            lines = self.paste(self.command)
+            self.paste(self.command)
             time.sleep(12)
             seen = watch.stop()
             final = bench.ask()
@@ -383,41 +397,43 @@ class Mac:
                 self.exam.say(f'第 1 次执行后：{self.state()}')
             self.reset()
             self.exam.expect(DIRECT, '收拾完网是通的')
-            if not lines:
-                break
         self.exam.check(
             f'软件还开着时执行 {rounds} 次，没有一次又断回去', blocked == 0, blocked
         )
 
     def slow_hands(self):
-        """The same line with the pause a slow computer or a typed copy makes."""
-        slow = self.command.replace('&&', '&& sleep 6 &&').replace('; "$h"', '; sleep 6; "$h"')
+        """The app puts the block back between the two halves of the line."""
+        slow = self.command.replace('&& sudo', '&& sleep 12 && sudo')
         self.connect(quietly=True)
         self.paste(slow)
         time.sleep(8)
         final = bench.ask()
         self.exam.say(
-            f'软件还开着、两步之间隔了 6 秒：最后{final}，拦截规则 {self.rules()} 条'
+            f'软件还开着、两步之间故意隔 12 秒：最后{final}，拦截规则 {self.rules()} 条'
         )
-        if final != DIRECT:
-            self.kill()
-            self.trash()
-            self.paste(self.command)
-            self.exam.say(f'关掉软件再执行一遍：{bench.ask()}')
+        if final == DIRECT:
+            return
+        self.kill()
+        self.trash()
+        self.paste(self.command)
+        self.exam.say(f'关掉软件再执行一遍：{bench.ask()}')
+        self.repair_tool()
 
     def system_proxy_left(self):
         self.connect(strict=False, system_proxy=True)
         self.exam.check('系统代理开着', bool(self.proxies()), self.proxies())
-        self.exam.say(f'这时用浏览器打开网页：{self.browse()}')
+        self.node.asked.clear()
+        self.browse()
+        asked = any(bench.NAMED in line for line in self.node.asked)
+        self.exam.check('这时浏览器走的是假服务器', asked)
         left = self.proxies()
         self.kill()
         self.trash()
         self.exam.cut('没开严格模式，连着的时候硬关再删，网是断的')
-        self.paste(self.command)
-        self.exam.expect(DIRECT, '执行后网恢复了')
+        self.rescue('没开严格模式')
         self.clean('没开严格模式', left)
         page = self.browse()
-        self.exam.say(f'系统代理还开着，浏览器打开网页：{page}')
+        self.exam.check('系统代理还开着，浏览器打不开网页', page != DIRECT, page)
         self.proxies_off()
         time.sleep(1)
         page = self.browse()
@@ -435,6 +451,15 @@ class Mac:
         self.exam.cut('连系统服务的文件夹也删了，网还是断的')
         self.paste(self.command)
         self.exam.cut('没有系统服务可用，命令撤不掉')
+        self.repair_tool()
+
+    def rescue(self, who):
+        lines = self.paste(self.command)
+        self.exam.check('除了问密码，什么都没显示', lines == ['Password:'], lines)
+        self.exam.expect(DIRECT, f'{who}执行后网恢复了')
+        self.exam.expect(DIRECT, '网址也打得开', 120, bench.NAMED)
+
+    def repair_tool(self):
         there = Path('/Users') / ADMIN / 'MyntraRepair.command'
         root('cp', self.repair, there)
         root('chown', ADMIN, there)

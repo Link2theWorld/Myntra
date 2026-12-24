@@ -53,11 +53,9 @@ def browse(browser, folder):
     code, page = run(
         *(browser, '--headless=new', '--disable-gpu', '--no-first-run'),
         *('--no-sandbox', f'--user-data-dir={folder}', '--timeout=15000'),
-        *('--dump-dom', f'http://{NAMED}/'),
+        *('--dump-dom', f'https://{NAMED}/'),
         seconds=60,
     )
-    if 'via-A' in page:
-        return PROXIED
     if 'Example Domain' in page:
         return DIRECT
     start = page.find('ERR_')
@@ -69,6 +67,7 @@ class Node(threading.Thread):
 
     def __init__(self):
         super().__init__(daemon=True)
+        self.asked = []
         self.server = socket.create_server(('127.0.0.1', 0))
         self.port = self.server.getsockname()[1]
         self.start()
@@ -82,7 +81,9 @@ class Node(threading.Thread):
         try:
             with client:
                 client.settimeout(10)
-                if self._head(client).startswith(b'CONNECT'):
+                head = self._head(client)
+                self.asked.append(head.split(b'\r\n')[0].decode('latin-1'))
+                if head.startswith(b'CONNECT'):
                     client.sendall(b'HTTP/1.1 200 OK\r\n\r\n')
                     self._head(client)
                 client.sendall(
@@ -197,12 +198,12 @@ class Exam:
             self.failures.append(f'{self.title} / {what}{tail}')
         return passed
 
-    def expect(self, want, what, seconds=30):
+    def expect(self, want, what, seconds=30, host=TARGET):
         began = time.monotonic()
-        answer = ask()
+        answer = ask(host)
         while answer != want and time.monotonic() - began < seconds:
             time.sleep(0.3)
-            answer = ask()
+            answer = ask(host)
         spent = time.monotonic() - began
         return self.check(what, answer == want, f'{answer}，用了 {spent:.1f} 秒')
 

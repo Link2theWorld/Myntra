@@ -224,7 +224,7 @@ Myntra 接手。
 - **Windows**：右键点“开始”按钮，选写着“管理员”的“终端”或“Windows PowerShell”，在管理员提示里点“是”，粘贴这一行，按回车：
 
   ```powershell
-  $h = ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -split ' --owner-sid')[0].Trim('"'); & $h uninstall; & $h --release-kill-switch
+  powershell -NoProfile -Command "Set-Variable ErrorActionPreference Stop; cd -LiteralPath (Split-Path ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -replace '^\W|\W? --owner-sid.*')); .\MyntraConcordHelper uninstall; .\MyntraConcordHelper --release-kill-switch"
   ```
 
   出现红字报错的话，用另一台设备下载 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)

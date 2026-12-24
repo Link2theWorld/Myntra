@@ -220,7 +220,7 @@ NaiveProxy 節點同佢嘅 UDP 節點填同一個伺服器地址，Myntra 會自
 - **Windows**：右撳「開始」掣，揀寫住「系統管理員」嘅「終端機」或者「Windows PowerShell」，喺管理員提示度撳「是」，貼上呢一行，撳 Enter：
 
   ```powershell
-  $h = ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -split ' --owner-sid')[0].Trim('"'); & $h uninstall; & $h --release-kill-switch
+  powershell -NoProfile -Command "Set-Variable ErrorActionPreference Stop; cd -LiteralPath (Split-Path ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -replace '^\W|\W? --owner-sid.*')); .\MyntraConcordHelper uninstall; .\MyntraConcordHelper --release-kill-switch"
   ```
 
   出現紅字錯誤嘅話，用另一部裝置下載 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
