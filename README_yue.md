@@ -213,49 +213,64 @@ NaiveProxy 節點同佢嘅 UDP 節點填同一個伺服器地址，Myntra 會自
 
 ### 刪咗 Myntra 之後部電腦上唔到網點算？
 
-開住嚴格模式就刪咗 Myntra，或者冇經解除安裝程式 / 套件管理員就直接刪咗檔案（Windows 可攜版淨係可以噉刪，又或者喺 Linux 上面手動刪咗檔案），斷網
-攔截會留喺部電腦度，淨係局域網用得。Windows 同 macOS 上面，剩低嗰個系統服務自己就識撤走佢，喺呢部電腦度行一句指令就得，唔使上網。Myntra 仲開住嘅話
-退出先，唔係佢可能會裝返個攔截：
+Myntra 仲裝住嘅話，喺佢嘅設定度閂咗嚴格模式就得。已經刪咗嘅，照下面做，唔使上網：
 
-- **Windows**：右撳「開始」掣，揀寫住「系統管理員」嗰一項（「終端機」、「Windows PowerShell」、「命令提示字元」都得），喺管理員提示度撳「是」，
-  貼上呢一行，撳 Enter：
+1. 閂咗行緊嘅 AI 助手先。搞掂之後，呢部電腦唔再受 Myntra 保護，會用真實 IP 直接上網。
+2. Myntra 仲開住嘅話，右撳右下角嘅系統匣圖示（macOS 係選單列圖示），揀「退出」。淨係閂視窗唔算。
+3. 用另一部電腦開呢一頁，將下面嘅指令存做文字檔，用 USB 手指抄過嚟，再複製貼上。淨係得手機嘅話，轉做英文輸入法照住打。
+
+- **Windows**：右撳「開始」掣，揀寫住「系統管理員」嗰一項，撳「是」。貼上呢一行，撳 Enter：
 
   ```powershell
   powershell -NoProfile -Command "Set-Variable ErrorActionPreference Stop; cd -LiteralPath (Split-Path ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -replace '^\W|\W? --owner-sid.*')); .\MyntraConcordHelper uninstall; .\MyntraConcordHelper --release-kill-switch"
   ```
 
-  乜都冇顯示就係搞掂咗。出現 `os error 5`，即係呢個視窗唔係管理員嘅，重新打開寫住「系統管理員」嗰一項，再貼一次。出現紅字錯誤、個網又仲係唔通嘅話，
-  用另一部裝置下載 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
-  （ARM 電腦用 [arm64 版](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)），抄過去撳兩下執行，喺
-  管理員提示度撳「是」。如果彈出「Windows 已保護您的電腦」，撳「其他資訊」→「仍要執行」。
+  自己打嘅話，打呢三行就得，每行撳一次 Enter：
+
+  ```powershell
+  cd "C:\Program Files\Myntra Concord"
+  .\MyntraConcordHelper uninstall
+  .\MyntraConcordHelper --release-kill-switch
+  ```
+
+  第一行話搵唔到路徑，多數係裝咗喺第二個資料夾：執行 `sc.exe qc MyntraConcordHelper`，睇 `BINARY_PATH_NAME` 後面係邊個資料夾，
+  再將第一行換做佢，好似 `pushd "C:\Users\Me\Downloads\Myntra"` 噉。
+
+  乜都冇顯示就係搞掂咗。出現 `os error 5`，即係個視窗唔係管理員嘅，重新打開再嚟一次。出現其他錯誤，睇吓有冇打錯先。
+  個網仲係唔通嘅話，用另一部裝置下載修復工具 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
+  （ARM 電腦用 [arm64 版](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)），
+  抄過嚟撳兩下，撳「是」。如果彈出「Windows 已保護您的電腦」，撳「其他資訊」→「仍要執行」。用佢搞掂之後，再喺管理員視窗度執行
+  `sc.exe delete MyntraConcordHelper`，刪走佢漏低嘅開機啟動項。
 - **macOS**：用管理員帳戶開「終端機」，貼上呢一行，撳 Enter，再輸入開機密碼（輸入嗰陣畫面唔會顯示）：
 
   ```bash
   h='/Library/Application Support/Myntra Concord/MyntraConcordHelper'; sudo "$h" --release-kill-switch && sudo "$h" uninstall
   ```
 
-  輸完密碼乜都冇顯示就係搞掂咗。出現 `command not found`、個網又仲係唔通嘅話，用另一部裝置下載
-  [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip)，抄過去解壓，撳兩下
-  `MyntraRepair.command`，輸入開機密碼。系統話開唔到嘅話，喺「終端機」度打 `sudo sh `（最尾有個空格），將 `MyntraRepair.command` 拖入視窗，
-  撳 Enter，再輸入開機密碼。
+  輸完密碼乜都冇顯示就係搞掂咗。出現 `command not found`、個網仲係唔通嘅話，用另一部裝置下載修復工具
+  [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip)，
+  抄過嚟解壓，撳兩下 `MyntraRepair.command`，輸入開機密碼。系統話開唔到嘅話，喺「終端機」度打 `sudo sh `（最尾有個空格），將
+  `MyntraRepair.command` 拖入視窗，撳 Enter，再輸入開機密碼。
 - **Linux（Myntra Concord）**：軟件仲裝住嘅話，行：
 
   ```bash
   sudo /usr/libexec/myntra-concord/MyntraConcordHelper --repair
   ```
 
-  如果檔案已經手動刪走，就行下面呢條一行應急修復指令，停用同刪除 systemd 服務、清走 `inet myntra_killswitch` nftables 表、還原
-  `systemd-resolved` DNS，同埋清理剩低嘅狀態：
+  檔案已經手動刪咗嘅，行呢一行：
 
   ```bash
   sudo sh -c 'systemctl disable --now myntra-concord-helper.service myntra-concord-bootguard.service 2>/dev/null; rm -f /etc/systemd/system/myntra-concord-helper.service /etc/systemd/system/myntra-concord-bootguard.service; systemctl daemon-reload 2>/dev/null; nft delete table inet myntra_killswitch 2>/dev/null; resolvectl revert myntra0 2>/dev/null; rm -rf /etc/myntra-concord /var/lib/myntra-concord /run/myntra-concord; true'
   ```
 
-呢啲方法都會撤走攔截、閂咗嚴格模式，喺 Windows 上面仲會還原 WSL 嘅網絡設定。仲係上唔到網嘅話，重新開機一次。如果 Myntra 仲裝住，喺佢嘅設定度閂咗嚴格模式
-就得，唔使用呢啲。修復工具嘅原始碼喺 [`core/cmd/repair`](core/cmd/repair)。
+仲係上唔到網嘅話，重新開機一次。
 
-攔截撤走咗，瀏覽器仲係開唔到網頁嘅話，多數係系統代理仲開住，指住已經刪咗嘅 Myntra。Windows 喺「設定」→「網路和網際網路」→「Proxy」度閂咗
+瀏覽器仲係開唔到網頁嘅話，多數係系統代理仲開住，指住已經刪咗嘅 Myntra。Windows 喺「設定」→「網路和網際網路」→「Proxy」度閂咗
 「使用 Proxy 伺服器」；macOS 喺「系統設定」→「網絡」→用緊嗰個網絡→「詳細資訊」→「代理伺服器」度，將開住嘅全部閂晒。
+
+點解會斷網：開住嚴格模式就刪咗 Myntra，或者冇用解除安裝程式（Linux 上面係套件管理員）直接刪咗檔案，斷網攔截會留喺部電腦度，
+局域網都攔埋，淨係加咗入白名單嘅裝置例外。上面嘅方法會撤走攔截、閂咗嚴格模式，喺 Windows 上面仲會還原 WSL 嘅網絡設定。
+修復工具嘅原始碼喺 [`core/cmd/repair`](core/cmd/repair)。
 
 ### Myntra 係咪 VPN？要唔要自己有伺服器？
 
