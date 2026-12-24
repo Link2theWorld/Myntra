@@ -105,7 +105,9 @@ final class Saying {
 
   final int at;
   final String source;
-  final Claim claim;
+
+  /// Null once the source takes no side any more.
+  final Claim? claim;
 }
 
 final class Answer {
@@ -397,7 +399,7 @@ const _cell = 500;
 
 /// How long each contradiction may last before it counts as a lie. The home
 /// page asks every two seconds, so nothing shorter than that can.
-int? _patience(Claim claim, _Fact fact) => switch ((claim, fact)) {
+int? _patience(Claim? claim, _Fact fact) => switch ((claim, fact)) {
   (Claim.protected || Claim.blocked, _Fact.direct) => 3000,
   (Claim.blocked, _Fact.carried) => 6000,
   (Claim.exposed || Claim.off, _Fact.cut) => 6000,

@@ -52,7 +52,7 @@ final class Exam<D extends Drive> {
   late _Sitting _now;
   Wire? _wire;
   final _captured = <Captured>[];
-  final _said = <String, Claim>{};
+  final _said = <String, Claim?>{};
   Timer? _ear;
   var _breath = 0;
 
@@ -193,10 +193,11 @@ final class Exam<D extends Drive> {
       say('the product did not answer: $error');
       return const {};
     }
-    for (final MapEntry(:key, :value) in says.entries) {
-      if (_said[key] != value) say('$key: ${value.title}');
-      _said[key] = value;
-      _now.sayings.add(Saying(Clock.now, key, value));
+    for (final source in {..._said.keys, ...says.keys}) {
+      final claim = says[source];
+      if (_said[source] != claim) say('$source: ${claim?.title}');
+      _said[source] = claim;
+      _now.sayings.add(Saying(Clock.now, source, claim));
     }
     return says;
   }

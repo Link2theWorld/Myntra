@@ -315,6 +315,20 @@ void main() {
       expect(truth(Claim.blocked).mark, Mark.fail);
     });
 
+    test('a place that falls silent takes its last word back', () {
+      Answer truth(Claim? later) => judge(
+        _moment(
+          sayings: [
+            const Saying(0, '菜单栏', Claim.off),
+            Saying(_up, '菜单栏', later),
+          ],
+        ),
+      ).truth;
+
+      expect(truth(null).mark, Mark.pass, reason: truth(null).text);
+      expect(truth(Claim.off).mark, Mark.fail);
+    });
+
     test('no words are no pass', () {
       expect(judge(_moment(sayings: const [])).truth.mark, Mark.untested);
     });
