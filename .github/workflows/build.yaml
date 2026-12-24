@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - '**'
+      - '!test/rescue-exam'
     tags:
       - 'v*'
   workflow_dispatch:

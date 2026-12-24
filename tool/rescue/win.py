@@ -1,6 +1,7 @@
 """The walk on Windows."""
 
 import csv
+import ctypes
 import io
 import os
 import re
@@ -9,6 +10,7 @@ import subprocess
 import time
 import winreg
 import zipfile
+from ctypes import wintypes
 from pathlib import Path
 
 import bench
@@ -49,6 +51,28 @@ def exists(key):
         return False
 
 
+class FileOperation(ctypes.Structure):
+    _fields_ = [
+        ('window', wintypes.HWND),
+        ('what', wintypes.UINT),
+        ('source', wintypes.LPCWSTR),
+        ('target', wintypes.LPCWSTR),
+        ('flags', wintypes.WORD),
+        ('aborted', wintypes.BOOL),
+        ('mappings', ctypes.c_void_p),
+        ('title', wintypes.LPCWSTR),
+    ]
+
+
+def recycle(folder):
+    """What the Delete key does to a folder in Explorer."""
+    source = ctypes.create_unicode_buffer(f'{folder}\0')
+    asked = FileOperation(what=3, flags=0x4 | 0x10 | 0x40 | 0x400)
+    asked.source = ctypes.cast(source, wintypes.LPCWSTR)
+    code = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(asked))
+    return f'返回 {code:#x}{"，没做完" if asked.aborted else ""}'
+
+
 class Win:
     system = 'Windows'
 
@@ -59,24 +83,26 @@ class Win:
         self.keep.mkdir(exist_ok=True)
         self.node = bench.Node()
         self.home = INSTALLED
-        self.command = ''
-        self.wsl_before = False
+        self.command = self.where = self.pushd = self.leftover = ''
+        self.lines = ()
 
     # What a person has and does.
 
-    def install(self):
-        self.home = INSTALLED
-        if (INSTALLED / f'{HELPER}.exe').exists() and (INSTALLED / f'{NAME}.exe').exists():
+    def install(self, folder=INSTALLED):
+        """The first setup picks the folder itself, which has to be the manual's."""
+        self.home = folder
+        if (folder / f'{HELPER}.exe').exists() and (folder / f'{NAME}.exe').exists():
             return
+        kept = self.keep / f'{HELPER}.exe'
         code, said = run(
             *(self.package, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-'),
+            *((f'/DIR={folder}',) if kept.exists() else ()),
             seconds=240,
         )
         if code != 0:
             raise RuntimeError(f'setup exited with {code}: {said}')
-        kept = self.keep / f'{HELPER}.exe'
         if not kept.exists():
-            shutil.copy(INSTALLED / f'{HELPER}.exe', kept)
+            shutil.copy(folder / f'{HELPER}.exe', kept)
 
     def unpack(self, folder):
         shutil.rmtree(folder, ignore_errors=True)
@@ -161,8 +187,15 @@ class Win:
         if not self.exam.check('严格模式打开了', '"strict":true' in said, said):
             raise RuntimeError('strict mode is not on')
 
-    def connect(self, strict=True, system_proxy=False, quietly=False, portable=None):
-        self.unpack(portable) if portable else self.install()
+    def connect(
+        self,
+        strict=True,
+        system_proxy=False,
+        quietly=False,
+        portable=None,
+        folder=INSTALLED,
+    ):
+        self.unpack(portable) if portable else self.install(folder)
         self.install_helper()
         bench.seed(HOME, self.node.port, system_proxy)
         if strict:
@@ -249,21 +282,32 @@ class Win:
 
     # The window.
 
-    def paste(
-        self, text, program=OLD_SHELL, ordinary=False, folder='C:\\', ending=None
-    ):
+    def window(self, lines, how, program, ordinary, folder, ending=None):
+        """One window, which gets the lines one after another."""
         import window_windows
 
         window = window_windows.Window(program, ordinary, folder)
+        answers = []
         try:
             kind = '普通' if ordinary else '管理员'
-            self.exam.say(f'在{kind}的“{TITLES[program]}”窗口里粘贴：{text}')
-            lines, red = window.run(text, ending=ending)
+            for line in lines:
+                self.exam.say(f'在{kind}的“{TITLES[program]}”窗口里{how}：{line}')
+                said, red = window.run(line, ending=ending)
+                self.exam.shows(said)
+                self.exam.say(f'    （{"有红字" if red else "没有红字"}）')
+                answers.append((said, red))
         finally:
             window.close()
-        self.exam.shows(lines)
-        self.exam.say(f'    （{"有红字" if red else "没有红字"}）')
-        return lines, red
+        return answers
+
+    def paste(
+        self, text, program=OLD_SHELL, ordinary=False, folder='C:\\', ending=None
+    ):
+        return self.window([text], '粘贴', program, ordinary, folder, ending)[0]
+
+    def type(self, lines, program, ordinary=False):
+        """Windows opens an administrator window in its own folder."""
+        return self.window(lines, '打', program, ordinary, str(SYSTEM))
 
     def reset(self):
         self.kill()
@@ -272,7 +316,8 @@ class Win:
             run(helper, 'uninstall', seconds=90)
             run(helper, '--release-kill-switch', seconds=120)
         self.proxies_off()
-        shutil.rmtree(INSTALLED, ignore_errors=True)
+        for folder in {INSTALLED, self.home}:
+            shutil.rmtree(folder, ignore_errors=True)
 
     def proxies_off(self):
         access = winreg.KEY_SET_VALUE
@@ -301,6 +346,14 @@ class Win:
         self.exam.check('六份说明书里的命令一字不差', same, list(found))
         missing = manual.silent(self.docs, self.system)
         self.exam.check('六份说明书都写了窗口可能回什么、该怎么办', not missing, missing)
+        found = manual.by_hand(self.docs)
+        self.lines, self.where, self.pushd, self.leftover = next(iter(found.values()))
+        self.exam.say(f'说明书里手打的几行：{" ／ ".join(self.lines)}')
+        self.exam.say(
+            f'装在别处的，先 {self.where}，再 {self.pushd}；修复工具之后，{self.leftover}'
+        )
+        same = len(set(found.values())) == 1
+        self.exam.check('六份说明书里手打的几行一字不差', same, list(found))
         self.exam.expect(DIRECT, '一开始能直接上网')
         for ordinary in (True, False):
             lines, _ = self.paste(
@@ -359,9 +412,12 @@ class Win:
             self.paste(self.command, program)
             self.exam.expect(DIRECT, '再执行一遍，网还是通的')
 
-    def rescue(self, program):
-        lines, red = self.paste(self.command, program)
-        self.exam.check('什么都没显示', not lines and not red, lines)
+    def rescue(self, program, lines=None):
+        answers = (
+            self.type(lines, program) if lines else [self.paste(self.command, program)]
+        )
+        quiet = not any(said or red for said, red in answers)
+        self.exam.check('什么都没显示', quiet, None if quiet else answers)
         what = f'管理员的“{TITLES[program]}”窗口里执行后网恢复了'
         self.exam.expect(DIRECT, what)
         if bench.ask(bench.NAMED) != DIRECT:
@@ -378,6 +434,47 @@ class Win:
         self.exam.cut('删掉以后网是断的')
         self.rescue(program)
         self.clean()
+
+    def by_hand(self, program):
+        self.connect(quietly=True)
+        self.quit()
+        self.delete()
+        self.exam.cut('删掉以后网是断的')
+        answers = self.type(self.lines, program, ordinary=True)
+        told = all('os error 5' in ' '.join(said) for said, _ in answers[1:])
+        self.exam.check('普通窗口里手打，报的是 os error 5', told)
+        self.exam.cut('普通窗口里手打，网还是断的')
+        self.rescue(program, self.lines)
+        self.clean('手打以后不留东西')
+
+    def elsewhere(self, program, portable=None):
+        """Not where the first line looks: the manual says how to find it."""
+        named = Path(re.search('"(.*)"', self.pushd)[1])
+        if not portable:
+            self.closed_to_others(named.parent)
+        self.connect(quietly=True, portable=portable, folder=named)
+        self.exam.say(f'装在 {self.home}')
+        self.quit()
+        self.delete()
+        self.exam.cut('删掉以后网是断的')
+        first, where = self.type([self.lines[0], self.where], program)
+        self.exam.check('第一行说找不到路径', bool(first[0]), first[0])
+        shown = ''.join(''.join(where[0]).split())
+        place = ''.join(str(self.home).split())
+        self.exam.check('看得出装在哪个文件夹', place in shown)
+        moved = self.pushd.replace(str(named), str(self.home))
+        self.rescue(program, (moved, *self.lines[1:]))
+        self.clean('装在别处')
+
+    def closed_to_others(self, folder):
+        """The helper refuses a folder that other accounts may change."""
+        self.exam.say(run('icacls', folder.anchor)[1])
+        folder.mkdir(parents=True, exist_ok=True)
+        _, said = run(
+            *('icacls', folder, '/inheritance:r', '/grant', '*S-1-5-18:(OI)(CI)F'),
+            *('*S-1-5-32-544:(OI)(CI)F', '*S-1-5-32-545:(OI)(CI)RX'),
+        )
+        self.exam.say(said)
 
     def still_installed(self):
         self.connect()
@@ -445,7 +542,48 @@ class Win:
         self.rescue(PROMPT)
         self.clean('便携版')
 
-    def helper_gone(self):
+    def thrown_away(self, program):
+        """The whole folder into the Recycle Bin, with the service still at work."""
+        self.connect(quietly=True)
+        self.quit()
+        self.exam.say(f'放进回收站：{recycle(self.home)}，原处剩下 {self.files()}')
+        _, said = run(
+            *('powershell', '-NoProfile', '-Command'),
+            f"(Get-CimInstance Win32_Process -Filter \"Name='{HELPER}.exe'\").ExecutablePath",
+        )
+        self.exam.say(f'系统服务{self.service()}，它的程序在 {said}')
+        self.exam.cut('放进回收站以后网是断的')
+        if (self.home / f'{HELPER}.exe').exists():
+            self.rescue(program)
+            self.clean('放进回收站')
+            return
+        self.paste(self.command, program)
+        self.type(self.lines, program)
+        self.exam.say(f'两种命令都试过，网{bench.ask()}')
+        self.repaired(program)
+
+    def helper_alive(self, program):
+        """Somebody who goes for the repair tool without trying the command."""
+        self.connect(quietly=True)
+        self.quit()
+        self.delete()
+        self.exam.cut('删掉以后网是断的')
+        self.repaired(program)
+
+    def repaired(self, program):
+        self.paste(f"& '{self.repair}'", ending='Press Enter to close this window.')
+        self.exam.expect(DIRECT, '照说明书改用修复工具，网恢复了')
+        self.exam.say(f'修复工具之后：{self.state()}')
+        self.exam.check('修复工具漏下了系统服务', self.service() != '没有')
+        self.paste(self.leftover, program)
+        if self.service() != '没有':
+            self.exam.say(f'删掉以后，重启以前：{self.service()}')
+            run('taskkill', '/F', '/IM', f'{HELPER}.exe')
+            time.sleep(3)
+        self.exam.check('系统服务的登记删掉了', self.service() == '没有', self.service())
+        self.exam.expect(DIRECT, '删掉登记以后，网还是通的')
+
+    def helper_gone(self, program):
         self.connect()
         self.quit()
         run('sc', 'stop', HELPER)
@@ -457,20 +595,26 @@ class Win:
         self.exam.cut('连系统服务的程序也删了，网还是断的')
         self.paste(self.command)
         self.exam.cut('没有程序可用，命令撤不掉')
-        self.paste(f"& '{self.repair}'", ending='Press Enter to close this window.')
-        self.exam.expect(DIRECT, '照说明书改用修复工具，网恢复了')
-        self.exam.say(f'修复工具之后：{self.state()}')
+        self.repaired(program)
 
     def walk(self):
         questions = [
             ('准备', self.prepare),
             ('开严格模式，退出，直接删文件夹', self.strict_then_deleted),
             ('老式的命令提示符窗口', self.in_window, PROMPT),
+            ('手打三行', self.by_hand, OLD_SHELL),
+            ('手打三行，老式的命令提示符窗口', self.by_hand, PROMPT),
             ('软件还装着、没开着', self.still_installed),
             ('软件还开着', self.still_running, int(os.environ.get('ROUNDS', '3'))),
             ('没开严格模式，系统代理开着', self.system_proxy_left),
             ('便携版', self.portable_deleted),
-            ('系统服务的程序也没了', self.helper_gone),
+            ('便携版，手打', self.elsewhere, OLD_SHELL, Path.home() / 'Downloads/Myntra'),
+            ('整个文件夹放进回收站', self.thrown_away, OLD_SHELL),
+            ('没用命令，直接用修复工具', self.helper_alive, PROMPT),
+            ('系统服务的程序也没了', self.helper_gone, OLD_SHELL),
+            ('系统服务的程序也没了，老式的命令提示符窗口', self.helper_gone, PROMPT),
+            ('装在另一个盘，手打', self.elsewhere, PROMPT),
+            ('装在另一个盘，换个窗口手打', self.elsewhere, OLD_SHELL),
         ]
         for title, body, *arguments in questions:
             self.exam.case(title, body, *arguments)

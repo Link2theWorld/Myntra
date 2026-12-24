@@ -19,6 +19,7 @@ REPLIES = {
     'macOS': ('`command not found`', 'MyntraRepair-macos.zip'),
 }
 HELPER = 'MyntraConcordHelper'
+WHERE, ELSEWHERE, LEFTOVER = 'sc.exe qc ', 'pushd "', 'sc.exe delete '
 
 
 def _segments(text, system):
@@ -45,6 +46,44 @@ def command(root, page, system):
 
 def commands(root, system):
     return {page: command(root, page, system) for page in PAGES}
+
+
+def _windows(root, page):
+    text = (Path(root) / page).read_text(encoding='utf-8')
+    return '\n'.join(_segments(text, 'Windows'))
+
+
+def typed(root, page):
+    """The lines for somebody who has nothing but a phone to read them from."""
+    told = _windows(root, page)
+    fences = re.findall(r'^[ \t]*```powershell\n(.*?)^[ \t]*```', told, re.M | re.S)
+    if len(fences) > 1:
+        return tuple(textwrap.dedent(fences[1]).strip().splitlines())
+    codes = re.findall(r'`([^`\n]+)`', told)
+    lines = tuple(code for code in codes if re.match(r'cd "|\.\\', code))
+    if lines:
+        return lines
+    raise LookupError(f'{page} has nothing to type')
+
+
+def inline(root, page, start):
+    for code in re.findall(r'`([^`\n]+)`', _windows(root, page)):
+        if code.startswith(start):
+            return code
+    raise LookupError(f'{page} has no {start}')
+
+
+def by_hand(root):
+    """What each page has typed on Windows."""
+    return {
+        page: (
+            typed(root, page),
+            inline(root, page, WHERE),
+            inline(root, page, ELSEWHERE),
+            inline(root, page, LEFTOVER),
+        )
+        for page in PAGES
+    }
 
 
 def silent(root, system):
@@ -84,3 +123,8 @@ if __name__ == '__main__':
             sys.exit(f'the pages differ on {name}')
         if missing := silent(sys.argv[1], name):
             sys.exit(f'left out: {missing}')
+    found = by_hand(sys.argv[1])
+    for page, lines in found.items():
+        print(f'typed {page}: {lines}')
+    if len(set(found.values())) != 1:
+        sys.exit('the pages differ on what to type')

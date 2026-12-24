@@ -217,28 +217,41 @@ Myntra 接手。
 
 ### 删了 Myntra 之后电脑上不了网怎么办？
 
-开着严格模式就删了 Myntra，或者没有通过卸载程序 / 包管理器直接删了文件（Windows 便携版只能这么删，或 Linux 上手动删除了文件），断网拦截会留在电脑上，
-只剩局域网能用。Windows 和 macOS 上，留下的系统服务自己就能撤掉它，在这台电脑上运行一条命令就行，不用上网。Myntra 还开着的话
-先退出，不然它可能会把拦截装回去：
+Myntra 还装着的话，在它的设置里关掉严格模式就行。已经删了的，照下面做，不用上网：
 
-- **Windows**：右键点“开始”按钮，选写着“管理员”的那一项（“终端”“Windows PowerShell”“命令提示符”都行），在管理员提示里点“是”，
-  粘贴这一行，按回车：
+1. 先关掉正在跑的 AI 助手。修好以后，这台电脑不再受 Myntra 保护，会用真实 IP 直接上网。
+2. Myntra 还开着的话，右键点托盘图标（macOS 是菜单栏图标），选「退出」。只关窗口不算。
+3. 用另一台电脑打开这一页，把下面的命令存成文本文件，用 U 盘拷过来，再复制粘贴。只有手机的话，照着手打。
+
+- **Windows**：右键点“开始”按钮，选写着“管理员”的那一项，点“是”。粘贴这一行，按回车：
 
   ```powershell
   powershell -NoProfile -Command "Set-Variable ErrorActionPreference Stop; cd -LiteralPath (Split-Path ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -replace '^\W|\W? --owner-sid.*')); .\MyntraConcordHelper uninstall; .\MyntraConcordHelper --release-kill-switch"
   ```
 
-  什么都没显示就是修好了。出现 `os error 5`，说明这个窗口不是管理员的，重新打开写着“管理员”的那一项，再粘贴一遍。出现红字报错、
-  网也还是不通的话，用另一台设备下载 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
+  手打的话，换成这三行，每打一行按一次回车：
+
+  ```powershell
+  cd "C:\Program Files\Myntra Concord"
+  .\MyntraConcordHelper uninstall
+  .\MyntraConcordHelper --release-kill-switch
+  ```
+
+  第一行说找不到路径，是装在了别的文件夹：执行 `sc.exe qc MyntraConcordHelper`，看 `BINARY_PATH_NAME` 后面是哪个文件夹，
+  再把第一行换成它，比如 `pushd "D:\Apps\Myntra Concord"`。
+
+  什么都没显示就是修好了。出现 `os error 5`，说明窗口不是管理员的，重新打开再来一遍。出现别的报错，先看有没有打错。
+  网还是不通的话，用另一台设备下载 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
   （ARM 电脑用 [arm64 版](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)），
-  拷过来双击运行，在管理员提示里点“是”。弹出“Windows 已保护你的电脑”的话，点“更多信息”→“仍要运行”。
+  拷过来双击，点“是”。弹出“Windows 已保护你的电脑”的话，点“更多信息”→“仍要运行”。修好后，再在管理员窗口里执行
+  `sc.exe delete MyntraConcordHelper`，删掉它漏下的开机启动项。
 - **macOS**：用管理员账户打开“终端”，粘贴这一行，按回车，再输入开机密码（输入时屏幕上不显示）：
 
   ```bash
   h='/Library/Application Support/Myntra Concord/MyntraConcordHelper'; sudo "$h" --release-kill-switch && sudo "$h" uninstall
   ```
 
-  输完密码什么都没显示就是修好了。出现 `command not found`、网也还是不通的话，用另一台设备下载
+  输完密码什么都没显示就是修好了。出现 `command not found`、网还是不通的话，用另一台设备下载
   [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip)，
   拷过来解压，双击 `MyntraRepair.command`，输入开机密码。系统说打不开的话，在“终端”里输入 `sudo sh `（末尾有空格），把
   `MyntraRepair.command` 拖进窗口，按回车，再输入开机密码。
@@ -248,18 +261,20 @@ Myntra 接手。
   sudo /usr/libexec/myntra-concord/MyntraConcordHelper --repair
   ```
 
-  如果文件已经被手动删掉，运行下面这条一行应急修复命令，停用并删除 systemd 服务、清除 `inet myntra_killswitch`
-  nftables 表、还原 `systemd-resolved` DNS 并清理残留状态：
+  文件已经手动删掉的，运行这一行：
 
   ```bash
   sudo sh -c 'systemctl disable --now myntra-concord-helper.service myntra-concord-bootguard.service 2>/dev/null; rm -f /etc/systemd/system/myntra-concord-helper.service /etc/systemd/system/myntra-concord-bootguard.service; systemctl daemon-reload 2>/dev/null; nft delete table inet myntra_killswitch 2>/dev/null; resolvectl revert myntra0 2>/dev/null; rm -rf /etc/myntra-concord /var/lib/myntra-concord /run/myntra-concord; true'
   ```
 
-这些办法都会撤掉拦截、关掉严格模式，在 Windows 上还会还原 WSL 的网络设置。还上不了网的话，重启一次电脑。Myntra 还装着的话，
-在它的设置里关掉严格模式就行，用不着这些。修复工具的源码在 [`core/cmd/repair`](core/cmd/repair)。
+还上不了网的话，重启一次电脑。
 
-拦截撤掉了，浏览器还是打不开网页的话，多半是系统代理还开着，指着已经删掉的 Myntra。Windows 在“设置”→“网络和 Internet”→“代理”里
+浏览器还是打不开网页的话，多半是系统代理还开着，指着已经删掉的 Myntra。Windows 在“设置”→“网络和 Internet”→“代理”里
 关掉“使用代理服务器”；macOS 在“系统设置”→“网络”→正在用的网络→“详细信息”→“代理”里，把开着的都关掉。
+
+为什么会断网：开着严格模式就删了 Myntra，或者没用卸载程序（Linux 上是包管理器）直接删了文件，断网拦截会留在电脑上，
+局域网也拦着，只有加进白名单的设备例外。上面的办法会撤掉拦截、关掉严格模式，在 Windows 上还会还原 WSL 的网络设置。
+修复工具的源码在 [`core/cmd/repair`](core/cmd/repair)。
 
 ### Myntra 是 VPN 吗？需要自己的服务器吗？
 
