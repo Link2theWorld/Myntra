@@ -11,10 +11,12 @@ Future<void> longLoad(Exam<CoreDrive> exam) async {
   final before = await Machine.coreMemory();
   final end = Clock.now + 230000;
   var broken = 0;
+  var all = 0;
   while (Clock.now < end) {
     if (await download() != Node.bytes) broken++;
+    all++;
   }
   exam
-    ..check('每次下载都完整', broken == 0, '$broken 次不完整')
+    ..check('每次下载都完整', broken == 0, '$all 次里 $broken 次不完整')
     ..say('Core memory $before → ${await Machine.coreMemory()} KiB');
 }
