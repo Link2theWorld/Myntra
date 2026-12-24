@@ -3,9 +3,13 @@ import 'dart:io';
 import '../drive/core_drive.dart';
 import '../exam/exam.dart';
 import '../exam/machine.dart';
+import '../exam/probe.dart';
 import '../exam/verdict.dart';
 
 const _back = Duration(seconds: 25);
+const _shiftClock =
+    'from time import *; '
+    'shift = lambda by: clock_settime(CLOCK_REALTIME, time() + by); shift';
 
 /// Changes the network under a run. Whether it carries meanwhile is not asked,
 /// as the exam's servers are on this machine; that it comes back is.
@@ -79,13 +83,11 @@ Future<void> dnsChanged(Exam<CoreDrive> exam) async {
   return _change(exam, change: () => set('9.9.9.9'), undo: () => set('empty'));
 }
 
-/// By whole days, so the time of day the capture prints stays right.
+/// By whole days, so the time of day the capture prints stays right. The date
+/// command of macOS would drop what is left of the second.
 Future<void> clockJump(Exam<CoreDrive> exam) {
-  Future<void> move(String days) => Platform.isWindows
+  Future<void> move(int days) => Platform.isWindows
       ? Machine.powershell('Set-Date -Adjust ([TimeSpan]::FromDays($days))')
-      : Machine.run('/bin/sh', [
-          '-c',
-          'sudo -n date "\$(date -v${days}d +%m%d%H%M%Y.%S)"',
-        ]);
-  return _change(exam, change: () => move('+1'), undo: () => move('-1'));
+      : Machine.admin(python, ['-c', '$_shiftClock($days * 86400)']);
+  return _change(exam, change: () => move(1), undo: () => move(-1));
 }
