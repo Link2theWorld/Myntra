@@ -53,8 +53,9 @@ Future<void> main(List<String> args) async {
   final card = File(env['CONCORD_E2E_ROWS']!).openWrite(mode: FileMode.append);
   for (final row in rows) {
     card.writeln(jsonEncode(row.toJson()));
+    final answers = row.answers.map((answer) => answer.text).join(' / ');
     final sign = row.passed ? 'PASS' : (row.turnsRed ? 'FAIL' : 'OWED');
-    say('$sign ${row.entry.id} ${row.problems}');
+    say('$sign ${row.entry.id}: $answers ${row.problems}');
   }
   await card.close();
   final passed =

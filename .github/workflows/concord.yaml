@@ -353,4 +353,4 @@ jobs:
         if: always() && needs.plan.outputs.tier == 'nightly'
         run: |
           cat "$RUNNER_TEMP/exam/log.txt"
-          dart tool/e2e/report.dart '安装包（Windows）' '' "$RUNNER_TEMP/exam/rows-package.jsonl" >> "$GITHUB_STEP_SUMMARY"
+          dart tool/e2e/report.dart '安装包（Windows）' '' "$RUNNER_TEMP/exam/rows-package.jsonl" | tee -a "$GITHUB_STEP_SUMMARY"
