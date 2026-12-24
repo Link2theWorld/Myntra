@@ -47,8 +47,6 @@ Future<void> main(List<String> args) async {
   for (final entry in entries) {
     await exam.sit(entry, packageMoments[entry.id]!);
   }
-  await exam.drive.close();
-  await Machine.removeIpv6(adapter);
   final rows = await exam.close();
   final card = File(env['CONCORD_E2E_ROWS']!).openWrite(mode: FileMode.append);
   for (final row in rows) {
@@ -58,6 +56,8 @@ Future<void> main(List<String> args) async {
     say('$sign ${row.entry.id}: $answers ${row.problems}');
   }
   await card.close();
+  await exam.drive.close();
+  await Machine.removeIpv6(adapter);
   final passed =
       rows.length == entries.length && !rows.any((row) => row.turnsRed);
   await log.close();
