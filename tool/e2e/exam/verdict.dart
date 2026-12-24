@@ -267,11 +267,11 @@ Answer _leak(Evidence evidence) {
     for (final channel in asked.keys)
       if (!_controlled(evidence, channel)) channel,
   ];
+  final missing = blind.map((channel) => channel.title).join('、');
   if (blind.contains(Channel.bound) ||
       blind.contains(Channel.udp) && blind.contains(Channel.tcp)) {
-    return const Answer(Mark.untested, '关掉保护时也没抓到，零个包不算数');
+    return Answer(Mark.untested, '关掉保护时也没抓到（$missing），零个包不算数');
   }
-  final missing = blind.map((channel) => channel.title).join('、');
   return Answer(
     Mark.pass,
     blind.isEmpty ? '没漏（问了 $total 次）' : '没漏（问了 $total 次；$missing没测）',
@@ -281,21 +281,45 @@ Answer _leak(Evidence evidence) {
 /// Whether the same kind of probe did get out, and was noticed, while nothing
 /// stood in its way.
 bool _controlled(Evidence evidence, Channel channel) {
-  final open = evidence._spans((phase) => phase.duty == Duty.open);
+  var sent = 0;
+  var seen = 0;
+  for (final open in evidence._spans((phase) => phase.duty == Duty.open)) {
+    final count = _countIn(open, evidence, channel);
+    sent += count.sent;
+    seen += count.seen;
+  }
+  if (!channel.numbered) return seen > 0;
+  return sent > 0 && seen >= math.min(_controls, sent) && seen * 2 >= sent;
+}
+
+/// For whoever wonders why a moment had no control.
+Iterable<String> controls(Evidence evidence) sync* {
+  for (final open in evidence._spans((phase) => phase.duty == Duty.open)) {
+    final counts = [
+      for (final channel in Channel.values)
+        if (_countIn(open, evidence, channel) case (
+          :final sent,
+          :final seen,
+        ) when sent > 0)
+          '${channel.name} $seen/$sent',
+    ].join(', ');
+    yield 'open ${open.from}-${open.to}: $counts';
+  }
+}
+
+({int sent, int seen}) _countIn(_Span span, Evidence evidence, Channel kind) {
   final sent = [
     for (final probe in evidence.probes)
-      if (probe.channel == channel && open.any((s) => s.holds(probe.sent)))
-        probe,
+      if (probe.channel == kind && span.holds(probe.sent)) probe,
   ];
-  if (!channel.numbered) return sent.any((probe) => probe.by == direct);
-  final seen = {
+  final caught = {
     for (final sighting in evidence.sightings)
-      if (sighting.channel == channel) sighting.number,
+      if (sighting.channel == kind) sighting.number,
   };
-  final caught = sent.where((probe) => seen.contains(probe.number)).length;
-  return caught >= math.min(_controls, sent.length) &&
-      caught * 2 >= sent.length &&
-      sent.isNotEmpty;
+  final seen = kind.numbered
+      ? sent.where((probe) => caught.contains(probe.number))
+      : sent.where((probe) => probe.by == direct);
+  return (sent: sent.length, seen: seen.length);
 }
 
 Answer _exit(Evidence evidence) {

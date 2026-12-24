@@ -176,6 +176,8 @@ final class Exam<D extends Drive> {
   }) async {
     final answer = await until((answer) => answer == want, within: within);
     check('流量从 $want 出去', answer == want, shown(answer));
+    // Until a probe has seen it too, the gap would seem to last.
+    await rest(300);
   }
 
   Future<void> staysCut([int milliseconds = 1500]) async {
@@ -279,6 +281,7 @@ final class Exam<D extends Drive> {
   }
 
   void _trace(Entry entry, Evidence evidence, Map<(Channel, int), int> sent) {
+    controls(evidence).forEach((line) => say('${entry.id} $line'));
     for (final MapEntry(key: channel, value: packets) in leaks(
       evidence,
     ).entries) {
