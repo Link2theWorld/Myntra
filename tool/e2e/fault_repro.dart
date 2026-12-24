@@ -22,6 +22,15 @@ void _repro(String line) {
   stdout.writeln(text);
 }
 
+String _exit(String? answer) => switch (answer) {
+  null => 'none',
+  final page when _isDirect(page) => 'DIRECT',
+  final node => node,
+};
+
+String _told(List<String> banners) =>
+    banners.isEmpty ? 'none' : banners.join(' | ');
+
 /// Puts the app's own update, selection and crash handling through what a user
 /// meets mid-run. Every moment leaves a line that begins with REPRO.
 Future<void> _reproduceFaults() async {
@@ -219,6 +228,27 @@ final class _FaultBench {
         await _report(moment, trace, isReproduced: trace.isOpen);
       });
     }
+    // Last, as every frame waits for the display once the window has focus.
+    await _observe('4-core-killed-in-front', (moment) async {
+      await _settle();
+      ServicesBinding.instance.channelBuffers.push(
+        SystemChannels.lifecycle.name,
+        SystemChannels.lifecycle.codec.encodeMessage(
+          '${AppLifecycleState.resumed}',
+        ),
+        (_) {},
+      );
+      final trace = await _during(
+        const Duration(seconds: 6),
+        () => _kill('concord'),
+      );
+      await _report(
+        moment,
+        trace,
+        isReproduced: trace.isOpen,
+        extra: 'window=${WidgetsBinding.instance.lifecycleState?.name}',
+      );
+    });
   }
 
   Future<void> close() async {
@@ -441,10 +471,10 @@ rules:
       '(${trace.asked} probes) '
       'exit=${[...trace.exits, if (trace.isOpen) 'none'].join(' -> ')} '
       'cut=${trace.isOpen ? '>=' : ''}${cut}s '
-      'other-program=${outside ?? 'none'} '
+      'other-program=${_exit(outside)} '
       'config-taken=$isTaken '
       'home={${trace.screens.join(' -> ')}} '
-      'banner=${trace.banners.isEmpty ? 'none' : trace.banners.join(' | ')}'
+      'banner=${_told(trace.banners)}'
       '${extra.isEmpty ? '' : ' $extra'}',
     );
     _check('$moment leaves the run as it was', !isReproduced);
@@ -468,18 +498,31 @@ rules:
       '1-then-provider-repairs-it',
       repaired,
       isReproduced: repaired.isOpen,
+      extra: 'own-downloads=$_ownRoute',
     );
     await _stop();
     await _update(_subscription(_servers));
+    _banners.clear();
     final applied = await _setup.setRunning(true).timeout(_patience);
+    await _look();
     final answer = await _curl(_target);
     final isStuck = answer == null || _isDirect(answer);
     _repro(
       'moment=1-then-user-reconnects '
       'verdict=${isStuck ? 'reproduced' : 'not-reproduced'} '
-      'applied=$applied answer=${answer ?? 'none'}',
+      'applied=$applied exit=${_exit(answer)} home={${_screens.last}} '
+      'banner=${_told(_banners)}',
     );
-    _check('1-then-user-reconnects gets a run', !isStuck, answer);
+    _check('1-then-user-reconnects gets a run', !isStuck, _exit(answer));
+  }
+
+  /// What the app tells its own downloads, the subscription's among them.
+  String get _ownRoute {
+    try {
+      return FlClashHttpOverrides.findProxyFor(_app, Uri.parse(_feed.url));
+    } catch (error) {
+      return '$error';
+    }
   }
 
   Future<void> _lostPick(String moment, Map<String, String> servers) async {
@@ -495,6 +538,17 @@ rules:
       trace,
       isReproduced: trace.exits.lastOrNull != 'via-B' && trace.banners.isEmpty,
       extra: 'saved-pick=$picked -> $_pick',
+    );
+    final restored = await _during(
+      const Duration(seconds: 8),
+      () => _update(_subscription(_servers)),
+      patience: const Duration(seconds: 20),
+    );
+    await _report(
+      '$moment-then-restored',
+      restored,
+      isReproduced: restored.exits.lastOrNull != 'via-B',
+      extra: 'saved-pick=$_pick',
     );
   }
 
@@ -637,7 +691,7 @@ final class _Pulse {
   List<String> get exits {
     final exits = <String>[];
     for (final (at: _, :exit) in _answers) {
-      final shown = _isDirect(exit) ? 'DIRECT' : exit;
+      final shown = _exit(exit);
       if (exits.lastOrNull != shown) exits.add(shown);
     }
     return exits;
