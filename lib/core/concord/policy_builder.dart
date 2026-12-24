@@ -22,6 +22,12 @@ const concordSafeguardedProcesses = <String>['claude*'];
 
 const _serverlessAdapters = 'Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair';
 
+const _ruleEnds = <String>[
+  concordLockdownGroup,
+  concordUdpCarrierGroup,
+  'REJECT',
+];
+
 const _targetLastTypes = <String>{
   'AND',
   'OR',
@@ -367,7 +373,10 @@ Map<String, dynamic> routeConcordProfile(
         _collectNames('${provider['proxy']}', groupsByName, dialers);
       }
     }
-    providers = _serversOnly(providers);
+    providers = {
+      for (final MapEntry(:key, :value) in providers.entries)
+        key: _serversOnly(value),
+    };
     final nodes = _reachOfNodes(proxies);
     if (_reachOf(concordLockdownGroup, nodes, groupsByName) == _Reach.nothing) {
       proxies = _othersThan(concordLockdownGroup, proxies);
@@ -590,12 +599,37 @@ Map<String, Map<String, dynamic>> _downloadThroughServer(
 
 /// Leaves nested subscriptions only servers, since the Core looks a name up
 /// among theirs before any other.
-Map<String, Map<String, dynamic>> _serversOnly(
-  Map<String, Map<String, dynamic>> providers,
-) => {
-  for (final MapEntry(:key, :value) in providers.entries)
-    key: {...value, 'exclude-type': _excludingServerless(value)},
-};
+Map<String, dynamic> _serversOnly(Map<String, dynamic> provider) {
+  final excluded = _excludingServerless(provider);
+  final types = excluded.toLowerCase().split('|');
+  return {
+    ...provider,
+    'exclude-type': excluded,
+    'override': _renamingRuleEnds(provider['override']),
+    // The Core takes an empty payload, but refuses one it leaves nothing of.
+    if (provider['payload'] is List)
+      'payload': [
+        for (final node in _extractMapList(provider['payload']))
+          if (!types.contains('${node['type']}'.toLowerCase())) node,
+      ],
+  };
+}
+
+Map<String, dynamic> _renamingRuleEnds(Object? value) {
+  final own = value is Map ? _foldKeys(value) : const <String, dynamic>{};
+  final prefix = RegExp.escape('${own['additional-prefix'] ?? ''}');
+  final suffix = RegExp.escape('${own['additional-suffix'] ?? ''}');
+  final affixed = RegExp('^$prefix(.*)$suffix\$');
+  return {
+    ...own,
+    'proxy-name': [
+      if (own['proxy-name'] case final List<dynamic> renames) ...renames,
+      for (final end in _ruleEnds)
+        if (affixed.firstMatch(end)?[1] case final name?)
+          {'pattern': '^$name\$', 'target': '$name [node]'},
+    ],
+  };
+}
 
 String _excludingServerless(Map<String, dynamic> map) =>
     switch (map['exclude-type']) {

@@ -323,7 +323,10 @@ void main() {
             'type': 'inline',
             'exclude-type': 'ssh',
             'payload': [
-              {'name': 'Myntra', 'type': 'direct'},
+              {'name': 'Out', 'type': 'Direct'},
+              {'name': 'Shell', 'type': 'ssh', 'server': 'shell.test'},
+              {'name': 'Near', 'type': 'http', 'server': 'near.test'},
+              {'name': 'Blocked', 'type': 'reject'},
             ],
           },
         },
@@ -332,7 +335,48 @@ void main() {
       final {'plain': Map plain, 'picky': Map picky} =
           routed['proxy-providers'] as Map;
       expect(plain['exclude-type'], startsWith('Direct|Compatible|'));
+      expect(plain, isNot(contains('payload')));
       expect(picky['exclude-type'], startsWith('ssh|Direct|Compatible|'));
+      expect(namesOf(picky['payload']), ['Near', 'Blocked']);
+    });
+
+    test('gives no nested node a name its rules end at', () {
+      String named(String name, [Map<String, dynamic>? override]) {
+        final routed = route({
+          'proxy-providers': {
+            'nested': {
+              'type': 'http',
+              'url': 'https://nested.test',
+              'override': override,
+            },
+          },
+          'rules': ['MATCH,Edge'],
+        });
+        final nested = (routed['proxy-providers'] as Map)['nested'] as Map;
+        final taken = nested['override'] as Map;
+        for (final rename in taken['proxy-name'] as List) {
+          final {'pattern': String from, 'target': String to} = rename as Map;
+          name = name.replaceAll(RegExp(from), to);
+        }
+        return '${taken['additional-prefix'] ?? ''}$name'
+            '${taken['additional-suffix'] ?? ''}';
+      }
+
+      expect(named('Near'), 'Near');
+      expect(named('Myntra'), 'Myntra [node]');
+      expect(named('Myntra UDP'), 'Myntra UDP [node]');
+      expect(
+        named('Far', {
+          'proxy-name': [
+            {'pattern': 'Far', 'target': 'REJECT'},
+          ],
+        }),
+        'REJECT [node]',
+      );
+      expect(
+        named('UD', {'Additional-Prefix': 'Myntra ', 'additional-suffix': 'P'}),
+        'Myntra UD [node]P',
+      );
     });
 
     test('reads the target of a rule where the Core does', () {
