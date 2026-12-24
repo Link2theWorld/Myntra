@@ -28,6 +28,8 @@ Future<void> coreMissing(Exam<CoreDrive> exam) async {
   } finally {
     await move('$core.gone', core);
   }
+  // On macOS one without an administrator's rights has stood in for it.
+  await exam.drive.killCore();
   await exam.drive.connect();
   exam.phase(Duty.held);
   await exam.answers('via-A');
