@@ -277,7 +277,7 @@ Cursor не посмотрят на настройки прокси, привя�
   powershell -NoProfile -Command "Set-Variable ErrorActionPreference Stop; cd -LiteralPath (Split-Path ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -replace '^\W|\W? --owner-sid.*')); .\MyntraConcordHelper uninstall; .\MyntraConcordHelper --release-kill-switch"
   ```
 
-  Если набираете вручную, введите вместо неё эти три строки, нажимая Enter после каждой:
+  Вручную достаточно набрать эти три строки, нажимая Enter после каждой:
 
   ```powershell
   cd "C:\Program Files\Myntra Concord"
@@ -285,9 +285,9 @@ Cursor не посмотрят на настройки прокси, привя�
   .\MyntraConcordHelper --release-kill-switch
   ```
 
-  Если первая строка не находит путь, Myntra стояла в другой папке: выполните `sc.exe qc MyntraConcordHelper`, посмотрите,
-  какая папка указана в `BINARY_PATH_NAME`, и введите её вместо первой строки, например
-  `pushd "C:\Users\Me\Downloads\Myntra"`.
+  Если первая строка не находит путь, Myntra, скорее всего, стояла в другой папке: выполните
+  `sc.exe qc MyntraConcordHelper`, посмотрите, какая папка указана в `BINARY_PATH_NAME`, и введите её вместо первой строки,
+  например `pushd "C:\Users\Me\Downloads\Myntra"`.
 
   Если ничего не появилось, всё готово. Если появилось `os error 5`, окно открыто без прав администратора: откройте его
   заново и повторите. При другой ошибке сначала проверьте, нет ли опечатки. Если интернета по-прежнему нет, скачайте на

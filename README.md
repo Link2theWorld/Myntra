@@ -281,7 +281,7 @@ steps. None of them needs a network:
   powershell -NoProfile -Command "Set-Variable ErrorActionPreference Stop; cd -LiteralPath (Split-Path ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -replace '^\W|\W? --owner-sid.*')); .\MyntraConcordHelper uninstall; .\MyntraConcordHelper --release-kill-switch"
   ```
 
-  If you type it by hand, use these three lines instead and press Enter after each:
+  By hand, these three lines are enough. Press Enter after each:
 
   ```powershell
   cd "C:\Program Files\Myntra Concord"
@@ -289,8 +289,9 @@ steps. None of them needs a network:
   .\MyntraConcordHelper --release-kill-switch
   ```
 
-  If the first line cannot find the path, Myntra was in another folder: run `sc.exe qc MyntraConcordHelper`, see which
-  folder `BINARY_PATH_NAME` gives, and replace the first line with it, as in `pushd "C:\Users\Me\Downloads\Myntra"`.
+  If the first line cannot find the path, Myntra was probably in another folder: run `sc.exe qc MyntraConcordHelper`, see
+  which folder `BINARY_PATH_NAME` gives, and replace the first line with it, as in
+  `pushd "C:\Users\Me\Downloads\Myntra"`.
 
   Nothing is printed when it is done. If it prints `os error 5`, the window is not an administrator one: open the entry
   marked Admin and start again. If it prints any other error, check your typing first. If the computer is still offline,

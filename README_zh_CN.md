@@ -220,8 +220,8 @@ Myntra 接手。
 Myntra 还装着的话，在它的设置里关掉严格模式就行。已经删了的，照下面做，不用上网：
 
 1. 先关掉正在跑的 AI 助手。修好以后，这台电脑不再受 Myntra 保护，会用真实 IP 直接上网。
-2. Myntra 还开着的话，右键点托盘图标（macOS 是菜单栏图标），选「退出」。只关窗口不算。
-3. 用另一台电脑打开这一页，把下面的命令存成文本文件，用 U 盘拷过来，再复制粘贴。只有手机的话，照着手打。
+2. Myntra 还开着的话，右键点右下角的托盘图标（macOS 是菜单栏图标），选「退出」。只关窗口不算。
+3. 用另一台电脑打开这一页，把下面的命令存成文本文件，用 U 盘拷过来，再复制粘贴。只有手机的话，切到英文输入法照着打。
 
 - **Windows**：右键点“开始”按钮，选写着“管理员”的那一项，点“是”。粘贴这一行，按回车：
 
@@ -229,7 +229,7 @@ Myntra 还装着的话，在它的设置里关掉严格模式就行。已经删�
   powershell -NoProfile -Command "Set-Variable ErrorActionPreference Stop; cd -LiteralPath (Split-Path ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -replace '^\W|\W? --owner-sid.*')); .\MyntraConcordHelper uninstall; .\MyntraConcordHelper --release-kill-switch"
   ```
 
-  手打的话，换成这三行，每打一行按一次回车：
+  手打的话，打这三行就行，每行按一次回车：
 
   ```powershell
   cd "C:\Program Files\Myntra Concord"
@@ -237,7 +237,7 @@ Myntra 还装着的话，在它的设置里关掉严格模式就行。已经删�
   .\MyntraConcordHelper --release-kill-switch
   ```
 
-  第一行说找不到路径，是装在了别的文件夹：执行 `sc.exe qc MyntraConcordHelper`，看 `BINARY_PATH_NAME` 后面是哪个文件夹，
+  第一行说找不到路径，多半是装在了别的文件夹：执行 `sc.exe qc MyntraConcordHelper`，看 `BINARY_PATH_NAME` 后面是哪个文件夹，
   再把第一行换成它，比如 `pushd "C:\Users\Me\Downloads\Myntra"`。
 
   什么都没显示就是修好了。出现 `os error 5`，说明窗口不是管理员的，重新打开再来一遍。出现别的报错，先看有没有打错。

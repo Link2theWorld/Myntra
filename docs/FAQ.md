@@ -36,7 +36,7 @@ The computer stays offline until Myntra takes over again. The rules live in the 
 
 ### My computer is offline after removing Myntra. How do I fix it?
 
-On Windows and macOS one command does it, with no network: [Kill switch and recovery](KILL_SWITCH_AND_RECOVERY.md#3-recovering-internet-access-after-removing-myntra) has it. On Linux, run:
+On Windows and macOS one command does it, with no network: [Kill switch and recovery](KILL_SWITCH_AND_RECOVERY.md#3-recovering-internet-access-after-removing-myntra) has it, and how to get it onto that computer. Close any AI agent first, because afterwards the computer connects directly from your real IP address. On Linux, run:
 
 ```bash
 sudo /usr/libexec/myntra-concord/MyntraConcordHelper --repair
@@ -82,7 +82,7 @@ Claude Code 会读 `HTTP_PROXY` 这类环境变量，但[只在启动时读一�
 
 ### 删掉 Myntra 后，电脑上不了网怎么办？
 
-Windows 和 macOS 上运行一条命令就行，不用上网，命令见[断网保护与恢复](KILL_SWITCH_AND_RECOVERY.md#3-recovering-internet-access-after-removing-myntra)。Linux 运行这条命令：
+Windows 和 macOS 上运行一条命令就行，不用上网，命令和怎么拷到这台电脑上见[断网保护与恢复](KILL_SWITCH_AND_RECOVERY.md#3-recovering-internet-access-after-removing-myntra)。先关掉正在跑的 AI 助手，因为修好以后，这台电脑会用真实 IP 直接上网。Linux 运行这条命令：
 
 ```bash
 sudo /usr/libexec/myntra-concord/MyntraConcordHelper --repair

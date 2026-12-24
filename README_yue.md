@@ -216,8 +216,8 @@ NaiveProxy 節點同佢嘅 UDP 節點填同一個伺服器地址，Myntra 會自
 Myntra 仲裝住嘅話，喺佢嘅設定度閂咗嚴格模式就得。已經刪咗嘅，照下面做，唔使上網：
 
 1. 閂咗行緊嘅 AI 助手先。搞掂之後，呢部電腦唔再受 Myntra 保護，會用真實 IP 直接上網。
-2. Myntra 仲開住嘅話，右撳系統匣圖示（macOS 係選單列圖示），揀「退出」。淨係閂視窗唔算。
-3. 用另一部電腦開呢一頁，將下面嘅指令存做文字檔，用 USB 手指抄過嚟，再複製貼上。淨係得手機嘅話，照住打。
+2. Myntra 仲開住嘅話，右撳右下角嘅系統匣圖示（macOS 係選單列圖示），揀「退出」。淨係閂視窗唔算。
+3. 用另一部電腦開呢一頁，將下面嘅指令存做文字檔，用 USB 手指抄過嚟，再複製貼上。淨係得手機嘅話，轉做英文輸入法照住打。
 
 - **Windows**：右撳「開始」掣，揀寫住「系統管理員」嗰一項，撳「是」。貼上呢一行，撳 Enter：
 
@@ -225,7 +225,7 @@ Myntra 仲裝住嘅話，喺佢嘅設定度閂咗嚴格模式就得。已經刪�
   powershell -NoProfile -Command "Set-Variable ErrorActionPreference Stop; cd -LiteralPath (Split-Path ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -replace '^\W|\W? --owner-sid.*')); .\MyntraConcordHelper uninstall; .\MyntraConcordHelper --release-kill-switch"
   ```
 
-  自己打嘅話，換做呢三行，每打一行撳一次 Enter：
+  自己打嘅話，打呢三行就得，每行撳一次 Enter：
 
   ```powershell
   cd "C:\Program Files\Myntra Concord"
@@ -233,7 +233,7 @@ Myntra 仲裝住嘅話，喺佢嘅設定度閂咗嚴格模式就得。已經刪�
   .\MyntraConcordHelper --release-kill-switch
   ```
 
-  第一行話搵唔到路徑，即係裝咗喺第二個資料夾：執行 `sc.exe qc MyntraConcordHelper`，睇 `BINARY_PATH_NAME` 後面係邊個資料夾，
+  第一行話搵唔到路徑，多數係裝咗喺第二個資料夾：執行 `sc.exe qc MyntraConcordHelper`，睇 `BINARY_PATH_NAME` 後面係邊個資料夾，
   再將第一行換做佢，好似 `pushd "C:\Users\Me\Downloads\Myntra"` 噉。
 
   乜都冇顯示就係搞掂咗。出現 `os error 5`，即係個視窗唔係管理員嘅，重新打開再嚟一次。出現其他錯誤，睇吓有冇打錯先。

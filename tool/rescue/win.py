@@ -430,7 +430,7 @@ class Win:
         if portable:
             self.connect(quietly=True, portable=folder)
         else:
-            self.closed_to_others(folder.anchor)
+            self.closed_to_others(folder.parent)
             self.connect(quietly=True, folder=folder)
         self.exam.say(f'装在 {self.home}')
         self.quit()
@@ -445,11 +445,16 @@ class Win:
         self.rescue(program, (moved, *self.lines[1:]))
         self.clean('装在别处')
 
-    def closed_to_others(self, drive):
-        """The helper refuses a drive whose folders any account may rename."""
-        self.exam.say(run('icacls', drive)[1])
-        run('icacls', drive, '/remove:g', '*S-1-5-11', seconds=300)
-        self.exam.say(run('icacls', drive)[1])
+    def closed_to_others(self, folder):
+        """The helper refuses a folder that other accounts may change or move."""
+        run('icacls', folder.anchor, '/remove:g', '*S-1-5-11', seconds=300)
+        folder.mkdir(parents=True, exist_ok=True)
+        run(
+            *('icacls', folder, '/inheritance:r', '/grant', '*S-1-5-18:(OI)(CI)F'),
+            *('*S-1-5-32-544:(OI)(CI)F', '*S-1-5-32-545:(OI)(CI)RX'),
+        )
+        for place in (folder.anchor, folder):
+            self.exam.say(' '.join(run('icacls', place)[1].split()))
 
     def still_installed(self):
         self.connect()

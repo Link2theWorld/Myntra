@@ -51,19 +51,19 @@ If the computer is still offline at the end, restart it.
    ```powershell
    powershell -NoProfile -Command "Set-Variable ErrorActionPreference Stop; cd -LiteralPath (Split-Path ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -replace '^\W|\W? --owner-sid.*')); .\MyntraConcordHelper uninstall; .\MyntraConcordHelper --release-kill-switch"
    ```
-   If you type it by hand, use these three lines instead and press Enter after each:
+   By hand, these three lines are enough. Press Enter after each:
    ```powershell
    cd "C:\Program Files\Myntra Concord"
    .\MyntraConcordHelper uninstall
    .\MyntraConcordHelper --release-kill-switch
    ```
-   If the first line cannot find the path, Myntra was in another folder: run `sc.exe qc MyntraConcordHelper`, see which folder `BINARY_PATH_NAME` gives, and replace the first line with it, as in `pushd "C:\Users\Me\Downloads\Myntra"`.
+   If the first line cannot find the path, Myntra was probably in another folder: run `sc.exe qc MyntraConcordHelper`, see which folder `BINARY_PATH_NAME` gives, and replace the first line with it, as in `pushd "C:\Users\Me\Downloads\Myntra"`.
 2. Nothing is printed when it is done. If it prints `os error 5`, the window is not an administrator one: open the entry marked *Admin* and start again. If it prints any other error, check your typing first.
 3. If the computer is still offline, download **`MyntraRepair-windows-amd64.exe`** ([amd64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe) / [arm64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)) on another device, copy it over, run it and choose **Yes** (SmartScreen: *More info → Run anyway*). Once it is done, run `sc.exe delete MyntraConcordHelper` in an administrator window to delete the startup entry it misses.
 
 ### macOS
 
-1. On an administrator account, open Terminal, paste this line, press Return and enter your login password. Run it too when you delete the app yourself, offline or not.
+1. On an administrator account, open Terminal, paste this line, press Return and enter your login password. Run it too when you delete the app yourself.
    ```bash
    h='/Library/Application Support/Myntra Concord/MyntraConcordHelper'; sudo "$h" --release-kill-switch && sudo "$h" uninstall
    ```
