@@ -10,7 +10,7 @@ Web version: <https://link2theworld.github.io/Myntra/kill-switch/>
 
 | OS | Firewall Engine | Scope & Persistence |
 |---|---|---|
-| **Windows 10/11** | Windows Filtering Platform (**WFP**) via privileged `MyntraHelperService` | Holds from boot until Myntra takes over; survives core crashes; covers WSL 2 via VirtioProxy policy + Hyper-V firewall guard |
+| **Windows 10/11** | Windows Filtering Platform (**WFP**) via privileged `MyntraConcordHelper` | Holds from boot until Myntra takes over; survives core crashes; covers WSL 2 via VirtioProxy policy + Hyper-V firewall guard |
 | **macOS 12+** | **pf** (Packet Filter) | Holds from boot and survives core crashes; requires admin account and running from `/Applications` (not directly from the `.dmg`). Since 4.1.1, only Myntra's own core gets past the block. Intel Macs stay on 3.5.0, which still lets every `root` program past |
 | **Linux (Concord 3.5.0)** | **nftables** (`inet myntra_killswitch` table) + `systemd` bootguard | Covers host traffic plus forwarded container and VM traffic on the host; briefly cleared if `firewall-cmd --reload` / `nft flush ruleset` runs until Helper re-applies |
 | **Android 7.0+** | OS VPN Settings (no app firewall) | Enable **Always-on VPN** and **Block connections without VPN** (Android 8.0+) under Settings → General → Kill switch |
@@ -39,25 +39,27 @@ To allow specific local devices, add them under **Settings › General → LAN a
 
 If desktop Myntra is still installed, simply turn **Strict Mode off** in Settings before uninstalling.
 
-If you already removed Myntra with Strict Mode on, deleted the Windows portable zip, or manually deleted files on Linux, the OS firewall block stays active. Restore connectivity using the matching platform procedure:
+If you already removed Myntra with Strict Mode on, deleted the Windows portable zip, or manually deleted files on Linux, the OS firewall block stays active. Restore connectivity using the matching platform procedure. If Myntra is still running, quit it first, or it puts the block back.
 
 ### Windows
 
-1. Download **`MyntraRepair-windows-amd64.exe`** ([amd64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe) / [arm64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)) on another device, transfer it over, and run as Administrator (SmartScreen: *More info → Run anyway*).
-2. Or, if you still have the Myntra binaries locally, run as Administrator:
+1. Right-click **Start**, choose the **Terminal** or **Windows PowerShell** entry marked *Admin*, and paste this line. It needs no network: it uses the service Myntra left, removes it, lifts the block, turns Strict Mode off and gives WSL back its network settings.
    ```powershell
-   MyntraHelperService.exe uninstall
-   MyntraCore.exe --release-kill-switch
-   MyntraCore.exe --remove-wsl-guard
+   $h = ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -split ' --owner-sid')[0].Trim('"'); & $h uninstall; & $h --release-kill-switch
    ```
+2. If it prints an error in red, that service or its program is gone. Download **`MyntraRepair-windows-amd64.exe`** ([amd64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe) / [arm64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)) on another device, transfer it over, and run as Administrator (SmartScreen: *More info → Run anyway*).
 
 ### macOS
 
-1. Download and unzip [`MyntraRepair-macos.zip`](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip) and double-click `MyntraRepair.command` (or run `sudo sh <path-to-MyntraRepair.command>` in Terminal).
-2. Clean manual uninstall if removing Myntra yourself: turn Strict Mode off first (or run `sudo MyntraCore --release-kill-switch`), delete the app, and remove the root copy of the core:
+1. In Terminal, paste this line and enter your login password. It needs no network: it lifts the block, turns Strict Mode off, and removes the service and the copy of the core that run as root. Run it as well when you delete the app yourself, offline or not.
    ```bash
-   sudo rm -rf "/Library/Application Support/Myntra/Core"
+   h='/Library/Application Support/Myntra Concord/MyntraConcordHelper'; sudo "$h" --release-kill-switch && sudo "$h" uninstall
    ```
+2. If it prints `command not found`, that service is gone. Download and unzip [`MyntraRepair-macos.zip`](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip) on another device, transfer it over and double-click `MyntraRepair.command` (or run `sudo sh <path-to-MyntraRepair.command>` in Terminal).
+
+### Web pages still do not open on Windows or macOS
+
+If the block is gone but a browser still fails, the system proxy is probably still on, pointing at the app that was deleted. Turn it off: on Windows, *Settings → Network & internet → Proxy → Use a proxy server*; on macOS, *System Settings → Network → the network in use → Details → Proxies*.
 
 ### Linux (Myntra Concord)
 

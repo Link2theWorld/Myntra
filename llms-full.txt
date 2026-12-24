@@ -101,8 +101,8 @@ It is a view for managing the server, not remote desktop software.
 
 If Myntra was removed with strict mode on, or without its uninstaller or package manager, its firewall block stays. To lift it:
 
-- **Windows:** run `MyntraRepair-windows-amd64.exe` as administrator (https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe; there is an `arm64` build too). With the Myntra files still there, run these as administrator instead: `MyntraHelperService.exe uninstall`, `MyntraCore.exe --release-kill-switch`, `MyntraCore.exe --remove-wsl-guard`.
-- **macOS:** run `MyntraRepair.command` from https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip. By hand: `sudo MyntraCore --release-kill-switch`, then delete `/Library/Application Support/Myntra/Core`.
+- **Windows:** quit Myntra if it is still running, then paste this into Terminal or Windows PowerShell opened as administrator. It needs no network: `$h = ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -split ' --owner-sid')[0].Trim('"'); & $h uninstall; & $h --release-kill-switch`. If it prints an error in red, run https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe (there is an `arm64` build too) as administrator, copied over from another device.
+- **macOS:** quit Myntra if it is still running, then paste this into Terminal. It needs no network: `h='/Library/Application Support/Myntra Concord/MyntraConcordHelper'; sudo "$h" --release-kill-switch && sudo "$h" uninstall`. If it prints `command not found`, run `MyntraRepair.command` from https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip, copied over from another device.
 - **Linux:** run `sudo /usr/libexec/myntra-concord/MyntraConcordHelper --repair`. To uninstall cleanly, use `sudo dnf remove myntra-concord` or `sudo apt purge myntra-concord`. If the files were deleted by hand, use the one-line command in https://github.com/Link2theWorld/Myntra/blob/main/docs/KILL_SWITCH_AND_RECOVERY.md.
 
 ## 8. Protocols

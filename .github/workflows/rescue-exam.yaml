@@ -1,0 +1,86 @@
+name: Rescue exam
+
+on:
+  push:
+    branches:
+      - test/rescue-exam
+    paths:
+      - .github/workflows/rescue-exam.yaml
+      - tool/rescue/**
+      - README*.md
+      - docs/**
+      - llms-full.txt
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RELEASE: concord-v4.3.0
+  REPAIR: v2.4.0
+  FORMER: 773ae4206438d2d35661e41cae992e91000e9a16
+  GH_TOKEN: ${{ github.token }}
+  PYTHONUTF8: '1'
+
+jobs:
+  macos:
+    name: The manual's commands on macOS
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ env.FORMER }}
+          path: former
+          sparse-checkout: docs
+      - name: Fetch what people download
+        run: |
+          gh release download "$RELEASE" --pattern '*-macos-arm64.dmg' --output "$RUNNER_TEMP/app.dmg"
+          gh release download "$REPAIR" --pattern MyntraRepair-macos.zip --output "$RUNNER_TEMP/repair.zip"
+          unzip -o "$RUNNER_TEMP/repair.zip" -d "$RUNNER_TEMP/repair"
+      - name: Walk the steps
+        timeout-minutes: 40
+        run: |
+          repair=$(find "$RUNNER_TEMP/repair" -name MyntraRepair.command | head -1)
+          /usr/bin/python3 tool/rescue/exam.py --package "$RUNNER_TEMP/app.dmg" \
+            --repair "$repair" --docs . --before former --out "$RUNNER_TEMP/rescue"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: rescue-macos
+          path: ${{ runner.temp }}/rescue
+
+  windows:
+    name: The manual's commands on Windows
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ env.FORMER }}
+          path: former
+          sparse-checkout: docs
+      - name: Fetch what people download
+        run: |
+          gh release download $env:RELEASE --pattern '*-setup.exe' --output "$env:RUNNER_TEMP\setup.exe"
+          gh release download $env:RELEASE --pattern '*-portable.zip' --output "$env:RUNNER_TEMP\portable.zip"
+          gh release download $env:REPAIR --pattern MyntraRepair-windows-amd64.exe --output "$env:RUNNER_TEMP\MyntraRepair.exe"
+      - name: Walk the steps
+        timeout-minutes: 40
+        run: |
+          python tool/rescue/exam.py --package "$env:RUNNER_TEMP\setup.exe" `
+            --portable "$env:RUNNER_TEMP\portable.zip" --repair "$env:RUNNER_TEMP\MyntraRepair.exe" `
+            --docs . --before former --out "$env:RUNNER_TEMP\rescue"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: rescue-windows
+          path: ${{ runner.temp }}/rescue

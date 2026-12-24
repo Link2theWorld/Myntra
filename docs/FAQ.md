@@ -36,13 +36,13 @@ The computer stays offline until Myntra takes over again. The rules live in the 
 
 ### My computer is offline after removing Myntra. How do I fix it?
 
-Run `MyntraRepair` on Windows or macOS, or this on Linux:
+On Windows and macOS one command does it, with no network: [Kill switch and recovery](KILL_SWITCH_AND_RECOVERY.md#3-recovering-internet-access-after-removing-myntra) has it. On Linux, run:
 
 ```bash
 sudo /usr/libexec/myntra-concord/MyntraConcordHelper --repair
 ```
 
-The firewall block stays when Myntra is removed with strict mode on, or without its uninstaller. [Kill switch and recovery](KILL_SWITCH_AND_RECOVERY.md#3-recovering-internet-access-after-removing-myntra) has the downloads and every step.
+The firewall block stays when Myntra is removed with strict mode on, or without its uninstaller. The page above has every step and the repair tool for when the command cannot run.
 
 ### Can I use Claude or ChatGPT on an Android phone with Myntra?
 
@@ -82,13 +82,13 @@ Claude Code 会读 `HTTP_PROXY` 这类环境变量，但[只在启动时读一�
 
 ### 删掉 Myntra 后，电脑上不了网怎么办？
 
-Windows 和 macOS 运行修复工具 `MyntraRepair`，Linux 运行这条命令：
+Windows 和 macOS 上运行一条命令就行，不用上网，命令见[断网保护与恢复](KILL_SWITCH_AND_RECOVERY.md#3-recovering-internet-access-after-removing-myntra)。Linux 运行这条命令：
 
 ```bash
 sudo /usr/libexec/myntra-concord/MyntraConcordHelper --repair
 ```
 
-开着严格模式卸载，或者没用卸载程序直接删文件，系统防火墙的拦截会留下来。下载地址和完整步骤见[断网保护与恢复](KILL_SWITCH_AND_RECOVERY.md#3-recovering-internet-access-after-removing-myntra)。
+开着严格模式删掉软件，或者没用卸载程序直接删文件，系统防火墙的拦截会留下来。那条命令用不了的话，上面那一页里还有修复工具的下载地址和完整步骤。
 
 ### 连上以后，打印机、NAS、投屏用不了怎么办？
 
