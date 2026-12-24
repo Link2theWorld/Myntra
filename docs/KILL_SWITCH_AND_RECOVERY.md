@@ -37,11 +37,11 @@ To allow specific local devices, add them under **Settings › General → LAN a
 
 ## 3. Recovering Internet Access After Removing Myntra
 
-If desktop Myntra is still installed, turning **Strict Mode off** in its settings is all it takes. If it is gone, follow these steps. None of them needs a network:
+If desktop Myntra is still installed, turn **Strict Mode off** in its settings. If it is gone, follow these steps, which need no network:
 
 1. Close any AI agent that is running. Afterwards Myntra no longer protects this computer, which connects directly from your real IP address.
 2. If Myntra is still running, right-click its tray icon (menu bar icon on macOS) and choose **Exit**. Closing the window is not enough.
-3. Open this page on another computer, save the command for your system in a text file, bring it over on a USB drive, then copy and paste it. If all you have is a phone, type it by hand.
+3. Open this page on another computer, save the command for your system in a text file, bring it over on a USB drive, then copy and paste it. If you only have a phone, type it by hand.
 
 If the computer is still offline at the end, restart it.
 
@@ -59,7 +59,7 @@ If the computer is still offline at the end, restart it.
    ```
    If the first line cannot find the path, Myntra was probably in another folder: run `sc.exe qc MyntraConcordHelper`, see which folder `BINARY_PATH_NAME` gives, and replace the first line with it, as in `pushd "C:\Users\Me\Downloads\Myntra"`.
 2. Nothing is printed when it is done. If it prints `os error 5`, the window is not an administrator one: open the entry marked *Admin* and start again. If it prints any other error, check your typing first.
-3. If the computer is still offline, download the repair tool, **`MyntraRepair-windows-amd64.exe`** ([amd64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe) / [arm64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)) on another device, copy it over, run it and choose **Yes** (SmartScreen: *More info → Run anyway*). Once the tool is done, run `sc.exe delete MyntraConcordHelper` in an administrator window to delete the startup entry it misses.
+3. If the computer is still offline, download the repair tool, **`MyntraRepair-windows-amd64.exe`** ([amd64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe) / [arm64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)) on another device, copy it over, run it and choose **Yes** (SmartScreen: *More info → Run anyway*). Then run `sc.exe delete MyntraConcordHelper` in an administrator window to delete the startup entry it misses.
 
 ### macOS
 
@@ -89,4 +89,4 @@ If the block is gone but a browser still fails, the system proxy is probably sti
 
 ### Why it happens
 
-Removing Myntra with Strict Mode on, or deleting its files without its uninstaller or package manager, leaves its block in place. That blocks the LAN too, except for devices on the allowlist. These steps lift the block and turn Strict Mode off, and on Windows give WSL back its network settings. The source of the repair tool is in [`core/cmd/repair`](../core/cmd/repair).
+Removing Myntra with Strict Mode on, or deleting its files without its uninstaller or package manager, leaves its block in place. That blocks the LAN too, except for devices on the allowlist. These steps lift the block and turn Strict Mode off, and on Windows give WSL back its network settings. The repair tool's source is in [`core/cmd/repair`](../core/cmd/repair).
