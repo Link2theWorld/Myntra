@@ -292,14 +292,13 @@ jobs:
         run: |
           shopt -s nullglob
           rows=(exam/*/rows-*.jsonl)
-          title="真机考场：${MOMENTS:-$TIER}（${GITHUB_SHA::8}）"
-          tiers=$TIER
-          [ -z "$MOMENTS" ] || tiers=''
+          asked=${MOMENTS:-$TIER}
+          title="真机考场：$asked（${GITHUB_SHA::8}）"
           mkdir card
           cat "${rows[@]}" /dev/null > card/rows.jsonl
           cp -R tool/e2e "$RUNNER_TEMP/e2e"
           code=0
-          dart "$RUNNER_TEMP/e2e/report.dart" "$title" "$tiers" card/rows.jsonl > card/card.md || code=$?
+          dart "$RUNNER_TEMP/e2e/report.dart" "$title" "$asked" card/rows.jsonl > card/card.md || code=$?
           cat card/card.md >> "$GITHUB_STEP_SUMMARY"
           exit $code
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -114,7 +114,7 @@ String _verdict(Row row) {
 String renderCard(
   List<Row> rows, {
   required String title,
-  Set<Tier> tiers = const {},
+  Set<String> asked = const {},
 }) {
   final lines = StringBuffer('## $title\n\n');
   for (final system in systems.keys) {
@@ -142,7 +142,7 @@ String renderCard(
           : '：${_plain(row.problems.join('；'))}';
       lines.writeln('| ${row.entry.title} | $cells | ${_verdict(row)}$note |');
     }
-    for (final entry in missing(rows, system: system, tiers: tiers)) {
+    for (final entry in missing(rows, system: system, asked: asked)) {
       lines.writeln('| ${entry.title} | 没测 | 没测 | 没测 | 没测 | 没考到 |');
     }
     lines.writeln();
@@ -163,11 +163,11 @@ String renderCard(
 
 const systems = {'macos': '苹果', 'windows': 'Windows'};
 
-/// What these tiers owe and no machine handed in.
+/// What was asked by its name or its tier's and no machine handed in.
 List<Entry> missing(
   List<Row> rows, {
   required String system,
-  required Set<Tier> tiers,
+  required Set<String> asked,
 }) {
   final sat = {
     for (final row in rows)
@@ -175,7 +175,8 @@ List<Entry> missing(
   };
   return [
     for (final entry in roster)
-      if (tiers.contains(entry.tier) && !entry.planned && !entry.vm)
+      if (asked.contains(entry.id) ||
+          asked.contains(entry.tier.name) && !entry.planned && !entry.vm)
         if (entry.on(system) != null && !sat.contains(entry.id)) entry,
   ];
 }

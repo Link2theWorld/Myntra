@@ -105,13 +105,17 @@ void main() {
       ),
       system: 'macos',
     );
-    final card = renderCard([row], title: '样例', tiers: const {Tier.push});
+    final card = renderCard([row], title: '样例', asked: const {'push'});
 
     expect(card, contains('| 连着开关三次 | ✓ 没漏（问了 9 次） | ✓ 没换 '));
     expect(card, contains('没测：读不到界面上的字'));
     expect(card, contains('| 换服务器 | 没测 | 没测 | 没测 | 没测 | 没考到 |'));
     expect(card, contains('Windows：这次没考。'));
-    expect(missing([row], system: 'macos', tiers: const {}), isEmpty);
+    expect(missing([row], system: 'macos', asked: const {}), isEmpty);
+    expect(
+      missing([row], system: 'macos', asked: const {'toggle', 'long-load'}),
+      [entryOf('long-load')],
+    );
     for (final gap in outOfReach.keys) {
       expect(card, contains(gap));
     }
