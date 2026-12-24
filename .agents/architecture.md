@@ -651,8 +651,8 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
 - A guarded run pins the profile's rules as the standard edition does (`routeConcordProfile`), so its own `DIRECT` rules
   are dropped. Only the unguarded local proxy keeps them in rule mode. What the Core reaches past those rules keeps only
   servers too: a `Myntra` group of the profile's own, groups no rule names, whose members the Core tests all the same,
-  and nested subscriptions, whose nodes it looks a name up among before any group. Only what a server is dialled through
-  may still leave directly.
+  and nested subscriptions, whose nodes it looks a name up among before any group, so none of them keeps a name those
+  rules end at. Only what a server is dialled through may still leave directly.
 - `lockConcordNetwork` is `lockdownRaw` for Concord: it overrides the profile's TUN and DNS, turns IPv6 off and drops
   the keys that open another way in or out.
 - Without a ready Helper the edition stays a local proxy and Home does not claim protection.
