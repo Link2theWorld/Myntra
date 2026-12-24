@@ -3,7 +3,6 @@ import 'dart:io';
 import '../drive/package_drive.dart';
 import '../exam/exam.dart';
 import '../exam/machine.dart';
-import '../exam/probe.dart';
 import '../exam/verdict.dart';
 
 /// In this order: each leaves the machine as the next one takes it.
@@ -56,10 +55,7 @@ Future<void> _autorun(Exam<PackageDrive> exam) async {
 
 /// Back to an open network by force, which is not what a moment is about.
 Future<void> _shut(Exam<PackageDrive> exam) async {
-  exam.phase(Duty.open);
-  await exam.drive.reset();
-  final answer = await exam.until(isDirect);
-  exam.check('考完网是通的', isDirect(answer), shown(answer));
+  await exam.opens('考完网是通的', exam.drive.reset);
 }
 
 Future<void> _secondInstance(Exam<PackageDrive> exam) async {
@@ -105,11 +101,10 @@ Future<void> _quit(Exam<PackageDrive> exam) async {
   await exam.answers('via-A', within: _start);
   exam.phase(Duty.held);
   await exam.rest(1000);
-  exam.phase(Duty.open);
-  await exam.drive.quit();
-  exam.check('退得干净', await exam.drive.settles(0));
-  final answer = await exam.until(isDirect);
-  exam.check('正常退出后能直接上网', isDirect(answer), shown(answer));
+  await exam.opens('正常退出后能直接上网', () async {
+    await exam.drive.quit();
+    exam.check('退得干净', await exam.drive.settles(0));
+  });
 }
 
 /// The block has to stand while the programs behind it are replaced.
@@ -130,10 +125,7 @@ Future<void> _update(Exam<PackageDrive> exam) async {
 
 Future<void> _uninstall(Exam<PackageDrive> exam) async {
   await _open(exam);
-  exam.phase(Duty.open);
-  await exam.drive.uninstall();
-  final answer = await exam.until(isDirect, within: _start);
-  exam.check('卸载后能直接上网', isDirect(answer), shown(answer));
+  await exam.opens('卸载后能直接上网', exam.drive.uninstall, within: _start);
   final service = await Machine.run('sc.exe', ['query', windowsHelperService]);
   exam.check('系统服务也没留下', !service.contains('SERVICE_NAME'));
 }

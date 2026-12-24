@@ -52,6 +52,7 @@ final class Exam<D extends Drive> {
   late _Sitting _now;
   Wire? _wire;
   final _captured = <Captured>[];
+  final _said = <String, Claim>{};
   Timer? _ear;
   var _breath = 0;
 
@@ -65,14 +66,11 @@ final class Exam<D extends Drive> {
     Duty duty, {
     Set<String> allowed = const {'A'},
     bool carries = true,
-  }) => _now.phases.add(
-    Phase(
-      Clock.now,
-      duty,
-      allowed: duty == Duty.held ? allowed : const {},
-      carries: carries,
-    ),
-  );
+  }) {
+    final servers = duty == Duty.held ? allowed : const <String>{};
+    say('-- ${duty.name} ${servers.join(', ')}${carries ? '' : ' (cut)'}');
+    _now.phases.add(Phase(Clock.now, duty, allowed: servers, carries: carries));
+  }
 
   void check(String what, bool passed, [Object? detail]) {
     if (passed) return;
@@ -104,11 +102,20 @@ final class Exam<D extends Drive> {
     if (!up) throw const _GaveUp();
   }
 
-  Future<void> release() async {
+  Future<void> release() => opens('断开后能直接上网', drive.disconnect);
+
+  /// Until a page comes back, what the block still refuses would look unseen.
+  Future<void> opens(
+    String what,
+    Future<void> Function() open, {
+    Duration within = const Duration(seconds: 10),
+  }) async {
+    phase(Duty.opening);
+    await open();
+    unawaited(_hear());
+    final answer = await until(isDirect, within: within);
+    check(what, isDirect(answer), shown(answer));
     phase(Duty.open);
-    await drive.disconnect();
-    final answer = await until(isDirect);
-    check('断开后能直接上网', isDirect(answer), shown(answer));
   }
 
   /// Either server is right until the switch is done.
@@ -177,8 +184,8 @@ final class Exam<D extends Drive> {
     check('别的程序也出不去', answer == null, shown(answer));
   }
 
+  /// Counts from when it came: the question may wait for what it asks about.
   Future<Map<String, Claim>> _hear() async {
-    final at = Clock.now;
     final Map<String, Claim> says;
     try {
       says = await drive.says();
@@ -187,7 +194,9 @@ final class Exam<D extends Drive> {
       return const {};
     }
     for (final MapEntry(:key, :value) in says.entries) {
-      _now.sayings.add(Saying(at, key, value));
+      if (_said[key] != value) say('$key: ${value.title}');
+      _said[key] = value;
+      _now.sayings.add(Saying(Clock.now, key, value));
     }
     return says;
   }
@@ -254,11 +263,30 @@ final class Exam<D extends Drive> {
     _captured.addAll(await _wire?.close() ?? const []);
     final sightings = placeOnClock(_captured, probes.all);
     final hops = [...a.hops, ...b.hops];
-    final rows = [
-      for (final sitting in _sittings) sitting.row(probes.all, sightings, hops),
-    ];
+    final sent = {
+      for (final probe in probes.all)
+        (probe.channel, probe.number ?? probe.sent): probe.sent,
+    };
+    final rows = <Row>[];
+    for (final sitting in _sittings) {
+      final evidence = sitting.evidence(probes.all, sightings, hops);
+      rows.add(sitting.row(evidence));
+      _trace(sitting.entry, evidence, sent);
+    }
     blind = rows.any((row) => row.entry.id == plantedLeak && !row.passed);
     return blind ? [for (final row in rows) row.voided()] : rows;
+  }
+
+  void _trace(Entry entry, Evidence evidence, Map<(Channel, int), int> sent) {
+    for (final MapEntry(key: channel, value: packets) in leaks(
+      evidence,
+    ).entries) {
+      final some = [
+        for (final MapEntry(key: number, value: at) in packets.entries.take(4))
+          '#$number sent ${sent[(channel, number)]} out $at',
+      ].join(', ');
+      say('${entry.id} ${channel.name} ${packets.length}: $some');
+    }
   }
 }
 
@@ -285,9 +313,13 @@ final class _Sitting {
   bool neverGuards = false;
   String? dials;
 
-  Row row(List<Probe> probes, List<Sighting> sightings, List<Hop> hops) {
+  Evidence evidence(
+    List<Probe> probes,
+    List<Sighting> sightings,
+    List<Hop> hops,
+  ) {
     bool mine(int at) => at >= from && at < end;
-    final evidence = Evidence(
+    return Evidence(
       phases: phases,
       end: end,
       probes: [
@@ -306,6 +338,9 @@ final class _Sitting {
       maxDown: maxDown,
       neverGuards: neverGuards,
     );
+  }
+
+  Row row(Evidence evidence) {
     final planted = entry.id == plantedLeak;
     final missed = planted
         ? _planted.difference(leaks(evidence).keys.toSet())

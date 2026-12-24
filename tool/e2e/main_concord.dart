@@ -47,7 +47,10 @@ Future<void> main(List<String> args) async {
   final layer = Layer.values.byName(env['CONCORD_E2E_LAYER'] ?? 'core');
   final entries = _drawn(env, layer);
   say('${layer.name}: ${entries.map((entry) => entry.id).join(', ')}');
-  if (entries.isEmpty) exit(_passed);
+  if (entries.isEmpty) {
+    await log.flush();
+    exit(_passed);
+  }
 
   final seconds = entries.fold(0, (sum, entry) => sum + entry.seconds);
   Timer(Duration(seconds: 180 + 3 * seconds), () async {

@@ -144,9 +144,9 @@ VM that is deleted afterwards. Never run it on your own machine. Compute Engine 
 can. A runner cannot restart, so the VM runs it with `CONCORD_E2E_VM=before-restart`, restarts and runs it again
 with `after-restart`; `CONCORD_E2E_WSL=<distribution>` and `CONCORD_E2E_MOMENTS=wsl` ask from inside WSL there.
 Every probe carries its number in its destination, and one that shows on the physical adapter, in `tcpdump` on
-macOS and in `pktmon` on Windows, is a leak. The TUN takes every kind of probe but the one that names the adapter,
-so that one alone shows a gap in the block during a run. Each moment starts with the network open and counts only
-if the capture saw that stretch's probes.
+macOS and in `pktmon` on Windows, is a leak. The TUN takes every kind of probe but the one that names the adapter
+and the one over IPv6, which the exam routes past it, so those two alone show a gap in the block during a run. Each
+moment starts with the network open and counts only if the capture saw that stretch's probes.
 
 Use the native packaging targets for a local build:
 

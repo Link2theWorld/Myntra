@@ -19,6 +19,8 @@ rules: ['MATCH,DIRECT']
     await exam.connect();
     await exam.rest(1000);
   } finally {
+    // What it still dials directly would pass for a leak of the next moment.
+    await exam.drive.killCore();
     await exam.drive.serve([exam.a.entry, exam.b.entry]);
   }
 }

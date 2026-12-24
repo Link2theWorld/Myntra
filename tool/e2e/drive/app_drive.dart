@@ -11,6 +11,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/home_protection.dart';
+import 'package:flutter/foundation.dart';
 
 import '../exam/exam.dart';
 import '../exam/machine.dart';
@@ -24,6 +25,8 @@ final class AppDrive implements Drive {
   AppDrive._(this._read);
 
   static Future<AppDrive> open(Node a, Node b) async {
+    debugPrint = (message, {wrapWidth}) =>
+        Machine.log('$message'.split('\n').take(3).join(' | '));
     final home = await Directory.systemTemp.createTemp('concord-e2e-app-');
     final root = Directory(await home.resolveSymbolicLinks());
     await runApplication(
@@ -38,7 +41,14 @@ final class AppDrive implements Drive {
     container
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith(mode: Mode.global));
-    container.listen(isRunUpProvider, (_, _) => drive._shown = null);
+    container
+      ..listen(isRunUpProvider, (_, _) => drive._shown = null)
+      ..listen(isStartProvider, (_, up) => Machine.log('run up: $up'))
+      ..listen(runStartingProvider, (_, on) => Machine.log('starting: $on'))
+      ..listen(
+        coreStatusProvider,
+        (_, now) => Machine.log('Core: ${now.name}'),
+      );
     drive._pages = Timer.periodic(_pagePeriod, (_) => drive._refresh());
     drive.usual = await drive.save('考场', [a.entry, b.entry]);
     await drive.use(drive.usual);
@@ -55,6 +65,8 @@ final class AppDrive implements Drive {
 
   bool get started => _read(isStartProvider);
 
+  bool get _coreStarts => _read(coreStatusProvider) == CoreStatus.connecting;
+
   Future<void> _until(bool Function() done, String what) async {
     for (var i = 0; i < 300; i++) {
       if (done()) return;
@@ -70,17 +82,19 @@ final class AppDrive implements Drive {
   }
 
   /// The big button on the home page.
-  void press() => _read(commonActionProvider.notifier).toggleRunning();
+  void press() => _read(runStartingProvider) && !started
+      ? _read(setupActionProvider.notifier).setRunning(false).ignore()
+      : _read(commonActionProvider.notifier).toggleRunning();
 
   @override
   Future<void> connect() async {
-    if (!started) press();
+    if (!started && !_read(runStartingProvider) && !_coreStarts) press();
   }
 
   @override
   Future<void> disconnect() async {
-    if (!started) return;
-    press();
+    await _until(() => !_coreStarts, '核心起得来');
+    if (started || _read(runStartingProvider)) press();
     await _until(() => !started, '断得开');
   }
 
@@ -174,11 +188,20 @@ rules: ['${[...rules, 'MATCH,Proxy'].join("', '")}']
   Future<void> reset() async {
     await helperReturns();
     await Machine.tellHelper(['--strict-off']);
-    if (started) press();
-    await Future<void>.delayed(const Duration(seconds: 2));
+    Future<void> tries(Future<void> Function() step) async {
+      try {
+        await step().timeout(const Duration(seconds: 20));
+      } on Object catch (error) {
+        Machine.log('reset: $error');
+      }
+    }
+
+    await tries(() => _read(setupActionProvider.notifier).setRunning(false));
     await Machine.kill('concord');
     await Machine.tellHelper(['--release-kill-switch']);
     await use(usual);
+    // The app saves no profile without a Core to look it over.
+    await tries(_read(coreActionProvider.notifier).restartCore);
   }
 
   @override

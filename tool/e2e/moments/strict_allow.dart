@@ -16,10 +16,7 @@ Future<void> strictAllow(Exam<CoreDrive> exam) async {
   await exam.drive.disconnect();
   await exam.staysCut(500);
   await Machine.tellHelper(['--allow-direct']);
-  exam.phase(Duty.open);
-  await exam.drive.allowDirect();
-  final answer = await exam.until(isDirect);
-  exam.check('放行后能直接上网', isDirect(answer), shown(answer));
+  await exam.opens('放行后能直接上网', exam.drive.allowDirect);
   if (Platform.isMacOS) {
     exam.check('放行后 SSH 还是拦着', !await reaches(sshServer, 22));
   }

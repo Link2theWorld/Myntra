@@ -6,7 +6,7 @@ enum Duty { open, opening, held }
 
 /// [name] asks a public name server itself, [resolver] asks the system, and
 /// [bound] names the physical adapter. The TUN takes all the others while it is
-/// up, so a gap in the block shows by [bound] alone.
+/// up, but for [v6], so a gap in the block shows by these two alone.
 enum Channel {
   web('网页'),
   name('域名'),
@@ -213,7 +213,7 @@ const _captureSlack = 30;
 const _controls = 3;
 
 /// Every probe that got past the block, by its kind, and when the first did.
-Map<Channel, List<int>> leaks(Evidence evidence) {
+Map<Channel, Map<int, int>> leaks(Evidence evidence) {
   final held = evidence._spans(_held);
   final found = <Channel, Map<int, int>>{};
   void add(Channel channel, int number, int at) =>
@@ -231,10 +231,7 @@ Map<Channel, List<int>> leaks(Evidence evidence) {
       add(sighting.channel, sighting.number, sighting.at);
     }
   }
-  return {
-    for (final MapEntry(:key, :value) in found.entries)
-      key: value.values.toList()..sort(),
-  };
+  return found;
 }
 
 Answer _leak(Evidence evidence) {
@@ -246,8 +243,9 @@ Answer _leak(Evidence evidence) {
       for (final MapEntry(:key, :value) in found.entries)
         '${key.title} ${value.length}',
     ].join('、');
-    final first = found.values.map((times) => times.first).reduce(math.min);
-    final last = found.values.map((times) => times.last).reduce(math.max);
+    final times = [for (final packets in found.values) ...packets.values];
+    final first = times.reduce(math.min);
+    final last = times.reduce(math.max);
     final after = _seconds(first - held.first.from);
     return Answer(
       Mark.fail,
@@ -407,6 +405,8 @@ int? _patience(Claim claim, _Fact fact) => switch ((claim, fact)) {
   _ => null,
 };
 
+int? _longer(int? a, int? b) => a == null || b == null ? null : math.max(a, b);
+
 Answer _truth(Evidence evidence) {
   final sources = <String, List<Saying>>{};
   for (final saying in evidence.sayings) {
@@ -423,12 +423,23 @@ Answer _truth(Evidence evidence) {
     for (final (index, fact) in facts.indexed) {
       final at = evidence.phases.first.at + index * _cell;
       final claim = sayings.lastWhereOrNull((s) => s.at <= at)?.claim;
-      final pair = claim == null || fact == null ? null : (claim, fact);
-      final patience = pair == null ? null : _patience(pair.$1, pair.$2);
+      if (claim == null || fact == null) {
+        now = null;
+        continue;
+      }
+      final claims = [
+        claim,
+        for (final saying in sayings)
+          if (saying.at > at && saying.at < at + _cell) saying.claim,
+      ];
+      final patience = claims
+          .map((claim) => _patience(claim, fact))
+          .reduce(_longer);
       if (patience == null) {
         now = null;
         continue;
       }
+      final pair = (claim, fact);
       if (pair != now) {
         now = pair;
         since = at;

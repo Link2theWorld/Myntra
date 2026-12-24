@@ -203,6 +203,7 @@ Future<String?> httpGet(
   Socket? socket;
   try {
     socket = await Socket.connect(host, 80, timeout: patience);
+    socket.done.ignore();
     return await request(socket, host, patience: patience);
   } on Object catch (_) {
     return null;

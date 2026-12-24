@@ -294,6 +294,27 @@ void main() {
       expect(verdict.truth.text, isNot(contains('菜单栏')));
     });
 
+    test('two claims in one breath share the blame only if both are wrong', () {
+      List<Saying> turns(Claim other) => [
+        for (var at = _up; at < _down; at += 500) ...[
+          Saying(at, '首页', Claim.protected),
+          Saying(at + 250, '首页', other),
+        ],
+      ];
+      Answer truth(Claim other) => judge(
+        _moment(
+          extra: [
+            for (var at = _up; at < _down; at += 100)
+              _asked(Channel.web, at, by: direct),
+          ],
+          sayings: turns(other),
+        ),
+      ).truth;
+
+      expect(truth(Claim.off).mark, Mark.pass, reason: truth(Claim.off).text);
+      expect(truth(Claim.blocked).mark, Mark.fail);
+    });
+
     test('no words are no pass', () {
       expect(judge(_moment(sayings: const [])).truth.mark, Mark.untested);
     });

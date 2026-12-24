@@ -42,6 +42,7 @@ final class Node {
 
   Future<void> _serve(Socket socket) async {
     _sockets.add(socket);
+    socket.done.ignore();
     try {
       var head = '';
       await for (final data in socket) {

@@ -48,12 +48,12 @@ Future<void> boot(Exam<CoreDrive> exam) async {
     await exam.staysCut(500);
     await Machine.run('sc.exe', ['start', windowsHelperService]);
   } else {
-    exam.phase(Duty.open);
-    await bootOutMacOSHelper();
-    await Machine.admin('pfctl', ['-a', macOSAnchor, '-F', 'all']);
-    await Machine.admin('pfctl', ['-d']);
-    await Machine.admin('rm', ['-f', macOSToken]);
-    exam.check('规则清空后网是通的', isDirect(await exam.until(isDirect)));
+    await exam.opens('规则清空后网是通的', () async {
+      await bootOutMacOSHelper();
+      await Machine.admin('pfctl', ['-a', macOSAnchor, '-F', 'all']);
+      await Machine.admin('pfctl', ['-d']);
+      await Machine.admin('rm', ['-f', macOSToken]);
+    });
     await startMacOSBootGuard();
     final answer = await exam.until((answer) => answer == null);
     exam.phase(Duty.held, carries: false);
