@@ -916,6 +916,27 @@ country of the outbound IP. `lib/providers/fingerprint.dart` gathers four source
 
 The page never alters what a browser reports: it detects, and changes only settings of the system.
 
+## Conversations At Work
+
+`aiActivityStateProvider` (desktop) counts the conversations Claude, Codex and Antigravity have at work and the requests
+other programs send those vendors. `AiActivityCapsule` on Home and `lib/views/ai_activity/` show both. It only counts and
+warns: it holds back no connection, asks no vendor anything and opens no file that keeps a sign-in.
+
+- `AiMachineReader` (`lib/common/ai_talks.dart`) goes by the state each program writes down, since a long command leaves
+  a log untouched for minutes: `status` in Claude's `sessions/<pid>.json` while that process lives, the last turn marker
+  in a Codex rollout, `status` in Antigravity's `conversation_summaries.db`. A file date decides only where there is no
+  state. The turn marker is searched for at the ends of a rollout, and nothing else of it is kept. Subagents are counted
+  apart and raise no level. Orca and T3 Code keep their own copies of these folders, so a conversation is told by its id.
+- A vendor uses one host for models and quota alike, so `aiSoftwareOf` (`lib/common/ai_software.dart`) tells what a
+  request is for by the program that sends it. A program nobody listed still shows, under its own name. A vendor's own
+  programs and browsers do not, so a tool that asks for the quota through `claude` or `codex` cannot be told apart.
+- `AiCallMeter` sees connections, not requests: a new connection is one, and so is each upload on it after a silence.
+  The figure is a lower bound, worded as "about".
+- The count needs the sending program's name, and Concord's `strict` lookup finds one only for a rule that names a
+  program, which no app-routed profile has. `concordSettings` therefore always asks for `always`, and the desktop shows
+  no switch for it.
+- `AwayWork` counts the time something ran while nobody touched the computer. A gap between two looks is sleep, not work.
+
 ## UI Layer
 
 The UI comes in two layers, plus the app's own widgets:

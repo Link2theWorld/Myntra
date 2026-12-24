@@ -133,6 +133,10 @@ automatically**. Tap the banner that appears once a line is made to use it on th
   computer, says whose they are and whether they fit a local of the exit's country, removes one on request, and warns
   you when the certificate of China's academic access channel is there, since that channel can decrypt what goes through
   it. The browser check opens a page served by this computer; it reads what the browser reports and never changes it.
+- **Conversations at work (Windows and macOS).** Home shows how many conversations Claude, Codex and Antigravity are
+  running at once, in three levels whose numbers you can change. A page behind it lists the other programs that connect to
+  them, such as coding apps, quota monitors, relays and scripts, with about how often. It only counts and warns, and
+  reads the programs' own records on this computer; no vendor publishes a number that is safe.
 - **Your own servers, managed in Myntra.** Servers deployed and paired with [Mintyx](https://github.com/Link2theWorld/mintyx)
   appear in Profiles › Servers. The overview says whether a server is fine and what needs fixing, and its lines,
   visitors, exits and routing, apps, attack records and logs are managed there too, with no browser. On a wide
