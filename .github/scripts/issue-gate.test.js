@@ -34,14 +34,12 @@ function problems(name, title) {
   return gate.problemsOf(issue(name, title), forms);
 }
 
-test('the forms prefill the prefixes the title check strips', () => {
+test('the form prefills the prefix the title check strips', () => {
   assert.equal(form('bug_report.yml').title, '[BUG] ');
-  assert.equal(form('feature_request.yml').title, '[Feature] ');
 });
 
 test('a complete issue with a real title has no problems', () => {
   assert.deepEqual(problems('bug_report.yml', '[BUG] The app crashes on start'), []);
-  assert.deepEqual(problems('feature_request.yml', '[Feature] Sort proxies by name'), []);
   assert.deepEqual(problems('bug_report.yml', 'Crash on start'), []);
 });
 
@@ -71,7 +69,6 @@ test('a title that is only the prefix is a problem, whatever its case or spacing
     ['bug_report.yml', '[BUG] '],
     ['bug_report.yml', '  [bug]'],
     ['bug_report.yml', ''],
-    ['feature_request.yml', '[Feature]'],
   ]) {
     const found = problems(name, title);
     assert.equal(found.length, 1, `${name} ${JSON.stringify(title)}`);

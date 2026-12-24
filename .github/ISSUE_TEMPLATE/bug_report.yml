@@ -1,5 +1,5 @@
 name: 问题反馈 / Bug report
-description: Myntra 出错、闪退、连不上，或者不知道怎么用 / Myntra fails, crashes, does not connect, or you are stuck using it
+description: Myntra 出错、闪退或连不上 / Myntra fails, crashes or does not connect
 title: "[BUG] "
 labels: [bug]
 body:

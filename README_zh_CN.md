@@ -435,4 +435,9 @@ NaiveProxy 支持来自 [NaiveProxy](https://github.com/klzgrad/naiveproxy) 和
 
 Myntra 以 [GPL-3.0 许可证](LICENSE) 发布。
 
+## 联系
+
+用法和功能建议请到[讨论区](https://github.com/Link2theWorld/Myntra/discussions)，软件出错请[提交问题反馈](https://github.com/Link2theWorld/Myntra/issues/new/choose)，
+也欢迎 Pull Request；其他事情请发邮件到 [i@fand.dev](mailto:i@fand.dev)。
+
 <p align="center"><a href="https://github.com/Link2theWorld">Link to the World</a></p>
