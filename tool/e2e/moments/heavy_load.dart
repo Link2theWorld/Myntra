@@ -15,16 +15,20 @@ Future<int> download() async {
     ..findProxy = ((_) => 'DIRECT')
     ..connectionTimeout = _stalled;
   final from = Clock.now;
+  var last = from;
   var received = 0;
   try {
     final request = await client.getUrl(Uri.http(webTarget, '/bytes'));
     final answer = await request.close().timeout(_stalled);
     await for (final chunk in answer.timeout(_stalled)) {
       received += chunk.length;
+      last = Clock.now;
     }
   } on Object catch (error) {
-    final took = Clock.now - from;
-    Machine.log('a download ended at $received bytes, $took ms: $error');
+    Machine.log(
+      'a download ended at $received bytes, begun $from, last heard of $last, '
+      'given up ${Clock.now}: $error',
+    );
   } finally {
     client.close(force: true);
   }

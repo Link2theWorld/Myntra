@@ -18,5 +18,7 @@ Future<void> longLoad(Exam<CoreDrive> exam) async {
   }
   exam
     ..check('每次下载都完整', broken == 0, '$all 次里 $broken 次不完整')
-    ..say('Core memory $before → ${await Machine.coreMemory()} KiB');
+    ..say(
+      '$all downloads, Core memory $before → ${await Machine.coreMemory()}',
+    );
 }
