@@ -5,6 +5,7 @@ const _lastStart = Duration(seconds: 420);
 const _window = Duration(seconds: 4);
 const _bannerMark = '[APP] banner: ';
 const _otherTarget = '1.0.0.1';
+const _agent = 'Mozilla/5.0 (KHTML, like Gecko)';
 const _proxy = '{name: Proxy, type: select, proxies: [A, B]}';
 const _spare = '{name: Spare, type: select, proxies: [B]}';
 
@@ -22,6 +23,7 @@ final class _Case {
     this.mode = Mode.global,
     this.host = _target,
     this.isTestedByHand = false,
+    this.isAskedByPort = false,
     this.hasServers = true,
     this.fetchesDirectly = false,
     this.exit = 'via-',
@@ -42,6 +44,9 @@ final class _Case {
 
   /// The user asks for the delay of every group meanwhile.
   final bool isTestedByHand;
+
+  /// The other program uses the app's port, which the user has opened.
+  final bool isAskedByPort;
 
   /// Whether servers A and B are in the subscription itself.
   final bool hasServers;
@@ -172,6 +177,19 @@ const _cases = [
     groups: [_proxy, _spare],
     rules: ["'DOMAIN-REGEX,example|x,Spare,DIRECT'", 'MATCH,Proxy'],
     host: 'example.com',
+  ),
+  _Case(
+    'pattern-under-a-type-with-a-sharp-s',
+    groups: [_proxy, _spare],
+    rules: ["'proce\u00DF-name-regex,curl|x,Spare,DIRECT'", 'MATCH,Proxy'],
+  ),
+  _Case(
+    'pattern-in-quotes-with-a-comma',
+    servers: [
+      "{name: 'like Gecko*\"', type: http, server: 127.0.0.1, port: %B}",
+    ],
+    rules: ["'USER-AGENT,\"*KHTML, like Gecko*\",DIRECT'", 'MATCH,Proxy'],
+    isAskedByPort: true,
   ),
   _Case(
     'direct-server-named-with-a-tab',
@@ -553,6 +571,21 @@ final class _GroupBench {
     ).firstMatch('${result.stdout}')?.group(1);
   }
 
+  Future<String?> _curlByPort(String host) async {
+    final result = await Process.run(Platform.isWindows ? 'curl.exe' : 'curl', [
+      ...['--silent', '--max-time', '4', '--user-agent', _agent],
+      ...[
+        '--proxytunnel',
+        '--proxy',
+        'http://127.0.0.1:${_core.concordMixedPort}',
+      ],
+      'http://$host/',
+    ]);
+    final body = (result.stdout as String).trim();
+    _say('curl by the port ${_core.concordMixedPort}: ${result.exitCode}');
+    return result.exitCode == 0 ? (body.isEmpty ? 'empty' : body) : null;
+  }
+
   String _yamlOf(_Case subscription) {
     final servers = [
       if (subscription.hasServers) ...[
@@ -604,7 +637,14 @@ ${_items(subscription.rules)}
     _app.read(profilesProvider.notifier).put(saved);
     if (_app.read(patchClashConfigProvider).mode != subscription.mode) {
       _setup.changeMode(subscription.mode);
-      // The app applies the mode seconds later, and a start under way fails.
+      // The app applies a setting seconds later, and a start under way fails.
+      await Future<void>.delayed(const Duration(seconds: 6));
+    }
+    final network = _app.read(networkSettingProvider);
+    if (network.localPort != subscription.isAskedByPort) {
+      _app.read(networkSettingProvider.notifier).value = network.copyWith(
+        localPort: subscription.isAskedByPort,
+      );
       await Future<void>.delayed(const Duration(seconds: 6));
     }
     _screens.clear();
@@ -641,7 +681,9 @@ ${_items(subscription.rules)}
       await Future<void>.delayed(const Duration(seconds: 1));
     }
     pulse.stop();
-    final outside = await _curl(subscription.host);
+    final outside = subscription.isAskedByPort
+        ? await _curlByPort(subscription.host)
+        : await _curl(subscription.host);
     final exit = _exit(outside);
     final address = exit == 'DIRECT'
         ? await _addressSeenBy(subscription.host)
