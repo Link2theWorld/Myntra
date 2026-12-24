@@ -145,15 +145,16 @@ final class Probes {
         : destination(channel, number);
     RawDatagramSocket? socket;
     try {
-      socket = await RawDatagramSocket.bind(
+      final asking = socket = await RawDatagramSocket.bind(
         channel == Channel.v6
             ? InternetAddress.anyIPv6
             : InternetAddress.anyIPv4,
         0,
       );
-      socket.listen((_) {}, onError: (_) {});
-      if (channel == Channel.bound) socket.setRawOption(_adapter);
-      socket.send(
+      // Dart spins on an answer that nobody reads.
+      asking.listen((_) => asking.receive(), onError: (_) {});
+      if (channel == Channel.bound) asking.setRawOption(_adapter);
+      asking.send(
         named ? _query(numberedName(channel, number)) : const [0, 0, 0, 0],
         InternetAddress(to.address),
         to.port,
