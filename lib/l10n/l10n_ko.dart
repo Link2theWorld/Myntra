@@ -10256,6 +10256,21 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get panelFilesDropFolder =>
+      '폴더는 그대로 올릴 수 없습니다. 파일 하나로 압축한 뒤 끌어다 놓으세요.';
+
+  @override
+  String get panelFilesDropShortcut => '바로가기입니다. 원본 파일을 끌어다 놓으세요.';
+
+  @override
+  String get panelFilesDropMissing => '파일이 원래 위치에 없습니다.';
+
+  @override
+  String panelFilesDropSkipped(int count) {
+    return '$count개는 올리지 않았습니다. 일반 파일만 올릴 수 있습니다.';
+  }
+
+  @override
   String get panelFilesKeepBoth => '이름 바꿔 올리기';
 
   @override

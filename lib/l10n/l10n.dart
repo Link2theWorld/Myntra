@@ -18059,6 +18059,30 @@ abstract class AppLocalizations {
   /// **'{count} of these names are already here.'**
   String panelFilesUploadTakenMany(int count);
 
+  /// No description provided for @panelFilesDropFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'A folder can\'t be uploaded as it is. Compress it into one file and drag that in.'**
+  String get panelFilesDropFolder;
+
+  /// No description provided for @panelFilesDropShortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'This is only a shortcut. Drag in the file it leads to.'**
+  String get panelFilesDropShortcut;
+
+  /// No description provided for @panelFilesDropMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is no longer where it was dragged from.'**
+  String get panelFilesDropMissing;
+
+  /// No description provided for @panelFilesDropSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of these were not uploaded. Only ordinary files can be.'**
+  String panelFilesDropSkipped(int count);
+
   /// No description provided for @panelFilesKeepBoth.
   ///
   /// In en, this message translates to:

@@ -3559,6 +3559,17 @@
       }
     }
   },
+  "panelFilesDropFolder": "Папку нельзя загрузить как есть. Сожмите её в один файл и перетащите его.",
+  "panelFilesDropShortcut": "Это только ярлык. Перетащите сам файл.",
+  "panelFilesDropMissing": "Файла больше нет на прежнем месте.",
+  "panelFilesDropSkipped": "Не загружено: {count}. Загружать можно только обычные файлы.",
+  "@panelFilesDropSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "panelFilesKeepBoth": "Загрузить под другим именем",
   "panelFilesWaiting": "В очереди",
   "panelFilesInterrupted": "Связь оборвалась на полпути. Неполный файл не останется, а когда сервер ответит, передача начнётся сначала.",

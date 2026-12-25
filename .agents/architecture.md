@@ -2110,6 +2110,11 @@ for the overview so that an open desktop reconnects, and starts from the beginni
 backoff (`panelReconnectDelays`), or when the desktop is connected anew; what the panel turned down is not tried again
 by itself. `PanelDesk.stopTransfers` calls them off when the app quits, and waits a second at most.
 
+Files dragged in from the system reach it through `fileDropPort`, which only macOS and Windows have. The runner
+(`FileDropChannel.swift`, `file_drop.cpp`) must answer a drag at once, so it goes by Dart's last word on that drag and
+refuses until there is one; `lib/common/file_drop.dart` puts the drop to its target anew. `PanelFileDropArea` finds
+what lies there with a hit test, so a dialog, the editor or a window in front keeps files from it.
+
 A line is used on this computer (the banner after it is created, or its row menu) through `PanelActions.useLineHere`:
 the share link that `GET /api/clients/{id}/share` gives the visitor named `Myntra`, the one the deployer makes for this
 app, goes through `ProfilesAction.importShareLinks`, so a line Home already has is not added twice. No such visitor, a

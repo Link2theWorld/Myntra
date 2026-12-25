@@ -10122,6 +10122,21 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get panelFilesDropFolder =>
+      'フォルダはそのままではアップロードできません。1つのファイルに圧縮してからドラッグしてください。';
+
+  @override
+  String get panelFilesDropShortcut => 'これはショートカットです。元のファイルをドラッグしてください。';
+
+  @override
+  String get panelFilesDropMissing => 'ファイルが元の場所にありません。';
+
+  @override
+  String panelFilesDropSkipped(int count) {
+    return '$count 件はアップロードされませんでした。送れるのは普通のファイルだけです。';
+  }
+
+  @override
   String get panelFilesKeepBoth => '名前を変えて送る';
 
   @override

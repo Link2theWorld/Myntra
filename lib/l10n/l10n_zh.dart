@@ -9952,6 +9952,20 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get panelFilesDropFolder => '文件夹没法直接传。先压缩成一个文件，再拖进来。';
+
+  @override
+  String get panelFilesDropShortcut => '这只是个快捷方式。请把原来的文件拖进来。';
+
+  @override
+  String get panelFilesDropMissing => '这个文件已经不在原来的地方了。';
+
+  @override
+  String panelFilesDropSkipped(int count) {
+    return '有 $count 项没有传，只能传普通的文件。';
+  }
+
+  @override
   String get panelFilesKeepBoth => '改名再传';
 
   @override
