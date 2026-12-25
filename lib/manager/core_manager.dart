@@ -244,6 +244,10 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   @override
   void onGuardChanged(GuardStatus status) {
     ref.read(coreGuardStateProvider.notifier).value = status.state;
+    // The standard Core's events leave strict mode out.
+    if (_core.isConcord) {
+      ref.read(strictModeProvider.notifier).value = status.strict;
+    }
     super.onGuardChanged(status);
   }
 

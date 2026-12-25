@@ -3780,6 +3780,18 @@ abstract class AppLocalizations {
   /// **'Turn on'**
   String get turnOn;
 
+  /// No description provided for @turningOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning on…'**
+  String get turningOn;
+
+  /// No description provided for @turningOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning off…'**
+  String get turningOff;
+
   /// No description provided for @turnOff.
   ///
   /// In en, this message translates to:

@@ -611,6 +611,8 @@
   "minutesAgoShort": "{count, plural, other{{count}분 전}}",
   "noLongerRemind": "다시 알리지 않음",
   "turnOn": "켜기",
+  "turningOn": "켜는 중…",
+  "turningOff": "끄는 중…",
   "turnOff": "끄기",
   "vpnConfigChangeDetected": "VPN 관련 구성이 변경되었습니다. 눌러서 재시작",
   "restart": "다시 시작",

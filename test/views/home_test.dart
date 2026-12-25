@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
@@ -133,6 +134,11 @@ class _RecordingCommonAction extends CommonAction {
 
   @override
   Future<void> setStrictMode(bool on) async => stricts.add(on);
+}
+
+class _ConfirmedCommonAction extends CommonAction {
+  @override
+  Future<bool?> confirmStrictMode(List<String> lan) async => true;
 }
 
 class _RecordingProxiesAction extends ProxiesAction {
@@ -1489,6 +1495,77 @@ void main() {
       final common = await pumpSwitch(tester, strict: null);
       await tester.tap(find.byType(SkySwitch), warnIfMissed: false);
       expect(common.stricts, isEmpty);
+    });
+
+    testWidgets('moves at once while the Core is slow, and takes no other '
+        'press until it is done', (tester) async {
+      _useTallView(tester);
+      var strict = false;
+      when(core.getGuardStatus).thenAnswer(
+        (_) async => GuardStatus(state: GuardState.protected, strict: strict),
+      );
+      when(() => core.setLanAllowList(any())).thenAnswer((_) async {});
+      final answers = <Completer<void>>[];
+      when(() => core.setGuardStrict(true)).thenAnswer((_) {
+        answers.add(Completer());
+        return answers.last.future;
+      });
+      await tester.pumpWidget(
+        _app(
+          core: core,
+          extra: [
+            commonActionProvider.overrideWith(_ConfirmedCommonAction.new),
+            strictModeSupportedProvider.overrideWithValue(true),
+            strictModeProvider.overrideWithBuild((_, _) => false),
+          ],
+        ),
+      );
+      await tester.pump();
+      final reported = ProviderScope.containerOf(
+        tester.element(find.byType(HomeView)),
+      ).read(strictModeProvider.notifier);
+      final toggle = find.byType(SkySwitch);
+      final spinner = find.descendant(
+        of: toggle,
+        matching: find.byType(ActivityIndicator),
+      );
+      Future<void> press() async {
+        await tester.tap(toggle, warnIfMissed: false);
+        await tester.pump();
+        await tester.pump();
+      }
+
+      void shows({required bool on, required bool busy}) {
+        expect(tester.widget<SkySwitch>(toggle).value, on);
+        expect(spinner, busy ? findsOneWidget : findsNothing);
+      }
+
+      shows(on: false, busy: false);
+      await press();
+      shows(on: true, busy: true);
+      await press();
+      expect(answers, hasLength(1));
+      reported.value = false;
+      await tester.pump();
+      shows(on: true, busy: true);
+
+      answers.single.completeError(StateError('refused'));
+      await tester.pump();
+      await tester.pump();
+      shows(on: false, busy: false);
+
+      await press();
+      shows(on: true, busy: true);
+      reported.value = strict = true;
+      await tester.pump();
+      shows(on: true, busy: false);
+      await press();
+      expect(answers, hasLength(2));
+      answers.last.complete();
+      await tester.pump();
+      await tester.pump();
+      shows(on: true, busy: false);
+      expect(tester.widget<SkySwitch>(toggle).onChanged, isNotNull);
     });
 
     testWidgets('is left out where nothing could hold the block', (

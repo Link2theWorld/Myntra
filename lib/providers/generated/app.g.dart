@@ -519,6 +519,120 @@ abstract class _$StrictMode extends $Notifier<bool?> {
   }
 }
 
+/// Where a press is taking strict mode, null once the change has ended.
+
+@ProviderFor(StrictModeTarget)
+final strictModeTargetProvider = StrictModeTargetProvider._();
+
+/// Where a press is taking strict mode, null once the change has ended.
+final class StrictModeTargetProvider
+    extends $NotifierProvider<StrictModeTarget, bool?> {
+  /// Where a press is taking strict mode, null once the change has ended.
+  StrictModeTargetProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'strictModeTargetProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$strictModeTargetHash();
+
+  @$internal
+  @override
+  StrictModeTarget create() => StrictModeTarget();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool?>(value),
+    );
+  }
+}
+
+String _$strictModeTargetHash() => r'7202cd1392657109d354ef4570947fdec7c12d8c';
+
+/// Where a press is taking strict mode, null once the change has ended.
+
+abstract class _$StrictModeTarget extends $Notifier<bool?> {
+  bool? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool?, bool?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool?, bool?>,
+              bool?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// The switch on the home page and in Settings. It goes where it is headed at
+/// once, whatever the Core reports on the way.
+
+@ProviderFor(strictModeSwitch)
+final strictModeSwitchProvider = StrictModeSwitchProvider._();
+
+/// The switch on the home page and in Settings. It goes where it is headed at
+/// once, whatever the Core reports on the way.
+
+final class StrictModeSwitchProvider
+    extends
+        $FunctionalProvider<
+          ({bool busy, bool enabled, bool value}),
+          ({bool busy, bool enabled, bool value}),
+          ({bool busy, bool enabled, bool value})
+        >
+    with $Provider<({bool busy, bool enabled, bool value})> {
+  /// The switch on the home page and in Settings. It goes where it is headed at
+  /// once, whatever the Core reports on the way.
+  StrictModeSwitchProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'strictModeSwitchProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$strictModeSwitchHash();
+
+  @$internal
+  @override
+  $ProviderElement<({bool busy, bool enabled, bool value})> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  ({bool busy, bool enabled, bool value}) create(Ref ref) {
+    return strictModeSwitch(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(({bool busy, bool enabled, bool value}) value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride:
+          $SyncValueProvider<({bool busy, bool enabled, bool value})>(value),
+    );
+  }
+}
+
+String _$strictModeSwitchHash() => r'23e40fbe1fc4940f394963522d7f376d4e1f7cdd';
+
 @ProviderFor(strictModeSupported)
 final strictModeSupportedProvider = StrictModeSupportedProvider._();
 

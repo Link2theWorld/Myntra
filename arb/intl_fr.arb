@@ -611,6 +611,8 @@
   "minutesAgoShort": "{count, plural, other{il y a {count} min}}",
   "noLongerRemind": "Ne plus me le rappeler",
   "turnOn": "Activer",
+  "turningOn": "Activation…",
+  "turningOff": "Désactivation…",
   "turnOff": "Désactiver",
   "vpnConfigChangeDetected": "La configuration liée au VPN a changé. Appuyez pour redémarrer",
   "restart": "Redémarrer",

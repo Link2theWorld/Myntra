@@ -96,6 +96,27 @@ class StrictMode extends _$StrictMode with AutoDisposeNotifierMixin {
   bool? build() => null;
 }
 
+/// Where a press is taking strict mode, null once the change has ended.
+@Riverpod(keepAlive: true)
+class StrictModeTarget extends _$StrictModeTarget
+    with AutoDisposeNotifierMixin {
+  @override
+  bool? build() => null;
+}
+
+/// The switch on the home page and in Settings. It goes where it is headed at
+/// once, whatever the Core reports on the way.
+@Riverpod(keepAlive: true)
+({bool value, bool busy, bool enabled}) strictModeSwitch(Ref ref) {
+  final strict = ref.watch(strictModeProvider);
+  final target = ref.watch(strictModeTargetProvider);
+  return (
+    value: target ?? strict ?? false,
+    busy: target != null && target != strict,
+    enabled: strict != null && target == null,
+  );
+}
+
 @visibleForTesting
 bool isStrictModeSupported({
   required bool isWindows,

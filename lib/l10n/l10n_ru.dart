@@ -2049,6 +2049,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get turnOn => 'Включить';
 
   @override
+  String get turningOn => 'Включение…';
+
+  @override
+  String get turningOff => 'Выключение…';
+
+  @override
   String get turnOff => 'Выключить';
 
   @override

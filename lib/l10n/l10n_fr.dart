@@ -2075,6 +2075,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get turnOn => 'Activer';
 
   @override
+  String get turningOn => 'Activation…';
+
+  @override
+  String get turningOff => 'Désactivation…';
+
+  @override
   String get turnOff => 'Désactiver';
 
   @override

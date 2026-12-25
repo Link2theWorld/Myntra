@@ -685,6 +685,8 @@
   "minutesAgoShort": "{count, plural, other{{count}m ago}}",
   "noLongerRemind": "Don't remind me again",
   "turnOn": "Turn on",
+  "turningOn": "Turning on…",
+  "turningOff": "Turning off…",
   "turnOff": "Turn off",
   "vpnConfigChangeDetected": "VPN settings changed. Tap to restart",
   "restart": "Restart",

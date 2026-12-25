@@ -1998,6 +1998,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get turnOn => '켜기';
 
   @override
+  String get turningOn => '켜는 중…';
+
+  @override
+  String get turningOff => '끄는 중…';
+
+  @override
   String get turnOff => '끄기';
 
   @override

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:fl_clash/core/desktop/concord_run_guard.dart';
+import 'package:fl_clash/core/desktop/helper_client.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -175,6 +178,93 @@ void main() {
     expect(await state(), GuardState.blocked);
     await expectLater(guard.setPaused(true), _refusal('strict_pause_refused'));
     await expectLater(guard.setStrict(false), _refusal('strict_needs_admin'));
+  });
+
+  test('strict mode shows as soon as the Helper has it, and a block that '
+      'already stands is not set again', () async {
+    final strict = <bool>[];
+    guard = ConcordRunGuard(
+      helper.client,
+      publish: (status) => strict.add(status.strict),
+    );
+    await guard.setLan(['192.168.1.0/24']);
+    await guard.engage('utun64');
+    final answer = Completer<void>();
+    helper.strictDelay = answer.future;
+    final change = guard.setStrict(true);
+    await pumpEventQueue();
+    expect(strict, [false]);
+    answer.complete();
+    await change;
+    expect(strict, [false, true]);
+    expect(helper.requests, ['engage', 'strict']);
+    expect(await state(), GuardState.protected);
+
+    helper.strictLan = null;
+    await guard.open();
+    helper.requests.clear();
+    await guard.setStrict(true);
+    expect(helper.requests, ['strict']);
+    expect(await state(), GuardState.blocked);
+  });
+
+  test('strict mode puts a run back whose block no longer stands', () async {
+    await guard.setLan(['192.168.1.0/24']);
+    await guard.engage('utun64');
+    for (final fall in [
+      () => helper.state = 'exposed',
+      () => helper.foreign = true,
+      () => helper.lan = const [],
+    ]) {
+      helper.requests.clear();
+      fall();
+      await guard.setStrict(true);
+      expect(helper.requests, ['strict', 'engage']);
+      expect(await state(), GuardState.protected);
+    }
+  });
+
+  test('a strict mode that failed is read again, as it may be on', () async {
+    const recheck = Duration(milliseconds: 20);
+    final strict = <bool>[];
+    guard = ConcordRunGuard(
+      helper.client,
+      publish: (status) => strict.add(status.strict),
+      recheckInterval: recheck,
+    );
+    Future<void> fail() async {
+      await guard.engage('utun64');
+      helper.strictError = 'guardFailed';
+      await expectLater(guard.setStrict(true), throwsA(isA<HelperException>()));
+    }
+
+    await fail();
+    expect((await guard.status()).strict, isTrue);
+
+    helper.strictLan = null;
+    await guard.setStrict(false);
+    strict.clear();
+    await fail();
+    helper.reachable = false;
+    await guard.status();
+    helper.reachable = true;
+    await Future<void>.delayed(recheck * 10);
+    expect(strict, [true]);
+  });
+
+  test('strict mode an administrator turned off reads as off at once, and one '
+      'the Helper stopped answering for as it was', () async {
+    await guard.engage('utun64');
+    await guard.setStrict(true);
+    helper.strictLan = null;
+    await guard.setStrict(false);
+    expect((await guard.status()).strict, isFalse);
+
+    await guard.setStrict(true);
+    await guard.open();
+    helper.reachable = false;
+    await guard.open();
+    expect((await guard.status(cached: false)).strict, isTrue);
   });
 
   test('strict mode names the LAN entries it refused', () async {

@@ -2051,6 +2051,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get turnOn => 'Turn on';
 
   @override
+  String get turningOn => 'Turning on…';
+
+  @override
+  String get turningOff => 'Turning off…';
+
+  @override
   String get turnOff => 'Turn off';
 
   @override

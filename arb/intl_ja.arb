@@ -611,6 +611,8 @@
   "minutesAgoShort": "{count} 分前",
   "noLongerRemind": "今後表示しない",
   "turnOn": "オンにする",
+  "turningOn": "オンにしています…",
+  "turningOff": "オフにしています…",
   "turnOff": "オフにする",
   "vpnConfigChangeDetected": "VPN関連の設定が変更されました。タップして再起動",
   "restart": "再起動",
