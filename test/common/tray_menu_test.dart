@@ -37,6 +37,7 @@ TrayState _trayState({
   bool safeMode = false,
   bool strict = false,
   GuardState guardState = GuardState.off,
+  RecoveryPhase recovery = RecoveryPhase.none,
   Mode mode = Mode.rule,
   List<Group> groups = const [],
   Map<HotAction, HotKeyAction> hotKeys = const {},
@@ -44,6 +45,7 @@ TrayState _trayState({
   return TrayState(
     strict: strict,
     guardState: guardState,
+    recovery: recovery,
     mode: mode,
     port: 7890,
     autoLaunch: autoLaunch,
@@ -220,6 +222,59 @@ void main() {
     final l10n = currentAppLocalizations;
     expect(labels, contains(l10n.disconnect));
     expect(labels, isNot(contains(l10n.connect)));
+  });
+
+  test('a lost run says whether its block holds, and what to do', () async {
+    final l10n = currentAppLocalizations;
+    for (final (recovery, guardState, strict, said, offered) in [
+      (
+        RecoveryPhase.reconnecting,
+        GuardState.blocked,
+        false,
+        l10n.runReconnectingBlocked,
+        [l10n.disconnect],
+      ),
+      (
+        RecoveryPhase.gaveUp,
+        GuardState.blocked,
+        false,
+        l10n.runLostBlocked,
+        [l10n.reconnect, l10n.disconnect],
+      ),
+      (
+        RecoveryPhase.gaveUp,
+        GuardState.blocked,
+        true,
+        l10n.runLostBlocked,
+        [l10n.reconnect],
+      ),
+      (
+        RecoveryPhase.reconnecting,
+        GuardState.exposed,
+        false,
+        l10n.runReconnecting,
+        [l10n.disconnect],
+      ),
+      (
+        RecoveryPhase.gaveUp,
+        GuardState.off,
+        false,
+        l10n.runLost,
+        [l10n.reconnect],
+      ),
+    ]) {
+      await update(
+        _trayState(recovery: recovery, guardState: guardState, strict: strict),
+      );
+
+      expect(showCall()!.toolTip, '$appName - $said');
+      expect(_labels(showCall()).sublist(0, 2 + offered.length), [
+        l10n.show,
+        said,
+        ...offered,
+      ]);
+      expect(_item(showCall(), said)['enabled'], isFalse);
+    }
   });
 
   group('safe mode', () {

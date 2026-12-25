@@ -4593,6 +4593,25 @@ class AppLocalizationsEs extends AppLocalizations {
       'No ha cambiado nada: en modo estricto este paso requiere la aprobación de un administrador.';
 
   @override
+  String get reconnect => 'Volver a conectar';
+
+  @override
+  String get runReconnecting => 'Reconectando…';
+
+  @override
+  String get runReconnectingBlocked => 'Red bloqueada, reconectando…';
+
+  @override
+  String get runLost => 'No se pudo volver a conectar';
+
+  @override
+  String get runLostBlocked => 'Red bloqueada, no se pudo volver a conectar';
+
+  @override
+  String get reconnectNeedsAdmin =>
+      'Para volver a conectar hace falta la autorización de un administrador';
+
+  @override
   String get guardHeld => 'Bloqueado hasta que te conectes';
 
   @override

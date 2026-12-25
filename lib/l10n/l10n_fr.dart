@@ -4599,6 +4599,25 @@ class AppLocalizationsFr extends AppLocalizations {
       'Rien n’a changé : en mode strict, cette étape demande l’accord d’un administrateur.';
 
   @override
+  String get reconnect => 'Se reconnecter';
+
+  @override
+  String get runReconnecting => 'Reconnexion…';
+
+  @override
+  String get runReconnectingBlocked => 'Réseau bloqué, reconnexion…';
+
+  @override
+  String get runLost => 'Reconnexion impossible';
+
+  @override
+  String get runLostBlocked => 'Réseau bloqué, reconnexion impossible';
+
+  @override
+  String get reconnectNeedsAdmin =>
+      'La reconnexion demande l’accord d’un administrateur';
+
+  @override
   String get guardHeld => 'Bloqué jusqu’à la connexion';
 
   @override

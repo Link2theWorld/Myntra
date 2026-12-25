@@ -26,7 +26,12 @@ class CommonAction extends _$CommonAction {
   bool get _autoUpdateOn => ref.read(appSettingProvider).autoUpdate;
 
   void toggleRunning() {
-    final running = !ref.read(isStartProvider);
+    final recovery = ref.read(recoveryActionProvider.notifier);
+    if (recovery.active && !recovery.reconnecting) {
+      recovery.reconnect(mayAsk: true);
+      return;
+    }
+    final running = !ref.read(isStartProvider) && !recovery.reconnecting;
     if (!running && ref.read(strictHoldsProvider)) {
       unawaited(globalState.safeRun(disconnectInStrictMode));
       return;
@@ -49,6 +54,13 @@ class CommonAction extends _$CommonAction {
       ),
     );
   }
+
+  /// Opens the block of a run that did not come back.
+  void abandonRun() => unawaited(
+    globalState.safeRun(
+      () => ref.read(setupActionProvider.notifier).setRunning(false),
+    ),
+  );
 
   void updateSpeedStatistics() {
     ref
@@ -259,7 +271,9 @@ class CommonAction extends _$CommonAction {
       return;
     }
     // Off, a stopped run lets traffic out again as any disconnect does.
-    if (strict == false && !ref.read(isStartProvider)) {
+    if (strict == false &&
+        !ref.read(isStartProvider) &&
+        !ref.read(recoveryActionProvider.notifier).active) {
       await ref.read(setupActionProvider.notifier).setRunning(false);
     }
   }
@@ -423,7 +437,8 @@ class CommonAction extends _$CommonAction {
         .read(appSettingProvider.notifier)
         .update((state) => state.copyWith(protectionPaused: true));
     try {
-      if (ref.read(isStartProvider)) {
+      if (ref.read(isStartProvider) ||
+          ref.read(recoveryActionProvider.notifier).active) {
         await ref.read(setupActionProvider.notifier).setRunning(false);
       }
       if (!connected ||

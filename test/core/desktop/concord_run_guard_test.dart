@@ -68,6 +68,40 @@ void main() {
     expect(await state(), GuardState.off);
   });
 
+  test('a run whose Core died is read again and left blocked', () async {
+    await guard.engage('utun64');
+    helper
+      ..state = 'blocked'
+      ..tunLate = 2;
+    await guard.lost();
+    expect(guard.holdsRun, isTrue);
+    expect(helper.state, 'blocked');
+    expect(await state(), GuardState.blocked);
+
+    guard.forget();
+    await guard.lost();
+    expect(guard.engaged, isFalse);
+    expect(guard.holdsRun, isTrue);
+    expect(helper.requests, everyElement('engage'));
+  });
+
+  test('a block a failed run left is read again with nobody asking', () async {
+    const recheck = Duration(milliseconds: 20);
+    guard = ConcordRunGuard(
+      helper.client,
+      publish: (status) => published.add(status.state),
+      recheckInterval: recheck,
+    );
+    helper
+      ..installed = true
+      ..state = 'blocked';
+    await guard.hold();
+    helper.state = 'exposed';
+    await Future<void>.delayed(recheck * 10);
+    expect(published, [GuardState.blocked, GuardState.exposed]);
+    expect(helper.requests, isEmpty);
+  });
+
   test('a TUN that comes up late is waited for', () async {
     helper.tunLate = 1;
     await guard.engage('utun64');

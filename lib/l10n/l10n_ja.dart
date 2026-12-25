@@ -4315,6 +4315,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String get strictNeedsAdmin => '変更はありません。厳格モードではこの操作に管理者の承認が必要です。';
 
   @override
+  String get reconnect => '再接続';
+
+  @override
+  String get runReconnecting => '再接続中…';
+
+  @override
+  String get runReconnectingBlocked => '通信を遮断中、再接続しています…';
+
+  @override
+  String get runLost => '再接続できませんでした';
+
+  @override
+  String get runLostBlocked => '通信を遮断中、再接続できませんでした';
+
+  @override
+  String get reconnectNeedsAdmin => '再接続には管理者の承認が必要です';
+
+  @override
   String get guardHeld => '接続するまで遮断中';
 
   @override

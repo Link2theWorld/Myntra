@@ -226,10 +226,12 @@ class _CoreContainerState extends ConsumerState<CoreManager>
     if (ref.read(coreStatusProvider) != CoreStatus.connected) {
       return;
     }
+    final announces = ref.read(recoveryActionProvider.notifier).announcesCrash;
     ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
     ref.read(coreStopReasonProvider.notifier).value = message;
     ref.read(setupActionProvider.notifier).onCoreLost();
-    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+    if (announces &&
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
       dialogs.showBanner(message, level: BannerLevel.error);
     }
     super.onCrash(message);

@@ -11,6 +11,7 @@ import 'app_localizations.dart';
 import 'app_ports.dart';
 import 'concord_edition.dart';
 import 'keyboard.dart';
+import 'l10n_labels.dart';
 import 'provider_reader.dart';
 import 'system.dart';
 import 'window.dart';
@@ -64,10 +65,11 @@ class AppTray implements TrayPort {
     GuardState guardState = GuardState.off,
     bool strict = false,
     bool unprotected = false,
+    bool lost = false,
   }) {
     final status = switch ((
       safeMode,
-      isStart || strict ? guardState : GuardState.off,
+      isStart || strict || lost ? guardState : GuardState.off,
       _isTemplate(monochrome) || !isStart,
       tunEnable,
     )) {
@@ -118,6 +120,7 @@ class AppTray implements TrayPort {
             guardState: trayState.guardState,
             strict: trayState.strict,
             unprotected: trayState.unprotected,
+            lost: trayState.recovery != RecoveryPhase.none,
           ),
           isTemplate: _isTemplate(trayState.monochromeTrayIcon),
           size: isMacOS ? 18 : 16,
@@ -135,6 +138,9 @@ class AppTray implements TrayPort {
     if (trayState.safeMode) {
       return appLocalizations.safeModeAppTitle(displayName);
     }
+    if (trayState.recovery != RecoveryPhase.none) {
+      return '$displayName - ${_recoveryLabel(trayState)}';
+    }
     if (trayState.protectionPaused && !isStart) {
       return '$displayName - ${appLocalizations.protectionPaused}';
     }
@@ -151,6 +157,11 @@ class AppTray implements TrayPort {
       _ => displayName,
     };
   }
+
+  String _recoveryLabel(TrayState trayState) => trayState.recovery.label(
+    currentAppLocalizations,
+    blocked: trayState.guardState == GuardState.blocked,
+  );
 
   Future<void> updateTitle({
     required bool showTrayTitle,
@@ -180,13 +191,25 @@ class AppTray implements TrayPort {
           window?.show();
         },
       ),
+      if (trayState.recovery != RecoveryPhase.none)
+        TrayMenuAction(label: _recoveryLabel(trayState), enabled: false),
       TrayMenuAction(
-        label: trayState.isStart
-            ? appLocalizations.disconnect
-            : appLocalizations.connect,
+        label: switch (trayState.recovery) {
+          RecoveryPhase.gaveUp => appLocalizations.reconnect,
+          RecoveryPhase.none when !trayState.isStart =>
+            appLocalizations.connect,
+          _ => appLocalizations.disconnect,
+        },
         detail: shortcut(HotAction.start),
         onSelected: commonAction.toggleRunning,
       ),
+      if (trayState.recovery == RecoveryPhase.gaveUp &&
+          trayState.guardState == GuardState.blocked &&
+          !trayState.strict)
+        TrayMenuAction(
+          label: appLocalizations.disconnect,
+          onSelected: commonAction.abandonRun,
+        ),
       const TrayMenuSeparator(),
       for (final (mode, label, action) in [
         (Mode.global, appLocalizations.routingGlobal, HotAction.globalMode),

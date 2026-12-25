@@ -435,7 +435,7 @@ final class CoreGuardStateProvider
   }
 }
 
-String _$coreGuardStateHash() => r'042b47cd51d8ff9907a2829f8a95c0440a12af2b';
+String _$coreGuardStateHash() => r'a423043edcda8430c6a91d5982463fa6c0135691';
 
 abstract class _$CoreGuardState extends $Notifier<GuardState> {
   GuardState build();
@@ -1503,6 +1503,64 @@ abstract class _$RunStarting extends $Notifier<bool> {
             as $ClassProviderElement<
               AnyNotifier<bool, bool>,
               bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// A run its Core lost, until it is back or the user ends it.
+
+@ProviderFor(RunRecovery)
+final runRecoveryProvider = RunRecoveryProvider._();
+
+/// A run its Core lost, until it is back or the user ends it.
+final class RunRecoveryProvider
+    extends $NotifierProvider<RunRecovery, RunRecoveryState> {
+  /// A run its Core lost, until it is back or the user ends it.
+  RunRecoveryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'runRecoveryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$runRecoveryHash();
+
+  @$internal
+  @override
+  RunRecovery create() => RunRecovery();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RunRecoveryState value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RunRecoveryState>(value),
+    );
+  }
+}
+
+String _$runRecoveryHash() => r'9bf2bce0e5b9b5c36a4898b96a3f21fd8d31f2bb';
+
+/// A run its Core lost, until it is back or the user ends it.
+
+abstract class _$RunRecovery extends $Notifier<RunRecoveryState> {
+  RunRecoveryState build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<RunRecoveryState, RunRecoveryState>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<RunRecoveryState, RunRecoveryState>,
+              RunRecoveryState,
               Object?,
               Object?
             >;

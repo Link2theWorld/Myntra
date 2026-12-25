@@ -673,6 +673,21 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
       );
     });
 
+    test('a stop opens the block of a run whose Core is gone', () async {
+      await guarded.setupConfig(setup);
+      await guarded.startListener();
+      helper
+        ..state = 'blocked'
+        ..tunLate = 1;
+      transport.disconnect(transport.connection!.generation);
+      expect(guarded.running, isFalse);
+      expect(guarded.holdsRun, isTrue);
+
+      await guarded.stopListener();
+      expect(helper.requests, ['engage', 'engage', 'pause']);
+      expect(guarded.holdsRun, isFalse);
+    });
+
     test('a run without the TUN is exposed', () async {
       await guarded.setupConfig(
         setup.copyWith(

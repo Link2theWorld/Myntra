@@ -268,7 +268,7 @@ final class TrayStateProvider
   }
 }
 
-String _$trayStateHash() => r'1b153ec886734a0220de5abfcd53172303075317';
+String _$trayStateHash() => r'e8852ea54cd42cfe5ee63e6400d3912cfb495640';
 
 /// An administrator let traffic out past the strict block, as the Core says.
 
@@ -314,6 +314,54 @@ final class StrictOpenedProvider extends $FunctionalProvider<bool, bool, bool>
 }
 
 String _$strictOpenedHash() => r'38218f8df3c3c4f562cc83a02d873d4ec98f813a';
+
+/// Whether the block still holds the machine for a run its Core lost. With the
+/// Core gone, one that lets out only its TUN lets out nothing.
+
+@ProviderFor(lostRunBlocked)
+final lostRunBlockedProvider = LostRunBlockedProvider._();
+
+/// Whether the block still holds the machine for a run its Core lost. With the
+/// Core gone, one that lets out only its TUN lets out nothing.
+
+final class LostRunBlockedProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether the block still holds the machine for a run its Core lost. With the
+  /// Core gone, one that lets out only its TUN lets out nothing.
+  LostRunBlockedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'lostRunBlockedProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$lostRunBlockedHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return lostRunBlocked(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$lostRunBlockedHash() => r'0e37a5ce30529ccee2e1732d1bd877fabb331fee';
 
 /// Off the TUN without the pause the user chose. A strict block holding a
 /// stopped run lets nothing out, and before init the start-up run is undecided.
@@ -361,7 +409,7 @@ final class UnprotectedProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$unprotectedHash() => r'ff7d0b9217b4f263977592c8bf67d7f43d9180b5';
+String _$unprotectedHash() => r'3046597f5487fd9ea842c9824d783e0bde51f7a6';
 
 /// A restart lets traffic out directly until Myntra connects, though the user
 /// did not pause protection.

@@ -132,6 +132,7 @@ final class ConcordService extends CoreHandlerInterface {
           data: coreSessionLostMessage(failure.cause, currentAppLocalizations),
         ),
       );
+      if (_guard case final guard?) unawaited(guard.lost());
     });
   }
 
@@ -668,20 +669,22 @@ final class ConcordService extends CoreHandlerInterface {
 
   /// The Helper outlives the Core, so a stop opens the block with or without it.
   @override
-  Future<void> stopListener() async {
-    if (_generation == null) await _guard?.open();
-    await _engineCommand((generation) async {
-      _running = false;
-      try {
+  Future<void> stopListener() => _engineCommands.run(() async {
+    final generation = _generation;
+    _running = false;
+    try {
+      if (generation != null && generation == _initialized) {
         await call('engine.stop');
-      } catch (_) {
-        if (generation == _generation) await stop();
-        rethrow;
-      } finally {
-        await _guard?.open();
       }
-    });
-  }
+    } catch (_) {
+      // A run that went with its Core has stopped.
+      if (generation != _generation) return;
+      await stop();
+      rethrow;
+    } finally {
+      await _guard?.open();
+    }
+  });
 
   void _requireGeneration(int? generation) {
     if (generation == null || generation != _generation) {
@@ -810,7 +813,7 @@ final class ConcordService extends CoreHandlerInterface {
     final guard = _guard;
     if (guard == null) return GuardStatus(udp: _udpCarrier ?? '');
     final status = await guard.status();
-    if (status.state == GuardState.off && !_running) {
+    if (status.state == GuardState.off && !running) {
       return status;
     }
     return status.copyWith(

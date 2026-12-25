@@ -613,10 +613,12 @@ void main() {
       bool paused = false,
       bool strict = false,
       bool safeMode = false,
+      bool lostBehindBlock = false,
     }) {
       final scoped = ProviderContainer(
         overrides: [
           profilesProvider.overrideWith(TestProfiles.new),
+          lostRunBlockedProvider.overrideWithValue(lostBehindBlock),
           initProvider.overrideWithBuild((_, _) => init),
           isStartProvider.overrideWithValue(running),
           strictHoldsProvider.overrideWithValue(strict),
@@ -640,8 +642,36 @@ void main() {
       ('paused', unprotected(paused: true)),
       ('held by strict mode', unprotected(strict: true)),
       ('in safe mode', unprotected(safeMode: true)),
+      ('lost behind its block', unprotected(lostBehindBlock: true)),
     ]) {
       expect(value, (provider: false, tray: false), reason: reason);
+    }
+  });
+
+  test('a lost run counts as blocked only while its block stands', () {
+    for (final (phase, guard, blocked) in [
+      (RecoveryPhase.none, GuardState.blocked, false),
+      (RecoveryPhase.reconnecting, GuardState.blocked, true),
+      (RecoveryPhase.reconnecting, GuardState.protected, true),
+      (RecoveryPhase.gaveUp, GuardState.blocked, true),
+      (RecoveryPhase.gaveUp, GuardState.exposed, false),
+      (RecoveryPhase.gaveUp, GuardState.off, false),
+    ]) {
+      final scoped = ProviderContainer(
+        overrides: [
+          profilesProvider.overrideWith(TestProfiles.new),
+          runRecoveryProvider.overrideWithBuild(
+            (_, _) => (phase: phase, reason: ''),
+          ),
+          coreGuardStateProvider.overrideWithBuild((_, _) => guard),
+        ],
+      );
+      addTearDown(scoped.dispose);
+
+      final tray = scoped.read(trayStateProvider);
+      expect(scoped.read(lostRunBlockedProvider), blocked, reason: '$phase');
+      expect(tray.recovery, phase);
+      expect(tray.guardState, blocked ? GuardState.blocked : guard);
     }
   });
 

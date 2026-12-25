@@ -4542,6 +4542,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Nothing changed: in strict mode this needs administrator approval.';
 
   @override
+  String get reconnect => 'Reconnect';
+
+  @override
+  String get runReconnecting => 'Reconnecting…';
+
+  @override
+  String get runReconnectingBlocked => 'Network blocked, reconnecting…';
+
+  @override
+  String get runLost => 'Couldn\'t reconnect';
+
+  @override
+  String get runLostBlocked => 'Network blocked, couldn\'t reconnect';
+
+  @override
+  String get reconnectNeedsAdmin =>
+      'Reconnecting needs an administrator\'s approval';
+
+  @override
   String get guardHeld => 'Blocked until you connect';
 
   @override

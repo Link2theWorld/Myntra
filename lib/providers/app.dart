@@ -80,7 +80,10 @@ class CoreGuardState extends _$CoreGuardState with AutoDisposeNotifierMixin {
   @override
   GuardState build() {
     ref.listen(coreStatusProvider, (_, next) {
-      if (next != CoreStatus.connected) {
+      // Concord's Helper keeps the block, and answers for it with no Core.
+      final core = ref.read(coreHandlerProvider);
+      if (next != CoreStatus.connected &&
+          !(core.isConcord && core.guardsTraffic)) {
         state = GuardState.off;
       }
     });
@@ -361,6 +364,13 @@ class RunStarting extends _$RunStarting with AutoDisposeNotifierMixin {
   bool build() {
     return false;
   }
+}
+
+/// A run its Core lost, until it is back or the user ends it.
+@Riverpod(keepAlive: true)
+class RunRecovery extends _$RunRecovery with AutoDisposeNotifierMixin {
+  @override
+  RunRecoveryState build() => (phase: RecoveryPhase.none, reason: '');
 }
 
 /// A run Android has taken but not brought up, such as one waiting for the

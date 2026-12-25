@@ -251,6 +251,68 @@ abstract class _$CoreAction extends $Notifier<void> {
   }
 }
 
+/// Brings a Concord run back once its Core dies. It only asks for restarts:
+/// `DesktopCoreLifecycle` owns the process.
+
+@ProviderFor(RecoveryAction)
+final recoveryActionProvider = RecoveryActionProvider._();
+
+/// Brings a Concord run back once its Core dies. It only asks for restarts:
+/// `DesktopCoreLifecycle` owns the process.
+final class RecoveryActionProvider
+    extends $NotifierProvider<RecoveryAction, void> {
+  /// Brings a Concord run back once its Core dies. It only asks for restarts:
+  /// `DesktopCoreLifecycle` owns the process.
+  RecoveryActionProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'recoveryActionProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$recoveryActionHash();
+
+  @$internal
+  @override
+  RecoveryAction create() => RecoveryAction();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(void value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<void>(value),
+    );
+  }
+}
+
+String _$recoveryActionHash() => r'c87fda9cbd2ef0f09cf76246c24173ffe920fbe9';
+
+/// Brings a Concord run back once its Core dies. It only asks for restarts:
+/// `DesktopCoreLifecycle` owns the process.
+
+abstract class _$RecoveryAction extends $Notifier<void> {
+  void build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<void, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<void, void>,
+              void,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(SystemAction)
 final systemActionProvider = SystemActionProvider._();
 
@@ -282,7 +344,7 @@ final class SystemActionProvider extends $NotifierProvider<SystemAction, void> {
   }
 }
 
-String _$systemActionHash() => r'4d5b4dfe3a02c1cd6a9b5390c58cbfb6b740657e';
+String _$systemActionHash() => r'55aee308dfa8d6a9ac5afb04de11dae25acd0d31';
 
 abstract class _$SystemAction extends $Notifier<void> {
   void build();

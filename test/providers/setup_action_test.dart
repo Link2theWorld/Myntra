@@ -1001,6 +1001,7 @@ void main() {
       expect(container.read(runTimeProvider), isNull);
       expect(container.read(runningVpnOptionsProvider), isNull);
       expect(setup.wantsRunning, isTrue);
+      expect(container.read(runRecoveryProvider).phase, RecoveryPhase.none);
     });
 
     test('a start it cut off cannot bring the run back', () async {

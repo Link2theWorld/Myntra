@@ -47,6 +47,11 @@ int _nextRunTime(int? shown, Duration elapsed) {
 class SetupAction extends _$SetupAction {
   CoreController get _core => ref.read(coreHandlerProvider);
 
+  RecoveryAction get _recovery => ref.read(recoveryActionProvider.notifier);
+
+  void Function(String message)? get _onSetupError =>
+      _recovery.reconnecting ? _recovery.report : null;
+
   Timer? _runtimeTimer;
   final _setupScheduler = SerialTaskScheduler();
   final _listenerScheduler = SerialTaskScheduler();
@@ -91,7 +96,10 @@ class SetupAction extends _$SetupAction {
     if (!ref.read(initProvider)) return true;
     ref.read(proxiesActionProvider.notifier).cancelDelayTests();
     ref.read(delayDataSourceProvider.notifier).value = {};
-    final setupResult = applyProfile(force: true);
+    // A lost run has no Core to take the profile, so it comes back on it.
+    final lost = _recovery.active;
+    if (lost) _recovery.reconnect();
+    final setupResult = lost ? Future.value(true) : applyProfile(force: true);
     ref.read(logsProvider.notifier).value = FixedList(maxLogsLength);
     ref.read(requestsProvider.notifier).value = ConnectionLog(
       maxRequestsLength,
@@ -129,6 +137,7 @@ class SetupAction extends _$SetupAction {
     _startTime ??= DateTime.now();
     _updateRunTime();
     _syncRuntimeTicker();
+    _recovery.onRunUp();
   }
 
   void _syncRuntimeTicker() {
@@ -251,7 +260,8 @@ class SetupAction extends _$SetupAction {
   @protected
   Future<GuardState> guardState() async => (await _core.getGuardStatus()).state;
 
-  bool get wantsRunning => ref.read(isStartProvider) || _resumeOnRestart;
+  bool get wantsRunning =>
+      ref.read(isStartProvider) || _resumeOnRestart || _recovery.active;
 
   /// The lost session gets no stop; work begun for the old run stops counting.
   void onCoreLost() {
@@ -262,10 +272,19 @@ class SetupAction extends _$SetupAction {
     _latestRunRequest = null;
     _setLocalRunning(false);
     ref.read(runningVpnOptionsProvider.notifier).value = null;
+    if (_core.isConcord) {
+      _recovery.onRunLost(ref.read(coreStopReasonProvider) ?? '');
+    }
   }
 
   void resumeOnRestart() {
     _resumeOnRestart = true;
+  }
+
+  void _dropRunRequest() {
+    _latestRunRequest = null;
+    _resumeOnRestart = false;
+    ref.read(runStartingProvider.notifier).value = false;
   }
 
   /// Connecting is what ends a pause.
@@ -293,6 +312,7 @@ class SetupAction extends _$SetupAction {
     required bool initialize,
     bool resume = false,
   }) {
+    if (!running) _recovery.cancel();
     final request = _RunRequest(
       running: running,
       initialize: initialize,
@@ -329,15 +349,21 @@ class SetupAction extends _$SetupAction {
         );
       } catch (error) {
         if (_isCurrent(request)) {
-          dialogs.showBanner(
-            userFacingErrorMessage(error, currentAppLocalizations),
-            level: BannerLevel.error,
+          final message = userFacingErrorMessage(
+            error,
+            currentAppLocalizations,
           );
+          if (_onSetupError case final report?) {
+            report(message);
+          } else {
+            dialogs.showBanner(message, level: BannerLevel.error);
+          }
         }
       }
       if (!applied && _isCurrent(request)) {
         await globalState.safeRun(
           _core.isConcord ? _failConcordStart : () => setRunning(false),
+          onError: _onSetupError,
         );
       }
       if (applied &&
@@ -368,7 +394,7 @@ class SetupAction extends _$SetupAction {
     try {
       await _core.failConcordRun();
     } finally {
-      _setLocalRunning(!_core.concordStopped);
+      _setLocalRunning(!_core.concordStopped && !_recovery.active);
       _clearTraffic();
     }
   }
@@ -428,7 +454,6 @@ class SetupAction extends _$SetupAction {
     if (_core.isConcord) {
       await setCoreRunning(running);
       if (running && !_core.concordRunning) {
-        await setCoreRunning(false);
         throw const CoreMethodException(
           code: 'concord_service_fault',
           message: 'Concord did not start running',
@@ -631,7 +656,17 @@ class SetupAction extends _$SetupAction {
       silence: silence,
       preloadInvoke: preloadInvoke,
     );
-    return result != _SetupTaskResult.failed;
+    final applied = result != _SetupTaskResult.failed;
+    // Applying brings back a run held behind its block, even a lost one.
+    if (applied &&
+        ref.mounted &&
+        _recovery.active &&
+        !_recovery.reconnecting &&
+        _core.concordRunning) {
+      _recovery.cancel();
+      _setLocalRunning(true);
+    }
+    return applied;
   }
 
   Future<_SetupTaskResult> _runSetup({
@@ -683,6 +718,15 @@ class SetupAction extends _$SetupAction {
     }
     return !await requestAdmin(needsTun(ref.read(patchClashConfigProvider)));
   }
+
+  Future<bool> _restartsUnasked() async =>
+      switch (ref.read(authorizedTunEnableProvider)) {
+        TunAuthorizationState.none =>
+          ref.read(safeModeProvider) ||
+              !needsTun(ref.read(patchClashConfigProvider)),
+        TunAuthorizationState.authorized => await coreStillAuthorized(),
+        _ => true,
+      };
 
   /// Another build can replace the macOS copy or a Concord Helper, which the
   /// launch then skips.
@@ -1298,11 +1342,15 @@ class SetupAction extends _$SetupAction {
     final realPatchConfig = _effectivePatchConfig(patchConfig);
     final networkSetting = ref.read(networkSettingProvider);
     SetupState? setupState;
-    final realProfile = await globalState.safeRun(() async {
-      final state = await ref.read(setupStateProvider(profile?.id).future);
-      setupState = state;
-      return getProfile(setupState: state, patchConfig: realPatchConfig);
-    }, title: 'build profile');
+    final realProfile = await globalState.safeRun(
+      () async {
+        final state = await ref.read(setupStateProvider(profile?.id).future);
+        setupState = state;
+        return getProfile(setupState: state, patchConfig: realPatchConfig);
+      },
+      title: 'build profile',
+      onError: _onSetupError,
+    );
     final profileFailed = realProfile == null;
     if (_core.isConcord && profile?.id != ref.read(currentProfileIdProvider)) {
       return _SetupTaskResult.failed;
@@ -1429,6 +1477,7 @@ class SetupAction extends _$SetupAction {
       },
       silence: true,
       tag: !silence ? LoadingTag.proxies : null,
+      onError: _onSetupError,
     );
     _lastPushDuration = pushWatch.elapsed;
     if (handoffFailure != null) {

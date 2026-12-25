@@ -4544,6 +4544,27 @@ class AppLocalizationsRu extends AppLocalizations {
       'Ничего не изменилось: в строгом режиме для этого нужно разрешение администратора.';
 
   @override
+  String get reconnect => 'Подключиться снова';
+
+  @override
+  String get runReconnecting => 'Повторное подключение…';
+
+  @override
+  String get runReconnectingBlocked =>
+      'Сеть заблокирована, повторное подключение…';
+
+  @override
+  String get runLost => 'Не удалось подключиться снова';
+
+  @override
+  String get runLostBlocked =>
+      'Сеть заблокирована, не удалось подключиться снова';
+
+  @override
+  String get reconnectNeedsAdmin =>
+      'Для повторного подключения нужно разрешение администратора';
+
+  @override
   String get guardHeld => 'Заблокировано до подключения';
 
   @override
