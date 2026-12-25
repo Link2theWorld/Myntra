@@ -86,15 +86,20 @@ final class AppDrive implements Drive {
       ? _read(setupActionProvider.notifier).setRunning(false).ignore()
       : _read(commonActionProvider.notifier).toggleRunning();
 
+  /// While a run comes back by itself, the button would end it.
+  bool get _comesBack =>
+      _read(runRecoveryProvider).phase == RecoveryPhase.reconnecting;
+
   @override
   Future<void> connect() async {
-    if (!started && !_read(runStartingProvider) && !_coreStarts) press();
+    if (started || _read(runStartingProvider) || _coreStarts) return;
+    if (!_comesBack) press();
   }
 
   @override
   Future<void> disconnect() async {
     await _until(() => !_coreStarts, '核心起得来');
-    if (started || _read(runStartingProvider)) press();
+    if (started || _read(runStartingProvider) || _comesBack) press();
     await _until(() => !started, '断得开');
   }
 
@@ -175,6 +180,9 @@ rules: ['${[...rules, 'MATCH,Proxy'].join("', '")}']
     final l = currentAppLocalizations;
     if (title == l.guardProtected) return Claim.protected;
     if (title == l.guardBlocked || title == l.guardHeld) return Claim.blocked;
+    if (title == l.runReconnectingBlocked || title == l.runLostBlocked) {
+      return Claim.blocked;
+    }
     if (title == l.guardExposed) return Claim.exposed;
     return title == l.connecting ? Claim.connecting : Claim.off;
   }
@@ -188,8 +196,10 @@ rules: ['${[...rules, 'MATCH,Proxy'].join("', '")}']
       safeMode: tray.safeMode,
       monochrome: tray.monochromeTrayIcon,
       guardState: tray.guardState,
+      serverGone: tray.serverGone,
       strict: tray.strict,
       unprotected: tray.unprotected,
+      lost: tray.recovery != RecoveryPhase.none,
     );
     if (icon.contains('status_5')) return Claim.blocked;
     if (!icon.contains('status_6')) return null;

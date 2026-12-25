@@ -112,6 +112,26 @@ void main() {
     }
   });
 
+  test('a clock the system corrects on the way stays on the probes', () {
+    final probes = [
+      for (var number = 0; number < 25000; number++)
+        Probe(Channel.udp, number * 20, number: number),
+    ];
+    final placed = placeOnClock([
+      for (final probe in probes)
+        // Half a millisecond a second, as the macOS runners drift.
+        (
+          channel: Channel.udp,
+          number: probe.number!,
+          clock: 1000 + probe.sent + probe.sent ~/ 2000,
+        ),
+    ], probes);
+
+    for (final sighting in placed) {
+      expect(sighting.at - sighting.number * 20, inInclusiveRange(-3, 3));
+    }
+  });
+
   test('a capture that holds none of the probes has no clock', () {
     expect(
       placeOnClock(const [

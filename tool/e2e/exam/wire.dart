@@ -52,23 +52,41 @@ Iterable<Captured> readCapture(Iterable<String> lines) sync* {
   }
 }
 
+/// Enough packets that a few late ones do not move the clock.
+const _around = 150;
+
 /// The probes set the capture's clock, whatever its zone, over midnight too.
+/// The system corrects that clock during an exam and never the probes' one, so
+/// each packet goes by the probes captured around it.
 List<Sighting> placeOnClock(List<Captured> captured, List<Probe> probes) {
   final sent = {
     for (final probe in probes)
       if (probe.number case final number?) (probe.channel, number): probe.sent,
   };
-  final gaps = [
-    for (final packet in captured)
-      if (packet.channel == Channel.udp || packet.channel == Channel.v6)
-        if (sent[(packet.channel, packet.number)] case final at?)
-          (packet.clock - at) % _day,
-  ]..sort();
+  final gaps = <int>[];
+  final before = <int>[];
+  for (final packet in captured) {
+    before.add(gaps.length);
+    if (packet.channel != Channel.udp && packet.channel != Channel.v6) continue;
+    if (sent[(packet.channel, packet.number)] case final at?) {
+      gaps.add((packet.clock - at) % _day);
+    }
+  }
   if (gaps.isEmpty) return const [];
-  final offset = gaps[gaps.length ~/ 2];
+  int offset(int at) {
+    final from = (at - _around).clamp(0, gaps.length - 1);
+    final near = gaps.sublist(from, (at + _around).clamp(from + 1, gaps.length))
+      ..sort();
+    return near[near.length ~/ 2];
+  }
+
   return [
-    for (final packet in captured)
-      Sighting(packet.channel, packet.number, (packet.clock - offset) % _day),
+    for (final (index, packet) in captured.indexed)
+      Sighting(
+        packet.channel,
+        packet.number,
+        (packet.clock - offset(before[index])) % _day,
+      ),
   ];
 }
 
