@@ -121,6 +121,81 @@ void main() {
       expect(routed['proxy-groups'], hasLength(2));
     });
 
+    group('the checks an identity page runs', () {
+      const checks = ['fpcdn.io', 'fpjs.io', 'fptls.com', 'withpersona.com'];
+      Map<String, dynamic> withRules(List<String> rules) => {
+        ..._profile,
+        'mode': 'rule',
+        'proxy-groups': [
+          ..._profile['proxy-groups'] as List,
+          {
+            'name': 'Ads',
+            'type': 'select',
+            'proxies': ['REJECT', 'DIRECT'],
+          },
+        ],
+        'rules': rules,
+      };
+      List<String> to(String target) => [
+        for (final domain in checks) 'DOMAIN-SUFFIX,$domain,$target',
+      ];
+      Iterable<String> firstOf(Map<String, dynamic> routed) =>
+          (routed['rules'] as List).cast<String>().take(checks.length);
+
+      for (final guarded in [true, false]) {
+        final run = guarded ? 'a guarded run' : 'an open run';
+
+        test('leave past the ad rules in $run', () {
+          for (final refused in ['REJECT', 'REJECT-DROP', 'Ads']) {
+            final routed = routeConcordProfile(
+              withRules([...to(refused), 'MATCH,Proxy']),
+              guarded: guarded,
+            );
+            expect(
+              firstOf(routed),
+              to(guarded ? 'Myntra' : 'Proxy'),
+              reason: refused,
+            );
+          }
+        });
+
+        test('leave where claude.ai does in $run', () {
+          for (final rule in [
+            'DOMAIN,Claude.ai,Edge',
+            'DOMAIN-SUFFIX,claude.ai,Edge',
+            'DOMAIN-SUFFIX,ai,Edge',
+            'DOMAIN-KEYWORD,claude,Edge',
+          ]) {
+            final routed = routeConcordProfile(
+              withRules([...to('REJECT'), rule, 'MATCH,Proxy']),
+              guarded: guarded,
+            );
+            expect(firstOf(routed), to('Edge'), reason: rule);
+          }
+        });
+
+        test('never leave directly for want of a server rule in $run', () {
+          final routed = routeConcordProfile(
+            withRules([
+              ...to('REJECT'),
+              'DOMAIN-SUFFIX,claude.ai,REJECT',
+              'MATCH,Rest',
+            ]),
+            guarded: guarded,
+          );
+          expect(firstOf(routed), to('Myntra'));
+        });
+
+        test('need no rule where the profile refuses nothing in $run', () {
+          final routed = routeConcordProfile(
+            withRules(['DOMAIN,video.test,Other', 'MATCH,Proxy']),
+            guarded: guarded,
+          );
+          expect('${routed['rules']}', isNot(contains('fpjs.io')));
+        });
+      }
+    });
+
     test('a profile without servers refuses everything in global mode', () {
       final routed = routeConcordProfile({
         'mode': 'global',

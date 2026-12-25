@@ -683,6 +683,9 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   servers too: a `Myntra` group of the profile's own, groups no rule names, whose members the Core tests all the same,
   and nested subscriptions, whose nodes it looks a name up among before any group, so none of them keeps a name those
   rules end at. Only what a server is dialled through may still leave directly.
+- Concord has no `Safeguard` group. Where the profile refuses anything, `routeConcordProfile` puts the domains an
+  identity page runs its checks from (`_identityChecks`) ahead of its rules, since ad lists block them. They leave where
+  a domain rule sends claude.ai, or else by the server in use. A rule set that names claude.ai cannot be read here.
 - The Core has a group go by its first member once the pick is gone, which would change the exit unasked.
   `ConcordPickedServers` keeps a hash of all a picked server is defined by but its name, per profile, in
   `picked-servers.json` in the Core's home, and carries the pick over to whatever name that server has after an update.
