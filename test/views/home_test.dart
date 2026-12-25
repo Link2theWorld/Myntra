@@ -593,6 +593,68 @@ void main() {
       }
       await tester.pumpWidget(const SizedBox.shrink());
     });
+
+    testWidgets('moves on as servers come and go', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures();
+      _useTallView(tester);
+      guard(const GuardStatus(state: GuardState.protected));
+      late ProviderContainer container;
+      await tester.pumpWidget(
+        TestApp(
+          locale: const Locale('en'),
+          overrides: [
+            isStartProvider.overrideWithValue(false),
+            profilesProvider.overrideWithValue(const [_profile]),
+            currentProfileIdProvider.overrideWithBuild((_, _) => _profile.id),
+            coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
+            outboundIpProbeProvider.overrideWith(_Ips.new),
+            groupsProvider.overrideWithBuild((ref, _) => ref.watch(_feed)),
+            _settings(_seenTips),
+            exits,
+          ],
+          child: Consumer(
+            builder: (context, ref, _) {
+              container = ProviderScope.containerOf(context);
+              return const HomeView();
+            },
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+
+      Offset here() => tester.getCenter(onMap(find.byGlyph(AppGlyphs.devices)));
+      const frame = Duration(milliseconds: 16);
+      for (final (groups, stops) in [
+        (const [_servers], ['JP']),
+        (const [chained], ['US', 'JP']),
+        (const [_servers], ['JP']),
+        (const <Group>[], <String>[]),
+        (const [chained], ['US', 'JP']),
+        (const <Group>[], <String>[]),
+      ]) {
+        final reason = '${groups.firstOrNull?.now}';
+        final from = here();
+        container.read(_feed.notifier).set(groups);
+        await tester.pump(frame);
+        expect(tester.takeException(), isNull, reason: reason);
+        expect(here(), offsetMoreOrLessEquals(from), reason: reason);
+        expect(
+          tester
+              .widgetList<RoundFlag>(onMap(find.byType(RoundFlag)))
+              .map((flag) => flag.country),
+          containsAll(stops),
+          reason: reason,
+        );
+        await tester.pump(const Duration(milliseconds: 350));
+        final midway = here();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(tester.takeException(), isNull, reason: reason);
+        expect(midway, isNot(offsetMoreOrLessEquals(from)), reason: reason);
+        expect(here(), isNot(offsetMoreOrLessEquals(midway)), reason: reason);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
   });
 
   testWidgets('a narrow card shows an IPv4 exit and a two-word name whole, and '
@@ -1897,4 +1959,13 @@ class _MutableProfiles extends Profiles {
   List<Profile> build() => _initial;
 
   void setProfiles(List<Profile> profiles) => state = profiles;
+}
+
+final _feed = NotifierProvider<_FeedGroups, List<Group>>(_FeedGroups.new);
+
+class _FeedGroups extends Notifier<List<Group>> {
+  @override
+  List<Group> build() => const [];
+
+  void set(List<Group> groups) => state = groups;
 }
