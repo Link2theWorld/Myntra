@@ -85,6 +85,22 @@ void main() {
     expect(helper.requests, everyElement('engage'));
   });
 
+  test('nothing a lost run waits for looks at WSL', () async {
+    helper.wsl = 'covered';
+    await guard.engage('utun64');
+    helper
+      ..state = 'blocked'
+      ..tunLate = 1
+      ..wslReads = 0;
+    await guard.lost();
+    guard.forget();
+    await guard.setLan(['10.0.0.0/8']);
+    await guard.setPaused(false);
+    expect(helper.wslReads, 0);
+    expect(published.last, GuardState.blocked);
+    expect((await guard.status()).wsl, 'covered');
+  });
+
   test('a block a failed run left is read again with nobody asking', () async {
     const recheck = Duration(milliseconds: 20);
     guard = ConcordRunGuard(
