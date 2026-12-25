@@ -653,6 +653,15 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   servers too: a `Myntra` group of the profile's own, groups no rule names, whose members the Core tests all the same,
   and nested subscriptions, whose nodes it looks a name up among before any group, so none of them keeps a name those
   rules end at. Only what a server is dialled through may still leave directly.
+- The Core has a group go by its first member once the pick is gone, which would change the exit unasked.
+  `ConcordPickedServers` keeps a hash of all a picked server is defined by but its name, per profile, in
+  `picked-servers.json` in the Core's home, and carries the pick over to whatever name that server has after an update.
+  The same name with other details is still the pick; a new name with new details is another server. Where the pick is
+  gone, `holdMissingPicks` puts the hidden `Myntra Blocked` group, which only refuses, first in the group Home goes by,
+  so nothing leaves until the person picks. Home and the tray read that as `serverGoneProvider`, and the saved pick
+  stays, so the server is used again if it comes back. Groups Home has no list for follow Home's pick instead. What a
+  nested subscription brings is known only once it loads, so a pick there refuses until then. The Go core has none of
+  this.
 - `lockConcordNetwork` is `lockdownRaw` for Concord: it overrides the profile's TUN and DNS, turns IPv6 off and drops
   the keys that open another way in or out.
 - Without a ready Helper the edition stays a local proxy and Home does not claim protection.

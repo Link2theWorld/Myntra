@@ -16,6 +16,7 @@ import 'package:path/path.dart' as p;
 
 import '../concord/china_geodata.dart';
 import '../concord/outbound_compat.dart';
+import '../concord/picked_servers.dart';
 import '../concord/policy_builder.dart';
 import '../concord/udp_carrier.dart';
 import '../concord/udp_pair.dart';
@@ -39,7 +40,7 @@ import 'model.dart';
 import 'transport.dart';
 
 /// Concord adds its own `GLOBAL`, which no mode here routes through.
-const _hiddenGroups = {'GLOBAL', concordUdpCarrierGroup};
+const _hiddenGroups = {'GLOBAL', concordUdpCarrierGroup, concordBlockedGroup};
 
 final class ConcordService extends CoreHandlerInterface {
   final DesktopCoreLifecycleController _lifecycle;
@@ -66,6 +67,7 @@ final class ConcordService extends CoreHandlerInterface {
   Completer<ConcordJson>? _routeAnswer;
   ConcordJson _route = const {};
   final _carrierSync = SerialTaskScheduler();
+  late final _picked = ConcordPickedServers(call);
   bool _carrierDue = false;
   String? _udpCarrier;
   String? _matchTarget;
@@ -167,10 +169,9 @@ final class ConcordService extends CoreHandlerInterface {
         message: 'This Concord profile is not active',
       );
     }
-    final result = await call('proxy.select', {
-      'group': params.groupName,
-      'proxy': params.proxyName,
-    });
+    final result = await _carrierSync.run(
+      () => _picked.pick(params.groupName, params.proxyName),
+    );
     await _syncUdpCarrier();
     return ChangeProxyResult.fromJson(result);
   });
@@ -321,7 +322,7 @@ final class ConcordService extends CoreHandlerInterface {
           final engine = await engineStates().first;
           wasRunning = engine.phase == ConcordEnginePhase.running || holdsRun;
           if (wasRunning) await call('engine.stop');
-          await _prepareWorkingConfig(saved, generation);
+          await _prepareWorkingConfig(saved, generation, params);
         }
         final result = await call('config.apply', params);
         _requireGeneration(generation);
@@ -380,6 +381,14 @@ final class ConcordService extends CoreHandlerInterface {
 
   Future<void> _syncUdpCarrier() => _carrierSync.run(() async {
     _carrierDue = false;
+    try {
+      await _picked.settle();
+    } catch (error) {
+      commonPrint.log(
+        'Concord picked servers: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
     try {
       _udpCarrier = await syncConcordUdpCarrier(
         call,
@@ -489,9 +498,23 @@ final class ConcordService extends CoreHandlerInterface {
     );
   }
 
-  Future<void> _prepareWorkingConfig(SetupBase base, int generation) async {
+  /// Puts what [params] selects under the names those servers have in [base].
+  Future<void> _prepareWorkingConfig(
+    SetupBase base,
+    int generation,
+    ConcordJson params,
+  ) async {
     var yaml = await _buildProfile(base);
-    final config = loadPlainYaml(yaml) as Map<String, dynamic>;
+    final built = loadPlainYaml(yaml) as Map<String, dynamic>;
+    final whole = (params['source'] as Map)['whole'] as Map;
+    final picks = whole['selection'] as Map<String, String>;
+    picks.addAll(
+      await _carrierSync.run(
+        () => _picked.open(_home, base.path, config: built, picks: picks),
+      ),
+    );
+    final config = holdMissingPicks(built, picks);
+    if (!identical(config, built)) yaml = await encodeYamlTask(config);
     _matchTarget = lastMatchTarget((config['rules'] as List).cast<String>());
     _nodeFacts = {
       for (final proxy
@@ -701,7 +724,7 @@ final class ConcordService extends CoreHandlerInterface {
   Future<void> setupConfig(SetupParams params) async {
     await _apply(
       _wholeSource(
-        selection: params.selectedMap,
+        selection: {...params.selectedMap},
         options: _options(params.options),
       ),
       saved: params.base,
