@@ -10887,6 +10887,23 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get panelFilesDropFolder =>
+      'Un dossier ne peut pas être envoyé tel quel. Compressez-le en un seul fichier, puis faites-le glisser ici.';
+
+  @override
+  String get panelFilesDropShortcut =>
+      'Ce n’est qu’un raccourci. Faites glisser le fichier d’origine.';
+
+  @override
+  String get panelFilesDropMissing =>
+      'Le fichier n’est plus à son emplacement d’origine.';
+
+  @override
+  String panelFilesDropSkipped(int count) {
+    return '$count de ces éléments n’ont pas été envoyés. Seuls les fichiers ordinaires peuvent l’être.';
+  }
+
+  @override
   String get panelFilesKeepBoth => 'Envoyer sous un autre nom';
 
   @override

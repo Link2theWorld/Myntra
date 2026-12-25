@@ -10880,6 +10880,22 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get panelFilesDropFolder =>
+      'Una carpeta no se puede subir tal cual. Comprímela en un solo archivo y arrástralo.';
+
+  @override
+  String get panelFilesDropShortcut =>
+      'Esto es solo un acceso directo. Arrastra el archivo original.';
+
+  @override
+  String get panelFilesDropMissing => 'El archivo ya no está donde estaba.';
+
+  @override
+  String panelFilesDropSkipped(int count) {
+    return '$count de estos elementos no se han subido. Solo se pueden subir archivos normales.';
+  }
+
+  @override
   String get panelFilesKeepBoth => 'Subir con otro nombre';
 
   @override

@@ -34,10 +34,16 @@ class PanelBackdrop extends StatelessWidget {
 /// Marks a panel page shown in a window of the desktop, which lays its own
 /// surface under the page in place of the sky.
 class PanelInWindow extends InheritedWidget {
-  const PanelInWindow({super.key, required super.child});
+  const PanelInWindow({super.key, required this.isFront, required super.child});
+
+  final bool Function() isFront;
 
   static bool of(BuildContext context) =>
       context.getInheritedWidgetOfExactType<PanelInWindow>() != null;
+
+  /// Whether no other window has come forward; a page in none is in front.
+  static bool isFrontOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<PanelInWindow>()?.isFront() ?? true;
 
   @override
   bool updateShouldNotify(PanelInWindow oldWidget) => false;

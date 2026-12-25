@@ -3559,6 +3559,17 @@
       }
     }
   },
+  "panelFilesDropFolder": "フォルダはそのままではアップロードできません。1つのファイルに圧縮してからドラッグしてください。",
+  "panelFilesDropShortcut": "これはショートカットです。元のファイルをドラッグしてください。",
+  "panelFilesDropMissing": "ファイルが元の場所にありません。",
+  "panelFilesDropSkipped": "{count} 件はアップロードされませんでした。送れるのは普通のファイルだけです。",
+  "@panelFilesDropSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "panelFilesKeepBoth": "名前を変えて送る",
   "panelFilesWaiting": "待機中",
   "panelFilesInterrupted": "途中で接続が切れました。中途半端なファイルは残りません。接続が戻ると最初からやり直します。",

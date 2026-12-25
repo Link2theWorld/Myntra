@@ -10803,6 +10803,23 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get panelFilesDropFolder =>
+      'A folder can\'t be uploaded as it is. Compress it into one file and drag that in.';
+
+  @override
+  String get panelFilesDropShortcut =>
+      'This is only a shortcut. Drag in the file it leads to.';
+
+  @override
+  String get panelFilesDropMissing =>
+      'The file is no longer where it was dragged from.';
+
+  @override
+  String panelFilesDropSkipped(int count) {
+    return '$count of these were not uploaded. Only ordinary files can be.';
+  }
+
+  @override
   String get panelFilesKeepBoth => 'Rename and upload';
 
   @override
