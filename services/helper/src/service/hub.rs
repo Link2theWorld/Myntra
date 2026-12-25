@@ -12,6 +12,8 @@ use std::io::{BufRead, Error, Read};
 use std::os::windows::fs::OpenOptionsExt;
 #[cfg(windows)]
 use std::os::windows::io::AsRawHandle;
+#[cfg(windows)]
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -30,6 +32,8 @@ use windows_sys::Win32::System::JobObjects::{
     SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
     JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
 };
+#[cfg(windows)]
+use windows_sys::Win32::System::Threading::ABOVE_NORMAL_PRIORITY_CLASS;
 
 #[cfg(not(any(
     all(feature = "windows-service", target_os = "windows"),
@@ -217,6 +221,11 @@ struct VerifiedCore {
     _handle: File,
 }
 
+/// Every program waits for the tunnel, so one that takes all the processors may
+/// not keep them from it: Windows lets a thread it outranks wait for seconds.
+#[cfg(windows)]
+const CORE_PRIORITY: u32 = ABOVE_NORMAL_PRIORITY_CLASS;
+
 impl VerifiedCore {
     fn open() -> Result<Self, Error> {
         let path = core_path()?;
@@ -238,6 +247,8 @@ impl VerifiedCore {
             .current_dir(&self.directory)
             .stderr(Stdio::piped())
             .arg(&params.address);
+        #[cfg(windows)]
+        command.creation_flags(CORE_PRIORITY);
         #[cfg(any(target_os = "linux", target_os = "macos"))]
         adopt_core_owner(&mut command)?;
         #[cfg(concord_edition)]
