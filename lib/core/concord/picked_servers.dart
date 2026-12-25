@@ -47,43 +47,60 @@ final class ConcordPickedServers {
   /// The prints of the servers the profile lists itself.
   Map<String, String> _listed = const {};
   final _looked = <String, List<String>>{};
+  void Function() _take = () {};
 
   Map<String, String> get _prints => _known[_profile] ??= {};
 
-  /// Takes up [profile] as [config] lists it, and answers [picks] under the
-  /// names those servers have there.
-  Future<Map<String, String>> open(
+  /// Answers [picks] under the names those servers have in [profile], as
+  /// [config] lists them. The map answered is kept up once the profile is
+  /// [take]n; until then the one in use is followed as before.
+  Future<Map<String, String>> prepare(
     String home,
     String profile, {
     required Map<String, dynamic> config,
     required Map<String, String> picks,
   }) async {
-    final file = _file = File(p.join(home, _fileName));
-    _known = await _read(file);
-    _profile = profile;
-    _looked.clear();
-    _listed = {
+    final file = File(p.join(home, _fileName));
+    if (file.path != _file?.path) {
+      _known = await _read(file);
+      _file = file;
+    }
+    final prints = _known[profile] ?? const {};
+    final listed = {
       for (final server in _mapsOf(config['proxies']))
         '${server['name']}': serverPrint(server),
     };
-    _picks = {...picks};
+    final named = {...picks};
+    final renamed = <String, String>{};
     for (final group in _mapsOf(config['proxy-groups'])) {
-      final known = _prints[picks[group['name']]];
-      if (group['type'] != 'select' || known == null) continue;
+      final name = '${group['name']}';
+      final pick = picks[name];
+      final known = prints[pick];
+      if (group['type'] != 'select' || pick == null || known == null) continue;
       final members = [
         ..._namesOf(group['proxies']),
         if (group['include-all'] == true ||
             group['include-all-proxies'] == true)
-          ..._listed.keys,
+          ...listed.keys,
       ];
-      _picks.update('${group['name']}', (pick) {
-        if (_listed[pick] == known && members.contains(pick)) return pick;
-        return members.firstWhereOrNull((name) => _listed[name] == known) ??
-            pick;
-      });
+      if (listed[pick] == known && members.contains(pick)) continue;
+      final same = members.firstWhereOrNull((name) => listed[name] == known);
+      if (same == null) continue;
+      named[name] = same;
+      renamed[same] = known;
     }
-    return _picks;
+    _take = () {
+      _profile = profile;
+      _listed = listed;
+      _picks = named;
+      _prints.addAll(renamed);
+      _looked.clear();
+    };
+    return named;
   }
+
+  /// Follows the profile last [prepare]d, which the Core now runs.
+  void take() => _take();
 
   /// Learns what is picked, and looks for a server that left among those the
   /// nested subscriptions have loaded since.

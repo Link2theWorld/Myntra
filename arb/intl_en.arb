@@ -1062,6 +1062,8 @@
   },
   "failedCount": "{count} items failed. Tap to view",
   "importConfigInvalid": "This file is not a config that can be imported",
+  "profileContentEmpty": "The subscription is empty",
+  "profileContentWebPage": "This is a web page, not a subscription. Check the link",
   "importConfigReplaceTip": "Importing replaces the proxy groups, rules and settings this profile has now",
   "hostname": "Hostname",
   "cipher": "Cipher",
@@ -1444,6 +1446,15 @@
   "routingGlobal": "Global",
   "routingChinaDirect": "China direct",
   "noServers": "No servers yet.",
+  "noSupportedNodes": "None of this subscription's nodes are supported",
+  "skippedNodes": "{count, plural, =1{1 node isn't supported and was skipped} other{{count} nodes aren't supported and were skipped}}",
+  "@skippedNodes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "mintyxDeploy": "Deploy with Mintyx",
   "mintyxDeployHint": "No server yet? Mintyx deploys one on your own VPS in one click and adds it here when it's done. Keep Myntra open while it deploys, as the deployer adds the server on this computer directly.",
   "guardProtectedDesc": "Traffic can only leave through the tunnel.",

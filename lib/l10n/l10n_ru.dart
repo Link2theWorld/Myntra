@@ -3210,6 +3210,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Этот файл не является конфигурацией, которую можно импортировать';
 
   @override
+  String get profileContentEmpty => 'Подписка пуста';
+
+  @override
+  String get profileContentWebPage =>
+      'Получена веб-страница, а не подписка. Проверьте ссылку';
+
+  @override
   String get importConfigReplaceTip =>
       'Импорт заменит текущие группы прокси, правила и настройки этого профиля';
 
@@ -4366,6 +4373,22 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get noServers => 'Серверов пока нет.';
+
+  @override
+  String get noSupportedNodes => 'Ни один узел этой подписки не поддерживается';
+
+  @override
+  String skippedNodes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count узла не поддерживаются и пропущены',
+      many: '$count узлов не поддерживаются и пропущены',
+      few: '$count узла не поддерживаются и пропущены',
+      one: '$count узел не поддерживается и пропущен',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get mintyxDeploy => 'Развернуть с Mintyx';

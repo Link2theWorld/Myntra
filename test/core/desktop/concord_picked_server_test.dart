@@ -32,6 +32,16 @@ final class _Core {
   final String home;
   final transport = FakeDesktopCoreTransport.connected();
   final definitions = <String>[];
+  final methods = <String>[];
+
+  /// The way out from each apply on, before the app asks for anything more.
+  final exits = <String>[];
+  List<Map<String, Object?>> connections = const [];
+  final closed = <Object?>[];
+
+  /// What the next applies answer, instead of taking the profile.
+  bool refuses = false;
+  bool fellBack = false;
 
   String profile = '';
   Map<String, Object?> config = const {};
@@ -44,11 +54,17 @@ final class _Core {
     lists[provider] = [
       for (final node in loadPlainYaml(nodes) as List) {...node as Map},
     ];
+    _changed();
+  }
+
+  void _changed() {
+    final watch = _watches['proxy.watch'];
+    if (watch == null) return;
     transport.addJson({
       'jsonrpc': '2.0',
       'method': r'$/event',
       'params': {
-        'sub': _watches['proxy.watch'],
+        'sub': watch,
         'data': [const <String, Object?>{}],
       },
     });
@@ -77,6 +93,7 @@ final class _Core {
   }
 
   Map<String, Object?>? _serve(String method, ConcordJson params, int id) {
+    methods.add(method);
     switch (method) {
       case 'core.hello':
         return {
@@ -92,8 +109,22 @@ final class _Core {
         };
       case 'config.validate':
         return {'issues': []};
+      case 'validate.proxies':
+        return {'issues': []};
+      case 'connection.watch':
+        return {
+          'sub': 100 + id,
+          'snapshot': {'connections': connections},
+        };
+      case 'connection.close':
+        closed.addAll(params['ids'] as List? ?? const ['all']);
+        return const {};
       case 'profile.preview':
+        // The app looks at the groups again while it prepares the next profile.
+        _changed();
         return {'document': profile};
+      case 'config.apply' when refuses:
+        return null;
       case 'config.apply':
         final whole = (params['source'] as Map)['whole'] as Map;
         config = {
@@ -101,9 +132,15 @@ final class _Core {
               as Map,
         };
         selections = {...whole['selection'] as Map};
+        exits.add(exit);
+        _changed();
         return {'warnings': []};
       case 'config.general':
-        return {'mixedPort': 7890, 'fellBack': false, 'selections': selections};
+        return {
+          'mixedPort': 7890,
+          'fellBack': fellBack,
+          'selections': selections,
+        };
       case 'engine.state':
         return {
           'sub': id,
@@ -404,7 +441,12 @@ void main() {
       core.load('sub', '[{${_node('P1')}}, {${_node('New', host: 'P2')}}]');
       await pumpEventQueue();
       expect(core.exit, 'New');
-      expect(await service.profileSelections(path), {'Myntra': 'New'});
+      picks = (await service.profileSelections(path))!;
+      expect(picks, {'Myntra': 'New'});
+      core.methods.clear();
+      await apply(onlyA, overlay: overlay);
+      expect(core.methods, isNot(contains('config.apply')));
+      expect(core.exit, 'New');
     });
 
     test('that drops the server lets nothing out', () async {
@@ -501,6 +543,123 @@ void main() {
       picks = {'Myntra': 'S', 'Front': 'Gone'};
       await apply(front);
       expect((core.exit, core.exitOf('Front')), ('S', 'A'));
+    });
+  });
+
+  group('a run that goes on through a change', () {
+    Map<String, Object?> through(String server) => {
+      'id': server,
+      'start': 0,
+      'chains': [server, 'Myntra'],
+      'providerChains': ['', ''],
+      'ruleIndex': 1,
+    };
+
+    setUp(() async {
+      await apply(two);
+      await pick('B');
+      core
+        ..connections = [through('A'), through('B')]
+        ..methods.clear()
+        ..exits.clear();
+    });
+
+    test('ends what went by a server that left, and moves nothing', () async {
+      await apply(onlyA);
+      expect(core.methods, isNot(contains('engine.stop')));
+      expect(core.exits, ['REJECT']);
+      expect(core.closed, ['A', 'B']);
+      expect(core.exit, 'REJECT');
+      expect(picks, {'Myntra': 'B'});
+    });
+
+    test(
+      'takes no other server for it by what the last profile listed',
+      () async {
+        await apply(
+          _servers([_node('A'), _node('B'), _node('Twin', host: 'B')]),
+        );
+        core.exits.clear();
+        await apply(_servers([_node('A'), _node('Twin', host: 'C')]));
+        await pumpEventQueue();
+        expect(core.exits, ['REJECT']);
+        expect(core.exit, 'REJECT');
+      },
+    );
+
+    test('goes by the new name from the first moment', () async {
+      await apply(_servers([_node('A'), _node('B new', host: 'B')]));
+      expect(core.methods, isNot(contains('engine.stop')));
+      expect(core.exits, ['B new']);
+      core.exits.clear();
+      await apply(
+        _servers([_node('B new', host: 'A'), _node('Last', host: 'B')]),
+      );
+      expect(core.exits, ['Last']);
+    });
+
+    test('keeps what it knew where the next profile fails', () async {
+      final renamed = _servers([_node('A'), _node('B new', host: 'B')]);
+      Future<void> fail() async {
+        core.profile = renamed;
+        await expectLater(
+          service.setupConfig(
+            SetupParams(
+              selectedMap: picks,
+              options: const CoreOptions(testUrl: 'https://example.test'),
+              base: SetupBase(path: path, overlay: 'mode: global\n'),
+            ),
+          ),
+          throwsA(anything),
+        );
+        expect(await service.profileSelections(path), isNull);
+      }
+
+      core.refuses = true;
+      await fail();
+      core.refuses = false;
+      await apply(two);
+      expect(core.exit, 'B');
+      expect(picks, {'Myntra': 'B'});
+
+      core.fellBack = true;
+      await fail();
+      core.fellBack = false;
+      await apply(two);
+      expect(core.exit, 'B');
+      expect(picks, {'Myntra': 'B'});
+
+      core.refuses = true;
+      await fail();
+      core.refuses = false;
+      await apply(renamed);
+      expect(core.exit, 'B new');
+      expect(picks, {'Myntra': 'B new'});
+    });
+
+    test('is not changed where nothing else is asked for', () async {
+      Future<int> applies(String profile) async {
+        core.methods.clear();
+        await apply(profile);
+        return core.methods.where((name) => name == 'config.apply').length;
+      }
+
+      expect(await applies(two), 0);
+      expect(await applies(onlyA), 1);
+      expect(await applies(onlyA), 0);
+      expect(core.exit, 'REJECT');
+
+      await pick('A');
+      await applies(onlyA);
+      expect(await applies(onlyA), 0);
+      expect(core.exit, 'A');
+
+      await applies(two);
+      await pick('B');
+      expect(await applies(two), 0);
+      picks = {'Myntra': 'A'};
+      expect(await applies(two), 1);
+      expect(core.exit, 'A');
     });
   });
 

@@ -13,6 +13,13 @@ const concordSafeguardGroup = 'Safeguard';
 /// Stands in for a picked server that left, and only refuses.
 const concordBlockedGroup = 'Myntra Blocked';
 
+const concordRefusingGroup = <String, dynamic>{
+  'name': concordBlockedGroup,
+  'type': 'select',
+  'hidden': true,
+  'proxies': ['REJECT'],
+};
+
 const concordSafeguardedDomains = <String>[
   'anthropic.com',
   'claude.ai',
@@ -489,13 +496,7 @@ Map<String, dynamic> holdMissingPicks(
           }..remove('use-position')
         else
           group,
-      if (held.isNotEmpty)
-        {
-          'name': concordBlockedGroup,
-          'type': 'select',
-          'hidden': true,
-          'proxies': ['REJECT'],
-        },
+      if (held.isNotEmpty) concordRefusingGroup,
     ],
   };
 }

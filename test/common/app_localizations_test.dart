@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/network_error.dart';
+import 'package:fl_clash/common/profile_content.dart';
 import 'package:fl_clash/common/webdav.dart';
 import 'package:fl_clash/core/desktop/helper_client.dart';
 import 'package:fl_clash/core/desktop/launch_policy.dart';
@@ -185,6 +186,32 @@ void main() {
       ),
       'proxy 0: unsupported type',
     );
+  });
+
+  test('says in the language in use what a profile was instead', () {
+    String said(ProfileContentIssue issue, String language) =>
+        userFacingErrorMessage(
+          ProfileContentException(issue),
+          lookupAppLocalizations(Locale(language)),
+        );
+
+    expect(said(ProfileContentIssue.empty, 'zh'), '订阅内容是空的');
+    expect(said(ProfileContentIssue.webPage, 'zh'), '拿到的是网页，不是订阅，请检查链接');
+    for (final Locale(:languageCode) in AppLocalizations.supportedLocales) {
+      expect(said(ProfileContentIssue.empty, languageCode), isNotEmpty);
+    }
+  });
+
+  test('says that a profile lists no node the Core runs', () {
+    String said(String language) => userFacingErrorMessage(
+      const CoreMethodException(code: 'no_supported_nodes', message: 'none'),
+      lookupAppLocalizations(Locale(language)),
+    );
+
+    expect(said('zh'), '这份订阅里的节点都不支持');
+    for (final Locale(:languageCode) in AppLocalizations.supportedLocales) {
+      expect(said(languageCode), isNot('none'));
+    }
   });
 
   group('a lost Core session', () {

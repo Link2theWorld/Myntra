@@ -1535,6 +1535,25 @@ void main() {
     expect(find.byType(AddServerForm), findsOneWidget);
   });
 
+  testWidgets('a profile of nodes it cannot run is not one without servers', (
+    tester,
+  ) async {
+    _useTallView(tester);
+    guard(const GuardStatus());
+    await tester.pumpWidget(
+      _app(
+        core: core,
+        groups: const [],
+        extra: [noSupportedNodesProvider.overrideWithBuild((_, _) => true)],
+      ),
+    );
+    await tester.pump();
+
+    final l10n = currentAppLocalizations;
+    expect(find.text(l10n.noSupportedNodes), findsOneWidget);
+    expect(find.text(l10n.noServers), findsNothing);
+  });
+
   testWidgets('with no server, the list offers to deploy one with Mintyx, '
       'and drops the offer once a server is there', (tester) async {
     _useTallView(tester);

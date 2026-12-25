@@ -3046,6 +3046,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get importConfigInvalid => 'このファイルはインポートできる設定ではありません';
 
   @override
+  String get profileContentEmpty => 'サブスクリプションの内容が空です';
+
+  @override
+  String get profileContentWebPage =>
+      '取得したのはウェブページで、サブスクリプションではありません。リンクを確認してください';
+
+  @override
   String get importConfigReplaceTip =>
       'インポートすると、このプロファイルの現在のプロキシグループ、ルール、設定が置き換えられます';
 
@@ -4157,6 +4164,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get noServers => 'サーバーはまだありません。';
+
+  @override
+  String get noSupportedNodes => 'このサブスクリプションのノードはどれも対応していません';
+
+  @override
+  String skippedNodes(int count) {
+    return '対応していないノード $count 件をスキップしました';
+  }
 
   @override
   String get mintyxDeploy => 'Mintyx でデプロイ';
