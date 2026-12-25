@@ -88,8 +88,9 @@ final class ConcordRunGuard {
       _sinceRead.isRunning && _sinceRead.elapsed < age;
 
   /// For a run whose Core died: it reads where the block stands and leaves it.
+  /// The next Core waits for the answer.
   Future<void> lost() async {
-    engaged ? await status(cached: false) : await hold();
+    engaged ? await status(cached: false, wsl: false) : await hold();
   }
 
   /// For a run that ends or fails to start without a stop.
@@ -99,7 +100,7 @@ final class ConcordRunGuard {
       return;
     }
     try {
-      final current = await _client.status();
+      final current = await _client.checkLan(_lan);
       _left =
           current.state == GuardState.blocked &&
           !current.strict &&
@@ -135,31 +136,32 @@ final class ConcordRunGuard {
     }
   });
 
-  Future<GuardStatus> status({bool cached = true}) => _commands.run(() async {
-    if (cached && _readWithin(_statusLifetime)) return _status;
-    try {
-      var current = await _client.status();
-      if (engaged && current.state != GuardState.protected) {
-        current = await _reengaged() ?? current;
-      }
-      _show(current);
-    } on HelperException catch (error) {
-      if (!holdsRun) {
-        _set(_unknown);
-      } else if (_unanswered || _status.state == GuardState.off) {
-        _fail(GuardState.exposed, error);
-      }
-      _unanswered = true;
-    }
-    return _status;
-  });
+  Future<GuardStatus> status({bool cached = true, bool wsl = true}) =>
+      _commands.run(() async {
+        if (cached && _readWithin(_statusLifetime)) return _status;
+        try {
+          var current = await (wsl ? _client.status() : _client.checkLan(_lan));
+          if (engaged && current.state != GuardState.protected) {
+            current = await _reengaged() ?? current;
+          }
+          _show(current);
+        } on HelperException catch (error) {
+          if (!holdsRun) {
+            _set(_unknown);
+          } else if (_unanswered || _status.state == GuardState.off) {
+            _fail(GuardState.exposed, error);
+          }
+          _unanswered = true;
+        }
+        return _status;
+      });
 
   /// The app keeps the pause where the user can write, so a held block
   /// refuses it.
   Future<void> setPaused(bool paused) => _commands.run(() async {
     ConcordGuardStatus? current;
     try {
-      current = await _client.status();
+      current = await _client.checkLan(_lan);
     } on HelperException catch (_) {}
     final strict = current?.strict ?? false;
     if (paused && strict) {
@@ -334,8 +336,11 @@ final class ConcordRunGuard {
         state: holdsRun && state == GuardState.off ? GuardState.exposed : state,
         message: message,
         paused: _paused,
-        wsl: status.wsl ?? '',
-        wslPinnedAt: status.wslPinnedAt ?? 0,
+        wsl: status.wsl ?? (status.installed ? _status.wsl : ''),
+        wslPinnedAt: switch (status.wsl) {
+          null when status.installed => _status.wslPinnedAt,
+          _ => status.wslPinnedAt ?? 0,
+        },
         strict: status.strict,
       ),
     );

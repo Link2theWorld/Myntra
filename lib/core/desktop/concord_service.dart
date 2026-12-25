@@ -92,11 +92,17 @@ final class ConcordService extends CoreHandlerInterface {
     HelperClient? helper,
   }) {
     final transport = ConcordTransport();
+    late final ConcordService service;
     final lifecycle = DesktopCoreLifecycle(
       transport: transport,
-      launcherResolver: ConcordLauncher(executable, transport, helper: helper),
+      launcherResolver: ConcordLauncher(
+        executable,
+        transport,
+        helper: helper,
+        held: () => service.holdsRun,
+      ),
     );
-    return ConcordService._(
+    return service = ConcordService._(
       lifecycle,
       transport,
       ConcordRpc(transport),

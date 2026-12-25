@@ -6,6 +6,10 @@ import 'package:fl_clash/core/desktop/helper_client.dart';
 /// the machine would let out.
 final class FakeConcordHelper {
   final requests = <String>[];
+
+  /// How often it had to look at WSL, which holds up everything behind it.
+  int wslReads = 0;
+  String? wsl;
   String state = 'off';
   String? interface;
   List<Object?> lan = const [];
@@ -50,6 +54,7 @@ final class FakeConcordHelper {
     if (strictDelay case final delay? when route == 'strict') await delay;
     final (status, data) = _serve(route, options.data as Map?);
     if (status == 200) {
+      if (route != 'lan') wslReads++;
       return handler.resolve(
         Response(requestOptions: options, statusCode: status, data: data),
       );
@@ -124,7 +129,7 @@ final class FakeConcordHelper {
       {
         'state': state,
         'paused': paused,
-        'wsl': null,
+        'wsl': route == 'lan' ? null : wsl,
         'wsl_pinned_at': null,
         'strict': strictLan != null,
         'installed': installed,
