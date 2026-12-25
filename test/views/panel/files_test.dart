@@ -255,6 +255,36 @@ void main() {
       await tester.pumpAndSettle();
       expect(commands.single, startsWith("cd -- '/root'; "));
     });
+
+    testWidgets('a folder whose name is a command stays a name in the '
+        'terminal', (tester) async {
+      const name = r"a'; touch $(echo gone) `id`; '";
+      panels.folders['/root'] = [_file(name, kind: 'dir')];
+      panels.folders['/root/$name'] = [_file('里面.txt')];
+      final commands = <String>[];
+      await pumpOpsPage(tester, panels, view(onOpenTerminal: commands.add));
+      await doubleClick(tester, entry(name));
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open in terminal'));
+      await tester.pumpAndSettle();
+      final folder = Directory('${local.path}/root/$name')
+        ..createSync(recursive: true);
+      final ran = Process.runSync(
+        '/bin/sh',
+        [
+          '-c',
+          commands.single.replaceFirst(
+            "cd -- '/root/",
+            "cd -- '${local.path}/root/",
+          ),
+        ],
+        environment: {'SHELL': '/bin/pwd'},
+      );
+      expect(ran.stdout, contains(name));
+      expect(folder.listSync(), isEmpty);
+      expect(folder.parent.listSync(), hasLength(1));
+    }, skip: Platform.isWindows);
   });
 
   group('looking', () {
@@ -366,6 +396,19 @@ void main() {
       expect(panels.requests, contains('Tokyo folder /root/坏\uEF80名'));
     });
 
+    testWidgets('a name with a line break shows on one line and still leads to '
+        'its own file', (tester) async {
+      const name = '两\n行\u0007.txt';
+      panels.folders['/root'] = [_file(name)];
+      panels.texts['/root/$name'] = '1';
+      await pumpOpsPage(tester, panels, view());
+      await menu(tester, '两\uFFFD行\uFFFD.txt', 'Delete');
+      expect(find.text('Delete “两\uFFFD行\uFFFD.txt”?'), findsOneWidget);
+      await tapDialogButton(tester, 'Delete');
+      expect(panels.requests, contains('Tokyo deleteFile /root/$name'));
+      expect(panels.texts, isNot(contains('/root/$name')));
+    });
+
     testWidgets('info says in words who may look and change', (tester) async {
       panels.folders['/root'] = [_file('secret', mode: '0640')];
       await pumpOpsPage(tester, panels, view());
@@ -464,6 +507,43 @@ void main() {
         panels.requests,
         contains('Tokyo deleteFile /root/照片备份 recursive'),
       );
+    });
+
+    testWidgets('deleting a link says that only the link goes, and asks for '
+        'nothing below it', (tester) async {
+      panels.folders['/root'] = [
+        const PanelFileEntry(
+          name: '网站',
+          kind: 'link',
+          target: '/var/www',
+          targetKind: 'dir',
+        ),
+      ];
+      await pumpOpsPage(tester, panels, view());
+      await menu(tester, '网站', 'Delete');
+      expect(find.textContaining('Only the shortcut'), findsOneWidget);
+      await tapDialogButton(tester, 'Delete');
+      expect(panels.requests.where((call) => call.contains('delete')), [
+        'Tokyo deleteFile /root/网站',
+      ]);
+      expect(panels.folders['/var/www'], isNotEmpty);
+    });
+
+    testWidgets('a change the server refuses says why and leaves the file', (
+      tester,
+    ) async {
+      await pumpOpsPage(tester, panels, view());
+      panels.changeFailures['deleteFile'] = const PanelException(
+        status: 403,
+        code: 'forbidden',
+        field: 'denied',
+      );
+      await menu(tester, 'backup.sh', 'Delete');
+      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.textContaining('the disk is read-only'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(shown(tester), contains('backup.sh'));
     });
 
     testWidgets('a slow move over SSH, which times out by another name, is no '
@@ -890,5 +970,14 @@ void main() {
     expect(panelLocalFileName('a:b?.txt'), 'a_b_.txt');
     expect(panelLocalFileName('坏\uEF80名. '), '坏_名');
     expect(panelLocalFileName('..'), '_');
+    expect(panelLocalFileName('../../a'), '.._.._a');
+    expect(panelLocalFileName(r'..\..\a'), '.._.._a');
+    expect(panelLocalFileName('一\n二\u202Etxt'), '一_二_txt');
+    for (final device in ['CON', 'nul.txt', 'Com1.log', 'LPT9', 'aux .md']) {
+      expect(panelLocalFileName(device), '_$device');
+    }
+    for (final plain in ['console.log', 'com10', '.con', 'nullable.dart']) {
+      expect(panelLocalFileName(plain), plain);
+    }
   });
 }
