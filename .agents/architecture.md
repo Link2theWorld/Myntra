@@ -239,8 +239,9 @@ can write the executable or its folder (the portable zip, a folder the user pick
 gain SYSTEM without passing either host check. Only a new registration is checked; one made before the check keeps
 running from where it was registered. A portable app uses no Helper registered for another folder, since
 `HelperClient` and the Helper each require the other beside it, so authorizing TUN registers the service from the
-portable folder instead, even where Myntra is installed. The portable zip has no uninstaller, so deleting it leaves the
-registration until `MyntraHelperService.exe uninstall` runs as an administrator.
+portable folder instead, even where Myntra is installed. Concord's portable zip carries `Uninstall Myntra.exe` for that
+registration (see Concord's Kill Switch); the standard edition's zip has none, so deleting it leaves the registration
+until `MyntraHelperService.exe uninstall` runs as an administrator.
 
 Closing the same-account case requires limiting what a hijacked Core can do. Keeping the main Core unprivileged and
 moving host changes into narrow platform helpers requires architectural work, but need not introduce repeated prompts
@@ -648,6 +649,13 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   other's, which a launch, a stop and a quit leave alone. On macOS the boot script tells whose it is by the file name of
   the Core it waits for. Starting a run takes it over. Each Windows uninstaller leaves
   the block and strict mode while the other edition's service exists.
+- Concord's portable zip has no `unins000.exe`. `planZip` adds `Uninstall Myntra.exe`, which is the repair tool
+  (`core/cmd/repair`) under another name: beside a `MyntraConcordHelper.exe` and no `unins000.exe` it runs that Helper's
+  `uninstall` and `--release-kill-switch`, in the order of `concord.iss`, stops at the first that fails, and reads the
+  filters and the strict record back before it reports success. A Helper registered from another folder that still
+  holds its app belongs to another copy (`plan.Uninstall`): Concord's keeps everything, the standard edition's keeps
+  the block and strict mode. It never ends the app, only asks for it to be quit. Anywhere else the same program is
+  `MyntraRepair`, which lifts everything and deletes either edition's service once its program or app is gone.
 - A guarded run pins the profile's rules as the standard edition does (`routeConcordProfile`), so its own `DIRECT` rules
   are dropped. Only the unguarded local proxy keeps them in rule mode.
 - `lockConcordNetwork` is `lockdownRaw` for Concord: it overrides the profile's TUN and DNS, turns IPv6 off and drops
