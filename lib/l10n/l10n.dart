@@ -3906,6 +3906,54 @@ abstract class AppLocalizations {
   /// **'Network request failed: {detail}'**
   String networkRequestFailed(Object detail);
 
+  /// No description provided for @noRouteStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected. Connect, then try again'**
+  String get noRouteStopped;
+
+  /// No description provided for @noRouteStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Not fully connected yet. Try again once it is'**
+  String get noRouteStarting;
+
+  /// No description provided for @noRouteGuarded.
+  ///
+  /// In en, this message translates to:
+  /// **'The kill switch is blocking the network. Reconnect, then try again'**
+  String get noRouteGuarded;
+
+  /// No description provided for @noRouteStrict.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict mode is blocking the network. Connect first, or allow direct access for now'**
+  String get noRouteStrict;
+
+  /// No description provided for @noRouteRedirected.
+  ///
+  /// In en, this message translates to:
+  /// **'The server redirected to another address, which was not contacted directly. Connect, then try again'**
+  String get noRouteRedirected;
+
+  /// No description provided for @directRefreshConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'If you refresh without connecting, your provider will see your real IP.'**
+  String get directRefreshConfirm;
+
+  /// No description provided for @directUpdateCheckConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'If you check without connecting, GitHub will see your real IP.'**
+  String get directUpdateCheckConfirm;
+
+  /// No description provided for @goDirectOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Go direct this time'**
+  String get goDirectOnce;
+
   /// No description provided for @invalidBackupFile.
   ///
   /// In en, this message translates to:

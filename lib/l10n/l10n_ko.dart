@@ -2075,6 +2075,32 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get noRouteStopped => '연결되어 있지 않습니다. 연결한 후 다시 시도하세요';
+
+  @override
+  String get noRouteStarting => '아직 연결이 끝나지 않았습니다. 연결된 후 다시 시도하세요';
+
+  @override
+  String get noRouteGuarded => '킬 스위치가 네트워크를 차단하고 있습니다. 다시 연결한 후 시도하세요';
+
+  @override
+  String get noRouteStrict =>
+      '엄격 모드가 네트워크를 차단하고 있습니다. 먼저 연결하거나 직접 연결을 잠시 허용하세요';
+
+  @override
+  String get noRouteRedirected =>
+      '서버가 다른 주소로 이동시켜 직접 연결하지 않았습니다. 연결한 후 다시 시도하세요';
+
+  @override
+  String get directRefreshConfirm => '연결하지 않고 새로 고치면 서비스 업체에 실제 IP가 보입니다.';
+
+  @override
+  String get directUpdateCheckConfirm => '연결하지 않고 확인하면 GitHub에 실제 IP가 보입니다.';
+
+  @override
+  String get goDirectOnce => '이번만 직접 연결';
+
+  @override
   String get invalidBackupFile => '올바르지 않은 백업 파일';
 
   @override

@@ -2026,6 +2026,31 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get noRouteStopped => '接続されていません。接続してから再試行してください';
+
+  @override
+  String get noRouteStarting => 'まだ接続が完了していません。接続後に再試行してください';
+
+  @override
+  String get noRouteGuarded => 'キルスイッチがネットワークを遮断しています。接続し直してから再試行してください';
+
+  @override
+  String get noRouteStrict => '厳格モードがネットワークを遮断しています。接続するか、一時的に直接接続を許可してください';
+
+  @override
+  String get noRouteRedirected =>
+      'サーバーが別のアドレスに転送したため、直接接続しませんでした。接続してから再試行してください';
+
+  @override
+  String get directRefreshConfirm => '接続せずに更新すると、プロバイダーに実際の IP が見えます。';
+
+  @override
+  String get directUpdateCheckConfirm => '接続せずに確認すると、GitHub に実際の IP が見えます。';
+
+  @override
+  String get goDirectOnce => '今回だけ直接接続';
+
+  @override
   String get invalidBackupFile => '無効なバックアップファイル';
 
   @override

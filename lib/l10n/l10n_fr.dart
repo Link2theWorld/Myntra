@@ -2156,6 +2156,36 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get noRouteStopped => 'Non connecté. Connectez-vous, puis réessayez';
+
+  @override
+  String get noRouteStarting =>
+      'La connexion n’est pas encore établie. Réessayez une fois connecté';
+
+  @override
+  String get noRouteGuarded =>
+      'Le coupe-circuit bloque le réseau. Reconnectez-vous, puis réessayez';
+
+  @override
+  String get noRouteStrict =>
+      'Le mode strict bloque le réseau. Connectez-vous ou autorisez temporairement l’accès direct';
+
+  @override
+  String get noRouteRedirected =>
+      'Le serveur a redirigé vers une autre adresse, qui n’a pas été contactée directement. Connectez-vous, puis réessayez';
+
+  @override
+  String get directRefreshConfirm =>
+      'Si vous actualisez sans vous connecter, votre fournisseur verra votre véritable IP.';
+
+  @override
+  String get directUpdateCheckConfirm =>
+      'Si vous vérifiez sans vous connecter, GitHub verra votre véritable IP.';
+
+  @override
+  String get goDirectOnce => 'Accès direct cette fois';
+
+  @override
   String get invalidBackupFile => 'Fichier de sauvegarde non valide';
 
   @override
