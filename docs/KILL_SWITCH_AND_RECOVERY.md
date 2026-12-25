@@ -45,6 +45,13 @@ If desktop Myntra is still installed, turn **Strict Mode off** in its settings. 
 
 If the computer is still offline at the end, restart it.
 
+### Windows portable version, from the next release after 4.3.0 on
+
+1. Before you delete the folder, double-click `Uninstall Myntra.exe` in it, choose **Yes** and press Enter. If *Windows protected your PC* appears, choose **More info**, then **Run anyway**. The program removes the background service, lifts the block, turns Strict Mode off and restores WSL's network settings.
+2. Once it says *Done*, close the window and delete the folder. If it stops halfway, it says at which step: restart the computer and run it again.
+
+If the folder is already gone, unpack the same zip again anywhere and run the program from there. If another copy of Myntra on this computer still uses the service or the block, they stay with it. For 4.3.0 and earlier, follow the steps below.
+
 ### Windows
 
 1. Right-click **Start**, choose the entry marked *Admin*, then **Yes**. Paste this line and press Enter:

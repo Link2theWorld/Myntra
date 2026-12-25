@@ -275,6 +275,10 @@ network:
 3. Open this page on another computer, save the command below in a text file, bring it over on a USB drive, then copy
    and paste it. If you only have a phone, type it by hand.
 
+- **Windows portable version, from the next release after 4.3.0 on**: before you delete the folder, double-click
+  `Uninstall Myntra.exe` in it, choose Yes and press Enter. If "Windows protected your PC" appears, choose More info,
+  then Run anyway. Once it says Done, delete the folder. If the folder is already gone, unpack the same zip again
+  anywhere and run the program from there. For 4.3.0 and earlier, use the next entry.
 - **Windows**: right-click Start, choose the entry marked Admin, then Yes. Paste this line and press Enter:
 
   ```powershell
@@ -574,7 +578,8 @@ building the Android app.
 - Windows Sandbox, Hyper-V VMs on the Default Switch and bridged VMware or VirtualBox guests are not covered.
 - The Windows uninstaller removes the helper service, lifts the block, turns strict mode off, and, where it can, gives
   WSL back the policies and Hyper-V firewall settings it had before Myntra, except those an administrator has changed
-  since. Removing Myntra without it, the only way to remove the portable zip, leaves all of these in place. On macOS,
+  since. From the next release after 4.3.0 on, `Uninstall Myntra.exe` in the portable zip does the same. Removing
+  Myntra without either leaves all of these in place. On macOS,
   deleting the app leaves the block, the helper that runs as root and its copy of the core, and a program an
   administrator account puts where the app was can command that helper. To remove Myntra this way, quit it, run the
   command in the [FAQ](#my-computer-is-offline-after-removing-myntra), then delete the files; if they are already
