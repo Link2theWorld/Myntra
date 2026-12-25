@@ -148,6 +148,14 @@ bool unprotected(Ref ref) =>
     !ref.watch(strictHoldsProvider) &&
     !ref.watch(appSettingProvider.select((state) => state.protectionPaused));
 
+/// A restart lets traffic out directly until Myntra connects, though the user
+/// did not pause protection.
+@riverpod
+bool restartUnguarded(Ref ref) =>
+    ref.watch(noBootGuardProvider) &&
+    !ref.watch(safeModeProvider) &&
+    !ref.watch(appSettingProvider.select((state) => state.protectionPaused));
+
 Map<HotAction, HotKeyAction> _trayHotKeys(Ref ref) {
   final failures = ref.watch(hotKeyFailuresProvider);
   return {

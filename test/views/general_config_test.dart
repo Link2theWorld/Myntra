@@ -71,6 +71,23 @@ void main() {
     expect(find.text(l.updateChannel), findsNothing);
   });
 
+  testWidgets('says when a restart comes up unblocked', (tester) async {
+    await pumpGeneralView(tester);
+    final l = currentAppLocalizations;
+    expect(find.text(l.restartUnguarded), findsNothing);
+
+    container.read(noBootGuardProvider.notifier).value = true;
+    await tester.pumpAndSettle();
+    expect(find.text(l.restartUnguarded), findsOneWidget);
+    expect(find.text(l.restartUnguardedDesc), findsOneWidget);
+
+    container
+        .read(appSettingProvider.notifier)
+        .update((state) => state.copyWith(protectionPaused: true));
+    await tester.pumpAndSettle();
+    expect(find.text(l.restartUnguarded), findsNothing);
+  });
+
   testWidgets('lists no override until one is added', (tester) async {
     await pumpGeneralView(tester);
     final l = currentAppLocalizations;

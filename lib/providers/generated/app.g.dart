@@ -458,6 +458,67 @@ abstract class _$WslCoverage extends $Notifier<String> {
   }
 }
 
+/// Whether a restart comes up unblocked, which only the standard edition's Core
+/// on macOS reports.
+
+@ProviderFor(NoBootGuard)
+final noBootGuardProvider = NoBootGuardProvider._();
+
+/// Whether a restart comes up unblocked, which only the standard edition's Core
+/// on macOS reports.
+final class NoBootGuardProvider extends $NotifierProvider<NoBootGuard, bool> {
+  /// Whether a restart comes up unblocked, which only the standard edition's Core
+  /// on macOS reports.
+  NoBootGuardProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'noBootGuardProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$noBootGuardHash();
+
+  @$internal
+  @override
+  NoBootGuard create() => NoBootGuard();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$noBootGuardHash() => r'1a729e73d28a6cf8408fbc149d152f41fb2d11b1';
+
+/// Whether a restart comes up unblocked, which only the standard edition's Core
+/// on macOS reports.
+
+abstract class _$NoBootGuard extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// Strict mode as the Core last reported it, null until it has. It outlives
 /// the Core, so a quit after a crash still knows.
 

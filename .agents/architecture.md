@@ -373,13 +373,15 @@ The kill switch (`core/killswitch`) also holds the machine from boot until Myntr
   a TUN) under `/Library/Application Support/Myntra` and a LaunchDaemon that loads it with `pfctl` at boot. Both are
   written root-owned, and refused in a directory another account can write, since launchd runs the script as root.
   The script skips once the app's Core is gone (for the installed copy, the bundled Core it records), so a deleted
-  app cannot leave the machine blocked at every boot.
+  app cannot leave the machine blocked at every boot. `killswitch.BootGuardMissing` asks the same as the script: with no
+  boot block, because Myntra never connected, runs from its disk image or could not write the files, traffic goes out
+  directly after a restart. `GuardStatus.noBootGuard` carries it to `restartUnguardedProvider`, which Home and the
+  Protection settings show; Windows and Concord never set it.
 - A deliberate stop (`listener.stop`, also sent as the app starts without a run and as it quits) calls
   `killswitch.Open`: traffic flows until a restart, which comes up blocked again. A Core that dies still leaves the
   block in place. One that exits while a run is up (`SIGTERM`, or its host's pipe closing) first swaps in the hold
-  (`holdRunAtExit`), since the run's permit for the Core outlives it: in the standard edition on macOS that is
-  `user root`, which would pass every root process. An open that fails reports `blocked` and leaves the block as it is,
-  never falling back to a release.
+  (`holdRunAtExit`), since the run's permit for the Core outlives it. An open that fails reports `blocked` and leaves
+  the block as it is, never falling back to a release.
 - `AppSettingProps.protectionPaused` reaches the Core through `core.guardPause`, which `CoreAction.initCore` sends on
   every connect. While paused, a stop calls `killswitch.Release`, which also removes the boot block, and startup
   skips `autoRun`. The setting is a file the user, and so any agent, can write, so the Core takes a pause only once
@@ -421,7 +423,7 @@ while the file and every directory above it are root's alone. A record the Core 
   Inno also deletes the key in case the Core is already gone.
 - While it is on, a stop, and the `core.guardPause(false)` that `initCore` sends to every Core that connects, hold the
   block with `killswitch.Block`, which lets even the Core through no longer: the Windows set has no Core permit and the
-  macOS one no `user root` pass. That hold is also what a restart brings back, since a running Core's permit goes in
+  macOS one no pass for its group. That hold is also what a restart brings back, since a running Core's permit goes in
   without the persistent flag on Windows and the macOS boot rules are the hold; the boot script runs while the record
   exists even if the Core was moved away. `core.guardPause(true)` is refused with `strict_pause_refused`, and
   `core.lanAllowList` keeps only entries inside the cap, returning the rest as `strict_lan_refused` in the form the app
@@ -441,11 +443,18 @@ program can bind the client ports 68 and 546 and would otherwise reach any addre
 waits for the broadcast rebind. On Windows the Core is matched by its app ID and by `FWPM_CONDITION_ALE_USER_ID`
 against a descriptor granting SYSTEM and elevated administrators only, so a copy of `MyntraCore.exe` the user starts is
 blocked like any other program; wf takes that descriptor in absolute form and fails `FwpmFilterAdd` with "parameter is
-incorrect" on a self-relative one. On macOS the standard edition's Core passes as `user root`.
-Concord's passes as `user root group <n>`: the Helper picks a group no account uses when it starts, gives it to the Core
-it spawns as the effective one, and names it in the running rules only (`core_bypass_gid`), so another root daemon that
-names the adapter itself is blocked too. The boot rules let no Core out, strict or not. That holds a daemon that does not
-know of Myntra; one that does can still take the group or clear the rules, as root can.
+incorrect" on a self-relative one. On macOS the Core passes as `user root group <n>`, a group no account uses that only
+the running rules name, so another root daemon that names the adapter itself is blocked too. Concord's Helper picks it
+when it starts and gives it to the Core it spawns as the effective one (`core_bypass_gid`). The standard edition has no
+Helper on macOS, so its setuid Core takes one itself (`killswitch.JoinCoreGroup`) before it opens a socket: pf reads the
+group a socket was opened under, and macOS changes it for the whole process at once. Its real group stays the user's,
+which `core/ownership_unix.go` hands files back to. The boot rules let no Core out, strict or not. That holds a daemon
+that does not know of Myntra; one that does can still take the group or clear the rules, as root can.
+
+A standard Core therefore starts outside the block a boot or an earlier Core left, whose rules name no group or another
+one. Its first run puts in its own rules, group and all, in one `pfctl` load, which pf swaps whole. Applying a config
+checks its nodes before that, so `admitCore` first loads the block with this Core's permit and no TUN over one that is
+in place. It leaves the hold of strict mode and Concord's block alone until a run starts.
 
 Because the Core passes, lockdown sets `disable-icmp-forwarding`. With forwarding on, mihomo answers a ping to a real
 address by pinging it from the Core through the physical adapter (`PrepareConnection` in
@@ -544,8 +553,7 @@ Known gaps, where traffic still leaves outside the block or the block opens with
 - Strict mode turns on with no prompt, so any program can leave the machine offline until an administrator lets it
   out. Its administrator prompts are only as strong as the person answering them: the Windows one names MyntraCore
   and not the action, and an administrator credential the system still caches, such as `sudo` in the same terminal,
-  lets a program run the flags with no prompt at all. While a run of the standard edition is up on macOS
-  every root process passes, as before.
+  lets a program run the flags with no prompt at all.
 - Windows Shut down with Fast Startup resumes the kernel instead of booting it, so a permit that lasts until a restart
   can outlast it; Restart always drops it.
 - Nodes are the user's to add, so an agent can add one on a server it controls, and the Core dials every node from

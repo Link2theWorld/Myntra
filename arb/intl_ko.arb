@@ -1318,6 +1318,8 @@
   "wslOutdatedMessage": "이 컴퓨터의 WSL은 버전이 오래되어 Myntra가 보호할 수 없습니다. WSL 2의 프로그램이 보호를 우회해 실제 IP가 노출될 수 있습니다. wsl --update로 업데이트한 뒤 wsl --shutdown으로 다시 시작하세요.",
   "protectionPaused": "보호 일시 중지됨",
   "protectionPausedDesc": "재시작 후에도 트래픽이 바로 나갑니다. 연결하면 보호를 다시 시작합니다.",
+  "restartUnguarded": "재시작 후 연결할 때까지 차단하지 않음",
+  "restartUnguardedDesc": "재시작 후 Myntra가 연결될 때까지 트래픽이 바로 나가고 실제 IP가 보입니다. Myntra를 '응용 프로그램' 폴더에 두고 한 번 연결하면 부팅할 때도 차단합니다.",
   "connect": "연결",
   "disconnect": "연결 해제",
   "concordDisconnecting": "연결 해제 중…",

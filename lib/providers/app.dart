@@ -88,6 +88,14 @@ class WslCoverage extends _$WslCoverage with AutoDisposeNotifierMixin {
   String build() => '';
 }
 
+/// Whether a restart comes up unblocked, which only the standard edition's Core
+/// on macOS reports.
+@Riverpod(keepAlive: true)
+class NoBootGuard extends _$NoBootGuard with AutoDisposeNotifierMixin {
+  @override
+  bool build() => false;
+}
+
 /// Strict mode as the Core last reported it, null until it has. It outlives
 /// the Core, so a quit after a crash still knows.
 @Riverpod(keepAlive: true)

@@ -4589,6 +4589,14 @@ class AppLocalizationsRu extends AppLocalizations {
       'Трафик идёт напрямую, даже после перезагрузки. Подключитесь, чтобы возобновить защиту.';
 
   @override
+  String get restartUnguarded =>
+      'Без блокировки после перезагрузки до подключения';
+
+  @override
+  String get restartUnguardedDesc =>
+      'После перезагрузки трафик идёт напрямую, и ваш реальный IP виден, пока Myntra не подключится. Держите Myntra в папке «Программы» и подключитесь один раз, чтобы блокировка работала и при запуске.';
+
+  @override
   String get connect => 'Подключить';
 
   @override

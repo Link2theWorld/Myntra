@@ -8022,6 +8022,18 @@ abstract class AppLocalizations {
   /// **'Traffic goes out directly, even after a restart. Connect to resume protection.'**
   String get protectionPausedDesc;
 
+  /// No description provided for @restartUnguarded.
+  ///
+  /// In en, this message translates to:
+  /// **'No block after a restart until you connect'**
+  String get restartUnguarded;
+
+  /// No description provided for @restartUnguardedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'After a restart, traffic goes out directly and your real IP shows until Myntra connects. Keep Myntra in the Applications folder and connect once to add the block at startup.'**
+  String get restartUnguardedDesc;
+
   /// No description provided for @connect.
   ///
   /// In en, this message translates to:

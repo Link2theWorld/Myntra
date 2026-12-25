@@ -1318,6 +1318,8 @@
   "wslOutdatedMessage": "La version de WSL installée sur cet ordinateur est trop ancienne pour que Myntra la protège : les programmes de WSL 2 peuvent donc contourner la protection et exposer votre IP réelle. Lancez wsl --update pour la mettre à jour, puis wsl --shutdown pour la redémarrer.",
   "protectionPaused": "Protection suspendue",
   "protectionPausedDesc": "Le trafic sort directement, même après un redémarrage. Connectez-vous pour reprendre la protection.",
+  "restartUnguarded": "Aucun blocage après un redémarrage, jusqu’à la connexion",
+  "restartUnguardedDesc": "Après un redémarrage, le trafic sort directement et votre IP réelle est visible jusqu’à ce que Myntra se connecte. Gardez Myntra dans le dossier Applications et connectez-vous une fois pour bloquer aussi au démarrage.",
   "connect": "Se connecter",
   "disconnect": "Se déconnecter",
   "concordDisconnecting": "Déconnexion…",
