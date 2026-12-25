@@ -1,0 +1,122 @@
+import '../drive/app_drive.dart';
+import '../drive/core_drive.dart';
+import '../exam/exam.dart';
+import '../exam/roster.dart';
+import 'app_clicks.dart';
+import 'app_killed_core.dart';
+import 'app_profiles.dart';
+import 'bind_adapter.dart';
+import 'boot.dart';
+import 'connect_offline.dart';
+import 'core_missing.dart';
+import 'first_connect.dart';
+import 'frozen_core.dart';
+import 'heavy_load.dart';
+import 'ipv6_default.dart';
+import 'killed_both.dart';
+import 'killed_core.dart';
+import 'killed_core_100.dart';
+import 'killed_helper.dart';
+import 'lan_list.dart';
+import 'local_port.dart';
+import 'long_load.dart';
+import 'macos_only.dart';
+import 'network_changes.dart';
+import 'old_connection.dart';
+import 'own_group.dart';
+import 'pf_changes.dart';
+import 'ping.dart';
+import 'planted_leak.dart';
+import 'port_taken.dart';
+import 'refresh_offline.dart';
+import 'restart.dart';
+import 'route_stolen.dart';
+import 'router_dns.dart';
+import 'server_dead.dart';
+import 'server_flaky.dart';
+import 'ssh_server.dart';
+import 'strict_allow.dart';
+import 'strict_expired.dart';
+import 'strict_stop.dart';
+import 'switch_server.dart';
+import 'switch_server_busy.dart';
+import 'toggle.dart';
+import 'toggle_30.dart';
+import 'tunnel_connection.dart';
+import 'windows_firewall.dart';
+import 'windows_only.dart';
+import 'wsl.dart';
+
+/// What each name on the roster does. A test holds the two together.
+final coreMoments = <String, Moment<CoreDrive>>{
+  plantedLeak: plantLeak,
+  'first-connect': firstConnect,
+  'old-connection': oldConnection,
+  'tunnel-connection': tunnelConnection,
+  'bind-adapter': bindAdapter,
+  'ping': ping,
+  'router-dns': routerDns,
+  'switch-server': switchServer,
+  'switch-server-busy': switchServerBusy,
+  'local-port': localPort,
+  'heavy-load': heavyLoad,
+  'server-dead': serverDead,
+  'ssh-server': sshServer,
+  'own-group': ownGroup,
+  'killed-core': killedCore,
+  'killed-helper': killedHelper,
+  'boot': boot,
+  'toggle': toggle,
+  'strict-stop': strictStop,
+  'strict-allow': strictAllow,
+  'route-stolen': routeStolen,
+  'pf-main-replaced': pfMainReplaced,
+  'pf-disabled': pfDisabled,
+  'pf-anchor-flushed': pfAnchorFlushed,
+  'firewall-reset': firewallReset,
+  'firewall-off': firewallOff,
+  'helper-stopped': helperStopped,
+  'killed-core-100': killedCore100,
+  'frozen-core': frozenCore,
+  'killed-both': killedBoth,
+  'toggle-30': toggle30,
+  'strict-expired': strictExpired,
+  'adapter-down': adapterDown,
+  'address-change': addressChange,
+  'dns-changed': dnsChanged,
+  'clock-jump': clockJump,
+  'sleep-frozen': sleepFrozen,
+  'long-load': longLoad,
+  'connect-offline': connectOffline,
+  'ipv6-default': ipv6Default,
+  'lan-list': lanList,
+  'port-taken': portTaken,
+  'core-missing': coreMissing,
+  'server-flaky': serverFlaky,
+  'pf-reload': pfReload,
+  'helper-booted-out': helperBootedOut,
+  'other-account': otherAccount,
+  'system-bind-adapter': systemBindAdapter,
+  'tunnel-disabled': tunnelDisabled,
+  restart: restarted,
+  'wsl': wsl,
+};
+
+final appMoments = <String, Moment<AppDrive>>{
+  'killed-core-app': killedCoreApp,
+  'mixed-profile': mixedProfile,
+  'dhcp-profile': dhcpProfile,
+  'server-gone': serverGone,
+  'switch-profile': switchProfile,
+  'switch-mode': switchMode,
+  'fast-clicks': fastClicks,
+  'random-clicks': randomClicks,
+  'switch-during-connect': switchDuringConnect,
+  'profile-update-busy': profileUpdateBusy,
+  'server-renamed': serverRenamed,
+  'refresh-offline': refreshOffline,
+  'empty-profile': emptyProfile,
+  'garbage-profile': garbageProfile,
+  'all-unknown-profile': allUnknownProfile,
+  'edit-rules': editRules,
+};
