@@ -720,6 +720,32 @@ proxies:
       },
     );
 
+    test('keeps the checks a site runs on Safeguard past a profile that '
+        'refuses them', () {
+      const checks = ['fpjs.io', 'fpcdn.io', 'fptls.com', 'withpersona.com'];
+      final built = buildConcordPolicy('''
+proxies:
+  - {name: NodeA, type: http, server: a.example.com, port: 8080}
+rules:
+${[for (final domain in checks) '  - DOMAIN-SUFFIX,$domain,REJECT'].join('\n')}
+''', const ConcordPolicyOptions(mixedPort: 7890, enableDns: true));
+
+      final rules = (built.config['rules'] as List).cast<String>();
+      final dns = built.config['dns'] as Map<String, dynamic>;
+      for (final domain in checks) {
+        final kept = rules.indexOf('DOMAIN-SUFFIX,$domain,Safeguard');
+        expect(kept, isNonNegative, reason: domain);
+        expect(
+          rules.indexOf('DOMAIN-SUFFIX,$domain,REJECT'),
+          greaterThan(kept),
+        );
+        expect(
+          dns['nameserver-policy'],
+          containsPair('+.$domain', dns['nameserver']),
+        );
+      }
+    });
+
     test(
       'adapts Concord RPC groups, delays, and providers into Myntra models',
       () async {

@@ -15,7 +15,11 @@ const concordSafeguardedDomains = <String>[
   'claude.ai',
   'claude.com',
   'claudeusercontent.com',
+  'fpcdn.io',
+  'fpjs.io',
+  'fptls.com',
   'sentry.io',
+  'withpersona.com',
 ];
 
 const concordSafeguardedProcesses = <String>['claude*'];
