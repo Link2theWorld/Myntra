@@ -503,6 +503,27 @@ void main() {
       }
     });
 
+    test('drops what asks a script the run leaves out', () {
+      final profile = {
+        'rules': [
+          'SCRIPT,s,Edge2',
+          'AND,((NETWORK,TCP),(OR,(( Script,s),(DST-PORT,1)))),Edge2',
+          'DOMAIN,script.test,Edge2',
+          'MATCH,Edge',
+        ],
+        'proxies': [
+          {'name': 'Edge2', 'type': 'ss', 'server': 'edge.test'},
+        ],
+      };
+      expect(
+        (route(profile)['rules'] as List).where(
+          (rule) => '$rule'.toLowerCase().contains('script'),
+        ),
+        ['DOMAIN,script.test,Edge2'],
+      );
+      expect(route(profile, guarded: false)['rules'], profile['rules']);
+    });
+
     test('finds a server through groups that share and repeat members', () {
       const leaves = ['Edge', 'Plain', 'DIRECT', 'REJECT', 'Gone'];
       final random = Random(206);

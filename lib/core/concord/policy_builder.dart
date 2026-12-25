@@ -804,6 +804,7 @@ _PinResult _pinProfileRules({
     if (parsed.type.isEmpty ||
         parsed.type == 'SUB-RULE' ||
         _usesExternalGeoRule(parsed.type, parsed.payload) ||
+        dialers != null && _asksScript(parsed.type, parsed.payload) ||
         !_keepsTarget(parsed.target, catchAll, reach, groupsByName, keeps)) {
       continue;
     }
@@ -967,6 +968,12 @@ void _collectNames(
     }
   }
 }
+
+/// The Core refuses a profile over a rule whose script it does not have.
+bool _asksScript(String type, String payload) =>
+    type == 'SCRIPT' ||
+    const {'AND', 'OR', 'NOT'}.contains(type) &&
+        payload.toUpperCase().contains(RegExp(r'\(\s*SCRIPT\s*,'));
 
 bool _usesExternalGeoRule(String type, String payload) {
   switch (type) {
