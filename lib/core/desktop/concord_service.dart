@@ -329,7 +329,7 @@ final class ConcordService extends CoreHandlerInterface {
     ConcordRunProfile? next;
     try {
       if (setup?.base case final base?) {
-        next = await traced(
+        next = await traced<ConcordRunProfile>(
           'prepare',
           () => _prepareProfile(base, setup!, generation),
         );
