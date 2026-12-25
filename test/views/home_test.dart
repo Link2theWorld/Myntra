@@ -122,12 +122,16 @@ class _Exits extends NodeExits {
 class _RecordingCommonAction extends CommonAction {
   var toggles = 0;
   var directs = 0;
+  var abandons = 0;
 
   @override
   void toggleRunning() => toggles++;
 
   @override
   void allowDirect() => directs++;
+
+  @override
+  void abandonRun() => abandons++;
 
   final stricts = <bool>[];
 
@@ -1110,6 +1114,127 @@ void main() {
         expect(retry, findsNWidgets(offered), reason: '$authorization');
         if (offered > 0) await tester.tap(retry);
         expect(setup.reauthorizations, offered, reason: '$authorization');
+      }
+    });
+  });
+
+  group('a run its Core lost', () {
+    late _RecordingCommonAction common;
+
+    Future<void> pumpLost(
+      WidgetTester tester,
+      RecoveryPhase phase,
+      GuardState state, {
+      String reason = '',
+      bool strict = false,
+    }) async {
+      _useTallView(tester);
+      common = _RecordingCommonAction();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        _app(
+          core: core,
+          running: false,
+          extra: [
+            commonActionProvider.overrideWith(() => common),
+            initProvider.overrideWithBuild((_, _) => true),
+            authorizedTunEnableProvider.overrideWithBuild(
+              (_, _) => TunAuthorizationState.authorized,
+            ),
+            strictHoldsProvider.overrideWithValue(strict),
+            runRecoveryProvider.overrideWithBuild(
+              (_, _) => (phase: phase, reason: reason),
+            ),
+            coreGuardStateProvider.overrideWithBuild((_, _) => state),
+          ],
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('coming back behind its block, it says so and can be stopped', (
+      tester,
+    ) async {
+      for (final strict in [false, true]) {
+        await pumpLost(
+          tester,
+          RecoveryPhase.reconnecting,
+          GuardState.blocked,
+          strict: strict,
+        );
+
+        final l10n = currentAppLocalizations;
+        expect(_state(l10n.runReconnectingBlocked), findsOneWidget);
+        expect(find.text(l10n.runReconnectingBlocked), findsOneWidget);
+        expect(find.byGlyph(AppGlyphs.lock), findsOneWidget);
+        expect(find.byType(ActivityIndicator), findsOneWidget);
+        expect(_button(l10n.reconnect), findsNothing);
+        await tester.tap(find.widgetWithGlyph(PowerButton, AppGlyphs.stop));
+        expect(common.toggles, 1);
+      }
+    });
+
+    testWidgets('given up behind its block, it says why and offers to try '
+        'again or let go', (tester) async {
+      await pumpLost(
+        tester,
+        RecoveryPhase.gaveUp,
+        GuardState.blocked,
+        reason: 'the core will not start',
+      );
+
+      final l10n = currentAppLocalizations;
+      expect(_state(l10n.runLostBlocked), findsOneWidget);
+      expect(
+        find.text('${l10n.runLostBlocked}\nthe core will not start'),
+        findsOneWidget,
+      );
+      expect(find.byType(ActivityIndicator), findsNothing);
+      await tester.tap(find.widgetWithGlyph(PowerButton, AppGlyphs.refresh));
+      expect(common.toggles, 1);
+      await tester.tap(_button(l10n.disconnect));
+      expect(common.abandons, 1);
+    });
+
+    testWidgets('a strict block stays after letting go, so the card offers '
+        'direct access instead', (tester) async {
+      await pumpLost(
+        tester,
+        RecoveryPhase.gaveUp,
+        GuardState.blocked,
+        strict: true,
+      );
+
+      final l10n = currentAppLocalizations;
+      expect(_state(l10n.runLostBlocked), findsOneWidget);
+      expect(_button(l10n.reconnect), findsOneWidget);
+      expect(_button(l10n.disconnect), findsNothing);
+      await tester.tap(_button(l10n.allowDirect));
+      expect(common.directs, 1);
+    });
+
+    testWidgets('with nothing holding traffic back, it claims no block', (
+      tester,
+    ) async {
+      for (final guardState in [GuardState.exposed, GuardState.off]) {
+        for (final (phase, said) in [
+          (RecoveryPhase.reconnecting, currentAppLocalizations.runReconnecting),
+          (RecoveryPhase.gaveUp, currentAppLocalizations.runLost),
+        ]) {
+          await pumpLost(tester, phase, guardState);
+
+          final l10n = currentAppLocalizations;
+          expect(
+            _button('$said\n${l10n.guardExposedDesc}'),
+            findsOneWidget,
+            reason: '$phase, $guardState',
+          );
+          expect(find.byGlyph(AppGlyphs.lock), findsNothing);
+          expect(
+            _button(l10n.disconnect),
+            phase == RecoveryPhase.gaveUp ? findsNothing : findsOneWidget,
+          );
+        }
       }
     });
   });

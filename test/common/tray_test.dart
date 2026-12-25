@@ -158,6 +158,25 @@ void main() {
       );
     });
 
+    test('a lost run shows the badge of the block it left', () {
+      for (final (guardState, status) in [
+        (GuardState.blocked, 5),
+        (GuardState.exposed, 6),
+        (GuardState.off, 1),
+      ]) {
+        expect(
+          windows.getTrayIcon(
+            isStart: false,
+            tunEnable: true,
+            safeMode: false,
+            guardState: guardState,
+            lost: true,
+          ),
+          'assets/images/tray/windows/status_$status.ico',
+        );
+      }
+    });
+
     test('a stopped run that nobody paused shows the exposed badge on every '
         'icon set', () {
       String icon(AppTray tray, {bool monochrome = true}) {
