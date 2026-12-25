@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:fl_clash/common/http.dart';
 import 'package:fl_clash/common/yaml.dart';
+import 'package:fl_clash/core/concord/policy_builder.dart'
+    show concordRefusalGroup;
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:fl_clash/core/desktop/concord_service.dart';
@@ -213,6 +215,10 @@ void main() {
       expect(
         config['rules'],
         contains('IP-CIDR,192.168.1.0/24,DIRECT,no-resolve'),
+      );
+      expect(
+        config['rules'],
+        contains('IP-CIDR,192.168.0.0/16,$concordRefusalGroup,no-resolve'),
       );
       expect(helper.requests, isEmpty);
 
@@ -797,7 +803,7 @@ rules: [MATCH,REJECT]
       ),
     );
     results['proxy.groups'] = {
-      'order': ['Myntra'],
+      'order': ['Myntra', concordRefusalGroup],
       'nodes': [
         {'name': 'R', 'type': 'Vless'},
         {'name': 'T', 'type': 'Vless'},
@@ -811,6 +817,12 @@ rules: [MATCH,REJECT]
           'type': 'Selector',
           'now': 'R',
           'all': ['R', 'T', 'H', 'P'],
+        },
+        {
+          'name': concordRefusalGroup,
+          'type': 'Selector',
+          'now': 'REJECT',
+          'all': ['REJECT'],
         },
       ],
     };
@@ -829,6 +841,8 @@ rules: [MATCH,REJECT]
         (await service.invokeMethod(method: CoreMethod.proxyList))!
             as Map<String, dynamic>,
       );
+      expect(data.all, ['Myntra']);
+      expect(data.proxies, isNot(contains(concordRefusalGroup)));
       return {
         for (final name in ['R', 'T', 'H', 'P'])
           name: Proxy.fromJson(data.proxies[name] as Map<String, dynamic>),
