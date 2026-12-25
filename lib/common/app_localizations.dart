@@ -4,6 +4,7 @@ import 'package:fl_clash/common/login_key.dart';
 import 'package:fl_clash/common/network_error.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
+import 'package:fl_clash/common/profile_content.dart';
 import 'package:fl_clash/common/secret_store.dart';
 import 'package:fl_clash/core/desktop/launch_policy.dart';
 import 'package:fl_clash/core/method.dart';
@@ -163,6 +164,10 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
       switch (error) {
         AgeSecretKeyRequiredException() =>
           appLocalizations.ageSecretKeyRequiredTip,
+        ProfileContentException(issue: ProfileContentIssue.empty) =>
+          appLocalizations.profileContentEmpty,
+        ProfileContentException(issue: ProfileContentIssue.webPage) =>
+          appLocalizations.profileContentWebPage,
         ReleaseNotVerifiedException() => appLocalizations.updateNotVerified,
         SystemDownloadException() => appLocalizations.updateDownloadFailed,
         CoreMethodException(code: 'rule_set_empty') =>

@@ -127,6 +127,9 @@ extension type CoreController._(CoreHandlerInterface _interface)
         await _interface.decryptConfig(path, ageSecretKey),
       );
     }
+    if (profileContentIssue(await file.readAsBytes()) case final issue?) {
+      throw ProfileContentException(issue);
+    }
     final issue = await _interface.validateConfig(path);
     if (issue == null) {
       return null;

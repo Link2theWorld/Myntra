@@ -5718,6 +5718,18 @@ abstract class AppLocalizations {
   /// **'This file is not a config that can be imported'**
   String get importConfigInvalid;
 
+  /// No description provided for @profileContentEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The subscription is empty'**
+  String get profileContentEmpty;
+
+  /// No description provided for @profileContentWebPage.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a web page, not a subscription. Check the link'**
+  String get profileContentWebPage;
+
   /// No description provided for @importConfigReplaceTip.
   ///
   /// In en, this message translates to:

@@ -3210,6 +3210,13 @@ class AppLocalizationsRu extends AppLocalizations {
       'Этот файл не является конфигурацией, которую можно импортировать';
 
   @override
+  String get profileContentEmpty => 'Подписка пуста';
+
+  @override
+  String get profileContentWebPage =>
+      'Получена веб-страница, а не подписка. Проверьте ссылку';
+
+  @override
   String get importConfigReplaceTip =>
       'Импорт заменит текущие группы прокси, правила и настройки этого профиля';
 

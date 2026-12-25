@@ -3103,6 +3103,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get importConfigInvalid => '가져올 수 있는 구성 파일이 아닙니다';
 
   @override
+  String get profileContentEmpty => '구독 내용이 비어 있습니다';
+
+  @override
+  String get profileContentWebPage => '구독이 아니라 웹페이지를 받았습니다. 링크를 확인하세요';
+
+  @override
   String get importConfigReplaceTip => '가져오면 이 프로필의 현재 프록시 그룹, 규칙, 설정이 대체됩니다';
 
   @override

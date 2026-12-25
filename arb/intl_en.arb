@@ -1062,6 +1062,8 @@
   },
   "failedCount": "{count} items failed. Tap to view",
   "importConfigInvalid": "This file is not a config that can be imported",
+  "profileContentEmpty": "The subscription is empty",
+  "profileContentWebPage": "This is a web page, not a subscription. Check the link",
   "importConfigReplaceTip": "Importing replaces the proxy groups, rules and settings this profile has now",
   "hostname": "Hostname",
   "cipher": "Cipher",

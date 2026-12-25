@@ -3233,6 +3233,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce fichier n’est pas une configuration importable';
 
   @override
+  String get profileContentEmpty => 'L’abonnement est vide';
+
+  @override
+  String get profileContentWebPage =>
+      'C’est une page web, pas un abonnement. Vérifiez le lien';
+
+  @override
   String get importConfigReplaceTip =>
       'L’importation remplace les groupes de proxys, les règles et les réglages actuels de ce profil';
 

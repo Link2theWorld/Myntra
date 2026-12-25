@@ -3192,6 +3192,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'This file is not a config that can be imported';
 
   @override
+  String get profileContentEmpty => 'The subscription is empty';
+
+  @override
+  String get profileContentWebPage =>
+      'This is a web page, not a subscription. Check the link';
+
+  @override
   String get importConfigReplaceTip =>
       'Importing replaces the proxy groups, rules and settings this profile has now';
 

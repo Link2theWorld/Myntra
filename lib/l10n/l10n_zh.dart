@@ -3008,6 +3008,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get importConfigInvalid => '此文件不是可导入的配置';
 
   @override
+  String get profileContentEmpty => '订阅内容是空的';
+
+  @override
+  String get profileContentWebPage => '拿到的是网页，不是订阅，请检查链接';
+
+  @override
   String get importConfigReplaceTip => '导入会替换此配置现有的策略组、规则和设置';
 
   @override
