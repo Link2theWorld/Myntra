@@ -53,6 +53,15 @@ func TestOnlyAServiceWithoutItsAppIsRemoved(t *testing.T) {
 				t.Error(err)
 			}
 			service, err = manager.OpenService(edition.Service)
+			// Windows lets go of a deleted service a moment later.
+			for end := time.Now().Add(5 * time.Second); err == nil && !c.stays && time.Now().Before(end); {
+				service.Close()
+				time.Sleep(50 * time.Millisecond)
+				service, err = manager.OpenService(edition.Service)
+			}
+			if errors.Is(err, windows.ERROR_SERVICE_MARKED_FOR_DELETE) {
+				err = windows.ERROR_SERVICE_DOES_NOT_EXIST
+			}
 			if err == nil {
 				defer service.Close()
 				defer service.Delete()
