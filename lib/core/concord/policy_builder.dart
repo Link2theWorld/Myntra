@@ -22,16 +22,16 @@ const concordRefusingGroup = <String, dynamic>{
   'proxies': ['REJECT'],
 };
 
+/// What a page that checks who a person is runs, and ad lists refuse.
+const _identityChecks = ['fpcdn.io', 'fpjs.io', 'fptls.com', 'withpersona.com'];
+
 const concordSafeguardedDomains = <String>[
   'anthropic.com',
   'claude.ai',
   'claude.com',
   'claudeusercontent.com',
-  'fpcdn.io',
-  'fpjs.io',
-  'fptls.com',
   'sentry.io',
-  'withpersona.com',
+  ..._identityChecks,
 ];
 
 const concordSafeguardedProcesses = <String>['claude*'];
@@ -372,15 +372,19 @@ Map<String, dynamic> routeConcordProfile(
   final rules = _extractStringList(config['rules']);
   var providers = _extractNamedMap(config['proxy-providers']);
   final global = config['mode'] == 'global';
+  final groupsByName = _groupsByName(groups);
   if (!global && !guarded && !_sendsAllToLockdownGroup(rules)) {
     return {
       ...config,
       'mode': 'rule',
       'proxy-groups': _withAppGroups(proxies, groups, providers),
-      'rules': [...lanRules, ...rules],
+      'rules': [
+        ...lanRules,
+        ..._identityCheckRules(rules, proxies, groupsByName),
+        ...rules,
+      ],
     };
   }
-  final groupsByName = _groupsByName(groups);
   final dialers = guarded
       ? _dialersOf({...config}..remove('mesh'), groupsByName)
       : null;
@@ -456,6 +460,7 @@ Map<String, dynamic> routeConcordProfile(
         'DOMAIN,$name,$concordRefusalGroup',
       ],
       ...lanRules,
+      ..._identityCheckRules(pins.pinnedRules, proxies, groupsByName),
       if (china.isNotEmpty)
         ...buildChinaDirectRuleLines(
           hasCnDomain: china.containsKey(concordCnDomainProvider),
@@ -877,6 +882,45 @@ Map<String, Map<String, dynamic>> _groupsByName(
   for (final group in groups)
     if (group['name'] case final String name when name.isNotEmpty) name: group,
 };
+
+/// Has [_identityChecks] leave where [rules] name for claude.ai, or else by the
+/// server in use, ahead of any rule there that refuses.
+List<String> _identityCheckRules(
+  List<String> rules,
+  List<Map<String, dynamic>> proxies,
+  Map<String, Map<String, dynamic>> groupsByName,
+) {
+  final reach = _reachOf(proxies, groupsByName);
+  _Reach? endOf(String name) => reach[_defaultPath(name, groupsByName).last];
+  bool refuses(String name) =>
+      reach[name] == _Reach.reject || endOf(name) == _Reach.reject;
+
+  final parsed = rules.map(_parseRule).toList();
+  if (!parsed.any((rule) => rule.type != 'MATCH' && refuses(rule.target))) {
+    return const [];
+  }
+  final claude = parsed.where(_namesClaude).firstOrNull?.target;
+  final rest = parsed.where((rule) => rule.type == 'MATCH').firstOrNull?.target;
+  final target = claude != null && !refuses(claude)
+      ? claude
+      : rest != null && endOf(rest) == _Reach.server
+      ? rest
+      : concordLockdownGroup;
+  return [
+    for (final domain in _identityChecks) 'DOMAIN-SUFFIX,$domain,$target',
+  ];
+}
+
+bool _namesClaude(({String type, String payload, String target}) rule) {
+  const claude = 'claude.ai';
+  final payload = rule.payload.toLowerCase();
+  return switch (rule.type) {
+    'DOMAIN' => payload == claude,
+    'DOMAIN-SUFFIX' => '.$claude'.endsWith('.$payload'),
+    'DOMAIN-KEYWORD' => claude.contains(payload),
+    _ => false,
+  };
+}
 
 /// Pins the rules that end at a server or refuse. With [dialers], groups no
 /// rule reaches keep only servers too, since the Core tests what is in them.
