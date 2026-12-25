@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show InternetAddress;
 import 'dart:math';
 
 import 'package:fl_clash/common/yaml.dart';
@@ -380,6 +381,7 @@ Map<String, dynamic> routeConcordProfile(
   if (proxies.isNotEmpty) {
     providers = _downloadThroughServer(providers, downloader);
   }
+  var hosts = const <String, List<String>>{};
   if (dialers != null) {
     if (proxies.isEmpty) {
       // With no server yet, only what the profile names can bring one.
@@ -403,6 +405,7 @@ Map<String, dynamic> routeConcordProfile(
             dialers.contains(proxy['name']))
           proxy,
     ];
+    hosts = _serverHosts(config['hosts'], [proxies, ...providers.values]);
   }
   final pins = _pinProfileRules(
     proxies: proxies,
@@ -422,8 +425,9 @@ Map<String, dynamic> routeConcordProfile(
         );
   return {
     for (final MapEntry(:key, :value) in config.entries)
-      if (key != 'sub-rules') key: value,
+      if (key != 'sub-rules' && (!guarded || key != 'hosts')) key: value,
     'mode': 'rule',
+    if (hosts.isNotEmpty) 'hosts': hosts,
     if (config.containsKey('proxies')) 'proxies': proxies,
     if (providers.isNotEmpty) 'proxy-providers': providers,
     'proxy-groups': [
@@ -438,6 +442,10 @@ Map<String, dynamic> routeConcordProfile(
     ],
     'rule-providers': {...pins.ruleProviders, ...china},
     'rules': [
+      for (final name in hosts.keys) ...[
+        'DOMAIN,$name,$concordLockdownGroup',
+        'DOMAIN,$name,$concordRefusalGroup',
+      ],
       ...lanRules,
       if (china.isNotEmpty)
         ...buildChinaDirectRuleLines(
@@ -502,22 +510,20 @@ Set<String> _dialersOf(
 ) {
   final dialers = <String>{};
   for (final key in const ['proxies', 'proxy-providers', 'mesh']) {
-    for (final name in _dialerNames(config[key])) {
+    for (final name in _valuesUnder('dialer-proxy', config[key])) {
       _collectNames(name, groupsByName, dialers);
     }
   }
   return dialers;
 }
 
-Iterable<String> _dialerNames(Object? value) sync* {
+Iterable<String> _valuesUnder(String name, Object? value) sync* {
   if (value is List) {
-    yield* value.expand(_dialerNames);
+    yield* value.expand((item) => _valuesUnder(name, item));
   } else if (value is Map) {
     for (final MapEntry(:key, :value) in value.entries) {
-      if ('$key'.toLowerCase().replaceAll('_', '-') == 'dialer-proxy') {
-        yield '$value';
-      }
-      yield* _dialerNames(value);
+      if ('$key'.toLowerCase().replaceAll('_', '-') == name) yield '$value';
+      yield* _valuesUnder(name, value);
     }
   }
 }
@@ -663,6 +669,66 @@ String _excludingServerless(Map<String, dynamic> map) =>
       final String types when types.isNotEmpty => '$types|$_serverlessAdapters',
       _ => _serverlessAdapters,
     };
+
+/// The Core draws one address of a name for the rules and another to dial, so
+/// of [hosts] only what the servers in [outbounds] are dialled at stays.
+Map<String, List<String>> _serverHosts(Object? hosts, Object? outbounds) {
+  if (hosts is! Map || hosts.isEmpty) return const {};
+  final table = _HostTable();
+  hosts.forEach((name, value) => table.add('$name', value));
+  final plainName = RegExp(r'^[a-z0-9_-]+(\.[a-z0-9_-]+)+$');
+  return {
+    for (final server in _valuesUnder('server', outbounds))
+      if (normalizeServerHost(server) case final name
+          when plainName.hasMatch(name))
+        if (table.addressesOf(name) case final addresses
+            when addresses.isNotEmpty)
+          name: addresses,
+  };
+}
+
+/// `hosts` as the Core searches it: a label written out, then `*`, then `+`.
+final class _HostTable {
+  final _labels = <String, _HostTable>{};
+  Object? _value;
+
+  void add(String name, Object? value) {
+    var at = this;
+    for (final label in name.toLowerCase().split('.').reversed) {
+      if (label == '+') at._value = value;
+      at = at._labels.putIfAbsent(label, _HostTable.new);
+    }
+    at._value = value;
+  }
+
+  Object? _find(List<String> labels) {
+    if (labels.isEmpty) return _value;
+    final rest = labels.sublist(1);
+    return _labels[labels.first]?._find(rest) ??
+        _labels['*']?._find(rest) ??
+        _labels['+']?._value;
+  }
+
+  List<String> addressesOf(String name) {
+    final followed = <String>{};
+    var next = name;
+    while (followed.add(next)) {
+      final values = _extractStringList(
+        _find(next.split('.').reversed.toList()),
+      );
+      final addresses = [
+        for (final value in values)
+          if (InternetAddress.tryParse(value) case final ip?
+              when !value.contains('%'))
+            ip.address,
+      ];
+      if (addresses.length == values.length) return addresses;
+      if (values.length > 1) break;
+      next = values.single.toLowerCase();
+    }
+    return const [];
+  }
+}
 
 enum _Reach { reject, server }
 

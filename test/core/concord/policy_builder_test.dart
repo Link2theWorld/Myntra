@@ -427,6 +427,82 @@ void main() {
       expect('$open', isNot(contains(concordRefusalGroup)));
     });
 
+    test('takes from hosts only what its servers are dialled at', () {
+      const hosts = {
+        'www.cn.test': '203.0.113.1',
+        '+.open.test': ['127.0.0.1', '203.0.113.2'],
+        'Edge.Test': ['203.0.113.3', '2001:db8::3'],
+        '+.far.test': '203.0.113.4',
+        '*.far.test': '203.0.113.5',
+        'peer.test': 'alias.test',
+        'alias.test': '203.0.113.6',
+        'near.test': 'elsewhere.test',
+        'lan.test': 'lan',
+        'nested.test': '203.0.113.7',
+        '+.x.test': '203.0.113.8',
+        'x.test': '203.0.113.9',
+      };
+      Map<String, dynamic> profile(String mode) => {
+        'mode': mode,
+        'hosts': hosts,
+        'proxies': [
+          {'name': 'Far', 'type': 'ss', 'server': 'a.far.test'},
+          {'name': 'Deep', 'type': 'ss', 'server': 'b.a.far.test'},
+          {
+            'name': 'Peers',
+            'type': 'wireguard',
+            'peers': [
+              {'Server': 'peer.test'},
+            ],
+          },
+          {'name': 'Near', 'type': 'ss', 'server': 'near.test'},
+          {'name': 'Lan', 'type': 'ss', 'server': 'lan.test'},
+          {'name': 'X', 'type': 'naive', 'server': 'X.test:443'},
+          {'name': 'Odd', 'type': 'ss', 'server': 'a,b).open.test'},
+          {'name': 'Number', 'type': 'ss', 'server': '203.0.113.10'},
+        ],
+        'proxy-providers': {
+          'nested': {
+            'type': 'inline',
+            'payload': [
+              {'name': 'Nested', 'type': 'ss', 'server': 'nested.test'},
+            ],
+          },
+        },
+        'rules': ['MATCH,Edge'],
+      };
+      final routed = route(profile('rule'));
+      expect(routed['hosts'], {
+        'edge.test': ['203.0.113.3', '2001:db8::3'],
+        'a.far.test': ['203.0.113.5'],
+        'b.a.far.test': ['203.0.113.4'],
+        'peer.test': ['203.0.113.6'],
+        'x.test': ['203.0.113.9'],
+        'nested.test': ['203.0.113.7'],
+      });
+      expect((routed['rules'] as List).take(13), [
+        for (final name in (routed['hosts'] as Map).keys) ...[
+          'DOMAIN,$name,Myntra',
+          'DOMAIN,$name,$concordRefusalGroup',
+        ],
+        startsWith('RULE-SET,myntra-'),
+      ]);
+      expect(route({'hosts': hosts, 'proxies': null})['hosts'], {
+        'edge.test': ['203.0.113.3', '2001:db8::3'],
+      });
+      expect(
+        route({
+          'hosts': const {'www.cn.test': '203.0.113.1'},
+        }),
+        isNot(contains('hosts')),
+      );
+      for (final mode in ['rule', 'global']) {
+        final open = route(profile(mode), guarded: false);
+        expect(open['hosts'], hosts);
+        expect(open['rules'], isNot(contains(startsWith('DOMAIN,'))));
+      }
+    });
+
     test('finds a server through groups that share and repeat members', () {
       const leaves = ['Edge', 'Plain', 'DIRECT', 'REJECT', 'Gone'];
       final random = Random(206);
