@@ -10946,6 +10946,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Hay demasiado texto: aquí se puede guardar 1 MB como máximo.';
 
   @override
+  String get panelFilesSaveTip =>
+      'El archivo del servidor se sustituye al momento por tu versión.';
+
+  @override
   String get panelReachShort => 'Acceso desde China';
 
   @override

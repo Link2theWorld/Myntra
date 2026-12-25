@@ -10012,6 +10012,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelFilesTextTooLarge => '文字太多，这里最多存 1 MB。';
 
   @override
+  String get panelFilesSaveTip => '保存后，服务器上的这个文件会马上换成你改过的内容。';
+
+  @override
   String get panelReachShort => '中国大陆连通性';
 
   @override

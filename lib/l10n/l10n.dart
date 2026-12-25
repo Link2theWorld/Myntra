@@ -18179,6 +18179,12 @@ abstract class AppLocalizations {
   /// **'There is too much text: 1 MB is the most that can be saved here.'**
   String get panelFilesTextTooLarge;
 
+  /// No description provided for @panelFilesSaveTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The file on the server is replaced with your version right away.'**
+  String get panelFilesSaveTip;
+
   /// No description provided for @panelReachShort.
   ///
   /// In en, this message translates to:

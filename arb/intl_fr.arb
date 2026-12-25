@@ -3579,6 +3579,7 @@
   "panelFilesReload": "Recharger",
   "panelFilesOverwrite": "Garder le mien",
   "panelFilesTextTooLarge": "Il y a trop de texte : on peut enregistrer 1 Mo au plus ici.",
+  "panelFilesSaveTip": "Le fichier sur le serveur est aussitôt remplacé par votre version.",
   "panelReachShort": "Accès de Chine",
   "panelAccountShort": "Compte",
   "panelHermesGatewayStopConfirm": "Ne plus répondre dans les applis de chat ? Cela reste arrêté, même après un redémarrage du serveur, jusqu’à ce que vous le relanciez.",

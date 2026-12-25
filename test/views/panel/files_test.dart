@@ -1050,6 +1050,62 @@ void main() {
 
     Finder save() => find.widgetWithGlyph(IconButton, AppGlyphs.check);
 
+    Future<void> saveFirst(WidgetTester tester) async {
+      await tester.tap(save());
+      await settleFiles(tester);
+      await tester.tap(find.widgetWithText(TextButton, 'Save'));
+      await settleFiles(tester);
+    }
+
+    testWidgets('the first save asks, for the server uses the file as it is '
+        'saved, and the next ones do not', (tester) async {
+      await pumpOpsPage(tester, panels, view());
+      final before = panels.texts['/root/backup.sh'];
+      final controller = await open(tester, 'backup.sh');
+      controller.replaceRange(0, 0, '# ');
+      await settleFiles(tester);
+      await tester.tap(save());
+      await settleFiles(tester);
+      expect(find.textContaining('replaced with your version'), findsOneWidget);
+      expect(save(), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await settleFiles(tester);
+      expect(panels.texts['/root/backup.sh'], before);
+      expect(findLabeled('Not saved yet'), findsOneWidget);
+      expect(controller.text, startsWith('# '));
+
+      await saveFirst(tester);
+      expect(panels.texts['/root/backup.sh'], '# $before');
+      controller.replaceRange(0, 0, '#');
+      await settleFiles(tester);
+      await tester.tap(save());
+      await settleFiles(tester);
+      expect(panels.texts['/root/backup.sh'], '## $before');
+    });
+
+    testWidgets('a save the server refuses says why and keeps the edit', (
+      tester,
+    ) async {
+      await pumpOpsPage(tester, panels, view());
+      final before = panels.texts['/root/backup.sh'];
+      final controller = await open(tester, 'backup.sh');
+      controller.replaceRange(0, 0, '# ');
+      await settleFiles(tester);
+      panels.changeFailures['saveText'] = const PanelException(
+        status: 403,
+        code: 'forbidden',
+        field: 'denied',
+      );
+      await saveFirst(tester);
+      expect(find.textContaining('the disk is read-only'), findsOneWidget);
+      expect(panels.texts['/root/backup.sh'], before);
+      expect(findLabeled('Not saved yet'), findsOneWidget);
+      await tester.tap(save());
+      await settleFiles(tester);
+      expect(panels.texts['/root/backup.sh'], '# $before');
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('an edit is marked, saves and is marked no more', (
       tester,
     ) async {
@@ -1059,8 +1115,7 @@ void main() {
       controller.replaceRange(0, 0, '0. 先备份\n');
       await settleFiles(tester);
       expect(findLabeled('Not saved yet'), findsOneWidget);
-      await tester.tap(save());
-      await settleFiles(tester);
+      await saveFirst(tester);
       expect(panels.texts['/root/待办事项.txt'], startsWith('0. 先备份\n1. '));
       expect(findLabeled('Not saved yet'), findsNothing);
       controller.replaceRange(0, 0, '!');
@@ -1080,8 +1135,7 @@ void main() {
       controller.replaceRange(0, 0, '我的\n');
       panels.texts[path] = '别人的\n';
       await settleFiles(tester);
-      await tester.tap(save());
-      await settleFiles(tester);
+      await saveFirst(tester);
       expect(find.textContaining('changed elsewhere'), findsOneWidget);
       await tester.tap(find.widgetWithText(TextButton, 'Keep mine'));
       await settleFiles(tester);
@@ -1105,8 +1159,7 @@ void main() {
       final controller = await open(tester, 'backup.sh');
       controller.replaceRange(0, 0, 'zero\n');
       await settleFiles(tester);
-      await tester.tap(save());
-      await settleFiles(tester);
+      await saveFirst(tester);
       expect(panels.texts['/root/backup.sh'], 'zero\r\none\r\ntwo\r\n');
     });
 
@@ -1117,8 +1170,7 @@ void main() {
       final controller = await open(tester, 'backup.sh');
       controller.replaceRange(controller.length, controller.length, 'echo 3\n');
       await settleFiles(tester);
-      await tester.tap(save());
-      await settleFiles(tester);
+      await saveFirst(tester);
       expect(
         panels.texts['/root/backup.sh'],
         '#!/bin/sh\necho 1\necho 2\necho 3\n',

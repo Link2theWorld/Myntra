@@ -3579,6 +3579,7 @@
   "panelFilesReload": "Cargar el nuevo",
   "panelFilesOverwrite": "Guardar el mío",
   "panelFilesTextTooLarge": "Hay demasiado texto: aquí se puede guardar 1 MB como máximo.",
+  "panelFilesSaveTip": "El archivo del servidor se sustituye al momento por tu versión.",
   "panelReachShort": "Acceso desde China",
   "panelAccountShort": "Cuenta",
   "panelHermesGatewayStopConfirm": "¿Dejar de responder en las apps de chat? Seguirá así, incluso tras reiniciar el servidor, hasta que lo inicies de nuevo.",

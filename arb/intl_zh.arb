@@ -3579,6 +3579,7 @@
   "panelFilesReload": "重新载入",
   "panelFilesOverwrite": "用我的覆盖",
   "panelFilesTextTooLarge": "文字太多，这里最多存 1 MB。",
+  "panelFilesSaveTip": "保存后，服务器上的这个文件会马上换成你改过的内容。",
   "panelReachShort": "中国大陆连通性",
   "panelAccountShort": "账号与安全",
   "panelHermesGatewayStopConfirm": "停止自动回复？停下后，Hermes 不再回复聊天软件里的消息，服务器重启后也不会自己启动，要你再点启动。",

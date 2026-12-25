@@ -10318,6 +10318,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelFilesTextTooLarge => '글자가 너무 많습니다. 여기서는 1 MB까지 저장할 수 있습니다.';
 
   @override
+  String get panelFilesSaveTip => '저장하면 서버의 이 파일이 바로 수정한 내용으로 바뀝니다.';
+
+  @override
   String get panelReachShort => '중국 접속성';
 
   @override

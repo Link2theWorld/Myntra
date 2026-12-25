@@ -3579,6 +3579,7 @@
   "panelFilesReload": "Загрузить новый",
   "panelFilesOverwrite": "Оставить мой",
   "panelFilesTextTooLarge": "Слишком много текста: здесь можно сохранить не больше 1 МБ.",
+  "panelFilesSaveTip": "Файл на сервере сразу заменится вашей версией.",
   "panelReachShort": "Доступ из Китая",
   "panelAccountShort": "Аккаунт",
   "panelHermesGatewayStopConfirm": "Перестать отвечать в мессенджерах? Ответы не включатся даже после перезагрузки сервера, пока вы не запустите их снова.",

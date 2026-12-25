@@ -3579,6 +3579,7 @@
   "panelFilesReload": "読み込み直す",
   "panelFilesOverwrite": "自分の内容で上書き",
   "panelFilesTextTooLarge": "文字が多すぎます。ここで保存できるのは 1 MB までです。",
+  "panelFilesSaveTip": "保存すると、サーバー上のこのファイルはすぐにあなたの内容に置き換わります。",
   "panelReachShort": "中国からの到達性",
   "panelAccountShort": "アカウント",
   "panelHermesGatewayStopConfirm": "チャットアプリでの自動返信を停止しますか？もう一度起動するまで、サーバーを再起動しても止まったままです。",

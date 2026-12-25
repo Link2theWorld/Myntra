@@ -10855,6 +10855,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Слишком много текста: здесь можно сохранить не больше 1 МБ.';
 
   @override
+  String get panelFilesSaveTip =>
+      'Файл на сервере сразу заменится вашей версией.';
+
+  @override
   String get panelReachShort => 'Доступ из Китая';
 
   @override

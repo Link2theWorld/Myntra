@@ -10184,6 +10184,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelFilesTextTooLarge => '文字が多すぎます。ここで保存できるのは 1 MB までです。';
 
   @override
+  String get panelFilesSaveTip => '保存すると、サーバー上のこのファイルはすぐにあなたの内容に置き換わります。';
+
+  @override
   String get panelReachShort => '中国からの到達性';
 
   @override

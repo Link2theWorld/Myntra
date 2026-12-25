@@ -4925,6 +4925,7 @@
   "panelFilesReload": "Load the new one",
   "panelFilesOverwrite": "Keep mine",
   "panelFilesTextTooLarge": "There is too much text: 1 MB is the most that can be saved here.",
+  "panelFilesSaveTip": "The file on the server is replaced with your version right away.",
   "panelReachShort": "Reach from China",
   "panelAccountShort": "Account",
   "panelHermesGatewayStopConfirm": "Stop answering in chat apps? It stays off, even after the server restarts, until you start it again.",

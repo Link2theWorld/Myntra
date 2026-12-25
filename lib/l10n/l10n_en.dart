@@ -10868,6 +10868,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'There is too much text: 1 MB is the most that can be saved here.';
 
   @override
+  String get panelFilesSaveTip =>
+      'The file on the server is replaced with your version right away.';
+
+  @override
   String get panelReachShort => 'Reach from China';
 
   @override
