@@ -473,10 +473,9 @@ Map<String, dynamic> routeConcordProfile(
   };
 }
 
-/// Keeps a routed [config] from going out by another server where a picked one
-/// left, since the Core has a group go by its first member then. What Home goes
-/// by refuses until the person picks again. Home has no list for the groups
-/// beside it, so those follow its pick, unless a server is dialled through them.
+/// The Core has a group go by its first member once its pick is gone. What Home
+/// goes by refuses instead until the person picks again. Home has no list for
+/// the groups beside it, so those follow it unless servers dial through them.
 Map<String, dynamic> holdMissingPicks(
   Map<String, dynamic> config,
   Map<String, String> picks,
@@ -517,7 +516,7 @@ Map<String, dynamic> holdMissingPicks(
     if (server != null && providers.isNotEmpty)
       'proxy-providers': {
         for (final MapEntry(:key, :value) in providers.entries)
-          key: _waitsFor(held, value, groupsByName)
+          key: _downloadsThrough(held, value, groupsByName)
               ? {...value, 'proxy': server}
               : value,
       },
@@ -538,7 +537,6 @@ Map<String, dynamic> holdMissingPicks(
   };
 }
 
-/// The groups [home] goes through, up to the first that lost its pick.
 Set<String> _pickedPath(
   String home,
   Map<String, String> picks,
@@ -563,9 +561,7 @@ bool _lost(Map<String, dynamic> group, String? pick) =>
     !concordReservedProxyNames.contains(pick) &&
     !_extractStringList(group['proxies']).contains(pick);
 
-/// Whether a nested subscription downloads through what is [held], which may be
-/// waiting for a server only it brings.
-bool _waitsFor(
+bool _downloadsThrough(
   Set<String> held,
   Map<String, dynamic> provider,
   Map<String, Map<String, dynamic>> groupsByName,

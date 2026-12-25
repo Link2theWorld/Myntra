@@ -9,8 +9,7 @@ import 'package:path/path.dart' as p;
 import 'policy_builder.dart' show concordBlockedGroup;
 import 'udp_carrier.dart' show ConcordCall;
 
-/// What makes a server the same one under another name: all else it is defined
-/// by. Hashed, since that holds its credentials.
+/// All a server is defined by but its name, hashed as that holds credentials.
 String serverPrint(Map<Object?, Object?> server) {
   final unnamed = {
     for (final MapEntry(:key, :value) in server.entries)
@@ -28,8 +27,7 @@ Object? _plain(Object? value) => switch (value) {
   _ => '$value',
 };
 
-/// Follows the servers picked in a profile through its updates by what they
-/// are, since a subscription renames them.
+/// Follows picked servers by what they are, since subscriptions rename them.
 final class ConcordPickedServers {
   ConcordPickedServers(this._call);
 
@@ -40,20 +38,18 @@ final class ConcordPickedServers {
   String _saved = '';
   String _profile = '';
 
-  /// The prints of what was picked in each profile, by its path.
+  /// Prints by profile path, then by server name.
   Map<String, Map<String, String>> _known = {};
   Map<String, String> _picks = {};
 
-  /// The prints of the servers the profile lists itself.
   Map<String, String> _listed = const {};
   final _looked = <String, List<String>>{};
   void Function() _take = () {};
 
   Map<String, String> get _prints => _known[_profile] ??= {};
 
-  /// Answers [picks] under the names those servers have in [profile], as
-  /// [config] lists them. The map answered is kept up once the profile is
-  /// [take]n; until then the one in use is followed as before.
+  /// Answers [picks] under the names those servers have in [config]. The map is
+  /// kept up from [take] on; until then the profile in use is followed.
   Future<Map<String, String>> prepare(
     String home,
     String profile, {
@@ -182,7 +178,6 @@ final class ConcordPickedServers {
     return result;
   }
 
-  /// Null for a node that left between the snapshot and this call.
   Future<String?> _definedAs(String name) async {
     try {
       final result = await _call('proxy.definition', {'name': name});

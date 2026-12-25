@@ -336,8 +336,7 @@ final class ConcordService extends CoreHandlerInterface {
             if (next != null && wasRunning) await call('engine.stop');
           }
           if (next != null) _adopt(next);
-          // Nothing may look for a picked server in one profile's groups by
-          // what the other lists.
+          // No lookup may mix one profile's groups with the other's servers.
           final result = await _carrierSync.run(() async {
             final result = await call('config.apply', {
               'source': {
