@@ -282,6 +282,230 @@ void main() {
       expect(helper.paused, isTrue);
     });
 
+    List<Object?> methods() => [for (final r in requests) r['method']];
+
+    void serve(List<String> servers, {String rule = 'DOMAIN,ad.test,REJECT'}) {
+      results['profile.preview'] = {
+        'document': [
+          'proxies:',
+          for (final name in servers)
+            '  - {name: $name, type: ss, server: $name.test, port: 1}',
+          'rules: ["$rule", "MATCH,Myntra"]',
+          '',
+        ].join('\n'),
+      };
+      results['proxy.groups'] = {
+        'nodes': <Object?>[],
+        'groups': [
+          {
+            'name': 'Myntra',
+            'type': 'Selector',
+            'now': servers.first,
+            'all': servers,
+          },
+        ],
+      };
+    }
+
+    SetupParams picking(String server) =>
+        setup.copyWith(selectedMap: {'Myntra': server});
+
+    ConcordJson connection(int id, String exit, [ConcordJson more = const {}]) {
+      final rules = applied()['rules']! as List;
+      return {
+        'id': id,
+        'chains': [exit, 'Myntra'],
+        'ruleIndex': rules.indexOf('NETWORK,TCP,Myntra'),
+        ...more,
+      };
+    }
+
+    Future<void> runOn(String server) async {
+      await guarded.setupConfig(picking(server));
+      await guarded.startListener();
+      requests.clear();
+      helper.requests.clear();
+    }
+
+    test('a run goes on under its next profile', () async {
+      serve(['A', 'B']);
+      await runOn('A');
+      final device = helper.interface;
+      results['connection.watch'] = {
+        'sub': 40,
+        'snapshot': {
+          'connections': [connection(1, 'A'), connection(2, 'B')],
+        },
+      };
+
+      serve(['A', 'C'], rule: 'DOMAIN,new.test,REJECT');
+      await guarded.setupConfig(picking('A'));
+      expect(methods(), contains('config.apply'));
+      expect(methods(), isNot(contains('engine.stop')));
+      expect(methods(), isNot(contains('engine.start')));
+      expect((applied()['tun']! as Map)['device'], device);
+      expect(helper.requests, ['engage']);
+      expect((helper.state, helper.interface), ('protected', device));
+      expect(guarded.running, isTrue);
+      expect(params('connection.close'), {
+        'ids': [2],
+      });
+
+      requests.clear();
+      ConcordJson late(int id, String exit, DateTime routed) => connection(
+        id,
+        exit,
+        {
+          'timing': {'accepted': routed.millisecondsSinceEpoch, 'routed': 900},
+        },
+      );
+      final now = DateTime.now();
+      transport.addJson({
+        'jsonrpc': '2.0',
+        'method': r'$/event',
+        'params': {
+          'sub': 40,
+          'seq': 1,
+          'data': [
+            {
+              'opened': [
+                late(3, 'B', now.subtract(const Duration(minutes: 1))),
+                late(4, 'C', now.add(const Duration(minutes: 1))),
+              ],
+            },
+          ],
+        },
+      });
+      await pumpEventQueue();
+      expect(params('connection.close'), {
+        'ids': [3],
+      });
+    });
+
+    test('a run whose connections cannot be told ends them all', () async {
+      serve(['A']);
+      await runOn('A');
+      serve(['A', 'B']);
+      await guarded.setupConfig(picking('A'));
+      expect(params('connection.close'), {'all': true});
+      expect(guarded.running, isTrue);
+    });
+
+    test('a run is not handed the profile it already has', () async {
+      serve(['A', 'B']);
+      await runOn('A');
+      final path = setup.base!.path;
+      await guarded.setupConfig(picking('A'));
+      expect(methods(), isNot(contains('config.apply')));
+      expect(helper.requests, isEmpty);
+
+      results['proxy.select'] = {'changed': true};
+      await guarded.selectProfileProxy(
+        path,
+        const ChangeProxyParams(groupName: 'Myntra', proxyName: 'B'),
+      );
+      await guarded.setupConfig(picking('B'));
+      expect(methods(), isNot(contains('config.apply')));
+      await guarded.setupConfig(picking('A'));
+      expect(methods(), contains('config.apply'));
+
+      requests.clear();
+      await guarded.updateConfig(_update);
+      await guarded.setupConfig(picking('A'));
+      expect(methods(), contains('config.apply'));
+      expect(methods(), isNot(contains('engine.stop')));
+    });
+
+    test('a run that has to stop does so with its next one ready', () async {
+      const steps = [
+        'config.validate',
+        'engine.stop',
+        'config.apply',
+        'engine.start',
+      ];
+      Iterable<Object?> taken() => methods().where(steps.contains);
+      serve(['A']);
+      await runOn('A');
+      final device = helper.interface;
+      results['engine.state'] = {
+        'sub': 1,
+        'snapshot': {..._faulty, 'state': 'running'},
+      };
+      await guarded.setupConfig(picking('A'));
+      expect(taken(), steps);
+      expect((applied()['tun']! as Map)['device'], device);
+      expect(helper.requests, ['engage']);
+
+      requests.clear();
+      await guarded.setupConfig(
+        setup.copyWith(
+          base: SetupBase(path: p.join(home, 'profile.yaml'), overlay: ''),
+        ),
+      );
+      expect(taken(), steps);
+      expect(helper.requests, ['engage', 'pause']);
+    });
+
+    test('a run refused its next profile leaves the machine blocked', () async {
+      serve(['A']);
+      await runOn('A');
+      results['config.validate'] = {
+        'issues': [
+          {'message': 'broken'},
+        ],
+      };
+      await expectLater(
+        guarded.setupConfig(picking('A')),
+        throwsA(_failure('invalid_profile')),
+      );
+      expect(methods(), isNot(contains('config.apply')));
+      expect(methods().last, 'engine.stop');
+      expect(helper.requests, ['hold']);
+
+      results['config.validate'] = {'issues': <Object?>[]};
+      await runOn('A');
+      serve(['A', 'B']);
+      results['config.apply'] = {
+        'warnings': [
+          {'level': 'warning', 'code': 'unsupported_key', 'path': 'x'},
+        ],
+      };
+      await expectLater(
+        guarded.setupConfig(picking('A')),
+        throwsA(_failure('unsupported_profile')),
+      );
+      expect(methods().last, 'engine.stop');
+      expect(helper.requests, ['hold']);
+      expect((guarded.running, helper.state), (false, 'blocked'));
+    });
+
+    test('without the TUN a profile the Core trims waits for a stop', () async {
+      Future<List<Object?>> change(List<String> servers) async {
+        requests.clear();
+        serve(servers);
+        await guarded.setupConfig(
+          picking('A').copyWith(
+            base: SetupBase(path: p.join(home, 'profile.yaml'), overlay: ''),
+          ),
+        );
+        return methods();
+      }
+
+      await change(['A']);
+      await guarded.startListener();
+      results['validate.proxies'] = {'issues': <Object?>[]};
+      expect(await change(['A', 'B']), isNot(contains('engine.stop')));
+      results['validate.proxies'] = {
+        'issues': [
+          {'index': 1, 'message': 'not supported'},
+        ],
+      };
+      expect(await change(['A', 'C']), contains('engine.stop'));
+      errors['validate.proxies'] = {'code': -32000, 'message': 'too large'};
+      expect(await change(['A', 'D']), contains('engine.stop'));
+      expect(guarded.running, isTrue);
+    });
+
     ConcordJson warning(String code, String path, [String? node]) => {
       'level': 'warning',
       'code': code,
@@ -329,6 +553,7 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
       await guarded.startListener();
       expect(helper.state, 'protected');
 
+      mixProfile(servers: ['A', 'B']);
       results['config.apply'] = {'warnings': <Object?>[]};
       await guarded.setupConfig(setup);
       expect(guarded.skippedNodes, isEmpty);
