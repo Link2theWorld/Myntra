@@ -314,8 +314,10 @@ callers must not try to reuse a closed platform implementation.
   1, 4 and 10 seconds, and then gives up with the reason; a run that holds for a minute starts the count over. It owns
   no process: `runRecoveryProvider` says only `reconnecting` or `gaveUp`, and `wantsRunning` counts a lost run as
   wanted. A stop and the app exit cancel it, and `fullSetup()` starts it over on the profile just picked; either way a
-  late result of an older try is ignored. A try never asks for an administrator, only the user's press does. The other
-  editions leave the restart to the user.
+  late result of an older try is ignored. A try never asks for an administrator, only the user's press does. While a
+  run's block stands `ConcordLauncher` starts no Core past the Helper: an installer removes the Helper first, and a Core
+  the app started by itself then would hold the file the installer is about to replace. The other editions leave the
+  restart to the user.
 - The provider is an orchestration and presentation layer, not a process owner. Platform lifecycle code remains responsible
   for determining whether a Core process/service is actually running.
 
@@ -659,6 +661,9 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   mode as last seen, since every status `ConcordRunGuard` publishes reaches `strictModeProvider`.
 - Each look at WSL's Hyper-V firewall starts a PowerShell, about half a second, so a request that sets the block looks
   once: `wsl::protect` gives back the status the answer carries.
+  Requests to the Helper's block run one at a time, so nothing the Core after a crash waits for looks at WSL at all: the
+  Helper's own hold as the old Core goes (`hold_without_core`) and the `lan` request, whose answer leaves WSL out and
+  `ConcordRunGuard` then keeps what it last heard.
 - A run its Core lost reads as blocked on Home and in the tray (`lostRunBlockedProvider`) only while the Helper says the
   block stands. The guard is read as the Core dies and every five seconds after, also for a block a failed run left, and
   `coreGuardStateProvider` keeps its answer with no Core connected.

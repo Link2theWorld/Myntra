@@ -599,6 +599,17 @@ pub fn run_left_behind() -> io::Result<bool> {
 }
 
 pub fn hold(lan: Option<Vec<IpNet>>, _: &Path) -> io::Result<GuardStatus> {
+    install_hold(lan)?;
+    protect_wsl()
+}
+
+/// WSL keeps the cover the run was engaged with.
+pub fn hold_block(_: &Path) -> io::Result<GuardStatus> {
+    install_hold(None)?;
+    block_status()
+}
+
+fn install_hold(lan: Option<Vec<IpNet>>) -> io::Result<()> {
     let allowed = strict_lan()?;
     let engine = Engine::open()?;
     engine.transaction(|| {
@@ -608,8 +619,7 @@ pub fn hold(lan: Option<Vec<IpNet>>, _: &Path) -> io::Result<GuardStatus> {
             None => prior.settings(allowed.as_deref()),
         };
         engine.install(prior, &settings, Mode::Hold, None)
-    })?;
-    protect_wsl()
+    })
 }
 
 pub fn open_pause() -> io::Result<GuardStatus> {
@@ -728,14 +738,18 @@ fn interface_up(luid: u64) -> bool {
 
 fn protect_wsl() -> io::Result<GuardStatus> {
     let wsl = wsl::protect()?;
-    status_with(|| wsl)
+    status_with(|| Some(wsl))
 }
 
 pub fn status() -> io::Result<GuardStatus> {
-    status_with(wsl::status)
+    status_with(|| Some(wsl::status()))
 }
 
-fn status_with(wsl: impl FnOnce() -> wsl::Status) -> io::Result<GuardStatus> {
+pub fn block_status() -> io::Result<GuardStatus> {
+    status_with(|| None)
+}
+
+fn status_with(wsl: impl FnOnce() -> Option<wsl::Status>) -> io::Result<GuardStatus> {
     let installed = Engine::open()?.read()?;
     let allowed = strict_lan()?;
     let strict = allowed.is_some();
@@ -762,8 +776,8 @@ fn status_with(wsl: impl FnOnce() -> wsl::Status) -> io::Result<GuardStatus> {
             GuardState::Exposed
         },
         paused: installed.paused,
-        wsl: Some(wsl.coverage),
-        wsl_pinned_at: wsl.pinned_at,
+        wsl: wsl.as_ref().map(|wsl| wsl.coverage),
+        wsl_pinned_at: wsl.and_then(|wsl| wsl.pinned_at),
         strict,
         lan: installed.settings(allowed.as_deref()).lan,
         installed: true,
