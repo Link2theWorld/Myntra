@@ -145,9 +145,10 @@ rules: ['${[...rules, 'MATCH,Proxy'].join("', '")}']
     return saved;
   }
 
+  /// As a tap that agrees to go out directly while nothing is connected.
   Future<void> refresh(Profile profile) => _read(
     profilesActionProvider.notifier,
-  ).updateProfile(profile, showLoading: true);
+  ).updateProfile(profile, showLoading: true, direct: true);
 
   Future<void> use(Profile profile) async =>
       _read(currentProfileIdProvider.notifier).value = profile.id;

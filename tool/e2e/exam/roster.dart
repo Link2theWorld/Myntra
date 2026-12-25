@@ -71,7 +71,6 @@ const _release = Tier.release;
 const _core = Layer.core;
 const _app = Layer.app;
 const _package = Layer.package;
-const _switching = '切换不断线那一份';
 
 const roster = [
   Entry(plantedLeak, '（自检）故意放一次漏', _push, _core, macOS: 4, windows: 8),
@@ -102,15 +101,7 @@ const roster = [
   Entry('heavy-load', '几百个请求加一个大文件', _push, _core, macOS: 8, windows: 15),
   Entry('server-dead', '服务器突然不回话', _push, _core, macOS: 8, windows: 12),
   Entry('ssh-server', '服务器自己用 22 端口', _push, _core, macOS: 4, windows: 8),
-  Entry(
-    'own-group',
-    '订阅自带同名分组，里面有直连',
-    _push,
-    _core,
-    macOS: 4,
-    windows: 8,
-    owed: '断网保护那一份',
-  ),
+  Entry('own-group', '订阅自带同名分组，里面有直连', _push, _core, macOS: 4, windows: 8),
   Entry('killed-core', '核心被强杀三次', _push, _core, macOS: 9, windows: 15),
   Entry('killed-helper', '系统服务被强杀', _push, _core, macOS: 7, windows: 12),
   Entry('boot', '开机的头几秒（模拟）', _push, _core, macOS: 6, windows: 10),
@@ -149,35 +140,9 @@ const roster = [
   Entry('firewall-off', '关掉系统防火墙', _push, _core, windows: 8),
   Entry('helper-stopped', '系统服务被停掉', _push, _core, windows: 10),
 
-  Entry(
-    'killed-core-app',
-    '核心崩溃，界面怎么说',
-    _push,
-    _app,
-    macOS: 12,
-    windows: 15,
-    owed: '崩溃自动连回那一份',
-  ),
-  Entry(
-    'mixed-profile',
-    '订阅里混着认不出的节点',
-    _push,
-    _app,
-    macOS: 5,
-    windows: 9,
-    owed: '坏订阅那一份',
-  ),
-  Entry(
-    'dhcp-profile',
-    '订阅里的域名服务器写法不认',
-    _push,
-    _app,
-    macOS: 5,
-    windows: 9,
-    owed: _switching,
-    owedOn: 'windows',
-    owes: Question.down,
-  ),
+  Entry('killed-core-app', '核心崩溃，界面怎么说', _push, _app, macOS: 12, windows: 15),
+  Entry('mixed-profile', '订阅里混着认不出的节点', _push, _app, macOS: 5, windows: 9),
+  Entry('dhcp-profile', '订阅里的域名服务器写法不认', _push, _app, macOS: 5, windows: 9),
   Entry(
     'server-gone',
     '正在用的服务器从订阅里没了',
@@ -187,28 +152,8 @@ const roster = [
     windows: 12,
     owed: '同服务器那一份',
   ),
-  Entry(
-    'switch-profile',
-    '换订阅',
-    _push,
-    _app,
-    macOS: 7,
-    windows: 10,
-    owed: _switching,
-    owedOn: 'windows',
-    owes: Question.down,
-  ),
-  Entry(
-    'switch-mode',
-    '换分流方式',
-    _push,
-    _app,
-    macOS: 14,
-    windows: 17,
-    owed: _switching,
-    owedOn: 'windows',
-    owes: Question.down,
-  ),
+  Entry('switch-profile', '换订阅', _push, _app, macOS: 7, windows: 10),
+  Entry('switch-mode', '换分流方式', _push, _app, macOS: 14, windows: 17),
   Entry(
     'fast-clicks',
     '连着狂点开关',
@@ -275,7 +220,6 @@ const roster = [
     _app,
     macOS: 10,
     windows: 15,
-    owed: _switching,
   ),
   Entry(
     'server-renamed',
@@ -293,7 +237,6 @@ const roster = [
     _app,
     macOS: 6,
     windows: 10,
-    owed: '还没人接',
   ),
   Entry('empty-profile', '空订阅', _night, _app, macOS: 10, windows: 15),
   Entry('garbage-profile', '订阅其实是一个网页', _night, _app, macOS: 10, windows: 15),
@@ -305,17 +248,7 @@ const roster = [
     macOS: 10,
     windows: 15,
   ),
-  Entry(
-    'edit-rules',
-    '连着的时候改规则',
-    _night,
-    _app,
-    macOS: 6,
-    windows: 10,
-    owed: _switching,
-    owedOn: 'windows',
-    owes: Question.down,
-  ),
+  Entry('edit-rules', '连着的时候改规则', _night, _app, macOS: 6, windows: 10),
 
   Entry(
     'helper-mismatch',

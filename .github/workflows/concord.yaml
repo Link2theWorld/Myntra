@@ -20,6 +20,7 @@ on:
       - lib/common/concord_edition.dart
       - lib/common/concord_update.dart
       - lib/common/constant.dart
+      - lib/common/http.dart
       - lib/common/path.dart
       - lib/common/ssh_ports.dart
       - lib/common/system.dart
