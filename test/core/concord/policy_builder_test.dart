@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:fl_clash/common/task.dart';
 import 'package:fl_clash/core/concord/concord.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -377,6 +379,100 @@ void main() {
         named('UD', {'Additional-Prefix': 'Myntra ', 'additional-suffix': 'P'}),
         'Myntra UD [node]P',
       );
+    });
+
+    test('finds a server through groups that share and repeat members', () {
+      const leaves = ['Edge', 'Plain', 'DIRECT', 'REJECT', 'Gone'];
+      final random = Random(206);
+      // What a group can come to, by trying every way through it.
+      int reach(
+        String name,
+        Map<String, List<String>> groups, [
+        Set<String> above = const {},
+      ]) => switch (groups[name]) {
+        null => switch (name) {
+          'Edge' => 2,
+          'REJECT' => 1,
+          _ => 0,
+        },
+        _ when above.contains(name) => 0,
+        final members => [
+          0,
+          for (final member in members) reach(member, groups, {...above, name}),
+        ].reduce(max),
+      };
+
+      for (var round = 0; round < 300; round++) {
+        final names = [for (var i = 0; i < 6; i++) 'G$i'];
+        final groups = {
+          for (final name in names)
+            name: [
+              for (var i = random.nextInt(4); i >= 0; i--)
+                random.nextBool()
+                    ? names[random.nextInt(names.length)]
+                    : leaves[random.nextInt(leaves.length)],
+            ],
+        };
+        final routed = route({
+          'proxy-groups': [
+            for (final MapEntry(:key, :value) in groups.entries)
+              {'name': key, 'type': 'url-test', 'proxies': value},
+          ],
+          'rules': [
+            for (final name in names) 'DOMAIN,${name.toLowerCase()}.test,$name',
+            'MATCH,G0',
+          ],
+        });
+        for (final MapEntry(key: name, value: members) in groups.entries) {
+          final kept = [
+            for (final member in members)
+              if (reach(member, groups) > 0) member,
+          ];
+          expect(
+            _groupOf(routed, name)['proxies'],
+            kept.isEmpty ? ['REJECT'] : kept,
+            reason: '$groups',
+          );
+          final best = reach(name, groups);
+          expect(
+            (routed['rules'] as List).contains(
+              'DOMAIN,${name.toLowerCase()}.test,$name',
+            ),
+            best == 1 || best == 2 && name != 'G0',
+            reason: '$groups',
+          );
+        }
+      }
+    });
+
+    test('takes groups nested deep, or wide at every level', () {
+      Map<String, dynamic> group(String name, List<String> members) => {
+        'name': name,
+        'type': 'select',
+        'proxies': members,
+      };
+      final routed = route({
+        'proxy-groups': [
+          for (var i = 0; i < 20000; i++)
+            group('D$i', [i == 19999 ? 'Edge' : 'D${i + 1}']),
+          for (var i = 0; i < 60; i++)
+            for (final side in ['A', 'B'])
+              group(
+                '$side$i',
+                i == 59 ? ['DIRECT'] : ['A${i + 1}', 'B${i + 1}'],
+              ),
+        ],
+        'rules': [
+          for (var i = 0; i < 20000; i++) 'DOMAIN,d$i.test,D$i',
+          'DOMAIN,a.test,A0',
+          'MATCH,DIRECT',
+        ],
+      });
+      expect(routed['rules'], contains('DOMAIN,d0.test,D0'));
+      expect(routed['rules'], contains('DOMAIN,d19999.test,D19999'));
+      expect(routed['rules'], isNot(contains('DOMAIN,a.test,A0')));
+      expect(_groupOf(routed, 'D0')['proxies'], ['D1']);
+      expect(_groupOf(routed, 'A0')['proxies'], ['REJECT']);
     });
 
     test('reads the target of a rule where the Core does', () {

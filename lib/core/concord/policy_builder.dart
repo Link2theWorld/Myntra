@@ -377,8 +377,8 @@ Map<String, dynamic> routeConcordProfile(
       for (final MapEntry(:key, :value) in providers.entries)
         key: _serversOnly(value),
     };
-    final nodes = _reachOfNodes(proxies);
-    if (_reachOf(concordLockdownGroup, nodes, groupsByName) == _Reach.nothing) {
+    final reach = _reachOf(proxies, groupsByName);
+    if (!reach.containsKey(concordLockdownGroup)) {
       proxies = _othersThan(concordLockdownGroup, proxies);
       groups = _othersThan(concordLockdownGroup, groups);
     }
@@ -637,7 +637,7 @@ String _excludingServerless(Map<String, dynamic> map) =>
       _ => _serverlessAdapters,
     };
 
-enum _Reach { nothing, reject, server }
+enum _Reach { reject, server }
 
 final class _PinResult {
   final List<String> pinnedRules;
@@ -684,11 +684,11 @@ _PinResult _pinProfileRules({
   required Map<String, Map<String, dynamic>> ruleProviders,
   Set<String>? dialers,
 }) {
-  final nodes = _reachOfNodes(proxies);
   final groupsByName = _groupsByName(rawGroups);
+  final reach = _reachOf(proxies, groupsByName);
 
   var rules = rawRules;
-  var catchAll = <String>[];
+  var catchAll = <String>{};
   final matchIndex = rules.indexWhere(
     (line) => _parseRule(line).type == 'MATCH',
   );
@@ -699,6 +699,7 @@ _PinResult _pinProfileRules({
   }
 
   final pinned = <String>[];
+  final keeps = <String, bool>{};
   final usedProviders = <String>{};
   final reached = <String>{};
   if (dialers != null) {
@@ -710,7 +711,7 @@ _PinResult _pinProfileRules({
     if (parsed.type.isEmpty ||
         parsed.type == 'SUB-RULE' ||
         _usesExternalGeoRule(parsed.type, parsed.payload) ||
-        !_keepsTarget(parsed.target, catchAll, nodes, groupsByName)) {
+        !_keepsTarget(parsed.target, catchAll, reach, groupsByName, keeps)) {
       continue;
     }
     final referencedSets = _extractRuleSetRefs(parsed.type, parsed.payload);
@@ -731,7 +732,7 @@ _PinResult _pinProfileRules({
     for (final group in rawGroups)
       if (reached.contains(group['name']) ||
           !(dialers?.contains(group['name']) ?? true))
-        _serverOnlyGroup(group, nodes, groupsByName)
+        _serverOnlyGroup(group, reach)
       else
         group,
   ];
@@ -762,40 +763,47 @@ bool _excludesMembers(Map<String, dynamic> group) {
       (types is String && types.isNotEmpty);
 }
 
-_Reach _reachOf(
-  String name,
-  Map<String, _Reach> nodes,
-  Map<String, Map<String, dynamic>> groups, [
-  Set<String> above = const {},
-]) {
-  final group = groups[name];
-  if (group == null) {
-    return nodes[name] ?? _Reach.nothing;
-  }
-  if (_takesMembersAtRuntime(group)) {
-    return _Reach.server;
-  }
-  if (above.contains(name)) {
-    return _Reach.nothing;
-  }
-  var best = _Reach.nothing;
-  for (final member in _extractStringList(group['proxies'])) {
-    final r = _reachOf(member, nodes, groups, {...above, name});
-    if (r == _Reach.server) return r;
-    if (r.index > best.index) {
-      best = r;
-    }
-  }
-  return best;
-}
-
-List<String> _defaultPath(
-  String start,
+/// The best each name comes to; one that only leaves directly is not in it.
+Map<String, _Reach> _reachOf(
+  List<Map<String, dynamic>> proxies,
   Map<String, Map<String, dynamic>> groups,
 ) {
-  final path = <String>[start];
+  final reach = _reachOfNodes(proxies);
+  final holders = <String, List<String>>{};
+  for (final MapEntry(key: name, value: group) in groups.entries) {
+    reach.remove(name);
+    if (_takesMembersAtRuntime(group)) {
+      reach[name] = _Reach.server;
+      continue;
+    }
+    for (final member in _extractStringList(group['proxies'])) {
+      holders.putIfAbsent(member, () => []).add(name);
+    }
+  }
+  for (final best in const [_Reach.server, _Reach.reject]) {
+    final found = [
+      for (final MapEntry(:key, :value) in reach.entries)
+        if (value == best) key,
+    ];
+    while (found.isNotEmpty) {
+      for (final holder in holders[found.removeLast()] ?? const <String>[]) {
+        if (reach.containsKey(holder)) continue;
+        reach[holder] = best;
+        found.add(holder);
+      }
+    }
+  }
+  return reach;
+}
+
+Set<String> _defaultPath(
+  String start,
+  Map<String, Map<String, dynamic>> groups, [
+  Map<String, bool> until = const {},
+]) {
+  final path = <String>{start};
   var current = start;
-  while (true) {
+  while (!until.containsKey(current)) {
     final group = groups[current];
     if (group == null) return path;
     final members = _extractStringList(group['proxies']);
@@ -805,38 +813,43 @@ List<String> _defaultPath(
       return path;
     }
     current = members.first;
-    if (path.contains(current)) {
+    if (!path.add(current)) {
       return path;
     }
-    path.add(current);
   }
+  return path;
 }
 
+/// The names on a default path all fare as its end does, [catchAll] being one
+/// too, so [known] takes the answer for each.
 bool _keepsTarget(
   String target,
-  List<String> catchAll,
-  Map<String, _Reach> nodes,
+  Set<String> catchAll,
+  Map<String, _Reach> reach,
   Map<String, Map<String, dynamic>> groups,
+  Map<String, bool> known,
 ) {
-  final path = _defaultPath(target, groups);
-  final reach = _reachOf(path.last, nodes, groups);
-  if (reach == _Reach.reject) {
-    return true;
+  final path = _defaultPath(target, groups, known);
+  final keeps =
+      known[path.last] ??
+      switch (reach[path.last]) {
+        _Reach.reject => true,
+        _Reach.server => !catchAll.contains(path.last),
+        null => false,
+      };
+  for (final name in path) {
+    known[name] = keeps;
   }
-  if (reach == _Reach.server) {
-    return !path.any(catchAll.contains);
-  }
-  return false;
+  return keeps;
 }
 
 Map<String, dynamic> _serverOnlyGroup(
   Map<String, dynamic> group,
-  Map<String, _Reach> nodes,
-  Map<String, Map<String, dynamic>> groups,
+  Map<String, _Reach> reach,
 ) {
   final members = [
     for (final name in _extractStringList(group['proxies']))
-      if (_reachOf(name, nodes, groups) != _Reach.nothing) name,
+      if (reach.containsKey(name)) name,
   ];
   return {
     ...group,
@@ -853,11 +866,12 @@ void _collectNames(
   Map<String, Map<String, dynamic>> groups,
   Set<String> into,
 ) {
-  if (!into.add(name)) {
-    return;
-  }
-  for (final member in _extractStringList(groups[name]?['proxies'])) {
-    _collectNames(member, groups, into);
+  final pending = [name];
+  while (pending.isNotEmpty) {
+    final next = pending.removeLast();
+    if (into.add(next)) {
+      pending.addAll(_extractStringList(groups[next]?['proxies']));
+    }
   }
 }
 
