@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:fl_clash/common/task.dart';
 import 'package:fl_clash/core/concord/concord.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -191,7 +193,11 @@ void main() {
       ]) {
         final routed = route(profile);
         expect(namesOf(routed['proxies']), ['Edge']);
-        expect(namesOf(routed['proxy-groups']), ['Myntra', 'Myntra UDP']);
+        expect(namesOf(routed['proxy-groups']), [
+          'Myntra',
+          'Myntra UDP',
+          concordRefusalGroup,
+        ]);
         expect(_groupOf(routed, 'Myntra')['proxies'], ['Edge']);
         expect(routed['rules'], isNot(contains('DOMAIN,a.test,Myntra')));
       }
@@ -377,6 +383,256 @@ void main() {
         named('UD', {'Additional-Prefix': 'Myntra ', 'additional-suffix': 'P'}),
         'Myntra UD [node]P',
       );
+    });
+
+    test('ends its rules at a group no nested node can be named like', () {
+      final profile = {
+        'proxies': [
+          {'name': 'Edge', 'type': 'ss', 'server': 'edge.test'},
+        ],
+        'rules': ['MATCH,Edge'],
+      };
+      final routed = routeConcordProfile(
+        profile,
+        guarded: true,
+        lanRules: buildLockdownLanRules(
+          lanAllowList: ['10.0.0.0/8'],
+          refusal: concordRefusalGroup,
+        ),
+      );
+      final rules = (routed['rules'] as List).cast<String>();
+      expect(concordRefusalGroup, matches(RegExp(r'^Myntra [0-9a-f]{32}$')));
+      expect(_groupOf(routed, concordRefusalGroup), {
+        'name': concordRefusalGroup,
+        'type': 'select',
+        'hidden': true,
+        'proxies': ['REJECT'],
+      });
+      expect(rules.take(5), [
+        'IP-CIDR6,::/0,$concordRefusalGroup,no-resolve',
+        'IP-CIDR,10.0.0.0/8,DIRECT,no-resolve',
+        'IP-CIDR,0.0.0.0/8,$concordRefusalGroup,no-resolve',
+        'IP-CIDR,10.0.0.0/8,$concordRefusalGroup,no-resolve',
+        'IP-CIDR,127.0.0.0/8,DIRECT,no-resolve',
+      ]);
+      expect(rules.sublist(rules.length - 5), [
+        'NETWORK,UDP,Myntra UDP',
+        'NETWORK,TCP,Myntra',
+        'NETWORK,UDP,$concordRefusalGroup',
+        'NETWORK,TCP,$concordRefusalGroup',
+        'MATCH,REJECT',
+      ]);
+
+      final open = routeConcordProfile({...profile, 'mode': 'global'});
+      expect('$open', isNot(contains(concordRefusalGroup)));
+    });
+
+    test('takes from hosts only what its servers are dialled at', () {
+      const hosts = {
+        'www.cn.test': '203.0.113.1',
+        '+.open.test': ['127.0.0.1', '203.0.113.2'],
+        'Edge.Test': ['203.0.113.3', '2001:db8::3'],
+        '+.far.test': '203.0.113.4',
+        '*.far.test': '203.0.113.5',
+        'peer.test': 'alias.test',
+        'alias.test': '203.0.113.6',
+        'near.test': 'elsewhere.test',
+        'lan.test': 'lan',
+        'nested.test': '203.0.113.7',
+        '+.x.test': '203.0.113.8',
+        'x.test': '203.0.113.9',
+      };
+      Map<String, dynamic> profile(String mode) => {
+        'mode': mode,
+        'hosts': hosts,
+        'proxies': [
+          {'name': 'Far', 'type': 'ss', 'server': 'a.far.test'},
+          {'name': 'Deep', 'type': 'ss', 'server': 'b.a.far.test'},
+          {
+            'name': 'Peers',
+            'type': 'wireguard',
+            'peers': [
+              {'Server': 'peer.test'},
+            ],
+          },
+          {'name': 'Near', 'type': 'ss', 'server': 'near.test'},
+          {'name': 'Lan', 'type': 'ss', 'server': 'lan.test'},
+          {'name': 'X', 'type': 'naive', 'server': 'X.test:443'},
+          {'name': 'Odd', 'type': 'ss', 'server': 'a,b).open.test'},
+          {'name': 'Number', 'type': 'ss', 'server': '203.0.113.10'},
+        ],
+        'proxy-providers': {
+          'nested': {
+            'type': 'inline',
+            'payload': [
+              {'name': 'Nested', 'type': 'ss', 'server': 'nested.test'},
+            ],
+          },
+        },
+        'rules': ['MATCH,Edge'],
+      };
+      final routed = route(profile('rule'));
+      expect(routed['hosts'], {
+        'edge.test': ['203.0.113.3', '2001:db8::3'],
+        'a.far.test': ['203.0.113.5'],
+        'b.a.far.test': ['203.0.113.4'],
+        'peer.test': ['203.0.113.6'],
+        'x.test': ['203.0.113.9'],
+        'nested.test': ['203.0.113.7'],
+      });
+      expect((routed['rules'] as List).take(13), [
+        for (final name in (routed['hosts'] as Map).keys) ...[
+          'DOMAIN,$name,Myntra',
+          'DOMAIN,$name,$concordRefusalGroup',
+        ],
+        startsWith('RULE-SET,myntra-'),
+      ]);
+      expect(route({'hosts': hosts, 'proxies': null})['hosts'], {
+        'edge.test': ['203.0.113.3', '2001:db8::3'],
+      });
+      expect(
+        route({
+          'hosts': const {'www.cn.test': '203.0.113.1'},
+        }),
+        isNot(contains('hosts')),
+      );
+      for (final mode in ['rule', 'global']) {
+        final open = route(profile(mode), guarded: false);
+        expect(open['hosts'], hosts);
+        expect(open['rules'], isNot(contains(startsWith('DOMAIN,'))));
+      }
+    });
+
+    test('drops what asks a script the run leaves out', () {
+      final profile = {
+        'rules': [
+          'SCRIPT,s,Edge2',
+          'AND,((NETWORK,TCP),(OR,(( Script,s),(DST-PORT,1)))),Edge2',
+          'DOMAIN,script.test,Edge2',
+          'MATCH,Edge',
+        ],
+        'proxies': [
+          {'name': 'Edge2', 'type': 'ss', 'server': 'edge.test'},
+        ],
+      };
+      expect(
+        (route(profile)['rules'] as List).where(
+          (rule) => '$rule'.toLowerCase().contains('script'),
+        ),
+        ['DOMAIN,script.test,Edge2'],
+      );
+      expect(route(profile, guarded: false)['rules'], profile['rules']);
+    });
+
+    test('leaves nothing direct for a mesh it leaves out', () {
+      final routed = route({
+        'mesh': {
+          'tailscale': {'enable': true, 'dialer-proxy': 'Front'},
+        },
+        'proxy-groups': [
+          {
+            'name': 'Front',
+            'type': 'url-test',
+            'proxies': ['DIRECT', 'Edge'],
+          },
+        ],
+        'rules': ['MATCH,Edge'],
+      });
+      expect(_groupOf(routed, 'Front')['proxies'], ['Edge']);
+    });
+
+    test('finds a server through groups that share and repeat members', () {
+      const leaves = ['Edge', 'Plain', 'DIRECT', 'REJECT', 'Gone'];
+      final random = Random(206);
+      // What a group can come to, by trying every way through it.
+      int reach(
+        String name,
+        Map<String, List<String>> groups, [
+        Set<String> above = const {},
+      ]) => switch (groups[name]) {
+        null => switch (name) {
+          'Edge' => 2,
+          'REJECT' => 1,
+          _ => 0,
+        },
+        _ when above.contains(name) => 0,
+        final members => [
+          0,
+          for (final member in members) reach(member, groups, {...above, name}),
+        ].reduce(max),
+      };
+
+      for (var round = 0; round < 300; round++) {
+        final names = [for (var i = 0; i < 6; i++) 'G$i'];
+        final groups = {
+          for (final name in names)
+            name: [
+              for (var i = random.nextInt(4); i >= 0; i--)
+                random.nextBool()
+                    ? names[random.nextInt(names.length)]
+                    : leaves[random.nextInt(leaves.length)],
+            ],
+        };
+        final routed = route({
+          'proxy-groups': [
+            for (final MapEntry(:key, :value) in groups.entries)
+              {'name': key, 'type': 'url-test', 'proxies': value},
+          ],
+          'rules': [
+            for (final name in names) 'DOMAIN,${name.toLowerCase()}.test,$name',
+            'MATCH,G0',
+          ],
+        });
+        for (final MapEntry(key: name, value: members) in groups.entries) {
+          final kept = [
+            for (final member in members)
+              if (reach(member, groups) > 0) member,
+          ];
+          expect(
+            _groupOf(routed, name)['proxies'],
+            kept.isEmpty ? ['REJECT'] : kept,
+            reason: '$groups',
+          );
+          final best = reach(name, groups);
+          expect(
+            (routed['rules'] as List).contains(
+              'DOMAIN,${name.toLowerCase()}.test,$name',
+            ),
+            best == 1 || best == 2 && name != 'G0',
+            reason: '$groups',
+          );
+        }
+      }
+    });
+
+    test('takes groups nested deep, or wide at every level', () {
+      Map<String, dynamic> group(String name, List<String> members) => {
+        'name': name,
+        'type': 'select',
+        'proxies': members,
+      };
+      final routed = route({
+        'proxy-groups': [
+          for (var i = 0; i < 20000; i++)
+            group('D$i', [i == 19999 ? 'Edge' : 'D${i + 1}']),
+          for (var i = 0; i < 60; i++)
+            for (final side in ['A', 'B'])
+              group(
+                '$side$i',
+                i == 59 ? ['DIRECT'] : ['A${i + 1}', 'B${i + 1}'],
+              ),
+        ],
+        'rules': [
+          for (var i = 0; i < 20000; i++) 'DOMAIN,d$i.test,D$i',
+          'DOMAIN,a.test,A0',
+          'MATCH,DIRECT',
+        ],
+      });
+      expect(routed['rules'], contains('DOMAIN,d0.test,D0'));
+      expect(routed['rules'], contains('DOMAIN,d19999.test,D19999'));
+      expect(routed['rules'], isNot(contains('DOMAIN,a.test,A0')));
+      expect(_groupOf(routed, 'D0')['proxies'], ['D1']);
+      expect(_groupOf(routed, 'A0')['proxies'], ['REJECT']);
     });
 
     test('reads the target of a rule where the Core does', () {

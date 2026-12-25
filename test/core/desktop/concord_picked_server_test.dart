@@ -219,7 +219,7 @@ final class _Core {
   /// Where the rules send what nothing names.
   String get exit {
     final rules = (config['rules'] as List).cast<String>();
-    final tcp = rules.lastWhere(
+    final tcp = rules.firstWhere(
       (rule) => rule.startsWith('NETWORK,TCP,'),
       orElse: () => rules.last,
     );
@@ -678,7 +678,22 @@ void main() {
     await apply(onlyA, overlay: tun);
     expect(core.exit, 'REJECT');
     expect(helper.state, 'protected');
+    expect((await shown()).keys, ['Myntra']);
+    expect(picks, {'Myntra': 'B'});
     await apply(two, overlay: tun);
     expect(core.exit, 'B');
+
+    // A guarded run leaves the mesh out, and with it what that dials through.
+    picks = {'Myntra': 'B', 'Video': 'Gone'};
+    await apply(
+      '$two'
+      'proxy-groups:\n'
+      '  - {name: Video, type: select, proxies: [A]}\n',
+      overlay:
+          '${tun}mesh: {m: {dialer-proxy: Video}}\n'
+          'rules: ["DOMAIN,video.test,Video"]\n',
+    );
+    expect(core.config['rules'], contains('DOMAIN,video.test,Video'));
+    expect(core.exitOf('Video'), 'B');
   });
 }
