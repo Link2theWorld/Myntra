@@ -4375,6 +4375,22 @@ class AppLocalizationsRu extends AppLocalizations {
   String get noServers => 'Серверов пока нет.';
 
   @override
+  String get noSupportedNodes => 'Ни один узел этой подписки не поддерживается';
+
+  @override
+  String skippedNodes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count узла не поддерживаются и пропущены',
+      many: '$count узлов не поддерживаются и пропущены',
+      few: '$count узла не поддерживаются и пропущены',
+      one: '$count узел не поддерживается и пропущен',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get mintyxDeploy => 'Развернуть с Mintyx';
 
   @override

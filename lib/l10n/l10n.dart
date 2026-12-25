@@ -7674,6 +7674,18 @@ abstract class AppLocalizations {
   /// **'No servers yet.'**
   String get noServers;
 
+  /// No description provided for @noSupportedNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'None of this subscription\'s nodes are supported'**
+  String get noSupportedNodes;
+
+  /// No description provided for @skippedNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 node isn\'t supported and was skipped} other{{count} nodes aren\'t supported and were skipped}}'**
+  String skippedNodes(int count);
+
   /// No description provided for @mintyxDeploy.
   ///
   /// In en, this message translates to:

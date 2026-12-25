@@ -4243,6 +4243,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get noServers => '아직 서버가 없습니다.';
 
   @override
+  String get noSupportedNodes => '이 구독의 노드는 모두 지원되지 않습니다';
+
+  @override
+  String skippedNodes(int count) {
+    return '지원되지 않는 노드 $count개를 건너뛰었습니다';
+  }
+
+  @override
   String get mintyxDeploy => 'Mintyx로 배포';
 
   @override

@@ -202,6 +202,18 @@ void main() {
     }
   });
 
+  test('says that a profile lists no node the Core runs', () {
+    String said(String language) => userFacingErrorMessage(
+      const CoreMethodException(code: 'no_supported_nodes', message: 'none'),
+      lookupAppLocalizations(Locale(language)),
+    );
+
+    expect(said('zh'), '这份订阅里的节点都不支持');
+    for (final Locale(:languageCode) in AppLocalizations.supportedLocales) {
+      expect(said(languageCode), isNot('none'));
+    }
+  });
+
   group('a lost Core session', () {
     test('says the connection is gone when it has no cause', () {
       expect(

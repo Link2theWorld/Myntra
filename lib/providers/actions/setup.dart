@@ -57,6 +57,7 @@ class SetupAction extends _$SetupAction {
   var _resumeOnRestart = false;
   ({String digest, Set<String> names})? _outboundNames;
   _SetupInputs? _appliedInputs;
+  String? _toldSkippedNodes;
   var _lastPushDuration = Duration.zero;
   var _pendingForceApply = false;
   var _authorizing = false;
@@ -1255,6 +1256,19 @@ class SetupAction extends _$SetupAction {
     return fallback;
   }
 
+  /// Once for each set, as every refresh skips the same nodes again.
+  void _tellSkippedNodes(int? profileId) {
+    final names = _core.concordSkippedNodes;
+    final skipped = '$profileId\n${names.join('\n')}';
+    if (skipped == _toldSkippedNodes) return;
+    _toldSkippedNodes = skipped;
+    if (names.isEmpty) return;
+    dialogs.showBanner(
+      currentAppLocalizations.skippedNodes(names.length),
+      level: BannerLevel.warning,
+    );
+  }
+
   Future<_SetupTaskResult> _setupConfig({
     bool force = false,
     bool silence = false,
@@ -1348,6 +1362,7 @@ class SetupAction extends _$SetupAction {
             } finally {
               if (_core.concordStopped) _setLocalRunning(false);
               ref.read(groupsProvider.notifier).value = [];
+              ref.read(noSupportedNodesProvider.notifier).value = false;
             }
             setupFailed = true;
             return;
@@ -1387,6 +1402,8 @@ class SetupAction extends _$SetupAction {
             if (_core.concordStopped) _setLocalRunning(false);
             ref.read(groupsProvider.notifier).value = [];
           }
+          ref.read(noSupportedNodesProvider.notifier).value =
+              e is CoreMethodException && e.code == 'no_supported_nodes';
           setupFailed = true;
           if (preloadInvoke != null) {
             handoffFailure = (e, s);
@@ -1403,6 +1420,8 @@ class SetupAction extends _$SetupAction {
         globalState.lastConfigCounts =
             realProfile?.counts ?? configCountsOf(const {});
         _appliedInputs = inputs;
+        ref.read(noSupportedNodesProvider.notifier).value = false;
+        _tellSkippedNodes(profile?.id);
         if (system.isMobile) {
           await preferences.saveAppliedConfigMd5(yamlMd5);
         }

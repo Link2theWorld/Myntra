@@ -4376,6 +4376,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noServers => 'No servers yet.';
 
   @override
+  String get noSupportedNodes =>
+      'None of this subscription\'s nodes are supported';
+
+  @override
+  String skippedNodes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nodes aren\'t supported and were skipped',
+      one: '1 node isn\'t supported and was skipped',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get mintyxDeploy => 'Deploy with Mintyx';
 
   @override

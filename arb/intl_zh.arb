@@ -1260,6 +1260,8 @@
   "routingGlobal": "全局",
   "routingChinaDirect": "国内直连",
   "noServers": "还没有服务器。",
+  "noSupportedNodes": "这份订阅里的节点都不支持",
+  "skippedNodes": "有 {count} 个节点不支持，已跳过",
   "mintyxDeploy": "用 Mintyx 部署",
   "mintyxDeployHint": "还没有服务器？用 Mintyx 在自己的 VPS 上一键部署，部署完会自动加到这里。部署时别退出 Myntra，部署器会在这台电脑上直接把服务器加进来。",
   "guardProtectedDesc": "流量只能经隧道出去。",

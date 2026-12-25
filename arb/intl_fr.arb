@@ -1260,6 +1260,8 @@
   "routingGlobal": "Global",
   "routingChinaDirect": "Chine en direct",
   "noServers": "Aucun serveur pour l’instant.",
+  "noSupportedNodes": "Aucun nœud de cet abonnement n’est pris en charge",
+  "skippedNodes": "{count, plural, =1{1 nœud non pris en charge a été ignoré} other{{count} nœuds non pris en charge ont été ignorés}}",
   "mintyxDeploy": "Déployer avec Mintyx",
   "mintyxDeployHint": "Pas encore de serveur ? Mintyx en déploie un sur votre propre VPS en un clic et l’ajoute ici une fois terminé. Laissez Myntra ouvert pendant le déploiement : l’outil de déploiement ajoute le serveur directement sur cet ordinateur.",
   "guardProtectedDesc": "Le trafic ne peut sortir que par le tunnel.",

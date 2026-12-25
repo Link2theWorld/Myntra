@@ -176,6 +176,8 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
           appLocalizations.ruleSetMixedTip,
         CoreMethodException(code: 'rule_set_invalid') =>
           appLocalizations.ruleSetInvalidTip,
+        CoreMethodException(code: 'no_supported_nodes') =>
+          appLocalizations.noSupportedNodes,
         CoreMethodException(:final message) => message,
         PanelCertificateException(changed: true) =>
           appLocalizations.panelCertificateChanged,

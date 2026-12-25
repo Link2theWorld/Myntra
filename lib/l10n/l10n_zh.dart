@@ -4112,6 +4112,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noServers => '还没有服务器。';
 
   @override
+  String get noSupportedNodes => '这份订阅里的节点都不支持';
+
+  @override
+  String skippedNodes(int count) {
+    return '有 $count 个节点不支持，已跳过';
+  }
+
+  @override
   String get mintyxDeploy => '用 Mintyx 部署';
 
   @override

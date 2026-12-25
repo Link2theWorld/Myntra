@@ -4431,6 +4431,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noServers => 'Aucun serveur pour l’instant.';
 
   @override
+  String get noSupportedNodes =>
+      'Aucun nœud de cet abonnement n’est pris en charge';
+
+  @override
+  String skippedNodes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nœuds non pris en charge ont été ignorés',
+      one: '1 nœud non pris en charge a été ignoré',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get mintyxDeploy => 'Déployer avec Mintyx';
 
   @override

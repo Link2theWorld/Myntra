@@ -4166,6 +4166,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noServers => 'サーバーはまだありません。';
 
   @override
+  String get noSupportedNodes => 'このサブスクリプションのノードはどれも対応していません';
+
+  @override
+  String skippedNodes(int count) {
+    return '対応していないノード $count 件をスキップしました';
+  }
+
+  @override
   String get mintyxDeploy => 'Mintyx でデプロイ';
 
   @override

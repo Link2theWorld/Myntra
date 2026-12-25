@@ -282,6 +282,172 @@ void main() {
       expect(helper.paused, isTrue);
     });
 
+    ConcordJson warning(String code, String path, [String? node]) => {
+      'level': 'warning',
+      'code': code,
+      'path': path,
+      'message': 'whatever the Core says',
+      if (node != null) 'subject': {'kind': 'node', 'name': node},
+    };
+
+    void mixProfile({List<String> servers = const ['A']}) {
+      results['profile.preview'] = {
+        'document':
+            '''
+proxies:
+${[for (final name in servers) '  - {name: $name, type: ss, server: 192.0.2.1, port: 1, cipher: none, password: p}'].join('\n')}
+  - {name: k, type: vmess, server: 192.0.2.2, port: 1, uuid: u, network: kcp}
+  - {name: t, type: trusttunnel, server: 192.0.2.3, port: 1}
+proxy-groups:
+  - {name: Own, type: select, proxies: [k, DIRECT]}
+rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
+''',
+      };
+      results['config.apply'] = {
+        'warnings': [
+          warning('proxy_quarantined', 'proxies.k', 'k'),
+          warning('proxy_quarantined', 'proxies.t', 't'),
+          warning('group_members_dropped', 'proxy-groups.Myntra'),
+          warning('group_members_dropped', 'proxy-groups.Own'),
+          warning('group_refused', 'proxy-groups.Only'),
+          warning('group_default_ignored', 'proxy-groups.Default'),
+          {'level': 'info', 'code': 'whatever', 'path': 'x', 'message': 'y'},
+        ],
+      };
+    }
+
+    SetupParams unguardedSetup([Map<String, String> selected = const {}]) =>
+        setup.copyWith(
+          selectedMap: selected,
+          base: SetupBase(path: p.join(home, 'profile.yaml'), overlay: ''),
+        );
+
+    test('skips the nodes the Core cannot run and starts the rest', () async {
+      mixProfile();
+      await guarded.setupConfig(setup);
+      expect(guarded.skippedNodes, ['k', 't']);
+      await guarded.startListener();
+      expect(helper.state, 'protected');
+
+      results['config.apply'] = {'warnings': <Object?>[]};
+      await guarded.setupConfig(setup);
+      expect(guarded.skippedNodes, isEmpty);
+    });
+
+    test('refuses a profile over anything but a skipped node', () async {
+      for (final code in [
+        'provider_emptied',
+        'rule_unknown_script',
+        'not_applied',
+        'dhcp_as_system',
+        'unsupported_key',
+        'listener_skipped',
+        'a_code_of_a_later_core',
+        null,
+      ]) {
+        mixProfile();
+        (results['config.apply']!['warnings']! as List).add({
+          ...warning('', 'tun.exclude-uid-range')..remove('code'),
+          'code': ?code,
+        });
+        requests.clear();
+        await expectLater(
+          guarded.setupConfig(setup),
+          throwsA(_failure('unsupported_profile')),
+          reason: code,
+        );
+        expect(
+          requests.map((request) => request['method']),
+          isNot(contains('engine.start')),
+        );
+      }
+    });
+
+    test('refuses a profile of nothing but nodes it cannot run', () async {
+      mixProfile();
+      await guarded.setupConfig(setup);
+      await guarded.startListener();
+
+      mixProfile(servers: const []);
+      await expectLater(
+        guarded.setupConfig(setup),
+        throwsA(_failure('no_supported_nodes')),
+      );
+      expect(guarded.running, isFalse);
+      expect(helper.state, 'blocked');
+
+      mixProfile();
+      await guarded.setupConfig(setup);
+      expect(guarded.running, isTrue);
+      expect(helper.state, 'protected');
+    });
+
+    test('leaves a profile whose servers come from a provider alone', () async {
+      mixProfile(servers: const []);
+      await guarded.setupConfig(
+        setup.copyWith(
+          base: SetupBase(
+            path: p.join(home, 'profile.yaml'),
+            overlay:
+                'tun: {enable: true}\n'
+                'proxy-providers: {sub: {type: file, path: sub.yaml}}\n',
+          ),
+        ),
+      );
+      expect(guarded.skippedNodes, ['k', 't']);
+    });
+
+    ConcordJson groupsLeaving(String group, String? now, List<String> all) => {
+      'order': [group],
+      'nodes': [
+        {'name': 'A', 'type': 'Shadowsocks'},
+        {'name': 'DIRECT', 'type': 'Direct'},
+        {'name': 'COMPATIBLE', 'type': 'Compatible'},
+      ],
+      'groups': [
+        {'name': group, 'type': 'Selector', 'now': ?now, 'all': all},
+      ],
+    };
+
+    test('never lets what a skipped node carried leave directly', () async {
+      for (final (now, all) in [
+        ('DIRECT', ['DIRECT']),
+        ('DIRECT', ['DIRECT', 'A']),
+        ('COMPATIBLE', ['COMPATIBLE']),
+        (null, ['COMPATIBLE']),
+      ]) {
+        mixProfile();
+        results['proxy.groups'] = groupsLeaving('Own', now, all);
+        await expectLater(
+          guarded.setupConfig(unguardedSetup()),
+          throwsA(_failure('unsupported_profile')),
+          reason: '$now of $all',
+        );
+      }
+
+      results['proxy.groups'] = groupsLeaving('Own', 'A', ['A', 'DIRECT']);
+      await guarded.setupConfig(unguardedSetup());
+      results['proxy.groups'] = groupsLeaving('Own', 'DIRECT', ['DIRECT']);
+      final general = results['config.general']!;
+      results['config.general'] = {
+        ...general,
+        'selections': {'Own': 'DIRECT'},
+      };
+      await guarded.setupConfig(unguardedSetup({'Own': 'DIRECT'}));
+      results['config.general'] = general;
+
+      // A guarded run reaches no such group, unless the profile made its own
+      // of the one it leaves by.
+      await guarded.setupConfig(setup);
+      results['proxy.groups'] = groupsLeaving('Myntra', 'COMPATIBLE', const [
+        'COMPATIBLE',
+      ]);
+      await expectLater(
+        guarded.setupConfig(setup),
+        throwsA(_failure('unsupported_profile')),
+      );
+    });
+
     test('a run without the TUN is exposed', () async {
       await guarded.setupConfig(
         setup.copyWith(

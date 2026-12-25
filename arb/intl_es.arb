@@ -1260,6 +1260,8 @@
   "routingGlobal": "Global",
   "routingChinaDirect": "China directo",
   "noServers": "Aún no hay servidores.",
+  "noSupportedNodes": "Ningún nodo de esta suscripción es compatible",
+  "skippedNodes": "{count, plural, =1{1 nodo no es compatible y se omitió} other{{count} nodos no son compatibles y se omitieron}}",
   "mintyxDeploy": "Desplegar con Mintyx",
   "mintyxDeployHint": "¿Aún no tienes servidor? Mintyx despliega uno en tu propio VPS con un clic y lo añade aquí al terminar. No cierres Myntra mientras se despliega: el instalador añade el servidor directamente en este equipo.",
   "guardProtectedDesc": "El tráfico solo puede salir por el túnel.",

@@ -221,6 +221,11 @@ extension type CoreController._(CoreHandlerInterface _interface)
     _ => null,
   };
 
+  List<String> get concordSkippedNodes => switch (_interface) {
+    ConcordService(:final skippedNodes) => skippedNodes,
+    _ => const [],
+  };
+
   Stream<Object?>? concordProxyChanges() => switch (_interface) {
     final ConcordService concord => concord.proxyChanges(),
     _ => null,

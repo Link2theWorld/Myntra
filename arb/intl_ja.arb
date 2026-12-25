@@ -1260,6 +1260,8 @@
   "routingGlobal": "グローバル",
   "routingChinaDirect": "中国直結",
   "noServers": "サーバーはまだありません。",
+  "noSupportedNodes": "このサブスクリプションのノードはどれも対応していません",
+  "skippedNodes": "対応していないノード {count} 件をスキップしました",
   "mintyxDeploy": "Mintyx でデプロイ",
   "mintyxDeployHint": "サーバーがまだありませんか？Mintyx なら自分の VPS にワンクリックでデプロイでき、完了すると自動でここに追加されます。デプロイ中は Myntra を終了しないでください。デプロイツールがこのコンピューターに直接サーバーを追加します。",
   "guardProtectedDesc": "通信はトンネル経由でしか外に出られません。",

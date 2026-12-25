@@ -23,6 +23,7 @@ import '../event.dart';
 import '../interface.dart';
 import '../method.dart';
 import '../spill.dart';
+import 'concord_apply_report.dart';
 import 'concord_core_handler.dart';
 import 'concord_diagnostics.dart';
 import 'concord_guard.dart';
@@ -70,6 +71,7 @@ final class ConcordService extends CoreHandlerInterface {
   String? _udpCarrier;
   String? _matchTarget;
   Map<String, ConcordJson> _nodeFacts = {};
+  List<String> _skippedNodes = const [];
   late final ConcordRunGuard? _guard;
   StreamSubscription<ConcordEngineStatus>? _guardWatch;
 
@@ -309,59 +311,68 @@ final class ConcordService extends CoreHandlerInterface {
     },
   };
 
-  Future<void> _apply(ConcordJson params, {SetupBase? saved}) => _engineCommand(
-    (generation) async {
-      var wasRunning = _running;
-      _running = false;
-      _configured = false;
-      _profilePath = null;
-      _nodeFacts = {};
-      try {
-        if (saved != null) {
-          final engine = await engineStates().first;
-          wasRunning = engine.phase == ConcordEnginePhase.running || holdsRun;
-          if (wasRunning) await call('engine.stop');
-          await _prepareWorkingConfig(saved, generation);
-        }
-        final result = await call('config.apply', params);
-        _requireGeneration(generation);
-        final general = await call('config.general');
-        _requireGeneration(generation);
-        if (general['fellBack'] == true) {
-          throw const CoreMethodException(
-            code: 'config_rejected',
-            message: 'Concord installed its refuse-all configuration',
-          );
-        }
-        if (saved != null) {
-          final warnings = (result['warnings'] as List).cast<ConcordJson>();
-          final unsupported = warnings.where(
-            (warning) => warning['level'] == 'warning',
-          );
-          if (unsupported.isNotEmpty) {
-            throw CoreMethodException(
-              code: 'unsupported_profile',
-              message: unsupported
-                  .map((warning) => '${warning['path']}: ${warning['message']}')
-                  .join('\n'),
+  Future<void> _apply(ConcordJson params, {SetupBase? saved}) =>
+      _engineCommand((generation) async {
+        var wasRunning = _running;
+        _running = false;
+        _configured = false;
+        _profilePath = null;
+        _nodeFacts = {};
+        _skippedNodes = const [];
+        Map<String, dynamic>? working;
+        try {
+          if (saved != null) {
+            final engine = await engineStates().first;
+            wasRunning = engine.phase == ConcordEnginePhase.running || holdsRun;
+            if (wasRunning) await call('engine.stop');
+            working = await _prepareWorkingConfig(saved, generation);
+          }
+          final result = await call('config.apply', params);
+          _requireGeneration(generation);
+          final general = await call('config.general');
+          _requireGeneration(generation);
+          if (general['fellBack'] == true) {
+            throw const CoreMethodException(
+              code: 'config_rejected',
+              message: 'Concord installed its refuse-all configuration',
             );
           }
-          await _syncUdpCarrier();
-          _followGroups();
-          if (wasRunning) await call('engine.start');
+          if (working != null) {
+            await _checkApplied(result, general, working);
+            await _syncUdpCarrier();
+            _followGroups();
+            if (wasRunning) await call('engine.start');
+          }
+          if (wasRunning) {
+            await _publishRun(generation, general);
+            await _guardRun();
+          }
+          _configured = true;
+          _profilePath = saved?.path;
+        } catch (_) {
+          await _stopAfterFailure(generation);
+          rethrow;
         }
-        if (wasRunning) {
-          await _publishRun(generation, general);
-          await _guardRun();
-        }
-        _configured = true;
-        _profilePath = saved?.path;
-      } catch (_) {
-        await _stopAfterFailure(generation);
-        rethrow;
-      }
-    },
-  );
+      });
+
+  Future<void> _checkApplied(
+    ConcordJson result,
+    ConcordJson general,
+    Map<String, dynamic> working,
+  ) async {
+    final report = ConcordApplyReport.read(result)..requireServer(working);
+    if (report.thinnedGroups.isNotEmpty) {
+      report.requireNoDirect(
+        await call('proxy.groups'),
+        Map.from(general['selections'] as Map? ?? const {}),
+        guarded: _tunDevice != null,
+      );
+    }
+    _skippedNodes = report.skippedNodes;
+  }
+
+  /// The nodes of the applied profile that the Core runs without.
+  List<String> get skippedNodes => _configured ? _skippedNodes : const [];
 
   /// Where the applied profile sends what no earlier rule took.
   String? get matchTarget => _configured ? _matchTarget : null;
@@ -489,7 +500,10 @@ final class ConcordService extends CoreHandlerInterface {
     );
   }
 
-  Future<void> _prepareWorkingConfig(SetupBase base, int generation) async {
+  Future<Map<String, dynamic>> _prepareWorkingConfig(
+    SetupBase base,
+    int generation,
+  ) async {
     var yaml = await _buildProfile(base);
     final config = loadPlainYaml(yaml) as Map<String, dynamic>;
     _matchTarget = lastMatchTarget((config['rules'] as List).cast<String>());
@@ -528,6 +542,7 @@ final class ConcordService extends CoreHandlerInterface {
       _requireGeneration(generation);
       await File(p.join(_home, 'config.yaml')).writeAsStringAtomically(yaml);
       _requireGeneration(generation);
+      return config;
     } finally {
       await stage.delete(recursive: true);
     }
