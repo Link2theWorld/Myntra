@@ -10796,6 +10796,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get panelFilesWaiting => 'В очереди';
 
   @override
+  String get panelFilesInterrupted =>
+      'Связь оборвалась на полпути. Неполный файл не останется, а когда сервер ответит, передача начнётся сначала.';
+
+  @override
+  String get panelFilesCancelled => 'Отменено. Неполный файл не останется.';
+
+  @override
   String get panelFilesUploaded => 'Загружено';
 
   @override

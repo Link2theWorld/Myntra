@@ -4,12 +4,16 @@ import 'dart:io';
 import 'package:code_forge/code_forge.dart';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:fl_clash/common/app_localizations.dart';
+import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/pages/editor.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_desk.dart';
+import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/profiles/panel/desktop/menu_bar.dart';
 import 'package:fl_clash/views/profiles/panel/software/files.dart';
 import 'package:fl_clash/views/profiles/panel/software/files_editor.dart';
 import 'package:fl_clash/views/profiles/panel/software/files_entries.dart';
@@ -724,6 +728,271 @@ void main() {
       await menu(tester, 'backup.sh', 'Download', settle: false);
       expect(find.textContaining('too large for a phone'), findsOneWidget);
       expect(local.listSync(), isEmpty);
+    });
+
+    DioException lost() => DioException.connectionError(
+      requestOptions: RequestOptions(),
+      reason: '',
+    );
+
+    Finder inBar(Finder at) =>
+        find.descendant(of: find.byType(PanelTransferBar), matching: at);
+
+    Iterable<String> uploadsAsked() =>
+        panels.requests.where((call) => call.startsWith('Tokyo upload'));
+
+    testWidgets('an upload the connection dropped says so, leaves no half '
+        'file and goes again once the server is back', (tester) async {
+      pick([made('旅行.mp4')]);
+      const request = 'Tokyo upload /root/旅行.mp4';
+      panels.failures[request] = lost();
+      await pumpOpsPage(tester, panels, view());
+      await tester.tap(find.byTooltip('Upload'));
+      await settleFiles(tester);
+      expect(find.textContaining('dropped partway'), findsOneWidget);
+      expect(inBar(find.text('Reconnecting')), findsOneWidget);
+      expect(inBar(find.byTooltip('Cancel')), findsOneWidget);
+      expect(panels.uploads, isEmpty);
+
+      panels.failures.clear();
+      await tester.pump(const Duration(seconds: 2));
+      await settleFiles(tester);
+      expect(panels.uploads.keys, {'/root/旅行.mp4'});
+      expect(inBar(find.text('Uploaded')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('one that stays cut off stops trying, says which and why, and '
+        'goes again when the desktop is connected anew', (tester) async {
+      pick([made('旅行.mp4')]);
+      const request = 'Tokyo upload /root/旅行.mp4';
+      panels.failures[request] = lost();
+      final container = await pumpOpsPage(tester, panels, view());
+      await tester.tap(find.byTooltip('Upload'));
+      await settleFiles(tester);
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(uploadsAsked(), hasLength(6));
+      final transfers = container.read(panelTransfersProvider('tokyo'));
+      expect(transfers.items.single.state, PanelTransferState.failed);
+      expect(inBar(find.byTooltip('Retry')), findsOneWidget);
+      await tester.pump(const Duration(minutes: 5));
+      expect(uploadsAsked(), hasLength(6));
+
+      panels.failures.clear();
+      transfers.resume();
+      await settleFiles(tester);
+      expect(panels.uploads.keys, {'/root/旅行.mp4'});
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a whole queue the connection dropped says so once, and once '
+        'more when it gives up', (tester) async {
+      final banners = <String>[];
+      final print = debugPrint;
+      debugPrint = (message, {wrapWidth}) {
+        if (message != null && message.contains('banner: ')) {
+          banners.add(message);
+        }
+      };
+      try {
+        panels.failures['Tokyo'] = lost();
+        final container = await pumpOpsPage(tester, panels, view());
+        final transfers = container.read(panelTransfersProvider('tokyo'));
+        for (var i = 0; i < 6; i++) {
+          transfers.upload(made('$i.jpg'), '/root/$i.jpg');
+        }
+        await settleFiles(tester);
+        expect(banners.single, contains('dropped partway'));
+        banners.clear();
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+        expect(transfers.items.map((item) => item.state).toSet(), {
+          PanelTransferState.failed,
+        });
+        expect(banners, hasLength(1));
+      } finally {
+        debugPrint = print;
+      }
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the desktop learns of the loss from the transfer, and starts '
+        'it again when it is connected by hand', (tester) async {
+      pick([made('旅行.mp4')]);
+      await pumpOpsPage(
+        tester,
+        panels,
+        PanelServerView(serverId: 'tokyo'),
+        size: const Size(1360, 860),
+      );
+      final l = currentAppLocalizations;
+      await openPanelApp(tester, 'Files');
+      panels.failures['Tokyo'] = lost();
+      await tester.tap(find.byTooltip('Upload'));
+      await settleFiles(tester);
+      Finder inMenuBar(String text) => find.descendant(
+        of: find.byType(PanelMenuBar),
+        matching: find.text(text),
+      );
+      expect(inMenuBar(l.panelConnectionReconnecting), findsOneWidget);
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(inMenuBar(l.panelConnectionDisconnected), findsOneWidget);
+      expect(inBar(find.byTooltip('Retry')), findsOneWidget);
+
+      panels.failures.clear();
+      await tester.tap(inMenuBar(l.panelConnectionDisconnected));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l.panelConnectionReconnect));
+      await settleFiles(tester);
+      expect(panels.uploads.keys, {'/root/旅行.mp4'});
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('one the server turned down is not tried again by itself', (
+      tester,
+    ) async {
+      pick([made('旅行.mp4')]);
+      panels.failures['Tokyo upload /root/旅行.mp4'] = const PanelException(
+        status: 409,
+        code: 'conflict',
+        field: 'space',
+      );
+      final container = await pumpOpsPage(tester, panels, view());
+      await tester.tap(find.byTooltip('Upload'));
+      await settleFiles(tester);
+      await tester.pump(const Duration(minutes: 1));
+      container.read(panelTransfersProvider('tokyo')).resume();
+      await settleFiles(tester);
+      expect(uploadsAsked(), hasLength(1));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a changed host key ends it at once', (tester) async {
+      pick([made('旅行.mp4')]);
+      panels.failures['Tokyo upload /root/旅行.mp4'] = const PanelSshException(
+        PanelSshIssue.hostKeyMismatch,
+      );
+      await pumpOpsPage(tester, panels, view());
+      await tester.tap(find.byTooltip('Upload'));
+      await settleFiles(tester);
+      await tester.pump(const Duration(minutes: 1));
+      expect(uploadsAsked(), hasLength(1));
+      expect(inBar(find.byTooltip('Retry')), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('an upload that arrived though the answer was lost is not '
+        'told to be in its own way', (tester) async {
+      pick([made('旅行.mp4', 'pixels')]);
+      panels.answersLost['upload'] = lost();
+      await pumpOpsPage(tester, panels, view());
+      await tester.tap(find.byTooltip('Upload'));
+      await settleFiles(tester);
+      await settleFiles(tester);
+      expect(inBar(find.text('Uploaded')), findsOneWidget);
+      expect(shown(tester).where((name) => name.contains('旅行')), hasLength(1));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('one waiting for the connection can be called off', (
+      tester,
+    ) async {
+      pick([made('旅行.mp4')]);
+      panels.failures['Tokyo upload /root/旅行.mp4'] = lost();
+      await pumpOpsPage(tester, panels, view());
+      await tester.tap(find.byTooltip('Upload'));
+      await settleFiles(tester);
+      await tester.tap(inBar(find.byTooltip('Cancel')));
+      await tester.pump(const Duration(seconds: 20));
+      await tester.pumpAndSettle();
+      expect(inBar(find.text('Reconnecting')), findsNothing);
+      expect(uploadsAsked().length, lessThan(4));
+    });
+
+    testWidgets('a failure nobody has the window open for is told all the '
+        'same', (tester) async {
+      final gate = panels.gates['Tokyo download /root/backup.sh'] =
+          Completer<void>();
+      final container = await pumpOpsPage(tester, panels, view());
+      container
+          .read(panelTransfersProvider('tokyo'))
+          .download('/root/backup.sh');
+      await settleFiles(tester);
+      unawaited(
+        globalState.navigatorKey.currentState!.pushReplacement(
+          PageRouteBuilder<void>(
+            pageBuilder: (_, _, _) => const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      panels.callFailures['download'] = const PanelException(
+        status: 403,
+        code: 'forbidden',
+        field: 'denied',
+      );
+      gate.complete();
+      await settleFiles(tester);
+      expect(find.textContaining('backup.sh: '), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('quitting calls off what is under way and starts nothing '
+        'more', (tester) async {
+      final gate = panels.gates['Tokyo download /root/backup.sh'] =
+          Completer<void>();
+      final container = await pumpOpsPage(tester, panels, view());
+      final transfers = container.read(panelTransfersProvider('tokyo'));
+      for (var i = 0; i < 3; i++) {
+        transfers.download('/root/backup.sh');
+      }
+      await settleFiles(tester);
+      final stopped = container
+          .read(panelDeskProvider.notifier)
+          .stopTransfers();
+      gate.complete();
+      await settleFiles(tester);
+      await stopped;
+      await settleFiles(tester);
+      expect(transfers.items, isEmpty);
+      expect(
+        panels.requests.where((call) => call.startsWith('Tokyo download')),
+        hasLength(2),
+      );
+    });
+
+    testWidgets('quitting does not wait for a transfer that will not stop', (
+      tester,
+    ) async {
+      final gate = panels.gates['Tokyo download /root/backup.sh'] =
+          Completer<void>();
+      final container = await pumpOpsPage(tester, panels, view());
+      container
+          .read(panelTransfersProvider('tokyo'))
+          .download('/root/backup.sh');
+      await settleFiles(tester);
+      var stopped = false;
+      unawaited(
+        container
+            .read(panelDeskProvider.notifier)
+            .stopTransfers()
+            .then((_) => stopped = true),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(stopped, isFalse);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(stopped, isTrue);
+      gate.complete();
+      await settleFiles(tester);
     });
 
     testWidgets('a transfer of a server that was removed is called off', (

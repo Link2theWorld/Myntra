@@ -18071,6 +18071,18 @@ abstract class AppLocalizations {
   /// **'Waiting'**
   String get panelFilesWaiting;
 
+  /// No description provided for @panelFilesInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection dropped partway. No half file is left behind, and it starts over once the server is back.'**
+  String get panelFilesInterrupted;
+
+  /// No description provided for @panelFilesCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Called off. No half file is left behind.'**
+  String get panelFilesCancelled;
+
   /// No description provided for @panelFilesUploaded.
   ///
   /// In en, this message translates to:

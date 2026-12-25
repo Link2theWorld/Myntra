@@ -3561,6 +3561,8 @@
   },
   "panelFilesKeepBoth": "Envoyer sous un autre nom",
   "panelFilesWaiting": "En attente",
+  "panelFilesInterrupted": "La connexion a été coupée en cours de route. Aucun fichier incomplet ne reste, et le transfert reprendra du début dès le retour du serveur.",
+  "panelFilesCancelled": "Annulé. Aucun fichier incomplet ne reste.",
   "panelFilesUploaded": "Envoyé",
   "panelFilesDownloaded": "Téléchargé",
   "panelFilesShowInFolder": "Ouvrir son dossier",

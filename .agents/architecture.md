@@ -2100,6 +2100,16 @@ managed by `lib/providers/panel.dart`). Each server uses one of two transports (
   (`PanelApi` in `lib/common/panel_client.dart`) for panels exposed publicly, with the same certificate pin applied to
   subscription downloads under that panel's origin and path prefix (`request.dart`).
 
+The server desktop's Files app (`lib/views/profiles/panel/software/files*.dart`) goes through the panel's `api/files`
+endpoints rather than SFTP: the key the deployer pairs is `restrict,port-forwarding,permitopen="<panel address>"` for an
+account with no shell, so sshd refuses it an SFTP subsystem. Those endpoints run as the panel, hence as root, and are
+where a save or an upload is made whole before it takes a file's name and mode, a link is removed without being
+followed, and a name that is not UTF-8 is escaped (`internal/hostfiles` in Mintyx). `PanelTransfers` outlives the window
+and queues two at a time, each over an SSH connection of its own. One the connection drops leaves no half file, asks
+for the overview so that an open desktop reconnects, and starts from the beginning again with the desktop's own
+backoff (`panelReconnectDelays`), or when the desktop is connected anew; what the panel turned down is not tried again
+by itself. `PanelDesk.stopTransfers` calls them off when the app quits, and waits a second at most.
+
 A line is used on this computer (the banner after it is created, or its row menu) through `PanelActions.useLineHere`:
 the share link that `GET /api/clients/{id}/share` gives the visitor named `Myntra`, the one the deployer makes for this
 app, goes through `ProfilesAction.importShareLinks`, so a line Home already has is not added twice. No such visitor, a

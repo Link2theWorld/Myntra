@@ -10893,6 +10893,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get panelFilesWaiting => 'En attente';
 
   @override
+  String get panelFilesInterrupted =>
+      'La connexion a été coupée en cours de route. Aucun fichier incomplet ne reste, et le transfert reprendra du début dès le retour du serveur.';
+
+  @override
+  String get panelFilesCancelled => 'Annulé. Aucun fichier incomplet ne reste.';
+
+  @override
   String get panelFilesUploaded => 'Envoyé';
 
   @override

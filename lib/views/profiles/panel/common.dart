@@ -167,6 +167,15 @@ Future<bool> panelRun(Future<void> Function() change) async {
   return saved ?? false;
 }
 
+/// How long to wait before each try to reach a lost panel, after a first one
+/// made at once; then it stays lost until the user asks.
+const panelReconnectDelays = [
+  Duration(seconds: 2),
+  Duration(seconds: 4),
+  Duration(seconds: 8),
+  Duration(seconds: 16),
+];
+
 /// Under how to pair a server again: the deployer and [retry], then the
 /// [command] an SSH server can also be paired again with from a terminal.
 class PanelRepairActions extends StatelessWidget {

@@ -3561,6 +3561,8 @@
   },
   "panelFilesKeepBoth": "Загрузить под другим именем",
   "panelFilesWaiting": "В очереди",
+  "panelFilesInterrupted": "Связь оборвалась на полпути. Неполный файл не останется, а когда сервер ответит, передача начнётся сначала.",
+  "panelFilesCancelled": "Отменено. Неполный файл не останется.",
   "panelFilesUploaded": "Загружено",
   "panelFilesDownloaded": "Скачано",
   "panelFilesShowInFolder": "Открыть папку",

@@ -9958,6 +9958,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelFilesWaiting => '排队中';
 
   @override
+  String get panelFilesInterrupted => '传到一半断线了。不会留下半个文件，连上后会从头再传。';
+
+  @override
+  String get panelFilesCancelled => '已取消，不会留下半个文件。';
+
+  @override
   String get panelFilesUploaded => '已上传';
 
   @override

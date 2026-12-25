@@ -4907,6 +4907,8 @@
   },
   "panelFilesKeepBoth": "Rename and upload",
   "panelFilesWaiting": "Waiting",
+  "panelFilesInterrupted": "The connection dropped partway. No half file is left behind, and it starts over once the server is back.",
+  "panelFilesCancelled": "Called off. No half file is left behind.",
   "panelFilesUploaded": "Uploaded",
   "panelFilesDownloaded": "Downloaded",
   "panelFilesShowInFolder": "Open its folder",

@@ -10262,6 +10262,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelFilesWaiting => '대기 중';
 
   @override
+  String get panelFilesInterrupted =>
+      '도중에 연결이 끊겼습니다. 덜 전송된 파일은 남지 않으며, 다시 연결되면 처음부터 전송합니다.';
+
+  @override
+  String get panelFilesCancelled => '취소했습니다. 덜 전송된 파일은 남지 않습니다.';
+
+  @override
   String get panelFilesUploaded => '업로드했습니다';
 
   @override

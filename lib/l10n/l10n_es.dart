@@ -10886,6 +10886,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get panelFilesWaiting => 'En espera';
 
   @override
+  String get panelFilesInterrupted =>
+      'La conexión se cortó a mitad de camino. No queda ningún archivo a medias y empezará de nuevo cuando vuelva el servidor.';
+
+  @override
+  String get panelFilesCancelled =>
+      'Cancelado. No queda ningún archivo a medias.';
+
+  @override
   String get panelFilesUploaded => 'Subido';
 
   @override

@@ -10809,6 +10809,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get panelFilesWaiting => 'Waiting';
 
   @override
+  String get panelFilesInterrupted =>
+      'The connection dropped partway. No half file is left behind, and it starts over once the server is back.';
+
+  @override
+  String get panelFilesCancelled => 'Called off. No half file is left behind.';
+
+  @override
   String get panelFilesUploaded => 'Uploaded';
 
   @override

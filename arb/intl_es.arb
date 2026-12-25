@@ -3561,6 +3561,8 @@
   },
   "panelFilesKeepBoth": "Subir con otro nombre",
   "panelFilesWaiting": "En espera",
+  "panelFilesInterrupted": "La conexión se cortó a mitad de camino. No queda ningún archivo a medias y empezará de nuevo cuando vuelva el servidor.",
+  "panelFilesCancelled": "Cancelado. No queda ningún archivo a medias.",
   "panelFilesUploaded": "Subido",
   "panelFilesDownloaded": "Descargado",
   "panelFilesShowInFolder": "Abrir su carpeta",

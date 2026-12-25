@@ -10128,6 +10128,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelFilesWaiting => '待機中';
 
   @override
+  String get panelFilesInterrupted =>
+      '途中で接続が切れました。中途半端なファイルは残りません。接続が戻ると最初からやり直します。';
+
+  @override
+  String get panelFilesCancelled => '中止しました。中途半端なファイルは残りません。';
+
+  @override
   String get panelFilesUploaded => 'アップロードしました';
 
   @override
