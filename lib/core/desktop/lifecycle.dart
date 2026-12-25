@@ -246,13 +246,13 @@ final class DesktopCoreLifecycle implements DesktopCoreLifecycleController {
         return;
       }
       final launchEpoch = _revision;
-      final launcher = await launcherResolver.resolve();
+      final launcher = await traced('resolve', launcherResolver.resolve);
       if (!_wantsCore) {
         return;
       }
-      lease = await launcher.start(
-        sessionId: sessionId,
-        address: transport.address,
+      lease = await traced<CoreProcessLease>(
+        'launch',
+        () => launcher.start(sessionId: sessionId, address: transport.address),
       );
       if (lease.sessionId != sessionId) {
         throw _failure(
@@ -262,8 +262,9 @@ final class DesktopCoreLifecycle implements DesktopCoreLifecycleController {
           lease: lease,
         );
       }
-      final connection = await _whileWanted(
-        transport.waitUntilConnected(timeouts.connection),
+      final connection = await traced(
+        'connect',
+        () => _whileWanted(transport.waitUntilConnected(timeouts.connection)),
       );
       if (connection == null || !_wantsCore) {
         return;
@@ -324,7 +325,10 @@ final class DesktopCoreLifecycle implements DesktopCoreLifecycleController {
   /// the leftover Core, unless the application is exiting anyway.
   Future<void> _release(CoreProcessLease lease, int revision) async {
     try {
-      final result = await lease.stop(timeouts.disconnection);
+      final result = await traced(
+        'release',
+        () => lease.stop(timeouts.disconnection),
+      );
       if (!result.exitConfirmed) {
         throw _failure(
           code: 'process_exit_unconfirmed',

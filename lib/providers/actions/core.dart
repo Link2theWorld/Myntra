@@ -16,7 +16,7 @@ class CoreAction extends _$CoreAction {
 
     final version = ref.read(versionProvider);
     if (!isInit) {
-      await _core.init(version);
+      await traced('init', () => _core.init(version));
     } else {
       await ref.read(proxiesActionProvider.notifier).updateGroups();
       await ref.read(providersProvider.notifier).syncProviders();
@@ -24,9 +24,9 @@ class CoreAction extends _$CoreAction {
     if (_core.concordCapabilities case final capabilities?) {
       ref.read(coreCapabilitiesStateProvider.notifier).value = capabilities;
     }
-    await syncLanAllowList();
-    await syncSshPorts();
-    await syncProtectionPaused();
+    await traced('lan', syncLanAllowList);
+    await traced('ssh', syncSshPorts);
+    await traced('paused', syncProtectionPaused);
   }
 
   Future<void> syncSshPorts() async {
@@ -225,7 +225,10 @@ class CoreAction extends _$CoreAction {
     var authorizedNow = false;
     try {
       ref.read(coreStatusProvider.notifier).value = CoreStatus.connecting;
-      authorizedNow = await setup._authorizeTunBeforeRestart();
+      authorizedNow = await traced(
+        'authorize',
+        setup._authorizeTunBeforeRestart,
+      );
       _relaunchRequested = true;
       var appliedRevision = 0;
       var applied = true;
@@ -233,7 +236,7 @@ class CoreAction extends _$CoreAction {
           appliedRevision < _requestedRestartRevision) {
         if (_relaunchRequested) {
           _relaunchRequested = false;
-          final result = await restartLifecycle();
+          final result = await traced('restart', restartLifecycle);
           if (!await _applyLifecycleResult(result, statusFirst: true)) {
             return false;
           }

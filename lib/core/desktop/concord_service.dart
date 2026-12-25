@@ -275,11 +275,14 @@ final class ConcordService extends CoreHandlerInterface {
     await _guardWatch?.cancel();
     _guardWatch = null;
     _dropRouteWatch();
-    _geodata = await stageChinaGeodata(
-      homeDir: Directory(home),
-      sourceDir: Directory(_geodataPath ?? appPath.concordGeodataPath),
+    _geodata = await traced(
+      'geodata',
+      () => stageChinaGeodata(
+        homeDir: Directory(home),
+        sourceDir: Directory(_geodataPath ?? appPath.concordGeodataPath),
+      ),
     );
-    await _openTelemetry();
+    await traced('telemetry', _openTelemetry);
   }
 
   /// The proxy works without it, so a stream that fails to open is only logged.
@@ -728,7 +731,9 @@ final class ConcordService extends CoreHandlerInterface {
     if (!status.isReady) {
       throw CoreMethodException(
         code: 'concord_service_fault',
-        message: 'Concord did not start all requested services',
+        message:
+            'Concord did not start all requested services: '
+            '${status.phase.name} ${status.faults.map((f) => '${f.service} ${f.message}').join('; ')}',
         details: status,
       );
     }

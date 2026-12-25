@@ -41,3 +41,13 @@ class CommonPrint {
 }
 
 final commonPrint = CommonPrint();
+
+Future<T> traced<T>(String what, Future<T> Function() step) async {
+  final watch = Stopwatch()..start();
+  commonPrint.log('TRACE > $what');
+  try {
+    return await step();
+  } finally {
+    commonPrint.log('TRACE < $what ${watch.elapsedMilliseconds} ms');
+  }
+}

@@ -218,11 +218,14 @@ final class HelperClient {
         _logPingFailure('Core manifest is missing or invalid', logFailure);
         return HelperReadiness.manifestMissing;
       }
-      final response = await _dio.get<Object?>(
-        '$baseUrl/ping',
-        queryParameters: {'coreSha256': coreSha256},
-        cancelToken: cancelToken,
-        options: _options(ResponseType.plain, acceptAnyStatus: true),
+      final response = await traced(
+        'helper ping',
+        () => _dio.get<Object?>(
+          '$baseUrl/ping',
+          queryParameters: {'coreSha256': coreSha256},
+          cancelToken: cancelToken,
+          options: _options(ResponseType.plain, acceptAnyStatus: true),
+        ),
       );
       if (response.statusCode != HttpStatus.ok) {
         return _notReadyFromPing(response, logFailure);
@@ -319,10 +322,13 @@ final class HelperClient {
   }) async {
     _validateSessionId(sessionId);
     try {
-      final response = await _dio.post<Object?>(
-        '$baseUrl/start',
-        data: {'address': address, 'sessionId': sessionId},
-        options: _options(ResponseType.json, receiveTimeout: startTimeout),
+      final response = await traced(
+        'helper start',
+        () => _dio.post<Object?>(
+          '$baseUrl/start',
+          data: {'address': address, 'sessionId': sessionId},
+          options: _options(ResponseType.json, receiveTimeout: startTimeout),
+        ),
       );
       final data = _responseMap(response, operation: 'start');
       final returnedSession = data['sessionId'];
@@ -353,10 +359,13 @@ final class HelperClient {
   Future<HelperStopResponse> stop(String sessionId) async {
     _validateSessionId(sessionId);
     try {
-      final response = await _dio.post<Object?>(
-        '$baseUrl/stop',
-        data: {'sessionId': sessionId},
-        options: _options(ResponseType.json, receiveTimeout: stopTimeout),
+      final response = await traced(
+        'helper stop',
+        () => _dio.post<Object?>(
+          '$baseUrl/stop',
+          data: {'sessionId': sessionId},
+          options: _options(ResponseType.json, receiveTimeout: stopTimeout),
+        ),
       );
       return _parseStopResponse(response, sessionId);
     } on HelperException {
@@ -398,9 +407,12 @@ final class HelperClient {
       receiveTimeout: const Duration(seconds: 30),
     )..followRedirects = false;
     try {
-      final response = body == null
-          ? await _dio.get<Object?>(url, options: options)
-          : await _dio.post<Object?>(url, data: body, options: options);
+      final response = await traced(
+        'helper $operation',
+        () => body == null
+            ? _dio.get<Object?>(url, options: options)
+            : _dio.post<Object?>(url, data: body, options: options),
+      );
       return _responseMap(response, operation: operation);
     } on DioException catch (error) {
       throw _mapDioException(error, operation: operation);

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:fl_clash/common/print.dart';
 import 'package:fl_clash/models/capabilities.dart';
 
 import '../method.dart';
@@ -141,6 +142,7 @@ final class ConcordRpc implements ConcordStreamRpc {
   }) async {
     final request = _Request(method, onResult);
     _pending[id] = request;
+    final watch = Stopwatch()..start();
     try {
       _send(method, params, id: id);
       return await request.completer.future.timeout(
@@ -152,6 +154,9 @@ final class ConcordRpc implements ConcordStreamRpc {
       );
     } finally {
       _pending.remove(id);
+      if (watch.elapsedMilliseconds > 100) {
+        commonPrint.log('TRACE < rpc $method ${watch.elapsedMilliseconds} ms');
+      }
     }
   }
 
