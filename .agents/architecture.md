@@ -2640,6 +2640,10 @@ nothing is shown natively) and `endSession` (Windows).
   calls `endSessionSaved`. A `WM_ENDSESSION` that ends the session (`wParam` true) dispatches the thread's messages,
   which runs engine tasks and so Dart, until that call lands or 2 s pass; a cancelled end returns at once. macOS and
   Linux ask the app to quit instead (`shouldTerminate`, `SIGTERM`).
+- An installer run by hand closes the app through Windows' Restart Manager: the same two messages with
+  `ENDSESSION_CLOSEAPP`, then half a minute of waiting for the process to end. The module raises `shouldTerminate` for
+  it, and the app leaves as for its own update, with no question and a run's block in place. The `WM_CLOSE` that
+  follows only hides a window whose close goes to the tray.
 - `getDisplays` and `getCursorPosition` replace `screen_retriever`. Coordinates have a top-left origin at the primary
   display, in the units `getBounds` uses. On Windows that is physical pixels over the window's current scale for the
   displays, the cursor and the window alike, so they compare directly; a display's own `scaleFactor` only tells what
