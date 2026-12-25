@@ -4163,6 +4163,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get guardBlockedDesc => '隧道还没就绪，先拦下所有流量。';
 
   @override
+  String get serverGone => '正在用的服务器已从订阅中移除，流量已拦住。选一台新的就恢复。';
+
+  @override
   String get guardExposedDesc => '断网保护没有生效，流量可能绕过隧道，暴露你的真实 IP。';
 
   @override

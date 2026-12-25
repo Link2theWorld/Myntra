@@ -1,3 +1,4 @@
+import 'package:fl_clash/core/concord/policy_builder.dart';
 import 'package:fl_clash/core/desktop/concord_run_profile.dart';
 import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -316,6 +317,21 @@ void main() {
       _group('Other', ['A']),
     ]) {
       expect(_profile(groups: [group]).endsAtServers, isFalse);
+    }
+  });
+
+  test('takes a group that refuses for a server that left as no way out', () {
+    final held = _group('Myntra', [concordBlockedGroup, 'A']);
+    expect(
+      _profile(groups: [held, concordRefusingGroup]).endsAtServers,
+      isTrue,
+    );
+    for (final members in [
+      ['DIRECT'],
+      ['REJECT', 'DIRECT'],
+    ]) {
+      final own = {...concordRefusingGroup, 'proxies': members};
+      expect(_profile(groups: [held, own]).endsAtServers, isFalse);
     }
   });
 }

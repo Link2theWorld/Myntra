@@ -124,6 +124,7 @@ TrayState trayState(Ref ref) {
         ? GuardState.blocked
         : ref.watch(coreGuardStateProvider),
     recovery: ref.watch(runRecoveryProvider.select((state) => state.phase)),
+    serverGone: ref.watch(serverGoneProvider),
     protectionPaused: appSetting.protectionPaused,
     unprotected: ref.watch(unprotectedProvider),
     strict: ref.watch(strictHoldsProvider),

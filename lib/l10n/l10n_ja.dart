@@ -4218,6 +4218,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get guardBlockedDesc => 'トンネルの準備ができていないため、すべての通信を止めています。';
 
   @override
+  String get serverGone =>
+      '使用中のサーバーがサブスクリプションから消えたため、通信を止めています。別のサーバーを選んでください。';
+
+  @override
   String get guardExposedDesc =>
       'キルスイッチが動作していません。通信がトンネルを迂回するおそれがあります。実際の IP が見えてしまいます。';
 

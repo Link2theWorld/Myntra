@@ -15,6 +15,8 @@ final class ConcordRunProfile {
   final Map<String, dynamic> config;
   final String yaml;
   final String? tunDevice;
+
+  /// What is picked, also after this profile was applied.
   final Map<String, String> selection;
   final ConcordJson options;
 
@@ -29,9 +31,9 @@ final class ConcordRunProfile {
     required this.config,
     required this.yaml,
     required this.tunDevice,
-    required Map<String, String> selection,
+    required this.selection,
     required this.options,
-  }) : selection = {...selection};
+  });
 
   Iterable<Map<Object?, Object?>> get nodes => [
     ..._nodes.values,
@@ -46,7 +48,10 @@ final class ConcordRunProfile {
         group != null &&
         group['empty-fallback'] == 'REJECT' &&
         (group['proxies'] as List? ?? const []).every(
-          (name) => name == 'REJECT' || _isServer(_nodes[name]),
+          (name) =>
+              name == 'REJECT' ||
+              _isServer(_nodes[name]) ||
+              _same.equals(_groups[name], concordRefusingGroup),
         );
   }
 

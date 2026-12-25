@@ -16,6 +16,7 @@ import 'package:path/path.dart' as p;
 
 import '../concord/china_geodata.dart';
 import '../concord/outbound_compat.dart';
+import '../concord/picked_servers.dart';
 import '../concord/policy_builder.dart';
 import '../concord/udp_carrier.dart';
 import '../concord/udp_pair.dart';
@@ -42,7 +43,7 @@ import 'model.dart';
 import 'transport.dart';
 
 /// Concord adds its own `GLOBAL`, which no mode here routes through.
-const _hiddenGroups = {'GLOBAL', concordUdpCarrierGroup};
+const _hiddenGroups = {'GLOBAL', concordUdpCarrierGroup, concordBlockedGroup};
 
 final class ConcordService extends CoreHandlerInterface {
   final DesktopCoreLifecycleController _lifecycle;
@@ -73,6 +74,7 @@ final class ConcordService extends CoreHandlerInterface {
   Completer<ConcordJson>? _routeAnswer;
   ConcordJson _route = const {};
   final _carrierSync = SerialTaskScheduler();
+  late final _picked = ConcordPickedServers(call);
   bool _carrierDue = false;
   String? _udpCarrier;
   String? _matchTarget;
@@ -178,11 +180,9 @@ final class ConcordService extends CoreHandlerInterface {
         message: 'This Concord profile is not active',
       );
     }
-    final result = await call('proxy.select', {
-      'group': params.groupName,
-      'proxy': params.proxyName,
-    });
-    _profile?.selection[params.groupName] = params.proxyName;
+    final result = await _carrierSync.run(
+      () => _picked.pick(params.groupName, params.proxyName),
+    );
     await _syncUdpCarrier();
     return ChangeProxyResult.fromJson(result);
   });
@@ -325,6 +325,7 @@ final class ConcordService extends CoreHandlerInterface {
             if (_running && engine.isReady && was != null) {
               if (!_patched && was.isSameAs(next)) {
                 _profile = next;
+                await _carrierSync.run(() async => _picked.take());
                 return;
               }
               live = await _takesLive(was, next);
@@ -336,14 +337,19 @@ final class ConcordService extends CoreHandlerInterface {
             if (next != null && wasRunning) await call('engine.stop');
           }
           if (next != null) _adopt(next);
-          final result = await call('config.apply', {
-            'source': {
-              'whole': {
-                'path': path ?? p.join(_home, 'config.yaml'),
-                'selection': ?(next?.selection ?? setup?.selectedMap),
-                if (setup != null) 'options': _options(setup.options),
+          // No lookup may mix one profile's groups with the other's servers.
+          final result = await _carrierSync.run(() async {
+            final result = await call('config.apply', {
+              'source': {
+                'whole': {
+                  'path': path ?? p.join(_home, 'config.yaml'),
+                  'selection': ?(next?.selection ?? setup?.selectedMap),
+                  if (setup != null) 'options': _options(setup.options),
+                },
               },
-            },
+            });
+            if (next != null) _picked.take();
+            return result;
           });
           final appliedAt = DateTime.now();
           _requireGeneration(generation);
@@ -455,6 +461,14 @@ final class ConcordService extends CoreHandlerInterface {
 
   Future<void> _syncUdpCarrier() => _carrierSync.run(() async {
     _carrierDue = false;
+    try {
+      await _picked.settle();
+    } catch (error) {
+      commonPrint.log(
+        'Concord picked servers: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
     try {
       _udpCarrier = await syncConcordUdpCarrier(
         call,
@@ -570,7 +584,14 @@ final class ConcordService extends CoreHandlerInterface {
     int generation,
   ) async {
     var yaml = await _buildProfile(base);
-    var config = loadPlainYaml(yaml) as Map<String, dynamic>;
+    final built = loadPlainYaml(yaml) as Map<String, dynamic>;
+    final picks = await _picked.prepare(
+      _home,
+      base.path,
+      config: built,
+      picks: setup.selectedMap,
+    );
+    var config = built;
     String? device;
     if (guardsTraffic && hasConcordTun(config)) {
       device = (_running ? _tunDevice : null) ?? await _newTunDevice();
@@ -582,8 +603,10 @@ final class ConcordService extends CoreHandlerInterface {
           isLinux: Platform.isLinux,
         ),
       );
-      yaml = await encodeYamlTask(config);
     }
+    // What a locked run drops, such as a mesh, dials through no group.
+    config = holdMissingPicks(config, picks);
+    if (!identical(config, built)) yaml = await encodeYamlTask(config);
     final stage = await Directory(_home).createTemp('profile-apply-');
     try {
       final staged = await File(
@@ -600,7 +623,7 @@ final class ConcordService extends CoreHandlerInterface {
         config: config,
         yaml: yaml,
         tunDevice: device,
-        selection: setup.selectedMap,
+        selection: picks,
         options: _options(setup.options),
       );
     } finally {

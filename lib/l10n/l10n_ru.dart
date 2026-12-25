@@ -4442,6 +4442,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Туннель не готов, поэтому весь трафик задержан.';
 
   @override
+  String get serverGone =>
+      'Вашего сервера больше нет в подписке, его трафик заблокирован. Выберите другой.';
+
+  @override
   String get guardExposedDesc =>
       'Аварийный выключатель не работает. Трафик может идти в обход туннеля. Программы могут увидеть ваш настоящий IP.';
 

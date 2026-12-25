@@ -7770,6 +7770,12 @@ abstract class AppLocalizations {
   /// **'The tunnel isn\'t ready, so everything is held back.'**
   String get guardBlockedDesc;
 
+  /// No description provided for @serverGone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server left the subscription, so its traffic is blocked. Pick another.'**
+  String get serverGone;
+
   /// No description provided for @guardExposedDesc.
   ///
   /// In en, this message translates to:

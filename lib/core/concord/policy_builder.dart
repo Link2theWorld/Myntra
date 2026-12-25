@@ -12,12 +12,26 @@ import 'udp_pair.dart';
 const concordLockdownGroup = 'Myntra';
 const concordSafeguardGroup = 'Safeguard';
 
+/// Stands in for a picked server that left, and only refuses.
+const concordBlockedGroup = 'Myntra Blocked';
+
+const concordRefusingGroup = <String, dynamic>{
+  'name': concordBlockedGroup,
+  'type': 'select',
+  'hidden': true,
+  'proxies': ['REJECT'],
+};
+
+/// What a page that checks who a person is runs, and ad lists refuse.
+const _identityChecks = ['fpcdn.io', 'fpjs.io', 'fptls.com', 'withpersona.com'];
+
 const concordSafeguardedDomains = <String>[
   'anthropic.com',
   'claude.ai',
   'claude.com',
   'claudeusercontent.com',
   'sentry.io',
+  ..._identityChecks,
 ];
 
 const concordSafeguardedProcesses = <String>['claude*'];
@@ -294,18 +308,11 @@ ConcordBuiltPolicy buildConcordPolicy(
     'MATCH,REJECT',
   ];
 
-  final requestedMain = options.selectedGroups[concordLockdownGroup];
-  final canPreserveProviderSelection =
-      proxyProviders.isNotEmpty &&
-      requestedMain != null &&
-      requestedMain.isNotEmpty &&
-      !concordReservedProxyNames.contains(requestedMain);
+  final requestedMain = options.selectedGroups[concordLockdownGroup] ?? '';
   final initialMain =
-      (requestedMain != null &&
-          (selectableNodes.contains(requestedMain) ||
-              canPreserveProviderSelection))
-      ? requestedMain
-      : (selectableNodes.isNotEmpty ? selectableNodes.first : null);
+      requestedMain.isEmpty || concordReservedProxyNames.contains(requestedMain)
+      ? selectableNodes.firstOrNull
+      : requestedMain;
   final selectedCandidate = initialMain == null
       ? null
       : candidates.cast<ConcordOutboundCandidate?>().firstWhere(
@@ -321,7 +328,7 @@ ConcordBuiltPolicy buildConcordPolicy(
     concordUdpCarrierGroup: initialUdpCarrier ?? 'REJECT',
   };
 
-  final config = <String, dynamic>{
+  final config = holdMissingPicks({
     'mode': 'rule',
     'ipv6': false,
     'mixed-port': options.mixedPort,
@@ -333,7 +340,7 @@ ConcordBuiltPolicy buildConcordPolicy(
     if (mergedRuleProviders.isNotEmpty) 'rule-providers': mergedRuleProviders,
     'rules': rules,
     if (options.enableDns) 'dns': buildLockdownDns(),
-  };
+  }, initialSelection);
 
   return ConcordBuiltPolicy(
     content: jsonEncode(config),
@@ -365,15 +372,19 @@ Map<String, dynamic> routeConcordProfile(
   final rules = _extractStringList(config['rules']);
   var providers = _extractNamedMap(config['proxy-providers']);
   final global = config['mode'] == 'global';
+  final groupsByName = _groupsByName(groups);
   if (!global && !guarded && !_sendsAllToLockdownGroup(rules)) {
     return {
       ...config,
       'mode': 'rule',
       'proxy-groups': _withAppGroups(proxies, groups, providers),
-      'rules': [...lanRules, ...rules],
+      'rules': [
+        ...lanRules,
+        ..._identityCheckRules(rules, proxies, groupsByName),
+        ...rules,
+      ],
     };
   }
-  final groupsByName = _groupsByName(groups);
   final dialers = guarded
       ? _dialersOf({...config}..remove('mesh'), groupsByName)
       : null;
@@ -449,6 +460,7 @@ Map<String, dynamic> routeConcordProfile(
         'DOMAIN,$name,$concordRefusalGroup',
       ],
       ...lanRules,
+      ..._identityCheckRules(pins.pinnedRules, proxies, groupsByName),
       if (china.isNotEmpty)
         ...buildChinaDirectRuleLines(
           hasCnDomain: china.containsKey(concordCnDomainProvider),
@@ -464,6 +476,107 @@ Map<String, dynamic> routeConcordProfile(
       'MATCH,REJECT',
     ],
   };
+}
+
+/// The Core has a group go by its first member once its pick is gone. What Home
+/// goes by refuses instead until the person picks again. Home has no list for
+/// the groups beside it, so those follow it unless servers dial through them.
+Map<String, dynamic> holdMissingPicks(
+  Map<String, dynamic> config,
+  Map<String, String> picks,
+) {
+  final proxies = _othersThan(concordBlockedGroup, config['proxies']);
+  final groups = _othersThan(concordBlockedGroup, config['proxy-groups']);
+  final groupsByName = _groupsByName(groups);
+  final target = _extractStringList(
+    config['rules'],
+  ).map(_parseRule).where((rule) => rule.type == 'MATCH').lastOrNull?.target;
+  final home = groupsByName[target]?['type'] == 'select'
+      ? target!
+      : concordLockdownGroup;
+  final path = _pickedPath(home, picks, groupsByName);
+  final tied = _dialersOf(config, groupsByName);
+  _collectNames(home, groupsByName, tied);
+  final server = udpCompanionsLast([
+    ...proxies.where(_isServer),
+  ]).firstOrNull?['name'];
+
+  final lost = {
+    for (final MapEntry(key: name, value: group) in groupsByName.entries)
+      if (group['type'] == 'select' &&
+          _lost(group, picks[name]) &&
+          (path.contains(name) || !tied.contains(name)) &&
+          // With no server yet, an unguarded group brings one in directly.
+          (server != null ||
+              !_takesMembersAtRuntime(group) ||
+              group['empty-fallback'] == 'REJECT'))
+        name,
+  };
+  if (lost.isEmpty) return config;
+  final held = lost.intersection(path);
+  final providers = _extractNamedMap(config['proxy-providers']);
+  return {
+    ...config,
+    if (config.containsKey('proxies')) 'proxies': proxies,
+    if (server != null && providers.isNotEmpty)
+      'proxy-providers': {
+        for (final MapEntry(:key, :value) in providers.entries)
+          key: _downloadsThrough(held, value, groupsByName)
+              ? {...value, 'proxy': server}
+              : value,
+      },
+    'proxy-groups': [
+      for (final group in groups)
+        if (lost.contains(group['name']))
+          {
+            ...group,
+            'proxies': {
+              held.contains(group['name']) ? concordBlockedGroup : home,
+              ..._extractStringList(group['proxies']),
+            }.toList(),
+          }..remove('use-position')
+        else
+          group,
+      if (held.isNotEmpty) concordRefusingGroup,
+    ],
+  };
+}
+
+Set<String> _pickedPath(
+  String home,
+  Map<String, String> picks,
+  Map<String, Map<String, dynamic>> groupsByName,
+) {
+  final path = <String>{};
+  String? name = home;
+  while (name != null) {
+    final group = groupsByName[name];
+    if (group?['type'] != 'select' || !path.add(name)) break;
+    final pick = picks[name];
+    if (_lost(group!, pick)) break;
+    final members = _extractStringList(group['proxies']);
+    name = members.contains(pick) ? pick : members.firstOrNull;
+  }
+  return path;
+}
+
+bool _lost(Map<String, dynamic> group, String? pick) =>
+    pick != null &&
+    pick.isNotEmpty &&
+    !concordReservedProxyNames.contains(pick) &&
+    !_extractStringList(group['proxies']).contains(pick);
+
+bool _downloadsThrough(
+  Set<String> held,
+  Map<String, dynamic> provider,
+  Map<String, Map<String, dynamic>> groupsByName,
+) {
+  if (provider['type'] != 'http') return false;
+  final proxy = provider['proxy'];
+  if (proxy is! String || proxy.isEmpty) return held.isNotEmpty;
+  final reached = <String>{};
+  _collectNames(proxy, groupsByName, reached);
+  return reached.any(held.contains);
 }
 
 bool _sendsAllToLockdownGroup(List<String> rules) => rules
@@ -769,6 +882,45 @@ Map<String, Map<String, dynamic>> _groupsByName(
   for (final group in groups)
     if (group['name'] case final String name when name.isNotEmpty) name: group,
 };
+
+/// Has [_identityChecks] leave where [rules] name for claude.ai, or else by the
+/// server in use, ahead of any rule there that refuses.
+List<String> _identityCheckRules(
+  List<String> rules,
+  List<Map<String, dynamic>> proxies,
+  Map<String, Map<String, dynamic>> groupsByName,
+) {
+  final reach = _reachOf(proxies, groupsByName);
+  _Reach? endOf(String name) => reach[_defaultPath(name, groupsByName).last];
+  bool refuses(String name) =>
+      reach[name] == _Reach.reject || endOf(name) == _Reach.reject;
+
+  final parsed = rules.map(_parseRule).toList();
+  if (!parsed.any((rule) => rule.type != 'MATCH' && refuses(rule.target))) {
+    return const [];
+  }
+  final claude = parsed.where(_namesClaude).firstOrNull?.target;
+  final rest = parsed.where((rule) => rule.type == 'MATCH').firstOrNull?.target;
+  final target = claude != null && !refuses(claude)
+      ? claude
+      : rest != null && endOf(rest) == _Reach.server
+      ? rest
+      : concordLockdownGroup;
+  return [
+    for (final domain in _identityChecks) 'DOMAIN-SUFFIX,$domain,$target',
+  ];
+}
+
+bool _namesClaude(({String type, String payload, String target}) rule) {
+  const claude = 'claude.ai';
+  final payload = rule.payload.toLowerCase();
+  return switch (rule.type) {
+    'DOMAIN' => payload == claude,
+    'DOMAIN-SUFFIX' => '.$claude'.endsWith('.$payload'),
+    'DOMAIN-KEYWORD' => claude.contains(payload),
+    _ => false,
+  };
+}
 
 /// Pins the rules that end at a server or refuse. With [dialers], groups no
 /// rule reaches keep only servers too, since the Core tests what is in them.

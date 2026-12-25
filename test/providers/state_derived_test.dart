@@ -4,6 +4,8 @@ import 'package:fl_clash/common/cidr.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/mitm_network.dart';
 import 'package:fl_clash/common/system.dart';
+import 'package:fl_clash/core/concord/policy_builder.dart'
+    show concordBlockedGroup;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
@@ -118,6 +120,26 @@ void main() {
     container.read(currentGroupsStateProvider);
 
     expect(notified, 0);
+  });
+
+  test('tells that the server in use left, through the groups picked', () {
+    Group group(String name, String now) =>
+        Group(name: name, type: GroupType.Selector, now: now);
+    for (final (groups, gone) in [
+      (<Group>[], false),
+      ([group(myntraGroup, 'Tokyo')], false),
+      ([group(myntraGroup, concordBlockedGroup)], true),
+      ([group(myntraGroup, 'Asia'), group('Asia', concordBlockedGroup)], true),
+      (
+        [group(myntraGroup, 'Tokyo'), group('Asia', concordBlockedGroup)],
+        false,
+      ),
+      ([group(myntraGroup, 'Asia'), group('Asia', myntraGroup)], false),
+    ]) {
+      container.read(groupsProvider.notifier).update((_) => groups);
+      expect(container.read(serverGoneProvider), gone, reason: '$groups');
+      expect(container.read(trayStateProvider).serverGone, gone);
+    }
   });
 
   test('hiding timed-out nodes leaves the rest of the group alone', () {

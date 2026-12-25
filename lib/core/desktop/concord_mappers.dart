@@ -2,7 +2,8 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 
-import '../concord/policy_builder.dart' show concordRefusalGroup;
+import '../concord/policy_builder.dart'
+    show concordBlockedGroup, concordRefusalGroup;
 import '../concord/udp_pair.dart' show normalizeServerHost;
 
 int _asInt(Object? value, [int fallback = 0]) =>
@@ -22,7 +23,7 @@ List<String> _asStringList(Object? value) {
 
 List<String> _chainsOf(Map<Object?, Object?> json) => [
   for (final name in _asStringList(json['chains']))
-    if (name != concordRefusalGroup) name,
+    if (name != concordRefusalGroup && name != concordBlockedGroup) name,
 ];
 
 List<int> _asIntList(Object? value) {

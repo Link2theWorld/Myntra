@@ -95,6 +95,7 @@ class HomeProtection {
               appSettingProvider.select((state) => state.protectionPaused),
             ),
             unprotected: unprotected,
+            serverGone: running && read(serverGoneProvider),
           );
     final restartNote = !connecting && read(restartUnguardedProvider)
         ? appLocalizations.restartUnguarded
@@ -155,6 +156,7 @@ class HomeProtection {
     required bool opened,
     required bool paused,
     required bool unprotected,
+    required bool serverGone,
   }) {
     const idle = ProtectionTone.idle;
     const busy = ProtectionTone.busy;
@@ -165,6 +167,10 @@ class HomeProtection {
     const warning = AppGlyphs.warning;
     final local = l.localProxyUnprotectedDesc;
     if (connecting) return (busy, lock, false, l.connecting, '', null);
+    if (serverGone && state != GuardState.exposed) {
+      final gone = l.serverGone;
+      return (danger, warning, true, l.guardBlocked, gone, gone);
+    }
     if (localProxy) {
       return running
           ? (on, warning, true, l.connected, local, local)

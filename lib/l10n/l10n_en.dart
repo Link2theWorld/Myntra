@@ -4440,6 +4440,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The tunnel isn\'t ready, so everything is held back.';
 
   @override
+  String get serverGone =>
+      'Your server left the subscription, so its traffic is blocked. Pick another.';
+
+  @override
   String get guardExposedDesc =>
       'The kill switch isn\'t working. Traffic may bypass the tunnel. Programs can see your real IP.';
 
