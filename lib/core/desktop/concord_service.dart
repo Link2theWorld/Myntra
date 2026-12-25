@@ -320,79 +320,89 @@ final class ConcordService extends CoreHandlerInterface {
 
   /// A run goes on under a profile the Core can change to live. For any other
   /// it stops once that profile is checked and ready to apply.
-  Future<void> _apply({String? path, SetupParams? setup}) =>
-      _engineCommand((generation) async {
-        final was = _profile;
-        var wasRunning = _running;
-        var live = false;
-        ConcordRunProfile? next;
-        try {
-          if (setup?.base case final base?) {
-            next = await _prepareProfile(base, setup!, generation);
-            final engine = await engineStates().first;
-            _requireGeneration(generation);
-            if (_running && engine.isReady && was != null) {
-              if (!_patched && was.isSameAs(next)) {
-                _profile = next;
-                await _carrierSync.run(() async => _picked.take());
-                return;
-              }
-              live = await _takesLive(was, next);
-            }
-            wasRunning = engine.phase == ConcordEnginePhase.running || holdsRun;
+  Future<void> _apply({String? path, SetupParams? setup}) => _engineCommand((
+    generation,
+  ) async {
+    final was = _profile;
+    var wasRunning = _running;
+    var live = false;
+    ConcordRunProfile? next;
+    try {
+      if (setup?.base case final base?) {
+        next = await traced(
+          'prepare',
+          () => _prepareProfile(base, setup!, generation),
+        );
+        final engine = await engineStates().first;
+        _requireGeneration(generation);
+        if (_running && engine.isReady && was != null) {
+          if (!_patched && was.isSameAs(next)) {
+            _profile = next;
+            await _carrierSync.run(() async => _picked.take());
+            return;
           }
-          if (!live) {
-            _leaveProfile();
-            if (next != null && wasRunning) await call('engine.stop');
-          }
-          if (next != null) _adopt(next);
-          // No lookup may mix one profile's groups with the other's servers.
-          final result = await _carrierSync.run(() async {
-            final result = await call('config.apply', {
-              'source': {
-                'whole': {
-                  'path': path ?? p.join(_home, 'config.yaml'),
-                  'selection': ?(next?.selection ?? setup?.selectedMap),
-                  if (setup != null) 'options': _options(setup.options),
-                },
-              },
-            });
-            if (next != null) _picked.take();
-            return result;
-          });
-          final appliedAt = DateTime.now();
-          _requireGeneration(generation);
-          final general = await call('config.general');
-          _requireGeneration(generation);
-          if (general['fellBack'] == true) {
-            throw const CoreMethodException(
-              code: 'config_rejected',
-              message: 'Concord installed its refuse-all configuration',
-            );
-          }
-          if (next != null) {
-            await _checkApplied(result, general, next.config);
-            await _syncUdpCarrier();
-            _followGroups();
-            if (live) {
-              await _handover.run(was!, next, appliedAt: appliedAt);
-            } else if (wasRunning) {
-              await call('engine.start');
-            }
-          }
-          if (wasRunning) {
-            await _publishRun(generation, general);
-            await _guardRun();
-          }
-          _configured = true;
-          _profile = next;
-          _patched = false;
-        } catch (_) {
-          _leaveProfile();
-          await _stopAfterFailure(generation);
-          rethrow;
+          final to = next;
+          live = await traced('takes live', () => _takesLive(was, to));
+          commonPrint.log('TRACE live $live');
         }
+        wasRunning = engine.phase == ConcordEnginePhase.running || holdsRun;
+      }
+      if (!live) {
+        _leaveProfile();
+        if (next != null && wasRunning) await call('engine.stop');
+      }
+      if (next != null) _adopt(next);
+      // No lookup may mix one profile's groups with the other's servers.
+      final result = await _carrierSync.run(() async {
+        final result = await call('config.apply', {
+          'source': {
+            'whole': {
+              'path': path ?? p.join(_home, 'config.yaml'),
+              'selection': ?(next?.selection ?? setup?.selectedMap),
+              if (setup != null) 'options': _options(setup.options),
+            },
+          },
+        });
+        if (next != null) _picked.take();
+        return result;
       });
+      final appliedAt = DateTime.now();
+      _requireGeneration(generation);
+      final general = await call('config.general');
+      _requireGeneration(generation);
+      if (general['fellBack'] == true) {
+        throw const CoreMethodException(
+          code: 'config_rejected',
+          message: 'Concord installed its refuse-all configuration',
+        );
+      }
+      if (next != null) {
+        final to = next;
+        await traced('check', () => _checkApplied(result, general, to.config));
+        await traced('carrier', _syncUdpCarrier);
+        _followGroups();
+        if (live) {
+          await traced(
+            'handover',
+            () => _handover.run(was!, to, appliedAt: appliedAt),
+          );
+        } else if (wasRunning) {
+          await call('engine.start');
+        }
+      }
+      if (wasRunning) {
+        await traced('publish', () => _publishRun(generation, general));
+        await traced('guard', _guardRun);
+      }
+      _configured = true;
+      _profile = next;
+      _patched = false;
+    } catch (_) {
+      _leaveProfile();
+      await _stopAfterFailure(generation);
+      rethrow;
+    }
+  });
 
   void _leaveProfile() {
     _handover.cancel();

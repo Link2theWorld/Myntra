@@ -275,9 +275,36 @@ final class Exam<D extends Drive> {
       final evidence = sitting.evidence(probes.all, sightings, hops);
       rows.add(sitting.row(evidence));
       _trace(sitting.entry, evidence, sent);
+      _gaps(sitting);
     }
     blind = rows.any((row) => row.entry.id == plantedLeak && !row.passed);
     return blind ? [for (final row in rows) row.voided()] : rows;
+  }
+
+  void _gaps(_Sitting sitting) {
+    final asked = [
+      for (final probe in probes.all)
+        if (probe.channel == Channel.web &&
+            probe.sent >= sitting.from &&
+            probe.sent < sitting.end)
+          probe,
+    ];
+    final answers = [
+      for (final probe in asked)
+        if (probe.answered case final at?)
+          (at: at, by: probe.by, sent: probe.sent),
+    ]..sort((a, b) => a.at.compareTo(b.at));
+    for (var i = 1; i < answers.length; i++) {
+      final (was, now) = (answers[i - 1], answers[i]);
+      if (now.at - was.at < 700) continue;
+      say(
+        'GAP ${sitting.entry.id} ${was.at} ${was.by} -> ${now.at} ${now.by} '
+        '(${now.at - was.at} ms, asked ${now.sent})',
+      );
+    }
+    for (final phase in sitting.phases) {
+      say('PHASE ${sitting.entry.id} ${phase.at} ${phase.duty.name}');
+    }
   }
 
   void _trace(Entry entry, Evidence evidence, Map<(Channel, int), int> sent) {
