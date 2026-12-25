@@ -4449,6 +4449,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get protectionPausedDesc => '재시작 후에도 트래픽이 바로 나갑니다. 연결하면 보호를 다시 시작합니다.';
 
   @override
+  String get restartUnguarded => '재시작 후 연결할 때까지 차단하지 않음';
+
+  @override
+  String get restartUnguardedDesc =>
+      '재시작 후 Myntra가 연결될 때까지 트래픽이 바로 나가고 실제 IP가 보입니다. Myntra를 \'응용 프로그램\' 폴더에 두고 한 번 연결하면 부팅할 때도 차단합니다.';
+
+  @override
   String get connect => '연결';
 
   @override

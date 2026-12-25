@@ -62,11 +62,12 @@ class HomeProtection {
         running &&
         status?.state == GuardState.off &&
         read(systemLockdownReadableProvider);
+    final connecting = starting || running && !localProxy && status == null;
     final (tone, badge, alerts, title, detail, note) = _describe(
       appLocalizations,
       state: state,
       running: running,
-      connecting: starting || running && !localProxy && status == null,
+      connecting: connecting,
       localProxy: localProxy,
       hostOwnsTun: core.hostOwnsTun,
       canLockDown: canLockDown,
@@ -76,6 +77,9 @@ class HomeProtection {
       ),
       unprotected: unprotected,
     );
+    final restartNote = !connecting && read(restartUnguardedProvider)
+        ? appLocalizations.restartUnguarded
+        : null;
     return HomeProtection._(
       running: running,
       starting: starting,
@@ -85,7 +89,7 @@ class HomeProtection {
       badgeAlerts: alerts,
       title: title,
       detail: detail,
-      note: refusal ?? note,
+      note: refusal ?? note ?? restartNote,
       canReauthorize: askAgain,
       canAllowDirect: strictStopped && state == GuardState.blocked,
       canLockDown: canLockDown,

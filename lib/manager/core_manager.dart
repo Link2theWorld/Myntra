@@ -244,6 +244,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   @override
   void onGuardChanged(GuardStatus status) {
     ref.read(coreGuardStateProvider.notifier).value = status.state;
+    ref.read(noBootGuardProvider.notifier).value = status.noBootGuard;
     super.onGuardChanged(status);
   }
 
@@ -264,6 +265,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
         ref.read(coreGuardStateProvider.notifier).value = status.state;
         ref.read(wslCoverageProvider.notifier).value = status.wsl;
         ref.read(strictModeProvider.notifier).value = status.strict;
+        ref.read(noBootGuardProvider.notifier).value = status.noBootGuard;
       }
     } catch (error) {
       commonPrint.log(

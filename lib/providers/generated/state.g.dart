@@ -363,6 +363,55 @@ final class UnprotectedProvider extends $FunctionalProvider<bool, bool, bool>
 
 String _$unprotectedHash() => r'ff7d0b9217b4f263977592c8bf67d7f43d9180b5';
 
+/// A restart lets traffic out directly until Myntra connects, though the user
+/// did not pause protection.
+
+@ProviderFor(restartUnguarded)
+final restartUnguardedProvider = RestartUnguardedProvider._();
+
+/// A restart lets traffic out directly until Myntra connects, though the user
+/// did not pause protection.
+
+final class RestartUnguardedProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// A restart lets traffic out directly until Myntra connects, though the user
+  /// did not pause protection.
+  RestartUnguardedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'restartUnguardedProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$restartUnguardedHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return restartUnguarded(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$restartUnguardedHash() => r'd090422c790d6b37d7c0fd7dde9de05703777561';
+
 /// Measured delays of the proxies the tray lists, by group and then proxy
 /// name. Resolved like a proxy card, so a nested group shows its selection.
 

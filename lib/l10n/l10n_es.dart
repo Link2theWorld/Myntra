@@ -4640,6 +4640,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'El tráfico sale directamente, incluso tras reiniciar. Conéctate para reanudar la protección.';
 
   @override
+  String get restartUnguarded =>
+      'Sin bloqueo tras reiniciar hasta que te conectes';
+
+  @override
+  String get restartUnguardedDesc =>
+      'Tras reiniciar, el tráfico sale directamente y tu IP real es visible hasta que Myntra se conecta. Ten Myntra en la carpeta Aplicaciones y conéctate una vez para que también bloquee al arrancar.';
+
+  @override
   String get connect => 'Conectar';
 
   @override

@@ -413,6 +413,11 @@ class GeneralView extends ConsumerWidget {
             generateSection(
               title: appLocalizations.protection,
               items: [
+                if (ref.watch(restartUnguardedProvider))
+                  ListItem(
+                    title: Text(appLocalizations.restartUnguarded),
+                    subtitle: Text(appLocalizations.restartUnguardedDesc),
+                  ),
                 if (strictSupported)
                   ConfigToggleItem(
                     title: (l) => l.strictMode,

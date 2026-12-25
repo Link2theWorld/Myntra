@@ -4371,6 +4371,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get protectionPausedDesc => '再起動後も通信は直接出ていきます。接続すると保護を再開します。';
 
   @override
+  String get restartUnguarded => '再起動後は接続するまで遮断されません';
+
+  @override
+  String get restartUnguardedDesc =>
+      '再起動後、接続するまで通信は直接出ていき、実際の IP が見えます。Myntra を「アプリケーション」フォルダに置いて一度接続すると、起動時も遮断するようになります。';
+
+  @override
   String get connect => '接続';
 
   @override

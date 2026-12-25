@@ -4309,6 +4309,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get protectionPausedDesc => '流量直接连出，重启后也一样。点「连接」恢复保护。';
 
   @override
+  String get restartUnguarded => '开机拦截没装上，重启后会先直连';
+
+  @override
+  String get restartUnguardedDesc =>
+      '重启后、连接前，流量直接连出，真实 IP 可见。把 Myntra 放在「应用程序」文件夹，连接一次就会装上。';
+
+  @override
   String get connect => '连接';
 
   @override

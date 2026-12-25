@@ -1318,6 +1318,8 @@
   "wslOutdatedMessage": "このコンピューターの WSL は古いため、Myntra では保護できません。WSL 2 のプログラムが保護をすり抜けて、実際の IP が露出するおそれがあります。wsl --update で更新してから、wsl --shutdown で再起動してください。",
   "protectionPaused": "保護を一時停止中",
   "protectionPausedDesc": "再起動後も通信は直接出ていきます。接続すると保護を再開します。",
+  "restartUnguarded": "再起動後は接続するまで遮断されません",
+  "restartUnguardedDesc": "再起動後、接続するまで通信は直接出ていき、実際の IP が見えます。Myntra を「アプリケーション」フォルダに置いて一度接続すると、起動時も遮断するようになります。",
   "connect": "接続",
   "disconnect": "切断",
   "concordDisconnecting": "切断中…",

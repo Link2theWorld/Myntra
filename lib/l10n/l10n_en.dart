@@ -4590,6 +4590,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Traffic goes out directly, even after a restart. Connect to resume protection.';
 
   @override
+  String get restartUnguarded => 'No block after a restart until you connect';
+
+  @override
+  String get restartUnguardedDesc =>
+      'After a restart, traffic goes out directly and your real IP shows until Myntra connects. Keep Myntra in the Applications folder and connect once to add the block at startup.';
+
+  @override
   String get connect => 'Connect';
 
   @override

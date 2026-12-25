@@ -1521,6 +1521,8 @@
   "wslOutdatedMessage": "The WSL on this computer is too old for Myntra to cover, so programs in WSL 2 can get around the protection and expose your real IP. Run wsl --update to update it, then wsl --shutdown to restart it.",
   "protectionPaused": "Protection paused",
   "protectionPausedDesc": "Traffic goes out directly, even after a restart. Connect to resume protection.",
+  "restartUnguarded": "No block after a restart until you connect",
+  "restartUnguardedDesc": "After a restart, traffic goes out directly and your real IP shows until Myntra connects. Keep Myntra in the Applications folder and connect once to add the block at startup.",
   "connect": "Connect",
   "disconnect": "Disconnect",
   "concordDisconnecting": "Disconnecting…",

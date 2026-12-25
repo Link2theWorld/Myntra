@@ -519,6 +519,24 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('a guard event says whether a restart comes up blocked', (
+    tester,
+  ) async {
+    final container = await _pumpCoreManager(tester, _coreInterface());
+    for (final missing in [true, false]) {
+      coreEventManager.sendEvent(
+        CoreEvent(
+          type: CoreEventType.guard,
+          data: {'state': 'off', if (missing) 'noBootGuard': true},
+        ),
+      );
+      await tester.pump();
+      expect(container.read(noBootGuardProvider), missing);
+    }
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('route events reach the route tracker', (tester) async {
     final coreInterface = _coreInterface();
     final container = await _pumpCoreManager(tester, coreInterface);

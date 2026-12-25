@@ -735,6 +735,26 @@ void main() {
     expect(find.byType(ServerFlag), findsNothing);
   });
 
+  testWidgets('a protected run without a boot block says so once connected', (
+    tester,
+  ) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.protected, noBootGuard: true));
+    await tester.pumpWidget(
+      _app(
+        core: core,
+        extra: [noBootGuardProvider.overrideWithBuild((_, _) => true)],
+      ),
+    );
+    final note = find.text(currentAppLocalizations.restartUnguarded);
+    expect(note, findsNothing);
+
+    await tester.pump();
+    await tester.pump();
+    expect(_state(currentAppLocalizations.guardProtected), findsOneWidget);
+    expect(note, findsOneWidget);
+  });
+
   testWidgets('a failed kill switch reads as a failure', (tester) async {
     _useTallView(tester);
     guard(const GuardStatus(state: GuardState.exposed, message: 'wfp'));
@@ -1028,6 +1048,43 @@ void main() {
       expect(find.text(l10n.protectionPaused), findsOneWidget);
       expect(find.text(l10n.coreNotAuthorized), findsNothing);
       expect(_button(l10n.reauthorizeCore), findsNothing);
+    });
+
+    testWidgets('the card says when a restart comes up unblocked, unless '
+        'something more pressing holds the line', (tester) async {
+      final l10n = currentAppLocalizations;
+      for (final (authorization, paused, note) in [
+        (TunAuthorizationState.none, false, l10n.restartUnguarded),
+        (
+          TunAuthorizationState.notInApplications,
+          false,
+          l10n.coreNeedsApplicationsFolder,
+        ),
+        (TunAuthorizationState.none, true, l10n.protectionPaused),
+      ]) {
+        await pumpStopped(
+          tester,
+          settings: _seenTips.copyWith(protectionPaused: paused),
+          extra: [
+            noBootGuardProvider.overrideWithBuild((_, _) => true),
+            authorizedTunEnableProvider.overrideWithBuild(
+              (_, _) => authorization,
+            ),
+          ],
+        );
+        for (final line in [
+          l10n.restartUnguarded,
+          l10n.coreNeedsApplicationsFolder,
+          l10n.protectionPaused,
+        ]) {
+          expect(
+            find.text(line),
+            line == note ? findsOneWidget : findsNothing,
+            reason: '$authorization, paused: $paused',
+          );
+        }
+        await tester.pumpWidget(const SizedBox());
+      }
     });
   });
 

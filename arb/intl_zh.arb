@@ -1318,6 +1318,8 @@
   "wslOutdatedMessage": "这台电脑上的 WSL 版本太旧，Myntra 保护不了它，WSL 2 里的程序可以绕过保护、暴露你的真实 IP。先运行 wsl --update 更新，再运行 wsl --shutdown 重启 WSL。",
   "protectionPaused": "保护已暂停",
   "protectionPausedDesc": "流量直接连出，重启后也一样。点「连接」恢复保护。",
+  "restartUnguarded": "开机拦截没装上，重启后会先直连",
+  "restartUnguardedDesc": "重启后、连接前，流量直接连出，真实 IP 可见。把 Myntra 放在「应用程序」文件夹，连接一次就会装上。",
   "connect": "连接",
   "disconnect": "断开",
   "concordDisconnecting": "正在断开…",
