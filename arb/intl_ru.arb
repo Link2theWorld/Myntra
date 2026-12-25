@@ -611,6 +611,8 @@
   "minutesAgoShort": "{count} мин назад",
   "noLongerRemind": "Больше не напоминать",
   "turnOn": "Включить",
+  "turningOn": "Включение…",
+  "turningOff": "Выключение…",
   "turnOff": "Выключить",
   "vpnConfigChangeDetected": "Настройки VPN изменены. Нажмите, чтобы перезапустить",
   "restart": "Перезапустить",

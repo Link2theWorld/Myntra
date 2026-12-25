@@ -74,11 +74,14 @@ final class ConcordRunGuard {
     _interface = interface;
     _left = false;
     _recheck ??= Timer.periodic(_recheckInterval, (_) {
-      if (_sinceRead.elapsed < _recheckInterval) return;
+      if (_readWithin(_recheckInterval)) return;
       unawaited(status(cached: false));
     });
     await _engage();
   });
+
+  bool _readWithin(Duration age) =>
+      _sinceRead.isRunning && _sinceRead.elapsed < age;
 
   /// For a run that ends or fails to start without a stop.
   Future<void> hold() => _commands.run(() async {
@@ -117,17 +120,13 @@ final class ConcordRunGuard {
       if (ownRun) {
         _fail(GuardState.blocked, error);
       } else {
-        _set(GuardStatus(paused: _paused));
+        _set(_unknown);
       }
     }
   });
 
   Future<GuardStatus> status({bool cached = true}) => _commands.run(() async {
-    if (cached &&
-        _sinceRead.isRunning &&
-        _sinceRead.elapsed < _statusLifetime) {
-      return _status;
-    }
+    if (cached && _readWithin(_statusLifetime)) return _status;
     try {
       var current = await _client.status();
       if (engaged && current.state != GuardState.protected) {
@@ -136,7 +135,7 @@ final class ConcordRunGuard {
       _show(current);
     } on HelperException catch (error) {
       if (!holdsRun) {
-        _set(GuardStatus(paused: _paused));
+        _set(_unknown);
       } else if (_unanswered || _status.state == GuardState.off) {
         _fail(GuardState.exposed, error);
       }
@@ -172,13 +171,15 @@ final class ConcordRunGuard {
     if (strict) {
       current!.foreign ? _show(current) : await _hold();
     } else if (paused) {
-      _set(const GuardStatus(paused: true));
+      _set(current == null ? _unknown : const GuardStatus(paused: true));
     }
   });
 
   Future<void> setStrict(bool on) => _commands.run(() async {
     if (!on) {
-      if ((await _client.status()).strict) {
+      final current = await _client.status();
+      _show(current);
+      if (current.strict) {
         throw const CoreMethodException(
           code: 'strict_needs_admin',
           message: 'turning strict mode off takes an administrator',
@@ -186,9 +187,17 @@ final class ConcordRunGuard {
       }
       return;
     }
-    await _client.strict(_lan);
+    final ConcordGuardStatus current;
+    try {
+      current = await _client.strict(_lan);
+    } on HelperException catch (_) {
+      // The record is written before the last steps that can fail.
+      _sinceRead.stop();
+      rethrow;
+    }
     _paused = false;
-    await (engaged ? _engage() : _hold());
+    _show(current);
+    if (!_stands(current)) await (engaged ? _engage() : _hold());
   });
 
   Future<void> allowDirect() => _commands.run(() async {
@@ -251,6 +260,14 @@ final class ConcordRunGuard {
     );
   });
 
+  /// Whether an engage, or a hold with no run, would change nothing.
+  bool _stands(ConcordGuardStatus status) =>
+      status.state == (engaged ? GuardState.protected : GuardState.blocked) &&
+      !status.paused &&
+      !status.foreign &&
+      status.lan.length == _lan.length &&
+      _lan.every((entry) => status.lan.any((cidr) => isSameCidr(cidr, entry)));
+
   /// The TUN can come up a moment after its Core says so. Without one the
   /// block closes, so the gap blocks rather than leaks.
   Future<void> _engage() async {
@@ -294,6 +311,10 @@ final class ConcordRunGuard {
       _fail(GuardState.exposed, error);
     }
   }
+
+  /// With no answer from the Helper, strict mode is as it was last seen.
+  GuardStatus get _unknown =>
+      GuardStatus(paused: _paused, strict: _status.strict);
 
   void _show(ConcordGuardStatus status, {String message = ''}) {
     _unanswered = false;

@@ -611,6 +611,8 @@
   "minutesAgoShort": "{count} 分钟前",
   "noLongerRemind": "不再提示",
   "turnOn": "开启",
+  "turningOn": "正在开启…",
+  "turningOff": "正在关闭…",
   "turnOff": "关闭",
   "vpnConfigChangeDetected": "VPN 相关配置已改动，点击重启",
   "restart": "重启",

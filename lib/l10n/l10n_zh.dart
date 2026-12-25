@@ -1935,6 +1935,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get turnOn => '开启';
 
   @override
+  String get turningOn => '正在开启…';
+
+  @override
+  String get turningOff => '正在关闭…';
+
+  @override
   String get turnOff => '关闭';
 
   @override

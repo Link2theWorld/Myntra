@@ -10,6 +10,7 @@ class CommonAction extends _$CommonAction {
   bool _countingDown = false;
   bool _installing = false;
   Future<void>? _disconnecting;
+  Future<void>? _settingStrictMode;
 
   @override
   void build() {
@@ -203,8 +204,16 @@ class CommonAction extends _$CommonAction {
     );
   }
 
-  Future<void> setStrictMode(bool on) async {
+  Future<void> setStrictMode(bool on) {
+    return _settingStrictMode ??= _setStrictMode(on).whenComplete(() {
+      _settingStrictMode = null;
+      if (ref.mounted) ref.read(strictModeTargetProvider.notifier).value = null;
+    });
+  }
+
+  Future<void> _setStrictMode(bool on) async {
     if (!ref.read(strictModeSupportedProvider)) return;
+    final target = ref.read(strictModeTargetProvider.notifier);
     if (on) {
       final lan = ref
           .read(networkSettingProvider)
@@ -213,44 +222,71 @@ class CommonAction extends _$CommonAction {
           .nonNulls
           .toList();
       if (await confirmStrictMode(lan) != true) return;
+      target.value = true;
       try {
         // The Core keeps the list it holds as the cap, so it gets the one shown.
         await _core.setLanAllowList(lan);
         await _core.setGuardStrict(true);
-        if (ref.read(appSettingProvider).protectionPaused) {
-          ref
-              .read(appSettingProvider.notifier)
-              .update((state) => state.copyWith(protectionPaused: false));
-        }
+        ref.read(strictModeProvider.notifier).value = true;
       } catch (error) {
         commonPrint.log(
           'Turning strict mode on failed: ${compactError(error)}',
           logLevel: LogLevel.warning,
         );
-        final authorization = ref.read(authorizedTunEnableProvider);
+      }
+    } else {
+      target.value = false;
+      if (await strictOffAsAdministrator()) {
+        await _confirmStrictOff();
+      } else {
         dialogs.showBanner(
-          authorization.blocker(currentAppLocalizations) ??
-              currentAppLocalizations.strictModeUnavailable,
-          level: BannerLevel.error,
-          onTap: authorization.canAskAgain
-              ? () => unawaited(
-                  ref.read(setupActionProvider.notifier).reauthorizeCore(),
-                )
-              : null,
+          currentAppLocalizations.strictNeedsAdmin,
+          level: BannerLevel.warning,
         );
       }
-    } else if (!await strictOffAsAdministrator()) {
-      dialogs.showBanner(
-        currentAppLocalizations.strictNeedsAdmin,
-        level: BannerLevel.warning,
-      );
     }
     await readStrictMode();
+    final strict = ref.read(strictModeProvider);
+    if (on) {
+      if (strict != true) {
+        _explainStrictFailure();
+      } else if (ref.read(appSettingProvider).protectionPaused) {
+        ref
+            .read(appSettingProvider.notifier)
+            .update((state) => state.copyWith(protectionPaused: false));
+      }
+      return;
+    }
     // Off, a stopped run lets traffic out again as any disconnect does.
-    if (!on &&
-        ref.read(strictModeProvider) == false &&
-        !ref.read(isStartProvider)) {
+    if (strict == false && !ref.read(isStartProvider)) {
       await ref.read(setupActionProvider.notifier).setRunning(false);
+    }
+  }
+
+  void _explainStrictFailure() {
+    final authorization = ref.read(authorizedTunEnableProvider);
+    dialogs.showBanner(
+      authorization.blocker(currentAppLocalizations) ??
+          currentAppLocalizations.strictModeUnavailable,
+      level: BannerLevel.error,
+      onTap: authorization.canAskAgain
+          ? () => unawaited(
+              ref.read(setupActionProvider.notifier).reauthorizeCore(),
+            )
+          : null,
+    );
+  }
+
+  /// The administrator changed the record behind the Core's back, and Concord
+  /// answers a status it read a moment ago; this has it look again.
+  Future<void> _confirmStrictOff() async {
+    try {
+      await _core.setGuardStrict(false);
+    } catch (error) {
+      commonPrint.log(
+        'Turning strict mode off failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
     }
   }
 

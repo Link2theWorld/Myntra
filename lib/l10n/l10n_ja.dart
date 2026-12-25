@@ -1948,6 +1948,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get turnOn => 'オンにする';
 
   @override
+  String get turningOn => 'オンにしています…';
+
+  @override
+  String get turningOff => 'オフにしています…';
+
+  @override
   String get turnOff => 'オフにする';
 
   @override

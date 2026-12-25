@@ -648,6 +648,11 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   and opens only on the user's stop. A Core that dies reads as `blocked`, since the Helper checks that the TUN exists.
   A start that fails behind a block stays on in the app, so its button is what opens it. While a run lasts the guard
   is read every five seconds and put back if something lifted it.
+- Turning strict mode on publishes the Helper's answer to the `strict` request at once, and engages or holds again only
+  where that answer is not already the block an engage or a hold would set. A Helper that gives no answer leaves strict
+  mode as last seen, since every status `ConcordRunGuard` publishes reaches `strictModeProvider`.
+- Each look at WSL's Hyper-V firewall starts a PowerShell, about half a second, so a request that sets the block looks
+  once: `wsl::protect` gives back the status the answer carries.
 - The Helper builds in two editions, picked by `CORE_NAME`. Concord's is `MyntraConcordHelper`, a Windows service or
   a launchd daemon that runs from root-owned copies of itself and the Core in
   `/Library/Application Support/Myntra Concord`. An app update makes those copies stale, so the next start installs

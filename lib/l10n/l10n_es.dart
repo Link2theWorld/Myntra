@@ -2073,6 +2073,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get turnOn => 'Activar';
 
   @override
+  String get turningOn => 'Activando…';
+
+  @override
+  String get turningOff => 'Desactivando…';
+
+  @override
   String get turnOff => 'Desactivar';
 
   @override
