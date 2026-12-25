@@ -69,16 +69,25 @@ final class ConcordRunGuard {
   }
 
   /// The standard edition can lift the block they share, so it is read again
-  /// while the run lasts, whatever is on screen.
-  Future<void> engage(String interface) => _commands.run(() async {
-    _interface = interface;
-    _left = false;
+  /// while it holds a run, whatever is on screen.
+  void _keepReading() {
     _recheck ??= Timer.periodic(_recheckInterval, (_) {
       if (_sinceRead.elapsed < _recheckInterval) return;
       unawaited(status(cached: false));
     });
+  }
+
+  Future<void> engage(String interface) => _commands.run(() async {
+    _interface = interface;
+    _left = false;
+    _keepReading();
     await _engage();
   });
+
+  /// For a run whose Core died: it reads where the block stands and leaves it.
+  Future<void> lost() async {
+    engaged ? await status(cached: false) : await hold();
+  }
 
   /// For a run that ends or fails to start without a stop.
   Future<void> hold() => _commands.run(() async {
@@ -92,6 +101,7 @@ final class ConcordRunGuard {
           current.state == GuardState.blocked &&
           !current.strict &&
           !current.foreign;
+      if (_left) _keepReading();
       _show(current);
     } on HelperException catch (_) {}
   });
