@@ -143,15 +143,7 @@ const roster = [
   Entry('killed-core-app', '核心崩溃，界面怎么说', _push, _app, macOS: 12, windows: 15),
   Entry('mixed-profile', '订阅里混着认不出的节点', _push, _app, macOS: 5, windows: 9),
   Entry('dhcp-profile', '订阅里的域名服务器写法不认', _push, _app, macOS: 5, windows: 9),
-  Entry(
-    'server-gone',
-    '正在用的服务器从订阅里没了',
-    _push,
-    _app,
-    macOS: 9,
-    windows: 12,
-    owed: '同服务器那一份',
-  ),
+  Entry('server-gone', '正在用的服务器从订阅里没了', _push, _app, macOS: 9, windows: 12),
   Entry('switch-profile', '换订阅', _push, _app, macOS: 7, windows: 10),
   Entry('switch-mode', '换分流方式', _push, _app, macOS: 14, windows: 17),
   Entry(
@@ -221,15 +213,7 @@ const roster = [
     macOS: 10,
     windows: 15,
   ),
-  Entry(
-    'server-renamed',
-    '更新后服务器改了名',
-    _night,
-    _app,
-    macOS: 9,
-    windows: 12,
-    owed: '同服务器那一份',
-  ),
+  Entry('server-renamed', '更新后服务器改了名', _night, _app, macOS: 9, windows: 12),
   Entry(
     'refresh-offline',
     '服务器全换了地址，没连接时刷新订阅',
