@@ -120,18 +120,22 @@ Future<void> _quit(Exam<PackageDrive> exam) async {
 
 /// The block has to stand while the programs behind it are replaced.
 Future<void> _update(Exam<PackageDrive> exam) async {
+  await exam.drive.seed(autoRun: true, toTray: true);
   await _open(exam);
   exam
     ..maxDown = const Duration(minutes: 1)
     ..phase(Duty.held, carries: false);
   if (Platform.isMacOS) await exam.drive.killApp();
   await exam.drive.install();
-  await exam.drive.settles(0);
+  exam.check('装的时候软件自己关了', await exam.drive.settles(0));
+  // An app the installer closed takes its run up again by itself.
+  await exam.drive.seed(autoRun: Platform.isMacOS);
   await exam.drive.launch();
   await exam.answers('via-A', within: _start);
   exam.phase(Duty.held);
   await exam.rest(1500);
   await _shut(exam);
+  await exam.drive.seed(autoRun: true);
 }
 
 Future<void> _uninstall(Exam<PackageDrive> exam) async {

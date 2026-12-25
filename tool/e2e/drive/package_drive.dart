@@ -17,7 +17,8 @@ const _macOSApp = '/Applications/$_name.app';
 /// this script does not know keeps its default, and one without any stops it.
 const _seed = r'''
 import json, os, sqlite3, sys
-home, auto_run, text = sys.argv[1], sys.argv[2] == 'true', sys.stdin.read()
+home, text = sys.argv[1], sys.stdin.read()
+auto_run, to_tray = [flag == 'true' for flag in sys.argv[2:4]]
 db = sqlite3.connect(os.path.join(home, 'database.sqlite'))
 row = {
     'id': 1, 'type': 'file', 'label': 'exam', 'url': '',
@@ -40,7 +41,7 @@ config = json.loads(stored['flutter.config'])
 config['currentProfileId'] = 1
 config['appSettingProps'].update({
     'acceptedDisclaimerVersion': 1, 'autoRun': auto_run, 'autoUpdate': False,
-    'autoCheckUpdate': False, 'minimizeOnExit': False, 'silentLaunch': False,
+    'autoCheckUpdate': False, 'minimizeOnExit': to_tray, 'silentLaunch': False,
 })
 config['patchClashConfig'].update({'mode': 'global'})
 stored['flutter.config'] = json.dumps(config, ensure_ascii=False)
@@ -147,9 +148,10 @@ final class PackageDrive implements Drive {
       : Machine.run('pkill', ['-TERM', '-x', _name]);
 
   /// The app has to have been opened once, which makes its files.
-  Future<void> seed({required bool autoRun}) async {
+  /// With [toTray] its window only hides when it is closed, as by default.
+  Future<void> seed({required bool autoRun, bool toTray = false}) async {
     final process = await Process.start(python, [
-      ...['-c', _seed, home, '$autoRun'],
+      ...['-c', _seed, home, '$autoRun', '$toTray'],
     ]);
     final said = process.stderr.transform(utf8.decoder).join();
     process.stdin.write('''
