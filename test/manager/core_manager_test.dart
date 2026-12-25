@@ -67,6 +67,11 @@ class _LostRecordingSetupAction extends SetupAction {
   void onCoreLost() => lostCount++;
 }
 
+class _ToldRecoveryAction extends RecoveryAction {
+  @override
+  bool get announcesCrash => false;
+}
+
 class _AuthorizedSetupAction extends SetupAction {
   @override
   Future<AuthorizeCode> authorizeCore() async => AuthorizeCode.none;
@@ -209,6 +214,27 @@ void main() {
 
     expect(container.read(coreStatusProvider), CoreStatus.disconnected);
     expect(find.text('boom'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('a crash in a row the user knows of shows no second message', (
+    tester,
+  ) async {
+    final container = await _pumpCoreManager(
+      tester,
+      _coreInterface(),
+      overrides: [recoveryActionProvider.overrideWith(_ToldRecoveryAction.new)],
+    );
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
+
+    coreEventManager.sendEvent(_crash);
+    await tester.pump();
+
+    expect(container.read(coreStatusProvider), CoreStatus.disconnected);
+    expect(container.read(runRecoveryProvider).phase, RecoveryPhase.none);
+    expect(find.text('boom'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });

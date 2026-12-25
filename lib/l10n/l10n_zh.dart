@@ -4211,6 +4211,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get strictNeedsAdmin => '没有改动：严格模式下这一步要管理员批准。';
 
   @override
+  String get reconnect => '重新连接';
+
+  @override
+  String get runReconnecting => '正在重连…';
+
+  @override
+  String get runReconnectingBlocked => '网络已拦住，正在重连…';
+
+  @override
+  String get runLost => '没能重新连上';
+
+  @override
+  String get runLostBlocked => '网络已拦住，没能重新连上';
+
+  @override
+  String get reconnectNeedsAdmin => '重新连接需要管理员授权';
+
+  @override
   String get guardHeld => '连接前全部拦截';
 
   @override

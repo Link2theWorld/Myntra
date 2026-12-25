@@ -7848,6 +7848,42 @@ abstract class AppLocalizations {
   /// **'Nothing changed: in strict mode this needs administrator approval.'**
   String get strictNeedsAdmin;
 
+  /// No description provided for @reconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get reconnect;
+
+  /// No description provided for @runReconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting…'**
+  String get runReconnecting;
+
+  /// No description provided for @runReconnectingBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Network blocked, reconnecting…'**
+  String get runReconnectingBlocked;
+
+  /// No description provided for @runLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reconnect'**
+  String get runLost;
+
+  /// No description provided for @runLostBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Network blocked, couldn\'t reconnect'**
+  String get runLostBlocked;
+
+  /// No description provided for @reconnectNeedsAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting needs an administrator\'s approval'**
+  String get reconnectNeedsAdmin;
+
   /// No description provided for @guardHeld.
   ///
   /// In en, this message translates to:

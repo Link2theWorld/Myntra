@@ -4347,6 +4347,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get strictNeedsAdmin => '변경된 것이 없습니다. 엄격 모드에서는 이 단계에 관리자 승인이 필요합니다.';
 
   @override
+  String get reconnect => '다시 연결';
+
+  @override
+  String get runReconnecting => '다시 연결 중…';
+
+  @override
+  String get runReconnectingBlocked => '네트워크 차단됨, 다시 연결 중…';
+
+  @override
+  String get runLost => '다시 연결하지 못했습니다';
+
+  @override
+  String get runLostBlocked => '네트워크 차단됨, 다시 연결하지 못했습니다';
+
+  @override
+  String get reconnectNeedsAdmin => '다시 연결하려면 관리자 승인이 필요합니다';
+
+  @override
   String get guardHeld => '연결 전까지 모두 차단';
 
   @override

@@ -309,6 +309,12 @@ callers must not try to reuse a closed platform implementation.
   pass, until it has consumed the latest revision, so the newest start intent wins. A caller that just authorized the
   Core passes `relaunch`, and a worker it joins starts the Core process again before its next pass, since the launch
   path it resolved can predate the installed copy.
+- A Concord run whose Core dies comes back by itself. `RecoveryAction` asks `restartCore()` for it at once, then after
+  1, 4 and 10 seconds, and then gives up with the reason; a run that holds for a minute starts the count over. It owns
+  no process: `runRecoveryProvider` says only `reconnecting` or `gaveUp`, and `wantsRunning` counts a lost run as
+  wanted. A stop and the app exit cancel it, and `fullSetup()` starts it over on the profile just picked; either way a
+  late result of an older try is ignored. A try never asks for an administrator, only the user's press does. The other
+  editions leave the restart to the user.
 - The provider is an orchestration and presentation layer, not a process owner. Platform lifecycle code remains responsible
   for determining whether a Core process/service is actually running.
 
@@ -639,6 +645,9 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   and opens only on the user's stop. A Core that dies reads as `blocked`, since the Helper checks that the TUN exists.
   A start that fails behind a block stays on in the app, so its button is what opens it. While a run lasts the guard
   is read every five seconds and put back if something lifted it.
+- A run its Core lost reads as blocked on Home and in the tray (`lostRunBlockedProvider`) only while the Helper says the
+  block stands. The guard is read as the Core dies and every five seconds after, also for a block a failed run left, and
+  `coreGuardStateProvider` keeps its answer with no Core connected.
 - The Helper builds in two editions, picked by `CORE_NAME`. Concord's is `MyntraConcordHelper`, a Windows service or
   a launchd daemon that runs from root-owned copies of itself and the Core in
   `/Library/Application Support/Myntra Concord`. An app update makes those copies stale, so the next start installs
