@@ -10327,10 +10327,32 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get panelFilesDropFolder =>
+      '폴더는 그대로 올릴 수 없습니다. 파일 하나로 압축한 뒤 끌어다 놓으세요.';
+
+  @override
+  String get panelFilesDropShortcut => '바로가기입니다. 원본 파일을 끌어다 놓으세요.';
+
+  @override
+  String get panelFilesDropMissing => '파일이 원래 위치에 없습니다.';
+
+  @override
+  String panelFilesDropSkipped(int count) {
+    return '$count개는 올리지 않았습니다. 일반 파일만 올릴 수 있습니다.';
+  }
+
+  @override
   String get panelFilesKeepBoth => '이름 바꿔 올리기';
 
   @override
   String get panelFilesWaiting => '대기 중';
+
+  @override
+  String get panelFilesInterrupted =>
+      '도중에 연결이 끊겼습니다. 덜 전송된 파일은 남지 않으며, 다시 연결되면 처음부터 전송합니다.';
+
+  @override
+  String get panelFilesCancelled => '취소했습니다. 덜 전송된 파일은 남지 않습니다.';
 
   @override
   String get panelFilesUploaded => '업로드했습니다';
@@ -10380,6 +10402,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get panelFilesTextTooLarge => '글자가 너무 많습니다. 여기서는 1 MB까지 저장할 수 있습니다.';
+
+  @override
+  String get panelFilesSaveTip => '저장하면 서버의 이 파일이 바로 수정한 내용으로 바뀝니다.';
 
   @override
   String get panelReachShort => '중국 접속성';

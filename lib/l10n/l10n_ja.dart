@@ -10193,10 +10193,32 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get panelFilesDropFolder =>
+      'フォルダはそのままではアップロードできません。1つのファイルに圧縮してからドラッグしてください。';
+
+  @override
+  String get panelFilesDropShortcut => 'これはショートカットです。元のファイルをドラッグしてください。';
+
+  @override
+  String get panelFilesDropMissing => 'ファイルが元の場所にありません。';
+
+  @override
+  String panelFilesDropSkipped(int count) {
+    return '$count 件はアップロードされませんでした。送れるのは普通のファイルだけです。';
+  }
+
+  @override
   String get panelFilesKeepBoth => '名前を変えて送る';
 
   @override
   String get panelFilesWaiting => '待機中';
+
+  @override
+  String get panelFilesInterrupted =>
+      '途中で接続が切れました。中途半端なファイルは残りません。接続が戻ると最初からやり直します。';
+
+  @override
+  String get panelFilesCancelled => '中止しました。中途半端なファイルは残りません。';
 
   @override
   String get panelFilesUploaded => 'アップロードしました';
@@ -10246,6 +10268,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get panelFilesTextTooLarge => '文字が多すぎます。ここで保存できるのは 1 MB までです。';
+
+  @override
+  String get panelFilesSaveTip => '保存すると、サーバー上のこのファイルはすぐにあなたの内容に置き換わります。';
 
   @override
   String get panelReachShort => '中国からの到達性';

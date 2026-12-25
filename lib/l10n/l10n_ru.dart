@@ -10879,10 +10879,32 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get panelFilesDropFolder =>
+      'Папку нельзя загрузить как есть. Сожмите её в один файл и перетащите его.';
+
+  @override
+  String get panelFilesDropShortcut => 'Это только ярлык. Перетащите сам файл.';
+
+  @override
+  String get panelFilesDropMissing => 'Файла больше нет на прежнем месте.';
+
+  @override
+  String panelFilesDropSkipped(int count) {
+    return 'Не загружено: $count. Загружать можно только обычные файлы.';
+  }
+
+  @override
   String get panelFilesKeepBoth => 'Загрузить под другим именем';
 
   @override
   String get panelFilesWaiting => 'В очереди';
+
+  @override
+  String get panelFilesInterrupted =>
+      'Связь оборвалась на полпути. Неполный файл не останется, а когда сервер ответит, передача начнётся сначала.';
+
+  @override
+  String get panelFilesCancelled => 'Отменено. Неполный файл не останется.';
 
   @override
   String get panelFilesUploaded => 'Загружено';
@@ -10935,6 +10957,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get panelFilesTextTooLarge =>
       'Слишком много текста: здесь можно сохранить не больше 1 МБ.';
+
+  @override
+  String get panelFilesSaveTip =>
+      'Файл на сервере сразу заменится вашей версией.';
 
   @override
   String get panelReachShort => 'Доступ из Китая';

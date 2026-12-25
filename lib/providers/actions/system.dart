@@ -283,6 +283,8 @@ class SystemAction extends _$SystemAction {
     await Future.wait([
       ?saveOperation,
       bootGuard.markClosed(),
+      if (ref.exists(panelDeskProvider))
+        ref.read(panelDeskProvider.notifier).stopTransfers(),
       closeAllPanelBrowserForwards(),
       ?systemProxyQueue?.close(),
     ]);

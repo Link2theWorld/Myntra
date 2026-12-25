@@ -4934,8 +4934,21 @@
       }
     }
   },
+  "panelFilesDropFolder": "A folder can't be uploaded as it is. Compress it into one file and drag that in.",
+  "panelFilesDropShortcut": "This is only a shortcut. Drag in the file it leads to.",
+  "panelFilesDropMissing": "The file is no longer where it was dragged from.",
+  "panelFilesDropSkipped": "{count} of these were not uploaded. Only ordinary files can be.",
+  "@panelFilesDropSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "panelFilesKeepBoth": "Rename and upload",
   "panelFilesWaiting": "Waiting",
+  "panelFilesInterrupted": "The connection dropped partway. No half file is left behind, and it starts over once the server is back.",
+  "panelFilesCancelled": "Called off. No half file is left behind.",
   "panelFilesUploaded": "Uploaded",
   "panelFilesDownloaded": "Downloaded",
   "panelFilesShowInFolder": "Open its folder",
@@ -4952,6 +4965,7 @@
   "panelFilesReload": "Load the new one",
   "panelFilesOverwrite": "Keep mine",
   "panelFilesTextTooLarge": "There is too much text: 1 MB is the most that can be saved here.",
+  "panelFilesSaveTip": "The file on the server is replaced with your version right away.",
   "panelReachShort": "Reach from China",
   "panelAccountShort": "Account",
   "panelHermesGatewayStopConfirm": "Stop answering in chat apps? It stays off, even after the server restarts, until you start it again.",

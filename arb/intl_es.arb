@@ -3581,8 +3581,21 @@
       }
     }
   },
+  "panelFilesDropFolder": "Una carpeta no se puede subir tal cual. Comprímela en un solo archivo y arrástralo.",
+  "panelFilesDropShortcut": "Esto es solo un acceso directo. Arrastra el archivo original.",
+  "panelFilesDropMissing": "El archivo ya no está donde estaba.",
+  "panelFilesDropSkipped": "{count} de estos elementos no se han subido. Solo se pueden subir archivos normales.",
+  "@panelFilesDropSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "panelFilesKeepBoth": "Subir con otro nombre",
   "panelFilesWaiting": "En espera",
+  "panelFilesInterrupted": "La conexión se cortó a mitad de camino. No queda ningún archivo a medias y empezará de nuevo cuando vuelva el servidor.",
+  "panelFilesCancelled": "Cancelado. No queda ningún archivo a medias.",
   "panelFilesUploaded": "Subido",
   "panelFilesDownloaded": "Descargado",
   "panelFilesShowInFolder": "Abrir su carpeta",
@@ -3599,6 +3612,7 @@
   "panelFilesReload": "Cargar el nuevo",
   "panelFilesOverwrite": "Guardar el mío",
   "panelFilesTextTooLarge": "Hay demasiado texto: aquí se puede guardar 1 MB como máximo.",
+  "panelFilesSaveTip": "El archivo del servidor se sustituye al momento por tu versión.",
   "panelReachShort": "Acceso desde China",
   "panelAccountShort": "Cuenta",
   "panelHermesGatewayStopConfirm": "¿Dejar de responder en las apps de chat? Seguirá así, incluso tras reiniciar el servidor, hasta que lo inicies de nuevo.",
