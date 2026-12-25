@@ -711,7 +711,148 @@ void main() {
     });
   });
 
+  group('holdMissingPicks', () {
+    Map<String, dynamic> hold(
+      Map<String, dynamic> config,
+      Map<String, String> picks, {
+      bool global = false,
+    }) => holdMissingPicks(
+      routeConcordProfile({...config, if (global) 'mode': 'global'}),
+      picks,
+    );
+
+    test('changes nothing where every pick is still there', () {
+      final routed = routeConcordProfile(_profile);
+      for (final picks in const [
+        <String, String>{},
+        {'Rest': ''},
+        {'Rest': 'Proxy', 'Proxy': 'Other'},
+        {'Rest': 'DIRECT', 'Proxy': 'REJECT'},
+        {'Nobody': 'Gone'},
+      ]) {
+        expect(holdMissingPicks(routed, picks), same(routed), reason: '$picks');
+      }
+    });
+
+    test('has what everything else goes by refuse, and the rest follow', () {
+      final held = hold(_profile, const {'Rest': 'Gone', 'Myntra': 'Gone'});
+      expect(_groupOf(held, 'Rest')['proxies'], [
+        concordBlockedGroup,
+        'DIRECT',
+        'Proxy',
+      ]);
+      expect(_groupOf(held, 'Myntra')['proxies'], [
+        'Rest',
+        'Edge',
+        'Other',
+        'Edge UDP',
+      ]);
+      expect(_groupOf(held, 'Proxy')['proxies'], ['Other', 'DIRECT']);
+      expect(_groupOf(held, concordBlockedGroup)['proxies'], ['REJECT']);
+
+      final global = hold(_profile, const {
+        'Myntra': 'Gone',
+        'Proxy': 'Gone',
+      }, global: true);
+      expect(
+        (_groupOf(global, 'Myntra')['proxies'] as List).first,
+        concordBlockedGroup,
+      );
+      expect(_groupOf(global, 'Proxy')['proxies'], ['Myntra', 'Other']);
+    });
+
+    test('refuses inside the group picked', () {
+      final held = hold(_profile, const {'Rest': 'Proxy', 'Proxy': 'Gone'});
+      expect(_groupOf(held, 'Rest')['proxies'], ['DIRECT', 'Proxy']);
+      expect(
+        (_groupOf(held, 'Proxy')['proxies'] as List).first,
+        concordBlockedGroup,
+      );
+    });
+
+    test('leaves the name to the app', () {
+      final held = hold(
+        {
+          ..._profile,
+          'proxies': [
+            ..._profile['proxies'] as List,
+            {'name': concordBlockedGroup, 'type': 'direct'},
+          ],
+        },
+        const {'Myntra': 'Gone'},
+        global: true,
+      );
+      expect(
+        (held['proxies'] as List).map((proxy) => (proxy as Map)['name']),
+        isNot(contains(concordBlockedGroup)),
+      );
+      expect(_groupOf(held, concordBlockedGroup)['type'], 'select');
+    });
+
+    test('fetches a nested subscription through a server that is there', () {
+      const nested = {
+        'sub': {'type': 'http', 'url': 'https://sub.test'},
+        'local': {'type': 'file', 'path': 'sub.yaml'},
+      };
+      final held = hold(
+        {..._profile, 'proxy-providers': nested},
+        const {'Myntra': 'Nested'},
+        global: true,
+      );
+      final providers = held['proxy-providers'] as Map<String, dynamic>;
+      expect(providers['sub'], containsPair('proxy', 'Edge'));
+      expect(providers['local'], isNot(contains('proxy')));
+    });
+
+    test('leaves a group open that has to fetch its first servers', () {
+      final routed = routeConcordProfile(const {
+        'proxy-providers': {
+          'sub': {'type': 'http', 'url': 'https://sub.test'},
+        },
+        'proxy-groups': [
+          {
+            'name': 'Proxy',
+            'type': 'select',
+            'use': ['sub'],
+          },
+        ],
+        'rules': ['MATCH,Proxy'],
+      });
+      expect(holdMissingPicks(routed, const {'Proxy': 'Nested'}), same(routed));
+    });
+  });
+
   group('buildConcordPolicy', () {
+    test('keeps a pick that left, and lets nothing out for it', () {
+      ConcordBuiltPolicy build(Map<String, String> picks) =>
+          buildConcordPolicy('''
+proxies:
+  - {name: NodeA, type: ss, server: a.example.com, port: 443, cipher: none, password: p}
+''', ConcordPolicyOptions(mixedPort: 7890, selectedGroups: picks));
+
+      final never = build(const {});
+      expect(never.initialSelection[concordLockdownGroup], 'NodeA');
+      expect(
+        (_groupOf(never.config, concordLockdownGroup)['proxies'] as List).first,
+        'NodeA',
+      );
+
+      final left = build(const {
+        concordLockdownGroup: 'Gone',
+        concordSafeguardGroup: 'Gone',
+      });
+      expect(left.initialSelection[concordLockdownGroup], 'Gone');
+      expect(left.initialUdpCarrier, isNull);
+      expect(
+        (_groupOf(left.config, concordLockdownGroup)['proxies'] as List).first,
+        concordBlockedGroup,
+      );
+      expect(
+        (_groupOf(left.config, concordSafeguardGroup)['proxies'] as List).first,
+        concordLockdownGroup,
+      );
+    });
+
     test(
       'builds lockdown groups, UDP pairing, Safeguard, and fail-closed rules',
       () {
@@ -975,6 +1116,32 @@ proxies:
         expect(rules, isNot(contains('MATCH,DIRECT')));
       },
     );
+
+    test('keeps the checks a site runs on Safeguard past a profile that '
+        'refuses them', () {
+      const checks = ['fpjs.io', 'fpcdn.io', 'fptls.com', 'withpersona.com'];
+      final built = buildConcordPolicy('''
+proxies:
+  - {name: NodeA, type: http, server: a.example.com, port: 8080}
+rules:
+${[for (final domain in checks) '  - DOMAIN-SUFFIX,$domain,REJECT'].join('\n')}
+''', const ConcordPolicyOptions(mixedPort: 7890, enableDns: true));
+
+      final rules = (built.config['rules'] as List).cast<String>();
+      final dns = built.config['dns'] as Map<String, dynamic>;
+      for (final domain in checks) {
+        final kept = rules.indexOf('DOMAIN-SUFFIX,$domain,Safeguard');
+        expect(kept, isNonNegative, reason: domain);
+        expect(
+          rules.indexOf('DOMAIN-SUFFIX,$domain,REJECT'),
+          greaterThan(kept),
+        );
+        expect(
+          dns['nameserver-policy'],
+          containsPair('+.$domain', dns['nameserver']),
+        );
+      }
+    });
 
     test(
       'adapts Concord RPC groups, delays, and providers into Myntra models',

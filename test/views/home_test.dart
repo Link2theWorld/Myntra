@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/mintyx.dart';
 import 'package:fl_clash/common/service_probe.dart' show routedOutbound;
+import 'package:fl_clash/core/concord/policy_builder.dart'
+    show concordBlockedGroup;
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord_service.dart';
 import 'package:fl_clash/core/desktop/lifecycle.dart';
@@ -825,6 +827,57 @@ void main() {
     await tester.pump();
     expect(_state(currentAppLocalizations.guardProtected), findsOneWidget);
     expect(note, findsOneWidget);
+  });
+
+  testWidgets('a server that left the subscription reads as blocked until '
+      'another is picked', (tester) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.protected));
+    final proxies = _RecordingProxiesAction();
+    await tester.pumpWidget(
+      _app(
+        core: core,
+        profiles: [
+          _profile.copyWith(selectedMap: const {myntraGroup: 'Kyoto'}),
+        ],
+        groups: [_servers.copyWith(now: concordBlockedGroup)],
+        extra: [proxiesActionProvider.overrideWith(() => proxies)],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    final l10n = currentAppLocalizations;
+    expect(_state(l10n.guardBlocked), findsOneWidget);
+    expect(_state(l10n.guardProtected), findsNothing);
+    expect(find.text(l10n.serverGone), findsOneWidget);
+    expect(find.byGlyph(AppGlyphs.warning), findsOneWidget);
+    expect(find.textContaining(concordBlockedGroup), findsNothing);
+    expect(_selected(tester, 'Tokyo'), isFalse);
+    expect(_selected(tester, 'Osaka'), isFalse);
+
+    await tester.tap(_flag('Osaka'));
+    await tester.pump();
+    expect(proxies.picks, [(myntraGroup, 'Osaka')]);
+  });
+
+  testWidgets('a kill switch that failed is said before a server that left', (
+    tester,
+  ) async {
+    _useTallView(tester);
+    guard(const GuardStatus(state: GuardState.exposed, message: 'wfp'));
+    await tester.pumpWidget(
+      _app(
+        core: core,
+        groups: [_servers.copyWith(now: concordBlockedGroup)],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    final l10n = currentAppLocalizations;
+    expect(_state(l10n.guardExposed), findsOneWidget);
+    expect(_state(l10n.guardBlocked), findsNothing);
   });
 
   testWidgets('a failed kill switch reads as a failure', (tester) async {

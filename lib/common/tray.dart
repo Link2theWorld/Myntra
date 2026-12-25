@@ -63,6 +63,7 @@ class AppTray implements TrayPort {
     required bool safeMode,
     bool monochrome = true,
     GuardState guardState = GuardState.off,
+    bool serverGone = false,
     bool strict = false,
     bool unprotected = false,
     bool lost = false,
@@ -77,6 +78,7 @@ class AppTray implements TrayPort {
       (false, GuardState.exposed, _, _) => 6,
       (false, _, _, _) when unprotected => 6,
       (false, GuardState.blocked, _, _) => 5,
+      (false, _, _, _) when isStart && serverGone => 5,
       (false, _, true, _) => 1,
       (false, _, false, false) => 2,
       (false, _, false, true) => 3,
@@ -118,6 +120,7 @@ class AppTray implements TrayPort {
             safeMode: trayState.safeMode,
             monochrome: trayState.monochromeTrayIcon,
             guardState: trayState.guardState,
+            serverGone: trayState.serverGone,
             strict: trayState.strict,
             unprotected: trayState.unprotected,
             lost: trayState.recovery != RecoveryPhase.none,
@@ -154,6 +157,8 @@ class AppTray implements TrayPort {
         '$displayName - ${appLocalizations.guardHeld}',
       GuardState.blocked => '$displayName - ${appLocalizations.guardBlocked}',
       GuardState.exposed => '$displayName - ${appLocalizations.guardExposed}',
+      _ when isStart && trayState.serverGone =>
+        '$displayName - ${appLocalizations.serverGone}',
       _ => displayName,
     };
   }

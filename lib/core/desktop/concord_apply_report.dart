@@ -83,13 +83,27 @@ final class ConcordApplyReport {
       for (final node in (snapshot['nodes'] as List? ?? const []).cast<Map>())
         node['name']: '${node['type']}',
     };
+    final groups = {
+      for (final group in (snapshot['groups'] as List? ?? const []).cast<Map>())
+        group['name']: group,
+    };
+    Object? endOf(Object? name) {
+      final seen = <Object?>{};
+      var end = name;
+      while (seen.add(end)) {
+        end = groups[end]?['now'] ?? end;
+      }
+      return end;
+    }
+
     bool direct(Object? name) {
-      final type = types[name] ?? '$name';
+      final end = endOf(name);
+      final type = types[end] ?? '$end';
       return isConcordServerlessType(type) &&
           !type.toLowerCase().startsWith('reject');
     }
 
-    for (final group in (snapshot['groups'] as List? ?? const []).cast<Map>()) {
+    for (final group in groups.values) {
       final name = group['name'];
       if (!thinnedGroups.contains(name) ||
           guarded && name != concordLockdownGroup) {

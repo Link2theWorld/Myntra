@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fl_clash/core/concord/policy_builder.dart'
-    show concordRefusalGroup;
+    show concordBlockedGroup, concordRefusalGroup;
 import 'package:fl_clash/core/desktop/concord.dart';
 import 'package:fl_clash/core/desktop/concord_core_handler.dart';
 import 'package:fl_clash/core/desktop/concord_diagnostics.dart';
@@ -254,6 +254,11 @@ void main() {
       'rulePayload': '10.0.0.0/8',
     });
     expect(refused.chains, ['REJECT']);
+    final gone = concordConnectionToTrackerInfo({
+      'id': 2,
+      'chains': ['REJECT', concordBlockedGroup, 'Myntra'],
+    });
+    expect(gone.chains, ['REJECT', 'Myntra']);
     expect('$refused', isNot(contains(concordRefusalGroup)));
     final log = concordLogEntryToLog({
       'text':

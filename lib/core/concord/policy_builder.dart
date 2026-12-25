@@ -12,12 +12,26 @@ import 'udp_pair.dart';
 const concordLockdownGroup = 'Myntra';
 const concordSafeguardGroup = 'Safeguard';
 
+/// Stands in for a picked server that left, and only refuses.
+const concordBlockedGroup = 'Myntra Blocked';
+
+const concordRefusingGroup = <String, dynamic>{
+  'name': concordBlockedGroup,
+  'type': 'select',
+  'hidden': true,
+  'proxies': ['REJECT'],
+};
+
 const concordSafeguardedDomains = <String>[
   'anthropic.com',
   'claude.ai',
   'claude.com',
   'claudeusercontent.com',
+  'fpcdn.io',
+  'fpjs.io',
+  'fptls.com',
   'sentry.io',
+  'withpersona.com',
 ];
 
 const concordSafeguardedProcesses = <String>['claude*'];
@@ -294,18 +308,11 @@ ConcordBuiltPolicy buildConcordPolicy(
     'MATCH,REJECT',
   ];
 
-  final requestedMain = options.selectedGroups[concordLockdownGroup];
-  final canPreserveProviderSelection =
-      proxyProviders.isNotEmpty &&
-      requestedMain != null &&
-      requestedMain.isNotEmpty &&
-      !concordReservedProxyNames.contains(requestedMain);
+  final requestedMain = options.selectedGroups[concordLockdownGroup] ?? '';
   final initialMain =
-      (requestedMain != null &&
-          (selectableNodes.contains(requestedMain) ||
-              canPreserveProviderSelection))
-      ? requestedMain
-      : (selectableNodes.isNotEmpty ? selectableNodes.first : null);
+      requestedMain.isEmpty || concordReservedProxyNames.contains(requestedMain)
+      ? selectableNodes.firstOrNull
+      : requestedMain;
   final selectedCandidate = initialMain == null
       ? null
       : candidates.cast<ConcordOutboundCandidate?>().firstWhere(
@@ -321,7 +328,7 @@ ConcordBuiltPolicy buildConcordPolicy(
     concordUdpCarrierGroup: initialUdpCarrier ?? 'REJECT',
   };
 
-  final config = <String, dynamic>{
+  final config = holdMissingPicks({
     'mode': 'rule',
     'ipv6': false,
     'mixed-port': options.mixedPort,
@@ -333,7 +340,7 @@ ConcordBuiltPolicy buildConcordPolicy(
     if (mergedRuleProviders.isNotEmpty) 'rule-providers': mergedRuleProviders,
     'rules': rules,
     if (options.enableDns) 'dns': buildLockdownDns(),
-  };
+  }, initialSelection);
 
   return ConcordBuiltPolicy(
     content: jsonEncode(config),
@@ -464,6 +471,107 @@ Map<String, dynamic> routeConcordProfile(
       'MATCH,REJECT',
     ],
   };
+}
+
+/// The Core has a group go by its first member once its pick is gone. What Home
+/// goes by refuses instead until the person picks again. Home has no list for
+/// the groups beside it, so those follow it unless servers dial through them.
+Map<String, dynamic> holdMissingPicks(
+  Map<String, dynamic> config,
+  Map<String, String> picks,
+) {
+  final proxies = _othersThan(concordBlockedGroup, config['proxies']);
+  final groups = _othersThan(concordBlockedGroup, config['proxy-groups']);
+  final groupsByName = _groupsByName(groups);
+  final target = _extractStringList(
+    config['rules'],
+  ).map(_parseRule).where((rule) => rule.type == 'MATCH').lastOrNull?.target;
+  final home = groupsByName[target]?['type'] == 'select'
+      ? target!
+      : concordLockdownGroup;
+  final path = _pickedPath(home, picks, groupsByName);
+  final tied = _dialersOf(config, groupsByName);
+  _collectNames(home, groupsByName, tied);
+  final server = udpCompanionsLast([
+    ...proxies.where(_isServer),
+  ]).firstOrNull?['name'];
+
+  final lost = {
+    for (final MapEntry(key: name, value: group) in groupsByName.entries)
+      if (group['type'] == 'select' &&
+          _lost(group, picks[name]) &&
+          (path.contains(name) || !tied.contains(name)) &&
+          // With no server yet, an unguarded group brings one in directly.
+          (server != null ||
+              !_takesMembersAtRuntime(group) ||
+              group['empty-fallback'] == 'REJECT'))
+        name,
+  };
+  if (lost.isEmpty) return config;
+  final held = lost.intersection(path);
+  final providers = _extractNamedMap(config['proxy-providers']);
+  return {
+    ...config,
+    if (config.containsKey('proxies')) 'proxies': proxies,
+    if (server != null && providers.isNotEmpty)
+      'proxy-providers': {
+        for (final MapEntry(:key, :value) in providers.entries)
+          key: _downloadsThrough(held, value, groupsByName)
+              ? {...value, 'proxy': server}
+              : value,
+      },
+    'proxy-groups': [
+      for (final group in groups)
+        if (lost.contains(group['name']))
+          {
+            ...group,
+            'proxies': {
+              held.contains(group['name']) ? concordBlockedGroup : home,
+              ..._extractStringList(group['proxies']),
+            }.toList(),
+          }..remove('use-position')
+        else
+          group,
+      if (held.isNotEmpty) concordRefusingGroup,
+    ],
+  };
+}
+
+Set<String> _pickedPath(
+  String home,
+  Map<String, String> picks,
+  Map<String, Map<String, dynamic>> groupsByName,
+) {
+  final path = <String>{};
+  String? name = home;
+  while (name != null) {
+    final group = groupsByName[name];
+    if (group?['type'] != 'select' || !path.add(name)) break;
+    final pick = picks[name];
+    if (_lost(group!, pick)) break;
+    final members = _extractStringList(group['proxies']);
+    name = members.contains(pick) ? pick : members.firstOrNull;
+  }
+  return path;
+}
+
+bool _lost(Map<String, dynamic> group, String? pick) =>
+    pick != null &&
+    pick.isNotEmpty &&
+    !concordReservedProxyNames.contains(pick) &&
+    !_extractStringList(group['proxies']).contains(pick);
+
+bool _downloadsThrough(
+  Set<String> held,
+  Map<String, dynamic> provider,
+  Map<String, Map<String, dynamic>> groupsByName,
+) {
+  if (provider['type'] != 'http') return false;
+  final proxy = provider['proxy'];
+  if (proxy is! String || proxy.isEmpty) return held.isNotEmpty;
+  final reached = <String>{};
+  _collectNames(proxy, groupsByName, reached);
+  return reached.any(held.contains);
 }
 
 bool _sendsAllToLockdownGroup(List<String> rules) => rules

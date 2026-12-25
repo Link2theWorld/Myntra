@@ -4296,6 +4296,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get guardBlockedDesc => '터널이 준비되지 않아 모든 트래픽을 막고 있습니다.';
 
   @override
+  String get serverGone => '사용하던 서버가 구독에서 사라져 트래픽을 막고 있습니다. 다른 서버를 고르세요.';
+
+  @override
   String get guardExposedDesc =>
       '킬 스위치가 작동하지 않습니다. 트래픽이 터널을 우회할 수 있습니다. 프로그램이 실제 IP를 알 수 있습니다.';
 

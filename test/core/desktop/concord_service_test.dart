@@ -655,6 +655,19 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
           reason: '$now of $all',
         );
       }
+      final nested = groupsLeaving('Own', 'Inner', ['Inner']);
+      (nested['groups']! as List).add({
+        'name': 'Inner',
+        'type': 'Selector',
+        'now': 'DIRECT',
+        'all': ['DIRECT'],
+      });
+      mixProfile();
+      results['proxy.groups'] = nested;
+      await expectLater(
+        guarded.setupConfig(unguardedSetup()),
+        throwsA(_failure('unsupported_profile')),
+      );
 
       results['proxy.groups'] = groupsLeaving('Own', 'A', ['A', 'DIRECT']);
       await guarded.setupConfig(unguardedSetup());
