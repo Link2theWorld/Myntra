@@ -673,6 +673,14 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   are dropped. Only the unguarded local proxy keeps them in rule mode.
 - `lockConcordNetwork` is `lockdownRaw` for Concord: it overrides the profile's TUN and DNS, turns IPv6 off and drops
   the keys that open another way in or out.
+- A profile starts without the nodes the Core cannot run. `ConcordApplyReport` tells them by the warning's `code`,
+  `proxy_quarantined` and the group codes that follow from it, and refuses a profile over any other warning, over
+  having no server left, and over a group that would go out directly without them.
+- A run goes on under its next profile: the Core takes a config live and keeps a TUN whose settings stay, so
+  `ConcordService._apply` only ends the connections that profile would carry another way (`ConcordRunChange`), and does
+  not apply one equal to the profile in use. The engine stops to open or close the TUN, after a fault, or when a run
+  without the TUN loses a node, and then with the next profile already built and validated. The block stands throughout:
+  an engage replaces it in one step, and a failure ends in `hold`.
 - Without a ready Helper the edition stays a local proxy and Home does not claim protection.
 - A guarded run leaves the mixed port closed (`localPortClosedProvider`), so no program finds a proxy here. The local
   port switch or the system proxy opens it, live. Without the TUN it is the only way in, so

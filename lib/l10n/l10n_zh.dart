@@ -3038,6 +3038,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get importConfigInvalid => '此文件不是可导入的配置';
 
   @override
+  String get profileContentEmpty => '订阅内容是空的';
+
+  @override
+  String get profileContentWebPage => '拿到的是网页，不是订阅，请检查链接';
+
+  @override
   String get importConfigReplaceTip => '导入会替换此配置现有的策略组、规则和设置';
 
   @override
@@ -4134,6 +4140,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noServers => '还没有服务器。';
+
+  @override
+  String get noSupportedNodes => '这份订阅里的节点都不支持';
+
+  @override
+  String skippedNodes(int count) {
+    return '有 $count 个节点不支持，已跳过';
+  }
 
   @override
   String get mintyxDeploy => '用 Mintyx 部署';

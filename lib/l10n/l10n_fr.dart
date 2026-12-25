@@ -3269,6 +3269,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce fichier n’est pas une configuration importable';
 
   @override
+  String get profileContentEmpty => 'L’abonnement est vide';
+
+  @override
+  String get profileContentWebPage =>
+      'C’est une page web, pas un abonnement. Vérifiez le lien';
+
+  @override
   String get importConfigReplaceTip =>
       'L’importation remplace les groupes de proxys, les règles et les réglages actuels de ce profil';
 
@@ -4458,6 +4465,21 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get noServers => 'Aucun serveur pour l’instant.';
+
+  @override
+  String get noSupportedNodes =>
+      'Aucun nœud de cet abonnement n’est pris en charge';
+
+  @override
+  String skippedNodes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nœuds non pris en charge ont été ignorés',
+      one: '1 nœud non pris en charge a été ignoré',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get mintyxDeploy => 'Déployer avec Mintyx';

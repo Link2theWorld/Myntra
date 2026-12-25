@@ -345,6 +345,64 @@ abstract class _$CoreStopReason extends $Notifier<String?> {
   }
 }
 
+/// Whether the profile in use was refused for listing no node the Core runs.
+
+@ProviderFor(NoSupportedNodes)
+final noSupportedNodesProvider = NoSupportedNodesProvider._();
+
+/// Whether the profile in use was refused for listing no node the Core runs.
+final class NoSupportedNodesProvider
+    extends $NotifierProvider<NoSupportedNodes, bool> {
+  /// Whether the profile in use was refused for listing no node the Core runs.
+  NoSupportedNodesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'noSupportedNodesProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$noSupportedNodesHash();
+
+  @$internal
+  @override
+  NoSupportedNodes create() => NoSupportedNodes();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$noSupportedNodesHash() => r'8fa05c27037f4ba02e6ad6321e56a6202ab04802';
+
+/// Whether the profile in use was refused for listing no node the Core runs.
+
+abstract class _$NoSupportedNodes extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(CoreGuardState)
 final coreGuardStateProvider = CoreGuardStateProvider._();
 

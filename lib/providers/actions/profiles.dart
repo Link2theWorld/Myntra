@@ -346,7 +346,10 @@ class ProfilesAction extends _$ProfilesAction {
             : () async => profiles.put(
                 await profile.saveFile(
                   utf8.encode(content),
-                  validate: (path, key) => _core.validateProfile(path, key),
+                  // One read from a file elsewhere comes along empty.
+                  validate: (path, key) async => content.isEmpty
+                      ? null
+                      : await _core.validateProfile(path, key),
                 ),
               ),
       ));

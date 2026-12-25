@@ -3227,6 +3227,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'This file is not a config that can be imported';
 
   @override
+  String get profileContentEmpty => 'The subscription is empty';
+
+  @override
+  String get profileContentWebPage =>
+      'This is a web page, not a subscription. Check the link';
+
+  @override
   String get importConfigReplaceTip =>
       'Importing replaces the proxy groups, rules and settings this profile has now';
 
@@ -4402,6 +4409,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noServers => 'No servers yet.';
+
+  @override
+  String get noSupportedNodes =>
+      'None of this subscription\'s nodes are supported';
+
+  @override
+  String skippedNodes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nodes aren\'t supported and were skipped',
+      one: '1 node isn\'t supported and was skipped',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get mintyxDeploy => 'Deploy with Mintyx';

@@ -67,6 +67,14 @@ class CoreStopReason extends _$CoreStopReason with AutoDisposeNotifierMixin {
   }
 }
 
+/// Whether the profile in use was refused for listing no node the Core runs.
+@Riverpod(keepAlive: true)
+class NoSupportedNodes extends _$NoSupportedNodes
+    with AutoDisposeNotifierMixin {
+  @override
+  bool build() => false;
+}
+
 @Riverpod(keepAlive: true)
 class CoreGuardState extends _$CoreGuardState with AutoDisposeNotifierMixin {
   @override
