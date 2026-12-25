@@ -121,6 +121,7 @@ TrayState trayState(Ref ref) {
     showTrayTitle: appSetting.showTrayTitle,
     monochromeTrayIcon: appSetting.monochromeTrayIcon,
     guardState: ref.watch(coreGuardStateProvider),
+    serverGone: ref.watch(serverGoneProvider),
     protectionPaused: appSetting.protectionPaused,
     unprotected: ref.watch(unprotectedProvider),
     strict: ref.watch(strictHoldsProvider),

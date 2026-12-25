@@ -1262,6 +1262,7 @@
   "mintyxDeployHint": "¿Aún no tienes servidor? Mintyx despliega uno en tu propio VPS con un clic y lo añade aquí al terminar. No cierres Myntra mientras se despliega: el instalador añade el servidor directamente en este equipo.",
   "guardProtectedDesc": "El tráfico solo puede salir por el túnel.",
   "guardBlockedDesc": "El túnel no está listo, así que se retiene todo el tráfico.",
+  "serverGone": "Tu servidor ya no está en la suscripción y su tráfico está bloqueado. Elige otro.",
   "guardExposedDesc": "El interruptor de corte no funciona. El tráfico puede saltarse el túnel. Los programas pueden ver tu IP real.",
   "localProxyUnprotectedDesc": "Aquí no hay bloqueo de red: solo los programas configurados para usar este proxy pasan por el servidor. Todo lo demás se conecta directamente y muestra tu IP real.",
   "guardOffDesc": "Al conectarte, todo el tráfico solo podrá salir por el túnel.",

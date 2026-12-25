@@ -1448,6 +1448,7 @@
   "mintyxDeployHint": "No server yet? Mintyx deploys one on your own VPS in one click and adds it here when it's done. Keep Myntra open while it deploys, as the deployer adds the server on this computer directly.",
   "guardProtectedDesc": "Traffic can only leave through the tunnel.",
   "guardBlockedDesc": "The tunnel isn't ready, so everything is held back.",
+  "serverGone": "Your server left the subscription, so its traffic is blocked. Pick another.",
   "guardExposedDesc": "The kill switch isn't working. Traffic may bypass the tunnel. Programs can see your real IP.",
   "localProxyUnprotectedDesc": "No kill switch here: only programs set to use this proxy go through the server. Everything else connects directly and shows your real IP.",
   "guardOffDesc": "Once connected, all traffic can only leave through the tunnel.",

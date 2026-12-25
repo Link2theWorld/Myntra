@@ -36,6 +36,7 @@ TrayState _trayState({
   bool monochromeTrayIcon = true,
   bool safeMode = false,
   bool strict = false,
+  bool serverGone = false,
   GuardState guardState = GuardState.off,
   Mode mode = Mode.rule,
   List<Group> groups = const [],
@@ -43,6 +44,7 @@ TrayState _trayState({
 }) {
   return TrayState(
     strict: strict,
+    serverGone: serverGone,
     guardState: guardState,
     mode: mode,
     port: 7890,
@@ -275,6 +277,30 @@ void main() {
     expect(content.image.pngs, hasLength(Tray.variantScales.length));
     expect(content.image.pngs, everyElement(isNotEmpty));
     expect(content.image.template, isTrue);
+  });
+
+  test('says that the server in use left while it runs', () async {
+    final l10n = currentAppLocalizations;
+    await update(
+      _trayState(
+        isStart: true,
+        serverGone: true,
+        guardState: GuardState.protected,
+      ),
+    );
+    expect(showCall()!.toolTip, '$appName - ${l10n.serverGone}');
+
+    await update(
+      _trayState(
+        isStart: true,
+        serverGone: true,
+        guardState: GuardState.exposed,
+      ),
+    );
+    expect(showCall()!.toolTip, '$appName - ${l10n.guardExposed}');
+
+    await update(_trayState(serverGone: true));
+    expect(showCall()!.toolTip, appName);
   });
 
   test('ships the color status icon once monochrome is off', () async {

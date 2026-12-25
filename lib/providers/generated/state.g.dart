@@ -268,7 +268,7 @@ final class TrayStateProvider
   }
 }
 
-String _$trayStateHash() => r'1b153ec886734a0220de5abfcd53172303075317';
+String _$trayStateHash() => r'e3da1370a7a529cf38f5346ffe915b831d9930df';
 
 /// An administrator let traffic out past the strict block, as the Core says.
 
@@ -2214,6 +2214,54 @@ final class ServerGroupProvider
 }
 
 String _$serverGroupHash() => r'a640083f4c1b2e08ba71883d318cfb9d88584058';
+
+/// The server in use left the subscription, and what Home goes by refuses until
+/// another is picked.
+
+@ProviderFor(serverGone)
+final serverGoneProvider = ServerGoneProvider._();
+
+/// The server in use left the subscription, and what Home goes by refuses until
+/// another is picked.
+
+final class ServerGoneProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// The server in use left the subscription, and what Home goes by refuses until
+  /// another is picked.
+  ServerGoneProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'serverGoneProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$serverGoneHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return serverGone(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$serverGoneHash() => r'c2933e6dedb0f017d229c43067023a11284edc3e';
 
 @ProviderFor(visibleGroupsState)
 final visibleGroupsStateProvider = VisibleGroupsStateProvider._();

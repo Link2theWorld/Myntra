@@ -39,6 +39,7 @@ abstract class TrayState with _$TrayState {
     required bool showTrayTitle,
     @Default(true) bool monochromeTrayIcon,
     @Default(GuardState.off) GuardState guardState,
+    @Default(false) bool serverGone,
     @Default(false) bool protectionPaused,
     @Default(false) bool unprotected,
     @Default(false) bool strict,

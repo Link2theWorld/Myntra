@@ -1262,6 +1262,7 @@
   "mintyxDeployHint": "还没有服务器？用 Mintyx 在自己的 VPS 上一键部署，部署完会自动加到这里。部署时别退出 Myntra，部署器会在这台电脑上直接把服务器加进来。",
   "guardProtectedDesc": "流量只能经隧道出去。",
   "guardBlockedDesc": "隧道还没就绪，先拦下所有流量。",
+  "serverGone": "正在用的服务器已从订阅中移除，流量已拦住。选一台新的就恢复。",
   "guardExposedDesc": "断网保护没有生效，流量可能绕过隧道，暴露你的真实 IP。",
   "localProxyUnprotectedDesc": "这里没有断网保护：只有设了这个代理的程序经服务器出去，其他程序照样直连，会暴露你的真实 IP。",
   "guardOffDesc": "连接后，所有流量都只能经隧道出去。",

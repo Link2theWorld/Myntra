@@ -4433,6 +4433,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'El túnel no está listo, así que se retiene todo el tráfico.';
 
   @override
+  String get serverGone =>
+      'Tu servidor ya no está en la suscripción y su tráfico está bloqueado. Elige otro.';
+
+  @override
   String get guardExposedDesc =>
       'El interruptor de corte no funciona. El tráfico puede saltarse el túnel. Los programas pueden ver tu IP real.';
 

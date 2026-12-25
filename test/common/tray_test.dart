@@ -134,6 +134,27 @@ void main() {
       }
     });
 
+    test('a server that left shows the blocked badge while it runs', () {
+      for (final (isStart, guardState, status) in [
+        (true, GuardState.protected, 5),
+        (true, GuardState.off, 5),
+        (true, GuardState.exposed, 6),
+        (false, GuardState.off, 1),
+      ]) {
+        expect(
+          windows.getTrayIcon(
+            isStart: isStart,
+            tunEnable: true,
+            safeMode: false,
+            guardState: guardState,
+            serverGone: true,
+          ),
+          'assets/images/tray/windows/status_$status.ico',
+          reason: '$isStart $guardState',
+        );
+      }
+    });
+
     test('a protected guard keeps the running icon', () {
       expect(
         windows.getTrayIcon(

@@ -4439,6 +4439,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le tunnel n’est pas prêt : tout le trafic est retenu.';
 
   @override
+  String get serverGone =>
+      'Votre serveur n’est plus dans l’abonnement : son trafic est bloqué. Choisissez-en un autre.';
+
+  @override
   String get guardExposedDesc =>
       'Le coupe-circuit ne fonctionne pas. Le trafic peut contourner le tunnel. Les programmes peuvent voir votre véritable IP.';
 

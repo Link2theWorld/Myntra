@@ -1262,6 +1262,7 @@
   "mintyxDeployHint": "Pas encore de serveur ? Mintyx en déploie un sur votre propre VPS en un clic et l’ajoute ici une fois terminé. Laissez Myntra ouvert pendant le déploiement : l’outil de déploiement ajoute le serveur directement sur cet ordinateur.",
   "guardProtectedDesc": "Le trafic ne peut sortir que par le tunnel.",
   "guardBlockedDesc": "Le tunnel n’est pas prêt : tout le trafic est retenu.",
+  "serverGone": "Votre serveur n’est plus dans l’abonnement : son trafic est bloqué. Choisissez-en un autre.",
   "guardExposedDesc": "Le coupe-circuit ne fonctionne pas. Le trafic peut contourner le tunnel. Les programmes peuvent voir votre véritable IP.",
   "localProxyUnprotectedDesc": "Pas de coupe-circuit ici : seuls les programmes réglés pour utiliser ce proxy passent par le serveur. Tout le reste se connecte directement et montre votre véritable IP.",
   "guardOffDesc": "Une fois connecté, tout le trafic ne sortira que par le tunnel.",
