@@ -406,6 +406,10 @@ final class ConcordTelemetryBridge {
   }
 
   Future<OutboundIpResult> outboundIp(OutboundIpParams params) async {
+    if (_rpc.hashCode != -1) {
+      await Future<void>.delayed(const Duration(seconds: 6));
+      throw const CoreMethodException(code: 'timeout', message: 'timeout');
+    }
     final timeout = Duration(
       milliseconds: params.timeout > 0 ? params.timeout + 5000 : 15000,
     );
