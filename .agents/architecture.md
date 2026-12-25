@@ -656,6 +656,8 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
 - `lockConcordNetwork` is `lockdownRaw` for Concord: it overrides the profile's TUN and DNS, turns IPv6 off and drops
   the keys that open another way in or out.
 - Without a ready Helper the edition stays a local proxy and Home does not claim protection.
+- Two more things leave a guarded run directly on purpose: the tests of a group a server is dialled through, which fetch
+  the group's own `url`, and, while the profile has no server, the download of the lists that bring the first ones.
 - Renaming nested nodes misses some, such as one with both `Name` and `name`, and the Core passes over a rule whose end
   cannot carry the traffic and goes direct past the last one. So a guarded run refuses through `concordRefusalGroup`, a
   hidden group of `REJECT` with a random name, in the LAN rules and after the app's groups. The name stays for the whole
