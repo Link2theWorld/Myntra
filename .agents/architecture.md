@@ -679,7 +679,10 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   the block and strict mode. It never ends the app, only asks for it to be quit. Anywhere else the same program is
   `MyntraRepair`, which lifts everything and deletes either edition's service once its program or app is gone.
 - A guarded run pins the profile's rules as the standard edition does (`routeConcordProfile`), so its own `DIRECT` rules
-  are dropped. Only the unguarded local proxy keeps them in rule mode.
+  are dropped. Only the unguarded local proxy keeps them in rule mode. What the Core reaches past those rules keeps only
+  servers too: a `Myntra` group of the profile's own, groups no rule names, whose members the Core tests all the same,
+  and nested subscriptions, whose nodes it looks a name up among before any group, so none of them keeps a name those
+  rules end at. Only what a server is dialled through may still leave directly.
 - `lockConcordNetwork` is `lockdownRaw` for Concord: it overrides the profile's TUN and DNS, turns IPv6 off and drops
   the keys that open another way in or out.
 - A profile starts without the nodes the Core cannot run. `ConcordApplyReport` tells them by the warning's `code`,
@@ -691,6 +694,17 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   without the TUN loses a node, and then with the next profile already built and validated. The block stands throughout:
   an engage replaces it in one step, and a failure ends in `hold`.
 - Without a ready Helper the edition stays a local proxy and Home does not claim protection.
+- Two more things leave a guarded run directly on purpose: the tests of a group a server is dialled through, which fetch
+  the group's own `url`, and, while the profile has no server, the download of the lists that bring the first ones.
+- Renaming nested nodes misses some, such as one with both `Name` and `name`, and the Core passes over a rule whose end
+  cannot carry the traffic and goes direct past the last one. So a guarded run refuses through `concordRefusalGroup`, a
+  hidden group of `REJECT` with a random name, in the LAN rules and after the app's groups. The name stays for the whole
+  process, since configs are compared, and lists, connections and logs never show it. `MATCH,REJECT` stays last, because
+  the target of the last `MATCH` is read as Home's group.
+- The Core looks a name up in `hosts` once for the rules and again to dial, each time taking one of its addresses, so an
+  entry could match a direct rule and go elsewhere. A guarded run keeps only the addresses of its servers' own names,
+  which the Core needs to dial them, and sends all other traffic to those names to Home's group or refuses it. Servers
+  in a downloaded list are not known then, so they lose theirs.
 - A guarded run leaves the mixed port closed (`localPortClosedProvider`), so no program finds a proxy here. The local
   port switch or the system proxy opens it, live. Without the TUN it is the only way in, so
   `SetupAction._effectivePatchConfig` keeps it open then. Whether a run is up is `ConcordService.running`, never the
