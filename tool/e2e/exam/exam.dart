@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'card.dart';
+import 'load.dart';
 import 'machine.dart';
 import 'node.dart';
 import 'probe.dart';
@@ -54,6 +55,7 @@ final class Exam<D extends Drive> {
   final _captured = <Captured>[];
   final _said = <String, Claim?>{};
   Timer? _ear;
+  void Function()? _unwatch;
   var _breath = 0;
 
   /// A moment that never ended may still be running, so nothing sits after it.
@@ -207,6 +209,7 @@ final class Exam<D extends Drive> {
   Future<void> open() async {
     _wire = await Wire.open(adapter);
     await probes.start(adapter.index);
+    _unwatch = await watchLoad(a.port);
     var listening = false;
     _ear = Timer.periodic(const Duration(milliseconds: 500), (_) async {
       if (listening || _sittings.isEmpty) return;
@@ -263,6 +266,7 @@ final class Exam<D extends Drive> {
   Future<List<Row>> close() async {
     _ear?.cancel();
     probes.stop();
+    _unwatch?.call();
     _captured.addAll(await _wire?.close() ?? const []);
     final sightings = placeOnClock(_captured, probes.all);
     final hops = [...a.hops, ...b.hops];
