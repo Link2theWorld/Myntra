@@ -193,7 +193,11 @@ void main() {
       ]) {
         final routed = route(profile);
         expect(namesOf(routed['proxies']), ['Edge']);
-        expect(namesOf(routed['proxy-groups']), ['Myntra', 'Myntra UDP']);
+        expect(namesOf(routed['proxy-groups']), [
+          'Myntra',
+          'Myntra UDP',
+          concordRefusalGroup,
+        ]);
         expect(_groupOf(routed, 'Myntra')['proxies'], ['Edge']);
         expect(routed['rules'], isNot(contains('DOMAIN,a.test,Myntra')));
       }
@@ -379,6 +383,48 @@ void main() {
         named('UD', {'Additional-Prefix': 'Myntra ', 'additional-suffix': 'P'}),
         'Myntra UD [node]P',
       );
+    });
+
+    test('ends its rules at a group no nested node can be named like', () {
+      final profile = {
+        'proxies': [
+          {'name': 'Edge', 'type': 'ss', 'server': 'edge.test'},
+        ],
+        'rules': ['MATCH,Edge'],
+      };
+      final routed = routeConcordProfile(
+        profile,
+        guarded: true,
+        lanRules: buildLockdownLanRules(
+          lanAllowList: ['10.0.0.0/8'],
+          refusal: concordRefusalGroup,
+        ),
+      );
+      final rules = (routed['rules'] as List).cast<String>();
+      expect(concordRefusalGroup, matches(RegExp(r'^Myntra [0-9a-f]{32}$')));
+      expect(_groupOf(routed, concordRefusalGroup), {
+        'name': concordRefusalGroup,
+        'type': 'select',
+        'hidden': true,
+        'proxies': ['REJECT'],
+      });
+      expect(rules.take(5), [
+        'IP-CIDR6,::/0,$concordRefusalGroup,no-resolve',
+        'IP-CIDR,10.0.0.0/8,DIRECT,no-resolve',
+        'IP-CIDR,0.0.0.0/8,$concordRefusalGroup,no-resolve',
+        'IP-CIDR,10.0.0.0/8,$concordRefusalGroup,no-resolve',
+        'IP-CIDR,127.0.0.0/8,DIRECT,no-resolve',
+      ]);
+      expect(rules.sublist(rules.length - 5), [
+        'NETWORK,UDP,Myntra UDP',
+        'NETWORK,TCP,Myntra',
+        'NETWORK,UDP,$concordRefusalGroup',
+        'NETWORK,TCP,$concordRefusalGroup',
+        'MATCH,REJECT',
+      ]);
+
+      final open = routeConcordProfile({...profile, 'mode': 'global'});
+      expect('$open', isNot(contains(concordRefusalGroup)));
     });
 
     test('finds a server through groups that share and repeat members', () {

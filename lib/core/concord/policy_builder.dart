@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:fl_clash/common/yaml.dart';
 import 'package:yaml/yaml.dart' show YamlException;
@@ -27,6 +28,18 @@ const _ruleEnds = <String>[
   concordUdpCarrierGroup,
   'REJECT',
 ];
+
+/// `REJECT` under a name no profile can guess, so that no nested node takes it.
+/// Read it on the main isolate only, since any other draws its own.
+final concordRefusalGroup = 'Myntra ${_randomHex()}';
+
+String _randomHex() {
+  final random = Random.secure();
+  return [
+    for (var i = 0; i < 16; i++)
+      random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ].join();
+}
 
 const _targetLastTypes = <String>{
   'AND',
@@ -126,13 +139,14 @@ List<String> buildSafeguardRuleLines() {
 List<String> buildLockdownLanRules({
   bool lanRejected = true,
   List<String> lanAllowList = const [],
+  String refusal = 'REJECT',
 }) {
   return [
-    'IP-CIDR6,::/0,REJECT,no-resolve',
+    'IP-CIDR6,::/0,$refusal,no-resolve',
     for (final prefix in lanAllowList)
       if (!prefix.contains(':')) 'IP-CIDR,$prefix,DIRECT,no-resolve',
     for (final prefix in _ipv4LocalPrefixes)
-      'IP-CIDR,$prefix,${lanRejected && _killswitchLocalPrefixes.contains(prefix) ? 'REJECT' : 'DIRECT'},no-resolve',
+      'IP-CIDR,$prefix,${lanRejected && _killswitchLocalPrefixes.contains(prefix) ? refusal : 'DIRECT'},no-resolve',
   ];
 }
 
@@ -412,7 +426,16 @@ Map<String, dynamic> routeConcordProfile(
     'mode': 'rule',
     if (config.containsKey('proxies')) 'proxies': proxies,
     if (providers.isNotEmpty) 'proxy-providers': providers,
-    'proxy-groups': _withAppGroups(proxies, pins.groups, providers),
+    'proxy-groups': [
+      ..._withAppGroups(proxies, pins.groups, providers),
+      if (guarded)
+        {
+          'name': concordRefusalGroup,
+          'type': 'select',
+          'hidden': true,
+          'proxies': ['REJECT'],
+        },
+    ],
     'rule-providers': {...pins.ruleProviders, ...china},
     'rules': [
       ...lanRules,
@@ -424,6 +447,10 @@ Map<String, dynamic> routeConcordProfile(
       ...pins.pinnedRules,
       'NETWORK,UDP,$concordUdpCarrierGroup',
       'NETWORK,TCP,$concordLockdownGroup',
+      if (guarded) ...[
+        'NETWORK,UDP,$concordRefusalGroup',
+        'NETWORK,TCP,$concordRefusalGroup',
+      ],
       'MATCH,REJECT',
     ],
   };

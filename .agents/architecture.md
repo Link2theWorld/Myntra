@@ -656,6 +656,11 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
 - `lockConcordNetwork` is `lockdownRaw` for Concord: it overrides the profile's TUN and DNS, turns IPv6 off and drops
   the keys that open another way in or out.
 - Without a ready Helper the edition stays a local proxy and Home does not claim protection.
+- Renaming nested nodes misses some, such as one with both `Name` and `name`, and the Core passes over a rule whose end
+  cannot carry the traffic and goes direct past the last one. So a guarded run refuses through `concordRefusalGroup`, a
+  hidden group of `REJECT` with a random name, in the LAN rules and after the app's groups. The name stays for the whole
+  process, since configs are compared, and lists, connections and logs never show it. `MATCH,REJECT` stays last, because
+  the target of the last `MATCH` is read as Home's group.
 - A guarded run leaves the mixed port closed (`localPortClosedProvider`), so no program finds a proxy here. The local
   port switch or the system proxy opens it, live. Without the TUN it is the only way in, so
   `SetupAction._effectivePatchConfig` keeps it open then. Whether a run is up is `ConcordService.running`, never the

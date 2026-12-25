@@ -690,7 +690,10 @@ final class ConcordService extends CoreHandlerInterface {
       },
       guarded: guarded,
       lanRules: guarded
-          ? buildLockdownLanRules(lanAllowList: _guard!.lan)
+          ? buildLockdownLanRules(
+              lanAllowList: _guard!.lan,
+              refusal: concordRefusalGroup,
+            )
           : const [],
       geodata: _geodata,
     );
@@ -876,13 +879,14 @@ final class ConcordService extends CoreHandlerInterface {
         final snapshot = await call('proxy.groups');
         final nodes = (snapshot['nodes'] as List).cast<ConcordJson>();
         final facts = _nodeFacts;
+        final hidden = {..._hiddenGroups, concordRefusalGroup};
         for (final node in nodes) {
           await _learnNodeFacts(node, facts);
         }
         return {
           'all': [
             for (final name in snapshot['order'] as List)
-              if (!_hiddenGroups.contains(name)) name,
+              if (!hidden.contains(name)) name,
           ],
           'proxies': <String, dynamic>{
             for (final node in nodes)
@@ -893,7 +897,7 @@ final class ConcordService extends CoreHandlerInterface {
               },
             for (final group
                 in (snapshot['groups'] as List).cast<ConcordJson>())
-              if (!_hiddenGroups.contains(group['name']))
+              if (!hidden.contains(group['name']))
                 group['name'] as String: {
                   ...group,
                   'type': group['type'] == 'Smart' ? 'URLTest' : group['type'],
