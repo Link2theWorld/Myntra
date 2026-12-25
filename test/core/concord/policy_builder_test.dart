@@ -524,6 +524,23 @@ void main() {
       expect(route(profile, guarded: false)['rules'], profile['rules']);
     });
 
+    test('leaves nothing direct for a mesh it leaves out', () {
+      final routed = route({
+        'mesh': {
+          'tailscale': {'enable': true, 'dialer-proxy': 'Front'},
+        },
+        'proxy-groups': [
+          {
+            'name': 'Front',
+            'type': 'url-test',
+            'proxies': ['DIRECT', 'Edge'],
+          },
+        ],
+        'rules': ['MATCH,Edge'],
+      });
+      expect(_groupOf(routed, 'Front')['proxies'], ['Edge']);
+    });
+
     test('finds a server through groups that share and repeat members', () {
       const leaves = ['Edge', 'Plain', 'DIRECT', 'REJECT', 'Gone'];
       final random = Random(206);

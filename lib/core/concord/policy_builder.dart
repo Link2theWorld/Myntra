@@ -374,7 +374,9 @@ Map<String, dynamic> routeConcordProfile(
     };
   }
   final groupsByName = _groupsByName(groups);
-  final dialers = guarded ? _dialersOf(config, groupsByName) : null;
+  final dialers = guarded
+      ? _dialersOf({...config}..remove('mesh'), groupsByName)
+      : null;
   final downloader = guarded
       ? _downloaderOf(proxies, groupsByName, providers)
       : concordLockdownGroup;
