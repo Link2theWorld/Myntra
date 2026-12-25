@@ -11,6 +11,7 @@ class CommonAction extends _$CommonAction {
   bool _installing = false;
   Future<void>? _disconnecting;
   Future<void>? _settingStrictMode;
+  bool _askingDirect = false;
 
   @override
   void build() {
@@ -325,6 +326,53 @@ class CommonAction extends _$CommonAction {
     }
   }
 
+  /// For the user's own tap: true once agreed, false needs no asking, null no.
+  Future<bool?> confirmDirect(String message) async {
+    if (FlClashHttpOverrides.noRouteFor(ref.read) == null) return false;
+    await _tightenGuard();
+    switch (FlClashHttpOverrides.noRouteFor(ref.read)) {
+      case null:
+        return false;
+      case NoRoute.stopped:
+        if (_askingDirect) return null;
+        _askingDirect = true;
+        try {
+          return await showDirectConfirmation(message) == true ? true : null;
+        } finally {
+          _askingDirect = false;
+        }
+      case final reason:
+        throw NoRouteException(reason);
+    }
+  }
+
+  @protected
+  Future<bool?> showDirectConfirmation(String message) async {
+    await windowPort?.show();
+    return dialogs.showMessage(
+      title: currentAppLocalizations.guardOff,
+      message: TextSpan(text: message),
+      confirmText: currentAppLocalizations.goDirectOnce,
+    );
+  }
+
+  /// A guard that does not answer reads as off, so only a block counts.
+  Future<void> _tightenGuard() async {
+    if (!_core.guardsTraffic) return;
+    try {
+      final status = await _core.getGuardStatus();
+      if (status.strict) ref.read(strictModeProvider.notifier).value = true;
+      if (status.state != GuardState.off) {
+        ref.read(coreGuardStateProvider.notifier).value = status.state;
+      }
+    } catch (error) {
+      commonPrint.log(
+        'Reading the guard failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
+  }
+
   Future<void> setProtectionPaused(bool paused) async {
     if (!_core.guardsTraffic) return;
     if (!paused) {
@@ -480,7 +528,10 @@ class CommonAction extends _$CommonAction {
       enabled: setting.autoUpdate,
       selfUpdatable: asset != null,
     );
-    if (step == AutoUpdateStep.none) return false;
+    if (step == AutoUpdateStep.none ||
+        FlClashHttpOverrides.noRouteFor(ref.read) != null) {
+      return false;
+    }
     final Map<String, dynamic>? release;
     try {
       release = await request.checkForUpdate(setting.updateChannel);

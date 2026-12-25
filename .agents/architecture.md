@@ -678,7 +678,15 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   port switch or the system proxy opens it, live. Without the TUN it is the only way in, so
   `SetupAction._effectivePatchConfig` keeps it open then. Whether a run is up is `ConcordService.running`, never the
   port. The app's own requests take an open port, else the ordinary way while the block reads `protected`
-  (`ConcordService.tunnelsTraffic`), and otherwise fail in `FlClashHttpOverrides` rather than go out directly.
+  (`ConcordService.tunnelsTraffic`), and otherwise fail in `FlClashHttpOverrides` rather than go out directly, with a
+  `NoRouteException` whose reason `networkErrorMessage` puts into words.
+- Three of the app's downloads can go out directly with no run up. A subscription being added always has
+  (`directOnboarding`). A refresh and an update check do only at the user's own tap, once `CommonAction.confirmDirect`
+  has told them who will see their real IP; a batch asks once. The consent is an argument passed down to that request,
+  never state: `Request` gives it a client of its own that reaches only the named servers, asks `noRouteFor` again at
+  every hop, takes a run that has come up since, refuses a redirect to another server, and is closed afterwards. Strict
+  mode, a block that stands and a run still coming up refuse without asking. Automatic refreshes and update checks skip
+  quietly until a run is up.
 - The macOS Helper answers only the app it was installed from, by the program the kernel names for the caller, as the
   standard edition's Core does; the Windows Helper checks the caller's image the same way. Known gap: a program of that
   account that can rewrite the app or load code into it still gets in. Closing that takes a Developer ID signature the

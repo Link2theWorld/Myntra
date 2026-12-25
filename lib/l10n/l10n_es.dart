@@ -2160,6 +2160,36 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get noRouteStopped => 'Sin conexión. Conéctate y vuelve a intentarlo';
+
+  @override
+  String get noRouteStarting =>
+      'La conexión aún no está lista. Vuelve a intentarlo cuando lo esté';
+
+  @override
+  String get noRouteGuarded =>
+      'El bloqueo de red está activo. Vuelve a conectarte e inténtalo de nuevo';
+
+  @override
+  String get noRouteStrict =>
+      'El modo estricto bloquea la red. Conéctate o permite temporalmente el acceso directo';
+
+  @override
+  String get noRouteRedirected =>
+      'El servidor redirigió a otra dirección, a la que no se accedió directamente. Conéctate y vuelve a intentarlo';
+
+  @override
+  String get directRefreshConfirm =>
+      'Si actualizas sin conectarte, tu proveedor verá tu IP real.';
+
+  @override
+  String get directUpdateCheckConfirm =>
+      'Si compruebas sin conectarte, GitHub verá tu IP real.';
+
+  @override
+  String get goDirectOnce => 'Acceso directo esta vez';
+
+  @override
   String get invalidBackupFile => 'Archivo de copia de seguridad no válido';
 
   @override

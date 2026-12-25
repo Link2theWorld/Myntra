@@ -2014,6 +2014,30 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get noRouteStopped => '现在没有连接，请先连接再试';
+
+  @override
+  String get noRouteStarting => '还没连好，连上后再试';
+
+  @override
+  String get noRouteGuarded => '断网保护拦住了网络，请重新连接后再试';
+
+  @override
+  String get noRouteStrict => '严格模式拦住了网络，请先连接或暂时放行';
+
+  @override
+  String get noRouteRedirected => '服务器跳转到了另一个地址，没有直连过去，请先连接再试';
+
+  @override
+  String get directRefreshConfirm => '不连接就刷新，服务商会看到你的真实 IP。';
+
+  @override
+  String get directUpdateCheckConfirm => '不连接就检查，GitHub 会看到你的真实 IP。';
+
+  @override
+  String get goDirectOnce => '这次直连';
+
+  @override
   String get invalidBackupFile => '无效备份文件';
 
   @override

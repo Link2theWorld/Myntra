@@ -2137,6 +2137,35 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get noRouteStopped => 'Not connected. Connect, then try again';
+
+  @override
+  String get noRouteStarting => 'Not fully connected yet. Try again once it is';
+
+  @override
+  String get noRouteGuarded =>
+      'The kill switch is blocking the network. Reconnect, then try again';
+
+  @override
+  String get noRouteStrict =>
+      'Strict mode is blocking the network. Connect first, or allow direct access for now';
+
+  @override
+  String get noRouteRedirected =>
+      'The server redirected to another address, which was not contacted directly. Connect, then try again';
+
+  @override
+  String get directRefreshConfirm =>
+      'If you refresh without connecting, your provider will see your real IP.';
+
+  @override
+  String get directUpdateCheckConfirm =>
+      'If you check without connecting, GitHub will see your real IP.';
+
+  @override
+  String get goDirectOnce => 'Go direct this time';
+
+  @override
   String get invalidBackupFile => 'Invalid backup file';
 
   @override

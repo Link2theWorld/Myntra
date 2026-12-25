@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/app_localizations.dart';
+import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/network_error.dart';
 import 'package:fl_clash/common/webdav.dart';
 import 'package:fl_clash/core/desktop/helper_client.dart';
@@ -95,6 +96,29 @@ void main() {
           expected(appLocalizations),
         );
       });
+    }
+  });
+
+  test('a request nothing carries says why in every language', () async {
+    for (final locale in AppLocalizations.supportedLocales) {
+      final l = await AppLocalizations.delegate.load(locale);
+      final expected = {
+        NoRoute.stopped: l.noRouteStopped,
+        NoRoute.starting: l.noRouteStarting,
+        NoRoute.guarded: l.noRouteGuarded,
+        NoRoute.strict: l.noRouteStrict,
+        NoRoute.redirected: l.noRouteRedirected,
+      };
+      for (final MapEntry(key: reason, value: message) in expected.entries) {
+        final cause = NoRouteException(reason);
+        for (final error in [
+          cause,
+          dioError(DioExceptionType.unknown, cause: cause),
+        ]) {
+          expect(userFacingErrorMessage(error, l), message);
+        }
+      }
+      expect(expected.values.toSet(), hasLength(NoRoute.values.length));
     }
   });
 

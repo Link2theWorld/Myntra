@@ -2136,6 +2136,37 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get noRouteStopped =>
+      'Не подключено. Подключитесь и повторите попытку';
+
+  @override
+  String get noRouteStarting =>
+      'Подключение ещё не завершено. Повторите попытку, когда оно установится';
+
+  @override
+  String get noRouteGuarded =>
+      'Защита блокирует сеть. Подключитесь заново и повторите попытку';
+
+  @override
+  String get noRouteStrict =>
+      'Строгий режим блокирует сеть. Подключитесь или временно разрешите прямой доступ';
+
+  @override
+  String get noRouteRedirected =>
+      'Сервер перенаправил на другой адрес, напрямую к нему не обращались. Подключитесь и повторите попытку';
+
+  @override
+  String get directRefreshConfirm =>
+      'Если обновить без подключения, провайдер увидит ваш настоящий IP.';
+
+  @override
+  String get directUpdateCheckConfirm =>
+      'Если проверить без подключения, GitHub увидит ваш настоящий IP.';
+
+  @override
+  String get goDirectOnce => 'Напрямую в этот раз';
+
+  @override
   String get invalidBackupFile => 'Недопустимый файл резервной копии';
 
   @override
