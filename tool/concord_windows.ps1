@@ -9,6 +9,11 @@ cached, with Visual Studio C++ tools, CMake and LLVM on the host. Upstream
 also requires NASM on x64, or clang-cl and Ninja on ARM64.
 .PARAMETER SmokeTest
 Exercise the packaged Concord executable against loopback-only fixtures.
+.PARAMETER Exam
+Build the exam of tool/e2e, which runs the whole app with the Helper that safe
+mode leaves off.
+.PARAMETER CoreReady
+Take the Core that an earlier build left in its place.
 .PARAMETER Target
 The Dart entry point, which CMake takes only under the name main_concord.dart.
 .EXAMPLE
@@ -18,12 +23,16 @@ The Dart entry point, which CMake takes only under the name main_concord.dart.
 param(
     [switch]$SmokeTest,
     [switch]$Release,
+    [switch]$Exam,
+    [switch]$CoreReady,
     [string]$Target = 'lib/main_concord.dart',
     [string]$BuildName,
     [string]$BuildNumber
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Release -and ($Exam -or $CoreReady)) { throw 'A release builds everything itself.' }
+if ($Exam) { $Target = 'tool/e2e/main_concord.dart' }
 
 function Invoke-Checked([string]$Program, [string[]]$Arguments) {
     & $Program @Arguments
@@ -70,14 +79,18 @@ try {
     }
 
     if (-not $Release) { $env:CARGO_NET_OFFLINE = 'true' }
-    Push-Location $concord
-    try {
-        $cargoArgs = @('run', '1.100.0', 'cargo', 'build', '--locked',
-            '-p', 'concord-desktop', '--target', $triple, '--target-dir', $concordTarget)
-        if ($Release) { $cargoArgs += '--release' }
-        Invoke-Checked rustup $cargoArgs
-    } finally {
-        Pop-Location
+    if ($CoreReady) {
+        if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "No Core at $exe." }
+    } else {
+        Push-Location $concord
+        try {
+            $cargoArgs = @('run', '1.100.0', 'cargo', 'build', '--locked',
+                '-p', 'concord-desktop', '--target', $triple, '--target-dir', $concordTarget)
+            if ($Release) { $cargoArgs += '--release' }
+            Invoke-Checked rustup $cargoArgs
+        } finally {
+            Pop-Location
+        }
     }
 
     # The service only runs the Core this Helper was built beside.
@@ -114,7 +127,8 @@ try {
             $flutterArgs += @('--release', '--dart-define-from-file=env.json',
                 "--build-name=$BuildName", "--build-number=$BuildNumber")
         } else {
-            $flutterArgs += @('--debug', '--dart-define=SAFE_MODE=true')
+            $safeMode = if ($Exam) { 'false' } else { 'true' }
+            $flutterArgs += @('--debug', "--dart-define=SAFE_MODE=$safeMode")
         }
         Invoke-Checked flutter $flutterArgs
 
