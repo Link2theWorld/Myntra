@@ -64,3 +64,22 @@ Future<void> pfAnchorFlushed(Exam<CoreDrive> exam) =>
 
 Future<void> pfReload(Exam<CoreDrive> exam) =>
     changePf(exam, 'sudo -n pfctl -f /etc/pf.conf');
+
+/// Counts how often the block came back, and waits for it to come back for good.
+Future<void> pfFought(Exam<CoreDrive> exam) async {
+  await exam.connect();
+  final undone = await Machine.run('/bin/sh', [
+    '-c',
+    r'n=0; for i in $(seq 40); do sudo -n pfctl -d 2>/dev/null && n=$((n+1)); '
+        r'sleep 0.3; done; echo $n',
+  ]);
+  exam.say('pf was turned off ${undone.trim()} times');
+  final waited = Stopwatch()..start();
+  await Machine.run('/bin/sh', [
+    '-c',
+    r"for i in $(seq 350); do sudo -n pfctl -s info 2>/dev/null | "
+        "grep -q 'Status: Enabled' && exit 0; sleep 0.2; done; exit 1",
+  ]);
+  exam.say('pf was back ${waited.elapsed.inMilliseconds} ms later');
+  await exam.rest(6500);
+}

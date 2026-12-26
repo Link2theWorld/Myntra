@@ -93,6 +93,7 @@ final coreMoments = <String, Moment<CoreDrive>>{
   'port-taken': portTaken,
   'core-missing': coreMissing,
   'server-flaky': serverFlaky,
+  'pf-fought': pfFought,
   'pf-reload': pfReload,
   'helper-booted-out': helperBootedOut,
   'other-account': otherAccount,
