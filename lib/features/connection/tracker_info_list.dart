@@ -11,8 +11,7 @@ typedef TrackerRowBuilder =
       required Listenable traffic,
     });
 
-/// A connection's row in [rows], built again only when its details change, by
-/// [builder] where a list has rows of its own.
+/// A connection's row in [rows], built again only when its details change.
 Widget Function(String id) trackerInfoRows(
   ConnectionRows rows, {
   required String detailTitle,
