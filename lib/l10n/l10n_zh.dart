@@ -10024,10 +10024,30 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get panelFilesDropFolder => '文件夹没法直接传。先压缩成一个文件，再拖进来。';
+
+  @override
+  String get panelFilesDropShortcut => '这只是个快捷方式。请把原来的文件拖进来。';
+
+  @override
+  String get panelFilesDropMissing => '这个文件已经不在原来的地方了。';
+
+  @override
+  String panelFilesDropSkipped(int count) {
+    return '有 $count 项没有传，只能传普通的文件。';
+  }
+
+  @override
   String get panelFilesKeepBoth => '改名再传';
 
   @override
   String get panelFilesWaiting => '排队中';
+
+  @override
+  String get panelFilesInterrupted => '传到一半断线了。不会留下半个文件，连上后会从头再传。';
+
+  @override
+  String get panelFilesCancelled => '已取消，不会留下半个文件。';
 
   @override
   String get panelFilesUploaded => '已上传';
@@ -10076,6 +10096,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelFilesTextTooLarge => '文字太多，这里最多存 1 MB。';
+
+  @override
+  String get panelFilesSaveTip => '保存后，服务器上的这个文件会马上换成你改过的内容。';
 
   @override
   String get panelReachShort => '中国大陆连通性';

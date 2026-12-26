@@ -3582,8 +3582,21 @@
       }
     }
   },
+  "panelFilesDropFolder": "Папку нельзя загрузить как есть. Сожмите её в один файл и перетащите его.",
+  "panelFilesDropShortcut": "Это только ярлык. Перетащите сам файл.",
+  "panelFilesDropMissing": "Файла больше нет на прежнем месте.",
+  "panelFilesDropSkipped": "Не загружено: {count}. Загружать можно только обычные файлы.",
+  "@panelFilesDropSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "panelFilesKeepBoth": "Загрузить под другим именем",
   "panelFilesWaiting": "В очереди",
+  "panelFilesInterrupted": "Связь оборвалась на полпути. Неполный файл не останется, а когда сервер ответит, передача начнётся сначала.",
+  "panelFilesCancelled": "Отменено. Неполный файл не останется.",
   "panelFilesUploaded": "Загружено",
   "panelFilesDownloaded": "Скачано",
   "panelFilesShowInFolder": "Открыть папку",
@@ -3600,6 +3613,7 @@
   "panelFilesReload": "Загрузить новый",
   "panelFilesOverwrite": "Оставить мой",
   "panelFilesTextTooLarge": "Слишком много текста: здесь можно сохранить не больше 1 МБ.",
+  "panelFilesSaveTip": "Файл на сервере сразу заменится вашей версией.",
   "panelReachShort": "Доступ из Китая",
   "panelAccountShort": "Аккаунт",
   "panelHermesGatewayStopConfirm": "Перестать отвечать в мессенджерах? Ответы не включатся даже после перезагрузки сервера, пока вы не запустите их снова.",

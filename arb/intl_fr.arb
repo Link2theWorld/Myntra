@@ -3582,8 +3582,21 @@
       }
     }
   },
+  "panelFilesDropFolder": "Un dossier ne peut pas être envoyé tel quel. Compressez-le en un seul fichier, puis faites-le glisser ici.",
+  "panelFilesDropShortcut": "Ce n’est qu’un raccourci. Faites glisser le fichier d’origine.",
+  "panelFilesDropMissing": "Le fichier n’est plus à son emplacement d’origine.",
+  "panelFilesDropSkipped": "{count} de ces éléments n’ont pas été envoyés. Seuls les fichiers ordinaires peuvent l’être.",
+  "@panelFilesDropSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "panelFilesKeepBoth": "Envoyer sous un autre nom",
   "panelFilesWaiting": "En attente",
+  "panelFilesInterrupted": "La connexion a été coupée en cours de route. Aucun fichier incomplet ne reste, et le transfert reprendra du début dès le retour du serveur.",
+  "panelFilesCancelled": "Annulé. Aucun fichier incomplet ne reste.",
   "panelFilesUploaded": "Envoyé",
   "panelFilesDownloaded": "Téléchargé",
   "panelFilesShowInFolder": "Ouvrir son dossier",
@@ -3600,6 +3613,7 @@
   "panelFilesReload": "Recharger",
   "panelFilesOverwrite": "Garder le mien",
   "panelFilesTextTooLarge": "Il y a trop de texte : on peut enregistrer 1 Mo au plus ici.",
+  "panelFilesSaveTip": "Le fichier sur le serveur est aussitôt remplacé par votre version.",
   "panelReachShort": "Accès de Chine",
   "panelAccountShort": "Compte",
   "panelHermesGatewayStopConfirm": "Ne plus répondre dans les applis de chat ? Cela reste arrêté, même après un redémarrage du serveur, jusqu’à ce que vous le relanciez.",

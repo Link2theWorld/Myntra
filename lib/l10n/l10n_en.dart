@@ -10890,10 +10890,34 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get panelFilesDropFolder =>
+      'A folder can\'t be uploaded as it is. Compress it into one file and drag that in.';
+
+  @override
+  String get panelFilesDropShortcut =>
+      'This is only a shortcut. Drag in the file it leads to.';
+
+  @override
+  String get panelFilesDropMissing =>
+      'The file is no longer where it was dragged from.';
+
+  @override
+  String panelFilesDropSkipped(int count) {
+    return '$count of these were not uploaded. Only ordinary files can be.';
+  }
+
+  @override
   String get panelFilesKeepBoth => 'Rename and upload';
 
   @override
   String get panelFilesWaiting => 'Waiting';
+
+  @override
+  String get panelFilesInterrupted =>
+      'The connection dropped partway. No half file is left behind, and it starts over once the server is back.';
+
+  @override
+  String get panelFilesCancelled => 'Called off. No half file is left behind.';
 
   @override
   String get panelFilesUploaded => 'Uploaded';
@@ -10946,6 +10970,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get panelFilesTextTooLarge =>
       'There is too much text: 1 MB is the most that can be saved here.';
+
+  @override
+  String get panelFilesSaveTip =>
+      'The file on the server is replaced with your version right away.';
 
   @override
   String get panelReachShort => 'Reach from China';

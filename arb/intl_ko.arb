@@ -3582,8 +3582,21 @@
       }
     }
   },
+  "panelFilesDropFolder": "폴더는 그대로 올릴 수 없습니다. 파일 하나로 압축한 뒤 끌어다 놓으세요.",
+  "panelFilesDropShortcut": "바로가기입니다. 원본 파일을 끌어다 놓으세요.",
+  "panelFilesDropMissing": "파일이 원래 위치에 없습니다.",
+  "panelFilesDropSkipped": "{count}개는 올리지 않았습니다. 일반 파일만 올릴 수 있습니다.",
+  "@panelFilesDropSkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "panelFilesKeepBoth": "이름 바꿔 올리기",
   "panelFilesWaiting": "대기 중",
+  "panelFilesInterrupted": "도중에 연결이 끊겼습니다. 덜 전송된 파일은 남지 않으며, 다시 연결되면 처음부터 전송합니다.",
+  "panelFilesCancelled": "취소했습니다. 덜 전송된 파일은 남지 않습니다.",
   "panelFilesUploaded": "업로드했습니다",
   "panelFilesDownloaded": "다운로드했습니다",
   "panelFilesShowInFolder": "폴더 열기",
@@ -3600,6 +3613,7 @@
   "panelFilesReload": "다시 불러오기",
   "panelFilesOverwrite": "내 것으로 덮어쓰기",
   "panelFilesTextTooLarge": "글자가 너무 많습니다. 여기서는 1 MB까지 저장할 수 있습니다.",
+  "panelFilesSaveTip": "저장하면 서버의 이 파일이 바로 수정한 내용으로 바뀝니다.",
   "panelReachShort": "중국 접속성",
   "panelAccountShort": "계정 및 보안",
   "panelHermesGatewayStopConfirm": "채팅 앱 자동 답장을 중지할까요? 다시 시작할 때까지 서버를 재부팅해도 켜지지 않습니다.",

@@ -10969,10 +10969,34 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get panelFilesDropFolder =>
+      'Una carpeta no se puede subir tal cual. Comprímela en un solo archivo y arrástralo.';
+
+  @override
+  String get panelFilesDropShortcut =>
+      'Esto es solo un acceso directo. Arrastra el archivo original.';
+
+  @override
+  String get panelFilesDropMissing => 'El archivo ya no está donde estaba.';
+
+  @override
+  String panelFilesDropSkipped(int count) {
+    return '$count de estos elementos no se han subido. Solo se pueden subir archivos normales.';
+  }
+
+  @override
   String get panelFilesKeepBoth => 'Subir con otro nombre';
 
   @override
   String get panelFilesWaiting => 'En espera';
+
+  @override
+  String get panelFilesInterrupted =>
+      'La conexión se cortó a mitad de camino. No queda ningún archivo a medias y empezará de nuevo cuando vuelva el servidor.';
+
+  @override
+  String get panelFilesCancelled =>
+      'Cancelado. No queda ningún archivo a medias.';
 
   @override
   String get panelFilesUploaded => 'Subido';
@@ -11025,6 +11049,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get panelFilesTextTooLarge =>
       'Hay demasiado texto: aquí se puede guardar 1 MB como máximo.';
+
+  @override
+  String get panelFilesSaveTip =>
+      'El archivo del servidor se sustituye al momento por tu versión.';
 
   @override
   String get panelReachShort => 'Acceso desde China';

@@ -18197,6 +18197,30 @@ abstract class AppLocalizations {
   /// **'{count} of these names are already here.'**
   String panelFilesUploadTakenMany(int count);
 
+  /// No description provided for @panelFilesDropFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'A folder can\'t be uploaded as it is. Compress it into one file and drag that in.'**
+  String get panelFilesDropFolder;
+
+  /// No description provided for @panelFilesDropShortcut.
+  ///
+  /// In en, this message translates to:
+  /// **'This is only a shortcut. Drag in the file it leads to.'**
+  String get panelFilesDropShortcut;
+
+  /// No description provided for @panelFilesDropMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is no longer where it was dragged from.'**
+  String get panelFilesDropMissing;
+
+  /// No description provided for @panelFilesDropSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of these were not uploaded. Only ordinary files can be.'**
+  String panelFilesDropSkipped(int count);
+
   /// No description provided for @panelFilesKeepBoth.
   ///
   /// In en, this message translates to:
@@ -18208,6 +18232,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Waiting'**
   String get panelFilesWaiting;
+
+  /// No description provided for @panelFilesInterrupted.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection dropped partway. No half file is left behind, and it starts over once the server is back.'**
+  String get panelFilesInterrupted;
+
+  /// No description provided for @panelFilesCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Called off. No half file is left behind.'**
+  String get panelFilesCancelled;
 
   /// No description provided for @panelFilesUploaded.
   ///
@@ -18304,6 +18340,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'There is too much text: 1 MB is the most that can be saved here.'**
   String get panelFilesTextTooLarge;
+
+  /// No description provided for @panelFilesSaveTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The file on the server is replaced with your version right away.'**
+  String get panelFilesSaveTip;
 
   /// No description provided for @panelReachShort.
   ///
