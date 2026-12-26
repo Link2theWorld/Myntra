@@ -104,13 +104,13 @@ From then on, just open Myntra and click that button.
   with earlier versions do by default. In that server's **Manage › Panel settings**, turn it off under **Traffic rules**;
   if traffic passes through a relay, turn it off on every Mintyx server along the way. **China direct** opens them too,
   but those sites then see your real IP, including when an AI agent on this computer visits them.
-- **A server reads Needs pairing again.** In **Profiles › Servers**, click **Re-pair server** on it and enter the server's
+- **A server reads Needs pairing again.** On the **Servers** page, under **Managed by me**, click **Re-pair server** on it and enter the server's
   password once more. Its accounts, lines and visitors stay as they are.
 
 <details>
 <summary><b>More: family devices, NaiveProxy, servers you already have, the standalone deployer</b></summary>
 
-- **Managing the server.** **Profiles › Servers** shows whether it is healthy and lets you add a visitor for a family
+- **Managing the server.** **Managed by me** on the **Servers** page shows whether it is healthy and lets you add a visitor for a family
   member's device.
 - **Other systems.** Any other 64-bit Linux with systemd works too.
 - **NaiveProxy.** By default you get one VLESS + REALITY line. It needs no domain or certificate and carries UDP itself,
@@ -118,7 +118,7 @@ From then on, just open Myntra and click that button.
   Cloudflare's) and enter it under **Domain pointing to this VPS** when you deploy. That adds a NaiveProxy line and a
   Hysteria2 line on the same domain to carry UDP, and the panel gets and renews their certificate from Let's Encrypt. If
   your provider has a security group, also allow TCP 80 and the ports of these two lines.
-- **Servers you deployed before.** With a panel on Mintyx v0.8.0 or later, open **Profiles › Servers › Lines**, click
+- **Servers you deployed before.** With a panel on Mintyx v0.8.0 or later, open the server from the **Servers** page, go to **Lines**, click
   **Add line**, and add a NaiveProxy line and a Hysteria2 line on the same domain, each with **Certificate** set to **Get
   automatically**. Tap the banner that appears once a line is made to use it on this computer.
 - **Deploying outside Myntra.** There is also a standalone deployer; see
@@ -172,20 +172,21 @@ three levels whose numbers you can change. A page behind it lists the other prog
 coding apps, quota monitors, relays and scripts, with about how often. It only counts and warns, and reads the programs'
 own records on this computer; no vendor publishes a number that is safe.
 
-### Traffic usage and requests
+### Traffic and the network log
 
-Two pages in the desktop app's sidebar, since 4.4.3.
+In the desktop app, click the speeds on the home page or open **Settings › Traffic**. Since 4.4.3, and on one page since
+4.4.4.
 
-- **Traffic usage.** Charts a day, week, month or year, and lists what each app, server and site used. Pick an app to see
+- **Usage.** Charts a day, week, month or year, and lists what each app, server and site used. Pick an app to see
   only the servers and sites it went to. Nothing is recorded until you choose **Start counting**. The record stays on this
   computer, is left out of backups and can be cleared at any time. Hourly detail is kept for 35 days, then merged into days.
-- **Requests.** Shows which app sent each request, the site it went to and the server it used. Filter by app, server or
+- **Network log.** Shows which app sent each request, the site it went to and the server it used. Filter by app, server or
   state, or search for a domain. Only the latest 2000 since Myntra was opened are kept, and none are written to disk.
 
 ### Your server, opened like a desktop
 
 - **Your own servers, managed in Myntra.** Servers deployed and paired with [Mintyx](https://github.com/Link2theWorld/mintyx)
-  appear in Profiles › Servers. The overview says whether a server is fine and what needs fixing, and its lines,
+  appear on the Servers page, under Managed by me. The overview says whether a server is fine and what needs fixing, and its lines,
   visitors, exits and routing, apps, attack records and logs are managed there too, with no browser.
 - **A desktop for each server.** On a wide window each server is a desktop like macOS, where each function and each of
   the server's apps opens in its own window and Activity Monitor charts CPU, memory, disk and network use. On Mintyx
@@ -242,7 +243,8 @@ The [knowledge base](docs/README.md) goes into more detail.
 
 ## Supported links
 
-Add servers by pasting share links in the add sheet, or import a subscription from the Profiles page.
+Click **+** on the home page and paste a subscription or share link. QR codes, files and the other ways are on the Servers
+page.
 
 ```text
 naive+https://user:password@example.com:443#Tokyo
