@@ -218,6 +218,16 @@ void main() {
     expect(helper.requests, ['engage', 'engage', 'pause']);
   });
 
+  test('a block the Helper gave up putting back reads as exposed', () async {
+    await guard.engage('utun64');
+    helper
+      ..state = 'exposed'
+      ..engageError = 'guardFailed';
+    expect(await state(), GuardState.exposed);
+    helper.engageError = null;
+    expect(await state(), GuardState.protected);
+  });
+
   test('strict mode holds the block after a stop', () async {
     await guard.setLan(['192.168.1.0/24']);
     await guard.setStrict(true);
