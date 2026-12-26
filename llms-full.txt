@@ -93,7 +93,7 @@ It is a view for managing the server, not remote desktop software.
 |---|---|---|
 | Windows 10 and later, x64 | 4.4.3 (`concord-v4.4.3`) | `Myntra-Concord-<version>-windows-amd64-setup.exe` or `-portable.zip` |
 | macOS 12 and later, Apple silicon | 4.4.3 (`concord-v4.4.3`) | `Myntra-Concord-<version>-macos-arm64.dmg`; run it from Applications, or the kill switch cannot turn on |
-| Android 7.0 and later, arm64 | 1.0.2 (`android-v1.0.2`), numbered on its own | `Myntra-<version>-android-arm64.apk` |
+| Android 7.0 and later, arm64 | 1.0.3 (`android-v1.0.3`), numbered on its own | `Myntra-<version>-android-arm64.apk` |
 | Windows ARM64, Intel Macs | stay on 3.5.0 | https://github.com/Link2theWorld/Myntra/releases/tag/concord-v3.5.0 |
 | Fedora, `x86_64` | 4.4.3 (`concord-v4.4.3`) | `.rpm`, or the dnf repository `https://link2theworld.github.io/Myntra/rpm/stable/` |
 | Debian 13 and Ubuntu 26.04, `x86_64` | 4.4.3 (`concord-v4.4.3`) | `.deb`, or the apt repository `https://link2theworld.github.io/Myntra/deb/stable/` (needs `systemd-resolved`) |
