@@ -275,7 +275,7 @@ network:
 3. Open this page on another computer, save the command below in a text file, bring it over on a USB drive, then copy
    and paste it. If you only have a phone, type it by hand.
 
-- **Windows portable version, from the next release after 4.3.0 on**: before you delete the folder, double-click
+- **Windows portable version, 4.4.0 and later**: before you delete the folder, double-click
   `Uninstall Myntra.exe` in it, choose Yes and press Enter. If "Windows protected your PC" appears, choose More info,
   then Run anyway. Once it says Done, delete the folder. If the folder is already gone, unpack the same zip again
   anywhere and run the program from there. For 4.3.0 and earlier, use the next entry.
@@ -299,11 +299,10 @@ network:
 
   Nothing is printed when it is done. If it prints `os error 5`, the window is not an administrator one: open the entry
   marked Admin and start again. If it prints any other error, check your typing first. If the computer is still offline,
-  download the repair tool, [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
-  ([arm64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe) on an ARM
+  download the repair tool, [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/concord-v4.4.0/MyntraRepair-windows-amd64.exe)
+  ([arm64](https://github.com/Link2theWorld/Myntra/releases/download/concord-v4.4.0/MyntraRepair-windows-arm64.exe) on an ARM
   PC) on another device, copy it over, run it and choose Yes. If "Windows protected your PC" appears, choose More info,
-  then Run anyway. Once the tool is done, run `sc.exe delete MyntraConcordHelper` in an administrator window to delete
-  the startup entry it misses.
+  then Run anyway.
 - **macOS**: on an administrator account, open Terminal, paste this line, press Return and enter your login password,
   which does not show as you type:
 
@@ -578,7 +577,7 @@ building the Android app.
 - Windows Sandbox, Hyper-V VMs on the Default Switch and bridged VMware or VirtualBox guests are not covered.
 - The Windows uninstaller removes the helper service, lifts the block, turns strict mode off, and, where it can, gives
   WSL back the policies and Hyper-V firewall settings it had before Myntra, except those an administrator has changed
-  since. From the next release after 4.3.0 on, `Uninstall Myntra.exe` in the portable zip does the same. Removing
+  since. `Uninstall Myntra.exe` in the portable zip does the same from 4.4.0 on. Removing
   Myntra without either leaves all of these in place. On macOS,
   deleting the app leaves the block, the helper that runs as root and its copy of the core, and a program an
   administrator account puts where the app was can command that helper. To remove Myntra this way, quit it, run the

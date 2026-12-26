@@ -219,7 +219,7 @@ Myntra 仲裝住嘅話，喺佢嘅設定度閂咗嚴格模式就得。已經刪�
 2. Myntra 仲開住嘅話，右撳右下角嘅系統匣圖示（macOS 係選單列圖示），揀「退出」。淨係閂視窗唔算。
 3. 用另一部電腦開呢一頁，將下面嘅指令存做文字檔，用 USB 手指抄過嚟，再複製貼上。淨係得手機嘅話，轉做英文輸入法照住打。
 
-- **Windows 可攜版（4.3.0 之後嘅下一個版本起）**：刪資料夾之前，撳兩下入面嘅 `Uninstall Myntra.exe`，撳「是」，再撳 Enter。如果彈出
+- **Windows 可攜版（4.4.0 起）**：刪資料夾之前，撳兩下入面嘅 `Uninstall Myntra.exe`，撳「是」，再撳 Enter。如果彈出
   「Windows 已保護您的電腦」，撳「其他資訊」→「仍要執行」。見到「卸载完成」之後，就可以刪咗個資料夾。資料夾已經刪咗嘅，將
   同一個壓縮檔再解壓一次，放邊度都得，行入面嘅呢個程式，效果一樣。4.3.0 同更早嘅版本睇下一條。
 - **Windows**：右撳「開始」掣，揀寫住「系統管理員」嗰一項，撳「是」。貼上呢一行，撳 Enter：
@@ -240,10 +240,9 @@ Myntra 仲裝住嘅話，喺佢嘅設定度閂咗嚴格模式就得。已經刪�
   再將第一行換做佢，好似 `pushd "C:\Users\Me\Downloads\Myntra"` 噉。
 
   乜都冇顯示就係搞掂咗。出現 `os error 5`，即係個視窗唔係管理員嘅，重新打開再嚟一次。出現其他錯誤，睇吓有冇打錯先。
-  個網仲係唔通嘅話，用另一部裝置下載修復工具 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
-  （ARM 電腦用 [arm64 版](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)），
-  抄過嚟撳兩下，撳「是」。如果彈出「Windows 已保護您的電腦」，撳「其他資訊」→「仍要執行」。用佢搞掂之後，再喺管理員視窗度執行
-  `sc.exe delete MyntraConcordHelper`，刪走佢漏低嘅開機啟動項。
+  個網仲係唔通嘅話，用另一部裝置下載修復工具 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/concord-v4.4.0/MyntraRepair-windows-amd64.exe)
+  （ARM 電腦用 [arm64 版](https://github.com/Link2theWorld/Myntra/releases/download/concord-v4.4.0/MyntraRepair-windows-arm64.exe)），
+  抄過嚟撳兩下，撳「是」。如果彈出「Windows 已保護您的電腦」，撳「其他資訊」→「仍要執行」。
 - **macOS**：用管理員帳戶開「終端機」，貼上呢一行，撳 Enter，再輸入開機密碼（輸入嗰陣畫面唔會顯示）：
 
   ```bash
@@ -472,8 +471,7 @@ iOS 版唔提供下載：App Store 淨係容許機構上架 VPN 應用。[ios/RE
   `myntra-concord-helper.service` 同 `myntra-concord-bootguard.service`、`inet myntra_killswitch` 表，同埋還原 `myntra0` 上面嘅 `resolvectl` DNS。如果開住嚴格模式但手動
   刪咗檔案，請跟[常見問題](#刪咗-myntra-之後部電腦上唔到網點算)入面嘅 Linux 應急修復指令恢復網絡。
 - Windows 沙箱、接喺預設交換器上面嘅 Hyper-V 虛擬機、橋接模式嘅 VMware 或者 VirtualBox 虛擬機唔喺保護範圍入面。
-- Windows 解除安裝程式會刪走 Helper 服務、撤走攔截、閂咗嚴格模式，仲會盡量將 WSL 原則同 WSL 嘅 Hyper-V 防火牆設定還原到 Myntra 改之前噉，管理員之後改過嘅除外。4.3.0 之後嘅
-  下一個版本起，可攜版入面嘅 `Uninstall Myntra.exe` 都會做呢啲。兩樣都冇用、直接刪走 Myntra，呢啲都會留低。macOS 上面直接刪咗個應用，攔截、用 root 行嘅 Helper 同佢嗰份核心都會留低，管理員帳戶下面嘅程式
+- Windows 解除安裝程式會刪走 Helper 服務、撤走攔截、閂咗嚴格模式，仲會盡量將 WSL 原則同 WSL 嘅 Hyper-V 防火牆設定還原到 Myntra 改之前噉，管理員之後改過嘅除外。4.4.0 起，可攜版入面嘅 `Uninstall Myntra.exe` 都會做呢啲。兩樣都冇用、直接刪走 Myntra，呢啲都會留低。macOS 上面直接刪咗個應用，攔截、用 root 行嘅 Helper 同佢嗰份核心都會留低，管理員帳戶下面嘅程式
   淨係要擺去應用原本嘅位置就可以指揮呢個 Helper。要噉樣刪嘅話，退出 Myntra 先，行[常見問題](#刪咗-myntra-之後部電腦上唔到網點算)入面嗰句指令，然後先刪檔案；已經刪咗嘅，用同一句
   指令清理。降級到冇 WSL 防護嘅版本，WSL 原則同防火牆設定會留低，而舊版本撤銷唔到：解除安裝咗新版先好裝舊版，已經裝咗嘅用常見問題入面嘅修復工具。
 

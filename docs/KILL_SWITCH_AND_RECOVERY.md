@@ -45,7 +45,7 @@ If desktop Myntra is still installed, turn **Strict Mode off** in its settings. 
 
 If the computer is still offline at the end, restart it.
 
-### Windows portable version, from the next release after 4.3.0 on
+### Windows portable version, 4.4.0 and later
 
 1. Before you delete the folder, double-click `Uninstall Myntra.exe` in it, choose **Yes** and press Enter. If *Windows protected your PC* appears, choose **More info**, then **Run anyway**. The program removes the background service, lifts the block, turns Strict Mode off and restores WSL's network settings.
 2. Once it says *Done*, close the window and delete the folder. If it stops halfway, it says at which step: restart the computer and run it again.
@@ -66,7 +66,7 @@ If the folder is already gone, unpack the same zip again anywhere and run the pr
    ```
    If the first line cannot find the path, Myntra was probably in another folder: run `sc.exe qc MyntraConcordHelper`, see which folder `BINARY_PATH_NAME` gives, and replace the first line with it, as in `pushd "C:\Users\Me\Downloads\Myntra"`.
 2. Nothing is printed when it is done. If it prints `os error 5`, the window is not an administrator one: open the entry marked *Admin* and start again. If it prints any other error, check your typing first.
-3. If the computer is still offline, download the repair tool, **`MyntraRepair-windows-amd64.exe`** ([amd64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe) / [arm64](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)) on another device, copy it over, run it and choose **Yes** (SmartScreen: *More info → Run anyway*). Then run `sc.exe delete MyntraConcordHelper` in an administrator window to delete the startup entry it misses.
+3. If the computer is still offline, download the repair tool, **`MyntraRepair-windows-amd64.exe`** ([amd64](https://github.com/Link2theWorld/Myntra/releases/download/concord-v4.4.0/MyntraRepair-windows-amd64.exe) / [arm64](https://github.com/Link2theWorld/Myntra/releases/download/concord-v4.4.0/MyntraRepair-windows-arm64.exe)) on another device, copy it over, run it and choose **Yes** (SmartScreen: *More info → Run anyway*).
 
 ### macOS
 

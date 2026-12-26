@@ -223,7 +223,7 @@ Myntra 还装着的话，在它的设置里关掉严格模式就行。已经删�
 2. Myntra 还开着的话，右键点右下角的托盘图标（macOS 是菜单栏图标），选「退出」。只关窗口不算。
 3. 用另一台电脑打开这一页，把下面的命令存成文本文件，用 U 盘拷过来，再复制粘贴。只有手机的话，切到英文输入法照着打。
 
-- **Windows 便携版（4.3.0 之后的下一个版本起）**：删文件夹之前，双击里面的 `Uninstall Myntra.exe`，点“是”，再按回车。如果
+- **Windows 便携版（4.4.0 起）**：删文件夹之前，双击里面的 `Uninstall Myntra.exe`，点“是”，再按回车。如果
   弹出“Windows 已保护你的电脑”，点“更多信息”→“仍要运行”。显示“卸载完成”以后，就可以删掉文件夹。文件夹已经删了的，把
   同一个压缩包重新解压到任意位置，运行里面的这个程序，效果一样。4.3.0 和更早的版本看下一条。
 - **Windows**：右键点“开始”按钮，选写着“管理员”的那一项，点“是”。粘贴这一行，按回车：
@@ -244,10 +244,9 @@ Myntra 还装着的话，在它的设置里关掉严格模式就行。已经删�
   再把第一行换成它，比如 `pushd "C:\Users\Me\Downloads\Myntra"`。
 
   什么都没显示就是修好了。出现 `os error 5`，说明窗口不是管理员的，重新打开再来一遍。出现别的报错，先看有没有打错。
-  网还是不通的话，用另一台设备下载修复工具 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-amd64.exe)
-  （ARM 电脑用 [arm64 版](https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-windows-arm64.exe)），
-  拷过来双击，点“是”。弹出“Windows 已保护你的电脑”的话，点“更多信息”→“仍要运行”。用它修好以后，再在管理员窗口里执行
-  `sc.exe delete MyntraConcordHelper`，删掉它漏下的开机启动项。
+  网还是不通的话，用另一台设备下载修复工具 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/concord-v4.4.0/MyntraRepair-windows-amd64.exe)
+  （ARM 电脑用 [arm64 版](https://github.com/Link2theWorld/Myntra/releases/download/concord-v4.4.0/MyntraRepair-windows-arm64.exe)），
+  拷过来双击，点“是”。弹出“Windows 已保护你的电脑”的话，点“更多信息”→“仍要运行”。
 - **macOS**：用管理员账户打开“终端”，粘贴这一行，按回车，再输入开机密码（输入时屏幕上不显示）：
 
   ```bash
@@ -490,7 +489,7 @@ iOS 版，并用自己的 Apple 开发者账号签名。安卓版也能自己构
   应急修复命令恢复网络。
 - Windows 沙盒、接在默认交换机上的 Hyper-V 虚拟机、桥接模式的 VMware 或 VirtualBox 虚拟机不在保护范围内。
 - Windows 卸载程序会删掉 Helper 服务、撤掉拦截、关掉严格模式，并尽量把 WSL 策略和 WSL 的 Hyper-V 防火墙设置恢复成
-  Myntra 改动之前的样子，管理员之后改过的除外。4.3.0 之后的下一个版本起，便携版里的 `Uninstall Myntra.exe` 也会做这些。
+  Myntra 改动之前的样子，管理员之后改过的除外。4.4.0 起，便携版里的 `Uninstall Myntra.exe` 也会做这些。
   两样都没用、直接删掉 Myntra，这些都会留下。macOS 上直接
   删掉应用，拦截、以 root 运行的 Helper 和它那份核心也会留下，管理员账户下的程序只要放到应用原来的位置就能指挥这个 Helper。
   要这样删的话，先退出 Myntra，运行[常见问题](#删了-myntra-之后电脑上不了网怎么办)里的那条命令，再删文件；已经删了的，用同一条命令
