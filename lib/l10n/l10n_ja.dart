@@ -30,7 +30,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get profile => 'プロファイル';
 
   @override
-  String get profiles => 'プロファイル';
+  String get profiles => 'サーバー';
 
   @override
   String get tools => '設定';
@@ -103,9 +103,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get expireTime => '有効期限';
-
-  @override
-  String get nullProfileDesc => 'プロファイルを追加して始めましょう';
 
   @override
   String get settings => '設定';
@@ -318,7 +315,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get sendFromPhoneConfirmTitle => 'スマートフォンから届いたリンクをインポートしますか？';
 
   @override
-  String get shareQrcodeTip => '別のデバイスの Myntra でスキャンすると、このプロファイルをインポートできます。';
+  String get shareQrcodeTip => '別の端末の Myntra で読み取ると、同じサーバーを追加できます。';
 
   @override
   String get qrcodeTooLongTip => 'このリンクは長すぎて QR コードにできません。「リンクをコピー」を使ってください。';
@@ -328,7 +325,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String createProfileFromUrlTip(Object url) {
-    return '$url からプロファイルを作成しますか？';
+    return '$url を自分のサーバーに追加しますか？';
   }
 
   @override
@@ -913,7 +910,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get loose => 'ゆったり';
 
   @override
-  String get profilesSort => 'プロファイルの並べ替え';
+  String get profilesSort => '並べ替え';
 
   @override
   String get start => '開始';
@@ -2120,7 +2117,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get restorePanelPairingsSkip => 'スキップ';
 
   @override
-  String get addProfile => 'プロファイルを追加';
+  String get addProfile => 'サーバーを追加';
 
   @override
   String get delayTest => '遅延テスト';
@@ -2717,7 +2714,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get retry => '再試行';
 
   @override
-  String get invalidProfileQrcode => 'このQRコードにはプロファイルのリンクが含まれていません';
+  String get invalidProfileQrcode => 'この QR コードにはサーバーのリンクがありません';
 
   @override
   String get dnsQueries => 'DNSクエリ';
@@ -4597,7 +4594,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get homeTipServers =>
-      '共有リンクを貼り付けてサーバーを追加するか、「プロファイル」でサブスクリプションを読み込みます。タップで切り替えます。';
+      'リンクを貼り付けるとサーバーを追加できます。ほかの方法は「サーバー」ページにあります。タップで切り替えます。';
 
   @override
   String get homeTipNext => '次へ';
@@ -4772,9 +4769,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get panelRestoreUnreadable =>
       'このバックアップのサーバーのペアリングの一部を読み取れなかったため、復元しませんでした。';
-
-  @override
-  String get xrayRunning => 'Xray 実行中';
 
   @override
   String get xrayStopped => 'Xray 停止中';
@@ -5008,15 +5002,15 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get importAsProfile => 'プロファイルとして取り込む';
+  String get importAsProfile => '自分のサーバーに追加';
 
   @override
   String importVisitorTip(String name) {
-    return '$name のサブスクリプションをプロファイルに追加しますか？';
+    return '$name のリンクを自分のサーバーに追加しますか？';
   }
 
   @override
-  String get profileAlreadyAdded => 'プロファイルに追加済みです';
+  String get profileAlreadyAdded => 'サーバーに追加済みです';
 
   @override
   String get visitorQuotaReached => '上限に到達';
@@ -5948,7 +5942,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String panelVisitorDeleteProfilesTip(String names) {
-    return 'この端末のプロファイルから「$names」も削除しますか？この訪問者の鍵を使っていたため、もう接続できません。';
+    return 'この端末のサーバーから「$names」も削除しますか？この訪問者の鍵を使っていたため、もう接続できません。';
   }
 
   @override
@@ -7839,7 +7833,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String panelVisitorDeleteProfilesTipMany(String names) {
-    return 'この端末のプロファイルから$namesも削除しますか？この訪問者の鍵を使っていたため、もう接続できません。';
+    return 'この端末のサーバーから$namesも削除しますか？この訪問者の鍵を使っていたため、もう接続できません。';
   }
 
   @override
@@ -10568,7 +10562,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get usageSeeRequests => 'リクエストを見る';
+  String get usageSeeRequests => '通信記録を見る';
 
   @override
   String get usageClear => '記録を消去';
@@ -10593,4 +10587,58 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get requestsOngoing => '通信中';
+
+  @override
+  String get trafficAmount => '使用量';
+
+  @override
+  String get trafficLog => '通信記録';
+
+  @override
+  String get serversInUse => '接続に使う';
+
+  @override
+  String get serversManaged => '自分で管理';
+
+  @override
+  String get addServerFirst => '最初のサーバーを追加';
+
+  @override
+  String get addServerHaveLink => 'リンクがある';
+
+  @override
+  String get addServerHaveLinkHint => '事業者や友人からのリンクを貼り付けるだけ';
+
+  @override
+  String get addServerOwn => '自分で用意する';
+
+  @override
+  String get addServerOwnHint => '先にクラウドサーバーの契約が必要';
+
+  @override
+  String get addServerPaste => 'リンクを貼り付け';
+
+  @override
+  String get addServerPasteHint => 'サブスクリプションまたは共有リンク';
+
+  @override
+  String get addServerScan => 'QR コードを読み取る';
+
+  @override
+  String get addServerScanHint => '受け取ったコードにカメラを向けるだけ';
+
+  @override
+  String get addServerScanImage => 'QR コードの画像を選ぶ';
+
+  @override
+  String get addServerMore => 'その他の方法';
+
+  @override
+  String get addServerFile => 'ファイルを選ぶ';
+
+  @override
+  String get addServerManual => '手動で入力';
+
+  @override
+  String get addServerPanel => '既存の Mintyx パネルに接続';
 }

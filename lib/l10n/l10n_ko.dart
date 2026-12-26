@@ -30,7 +30,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get profile => '프로필';
 
   @override
-  String get profiles => '프로필';
+  String get profiles => '서버';
 
   @override
   String get tools => '설정';
@@ -103,9 +103,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get expireTime => '만료 시간';
-
-  @override
-  String get nullProfileDesc => '프로필을 추가하여 시작하세요';
 
   @override
   String get settings => '설정';
@@ -317,7 +314,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get sendFromPhoneConfirmTitle => '휴대폰에서 받은 링크를 가져올까요?';
 
   @override
-  String get shareQrcodeTip => '다른 기기의 Myntra로 스캔하면 이 프로필을 가져올 수 있습니다.';
+  String get shareQrcodeTip => '다른 기기의 Myntra로 스캔하면 같은 서버를 추가할 수 있습니다.';
 
   @override
   String get qrcodeTooLongTip => '이 링크는 너무 길어 QR 코드로 만들 수 없습니다. 링크 복사를 사용하세요.';
@@ -327,7 +324,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String createProfileFromUrlTip(Object url) {
-    return '$url에서 프로필을 만드시겠습니까?';
+    return '$url을(를) 내 서버에 추가할까요?';
   }
 
   @override
@@ -913,7 +910,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get loose => '넓게';
 
   @override
-  String get profilesSort => '프로필 정렬';
+  String get profilesSort => '정렬';
 
   @override
   String get start => '시작';
@@ -2170,7 +2167,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get restorePanelPairingsSkip => '건너뛰기';
 
   @override
-  String get addProfile => '프로필 추가';
+  String get addProfile => '서버 추가';
 
   @override
   String get delayTest => '지연 테스트';
@@ -2767,7 +2764,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get retry => '다시 시도';
 
   @override
-  String get invalidProfileQrcode => '이 QR 코드에는 프로필 링크가 없습니다';
+  String get invalidProfileQrcode => '이 QR 코드에는 서버 링크가 없습니다';
 
   @override
   String get dnsQueries => 'DNS 쿼리';
@@ -4673,7 +4670,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get homeTipServers =>
-      '공유 링크를 붙여 넣어 서버를 추가하거나 「프로필」에서 구독을 가져오세요. 탭하면 전환됩니다.';
+      '링크를 붙여 넣어 서버를 추가하세요. 다른 방법은 「서버」 페이지에 있습니다. 탭하면 전환됩니다.';
 
   @override
   String get homeTipNext => '다음';
@@ -4848,9 +4845,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get panelRestoreUnreadable =>
       '이 백업의 서버 연결 정보 중 일부를 읽을 수 없어 복원하지 않았습니다.';
-
-  @override
-  String get xrayRunning => 'Xray 실행 중';
 
   @override
   String get xrayStopped => 'Xray 중지됨';
@@ -5085,15 +5079,15 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get importAsProfile => '프로필로 가져오기';
+  String get importAsProfile => '내 서버에 추가';
 
   @override
   String importVisitorTip(String name) {
-    return '$name의 구독을 프로필에 추가할까요?';
+    return '$name의 링크를 내 서버에 추가할까요?';
   }
 
   @override
-  String get profileAlreadyAdded => '이미 프로필에 있습니다';
+  String get profileAlreadyAdded => '이미 내 서버에 있습니다';
 
   @override
   String get visitorQuotaReached => '한도 초과';
@@ -6028,7 +6022,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String panelVisitorDeleteProfilesTip(String names) {
-    return '이 기기의 프로필에서 “$names”도 삭제할까요? 이 방문자의 키를 사용했기 때문에 더 이상 연결할 수 없습니다.';
+    return '이 기기의 서버에서 “$names”도 삭제할까요? 이 방문자의 키를 사용했기 때문에 더 이상 연결할 수 없습니다.';
   }
 
   @override
@@ -7931,7 +7925,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String panelVisitorDeleteProfilesTipMany(String names) {
-    return '이 기기의 프로필에서 $names도 삭제할까요? 이 방문자의 키를 사용했기 때문에 더 이상 연결할 수 없습니다.';
+    return '이 기기의 서버에서 $names도 삭제할까요? 이 방문자의 키를 사용했기 때문에 더 이상 연결할 수 없습니다.';
   }
 
   @override
@@ -10700,7 +10694,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get usageSeeRequests => '요청 보기';
+  String get usageSeeRequests => '연결 기록 보기';
 
   @override
   String get usageClear => '기록 지우기';
@@ -10725,4 +10719,58 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get requestsOngoing => '진행 중';
+
+  @override
+  String get trafficAmount => '사용량';
+
+  @override
+  String get trafficLog => '연결 기록';
+
+  @override
+  String get serversInUse => '접속에 사용';
+
+  @override
+  String get serversManaged => '내가 관리';
+
+  @override
+  String get addServerFirst => '첫 서버를 추가하세요';
+
+  @override
+  String get addServerHaveLink => '링크가 있어요';
+
+  @override
+  String get addServerHaveLinkHint => '제공업체나 친구에게 받은 링크를 붙여 넣기만 하면 됩니다';
+
+  @override
+  String get addServerOwn => '직접 만들기';
+
+  @override
+  String get addServerOwnHint => '먼저 클라우드 서버를 빌려야 합니다';
+
+  @override
+  String get addServerPaste => '링크 붙여 넣기';
+
+  @override
+  String get addServerPasteHint => '구독 링크 또는 공유 링크';
+
+  @override
+  String get addServerScan => 'QR 코드 스캔';
+
+  @override
+  String get addServerScanHint => '받은 코드에 카메라를 맞추세요';
+
+  @override
+  String get addServerScanImage => 'QR 코드 이미지 선택';
+
+  @override
+  String get addServerMore => '다른 방법';
+
+  @override
+  String get addServerFile => '파일 선택';
+
+  @override
+  String get addServerManual => '직접 입력';
+
+  @override
+  String get addServerPanel => '기존 Mintyx 패널 연결';
 }

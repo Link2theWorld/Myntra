@@ -6,7 +6,7 @@
   "dashboard": "Home",
   "proxies": "Proxies",
   "profile": "Profile",
-  "profiles": "Profiles",
+  "profiles": "Servers",
   "tools": "Settings",
   "logs": "Logs",
   "resources": "Resources",
@@ -31,7 +31,6 @@
   "usedTraffic": "Used traffic",
   "totalTraffic": "Total traffic",
   "expireTime": "Expiration time",
-  "nullProfileDesc": "Add a profile to get started",
   "settings": "Settings",
   "language": "Language",
   "defaultText": "Default",
@@ -101,10 +100,10 @@
   "send": "Send",
   "sendFromPhonePageSent": "Sent. Confirm the import on the other device.",
   "sendFromPhoneConfirmTitle": "Import the link from your phone?",
-  "shareQrcodeTip": "Scan with Myntra on another device to import this profile.",
+  "shareQrcodeTip": "Scan with Myntra on another device to add the same server.",
   "qrcodeTooLongTip": "This link is too long for a QR code. Use Copy link instead.",
   "submit": "Submit",
-  "createProfileFromUrlTip": "Do you want to create a profile from {url}?",
+  "createProfileFromUrlTip": "Add {url} to your servers?",
   "create": "Create",
   "pleaseUploadValidQrcode": "Please upload a valid QR code",
   "blacklistMode": "Blacklist mode",
@@ -340,7 +339,7 @@
   "standard": "Standard",
   "ultra": "Ultra",
   "loose": "Loose",
-  "profilesSort": "Sort profiles",
+  "profilesSort": "Sort",
   "start": "Start",
   "runTime": "Run time",
   "stop": "Stop",
@@ -736,7 +735,7 @@
   "backupPasswordWrong": "Wrong backup password",
   "restorePanelPairingsDesc": "This backup holds server pairings sealed with a password. Enter it to restore them, or skip to restore the server list only; those servers then need pairing again.",
   "restorePanelPairingsSkip": "Skip",
-  "addProfile": "Add profile",
+  "addProfile": "Add server",
   "delayTest": "Delay test",
   "proxyGroupEmpty": "Proxy group is empty",
   "confirmExitWindow": "Are you sure you want to exit the current window?",
@@ -936,7 +935,7 @@
   "cameraPermissionDesc": "Allow camera access in system settings to scan QR codes, or choose a QR code image from the album.",
   "cameraUnavailable": "Camera unavailable",
   "retry": "Retry",
-  "invalidProfileQrcode": "This QR code doesn't contain a profile link",
+  "invalidProfileQrcode": "This QR code holds no server link",
   "dnsQueries": "DNS queries",
   "recordType": "Record type",
   "answers": "Answers",
@@ -1683,7 +1682,7 @@
     }
   },
   "homeTipRouting": "Global: all traffic is forced through the proxy.\nChina direct: local apps use your local network, such as WeChat, KakaoTalk, Naver, VK and Yandex in Russia, Rubika and Digikala in Iran; everything else goes through the proxy.",
-  "homeTipServers": "Paste a share link to add a server, or import a subscription in Profiles. Tap a server to switch to it.",
+  "homeTipServers": "Paste a link to add a server. There are more ways on the Servers page. Tap a server to switch to it.",
   "homeTipNext": "Next",
   "homeTipSkip": "Skip",
   "homeTipDone": "Got it",
@@ -1816,7 +1815,6 @@
   },
   "panelRestoreNewer": "The servers in this backup come from a newer version of Myntra and were not restored. Update Myntra, then restore again.",
   "panelRestoreUnreadable": "Part of the server pairings in this backup could not be read and was left out.",
-  "xrayRunning": "Xray running",
   "xrayStopped": "Xray stopped",
   "panelXrayRestartingOften": "Xray keeps restarting",
   "panelServerLinesIssue": "{verdict}: {lines}",
@@ -2041,8 +2039,8 @@
       }
     }
   },
-  "importAsProfile": "Import as profile",
-  "importVisitorTip": "Add {name}'s subscription to your profiles?",
+  "importAsProfile": "Add to my servers",
+  "importVisitorTip": "Add {name}'s link to your servers?",
   "@importVisitorTip": {
     "placeholders": {
       "name": {
@@ -2050,7 +2048,7 @@
       }
     }
   },
-  "profileAlreadyAdded": "Already in your profiles",
+  "profileAlreadyAdded": "Already in your servers",
   "visitorQuotaReached": "Over quota",
   "visitorExpired": "Expired",
   "panelUsage": "{used} of {quota}",
@@ -2615,7 +2613,7 @@
     }
   },
   "panelVisitorAppsGuide": "Where to download and how to import: read the guide",
-  "panelVisitorDeleteProfilesTip": "Also delete “{names}” from this device's profiles? It used this visitor's keys and can no longer connect.",
+  "panelVisitorDeleteProfilesTip": "Also delete “{names}” from this device's servers? It used this visitor's keys and can no longer connect.",
   "@panelVisitorDeleteProfilesTip": {
     "placeholders": {
       "names": {
@@ -3598,7 +3596,7 @@
   "panelAccountPlainHttpWarning": "Plain HTTP: the password and the signed-in session travel unencrypted. Pair the panel over HTTPS or SSH instead.",
   "panelVisitorSavedHere": "Saved, and this device's profile now uses the new settings",
   "panelVisitorSavedStale": "Saved, but this device's profile still has the old settings: update it",
-  "panelVisitorDeleteProfilesTipMany": "Also delete {names} from this device's profiles? They used this visitor's keys and can no longer connect.",
+  "panelVisitorDeleteProfilesTipMany": "Also delete {names} from this device's servers? They used this visitor's keys and can no longer connect.",
   "@panelVisitorDeleteProfilesTipMany": {
     "placeholders": {
       "names": {
@@ -5157,7 +5155,7 @@
   "usageWaiting": "Counting. Check back in a while.",
   "usageAll": "All {count}",
   "usageTop": "Top {count}",
-  "usageSeeRequests": "See requests",
+  "usageSeeRequests": "See network log",
   "usageClear": "Clear record",
   "usageClearTip": "Everything counted on this computer is deleted for good.",
   "usagePrevious": "Earlier",
@@ -5165,5 +5163,23 @@
   "requestsAllSoftware": "All apps",
   "requestsAllServers": "All servers",
   "requestsEmpty": "Open any site or app and its requests show up here.",
-  "requestsOngoing": "In progress"
+  "requestsOngoing": "In progress",
+  "trafficAmount": "Usage",
+  "trafficLog": "Network log",
+  "serversInUse": "For going online",
+  "serversManaged": "Managed by me",
+  "addServerFirst": "Add your first server",
+  "addServerHaveLink": "I have a link",
+  "addServerHaveLinkHint": "From a provider or a friend. Paste it and go.",
+  "addServerOwn": "Set up my own",
+  "addServerOwnHint": "Needs a rented cloud server",
+  "addServerPaste": "Paste link",
+  "addServerPasteHint": "A subscription or share link from your provider",
+  "addServerScan": "Scan QR code",
+  "addServerScanHint": "Point the camera at the code you were given",
+  "addServerScanImage": "QR code from an image",
+  "addServerMore": "More ways",
+  "addServerFile": "Choose a file",
+  "addServerManual": "Fill in by hand",
+  "addServerPanel": "Connect an existing Mintyx panel"
 }
