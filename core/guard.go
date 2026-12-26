@@ -31,6 +31,7 @@ type GuardStatus struct {
 	WSL         string     `json:"wsl,omitempty"`
 	WSLPinnedAt int64      `json:"wslPinnedAt,omitempty"`
 	Strict      bool       `json:"strict,omitempty"`
+	NoBootGuard bool       `json:"noBootGuard,omitempty"`
 }
 
 var (
@@ -60,14 +61,17 @@ var (
 	reopenKillSwitch       = killswitch.Reopen
 	releaseKillSwitch      = killswitch.Release
 	killSwitchInstalled    = killswitch.Installed
+	foreignKillSwitch      = killswitch.Foreign
 	engageKillSwitch       = killswitch.Engage
 	engageStrictKillSwitch = killswitch.EngageStrict
 	blockKillSwitch        = killswitch.Block
+	admitKillSwitch        = killswitch.Admit
 	openStrictKillSwitch   = killswitch.OpenStrict
 	strictMode             = killswitch.Strict
 	enableStrictMode       = killswitch.EnableStrict
 	takeOpenAllowance      = func() bool { return killswitch.TakeAllowance(time.Now()) }
 	wslGuardState          = killswitch.WSL
+	bootGuardMissing       = killswitch.BootGuardMissing
 )
 
 func init() {
@@ -82,6 +86,7 @@ func init() {
 
 func setGuardStatus(status GuardStatus) {
 	guardMu.Lock()
+	status.NoBootGuard = bootGuardMissing()
 	changed := status != guardStatus
 	guardStatus = status
 	guardMu.Unlock()
@@ -95,9 +100,10 @@ func setGuardStatus(status GuardStatus) {
 func handleGuardStatus() GuardStatus {
 	wsl := wslGuardState()
 	guardMu.Lock()
+	guardStatus.NoBootGuard = bootGuardMissing()
 	status := guardStatus
 	guardMu.Unlock()
-	if status.State != guardOff {
+	if status.State != guardOff || hostOwnsTun {
 		status.UDP = udpCarrierFor()
 	}
 	status.Paused = guardPaused.Load()
@@ -149,13 +155,33 @@ func guard() {
 	}
 }
 
+// Applying a config checks its nodes at once, before guard runs.
+func admitCore() {
+	strict, lan := strictState()
+	if !guardEnabled() || !isRunning.Load() && (strict || concordBlocks()) {
+		return
+	}
+	if err := admitKillSwitch(lan); err != nil {
+		log.Warnln("[Guard] %s", err)
+	}
+}
+
 // Only a deliberate stop opens and only a paused one releases: a core that dies
 // stays blocking. In strict mode a stop holds the block.
 func unguard() {
 	if !guardEnabled() {
 		return
 	}
-	if strict, lan := strictState(); strict {
+	strict, lan := strictState()
+	if concordBlocks() {
+		state := guardOff
+		if strict {
+			state = guardBlocked
+		}
+		setGuardStatus(GuardStatus{State: state})
+		return
+	}
+	if strict {
 		holdBlock(lan)
 		return
 	}
@@ -180,6 +206,14 @@ func unguard() {
 	setGuardStatus(GuardStatus{State: guardOff})
 }
 
+func concordBlocks() bool {
+	foreign, err := foreignKillSwitch()
+	if err != nil {
+		log.Warnln("[Guard] whose block this is cannot be read: %s", err)
+	}
+	return foreign
+}
+
 // The app keeps the pause where the user can write, so a held block refuses it.
 func handlePauseGuard(paused bool) error {
 	configMu.Lock()
@@ -202,7 +236,7 @@ func handlePauseGuard(paused bool) error {
 		unguard()
 	}
 	if !paused && guardEnabled() && !isRunning.Load() {
-		if strict, lan := strictState(); strict {
+		if strict, lan := strictState(); strict && !concordBlocks() {
 			holdBlock(lan)
 		}
 	}
@@ -242,11 +276,9 @@ func holdBlock(lan []netip.Prefix) {
 	}
 }
 
-// A run's block outlives its Core, and once the Core is gone its permit (on
-// macOS the `user root` pass) lets other processes out, so a Core that exits
-// without a stop leaves the hold instead.
+// A run's permit for the Core outlives it, so one that exits without a stop leaves the hold.
 func holdRunAtExit() {
-	if !guardEnabled() || !isRunning.Load() {
+	if !guardEnabled() || !isRunning.Load() || concordBlocks() {
 		return
 	}
 	_, lan := strictState()
@@ -346,7 +378,7 @@ func handleLANAllowList(entries []string) error {
 		guard()
 		return refused
 	}
-	if !guardEnabled() {
+	if !guardEnabled() || concordBlocks() {
 		return refused
 	}
 	if err := reopenKillSwitch(lan); err != nil {

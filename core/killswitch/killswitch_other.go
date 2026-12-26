@@ -11,8 +11,16 @@ func engage(*net.Interface, []netip.Prefix, bool) error { return nil }
 
 func hold([]netip.Prefix) error { return nil }
 
+func admit([]netip.Prefix) error { return nil }
+
 func open([]netip.Prefix, bool) error { return nil }
 
 func release() error { return nil }
 
 func installed() (bool, error) { return false, nil }
+
+func foreign() (bool, error) { return false, nil }
+
+func joinCoreGroup() error { return nil }
+
+func bootGuardMissing() bool { return false }

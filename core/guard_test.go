@@ -12,10 +12,12 @@ import (
 
 func TestSetGuardStatusPublishesOnlyAChange(t *testing.T) {
 	var published []GuardStatus
-	previousPublish, previousStatus := publishGuard, guardStatus
+	previousPublish, previousStatus, previousMissing := publishGuard, guardStatus, bootGuardMissing
 	publishGuard = func(status GuardStatus) { published = append(published, status) }
+	missing := false
+	bootGuardMissing = func() bool { return missing }
 	t.Cleanup(func() {
-		publishGuard = previousPublish
+		publishGuard, bootGuardMissing = previousPublish, previousMissing
 		guardStatus = previousStatus
 	})
 	guardStatus = GuardStatus{State: guardOff}
@@ -35,6 +37,16 @@ func TestSetGuardStatusPublishesOnlyAChange(t *testing.T) {
 	if !slices.Equal(published, want) {
 		t.Fatalf("published %v, want %v", published, want)
 	}
+
+	published, missing = nil, true
+	if !handleGuardStatus().NoBootGuard {
+		t.Fatal("the missing boot guard is not reported")
+	}
+	missing = false
+	setGuardStatus(GuardStatus{State: guardOff})
+	if want := []GuardStatus{{State: guardOff}}; !slices.Equal(published, want) {
+		t.Fatalf("a boot guard put in after the app read it missing published %v, want %v", published, want)
+	}
 }
 
 func fakeKillSwitch(t *testing.T, openErr error) *[]string {
@@ -42,6 +54,7 @@ func fakeKillSwitch(t *testing.T, openErr error) *[]string {
 	previousOpen, previousReopen, previousRelease, previousInstalled := openKillSwitch, reopenKillSwitch, releaseKillSwitch, killSwitchInstalled
 	previousEngage, previousEngageStrict, previousBlock, previousOpenStrict := engageKillSwitch, engageStrictKillSwitch, blockKillSwitch, openStrictKillSwitch
 	previousStrict, previousEnableStrict, previousAllowance := strictMode, enableStrictMode, takeOpenAllowance
+	previousForeign, previousAdmit, previousMissing := foreignKillSwitch, admitKillSwitch, bootGuardMissing
 	previousLAN := allowedLAN.Load()
 	previousPublish, previousStatus := publishGuard, guardStatus
 	previousPaused, previousRunning := guardPaused.Load(), isRunning.Load()
@@ -60,6 +73,7 @@ func fakeKillSwitch(t *testing.T, openErr error) *[]string {
 		return nil
 	}
 	killSwitchInstalled = func() (bool, error) { return false, nil }
+	foreignKillSwitch = func() (bool, error) { return false, nil }
 	engageKillSwitch = func(netip.Addr, []netip.Prefix) error {
 		calls = append(calls, "engage")
 		return nil
@@ -76,6 +90,11 @@ func fakeKillSwitch(t *testing.T, openErr error) *[]string {
 		calls = append(calls, "open strict")
 		return nil
 	}
+	admitKillSwitch = func([]netip.Prefix) error {
+		calls = append(calls, "admit")
+		return nil
+	}
+	bootGuardMissing = func() bool { return false }
 	strictMode = func() (bool, []netip.Prefix, error) { return false, nil, nil }
 	enableStrictMode = func(lan []netip.Prefix) error {
 		calls = append(calls, fmt.Sprintf("strict on %v", lan))
@@ -89,6 +108,7 @@ func fakeKillSwitch(t *testing.T, openErr error) *[]string {
 	t.Cleanup(func() {
 		openKillSwitch, reopenKillSwitch, releaseKillSwitch, killSwitchInstalled = previousOpen, previousReopen, previousRelease, previousInstalled
 		engageKillSwitch, engageStrictKillSwitch, blockKillSwitch, openStrictKillSwitch = previousEngage, previousEngageStrict, previousBlock, previousOpenStrict
+		foreignKillSwitch, admitKillSwitch, bootGuardMissing = previousForeign, previousAdmit, previousMissing
 		strictMode, enableStrictMode, takeOpenAllowance = previousStrict, previousEnableStrict, previousAllowance
 		allowedLAN.Store(previousLAN)
 		publishGuard, guardStatus = previousPublish, previousStatus
@@ -124,6 +144,28 @@ func TestUnguardKeepsTheBootBlockUnlessPaused(t *testing.T) {
 				t.Fatalf("state %s, want %s", guardStatus.State, test.state)
 			}
 		})
+	}
+}
+
+func TestConcordsBlockIsNotOurs(t *testing.T) {
+	calls := fakeKillSwitch(t, nil)
+	foreignKillSwitch = func() (bool, error) { return true, nil }
+	unguard()
+	if guardStatus.State != guardOff {
+		t.Fatalf("state %s", guardStatus.State)
+	}
+	holdRunAtExit()
+	isRunning.Store(false)
+	if err := handleLANAllowList([]string{"192.168.1.0/24"}); err != nil {
+		t.Fatal(err)
+	}
+	strictMode = func() (bool, []netip.Prefix, error) { return true, nil, nil }
+	if err := handlePauseGuard(false); err != nil {
+		t.Fatal(err)
+	}
+	unguard()
+	if guardStatus.State != guardBlocked || len(*calls) != 0 {
+		t.Fatalf("state %s, calls %v", guardStatus.State, *calls)
 	}
 }
 
@@ -261,6 +303,37 @@ func TestStrictBlocksAStoppedCoreAsSoonAsItResumes(t *testing.T) {
 			if err := handlePauseGuard(false); err != nil {
 				t.Fatal(err)
 			}
+			if !slices.Equal(*calls, test.want) {
+				t.Fatalf("calls %v, want %v", *calls, test.want)
+			}
+		})
+	}
+}
+
+func TestApplyingAConfigLetsTheCoreOutUnlessItsBlockIsHeld(t *testing.T) {
+	for _, test := range []struct {
+		name                     string
+		strict, foreign, running bool
+		unlocked                 bool
+		want                     []string
+	}{
+		{name: "stopped", want: []string{"admit"}},
+		{name: "running", running: true, want: []string{"admit"}},
+		{name: "strict and stopped", strict: true},
+		{name: "strict and running", strict: true, running: true, want: []string{"admit"}},
+		{name: "Concord's block", foreign: true},
+		{name: "Concord's block taken over", foreign: true, running: true, want: []string{"admit"}},
+		{name: "no lockdown", running: true, unlocked: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			calls := fakeKillSwitch(t, nil)
+			if test.strict {
+				strictMode = strictOn(nil)
+			}
+			foreignKillSwitch = func() (bool, error) { return test.foreign, nil }
+			setLockdown(!test.unlocked)
+			isRunning.Store(test.running)
+			admitCore()
 			if !slices.Equal(*calls, test.want) {
 				t.Fatalf("calls %v, want %v", *calls, test.want)
 			}
