@@ -12,7 +12,7 @@ Myntra 是给 AI 开发者用的开源软件，支持 Windows 和 macOS。连接
 
 **不建议在安卓手机上使用 AI 软件，可能会导致封号等问题。** 原因见[安卓版的说明](android/README_zh_CN.md)。
 
-[![最新版](https://img.shields.io/github/v/release/Link2theWorld/Myntra?style=flat-square&color=555)](https://github.com/Link2theWorld/Myntra/releases/latest)
+[![最新版](https://img.shields.io/github/v/release/Link2theWorld/Myntra?filter=concord-v*&style=flat-square&color=555)](https://github.com/Link2theWorld/Myntra/releases/tag/concord-v4.4.0)
 [![许可证](https://img.shields.io/github/license/Link2theWorld/Myntra?style=flat-square&color=555)](LICENSE)
 
 **普通话** · [粵語](README_yue.md) · [English](README.md) · [Русский](README_ru.md)
@@ -55,7 +55,7 @@ Myntra 是给 AI 开发者用的开源软件，支持 Windows 和 macOS。连接
 
 ### 第 2 步：装好 Myntra
 
-打开[下载页](https://github.com/Link2theWorld/Myntra/releases/latest)，按你的电脑下载一个文件：
+打开[下载页](https://github.com/Link2theWorld/Myntra/releases/tag/concord-v4.4.0)，按你的电脑下载一个文件：
 
 - **Windows**：下载名字以 `windows-amd64-setup.exe` 结尾的文件，双击安装。弹出「Windows 已保护你的电脑」的话，点「更多信息」，再点「仍要运行」。
 - **苹果电脑**（M1 或更新的芯片）：下载名字以 `macos-arm64.dmg` 结尾的文件，打开后把 Myntra 拖进「应用程序」，再从「应用程序」里打开它。
@@ -348,7 +348,7 @@ iOS 和安卓都不让应用自己设防火墙，所以手机版没有严格模�
 
 ### 下载安装包
 
-到 [GitHub Releases](https://github.com/Link2theWorld/Myntra/releases/latest) 下载最新版本。
+到 [GitHub Releases](https://github.com/Link2theWorld/Myntra/releases/tag/concord-v4.4.0) 下载最新版本。
 
 | 平台 | 文件 |
 | --- | --- |
