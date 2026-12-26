@@ -676,6 +676,15 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   other's, which a launch, a stop and a quit leave alone. On macOS the boot script tells whose it is by the file name of
   the Core it waits for. Starting a run takes it over. Each Windows uninstaller leaves
   the block and strict mode while the other edition's service exists.
+- pf tells nobody when its rules change, so while a block should stand Concord's Helper on macOS asks `/dev/pf` ten
+  times a second whether it still does (`start_watchdog` in `killswitch/macos.rs`). That starts no process: `pfctl` runs
+  only once the answer moves, or every two seconds where pf gives none. A block that no longer stands is loaded again
+  ahead of whatever rules are there, which stay, and every pf state is dropped, as pf cannot tell which came up
+  meanwhile: open connections, the Core's too, start over. After five restores each next one waits, five seconds and
+  then twice as long every time up to a minute, for it and the app's own engage alike, and the status says `exposed`
+  until then. A quiet minute starts the count over. `Kept` is the block it goes by; opening or releasing the block
+  clears it. `--release-kill-switch` runs in a process of its own, so it removes the boot script before it empties the
+  anchor, and the watchdog leaves a block with no boot script alone.
 - Concord's portable zip has no `unins000.exe`. `planZip` adds `Uninstall Myntra.exe`, which is the repair tool
   (`core/cmd/repair`) under another name: beside a `MyntraConcordHelper.exe` and no `unins000.exe` it runs that Helper's
   `uninstall` and `--release-kill-switch`, in the order of `concord.iss`, stops at the first that fails, and reads the

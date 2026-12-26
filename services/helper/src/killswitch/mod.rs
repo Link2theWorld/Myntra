@@ -25,7 +25,7 @@ use macos as platform;
 #[cfg(all(target_os = "macos", concord_edition))]
 pub(crate) use macos::core_bypass_gid;
 #[cfg(target_os = "macos")]
-pub(crate) use macos::{read_root, remove_root, write_root};
+pub(crate) use macos::{read_root, remove_root, start_watchdog, write_root};
 #[cfg(target_os = "windows")]
 use windows as platform;
 
