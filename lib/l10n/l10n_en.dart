@@ -1219,7 +1219,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disclaimerLimitsContent =>
-      'The kill switch and the fingerprint check lower the chance of exposing your real IP address. They do not guarantee that you are anonymous, that sites, services, or other people cannot recognize you, or that your accounts will not be banned.\n\nSome things are beyond its reach, for example:\n• A program with administrator rights can remove the kill switch.\n• In China direct mode, sites and apps that are reached directly see your real IP address.\n• Unless strict mode is on, traffic goes out directly after you disconnect or quit.\n• The iOS version has no kill switch or strict mode. The Android version has no strict mode, and its kill switch is one you turn on in the system settings.\n• On an Android phone, apps can read the language, time zone, and SIM details and can tell that a VPN is on. Using AI apps there is not recommended: your account may be banned.\n\nIf being identified would put you in danger, do not rely on the Software alone.';
+      'The kill switch and the fingerprint check lower the chance of exposing your real IP address. They do not guarantee that you are anonymous, that sites, services, or other people cannot recognize you, or that your accounts will not be banned.\n\nSome things are beyond its reach, for example:\n• A program with administrator rights can remove the kill switch.\n• In China direct mode, sites and apps that are reached directly see your real IP address.\n• Unless strict mode is on, traffic goes out directly after you disconnect or quit.\n• The iOS version has no strict mode, and its kill switch lets the local network, calls and push notifications through. The Android version has no strict mode, and its kill switch is one you turn on in the system settings.\n• On an Android phone, apps can read the language, time zone, and SIM details and can tell that a VPN is on. Using AI apps there is not recommended: your account may be banned.\n\nIf being identified would put you in danger, do not rely on the Software alone.';
 
   @override
   String get disclaimerSystemTitle => 'Changes to your computer';
@@ -11036,6 +11036,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get systemLockdownDesc =>
       'In Android’s VPN settings, turn on “Always-on VPN” and “Block connections without VPN” for Myntra. Traffic then can’t go out directly while the tunnel is down.';
+
+  @override
+  String get tunnelLockdownDesc =>
+      'If the tunnel is lost, traffic is held back while it reconnects, and never goes out directly. The local network, calls and push notifications are not affected.';
 
   @override
   String get openVpnSettings => 'Open VPN settings';

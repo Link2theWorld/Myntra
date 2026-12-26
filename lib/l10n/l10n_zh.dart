@@ -1175,7 +1175,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get disclaimerLimitsContent =>
-      '断网保护和指纹检测能减少真实 IP 暴露的机会，但不能保证你匿名，不能保证网站、服务商或其他人认不出你，也不能保证你的账号不被封。\n\n有些情况它管不到，例如：\n• 有管理员权限的程序可以撤掉断网保护。\n• 国内直连模式下，直接连接的网站和应用会看到你的真实 IP。\n• 没有打开严格模式时，断开连接或退出之后，流量会直接连出。\n• iOS 版没有断网保护和严格模式。安卓版没有严格模式，断网保护要你自己到系统设置里打开。\n• 安卓手机上的软件能读到语言、时区和 SIM 卡信息，也能看出开着 VPN。不建议在安卓手机上使用 AI 软件，可能会被封号。\n\n如果身份暴露会危及你的人身安全，请不要只依靠本软件。';
+      '断网保护和指纹检测能减少真实 IP 暴露的机会，但不能保证你匿名，不能保证网站、服务商或其他人认不出你，也不能保证你的账号不被封。\n\n有些情况它管不到，例如：\n• 有管理员权限的程序可以撤掉断网保护。\n• 国内直连模式下，直接连接的网站和应用会看到你的真实 IP。\n• 没有打开严格模式时，断开连接或退出之后，流量会直接连出。\n• iOS 版没有严格模式，断网保护不拦局域网、电话和推送通知。安卓版没有严格模式，断网保护要你自己到系统设置里打开。\n• 安卓手机上的软件能读到语言、时区和 SIM 卡信息，也能看出开着 VPN。不建议在安卓手机上使用 AI 软件，可能会被封号。\n\n如果身份暴露会危及你的人身安全，请不要只依靠本软件。';
 
   @override
   String get disclaimerSystemTitle => '对电脑的改动';
@@ -10161,6 +10161,9 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get systemLockdownDesc =>
       '在系统的 VPN 设置里，给 Myntra 打开「始终开启的 VPN」和「屏蔽未使用 VPN 的所有连接」。这样隧道断开时，流量不会直连。';
+
+  @override
+  String get tunnelLockdownDesc => '隧道意外断开时，会先断网再自动重连，流量不会直连。局域网、电话和推送通知不受影响。';
 
   @override
   String get openVpnSettings => '打开系统 VPN 设置';

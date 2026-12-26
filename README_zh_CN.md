@@ -354,7 +354,7 @@ Myntra 只为个人在自己的电脑上保护隐私而做。以下用途一律�
 | iOS | iOS 15 及以上，iPhone 和 iPad | 不提供安装包，用 Mac 和自己的 Apple 开发者账号编译签名，见 [ios/README_zh_CN.md](ios/README_zh_CN.md) | 自己从源码重新编译 |
 | 安卓 | Android 7.0 及以上 | `.apk`（arm64），在[安卓版的发布页](https://github.com/Link2theWorld/Myntra/releases?q=android)下载，见 [android/README_zh_CN.md](android/README_zh_CN.md)。**不建议在安卓手机上使用 AI 软件，可能会被封号** | 有更新，版本号单独计算 |
 
-iOS 和安卓都不让应用自己设防火墙，所以手机版没有严格模式，断网保护在 iOS 上没有，在安卓上要到系统设置里打开，见[局限](#局限)。
+iOS 和安卓都不让应用自己设防火墙，所以手机版没有严格模式，断网保护靠系统提供：iOS 上默认打开，安卓上要到系统设置里打开，见[局限](#局限)。
 
 ### 下载安装包
 
@@ -419,7 +419,7 @@ Windows 优先用安装包，便携版少了哪些保护见[局限](#局限)。�
   ```
 
 - **iOS：** 不提供安装包，App Store 只允许机构上架 VPN 应用。要在 iPhone 或 iPad 上用，需要一台 Mac 和付费的 Apple
-  开发者账号，自己构建、签名，步骤见 [ios/README_zh_CN.md](ios/README_zh_CN.md)。iOS 版没有断网保护，见[局限](#局限)。
+  开发者账号，自己构建、签名，步骤见 [ios/README_zh_CN.md](ios/README_zh_CN.md)。装新版本前先断开 Myntra 的连接。
 - **安卓：** 在[安卓版的发布页](https://github.com/Link2theWorld/Myntra/releases?q=android)下载 `.apk`，传到手机上打开，再到系统设置里打开断网保护，
   步骤见 [android/README_zh_CN.md](android/README_zh_CN.md)。不建议在安卓手机上使用 AI 软件
   （比如 Claude、ChatGPT），可能会导致封号等问题：安卓软件能读到手机的语言、时区和 SIM 卡信息，也能看出手机开着 VPN，
@@ -458,7 +458,8 @@ iOS 版，并用自己的 Apple 开发者账号签名。安卓版也能自己构
   Helper 服务就会改用便携版目录里的那一份。即便装在 Program Files，这道检查也只认得发指令的是哪个程序，认不出程序里
   跑的是谁的代码，所以以你的身份运行的程序仍然可以把自己的代码放进 Myntra 里运行，再从那里指挥拥有管理员权限的核心。
   macOS 上不管装在哪里，这道检查都挡不住以你的身份运行的程序。
-- iOS 不给应用防火墙，所以 iOS 版没有断网保护和严格模式：连接时流量走隧道，断开时直连。其他不同之处见
+- iOS 不给应用防火墙，所以 iOS 版没有严格模式，断网保护靠系统实现：隧道意外断开时会自动重连，连上之前流量先被拦住。
+  局域网、电话和推送通知不经过它；你自己断开连接后，流量会直连。其他不同之处见
   [iOS 版的说明](ios/README_zh_CN.md#ios-版的不同之处)。
 - 安卓版的断网保护由系统提供，要自己到系统的 VPN 设置里打开；没打开时，断开或出错后流量会直连。安卓版也没有严格模式。
   安卓软件能读到手机的 SIM 卡、时区等信息，也能看出开着 VPN，所以不建议在安卓手机上使用 AI 软件，可能会导致封号等问题。

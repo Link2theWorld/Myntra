@@ -102,7 +102,7 @@ It is a view for managing the server, not remote desktop software.
 - There is no AppImage and no Linux arm64 package.
 - Linux signing key: `E229C704ABB90E2264DB55830AA57416EDF040CF`
 - Android signing certificate, SHA-256: `9176e12564f3fedbb3dfbcce67514d4a40ad191e550f5e1f7db8eb4a052abff9`
-- iOS has no kill switch and no strict mode. On Android the kill switch is in the system settings: turn on **Always-on VPN** and **Block connections without VPN** (Android 8.0 and later).
+- iOS has no strict mode. Its kill switch relies on iOS and is on by default; the local network, calls and push notifications go around it. On Android the kill switch is in the system settings: turn on **Always-on VPN** and **Block connections without VPN** (Android 8.0 and later).
 - **Using AI apps such as Claude or ChatGPT on an Android phone is not recommended and may get your account banned.** Android apps can read the phone's language, time zone, and SIM carrier and country, and can tell that a VPN is on. Myntra can't change or hide that. Use a computer instead.
 
 ## 8. Offline after removing Myntra
