@@ -118,14 +118,27 @@ void main() {
   });
 
   group('Codex', () {
+    const folder = '.codex/sessions/2026/12/24';
+
+    String event(String type) =>
+        '{"type":"event_msg","payload":{"type":"$type"}}';
+
     String rollout(List<String> events, {String source = 'user'}) => [
       '{"type":"session_meta","payload":{"thread_source":"$source"}}',
-      for (final event in events)
-        '{"type":"event_msg","payload":{"type":"$event"}}',
+      ...events.map(event),
     ].join('\n');
 
+    test('ignores fresh sessions before their first turn', () async {
+      write('$folder/rollout-empty.jsonl', '');
+      write('$folder/rollout-meta.jsonl', rollout([]));
+      write(
+        '$folder/rollout-settings.jsonl',
+        rollout(['thread_settings_applied'], source: 'subagent'),
+      );
+      expect((await read()).talks[AiVendor.codex], (talks: 0, subtasks: 0));
+    });
+
     test('counts a turn that started and has not ended', () async {
-      const folder = '.codex/sessions/2026/12/24';
       write(
         '$folder/rollout-open.jsonl',
         rollout([
@@ -161,12 +174,20 @@ void main() {
       expect((await read()).talks[AiVendor.codex]?.talks, 1);
     });
 
-    test('finds the start of a turn longer than the part it reads', () async {
-      write(
-        '.codex/sessions/2026/12/24/rollout-a.jsonl',
-        '${rollout(['task_started'], source: 'subagent')}\n${'x' * 600000}',
-      );
+    test('keeps a long turn open until its end reaches the tail', () async {
+      const path = '$folder/rollout-a.jsonl';
+      final text = jsonEncode({'text': 'x' * 600000});
+      final open = [
+        rollout([], source: 'subagent'),
+        text,
+        event('task_started'),
+        text,
+      ].join('\n');
+      write(path, open);
       expect((await read()).talks[AiVendor.codex], (talks: 0, subtasks: 1));
+
+      write(path, '$open\n${event('task_complete')}');
+      expect((await read()).talks[AiVendor.codex], (talks: 0, subtasks: 0));
     });
 
     test('counts a conversation Orca links into its folders once', () async {

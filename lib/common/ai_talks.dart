@@ -185,8 +185,7 @@ class AiMachineReader {
     return found ? (talks: talks, subtasks: subtasks) : null;
   }
 
-  /// Null once the last turn is over, else whether another conversation
-  /// started this one.
+  /// Null when no turn is open, else whether another conversation started it.
   bool? _isCodexTurnOpen(String path) {
     RandomAccessFile? file;
     try {
@@ -196,7 +195,9 @@ class AiMachineReader {
       file.setPositionSync(from);
       final tail = latin1.decode(file.readSync(length - from));
       final started = tail.lastIndexOf('"type":"task_started"');
-      if (tail.lastIndexOf('"type":"task_complete"') > started ||
+      // A long turn can start before the part we read.
+      if ((from == 0 && started < 0) ||
+          tail.lastIndexOf('"type":"task_complete"') > started ||
           tail.lastIndexOf('"type":"turn_aborted"') > started) {
         return null;
       }
