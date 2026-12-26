@@ -6,6 +6,8 @@
 
 ***Every packet through the veil, or none at all.***
 
+**The standard edition (2.4.x) runs the older core and will stop being maintained. Please move to [Myntra 4.x](https://github.com/Link2theWorld/Myntra/releases/latest).** It runs on Windows x64 and Macs with Apple silicon, and installs as a separate app.
+
 **A leak-proof NaiveProxy desktop client for Windows and macOS.** While connected, forced TUN strict routing and an OS-level WFP/pf firewall kill switch ensure every connection leaves through the tunnel or not at all—so neither a misbehaving app nor an AI agent can expose your real IP. [Limitations](#limitations) lists what it does not cover.
 
 **Use in mainland China and any fraud or abuse are prohibited.** See [Prohibited use](#prohibited-use).
