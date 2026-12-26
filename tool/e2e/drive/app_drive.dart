@@ -52,6 +52,10 @@ final class AppDrive implements Drive {
     drive._pages = Timer.periodic(_pagePeriod, (_) => drive._refresh());
     drive.usual = await drive.save('考场', [a.entry, b.entry]);
     await drive.use(drive.usual);
+    // GitHub's Windows machines have no graphics card, so a window takes every
+    // processor, and wintun's receive thread, the lowest there is, waits for
+    // seconds. That would time the drawing and not the run.
+    if (Platform.isWindows) await windowPort?.hide();
     return drive;
   }
 
