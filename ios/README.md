@@ -64,5 +64,7 @@ itself on iOS: pull and build again for a new version.
   offered. Wi-Fi based auto-connect is not offered either.
 - iOS ends a packet tunnel that uses more than about 50 MB of memory. Very large rule sets or many proxy providers can
   hit that limit.
+- The iOS core has no NaiveProxy built in. The NaiveProxy nodes of a subscription are skipped and the rest work as
+  usual.
 - No app can install a root certificate on iOS. HTTPS MITM needs you to install the CA profile and turn on full trust
   for it under **Settings → General → About → Certificate Trust Settings**.
