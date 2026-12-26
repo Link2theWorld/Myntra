@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your Own Server, Opened Like a Desktop | Myntra</title>
+  <meta name="description" content="Open your own server like a desktop, from Windows or macOS. Files, Docker, websites and the terminal get windows, and so do Claude Code and Codex.">
+  <link rel="canonical" href="https://link2theworld.github.io/Myntra/server-desktop/">
+  <link rel="icon" type="image/png" href="../assets/icon.png">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e0e11" media="(prefers-color-scheme: dark)">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Myntra">
+  <meta property="og:title" content="Your Own Server, Opened Like a Desktop | Myntra">
+  <meta property="og:description" content="Open your own server like a desktop, from Windows or macOS. Files, Docker, websites and the terminal get windows, and so do Claude Code and Codex.">
+  <meta property="og:url" content="https://link2theworld.github.io/Myntra/server-desktop/">
+  <meta property="og:image" content="https://link2theworld.github.io/Myntra/assets/myntra-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="你好，世界。 The world wrote back.">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Your Own Server, Opened Like a Desktop | Myntra">
+  <meta name="twitter:description" content="Open your own server like a desktop, from Windows or macOS. Files, Docker, websites and the terminal get windows, and so do Claude Code and Codex.">
+  <meta name="twitter:image" content="https://link2theworld.github.io/Myntra/assets/myntra-card.png">
+  <meta name="twitter:image:alt" content="你好，世界。 The world wrote back.">
+
+  <link rel="alternate" type="text/plain" title="llms.txt" href="../llms.txt">
+  <link rel="stylesheet" href="../assets/site.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Myntra",
+            "item": "https://link2theworld.github.io/Myntra/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Your server, opened like a desktop",
+            "item": "https://link2theworld.github.io/Myntra/server-desktop/"
+          }
+        ]
+      },
+      {
+        "@type": "WebPage",
+        "name": "Your server, opened like a desktop",
+        "description": "Open your own server like a desktop, from Windows or macOS. Files, Docker, websites and the terminal get windows, and so do Claude Code and Codex.",
+        "url": "https://link2theworld.github.io/Myntra/server-desktop/",
+        "inLanguage": "en",
+        "dateModified": "2026-12-24",
+        "about": {
+          "@id": "https://link2theworld.github.io/Myntra/#app"
+        },
+        "author": {
+          "@type": "Organization",
+          "name": "Link to the World",
+          "url": "https://github.com/Link2theWorld"
+        },
+        "image": "https://link2theworld.github.io/Myntra/assets/myntra-server-desktop.webp"
+      },
+      {
+        "@type": "FAQPage",
+        "inLanguage": "en",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Can I run Claude Code or Codex on my own server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Install either one from the server's App Center and sign in with your own account. There are buttons to sign in, change the model, update and choose a folder. The conversation stays in the terminal."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need to know Linux?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Not to deploy the server or to use the windows above. The terminal is there for everything else."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is this a remote desktop?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. The server needs no desktop environment, and Myntra doesn't stream its screen. It draws the windows on your computer and talks to Mintyx on the server, over SSH by default."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <a class="brand" href="../"><img src="../assets/icon.png" alt="" width="28" height="28">Myntra</a>
+      <a href="../#download">Download</a>
+    </header>
+
+    <main>
+      <div class="intro text">
+        <h1 class="title">Your server, opened like a desktop</h1>
+        <p>Rent a server, and Myntra sets it up. Files, Docker, websites and the terminal each open in a window on your PC or Mac, so everyday jobs on a Linux server need no commands.</p>
+        <p>You can run Claude Code or Codex there too, with your own account.</p>
+      </div>
+
+      <figure class="shot">
+        <img src="../assets/myntra-server-desktop.webp" width="1600" height="1000" alt="A server opened like a desktop in Myntra: windows for Docker, the home folder and Fail2Ban, a menu bar with processor and memory use, and a dock of apps along the bottom">
+        <figcaption>Demo data, shown in Chinese. The app also comes in English.</figcaption>
+      </figure>
+
+      <section class="text">
+        <h2>What's on the desktop</h2>
+        <table>
+          <thead>
+            <tr><th scope="col">Window</th><th scope="col">What you can do</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Files</th><td>Browse the disk, upload and download, move and delete, and edit text files.</td></tr>
+            <tr><th scope="row">Docker</th><td>See each container, its log and the space it takes. Start, stop or delete containers, and clean up unused images.</td></tr>
+            <tr><th scope="row">Websites, with Nginx or Caddy</th><td>Put a folder of pages or a running service on your domain. Caddy gets and renews the HTTPS certificate.</td></tr>
+            <tr><th scope="row">Terminal</th><td>Open as many shells as you need.</td></tr>
+            <tr><th scope="row">Claude Code and Codex</th><td>Sign in, change the model, update, and start in the folder you choose. The conversation stays in the terminal.</td></tr>
+            <tr><th scope="row">Hermes Agent</th><td>Change its model, stop and resume it, and manage its replies in chat apps. You set it up and connect chat apps in the terminal first.</td></tr>
+            <tr><th scope="row">Processes</th><td>See what uses the processor and memory, and end what hangs.</td></tr>
+            <tr><th scope="row">Traffic and speed tests</th><td>See traffic by hour, day and month, and test the speed to another server.</td></tr>
+            <tr><th scope="row">Fail2Ban</th><td>See who was blocked for guessing the SSH password, and set the rule.</td></tr>
+            <tr><th scope="row">Route map</th><td>Drag a line to change where its traffic goes.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="text">
+        <h2>Get started</h2>
+        <ol class="list">
+          <li>Rent a VPS. Debian 13, 64-bit, is the simplest choice.</li>
+          <li>In Myntra, choose <strong>Add server</strong>, then <strong>Deploy with Mintyx</strong>, and enter the server's IP address, SSH port and password. <a href="https://link2theworld.github.io/mintyx/">Mintyx</a>, by the same author, is the panel that will run on it. Save the admin password you get at the end: it is shown only once.</li>
+          <li>Open the server under <strong>Profiles › Servers</strong>. In a wide window it opens as a desktop.</li>
+          <li>Install what you need from the <strong>App Center</strong>.</li>
+        </ol>
+      </section>
+
+      <section class="text">
+        <h2>Limits</h2>
+        <ul class="list">
+          <li><strong>The kill switch protects the computer Myntra runs on, not the server.</strong> Claude Code, Codex and anything else on the server connect from the server itself.</li>
+          <li>Most of these windows need Myntra 4.2.0 or later, on Windows x64 or a Mac with Apple silicon, and Mintyx 1.0.0 or later on the server. For an older server, open <strong>Panel settings</strong> and choose <strong>Upgrade server components</strong>.</li>
+          <li>The App Center works on servers that use apt, such as Debian and Ubuntu.</li>
+        </ul>
+      </section>
+
+      <section class="text faq">
+        <h2>Questions</h2>
+
+        <h3>Can I run Claude Code or Codex on my own server?</h3>
+        <p>Yes. Install either one from the server's App Center and sign in with your own account. There are buttons to sign in, change the model, update and choose a folder. The conversation stays in the terminal.</p>
+
+        <h3>Do I need to know Linux?</h3>
+        <p>Not to deploy the server or to use the windows above. The terminal is there for everything else.</p>
+
+        <h3>Is this a remote desktop?</h3>
+        <p>No. The server needs no desktop environment, and Myntra doesn't stream its screen. It draws the windows on your computer and talks to Mintyx on the server, over SSH by default.</p>
+      </section>
+    </main>
+
+    <footer>
+      <nav aria-label="Footer">
+        <a href="https://github.com/Link2theWorld/Myntra">GitHub</a>
+        <a href="https://github.com/Link2theWorld/Myntra/blob/main/docs/README.md">Docs</a>
+        <a href="https://link2theworld.github.io/mintyx/">Mintyx</a>
+        <a href="https://link2theworld.github.io/kyuu/">KYUU Security</a>
+        <a href="mailto:i@fand.dev">i@fand.dev</a>
+      </nav>
+      <p>Use in mainland China and any fraud or abuse are prohibited. <span lang="zh-Hans">禁止在中国大陆使用，禁止用于任何黑灰产。</span> <a href="https://github.com/Link2theWorld/Myntra#prohibited-use">Prohibited use</a></p>
+      <p>Myntra (this project) is not affiliated with Myntra, the fashion store in India.</p>
+      <p>Open source under <a href="https://github.com/Link2theWorld/Myntra/blob/main/LICENSE">GPL-3.0</a>.</p>
+      <p class="sign"><a href="https://github.com/Link2theWorld">Link to the World</a></p>
+    </footer>
+  </div>
+</body>
+</html>

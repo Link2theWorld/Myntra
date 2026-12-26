@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>When Claude Code or Codex Ignores HTTP_PROXY | Myntra</title>
+  <meta name="description" content="HTTP_PROXY only works for programs that follow it. A TUN plus a firewall block covers Claude Code, Codex and the tools they start, either way.">
+  <link rel="canonical" href="https://link2theworld.github.io/Myntra/ai-agent-ip-leak/">
+  <link rel="icon" type="image/png" href="../assets/icon.png">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e0e11" media="(prefers-color-scheme: dark)">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Myntra">
+  <meta property="og:title" content="When Claude Code or Codex Ignores HTTP_PROXY | Myntra">
+  <meta property="og:description" content="HTTP_PROXY only works for programs that follow it. A TUN plus a firewall block covers Claude Code, Codex and the tools they start, either way.">
+  <meta property="og:url" content="https://link2theworld.github.io/Myntra/ai-agent-ip-leak/">
+  <meta property="og:image" content="https://link2theworld.github.io/Myntra/assets/myntra-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="你好，世界。 The world wrote back.">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="When Claude Code or Codex Ignores HTTP_PROXY | Myntra">
+  <meta name="twitter:description" content="HTTP_PROXY only works for programs that follow it. A TUN plus a firewall block covers Claude Code, Codex and the tools they start, either way.">
+  <meta name="twitter:image" content="https://link2theworld.github.io/Myntra/assets/myntra-card.png">
+  <meta name="twitter:image:alt" content="你好，世界。 The world wrote back.">
+
+  <link rel="alternate" type="text/plain" title="llms.txt" href="../llms.txt">
+  <link rel="stylesheet" href="../assets/site.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Myntra",
+            "item": "https://link2theworld.github.io/Myntra/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "AI agents and IP leaks",
+            "item": "https://link2theworld.github.io/Myntra/ai-agent-ip-leak/"
+          }
+        ]
+      },
+      {
+        "@type": "TechArticle",
+        "headline": "When Claude Code or Codex ignores HTTP_PROXY",
+        "description": "HTTP_PROXY only works for programs that follow it. A TUN plus a firewall block covers Claude Code, Codex and the tools they start, either way.",
+        "url": "https://link2theworld.github.io/Myntra/ai-agent-ip-leak/",
+        "inLanguage": "en",
+        "dateModified": "2026-12-24",
+        "about": {
+          "@id": "https://link2theworld.github.io/Myntra/#app"
+        },
+        "author": {
+          "@type": "Organization",
+          "name": "Link to the World",
+          "url": "https://github.com/Link2theWorld"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "inLanguage": "en",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Why is a system proxy not enough for Claude Code, Codex or Cursor?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It only works for programs that choose to follow it. An agent also starts shells, package managers and scripts, and any of them can connect directly, ask another DNS server, send UDP or run inside WSL 2."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Should I use Global or China direct when running AI agents?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Global. In China direct mode, mainland-China destinations and the overseas Tencent servers WeChat uses see your real IP address, also when an agent opens one of those sites or downloads from a package mirror there."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Myntra stop AI apps on Android from getting my account banned?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Using AI apps such as Claude or ChatGPT on an Android phone is not recommended: your account may be banned. Android apps can read the phone's language, time zone and SIM details and can tell that a VPN is on. Myntra can't change or hide any of that. Use AI apps on a computer instead."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <a class="brand" href="../"><img src="../assets/icon.png" alt="" width="28" height="28">Myntra</a>
+      <a href="../#download">Download</a>
+    </header>
+
+    <main>
+      <div class="intro text">
+        <h1 class="title">When Claude Code or Codex ignores HTTP_PROXY</h1>
+        <p>Use a TUN. <code>HTTP_PROXY</code> is only a request, and Claude Code, Codex and every tool they start decide for themselves whether to follow it. A TUN is a virtual network adapter, the kind a VPN uses: it captures a program's traffic either way.</p>
+        <p>A program can still go around a TUN by picking the physical adapter, so you need a firewall block as well. Myntra sets up both on Windows and macOS, and by default sends the traffic through your own server.</p>
+      </div>
+
+      <section class="text">
+        <h2>If you stay with HTTP_PROXY</h2>
+        <ul class="list">
+          <li>Set it before you start Claude Code, which <a href="https://code.claude.com/docs/en/network-config">reads shell variables once, at startup</a>. SOCKS proxies are not supported.</li>
+          <li>In Codex, it may not cover every request. An <a href="https://github.com/openai/codex/issues/4242">open issue</a> asks for that.</li>
+          <li>Expect exceptions. Users have reported <a href="https://github.com/anthropics/claude-code/issues/15212">Claude Code requests that skipped the proxy</a> on Windows.</li>
+          <li>Shells, package managers and scripts that the agent starts each follow their own rules.</li>
+        </ul>
+      </section>
+
+      <section class="text">
+        <h2>How a real IP address leaks</h2>
+        <table class="three">
+          <thead>
+            <tr><th scope="col">A program might</th><th scope="col">With only a system proxy</th><th scope="col">With Myntra</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Ignore <code>HTTP_PROXY</code> or the system proxy</th><td data-label="With only a system proxy">Connects straight out.</td><td data-label="With Myntra">The TUN captures its traffic. It is always on, with strict routing.</td></tr>
+            <tr><th scope="row">Bind the network adapter or open raw sockets</th><td data-label="With only a system proxy">Connects straight out.</td><td data-label="With Myntra">The firewall blocks it: WFP on Windows, pf on macOS, nftables on Linux.</td></tr>
+            <tr><th scope="row">Ask your ISP's DNS server, or use IPv6</th><td data-label="With only a system proxy">Shows the names it looks up, or your IPv6 address.</td><td data-label="With Myntra">Port 53 outside the tunnel is blocked, and names are looked up on your server or inside the tunnel. IPv6 is rejected.</td></tr>
+            <tr><th scope="row">Send UDP, such as QUIC, WebRTC or STUN</th><td data-label="With only a system proxy">Often goes out directly.</td><td data-label="With Myntra">It goes through your server, or is refused. NaiveProxy can't carry UDP, so a Hysteria2 or TUIC node on the same server does.</td></tr>
+            <tr><th scope="row">Run inside WSL 2 on Windows</th><td data-label="With only a system proxy">Depends on how WSL is set up.</td><td data-label="With Myntra">WSL 2 is pinned to VirtioProxy networking, with a Hyper-V firewall rule behind it.</td></tr>
+            <tr><th scope="row">Keep running when the proxy crashes</th><td data-label="With only a system proxy">Can connect straight out.</td><td data-label="With Myntra">The firewall rules outlive the core, so the computer stays offline.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="text">
+        <h2>Set up the computer</h2>
+        <ul class="list">
+          <li><strong>Run agents as a standard user.</strong> A program with administrator or root rights can remove the firewall rules.</li>
+          <li><strong>On Windows, use the installer.</strong> It goes into Program Files. The portable zip sits in a folder that any program of yours can change.</li>
+          <li><strong>Keep routing on Global.</strong> In China direct mode, sites in mainland China see your real IP address. If Chinese sites don't open, the server is probably blocking them. Turn off <strong>Block traffic to mainland China</strong> in its Panel settings, under Traffic rules.</li>
+          <li><strong>Turn on strict mode.</strong> It keeps the block while Myntra is disconnected. More about <a href="../kill-switch/">the kill switch</a>.</li>
+          <li><strong>Remove old proxy variables.</strong> Myntra doesn't need them, and since 4.1.0 port 7890 is closed by default.</li>
+          <li><strong>Keep WSL up to date</strong> with <code>wsl --update</code>.</li>
+          <li><strong>Look at <a href="../fingerprint/">My Fingerprint</a>.</strong> It shows whether the time zone, language and region fit your exit.</li>
+          <li><strong>Use a computer, not an Android phone.</strong> AI apps such as Claude or ChatGPT are not recommended there: your account may be banned.</li>
+        </ul>
+      </section>
+
+      <section class="text">
+        <h2>Limits</h2>
+        <ul class="list">
+          <li>Myntra lowers the chance of exposing your real IP address. It does not guarantee anonymity or keep your accounts from being banned.</li>
+          <li>On macOS, 4.1.1 and later let only Myntra's own core past the block. Intel Macs stay on 3.5.0, which still lets every program running as root past.</li>
+          <li>Without strict mode, a program that can click Myntra's buttons can disconnect it. A program running as you can also edit your servers.</li>
+          <li>Windows Sandbox, Hyper-V VMs on the Default Switch, and bridged VMware or VirtualBox guests are not covered.</li>
+          <li>Agents on <a href="../server-desktop/">your server</a> are not covered either. They connect from the server itself.</li>
+        </ul>
+        <p><a href="https://github.com/Link2theWorld/Myntra#limitations">All limitations</a></p>
+      </section>
+
+      <section class="text faq">
+        <h2>Questions</h2>
+
+        <h3>Why is a system proxy not enough for Claude Code, Codex or Cursor?</h3>
+        <p>It only works for programs that choose to follow it. An agent also starts shells, package managers and scripts, and any of them can connect directly, ask another DNS server, send UDP or run inside WSL 2.</p>
+
+        <h3>Should I use Global or China direct when running AI agents?</h3>
+        <p>Global. In China direct mode, mainland-China destinations and the overseas Tencent servers WeChat uses see your real IP address, also when an agent opens one of those sites or downloads from a package mirror there.</p>
+
+        <h3>Does Myntra stop AI apps on Android from getting my account banned?</h3>
+        <p>No. <strong>Using AI apps such as Claude or ChatGPT on an Android phone is not recommended: your account may be banned.</strong> Android apps can read the phone's language, time zone and SIM details and can tell that a VPN is on. Myntra can't change or hide any of that. Use AI apps on a computer instead.</p>
+      </section>
+    </main>
+
+    <footer>
+      <nav aria-label="Footer">
+        <a href="https://github.com/Link2theWorld/Myntra">GitHub</a>
+        <a href="https://github.com/Link2theWorld/Myntra/blob/main/docs/README.md">Docs</a>
+        <a href="https://link2theworld.github.io/mintyx/">Mintyx</a>
+        <a href="https://link2theworld.github.io/kyuu/">KYUU Security</a>
+        <a href="mailto:i@fand.dev">i@fand.dev</a>
+      </nav>
+      <p>Use in mainland China and any fraud or abuse are prohibited. <span lang="zh-Hans">禁止在中国大陆使用，禁止用于任何黑灰产。</span> <a href="https://github.com/Link2theWorld/Myntra#prohibited-use">Prohibited use</a></p>
+      <p>Myntra (this project) is not affiliated with Myntra, the fashion store in India.</p>
+      <p>Open source under <a href="https://github.com/Link2theWorld/Myntra/blob/main/LICENSE">GPL-3.0</a>.</p>
+      <p class="sign"><a href="https://github.com/Link2theWorld">Link to the World</a></p>
+    </footer>
+  </div>
+</body>
+</html>

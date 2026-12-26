@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Myntra: IP Leak Protection for AI Coding Agents</title>
+  <meta name="description" content="A free, open-source app for Windows and macOS that helps keep AI coding agents from leaking your real IP address. Your own server, or nothing.">
+  <link rel="canonical" href="https://link2theworld.github.io/Myntra/">
+  <link rel="alternate" hreflang="en" href="https://link2theworld.github.io/Myntra/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://link2theworld.github.io/Myntra/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://link2theworld.github.io/Myntra/">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e0e11" media="(prefers-color-scheme: dark)">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Myntra">
+  <meta property="og:title" content="Myntra: IP Leak Protection for AI Coding Agents">
+  <meta property="og:description" content="A free, open-source app for Windows and macOS that helps keep AI coding agents from leaking your real IP address. Your own server, or nothing.">
+  <meta property="og:url" content="https://link2theworld.github.io/Myntra/">
+  <meta property="og:image" content="https://link2theworld.github.io/Myntra/assets/myntra-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="你好，世界。 The world wrote back.">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Myntra: IP Leak Protection for AI Coding Agents">
+  <meta name="twitter:description" content="A free, open-source app for Windows and macOS that helps keep AI coding agents from leaking your real IP address. Your own server, or nothing.">
+  <meta name="twitter:image" content="https://link2theworld.github.io/Myntra/assets/myntra-card.png">
+  <meta name="twitter:image:alt" content="你好，世界。 The world wrote back.">
+
+  <link rel="alternate" type="text/plain" title="llms.txt" href="llms.txt">
+  <link rel="stylesheet" href="assets/site.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://link2theworld.github.io/Myntra/#app",
+        "name": "Myntra",
+        "description": "Myntra is a free, open-source app for Windows and macOS that helps keep AI coding agents from leaking your real IP address. While it's connected, traffic goes through your own server by default, or the system firewall blocks it. You can also open that server like a desktop.",
+        "disambiguatingDescription": "Myntra (this project) is not affiliated with Myntra, the fashion store in India.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows 10 and later (x64), macOS 12 and later (Apple silicon)",
+        "softwareVersion": "4.4.2",
+        "dateModified": "2026-12-23",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.en.html",
+        "url": "https://link2theworld.github.io/Myntra/",
+        "sameAs": "https://github.com/Link2theWorld/Myntra",
+        "downloadUrl": "https://github.com/Link2theWorld/Myntra/releases/latest",
+        "image": "https://link2theworld.github.io/Myntra/assets/icon.png",
+        "screenshot": "https://link2theworld.github.io/Myntra/assets/myntra-home.png",
+        "author": {
+          "@type": "Organization",
+          "name": "Link to the World",
+          "url": "https://github.com/Link2theWorld"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "inLanguage": "en",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do I stop an AI agent from leaking my real IP?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Run it under a standard user account on a computer where Myntra is connected, and keep routing on Global. Claude Code, Codex, Cursor or a script can ignore proxy settings, bind the network adapter or open its own UDP sockets, and the firewall still drops what doesn't go through the tunnel."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is Myntra a VPN? Do I need my own server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It covers the whole computer the way a VPN with a kill switch does, but it comes with no servers. You rent your own, and Myntra can set it up for you with Mintyx, a server panel by the same author."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does the kill switch cover agents running on my server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. It covers the computer Myntra runs on. Programs on the server connect from the server itself."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Myntra make me anonymous, or keep my account from being banned?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. It lowers the chance of exposing your real IP address. It does not guarantee anonymity or keep your accounts from being banned."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I use Claude or ChatGPT on an Android phone with Myntra?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It is not recommended: your account may be banned. Android apps can read the phone's language, time zone and SIM details and can tell that a VPN is on. Myntra can't change or hide any of that. Use AI apps on a computer instead."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why is my computer offline after I removed Myntra?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Removing Myntra with strict mode on, or without its uninstaller, leaves its block in place. Follow the repair steps to lift it."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="page">
+    <div class="opening">
+      <header class="top">
+        <a class="brand" href="./"><img src="assets/icon.png" alt="" width="28" height="28">Myntra</a>
+        <a href="zh/" lang="zh-Hans" hreflang="zh-Hans">普通话</a>
+      </header>
+      <div class="hero">
+        <div class="headline">
+          <p class="small" lang="zh-Hans">你好，世界。</p>
+          <h1 class="big">The world wrote back.</h1>
+        </div>
+        <p class="definition text">Myntra is a free, open-source app for Windows and macOS that helps keep AI coding agents from leaking your real IP address. While it's connected, traffic goes through your own server by default, or the system firewall blocks it. You can also open that server like a desktop.</p>
+        <p class="actions">
+          <a class="button" href="#download">Download</a>
+          <a href="https://github.com/Link2theWorld/Myntra">View on GitHub</a>
+        </p>
+      </div>
+    </div>
+
+    <main>
+      <figure class="shot">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="assets/myntra-home-dark.png">
+          <img src="assets/myntra-home.png" width="2200" height="1440" alt="Myntra's home page: a world map with the route from this computer through Tokyo and Singapore to London, above the connect button, exit IP, speed and a row of server flags">
+        </picture>
+        <figcaption>Demo data, shown in Chinese. The app also comes in English.</figcaption>
+      </figure>
+
+      <section class="text">
+        <h2>One way out</h2>
+        <p>Claude Code, Codex or a script can ignore your proxy settings and connect directly. While Myntra is connected, the system firewall (WFP on Windows, pf on macOS) blocks traffic that tries to go around the tunnel to your server. If Myntra's core crashes, the computer stays offline.</p>
+        <p>Read about <a href="ai-agent-ip-leak/">how AI agents leak your IP address</a> and <a href="kill-switch/">the kill switch</a>.</p>
+        <details>
+          <summary>What it blocks, case by case</summary>
+          <table>
+            <thead>
+              <tr><th scope="col">If a program</th><th scope="col">Myntra</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">ignores the system proxy</th><td>captures its traffic anyway. The TUN is always on, with strict routing.</td></tr>
+              <tr><th scope="row">binds the network adapter or opens raw sockets</th><td>blocks it at the firewall: WFP on Windows, pf on macOS, nftables on Linux.</td></tr>
+              <tr><th scope="row">asks your ISP's DNS server</th><td>blocks port 53 outside the tunnel. The lookup happens on your server, or over DNS-over-HTTPS inside the tunnel.</td></tr>
+              <tr><th scope="row">tries IPv6</th><td>rejects it.</td></tr>
+              <tr><th scope="row">sends UDP, such as WebRTC or STUN</th><td>sends it through your server, or refuses it. NaiveProxy can't carry UDP, so a Hysteria2 or TUIC node on the same server does.</td></tr>
+              <tr><th scope="row">is running when Myntra's core crashes</th><td>keeps blocking. The firewall rules outlive the core, so the computer stays offline.</td></tr>
+            </tbody>
+          </table>
+        </details>
+        <p class="note">This is the desktop app. Loopback, DHCP, the LAN devices you allow and the core's own connections can still leave outside the tunnel. A program with administrator rights can remove the rules, so run agents as a standard user. <a href="https://github.com/Link2theWorld/Myntra#limitations">All limitations</a></p>
+      </section>
+
+      <section class="text">
+        <h2>My Fingerprint</h2>
+        <p>See what websites and programs can read from this computer, and whether it matches your server's location. One button sets the system time zone, language and region to match. It doesn't alter the browser itself.</p>
+        <p><a href="fingerprint/">Learn more about My Fingerprint</a></p>
+      </section>
+
+      <section class="text">
+        <h2>Conversations at work</h2>
+        <p>See how many conversations Claude, Codex and Antigravity are running at once, and which other programs connect to them. Myntra only counts and warns. No vendor publishes a number that is safe.</p>
+      </section>
+
+      <section class="text">
+        <h2>Your server, opened like a desktop</h2>
+        <p>Rent a server and Myntra sets it up, with no commands to type. Files, Docker, websites and the terminal each open in their own window. You can also install Claude Code, Codex and Hermes Agent there, with your own accounts.</p>
+        <p><a href="server-desktop/">Learn more about the server desktop</a></p>
+      </section>
+
+      <section class="text" id="download">
+        <h2>Download</h2>
+        <ul class="builds">
+          <li><a class="button" href="https://github.com/Link2theWorld/Myntra/releases/latest">Download for Windows</a><span class="note">Windows 10 and later, x64</span></li>
+          <li><a class="button" href="https://github.com/Link2theWorld/Myntra/releases/latest">Download for macOS</a><span class="note">macOS 12 and later, Apple silicon</span></li>
+        </ul>
+        <p>The latest version is 4.4.2, released on December 26, 2026. Every release on GitHub comes with a signed <code>SHA256SUMS</code> file.</p>
+        <details>
+          <summary>Windows on ARM64 and Intel Macs</summary>
+          <p>These stay on version 3.5.0 and get no later releases. My Fingerprint, the world map, conversations at work and the newest server windows are not in it, and on Intel Macs a program running as root can bypass the kill switch.</p>
+          <ul class="links">
+            <li><a href="https://github.com/Link2theWorld/Myntra/releases/tag/concord-v3.5.0">Windows 10 and later, ARM64</a></li>
+            <li><a href="https://github.com/Link2theWorld/Myntra/releases/tag/concord-v3.5.0">macOS 12 and later, Intel</a></li>
+          </ul>
+        </details>
+        <details>
+          <summary>Linux</summary>
+          <p>For x86_64: an <code>.rpm</code> for Fedora and a <code>.deb</code> for Debian 13 and Ubuntu 26.04. Both add a signed repository, so later versions arrive with your system updates. My Fingerprint is not in the Linux app. See the <a href="https://github.com/Link2theWorld/Myntra#download">install notes</a>.</p>
+          <p><a href="https://github.com/Link2theWorld/Myntra/releases/latest">Download for Linux</a></p>
+        </details>
+        <details>
+          <summary>Android</summary>
+          <p><strong>Using AI apps such as Claude or ChatGPT on an Android phone is not recommended: your account may be banned.</strong> The reasons are under Questions below.</p>
+          <p>The app is an <code>.apk</code> for arm64 phones on Android 7.0 and later, with version numbers of its own. You turn on its kill switch in Android's VPN settings; the <a href="https://github.com/Link2theWorld/Myntra/blob/main/android/README.md">Android notes</a> show how.</p>
+          <p><a href="https://github.com/Link2theWorld/Myntra/releases?q=android">Download for Android</a></p>
+        </details>
+        <details>
+          <summary>iOS</summary>
+          <p>iOS has no download: the App Store lists VPN apps only from organizations. For iOS 15 and later you can build it on a Mac and sign it with your own paid Apple developer account. iOS doesn't let apps set up a firewall, so the iOS app has no kill switch.</p>
+          <p><a href="https://github.com/Link2theWorld/Myntra/blob/main/ios/README.md">Build it yourself</a></p>
+        </details>
+      </section>
+
+      <section class="text faq">
+        <h2>Questions</h2>
+
+        <h3>How do I stop an AI agent from leaking my real IP?</h3>
+        <p>Run it under a standard user account on a computer where Myntra is connected, and keep routing on Global. Claude Code, Codex, Cursor or a script can ignore proxy settings, bind the network adapter or open its own UDP sockets, and the firewall still drops what doesn't go through the tunnel.</p>
+
+        <h3>Is Myntra a VPN? Do I need my own server?</h3>
+        <p>It covers the whole computer the way a VPN with a kill switch does, but it comes with no servers. You rent your own, and Myntra can set it up for you with <a href="https://link2theworld.github.io/mintyx/">Mintyx</a>, a server panel by the same author.</p>
+
+        <h3>Does the kill switch cover agents running on my server?</h3>
+        <p>No. It covers the computer Myntra runs on. Programs on the server connect from the server itself.</p>
+
+        <h3>Does Myntra make me anonymous, or keep my account from being banned?</h3>
+        <p>No. It lowers the chance of exposing your real IP address. It does not guarantee anonymity or keep your accounts from being banned.</p>
+
+        <h3>Can I use Claude or ChatGPT on an Android phone with Myntra?</h3>
+        <p>It is not recommended: your account may be banned. Android apps can read the phone's language, time zone and SIM details and can tell that a VPN is on. Myntra can't change or hide any of that. Use AI apps on a computer instead.</p>
+
+        <h3>Why is my computer offline after I removed Myntra?</h3>
+        <p>Removing Myntra with strict mode on, or without its uninstaller, leaves its block in place. Follow <a href="kill-switch/#repair">the repair steps</a> to lift it.</p>
+      </section>
+    </main>
+
+    <footer>
+      <nav aria-label="Footer">
+        <a href="https://github.com/Link2theWorld/Myntra">GitHub</a>
+        <a href="https://github.com/Link2theWorld/Myntra/blob/main/docs/README.md">Docs</a>
+        <a href="https://link2theworld.github.io/mintyx/">Mintyx</a>
+        <a href="https://link2theworld.github.io/kyuu/">KYUU Security</a>
+        <a href="mailto:i@fand.dev">i@fand.dev</a>
+      </nav>
+      <p>Use in mainland China and any fraud or abuse are prohibited. <span lang="zh-Hans">禁止在中国大陆使用，禁止用于任何黑灰产。</span> <a href="https://github.com/Link2theWorld/Myntra#prohibited-use">Prohibited use</a></p>
+      <p>Myntra (this project) is not affiliated with Myntra, the fashion store in India.</p>
+      <p>Open source under <a href="https://github.com/Link2theWorld/Myntra/blob/main/LICENSE">GPL-3.0</a>.</p>
+      <p class="sign"><a href="https://github.com/Link2theWorld">Link to the World</a></p>
+    </footer>
+  </div>
+</body>
+</html>

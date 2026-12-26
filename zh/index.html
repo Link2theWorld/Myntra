@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Myntra：给 AI 开发者的防 IP 泄露软件</title>
+  <meta name="description" content="给 AI 开发者用的开源软件，支持 Windows 和 macOS。流量默认只走你自己的服务器，走不通就拦下，避免 AI 助手露出真实 IP。">
+  <link rel="canonical" href="https://link2theworld.github.io/Myntra/zh/">
+  <link rel="alternate" hreflang="en" href="https://link2theworld.github.io/Myntra/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://link2theworld.github.io/Myntra/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://link2theworld.github.io/Myntra/">
+  <link rel="icon" type="image/png" href="../assets/icon.png">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e0e11" media="(prefers-color-scheme: dark)">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Myntra">
+  <meta property="og:title" content="Myntra：给 AI 开发者的防 IP 泄露软件">
+  <meta property="og:description" content="给 AI 开发者用的开源软件，支持 Windows 和 macOS。流量默认只走你自己的服务器，走不通就拦下，避免 AI 助手露出真实 IP。">
+  <meta property="og:url" content="https://link2theworld.github.io/Myntra/zh/">
+  <meta property="og:image" content="https://link2theworld.github.io/Myntra/assets/myntra-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="你好，世界。The world wrote back.">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Myntra：给 AI 开发者的防 IP 泄露软件">
+  <meta name="twitter:description" content="给 AI 开发者用的开源软件，支持 Windows 和 macOS。流量默认只走你自己的服务器，走不通就拦下，避免 AI 助手露出真实 IP。">
+  <meta name="twitter:image" content="https://link2theworld.github.io/Myntra/assets/myntra-card.png">
+  <meta name="twitter:image:alt" content="你好，世界。The world wrote back.">
+
+  <link rel="alternate" type="text/plain" title="llms.txt" href="../llms.txt">
+  <link rel="stylesheet" href="../assets/site.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://link2theworld.github.io/Myntra/#app",
+        "name": "Myntra",
+        "description": "Myntra 是给 AI 开发者用的开源软件，支持 Windows 和 macOS。连接后，流量默认只走你自己的服务器，走不通就由系统防火墙拦下，避免 AI 助手露出你的真实 IP。这台服务器，还能像桌面一样打开来用。",
+        "disambiguatingDescription": "这个项目与印度的服装电商 Myntra 没有关系。",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows 10 及以上（x64），macOS 12 及以上（Apple 芯片）",
+        "softwareVersion": "4.4.2",
+        "dateModified": "2026-12-23",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.en.html",
+        "url": "https://link2theworld.github.io/Myntra/zh/",
+        "sameAs": "https://github.com/Link2theWorld/Myntra",
+        "downloadUrl": "https://github.com/Link2theWorld/Myntra/releases/latest",
+        "image": "https://link2theworld.github.io/Myntra/assets/icon.png",
+        "screenshot": "https://link2theworld.github.io/Myntra/assets/myntra-home.png",
+        "author": {
+          "@type": "Organization",
+          "name": "Link to the World",
+          "url": "https://github.com/Link2theWorld"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "inLanguage": "zh-Hans",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "怎么防止 AI 助手泄露我的真实 IP？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "电脑连上 Myntra，分流选「全局」，再用没有管理员权限的普通账户运行 AI 助手。Claude Code、Codex、Cursor 就算不理代理设置、直接绑网卡、自己发 UDP，不走隧道的流量也会被防火墙拦下。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Myntra 是 VPN 吗？要自己准备服务器吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "它和带断网保护的 VPN 一样，管的是整台电脑的流量，但它不提供服务器。服务器要自己租，租好以后在 Myntra 里就能部署，用的是同一位作者做的服务器面板 Mintyx。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "断网保护管得到服务器上的 AI 助手吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "管不到。断网保护只管装了 Myntra 的这台电脑，服务器上的程序用的是服务器自己的网络。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "用了 Myntra，就能匿名、不被封号吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不能。它能减少真实 IP 暴露的机会，但不保证匿名，也不保证账号不被封。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "能在安卓手机上用 Claude 或 ChatGPT 吗？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "不建议，可能会导致封号等问题。安卓软件能读到手机的语言、时区和 SIM 卡信息，也能看出开着 VPN，这些 Myntra 都改不了，也遮不住。要用 AI 软件，请在电脑上用。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "删了 Myntra 之后，电脑上不了网怎么办？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "开着严格模式就删，或者没用卸载程序直接删，断网拦截都会留在电脑上。照着修复步骤做，就能解开。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="page">
+    <div class="opening">
+      <header class="top">
+        <a class="brand" href="./"><img src="../assets/icon.png" alt="" width="28" height="28">Myntra</a>
+        <a href="../" lang="en" hreflang="en">English</a>
+      </header>
+      <div class="hero">
+        <div class="headline">
+          <h1 class="big">你好，世界。</h1>
+          <p class="small" lang="en">The world wrote back.</p>
+        </div>
+        <p class="definition text">Myntra 是给 AI 开发者用的开源软件，支持 Windows 和 macOS。连接后，流量默认只走你自己的服务器，走不通就由系统防火墙拦下，避免 AI 助手露出你的真实 IP。这台服务器，还能像桌面一样打开来用。</p>
+        <p class="actions">
+          <a class="button" href="#download">下载</a>
+          <a href="https://github.com/Link2theWorld/Myntra/blob/main/README_zh_CN.md">在 GitHub 上看</a>
+        </p>
+      </div>
+    </div>
+
+    <main>
+      <figure class="shot">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../assets/myntra-home-dark.png">
+          <img src="../assets/myntra-home.png" width="2200" height="1440" alt="Myntra 首页：世界地图上从本机经东京、新加坡到伦敦的线路，下面是连接按钮、出口 IP、网速和一排服务器国旗">
+        </picture>
+        <figcaption>图里是演示数据。</figcaption>
+      </figure>
+
+      <section class="text">
+        <h2>出去的路只有一条</h2>
+        <p>Claude Code、Codex 和各种脚本，不一定理会代理设置。Myntra 连着的时候，绕开隧道、不经过你服务器的流量，会被系统防火墙拦下（Windows 上是 WFP，macOS 上是 pf）。就算 Myntra 的核心崩了，电脑也只是断网，不会直连。</p>
+        <p>了解更多（英文）：<a href="../ai-agent-ip-leak/" hreflang="en">AI 助手是怎么泄露 IP 的</a>、<a href="../kill-switch/" hreflang="en">断网保护是怎么工作的</a></p>
+        <details>
+          <summary>逐条看它拦什么</summary>
+          <table>
+            <thead>
+              <tr><th scope="col">情况</th><th scope="col">Myntra 怎么处理</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">不理系统代理</th><td>照样接管。TUN 一直开着，走严格路由。</td></tr>
+              <tr><th scope="row">绑网卡、开原始套接字</th><td>由防火墙拦下：Windows 用 WFP，macOS 用 pf，Linux 用 nftables。</td></tr>
+              <tr><th scope="row">去问运营商的 DNS</th><td>隧道外的 53 端口不通。域名在服务器上解析，或者走隧道里的 DoH。</td></tr>
+              <tr><th scope="row">走 IPv6</th><td>拒绝。</td></tr>
+              <tr><th scope="row">发 UDP，比如 WebRTC、STUN</th><td>从你的服务器出去，否则拒绝。NaiveProxy 带不了 UDP，交给同一台服务器上的 Hysteria2 或 TUIC 节点。</td></tr>
+              <tr><th scope="row">正跑着，核心崩了</th><td>继续拦着。防火墙规则不跟着核心一起消失，电脑保持断网。</td></tr>
+            </tbody>
+          </table>
+        </details>
+        <p class="note">这里说的是电脑版。本机回环、DHCP、你放行的局域网设备和核心自己的连接，仍然可以不走隧道。有管理员权限的程序能删掉这些规则，所以请用普通账户运行 AI 助手。<a href="https://github.com/Link2theWorld/Myntra/blob/main/README_zh_CN.md#局限">全部局限</a></p>
+      </section>
+
+      <section class="text">
+        <h2>我的指纹</h2>
+        <p>网站和程序能从这台电脑读到什么，和服务器所在的地方对不对得上，一页看清。系统的时区、语言和地区对不上，点一下就能改成一致的。浏览器本身，它只看不改。</p>
+        <p><a href="../fingerprint/" hreflang="en">了解更多</a>（英文）</p>
+      </section>
+
+      <section class="text">
+        <h2>正在对话</h2>
+        <p>Claude、Codex、Antigravity 各有几条对话同时在跑，还有哪些软件在连它们，首页就能看到。只统计和提醒，不拦连接。各家都没有公布过多少条算安全。</p>
+      </section>
+
+      <section class="text">
+        <h2>服务器，像桌面一样打开</h2>
+        <p>自己租一台服务器，在 Myntra 里就能部署好，不用敲命令。打开以后，文件、Docker、网站、终端各有各的窗口。Claude Code、Codex 和 Hermes Agent 也能装上去，账号用你自己的。</p>
+        <p><a href="../server-desktop/" hreflang="en">了解更多</a>（英文）</p>
+      </section>
+
+      <section class="text" id="download">
+        <h2>下载</h2>
+        <ul class="builds">
+          <li><a class="button" href="https://github.com/Link2theWorld/Myntra/releases/latest">下载 Windows 版</a><span class="note">Windows 10 及以上，x64</span></li>
+          <li><a class="button" href="https://github.com/Link2theWorld/Myntra/releases/latest">下载 macOS 版</a><span class="note">macOS 12 及以上，Apple 芯片</span></li>
+        </ul>
+        <p>最新版是 4.4.2，2026 年 12 月 26 日发布。GitHub 上每个版本都附有带签名的 <code>SHA256SUMS</code> 文件。</p>
+        <details>
+          <summary>Windows ARM64 和 Intel Mac</summary>
+          <p>这两种停在 3.5.0，之后不再出新版。3.5.0 里没有「我的指纹」、世界地图、「正在对话」和新的服务器窗口；在 Intel Mac 上，以 root 运行的程序还能绕过断网保护。</p>
+          <ul class="links">
+            <li><a href="https://github.com/Link2theWorld/Myntra/releases/tag/concord-v3.5.0">Windows 10 及以上，ARM64</a></li>
+            <li><a href="https://github.com/Link2theWorld/Myntra/releases/tag/concord-v3.5.0">macOS 12 及以上，Intel</a></li>
+          </ul>
+        </details>
+        <details>
+          <summary>Linux</summary>
+          <p>x86_64 电脑可用：Fedora 装 <code>.rpm</code>，Debian 13 和 Ubuntu 26.04 装 <code>.deb</code>。装好后会加上带签名的软件源，以后跟着系统更新一起升级。Linux 版没有「我的指纹」。装法见<a href="https://github.com/Link2theWorld/Myntra/blob/main/README_zh_CN.md#下载">安装说明</a>。</p>
+          <p><a href="https://github.com/Link2theWorld/Myntra/releases/latest">下载 Linux 版</a></p>
+        </details>
+        <details>
+          <summary>安卓</summary>
+          <p><strong>不建议在安卓手机上使用 Claude、ChatGPT 这类 AI 软件，可能会导致封号等问题。</strong>原因见下面的常见问题。</p>
+          <p>安装包是 <code>.apk</code>，支持 Android 7.0 及以上的 arm64 手机，版本号单独计算。断网保护要到安卓的 VPN 设置里自己打开，步骤见<a href="https://github.com/Link2theWorld/Myntra/blob/main/android/README_zh_CN.md">安卓版的说明</a>。</p>
+          <p><a href="https://github.com/Link2theWorld/Myntra/releases?q=android">下载安卓版</a></p>
+        </details>
+        <details>
+          <summary>iOS</summary>
+          <p>iOS 版不提供下载：App Store 只允许机构上架 VPN 应用。iOS 15 及以上可以自己装，要用一台 Mac 编译，再用自己付费的 Apple 开发者账号签名。iOS 不让应用自己设防火墙，所以 iOS 版没有断网保护。</p>
+          <p><a href="https://github.com/Link2theWorld/Myntra/blob/main/ios/README_zh_CN.md">自己编译的步骤</a></p>
+        </details>
+      </section>
+
+      <section class="text faq">
+        <h2>常见问题</h2>
+
+        <h3>怎么防止 AI 助手泄露我的真实 IP？</h3>
+        <p>电脑连上 Myntra，分流选「全局」，再用没有管理员权限的普通账户运行 AI 助手。Claude Code、Codex、Cursor 就算不理代理设置、直接绑网卡、自己发 UDP，不走隧道的流量也会被防火墙拦下。</p>
+
+        <h3>Myntra 是 VPN 吗？要自己准备服务器吗？</h3>
+        <p>它和带断网保护的 VPN 一样，管的是整台电脑的流量，但它不提供服务器。服务器要自己租，租好以后在 Myntra 里就能部署，用的是同一位作者做的服务器面板 <a href="https://link2theworld.github.io/mintyx/">Mintyx</a>。</p>
+
+        <h3>断网保护管得到服务器上的 AI 助手吗？</h3>
+        <p>管不到。断网保护只管装了 Myntra 的这台电脑，服务器上的程序用的是服务器自己的网络。</p>
+
+        <h3>用了 Myntra，就能匿名、不被封号吗？</h3>
+        <p>不能。它能减少真实 IP 暴露的机会，但不保证匿名，也不保证账号不被封。</p>
+
+        <h3>能在安卓手机上用 Claude 或 ChatGPT 吗？</h3>
+        <p>不建议，可能会导致封号等问题。安卓软件能读到手机的语言、时区和 SIM 卡信息，也能看出开着 VPN，这些 Myntra 都改不了，也遮不住。要用 AI 软件，请在电脑上用。</p>
+
+        <h3>删了 Myntra 之后，电脑上不了网怎么办？</h3>
+        <p>开着严格模式就删，或者没用卸载程序直接删，断网拦截都会留在电脑上。照着<a href="https://github.com/Link2theWorld/Myntra/blob/main/README_zh_CN.md#删了-myntra-之后电脑上不了网怎么办">修复步骤</a>做，就能解开。</p>
+      </section>
+    </main>
+
+    <footer>
+      <nav aria-label="页脚">
+        <a href="https://github.com/Link2theWorld/Myntra">GitHub</a>
+        <a href="https://github.com/Link2theWorld/Myntra/blob/main/README_zh_CN.md">文档</a>
+        <a href="https://link2theworld.github.io/mintyx/">Mintyx</a>
+        <a href="https://link2theworld.github.io/kyuu/">KYUU Security</a>
+        <a href="mailto:i@fand.dev">i@fand.dev</a>
+      </nav>
+      <p>禁止在中国大陆使用，禁止用于任何黑灰产。<a href="https://github.com/Link2theWorld/Myntra/blob/main/README_zh_CN.md#禁止用途">禁止用途</a></p>
+      <p>这个项目与印度的服装电商 Myntra 没有关系。</p>
+      <p>按 <a href="https://github.com/Link2theWorld/Myntra/blob/main/LICENSE">GPL-3.0</a> 开源。</p>
+      <p class="sign"><a href="https://github.com/Link2theWorld" lang="en">Link to the World</a></p>
+    </footer>
+  </div>
+</body>
+</html>

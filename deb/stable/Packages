@@ -1,0 +1,36 @@
+Package: myntra-concord
+Architecture: amd64
+Version: 4.4.2
+Priority: optional
+Section: net
+Maintainer: Link2theWorld
+Installed-Size: 97692
+Depends: nftables, pkexec, libgtk-3-0t64, libsecret-1-0, systemd-resolved
+Filename: ./Myntra-Concord-4.4.2-linux-amd64.deb
+Size: 35881356
+MD5sum: 70cdb290e0647335a659080f9c2981a6
+SHA1: 4e3a157ed4a45594efea56f04d91a550cf315895
+SHA256: 20cdfdcc0cfb1c89518b19d4b64dfc4529abf60e0f875ab8a0b4f9b31c6028d1
+SHA512: ae6af09019609f3ea3418a5e4d2c14ae6567a23c33c8e12c9bc42922471b5101d50e3f2eee6be8e272abc787ff575d8e94235f0560258d9b0c2715b68c1589bb
+Homepage: https://github.com/Link2theWorld/Myntra
+Description: Myntra Concord proxy client for Linux
+ Myntra Concord desktop proxy client with a system-wide kill switch.
+
+Package: myntra-concord
+Architecture: amd64
+Version: 4.4.3
+Priority: optional
+Section: net
+Maintainer: Link2theWorld
+Installed-Size: 98396
+Depends: nftables, pkexec, libgtk-3-0t64, libsecret-1-0, systemd-resolved
+Filename: ./Myntra-Concord-4.4.3-linux-amd64.deb
+Size: 36104216
+MD5sum: ae22305eafec85a322a0db0e4dc5de48
+SHA1: 85171c910a30e0e8ab7e483e3710db3791e64073
+SHA256: b86b80a78c565f5b55c22cd58d1e785649c3389a6a8299353beaeadf5fe2105c
+SHA512: f1c41bfa9a062de02d7de4bc673526ec4d722c2244773536a725ff2b8154bada761ffeda6f03805f639c808b4bebe7184d363910dd39575e8d700fe4736c2585
+Homepage: https://github.com/Link2theWorld/Myntra
+Description: Myntra Concord proxy client for Linux
+ Myntra Concord desktop proxy client with a system-wide kill switch.
+

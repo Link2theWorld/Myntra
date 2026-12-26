@@ -1,0 +1,37 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Architectures: amd64
+Date: Sat, 26 Dec 2026 16:48:37 +0000
+Description: Myntra Concord (stable)
+Label: Myntra Concord
+Origin: Myntra Concord
+Suite: stable
+MD5Sum:
+ e50e8cc77e804fca32c90a27b52f7a92             1492 Packages
+ 43ff81e27459c748d760971082bbd118              714 Packages.gz
+SHA1:
+ c725ba6dade8b8612e86b047fa3f06b60bc79e65             1492 Packages
+ 5621d7e1e6fb568db9f0cbfb738cd1222744e099              714 Packages.gz
+SHA256:
+ 99d9751962103c5415dd6c738b7c4acf2534beb6db83807be2284fabddc195a7             1492 Packages
+ 4d510a1be6de1aa5e433aacda15f6e134df99c586196d75cec72f0e508e5a74d              714 Packages.gz
+SHA512:
+ 1a973ebe605025e882dd80efca9d57a51260676db0ccd7d078af1bc7f39c2630b31c7864f096b54c30f32d71a689c33838790c92f3f7f99099606d3bd13aa0fa             1492 Packages
+ f2c7dbeda1efc3316ca0289dbfb2274aa56f382febb66eeba93cb6dc016f508ecf9cfdc5a8823187719f5f78c586bf8036705a13f967df31a031e0d9f21b34f0              714 Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCgAdFiEE4inHBKu5DiJk21WDCqV0Fu3wQM8FAmsv7+UACgkQCqV0Fu3w
+QM/TjxAAvR9d9gfcye2YLjKkyeAt4LgHAVt3oPI8R5d88d2LYyXmd7vuyCiGJUG/
+5SNo6MkSUJB3UDC3zB9y/BpPjtyneoQjSDEC45yKavsMsBuoNlr1S0s8fOkbqbZl
+Olka1h+VT1O/1opNIrQswZ85wKDUGXP1JmK9nMXho/1i/snGbE+EmxnFCu4UqtM2
+euH1270RB4shvzeiSba4DdYtCLWtjBv1lDrucR3adPaTRypWA9BnWCbu0nWHPNMd
+V7y4qvRGzr9NmaFaAZRL7z0SWFsmk9jSK9J+tTd33yei58gVw7CmiIzUVzuwTR2U
+UW7V8hmt/3brjLDZ6zG1WM8w/VtZufbGoqz0yxfCcs80vWJ9x3UMUPGrWlf4v8Nh
+NU+R5zoCKKEzTduQCFIHkEgIP6mbq4oGeRS4BOGc3I/egCvIPdxh7A1esvKblpYw
+/b5tfqUJEud3eT0ker925uEGJlW6h0p8ZryifmdfOxOVzRjbdp5lAtqt4uUTEPW+
+rISDXkmGSl6BCqYw47XhKm7mIex+0Gd914dyW+hz37gkeF02Yy/JPGU/vd3xpqyx
+4WHbGFbPXw1SPOOig45TswXFNPtRKt0lc6GhtxGYYb39kCx4nYywN4uPJ4aMMcyk
+LSs4UBFnzRsfDqC1GeYKDkHGQ5CFDfhoiII+ZYjRPvxmzA28ZH4=
+=dEhl
+-----END PGP SIGNATURE-----

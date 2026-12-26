@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Myntra Kill Switch and How to Get Back Online</title>
+  <meta name="description" content="How Myntra blocks traffic outside the tunnel with WFP on Windows, pf on macOS and nftables on Linux, and how to get back online after removing it.">
+  <link rel="canonical" href="https://link2theworld.github.io/Myntra/kill-switch/">
+  <link rel="icon" type="image/png" href="../assets/icon.png">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e0e11" media="(prefers-color-scheme: dark)">
+
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Myntra">
+  <meta property="og:title" content="Myntra Kill Switch and How to Get Back Online">
+  <meta property="og:description" content="How Myntra blocks traffic outside the tunnel with WFP on Windows, pf on macOS and nftables on Linux, and how to get back online after removing it.">
+  <meta property="og:url" content="https://link2theworld.github.io/Myntra/kill-switch/">
+  <meta property="og:image" content="https://link2theworld.github.io/Myntra/assets/myntra-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="你好，世界。 The world wrote back.">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Myntra Kill Switch and How to Get Back Online">
+  <meta name="twitter:description" content="How Myntra blocks traffic outside the tunnel with WFP on Windows, pf on macOS and nftables on Linux, and how to get back online after removing it.">
+  <meta name="twitter:image" content="https://link2theworld.github.io/Myntra/assets/myntra-card.png">
+  <meta name="twitter:image:alt" content="你好，世界。 The world wrote back.">
+
+  <link rel="alternate" type="text/plain" title="llms.txt" href="../llms.txt">
+  <link rel="stylesheet" href="../assets/site.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Myntra",
+            "item": "https://link2theworld.github.io/Myntra/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Kill switch",
+            "item": "https://link2theworld.github.io/Myntra/kill-switch/"
+          }
+        ]
+      },
+      {
+        "@type": "TechArticle",
+        "headline": "The kill switch",
+        "description": "How Myntra blocks traffic outside the tunnel with WFP on Windows, pf on macOS and nftables on Linux, and how to get back online after removing it.",
+        "url": "https://link2theworld.github.io/Myntra/kill-switch/",
+        "inLanguage": "en",
+        "dateModified": "2026-12-24",
+        "about": {
+          "@id": "https://link2theworld.github.io/Myntra/#app"
+        },
+        "author": {
+          "@type": "Organization",
+          "name": "Link to the World",
+          "url": "https://github.com/Link2theWorld"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "inLanguage": "en",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Why is my computer offline after I removed Myntra?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Removing Myntra with strict mode on, or without its uninstaller, leaves its firewall block in place. The repair steps above lift it."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I use printers, a NAS, AirPlay or AirDrop while Myntra is connected?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Add each device's IP address to the LAN allowlist in Settings › General. To find screen casting targets, AirPlay devices and printers, also add 224.0.0.251 and 239.255.255.250. For AirDrop, add fe80::/10. Leave your router out, because any program could ask it for your real IP address."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What can still leave outside the tunnel?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Loopback, DHCP, the LAN devices you allow and the connections of Myntra's own core. In China direct mode, mainland-China destinations do too."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does the kill switch protect my server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. It protects the computer Myntra runs on. Programs on the server connect from the server itself."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <a class="brand" href="../"><img src="../assets/icon.png" alt="" width="28" height="28">Myntra</a>
+      <a href="../#download">Download</a>
+    </header>
+
+    <main>
+      <div class="intro text">
+        <h1 class="title">The kill switch</h1>
+        <p>Myntra's kill switch is a set of rules in the system firewall. While Myntra is connected, they block traffic that doesn't go through the tunnel. If Myntra's core crashes, the computer stays offline.</p>
+        <p><strong>Offline after removing Myntra?</strong> Go to <a href="#repair">the repair steps</a>.</p>
+      </div>
+
+      <section class="text">
+        <h2>On each system</h2>
+        <table class="three">
+          <thead>
+            <tr><th scope="col">System</th><th scope="col">What does the blocking</th><th scope="col">Good to know</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Windows 10 and later</th><td data-label="What does the blocking">Windows Filtering Platform (WFP), through <code>MyntraConcordHelper</code></td><td data-label="Good to know">Holds from boot and survives crashes. Covers WSL 2 too, through VirtioProxy and the Hyper-V firewall.</td></tr>
+            <tr><th scope="row">macOS 12 and later</th><td data-label="What does the blocking">Packet Filter (<code>pf</code>)</td><td data-label="Good to know">Holds from boot and survives crashes. Needs an administrator account, and Myntra in the Applications folder. Since 4.1.1, only Myntra's own core gets past the block. Intel Macs stay on 3.5.0, which still lets every program running as root past.</td></tr>
+            <tr><th scope="row">Linux</th><td data-label="What does the blocking"><code>nftables</code>, in the table <code>inet myntra_killswitch</code>, with a systemd guard at boot</td><td data-label="Good to know">Covers forwarded container and VM traffic too. Reloading the system's firewall clears the rules for a moment.</td></tr>
+            <tr><th scope="row">Android 7.0 and later</th><td data-label="What does the blocking">Android's own VPN settings</td><td data-label="Good to know">Turn on <strong>Always-on VPN</strong> and <strong>Block connections without VPN</strong> (Android 8.0 and later). There is no strict mode.</td></tr>
+            <tr><th scope="row">iOS 15 and later</th><td data-label="What does the blocking">Nothing</td><td data-label="Good to know">iOS doesn't let apps set up a firewall, so there is no kill switch and no strict mode.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="text">
+        <h2>Strict mode</h2>
+        <p>Normally, disconnecting or quitting Myntra lifts the block until the next restart. In strict mode the block stays whenever Myntra isn't connected, and only an administrator can lift it. It also holds the LAN allowlist to the networks it had when you turned strict mode on.</p>
+        <p>Turn it on from the home page or in <strong>Settings › General</strong>. Turn it off before you uninstall Myntra.</p>
+      </section>
+
+      <section class="text steps" id="repair">
+        <h2>Get back online after removing Myntra</h2>
+        <p>If Myntra is still installed, turn strict mode off in its settings. If it's gone, follow these steps, which need no network.</p>
+        <ol class="list">
+          <li>Close any AI agent that's running. Afterwards Myntra no longer protects this computer, which connects directly from your real IP address.</li>
+          <li>If Myntra is still running, right-click its tray icon (menu bar icon on macOS) and choose <strong>Exit</strong>. Closing the window isn't enough.</li>
+          <li>Open this page on another computer, save the command for your system in a text file, bring it over on a USB drive, then copy and paste it. If you only have a phone, type it by hand.</li>
+        </ol>
+
+        <h3>Windows</h3>
+        <p>Right-click <strong>Start</strong>, choose the entry marked Admin, then <strong>Yes</strong>. Paste this line and press Enter:</p>
+        <pre tabindex="0"><code>powershell -NoProfile -Command "Set-Variable ErrorActionPreference Stop; cd -LiteralPath (Split-Path ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\MyntraConcordHelper').ImagePath -replace '^\W|\W? --owner-sid.*')); .\MyntraConcordHelper uninstall; .\MyntraConcordHelper --release-kill-switch"</code></pre>
+        <p>By hand, these three lines are enough. Press Enter after each:</p>
+        <pre tabindex="0"><code>cd "C:\Program Files\Myntra Concord"
+.\MyntraConcordHelper uninstall
+.\MyntraConcordHelper --release-kill-switch</code></pre>
+        <p>If the first line can't find the path, Myntra was probably in another folder: run <code>sc.exe qc MyntraConcordHelper</code>, see which folder <code>BINARY_PATH_NAME</code> gives, and replace the first line with it, as in <code>pushd "C:\Users\Me\Downloads\Myntra"</code>.</p>
+        <p>Nothing is printed when it's done. If it prints <code>os error 5</code>, the window isn't an administrator one: open the entry marked Admin and start again. If it prints any other error, check your typing first.</p>
+        <p>If the computer is still offline, download <a href="https://github.com/Link2theWorld/Myntra/releases/download/concord-v4.4.0/MyntraRepair-windows-amd64.exe">MyntraRepair for x64</a> or <a href="https://github.com/Link2theWorld/Myntra/releases/download/concord-v4.4.0/MyntraRepair-windows-arm64.exe">for ARM64</a> on another device, copy it over, run it and choose <strong>Yes</strong>. If "Windows protected your PC" appears, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+
+        <h3>Windows portable version, 4.4.0 and later</h3>
+        <p>Before you delete the folder, double-click <code>Uninstall Myntra.exe</code> in it, choose <strong>Yes</strong> and press Enter. If <em>Windows protected your PC</em> appears, choose <strong>More info</strong>, then <strong>Run anyway</strong>. The program removes the background service, lifts the block, turns Strict Mode off and restores WSL's network settings. Once it says <em>Done</em>, close the window and delete the folder. If it stops halfway, it says at which step: restart the computer and run it again.</p>
+        <p>If the folder is already gone, unpack the same zip again anywhere and run the program from there. For 4.3.0 and earlier, follow the steps above.</p>
+
+        <h3>macOS</h3>
+        <p>On an administrator account, open Terminal, paste this line, press Return and enter your login password, which doesn't show as you type:</p>
+        <pre tabindex="0"><code>h='/Library/Application Support/Myntra Concord/MyntraConcordHelper'; sudo "$h" --release-kill-switch &amp;&amp; sudo "$h" uninstall</code></pre>
+        <p>Nothing is printed after the password when it's done. If it prints <code>command not found</code> and the computer is still offline, download <a href="https://github.com/Link2theWorld/Myntra/releases/download/v2.4.0/MyntraRepair-macos.zip">MyntraRepair for macOS</a> on another device, copy it over, unzip it, double-click <code>MyntraRepair.command</code> and enter your login password. If macOS won't open it, type <code>sudo sh</code> and a space in Terminal, drag the file into the window and press Return.</p>
+
+        <h3>Linux</h3>
+        <p>Uninstalling with <code>sudo dnf remove myntra-concord</code> or <code>sudo apt purge myntra-concord</code> lifts the block too. If the package is still installed, run:</p>
+        <pre tabindex="0"><code>sudo /usr/libexec/myntra-concord/MyntraConcordHelper --repair</code></pre>
+        <p>If the files were deleted by hand, run:</p>
+        <pre tabindex="0"><code>sudo sh -c 'systemctl disable --now myntra-concord-helper.service myntra-concord-bootguard.service 2&gt;/dev/null; rm -f /etc/systemd/system/myntra-concord-helper.service /etc/systemd/system/myntra-concord-bootguard.service; systemctl daemon-reload 2&gt;/dev/null; nft delete table inet myntra_killswitch 2&gt;/dev/null; resolvectl revert myntra0 2&gt;/dev/null; rm -rf /etc/myntra-concord /var/lib/myntra-concord /run/myntra-concord; true'</code></pre>
+
+        <h3>Web pages still don't open</h3>
+        <p>Restart the computer. If a browser still fails, the system proxy is probably still on, pointing at the app that was deleted. Turn it off: on Windows in <strong>Settings › Network &amp; internet › Proxy › Use a proxy server</strong>, on macOS in <strong>System Settings › Network</strong>, under the network in use, in <strong>Details › Proxies</strong>.</p>
+
+        <p class="note">Each of these lifts the block, which covers the LAN too except for devices on the allowlist, and turns strict mode off. The repair tool is <a href="https://github.com/Link2theWorld/Myntra/tree/main/core/cmd/repair">open source</a>. More in <a href="https://github.com/Link2theWorld/Myntra/blob/main/docs/KILL_SWITCH_AND_RECOVERY.md">the recovery notes</a>.</p>
+      </section>
+
+      <section class="text faq">
+        <h2>Questions</h2>
+
+        <h3>Why is my computer offline after I removed Myntra?</h3>
+        <p>Removing Myntra with strict mode on, or without its uninstaller, leaves its firewall block in place. <a href="#repair">The repair steps above</a> lift it.</p>
+
+        <h3>How do I use printers, a NAS, AirPlay or AirDrop while Myntra is connected?</h3>
+        <p>Add each device's IP address to the LAN allowlist in Settings › General. To find screen casting targets, AirPlay devices and printers, also add 224.0.0.251 and 239.255.255.250. For AirDrop, add fe80::/10. Leave your router out, because any program could ask it for your real IP address.</p>
+
+        <h3>What can still leave outside the tunnel?</h3>
+        <p>Loopback, DHCP, the LAN devices you allow and the connections of Myntra's own core. In China direct mode, mainland-China destinations do too.</p>
+
+        <h3>Does the kill switch protect my server?</h3>
+        <p>No. It protects the computer Myntra runs on. Programs on the server connect from the server itself.</p>
+      </section>
+    </main>
+
+    <footer>
+      <nav aria-label="Footer">
+        <a href="https://github.com/Link2theWorld/Myntra">GitHub</a>
+        <a href="https://github.com/Link2theWorld/Myntra/blob/main/docs/README.md">Docs</a>
+        <a href="https://link2theworld.github.io/mintyx/">Mintyx</a>
+        <a href="https://link2theworld.github.io/kyuu/">KYUU Security</a>
+        <a href="mailto:i@fand.dev">i@fand.dev</a>
+      </nav>
+      <p>Use in mainland China and any fraud or abuse are prohibited. <span lang="zh-Hans">禁止在中国大陆使用，禁止用于任何黑灰产。</span> <a href="https://github.com/Link2theWorld/Myntra#prohibited-use">Prohibited use</a></p>
+      <p>Myntra (this project) is not affiliated with Myntra, the fashion store in India.</p>
+      <p>Open source under <a href="https://github.com/Link2theWorld/Myntra/blob/main/LICENSE">GPL-3.0</a>.</p>
+      <p class="sign"><a href="https://github.com/Link2theWorld">Link to the World</a></p>
+    </footer>
+  </div>
+</body>
+</html>
