@@ -94,7 +94,7 @@ def cpu():
         pid, = struct.unpack_from('<Q', buffer, at + 80)
         text = ctypes.wstring_at(name, length // 2) if name else 'idle'
         seen[pid] = (text, user + kernel)
-        if text.lower() in ('myntra concord.exe', 'concord.exe'):
+        if text.lower() in ('myntra concord.exe', 'concord.exe', 'system'):
             for i in range(count):
                 k, u = struct.unpack_from('<qq', buffer, at + 256 + 80 * i)
                 tid, = struct.unpack_from('<Q', buffer, at + 256 + 80 * i + 48)
@@ -124,8 +124,24 @@ while True:
         say(f'THREADS {to} {who} n={len(busy)} ready={ready} ' + ' '.join(
             f'{named(pid, tid)}#{tid}:{100 * took // one}%k{100 * k // one}p{prio}s{switches}'
             for took, k, prio, state, why, switches, tid, pid in busy[:7] if took * 100 >= one * 2))
+    low = [(tid, prio, state, switches - before.get(tid, (0,) * 8)[7]) for tid, (text, pid, k, u, prio, state, why, switches) in threads.items() if text == 'System' and prio <= 2]
+    say(f'THREADS {to} System low ' + ' '.join(f'#{tid}p{prio}{"READY" if state in (1, 7) else ""}s{switches}' for tid, prio, state, switches in low))
     was, before, at = seen, threads, to
 ''';
+
+/// Another program at work on every processor, at the usual priority.
+Future<void> hogProcessors() async {
+  if (!Platform.isWindows) return;
+  for (var i = 0; i < Platform.numberOfProcessors + 1; i++) {
+    final hog = await Process.start(python, [
+      '-c',
+      "import time\nend = time.time() + 110\nwhile time.time() < end: pass",
+    ]);
+    unawaited(hog.stdout.drain<void>());
+    unawaited(hog.stderr.drain<void>());
+  }
+  Machine.log('processors taken');
+}
 
 Future<void Function()> watchLoad(int port) async {
   if (!Platform.isWindows) return () {};

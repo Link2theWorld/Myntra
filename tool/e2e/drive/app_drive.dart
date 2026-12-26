@@ -14,6 +14,7 @@ import 'package:fl_clash/views/home_protection.dart';
 import 'package:flutter/foundation.dart';
 
 import '../exam/exam.dart';
+import '../exam/load.dart';
 import '../exam/machine.dart';
 import '../exam/node.dart';
 import '../exam/verdict.dart';
@@ -52,6 +53,8 @@ final class AppDrive implements Drive {
     drive._pages = Timer.periodic(_pagePeriod, (_) => drive._refresh());
     drive.usual = await drive.save('考场', [a.entry, b.entry]);
     await drive.use(drive.usual);
+    await windowPort?.hide();
+    await hogProcessors();
     return drive;
   }
 
