@@ -190,6 +190,30 @@ void main() {
       expect((await read()).talks[AiVendor.codex], (talks: 0, subtasks: 0));
     });
 
+    test('recognizes turn markers split across two reads', () async {
+      const path = '$folder/rollout-split.jsonl';
+      final padding = ' ' * (4096 - 6);
+      for (final (events, talks) in [
+        (['task_started'], 1),
+        (['task_started', 'task_complete'], 0),
+        (['task_started', 'turn_aborted'], 0),
+      ]) {
+        write(path, '${rollout(events)}$padding');
+        expect((await read()).talks[AiVendor.codex]?.talks, talks);
+      }
+    });
+
+    test('uses the latest turn even when only its end is in view', () async {
+      const path = '$folder/rollout-resumed.jsonl';
+      final first = rollout(['task_started']);
+      final output = jsonEncode({'text': 'x' * 8000});
+      final done = '$first\n$output\n${event('task_complete')}';
+      write(path, done);
+      expect((await read()).talks[AiVendor.codex]?.talks, 0);
+      write(path, '$done\n${event('task_started')}');
+      expect((await read()).talks[AiVendor.codex]?.talks, 1);
+    });
+
     test('counts a conversation Orca links into its folders once', () async {
       const file = 'sessions/2026/12/24/rollout-a.jsonl';
       write('.codex/$file', rollout(['task_started']));
