@@ -45,6 +45,7 @@ part 'actions/common.dart';
 part 'actions/setup.dart';
 part 'actions/backup.dart';
 part 'actions/core.dart';
+part 'actions/recovery.dart';
 part 'actions/system.dart';
 part 'actions/store.dart';
 part 'actions/theme.dart';

@@ -2075,6 +2075,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get turnOn => 'Activer';
 
   @override
+  String get turningOn => 'Activation…';
+
+  @override
+  String get turningOff => 'Désactivation…';
+
+  @override
   String get turnOff => 'Désactiver';
 
   @override
@@ -2154,6 +2160,36 @@ class AppLocalizationsFr extends AppLocalizations {
   String networkRequestFailed(Object detail) {
     return 'Échec de la requête réseau : $detail';
   }
+
+  @override
+  String get noRouteStopped => 'Non connecté. Connectez-vous, puis réessayez';
+
+  @override
+  String get noRouteStarting =>
+      'La connexion n’est pas encore établie. Réessayez une fois connecté';
+
+  @override
+  String get noRouteGuarded =>
+      'Le coupe-circuit bloque le réseau. Reconnectez-vous, puis réessayez';
+
+  @override
+  String get noRouteStrict =>
+      'Le mode strict bloque le réseau. Connectez-vous ou autorisez temporairement l’accès direct';
+
+  @override
+  String get noRouteRedirected =>
+      'Le serveur a redirigé vers une autre adresse, qui n’a pas été contactée directement. Connectez-vous, puis réessayez';
+
+  @override
+  String get directRefreshConfirm =>
+      'Si vous actualisez sans vous connecter, votre fournisseur verra votre véritable IP.';
+
+  @override
+  String get directUpdateCheckConfirm =>
+      'Si vous vérifiez sans vous connecter, GitHub verra votre véritable IP.';
+
+  @override
+  String get goDirectOnce => 'Accès direct cette fois';
 
   @override
   String get invalidBackupFile => 'Fichier de sauvegarde non valide';
@@ -3231,6 +3267,13 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get importConfigInvalid =>
       'Ce fichier n’est pas une configuration importable';
+
+  @override
+  String get profileContentEmpty => 'L’abonnement est vide';
+
+  @override
+  String get profileContentWebPage =>
+      'C’est une page web, pas un abonnement. Vérifiez le lien';
 
   @override
   String get importConfigReplaceTip =>
@@ -4424,6 +4467,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noServers => 'Aucun serveur pour l’instant.';
 
   @override
+  String get noSupportedNodes =>
+      'Aucun nœud de cet abonnement n’est pris en charge';
+
+  @override
+  String skippedNodes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nœuds non pris en charge ont été ignorés',
+      one: '1 nœud non pris en charge a été ignoré',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get mintyxDeploy => 'Déployer avec Mintyx';
 
   @override
@@ -4437,6 +4495,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get guardBlockedDesc =>
       'Le tunnel n’est pas prêt : tout le trafic est retenu.';
+
+  @override
+  String get serverGone =>
+      'Votre serveur n’est plus dans l’abonnement : son trafic est bloqué. Choisissez-en un autre.';
 
   @override
   String get guardExposedDesc =>
@@ -4539,6 +4601,25 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get strictNeedsAdmin =>
       'Rien n’a changé : en mode strict, cette étape demande l’accord d’un administrateur.';
+
+  @override
+  String get reconnect => 'Se reconnecter';
+
+  @override
+  String get runReconnecting => 'Reconnexion…';
+
+  @override
+  String get runReconnectingBlocked => 'Réseau bloqué, reconnexion…';
+
+  @override
+  String get runLost => 'Reconnexion impossible';
+
+  @override
+  String get runLostBlocked => 'Réseau bloqué, reconnexion impossible';
+
+  @override
+  String get reconnectNeedsAdmin =>
+      'La reconnexion demande l’accord d’un administrateur';
 
   @override
   String get guardHeld => 'Bloqué jusqu’à la connexion';
@@ -4646,6 +4727,14 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get protectionPausedDesc =>
       'Le trafic sort directement, même après un redémarrage. Connectez-vous pour reprendre la protection.';
+
+  @override
+  String get restartUnguarded =>
+      'Aucun blocage après un redémarrage, jusqu’à la connexion';
+
+  @override
+  String get restartUnguardedDesc =>
+      'Après un redémarrage, le trafic sort directement et votre IP réelle est visible jusqu’à ce que Myntra se connecte. Gardez Myntra dans le dossier Applications et connectez-vous une fois pour bloquer aussi au démarrage.';
 
   @override
   String get connect => 'Se connecter';
