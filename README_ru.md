@@ -12,7 +12,7 @@ Myntra — бесплатное приложение с открытым исх�
 
 **Не рекомендуем пользоваться ИИ-приложениями на Android-телефоне: аккаунт могут заблокировать.** Почему — в [описании версии для Android](android/README.md) (на английском).
 
-[![Последняя версия](https://img.shields.io/github/v/release/Link2theWorld/Myntra?filter=concord-v*&style=flat-square&color=555)](https://github.com/Link2theWorld/Myntra/releases/tag/concord-v4.4.0)
+[![Последняя версия](https://img.shields.io/github/v/release/Link2theWorld/Myntra?filter=concord-v*&style=flat-square&color=555)](https://github.com/Link2theWorld/Myntra/releases/latest)
 [![Лицензия](https://img.shields.io/github/license/Link2theWorld/Myntra?style=flat-square&color=555)](LICENSE)
 
 [普通话](README_zh_CN.md) · [粵語](README_yue.md) · [English](README.md) · **Русский**
@@ -59,7 +59,7 @@ Myntra — бесплатное приложение с открытым исх�
 
 ### Шаг 2. Установите Myntra
 
-Откройте [страницу загрузки](https://github.com/Link2theWorld/Myntra/releases/tag/concord-v4.4.0) и скачайте один файл для своего
+Откройте [страницу загрузки](https://github.com/Link2theWorld/Myntra/releases/latest) и скачайте один файл для своего
 компьютера:
 
 - **Windows**: файл, имя которого заканчивается на `windows-amd64-setup.exe`. Запустите его двойным щелчком. Если
@@ -413,7 +413,7 @@ iOS и Android не дают приложениям управлять файр�
 
 ### Файлы
 
-Последняя версия — на [GitHub Releases](https://github.com/Link2theWorld/Myntra/releases/tag/concord-v4.4.0).
+Последняя версия — на [GitHub Releases](https://github.com/Link2theWorld/Myntra/releases/latest).
 
 | Платформа | Файл |
 | --- | --- |

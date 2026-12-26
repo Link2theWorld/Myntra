@@ -12,7 +12,7 @@ Myntra is a free, open-source app for Windows and macOS that helps keep AI codin
 
 **Using AI apps on an Android phone is not recommended: your account may be banned.** See the [Android notes](android/README.md).
 
-[![Latest release](https://img.shields.io/github/v/release/Link2theWorld/Myntra?filter=concord-v*&style=flat-square&color=555)](https://github.com/Link2theWorld/Myntra/releases/tag/concord-v4.4.0)
+[![Latest release](https://img.shields.io/github/v/release/Link2theWorld/Myntra?filter=concord-v*&style=flat-square&color=555)](https://github.com/Link2theWorld/Myntra/releases/latest)
 [![License](https://img.shields.io/github/license/Link2theWorld/Myntra?style=flat-square&color=555)](LICENSE)
 
 [普通话](README_zh_CN.md) · [粵語](README_yue.md) · **English** · [Русский](README_ru.md)
@@ -59,7 +59,7 @@ Then find these three things in the provider's email or console and write them d
 
 ### Step 2: Install Myntra
 
-Open the [download page](https://github.com/Link2theWorld/Myntra/releases/tag/concord-v4.4.0) and get the one file for your computer:
+Open the [download page](https://github.com/Link2theWorld/Myntra/releases/latest) and get the one file for your computer:
 
 - **Windows**: the file ending in `windows-amd64-setup.exe`. Double-click it to install. If "Windows protected your PC"
   appears, click **More info**, then **Run anyway**.
@@ -408,7 +408,7 @@ on iOS, and on Android you turn it on in the system settings; see [Limitations](
 
 ### Get a release
 
-Get the latest build from [GitHub Releases](https://github.com/Link2theWorld/Myntra/releases/tag/concord-v4.4.0).
+Get the latest build from [GitHub Releases](https://github.com/Link2theWorld/Myntra/releases/latest).
 
 | Platform | File |
 | --- | --- |
