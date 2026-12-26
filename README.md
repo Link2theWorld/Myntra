@@ -172,6 +172,16 @@ three levels whose numbers you can change. A page behind it lists the other prog
 coding apps, quota monitors, relays and scripts, with about how often. It only counts and warns, and reads the programs'
 own records on this computer; no vendor publishes a number that is safe.
 
+### Traffic usage and requests
+
+Two pages in the desktop app's sidebar, since 4.4.3.
+
+- **Traffic usage.** Charts a day, week, month or year, and lists what each app, server and site used. Pick an app to see
+  only the servers and sites it went to. Nothing is recorded until you choose **Start counting**. The record stays on this
+  computer, is left out of backups and can be cleared at any time. Hourly detail is kept for 35 days, then merged into days.
+- **Requests.** Shows which app sent each request, the site it went to and the server it used. Filter by app, server or
+  state, or search for a domain. Only the latest 2000 since Myntra was opened are kept, and none are written to disk.
+
 ### Your server, opened like a desktop
 
 - **Your own servers, managed in Myntra.** Servers deployed and paired with [Mintyx](https://github.com/Link2theWorld/mintyx)
