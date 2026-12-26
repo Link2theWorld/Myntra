@@ -675,7 +675,8 @@ jobs:
             ./repair/*
           body_path: './release.md'
           prerelease: ${{ env.IS_STABLE != 'true' }}
-          make_latest: ${{ env.IS_STABLE == 'true' }}
+          # The download page belongs to the 4.x line.
+          make_latest: false
 
       # Runs last, so a failed cleanup holds back no package.
       - name: Delete superseded prereleases
