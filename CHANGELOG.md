@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.5.0 (2026-12-25)
+
+**Breaking Changes**
+
+- The standard edition (2.x) runs the older core and will stop being maintained. Please move to Myntra 4.x for Windows x64 and Macs with Apple silicon, which installs as a separate app (be55104)
+
+**Bug Fixes**
+
+- **core** On macOS the kill switch lets out Myntra's own core only, no longer every program that runs as root (40b6a16)
+- **scripts** Show an error when the script editor cannot save (f64ab25)
+
 ## v2.4.0 (2026-12-14)
 
 **Features**

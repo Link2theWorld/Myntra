@@ -2,6 +2,38 @@
   "schemaVersion": 2,
   "versions": [
     {
+      "version": "2.5.0",
+      "tag": "v2.5.0",
+      "date": "2026-12-25",
+      "prerelease": false,
+      "groups": [
+        {
+          "type": "breaking",
+          "entries": [
+            {
+              "id": "be55104",
+              "text": "The standard edition (2.x) runs the older core and will stop being maintained. Please move to Myntra 4.x for Windows x64 and Macs with Apple silicon, which installs as a separate app"
+            }
+          ]
+        },
+        {
+          "type": "fix",
+          "entries": [
+            {
+              "id": "40b6a16",
+              "scope": "core",
+              "text": "On macOS the kill switch lets out Myntra's own core only, no longer every program that runs as root"
+            },
+            {
+              "id": "f64ab25",
+              "scope": "scripts",
+              "text": "Show an error when the script editor cannot save"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "version": "2.4.0",
       "tag": "v2.4.0",
       "date": "2026-12-14",
