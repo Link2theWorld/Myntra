@@ -348,7 +348,7 @@ Myntra 淨係為咗個人喺自己電腦上面保護私隱而做。以下用途�
 | iOS | iOS 15 或以上，iPhone 同 iPad | 唔提供安裝檔，要用 Mac 同自己嘅 Apple 開發者帳號編譯簽名，睇 [ios/README_zh_CN.md](ios/README_zh_CN.md) | 自己由原始碼重新編譯 |
 | 安卓 | Android 7.0 或以上 | `.apk`（arm64），喺[安卓版嘅發佈頁](https://github.com/Link2theWorld/Myntra/releases?q=android)下載，睇 [android/README_zh_CN.md](android/README_zh_CN.md)。**唔建議喺安卓手機上面用 AI 軟件，帳號可能會俾人封** | 有更新，版本號另外計 |
 
-iOS 同安卓都唔畀應用自己設防火牆，所以手機版冇嚴格模式，斷網保護喺 iOS 上面冇，喺安卓上面要去系統設定度開，睇[局限](#局限)。
+iOS 同安卓都唔畀應用自己設防火牆，所以手機版冇嚴格模式，斷網保護靠系統提供：iOS 上面預設開咗，安卓上面要去系統設定度開，睇[局限](#局限)。
 
 ### 下載安裝檔
 
@@ -411,7 +411,7 @@ Windows 優先用安裝檔，可攜版少咗邊啲保護睇[局限](#局限)。�
   ```
 
 - **iOS：** 唔提供安裝檔，App Store 淨係容許機構上架 VPN 應用。想喺 iPhone 或者 iPad 度用，要有一部 Mac 同付費嘅 Apple 開發者帳號，自己構建、簽名，步驟睇
-  [ios/README_zh_CN.md](ios/README_zh_CN.md)。iOS 版冇斷網保護，睇[局限](#局限)。
+  [ios/README_zh_CN.md](ios/README_zh_CN.md)。裝新版本之前要先斷開 Myntra 嘅連線。
 - **安卓：** 喺[安卓版嘅發佈頁](https://github.com/Link2theWorld/Myntra/releases?q=android)下載 `.apk`，傳去手機度開，再去系統設定度開斷網保護，步驟睇
   [android/README_zh_CN.md](android/README_zh_CN.md)。唔建議喺安卓手機上面用 AI 軟件（例如 Claude、ChatGPT），帳號可能會俾人封：安卓軟件讀到手機嘅語言、
   時區同 SIM 卡資料，亦都睇得出手機開住 VPN，呢啲 Myntra 都改唔到，亦都遮唔住。
@@ -447,7 +447,7 @@ iOS 版唔提供下載：App Store 淨係容許機構上架 VPN 應用。[ios/RE
   Helper 唔會由嗰度註冊做服務，所以喺嗰度授權唔到 TUN。介意嘅話，Windows 上面請裝去 Program Files，仲有唔好喺同一部電腦行可攜版：批准咗佢嘅管理員提示之後，
   Helper 服務就會改用可攜版目錄入面嗰份。就算裝喺 Program Files，呢項檢查都淨係認得發指令嘅係邊個程式，認唔出程式入面行緊邊個嘅程式碼，所以用你身份行嘅程式仍然可以
   將自己嘅程式碼放入 Myntra 度行，再由嗰度指揮有管理員權限嘅核心。macOS 上面唔理裝喺邊，呢項檢查都擋唔住用你身份行嘅程式。
-- iOS 唔畀應用用防火牆，所以 iOS 版冇斷網保護同嚴格模式：連線嗰陣流量行隧道，斷線嗰陣直連。其他唔同之處睇
+- iOS 唔畀應用用防火牆，所以 iOS 版冇嚴格模式，斷網保護靠系統實現：隧道意外斷咗會自動重連，連返之前流量會俾佢攔住。區域網、電話同推送通知唔經過佢；你自己斷開連線之後，流量會直連。其他唔同之處睇
   [iOS 版嘅說明](ios/README_zh_CN.md#ios-版的不同之处)。
 - 安卓版嘅斷網保護由系統提供，要自己去系統嘅 VPN 設定度開；冇開嘅話，斷線或者出錯之後流量會直連。安卓版亦都冇嚴格模式。安卓軟件讀到手機嘅 SIM 卡、時區等資料，亦都
   睇得出開住 VPN，所以唔建議喺安卓手機上面用 AI 軟件，帳號可能會俾人封。其他唔同之處睇[安卓版嘅說明](android/README_zh_CN.md#安卓版的不同之处)。

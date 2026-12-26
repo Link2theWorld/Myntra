@@ -413,8 +413,9 @@ does not limit any right GPL-3.0 grants you.
 | iOS | iOS 15 and later, iPhone and iPad | No download: build and sign it on a Mac with your own Apple developer account, as [ios/README.md](ios/README.md) explains | Rebuild from source yourself |
 | Android | Android 7.0 and later | `.apk` (arm64) from the [Android releases](https://github.com/Link2theWorld/Myntra/releases?q=android); see [android/README.md](android/README.md). **AI apps are not recommended on Android phones: your account may be banned** | Updated, with version numbers of its own |
 
-iOS and Android let no app set up a firewall of its own, so the phone apps have no strict mode. There is no kill switch
-on iOS, and on Android you turn it on in the system settings; see [Limitations](#limitations).
+iOS and Android let no app set up a firewall of its own, so the phone apps have no strict mode. The kill switch comes from
+the system: on iOS it is on from the start, and on Android you turn it on in the system settings; see
+[Limitations](#limitations).
 
 ### Get a release
 
@@ -486,7 +487,7 @@ carries a `SHA256SUMS` file and its signature.
 
 - **iOS:** there is no download, because the App Store lists VPN apps only from organizations. To use Myntra on an
   iPhone or iPad, build and sign it yourself with a Mac and a paid Apple developer account, as
-  [ios/README.md](ios/README.md) explains. The iOS app has no kill switch; see [Limitations](#limitations).
+  [ios/README.md](ios/README.md) explains. Disconnect Myntra before you install a newer build.
 - **Android:** download the `.apk` from the [Android releases](https://github.com/Link2theWorld/Myntra/releases?q=android),
   open it on the phone, then turn on the kill switch in the system settings, as
   [android/README.md](android/README.md) explains. Using AI apps such as Claude or ChatGPT on an Android phone is not
@@ -532,8 +533,9 @@ building the Android app.
   Program Files, the check sees which program is asking, not what code runs inside it, so a program running as you can
   still run its own code inside Myntra and command the core, which has administrator rights, from there. On macOS no
   install location makes the check hold against a program running as you.
-- iOS gives apps no firewall, so the iOS app has no kill switch and no strict mode: traffic goes through the tunnel
-  while connected and straight out while disconnected. [The iOS notes](ios/README.md#how-ios-differs) list the other
+- iOS gives apps no firewall, so the iOS app has no strict mode, and its kill switch relies on iOS itself: a lost tunnel
+  comes back by itself, and traffic is held back until then. The local network, calls and push notifications go around
+  it, and once you disconnect, traffic goes straight out. [The iOS notes](ios/README.md#how-ios-differs) list the other
   differences.
 - On Android the kill switch comes from the system, and you turn it on in Android's VPN settings. While it is off,
   traffic goes out directly after a disconnect or a failure. There is no strict mode either. Android apps can read the

@@ -1233,7 +1233,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get disclaimerLimitsContent =>
-      'El corte de red y la comprobación de la huella reducen la posibilidad de exponer tu IP real. No garantizan que seas anónimo, que los sitios, los servicios u otras personas no puedan reconocerte ni que no bloqueen tus cuentas.\n\nHay casos que quedan fuera de su alcance, por ejemplo:\n• Un programa con permisos de administrador puede retirar el corte de red.\n• En el modo China directo, los sitios y las aplicaciones a los que te conectas directamente ven tu IP real.\n• Si el modo estricto está desactivado, el tráfico sale directamente después de desconectar o salir.\n• La versión de iOS no tiene corte de red ni modo estricto. La versión de Android no tiene modo estricto, y su corte de red lo activas tú en los ajustes del sistema.\n• En un teléfono Android, las aplicaciones pueden leer el idioma, la zona horaria y los datos de la SIM, y saber que hay una VPN activa. No se recomienda usar allí aplicaciones de IA: podrían bloquear tu cuenta.\n\nSi que te identifiquen pone en peligro tu seguridad, no dependas solo del Software.';
+      'El corte de red y la comprobación de la huella reducen la posibilidad de exponer tu IP real. No garantizan que seas anónimo, que los sitios, los servicios u otras personas no puedan reconocerte ni que no bloqueen tus cuentas.\n\nHay casos que quedan fuera de su alcance, por ejemplo:\n• Un programa con permisos de administrador puede retirar el corte de red.\n• En el modo China directo, los sitios y las aplicaciones a los que te conectas directamente ven tu IP real.\n• Si el modo estricto está desactivado, el tráfico sale directamente después de desconectar o salir.\n• La versión de iOS no tiene modo estricto, y su corte de red deja pasar la red local, las llamadas y las notificaciones push. La versión de Android no tiene modo estricto, y su corte de red lo activas tú en los ajustes del sistema.\n• En un teléfono Android, las aplicaciones pueden leer el idioma, la zona horaria y los datos de la SIM, y saber que hay una VPN activa. No se recomienda usar allí aplicaciones de IA: podrían bloquear tu cuenta.\n\nSi que te identifiquen pone en peligro tu seguridad, no dependas solo del Software.';
 
   @override
   String get disclaimerSystemTitle => 'Cambios en tu equipo';
@@ -11116,6 +11116,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get systemLockdownDesc =>
       'En los ajustes de VPN de Android, activa «VPN siempre activada» y «Bloquear conexiones sin VPN» para Myntra. Así el tráfico no saldrá directamente cuando se caiga el túnel.';
+
+  @override
+  String get tunnelLockdownDesc =>
+      'Si se pierde el túnel, el tráfico se retiene mientras se reconecta y nunca sale directamente. La red local, las llamadas y las notificaciones push no se ven afectadas.';
 
   @override
   String get openVpnSettings => 'Abrir ajustes de VPN';
