@@ -1998,6 +1998,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get turnOn => '켜기';
 
   @override
+  String get turningOn => '켜는 중…';
+
+  @override
+  String get turningOff => '끄는 중…';
+
+  @override
   String get turnOff => '끄기';
 
   @override
@@ -2073,6 +2079,32 @@ class AppLocalizationsKo extends AppLocalizations {
   String networkRequestFailed(Object detail) {
     return '네트워크 요청 실패: $detail';
   }
+
+  @override
+  String get noRouteStopped => '연결되어 있지 않습니다. 연결한 후 다시 시도하세요';
+
+  @override
+  String get noRouteStarting => '아직 연결이 끝나지 않았습니다. 연결된 후 다시 시도하세요';
+
+  @override
+  String get noRouteGuarded => '킬 스위치가 네트워크를 차단하고 있습니다. 다시 연결한 후 시도하세요';
+
+  @override
+  String get noRouteStrict =>
+      '엄격 모드가 네트워크를 차단하고 있습니다. 먼저 연결하거나 직접 연결을 잠시 허용하세요';
+
+  @override
+  String get noRouteRedirected =>
+      '서버가 다른 주소로 이동시켜 직접 연결하지 않았습니다. 연결한 후 다시 시도하세요';
+
+  @override
+  String get directRefreshConfirm => '연결하지 않고 새로 고치면 서비스 업체에 실제 IP가 보입니다.';
+
+  @override
+  String get directUpdateCheckConfirm => '연결하지 않고 확인하면 GitHub에 실제 IP가 보입니다.';
+
+  @override
+  String get goDirectOnce => '이번만 직접 연결';
 
   @override
   String get invalidBackupFile => '올바르지 않은 백업 파일';
@@ -3101,6 +3133,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get importConfigInvalid => '가져올 수 있는 구성 파일이 아닙니다';
+
+  @override
+  String get profileContentEmpty => '구독 내용이 비어 있습니다';
+
+  @override
+  String get profileContentWebPage => '구독이 아니라 웹페이지를 받았습니다. 링크를 확인하세요';
 
   @override
   String get importConfigReplaceTip => '가져오면 이 프로필의 현재 프록시 그룹, 규칙, 설정이 대체됩니다';
@@ -4237,6 +4275,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String get noServers => '아직 서버가 없습니다.';
 
   @override
+  String get noSupportedNodes => '이 구독의 노드는 모두 지원되지 않습니다';
+
+  @override
+  String skippedNodes(int count) {
+    return '지원되지 않는 노드 $count개를 건너뛰었습니다';
+  }
+
+  @override
   String get mintyxDeploy => 'Mintyx로 배포';
 
   @override
@@ -4248,6 +4294,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get guardBlockedDesc => '터널이 준비되지 않아 모든 트래픽을 막고 있습니다.';
+
+  @override
+  String get serverGone => '사용하던 서버가 구독에서 사라져 트래픽을 막고 있습니다. 다른 서버를 고르세요.';
 
   @override
   String get guardExposedDesc =>
@@ -4345,6 +4394,24 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get strictNeedsAdmin => '변경된 것이 없습니다. 엄격 모드에서는 이 단계에 관리자 승인이 필요합니다.';
+
+  @override
+  String get reconnect => '다시 연결';
+
+  @override
+  String get runReconnecting => '다시 연결 중…';
+
+  @override
+  String get runReconnectingBlocked => '네트워크 차단됨, 다시 연결 중…';
+
+  @override
+  String get runLost => '다시 연결하지 못했습니다';
+
+  @override
+  String get runLostBlocked => '네트워크 차단됨, 다시 연결하지 못했습니다';
+
+  @override
+  String get reconnectNeedsAdmin => '다시 연결하려면 관리자 승인이 필요합니다';
 
   @override
   String get guardHeld => '연결 전까지 모두 차단';
@@ -4447,6 +4514,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get protectionPausedDesc => '재시작 후에도 트래픽이 바로 나갑니다. 연결하면 보호를 다시 시작합니다.';
+
+  @override
+  String get restartUnguarded => '재시작 후 연결할 때까지 차단하지 않음';
+
+  @override
+  String get restartUnguardedDesc =>
+      '재시작 후 Myntra가 연결될 때까지 트래픽이 바로 나가고 실제 IP가 보입니다. Myntra를 \'응용 프로그램\' 폴더에 두고 한 번 연결하면 부팅할 때도 차단합니다.';
 
   @override
   String get connect => '연결';

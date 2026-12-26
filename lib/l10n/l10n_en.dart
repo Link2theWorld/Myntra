@@ -2051,6 +2051,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get turnOn => 'Turn on';
 
   @override
+  String get turningOn => 'Turning on…';
+
+  @override
+  String get turningOff => 'Turning off…';
+
+  @override
   String get turnOff => 'Turn off';
 
   @override
@@ -2129,6 +2135,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String networkRequestFailed(Object detail) {
     return 'Network request failed: $detail';
   }
+
+  @override
+  String get noRouteStopped => 'Not connected. Connect, then try again';
+
+  @override
+  String get noRouteStarting => 'Not fully connected yet. Try again once it is';
+
+  @override
+  String get noRouteGuarded =>
+      'The kill switch is blocking the network. Reconnect, then try again';
+
+  @override
+  String get noRouteStrict =>
+      'Strict mode is blocking the network. Connect first, or allow direct access for now';
+
+  @override
+  String get noRouteRedirected =>
+      'The server redirected to another address, which was not contacted directly. Connect, then try again';
+
+  @override
+  String get directRefreshConfirm =>
+      'If you refresh without connecting, your provider will see your real IP.';
+
+  @override
+  String get directUpdateCheckConfirm =>
+      'If you check without connecting, GitHub will see your real IP.';
+
+  @override
+  String get goDirectOnce => 'Go direct this time';
 
   @override
   String get invalidBackupFile => 'Invalid backup file';
@@ -3190,6 +3225,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get importConfigInvalid =>
       'This file is not a config that can be imported';
+
+  @override
+  String get profileContentEmpty => 'The subscription is empty';
+
+  @override
+  String get profileContentWebPage =>
+      'This is a web page, not a subscription. Check the link';
 
   @override
   String get importConfigReplaceTip =>
@@ -4369,6 +4411,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noServers => 'No servers yet.';
 
   @override
+  String get noSupportedNodes =>
+      'None of this subscription\'s nodes are supported';
+
+  @override
+  String skippedNodes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nodes aren\'t supported and were skipped',
+      one: '1 node isn\'t supported and was skipped',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get mintyxDeploy => 'Deploy with Mintyx';
 
   @override
@@ -4381,6 +4438,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get guardBlockedDesc =>
       'The tunnel isn\'t ready, so everything is held back.';
+
+  @override
+  String get serverGone =>
+      'Your server left the subscription, so its traffic is blocked. Pick another.';
 
   @override
   String get guardExposedDesc =>
@@ -4483,6 +4544,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get strictNeedsAdmin =>
       'Nothing changed: in strict mode this needs administrator approval.';
+
+  @override
+  String get reconnect => 'Reconnect';
+
+  @override
+  String get runReconnecting => 'Reconnecting…';
+
+  @override
+  String get runReconnectingBlocked => 'Network blocked, reconnecting…';
+
+  @override
+  String get runLost => 'Couldn\'t reconnect';
+
+  @override
+  String get runLostBlocked => 'Network blocked, couldn\'t reconnect';
+
+  @override
+  String get reconnectNeedsAdmin =>
+      'Reconnecting needs an administrator\'s approval';
 
   @override
   String get guardHeld => 'Blocked until you connect';
@@ -4588,6 +4668,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get protectionPausedDesc =>
       'Traffic goes out directly, even after a restart. Connect to resume protection.';
+
+  @override
+  String get restartUnguarded => 'No block after a restart until you connect';
+
+  @override
+  String get restartUnguardedDesc =>
+      'After a restart, traffic goes out directly and your real IP shows until Myntra connects. Keep Myntra in the Applications folder and connect once to add the block at startup.';
 
   @override
   String get connect => 'Connect';
