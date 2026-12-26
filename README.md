@@ -6,13 +6,13 @@
 
 ***Every packet through the veil, or none at all.***
 
-**The standard edition (2.4.x) runs the older core and will stop being maintained. Please move to [Myntra 4.x](https://github.com/Link2theWorld/Myntra/releases/latest).** It runs on Windows x64 and Macs with Apple silicon, and installs as a separate app.
+**The standard edition (2.x) runs the older core and will stop being maintained. Please move to [Myntra 4.x](https://github.com/Link2theWorld/Myntra/releases/tag/concord-v4.4.0).** It runs on Windows x64 and Macs with Apple silicon, and installs as a separate app.
 
 **A leak-proof NaiveProxy desktop client for Windows and macOS.** While connected, forced TUN strict routing and an OS-level WFP/pf firewall kill switch ensure every connection leaves through the tunnel or not at all—so neither a misbehaving app nor an AI agent can expose your real IP. [Limitations](#limitations) lists what it does not cover.
 
 **Use in mainland China and any fraud or abuse are prohibited.** See [Prohibited use](#prohibited-use).
 
-[![Latest Release](https://img.shields.io/github/v/release/Link2theWorld/Myntra?style=flat-square&color=7C6AF6)](https://github.com/Link2theWorld/Myntra/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/Link2theWorld/Myntra?style=flat-square&color=7C6AF6)](https://github.com/Link2theWorld/Myntra/releases/tag/v2.5.0)
 [![License](https://img.shields.io/github/license/Link2theWorld/Myntra?style=flat-square)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555?style=flat-square)](#download)
 [![Core](https://img.shields.io/badge/core-mihomo-555?style=flat-square)](https://github.com/MetaCubeX/mihomo)
@@ -193,11 +193,11 @@ Removing Myntra with strict mode on, or on Windows without its uninstaller (the 
 leaves its block in place, so nothing but the LAN gets through. Download the repair tool on another device and run it
 on this one:
 
-- **Windows**: download [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/latest/download/MyntraRepair-windows-amd64.exe)
-  ([arm64](https://github.com/Link2theWorld/Myntra/releases/latest/download/MyntraRepair-windows-arm64.exe) on an ARM
+- **Windows**: download [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.5.0/MyntraRepair-windows-amd64.exe)
+  ([arm64](https://github.com/Link2theWorld/Myntra/releases/download/v2.5.0/MyntraRepair-windows-arm64.exe) on an ARM
   PC), run it and choose Yes at the administrator prompt. If "Windows protected your PC" appears, choose More info,
   then Run anyway.
-- **macOS**: download [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/latest/download/MyntraRepair-macos.zip),
+- **macOS**: download [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.5.0/MyntraRepair-macos.zip),
   unzip it, double-click `MyntraRepair.command` and enter your login password. If macOS will not open it, open
   Terminal, type `sudo sh ` with a trailing space, drag `MyntraRepair.command` into the window, press Return and enter
   your password.
@@ -237,7 +237,7 @@ responsibility; the project and its developers have nothing to do with it.
 
 ## Download
 
-Get the latest build from [GitHub Releases](https://github.com/Link2theWorld/Myntra/releases/latest).
+Get the latest build from [GitHub Releases](https://github.com/Link2theWorld/Myntra/releases/tag/v2.5.0).
 
 | Platform | File |
 | --- | --- |

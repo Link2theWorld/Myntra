@@ -6,13 +6,13 @@
 
 ***万流归途。***
 
-**旧内核的标准版（2.4.x）以后会停止维护，请换到 [Myntra 4.x](https://github.com/Link2theWorld/Myntra/releases/latest)。** 4.x 支持 Windows x64 和 Apple 芯片的 Mac，是另一个软件，要单独安装。
+**旧内核的标准版（2.x）以后会停止维护，请换到 [Myntra 4.x](https://github.com/Link2theWorld/Myntra/releases/tag/concord-v4.4.0)。** 4.x 支持 Windows x64 和 Apple 芯片的 Mac，是另一个软件，要单独安装。
 
 **防 IP 泄露的电脑代理软件（NaiveProxy 客户端，支持 Windows 和 macOS）。** 强制全局隧道与操作系统级防火墙断网保护——连接期间，所有流量要么走隧道，要么不出去，不守规矩的程序和 AI 助手都没法绕开它暴露你的真实 IP。它管不到的情况见[局限](#局限)。
 
 **禁止在中国大陆使用，禁止用于任何黑灰产。** 详见[禁止用途](#禁止用途)。
 
-[![Latest Release](https://img.shields.io/github/v/release/Link2theWorld/Myntra?style=flat-square&color=7C6AF6)](https://github.com/Link2theWorld/Myntra/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/Link2theWorld/Myntra?style=flat-square&color=7C6AF6)](https://github.com/Link2theWorld/Myntra/releases/tag/v2.5.0)
 [![License](https://img.shields.io/github/license/Link2theWorld/Myntra?style=flat-square)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-555?style=flat-square)](#下载)
 [![Core](https://img.shields.io/badge/core-mihomo-555?style=flat-square)](https://github.com/MetaCubeX/mihomo)
@@ -155,10 +155,10 @@ Myntra 接手。
 开着严格模式就删了 Myntra，或者在 Windows 上没用卸载程序、直接删了文件夹（便携版只能这么删），断网拦截会留在电脑上，
 只剩局域网能用。用另一台设备下载修复工具，拷过去运行：
 
-- **Windows**：下载 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/latest/download/MyntraRepair-windows-amd64.exe)
-  （ARM 电脑用 [arm64 版](https://github.com/Link2theWorld/Myntra/releases/latest/download/MyntraRepair-windows-arm64.exe)），
+- **Windows**：下载 [MyntraRepair-windows-amd64.exe](https://github.com/Link2theWorld/Myntra/releases/download/v2.5.0/MyntraRepair-windows-amd64.exe)
+  （ARM 电脑用 [arm64 版](https://github.com/Link2theWorld/Myntra/releases/download/v2.5.0/MyntraRepair-windows-arm64.exe)），
   双击运行，在管理员提示里点“是”。弹出“Windows 已保护你的电脑”的话，点“更多信息”→“仍要运行”。
-- **macOS**：下载 [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/latest/download/MyntraRepair-macos.zip)，
+- **macOS**：下载 [MyntraRepair-macos.zip](https://github.com/Link2theWorld/Myntra/releases/download/v2.5.0/MyntraRepair-macos.zip)，
   解压后双击 `MyntraRepair.command`，输入开机密码。系统说打不开的话，打开“终端”，输入 `sudo sh `（末尾有空格），把
   `MyntraRepair.command` 拖进窗口，按回车，再输入开机密码。
 
@@ -203,7 +203,7 @@ Myntra 只为个人在自己的电脑上保护隐私而做。以下用途一律�
 
 ## 下载
 
-到 [GitHub Releases](https://github.com/Link2theWorld/Myntra/releases/latest) 下载最新版本。
+到 [GitHub Releases](https://github.com/Link2theWorld/Myntra/releases/tag/v2.5.0) 下载最新版本。
 
 | 平台 | 文件 |
 | --- | --- |
