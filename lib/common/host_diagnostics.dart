@@ -486,7 +486,5 @@ Duration? clockSkewOf(DateTime? serverTime, DateTime now) => serverTime == null
     ? null
     : now.toUtc().difference(serverTime.toUtc()).abs();
 
-bool isClockSkewed(DateTime? serverTime, DateTime now) {
-  final skew = clockSkewOf(serverTime, now);
-  return skew != null && skew > maxAllowedClockSkew;
-}
+bool isClockSkewed(Duration? skew) =>
+    skew != null && skew > maxAllowedClockSkew;

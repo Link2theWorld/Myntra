@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
+import 'package:fl_clash/common/host_diagnostics.dart';
 import 'package:flutter/foundation.dart';
 
 typedef IpLocation = ({String countryCode, String? timeZone});
@@ -20,7 +21,7 @@ class Exposure {
     required this.v6,
     this.resolver,
     this.resolverCountry,
-    this.serverTime,
+    this.clockSkew,
   });
 
   final ExposedAddress v4;
@@ -29,7 +30,10 @@ class Exposure {
   /// The server that looked a name up for this machine's own resolver.
   final String? resolver;
   final String? resolverCountry;
-  final DateTime? serverTime;
+
+  /// How far this machine's clock was from a server's as its answer came in.
+  /// The server's time itself would seem to drift for as long as this is kept.
+  final Duration? clockSkew;
 }
 
 const _v4Source = 'https://api4.ipify.org';
@@ -80,18 +84,18 @@ Future<Exposure> probeExposure({
           cancelToken: cancelToken,
           timeout: timeout,
         );
-  final serverTime =
-      proxiedV4.serverTime ??
-      v4.serverTime ??
-      proxiedV6.serverTime ??
-      v6.serverTime ??
-      resolver.serverTime;
+  final clockSkew =
+      proxiedV4.clockSkew ??
+      v4.clockSkew ??
+      proxiedV6.clockSkew ??
+      v6.clockSkew ??
+      resolver.clockSkew;
   return Exposure(
     v4: (direct: _address(v4.body), proxied: _address(proxiedV4.body)),
     v6: (direct: _address(v6.body), proxied: _address(proxiedV6.body)),
     resolver: address,
     resolverCountry: location?.countryCode,
-    serverTime: serverTime,
+    clockSkew: clockSkew,
   );
 }
 
@@ -153,7 +157,7 @@ Map<String, dynamic>? _object(String body) {
 String? _address(String? text) =>
     text == null ? null : InternetAddress.tryParse(text.trim())?.address;
 
-typedef _ProbeReply = ({String? body, DateTime? serverTime});
+typedef _ProbeReply = ({String? body, Duration? clockSkew});
 
 Future<String?> _getText(
   Dio dio,
@@ -193,12 +197,15 @@ Future<_ProbeReply> _getReply(
         .timeout(timeout);
     return (
       body: response.data,
-      serverTime: _parseServerDate(response.headers),
+      clockSkew: clockSkewOf(
+        _parseServerDate(response.headers),
+        DateTime.now(),
+      ),
     );
   } on DioException {
-    return (body: null, serverTime: null);
+    return (body: null, clockSkew: null);
   } on TimeoutException {
     attempt.cancel();
-    return (body: null, serverTime: null);
+    return (body: null, clockSkew: null);
   }
 }

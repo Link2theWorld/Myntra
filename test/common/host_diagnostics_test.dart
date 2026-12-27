@@ -8,21 +8,17 @@ void main() {
       final now = DateTime.utc(2026, 12, 27, 12, 0, 0);
 
       expect(clockSkewOf(null, now), isNull);
-      expect(isClockSkewed(null, now), isFalse);
       expect(
-        isClockSkewed(now.subtract(const Duration(seconds: 30)), now),
-        isFalse,
-      );
-      expect(isClockSkewed(now.add(const Duration(seconds: 30)), now), isFalse);
-      expect(
-        isClockSkewed(now.subtract(const Duration(seconds: 31)), now),
-        isTrue,
-      );
-      expect(isClockSkewed(now.add(const Duration(seconds: 45)), now), isTrue);
-      expect(
-        clockSkewOf(DateTime.utc(2026, 12, 27, 11, 59, 0), now),
+        clockSkewOf(now.subtract(const Duration(seconds: 60)), now),
         const Duration(seconds: 60),
       );
+      expect(
+        clockSkewOf(now.add(const Duration(seconds: 45)), now),
+        const Duration(seconds: 45),
+      );
+      expect(isClockSkewed(null), isFalse);
+      expect(isClockSkewed(const Duration(seconds: 30)), isFalse);
+      expect(isClockSkewed(const Duration(seconds: 31)), isTrue);
     },
   );
 

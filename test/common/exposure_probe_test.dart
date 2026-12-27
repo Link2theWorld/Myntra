@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -138,23 +139,33 @@ void main() {
     );
   });
 
-  test('captures UTC serverTime from HTTP Date response header', () async {
-    final proxied = _Hosts(
-      {'api4.ipify.org': '203.0.113.8'},
-      headers: {
-        'api4.ipify.org': {
-          'date': ['Sun, 27 Dec 2026 11:02:34 GMT'],
+  test(
+    'measures the clock against the Date header as the answer comes in',
+    () async {
+      final behind = DateTime.now().subtract(const Duration(minutes: 5));
+      final proxied = _Hosts(
+        {'api4.ipify.org': '203.0.113.8'},
+        headers: {
+          'api4.ipify.org': {
+            'date': [HttpDate.format(behind)],
+          },
         },
-      },
-    );
-    final exposure = await probeExposure(
-      direct: _dio(_Hosts({'api4.ipify.org': '198.51.100.4'})),
-      proxied: _dio(proxied),
-      cancelToken: CancelToken(),
-    );
+      );
+      final exposure = await probeExposure(
+        direct: _dio(_Hosts({'api4.ipify.org': '198.51.100.4'})),
+        proxied: _dio(proxied),
+        cancelToken: CancelToken(),
+      );
 
-    expect(exposure.serverTime, DateTime.utc(2026, 12, 27, 11, 2, 34));
-  });
+      expect(
+        exposure.clockSkew,
+        allOf(
+          greaterThanOrEqualTo(const Duration(minutes: 5)),
+          lessThan(const Duration(minutes: 6)),
+        ),
+      );
+    },
+  );
 
   test('ignores malformed HTTP Date response headers', () async {
     final proxied = _Hosts(
@@ -171,6 +182,6 @@ void main() {
       cancelToken: CancelToken(),
     );
 
-    expect(exposure.serverTime, isNull);
+    expect(exposure.clockSkew, isNull);
   });
 }

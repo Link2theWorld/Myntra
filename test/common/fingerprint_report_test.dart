@@ -842,10 +842,10 @@ void main() {
     test('clean Windows host reports all 12 checks as good', () {
       final report = FingerprintReport.of(
         diagnostics: cleanWindows,
-        exposure: Exposure(
+        exposure: const Exposure(
           v4: (direct: null, proxied: _exitIp),
           v6: (direct: null, proxied: null),
-          serverTime: now.subtract(const Duration(seconds: 5)),
+          clockSkew: Duration(seconds: 5),
         ),
         isMacOS: false,
         now: now,
@@ -892,10 +892,10 @@ void main() {
           ),
           remoteAccess: RemoteAccessStatus(isRemoteSession: true),
         ),
-        exposure: Exposure(
+        exposure: const Exposure(
           v4: (direct: null, proxied: _exitIp),
           v6: (direct: null, proxied: null),
-          serverTime: now.subtract(const Duration(seconds: 90)),
+          clockSkew: Duration(seconds: 90),
         ),
         isMacOS: false,
         now: now,
@@ -975,10 +975,10 @@ void main() {
 
     test('surfaces severe clock skew even without host diagnostics', () {
       final report = FingerprintReport.of(
-        exposure: Exposure(
+        exposure: const Exposure(
           v4: (direct: null, proxied: _exitIp),
           v6: (direct: null, proxied: null),
-          serverTime: now.add(const Duration(seconds: 120)),
+          clockSkew: Duration(seconds: 120),
         ),
         isMacOS: true,
         now: now,

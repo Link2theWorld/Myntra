@@ -304,8 +304,7 @@ class FingerprintReport {
       if (identity != null) ..._privacyItems(identity, expectation),
       ..._networkItems(
         diagnostics,
-        exposure?.serverTime,
-        today,
+        exposure?.clockSkew,
         myntraLocalPortOpen: myntraLocalPortOpen,
       ),
       if (diagnostics != null) ..._securityItems(diagnostics),
@@ -626,19 +625,17 @@ class FingerprintReport {
 
   static List<FingerprintItem> _networkItems(
     HostDiagnostics? diagnostics,
-    DateTime? serverTime,
-    DateTime now, {
+    Duration? skew, {
     required bool myntraLocalPortOpen,
   }) {
-    final skew = clockSkewOf(serverTime, now);
-    final skewed = skew != null && skew > maxAllowedClockSkew;
+    final skewed = isClockSkewed(skew);
     if (diagnostics == null) {
       return [
         if (skewed)
           FingerprintItem(
             check: FingerprintCheck.ntp,
             fit: CheckVerdict.notice,
-            value: 'skew:${skew.inSeconds}',
+            value: 'skew:${skew!.inSeconds}',
           ),
       ];
     }
@@ -670,7 +667,7 @@ class FingerprintReport {
     final ntp = diagnostics.ntp;
     final ntpLines = [
       ?ntp?.displayServer,
-      if (skewed) 'skew:${skew.inSeconds}',
+      if (skewed) 'skew:${skew!.inSeconds}',
     ];
     final remote = diagnostics.remoteAccess;
     final remoteLines = remote == null
