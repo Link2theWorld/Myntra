@@ -180,23 +180,86 @@ List<String> flutterBuildArguments(
   ];
 }
 
+const mintyxPinPath = 'tool/mintyx_pin.json';
+
+final _mintyxReleaseTagPattern = RegExp(
+  r'^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.+-]+)?$',
+);
+final _sha256HexPattern = RegExp(r'^[0-9a-f]{64}$');
+
+class MintyxPin {
+  const MintyxPin({
+    required this.tag,
+    required this.linuxAmd64Sha256,
+    required this.linuxArm64Sha256,
+  });
+
+  final String tag;
+  final String linuxAmd64Sha256;
+  final String linuxArm64Sha256;
+}
+
+MintyxPin readMintyxPin(String root) {
+  final file = File(p.join(root, mintyxPinPath));
+  if (!file.existsSync()) {
+    throw const PackageError('missing $mintyxPinPath');
+  }
+  final Object? decoded;
+  try {
+    decoded = jsonDecode(file.readAsStringSync());
+  } on FormatException catch (error) {
+    throw PackageError('invalid $mintyxPinPath: ${error.message}');
+  }
+  if (decoded is! Map) {
+    throw const PackageError('$mintyxPinPath must contain a JSON object');
+  }
+  final tag = decoded['tag'];
+  final amd64 = decoded['linux_amd64_sha256'];
+  final arm64 = decoded['linux_arm64_sha256'];
+  if (tag is! String ||
+      tag.isEmpty ||
+      tag == 'latest' ||
+      !_mintyxReleaseTagPattern.hasMatch(tag)) {
+    throw PackageError('invalid Mintyx release tag in $mintyxPinPath: $tag');
+  }
+  if (amd64 is! String || !_sha256HexPattern.hasMatch(amd64)) {
+    throw PackageError('invalid linux_amd64_sha256 in $mintyxPinPath: $amd64');
+  }
+  if (arm64 is! String || !_sha256HexPattern.hasMatch(arm64)) {
+    throw PackageError('invalid linux_arm64_sha256 in $mintyxPinPath: $arm64');
+  }
+  return MintyxPin(tag: tag, linuxAmd64Sha256: amd64, linuxArm64Sha256: arm64);
+}
+
 /// The app compares a prerelease by its tag, since its version name is only
 /// `X.Y.Z`; see installedReleaseVersion in lib/common/app_update.dart.
-Map<String, String> buildDefines({required String env, String? tag}) {
-  return {'APP_ENV': env, 'RELEASE_TAG': ?tag};
+Map<String, String> buildDefines({
+  required String env,
+  String? tag,
+  required MintyxPin mintyxPin,
+}) {
+  return {
+    'APP_ENV': env,
+    'RELEASE_TAG': ?tag,
+    'MINTYX_RELEASE_TAG': mintyxPin.tag,
+    'MINTYX_LINUX_AMD64_SHA256': mintyxPin.linuxAmd64Sha256,
+    'MINTYX_LINUX_ARM64_SHA256': mintyxPin.linuxArm64Sha256,
+  };
 }
 
 List<Step> planBuild(
   PackageContext context, {
   required String env,
   String? tag,
+  MintyxPin? mintyxPin,
   required List<ReleaseArch> androidArches,
   List<String> targets = const [],
   required bool verbose,
   String? updateTestFeed,
   String? updateTestKey,
 }) {
-  final defines = buildDefines(env: env, tag: tag);
+  final pin = mintyxPin ?? readMintyxPin(context.root);
+  final defines = buildDefines(env: env, tag: tag, mintyxPin: pin);
   if (context.concord) defines['CONCORD_RELEASE'] = 'true';
   if (updateTestFeed != null) {
     defines['CONCORD_UPDATE_TEST_FEED'] = updateTestFeed;
@@ -390,6 +453,7 @@ Future<int> _package(ArgResults results) async {
           )
         : null,
   );
+  final mintyxPin = readMintyxPin(root);
   final verbose = results['verbose'] as bool;
   final plans = [
     for (final target in targets)
@@ -400,6 +464,7 @@ Future<int> _package(ArgResults results) async {
       context,
       env: env,
       tag: resolved.tag,
+      mintyxPin: mintyxPin,
       androidArches: androidArches,
       targets: targets,
       verbose: verbose,

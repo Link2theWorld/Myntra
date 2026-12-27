@@ -15,6 +15,7 @@ import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_client.dart';
 import 'package:fl_clash/common/panel_ssh.dart';
 import 'package:fl_clash/common/path.dart';
+import 'package:fl_clash/common/release_signature.dart';
 import 'package:fl_clash/common/request.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
@@ -25,6 +26,9 @@ const mintyxDefaultLinuxAmd64Sha256 = String.fromEnvironment(
 );
 const mintyxDefaultLinuxArm64Sha256 = String.fromEnvironment(
   'MINTYX_LINUX_ARM64_SHA256',
+);
+const mintyxDefaultSigningPublicKey = String.fromEnvironment(
+  'MINTYX_SIGNING_PUBLIC_KEY',
 );
 const mintyxDefaultReleaseBase = String.fromEnvironment(
   'MINTYX_RELEASE_BASE',
@@ -1426,6 +1430,7 @@ class MintyxDeployer {
     this.releaseTag = mintyxDefaultReleaseTag,
     this.linuxAmd64Sha256 = mintyxDefaultLinuxAmd64Sha256,
     this.linuxArm64Sha256 = mintyxDefaultLinuxArm64Sha256,
+    this.signingPublicKey = mintyxDefaultSigningPublicKey,
     DateTime Function()? now,
     @visibleForTesting MintyxSshConnector? sshConnector,
     @visibleForTesting SshSocketOpener? socketOpener,
@@ -1439,6 +1444,7 @@ class MintyxDeployer {
   static const _maxLabelRunes = 64;
   static const _reloadRetryWindow = Duration(seconds: 5);
   static const _reloadRetryStep = Duration(milliseconds: 100);
+  static final _sha256Hex = RegExp(r'^[0-9a-f]{64}$');
 
   final PanelProxyResolver _findProxy;
   final MintyxKnownHosts _knownHosts;
@@ -1453,6 +1459,7 @@ class MintyxDeployer {
   final String releaseTag;
   final String linuxAmd64Sha256;
   final String linuxArm64Sha256;
+  final String signingPublicKey;
   final DateTime Function() _now;
   final MintyxSshConnector? _sshConnector;
   final SshSocketOpener? _socketOpener;
@@ -2577,6 +2584,114 @@ class MintyxDeployer {
     _ => '',
   };
 
+  Future<({String assetName, String assetUrl, String expectedSha256})>
+  _resolveVerifiedPanelRelease(String arch) async {
+    final tag = releaseTag.trim();
+    if (tag.isEmpty || tag == 'latest') {
+      throw const MintyxDeployException(
+        MintyxDeployErrorCode.noPayload,
+        'Mintyx release tag is not pinned in this build',
+      );
+    }
+    final assetName = 'mintyx-linux-$arch';
+    final assetUrl = mintyxReleaseAssetUrl(
+      releaseBase: releaseBase,
+      releaseTag: tag,
+      assetName: assetName,
+    );
+    final pinned = _pinnedPanelSha256For(arch);
+    if (pinned.isNotEmpty) {
+      if (!_sha256Hex.hasMatch(pinned)) {
+        throw MintyxDeployException(
+          MintyxDeployErrorCode.noPayload,
+          'Pinned Mintyx checksum for $assetName is invalid',
+        );
+      }
+      return (assetName: assetName, assetUrl: assetUrl, expectedSha256: pinned);
+    }
+    final publicKey = signingPublicKey.trim();
+    if (publicKey.isEmpty) {
+      throw MintyxDeployException(
+        MintyxDeployErrorCode.noPayload,
+        'Mintyx panel release checksums are not pinned in this build for '
+        '$assetName',
+      );
+    }
+
+    final sumsUrl = mintyxReleaseAssetUrl(
+      releaseBase: releaseBase,
+      releaseTag: tag,
+      assetName: 'SHA256SUMS.txt',
+    );
+    final sigUrl = mintyxReleaseAssetUrl(
+      releaseBase: releaseBase,
+      releaseTag: tag,
+      assetName: 'SHA256SUMS.txt.sig',
+    );
+    final ownedDio = _downloadDio == null ? _buildProxyDio(_findProxy) : null;
+    final dio = _downloadDio ?? ownedDio!;
+    try {
+      final List<int> sumsBytes;
+      try {
+        final resp = await dio.get<List<int>>(
+          sumsUrl,
+          options: Options(responseType: ResponseType.bytes),
+        );
+        final data = resp.data;
+        if (data == null || data.isEmpty) {
+          throw const FormatException('Empty SHA256SUMS.txt');
+        }
+        sumsBytes = data;
+      } catch (error) {
+        throw MintyxDeployException(
+          MintyxDeployErrorCode.noPayload,
+          'Could not fetch Mintyx release checksums for $tag: $error',
+        );
+      }
+
+      final String sigText;
+      try {
+        final resp = await dio.get<String>(
+          sigUrl,
+          options: Options(responseType: ResponseType.plain),
+        );
+        sigText = resp.data ?? '';
+      } catch (error) {
+        throw MintyxDeployException(
+          MintyxDeployErrorCode.uploadCorrupt,
+          'Mintyx release checksums failed Ed25519 signature verification: '
+          '$error',
+        );
+      }
+
+      final verified = await verifyReleaseChecksums(
+        sumsBytes,
+        sigText,
+        publicKey: publicKey,
+      );
+      if (!verified) {
+        throw const MintyxDeployException(
+          MintyxDeployErrorCode.uploadCorrupt,
+          'Mintyx release checksums failed Ed25519 signature verification',
+        );
+      }
+
+      final parsed = parseSha256SumsForAsset(
+        utf8.decode(sumsBytes, allowMalformed: true),
+        assetName,
+      );
+      if (parsed == null || !_sha256Hex.hasMatch(parsed)) {
+        throw MintyxDeployException(
+          MintyxDeployErrorCode.noPayload,
+          'Verified SHA256SUMS.txt holds no checksum for $assetName',
+        );
+      }
+      return (assetName: assetName, assetUrl: assetUrl, expectedSha256: parsed);
+    } finally {
+      ownedDio?.close(force: true);
+    }
+  }
+
   Future<({String detail, bool changed})> _installPanelBinary(
     _DeploySshConnection conn, {
     required String arch,
@@ -2599,18 +2714,7 @@ class MintyxDeployer {
       return (detail: 'uploaded', changed: true);
     }
 
-    final assetName = 'mintyx-linux-$arch';
-    final pinnedSha256 = _pinnedPanelSha256For(arch);
-    final assetUrl = mintyxReleaseAssetUrl(
-      releaseBase: releaseBase,
-      releaseTag: releaseTag,
-      assetName: assetName,
-    );
-    final sumsUrl = mintyxReleaseAssetUrl(
-      releaseBase: releaseBase,
-      releaseTag: releaseTag,
-      assetName: 'SHA256SUMS.txt',
-    );
+    final release = await _resolveVerifiedPanelRelease(arch);
 
     try {
       final out = await conn.runRoot(
@@ -2619,10 +2723,8 @@ class MintyxDeployer {
           body: mintyxPanelDownloadBody,
           vars: [
             ('DEST', destPath),
-            ('ASSET', assetName),
-            ('ASSET_URL', assetUrl),
-            ('SUMS_URL', sumsUrl),
-            ('PINNED', pinnedSha256),
+            ('ASSET_URL', release.assetUrl),
+            ('PINNED', release.expectedSha256),
           ],
         ),
       );
@@ -2639,10 +2741,9 @@ class MintyxDeployer {
       }
       return _fallbackClientPanelUpload(
         conn,
-        assetName: assetName,
-        assetUrl: assetUrl,
-        sumsUrl: sumsUrl,
-        pinnedSha256: pinnedSha256,
+        assetName: release.assetName,
+        assetUrl: release.assetUrl,
+        expectedSha256: release.expectedSha256,
         destPath: destPath,
         remoteFailure: remoteErr,
       );
@@ -2653,40 +2754,19 @@ class MintyxDeployer {
     _DeploySshConnection conn, {
     required String assetName,
     required String assetUrl,
-    required String sumsUrl,
-    required String pinnedSha256,
+    required String expectedSha256,
     required String destPath,
     required Object remoteFailure,
   }) async {
+    if (!_sha256Hex.hasMatch(expectedSha256)) {
+      throw MintyxDeployException(
+        MintyxDeployErrorCode.noPayload,
+        'Missing verified checksum for $assetName',
+      );
+    }
     final ownedDio = _downloadDio == null ? _buildProxyDio(_findProxy) : null;
     final dio = _downloadDio ?? ownedDio!;
     try {
-      var expectedSha256 = pinnedSha256;
-      if (expectedSha256.isEmpty) {
-        final String sumsText;
-        try {
-          final resp = await dio.get<String>(
-            sumsUrl,
-            options: Options(responseType: ResponseType.plain),
-          );
-          sumsText = resp.data ?? '';
-        } catch (error) {
-          throw MintyxDeployException(
-            MintyxDeployErrorCode.noPayload,
-            'Server could not download $assetName ($remoteFailure) and client '
-            'could not fetch release checksums: $error',
-          );
-        }
-        final parsed = parseSha256SumsForAsset(sumsText, assetName);
-        if (parsed == null) {
-          throw MintyxDeployException(
-            MintyxDeployErrorCode.noPayload,
-            'Release SHA256SUMS.txt holds no checksum for $assetName',
-          );
-        }
-        expectedSha256 = parsed;
-      }
-
       final remoteHave = await conn.remoteSha256(destPath);
       if (remoteHave == expectedSha256) {
         return (detail: 'unchanged', changed: false);

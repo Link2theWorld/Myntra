@@ -10,11 +10,18 @@ import 'package:fl_clash/common/mintyx_deploy.dart';
 import 'package:fl_clash/common/pairing_inbox.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_ssh.dart';
+import 'package:fl_clash/common/release_signature.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import '../helpers/app_paths.dart';
 import '../helpers/fake_panel.dart';
+
+const _testReleaseTag = 'v1.0.0';
+const _testAmd64Sha256 =
+    '60522caa1e0efdc8ba6a26fac1a7ebe1c3f3a1a06dccdf54e2f7f6a351b13368';
+const _testArm64Sha256 =
+    '74b0d1885ceae416b1f6b0a105a78caea304cd87aa598944a04f0dd4e4a1fe5a';
 
 class _LoopbackSshChannel implements SSHSocket {
   _LoopbackSshChannel(this._onRequest) {
@@ -185,6 +192,7 @@ class _MockMintyxVps {
   final revokedTokenIds = <int>[];
   final revokedTokenSha256s = <String>[];
   final executedScripts = <String>[];
+  final lastScriptVars = <String, Map<String, String>>{};
   final lines = <Map<String, Object?>>[];
   final visitors = <Map<String, Object?>>[];
 
@@ -401,6 +409,7 @@ class _MockMintyxVps {
         : 'unknown';
     executedScripts.add(scriptName);
     final vars = _parseVars(scriptText);
+    lastScriptVars[scriptName] = vars;
 
     switch (scriptName) {
       case 'inspect':
@@ -1136,6 +1145,9 @@ void main() {
           knownHosts: MintyxKnownHosts.inMemory(),
           sshConnector: vps.connector,
           findProxy: (_) => 'DIRECT',
+          releaseTag: _testReleaseTag,
+          linuxAmd64Sha256: _testAmd64Sha256,
+          linuxArm64Sha256: _testArm64Sha256,
           now: () => DateTime.utc(2026, 12, 18, 12),
         );
 
@@ -1207,16 +1219,12 @@ void main() {
       () async {
         final binaryBytes = _buildElfBinary(62, 'mintyx-release-payload');
         final binarySha = sha256.convert(binaryBytes).toString();
-        final sumsBody = '$binarySha  mintyx-linux-amd64\n';
 
         final requestedUrls = <String>[];
         final fakeDio = Dio()
           ..httpClientAdapter = _FakeDioAdapter((options) {
             final url = options.uri.toString();
             requestedUrls.add(url);
-            if (url.endsWith('/SHA256SUMS.txt')) {
-              return ResponseBody.fromString(sumsBody, 200);
-            }
             if (url.endsWith('/mintyx-linux-amd64')) {
               return ResponseBody.fromBytes(binaryBytes, 200);
             }
@@ -1229,6 +1237,7 @@ void main() {
           sshConnector: vps.connector,
           downloadDio: fakeDio,
           releaseTag: 'v2.1.2',
+          linuxAmd64Sha256: binarySha,
           findProxy: (_) => 'DIRECT',
         );
 
@@ -1242,10 +1251,220 @@ void main() {
 
         expect(res.arch, 'amd64');
         expect(vps.installedFiles['/usr/local/bin/mintyx'], binaryBytes);
+        expect(vps.lastScriptVars['panel-download']?['PINNED'], binarySha);
+        expect(
+          vps.lastScriptVars['panel-download']?.containsKey('SUMS_URL'),
+          isFalse,
+        );
         expect(requestedUrls, [
-          'https://github.com/Link2theWorld/mintyx/releases/download/v2.1.2/SHA256SUMS.txt',
           'https://github.com/Link2theWorld/mintyx/releases/download/v2.1.2/mintyx-linux-amd64',
         ]);
+      },
+    );
+
+    test(
+      'fails closed when release tag or checksums are unpinned and unsigned',
+      () async {
+        for (final badTag in ['', 'latest']) {
+          final vps = _MockMintyxVps();
+          final deployer = MintyxDeployer(
+            knownHosts: MintyxKnownHosts.inMemory(),
+            sshConnector: vps.connector,
+            releaseTag: badTag,
+            linuxAmd64Sha256: _testAmd64Sha256,
+            findProxy: (_) => 'DIRECT',
+          );
+          await expectLater(
+            deployer.deploy(
+              MintyxDeployRequest(
+                host: '203.0.113.25',
+                auth: MintyxPasswordAuth(vps.rootPassword),
+                pairWithMyntra: false,
+              ),
+            ),
+            throwsA(
+              isA<MintyxDeployException>().having(
+                (e) => e.code,
+                'code',
+                MintyxDeployErrorCode.noPayload,
+              ),
+            ),
+          );
+          expect(vps.executedScripts, isNot(contains('panel-download')));
+        }
+
+        final unpinnedVps = _MockMintyxVps();
+        final unpinnedDeployer = MintyxDeployer(
+          knownHosts: MintyxKnownHosts.inMemory(),
+          sshConnector: unpinnedVps.connector,
+          releaseTag: _testReleaseTag,
+          linuxAmd64Sha256: '',
+          signingPublicKey: '',
+          findProxy: (_) => 'DIRECT',
+        );
+        await expectLater(
+          unpinnedDeployer.deploy(
+            MintyxDeployRequest(
+              host: '203.0.113.26',
+              auth: MintyxPasswordAuth(unpinnedVps.rootPassword),
+              pairWithMyntra: false,
+            ),
+          ),
+          throwsA(
+            isA<MintyxDeployException>().having(
+              (e) => e.code,
+              'code',
+              MintyxDeployErrorCode.noPayload,
+            ),
+          ),
+        );
+        expect(unpinnedVps.executedScripts, isNot(contains('panel-download')));
+      },
+    );
+
+    test(
+      'verifies Ed25519-signed SHA256SUMS.txt and rejects tampered, bad, or missing signatures',
+      () async {
+        final key = await newReleaseSigningKey();
+        final binaryBytes = _buildElfBinary(62, 'signed-mintyx-payload');
+        final binarySha = sha256.convert(binaryBytes).toString();
+        final sumsText = '$binarySha  mintyx-linux-amd64\n';
+        final sumsBytes = utf8.encode(sumsText);
+        final validSig = await signReleaseChecksums(
+          sumsBytes,
+          key.privateKeySeed,
+        );
+
+        final okDio = Dio()
+          ..httpClientAdapter = _FakeDioAdapter((options) {
+            final url = options.uri.toString();
+            if (url.endsWith('/SHA256SUMS.txt')) {
+              return ResponseBody.fromBytes(sumsBytes, 200);
+            }
+            if (url.endsWith('/SHA256SUMS.txt.sig')) {
+              return ResponseBody.fromString(validSig, 200);
+            }
+            if (url.endsWith('/mintyx-linux-amd64')) {
+              return ResponseBody.fromBytes(binaryBytes, 200);
+            }
+            return ResponseBody.fromString('not found', 404);
+          });
+
+        final okVps = _MockMintyxVps()..remotePanelDownloadProblem = 'download';
+        final okDeployer = MintyxDeployer(
+          knownHosts: MintyxKnownHosts.inMemory(),
+          sshConnector: okVps.connector,
+          downloadDio: okDio,
+          releaseTag: 'v1.1.0',
+          linuxAmd64Sha256: '',
+          signingPublicKey: key.publicKey,
+          findProxy: (_) => 'DIRECT',
+        );
+        final okRes = await okDeployer.deploy(
+          MintyxDeployRequest(
+            host: '203.0.113.27',
+            auth: MintyxPasswordAuth(okVps.rootPassword),
+            pairWithMyntra: false,
+          ),
+        );
+        expect(okRes.arch, 'amd64');
+        expect(okVps.lastScriptVars['panel-download']?['PINNED'], binarySha);
+        expect(okVps.installedFiles['/usr/local/bin/mintyx'], binaryBytes);
+
+        for (final scenario in ['tampered-sums', 'bad-sig', 'missing-sig']) {
+          final badDio = Dio()
+            ..httpClientAdapter = _FakeDioAdapter((options) {
+              final url = options.uri.toString();
+              if (url.endsWith('/SHA256SUMS.txt')) {
+                final body = scenario == 'tampered-sums'
+                    ? '${'0' * 64}  mintyx-linux-amd64\n'
+                    : sumsText;
+                return ResponseBody.fromBytes(utf8.encode(body), 200);
+              }
+              if (url.endsWith('/SHA256SUMS.txt.sig')) {
+                if (scenario == 'missing-sig') {
+                  return ResponseBody.fromString('not found', 404);
+                }
+                if (scenario == 'bad-sig') {
+                  return ResponseBody.fromString(
+                    base64.encode(List<int>.filled(64, 7)),
+                    200,
+                  );
+                }
+                return ResponseBody.fromString(validSig, 200);
+              }
+              return ResponseBody.fromBytes(binaryBytes, 200);
+            });
+
+          final badVps = _MockMintyxVps();
+          final badDeployer = MintyxDeployer(
+            knownHosts: MintyxKnownHosts.inMemory(),
+            sshConnector: badVps.connector,
+            downloadDio: badDio,
+            releaseTag: 'v1.1.0',
+            linuxAmd64Sha256: '',
+            signingPublicKey: key.publicKey,
+            findProxy: (_) => 'DIRECT',
+          );
+          await expectLater(
+            badDeployer.deploy(
+              MintyxDeployRequest(
+                host: '203.0.113.28',
+                auth: MintyxPasswordAuth(badVps.rootPassword),
+                pairWithMyntra: false,
+              ),
+            ),
+            throwsA(
+              isA<MintyxDeployException>().having(
+                (e) => e.code,
+                'code',
+                MintyxDeployErrorCode.uploadCorrupt,
+              ),
+            ),
+            reason: scenario,
+          );
+          expect(badVps.installedFiles, isEmpty, reason: scenario);
+          expect(
+            badVps.executedScripts,
+            isNot(contains('panel-download')),
+            reason: scenario,
+          );
+        }
+
+        final tamperedBinaryDio = Dio()
+          ..httpClientAdapter = _FakeDioAdapter(
+            (_) => ResponseBody.fromBytes(
+              _buildElfBinary(62, 'tampered-bytes'),
+              200,
+            ),
+          );
+        final mismatchVps = _MockMintyxVps()
+          ..remotePanelDownloadProblem = 'download';
+        final mismatchDeployer = MintyxDeployer(
+          knownHosts: MintyxKnownHosts.inMemory(),
+          sshConnector: mismatchVps.connector,
+          downloadDio: tamperedBinaryDio,
+          releaseTag: _testReleaseTag,
+          linuxAmd64Sha256: binarySha,
+          findProxy: (_) => 'DIRECT',
+        );
+        await expectLater(
+          mismatchDeployer.deploy(
+            MintyxDeployRequest(
+              host: '203.0.113.29',
+              auth: MintyxPasswordAuth(mismatchVps.rootPassword),
+              pairWithMyntra: false,
+            ),
+          ),
+          throwsA(
+            isA<MintyxDeployException>().having(
+              (e) => e.code,
+              'code',
+              MintyxDeployErrorCode.uploadCorrupt,
+            ),
+          ),
+        );
+        expect(mismatchVps.installedFiles, isEmpty);
       },
     );
 
@@ -1331,6 +1550,8 @@ void main() {
         final coverDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
           sshConnector: coverFailVps.connector,
+          releaseTag: _testReleaseTag,
+          linuxAmd64Sha256: _testAmd64Sha256,
           findProxy: (_) => 'DIRECT',
         );
 
@@ -1360,6 +1581,8 @@ void main() {
         final fwDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
           sshConnector: fwFailVps.connector,
+          releaseTag: _testReleaseTag,
+          linuxAmd64Sha256: _testAmd64Sha256,
           findProxy: (_) => 'DIRECT',
         );
         late MintyxDeployException fwErr;
@@ -1383,6 +1606,8 @@ void main() {
         final pairDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
           sshConnector: pairFailVps.connector,
+          releaseTag: _testReleaseTag,
+          linuxAmd64Sha256: _testAmd64Sha256,
           findProxy: (_) => 'DIRECT',
         );
         late MintyxDeployException pairErr;
@@ -1419,6 +1644,8 @@ void main() {
         final takenDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
           sshConnector: takenVps.connector,
+          releaseTag: _testReleaseTag,
+          linuxAmd64Sha256: _testAmd64Sha256,
           findProxy: (_) => 'DIRECT',
         );
         await expectLater(
@@ -1444,6 +1671,8 @@ void main() {
         final existingDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
           sshConnector: existingVps.connector,
+          releaseTag: _testReleaseTag,
+          linuxAmd64Sha256: _testAmd64Sha256,
           findProxy: (_) => 'DIRECT',
         );
         final skippedSteps = <MintyxDeployStep>[];
@@ -1472,6 +1701,8 @@ void main() {
         final migrationDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
           sshConnector: migrationVps.connector,
+          releaseTag: _testReleaseTag,
+          linuxAmd64Sha256: _testAmd64Sha256,
           findProxy: (_) => 'DIRECT',
         );
         PairingRequest? migrationPairReq;
@@ -1497,6 +1728,8 @@ void main() {
         final unsafeDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
           sshConnector: unsafeLinkVps.connector,
+          releaseTag: _testReleaseTag,
+          linuxAmd64Sha256: _testAmd64Sha256,
           findProxy: (_) => 'DIRECT',
         );
         await expectLater(
@@ -1602,6 +1835,8 @@ void main() {
         final deployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
           sshConnector: vps.connector,
+          releaseTag: _testReleaseTag,
+          linuxAmd64Sha256: _testAmd64Sha256,
           findProxy: (_) => 'DIRECT',
         );
         final upgraded = await deployer.upgradeServer(
@@ -1627,6 +1862,8 @@ void main() {
         final deployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
           sshConnector: vps.connector,
+          releaseTag: _testReleaseTag,
+          linuxAmd64Sha256: _testAmd64Sha256,
           findProxy: (_) => 'DIRECT',
         );
 
@@ -1722,6 +1959,8 @@ void main() {
           sshConnector: silentPanelVps.connector,
           panelWaitTimeout: const Duration(milliseconds: 30),
           panelPollInterval: const Duration(milliseconds: 10),
+          releaseTag: _testReleaseTag,
+          linuxAmd64Sha256: _testAmd64Sha256,
           findProxy: (_) => 'DIRECT',
         );
         await expectCode(

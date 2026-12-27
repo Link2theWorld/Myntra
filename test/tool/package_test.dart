@@ -118,12 +118,132 @@ void main() {
     });
   });
 
-  test('hands the build its tag only when it has one', () {
-    expect(package.buildDefines(env: 'pre', tag: 'v0.9.4-pre.2+1'), {
+  test('hands the build its tag and pinned Mintyx release defines', () {
+    const pin = package.MintyxPin(
+      tag: 'v1.0.0',
+      linuxAmd64Sha256:
+          '60522caa1e0efdc8ba6a26fac1a7ebe1c3f3a1a06dccdf54e2f7f6a351b13368',
+      linuxArm64Sha256:
+          '74b0d1885ceae416b1f6b0a105a78caea304cd87aa598944a04f0dd4e4a1fe5a',
+    );
+    expect(
+      package.buildDefines(env: 'pre', tag: 'v0.9.4-pre.2+1', mintyxPin: pin),
+      {
+        'APP_ENV': 'pre',
+        'RELEASE_TAG': 'v0.9.4-pre.2+1',
+        'MINTYX_RELEASE_TAG': 'v1.0.0',
+        'MINTYX_LINUX_AMD64_SHA256': pin.linuxAmd64Sha256,
+        'MINTYX_LINUX_ARM64_SHA256': pin.linuxArm64Sha256,
+      },
+    );
+    expect(package.buildDefines(env: 'pre', mintyxPin: pin), {
       'APP_ENV': 'pre',
-      'RELEASE_TAG': 'v0.9.4-pre.2+1',
+      'MINTYX_RELEASE_TAG': 'v1.0.0',
+      'MINTYX_LINUX_AMD64_SHA256': pin.linuxAmd64Sha256,
+      'MINTYX_LINUX_ARM64_SHA256': pin.linuxArm64Sha256,
     });
-    expect(package.buildDefines(env: 'pre'), {'APP_ENV': 'pre'});
+  });
+
+  group('Mintyx release pin', () {
+    test('reads and validates the checked-in tool/mintyx_pin.json', () async {
+      final pin = package.readMintyxPin(Directory.current.path);
+      expect(pin.tag, 'v1.0.0');
+      expect(
+        pin.linuxAmd64Sha256,
+        '60522caa1e0efdc8ba6a26fac1a7ebe1c3f3a1a06dccdf54e2f7f6a351b13368',
+      );
+      expect(
+        pin.linuxArm64Sha256,
+        '74b0d1885ceae416b1f6b0a105a78caea304cd87aa598944a04f0dd4e4a1fe5a',
+      );
+
+      final temp = Directory.systemTemp.createTempSync('mintyx_pin_env_');
+      addTearDown(() => temp.deleteSync(recursive: true));
+      final context = PackageContext(
+        root: temp.path,
+        os: ReleaseOs.macos,
+        arch: ReleaseArch.arm64,
+        line: ReleaseLine.rs,
+        version: '0.9.4',
+        channel: 'stable',
+        commit: '394f5bb82a524db3838aa441a8a348d038666ad7',
+        pubspecVersion: '0.9.4+2026111612',
+        description: '',
+        outputDirectory: p.join(temp.path, 'dist'),
+      );
+      File(p.join(temp.path, package.mintyxPinPath))
+        ..createSync(recursive: true)
+        ..writeAsStringSync(File(package.mintyxPinPath).readAsStringSync());
+      final steps = package.planBuild(
+        context,
+        env: 'stable',
+        tag: 'v0.9.4',
+        androidArches: const [],
+        verbose: false,
+      );
+      await steps.first.run(verbose: false);
+      final envJson =
+          jsonDecode(File(p.join(temp.path, 'env.json')).readAsStringSync())
+              as Map<String, Object?>;
+      expect(envJson['MINTYX_RELEASE_TAG'], pin.tag);
+      expect(envJson['MINTYX_LINUX_AMD64_SHA256'], pin.linuxAmd64Sha256);
+      expect(envJson['MINTYX_LINUX_ARM64_SHA256'], pin.linuxArm64Sha256);
+    });
+
+    test('rejects missing, latest, or malformed pin definitions', () {
+      final temp = Directory.systemTemp.createTempSync('mintyx_pin_bad_');
+      addTearDown(() => temp.deleteSync(recursive: true));
+
+      expect(
+        () => package.readMintyxPin(temp.path),
+        throwsA(isA<PackageError>()),
+      );
+
+      final pinFile = File(p.join(temp.path, package.mintyxPinPath))
+        ..parent.createSync(recursive: true);
+      final validSha = 'a' * 64;
+      for (final bad in [
+        'not json',
+        '[]',
+        jsonEncode({
+          'tag': '',
+          'linux_amd64_sha256': validSha,
+          'linux_arm64_sha256': validSha,
+        }),
+        jsonEncode({
+          'tag': 'latest',
+          'linux_amd64_sha256': validSha,
+          'linux_arm64_sha256': validSha,
+        }),
+        jsonEncode({
+          'tag': '1.0.0',
+          'linux_amd64_sha256': validSha,
+          'linux_arm64_sha256': validSha,
+        }),
+        jsonEncode({
+          'tag': 'v1.0.0',
+          'linux_amd64_sha256': 'not-a-sha',
+          'linux_arm64_sha256': validSha,
+        }),
+        jsonEncode({
+          'tag': 'v1.0.0',
+          'linux_amd64_sha256': validSha.toUpperCase(),
+          'linux_arm64_sha256': validSha,
+        }),
+        jsonEncode({
+          'tag': 'v1.0.0',
+          'linux_amd64_sha256': validSha,
+          'linux_arm64_sha256': 'a' * 63,
+        }),
+      ]) {
+        pinFile.writeAsStringSync(bad);
+        expect(
+          () => package.readMintyxPin(temp.path),
+          throwsA(isA<PackageError>()),
+          reason: bad,
+        );
+      }
+    });
   });
 
   test('refuses to package while a native build hook is skipped', () {
