@@ -21,17 +21,28 @@ type fileAttributeTagInfo struct {
 	ReparseTag     uint32
 }
 
-func isProcessElevated() bool {
+var windowsProcessIdentity = currentWindowsProcessIdentity
+
+func isServiceAccountSID(sid *windows.SID) bool {
+	return sid != nil &&
+		(sid.IsWellKnown(windows.WinLocalSystemSid) ||
+			sid.IsWellKnown(windows.WinLocalServiceSid) ||
+			sid.IsWellKnown(windows.WinNetworkServiceSid))
+}
+
+func currentWindowsProcessIdentity() (string, bool, error) {
 	tok := windows.GetCurrentProcessToken()
 	user, err := tok.GetTokenUser()
 	if err != nil {
-		return true
+		return "", false, err
 	}
-	if user.User.Sid.IsWellKnown(windows.WinLocalSystemSid) ||
-		user.User.Sid.IsWellKnown(windows.WinLocalServiceSid) ||
-		user.User.Sid.IsWellKnown(windows.WinNetworkServiceSid) {
-		return true
+	if user == nil || user.User.Sid == nil {
+		return "", false, errors.New("process token has no user SID")
 	}
+	return user.User.Sid.String(), isServiceAccountSID(user.User.Sid), nil
+}
+
+func isInteractiveElevatedToken(tok windows.Token) bool {
 	if tok.IsElevated() {
 		return true
 	}
@@ -40,10 +51,19 @@ func isProcessElevated() bool {
 		return true
 	}
 	isAdmin, err := tok.IsMember(adminSID)
-	if err != nil || isAdmin {
+	return err != nil || isAdmin
+}
+
+func isProcessElevated() bool {
+	tok := windows.GetCurrentProcessToken()
+	user, err := tok.GetTokenUser()
+	if err != nil || user == nil || user.User.Sid == nil {
 		return true
 	}
-	return false
+	if isServiceAccountSID(user.User.Sid) {
+		return true
+	}
+	return isInteractiveElevatedToken(tok)
 }
 
 func isNameSurrogateReparse(h windows.Handle, attrs uint32) (bool, error) {
@@ -154,7 +174,10 @@ func openValidatedHomeRoot(dir string, elevated bool) (*os.Root, error) {
 	}
 
 	if elevated {
-		sidStr, err := parseWindowsOwnerSID(os.Getenv("MYNTRA_HOME_OWNER_SID"))
+		sidStr, err := resolveWindowsOwnerSID(
+			os.Getenv("MYNTRA_HOME_OWNER_SID"),
+			windowsProcessIdentity,
+		)
 		if err != nil {
 			return nil, err
 		}

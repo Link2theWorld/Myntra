@@ -344,6 +344,82 @@ func TestParseWindowsOwnerSID(t *testing.T) {
 	}
 }
 
+func TestResolveWindowsOwnerSID(t *testing.T) {
+	const (
+		userSID  = "S-1-5-21-3623811015-3361044348-30300820-1001"
+		adminSID = "S-1-5-21-3623811015-3361044348-30300820-500"
+		entraSID = "S-1-12-1-100-200-300-400"
+		otherSID = "S-1-5-21-3623811015-3361044348-30300820-1002"
+	)
+
+	t.Run("service account without env fails closed", func(t *testing.T) {
+		_, err := resolveWindowsOwnerSID("", func() (string, bool, error) {
+			return "S-1-5-18", true, nil
+		})
+		if err == nil || err.Error() != "MYNTRA_HOME_OWNER_SID is required when running as a service" {
+			t.Fatalf("resolveWindowsOwnerSID() err = %v, want required-when-service error", err)
+		}
+	})
+
+	t.Run("service account with valid env succeeds", func(t *testing.T) {
+		called := false
+		got, err := resolveWindowsOwnerSID(userSID, func() (string, bool, error) {
+			called = true
+			return "S-1-5-18", true, nil
+		})
+		if err != nil || got != userSID {
+			t.Fatalf("resolveWindowsOwnerSID() = (%q, %v), want (%q, nil)", got, err, userSID)
+		}
+		if called {
+			t.Fatal("currentIdentity should not be called when env SID is set")
+		}
+	})
+
+	t.Run("interactive elevated user without env falls back to own user SID", func(t *testing.T) {
+		for _, own := range []string{userSID, adminSID, entraSID} {
+			got, err := resolveWindowsOwnerSID("", func() (string, bool, error) {
+				return own, false, nil
+			})
+			if err != nil || got != own {
+				t.Errorf("resolveWindowsOwnerSID(own=%q) = (%q, %v), want (%q, nil)", own, got, err, own)
+			}
+		}
+	})
+
+	t.Run("explicit env SID is strictly validated even for interactive users", func(t *testing.T) {
+		got, err := resolveWindowsOwnerSID(otherSID, func() (string, bool, error) {
+			return userSID, false, nil
+		})
+		if err != nil || got != otherSID {
+			t.Fatalf("resolveWindowsOwnerSID(explicit) = (%q, %v), want (%q, nil)", got, err, otherSID)
+		}
+		for _, bad := range []string{"   ", "S-1-5-18", "S-1-5-32-544", "not-a-sid"} {
+			if _, err := resolveWindowsOwnerSID(bad, func() (string, bool, error) {
+				return userSID, false, nil
+			}); err == nil {
+				t.Errorf("resolveWindowsOwnerSID(%q) succeeded, want rejection", bad)
+			}
+		}
+	})
+
+	t.Run("non-interactive token SID and token errors fail closed", func(t *testing.T) {
+		if _, err := resolveWindowsOwnerSID("", func() (string, bool, error) {
+			return "S-1-5-80-1-2-3-4", false, nil
+		}); err == nil {
+			t.Error("virtual service account SID accepted without env")
+		}
+		tokenErr := errors.New("token query failed")
+		if _, err := resolveWindowsOwnerSID("", func() (string, bool, error) {
+			return "", false, tokenErr
+		}); !errors.Is(err, tokenErr) {
+			t.Errorf("token error = %v, want wrapped %v", err, tokenErr)
+		}
+		if _, err := resolveWindowsOwnerSID("", nil); err == nil {
+			t.Error("nil identity callback accepted without env")
+		}
+	})
+}
+
 func TestScrubElevatedEnv(t *testing.T) {
 	saveHomeState(t)
 	for _, key := range elevatedScrubEnvVars {

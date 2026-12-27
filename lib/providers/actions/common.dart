@@ -692,7 +692,14 @@ class CommonAction extends _$CommonAction {
       system.isLinux && appPath.isConcord && system.hasConcordHelper;
 
   @protected
-  bool get usesHelperUpdate => system.isWindows || usesLinuxConcordHelperUpdate;
+  bool get usesWindowsConcordHelperUpdate =>
+      system.isWindows && appPath.isConcord;
+
+  @protected
+  bool get usesHelperUpdate =>
+      system.isWindows ||
+      usesLinuxConcordHelperUpdate ||
+      usesWindowsConcordHelperUpdate;
 
   @protected
   HelperClient get updateHelperClient => helperClient;
@@ -818,10 +825,7 @@ class CommonAction extends _$CommonAction {
     if (macosAppUpdate != null) return !appPath.isConcord;
     if (!usesHelperUpdate) return false;
     final status = await updateHelperClient.updateStatus();
-    if (usesLinuxConcordHelperUpdate) {
-      return status != null && status.installed != null;
-    }
-    return status != null;
+    return status != null && status.installed != null;
   }
 
   Future<void> _settleUnattendedUpdate(String tag) async {
@@ -1004,8 +1008,7 @@ class CommonAction extends _$CommonAction {
   }) async {
     if (!usesHelperUpdate) return null;
     final status = await updateHelperClient.updateStatus();
-    if (status == null ||
-        (usesLinuxConcordHelperUpdate && status.installed == null)) {
+    if (status == null || status.installed == null) {
       return null;
     }
     final source = dirname(download.path);
@@ -1088,6 +1091,20 @@ class CommonAction extends _$CommonAction {
     }
   }
 
+  String? _concordHelperRollbackTag(HelperUpdateStatus? status) {
+    final installedVersion = status?.installed;
+    final previous = status?.previous;
+    if (installedVersion == null || previous == null) return null;
+    final tag = concordTagOfVersion(previous);
+    final target = rollbackTarget(
+      installed:
+          ReleaseVersion.tryParse(concordTagOfVersion(installedVersion)) ??
+          installedReleaseVersion(globalState.packageInfo.version),
+      retained: isConcordReleaseTag(tag) ? ReleaseVersion.tryParse(tag) : null,
+    );
+    return target == null ? null : tag;
+  }
+
   Future<String?> rollbackRelease() async {
     final installed = installedVersionLabel(globalState.packageInfo.version);
     if (macosAppUpdate case final macos?) {
@@ -1102,23 +1119,13 @@ class CommonAction extends _$CommonAction {
       return target == null ? null : kept!.tag;
     }
     if (usesLinuxConcordHelperUpdate) {
-      final status = await updateHelperClient.updateStatus();
-      final installedVersion = status?.installed;
-      final previous = status?.previous;
-      if (installedVersion == null || previous == null) return null;
-      final tag = concordTagOfVersion(previous);
-      final target = rollbackTarget(
-        installed:
-            ReleaseVersion.tryParse(concordTagOfVersion(installedVersion)) ??
-            installedReleaseVersion(globalState.packageInfo.version),
-        retained: isConcordReleaseTag(tag)
-            ? ReleaseVersion.tryParse(tag)
-            : null,
-      );
-      return target == null ? null : tag;
+      return _concordHelperRollbackTag(await updateHelperClient.updateStatus());
     }
-    if (!system.isWindows) return null;
-    if (appPath.isConcord) {
+    if (usesWindowsConcordHelperUpdate) {
+      final helperTag = _concordHelperRollbackTag(
+        await updateHelperClient.updateStatus(),
+      );
+      if (helperTag != null) return helperTag;
       final previous = await preferences.getPreviousRelease() ?? '';
       final target = rollbackTarget(
         installed: installedReleaseVersion(globalState.packageInfo.version),
@@ -1128,6 +1135,7 @@ class CommonAction extends _$CommonAction {
       );
       return target == null || selfUpdateAsset == null ? null : previous;
     }
+    if (!system.isWindows) return null;
     final previous = (await updateHelperClient.updateStatus())?.previous;
     final target = rollbackTarget(
       installed:
@@ -1172,6 +1180,23 @@ class CommonAction extends _$CommonAction {
           installed: leaving,
         );
       }
+      if (usesWindowsConcordHelperUpdate) {
+        final status = await updateHelperClient.updateStatus();
+        final targetVersion = releaseVersionOfTag(tag);
+        if (status != null &&
+            status.installed != null &&
+            status.previous == targetVersion) {
+          try {
+            await updateHelperClient.update(version: targetVersion, pid: pid);
+            return true;
+          } on HelperException catch (error) {
+            if (error.code != 'notFound' && error.code != 'updateUnavailable') {
+              rethrow;
+            }
+          }
+        }
+        return await _reinstallConcord(tag);
+      }
       if (appPath.isConcord && !usesLinuxConcordHelperUpdate) {
         return await _reinstallConcord(tag);
       }
@@ -1189,8 +1214,6 @@ class CommonAction extends _$CommonAction {
     }
   }
 
-  /// Concord's Helper keeps no installers, so the older one is downloaded and
-  /// checked again.
   @visibleForTesting
   Future<bool> reinstallConcord(String tag) => _reinstallConcord(tag);
 

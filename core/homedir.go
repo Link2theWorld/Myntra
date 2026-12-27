@@ -548,3 +548,23 @@ func parseWindowsOwnerSID(raw string) (string, error) {
 	}
 	return sid, nil
 }
+
+func resolveWindowsOwnerSID(
+	envSID string,
+	currentIdentity func() (userSID string, isService bool, err error),
+) (string, error) {
+	if envSID != "" {
+		return parseWindowsOwnerSID(envSID)
+	}
+	if currentIdentity == nil {
+		return "", errors.New("MYNTRA_HOME_OWNER_SID is required when running as a service")
+	}
+	userSID, isService, err := currentIdentity()
+	if err != nil {
+		return "", fmt.Errorf("resolve process user SID: %w", err)
+	}
+	if isService {
+		return "", errors.New("MYNTRA_HOME_OWNER_SID is required when running as a service")
+	}
+	return parseWindowsOwnerSID(userSID)
+}

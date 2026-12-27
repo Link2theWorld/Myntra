@@ -169,7 +169,7 @@ class ConcordUpdates {
     final helper = _helper;
     if (helper == null || (!_isLinux && !_isWindows)) return null;
     final status = await helper.updateStatus();
-    _helperReady = status != null && (!_isLinux || status.installed != null);
+    _helperReady = status != null && status.installed != null;
     return _helperReady ? status : null;
   }
 

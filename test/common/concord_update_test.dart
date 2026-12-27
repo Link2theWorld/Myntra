@@ -579,4 +579,75 @@ void main() {
       expect(fixture.existsSync(), isFalse);
     },
   );
+
+  test(
+    'Windows Concord requires recorded installed version for unattended Helper updates',
+    () async {
+      final support = await Directory.systemTemp.createTemp(
+        'concord-win-unrecorded-',
+      );
+      addTearDown(() => support.delete(recursive: true));
+      final installer = await File(
+        p.join(support.path, 'Myntra-Concord-3.2.0-windows-amd64-setup.exe'),
+      ).writeAsString('signed-windows-setup');
+      final digest = await fileSha256(installer.path);
+
+      final helperAdapter = _LinuxHelperAdapter(
+        status: {
+          'installed': null,
+          'previous': null,
+          'installedRetained': false,
+        },
+      );
+      final helper = HelperClient(
+        dio: Dio()..httpClientAdapter = helperAdapter,
+        baseUrl: 'http://MyntraConcordHelper',
+        expectedHelperPath: () => _LinuxHelperAdapter.helperPath,
+        readCoreSha256: () async => '0' * 64,
+      );
+      final launches = <(String path, String sha256)>[];
+      final updates = ConcordUpdates(
+        'concord-v3.1.0',
+        client: Request()
+          ..dio.httpClientAdapter = _ReleaseFeedAdapter([
+            _release('concord-v3.2.0', asset: _installer),
+          ]),
+        abi: Abi.windowsX64,
+        isInstalledWindows: true,
+        supportDirectory: () async => support,
+        helper: helper,
+        launchWindowsVerified: (path, args, expectedSha256) async {
+          launches.add((path, expectedSha256));
+          return VerifiedLaunchResult.launched;
+        },
+      );
+
+      expect(
+        await updates.check(UpdateChannel.stable, automatic: false),
+        'concord-v3.2.0',
+      );
+      expect(updates.canInstall, isTrue);
+      expect(updates.canInstallUnattended, isFalse);
+
+      final ready = UpdateReady(
+        'concord-v3.2.0',
+        installer.path,
+        sha256: digest,
+      );
+      expect(await updates.install(ready), isTrue);
+      expect(helperAdapter.posts, isEmpty);
+      expect(launches, [(installer.path, digest)]);
+
+      helperAdapter.status = {
+        'installed': '3.1.0',
+        'previous': null,
+        'installedRetained': true,
+      };
+      expect(
+        await updates.check(UpdateChannel.stable, automatic: false),
+        'concord-v3.2.0',
+      );
+      expect(updates.canInstallUnattended, isTrue);
+    },
+  );
 }
