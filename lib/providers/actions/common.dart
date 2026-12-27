@@ -697,6 +697,24 @@ class CommonAction extends _$CommonAction {
   @protected
   HelperClient get updateHelperClient => helperClient;
 
+  @protected
+  Request get updateRequest => request;
+
+  @visibleForTesting
+  @protected
+  Future<VerifiedLaunchResult> launchWindowsInstaller(
+    String path,
+    String arguments, {
+    required String expectedSha256,
+  }) async {
+    return await windows?.runasVerified(
+          path,
+          arguments,
+          expectedSha256: expectedSha256,
+        ) ??
+        VerifiedLaunchResult.failed;
+  }
+
   /// [unattended] downloads without a word and installs on its own where
   /// that needs nobody, failing only into the log.
   Future<void> _downloadUpdate(
@@ -717,12 +735,14 @@ class CommonAction extends _$CommonAction {
       await clearUpdateDownloads();
       await Directory(directory).create(recursive: true);
       var shown = 0;
-      final path = await request.downloadVerifiedRelease(
+      String? verifiedSha256;
+      final path = await updateRequest.downloadVerifiedRelease(
         tag: tag,
         name: name,
         directory: directory,
         cancelToken: cancelToken,
         keepSignedChecksums: usesHelperUpdate,
+        onVerifiedSha256: (digest) => verifiedSha256 = digest,
         onReceiveProgress: (received, total) {
           // Every chunk would otherwise rebuild the status on its own frame.
           final step = total > 0 ? total / 100 : 1 << 20;
@@ -743,7 +763,7 @@ class CommonAction extends _$CommonAction {
       download.value = UpdateReady(
         tag,
         ready,
-        sha256: usesHelperUpdate ? await fileSha256(ready) : null,
+        sha256: usesHelperUpdate ? verifiedSha256 : null,
       );
       if (unattended) {
         unawaited(_settleUnattendedUpdate(tag));
@@ -772,7 +792,7 @@ class CommonAction extends _$CommonAction {
         'Update download failed: ${compactError(error)}',
         logLevel: LogLevel.warning,
       );
-      await _showUpdateFailure(
+      await showUpdateFailure(
         tag,
         userFacingErrorMessage(error, currentAppLocalizations),
       );
@@ -887,7 +907,7 @@ class CommonAction extends _$CommonAction {
       final status = await app?.installPackage(download.path);
       await clearUpdateDownloads();
       if (status != null && packageInstallFailed(status)) {
-        await _showUpdateFailure(
+        await showUpdateFailure(
           download.tag,
           currentAppLocalizations.updateInstallFailed,
         );
@@ -928,7 +948,7 @@ class CommonAction extends _$CommonAction {
     if (await _startHelperInstall(download, relaunch: relaunch)
         case final started?) {
       if (!started && !unattended) {
-        await _showUpdateFailure(
+        await showUpdateFailure(
           download.tag,
           currentAppLocalizations.updateInstallFailed,
         );
@@ -944,26 +964,37 @@ class CommonAction extends _$CommonAction {
       _openReleasePage(download.tag);
       return false;
     }
-    if (download.sha256 case final verified?
-        when await fileSha256(download.path) != verified) {
+    final verified = download.sha256;
+    if (verified == null || verified.isEmpty) {
       await discardUpdate();
-      await _showUpdateFailure(
+      await showUpdateFailure(
         download.tag,
         currentAppLocalizations.updateNotVerified,
       );
       return false;
     }
-    final started = windows?.runas(
+    final outcome = await launchWindowsInstaller(
       download.path,
       windowsUpdateArguments(pid, user: Platform.environment['USERNAME'] ?? ''),
+      expectedSha256: verified,
     );
-    if (started == false) {
-      await _showUpdateFailure(
-        download.tag,
-        currentAppLocalizations.updateInstallFailed,
-      );
+    switch (outcome) {
+      case VerifiedLaunchResult.launched:
+        return true;
+      case VerifiedLaunchResult.notVerified:
+        await discardUpdate();
+        await showUpdateFailure(
+          download.tag,
+          currentAppLocalizations.updateNotVerified,
+        );
+        return false;
+      case VerifiedLaunchResult.failed:
+        await showUpdateFailure(
+          download.tag,
+          currentAppLocalizations.updateInstallFailed,
+        );
+        return false;
     }
-    return started == true;
   }
 
   /// Null where no Helper can install, which leaves the elevated installer.
@@ -1048,7 +1079,7 @@ class CommonAction extends _$CommonAction {
         logLevel: LogLevel.warning,
       );
       if (relaunch) {
-        await _showUpdateFailure(
+        await showUpdateFailure(
           download.tag,
           currentAppLocalizations.updateInstallFailed,
         );
@@ -1160,26 +1191,37 @@ class CommonAction extends _$CommonAction {
 
   /// Concord's Helper keeps no installers, so the older one is downloaded and
   /// checked again.
+  @visibleForTesting
+  Future<bool> reinstallConcord(String tag) => _reinstallConcord(tag);
+
   Future<bool> _reinstallConcord(String tag) async {
     final asset = selfUpdateAsset;
     if (asset == null) return false;
     final directory = join(await appPath.updateDirPath, 'rollback');
     await Directory(directory).create(recursive: true);
     dialogs.showBanner(currentAppLocalizations.updateDownloadStarted);
-    final installer = await request.downloadVerifiedRelease(
+    String? verifiedSha256;
+    final installer = await updateRequest.downloadVerifiedRelease(
       tag: tag,
       name: updateAssetName(tag, asset),
       directory: directory,
       timeout: const Duration(minutes: 10),
+      onVerifiedSha256: (digest) => verifiedSha256 = digest,
     );
-    return windows?.runas(
-          installer,
-          windowsUpdateArguments(
-            pid,
-            user: Platform.environment['USERNAME'] ?? '',
-          ),
-        ) ??
-        false;
+    final verified = verifiedSha256;
+    if (verified == null || verified.isEmpty) {
+      await safeDeletePath(directory);
+      return false;
+    }
+    final outcome = await launchWindowsInstaller(
+      installer,
+      windowsUpdateArguments(pid, user: Platform.environment['USERNAME'] ?? ''),
+      expectedSha256: verified,
+    );
+    if (outcome == VerifiedLaunchResult.notVerified) {
+      await safeDeletePath(directory);
+    }
+    return outcome == VerifiedLaunchResult.launched;
   }
 
   /// Noted at the launch after an update, so one that was cancelled keeps the
@@ -1223,13 +1265,15 @@ class CommonAction extends _$CommonAction {
       'Update install failed: ${failure.reason}',
       logLevel: LogLevel.warning,
     );
-    await _showUpdateFailure(
+    await showUpdateFailure(
       failure.tag,
       currentAppLocalizations.updateInstallFailed,
     );
   }
 
-  Future<void> _showUpdateFailure(String tag, String message) async {
+  @visibleForTesting
+  @protected
+  Future<void> showUpdateFailure(String tag, String message) async {
     final res = await dialogs.showMessage(
       title: currentAppLocalizations.updateFailed,
       message: TextSpan(text: message),

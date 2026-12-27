@@ -161,17 +161,15 @@ an on toggle and none of an off one. That release had no custom profiles, so its
 ## Listener Exposure
 
 `_makeRealProfileTask` in `lib/common/task.dart` writes `mixed-port`, `allow-lan`, and `external-controller` into every
-generated profile. With `allow-lan` off, mihomo's `genAddr` binds each listener to `127.0.0.1`; the external controller is
-`ExternalControllerStatus.close` by default and never binds anywhere but loopback. The task also clears
-`external-controller-tls`, `-unix` and `-pipe` in every mode: the unix and pipe controllers answer without a secret, and
-the unix one unlinks whatever file sits at its path before opening it to everyone, so a profile may not choose them.
-Outside safe mode, profiles retain `listeners`, `tunnels`, `ss-config`, `vmess-config`, `tuic-server`, `iptables`,
-`dns.listen` and `ntp.write-to-system`. Extra inbounds can bypass the app's LAN and authentication settings, and a TUN
-listener can change routing independently of the app's TUN toggle. These network and clock effects are an accepted
-boundary; they are not treated as arbitrary filesystem modification. The task disables `iptables` when its
-`inbound-interface` contains a space, because mihomo interpolates it into commands and splits their arguments on spaces.
-Safe mode clears these extra inbounds and iptables, closes DNS listening and disables NTP system time writes even after
-local overrides. The editor omits disabled alternate controllers and keeps listener completion.
+generated profile. With `allow-lan` off, it forces `bind-address: '127.0.0.1'` and mihomo's `genAddr` binds each
+listener to `127.0.0.1`; the external controller is `ExternalControllerStatus.close` by default and never binds anywhere
+but loopback. The task clears `external-controller-tls`, `-unix`, and `-pipe` in every mode: the unix and pipe
+controllers answer without a secret, and the unix one unlinks whatever file sits at its path before opening it to
+everyone, so a profile may not choose them. In every mode (including outside safe mode), both `_makeRealProfileTask` and
+`lockdownRaw` unconditionally clear `listeners`, `tunnels`, `ss-config`, `vmess-config`, `tuic-server`, `iptables`,
+`dns.listen`, and `ntp.write-to-system`, preventing subscriptions from opening extra inbounds, altering host routing
+tables, listening on DNS, or modifying the system clock even after local overrides. The editor omits disabled alternate
+controllers and keeps listener completion.
 
 An open external controller always has a secret, because mihomo serves a controller with an empty one to every local
 user and, through CORS, to any page the user visits. `PatchClashConfig.secret` is that secret and it belongs to Myntra,

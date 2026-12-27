@@ -342,6 +342,7 @@ class Request {
     Duration? timeout,
     bool keepSignedChecksums = false,
     Uri Function(String tag, String name) assetUri = releaseAssetUri,
+    void Function(String sha256)? onVerifiedSha256,
   }) async {
     if (timeout != null) {
       final token = cancelToken ?? CancelToken();
@@ -353,6 +354,7 @@ class Request {
         cancelToken: token,
         keepSignedChecksums: keepSignedChecksums,
         assetUri: assetUri,
+        onVerifiedSha256: onVerifiedSha256,
       ).timeout(
         timeout,
         onTimeout: () {
@@ -413,6 +415,7 @@ class Request {
     if (await fileSha256(path) != expected) {
       throw ReleaseNotVerifiedException(name);
     }
+    onVerifiedSha256?.call(expected);
     return path;
   }
 
