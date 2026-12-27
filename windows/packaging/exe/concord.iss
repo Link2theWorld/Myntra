@@ -27,6 +27,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Code]
 const
+  FileAttributeReparsePoint = $400;
   HelperServiceKey = 'SYSTEM\CurrentControlSet\Services\MyntraConcordHelper';
   StandardServiceKey = 'SYSTEM\CurrentControlSet\Services\MyntraHelperService';
   HelperOwnerFlag = ' --owner-sid ';
@@ -56,17 +57,71 @@ var
   User: String;
 begin
   User := ExpandConstant('{param:updatefor|}');
-  Result := (UpdatingAppPid > 0) and (User <> '') and (CompareText(User, GetUserNameString) = 0);
+  Result := (UpdatingAppPid > 0) and (User <> '') and
+    (CompareText(User, GetUserNameString) = 0) and
+    (ExpandConstant('{param:relaunch|}') = '');
+end;
+
+function IsReparsePoint(Path: String): Boolean;
+var
+  Found: TFindRec;
+begin
+  Result := False;
+  if FindFirst(RemoveBackslashUnlessRoot(Path), Found) then
+  begin
+    Result := (Found.Attributes and FileAttributeReparsePoint) <> 0;
+    FindClose(Found);
+  end;
+end;
+
+function QuoteDirArg(Dir: String): String;
+begin
+  Dir := RemoveBackslashUnlessRoot(Dir);
+  if (Length(Dir) > 0) and (Dir[Length(Dir)] = '\') then
+    Dir := Dir + '\';
+  Result := '"' + Dir + '"';
+end;
+
+function TempHelperPath: String;
+begin
+  Result := ExpandConstant('{tmp}\MyntraConcordHelper.exe');
+  if not FileExists(Result) then
+    ExtractTemporaryFile('MyntraConcordHelper.exe');
+end;
+
+function RunTempHelper(Arguments: String): Boolean;
+var
+  ResultCode: Integer;
+begin
+  Result := Exec(TempHelperPath, Arguments, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+end;
+
+function CheckInstallDir(Dir: String): Boolean;
+begin
+  Result := RunTempHelper('check-install-dir ' + QuoteDirArg(Dir));
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  if (CurPageID = wpSelectDir) and not CheckInstallDir(WizardDirValue) then
+  begin
+    SuppressibleMsgBox(
+      'Install Myntra Concord to Program Files or a folder only administrators can change.',
+      mbError, MB_OK, IDOK);
+    Result := False;
+  end;
 end;
 
 function RunHelper(Arguments: String): Boolean;
 var
-  HelperPath: String;
+  AppDir, HelperPath: String;
   ResultCode: Integer;
 begin
+  AppDir := ExpandConstant('{app}');
   HelperPath := ExpandConstant('{app}\MyntraConcordHelper.exe');
   Result := False;
-  if FileExists(HelperPath) then
+  if not IsReparsePoint(AppDir) and FileExists(HelperPath) and not IsReparsePoint(HelperPath) then
     Result := Exec(HelperPath, Arguments, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
@@ -119,6 +174,11 @@ begin
     Result := 'Install Myntra Concord into a different directory from Myntra.';
     Exit;
   end;
+  if not CheckInstallDir(ExpandConstant('{app}')) then
+  begin
+    Result := 'Install Myntra Concord to Program Files or a folder only administrators can change.';
+    Exit;
+  end;
   Handle := 0;
   if UpdatingAppPid > 0 then
     Handle := OpenProcess($00100000, False, UpdatingAppPid);
@@ -131,7 +191,7 @@ begin
   if Result <> '' then
     Exit;
   HelperOwnerSid := ReadHelperOwnerSid;
-  HelperUnregistered := RunHelper('uninstall');
+  HelperUnregistered := RunTempHelper('uninstall');
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -147,10 +207,26 @@ begin
     RestoreHelperService;
 end;
 
+procedure RemoveUpdateStore;
+var
+  Dir: String;
+begin
+  Dir := ExpandConstant('{commonappdata}\Myntra Concord');
+  if IsReparsePoint(Dir) or IsReparsePoint(Dir + '\Update') then
+    Exit;
+  DelTree(Dir + '\Update', True, True, True);
+  RemoveDir(Dir);
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   ResultCode: Integer;
 begin
+  if CurUninstallStep = usPostUninstall then
+  begin
+    RemoveUpdateStore;
+    Exit;
+  end;
   if CurUninstallStep <> usUninstall then
     Exit;
   RunHelper('uninstall');
@@ -177,7 +253,11 @@ begin
 end;
 
 [Files]
-Source: "{{SOURCE_DIR}}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{{SOURCE_DIR}}\MyntraConcordHelper.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{{SOURCE_DIR}}\*"; DestDir: "{app}"; Excludes: "MyntraConcordHelper.exe"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Registry]
+Root: HKLM; Subkey: "SOFTWARE\Link2theWorld\Myntra Concord"; ValueType: string; ValueName: "ReleaseVersion"; ValueData: "{{RELEASE_VERSION}}"; Flags: uninsdeletevalue uninsdeletekeyifempty
 
 [Icons]
 Name: "{autoprograms}\{{DISPLAY_NAME}}"; Filename: "{app}\{{EXECUTABLE_NAME}}"
