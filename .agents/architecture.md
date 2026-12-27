@@ -686,6 +686,9 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   but not add an instance to it (`CLIENT_ACCESS` in `peer.rs`), and the app sends nothing until the process serving it is
   the one the service manager runs under that name (`ensure_served_by_service` in `helper_pipe/windows.rs`), since any
   program can take the name while the Helper is not running.
+- The Windows installer runs the Helper by itself to check the folder (`check-install-dir`), so the Helper links the C++
+  runtime in. A folder other accounts can change is only warned about: the Helper refuses to register from it, and an
+  update has to go where the app already is.
 - Both editions share the pf anchor, the Windows filters and the strict record. The one that wrote the block last owns
   it while it is still installed: `foreign` in the Helper's status and `killswitch.Foreign` in the Go core name the
   other's, which a launch, a stop and a quit leave alone. On macOS the boot script tells whose it is by the file name of

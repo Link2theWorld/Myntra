@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
@@ -535,22 +536,36 @@ Future<void> verifyConcordDmg(String path) async {
 /// its account and to go with the app. The service takes no folder that other
 /// accounts can write, such as the temporary one.
 Future<void> verifyConcordInstaller(String path) async {
-  final directory = await Directory(
-    Platform.environment['ProgramFiles']!,
-  ).createTemp('concord-installer-');
+  final directory = Directory(
+    p.join(Platform.environment['ProgramFiles']!, 'concord-installer-$pid'),
+  );
   final helper = p.join(directory.path, '$_windowsService.exe');
   final uninstall = p.join(directory.path, 'unins000.exe');
   const silent = ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'];
-  Future<void> install() => Command(path, [
-    ...silent,
-    '/SP-',
-    '/DIR=${directory.path}',
-    '/NOICONS',
-  ]).run(verbose: false);
+  final log = File(p.join(Directory.systemTemp.path, 'concord-installer.log'));
+  Future<void> install() async {
+    try {
+      await Command(path, [
+        ...silent,
+        '/SP-',
+        '/DIR=${directory.path}',
+        '/NOICONS',
+        '/LOG=${log.path}',
+      ]).run(verbose: false);
+    } finally {
+      if (log.existsSync()) stdout.writeln(log.readAsStringSync());
+    }
+  }
 
   try {
     await install();
+    if (!log.readAsStringSync().contains(
+      'The Helper checked ${directory.path}: 0',
+    )) {
+      throw const PackageError('the Helper refuses to run from Program Files');
+    }
     verifyConcordBundle(directory.path, ReleaseOs.windows);
+    _requireStaticRuntime(helper);
     final sid = await _windowsAccountSid();
     await Command(helper, ['install', '--owner-sid', sid]).run(verbose: false);
     final registered = await _helperImagePath();
@@ -570,6 +585,15 @@ Future<void> verifyConcordInstaller(String path) async {
   final left = await _helperImagePath();
   if (left.isNotEmpty) {
     throw PackageError('$_windowsService is left behind: $left');
+  }
+}
+
+/// The installer runs the Helper from a folder of its own, where a computer
+/// without the C++ runtime has nothing to load it from.
+void _requireStaticRuntime(String helper) {
+  final image = latin1.decode(File(helper).readAsBytesSync()).toLowerCase();
+  if (image.contains('vcruntime140') || image.contains('msvcp140')) {
+    throw const PackageError('$_windowsService needs the C++ runtime');
   }
 }
 

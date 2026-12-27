@@ -96,21 +96,31 @@ begin
   Result := Exec(TempHelperPath, Arguments, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
 end;
 
-function CheckInstallDir(Dir: String): Boolean;
+// What the Helper prints about the folder goes to the setup log.
+function HelperTrustsDir(Dir: String): Boolean;
+var
+  ResultCode: Integer;
 begin
-  Result := RunTempHelper('check-install-dir ' + QuoteDirArg(Dir));
+  Result := False;
+  try
+    Result := ExecAndLogOutput(TempHelperPath, 'check-install-dir ' + QuoteDirArg(Dir), '',
+      SW_HIDE, ewWaitUntilTerminated, ResultCode, nil) and (ResultCode = 0);
+    Log(Format('The Helper checked %s: %d', [Dir, ResultCode]));
+  except
+    Log('The Helper could not check ' + Dir + ': ' + GetExceptionMessage);
+  end;
 end;
 
+// The Helper refuses to register from such a folder on its own, so this only
+// says it in time. An update has to go where the app already is.
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
-  if (CurPageID = wpSelectDir) and not CheckInstallDir(WizardDirValue) then
-  begin
-    SuppressibleMsgBox(
-      'Install Myntra Concord to Program Files or a folder only administrators can change.',
-      mbError, MB_OK, IDOK);
-    Result := False;
-  end;
+  if (CurPageID = wpSelectDir) and not HelperTrustsDir(WizardDirValue) then
+    Result := SuppressibleMsgBox(
+      'Other accounts on this computer can change this folder, so TUN mode and the kill switch will not work from it.' + #13#10#13#10 +
+      'To use them, choose Program Files or a folder only administrators can change. Install here anyway?',
+      mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDYES) = IDYES;
 end;
 
 function RunHelper(Arguments: String): Boolean;
@@ -172,11 +182,6 @@ begin
      FileExists(ExpandConstant('{app}\MyntraHelperService.exe')) then
   begin
     Result := 'Install Myntra Concord into a different directory from Myntra.';
-    Exit;
-  end;
-  if not CheckInstallDir(ExpandConstant('{app}')) then
-  begin
-    Result := 'Install Myntra Concord to Program Files or a folder only administrators can change.';
     Exit;
   end;
   Handle := 0;

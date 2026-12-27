@@ -134,6 +134,25 @@ void main() {
     },
   );
 
+  test('an installer warns about a folder the Helper refuses', () {
+    for (final name in ['concord', 'inno_setup']) {
+      final script = File('windows/packaging/exe/$name.iss').readAsStringSync();
+      final check = script.split('function HelperTrustsDir').last;
+      expect(
+        check,
+        stringContainsInOrder([
+          "'check-install-dir ' + QuoteDirArg(Dir)",
+          'function NextButtonClick',
+          'not HelperTrustsDir(WizardDirValue)',
+          'mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDYES) = IDYES',
+        ]),
+        reason: name,
+      );
+      final prepare = script.split('function PrepareToInstall').last;
+      expect(prepare, isNot(contains('HelperTrustsDir')), reason: name);
+    }
+  });
+
   test('Concord installs MSVC debug runtime only in Debug', () {
     final cmake = File('windows/CMakeLists.txt').readAsStringSync();
     final before = cmake.indexOf('function(install_concord_debug_runtime)');
