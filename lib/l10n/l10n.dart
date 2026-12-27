@@ -8580,6 +8580,12 @@ abstract class AppLocalizations {
   /// **'The system credential store could not be used'**
   String get panelSecretStoreFailed;
 
+  /// No description provided for @profileSecretUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The link of “{label}” is kept in the system credential store, which could not be read. Unlock it and try again, or enter the link again under Edit.'**
+  String profileSecretUnavailable(Object label);
+
   /// No description provided for @panelUnreachable.
   ///
   /// In en, this message translates to:

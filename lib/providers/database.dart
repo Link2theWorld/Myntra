@@ -262,6 +262,33 @@ class Profiles extends _$Profiles {
     );
   }
 
+  /// [profile] with the link and key an earlier read of the store left out.
+  /// Throws [ProfileSecretUnavailableException] when they still cannot be read.
+  Future<Profile> recoverSecrets(Profile profile) async {
+    final recovered = await ref.read(profileSecretsProvider).recover(profile);
+    if (recovered == profile || !ref.mounted) {
+      return recovered;
+    }
+    state = [
+      for (final item in state)
+        if (item.id == profile.id)
+          item.copyWith(
+            url: recovered.url,
+            ageSecretKey: recovered.ageSecretKey,
+          )
+        else
+          item,
+    ];
+    return recovered;
+  }
+
+  /// Runs behind the writes already queued, so none puts a sentinel back.
+  Future<void> exposeSecrets() =>
+      _serial(() => ref.read(profileSecretsProvider).exposeSecrets(database));
+
+  Future<void> concealSecrets() =>
+      _serial(() => ref.read(profileSecretsProvider).concealSecrets(database));
+
   Profile labeled(Profile profile) => state.optimizeLabel(profile);
 
   /// A new provider label follows into custom profiles whatever path set it.

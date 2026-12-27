@@ -5021,6 +5021,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo usar el almacén de credenciales del sistema';
 
   @override
+  String profileSecretUnavailable(Object label) {
+    return 'El enlace de «$label» se guarda en el almacén de credenciales del sistema, que no se pudo leer. Desbloquéalo e inténtalo de nuevo, o vuelve a introducir el enlace al editar.';
+  }
+
+  @override
   String get panelUnreachable => 'Sin conexión';
 
   @override

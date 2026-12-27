@@ -1411,6 +1411,7 @@
   "panelRequestFailed": "El panel rechazó la solicitud (HTTP {status})",
   "panelTokenMissing": "Este dispositivo ya no tiene el token de este panel; vuelve a añadirlo",
   "panelSecretStoreFailed": "No se pudo usar el almacén de credenciales del sistema",
+  "profileSecretUnavailable": "El enlace de «{label}» se guarda en el almacén de credenciales del sistema, que no se pudo leer. Desbloquéalo e inténtalo de nuevo, o vuelve a introducir el enlace al editar.",
   "panelUnreachable": "Sin conexión",
   "panelNeedsPairing": "Hay que volver a emparejar",
   "panelNeedsPairingSsh": "Abre el instalador de Mintyx, conéctate a este servidor (dirección {host}, puerto SSH {port}), elige Myntra como cliente, marca «Re-pair only» y pulsa «Deploy». Las cuentas y las líneas del servidor no cambian.",

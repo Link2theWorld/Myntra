@@ -1411,6 +1411,7 @@
   "panelRequestFailed": "패널이 요청을 거부했습니다(HTTP {status})",
   "panelTokenMissing": "이 기기에 이 패널의 토큰이 없습니다. 다시 추가하세요",
   "panelSecretStoreFailed": "시스템 자격 증명 저장소를 사용할 수 없습니다",
+  "profileSecretUnavailable": "“{label}”의 링크는 시스템 자격 증명 저장소에 보관되어 있지만 읽지 못했습니다. 잠금을 해제한 뒤 다시 시도하거나 편집에서 링크를 다시 입력하세요.",
   "panelUnreachable": "연결할 수 없음",
   "panelNeedsPairing": "다시 연결해야 함",
   "panelNeedsPairingSsh": "Mintyx 배포 프로그램을 열고 이 서버에 연결한 뒤(주소 {host}, SSH 포트 {port}) 클라이언트로 Myntra를 고르고 “Re-pair only”에 체크한 다음 “Deploy”를 누르세요. 서버의 계정과 라인은 바뀌지 않습니다.",

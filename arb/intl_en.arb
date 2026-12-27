@@ -1752,6 +1752,7 @@
   },
   "panelTokenMissing": "This device no longer holds the token for this panel; add it again",
   "panelSecretStoreFailed": "The system credential store could not be used",
+  "profileSecretUnavailable": "The link of “{label}” is kept in the system credential store, which could not be read. Unlock it and try again, or enter the link again under Edit.",
   "panelUnreachable": "Unreachable",
   "panelNeedsPairing": "Needs pairing again",
   "panelNeedsPairingSsh": "Open the Mintyx deployer, connect to this server (address {host}, SSH port {port}), choose Myntra as the client, tick “Re-pair only” and click “Deploy”. The accounts and lines on the server stay as they are.",

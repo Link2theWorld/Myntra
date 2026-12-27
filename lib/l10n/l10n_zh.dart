@@ -4634,6 +4634,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelSecretStoreFailed => '无法使用系统的凭据存储';
 
   @override
+  String profileSecretUnavailable(Object label) {
+    return '“$label”的链接保存在系统的凭据存储里，这次没能读出来。请解锁后重试，或在编辑里重新填写链接。';
+  }
+
+  @override
   String get panelUnreachable => '无法连接';
 
   @override

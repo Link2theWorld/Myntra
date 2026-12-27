@@ -4962,6 +4962,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'The system credential store could not be used';
 
   @override
+  String profileSecretUnavailable(Object label) {
+    return 'The link of “$label” is kept in the system credential store, which could not be read. Unlock it and try again, or enter the link again under Edit.';
+  }
+
+  @override
   String get panelUnreachable => 'Unreachable';
 
   @override

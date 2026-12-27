@@ -4779,6 +4779,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get panelSecretStoreFailed => '시스템 자격 증명 저장소를 사용할 수 없습니다';
 
   @override
+  String profileSecretUnavailable(Object label) {
+    return '“$label”의 링크는 시스템 자격 증명 저장소에 보관되어 있지만 읽지 못했습니다. 잠금을 해제한 뒤 다시 시도하거나 편집에서 링크를 다시 입력하세요.';
+  }
+
+  @override
   String get panelUnreachable => '연결할 수 없음';
 
   @override

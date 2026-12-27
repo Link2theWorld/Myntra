@@ -4702,6 +4702,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get panelSecretStoreFailed => 'システムの資格情報ストアを使用できません';
 
   @override
+  String profileSecretUnavailable(Object label) {
+    return '「$label」のリンクはシステムの資格情報ストアに保存されていますが、読み取れませんでした。ロックを解除して再試行するか、編集画面でリンクを入力し直してください。';
+  }
+
+  @override
   String get panelUnreachable => '接続できません';
 
   @override

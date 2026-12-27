@@ -1411,6 +1411,7 @@
   "panelRequestFailed": "パネルがリクエストを拒否しました（HTTP {status}）",
   "panelTokenMissing": "このデバイスにはこのパネルのトークンがありません。追加し直してください",
   "panelSecretStoreFailed": "システムの資格情報ストアを使用できません",
+  "profileSecretUnavailable": "「{label}」のリンクはシステムの資格情報ストアに保存されていますが、読み取れませんでした。ロックを解除して再試行するか、編集画面でリンクを入力し直してください。",
   "panelUnreachable": "接続できません",
   "panelNeedsPairing": "再ペアリングが必要",
   "panelNeedsPairingSsh": "Mintyx デプロイツールを開いてこのサーバーに接続し（アドレス {host}、SSH ポート {port}）、クライアントに Myntra を選び、「Re-pair only」にチェックを入れて「Deploy」を押してください。サーバー上のアカウントとラインは変更されません。",

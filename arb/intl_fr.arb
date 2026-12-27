@@ -1411,6 +1411,7 @@
   "panelRequestFailed": "Le panneau a refusé la requête (HTTP {status})",
   "panelTokenMissing": "Cet appareil n'a plus le jeton de ce panneau ; ajoutez-le à nouveau",
   "panelSecretStoreFailed": "Impossible d'utiliser le magasin d'identifiants du système",
+  "profileSecretUnavailable": "Le lien de « {label} » est conservé dans le magasin d'identifiants du système, qui n'a pas pu être lu. Déverrouillez-le et réessayez, ou saisissez à nouveau le lien dans la modification.",
   "panelUnreachable": "Injoignable",
   "panelNeedsPairing": "À jumeler à nouveau",
   "panelNeedsPairingSsh": "Ouvrez l’outil de déploiement Mintyx, connectez-vous à ce serveur (adresse {host}, port SSH {port}), choisissez Myntra comme client, cochez « Re-pair only » et cliquez sur « Deploy ». Les comptes et les lignes du serveur restent tels quels.",

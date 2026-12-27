@@ -616,6 +616,34 @@ void main() {
       },
     );
 
+    test('a backup whose links cannot be read is not made', () async {
+      await testDatabase.profiles.put(
+        _profile(1, 'Locked')
+            .copyWith(type: ProfileType.url, url: profileSecretSentinel)
+            .toCompanion(),
+      );
+      final store = FakeSecretStore()
+        ..secrets['profile_1'] = jsonEncode({'url': 'https://sub.example.com'})
+        ..declined.add('profile_1');
+      final container = buildSecretContainer(store);
+      var delivered = false;
+
+      await expectLater(
+        actionOf(container).backup((_) async => delivered = true),
+        throwsA(
+          isA<ProfileSecretUnavailableException>().having(
+            (error) => error.label,
+            'label',
+            'Locked',
+          ),
+        ),
+      );
+      expect(delivered, isFalse);
+
+      store.declined.clear();
+      expect(await actionOf(container).backup((_) async => true), isTrue);
+    });
+
     test(
       'override restore scrubs legacy plaintext and deletes dropped secrets',
       () async {

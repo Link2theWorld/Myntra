@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:fl_clash/common/concord_edition.dart';
+import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/profile_secrets.dart';
 import 'package:fl_clash/common/secret_store.dart';
 import 'package:fl_clash/database/database.dart';
@@ -421,6 +422,199 @@ void main() {
             .single
             .url,
         isEmpty,
+      );
+    });
+
+    test('a failed read never blanks the row on the next write', () async {
+      final store = _TrackingSecretStore()
+        ..secrets['profile_70'] = jsonEncode({
+          'url': 'https://sub.example.com/kept',
+          'ageSecretKey': 'AGE-SECRET-KEY-1KEPT',
+        })
+        ..declined.add('profile_70');
+      final row = _profile(
+        70,
+        url: profileSecretSentinel,
+        ageSecretKey: profileSecretSentinel,
+      );
+      final secrets = ProfileSecrets(store: store);
+
+      final shown = (await secrets.migrateAndHydrate([
+        row,
+      ], database: testDatabase)).single;
+      expect(shown.url, isEmpty);
+      expect(secrets.isWithheld(70), isTrue);
+      expect(secrets.wasDeclined(70), isTrue);
+      expect(secrets.hasUncachedSentinel([row]), isFalse);
+
+      final written = await secrets.prepareForDb(
+        shown.copyWith(selectedMap: const {'Proxy': 'HK'}),
+      );
+      expect(written.url, profileSecretSentinel);
+      expect(written.ageSecretKey, profileSecretSentinel);
+      expect(store.reads, ['profile_70'], reason: 'one prompt a launch');
+      expect(store.deletes, isEmpty);
+
+      await expectLater(
+        secrets.recover(shown),
+        throwsA(isA<ProfileSecretUnavailableException>()),
+      );
+      store.declined.clear();
+      final recovered = await secrets.recover(shown);
+      expect(recovered.url, 'https://sub.example.com/kept');
+      expect(recovered.ageSecretKey, 'AGE-SECRET-KEY-1KEPT');
+      expect(secrets.isWithheld(70), isFalse);
+      expect(secrets.wasDeclined(70), isFalse);
+    });
+
+    test('a write before the first read keeps the sentinel', () async {
+      final store = _TrackingSecretStore()
+        ..secrets['profile_71'] = jsonEncode({
+          'url': 'https://sub.example.com/early',
+        });
+      final secrets = ProfileSecrets(store: store);
+      final shown = secrets.hydrateSync([
+        _profile(71, url: profileSecretSentinel),
+      ]).single;
+
+      final written = await secrets.prepareForDb(shown);
+
+      expect(written.url, profileSecretSentinel);
+      expect(written.ageSecretKey, isEmpty);
+      expect(store.secrets, contains('profile_71'));
+    });
+
+    test('a new link does not cost the key that could not be read', () async {
+      final store = _TrackingSecretStore()
+        ..secrets['profile_72'] = jsonEncode({
+          'url': 'https://sub.example.com/old',
+          'ageSecretKey': 'AGE-SECRET-KEY-1OLD',
+        })
+        ..declined.add('profile_72');
+      final row = _profile(
+        72,
+        url: profileSecretSentinel,
+        ageSecretKey: profileSecretSentinel,
+      );
+      final secrets = ProfileSecrets(store: store);
+      final shown = (await secrets.hydrate([row])).single;
+
+      final written = await secrets.prepareForDb(
+        shown.copyWith(url: 'https://sub.example.com/new'),
+      );
+      expect(written.url, 'https://sub.example.com/new');
+      expect(written.ageSecretKey, profileSecretSentinel);
+      expect(store.writes, isEmpty);
+
+      await testDatabase.profiles.put(written.toCompanion());
+      store.declined.clear();
+      final next = ProfileSecrets(store: store);
+      final loaded = (await next.migrateAndHydrate([
+        written,
+      ], database: testDatabase)).single;
+      expect(loaded.url, 'https://sub.example.com/new');
+      expect(loaded.ageSecretKey, 'AGE-SECRET-KEY-1OLD');
+      expect(jsonDecode(store.secrets['profile_72']!), {
+        'url': 'https://sub.example.com/new',
+        'ageSecretKey': 'AGE-SECRET-KEY-1OLD',
+      });
+    });
+
+    test('restoring a sentinel keeps the entry this device holds', () async {
+      final payload = jsonEncode({'url': 'https://sub.example.com/local'});
+      final store = _TrackingSecretStore()
+        ..secrets['profile_73'] = payload
+        ..secrets['profile_74'] = payload
+        ..declined.add('profile_74');
+      final secrets = ProfileSecrets(store: store);
+      await secrets.hydrate([_profile(73, url: profileSecretSentinel)]);
+
+      final batch = await secrets.persistAndScrubAll([
+        _profile(73, url: profileSecretSentinel),
+        _profile(74, url: profileSecretSentinel),
+        _profile(75, url: profileSecretSentinel),
+      ]);
+
+      expect(
+        [for (final item in batch.profiles) item.url],
+        [profileSecretSentinel, profileSecretSentinel, profileSecretSentinel],
+      );
+      expect(jsonDecode(store.secrets['profile_73']!), jsonDecode(payload));
+      expect(store.secrets['profile_74'], payload);
+      expect(store.deletes, isEmpty);
+    });
+
+    test('a restore leaves an entry it could not read alone', () async {
+      final payload = jsonEncode({'url': 'https://sub.example.com/local'});
+      final store = _TrackingSecretStore()
+        ..secrets['profile_76'] = payload
+        ..declined.add('profile_76');
+      final secrets = ProfileSecrets(store: store);
+
+      final batch = await secrets.persistAndScrubAll([
+        _profile(76, url: 'https://sub.example.com/restored'),
+      ]);
+      expect(batch.profiles.single.url, 'https://sub.example.com/restored');
+
+      await batch.rollback();
+      expect(store.secrets['profile_76'], payload);
+      expect(store.deletes, isEmpty);
+    });
+
+    test('puts the secrets back for an earlier release', () async {
+      const url = 'https://sub.example.com/rollback';
+      const ageKey = 'AGE-SECRET-KEY-1ROLLBACK';
+      final store = _TrackingSecretStore()
+        ..secrets['profile_77'] = jsonEncode({
+          'url': url,
+          'ageSecretKey': ageKey,
+        });
+      final row = _profile(
+        77,
+        url: profileSecretSentinel,
+        ageSecretKey: profileSecretSentinel,
+      );
+      await testDatabase.profiles.put(row.toCompanion());
+      final secrets = ProfileSecrets(store: store);
+      Future<Profile> stored() async =>
+          (await testDatabase.profilesDao.query().get()).single;
+
+      await secrets.exposeSecrets(testDatabase);
+      expect((await stored()).url, url);
+      expect((await stored()).ageSecretKey, ageKey);
+      final written = await secrets.prepareForDb(
+        row.copyWith(url: url, ageSecretKey: ageKey),
+      );
+      expect(written.url, url, reason: 'nothing scrubs it before the exit');
+
+      await secrets.concealSecrets(testDatabase);
+      expect((await stored()).url, profileSecretSentinel);
+      expect((await stored()).ageSecretKey, profileSecretSentinel);
+      expect(jsonDecode(store.secrets['profile_77']!), {
+        'url': url,
+        'ageSecretKey': ageKey,
+      });
+    });
+
+    test('an unreadable secret stops a rollback with no row changed', () async {
+      final store = _TrackingSecretStore()
+        ..secrets['profile_78'] = jsonEncode({'url': 'https://a.example.com'})
+        ..secrets['profile_79'] = jsonEncode({'url': 'https://b.example.com'})
+        ..declined.add('profile_79');
+      await testDatabase.profilesDao.putAll([
+        _profile(78, url: profileSecretSentinel).toCompanion(),
+        _profile(79, url: profileSecretSentinel).toCompanion(),
+      ]);
+
+      await expectLater(
+        ProfileSecrets(store: store).exposeSecrets(testDatabase),
+        throwsA(isA<ProfileSecretUnavailableException>()),
+      );
+
+      final rows = await testDatabase.profilesDao.query().get();
+      expect(
+        [for (final row in rows) row.url],
+        [profileSecretSentinel, profileSecretSentinel],
       );
     });
 

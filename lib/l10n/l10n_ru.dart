@@ -4972,6 +4972,11 @@ class AppLocalizationsRu extends AppLocalizations {
       'Не удалось воспользоваться системным хранилищем учётных данных';
 
   @override
+  String profileSecretUnavailable(Object label) {
+    return 'Ссылка «$label» хранится в системном хранилище учётных данных, но прочитать её не удалось. Разблокируйте хранилище и повторите попытку или введите ссылку заново при редактировании.';
+  }
+
+  @override
   String get panelUnreachable => 'Недоступен';
 
   @override

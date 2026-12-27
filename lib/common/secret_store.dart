@@ -22,6 +22,14 @@ class SecretStoreException implements Exception {
   final String operation;
   final int status;
 
+  /// The user turned down the prompt to unlock the store or allow the read:
+  /// errSecUserCanceled and errSecAuthFailed, or libsecret's IS_LOCKED.
+  bool get declined => switch (operation) {
+    'SecItemCopyMatching' => status == -128 || status == -25293,
+    'secret_password_lookupv_sync' => status == 2,
+    _ => false,
+  };
+
   @override
   String toString() => 'SecretStoreException: $operation failed ($status)';
 }
@@ -124,6 +132,7 @@ final class _Credential extends Struct {
 abstract final class _WindowsCredentials {
   static const _typeGeneric = 1;
   static const _persistLocalMachine = 2;
+  static const _errorNotFound = 1168;
 
   static DynamicLibrary get _advapi32 => DynamicLibrary.open('advapi32.dll');
 
@@ -145,16 +154,22 @@ abstract final class _WindowsCredentials {
           Void Function(Pointer<Void>),
           void Function(Pointer<Void>)
         >('CredFree');
+    final lastError = DynamicLibrary.open('kernel32.dll')
+        .lookupFunction<Uint32 Function(), int Function()>(
+          'GetLastError',
+          isLeaf: true,
+        );
     return using((arena) {
       final out = arena<Pointer<_Credential>>();
-      final ok = credRead(
-        _target(service, account).toNativeUtf16(allocator: arena),
-        _typeGeneric,
-        0,
-        out,
-      );
+      final target = _target(service, account).toNativeUtf16(allocator: arena);
+      final ok = credRead(target, _typeGeneric, 0, out);
       if (ok == 0) {
-        return null;
+        final error = lastError();
+        // Zero is an error the runtime overwrote on the way here.
+        if (error == _errorNotFound || error == 0) {
+          return null;
+        }
+        throw SecretStoreException('CredRead', error);
       }
       try {
         final credential = out.value.ref;

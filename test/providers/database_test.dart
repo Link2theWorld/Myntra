@@ -588,6 +588,49 @@ void main() {
         expect(loaded.ageSecretKey, storedKey);
       },
     );
+
+    test('a store that cannot be read costs no link', () async {
+      const storedUrl = 'https://sub.example.com/locked';
+      final lockedStore = FakeSecretStore()
+        ..secrets['profile_8'] = jsonEncode({'url': storedUrl})
+        ..declined.add('profile_8');
+      await testDatabase.profiles.put(
+        profile(8, label: 'Locked')
+            .copyWith(type: ProfileType.url, url: profileSecretSentinel)
+            .toCompanion(),
+      );
+      final locked = ProviderContainer(
+        overrides: [
+          profileSecretsProvider.overrideWithValue(
+            ProfileSecrets(store: lockedStore),
+          ),
+        ],
+      );
+      addTearDown(locked.dispose);
+      locked.listen(profilesProvider, (_, _) {});
+      await pumpEventQueue();
+      final profiles = locked.read(profilesProvider.notifier);
+      expect(locked.read(profilesProvider).single.url, isEmpty);
+
+      profiles.put(locked.read(profilesProvider).single);
+      profiles.updateProfile(
+        8,
+        (item) => item.copyWith(selectedMap: const {'Proxy': 'HK'}),
+      );
+      await pumpEventQueue();
+
+      final row = (await testDatabase.profilesDao.query().get()).single;
+      expect(row.selectedMap, const {'Proxy': 'HK'});
+      expect(row.url, profileSecretSentinel);
+      expect(lockedStore.reads, hasLength(1));
+
+      lockedStore.declined.clear();
+      final recovered = await profiles.recoverSecrets(
+        locked.read(profilesProvider).single,
+      );
+      expect(recovered.url, storedUrl);
+      expect(locked.read(profilesProvider).single.url, storedUrl);
+    });
   });
 
   group('Scripts', () {

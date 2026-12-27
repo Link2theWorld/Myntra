@@ -1154,7 +1154,22 @@ class CommonAction extends _$CommonAction {
     );
     if (confirmed != true) return;
     final leaving = installedVersionLabel(globalState.packageInfo.version);
+    final profiles = ref.read(profilesProvider.notifier);
+    try {
+      await profiles.exposeSecrets();
+    } catch (error) {
+      commonPrint.log(
+        'Rollback stopped before it began: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+      dialogs.showBanner(
+        userFacingErrorMessage(error, currentAppLocalizations),
+        level: BannerLevel.error,
+      );
+      return;
+    }
     if (!await startRollback(tag, leaving)) {
+      await profiles.concealSecrets();
       dialogs.showBanner(
         currentAppLocalizations.rollbackFailed,
         level: BannerLevel.error,

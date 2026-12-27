@@ -5026,6 +5026,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible d\'utiliser le magasin d\'identifiants du système';
 
   @override
+  String profileSecretUnavailable(Object label) {
+    return 'Le lien de « $label » est conservé dans le magasin d\'identifiants du système, qui n\'a pas pu être lu. Déverrouillez-le et réessayez, ou saisissez à nouveau le lien dans la modification.';
+  }
+
+  @override
   String get panelUnreachable => 'Injoignable';
 
   @override

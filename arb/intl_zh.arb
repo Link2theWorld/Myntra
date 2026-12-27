@@ -1411,6 +1411,7 @@
   "panelRequestFailed": "面板拒绝了请求（HTTP {status}）",
   "panelTokenMissing": "这台设备上已没有这个面板的令牌，请重新添加",
   "panelSecretStoreFailed": "无法使用系统的凭据存储",
+  "profileSecretUnavailable": "“{label}”的链接保存在系统的凭据存储里，这次没能读出来。请解锁后重试，或在编辑里重新填写链接。",
   "panelUnreachable": "无法连接",
   "panelNeedsPairing": "需要重新配对",
   "panelNeedsPairingSsh": "打开 Mintyx 部署器，连上这台服务器（地址 {host}，SSH 端口 {port}），客户端选 Myntra，勾上「只重新配对」，点「开始部署」。服务器上的账号和线路不会被改动。",
