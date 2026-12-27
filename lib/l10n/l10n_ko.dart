@@ -8174,6 +8174,25 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mintyxPrivateKeyRequired => 'SSH 개인 키를 붙여넣거나 불러오세요.';
 
   @override
+  String get mintyxExpectedHostKeyHint => '예상 SSH 호스트 키 또는 SHA256 지문(선택)';
+
+  @override
+  String get mintyxInvalidHostKeyFingerprint =>
+      '올바른 SHA256:... 지문 또는 OpenSSH 호스트 공개 키를 입력하세요.';
+
+  @override
+  String get mintyxHostKeyTrustTitle => 'SSH 호스트 키 확인';
+
+  @override
+  String mintyxHostKeyTrustDesc(
+    String endpoint,
+    String keyType,
+    String fingerprint,
+  ) {
+    return '$endpoint($keyType)에 처음 연결합니다. 자격 증명을 보내기 전에 이 SHA-256 지문을 VPS 콘솔과 대조하세요:\n\n$fingerprint\n\n이 호스트 키를 신뢰하고 계속할까요?';
+  }
+
+  @override
   String get mintyxHostKeyChangedTitle => 'SSH 호스트 키 변경됨';
 
   @override
@@ -8314,6 +8333,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get mintyxErrorHostKeyChanged => '서버의 SSH 호스트 키가 변경되어 승인되지 않았습니다.';
+
+  @override
+  String get mintyxErrorHostKeyUntrusted => '서버의 SSH 호스트 키가 신뢰되지 않았습니다.';
+
+  @override
+  String get mintyxErrorHostKeyMismatch => '서버의 SSH 호스트 키가 예상 지문과 일치하지 않습니다.';
 
   @override
   String get mintyxErrorNeedsRoot => '이 SSH 사용자는 sudo로 root 권한을 얻을 수 없습니다.';

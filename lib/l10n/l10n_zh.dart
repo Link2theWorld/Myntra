@@ -7946,6 +7946,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mintyxPrivateKeyRequired => '请粘贴或导入 SSH 私钥。';
 
   @override
+  String get mintyxExpectedHostKeyHint => '预期 SSH 主机密钥或 SHA256 指纹（可选）';
+
+  @override
+  String get mintyxInvalidHostKeyFingerprint =>
+      '请输入有效的 SHA256:... 指纹或 OpenSSH 主机公钥。';
+
+  @override
+  String get mintyxHostKeyTrustTitle => '验证 SSH 主机密钥';
+
+  @override
+  String mintyxHostKeyTrustDesc(
+    String endpoint,
+    String keyType,
+    String fingerprint,
+  ) {
+    return '首次连接到 $endpoint（$keyType）。发送密码或密钥前，请先与 VPS 控制台核对此 SHA-256 指纹：\n\n$fingerprint\n\n要信任此主机密钥并继续吗？';
+  }
+
+  @override
   String get mintyxHostKeyChangedTitle => 'SSH 主机密钥已变更';
 
   @override
@@ -8082,6 +8101,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mintyxErrorHostKeyChanged => '服务器 SSH 主机密钥已变更且未获确认。';
+
+  @override
+  String get mintyxErrorHostKeyUntrusted => '未信任服务器的 SSH 主机密钥。';
+
+  @override
+  String get mintyxErrorHostKeyMismatch => '服务器的 SSH 主机密钥与预期指纹不匹配。';
 
   @override
   String get mintyxErrorNeedsRoot => '该 SSH 用户无法通过 sudo 获取 root 权限。';

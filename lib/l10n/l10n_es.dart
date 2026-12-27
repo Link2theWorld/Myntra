@@ -8666,6 +8666,26 @@ class AppLocalizationsEs extends AppLocalizations {
       'Pega o importa una clave privada SSH.';
 
   @override
+  String get mintyxExpectedHostKeyHint =>
+      'Clave de host SSH o huella SHA256 esperada (opcional)';
+
+  @override
+  String get mintyxInvalidHostKeyFingerprint =>
+      'Introduce una huella SHA256:... o una clave pública OpenSSH válida.';
+
+  @override
+  String get mintyxHostKeyTrustTitle => 'Verificar clave de host SSH';
+
+  @override
+  String mintyxHostKeyTrustDesc(
+    String endpoint,
+    String keyType,
+    String fingerprint,
+  ) {
+    return 'Primera conexión a $endpoint ($keyType). Compara esta huella SHA-256 con la consola de tu VPS antes de enviar credenciales:\n\n$fingerprint\n\n¿Confiar en esta clave de host y continuar?';
+  }
+
+  @override
   String get mintyxHostKeyChangedTitle => 'La clave de host SSH cambió';
 
   @override
@@ -8815,6 +8835,14 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get mintyxErrorHostKeyChanged =>
       'La clave de host SSH del servidor cambió y no fue aceptada.';
+
+  @override
+  String get mintyxErrorHostKeyUntrusted =>
+      'No se confió en la clave de host SSH del servidor.';
+
+  @override
+  String get mintyxErrorHostKeyMismatch =>
+      'La clave de host SSH del servidor no coincide con la huella esperada.';
 
   @override
   String get mintyxErrorNeedsRoot =>

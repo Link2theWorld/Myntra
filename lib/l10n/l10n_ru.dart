@@ -8572,6 +8572,26 @@ class AppLocalizationsRu extends AppLocalizations {
       'Вставьте или выберите приватный SSH-ключ.';
 
   @override
+  String get mintyxExpectedHostKeyHint =>
+      'Ожидаемый ключ SSH-хоста или отпечаток SHA256 (необязательно)';
+
+  @override
+  String get mintyxInvalidHostKeyFingerprint =>
+      'Введите корректный отпечаток SHA256:... или публичный ключ OpenSSH.';
+
+  @override
+  String get mintyxHostKeyTrustTitle => 'Проверка ключа SSH-хоста';
+
+  @override
+  String mintyxHostKeyTrustDesc(
+    String endpoint,
+    String keyType,
+    String fingerprint,
+  ) {
+    return 'Первое подключение к $endpoint ($keyType). Сверьте этот отпечаток SHA-256 с консолью VPS перед отправкой учётных данных:\n\n$fingerprint\n\nДоверять этому ключу хоста и продолжить?';
+  }
+
+  @override
   String get mintyxHostKeyChangedTitle => 'Ключ SSH-хоста изменился';
 
   @override
@@ -8719,6 +8739,14 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get mintyxErrorHostKeyChanged =>
       'Ключ SSH-хоста изменился и не был подтверждён.';
+
+  @override
+  String get mintyxErrorHostKeyUntrusted =>
+      'Ключ SSH-хоста сервера не подтверждён.';
+
+  @override
+  String get mintyxErrorHostKeyMismatch =>
+      'Ключ SSH-хоста сервера не совпал с ожидаемым отпечатком.';
 
   @override
   String get mintyxErrorNeedsRoot =>

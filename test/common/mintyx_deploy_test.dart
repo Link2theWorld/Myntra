@@ -23,6 +23,14 @@ const _testAmd64Sha256 =
 const _testArm64Sha256 =
     '74b0d1885ceae416b1f6b0a105a78caea304cd87aa598944a04f0dd4e4a1fe5a';
 
+Future<bool> _trustAllHostKeys({
+  required String host,
+  required int port,
+  required String keyType,
+  required String fingerprint,
+  String? previousFingerprint,
+}) async => true;
+
 class _LoopbackSshChannel implements SSHSocket {
   _LoopbackSshChannel(this._onRequest) {
     _outgoing.stream.listen((chunk) async {
@@ -193,6 +201,15 @@ class _MockMintyxVps {
   final revokedTokenSha256s = <String>[];
   final executedScripts = <String>[];
   final lastScriptVars = <String, Map<String, String>>{};
+  final dials =
+      <
+        ({
+          String user,
+          bool hasIdentities,
+          bool hasPassword,
+          List<SSHHostkeyType>? hostkeyAlgorithms,
+        })
+      >[];
   final lines = <Map<String, Object?>>[];
   final visitors = <Map<String, Object?>>[];
 
@@ -222,6 +239,12 @@ class _MockMintyxVps {
         required onVerifyHostKey,
         required connectTimeout,
       }) async {
+        dials.add((
+          user: user,
+          hasIdentities: identities != null && identities.isNotEmpty,
+          hasPassword: password != null,
+          hostkeyAlgorithms: hostkeyAlgorithms,
+        ));
         if (hostkeyAlgorithms != null) {
           final allowedNames = {
             for (final algo in hostkeyAlgorithms) algo.name,
@@ -1005,6 +1028,7 @@ void main() {
 
         final deployer = MintyxDeployer(
           knownHosts: store,
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: vps.connector,
           findProxy: (_) => 'DIRECT',
         );
@@ -1119,7 +1143,395 @@ void main() {
       );
       expect(promptCalls, 1);
       expect((await store.lookup('203.0.113.11:22'))!.keyType, 'ssh-ed25519');
+      expect(vps.dials, hasLength(3));
+      expect(vps.dials[1].hasIdentities, isFalse);
+      expect(vps.dials[1].hasPassword, isFalse);
     });
+  });
+
+  group('Two-step SSH host key verification (M4)', () {
+    test(
+      'normalizeMintyxHostKeyExpectation parses valid forms and rejects invalid ones',
+      () {
+        final pinned = PinnedHostKey.tryParse(fakeSshHostKey)!;
+        final expectedFp = utf8.decode(pinned.sha256FingerprintBytes);
+        final digestHex = sha256.convert(pinned.blob).toString();
+        final colonHex = [
+          for (var i = 0; i < digestHex.length; i += 2)
+            digestHex.substring(i, i + 2),
+        ].join(':');
+
+        expect(normalizeMintyxHostKeyExpectation(expectedFp), (
+          fingerprint: expectedFp,
+          keyType: null,
+        ));
+        expect(normalizeMintyxHostKeyExpectation('$expectedFp='), (
+          fingerprint: expectedFp,
+          keyType: null,
+        ));
+        expect(
+          normalizeMintyxHostKeyExpectation(
+            'sha256:${expectedFp.substring(7)}',
+          ),
+          (fingerprint: expectedFp, keyType: null),
+        );
+        expect(
+          normalizeMintyxHostKeyExpectation(
+            '256 $expectedFp root@vps (ED25519)',
+          ),
+          (fingerprint: expectedFp, keyType: null),
+        );
+        expect(normalizeMintyxHostKeyExpectation('$fakeSshHostKey root@vps'), (
+          fingerprint: expectedFp,
+          keyType: 'ssh-ed25519',
+        ));
+        expect(normalizeMintyxHostKeyExpectation(digestHex), (
+          fingerprint: expectedFp,
+          keyType: null,
+        ));
+        expect(normalizeMintyxHostKeyExpectation(colonHex.toUpperCase()), (
+          fingerprint: expectedFp,
+          keyType: null,
+        ));
+
+        for (final bad in [
+          '',
+          '   ',
+          'MD5:00:11:22:33:44:55:66:77:88:99:aa:bb:cc:dd:ee:ff',
+          '00:11:22:33:44:55:66:77:88:99:aa:bb:cc:dd:ee:ff',
+          '0123456789abcdef0123456789abcdef',
+          'SHA256:not-valid-base64!',
+          'SHA256:AAAA',
+          '256 MD5:00:11:22:33:44:55:66:77:88:99:aa:bb:cc:dd:ee:ff root@vps',
+          '$expectedFp\n$expectedFp',
+          'ssh-ed25519 not-base64',
+        ]) {
+          expect(normalizeMintyxHostKeyExpectation(bad), isNull, reason: bad);
+        }
+      },
+    );
+
+    test(
+      'fails closed without sending credentials when unpinned and onTrustHostKey is absent',
+      () async {
+        final vps = _MockMintyxVps()..hasDatabase = true;
+        final store = InMemoryMintyxKnownHosts();
+        final deployer = MintyxDeployer(
+          knownHosts: store,
+          sshConnector: vps.connector,
+          findProxy: (_) => 'DIRECT',
+        );
+
+        await expectLater(
+          deployer.resetPassword(
+            host: '203.0.113.90',
+            auth: MintyxPasswordAuth(vps.rootPassword),
+          ),
+          throwsA(
+            isA<MintyxDeployException>().having(
+              (e) => e.code,
+              'code',
+              MintyxDeployErrorCode.hostKeyUntrusted,
+            ),
+          ),
+        );
+        expect(vps.dials, hasLength(1));
+        expect(vps.dials.single.hasPassword, isFalse);
+        expect(vps.dials.single.hasIdentities, isFalse);
+        expect(store.entries, isEmpty);
+      },
+    );
+
+    test(
+      'fails closed without second dial or credentials when user declines onTrustHostKey',
+      () async {
+        final vps = _MockMintyxVps()..hasDatabase = true;
+        final store = InMemoryMintyxKnownHosts();
+        final deployer = MintyxDeployer(
+          knownHosts: store,
+          sshConnector: vps.connector,
+          findProxy: (_) => 'DIRECT',
+        );
+
+        String? seenPrevious = 'sentinel';
+        String? seenFp;
+        await expectLater(
+          deployer.resetPassword(
+            host: '203.0.113.91',
+            auth: MintyxPasswordAuth(vps.rootPassword),
+            onTrustHostKey:
+                ({
+                  required host,
+                  required port,
+                  required keyType,
+                  required fingerprint,
+                  previousFingerprint,
+                }) async {
+                  seenPrevious = previousFingerprint;
+                  seenFp = fingerprint;
+                  return false;
+                },
+          ),
+          throwsA(
+            isA<MintyxDeployException>().having(
+              (e) => e.code,
+              'code',
+              MintyxDeployErrorCode.hostKeyUntrusted,
+            ),
+          ),
+        );
+        expect(seenPrevious, isNull);
+        expect(seenFp, utf8.decode(vps.hostKey.sha256FingerprintBytes));
+        expect(vps.dials, hasLength(1));
+        expect(vps.dials.single.hasPassword, isFalse);
+        expect(vps.dials.single.hasIdentities, isFalse);
+        expect(store.entries, isEmpty);
+      },
+    );
+
+    test(
+      'probes credential-free then reconnects pinned when user accepts onTrustHostKey',
+      () async {
+        final vps = _MockMintyxVps()..hasDatabase = true;
+        final store = InMemoryMintyxKnownHosts();
+        final deployer = MintyxDeployer(
+          knownHosts: store,
+          sshConnector: vps.connector,
+          findProxy: (_) => 'DIRECT',
+        );
+
+        var promptCount = 0;
+        final res = await deployer.resetPassword(
+          host: '203.0.113.92',
+          auth: MintyxPasswordAuth(vps.rootPassword),
+          onTrustHostKey:
+              ({
+                required host,
+                required port,
+                required keyType,
+                required fingerprint,
+                previousFingerprint,
+              }) async {
+                promptCount++;
+                expect(store.entries, isEmpty);
+                expect(vps.dials, hasLength(1));
+                expect(vps.dials.single.hasPassword, isFalse);
+                expect(vps.dials.single.hasIdentities, isFalse);
+                return true;
+              },
+        );
+        expect(res.adminPassword, isNotEmpty);
+        expect(promptCount, 1);
+        expect(vps.dials, hasLength(2));
+        expect(vps.dials[0].hasPassword, isFalse);
+        expect(vps.dials[0].hasIdentities, isFalse);
+        expect(vps.dials[1].hasPassword, isTrue);
+        expect(vps.dials[1].hostkeyAlgorithms, [SSHHostkeyType.ed25519]);
+        expect(
+          store.entries['203.0.113.92:22']?.fingerprint,
+          utf8.decode(vps.hostKey.sha256FingerprintBytes),
+        );
+      },
+    );
+
+    test(
+      'aborts before auth and does not poison known_hosts when MITM swaps host key between dials',
+      () async {
+        final hostKeyA = PinnedHostKey.tryParse(fakeSshHostKey)!;
+        final hostKeyB = PinnedHostKey.tryParse(
+          fakeEd25519Key().publicKeyAuthorized,
+        )!;
+        final vps = _MockMintyxVps(hostKey: hostKeyA)..hasDatabase = true;
+        final store = InMemoryMintyxKnownHosts();
+        final deployer = MintyxDeployer(
+          knownHosts: store,
+          sshConnector: vps.connector,
+          findProxy: (_) => 'DIRECT',
+        );
+
+        await expectLater(
+          deployer.resetPassword(
+            host: '203.0.113.93',
+            auth: MintyxPasswordAuth(vps.rootPassword),
+            onTrustHostKey:
+                ({
+                  required host,
+                  required port,
+                  required keyType,
+                  required fingerprint,
+                  previousFingerprint,
+                }) async {
+                  vps.hostKey = hostKeyB;
+                  return true;
+                },
+          ),
+          throwsA(
+            isA<MintyxDeployException>().having(
+              (e) => e.code,
+              'code',
+              MintyxDeployErrorCode.hostKeyChanged,
+            ),
+          ),
+        );
+        expect(vps.dials, hasLength(2));
+        expect(vps.dials[0].hasPassword, isFalse);
+        expect(vps.dials[1].hostkeyAlgorithms, [SSHHostkeyType.ed25519]);
+        expect(store.entries, isEmpty);
+      },
+    );
+
+    test(
+      'accepts matching expectedHostKeyFingerprint without prompt and rejects mismatch without credentials',
+      () async {
+        final hostKeyA = PinnedHostKey.tryParse(fakeSshHostKey)!;
+        final hostKeyB = PinnedHostKey.tryParse(
+          fakeEd25519Key().publicKeyAuthorized,
+        )!;
+        final fpA = utf8.decode(hostKeyA.sha256FingerprintBytes);
+        final fpB = utf8.decode(hostKeyB.sha256FingerprintBytes);
+
+        final matchVps = _MockMintyxVps(hostKey: hostKeyA)..hasDatabase = true;
+        final matchStore = InMemoryMintyxKnownHosts();
+        var trustPrompts = 0;
+        final matchDeployer = MintyxDeployer(
+          knownHosts: matchStore,
+          sshConnector: matchVps.connector,
+          findProxy: (_) => 'DIRECT',
+        );
+
+        final res = await matchDeployer.resetPassword(
+          host: '203.0.113.94',
+          auth: MintyxPasswordAuth(matchVps.rootPassword),
+          expectedHostKeyFingerprint: fpA,
+          onTrustHostKey:
+              ({
+                required host,
+                required port,
+                required keyType,
+                required fingerprint,
+                previousFingerprint,
+              }) async {
+                trustPrompts++;
+                return true;
+              },
+        );
+        expect(res.adminPassword, isNotEmpty);
+        expect(trustPrompts, 0);
+        expect(matchVps.dials, hasLength(2));
+        expect(matchVps.dials[0].hasPassword, isFalse);
+        expect(matchVps.dials[0].hasIdentities, isFalse);
+        expect(matchVps.dials[1].hostkeyAlgorithms, [SSHHostkeyType.ed25519]);
+        expect(matchStore.entries['203.0.113.94:22']?.fingerprint, fpA);
+
+        final mismatchVps = _MockMintyxVps(hostKey: hostKeyA)
+          ..hasDatabase = true;
+        final mismatchStore = InMemoryMintyxKnownHosts();
+        final mismatchDeployer = MintyxDeployer(
+          knownHosts: mismatchStore,
+          sshConnector: mismatchVps.connector,
+          findProxy: (_) => 'DIRECT',
+        );
+        await expectLater(
+          mismatchDeployer.resetPassword(
+            host: '203.0.113.95',
+            auth: MintyxPasswordAuth(mismatchVps.rootPassword),
+            expectedHostKeyFingerprint: fpB,
+            onTrustHostKey:
+                ({
+                  required host,
+                  required port,
+                  required keyType,
+                  required fingerprint,
+                  previousFingerprint,
+                }) async {
+                  trustPrompts++;
+                  return true;
+                },
+          ),
+          throwsA(
+            isA<MintyxDeployException>().having(
+              (e) => e.code,
+              'code',
+              MintyxDeployErrorCode.hostKeyMismatch,
+            ),
+          ),
+        );
+        expect(trustPrompts, 0);
+        expect(mismatchVps.dials, hasLength(1));
+        expect(mismatchVps.dials.single.hasPassword, isFalse);
+        expect(mismatchVps.dials.single.hasIdentities, isFalse);
+        expect(mismatchStore.entries, isEmpty);
+
+        await expectLater(
+          mismatchDeployer.resetPassword(
+            host: '203.0.113.95',
+            auth: MintyxPasswordAuth(mismatchVps.rootPassword),
+            expectedHostKeyFingerprint: 'MD5:aa:bb:cc',
+          ),
+          throwsA(
+            isA<MintyxDeployException>().having(
+              (e) => e.code,
+              'code',
+              MintyxDeployErrorCode.invalidInput,
+            ),
+          ),
+        );
+        expect(mismatchVps.dials, hasLength(1));
+      },
+    );
+
+    test(
+      'treats explicit expectedHostKeyFingerprint differing from known host as authoritative',
+      () async {
+        final hostKeyA = PinnedHostKey.tryParse(fakeSshHostKey)!;
+        final hostKeyB = PinnedHostKey.tryParse(
+          fakeEd25519Key().publicKeyAuthorized,
+        )!;
+        final fpA = utf8.decode(hostKeyA.sha256FingerprintBytes);
+        final fpB = utf8.decode(hostKeyB.sha256FingerprintBytes);
+
+        final store = InMemoryMintyxKnownHosts({
+          '203.0.113.96:22': MintyxKnownHostEntry(
+            keyType: 'ssh-ed25519',
+            fingerprint: fpA,
+            addedAt: DateTime.utc(2026, 1, 1),
+          ),
+        });
+        final vps = _MockMintyxVps(hostKey: hostKeyB)..hasDatabase = true;
+        final deployer = MintyxDeployer(
+          knownHosts: store,
+          sshConnector: vps.connector,
+          findProxy: (_) => 'DIRECT',
+        );
+
+        await deployer.resetPassword(
+          host: '203.0.113.96',
+          auth: MintyxPasswordAuth(vps.rootPassword),
+          expectedHostKeyFingerprint: hostKeyB.canonical,
+        );
+        expect(vps.dials, hasLength(2));
+        expect(vps.dials[0].hasPassword, isFalse);
+        expect(store.entries['203.0.113.96:22']?.fingerprint, fpB);
+
+        await expectLater(
+          deployer.resetPassword(
+            host: '203.0.113.96',
+            auth: MintyxPasswordAuth(vps.rootPassword),
+            expectedHostKeyFingerprint: fpA,
+          ),
+          throwsA(
+            isA<MintyxDeployException>().having(
+              (e) => e.code,
+              'code',
+              MintyxDeployErrorCode.hostKeyMismatch,
+            ),
+          ),
+        );
+        expect(vps.dials, hasLength(3));
+        expect(vps.dials[2].hasPassword, isFalse);
+        expect(store.entries['203.0.113.96:22']?.fingerprint, fpB);
+      },
+    );
   });
 
   group('MintyxDeployer.deploy', () {
@@ -1143,6 +1555,7 @@ void main() {
 
         final deployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: vps.connector,
           findProxy: (_) => 'DIRECT',
           releaseTag: _testReleaseTag,
@@ -1234,6 +1647,7 @@ void main() {
         final vps = _MockMintyxVps()..remotePanelDownloadProblem = 'download';
         final deployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: vps.connector,
           downloadDio: fakeDio,
           releaseTag: 'v2.1.2',
@@ -1269,6 +1683,7 @@ void main() {
           final vps = _MockMintyxVps();
           final deployer = MintyxDeployer(
             knownHosts: MintyxKnownHosts.inMemory(),
+            onTrustHostKey: _trustAllHostKeys,
             sshConnector: vps.connector,
             releaseTag: badTag,
             linuxAmd64Sha256: _testAmd64Sha256,
@@ -1296,6 +1711,7 @@ void main() {
         final unpinnedVps = _MockMintyxVps();
         final unpinnedDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: unpinnedVps.connector,
           releaseTag: _testReleaseTag,
           linuxAmd64Sha256: '',
@@ -1353,6 +1769,7 @@ void main() {
         final okVps = _MockMintyxVps()..remotePanelDownloadProblem = 'download';
         final okDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: okVps.connector,
           downloadDio: okDio,
           releaseTag: 'v1.1.0',
@@ -1399,6 +1816,7 @@ void main() {
           final badVps = _MockMintyxVps();
           final badDeployer = MintyxDeployer(
             knownHosts: MintyxKnownHosts.inMemory(),
+            onTrustHostKey: _trustAllHostKeys,
             sshConnector: badVps.connector,
             downloadDio: badDio,
             releaseTag: 'v1.1.0',
@@ -1442,6 +1860,7 @@ void main() {
           ..remotePanelDownloadProblem = 'download';
         final mismatchDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: mismatchVps.connector,
           downloadDio: tamperedBinaryDio,
           releaseTag: _testReleaseTag,
@@ -1481,6 +1900,7 @@ void main() {
         final amd64Vps = _MockMintyxVps(unameArch: 'x86_64');
         final deployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: amd64Vps.connector,
           findProxy: (_) => 'DIRECT',
         );
@@ -1507,6 +1927,7 @@ void main() {
           ..corruptNextUpload = true;
         final armDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: arm64Vps.connector,
           findProxy: (_) => 'DIRECT',
         );
@@ -1549,6 +1970,7 @@ void main() {
         final coverFailVps = _MockMintyxVps()..realityCoverSite = '';
         final coverDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: coverFailVps.connector,
           releaseTag: _testReleaseTag,
           linuxAmd64Sha256: _testAmd64Sha256,
@@ -1580,6 +2002,7 @@ void main() {
         final fwFailVps = _MockMintyxVps()..failFirewall = true;
         final fwDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: fwFailVps.connector,
           releaseTag: _testReleaseTag,
           linuxAmd64Sha256: _testAmd64Sha256,
@@ -1605,6 +2028,7 @@ void main() {
         final pairFailVps = _MockMintyxVps();
         final pairDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: pairFailVps.connector,
           releaseTag: _testReleaseTag,
           linuxAmd64Sha256: _testAmd64Sha256,
@@ -1643,6 +2067,7 @@ void main() {
           ..needsSetup = false;
         final takenDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: takenVps.connector,
           releaseTag: _testReleaseTag,
           linuxAmd64Sha256: _testAmd64Sha256,
@@ -1670,6 +2095,7 @@ void main() {
           ..needsSetup = false;
         final existingDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: existingVps.connector,
           releaseTag: _testReleaseTag,
           linuxAmd64Sha256: _testAmd64Sha256,
@@ -1700,6 +2126,7 @@ void main() {
         final migrationVps = _MockMintyxVps();
         final migrationDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: migrationVps.connector,
           releaseTag: _testReleaseTag,
           linuxAmd64Sha256: _testAmd64Sha256,
@@ -1727,6 +2154,7 @@ void main() {
         final unsafeLinkVps = _MockMintyxVps()..allowLinkShellExecution = true;
         final unsafeDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: unsafeLinkVps.connector,
           releaseTag: _testReleaseTag,
           linuxAmd64Sha256: _testAmd64Sha256,
@@ -1772,6 +2200,7 @@ void main() {
 
         final deployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: vps.connector,
           findProxy: (_) => 'DIRECT',
         );
@@ -1810,6 +2239,7 @@ void main() {
         final undeployedVps = _MockMintyxVps()..hasDatabase = false;
         final undeployedDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: undeployedVps.connector,
           findProxy: (_) => 'DIRECT',
         );
@@ -1834,6 +2264,7 @@ void main() {
           ..needsSetup = false;
         final deployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: vps.connector,
           releaseTag: _testReleaseTag,
           linuxAmd64Sha256: _testAmd64Sha256,
@@ -1861,6 +2292,7 @@ void main() {
           ..needsSetup = false;
         final deployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: vps.connector,
           releaseTag: _testReleaseTag,
           linuxAmd64Sha256: _testAmd64Sha256,
@@ -1906,6 +2338,7 @@ void main() {
         final authVps = _MockMintyxVps();
         final authDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: authVps.connector,
           findProxy: (_) => 'DIRECT',
         );
@@ -1920,6 +2353,7 @@ void main() {
         final noSudoVps = _MockMintyxVps()..sudoBehavior = _SudoBehavior.denied;
         final noSudoDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: noSudoVps.connector,
           findProxy: (_) => 'DIRECT',
         );
@@ -1938,6 +2372,7 @@ void main() {
         ]) {
           final d = MintyxDeployer(
             knownHosts: MintyxKnownHosts.inMemory(),
+            onTrustHostKey: _trustAllHostKeys,
             sshConnector: badVps.connector,
             findProxy: (_) => 'DIRECT',
           );
@@ -1956,6 +2391,7 @@ void main() {
         final silentPanelVps = _MockMintyxVps()..panelAnswering = false;
         final silentDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: silentPanelVps.connector,
           panelWaitTimeout: const Duration(milliseconds: 30),
           panelPollInterval: const Duration(milliseconds: 10),
@@ -1980,6 +2416,7 @@ void main() {
           ..panelHasTls = true;
         final tlsDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: tlsVps.connector,
           findProxy: (_) => 'DIRECT',
         );
@@ -2001,6 +2438,7 @@ void main() {
           ..tooManyTokens = true;
         final tokensDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: tokensVps.connector,
           findProxy: (_) => 'DIRECT',
         );
@@ -2022,6 +2460,7 @@ void main() {
           ..sshdForwardResult = 'no-include';
         final fwdOffDeployer = MintyxDeployer(
           knownHosts: MintyxKnownHosts.inMemory(),
+          onTrustHostKey: _trustAllHostKeys,
           sshConnector: fwdOffVps.connector,
           findProxy: (_) => 'DIRECT',
         );

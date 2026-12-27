@@ -3702,6 +3702,23 @@
   "mintyxInvalidUser": "Enter a valid SSH username without spaces.",
   "mintyxPasswordRequired": "Enter the SSH password.",
   "mintyxPrivateKeyRequired": "Paste or import an SSH private key.",
+  "mintyxExpectedHostKeyHint": "Expected SSH host key or SHA256 fingerprint (optional)",
+  "mintyxInvalidHostKeyFingerprint": "Enter a valid SHA256:... fingerprint or OpenSSH host public key.",
+  "mintyxHostKeyTrustTitle": "Verify SSH host key",
+  "mintyxHostKeyTrustDesc": "First connection to {endpoint} ({keyType}). Compare this SHA-256 fingerprint with your VPS console before sending credentials:\n\n{fingerprint}\n\nTrust this host key and continue?",
+  "@mintyxHostKeyTrustDesc": {
+    "placeholders": {
+      "endpoint": {
+        "type": "String"
+      },
+      "keyType": {
+        "type": "String"
+      },
+      "fingerprint": {
+        "type": "String"
+      }
+    }
+  },
   "mintyxHostKeyChangedTitle": "SSH host key changed",
   "mintyxHostKeyChangedDesc": "The SSH host key for {endpoint} ({keyType}) does not match the saved key, for example after reinstalling the VPS.\n\nNow: {previous}\nNew: {presented}\n\nReplace the saved key and continue?",
   "@mintyxHostKeyChangedDesc": {
@@ -3767,6 +3784,8 @@
   "mintyxErrorUnreachable": "Could not reach the server over SSH. Check the IP address, port, and firewall.",
   "mintyxErrorAuthFailed": "SSH authentication failed. Check the username and password or private key.",
   "mintyxErrorHostKeyChanged": "The server's SSH host key changed and was not accepted.",
+  "mintyxErrorHostKeyUntrusted": "The server's SSH host key was not trusted.",
+  "mintyxErrorHostKeyMismatch": "The server's SSH host key did not match the expected fingerprint.",
   "mintyxErrorNeedsRoot": "This SSH user could not run commands with root privileges via sudo.",
   "mintyxErrorPassphraseRequired": "This SSH private key is encrypted. Enter its passphrase.",
   "mintyxErrorPassphraseWrong": "Incorrect passphrase for the SSH private key.",

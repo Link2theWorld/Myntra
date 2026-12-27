@@ -8569,6 +8569,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mintyxPrivateKeyRequired => 'Paste or import an SSH private key.';
 
   @override
+  String get mintyxExpectedHostKeyHint =>
+      'Expected SSH host key or SHA256 fingerprint (optional)';
+
+  @override
+  String get mintyxInvalidHostKeyFingerprint =>
+      'Enter a valid SHA256:... fingerprint or OpenSSH host public key.';
+
+  @override
+  String get mintyxHostKeyTrustTitle => 'Verify SSH host key';
+
+  @override
+  String mintyxHostKeyTrustDesc(
+    String endpoint,
+    String keyType,
+    String fingerprint,
+  ) {
+    return 'First connection to $endpoint ($keyType). Compare this SHA-256 fingerprint with your VPS console before sending credentials:\n\n$fingerprint\n\nTrust this host key and continue?';
+  }
+
+  @override
   String get mintyxHostKeyChangedTitle => 'SSH host key changed';
 
   @override
@@ -8716,6 +8736,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get mintyxErrorHostKeyChanged =>
       'The server\'s SSH host key changed and was not accepted.';
+
+  @override
+  String get mintyxErrorHostKeyUntrusted =>
+      'The server\'s SSH host key was not trusted.';
+
+  @override
+  String get mintyxErrorHostKeyMismatch =>
+      'The server\'s SSH host key did not match the expected fingerprint.';
 
   @override
   String get mintyxErrorNeedsRoot =>

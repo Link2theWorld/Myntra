@@ -8082,6 +8082,26 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mintyxPrivateKeyRequired => 'SSH 秘密鍵を貼り付けるか読み込んでください。';
 
   @override
+  String get mintyxExpectedHostKeyHint =>
+      '想定される SSH ホスト鍵または SHA256 フィンガープリント（任意）';
+
+  @override
+  String get mintyxInvalidHostKeyFingerprint =>
+      '有効な SHA256:... フィンガープリントまたは OpenSSH ホスト公開鍵を入力してください。';
+
+  @override
+  String get mintyxHostKeyTrustTitle => 'SSH ホスト鍵を確認';
+
+  @override
+  String mintyxHostKeyTrustDesc(
+    String endpoint,
+    String keyType,
+    String fingerprint,
+  ) {
+    return '$endpoint（$keyType）への初回接続です。認証情報を送信する前に、この SHA-256 フィンガープリントを VPS コンソールと照合してください：\n\n$fingerprint\n\nこのホスト鍵を信頼して続行しますか？';
+  }
+
+  @override
   String get mintyxHostKeyChangedTitle => 'SSH ホスト鍵が変更されました';
 
   @override
@@ -8223,6 +8243,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get mintyxErrorHostKeyChanged => 'サーバーの SSH ホスト鍵が変更され、承認されませんでした。';
+
+  @override
+  String get mintyxErrorHostKeyUntrusted => 'サーバーの SSH ホスト鍵が信頼されませんでした。';
+
+  @override
+  String get mintyxErrorHostKeyMismatch =>
+      'サーバーの SSH ホスト鍵が想定されたフィンガープリントと一致しませんでした。';
 
   @override
   String get mintyxErrorNeedsRoot => 'この SSH ユーザーは sudo で root 権限を取得できませんでした。';

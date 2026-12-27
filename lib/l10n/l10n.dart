@@ -14430,6 +14430,34 @@ abstract class AppLocalizations {
   /// **'Paste or import an SSH private key.'**
   String get mintyxPrivateKeyRequired;
 
+  /// No description provided for @mintyxExpectedHostKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected SSH host key or SHA256 fingerprint (optional)'**
+  String get mintyxExpectedHostKeyHint;
+
+  /// No description provided for @mintyxInvalidHostKeyFingerprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid SHA256:... fingerprint or OpenSSH host public key.'**
+  String get mintyxInvalidHostKeyFingerprint;
+
+  /// No description provided for @mintyxHostKeyTrustTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify SSH host key'**
+  String get mintyxHostKeyTrustTitle;
+
+  /// No description provided for @mintyxHostKeyTrustDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'First connection to {endpoint} ({keyType}). Compare this SHA-256 fingerprint with your VPS console before sending credentials:\n\n{fingerprint}\n\nTrust this host key and continue?'**
+  String mintyxHostKeyTrustDesc(
+    String endpoint,
+    String keyType,
+    String fingerprint,
+  );
+
   /// No description provided for @mintyxHostKeyChangedTitle.
   ///
   /// In en, this message translates to:
@@ -14686,6 +14714,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The server\'s SSH host key changed and was not accepted.'**
   String get mintyxErrorHostKeyChanged;
+
+  /// No description provided for @mintyxErrorHostKeyUntrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s SSH host key was not trusted.'**
+  String get mintyxErrorHostKeyUntrusted;
+
+  /// No description provided for @mintyxErrorHostKeyMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s SSH host key did not match the expected fingerprint.'**
+  String get mintyxErrorHostKeyMismatch;
 
   /// No description provided for @mintyxErrorNeedsRoot.
   ///
