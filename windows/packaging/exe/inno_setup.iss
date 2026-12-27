@@ -160,7 +160,12 @@ begin
     ExtractTemporaryFile('MyntraHelperService.exe');
 end;
 
-// What the Helper prints about the folder goes to the setup log.
+// Without a handler of ours, Inno Setup 6.7.1 shows the Helper's console.
+procedure LogHelperOutput(const S: String; const Error, FirstLine: Boolean);
+begin
+  Log(S);
+end;
+
 function HelperTrustsDir(Dir: String): Boolean;
 var
   ResultCode: Integer;
@@ -168,7 +173,7 @@ begin
   Result := False;
   try
     Result := ExecAndLogOutput(TempHelperPath, 'check-install-dir ' + QuoteDirArg(Dir), '',
-      SW_HIDE, ewWaitUntilTerminated, ResultCode, nil) and (ResultCode = 0);
+      SW_HIDE, ewWaitUntilTerminated, ResultCode, @LogHelperOutput) and (ResultCode = 0);
     Log(Format('The Helper checked %s: %d', [Dir, ResultCode]));
   except
     Log('The Helper could not check ' + Dir + ': ' + GetExceptionMessage);

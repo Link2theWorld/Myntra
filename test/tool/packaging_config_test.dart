@@ -30,6 +30,12 @@ void main() {
     expect(runtime[1], contains('CONFIGURATIONS Debug Release'));
     expect(runtime[1], contains('RENAME "MyntraConcordHelper.exe"'));
     expect(build, contains(r'$env:CORE_SHA256 = (Get-FileHash'));
+    expect(
+      build,
+      contains(
+        r'''"target.$triple.rustflags=['-Ctarget-feature=+crt-static']"''',
+      ),
+    );
     for (final legacy in [
       'MyntraCore.exe',
       'MyntraHelperService.exe',

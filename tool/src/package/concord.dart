@@ -591,9 +591,12 @@ Future<void> verifyConcordInstaller(String path) async {
 /// The installer runs the Helper from a folder of its own, where a computer
 /// without the C++ runtime has nothing to load it from.
 void _requireStaticRuntime(String helper) {
-  final image = latin1.decode(File(helper).readAsBytesSync()).toLowerCase();
-  if (image.contains('vcruntime140') || image.contains('msvcp140')) {
-    throw const PackageError('$_windowsService needs the C++ runtime');
+  final runtime = RegExp(
+    r'(vcruntime|msvcp)140\w*\.dll',
+    caseSensitive: false,
+  ).firstMatch(latin1.decode(File(helper).readAsBytesSync()));
+  if (runtime != null) {
+    throw PackageError('$_windowsService needs ${runtime[0]}');
   }
 }
 
@@ -601,9 +604,10 @@ void _requireStaticRuntime(String helper) {
 /// uninstalls twice, as somebody unsure of the first run does.
 Future<void> verifyConcordPortable(String path) async {
   const strict = r'HKLM\SOFTWARE\Myntra\Strict';
-  final directory = await Directory(
-    Platform.environment['ProgramFiles']!,
-  ).createTemp('concord-portable-');
+  final directory = Directory(
+    p.join(Platform.environment['ProgramFiles']!, 'concord-portable-$pid'),
+  );
+  await directory.create();
   await extractFileToDisk(path, directory.path);
   await Command(p.join(directory.path, '$_windowsService.exe'), [
     'install',
