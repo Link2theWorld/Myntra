@@ -24,7 +24,9 @@ const DHCP_V4: [&str; 4] = [
     "172.16.0.0/12",
     "192.168.0.0/16",
 ];
+const DHCP_V4_IN: [&str; 3] = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"];
 const DHCP_V6: [&str; 2] = ["ff02::1:2/128", "fe80::/10"];
+const DHCP_V6_IN: &str = "fe80::/10";
 
 fn valid_tun(name: &str) -> bool {
     name.strip_prefix("utun").is_some_and(|suffix| {
@@ -43,6 +45,7 @@ pub(super) fn render_pf_rules(
     let mut rules = String::from("pass quick on lo0 all no state\n");
     if let Some(tun) = tun_interface.filter(|name| valid_tun(name)) {
         writeln!(rules, "pass out quick on {tun} all").unwrap();
+        writeln!(rules, "pass in quick on {tun} all").unwrap();
     }
     rules.push_str(&ssh_rules(lan, ssh));
     // Root alone would let out every daemon that names the adapter itself.
@@ -60,6 +63,13 @@ pub(super) fn render_pf_rules(
         )
         .unwrap();
     }
+    for server in DHCP_V4_IN {
+        writeln!(
+            rules,
+            "pass in quick inet proto udp from {server} port 67 to any port 68 no state"
+        )
+        .unwrap();
+    }
     for server in DHCP_V6 {
         writeln!(
             rules,
@@ -67,12 +77,22 @@ pub(super) fn render_pf_rules(
         )
         .unwrap();
     }
+    writeln!(
+        rules,
+        "pass in quick inet6 proto udp from {DHCP_V6_IN} port 547 to any port 546 no state"
+    )
+    .unwrap();
     rules.push_str("pass out quick inet6 proto icmp6 icmp6-type { 133, 135, 136 }\n");
+    rules.push_str("pass in quick inet6 proto icmp6 icmp6-type { 134, 135, 136 } no state\n");
     rules.push_str("block return out quick proto { tcp udp } to any port 53\n");
+    rules.push_str("block drop in quick proto { tcp udp } to any port 53\n");
+    rules.push_str("block drop in quick proto { tcp udp } from any port 53\n");
     for prefix in lan {
         writeln!(rules, "pass out quick to {prefix}").unwrap();
+        writeln!(rules, "pass in quick from {prefix}").unwrap();
     }
     rules.push_str("block return out quick all\n");
+    rules.push_str("block drop in quick all\n");
     rules
 }
 
@@ -132,10 +152,13 @@ fn other_edition(core: &Path) -> bool {
 }
 
 fn blocks(rules: &str) -> bool {
-    rules.lines().any(|line| {
-        line.split_whitespace()
-            .eq(["block", "return", "out", "quick", "all"])
-    })
+    let has = |want: &[&str]| {
+        rules
+            .lines()
+            .any(|line| line.split_whitespace().eq(want.iter().copied()))
+    };
+    has(&["block", "return", "out", "quick", "all"])
+        && has(&["block", "drop", "in", "quick", "all"])
 }
 
 /// Whether the main rules reach the block before they let anything out.
@@ -1021,16 +1044,25 @@ mod tests {
             concat!(
                 "pass quick on lo0 all no state\n",
                 "pass out quick on utun7 all\n",
+                "pass in quick on utun7 all\n",
                 "pass out quick proto { tcp udp } user root group 1950000016\n",
                 "pass out quick inet proto udp from any port 68 to 255.255.255.255/32 port 67\n",
                 "pass out quick inet proto udp from any port 68 to 10.0.0.0/8 port 67\n",
                 "pass out quick inet proto udp from any port 68 to 172.16.0.0/12 port 67\n",
                 "pass out quick inet proto udp from any port 68 to 192.168.0.0/16 port 67\n",
+                "pass in quick inet proto udp from 10.0.0.0/8 port 67 to any port 68 no state\n",
+                "pass in quick inet proto udp from 172.16.0.0/12 port 67 to any port 68 no state\n",
+                "pass in quick inet proto udp from 192.168.0.0/16 port 67 to any port 68 no state\n",
                 "pass out quick inet6 proto udp from any port 546 to ff02::1:2/128 port 547\n",
                 "pass out quick inet6 proto udp from any port 546 to fe80::/10 port 547\n",
+                "pass in quick inet6 proto udp from fe80::/10 port 547 to any port 546 no state\n",
                 "pass out quick inet6 proto icmp6 icmp6-type { 133, 135, 136 }\n",
+                "pass in quick inet6 proto icmp6 icmp6-type { 134, 135, 136 } no state\n",
                 "block return out quick proto { tcp udp } to any port 53\n",
+                "block drop in quick proto { tcp udp } to any port 53\n",
+                "block drop in quick proto { tcp udp } from any port 53\n",
                 "block return out quick all\n",
+                "block drop in quick all\n",
             )
         );
     }
@@ -1046,9 +1078,14 @@ mod tests {
         assert!(!rules.contains("on utun"));
         assert!(rules.ends_with(concat!(
             "block return out quick proto { tcp udp } to any port 53\n",
+            "block drop in quick proto { tcp udp } to any port 53\n",
+            "block drop in quick proto { tcp udp } from any port 53\n",
             "pass out quick to 192.168.3.0/24\n",
+            "pass in quick from 192.168.3.0/24\n",
             "pass out quick to fd00::1/128\n",
+            "pass in quick from fd00::1/128\n",
             "block return out quick all\n",
+            "block drop in quick all\n",
         )));
     }
 
@@ -1057,7 +1094,9 @@ mod tests {
         let rules = render_pf_rules(None, &[], None, &[]);
         assert!(!rules.contains("user root"));
         assert!(!rules.contains("pass out quick on "));
+        assert!(!rules.contains("pass in quick on "));
         assert!(!rules.contains("pass out quick to "));
+        assert!(!rules.contains("pass in quick from "));
         assert_eq!(
             render_pf_rules(Some("utun1\npass out quick all"), &[], None, &[]),
             rules
@@ -1113,6 +1152,7 @@ mod tests {
         assert!(rules.starts_with(concat!(
             "pass quick on lo0 all no state\n",
             "pass out quick on utun7 all\n",
+            "pass in quick on utun7 all\n",
             "pass out quick proto tcp to 192.168.3.0/24 port { 22 7608 }\n",
             "block return out quick proto tcp to any port { 22 7608 }\n",
             "pass out quick proto { tcp udp } user root group 1950000016\n",
@@ -1138,7 +1178,57 @@ mod tests {
         assert!(!blocks(
             "block return out quick proto tcp from any to any port = 22\n"
         ));
-        assert!(blocks("block return out quick all\n"));
+        assert!(!blocks("block return out quick all\n"));
+        assert!(!blocks("block drop in quick all\n"));
+        assert!(!blocks(
+            "block return out quick all\nblock return in quick all\n"
+        ));
+        assert!(blocks(
+            "block return out quick all\nblock drop in quick all\n"
+        ));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn pfctl_parses_rendered_rules() {
+        use std::io::Write;
+        use std::process::{Command, Stdio};
+
+        if unsafe { libc::geteuid() } == 0 {
+            return;
+        }
+        let lan = [
+            "192.168.1.0/24".parse().unwrap(),
+            "fd00::1/128".parse().unwrap(),
+        ];
+        for (name, ruleset) in [
+            (
+                "running",
+                render_pf_rules(Some("utun7"), &lan, Some(1_950_000_016), &[22, 7608]),
+            ),
+            ("boot", render_pf_rules(None, &lan, None, &[])),
+            ("opened", opened_rules(&lan, &[22])),
+        ] {
+            let mut child = Command::new("/sbin/pfctl")
+                .args(["-n", "-f", "-"])
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .unwrap();
+            child
+                .stdin
+                .take()
+                .unwrap()
+                .write_all(ruleset.as_bytes())
+                .unwrap();
+            let output = child.wait_with_output().unwrap();
+            assert!(
+                output.status.success(),
+                "{name}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+        }
     }
 
     const APPLE_MAIN: &str = concat!(
