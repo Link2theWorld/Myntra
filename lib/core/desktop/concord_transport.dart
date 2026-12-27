@@ -32,7 +32,7 @@ final class ConcordTransport implements DesktopCoreTransport {
   TransportFailed? _failure;
   Future<void>? _opening;
   Future<void>? _closing;
-  Future<void> _serverDropped = Future.value();
+  Future<void>? _serverDropped;
   String? _token;
   IpcHandshake? _handshake;
   int? _peerPid;
@@ -99,7 +99,7 @@ final class ConcordTransport implements DesktopCoreTransport {
     _state = DesktopTransportState.starting;
     _failure = null;
     try {
-      await _serverDropped;
+      await (_serverDropped ?? Future<void>.value());
       checkStillWanted();
       final address = _addressFactory();
       final server = await _bind(address);
@@ -278,16 +278,23 @@ final class ConcordTransport implements DesktopCoreTransport {
     final listener = _listener;
     _listener = null;
     if (listener == null) {
-      return _serverDropped;
+      return _serverDropped ?? Future<void>.value();
     }
-    final dropping = _serverDropped.then((_) async {
+    final prior = _serverDropped;
+    final dropping = (prior ?? Future<void>.value()).then((_) async {
       try {
         await listener.server.close();
       } finally {
         await listener.events.cancel();
       }
     });
-    _serverDropped = dropping.then((_) {}, onError: (Object _) {});
+    late final Future<void> settled;
+    settled = dropping.then((_) {}, onError: (Object _) {}).whenComplete(() {
+      if (identical(_serverDropped, settled)) {
+        _serverDropped = null;
+      }
+    });
+    _serverDropped = settled;
     return dropping;
   }
 
@@ -320,7 +327,9 @@ final class ConcordTransport implements DesktopCoreTransport {
     final binding = _state == DesktopTransportState.starting ? _opening : null;
     dropPeer();
     await binding?.then((_) {}, onError: (Object _) {});
-    await _serverDropped;
+    if (_serverDropped case final dropping?) {
+      await dropping;
+    }
   }
 
   @override

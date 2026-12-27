@@ -82,7 +82,7 @@ final class IpcCoreTransport implements DesktopCoreTransport {
   TransportFailed? _failure;
   Future<void>? _opening;
   Future<void>? _closing;
-  Future<void> _serverDropped = Future.value();
+  Future<void>? _serverDropped;
   int _generation = 0;
   int _bindAttempt = 0;
 
@@ -130,7 +130,7 @@ final class IpcCoreTransport implements DesktopCoreTransport {
     _state = DesktopTransportState.starting;
     _failure = null;
     try {
-      await _serverDropped;
+      await (_serverDropped ?? Future<void>.value());
       checkStillWanted();
       final server = await _bind(address);
       if (attempt != _bindAttempt) {
@@ -230,16 +230,23 @@ final class IpcCoreTransport implements DesktopCoreTransport {
     final listener = _listener;
     _listener = null;
     if (listener == null) {
-      return _serverDropped;
+      return _serverDropped ?? Future<void>.value();
     }
-    final dropping = _serverDropped.then((_) async {
+    final prior = _serverDropped;
+    final dropping = (prior ?? Future<void>.value()).then((_) async {
       try {
         await listener.server.close();
       } finally {
         await listener.events.cancel();
       }
     });
-    _serverDropped = dropping.then((_) {}, onError: (Object _) {});
+    late final Future<void> settled;
+    settled = dropping.then((_) {}, onError: (Object _) {}).whenComplete(() {
+      if (identical(_serverDropped, settled)) {
+        _serverDropped = null;
+      }
+    });
+    _serverDropped = settled;
     return dropping;
   }
 

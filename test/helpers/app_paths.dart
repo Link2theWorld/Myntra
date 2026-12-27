@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fl_clash/common/concord_home.dart';
 import 'package:fl_clash/common/path.dart';
 
 /// Resolves every directory [appPath] hands out to [root].
@@ -12,7 +13,8 @@ Future<void> useAppPaths(
   AppPath.temporaryDirectory = resolve;
   AppPath.cacheDirectory = resolve;
   AppPath.downloadDirectory = resolve;
-  AppPath.protectHome = protectHome ?? _noopProtectHome;
+  AppPath.protectHome =
+      protectHome ?? (Platform.isWindows ? _noopProtectHome : protectAppHome);
   return appPath.rebind();
 }
 

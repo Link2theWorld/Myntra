@@ -61,8 +61,38 @@ class Request {
     );
   }
 
+  @visibleForTesting
+  void resetHttpClients() {
+    dio.httpClientAdapter.close(force: true);
+    dio.httpClientAdapter = IOHttpClientAdapter();
+    _clashDio.httpClientAdapter.close(force: true);
+    _clashDio.httpClientAdapter = _downloadAdapter(HttpClient.new);
+    for (final pinned in _pinnedDios.values) {
+      pinned.close(force: true);
+    }
+    _pinnedDios.clear();
+  }
+
   /// The route subscription downloads take, through the tunnel when it runs.
   String proxyFor(Uri uri) => _findProxy(uri);
+
+  IOHttpClientAdapter _downloadAdapter(
+    HttpClient Function() createHttpClient, {
+    ValidateCertificate? validateCertificate,
+    String Function(Uri)? findProxy,
+  }) {
+    return IOHttpClientAdapter(
+      createHttpClient: () {
+        final client = createHttpClient();
+        client.findProxy = (Uri uri) {
+          client.userAgent = globalState.ua;
+          return (findProxy ?? _findProxy)(uri);
+        };
+        return client;
+      },
+      validateCertificate: validateCertificate,
+    );
+  }
 
   Dio _downloadDio(
     HttpClient Function() createHttpClient, {
@@ -70,16 +100,10 @@ class Request {
     String Function(Uri)? findProxy,
   }) {
     return Dio()
-      ..httpClientAdapter = IOHttpClientAdapter(
-        createHttpClient: () {
-          final client = createHttpClient();
-          client.findProxy = (Uri uri) {
-            client.userAgent = globalState.ua;
-            return (findProxy ?? _findProxy)(uri);
-          };
-          return client;
-        },
+      ..httpClientAdapter = _downloadAdapter(
+        createHttpClient,
         validateCertificate: validateCertificate,
+        findProxy: findProxy,
       );
   }
 
