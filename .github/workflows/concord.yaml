@@ -392,7 +392,3 @@ jobs:
         run: |
           setup=(dist/*-setup.exe)
           dart tool/package.dart verify-concord-installer "${setup[0]}"
-      - name: Remove a portable copy
-        run: |
-          zip=(dist/*-portable.zip)
-          dart tool/package.dart verify-concord-portable "${zip[0]}"

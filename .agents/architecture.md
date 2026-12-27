@@ -216,11 +216,11 @@ the installed copy (`coreDirOf`), whose host comes from its root-only record: ru
 one it replaced, it would look for its host beside the link. Extra hard links to the copy, which any account can
 make, are harmless for the same reason, and the copy a reinstall replaces loses its mode first, so a link cannot keep
 it setuid. The check names a file, not who wrote it, so it is no stronger than the permissions on the app's
-own files, which the Windows portable zip, a folder the user picked and the self-updating macOS app all leave to the
-user. On Windows, where those files are an administrator's, a same-account process can therefore no longer start a Core
-against a pipe of its own and drive it, which is how it could lift the kill switch or read any path through `core.init`,
-`config.read`, `profile.base`, `profile.outbounds` and a `config.setup` or `profile.build` base. macOS has no such case:
-the check there does not hold against a same-account program, wherever the app is installed.
+own files, which the self-updating macOS app leaves to the user. On Windows, where those files are an administrator's, a
+same-account process can therefore no longer start a Core against a pipe of its own and drive it, which is how it could
+lift the kill switch or read any path through `core.init`, `config.read`, `profile.base`, `profile.outbounds` and a
+`config.setup` or `profile.build` base. macOS has no such case: the check there does not hold against a same-account
+program, wherever the app is installed.
 `MyntraCore --release-kill-switch`,
 `--allow-direct` and `--strict-off` on macOS run only with a real uid of 0, so the setuid bit alone does not release the
 block or loosen strict mode; the app asks for an administrator through `osascript` instead. What no per-connection check
@@ -236,19 +236,14 @@ The Windows Helper registers whichever copy runs `install`: `register_service`
 (`services/helper/src/service/windows.rs`) makes its own executable an auto-start LocalSystem service. Before it
 touches the service manager, `ensure_only_trusted_can_swap` reads the owner and DACL of that executable, its folder and
 every folder above it, refuses a link among them, and refuses to register when any account other than SYSTEM,
-Administrators, TrustedInstaller and the owner SID could swap the executable
-(`services/helper/src/service/image_access.rs`). On the executable and its folder that is any write, delete or
+Administrators and TrustedInstaller could swap the executable (`services/helper/src/service/image_access.rs`). On the executable and its folder that is any write, delete or
 permission right, since Windows also loads a DLL added to that folder; on a folder above, only delete, delete-child and
 permission rights count, since every signed-in account may add folders to the root of a drive. A folder made at that
 root inherits Modify for Authenticated Users, so a copy unpacked or installed there is refused rather than handing
-SYSTEM to every other account. Unlike the Linux `ensure_root_owned`, the owner's own account is allowed: where that user
-can write the executable or its folder (the portable zip, a folder the user picked) a same-account process can still
-gain SYSTEM without passing either host check. Only a new registration is checked; one made before the check keeps
-running from where it was registered. A portable app uses no Helper registered for another folder, since
-`HelperClient` and the Helper each require the other beside it, so authorizing TUN registers the service from the
-portable folder instead, even where Myntra is installed. Concord's portable zip carries `Uninstall Myntra.exe` for that
-registration (see Concord's Kill Switch); the standard edition's zip has none, so deleting it leaves the registration
-until `MyntraHelperService.exe uninstall` runs as an administrator.
+SYSTEM to every other account, and one in the owner's own folder is refused too, since any process of theirs could swap
+it. The service checks again each time it starts (`ensure_install_tree_trusted`), so a registration from before the
+check stops where it no longer passes. A portable copy never passes, so the app asks for no Helper from one
+(`registerWindowsService`), and Concord ships none since 4.5.0.
 
 Closing the same-account case requires limiting what a hijacked Core can do. Keeping the main Core unprivileged and
 moving host changes into narrow platform helpers requires architectural work, but need not introduce repeated prompts
@@ -703,9 +698,9 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   until then. A quiet minute starts the count over. `Kept` is the block it goes by; opening or releasing the block
   clears it. `--release-kill-switch` runs in a process of its own, so it removes the boot script before it empties the
   anchor, and the watchdog leaves a block with no boot script alone.
-- Concord's portable zip has no `unins000.exe`. `planZip` adds `Uninstall Myntra.exe`, which is the repair tool
-  (`core/cmd/repair`) under another name: beside a `MyntraConcordHelper.exe` and no `unins000.exe` it runs that Helper's
-  `uninstall` and `--release-kill-switch`, in the order of `concord.iss`, stops at the first that fails, and reads the
+- Concord's portable zips of 4.4.0 to 4.4.5 have no `unins000.exe`. They carry `Uninstall Myntra.exe`, which is the
+  repair tool (`core/cmd/repair`) under another name: beside a `MyntraConcordHelper.exe` and no `unins000.exe` it runs
+  that Helper's `uninstall` and `--release-kill-switch`, in the order of `concord.iss`, stops at the first that fails, and reads the
   filters and the strict record back before it reports success. A Helper registered from another folder that still
   holds its app belongs to another copy (`plan.Uninstall`): Concord's keeps everything, the standard edition's keeps
   the block and strict mode. It never ends the app, only asks for it to be quit. Anywhere else the same program is
@@ -2417,8 +2412,8 @@ local and CI alike. Bump it whenever the submodule moves onto a new upstream rel
 
 `tool/package.dart` (sources in `tool/src/package/`) replaced the forked `flutter_distributor`. It runs one
 `flutter build` per platform, then the native tool of each format: Inno Setup's `ISCC` for the installer, `appdmg`,
-`dpkg-deb`, `rpmbuild` and `appimagetool`; the portable zip is written in Dart. `--dry-run` prints every artifact name
-and step without building, for any platform.
+`dpkg-deb`, `rpmbuild` and `appimagetool`; the portable zip, which Concord does not ship, is written in Dart.
+`--dry-run` prints every artifact name and step without building, for any platform.
 
 - Inputs stay per format in `<os>/packaging/<format>/make_config.yaml`; the packager reads only the keys it uses. The
   Linux binary name and window class come from `BINARY_NAME` and `APPLICATION_ID` in `linux/CMakeLists.txt`.

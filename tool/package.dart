@@ -29,8 +29,11 @@ const defaultTargets = <ReleaseOs, List<String>>{
 };
 
 List<String> defaultTargetsFor(ReleaseOs os, {required bool concord}) {
-  if (concord && os == ReleaseOs.linux) return const ['rpm', 'deb'];
-  return defaultTargets[os]!;
+  return switch (os) {
+    ReleaseOs.linux when concord => const ['rpm', 'deb'],
+    ReleaseOs.windows when concord => const ['exe'],
+    _ => defaultTargets[os]!,
+  };
 }
 
 ArgParser createPackageArgParser() {
@@ -92,7 +95,6 @@ void _usage(ArgParser parser) {
     ..writeln(
       '       dart tool/package.dart verify-concord-installer <setup.exe>',
     )
-    ..writeln('       dart tool/package.dart verify-concord-portable <zip>')
     ..writeln('       dart tool/package.dart keygen --out <file>')
     ..writeln()
     ..writeln('Platform: the host platform (default) or android.')
@@ -342,8 +344,11 @@ TargetPlan planTarget(
     (ReleaseOs.linux, 'appimage') => planAppImage(context),
     (ReleaseOs.macos, 'dmg') => planDmg(context),
     (ReleaseOs.windows, 'exe') => planExe(context),
-    (ReleaseOs.windows, 'zip') => planZip(context),
-    _ => throw PackageError('${context.os.name} has no $target target'),
+    (ReleaseOs.windows, 'zip') when !context.concord => planZip(context),
+    _ => throw PackageError(
+      '${context.concord ? 'Concord on ' : ''}${context.os.name} has no '
+      '$target target',
+    ),
   };
 }
 
@@ -602,15 +607,6 @@ Future<void> main(List<String> arguments) async {
         );
       }
       await verifyConcordInstaller(p.absolute(arguments[1]));
-      return;
-    }
-    if (arguments.firstOrNull == 'verify-concord-portable') {
-      if (!Platform.isWindows || arguments.length != 2) {
-        throw const PackageError(
-          'Pass one portable zip on a disposable Windows host',
-        );
-      }
-      await verifyConcordPortable(p.absolute(arguments[1]));
       return;
     }
     if (arguments.firstOrNull == 'keygen') {
