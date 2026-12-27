@@ -110,6 +110,25 @@ void main() {
     }
   });
 
+  test('no workflow runs the installer from Git Bash', () {
+    // Its children create files owned by the account, which the Helper refuses.
+    for (final name in ['concord', 'concord-release']) {
+      final workflow =
+          loadYaml(File('.github/workflows/$name.yaml').readAsStringSync())
+              as YamlMap;
+      final steps = [
+        for (final job in (workflow['jobs'] as YamlMap).values)
+          for (final step in ((job as YamlMap)['steps'] as YamlList? ?? []))
+            if ('${(step as YamlMap)['run']}'.contains(
+              'verify-concord-installer',
+            ))
+              step['shell'],
+      ];
+
+      expect(steps, ['pwsh'], reason: name);
+    }
+  });
+
   test('Concord installs MSVC debug runtime only in Debug', () {
     final cmake = File('windows/CMakeLists.txt').readAsStringSync();
     final before = cmake.indexOf('function(install_concord_debug_runtime)');
