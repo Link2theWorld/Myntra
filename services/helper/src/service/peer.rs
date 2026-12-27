@@ -131,8 +131,17 @@ pub(super) unsafe fn sid_to_string(sid: *mut c_void) -> IoResult<String> {
     Ok(value)
 }
 
+/// Reading and writing without FILE_CREATE_PIPE_INSTANCE, which GENERIC_WRITE
+/// brings along: with it the owner's programs could serve this pipe themselves.
+/// The app opens it with these rights by name (`helper_pipe/windows.rs`).
+const CLIENT_ACCESS: u32 = 0x0012_019b;
+
+fn owner_entry(owner_sid: &str) -> String {
+    format!("(A;;{CLIENT_ACCESS:#x};;;{owner_sid})")
+}
+
 fn pipe_sddl(owner_sid: &str) -> String {
-    format!("D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;{owner_sid})")
+    format!("D:P(A;;GA;;;SY)(A;;GA;;;BA){}", owner_entry(owner_sid))
 }
 
 fn create_pipe_instance(
@@ -140,7 +149,11 @@ fn create_pipe_instance(
     owner_sid: &str,
     first_instance: bool,
 ) -> IoResult<NamedPipeServer> {
-    let descriptor = SecurityDescriptor::parse(&pipe_sddl(owner_sid))?;
+    create_pipe(pipe_name, &pipe_sddl(owner_sid), first_instance)
+}
+
+fn create_pipe(pipe_name: &str, sddl: &str, first_instance: bool) -> IoResult<NamedPipeServer> {
+    let descriptor = SecurityDescriptor::parse(sddl)?;
     let mut attributes = SECURITY_ATTRIBUTES {
         nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
         lpSecurityDescriptor: descriptor.as_ptr(),
@@ -317,9 +330,28 @@ mod tests {
         let sddl = pipe_sddl("S-1-5-21-1-2-3-1001");
         assert_eq!(
             sddl,
-            "D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;S-1-5-21-1-2-3-1001)"
+            "D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;0x12019b;;;S-1-5-21-1-2-3-1001)"
         );
         assert!(SecurityDescriptor::parse(&sddl).is_ok());
+    }
+
+    /// The tests run as an administrator, so the owner's entry stands alone here.
+    #[tokio::test]
+    async fn the_owner_may_talk_to_the_pipe_but_not_serve_it() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let owner = process_sid(std::process::id()).unwrap();
+        let sddl = format!("D:P{}", owner_entry(&owner));
+        let pipe_name = format!(r"\\.\pipe\MyntraHelperOwnerTest_{}", std::process::id());
+        let server = create_pipe(&pipe_name, &sddl, true).unwrap();
+
+        let refused = create_pipe(&pipe_name, &sddl, false).unwrap_err();
+        assert_eq!(refused.kind(), std::io::ErrorKind::PermissionDenied);
+        let _client = std::fs::OpenOptions::new()
+            .access_mode(CLIENT_ACCESS)
+            .open(&pipe_name)
+            .unwrap();
+        server.connect().await.unwrap();
     }
 
     #[test]

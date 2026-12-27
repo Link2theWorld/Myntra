@@ -14,6 +14,8 @@ pub(crate) mod security;
 mod unix;
 #[cfg(windows)]
 mod windows;
+#[cfg(windows)]
+pub(crate) use windows::service_process_id;
 
 use crate::api::diagnostics::{HostDiagnostics, SessionActivity};
 

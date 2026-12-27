@@ -1019,19 +1019,28 @@ fn enumerate_active_displays() -> Vec<String> {
 }
 
 fn query_service_running(name: &str) -> Option<bool> {
+    match service_status(name) {
+        Ok(status) => Some(status.dwCurrentState == SERVICE_RUNNING),
+        Err(ERROR_SERVICE_DOES_NOT_EXIST) => Some(false),
+        Err(_) => None,
+    }
+}
+
+/// Zero while the service has no process.
+pub(crate) fn service_process_id(name: &str) -> Option<u32> {
+    service_status(name).ok().map(|status| status.dwProcessId)
+}
+
+fn service_status(name: &str) -> Result<SERVICE_STATUS_PROCESS, u32> {
     let scm = unsafe { OpenSCManagerW(null(), null(), SC_MANAGER_CONNECT) };
     if scm.is_null() {
-        return None;
+        return Err(unsafe { GetLastError() });
     }
     let _scm_guard = ServiceHandle(scm);
     let service_name = wide(name);
     let service = unsafe { OpenServiceW(scm, service_name.as_ptr(), SERVICE_QUERY_STATUS) };
     if service.is_null() {
-        return if unsafe { GetLastError() } == ERROR_SERVICE_DOES_NOT_EXIST {
-            Some(false)
-        } else {
-            None
-        };
+        return Err(unsafe { GetLastError() });
     }
     let _svc_guard = ServiceHandle(service);
     let mut status: SERVICE_STATUS_PROCESS = unsafe { zeroed() };
@@ -1046,9 +1055,9 @@ fn query_service_running(name: &str) -> Option<bool> {
         )
     };
     if ok == 0 {
-        return None;
+        return Err(unsafe { GetLastError() });
     }
-    Some(status.dwCurrentState == SERVICE_RUNNING)
+    Ok(status)
 }
 
 fn read_username() -> Option<String> {

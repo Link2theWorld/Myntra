@@ -682,6 +682,10 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   them again and asks for an administrator.
 - A block an earlier Helper or Core wrote blocks only what goes out. It still counts as a block, so an update never reads
   it as paused, and the Helper replaces it as it starts (`BlockRead::is_outdated`, `blocks_out`).
+- On Windows the app and the Helper talk over a named pipe that has the service's name. The Helper lets the owner open it
+  but not add an instance to it (`CLIENT_ACCESS` in `peer.rs`), and the app sends nothing until the process serving it is
+  the one the service manager runs under that name (`ensure_served_by_service` in `helper_pipe/windows.rs`), since any
+  program can take the name while the Helper is not running.
 - Both editions share the pf anchor, the Windows filters and the strict record. The one that wrote the block last owns
   it while it is still installed: `foreign` in the Helper's status and `killswitch.Foreign` in the Go core name the
   other's, which a launch, a stop and a quit leave alone. On macOS the boot script tells whose it is by the file name of
