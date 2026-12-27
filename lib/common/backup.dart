@@ -195,8 +195,8 @@ Future<MigrationData> readBackupArchive({
       throw const BackupException(BackupFailure.newerVersion);
     }
     final results = await Future.wait([
-      database.profilesDao.query().get(),
-      database.scriptsDao.query().get(),
+      database.profilesDao.query().getForRestore(),
+      database.scriptsDao.query().getForRestore(),
       (database.select(database.rules)..orderBy([
             (t) => OrderingTerm(expression: t.order, nulls: NullsOrder.last),
           ]))
@@ -211,13 +211,16 @@ Future<MigrationData> readBackupArchive({
           ]))
           .map((item) => item.toProxyGroup())
           .get(),
-      database.clashProvidersDao.query().get(),
-      database.customProxiesDao.query().get(),
-      database.proxyDialers.readable((row) => row.toProxyDialer()).get(),
-      database.mitmModulesDao.query().get(),
+      database.clashProvidersDao.query().getForRestore(),
+      database.customProxiesDao.query().getForRestore(),
+      database.proxyDialers
+          .readable((row) => row.toProxyDialer())
+          .getForRestore(),
+      database.mitmModulesDao.query().getForRestore(),
     ]);
     return MigrationData(
       configMap: configMap,
+      hasDatabaseSnapshot: schemaVersion > 0,
       profiles: results[0].cast<Profile>(),
       scripts: results[1].cast<Script>(),
       rules: results[2].cast<Rule>(),

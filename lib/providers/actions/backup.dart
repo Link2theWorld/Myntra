@@ -173,6 +173,7 @@ class BackupAction extends _$BackupAction {
         proxyDialers: data.proxyDialers,
         mitmModules: data.mitmModules,
         isOverride: isOverride,
+        hasDatabaseSnapshot: data.hasDatabaseSnapshot,
       );
     } catch (_) {
       await secretBatch?.rollback();

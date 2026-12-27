@@ -86,6 +86,41 @@ void main() {
       return keptPath;
     }
 
+    test(
+      'only an explicit override of an empty snapshot clears local rows',
+      () async {
+        final archivePath = await backupToKept(actionOf(buildContainer()));
+        await testDatabase.profilesDao.putAll([
+          _profile(9, 'Local').toCompanion(0),
+        ]);
+        final target = buildContainer();
+        final action = actionOf(target);
+        Future<void> restoreEmpty() async {
+          await action.restore(
+            RestoreOption.onlyProfiles,
+            (_) async => archivePath,
+          );
+        }
+
+        await restoreEmpty();
+        expect(await testDatabase.profilesDao.ids().get(), [9]);
+        target
+            .read(appSettingProvider.notifier)
+            .update(
+              (state) =>
+                  state.copyWith(restoreStrategy: RestoreStrategy.override),
+            );
+        await action.applyRestore(
+          const MigrationData(configMap: {'version': 1}),
+          RestoreOption.onlyProfiles,
+        );
+        expect(await testDatabase.profilesDao.ids().get(), [9]);
+
+        await restoreEmpty();
+        expect(await testDatabase.profilesDao.ids().get(), isEmpty);
+      },
+    );
+
     test('restores the rows, files and settings a backup carries', () async {
       await testDatabase.profilesDao.putAll([
         _profile(1, 'Backed up').toCompanion(0),
