@@ -55,6 +55,10 @@ abstract interface class DesktopCoreTransport {
   /// Stops listening, which is the only way to drop a connected peer.
   Future<void> reset();
 
+  void armExpectedPeerPid();
+
+  void setExpectedPeerPid(int? pid);
+
   Future<TransportConnected> waitUntilConnected(Duration timeout);
 
   void send(List<int> frame);
@@ -251,6 +255,16 @@ final class IpcCoreTransport implements DesktopCoreTransport {
     _failure = null;
     await binding?.then((_) {}, onError: (Object _) {});
     await _dropServer();
+  }
+
+  @override
+  void armExpectedPeerPid() {
+    _listener?.server.expectPeerPidPending();
+  }
+
+  @override
+  void setExpectedPeerPid(int? pid) {
+    _listener?.server.setExpectedPid(pid: pid);
   }
 
   @override
