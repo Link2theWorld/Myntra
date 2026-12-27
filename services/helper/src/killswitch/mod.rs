@@ -166,7 +166,8 @@ pub fn open_pause() -> io::Result<GuardStatus> {
     dispatch(platform::open_pause)
 }
 
-/// A Helper that crashed took its Core along without closing the block.
+/// A Helper that crashed took its Core along without closing the block, and one
+/// before an update may have left a block this Helper would not call whole.
 pub fn hold_left_behind(core: &Path) -> io::Result<()> {
     dispatch(|| {
         let status = platform::status()?;
@@ -466,6 +467,12 @@ impl BlockRead {
         !self.block_mismatch && self.block_layers == ALL_LAYERS
     }
 
+    /// Earlier Helpers blocked only what goes out, and their block still stands
+    /// after an update until this Helper replaces it.
+    fn is_outdated(&self) -> bool {
+        self.settings.is_some() && !self.block_complete() && !self.paused
+    }
+
     fn active_tun(&self, foreign: bool) -> Option<u64> {
         let required = if foreign { OUTBOUND_LAYERS } else { ALL_LAYERS };
         (!self.tun_mismatch && (self.tun_layers & required) == required)
@@ -485,8 +492,9 @@ enum Condition {
     Tun(u64),
     Loopback,
     RemotePort(u16),
-    LocalPort(u16),
+    LocalPort(u16, IpNet),
     Dhcp(IpNet),
+    Udp { local: u16, remote: u16 },
     Neighbor(u16),
     Lan(IpNet),
     Any,
@@ -544,17 +552,26 @@ fn plan(mode: Mode, lan: &[IpNet]) -> Vec<Rule> {
     }
     add(Loopback, Both, Direction::Both, 13, true, true);
     add(RemotePort(53), Both, Direction::Both, 14, false, true);
-    add(LocalPort(53), Both, Inbound, 14, false, true);
     for (prefix, direction) in [
         (LOCAL_PREFIXES[5], Outbound),
-        (LOCAL_PREFIXES[0], Direction::Both),
-        (LOCAL_PREFIXES[1], Direction::Both),
-        (LOCAL_PREFIXES[2], Direction::Both),
+        (LOCAL_PREFIXES[0], Outbound),
+        (LOCAL_PREFIXES[1], Outbound),
+        (LOCAL_PREFIXES[2], Outbound),
         ("ff02::1:2/128", Outbound),
         (LOCAL_PREFIXES[6], Direction::Both),
     ] {
         let net = prefix.parse().unwrap();
         add(Dhcp(net), family(net), direction, 12, true, true);
+    }
+    // A lease can come from a public or shared address. WSL and Hyper-V guests
+    // lease theirs from this computer, before they have one, and ask it for names;
+    // neither brings anything of this computer's out.
+    for (local, remote) in [(68, 67), (67, 68)] {
+        add(Udp { local, remote }, V4, Inbound, 12, true, true);
+    }
+    for prefix in &LOCAL_PREFIXES[..3] {
+        let net = prefix.parse().unwrap();
+        add(LocalPort(53, net), V4, Inbound, 12, true, true);
     }
     add(Neighbor(133), V6, Outbound, 12, true, true);
     add(Neighbor(134), V6, Inbound, 12, true, true);
@@ -720,10 +737,19 @@ mod tests {
                 && !rule.permit
                 && rule.direction == Direction::Both
                 && rule.condition == Condition::RemotePort(53)));
-            assert!(rules.iter().any(|rule| rule.weight == 14
-                && !rule.permit
-                && rule.direction == Direction::Inbound
-                && rule.condition == Condition::LocalPort(53)));
+            for net in ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"] {
+                assert!(rules.iter().any(|rule| rule.permit
+                    && rule.persistent
+                    && rule.direction == Direction::Inbound
+                    && rule.condition == Condition::LocalPort(53, net.parse().unwrap())));
+            }
+            for (local, remote) in [(68, 67), (67, 68)] {
+                assert!(rules.iter().any(|rule| rule.permit
+                    && rule.persistent
+                    && rule.family == Family::V4
+                    && rule.direction == Direction::Inbound
+                    && rule.condition == Condition::Udp { local, remote }));
+            }
             assert!(rules.iter().any(|rule| rule.weight == 0
                 && !rule.permit
                 && rule.persistent
@@ -736,7 +762,7 @@ mod tests {
             assert!(rules.iter().any(|rule| rule.condition
                 == Condition::Dhcp("192.168.0.0/16".parse().unwrap())
                 && rule.family == Family::V4
-                && rule.direction == Direction::Both));
+                && rule.direction == Direction::Outbound));
             assert!(rules.iter().any(|rule| rule.condition
                 == Condition::Dhcp("ff02::1:2/128".parse().unwrap())
                 && rule.family == Family::V6
@@ -803,6 +829,8 @@ mod tests {
             legacy.record_tun(layer, 7);
         }
         assert!(!legacy.block_complete());
+        assert!(legacy.is_outdated());
+        assert!(!BlockRead::default().is_outdated());
         assert_eq!(legacy.active_tun(false), None);
         assert_eq!(legacy.active_tun(true), Some(7));
         assert!(legacy.has_tun());
@@ -831,6 +859,7 @@ mod tests {
             full.record_tun(layer, 7);
         }
         assert!(full.block_complete());
+        assert!(!full.is_outdated());
         assert_eq!(full.active_tun(false), Some(7));
         assert_eq!(
             guard_state(full.active_tun(false).is_some(), full.paused),

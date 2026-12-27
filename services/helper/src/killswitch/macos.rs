@@ -24,7 +24,6 @@ const DHCP_V4: [&str; 4] = [
     "172.16.0.0/12",
     "192.168.0.0/16",
 ];
-const DHCP_V4_IN: [&str; 3] = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"];
 const DHCP_V6: [&str; 2] = ["ff02::1:2/128", "fe80::/10"];
 const DHCP_V6_IN: &str = "fe80::/10";
 
@@ -63,13 +62,9 @@ pub(super) fn render_pf_rules(
         )
         .unwrap();
     }
-    for server in DHCP_V4_IN {
-        writeln!(
-            rules,
-            "pass in quick inet proto udp from {server} port 67 to any port 68 no state"
-        )
-        .unwrap();
-    }
+    // A lease can come from a public or shared address, and only the DHCP client
+    // listens there.
+    rules.push_str("pass in quick inet proto udp from any port 67 to any port 68 no state\n");
     for server in DHCP_V6 {
         writeln!(
             rules,
@@ -84,6 +79,18 @@ pub(super) fn render_pf_rules(
     .unwrap();
     rules.push_str("pass out quick inet6 proto icmp6 icmp6-type { 133, 135, 136 }\n");
     rules.push_str("pass in quick inet6 proto icmp6 icmp6-type { 134, 135, 136 } no state\n");
+    // Virtual machines and shared connections lease an address from this Mac,
+    // before they have one, and ask it for names.
+    if !lan.is_empty() {
+        rules.push_str("pass in quick inet proto udp from any port 68 to any port 67 no state\n");
+    }
+    for prefix in lan {
+        writeln!(
+            rules,
+            "pass in quick proto {{ tcp udp }} from {prefix} to any port 53"
+        )
+        .unwrap();
+    }
     rules.push_str("block return out quick proto { tcp udp } to any port 53\n");
     rules.push_str("block drop in quick proto { tcp udp } to any port 53\n");
     rules.push_str("block drop in quick proto { tcp udp } from any port 53\n");
@@ -151,14 +158,20 @@ fn other_edition(core: &Path) -> bool {
     core.file_name() != Some(env!("CORE_NAME").as_ref())
 }
 
+fn has_rule(rules: &str, want: &[&str]) -> bool {
+    rules
+        .lines()
+        .any(|line| line.split_whitespace().eq(want.iter().copied()))
+}
+
+/// Earlier Helpers blocked only this way, and their block still stands after an
+/// update until this Helper replaces it.
+fn blocks_out(rules: &str) -> bool {
+    has_rule(rules, &["block", "return", "out", "quick", "all"])
+}
+
 fn blocks(rules: &str) -> bool {
-    let has = |want: &[&str]| {
-        rules
-            .lines()
-            .any(|line| line.split_whitespace().eq(want.iter().copied()))
-    };
-    has(&["block", "return", "out", "quick", "all"])
-        && has(&["block", "drop", "in", "quick", "all"])
+    blocks_out(rules) && has_rule(rules, &["block", "drop", "in", "quick", "all"])
 }
 
 /// Whether the main rules reach the block before they let anything out.
@@ -653,7 +666,7 @@ mod platform {
     /// The boot script, or a Helper before this one, set it.
     fn keep_what_stands(core: &Path) -> io::Result<()> {
         let _guard = GUARD.lock().unwrap_or_else(PoisonError::into_inner);
-        if kept().is_none() && blocks(&current_rules()?) && owned()? {
+        if kept().is_none() && blocks_out(&current_rules()?) && owned()? {
             hold(None, core)?;
         }
         Ok(())
@@ -933,14 +946,14 @@ mod platform {
     }
 
     fn installed(rules: &str) -> io::Result<bool> {
-        Ok(blocks(rules) || token()?.is_some() || read_root(BOOT_DAEMON)?.is_some())
+        Ok(blocks_out(rules) || token()?.is_some() || read_root(BOOT_DAEMON)?.is_some())
     }
 
     pub(in crate::killswitch) fn status() -> io::Result<GuardStatus> {
         let rules = current_rules()?;
         let strict = strict_lan()?.is_some();
         let installed = installed(&rules)?;
-        let blocking = blocks(&rules);
+        let blocking = blocks_out(&rules);
         let paused =
             installed && !blocking && kept().is_none() && (!strict || rules.contains(OPENED_LABEL));
         let state = if !installed && !strict {
@@ -1050,9 +1063,7 @@ mod tests {
                 "pass out quick inet proto udp from any port 68 to 10.0.0.0/8 port 67\n",
                 "pass out quick inet proto udp from any port 68 to 172.16.0.0/12 port 67\n",
                 "pass out quick inet proto udp from any port 68 to 192.168.0.0/16 port 67\n",
-                "pass in quick inet proto udp from 10.0.0.0/8 port 67 to any port 68 no state\n",
-                "pass in quick inet proto udp from 172.16.0.0/12 port 67 to any port 68 no state\n",
-                "pass in quick inet proto udp from 192.168.0.0/16 port 67 to any port 68 no state\n",
+                "pass in quick inet proto udp from any port 67 to any port 68 no state\n",
                 "pass out quick inet6 proto udp from any port 546 to ff02::1:2/128 port 547\n",
                 "pass out quick inet6 proto udp from any port 546 to fe80::/10 port 547\n",
                 "pass in quick inet6 proto udp from fe80::/10 port 547 to any port 546 no state\n",
@@ -1077,6 +1088,9 @@ mod tests {
         assert!(!rules.contains("user root"));
         assert!(!rules.contains("on utun"));
         assert!(rules.ends_with(concat!(
+            "pass in quick inet proto udp from any port 68 to any port 67 no state\n",
+            "pass in quick proto { tcp udp } from 192.168.3.0/24 to any port 53\n",
+            "pass in quick proto { tcp udp } from fd00::1/128 to any port 53\n",
             "block return out quick proto { tcp udp } to any port 53\n",
             "block drop in quick proto { tcp udp } to any port 53\n",
             "block drop in quick proto { tcp udp } from any port 53\n",
@@ -1097,6 +1111,8 @@ mod tests {
         assert!(!rules.contains("pass in quick on "));
         assert!(!rules.contains("pass out quick to "));
         assert!(!rules.contains("pass in quick from "));
+        assert!(!rules.contains("to any port 67"));
+        assert!(!rules.contains("pass in quick proto"));
         assert_eq!(
             render_pf_rules(Some("utun1\npass out quick all"), &[], None, &[]),
             rules
@@ -1143,6 +1159,21 @@ mod tests {
         assert_eq!(opened, "pass out all no state label \"myntra-opened\"\n");
         assert!(!blocks(&opened));
         assert!(blocks(&render_pf_rules(None, &[], None, &[])));
+    }
+
+    /// What a Helper before this one leaves standing across an update.
+    #[test]
+    fn a_block_from_an_earlier_helper_is_taken_over_rather_than_read_as_paused() {
+        let earlier = concat!(
+            "pass quick on lo0 all no state\n",
+            "pass out quick inet proto udp from any port = 68 to 10.0.0.0/8 port = 67 keep state\n",
+            "block return out quick proto udp from any to any port = 53\n",
+            "block return out quick all\n",
+        );
+        assert!(blocks_out(earlier));
+        assert!(!blocks(earlier));
+        assert!(blocks_out(&render_pf_rules(None, &[], None, &[])));
+        assert!(!blocks_out(&opened_rules(&[], &[22])));
     }
 
     #[test]

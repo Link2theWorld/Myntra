@@ -209,11 +209,13 @@ func open(lan []netip.Prefix, strict bool) error {
 
 const coreUsers = "O:SYD:(A;;CCRC;;;SY)(A;;CCRC;;;BA)"
 
-var inboundDHCPServers = []netip.Prefix{
+var inboundDHCPv6 = netip.MustParsePrefix("fe80::/10")
+
+// Where WSL and Hyper-V guests ask this computer for names from.
+var guestNetworks = []netip.Prefix{
 	netip.MustParsePrefix("10.0.0.0/8"),
 	netip.MustParsePrefix("172.16.0.0/12"),
 	netip.MustParsePrefix("192.168.0.0/16"),
-	netip.MustParsePrefix("fe80::/10"),
 }
 
 func buildRules(luid *uint64, open bool, lan []netip.Prefix, core corePermit, appID string, users *windows.SECURITY_DESCRIPTOR) func(*filters) {
@@ -232,18 +234,28 @@ func buildRules(luid *uint64, open bool, lan []netip.Prefix, core corePermit, ap
 		}
 		f.add("loopback", weightOwn, wf.ActionPermit, both, dirBoth, &wf.Match{Field: wf.FieldFlags, Op: wf.MatchTypeFlagsAllSet, Value: wf.ConditionFlagIsLoopback})
 		f.add("dns outside the tun", weightDNS, wf.ActionBlock, both, dirBoth, match(wf.FieldIPRemotePort, uint16(53)))
-		f.add("dns inbound local port", weightDNS, wf.ActionBlock, both, dirIn, match(wf.FieldIPLocalPort, uint16(53)))
 		for _, server := range dhcpServers {
 			client, port := uint16(68), uint16(67)
 			if server.Addr().Is6() {
 				client, port = 546, 547
 			}
 			dir := dirOut
-			if slices.Contains(inboundDHCPServers, server) {
+			if server == inboundDHCPv6 {
 				dir = dirBoth
 			}
 			f.add("dhcp "+server.String(), weightKnown, wf.ActionPermit, familyOf(server), dir, match(wf.FieldIPProtocol, wf.IPProtoUDP),
 				match(wf.FieldIPLocalPort, client), match(wf.FieldIPRemotePort, port), match(wf.FieldIPRemoteAddress, server))
+		}
+		// A lease can come from a public or shared address. WSL and Hyper-V guests
+		// lease theirs from this computer, before they have one, and ask it for
+		// names; neither brings anything of this computer's out.
+		f.add("dhcp reply", weightKnown, wf.ActionPermit, v4, dirIn, match(wf.FieldIPProtocol, wf.IPProtoUDP),
+			match(wf.FieldIPLocalPort, uint16(68)), match(wf.FieldIPRemotePort, uint16(67)))
+		f.add("dhcp guest", weightKnown, wf.ActionPermit, v4, dirIn, match(wf.FieldIPProtocol, wf.IPProtoUDP),
+			match(wf.FieldIPLocalPort, uint16(67)), match(wf.FieldIPRemotePort, uint16(68)))
+		for _, network := range guestNetworks {
+			f.add("dns guest "+network.String(), weightKnown, wf.ActionPermit, v4, dirIn,
+				match(wf.FieldIPLocalPort, uint16(53)), match(wf.FieldIPRemoteAddress, network))
 		}
 		// WFP carries the ICMP type in the local port field.
 		f.add("ndp 133", weightKnown, wf.ActionPermit, v6, dirOut,

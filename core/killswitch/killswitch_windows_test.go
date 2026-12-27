@@ -142,14 +142,10 @@ func TestBuildRulesCoversOutboundAndInboundLayers(t *testing.T) {
 			t.Errorf("catch-all block missing on %v", layer)
 		}
 	}
-	for _, layer := range layers(both, dirIn) {
-		if !has("dns inbound local port", layer, wf.ActionBlock, true) {
-			t.Errorf("dns local-port block missing on %v", layer)
-		}
-	}
-	for _, layer := range layers(both, dirOut) {
-		if has("dns inbound local port", layer, wf.ActionBlock, true) {
-			t.Errorf("dns local-port block should not appear on outbound %v", layer)
+	for _, name := range []string{"dhcp reply", "dhcp guest", "dns guest 10.0.0.0/8", "dns guest 172.16.0.0/12", "dns guest 192.168.0.0/16"} {
+		if !has(name, wf.LayerALEAuthRecvAcceptV4, wf.ActionPermit, true) ||
+			has(name, wf.LayerALEAuthConnectV4, wf.ActionPermit, true) {
+			t.Errorf("%s must be inbound only", name)
 		}
 	}
 	if !has("dhcp 255.255.255.255/32", wf.LayerALEAuthConnectV4, wf.ActionPermit, true) ||
@@ -157,10 +153,8 @@ func TestBuildRulesCoversOutboundAndInboundLayers(t *testing.T) {
 		t.Error("broadcast DHCPv4 must be outbound only")
 	}
 	for _, prefix := range []string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"} {
-		for _, layer := range layers(v4, dirBoth) {
-			if !has("dhcp "+prefix, layer, wf.ActionPermit, true) {
-				t.Errorf("dhcp %s missing on %v", prefix, layer)
-			}
+		if !has("dhcp "+prefix, wf.LayerALEAuthConnectV4, wf.ActionPermit, true) {
+			t.Errorf("dhcp %s missing", prefix)
 		}
 	}
 	if !has("dhcp ff02::1:2/128", wf.LayerALEAuthConnectV6, wf.ActionPermit, true) ||

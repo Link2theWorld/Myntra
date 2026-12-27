@@ -66,9 +66,7 @@ pass out quick inet proto udp from any port 68 to 255.255.255.255/32 port 67
 pass out quick inet proto udp from any port 68 to 10.0.0.0/8 port 67
 pass out quick inet proto udp from any port 68 to 172.16.0.0/12 port 67
 pass out quick inet proto udp from any port 68 to 192.168.0.0/16 port 67
-pass in quick inet proto udp from 10.0.0.0/8 port 67 to any port 68 no state
-pass in quick inet proto udp from 172.16.0.0/12 port 67 to any port 68 no state
-pass in quick inet proto udp from 192.168.0.0/16 port 67 to any port 68 no state
+pass in quick inet proto udp from any port 67 to any port 68 no state
 pass out quick inet6 proto udp from any port 546 to ff02::1:2/128 port 547
 pass out quick inet6 proto udp from any port 546 to fe80::/10 port 547
 pass in quick inet6 proto udp from fe80::/10 port 547 to any port 546 no state
@@ -100,6 +98,9 @@ func TestBootRulesAreTheHoldAndLetNoCoreOut(t *testing.T) {
 		blocks("block drop in quick all\n") ||
 		blocks("block return out quick all\nblock return in quick all\n") {
 		t.Fatal("the block is not told apart from an opened or partial anchor")
+	}
+	if !blocksOut("block return out quick all\n") || blocksOut("pass out all\n") {
+		t.Fatal("a block from an earlier release is not recognized")
 	}
 }
 
@@ -173,16 +174,28 @@ func TestRulesKeepLoopbackConnectionsOlderThanTheBlock(t *testing.T) {
 func TestRulesPassDHCPOnlyToLocalServers(t *testing.T) {
 	block := rules(nil, nil, testGroup)
 	if strings.Contains(block, "to any port 67") || strings.Contains(block, "to any port 547") ||
-		strings.Contains(block, "from any port 67") || strings.Contains(block, "from any port 547") ||
-		strings.Contains(block, "from 255.255.255.255/32") || strings.Contains(block, "from ff02::1:2/128") {
+		strings.Contains(block, "from any port 547") || strings.Contains(block, "from 255.255.255.255/32") || strings.Contains(block, "from ff02::1:2/128") {
 		t.Fatalf("DHCP passes to or from an unrestricted address:\n%s", block)
 	}
 	if !strings.Contains(block, "from any port 68 to 255.255.255.255/32 port 67\n") {
 		t.Fatalf("DHCP broadcast missing:\n%s", block)
 	}
-	if !strings.Contains(block, "pass in quick inet proto udp from 10.0.0.0/8 port 67 to any port 68 no state\n") ||
+	if !strings.Contains(block, "pass in quick inet proto udp from any port 67 to any port 68 no state\n") ||
 		!strings.Contains(block, "pass in quick inet6 proto udp from fe80::/10 port 547 to any port 546 no state\n") {
 		t.Fatalf("inbound DHCP no state rule missing:\n%s", block)
+	}
+}
+
+func TestRulesServeGuestsOnTheAllowedLAN(t *testing.T) {
+	block := rules(nil, []netip.Prefix{netip.MustParsePrefix("192.168.64.0/24")}, testGroup)
+	lease := strings.Index(block, "pass in quick inet proto udp from any port 68 to any port 67 no state\n")
+	names := strings.Index(block, "pass in quick proto { tcp udp } from 192.168.64.0/24 to any port 53\n")
+	drop := strings.Index(block, "block drop in quick proto { tcp udp } to any port 53\n")
+	if lease < 0 || names < 0 || drop < names {
+		t.Fatalf("a virtual machine gets no lease or no names:\n%s", block)
+	}
+	if block := rules(nil, nil, testGroup); strings.Contains(block, "to any port 67") {
+		t.Fatalf("DHCP requests pass without an allowed LAN:\n%s", block)
 	}
 }
 

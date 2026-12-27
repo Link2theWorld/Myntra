@@ -159,6 +159,7 @@ struct Installed {
     ids: Vec<u64>,
     settings: Option<Settings>,
     complete: bool,
+    outdated: bool,
     active: Option<u64>,
     tun_present: bool,
     paused: bool,
@@ -281,6 +282,7 @@ impl Engine {
             }
         }
         state.complete = read.block_complete();
+        state.outdated = read.is_outdated();
         state.active = read.active_tun(state.foreign);
         state.tun_present = read.has_tun();
         state.paused = read.paused;
@@ -432,19 +434,15 @@ impl Engine {
             Condition::RemotePort(port) => {
                 conditions.push(port_condition(FWPM_CONDITION_IP_REMOTE_PORT, port))
             }
-            Condition::LocalPort(port) => {
-                conditions.push(port_condition(FWPM_CONDITION_IP_LOCAL_PORT, port))
-            }
-            Condition::Dhcp(net) | Condition::Lan(net) => {
-                if matches!(rule.condition, Condition::Dhcp(_)) {
-                    let (local, remote) = if matches!(net, IpNet::V4(_)) {
-                        (68, 67)
-                    } else {
-                        (546, 547)
-                    };
-                    conditions.push(protocol(17));
-                    conditions.push(port_condition(FWPM_CONDITION_IP_LOCAL_PORT, local));
-                    conditions.push(port_condition(FWPM_CONDITION_IP_REMOTE_PORT, remote));
+            Condition::Udp { local, remote } => conditions.extend(udp_ports(local, remote)),
+            Condition::Dhcp(net) | Condition::Lan(net) | Condition::LocalPort(_, net) => {
+                match rule.condition {
+                    Condition::Dhcp(IpNet::V4(_)) => conditions.extend(udp_ports(68, 67)),
+                    Condition::Dhcp(IpNet::V6(_)) => conditions.extend(udp_ports(546, 547)),
+                    Condition::LocalPort(port, _) => {
+                        conditions.push(port_condition(FWPM_CONDITION_IP_LOCAL_PORT, port))
+                    }
+                    _ => {}
                 }
                 let (ty, value) = match net {
                     IpNet::V4(net) => {
@@ -534,6 +532,14 @@ fn protocol(protocol: u8) -> FWPM_FILTER_CONDITION0 {
 
 fn port_condition(field: GUID, port: u16) -> FWPM_FILTER_CONDITION0 {
     condition(field, FWP_UINT16, FWP_CONDITION_VALUE0_0 { uint16: port })
+}
+
+fn udp_ports(local: u16, remote: u16) -> [FWPM_FILTER_CONDITION0; 3] {
+    [
+        protocol(17),
+        port_condition(FWPM_CONDITION_IP_LOCAL_PORT, local),
+        port_condition(FWPM_CONDITION_IP_REMOTE_PORT, remote),
+    ]
 }
 
 pub fn strict_lan() -> io::Result<Option<Vec<IpNet>>> {
@@ -632,7 +638,8 @@ pub fn engage(
 }
 
 pub fn run_left_behind() -> io::Result<bool> {
-    Ok(Engine::open()?.read()?.tun_present)
+    let installed = Engine::open()?.read()?;
+    Ok(installed.tun_present || installed.outdated)
 }
 
 pub fn hold(lan: Option<Vec<IpNet>>, _: &Path) -> io::Result<GuardStatus> {

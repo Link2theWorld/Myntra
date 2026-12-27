@@ -456,7 +456,11 @@ while the file and every directory above it are root's alone. A record the Core 
 What passes the block: loopback, DHCP and neighbour discovery, the TUN, the LAN allowlist, and the Core itself. DHCP
 passes only to `dhcpServers` (the broadcast address, the private ranges, `ff02::1:2` and link-local), since any user
 program can bind the client ports 68 and 546 and would otherwise reach any address; a renewal to a server elsewhere
-waits for the broadcast rebind. On Windows the Core is matched by its app ID and by `FWPM_CONDITION_ALE_USER_ID`
+waits for the broadcast rebind. What comes in is blocked as well, on Windows at `ALE_AUTH_RECV_ACCEPT`, so what this
+computer serves is out of reach but for the LAN allowlist, with two exceptions. A DHCP answer passes whoever sends it,
+since some networks lease from a public or shared address. And this computer goes on leasing addresses to guests on it
+(WSL, Hyper-V, shared networking) and answering their names from the private ranges, which on macOS takes a LAN
+allowlist. On Windows the Core is matched by its app ID and by `FWPM_CONDITION_ALE_USER_ID`
 against a descriptor granting SYSTEM and elevated administrators only, so a copy of `MyntraCore.exe` the user starts is
 blocked like any other program; wf takes that descriptor in absolute form and fails `FwpmFilterAdd` with "parameter is
 incorrect" on a self-relative one. On macOS the Core passes as `user root group <n>`, a group no account uses that only
@@ -579,8 +583,6 @@ Known gaps, where traffic still leaves outside the block or the block opens with
   includes it, lets any program ask it for the public IP over UPnP IGD or NAT-PMP. The setting says so, and adding an
   entry that holds a router from the routing table (`localRouters`), or a whole subnet, asks first. Strict mode keeps
   the list inside the one it was turned on with.
-- Only `ALE_AUTH_CONNECT` is filtered: a connection accepted inbound, and its replies, pass neither the TUN nor the
-  block.
 - Groups no pin refers to keep their `DIRECT` and `type: direct` members, whose health checks and delay tests leave
   from the adapter (`core/pinned_rules.go`) for whatever URL the group names.
 - The geodata download falls back to a direct connection when no tunnel is up yet (`component/http/http.go` in the
@@ -678,6 +680,8 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   a launchd daemon that runs from root-owned copies of itself and the Core in
   `/Library/Application Support/Myntra Concord`. An app update makes those copies stale, so the next start installs
   them again and asks for an administrator.
+- A block an earlier Helper or Core wrote blocks only what goes out. It still counts as a block, so an update never reads
+  it as paused, and the Helper replaces it as it starts (`BlockRead::is_outdated`, `blocks_out`).
 - Both editions share the pf anchor, the Windows filters and the strict record. The one that wrote the block last owns
   it while it is still installed: `foreign` in the Helper's status and `killswitch.Foreign` in the Go core name the
   other's, which a launch, a stop and a quit leave alone. On macOS the boot script tells whose it is by the file name of
