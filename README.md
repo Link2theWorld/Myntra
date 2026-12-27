@@ -165,12 +165,17 @@ computer, says whose they are and whether a computer in the exit's country would
 you when the certificate of China's academic access channel is there, since that channel can decrypt what goes through
 it. The browser check opens a page served by this computer; it only reads and does not alter the browser.
 
+From 4.5.0 on, a Network & proxy group checks the hosts file, the ports this computer listens on and proxy environment
+variables. On Windows it also checks DNS, time sync and remote access, and a System & security group checks Windows'
+security settings, activation, developer mode, the administrator account and signs of a virtual machine.
+
 ### Conversations at work
 
 On Windows and macOS, the home page shows how many conversations Claude, Codex and Antigravity are running at once, in
 three levels whose numbers you can change. A page behind it lists the other programs that connect to them, such as
 coding apps, quota monitors, relays and scripts, with about how often. It only counts and warns, and reads the programs'
-own records on this computer; no vendor publishes a number that is safe.
+own records on this computer; no vendor publishes a number that is safe. On Windows, 4.5.0 and later also tell you when
+a conversation keeps running behind a locked screen or in a remote session.
 
 ### Traffic and the network log
 
