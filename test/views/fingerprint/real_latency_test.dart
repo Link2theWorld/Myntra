@@ -28,6 +28,7 @@ PanelServer _server(String name) => PanelServer(
 
 final _tokyo = _server('Tokyo');
 final _osaka = _server('Osaka');
+final _kyoto = _server('Kyoto');
 
 const _method = '2022-blake3-aes-128-gcm';
 
@@ -42,6 +43,19 @@ PanelExit _exit({bool? sendRtt = false, String method = _method}) => PanelExit(
   ),
   sockopt: PanelSockopt(sendRtt: sendRtt),
 );
+
+/// The exit of the same relay that leads to Kyoto instead.
+PanelExit _otherExit({bool? sendRtt = false}) =>
+    _exit(sendRtt: sendRtt).copyWith(
+      id: 2,
+      name: 'Away',
+      summary: const PanelExitSummary(
+        protocol: 'shadowsocks',
+        host: 'kyoto.example.com',
+        port: 8388,
+        method: _method,
+      ),
+    );
 
 PanelLine _line({bool? matchRtt = false}) => PanelLine(
   id: 7,
@@ -297,5 +311,40 @@ void main() {
 
     expect(card(find.text(l().realLatencyUnread('Osaka'))), findsOneWidget);
     expect(toggled(tester).onChanged, isNull);
+  });
+
+  testWidgets('a server that is out of reach keeps no other from being turned '
+      'on', (tester) async {
+    pair();
+    panels
+      ..exitLists['Tokyo']!.add(_otherExit())
+      ..failures['Kyoto'] = _refused;
+    await open(tester, servers: [_tokyo, _osaka, _kyoto]);
+
+    expect(card(find.text(l().realLatencyOff)), findsOneWidget);
+    expect(card(find.text(l().realLatencyUnread('Kyoto'))), findsOneWidget);
+
+    await tap(tester, toggle());
+    await tap(tester, find.text(l().turnOn));
+    expect(changes(), ['Osaka updateLine 7', 'Tokyo updateExit 1']);
+    expect(card(find.text(l().realLatencyOn)), findsOneWidget);
+    expect(card(find.text(l().realLatencyUnread('Kyoto'))), findsOneWidget);
+    expect(toggled(tester).value, isTrue);
+    expect(toggled(tester).onChanged, isNotNull);
+  });
+
+  testWidgets('with the only next server out of reach, the one that is not '
+      'paired is asked for', (tester) async {
+    panels
+      ..lineLists['Kyoto'] = [_line()]
+      ..exitLists['Tokyo'] = [_exit(), _otherExit()]
+      ..failures['Kyoto'] = _refused;
+    await open(tester, servers: [_tokyo, _kyoto]);
+
+    expect(card(find.text(l().realLatencyUnpaired('Home'))), findsOneWidget);
+    expect(card(find.text(l().realLatencyUnread('Kyoto'))), findsOneWidget);
+    expect(toggle(), findsNothing);
+    await tap(tester, card(find.text(l().add)));
+    expect(find.byType(AddPanelServerForm), findsOneWidget);
   });
 }

@@ -27,6 +27,11 @@ void askRealLatencyAgain(WidgetRef ref) {
 String _listed(AppLocalizations l, Iterable<String> names) =>
     names.toSet().join(l.panelRuleListSeparator);
 
+/// The names of the servers that keep [pairs] out of reach.
+List<String> _lostOf(Iterable<RealLatencyPair> pairs) => [
+  for (final pair in pairs) ?pair.failure?.server.name,
+];
+
 /// What keeps [pair] from working, by the server to look at.
 List<(PanelServer, String)> _troublesOf(
   AppLocalizations l,
@@ -45,7 +50,8 @@ List<(PanelServer, String)> _troublesOf(
   ];
 }
 
-/// How [pairs] stand, each of which leads to a paired server.
+/// How [pairs] stand, each of which leads to a paired server. Those out of
+/// reach count only when there are no others.
 ({String text, Glyph? mark, Color color}) _standingOf(
   BuildContext context,
   List<RealLatencyPair> pairs,
@@ -53,23 +59,20 @@ List<(PanelServer, String)> _troublesOf(
   final l = context.appLocalizations;
   final muted = SkyColors.of(context).inkMuted;
   final warning = context.colorScheme.warning;
-  final lost = {for (final pair in pairs) ?pair.failure?.server.name};
-  final states = {
-    for (final pair in pairs)
-      if (pair.failure == null) pair.state,
-  };
-  final isOn = states.contains(RealLatencyState.on);
-  if (states.length > 1 && (isOn || states.contains(RealLatencyState.half))) {
-    return (text: l.realLatencyPartly, mark: AppGlyphs.warning, color: warning);
-  }
-  if (lost.isNotEmpty && (isOn || states.isEmpty)) {
+  final reached = pairs.where((pair) => pair.failure == null);
+  if (reached.isEmpty) {
     return (
-      text: l.realLatencyUnread(_listed(l, lost)),
+      text: l.realLatencyUnread(_listed(l, _lostOf(pairs))),
       mark: AppGlyphs.warning,
       color: warning,
     );
   }
-  if (isOn && pairs.any((pair) => _troublesOf(l, pair).isNotEmpty)) {
+  final states = {for (final pair in reached) pair.state};
+  final isOn = states.contains(RealLatencyState.on);
+  if (states.length > 1 && (isOn || states.contains(RealLatencyState.half))) {
+    return (text: l.realLatencyPartly, mark: AppGlyphs.warning, color: warning);
+  }
+  if (isOn && reached.any((pair) => _troublesOf(l, pair).isNotEmpty)) {
     return (
       text: l.realLatencyTrouble,
       mark: AppGlyphs.warning,
@@ -156,6 +159,14 @@ class RealLatencyCard extends ConsumerWidget {
       for (final pair in latency.pairs)
         if (pair.landing != null) pair,
     ];
+    final unpaired = [
+      for (final pair in latency.pairs)
+        if (pair.landing == null) pair.exit.name,
+    ];
+    final lost = _lostOf(linked);
+    // With nothing in reach, a server to add is the only way on.
+    final asksToAdd =
+        turning == null && unpaired.isNotEmpty && lost.length == linked.length;
     final isOn = turning?.on ?? latency.isOn;
     final (:text, :mark, :color) = turning != null
         ? (
@@ -165,15 +176,19 @@ class RealLatencyCard extends ConsumerWidget {
             mark: null,
             color: colors.inkMuted,
           )
-        : linked.isEmpty
+        : asksToAdd
         ? (
-            text: l.realLatencyUnpaired(
-              _listed(l, latency.pairs.map((pair) => pair.exit.name)),
-            ),
+            text: l.realLatencyUnpaired(_listed(l, unpaired)),
             mark: null,
             color: colors.inkMuted,
           )
         : _standingOf(context, linked);
+    final note =
+        turning == null &&
+            lost.isNotEmpty &&
+            (asksToAdd || lost.length < linked.length)
+        ? l.realLatencyUnread(_listed(l, lost))
+        : null;
     final canTurn =
         turning == null && latency.toTurn(on: !latency.isOn).isNotEmpty;
     return PressSurface(
@@ -235,10 +250,17 @@ class RealLatencyCard extends ConsumerWidget {
                     ),
                   ],
                 ),
+                if (note != null)
+                  Text(
+                    note,
+                    style: AppTextStyle.footnote
+                        .of(context)
+                        .copyWith(color: colors.inkMuted),
+                  ),
               ],
             ),
           ),
-          if (linked.isEmpty && turning == null)
+          if (asksToAdd)
             TonalButton(
               size: TonalButtonSize.compact,
               label: l.add,
