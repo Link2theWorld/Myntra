@@ -145,7 +145,8 @@ From then on, just open Myntra and click that button.
   plain DNS on port 53 outside the tunnel is blocked.
 - **WebRTC and other UDP.** NaiveProxy cannot carry UDP, so Myntra sends UDP (QUIC, WebRTC, games) through a
   Hysteria2, TUIC or Hysteria node on the same server, sharing one exit IP. Without such a node, UDP is refused. In
-  China direct mode, UDP to mainland-China destinations goes straight out.
+  China direct mode, apps' UDP to mainland-China destinations goes straight out, but a browser's does not: WebRTC would
+  show web pages your real address. iOS does not say which app is connecting, so there a browser's goes straight out too.
 - **Local network blocked by default.** The router's admin page, NAS, printers and screen casting are blocked too.
   Add the devices you use to the LAN allowlist in Settings › General. Finding screen casting targets, AirPlay devices
   and printers also needs 224.0.0.251 and 239.255.255.250, and AirDrop needs fe80::/10.

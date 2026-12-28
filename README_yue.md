@@ -123,7 +123,8 @@ Myntra 係畀 AI 開發者用嘅開源軟件，支援 Windows 同 macOS。連線
 - **停用 IPv6。** 唔畀流量由 IPv6 走甩。
 - **DNS 喺伺服器嗰邊解析。** 查詢入隧道；TCP 連線將域名交畀伺服器解析，隧道外面嘅 53 埠 DNS 一律攔低。
 - **WebRTC 同其他 UDP。** NaiveProxy 唔支援 UDP，Myntra 會將 UDP（QUIC、WebRTC、遊戲）交畀同一部伺服器上面嘅 Hysteria2、TUIC 或者
-  Hysteria 節點，出口 IP 一致。冇呢啲節點嗰陣，UDP 直接拒絕。「国内直连」模式下，去中國大陸嘅 UDP 會直接連出去。
+  Hysteria 節點，出口 IP 一致。冇呢啲節點嗰陣，UDP 直接拒絕。「国内直连」模式下，軟件去中國大陸嘅 UDP 會直接連出去，瀏覽器嘅
+  就唔會，如果唔係網頁可以用 WebRTC 睇到你嘅真實地址。iOS 唔會話畀 Myntra 知係邊個 app 連線，所以喺 iOS 上面，瀏覽器嘅都會直接連出去。
 - **局域網預設都攔。** 路由器後台、NAS、打印機、投屏都會攔低。要用嘅裝置喺「设置」→「常规」嘅局域網白名單度加。想搵到投屏、AirPlay 裝置同
   打印機，仲要加 224.0.0.251 同 239.255.255.250，AirDrop 要加 fe80::/10。
 - **Windows 上面嘅 WSL 2 都有保護。** 用機器原則將 WSL 2 固定做 VirtioProxy 連網，Linux 程式嘅連線由 Windows 代發，受同樣嘅攔截（喺 WSL 度
