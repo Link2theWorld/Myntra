@@ -68,6 +68,49 @@ proxies:
 	}
 }
 
+func TestBrowserUDPNeverGoesDirectToChina(t *testing.T) {
+	withEmptyHomeDir(t)
+	rules := parsedLockdownRules(t, routingChina)
+	targets := map[string]C.Metadata{
+		"a cn domain":   {Host: "stun.miwifi.com"},
+		"a cn address":  {DstIP: netip.MustParseAddr("223.5.5.5")},
+		"Tencent's own": {DstIP: netip.MustParseAddr("43.129.10.20")},
+	}
+	browsers := []string{
+		"Google Chrome Helper", "chrome.exe", "chrome", "com.android.chrome", "msedge.exe", "msedgewebview2.exe",
+		"Microsoft Edge Helper", "firefox", "firefox.exe", "org.mozilla.firefox", "com.apple.WebKit.Networking", "Arc Helper",
+		"Brave Browser Helper", "QQBrowser.exe", "360se.exe", "com.sec.android.app.sbrowser", "com.UCMobile",
+	}
+	others := []string{"", "WeChat", "Weixin.exe", "com.tencent.mm", "TencentMeeting", "QQ", "Feishu Helper", "QuarkCloudDrive", "Archive Utility"}
+	for name, target := range targets {
+		route := func(network C.NetWork, port uint16, process string) string {
+			metadata := target
+			metadata.NetWork, metadata.DstPort, metadata.Process = network, port, process
+			return routeOf(rules, &metadata)
+		}
+		for _, process := range browsers {
+			if got := route(C.UDP, 3478, process); got != udpCarrierName {
+				t.Errorf("%s sends UDP to %s through %q, want %s", process, name, got, udpCarrierName)
+			}
+			if got := route(C.UDP, 443, process); got != "REJECT" {
+				t.Errorf("%s sends QUIC to %s through %q, want it refused so the browser falls back to TCP", process, name, got)
+			}
+			if got := route(C.TCP, 443, process); got != "DIRECT" {
+				t.Errorf("%s sends TCP to %s through %q, want DIRECT", process, name, got)
+			}
+		}
+		for _, process := range others {
+			if got := route(C.UDP, 3478, process); got != "DIRECT" {
+				t.Errorf("%q sends UDP to %s through %q, want DIRECT", process, name, got)
+			}
+		}
+	}
+	abroad := &C.Metadata{NetWork: C.UDP, Host: "stun.l.google.com", DstPort: 19302, Process: "chrome"}
+	if got := routeOf(rules, abroad); got != udpCarrierName {
+		t.Errorf("a browser's UDP abroad goes through %q, want %s", got, udpCarrierName)
+	}
+}
+
 func TestEmbeddedChinaRulesNeverResolveDNS(t *testing.T) {
 	rules, err := chinaDirectRules()
 	if err != nil {
