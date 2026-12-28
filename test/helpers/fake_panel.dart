@@ -125,6 +125,9 @@ class FakePanels {
   var shares = <int, PanelShare>{};
   var remoteLines = <int, List<PanelRemoteLine>>{};
   var exits = const <PanelExit>[];
+
+  /// What a share link reads as, by link; just its scheme for any other.
+  final linkSummaries = <String, PanelExitSummary>{};
   var latencies = const PanelExitLatencies();
   var rules = const PanelRules();
   var reachConfig = const PanelReachConfig();
@@ -458,6 +461,7 @@ class FakePanelApi extends Fake implements PanelApi {
     hysteria2: input.hysteria2,
     naive: input.naive,
     forward: input.forward,
+    shadowsocks: input.shadowsocks,
   );
 
   @override
@@ -622,7 +626,9 @@ class FakePanelApi extends Fake implements PanelApi {
     'parseExit',
     () => PanelExitPreview(
       name: Uri.tryParse(link)?.fragment ?? '',
-      summary: PanelExitSummary(protocol: Uri.tryParse(link)?.scheme ?? ''),
+      summary:
+          _panels.linkSummaries[link] ??
+          PanelExitSummary(protocol: Uri.tryParse(link)?.scheme ?? ''),
     ),
   );
 
@@ -636,19 +642,26 @@ class FakePanelApi extends Fake implements PanelApi {
       });
 
   @override
-  Future<void> updateExit(int id, PanelExitInput exit) =>
-      _change('updateExit $id', exit.toJson(), () {
-        _panels.exits = [
-          for (final item in _panels.exits)
-            item.id == id
-                ? item.copyWith(
-                    name: exit.name,
-                    region: exit.region,
-                    sockopt: exit.sockopt ?? item.sockopt,
-                  )
-                : item,
-        ];
-      });
+  Future<void> updateExit(int id, PanelExitInput exit) => _change(
+    'updateExit $id',
+    exit.toJson(),
+    () {
+      _panels.exits = [
+        for (final item in _panels.exits)
+          item.id == id
+              ? item.copyWith(
+                  name: exit.name,
+                  region: exit.region,
+                  sockopt:
+                      exit.sockopt?.copyWith(
+                        sendRtt: exit.sockopt?.sendRtt ?? item.sockopt.sendRtt,
+                      ) ??
+                      item.sockopt,
+                )
+              : item,
+      ];
+    },
+  );
 
   @override
   Future<PanelExit> copyExit(int id) => _change('copyExit $id', null, () {

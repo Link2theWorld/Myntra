@@ -5006,6 +5006,14 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get panelOverviewRttOn => '작동 중';
+
+  @override
+  String panelOverviewRttConnections(int count) {
+    return '지금까지 연결 $count개를 맞춤';
+  }
+
+  @override
   String get panelOverviewSshPassword => 'SSH가 비밀번호 로그인을 허용함';
 
   @override
@@ -5185,6 +5193,30 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get panelNoCaddy =>
       '이 서버에는 Naive 라인에 필요한 Caddy가 없습니다. 배포 프로그램을 다시 실행하면 설치됩니다.';
+
+  @override
+  String get panelRttNoXray =>
+      '이 서버의 Xray는 아직 지원하지 않아 켜도 효과가 없습니다. “서버 구성 요소 업그레이드”를 실행하면 지원하는 것으로 바뀝니다.';
+
+  @override
+  String get panelRttNoCaddy =>
+      '이 서버의 Caddy는 아직 지원하지 않아 Naive 라인으로 들어온 방문자는 빠집니다. “서버 구성 요소 업그레이드”를 실행하면 지원하는 것으로 바뀝니다.';
+
+  @override
+  String get panelRttUnsupported =>
+      '서버의 시스템이 너무 오래되었습니다. Linux 커널 6.1 이상이 필요합니다(Debian 12부터 해당합니다). 웹사이트에는 여전히 이 서버의 지연 시간이 보입니다.';
+
+  @override
+  String get panelRttInterface =>
+      '이 서버에서 일부 웹사이트로 가는 경로가 이더넷이 아닌 인터페이스(예: IPv6용 터널)를 지납니다. 그런 웹사이트에는 여전히 이 서버의 지연 시간이 보입니다.';
+
+  @override
+  String get panelRttConflict =>
+      '이 서버의 네트워크 인터페이스를 관리하는 다른 프로그램(예: 속도 제한)이 막고 있거나, 웹사이트의 응답이 다른 인터페이스로 들어옵니다. 웹사이트에는 여전히 이 서버의 지연 시간이 보입니다.';
+
+  @override
+  String get panelRttRefused =>
+      '서버의 커널이 받아들이지 않았습니다(컨테이너형 VPS에서 흔합니다). 웹사이트에는 여전히 이 서버의 지연 시간이 보입니다.';
 
   @override
   String get panelCertNoAddress =>
@@ -5560,6 +5592,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 IP 주소나 대역(예: 203.0.113.0/24)만 포트를 쓸 수 있습니다. 한 줄에 하나씩 또는 쉼표로 구분해 최대 64개까지이며, 그 밖의 주소는 바로 끊어집니다. 비워 두면 누구나 쓸 수 있습니다.';
 
   @override
+  String get panelLineMatchRtt => '웹사이트에 방문자의 실제 지연 시간 보여 주기';
+
+  @override
+  String get panelLineMatchRttHelp =>
+      '방문자가 중계 서버를 거쳐 들어올 때 씁니다. 끄면 웹사이트가 재는 TCP 지연 시간은 이 서버의 것이어서 몇 밀리초뿐인데 TLS 지연 시간은 방문자의 것이라, 둘을 비교하면 프록시임이 드러납니다. 켜면 둘이 일치합니다. 중계 서버에서 이 라인으로 연결하는 출구에도 “방문자까지의 거리 알려 주기”를 켜야 합니다. 대신 새로 연결할 때마다 왕복이 한 번 늘어나며, 방문자가 웹사이트에 직접 연결할 때와 같습니다.';
+
+  @override
   String get panelLineCoverCdn =>
       '위장 사이트가 CDN 뒤에 있습니다. CDN 응답 헤더를 제거했으므로 이 라인이 사이트를 중계한다는 것이 드러나지 않습니다.';
 
@@ -5591,6 +5630,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String panelLineFirewallUnknown(String rule) {
     return '패널이 아는 방화벽을 찾지 못해 $rule을(를) 열지 않았습니다. 서버에 방화벽이 있다면 직접 여세요.';
+  }
+
+  @override
+  String panelLineRttTrouble(String why) {
+    return '“웹사이트에 방문자의 실제 지연 시간 보여 주기”가 적용되지 않았거나 일부 웹사이트에는 적용되지 않았습니다. $why';
   }
 
   @override
@@ -6366,6 +6410,13 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get panelExitTcpKeepAliveHelp =>
       '킵얼라이브: 연결이 얼마나 유휴 상태이면 보내기 시작하고, 그 뒤 얼마 간격으로 보낼지 정합니다. 비워 두면 시스템 설정을 씁니다.';
+
+  @override
+  String get panelExitSendRtt => '방문자까지의 거리 알려 주기';
+
+  @override
+  String get panelExitSendRttHelp =>
+      '출구가 자신의 서버이고, 이 서버가 직접 연결하며, 방문자가 거기서 웹사이트로 나갈 때만 작동합니다. 그 서버의 라인에도 “웹사이트에 방문자의 실제 지연 시간 보여 주기”를 켜야 합니다. REALITY와 Naive 라인으로 들어온 방문자에게만 적용되고, 다른 라인의 방문자는 그대로입니다.';
 
   @override
   String get panelExitRoutingLive => '라인 트래픽이 지나가는 중';

@@ -4859,6 +4859,14 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get panelOverviewRttOn => '在工作';
+
+  @override
+  String panelOverviewRttConnections(int count) {
+    return '已经对齐 $count 条连接';
+  }
+
+  @override
   String get panelOverviewSshPassword => 'SSH 还能用密码登录';
 
   @override
@@ -5035,6 +5043,29 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelNoCaddy => '这台服务器没有装 Naive 线路需要的 Caddy。重新运行一次部署程序就会装上。';
+
+  @override
+  String get panelRttNoXray =>
+      '这台服务器上的 Xray 还不会这个，打开了也不起作用。运行一次「升级服务端组件」就会换上新的。';
+
+  @override
+  String get panelRttNoCaddy =>
+      '这台服务器上的 Caddy 还不会这个：从 Naive 线路进来的访客带不上。运行一次「升级服务端组件」就会换上新的。';
+
+  @override
+  String get panelRttUnsupported =>
+      '服务器的系统太旧，要 Linux 内核 6.1 或更新的（Debian 12 起就是）。网站看到的还是这台服务器的延迟。';
+
+  @override
+  String get panelRttInterface =>
+      '这台服务器去网站的路，有的不走以太网卡（比如 IPv6 走隧道）。从那里去的网站，看到的还是这台服务器的延迟。';
+
+  @override
+  String get panelRttConflict =>
+      '别的程序（比如限速的）也在管这台服务器的网卡，挡住了它；或者网站的回应是从另一块网卡进来的。网站看到的还是这台服务器的延迟。';
+
+  @override
+  String get panelRttRefused => '服务器的系统内核没有接受（容器型的 VPS 常会这样）。网站看到的还是这台服务器的延迟。';
 
   @override
   String get panelCertNoAddress => '这个域名还没有解析记录。先在域名服务商那里把它解析到服务器的 IP，等几分钟再试。';
@@ -5404,6 +5435,13 @@ class AppLocalizationsZh extends AppLocalizations {
       '只允许这些 IP 或网段（比如 203.0.113.0/24）使用这个端口，每行一个或用逗号分开，最多 64 个；别的地址连上来会被直接断开。留空则谁都能用这个端口。';
 
   @override
+  String get panelLineMatchRtt => '让网站看到访客的真实延迟';
+
+  @override
+  String get panelLineMatchRttHelp =>
+      '访客经过中转机进来时用。不开，网站量到的 TCP 延迟是这台服务器的，只有几毫秒，TLS 延迟却是访客的，两个一比就知道是代理；打开后两个一致。中转机上连这条线路的出口也要打开「告诉它访客有多远」。代价是每个新连接多等一个来回，和访客直接连网站一样。';
+
+  @override
   String get panelLineCoverCdn => '伪装网站在 CDN 后面，已去掉 CDN 的响应头：别人访问这条线路时看不出是反代。';
 
   @override
@@ -5434,6 +5472,11 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String panelLineFirewallUnknown(String rule) {
     return '面板没认出服务器的防火墙，没有替你放行 $rule。服务器有防火墙的话，请自己放行。';
+  }
+
+  @override
+  String panelLineRttTrouble(String why) {
+    return '「让网站看到访客的真实延迟」没有起作用，或者没有对所有网站起作用。$why';
   }
 
   @override
@@ -6185,6 +6228,13 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get panelExitTcpKeepAliveHelp =>
       '保活：连接空闲多久后开始发保活包，之后每隔多久发一次。留空用系统的设置。';
+
+  @override
+  String get panelExitSendRtt => '告诉它访客有多远';
+
+  @override
+  String get panelExitSendRttHelp =>
+      '只在它是你自己的服务器、本机直接连它、访客又从它那里去网站时起作用。它的线路也要打开「让网站看到访客的真实延迟」。从 REALITY 和 Naive 线路进来的访客才带得上，别的线路照旧。';
 
   @override
   String get panelExitRoutingLive => '正在走线路流量';

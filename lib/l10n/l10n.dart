@@ -8940,6 +8940,18 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 line may need its port opened by hand} other{{count} lines may need their ports opened by hand}}'**
   String panelOverviewFirewallUnknown(int count);
 
+  /// No description provided for @panelOverviewRttOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Working'**
+  String get panelOverviewRttOn;
+
+  /// No description provided for @panelOverviewRttConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 connection} other{{count} connections}} matched so far'**
+  String panelOverviewRttConnections(int count);
+
   /// No description provided for @panelOverviewSshPassword.
   ///
   /// In en, this message translates to:
@@ -9239,6 +9251,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This server does not have the Caddy that Naive lines need. Run the deployer again to install it.'**
   String get panelNoCaddy;
+
+  /// No description provided for @panelRttNoXray.
+  ///
+  /// In en, this message translates to:
+  /// **'The Xray on this server cannot do this yet, so the switch has no effect. Run “Upgrade server components” to get one that can.'**
+  String get panelRttNoXray;
+
+  /// No description provided for @panelRttNoCaddy.
+  ///
+  /// In en, this message translates to:
+  /// **'The Caddy on this server cannot do this yet, so it leaves out visitors who come in by Naive lines. Run “Upgrade server components” to get one that can.'**
+  String get panelRttNoCaddy;
+
+  /// No description provided for @panelRttUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'The system on this server is too old: this takes Linux 6.1 or later (Debian 12 has it). Websites still see this server\'s latency.'**
+  String get panelRttUnsupported;
+
+  /// No description provided for @panelRttInterface.
+  ///
+  /// In en, this message translates to:
+  /// **'Some websites are reached through something other than an Ethernet interface, such as a tunnel for IPv6. Those still see this server\'s latency.'**
+  String get panelRttInterface;
+
+  /// No description provided for @panelRttConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Another program that manages this server\'s network interface, such as a traffic shaper, is in the way, or websites\' answers come in by another interface. Websites still see this server\'s latency.'**
+  String get panelRttConflict;
+
+  /// No description provided for @panelRttRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The kernel would not take it, as is common on container VPSes. Websites still see this server\'s latency.'**
+  String get panelRttRefused;
 
   /// No description provided for @panelCertNoAddress.
   ///
@@ -9900,6 +9948,18 @@ abstract class AppLocalizations {
   /// **'Only these IP addresses or ranges, such as 203.0.113.0/24, may use the port, up to 64 of them, one per line or separated by commas; anyone else is cut off. Leave it empty to let anyone use the port.'**
   String get panelLineForwardSourcesHelp;
 
+  /// No description provided for @panelLineMatchRtt.
+  ///
+  /// In en, this message translates to:
+  /// **'Show websites visitors\' real latency'**
+  String get panelLineMatchRtt;
+
+  /// No description provided for @panelLineMatchRttHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'For visitors who come through a relay. Off, the TCP latency a website measures is this server\'s, a few milliseconds, while the TLS latency is the visitor\'s; comparing the two gives a proxy away. On, they agree. The relay\'s exit to this line needs “Tell it how far away visitors are” on as well. The price is one more round trip for each new connection, as if the visitor connected to the website directly.'**
+  String get panelLineMatchRttHelp;
+
   /// No description provided for @panelLineCoverCdn.
   ///
   /// In en, this message translates to:
@@ -9941,6 +10001,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The panel found no firewall it knows, so it did not open {rule}. If the server has a firewall, open it yourself.'**
   String panelLineFirewallUnknown(String rule);
+
+  /// No description provided for @panelLineRttTrouble.
+  ///
+  /// In en, this message translates to:
+  /// **'“Show websites visitors\' real latency” has no effect, or not for every website. {why}'**
+  String panelLineRttTrouble(String why);
 
   /// No description provided for @panelLineSources.
   ///
@@ -11255,6 +11321,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keepalive: how long a connection sits idle before keepalives start, and how often they go after that. Empty uses the system\'s setting.'**
   String get panelExitTcpKeepAliveHelp;
+
+  /// No description provided for @panelExitSendRtt.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell it how far away visitors are'**
+  String get panelExitSendRtt;
+
+  /// No description provided for @panelExitSendRttHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Only works when it is a server of your own, this server connects to it directly, and visitors go on to websites from there. Its line needs “Show websites visitors\' real latency” on as well. It covers visitors who come in by REALITY and Naive lines; those of other lines go as before.'**
+  String get panelExitSendRttHelp;
 
   /// No description provided for @panelExitRoutingLive.
   ///
