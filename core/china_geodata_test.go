@@ -192,11 +192,12 @@ func TestEmbeddedChinaDomainsMatchTheGeositeDatabase(t *testing.T) {
 		t.Fatalf("loadChinaGeodata: %v", err)
 	}
 
+	excluded := excludedDomains(t)
 	check := func(host string) {
-		want := cnMatcher.ApplyDomain(host) || tencentMatcher.ApplyDomain(host)
+		want := (cnMatcher.ApplyDomain(host) || tencentMatcher.ApplyDomain(host)) && !isExcluded(host, excluded)
 		got := data.domains.Has(host)
 		if got != want {
-			t.Errorf("domain %q: embedded=%v, geosite(cn||tencent)=%v", host, got, want)
+			t.Errorf("domain %q: embedded=%v, geosite(cn||tencent) less the excluded=%v", host, got, want)
 		}
 	}
 
@@ -276,6 +277,27 @@ func TestEmbeddedChinaIPsMatchTheMMDB(t *testing.T) {
 	if checked == 0 {
 		t.Fatal("checked 0 networks from GEOIP.metadb")
 	}
+}
+
+func excludedDomains(t *testing.T) []string {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("geodata", "SOURCE"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var domains []string
+	for _, line := range strings.Split(string(raw), "\n") {
+		if fields := strings.Fields(line); len(fields) == 2 && fields[0] == "exclude" {
+			domains = append(domains, fields[1])
+		}
+	}
+	return domains
+}
+
+func isExcluded(host string, excluded []string) bool {
+	return slices.ContainsFunc(excluded, func(domain string) bool {
+		return host == domain || strings.HasSuffix(host, "."+domain)
+	})
 }
 
 type chinaCase struct {
@@ -361,8 +383,9 @@ func TestChinaGoldenCorpusFollowsTheGeoDatabases(t *testing.T) {
 		}
 		rules = append(rules, rule)
 	}
+	excluded := excludedDomains(t)
 	for _, c := range chinaGoldenCorpus(t) {
-		if got := sendsDirect(rules, c.metadata()); got != c.direct {
+		if got := sendsDirect(rules, c.metadata()) && !isExcluded(c.target, excluded); got != c.direct {
 			t.Errorf("%s: the databases send it direct = %v, golden %v", c.target, got, c.direct)
 		}
 	}
