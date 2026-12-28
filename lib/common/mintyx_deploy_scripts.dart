@@ -30,11 +30,11 @@ typedef MintyxPinnedAsset = ({String name, String sha256});
 const Map<String, MintyxPinnedAsset> mintyxXrayAssets = {
   'amd64': (
     name: 'xray-linux-amd64',
-    sha256: '21b2fef1d42c3425a0a428370652af36405ad41f27654376bca0d1b5c78f5aac',
+    sha256: 'c8332bdf210cf739e22c45c23c0b3ac4aa49c56b3da9c1a5a336ca57e9c9df74',
   ),
   'arm64': (
     name: 'xray-linux-arm64',
-    sha256: '660c93ed0d2bdb0babbba60a7b7c2936e1f0db000d116605538fa33f2cf70f41',
+    sha256: '6b99a0e91d798ab6e484dffabaf8d41aeb86a6a9a151e65862b809d7768c699a',
   ),
 };
 
