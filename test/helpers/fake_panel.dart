@@ -171,6 +171,8 @@ class FakePanels {
   /// What a server, by name, answers in place of the shared value.
   final statuses = <String, PanelStatus>{};
   final engines = <String, PanelEngine>{};
+  final lineLists = <String, List<PanelLine>>{};
+  final exitLists = <String, List<PanelExit>>{};
   final visitorLists = <String, List<PanelVisitor>>{};
   final reachStatuses = <String, PanelReachStatus>{};
   final hostHealths = <String, PanelHostHealth>{};
@@ -261,6 +263,26 @@ class FakePanelApi extends Fake implements PanelApi {
 
   String get privateKey => secrets.privateKey;
 
+  List<PanelLine> get _lines => _panels.lineLists[server.name] ?? _panels.lines;
+
+  List<PanelExit> get _exits => _panels.exitLists[server.name] ?? _panels.exits;
+
+  void _keepLines(List<PanelLine> lines) {
+    if (_panels.lineLists.containsKey(server.name)) {
+      _panels.lineLists[server.name] = lines;
+    } else {
+      _panels.lines = lines;
+    }
+  }
+
+  void _keepExits(List<PanelExit> exits) {
+    if (_panels.exitLists.containsKey(server.name)) {
+      _panels.exitLists[server.name] = exits;
+    } else {
+      _panels.exits = exits;
+    }
+  }
+
   @override
   String get url => server.isSsh ? 'http://${server.panelAddress}' : server.url;
 
@@ -311,7 +333,7 @@ class FakePanelApi extends Fake implements PanelApi {
   Future<void> restartEngine() => _answer('restart', () {});
 
   @override
-  Future<List<PanelLine>> lines() => _answer('lines', () => _panels.lines);
+  Future<List<PanelLine>> lines() => _answer('lines', () => _lines);
 
   @override
   Future<void> setLineEnabled(int id, bool enabled) =>
@@ -401,10 +423,8 @@ class FakePanelApi extends Fake implements PanelApi {
       });
 
   @override
-  Future<PanelLineList> lineList() => _answer(
-    'lines',
-    () => (lines: _panels.lines, firewall: _panels.lineFirewall),
-  );
+  Future<PanelLineList> lineList() =>
+      _answer('lines', () => (lines: _lines, firewall: _panels.lineFirewall));
 
   @override
   Future<PanelSettings> updateSettings(PanelSettings settings) =>
@@ -476,9 +496,7 @@ class FakePanelApi extends Fake implements PanelApi {
   Future<PanelLineSaved> updateLine(int id, PanelLineInput line) =>
       _change('updateLine $id', line.onlyOwnBlock.toJson(), () {
         final saved = _lineFrom(id, line.onlyOwnBlock);
-        _panels.lines = [
-          for (final item in _panels.lines) item.id == id ? saved : item,
-        ];
+        _keepLines([for (final item in _lines) item.id == id ? saved : item]);
         return PanelLineSaved(line: saved);
       });
 
@@ -619,7 +637,7 @@ class FakePanelApi extends Fake implements PanelApi {
       });
 
   @override
-  Future<List<PanelExit>> exits() => _answer('exits', () => _panels.exits);
+  Future<List<PanelExit>> exits() => _answer('exits', () => _exits);
 
   @override
   Future<PanelExitPreview> parseExit(String link) => _answer(
@@ -646,8 +664,8 @@ class FakePanelApi extends Fake implements PanelApi {
     'updateExit $id',
     exit.toJson(),
     () {
-      _panels.exits = [
-        for (final item in _panels.exits)
+      _keepExits([
+        for (final item in _exits)
           item.id == id
               ? item.copyWith(
                   name: exit.name,
@@ -659,7 +677,7 @@ class FakePanelApi extends Fake implements PanelApi {
                       item.sockopt,
                 )
               : item,
-      ];
+      ]);
     },
   );
 

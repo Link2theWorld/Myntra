@@ -11295,6 +11295,59 @@ class AppLocalizationsEs extends AppLocalizations {
   String get fingerprintRootUnplacedTip => 'No indica de qué país es.';
 
   @override
+  String get realLatency => 'Latencia real';
+
+  @override
+  String get realLatencyHelp =>
+      'Al pasar por dos servidores, la latencia TCP que mide un sitio es la del último, unos pocos milisegundos, mientras que la latencia TLS es la tuya; al comparar las dos se descubre un proxy. Activado, coinciden.';
+
+  @override
+  String get realLatencyPrice =>
+      'El precio es un viaje de ida y vuelta más en cada conexión nueva.';
+
+  @override
+  String get realLatencyOn => 'Las latencias TCP y TLS coinciden';
+
+  @override
+  String get realLatencyOff =>
+      'Desactivado: las latencias TCP y TLS no coinciden';
+
+  @override
+  String get realLatencyHalf => 'Activado solo en uno de los dos';
+
+  @override
+  String get realLatencyPartly => 'Activado solo en algunos servidores';
+
+  @override
+  String get realLatencyTrouble => 'Activado, pero no funciona del todo';
+
+  @override
+  String get realLatencyOutdated => 'Antes hay que actualizar el servidor';
+
+  @override
+  String realLatencyUnpaired(Object servers) {
+    return 'Añade antes $servers';
+  }
+
+  @override
+  String realLatencyChanging(Object server) {
+    return 'Cambiando $server…';
+  }
+
+  @override
+  String realLatencyMessage(Object servers) {
+    return 'Se cambiará un servidor tras otro: $servers. Cada uno corta sus conexiones durante unos segundos.';
+  }
+
+  @override
+  String realLatencyUnread(Object servers) {
+    return 'Sin respuesta: $servers';
+  }
+
+  @override
+  String get realLatencyFailed => 'No se cambió todo';
+
+  @override
   String get aiTalks => 'En marcha';
 
   @override

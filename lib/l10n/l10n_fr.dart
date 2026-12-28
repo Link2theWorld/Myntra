@@ -11303,6 +11303,58 @@ class AppLocalizationsFr extends AppLocalizations {
       'Rien n’indique de quel pays il vient.';
 
   @override
+  String get realLatency => 'Latence réelle';
+
+  @override
+  String get realLatencyHelp =>
+      'Quand vous passez par deux serveurs, la latence TCP que mesure un site est celle du dernier, quelques millisecondes, alors que la latence TLS est la vôtre ; comparer les deux trahit un proxy. Une fois l’option activée, elles concordent.';
+
+  @override
+  String get realLatencyPrice =>
+      'Le prix est un aller-retour de plus à chaque nouvelle connexion.';
+
+  @override
+  String get realLatencyOn => 'Les latences TCP et TLS concordent';
+
+  @override
+  String get realLatencyOff => 'Désactivé : les latences TCP et TLS diffèrent';
+
+  @override
+  String get realLatencyHalf => 'Activé sur un seul des deux';
+
+  @override
+  String get realLatencyPartly => 'Activé sur certains serveurs seulement';
+
+  @override
+  String get realLatencyTrouble => 'Activé, mais ne fonctionne pas entièrement';
+
+  @override
+  String get realLatencyOutdated => 'Le serveur doit d’abord être mis à jour';
+
+  @override
+  String realLatencyUnpaired(Object servers) {
+    return 'Ajoutez d’abord $servers';
+  }
+
+  @override
+  String realLatencyChanging(Object server) {
+    return 'Modification de $server…';
+  }
+
+  @override
+  String realLatencyMessage(Object servers) {
+    return 'Les serveurs seront modifiés l’un après l’autre : $servers. Chacun coupe ses connexions pendant quelques secondes.';
+  }
+
+  @override
+  String realLatencyUnread(Object servers) {
+    return 'Sans réponse : $servers';
+  }
+
+  @override
+  String get realLatencyFailed => 'Tout n’a pas été modifié';
+
+  @override
   String get aiTalks => 'En cours';
 
   @override

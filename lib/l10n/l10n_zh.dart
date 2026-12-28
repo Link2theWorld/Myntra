@@ -10325,6 +10325,57 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fingerprintRootUnplacedTip => '看不出是哪个国家的。';
 
   @override
+  String get realLatency => '真实延迟';
+
+  @override
+  String get realLatencyHelp =>
+      '经过两台服务器时，网站量到的 TCP 延迟是最后一台的，只有几毫秒，TLS 延迟却是你的，两个一比就知道是代理。打开后两个一致。';
+
+  @override
+  String get realLatencyPrice => '代价是每个新连接多等一个来回。';
+
+  @override
+  String get realLatencyOn => 'TCP 和 TLS 延迟一致';
+
+  @override
+  String get realLatencyOff => '没开，TCP 和 TLS 延迟对不上';
+
+  @override
+  String get realLatencyHalf => '只开了一边';
+
+  @override
+  String get realLatencyPartly => '只开了一部分';
+
+  @override
+  String get realLatencyTrouble => '开了，但没有完全起作用';
+
+  @override
+  String get realLatencyOutdated => '要先升级服务器';
+
+  @override
+  String realLatencyUnpaired(Object servers) {
+    return '先把 $servers 加进来';
+  }
+
+  @override
+  String realLatencyChanging(Object server) {
+    return '正在改 $server…';
+  }
+
+  @override
+  String realLatencyMessage(Object servers) {
+    return '会依次改这几台：$servers。每台上的连接会断开几秒。';
+  }
+
+  @override
+  String realLatencyUnread(Object servers) {
+    return '没连上：$servers';
+  }
+
+  @override
+  String get realLatencyFailed => '没有全部改成';
+
+  @override
   String get aiTalks => '正在对话';
 
   @override

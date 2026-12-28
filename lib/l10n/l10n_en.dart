@@ -11214,6 +11214,58 @@ class AppLocalizationsEn extends AppLocalizations {
       'It doesn’t tell which country it comes from.';
 
   @override
+  String get realLatency => 'Real latency';
+
+  @override
+  String get realLatencyHelp =>
+      'When you go through two servers, the TCP latency a website measures is the last server’s, a few milliseconds, while the TLS latency is yours; comparing the two gives a proxy away. On, they agree.';
+
+  @override
+  String get realLatencyPrice =>
+      'The price is one more round trip for each new connection.';
+
+  @override
+  String get realLatencyOn => 'TCP and TLS latency agree';
+
+  @override
+  String get realLatencyOff => 'Off: TCP and TLS latency differ';
+
+  @override
+  String get realLatencyHalf => 'On at only one of the two';
+
+  @override
+  String get realLatencyPartly => 'On for only some servers';
+
+  @override
+  String get realLatencyTrouble => 'On, but not fully working';
+
+  @override
+  String get realLatencyOutdated => 'The server needs an upgrade first';
+
+  @override
+  String realLatencyUnpaired(Object servers) {
+    return 'Add $servers first';
+  }
+
+  @override
+  String realLatencyChanging(Object server) {
+    return 'Changing $server…';
+  }
+
+  @override
+  String realLatencyMessage(Object servers) {
+    return 'This changes one server after the other: $servers. Each drops its connections for a few seconds.';
+  }
+
+  @override
+  String realLatencyUnread(Object servers) {
+    return 'Not reached: $servers';
+  }
+
+  @override
+  String get realLatencyFailed => 'Not everything was changed';
+
+  @override
   String get aiTalks => 'At work';
 
   @override

@@ -18705,6 +18705,90 @@ abstract class AppLocalizations {
   /// **'It doesn’t tell which country it comes from.'**
   String get fingerprintRootUnplacedTip;
 
+  /// No description provided for @realLatency.
+  ///
+  /// In en, this message translates to:
+  /// **'Real latency'**
+  String get realLatency;
+
+  /// No description provided for @realLatencyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'When you go through two servers, the TCP latency a website measures is the last server’s, a few milliseconds, while the TLS latency is yours; comparing the two gives a proxy away. On, they agree.'**
+  String get realLatencyHelp;
+
+  /// No description provided for @realLatencyPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'The price is one more round trip for each new connection.'**
+  String get realLatencyPrice;
+
+  /// No description provided for @realLatencyOn.
+  ///
+  /// In en, this message translates to:
+  /// **'TCP and TLS latency agree'**
+  String get realLatencyOn;
+
+  /// No description provided for @realLatencyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off: TCP and TLS latency differ'**
+  String get realLatencyOff;
+
+  /// No description provided for @realLatencyHalf.
+  ///
+  /// In en, this message translates to:
+  /// **'On at only one of the two'**
+  String get realLatencyHalf;
+
+  /// No description provided for @realLatencyPartly.
+  ///
+  /// In en, this message translates to:
+  /// **'On for only some servers'**
+  String get realLatencyPartly;
+
+  /// No description provided for @realLatencyTrouble.
+  ///
+  /// In en, this message translates to:
+  /// **'On, but not fully working'**
+  String get realLatencyTrouble;
+
+  /// No description provided for @realLatencyOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'The server needs an upgrade first'**
+  String get realLatencyOutdated;
+
+  /// No description provided for @realLatencyUnpaired.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {servers} first'**
+  String realLatencyUnpaired(Object servers);
+
+  /// No description provided for @realLatencyChanging.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing {server}…'**
+  String realLatencyChanging(Object server);
+
+  /// No description provided for @realLatencyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This changes one server after the other: {servers}. Each drops its connections for a few seconds.'**
+  String realLatencyMessage(Object servers);
+
+  /// No description provided for @realLatencyUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Not reached: {servers}'**
+  String realLatencyUnread(Object servers);
+
+  /// No description provided for @realLatencyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not everything was changed'**
+  String get realLatencyFailed;
+
   /// No description provided for @aiTalks.
   ///
   /// In en, this message translates to:

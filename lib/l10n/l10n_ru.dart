@@ -11198,6 +11198,58 @@ class AppLocalizationsRu extends AppLocalizations {
   String get fingerprintRootUnplacedTip => 'Не видно, из какой он страны.';
 
   @override
+  String get realLatency => 'Реальная задержка';
+
+  @override
+  String get realLatencyHelp =>
+      'При подключении через два сервера задержка TCP, которую измеряет сайт, — это задержка последнего сервера, несколько миллисекунд, а задержка TLS — ваша; их сравнение выдаёт прокси. Если включено, они совпадают.';
+
+  @override
+  String get realLatencyPrice =>
+      'Цена — ещё один круговой обмен на каждое новое подключение.';
+
+  @override
+  String get realLatencyOn => 'Задержки TCP и TLS совпадают';
+
+  @override
+  String get realLatencyOff => 'Выключено: задержки TCP и TLS расходятся';
+
+  @override
+  String get realLatencyHalf => 'Включено только на одном из двух';
+
+  @override
+  String get realLatencyPartly => 'Включено только на части серверов';
+
+  @override
+  String get realLatencyTrouble => 'Включено, но работает не полностью';
+
+  @override
+  String get realLatencyOutdated => 'Сначала нужно обновить сервер';
+
+  @override
+  String realLatencyUnpaired(Object servers) {
+    return 'Сначала добавьте $servers';
+  }
+
+  @override
+  String realLatencyChanging(Object server) {
+    return 'Изменяется $server…';
+  }
+
+  @override
+  String realLatencyMessage(Object servers) {
+    return 'Серверы изменятся по очереди: $servers. На каждом подключения прервутся на несколько секунд.';
+  }
+
+  @override
+  String realLatencyUnread(Object servers) {
+    return 'Нет ответа: $servers';
+  }
+
+  @override
+  String get realLatencyFailed => 'Изменилось не всё';
+
+  @override
   String get aiTalks => 'Идут диалоги';
 
   @override

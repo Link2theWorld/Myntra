@@ -10638,6 +10638,57 @@ class AppLocalizationsKo extends AppLocalizations {
   String get fingerprintRootUnplacedTip => '어느 나라의 것인지 알 수 없습니다.';
 
   @override
+  String get realLatency => '실제 지연 시간';
+
+  @override
+  String get realLatencyHelp =>
+      '서버 두 대를 거치면 웹사이트가 재는 TCP 지연 시간은 마지막 서버의 것이어서 몇 밀리초뿐인데 TLS 지연 시간은 내 것이라, 둘을 비교하면 프록시임이 드러납니다. 켜면 둘이 일치합니다.';
+
+  @override
+  String get realLatencyPrice => '대신 새로 연결할 때마다 왕복이 한 번 늘어납니다.';
+
+  @override
+  String get realLatencyOn => 'TCP와 TLS 지연 시간이 일치합니다';
+
+  @override
+  String get realLatencyOff => '꺼짐: TCP와 TLS 지연 시간이 다릅니다';
+
+  @override
+  String get realLatencyHalf => '둘 중 한쪽에만 켜져 있습니다';
+
+  @override
+  String get realLatencyPartly => '일부 서버에만 켜져 있습니다';
+
+  @override
+  String get realLatencyTrouble => '켜져 있지만 완전히 작동하지는 않습니다';
+
+  @override
+  String get realLatencyOutdated => '먼저 서버를 업그레이드해야 합니다';
+
+  @override
+  String realLatencyUnpaired(Object servers) {
+    return '먼저 추가할 서버: $servers';
+  }
+
+  @override
+  String realLatencyChanging(Object server) {
+    return '$server 변경 중…';
+  }
+
+  @override
+  String realLatencyMessage(Object servers) {
+    return '서버를 하나씩 차례로 변경합니다: $servers. 서버마다 연결이 몇 초간 끊깁니다.';
+  }
+
+  @override
+  String realLatencyUnread(Object servers) {
+    return '응답 없음: $servers';
+  }
+
+  @override
+  String get realLatencyFailed => '일부는 변경하지 못했습니다';
+
+  @override
   String get aiTalks => '진행 중인 대화';
 
   @override
