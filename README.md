@@ -169,6 +169,12 @@ From 4.5.0 on, a Network & proxy group checks the hosts file, the ports this com
 variables. On Windows it also checks DNS, time sync and remote access, and a System & security group checks Windows'
 security settings, activation, developer mode, the administrator account and signs of a virtual machine.
 
+From 5.0.0 on, a Real latency switch shows up when one of your servers sends traffic on through another. The TCP latency
+a website measures is then the last server's, a few milliseconds, while the TLS latency is yours, and comparing the two
+gives a proxy away. The switch sets both servers so that the two agree. Both need Mintyx 1.1.0 or later and pairing with
+Myntra, and you have to reach the first over a REALITY or Naive line. The price is one more round trip for each new
+connection. It only concerns latency; a website may tell a proxy by other means.
+
 ### Conversations at work
 
 On Windows and macOS, the home page shows how many conversations Claude, Codex and Antigravity are running at once, in
