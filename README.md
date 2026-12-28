@@ -8,7 +8,7 @@
 
 Myntra is a free, open-source app for Windows and macOS that helps keep AI coding agents from leaking your real IP address. While it's connected, traffic goes through your own server by default, or the system firewall blocks it. You can also open that server like a desktop.
 
-**Use in mainland China and any fraud or abuse are prohibited.** See [Prohibited use](#prohibited-use).
+**Use in mainland China, account pools, model distillation and any fraud or abuse are prohibited.** See [Prohibited use](#prohibited-use).
 
 **Using AI apps on an Android phone is not recommended: your account may be banned.** See the [Android notes](android/README.md).
 
@@ -383,6 +383,7 @@ Myntra is built for one person protecting their privacy on their own computer. T
 
 - Any use in mainland China.
 - Mass account registration, account farming or stockpiling, or running account pools.
+- Distilling AI models, including collecting a model's answers in bulk to train another model.
 - Buying, selling, renting or sharing accounts, or reselling or relaying API access.
 - Evading a service's bans or anti-abuse measures, including returning with a new account or IP after a ban.
 - Fake traffic, fake orders, promotion abuse, credential stuffing, abusive scraping and other automated abuse.
@@ -392,6 +393,10 @@ The project gives these uses no help of any kind. Issues, pull requests and ques
 reply. Myntra will not take features built for scale or many accounts: multiple instances, a separate exit per
 process, IP rotation or a command-line version are all declined. Anyone who uses Myntra this way bears the full legal
 responsibility; the project and its developers have nothing to do with it.
+
+Official builds come only from [this repository's releases](https://github.com/Link2theWorld/Myntra/releases) and the
+package repositories the installers set up. Versions that others fork, modify or repackage are not connected with this
+project. The project does not support them, and it opposes using them for anything on the list above.
 
 ## Disclaimer
 
