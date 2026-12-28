@@ -5954,7 +5954,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get panelLineMatchRttHelp =>
-      'Pour les visiteurs qui passent par un relais. Option désactivée, la latence TCP que mesure un site est celle de ce serveur, quelques millisecondes, alors que la latence TLS est celle du visiteur ; comparer les deux trahit un proxy. Option activée, elles concordent. Sur le relais, la sortie vers cette ligne doit aussi avoir « Lui dire la distance des visiteurs » activé. Le prix est un aller-retour de plus à chaque nouvelle connexion, comme si le visiteur se connectait directement au site.';
+      'Pour les visiteurs qui passent par un relais. Option désactivée, la latence TCP que mesure un site est celle de ce serveur, quelques millisecondes, alors que la latence TLS est celle du visiteur ; comparer les deux trahit un proxy. Option activée, elles concordent. Sur le relais, la sortie vers cette ligne doit aussi avoir « Lui dire la distance des visiteurs » activé. Le prix est un aller-retour de plus à chaque nouvelle connexion et des envois un peu plus lents au début, comme si le visiteur se connectait directement au site.';
 
   @override
   String get panelLineCoverCdn =>
@@ -11311,7 +11311,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get realLatencyPrice =>
-      'Le prix est un aller-retour de plus à chaque nouvelle connexion.';
+      'Le prix est un aller-retour de plus à chaque nouvelle connexion et des envois un peu plus lents au début, comme si vous vous connectiez directement au site.';
 
   @override
   String get realLatencyOn => 'Les latences TCP et TLS concordent';

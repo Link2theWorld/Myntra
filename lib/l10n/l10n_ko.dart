@@ -5596,7 +5596,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get panelLineMatchRttHelp =>
-      '방문자가 중계 서버를 거쳐 들어올 때 씁니다. 끄면 웹사이트가 재는 TCP 지연 시간은 이 서버의 것이어서 몇 밀리초뿐인데 TLS 지연 시간은 방문자의 것이라, 둘을 비교하면 프록시임이 드러납니다. 켜면 둘이 일치합니다. 중계 서버에서 이 라인으로 연결하는 출구에도 “방문자까지의 거리 알려 주기”를 켜야 합니다. 대신 새로 연결할 때마다 왕복이 한 번 늘어나며, 방문자가 웹사이트에 직접 연결할 때와 같습니다.';
+      '방문자가 중계 서버를 거쳐 들어올 때 씁니다. 끄면 웹사이트가 재는 TCP 지연 시간은 이 서버의 것이어서 몇 밀리초뿐인데 TLS 지연 시간은 방문자의 것이라, 둘을 비교하면 프록시임이 드러납니다. 켜면 둘이 일치합니다. 중계 서버에서 이 라인으로 연결하는 출구에도 “방문자까지의 거리 알려 주기”를 켜야 합니다. 대신 새로 연결할 때마다 왕복이 한 번 늘어나고 업로드도 처음에는 조금 느려지며, 방문자가 웹사이트에 직접 연결할 때와 같습니다.';
 
   @override
   String get panelLineCoverCdn =>
@@ -10645,7 +10645,8 @@ class AppLocalizationsKo extends AppLocalizations {
       '서버 두 대를 거치면 웹사이트가 재는 TCP 지연 시간은 마지막 서버의 것이어서 몇 밀리초뿐인데 TLS 지연 시간은 내 것이라, 둘을 비교하면 프록시임이 드러납니다. 켜면 둘이 일치합니다.';
 
   @override
-  String get realLatencyPrice => '대신 새로 연결할 때마다 왕복이 한 번 늘어납니다.';
+  String get realLatencyPrice =>
+      '대신 새로 연결할 때마다 왕복이 한 번 늘어나고 업로드도 처음에는 조금 느려지며, 웹사이트에 직접 연결할 때와 같습니다.';
 
   @override
   String get realLatencyOn => 'TCP와 TLS 지연 시간이 일치합니다';

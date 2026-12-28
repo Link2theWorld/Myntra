@@ -5439,7 +5439,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panelLineMatchRttHelp =>
-      '访客经过中转机进来时用。不开，网站量到的 TCP 延迟是这台服务器的，只有几毫秒，TLS 延迟却是访客的，两个一比就知道是代理；打开后两个一致。中转机上连这条线路的出口也要打开「告诉它访客有多远」。代价是每个新连接多等一个来回，和访客直接连网站一样。';
+      '访客经过中转机进来时用。不开，网站量到的 TCP 延迟是这台服务器的，只有几毫秒，TLS 延迟却是访客的，两个一比就知道是代理；打开后两个一致。中转机上连这条线路的出口也要打开「告诉它访客有多远」。代价和访客直接连网站一样：每个新连接多等一个来回，刚开始上传也慢一些。';
 
   @override
   String get panelLineCoverCdn => '伪装网站在 CDN 后面，已去掉 CDN 的响应头：别人访问这条线路时看不出是反代。';
@@ -10332,7 +10332,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '经过两台服务器时，网站量到的 TCP 延迟是最后一台的，只有几毫秒，TLS 延迟却是你的，两个一比就知道是代理。打开后两个一致。';
 
   @override
-  String get realLatencyPrice => '代价是每个新连接多等一个来回。';
+  String get realLatencyPrice => '代价和直接连网站一样：每个新连接多等一个来回，刚开始上传也慢一些。';
 
   @override
   String get realLatencyOn => 'TCP 和 TLS 延迟一致';

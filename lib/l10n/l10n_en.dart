@@ -5885,7 +5885,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get panelLineMatchRttHelp =>
-      'For visitors who come through a relay. Off, the TCP latency a website measures is this server\'s, a few milliseconds, while the TLS latency is the visitor\'s; comparing the two gives a proxy away. On, they agree. The relay\'s exit to this line needs “Tell it how far away visitors are” on as well. The price is one more round trip for each new connection, as if the visitor connected to the website directly.';
+      'For visitors who come through a relay. Off, the TCP latency a website measures is this server\'s, a few milliseconds, while the TLS latency is the visitor\'s; comparing the two gives a proxy away. On, they agree. The relay\'s exit to this line needs “Tell it how far away visitors are” on as well. The price is one more round trip for each new connection and uploads that start out slower, as if the visitor connected to the website directly.';
 
   @override
   String get panelLineCoverCdn =>
@@ -11222,7 +11222,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get realLatencyPrice =>
-      'The price is one more round trip for each new connection.';
+      'The price is one more round trip for each new connection and uploads that start out slower, as if you connected to the website directly.';
 
   @override
   String get realLatencyOn => 'TCP and TLS latency agree';

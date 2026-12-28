@@ -9957,7 +9957,7 @@ abstract class AppLocalizations {
   /// No description provided for @panelLineMatchRttHelp.
   ///
   /// In en, this message translates to:
-  /// **'For visitors who come through a relay. Off, the TCP latency a website measures is this server\'s, a few milliseconds, while the TLS latency is the visitor\'s; comparing the two gives a proxy away. On, they agree. The relay\'s exit to this line needs “Tell it how far away visitors are” on as well. The price is one more round trip for each new connection, as if the visitor connected to the website directly.'**
+  /// **'For visitors who come through a relay. Off, the TCP latency a website measures is this server\'s, a few milliseconds, while the TLS latency is the visitor\'s; comparing the two gives a proxy away. On, they agree. The relay\'s exit to this line needs “Tell it how far away visitors are” on as well. The price is one more round trip for each new connection and uploads that start out slower, as if the visitor connected to the website directly.'**
   String get panelLineMatchRttHelp;
 
   /// No description provided for @panelLineCoverCdn.
@@ -18720,7 +18720,7 @@ abstract class AppLocalizations {
   /// No description provided for @realLatencyPrice.
   ///
   /// In en, this message translates to:
-  /// **'The price is one more round trip for each new connection.'**
+  /// **'The price is one more round trip for each new connection and uploads that start out slower, as if you connected to the website directly.'**
   String get realLatencyPrice;
 
   /// No description provided for @realLatencyOn.
