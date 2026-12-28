@@ -19,7 +19,7 @@ const mintyxUploadTmpPrefix = '/tmp/mintyx-upload.';
 const mintyxUploadMismatchExit = 3;
 
 const mintyxXrayVersion = '26.11.9';
-const mintyxXrayTag = 'xray-v26.11.9-1';
+const mintyxXrayTag = 'xray-v26.11.9-3';
 const mintyxXrayReleaseBase =
     'https://github.com/Link2theWorld/mintyx/releases/download';
 const mintyxGeoReleaseBase =
@@ -30,11 +30,11 @@ typedef MintyxPinnedAsset = ({String name, String sha256});
 const Map<String, MintyxPinnedAsset> mintyxXrayAssets = {
   'amd64': (
     name: 'xray-linux-amd64',
-    sha256: 'c8332bdf210cf739e22c45c23c0b3ac4aa49c56b3da9c1a5a336ca57e9c9df74',
+    sha256: '9e7a60b55530a88f023dca064945f634f7ce41335ee8cdae0c7d1c67f5283512',
   ),
   'arm64': (
     name: 'xray-linux-arm64',
-    sha256: '6b99a0e91d798ab6e484dffabaf8d41aeb86a6a9a151e65862b809d7768c699a',
+    sha256: 'e17dd572c38db18e048a0fa82500c9c4c21165b11beef322f9119802da0dccbc',
   ),
 };
 
@@ -43,7 +43,7 @@ const MintyxPinnedAsset mintyxGeoAsset = (
   sha256: 'b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82',
 );
 
-const mintyxCaddyNaiveTag = 'caddy-naive-v2.11.7-2';
+const mintyxCaddyNaiveTag = 'caddy-naive-v2.11.7-3';
 const mintyxCaddyNaiveVersion = '2.11.7';
 const mintyxCaddyReleaseBase =
     'https://github.com/Link2theWorld/mintyx/releases/download';
@@ -51,11 +51,11 @@ const mintyxCaddyReleaseBase =
 const Map<String, MintyxPinnedAsset> mintyxCaddyAssets = {
   'amd64': (
     name: 'caddy-naive-linux-amd64',
-    sha256: '3198a32920df28189519fe9b044553cb5133b245cf2d2b777802a5c25570d54f',
+    sha256: 'c4c812e4a654ee01705c7258b0f7fb78879738b6de4c9659b32bb5f9a08e22a1',
   ),
   'arm64': (
     name: 'caddy-naive-linux-arm64',
-    sha256: '762c94da209b575df6a7b6c230c9d29bd7899581f656c94c230d7aadddb58af9',
+    sha256: 'ff09e5eef5baab94502cec0dde06bbe5b7124555dc6ba81aeed885535208aa74',
   ),
 };
 
