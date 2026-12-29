@@ -4136,6 +4136,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get routingChinaDirect => '国内直连';
 
   @override
+  String get routerMode => '软路由模式';
+
+  @override
+  String get routerModeDesc => '本次运行暂停 Myntra 本地代理。请先确认外部软路由是默认网关。';
+
+  @override
+  String get routerModeConfirm =>
+      '请先确认当前网络的默认网关是外部软路由。Myntra 将断开本地代理，流量按系统网络设置发送。Myntra 无法验证实际出口，尤其在切换网络后，真实 IP 可能暴露。\n\n点「连接」或退出 Myntra 会结束此模式。关闭开关后仍保持断开。';
+
+  @override
+  String get routerModeActive => '本地代理已暂停。请核对默认网关，点「连接」恢复 Myntra 代理。';
+
+  @override
+  String get routerModeUnavailable =>
+      '软路由模式暂不可用。请检查连接和保护状态。严格模式或「暂停保护」开启时无法使用。';
+
+  @override
+  String get routerModeFailed => '无法确认 Myntra 已断开且网络未被拦截。请检查连接和保护状态。';
+
+  @override
   String get noServers => '还没有服务器。';
 
   @override

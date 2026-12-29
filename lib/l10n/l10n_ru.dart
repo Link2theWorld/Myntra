@@ -4405,6 +4405,29 @@ class AppLocalizationsRu extends AppLocalizations {
   String get routingChinaDirect => 'Китай напрямую';
 
   @override
+  String get routerMode => 'Режим роутера';
+
+  @override
+  String get routerModeDesc =>
+      'Приостановите локальный прокси Myntra на этот сеанс. Убедитесь, что внешний роутер выбран основным шлюзом.';
+
+  @override
+  String get routerModeConfirm =>
+      'Убедитесь, что внешний роутер служит основным шлюзом этой сети. Myntra отключит локальный прокси, и трафик пойдёт через сеть согласно системным настройкам. Myntra не может проверить маршрут. Ваш реальный IP может стать виден, особенно при смене сети.\n\nРежим действует до подключения или выхода из Myntra. Выключение режима не подключает прокси.';
+
+  @override
+  String get routerModeActive =>
+      'Локальный прокси приостановлен. Проверьте основной шлюз. Нажмите «Подключиться», чтобы снова использовать Myntra.';
+
+  @override
+  String get routerModeUnavailable =>
+      'Режим роутера недоступен. Проверьте подключение и защиту. Строгий режим и пауза защиты должны быть выключены.';
+
+  @override
+  String get routerModeFailed =>
+      'Не удалось подтвердить, что Myntra отключена и сеть не заблокирована. Проверьте подключение и защиту.';
+
+  @override
   String get noServers => 'Серверов пока нет.';
 
   @override
