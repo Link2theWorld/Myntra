@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io' show InternetAddress;
 import 'dart:math';
 
+import 'package:fl_clash/common/cidr.dart';
 import 'package:fl_clash/common/yaml.dart';
 import 'package:yaml/yaml.dart' show YamlException;
 
@@ -477,6 +478,7 @@ Map<String, dynamic> routeConcordProfile(
         ...buildChinaDirectRuleLines(
           hasCnDomain: china.containsKey(concordCnDomainProvider),
           hasCnIp: china.containsKey(concordCnIpProvider),
+          refusal: guarded ? concordRefusalGroup : 'REJECT',
         ),
       ...pins.pinnedRules,
       'NETWORK,UDP,$concordUdpCarrierGroup',
@@ -721,7 +723,7 @@ Map<String, dynamic> buildLockdownDns() {
     'enable': true,
     'ipv6': false,
     'enhanced-mode': 'fake-ip',
-    'fake-ip-range': '198.18.0.1/16',
+    'fake-ip-range': fakeIpRange,
     'fake-ip-filter': [
       '+.lan',
       '+.local',

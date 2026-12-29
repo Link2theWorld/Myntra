@@ -149,6 +149,58 @@ abstract class _$SetupAction extends $Notifier<void> {
   }
 }
 
+@ProviderFor(RouterMode)
+final routerModeProvider = RouterModeProvider._();
+
+final class RouterModeProvider
+    extends $NotifierProvider<RouterMode, RouterModeState> {
+  RouterModeProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'routerModeProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$routerModeHash();
+
+  @$internal
+  @override
+  RouterMode create() => RouterMode();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(RouterModeState value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<RouterModeState>(value),
+    );
+  }
+}
+
+String _$routerModeHash() => r'2fb936809adb0e85dbf9d8ab371f54f26e97ebc1';
+
+abstract class _$RouterMode extends $Notifier<RouterModeState> {
+  RouterModeState build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<RouterModeState, RouterModeState>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<RouterModeState, RouterModeState>,
+              RouterModeState,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(BackupAction)
 final backupActionProvider = BackupActionProvider._();
 

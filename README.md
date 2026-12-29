@@ -8,7 +8,7 @@
 
 Myntra is a free, open-source app for Windows and macOS that helps keep AI coding agents from leaking your real IP address. While it's connected, traffic goes through your own server by default, or the system firewall blocks it. You can also open that server like a desktop.
 
-**Use in mainland China and any fraud or abuse are prohibited.** See [Prohibited use](#prohibited-use).
+**Use in mainland China, account pools, model distillation and any fraud or abuse are prohibited.** See [Prohibited use](#prohibited-use).
 
 **Using AI apps on an Android phone is not recommended: your account may be banned.** See the [Android notes](android/README.md).
 
@@ -139,13 +139,18 @@ From then on, just open Myntra and click that button.
   Only a pause goes unflagged: disconnected, or with a core that has no administrator rights, the home page and the
   tray icon show a red warning. Strict mode, on the home page and in Settings › General, keeps the block whenever Myntra is not connected; then only an administrator can
   let traffic out directly or turn strict mode off.
+- **Router mode on desktop.** First check that your external router is this network's default gateway. Turn on
+  **Router mode** on Home and confirm to disconnect Myntra's local proxy. Traffic follows the system network settings.
+  Myntra cannot verify the exit, and your real IP may be exposed. Strict mode prevents this switch.
+  Turning it off leaves Myntra disconnected. Connect to resume, or quit to end the mode without changing startup settings.
 - **TUN always on, strict route forced.** There is no system-proxy-only mode to fall back to.
 - **IPv6 blocked.** No IPv6 path exists for traffic to escape by.
 - **DNS resolved on the server side.** Lookups go into the tunnel; TCP connections hand the domain to the server, and
   plain DNS on port 53 outside the tunnel is blocked.
 - **WebRTC and other UDP.** NaiveProxy cannot carry UDP, so Myntra sends UDP (QUIC, WebRTC, games) through a
   Hysteria2, TUIC or Hysteria node on the same server, sharing one exit IP. Without such a node, UDP is refused. In
-  China direct mode, UDP to mainland-China destinations goes straight out.
+  China direct mode, apps' UDP to mainland-China destinations goes straight out, but a browser's does not: WebRTC would
+  show web pages your real address. iOS does not say which app is connecting, so there a browser's goes straight out too.
 - **Local network blocked by default.** The router's admin page, NAS, printers and screen casting are blocked too.
   Add the devices you use to the LAN allowlist in Settings › General. Finding screen casting targets, AirPlay devices
   and printers also needs 224.0.0.251 and 239.255.255.250, and AirDrop needs fe80::/10.
@@ -168,6 +173,12 @@ it. The browser check opens a page served by this computer; it only reads and do
 From 4.5.0 on, a Network & proxy group checks the hosts file, the ports this computer listens on and proxy environment
 variables. On Windows it also checks DNS, time sync and remote access, and a System & security group checks Windows'
 security settings, activation, developer mode, the administrator account and signs of a virtual machine.
+
+From 5.0.0 on, a Real latency switch shows up when one of your servers sends traffic on through another. The TCP latency
+a website measures is then the last server's, a few milliseconds, while the TLS latency is yours, and comparing the two
+gives a proxy away. The switch sets both servers so that the two agree. Both need Mintyx 1.1.0 or later and pairing with
+Myntra, and you have to reach the first over a REALITY or Naive line. The price is one more round trip for each new
+connection. It only concerns latency; a website may tell a proxy by other means.
 
 ### Conversations at work
 
@@ -377,6 +388,7 @@ Myntra is built for one person protecting their privacy on their own computer. T
 
 - Any use in mainland China.
 - Mass account registration, account farming or stockpiling, or running account pools.
+- Distilling AI models, including collecting a model's answers in bulk to train another model.
 - Buying, selling, renting or sharing accounts, or reselling or relaying API access.
 - Evading a service's bans or anti-abuse measures, including returning with a new account or IP after a ban.
 - Fake traffic, fake orders, promotion abuse, credential stuffing, abusive scraping and other automated abuse.
@@ -386,6 +398,10 @@ The project gives these uses no help of any kind. Issues, pull requests and ques
 reply. Myntra will not take features built for scale or many accounts: multiple instances, a separate exit per
 process, IP rotation or a command-line version are all declined. Anyone who uses Myntra this way bears the full legal
 responsibility; the project and its developers have nothing to do with it.
+
+Official builds come only from [this repository's releases](https://github.com/Link2theWorld/Myntra/releases) and the
+package repositories the installers set up. Versions that others fork, modify or repackage are not connected with this
+project. The project does not support them, and it opposes using them for anything on the list above.
 
 ## Disclaimer
 
