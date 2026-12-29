@@ -782,7 +782,7 @@ void main() {
     });
 
     test(
-      'a skipped profile must not turn a snapshot into an empty backup',
+      'a profile this version cannot read is left out and reported',
       () async {
         final database = db.Database(NativeDatabase(File(databasePath)));
         await database.customStatement(
@@ -792,11 +792,11 @@ void main() {
         );
         await database.close();
 
-        final archivePath = await backup();
-        await expectLater(
-          restore(archivePath),
-          failsWith(BackupFailure.invalid),
-        );
+        final data = await restore(await backup());
+
+        expect(data.hasDatabaseSnapshot, isTrue);
+        expect(data.hasUnreadableRows, isTrue);
+        expect(data.profiles, isEmpty);
       },
     );
 

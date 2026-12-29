@@ -2062,6 +2062,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restoreNoServers => '这个备份里没有服务器';
 
   @override
+  String get restoreUnreadableRows =>
+      '这个备份里有当前版本读不出来的内容，覆盖恢复会删掉本机对应的数据。请把恢复策略改成“兼容”再试';
+
+  @override
   String get backupPanelPairings => '包含服务器配对';
 
   @override

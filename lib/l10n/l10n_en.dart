@@ -2190,6 +2190,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreNoServers => 'This backup has no servers';
 
   @override
+  String get restoreUnreadableRows =>
+      'This version cannot read part of this backup, so overriding would delete the local copies. Set the restore strategy to Compatible and try again';
+
+  @override
   String get backupPanelPairings => 'Include server pairings';
 
   @override

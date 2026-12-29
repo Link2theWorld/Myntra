@@ -2191,6 +2191,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get restoreNoServers => 'В этой резервной копии нет серверов';
 
   @override
+  String get restoreUnreadableRows =>
+      'Эта версия не может прочитать часть резервной копии, поэтому перезапись удалит соответствующие локальные данные. Выберите стратегию восстановления «Совместимость» и повторите попытку';
+
+  @override
   String get backupPanelPairings => 'Включить сопряжение серверов';
 
   @override

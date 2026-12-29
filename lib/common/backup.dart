@@ -194,9 +194,11 @@ Future<MigrationData> readBackupArchive({
     if (schemaVersion > database.schemaVersion) {
       throw const BackupException(BackupFailure.newerVersion);
     }
+    var hasUnreadableRows = false;
+    void onSkipped() => hasUnreadableRows = true;
     final results = await Future.wait([
-      database.profilesDao.query().getForRestore(),
-      database.scriptsDao.query().getForRestore(),
+      database.profilesDao.query().getForRestore(onSkipped),
+      database.scriptsDao.query().getForRestore(onSkipped),
       (database.select(database.rules)..orderBy([
             (t) => OrderingTerm(expression: t.order, nulls: NullsOrder.last),
           ]))
@@ -211,16 +213,17 @@ Future<MigrationData> readBackupArchive({
           ]))
           .map((item) => item.toProxyGroup())
           .get(),
-      database.clashProvidersDao.query().getForRestore(),
-      database.customProxiesDao.query().getForRestore(),
+      database.clashProvidersDao.query().getForRestore(onSkipped),
+      database.customProxiesDao.query().getForRestore(onSkipped),
       database.proxyDialers
           .readable((row) => row.toProxyDialer())
-          .getForRestore(),
-      database.mitmModulesDao.query().getForRestore(),
+          .getForRestore(onSkipped),
+      database.mitmModulesDao.query().getForRestore(onSkipped),
     ]);
     return MigrationData(
       configMap: configMap,
       hasDatabaseSnapshot: schemaVersion > 0,
+      hasUnreadableRows: hasUnreadableRows,
       profiles: results[0].cast<Profile>(),
       scripts: results[1].cast<Script>(),
       rules: results[2].cast<Rule>(),

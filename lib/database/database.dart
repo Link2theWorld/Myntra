@@ -785,13 +785,14 @@ extension TableInfoExt<Tbl extends Table, Row> on TableInfo<Tbl, Row> {
 }
 
 extension RestoreSelection<T extends Object> on Selectable<T> {
-  /// An override restore would delete the local counterpart of a skipped row.
-  Future<List<T>> getForRestore() async {
+  /// [get], calling [onSkipped] when a row was left out as unreadable.
+  Future<List<T>> getForRestore(void Function() onSkipped) async {
     final query = this;
     if (query is! _NonNullSelectable<T>) return get();
     final rows = await query._source.get();
-    if (rows.contains(null)) throw const BackupException(BackupFailure.invalid);
-    return rows.cast<T>();
+    final readable = rows.nonNulls.toList();
+    if (readable.length < rows.length) onSkipped();
+    return readable;
   }
 }
 

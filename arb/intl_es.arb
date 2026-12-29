@@ -650,6 +650,7 @@
   "restoreAllData": "Restaurar todos los datos",
   "restoreOnlyServers": "Restaurar solo los servidores",
   "restoreNoServers": "Esta copia de seguridad no tiene servidores",
+  "restoreUnreadableRows": "Esta versión no puede leer parte de la copia de seguridad, así que sobrescribir borraría los datos locales correspondientes. Cambia la estrategia de restauración a Compatible e inténtalo de nuevo",
   "backupPanelPairings": "Incluir el emparejamiento de servidores",
   "backupPanelPairingsDesc": "La copia de seguridad siempre incluye la lista de servidores. Actívalo para añadir también los tokens y las claves con los que se conectan, cifrados con una contraseña de copia de seguridad, y que los servidores funcionen tras restaurar sin volver a emparejarlos.",
   "backupPassword": "Contraseña de la copia de seguridad",
