@@ -7722,6 +7722,42 @@ abstract class AppLocalizations {
   /// **'China direct'**
   String get routingChinaDirect;
 
+  /// No description provided for @routerMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Router mode'**
+  String get routerMode;
+
+  /// No description provided for @routerModeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause Myntra’s local proxy for this session. Check that your external router is the default gateway.'**
+  String get routerModeDesc;
+
+  /// No description provided for @routerModeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'First make sure this network uses your external router as its default gateway. Myntra will disconnect its local proxy and leave traffic to the system network. Myntra can’t verify the route. Your real IP may be exposed, especially if you change networks.\n\nConnecting or quitting Myntra ends this mode. Turning the switch off leaves you disconnected.'**
+  String get routerModeConfirm;
+
+  /// No description provided for @routerModeActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Local proxy paused. Check your default gateway. Connect to resume Myntra.'**
+  String get routerModeActive;
+
+  /// No description provided for @routerModeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Router mode is unavailable. Check the connection and protection settings. Strict mode and Pause protection must both be off.'**
+  String get routerModeUnavailable;
+
+  /// No description provided for @routerModeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t confirm that Myntra disconnected and the network is unblocked. Check the connection and protection status.'**
+  String get routerModeFailed;
+
   /// No description provided for @noServers.
   ///
   /// In en, this message translates to:
