@@ -650,6 +650,7 @@
   "restoreAllData": "すべてのデータを復元",
   "restoreOnlyServers": "サーバーのみ復元",
   "restoreNoServers": "このバックアップにはサーバーがありません",
+  "restoreUnreadableRows": "このバックアップにはこのバージョンで読み取れない内容があり、上書きすると端末側の該当データが削除されます。復元方式を「互換」に変更してから、もう一度お試しください",
   "backupPanelPairings": "サーバーのペアリングを含める",
   "backupPanelPairingsDesc": "バックアップには常にサーバーの一覧が含まれます。オンにすると、接続に使うトークンと鍵もバックアップパスワードで暗号化して含めるため、復元後に再ペアリングせずに使えます。",
   "backupPassword": "バックアップパスワード",

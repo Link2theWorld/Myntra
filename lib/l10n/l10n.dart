@@ -4014,6 +4014,12 @@ abstract class AppLocalizations {
   /// **'This backup has no servers'**
   String get restoreNoServers;
 
+  /// No description provided for @restoreUnreadableRows.
+  ///
+  /// In en, this message translates to:
+  /// **'This version cannot read part of this backup, so overriding would delete the local copies. Set the restore strategy to Compatible and try again'**
+  String get restoreUnreadableRows;
+
   /// No description provided for @backupPanelPairings.
   ///
   /// In en, this message translates to:

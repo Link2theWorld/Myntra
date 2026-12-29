@@ -650,6 +650,7 @@
   "restoreAllData": "恢复所有数据",
   "restoreOnlyServers": "仅恢复服务器",
   "restoreNoServers": "这个备份里没有服务器",
+  "restoreUnreadableRows": "这个备份里有当前版本读不出来的内容，覆盖恢复会删掉本机对应的数据。请把恢复策略改成“兼容”再试",
   "backupPanelPairings": "包含服务器配对",
   "backupPanelPairingsDesc": "备份里总会有服务器列表。打开后，连接服务器用的令牌和密钥也会用备份密码加密后放进备份，恢复后不用重新配对。",
   "backupPassword": "备份密码",

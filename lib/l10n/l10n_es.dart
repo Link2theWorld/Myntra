@@ -2214,6 +2214,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get restoreNoServers => 'Esta copia de seguridad no tiene servidores';
 
   @override
+  String get restoreUnreadableRows =>
+      'Esta versión no puede leer parte de la copia de seguridad, así que sobrescribir borraría los datos locales correspondientes. Cambia la estrategia de restauración a Compatible e inténtalo de nuevo';
+
+  @override
   String get backupPanelPairings => 'Incluir el emparejamiento de servidores';
 
   @override

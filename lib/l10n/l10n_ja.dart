@@ -2081,6 +2081,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get restoreNoServers => 'このバックアップにはサーバーがありません';
 
   @override
+  String get restoreUnreadableRows =>
+      'このバックアップにはこのバージョンで読み取れない内容があり、上書きすると端末側の該当データが削除されます。復元方式を「互換」に変更してから、もう一度お試しください';
+
+  @override
   String get backupPanelPairings => 'サーバーのペアリングを含める';
 
   @override

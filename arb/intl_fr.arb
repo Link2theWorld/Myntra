@@ -650,6 +650,7 @@
   "restoreAllData": "Restaurer toutes les données",
   "restoreOnlyServers": "Restaurer uniquement les serveurs",
   "restoreNoServers": "Cette sauvegarde ne contient aucun serveur",
+  "restoreUnreadableRows": "Cette version ne peut pas lire une partie de la sauvegarde ; écraser supprimerait donc les données locales correspondantes. Choisissez la stratégie de restauration Compatible, puis réessayez",
   "backupPanelPairings": "Inclure le jumelage des serveurs",
   "backupPanelPairingsDesc": "La sauvegarde contient toujours la liste des serveurs. Activez cette option pour y ajouter aussi les jetons et les clés qui servent à s'y connecter, chiffrés avec un mot de passe de sauvegarde : après une restauration, les serveurs fonctionnent sans nouveau jumelage.",
   "backupPassword": "Mot de passe de la sauvegarde",

@@ -2216,6 +2216,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get restoreNoServers => 'Cette sauvegarde ne contient aucun serveur';
 
   @override
+  String get restoreUnreadableRows =>
+      'Cette version ne peut pas lire une partie de la sauvegarde ; écraser supprimerait donc les données locales correspondantes. Choisissez la stratégie de restauration Compatible, puis réessayez';
+
+  @override
   String get backupPanelPairings => 'Inclure le jumelage des serveurs';
 
   @override

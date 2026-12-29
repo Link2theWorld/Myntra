@@ -724,6 +724,7 @@
   "restoreAllData": "Restore all data",
   "restoreOnlyServers": "Restore servers only",
   "restoreNoServers": "This backup has no servers",
+  "restoreUnreadableRows": "This version cannot read part of this backup, so overriding would delete the local copies. Set the restore strategy to Compatible and try again",
   "backupPanelPairings": "Include server pairings",
   "backupPanelPairingsDesc": "The backup always lists your servers. Turn this on to also put the tokens and keys they connect with into it, sealed with a backup password, so the servers work after a restore without pairing again.",
   "backupPassword": "Backup password",

@@ -2131,6 +2131,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get restoreNoServers => '이 백업에는 서버가 없습니다';
 
   @override
+  String get restoreUnreadableRows =>
+      '이 백업에는 현재 버전에서 읽을 수 없는 내용이 있어 덮어쓰면 기기에 있는 해당 데이터가 삭제됩니다. 복원 방식을 ‘호환’으로 바꾼 뒤 다시 시도하세요';
+
+  @override
   String get backupPanelPairings => '서버 연결 정보 포함';
 
   @override
