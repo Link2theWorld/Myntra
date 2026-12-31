@@ -80,7 +80,11 @@ pub const PRODUCTS: &[Product] = &[
     },
     Product {
         chinese_name: Some("蓝叠模拟器"),
-        bundles: &["com.now.gg.bluestacks*", "com.bluestacks.bluestacks*"],
+        bundles: &[
+            "com.now.gg.bluestacks",
+            "com.now.gg.bluestacks*",
+            "com.bluestacks.bluestacks*",
+        ],
         entries: &["bluestacks", "蓝叠"],
         processes: &["hd-player", "hd-multiinstancemanager"],
         ..product("bluestacks", "BlueStacks", Emulator)
@@ -330,6 +334,7 @@ pub const PRODUCTS: &[Product] = &[
     },
     Product {
         bundles: &["com.zerotier.zerotier*"],
+        mac_paths: &["/Library/Application Support/ZeroTier/One/zerotier-one"],
         entries: &["zerotier"],
         processes: &["zerotier_desktop_ui", "zerotier-one_x64"],
         ..product("zerotier", "ZeroTier", PrivateNetwork)

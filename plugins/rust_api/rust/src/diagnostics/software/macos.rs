@@ -31,8 +31,9 @@ fn detect_one(
     exists: impl Fn(&Path) -> bool,
 ) -> Option<HostSoftware> {
     let of = |names: &'static [&'static str], apps: &[App]| -> Vec<PathBuf> {
-        apps.iter()
-            .filter(|app| is_named(names, &app.bundle))
+        names
+            .iter()
+            .flat_map(|name| apps.iter().filter(|app| is_named(&[name], &app.bundle)))
             .map(|app| app.path.clone())
             .collect()
     };
@@ -221,6 +222,23 @@ mod tests {
             Some("/Volumes/AnyDesk/AnyDesk.app")
         );
         assert!(found[0].is_running);
+    }
+
+    #[test]
+    fn the_program_itself_comes_before_what_ships_with_it() {
+        let apps = [
+            app(
+                "/Applications/BlueStacks Air multi-instance manager.app",
+                "com.now.gg.BlueStacksAirMIM",
+            ),
+            app("/Applications/BlueStacks.app", "com.now.gg.BlueStacks"),
+        ];
+        let found = detect_among(&apps, &[], &[]);
+        assert_eq!(found.len(), 1);
+        assert_eq!(
+            found[0].path.as_deref(),
+            Some("/Applications/BlueStacks.app")
+        );
     }
 
     #[test]
