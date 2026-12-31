@@ -228,7 +228,8 @@ For Windows x64 and Macs with Apple silicon.
 - One button sets the system time zone, language and region to those of the exit, or of a persona you pick.
 - See whether location and ad tracking are on, what the computer is called and which input methods it has. One that sends what you type to its maker is marked as high risk.
 - See the root certificates added to this computer, and remove the ones you don't want. The certificate of China's academic access channel is marked as high risk, with a warning when you connect, since that channel can decrypt what goes through it.
-- Check the hosts file, the ports this computer listens on and proxy environment variables. On Windows, also DNS, time sync, remote access, security settings and signs of a virtual machine.
+- **Software (since 5.2.0).** Lists the programs on this computer that risk controls notice, 62 in all. Android emulators, multi-account browsers, app cloners, auto-clickers, memory editors and running remote control programs are marked red; virtual machines, other proxies, private networks, packet capture and the like yellow. It only tells you: nothing is hidden or removed. Web pages can hardly read this list, and being on it does not mean an account will be banned.
+- Check the hosts file, the ports this computer listens on, proxy environment variables and remote access. On Windows, also DNS, time sync, security settings and signs of a virtual machine.
 - **Real latency.** When one of your servers sends traffic on through another, the TCP and TLS latency a website measures do not match, which gives a proxy away. This switch makes the two agree, at the price of one more round trip for each new connection. Both servers need Mintyx 1.1.0 or later and pairing, and you have to reach the first over a REALITY or Naive line. It only concerns latency; a website may tell a proxy by other means.
 
 </details>
@@ -304,7 +305,7 @@ On the desktop, the firewall is WFP on Windows, pf on macOS and nftables on Linu
 | Capability | Myntra | Standard Clash clients | Typical commercial VPN |
 | --- | --- | --- | --- |
 | **Firewall kill switch** | OS-level WFP (Windows), pf (macOS) &amp; nftables (Linux), survives core crash &amp; boot | Usually TUN routing only; apps can bind physical NIC | App-managed, varies by vendor |
-| **NaiveProxy (Chromium stack)** | Built-in via `cronet-go` (HTTP/2 &amp; QUIC) | Usually not built in | Rarely supported |
+| **NaiveProxy** | Built into the core (HTTP/2 &amp; QUIC), with the TLS handshake of Chrome 159 | Usually not built in | Rarely supported |
 | **UDP / WebRTC protection** | Paired same-host Hysteria2 / TUIC node, or hard-refused | Depends on proxy &amp; user rules | VPN tunnel only |
 | **WSL 2 coverage (Windows)** | VirtioProxy policy + Hyper-V firewall guard | Often leaks over NAT | Often requires manual config |
 | **LAN isolation** | Blocked by default with explicit allowlist | Exposed by default | Varies |
