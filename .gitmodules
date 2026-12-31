@@ -8,4 +8,5 @@
 	branch = main
 [submodule "concord"]
 	path = concord
-	url = https://github.com/concord-net/concord.git
+	url = https://github.com/Link2theWorld/concord.git
+	branch = myntra/v0.1.1
