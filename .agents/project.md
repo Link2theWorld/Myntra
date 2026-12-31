@@ -61,15 +61,15 @@ module of `plugins/rust_api`, both trimmed to what Myntra uses.
 `plugins/code_forge/README.md` records what was kept and what was removed;
 upstream's MIT notice stays in `plugins/code_forge/LICENSE`.
 
-The `concord` submodule is a fork, `Link2theWorld/concord`: its branch
+The `concord` submodule is our own copy, `Link2theWorld/concord`: its branch
 `myntra/v0.1.1` is upstream's `v0.1.1` with two commits. They make
 `client-fingerprint: chrome` and `naive` send the ClientHello of Chrome 159 and
 verify a chain that leaves out one of the intermediates that hello names.
-Upstream takes no pull requests, so the change is offered in
-concord-net/concord#60. Point the submodule back at `concord-net/concord` once a
-release has it; until then, carry the two commits to each release the pin moves
-to, on a new `myntra/<tag>` branch. An older checkout runs
-`git submodule sync concord` once after pulling the change of URL.
+Upstream declined the change in concord-net/concord#60, and since 2026-12-31 the
+copy is maintained here: core changes are committed to that branch, and the
+submodule neither follows upstream releases nor goes back to
+`concord-net/concord`. An older checkout runs `git submodule sync concord` once
+after pulling the change of URL.
 
 ## Dependency Ceilings
 
