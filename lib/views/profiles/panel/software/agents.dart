@@ -7,8 +7,8 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_desk.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
+import 'package:fl_clash/views/profiles/panel/panel_text.dart';
 import 'package:fl_clash/views/profiles/panel/software/agent_sign_in.dart';
 import 'package:fl_clash/views/profiles/panel/software/catalog.dart';
 import 'package:fl_clash/views/profiles/panel/software/folder_picker.dart';
@@ -357,7 +357,7 @@ class _LaunchPadState extends ConsumerState<_LaunchPad>
           ),
           if (_folder.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text(_folder, style: DashboardText.label(context)),
+            Text(_folder, style: context.panelNote),
           ],
           const SizedBox(height: 16),
           if (prominent)

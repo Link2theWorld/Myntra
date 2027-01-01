@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:fl_clash/views/dashboard/style.dart';
+import 'package:fl_clash/views/profiles/panel/panel_text.dart';
 import 'package:fl_clash/views/profiles/panel/software/widgets.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
@@ -87,8 +87,7 @@ class _RingText extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Text(
                 value,
-                style: DashboardText.figure(
-                  context,
+                style: context.panelReading(
                   size >= 100 ? AppTextStyle.title3 : AppTextStyle.headline,
                 ),
               ),
@@ -99,7 +98,7 @@ class _RingText extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: DashboardText.label(context),
+                style: context.panelNote,
               ),
           ],
         ),
@@ -344,7 +343,7 @@ class _PanelBarChartState extends State<PanelBarChart> {
           context.colorScheme,
         ).colorOf(context.colorScheme),
         shape: AppShape.all(12),
-        shadows: DashboardShadows.e1(context),
+        shadows: menuShadows(context.colorScheme),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -353,7 +352,7 @@ class _PanelBarChartState extends State<PanelBarChart> {
           mainAxisSize: MainAxisSize.min,
           spacing: 4,
           children: [
-            Text(bar.title ?? bar.label, style: DashboardText.label(context)),
+            Text(bar.title ?? bar.label, style: context.panelNote),
             if (series.length < 2)
               Text(widget.format(bar.total), style: style)
             else
@@ -387,7 +386,7 @@ class _PanelBarChartState extends State<PanelBarChart> {
 
   Widget _plot(double width) {
     final bars = widget.bars;
-    final style = DashboardText.label(context);
+    final style = context.panelNote;
     final scaler = MediaQuery.textScalerOf(context);
     final layout = _BarLayout(
       bars: bars,
@@ -480,7 +479,7 @@ class _PanelBarChartState extends State<PanelBarChart> {
                   spacing: 6,
                   children: [
                     _SeriesMark(color: panelSeriesColor(context, index)),
-                    Text(name, style: DashboardText.label(context)),
+                    Text(name, style: context.panelNote),
                   ],
                 ),
             ],

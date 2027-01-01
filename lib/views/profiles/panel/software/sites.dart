@@ -6,8 +6,8 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_desk.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
+import 'package:fl_clash/views/profiles/panel/panel_text.dart';
 import 'package:fl_clash/views/profiles/panel/software/catalog.dart';
 import 'package:fl_clash/views/profiles/panel/software/charts.dart';
 import 'package:fl_clash/views/profiles/panel/software/sites_address.dart';
@@ -343,8 +343,7 @@ class _SiteCard extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: AppTextStyle.title3.of(context, emphasized: true),
         ),
-        if (others.isNotEmpty)
-          Text(others, style: DashboardText.label(context)),
+        if (others.isNotEmpty) Text(others, style: context.panelNote),
         if (source != null || site.file.isNotEmpty)
           Text(
             source ?? site.file,

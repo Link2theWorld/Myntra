@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/dashboard/style.dart';
+import 'package:fl_clash/views/profiles/panel/panel_text.dart';
 import 'package:fl_clash/views/profiles/panel/software/widgets.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -154,13 +154,12 @@ class _DeviceCodeSwitch extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 for (final place in [l.settings, l.panelAgentSecurity]) ...[
-                  Text(place, style: DashboardText.label(context)),
+                  Text(place, style: context.panelNote),
                   GlyphIcon(AppGlyphs.chevronForward, size: 12, color: muted),
                 ],
                 Text(
                   l.panelAgentDeviceCodeSwitch,
-                  style: DashboardText.label(
-                    context,
+                  style: context.panelNote.copyWith(
                     color: context.colorScheme.onSurface,
                   ),
                 ),

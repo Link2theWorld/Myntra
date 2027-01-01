@@ -7,9 +7,9 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_desk.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
 import 'package:fl_clash/views/profiles/panel/host_readings.dart';
+import 'package:fl_clash/views/profiles/panel/panel_text.dart';
 import 'package:fl_clash/views/profiles/panel/software/charts.dart';
 import 'package:fl_clash/views/profiles/panel/software/process_names.dart';
 import 'package:fl_clash/views/profiles/panel/software/process_table.dart';
@@ -377,14 +377,14 @@ class _Gauge extends StatelessWidget {
                   Row(
                     spacing: 8,
                     children: [
-                      Text(title, style: DashboardText.rowTitle(context)),
+                      Text(title, style: context.panelItem),
                       Expanded(
                         child: Text(
                           caption,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.end,
-                          style: DashboardText.label(context),
+                          style: context.panelNote,
                         ),
                       ),
                     ],
@@ -439,7 +439,7 @@ class _TableHead extends StatelessWidget {
     Widget cell(PanelProcessSort column, String label) => RecordHeaderCell(
       label: label,
       end: column != PanelProcessSort.name,
-      style: DashboardText.label(context),
+      style: context.panelNote,
       inset: 0,
       descending: column == sort ? descending : null,
       onTap: () => onSort(column),
@@ -549,9 +549,9 @@ class _ProcessTile extends StatelessWidget {
           title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: DashboardText.rowTitle(
-            context,
-          ).copyWith(color: harmful ? colorScheme.error : null),
+          style: context.panelItem.copyWith(
+            color: harmful ? colorScheme.error : null,
+          ),
         ),
         if (detail.isNotEmpty || role != null)
           Row(
@@ -563,7 +563,7 @@ class _ProcessTile extends StatelessWidget {
                     detail,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: DashboardText.label(context),
+                    style: context.panelNote,
                   ),
                 ),
               if (role != null && role != title)

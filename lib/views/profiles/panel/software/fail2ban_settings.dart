@@ -7,8 +7,8 @@ import 'package:fl_clash/providers/fingerprint.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/panel_desk.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
+import 'package:fl_clash/views/profiles/panel/panel_text.dart';
 import 'package:fl_clash/views/profiles/panel/software/catalog.dart';
 import 'package:fl_clash/views/profiles/panel/software/fail2ban_rules.dart';
 import 'package:fl_clash/views/profiles/panel/software/widgets.dart';
@@ -391,9 +391,7 @@ class _AddRow extends StatelessWidget {
     return DecorationListItem(
       leading: GlyphIcon(glyph, size: 22, color: color),
       title: Text(label, style: TextStyle(color: color)),
-      trailing: detail == null
-          ? null
-          : Text(detail, style: DashboardText.label(context)),
+      trailing: detail == null ? null : Text(detail, style: context.panelNote),
       onPressed: onPressed,
     );
   }

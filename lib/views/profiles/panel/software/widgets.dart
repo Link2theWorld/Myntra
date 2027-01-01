@@ -3,8 +3,8 @@ import 'dart:math' as math;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
+import 'package:fl_clash/views/profiles/panel/panel_text.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -185,13 +185,10 @@ class PanelBlock extends StatelessWidget {
                     children: [
                       Semantics(
                         header: true,
-                        child: Text(
-                          title,
-                          style: DashboardText.rowTitle(context),
-                        ),
+                        child: Text(title, style: context.panelItem),
                       ),
                       if (detail != null)
-                        Text(detail, style: DashboardText.label(context)),
+                        Text(detail, style: context.panelNote),
                     ],
                   ),
                 ),
@@ -256,7 +253,7 @@ class PanelStatCard extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: DashboardText.cardTitle(context),
+                  style: context.panelTileTitle,
                 ),
               ),
               if (onPressed != null)
@@ -269,16 +266,11 @@ class PanelStatCard extends StatelessWidget {
               children: [
                 TextSpan(
                   text: value ?? '—',
-                  style: DashboardText.figure(
-                    context,
-                    AppTextStyle.title1,
-                    color: value == null ? muted : color,
-                  ),
+                  style: context
+                      .panelReading(AppTextStyle.title1)
+                      .copyWith(color: value == null ? muted : color),
                 ),
-                TextSpan(
-                  text: unit,
-                  style: DashboardText.unit(context, AppTextStyle.footnote),
-                ),
+                TextSpan(text: unit, style: context.panelUnit),
               ],
             ),
             maxLines: 1,
@@ -303,7 +295,7 @@ class PanelStatCard extends StatelessWidget {
               caption,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: DashboardText.label(context),
+              style: context.panelNote,
             ),
           ],
         ],
@@ -432,7 +424,7 @@ class PanelMeter extends StatelessWidget {
                     detail,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: DashboardText.label(context),
+                    style: context.panelNote,
                   ),
               ],
             ),
@@ -664,10 +656,7 @@ class _PanelLogPaneState extends State<PanelLogPane>
     return Row(
       children: [
         Expanded(
-          child: Text(
-            l.panelLogRecent(lines.length),
-            style: DashboardText.label(context),
-          ),
+          child: Text(l.panelLogRecent(lines.length), style: context.panelNote),
         ),
         IconButton(
           tooltip: l.panelLogCopyAll,

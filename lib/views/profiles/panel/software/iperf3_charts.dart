@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/views/dashboard/style.dart';
+import 'package:fl_clash/views/profiles/panel/panel_text.dart';
 import 'package:fl_clash/views/profiles/panel/software/charts.dart';
 import 'package:fl_clash/views/profiles/panel/software/iperf3_gauge.dart';
 import 'package:fl_clash/views/profiles/panel/software/iperf3_tester.dart';
@@ -260,7 +260,7 @@ class _PanelSpeedLinesState extends State<PanelSpeedLines>
                         ),
                       ),
                     ),
-                    Text(name, style: DashboardText.label(context)),
+                    Text(name, style: context.panelNote),
                   ],
                 ),
           ],
@@ -275,7 +275,7 @@ class _PanelSpeedLinesState extends State<PanelSpeedLines>
                   panelSeriesColor(context, way.index),
               ],
               grid: colorScheme.outlineVariant.withValues(alpha: 0.6),
-              style: DashboardText.label(context).toTabular,
+              style: context.panelNote,
               scaler: MediaQuery.textScalerOf(context),
               seconds: l.secondsCount,
               drawn: _eased,

@@ -6,8 +6,8 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel_desk.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
+import 'package:fl_clash/views/profiles/panel/panel_text.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -125,7 +125,7 @@ class _PanelNetworkSectionState extends ConsumerState<PanelNetworkSection> {
           children: [
             TextSpan(
               text: '  ${_protoLabel(l, port.proto)}',
-              style: DashboardText.label(context),
+              style: context.panelNote,
             ),
           ],
         ),

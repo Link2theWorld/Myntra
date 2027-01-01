@@ -8,9 +8,9 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_desk.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/profiles/deploy_panel_server.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
+import 'package:fl_clash/views/profiles/panel/panel_text.dart';
 import 'package:fl_clash/views/profiles/panel/software/charts.dart';
 import 'package:fl_clash/views/profiles/panel/software/iperf3_charts.dart';
 import 'package:fl_clash/views/profiles/panel/software/iperf3_gauge.dart';
@@ -453,7 +453,7 @@ class _CountdownState extends State<_Countdown> {
         ),
         Text(
           _left > 0 ? l.panelSpeedSecondsLeft(_left) : l.panelSpeedAlmost,
-          style: DashboardText.label(context).toTabular,
+          style: context.panelNote,
           textAlign: TextAlign.center,
         ),
       ],

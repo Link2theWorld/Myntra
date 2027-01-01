@@ -9,10 +9,10 @@ import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_admin.dart';
 import 'package:fl_clash/providers/panel_desk.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/profiles/deploy_panel_server.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
 import 'package:fl_clash/views/profiles/panel/desktop/app_icon.dart';
+import 'package:fl_clash/views/profiles/panel/panel_text.dart';
 import 'package:fl_clash/views/profiles/panel/software/catalog.dart';
 import 'package:fl_clash/views/profiles/panel/software/widgets.dart';
 import 'package:fl_clash/views/profiles/panel/terminal.dart';
@@ -276,7 +276,7 @@ class _PanelSoftwareWindowState extends ConsumerState<PanelSoftwareWindow>
                 Text(
                   note,
                   textAlign: TextAlign.center,
-                  style: DashboardText.label(context),
+                  style: context.panelNote,
                 ),
             ],
           ),
@@ -809,8 +809,7 @@ class _Stage extends StatelessWidget {
         Text(
           label,
           textAlign: TextAlign.center,
-          style: DashboardText.label(
-            context,
+          style: context.panelNote.copyWith(
             color: current ? colorScheme.onSurface : null,
           ),
         ),

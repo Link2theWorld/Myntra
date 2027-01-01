@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:fl_clash/views/dashboard/style.dart';
+import 'package:fl_clash/views/profiles/panel/panel_text.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
@@ -206,8 +206,8 @@ class _Readout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final figure = DashboardText.figure(context, AppTextStyle.title1);
-    final unit = DashboardText.unit(context, AppTextStyle.footnote);
+    final figure = context.panelReading(AppTextStyle.title1);
+    final unit = context.panelUnit;
     return Semantics(
       label: panelSpeedLabel(reading),
       excludeSemantics: true,

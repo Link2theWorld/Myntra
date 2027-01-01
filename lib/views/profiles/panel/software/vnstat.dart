@@ -6,8 +6,8 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel_desk.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
+import 'package:fl_clash/views/profiles/panel/panel_text.dart';
 import 'package:fl_clash/views/profiles/panel/software/charts.dart';
 import 'package:fl_clash/views/profiles/panel/software/vnstat_plan.dart';
 import 'package:fl_clash/views/profiles/panel/software/vnstat_usage.dart';
@@ -327,12 +327,9 @@ class _TotalCard extends StatelessWidget {
         children: [
           TextSpan(
             text: sum.value,
-            style: DashboardText.figure(context, AppTextStyle.title1),
+            style: context.panelReading(AppTextStyle.title1),
           ),
-          TextSpan(
-            text: ' ${sum.unit}',
-            style: DashboardText.unit(context, AppTextStyle.footnote),
-          ),
+          TextSpan(text: ' ${sum.unit}', style: context.panelUnit),
         ],
       ),
       maxLines: 1,
@@ -347,7 +344,7 @@ class _TotalCard extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: DashboardText.label(context),
+            style: context.panelNote,
           ),
         ),
         Text(
@@ -379,7 +376,7 @@ class _TotalCard extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: DashboardText.cardTitle(context),
+                  style: context.panelTileTitle,
                 ),
               ),
             ],
@@ -400,7 +397,7 @@ class _TotalCard extends StatelessWidget {
           ],
           if (note != null) ...[
             const SizedBox(height: 10),
-            Text(note, style: DashboardText.label(context)),
+            Text(note, style: context.panelNote),
           ],
         ],
       ),
@@ -428,14 +425,8 @@ class _PlanInvite extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 2,
               children: [
-                Text(
-                  l.panelTrafficPlan,
-                  style: DashboardText.rowTitle(context),
-                ),
-                Text(
-                  l.panelTrafficPlanTip,
-                  style: DashboardText.label(context),
-                ),
+                Text(l.panelTrafficPlan, style: context.panelItem),
+                Text(l.panelTrafficPlanTip, style: context.panelNote),
               ],
             ),
           ),

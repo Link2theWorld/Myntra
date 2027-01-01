@@ -6,8 +6,8 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_desk.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
+import 'package:fl_clash/views/profiles/panel/panel_text.dart';
 import 'package:fl_clash/views/profiles/panel/software/folder_picker.dart';
 import 'package:fl_clash/views/profiles/panel/software/sites_address.dart';
 import 'package:fl_clash/views/profiles/panel/software/sites_picture.dart';
@@ -569,9 +569,9 @@ class _SitePath extends StatelessWidget {
               source,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: DashboardText.rowTitle(
-                context,
-              ).copyWith(color: sourceIsExample ? muted : null),
+              style: context.panelItem.copyWith(
+                color: sourceIsExample ? muted : null,
+              ),
             ),
           ),
         ],
