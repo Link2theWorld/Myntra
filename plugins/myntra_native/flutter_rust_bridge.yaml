@@ -1,0 +1,13 @@
+rust_root: rust/
+rust_input: crate::api
+rust_output: rust/src/frb_generated.rs
+dart_output: lib/src/bridge
+dart_entrypoint_class_name: NativeBridge
+web: false
+add_mod_to_lib: false
+auto_upgrade_dependency: false
+deps_check: false
+build_runner: false
+dart_enums_style: true
+dart_format_line_length: 80
+stop_on_error: true
