@@ -44,13 +44,13 @@ func currentPins() []string {
 	return nil
 }
 
-// The safeguarded set decides after the LAN rules and the pins after it and
-// the China-direct set, before the UDP carrier and the final MATCH, the last
-// two of lockdownRules.
+// The sites' own rules decide after the LAN rules, then the safeguarded set,
+// and the pins after that and the China-direct set, before the UDP carrier and
+// the final MATCH, the last two of lockdownRules.
 func routedRules(r routing, pinned []string) []string {
 	rules := lockdownRules(r)
 	tail := len(rules) - 2
-	return slices.Concat(rules[:tail], safeguardRuleLines(), pinned, rules[tail:])
+	return slices.Concat(rules[:tail], currentSites().rules(), safeguardRuleLines(), pinned, rules[tail:])
 }
 
 type pinTargets struct {
@@ -227,6 +227,8 @@ func usesExternalGeoRule(tp, payload string) bool {
 }
 
 func pinProfileRules(raw *config.RawConfig) []string {
+	sites := currentSites()
+	sites.addTo(raw)
 	o := pinTargetsOf(raw)
 	rules := raw.Rule
 	var catchAll []string
@@ -239,6 +241,10 @@ func pinProfileRules(raw *config.RawConfig) []string {
 	downloadThroughServer(raw.ProxyProvider)
 	var pinned []string
 	usable, used, reached := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	for _, line := range sites.rules() {
+		_, _, target, _ := RC.ParseRulePayload(line, true)
+		o.collectGroups(target, reached)
+	}
 	for _, line := range rules {
 		tp, payload, target, params := RC.ParseRulePayload(line, true)
 		if tp == "SUB-RULE" || usesExternalGeoRule(tp, payload) || !o.keeps(target, catchAll) {
@@ -264,6 +270,10 @@ func pinProfileRules(raw *config.RawConfig) []string {
 		pinned = append(pinned, line)
 	}
 	maps.DeleteFunc(raw.RuleProvider, func(name string, _ map[string]any) bool { return !used[name] })
+	raw.ProxyGroup = slices.DeleteFunc(raw.ProxyGroup, func(group map[string]any) bool {
+		name, _ := group["name"].(string)
+		return isSiteGroup(name) && !reached[name]
+	})
 	// A group no pin reaches is at most a dialer-proxy, whose DIRECT is a
 	// node's own way to its server.
 	for i, group := range raw.ProxyGroup {

@@ -96,6 +96,9 @@ func isMatchRule(rule string) bool {
 }
 
 func loadConfigWithBase(base *SetupBase, configPath string) (*config.Config, error) {
+	if _, err := takeSites([]byte(base.Overlay)); err != nil {
+		return nil, err
+	}
 	document, err := mergeProfileBase(base)
 	if err != nil {
 		return nil, err
@@ -104,7 +107,8 @@ func loadConfigWithBase(base *SetupBase, configPath string) (*config.Config, err
 	if err := document.Decode(raw); err != nil {
 		return nil, err
 	}
-	if err := writeConfigDocument(configPath, document); err != nil {
+	sites, _ := cutSites([]byte(base.Overlay))
+	if err := writeConfigDocument(configPath, sites, document); err != nil {
 		return nil, err
 	}
 	skipCompiledOutNodes(raw)
@@ -138,7 +142,8 @@ func mergeProfileBase(base *SetupBase) (*yaml.Node, error) {
 	if err := yaml.Unmarshal(buf, &profileDocument); err != nil {
 		return nil, err
 	}
-	if err := yaml.Unmarshal([]byte(base.Overlay), &overlayDocument); err != nil {
+	_, overlay := cutSites([]byte(base.Overlay))
+	if err := yaml.Unmarshal(overlay, &overlayDocument); err != nil {
 		return nil, err
 	}
 	profile, err := documentMapping(&profileDocument)
@@ -259,8 +264,11 @@ func isNull(node *yaml.Node) bool {
 
 // config.yaml is read again without this process: by the Android service
 // starting on its own and by mihomo's own reload through the controller.
-func writeConfigDocument(path string, document *yaml.Node) error {
-	return writeHomeFileStream(path, 0o600, writeDocumentToWriter(document))
+func writeConfigDocument(path string, sites []byte, document *yaml.Node) error {
+	return writeHomeFileStream(path, 0o600, func(w io.Writer) error {
+		_, err := w.Write(sites)
+		return errors.Join(err, writeDocumentToWriter(document)(w))
+	})
 }
 
 func writeDocumentToWriter(document *yaml.Node) func(io.Writer) error {

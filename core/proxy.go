@@ -74,7 +74,7 @@ func proxyGroupNames(
 		if name == globalProxyName {
 			hasGlobal = true
 		}
-		if isGroup(name) {
+		if isGroup(name) && !isSiteGroup(name) {
 			names = append(names, name)
 		}
 	}
@@ -97,7 +97,9 @@ func handleGetProxies() ProxiesData {
 
 	views := make(map[string]any, len(proxies))
 	for name, proxy := range proxies {
-		views[name] = proxyView(proxy)
+		if !isSiteGroup(name) {
+			views[name] = proxyView(proxy)
+		}
 	}
 	return ProxiesData{All: names, Proxies: views}
 }

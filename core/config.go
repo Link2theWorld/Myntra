@@ -107,6 +107,9 @@ func loadConfig(path string) (*config.Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	if buf, err = takeSites(buf); err != nil {
+		return nil, err
+	}
 	raw, err := unmarshalRawConfig(buf)
 	if err != nil {
 		return nil, err
@@ -171,6 +174,7 @@ func applyConfig(params *SetupParams) error {
 		fallbackRaw := config.DefaultRawConfig()
 		fallbackRaw.Mode = tunnel.Global
 		stripGeoConfig(fallbackRaw)
+		activeSites.Store(nil)
 		lockdownRaw(fallbackRaw)
 		fallback, fallbackErr := config.ParseRawConfig(fallbackRaw)
 		if fallbackErr != nil {
