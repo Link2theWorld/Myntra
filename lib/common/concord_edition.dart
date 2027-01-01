@@ -4,7 +4,6 @@ import 'constant.dart';
 
 const _concordEditionBuild = bool.fromEnvironment('CONCORD_EDITION');
 const _concordAppName = 'Myntra Concord';
-const _concordDavRootName = 'Myntra-Concord';
 const _standardSecretStoreService = 'Myntra panel';
 const _concordSecretStoreService = 'Myntra Concord panel';
 const _standardProfileSecretStoreService = 'Myntra profile';
@@ -28,9 +27,6 @@ String appDisplayName({bool? isConcord}) =>
 
 String autostartEntryId({bool? isConcord}) =>
     appDisplayName(isConcord: isConcord);
-
-String davBackupRoot({bool? isConcord}) =>
-    '/${(isConcord ?? concordEdition) ? _concordDavRootName : appName}';
 
 String secretStoreServiceName({bool? isConcord}) =>
     (isConcord ?? concordEdition)

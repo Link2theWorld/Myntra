@@ -1,6 +1,6 @@
 export 'about.dart';
 export 'access.dart';
-export 'backup_and_restore.dart';
+export 'backup.dart';
 export 'home.dart';
 export 'disclaimer.dart';
 export 'logs.dart';

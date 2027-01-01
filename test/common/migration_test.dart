@@ -10,13 +10,7 @@ import 'package:prism_ui/prism_ui.dart';
 void main() {
   group('Migration', () {
     test('returns current config without rewriting storage', () async {
-      final configMap = _createConfigMap(
-        davProps: const DAVProps(
-          uri: 'https://example.com/dav',
-          user: 'user',
-          password: 'secret',
-        ),
-      );
+      final configMap = _createConfigMap()..['currentProfileId'] = 7;
       final store = _FakeMigrationStore(
         configMap: configMap,
         version: Migration.currentVersion,
@@ -25,20 +19,14 @@ void main() {
       final config = await Migration(store: store).run();
 
       expect(config, Config.realFromJson(configMap));
-      expect(config.davProps?.password, 'secret');
+      expect(config.currentProfileId, 7);
       expect(store.events, ['getConfigMap', 'getVersion']);
     });
 
     test(
       'reuses a preloaded config map without reading storage again',
       () async {
-        final configMap = _createConfigMap(
-          davProps: const DAVProps(
-            uri: 'https://example.com/dav',
-            user: 'user',
-            password: 'secret',
-          ),
-        );
+        final configMap = _createConfigMap()..['currentProfileId'] = 7;
         final store = _FakeMigrationStore(
           configMap: configMap,
           version: Migration.currentVersion,
@@ -51,45 +39,28 @@ void main() {
       },
     );
 
-    test(
-      'obfuscates a compatible DAV password without a version migration',
-      () async {
-        final configMap = _createConfigMap(
-          davProps: const DAVProps(
-            uri: 'https://example.com/dav',
-            user: 'user',
-          ),
-        );
-        final davProps = configMap['davProps']! as Map<String, Object?>;
-        davProps['password'] = 'secret';
+    for (final password in ['secret', 'v1.invalid.invalid', null]) {
+      test('reads settings with a WebDAV account, whose password is $password, '
+          'and keeps none of it', () async {
+        final configMap = _createConfigMap()
+          ..['currentProfileId'] = 7
+          ..['davProps'] = {..._dav, 'password': password};
         final store = _FakeMigrationStore(configMap: configMap, version: 1);
 
         final config = await Migration(store: store).run();
 
-        expect(config.davProps?.user, 'user');
-        expect(config.davProps?.password, 'secret');
-        expect(store.savedConfig, config);
+        expect(config.currentProfileId, 7);
+        expect(jsonEncode(config), isNot(contains('dav')));
         expect(store.version, Migration.currentVersion);
-        expect(store.events, ['getConfigMap', 'getVersion', 'saveConfig']);
-        final savedConfigMap =
-            jsonDecode(jsonEncode(store.savedConfig)) as Map<String, Object?>;
-        final savedDavProps =
-            savedConfigMap['davProps']! as Map<String, Object?>;
-        expect(savedDavProps['password'], startsWith('v1.'));
-        expect(savedDavProps['password'], isNot(contains('secret')));
-      },
-    );
+      });
+    }
 
     test(
       'commits v0 cleanup and version only after migrated data is saved',
       () async {
         final configMap = <String, Object?>{
           'proxiesStyle': <String, Object?>{},
-          'dav': <String, Object?>{
-            'uri': 'https://example.com/dav',
-            'user': 'user',
-            'password': 'secret',
-          },
+          'dav': <String, Object?>{..._dav, 'password': 'secret'},
         };
         final store = _FakeMigrationStore(
           configMap: configMap,
@@ -102,13 +73,7 @@ void main() {
             store.events.add('migrateV0');
             expect(configMap['patchClashConfig'], store.clashConfigMap);
             return MigrationData(
-              configMap: _createConfigMap(
-                davProps: const DAVProps(
-                  uri: 'https://example.com/dav',
-                  user: 'user',
-                  password: 'secret',
-                ),
-              ),
+              configMap: {..._createConfigMap(), 'dav': configMap['dav']},
             );
           },
         );
@@ -125,7 +90,7 @@ void main() {
           'clearClashConfig',
           'setVersion',
         ]);
-        expect(store.savedConfig?.davProps?.password, 'secret');
+        expect(jsonEncode(store.savedConfig), isNot(contains('dav')));
         expect(store.didClearClashConfig, isTrue);
         expect(store.version, Migration.currentVersion);
       },
@@ -550,36 +515,14 @@ void main() {
       expect(config.excludeSSIDs, isEmpty);
       expect(store.events, ['getConfigMap', 'getVersion']);
     });
-
-    test('keeps the current version when password obfuscation fails', () async {
-      final configMap = _createConfigMap(
-        davProps: const DAVProps(uri: 'https://example.com/dav', user: 'user'),
-      );
-      final davProps = configMap['davProps']! as Map<String, Object?>;
-      davProps['password'] = 'secret';
-      final store = _FakeMigrationStore(
-        configMap: configMap,
-        version: Migration.currentVersion,
-        configSaveResult: false,
-      );
-
-      await expectLater(
-        Migration(store: store).run(),
-        throwsA(isA<StateError>()),
-      );
-
-      expect(store.events, ['getConfigMap', 'getVersion', 'saveConfig']);
-      expect(store.version, Migration.currentVersion);
-    });
   });
 }
 
-Map<String, Object?> _createConfigMap({DAVProps? davProps}) {
-  return jsonDecode(
-        jsonEncode(Config(themeProps: defaultThemeProps, davProps: davProps)),
-      )
-      as Map<String, Object?>;
-}
+const _dav = {'uri': 'https://dav.example', 'user': 'user'};
+
+Map<String, Object?> _createConfigMap() =>
+    jsonDecode(jsonEncode(const Config(themeProps: defaultThemeProps)))
+        as Map<String, Object?>;
 
 Map<String, Object?> _createClashConfigMap({required int mixedPort}) {
   return jsonDecode(jsonEncode(PatchClashConfig(mixedPort: mixedPort)))

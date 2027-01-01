@@ -163,13 +163,6 @@ class Migration {
         config = Config.realFromJson(configMap);
       }
       if (config != null) {
-        final storedDavPassword = _getStoredDavPassword(configMap);
-        final hasPlainTextDavPassword =
-            storedDavPassword != null &&
-            storedDavPassword == config.davProps?.password;
-        if (hasPlainTextDavPassword && !await _store.saveConfig(config)) {
-          throw StateError('Failed to obfuscate the legacy WebDAV password');
-        }
         return config;
       }
     }
@@ -348,14 +341,5 @@ bool _savesGlass(Map<String, Object?> configMap) =>
 
 bool _isV0(Map<String, Object?>? configMap) =>
     configMap?['proxiesStyle'] != null;
-
-String? _getStoredDavPassword(Map<String, Object?>? configMap) {
-  final dav = configMap?['davProps'] ?? configMap?['dav'];
-  if (dav is! Map) {
-    return null;
-  }
-  final password = dav['password'];
-  return password is String && password.isNotEmpty ? password : null;
-}
 
 final migration = Migration(store: const _AppMigrationStore());

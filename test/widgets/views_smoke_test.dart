@@ -54,7 +54,7 @@ void main() {
     'advanced config': const AdvancedConfigView(),
     'on demand config': const OnDemandView(),
     'theme': const ThemeView(),
-    'backup and restore': const BackupAndRestore(),
+    'backup and restore': const BackupView(),
     'shortcuts': const ShortcutsView(),
     'access control': const AccessView(),
     'added rules': const AddedRulesView(),
@@ -109,7 +109,7 @@ void main() {
 
   final toolDestinations = <String, Type>{
     'Theme': ThemeView,
-    'Backup and restore': BackupAndRestore,
+    'Backup and restore': BackupView,
     'General': GeneralView,
     'Advanced configuration': AdvancedConfigView,
   };

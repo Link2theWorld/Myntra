@@ -17,13 +17,12 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
-import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/panel_backup.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
-import 'package:fl_clash/views/backup_and_restore.dart';
+import 'package:fl_clash/views/backup.dart';
 import 'package:fl_clash/views/backup_pairings.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,13 +64,6 @@ const _osaka = PanelServer(
 );
 
 final _secret = const PanelSecrets(token: fakePanelToken).encode();
-
-const _dav = DAVProps(
-  uri: 'https://dav.example.com/remote',
-  user: 'alice',
-  password: 'secret',
-  fileName: 'custom.zip',
-);
 
 /// Keeps what Backup saves and hands Restore the file in [picked].
 class _Picker extends FilePickerPlatform {
@@ -141,119 +133,6 @@ final class _PickedFile extends PlatformFile {
       _file.openRead().map(Uint8List.fromList);
 }
 
-/// A WebDAV server in memory, which every HTTP request reaches instead.
-class _Dav extends HttpOverrides {
-  final files = <String, Uint8List>{};
-
-  @override
-  HttpClient createHttpClient(SecurityContext? context) => _DavClient(this);
-}
-
-class _DavClient extends Fake implements HttpClient {
-  _DavClient(this._dav);
-
-  final _Dav _dav;
-
-  @override
-  Duration idleTimeout = Duration.zero;
-
-  @override
-  Duration? connectionTimeout;
-
-  @override
-  Future<HttpClientRequest> openUrl(String method, Uri url) async =>
-      _DavRequest(_dav, method, url.path);
-
-  @override
-  void close({bool force = false}) {}
-}
-
-class _DavRequest extends Fake implements HttpClientRequest {
-  _DavRequest(this._dav, this.method, this._path);
-
-  final _Dav _dav;
-  final String _path;
-  final _body = BytesBuilder();
-
-  @override
-  final String method;
-
-  @override
-  final HttpHeaders headers = _DavHeaders();
-
-  @override
-  bool followRedirects = true;
-
-  @override
-  int maxRedirects = 5;
-
-  @override
-  bool persistentConnection = true;
-
-  @override
-  Future<void> addStream(Stream<List<int>> stream) => stream.forEach(_body.add);
-
-  @override
-  Future<HttpClientResponse> close() async {
-    switch (method) {
-      case 'PUT':
-        _dav.files[_path] = _body.takeBytes();
-        return _DavResponse(201);
-      case 'GET':
-        final file = _dav.files[_path];
-        return file == null ? _DavResponse(404) : _DavResponse(200, file);
-      default:
-        return _DavResponse(200);
-    }
-  }
-}
-
-class _DavHeaders extends Fake implements HttpHeaders {
-  @override
-  void set(String name, Object value, {bool preserveHeaderCase = false}) {}
-
-  @override
-  void forEach(void Function(String name, List<String> values) action) {}
-}
-
-class _DavResponse extends Stream<List<int>> implements HttpClientResponse {
-  _DavResponse(this.statusCode, [Uint8List? body])
-    : _body = body ?? Uint8List(0);
-
-  final Uint8List _body;
-
-  @override
-  final int statusCode;
-
-  @override
-  String get reasonPhrase => '';
-
-  @override
-  HttpHeaders get headers => _DavHeaders();
-
-  @override
-  bool get isRedirect => false;
-
-  @override
-  List<RedirectInfo> get redirects => const [];
-
-  @override
-  StreamSubscription<List<int>> listen(
-    void Function(List<int> event)? onData, {
-    Function? onError,
-    void Function()? onDone,
-    bool? cancelOnError,
-  }) => Stream<List<int>>.value(_body).listen(
-    onData,
-    onError: onError,
-    onDone: onDone,
-    cancelOnError: cancelOnError,
-  );
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -272,7 +151,6 @@ void main() {
     );
     globalState.container = container;
     container.read(viewSizeProvider.notifier).value = const Size(1200, 1400);
-    container.listen(davSettingProvider, (_, _) {}, fireImmediately: true);
   }
 
   setUp(() {
@@ -630,7 +508,7 @@ void main() {
     });
   });
 
-  group('BackupAndRestore', () {
+  group('BackupView', () {
     late Directory home;
     late _Picker picker;
 
@@ -654,22 +532,18 @@ void main() {
     Future<void> pumpPage(
       WidgetTester tester, {
       List<PanelServer>? servers,
-      DAVProps? dav,
     }) async {
       useLargeView(tester);
       await mockPreferences({
         'version': 1,
         'panel_servers': json.encode(servers ?? [_ssh]),
       });
-      if (dav != null) {
-        container.read(davSettingProvider.notifier).update((_) => dav);
-      }
       container.read(panelServersProvider);
       await tester.runAsync(pumpEventQueue);
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: const TestApp(child: BackupAndRestore()),
+          child: const TestApp(child: BackupView()),
         ),
       );
       await tester.pumpAndSettle();
@@ -686,7 +560,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('asks about pairings before a local backup', (tester) async {
+    testWidgets('asks about pairings before a backup', (tester) async {
       await pumpPage(tester);
 
       final backups = find.text(currentAppLocalizations.backup);
@@ -696,16 +570,6 @@ void main() {
 
       expect(find.byType(BackupPairingsForm), findsNothing);
       expect(picker.saved, isEmpty);
-      expect(container.read(loadingProvider(LoadingTag.backup_restore)), false);
-    });
-
-    testWidgets('asks the same before a WebDAV backup', (tester) async {
-      await pumpPage(tester, dav: _dav);
-      final backups = find.text(currentAppLocalizations.backup);
-      expect(backups, findsNWidgets(2));
-
-      await backUpAndClose(tester, backups.first);
-
       expect(container.read(loadingProvider(LoadingTag.backup_restore)), false);
     });
 
@@ -789,7 +653,7 @@ void main() {
       await waitFor(tester, alert(l.restoreSuccess));
     }
 
-    testWidgets('a local backup brings the pairings back', (tester) async {
+    testWidgets('a backup brings the pairings back', (tester) async {
       store.secrets[_direct.id] = _secret;
       await pumpPage(tester, servers: [_direct]);
       final l = currentAppLocalizations;
@@ -801,36 +665,6 @@ void main() {
       picker.picked = File(join(home.path, 'picked.zip'))
         ..writeAsBytesSync(archive);
       await restoreWithPassword(tester, find.text(l.restore));
-
-      expect(
-        alertText(tester),
-        restoreSummary(
-          l,
-          const PanelRestoreReport(added: 1, working: [_direct]),
-        ),
-      );
-      expect(container.read(panelServersProvider), [_osaka, _direct]);
-      expect(store.secrets, {_osaka.id: _secret, _direct.id: _secret});
-    });
-
-    testWidgets('a WebDAV backup brings them back the same way', (
-      tester,
-    ) async {
-      final dav = _Dav();
-      final previous = HttpOverrides.current;
-      HttpOverrides.global = dav;
-      addTearDown(() => HttpOverrides.global = previous);
-      store.secrets[_direct.id] = _secret;
-      await pumpPage(tester, servers: [_direct], dav: _dav);
-      final l = currentAppLocalizations;
-
-      await backUpWithPairings(tester, find.text(l.backup).first);
-      expect(
-        namesIn(dav.files.values.single),
-        contains(panelPairingsEntryName),
-      );
-      await forget(tester, _direct);
-      await restoreWithPassword(tester, find.text(l.restore).first);
 
       expect(
         alertText(tester),
