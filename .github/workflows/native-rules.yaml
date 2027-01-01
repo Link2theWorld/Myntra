@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, ubuntu-26.04, windows-2022, windows-2025]
+        os: [macos-26, ubuntu-26.04, windows-11-arm, windows-2022, windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -82,6 +82,16 @@ jobs:
 
       - name: Look at the stage from outside
         run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" skeleton
+
+      - name: And on KDE
+        if: runner.os == 'Linux'
+        timeout-minutes: 8
+        run: plugins/myntra_native/probe/desktops/wayland.sh kde "$PROBE" skeleton
+
+      - name: And on GNOME
+        if: runner.os == 'Linux'
+        timeout-minutes: 8
+        run: plugins/myntra_native/probe/desktops/wayland.sh gnome "$PROBE" skeleton
 
   licenses:
     runs-on: ubuntu-latest
