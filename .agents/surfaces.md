@@ -39,12 +39,12 @@ nothing nests below it, so a design that needs a fifth level needs fewer contain
 - What floats over content, dialogs, menus, popups, the mobile dock, toasts, takes `SurfaceLevel.floatingOf`: `card`
   in light, `block` in dark. A shadow does not show on a dark page, so a float has to come out lighter than the cards
   it covers, and its content scopes to that level so a block inside still steps away from it.
-- Shadows mark what floats. Cards in a scrolling list have none; a grid of cards with a blurred shadow each costs raster time for no extra layering. A render object that paints a shadow itself draws it
-  with `drawRSuperellipse`, as `ShapeDecoration` does: Impeller blurs a superellipse in one analytic pass, but a path
-  through an offscreen Gaussian blur on every frame, which made the shadows the largest raster cost of an opening menu.
-  A shadow is black at an opacity, so one measured on iOS darkens Myntra's surfaces as it darkens iOS's own: the
-  surfaces differ from iOS's too little to call for retuning, and over the dark page, which is not black, a shadow
-  shows where iOS's would not.
+- Shadows mark what floats. Cards in a scrolling list have none; a grid of cards with a blurred shadow each costs raster
+  time for no extra layering. A render object that paints a shadow itself draws it with `drawRSuperellipse`, as
+  `ShapeDecoration` does: Impeller blurs a superellipse in one analytic pass, but a path through an offscreen Gaussian
+  blur on every frame, which made the shadows the largest raster cost of an opening menu. A shadow is black at an
+  opacity, so one measured on iOS darkens Myntra's surfaces as it darkens iOS's own: the surfaces differ from iOS's too
+  little to call for retuning, and over the dark page, which is not black, a shadow shows where iOS's would not.
 
 ## The Seeded Scheme
 

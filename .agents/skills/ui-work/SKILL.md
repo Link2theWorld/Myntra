@@ -73,8 +73,8 @@ dialogs, and interaction behavior.
 - User-facing text goes through ARB; use `localization` when text changes are non-trivial.
 - An asynchronous control keeps four things apart: authoritative provider/domain state; display-only state such as a
   minimum progress duration; tap policy while work or a display hold is active; and failure/disposal cleanup, in
-  `finally` for animations and timers. The live status deck and `ProxiesAction`'s delay tests are the reference implementations,
-  described under User-Facing Core And Delay Feedback in `.agents/architecture.md`.
+  `finally` for animations and timers. The live status deck and `ProxiesAction`'s delay tests are the reference
+  implementations, described under User-Facing Core And Delay Feedback in `.agents/architecture.md`.
 
 ## Corner Radii
 
