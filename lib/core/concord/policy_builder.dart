@@ -788,6 +788,24 @@ bool _excludesMembers(Map<String, dynamic> group) {
       (types is String && types.isNotEmpty);
 }
 
+/// Must list what `outboundsOf` in `core/profile_base.go` does.
+Map<String, dynamic> profileOutboundsOf(Map<String, dynamic> config) => {
+  for (final key in const ['proxies', 'proxy-groups'])
+    key: [
+      for (final item in _extractMapList(_foldKeys(config)[key]))
+        {
+          'name': '${item['name'] ?? ''}',
+          'type': '${item['type'] ?? ''}',
+          'server': ?item['server']?.toString(),
+          'port': ?int.tryParse('${item['port']}'),
+          if (item['proxies'] != null)
+            'members': _extractStringList(item['proxies']),
+          if (_takesMembersAtRuntime(item)) 'runtime': true,
+          if (_excludesMembers(item)) 'excludes': true,
+        },
+    ],
+};
+
 /// The best each name comes to; one that only leaves directly is not in it.
 Map<String, _Reach> _reachOf(
   List<Map<String, dynamic>> proxies,

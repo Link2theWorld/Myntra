@@ -961,11 +961,7 @@ final class ConcordService extends CoreHandlerInterface {
           'proxy-groups': inspected['proxyGroups'],
         };
       case CoreMethod.profileOutbounds:
-        final outbounds = await _previewProfile(arguments!);
-        return {
-          'proxies': outbounds['proxies'],
-          'proxy-groups': outbounds['proxyGroups'],
-        };
+        return profileOutboundsOf(await _readProfile(arguments!));
       case CoreMethod.profileBuild:
         return _buildProfile(SetupBase.fromJson(arguments! as ConcordJson));
       case CoreMethod.profileClearEffect:

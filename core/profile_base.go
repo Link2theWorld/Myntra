@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strconv"
 	"strings"
 
 	"github.com/metacubex/mihomo/component/age"
@@ -63,9 +64,16 @@ func handleGetProfileOutbounds(params PathParams) (*ProfileOutbounds, error) {
 func outboundsOf(mappings []map[string]any) []ProfileOutbound {
 	outbounds := make([]ProfileOutbound, 0, len(mappings))
 	for _, mapping := range mappings {
-		name, _ := mapping["name"].(string)
-		kind, _ := mapping["type"].(string)
-		outbounds = append(outbounds, ProfileOutbound{Name: name, Type: kind})
+		outbound := ProfileOutbound{
+			Members:  stringsOf(mapping["proxies"]),
+			Runtime:  takesMembersAtRuntime(mapping),
+			Excludes: excludesMembers(mapping),
+		}
+		outbound.Name, _ = mapping["name"].(string)
+		outbound.Type, _ = mapping["type"].(string)
+		outbound.Server, _ = mapping["server"].(string)
+		outbound.Port, _ = strconv.Atoi(fmt.Sprint(mapping["port"]))
+		outbounds = append(outbounds, outbound)
 	}
 	return outbounds
 }

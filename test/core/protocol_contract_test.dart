@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/common/site_rule_plan.dart';
 import 'package:fl_clash/core/event.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/interface.dart';
@@ -88,9 +89,17 @@ class _RecordingCoreHandler extends CoreHandlerInterface {
       },
       CoreMethod.profileOutbounds => {
         'proxies': [
-          {'name': 'a', 'type': 'ss'},
+          {'name': 'a', 'type': 'ss', 'server': 'a.example', 'port': 443},
         ],
-        'proxy-groups': <Object>[],
+        'proxy-groups': [
+          {
+            'name': 'g',
+            'type': 'select',
+            'members': ['a'],
+            'runtime': true,
+            'excludes': true,
+          },
+        ],
       },
       CoreMethod.proxyDefinition
           when arguments is Map && arguments['name'] == 'a' =>
@@ -543,10 +552,16 @@ void main() {
     expect(handler.calls[CoreMethod.profileOutbounds], {
       'path': '/profiles/1.yaml',
     });
-    expect(outbounds['proxies'], [
-      {'name': 'a', 'type': 'ss'},
-    ]);
-    expect(handler.calls[CoreMethod.profileBuild], base.toJson());
+    final SiteOutbounds(:servers, :groups) = SiteOutbounds.fromJson(outbounds);
+    expect(servers, [(name: 'a', type: 'ss', server: 'a.example', port: 443)]);
+    final group = groups.single;
+    expect((group.name, group.type), ('g', 'select'));
+    expect(group.members, ['a']);
+    expect((group.runtime, group.excludes), (true, true));
+    expect(handler.calls[CoreMethod.profileBuild], {
+      'path': '/profiles/1.yaml',
+      'overlay': 'mode: rule',
+    });
     expect(built, '/home/responses/1.yaml');
   });
 

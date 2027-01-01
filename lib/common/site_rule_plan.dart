@@ -51,6 +51,33 @@ class SiteOutbounds {
     this.nested = false,
     this.matchTarget,
   });
+
+  SiteOutbounds.fromJson(
+    Map<String, Object?> json, {
+    this.nested = false,
+    this.matchTarget,
+  }) : servers = [
+         for (final server in json['proxies'] as List? ?? const [])
+           (
+             name: (server as Map)['name'] as String,
+             type: server['type'] as String,
+             server: server['server'] as String?,
+             port: server['port'] as int?,
+           ),
+       ],
+       groups = [
+         for (final group in json['proxy-groups'] as List? ?? const [])
+           (
+             name: (group as Map)['name'] as String,
+             type: group['type'] as String,
+             members: [
+               for (final name in group['members'] as List? ?? const [])
+                 name as String,
+             ],
+             runtime: group['runtime'] == true,
+             excludes: group['excludes'] == true,
+           ),
+       ];
 }
 
 enum SiteGroupKind { server, nested, group }

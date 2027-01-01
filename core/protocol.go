@@ -148,8 +148,15 @@ type ProfileOutbounds struct {
 }
 
 type ProfileOutbound struct {
-	Name string `json:"name"`
-	Type string `json:"type"`
+	Name   string `json:"name"`
+	Type   string `json:"type"`
+	Server string `json:"server,omitempty"`
+	Port   int    `json:"port,omitempty"`
+	// A group's, whose members may also come at Runtime or be left out by an
+	// exclusion.
+	Members  []string `json:"members,omitempty"`
+	Runtime  bool     `json:"runtime,omitempty"`
+	Excludes bool     `json:"excludes,omitempty"`
 }
 
 type UpdateParams struct {
