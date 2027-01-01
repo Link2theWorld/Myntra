@@ -92,11 +92,6 @@ func tencentHolders(blocks []block, local *localRules) (map[string]bool, error) 
 	return out, nil
 }
 
-func tencentAddresses(blocks []block, routes *routeNotes, local *localRules) (spans, error) {
-	holders, err := tencentHolders(blocks, local)
-	if err != nil {
-		return nil, err
-	}
-	held := spansOf(blocks, func(b block) bool { return holders[b.holder] && b.from.isIPv4() })
-	return append(held.without(routes.abroad), local.prefixes[networkTencent]...).union(), nil
+func tencentAddresses(routes *routeNotes, local *localRules) spans {
+	return append(slices.Clone(routes.tencent), local.prefixes[networkTencent]...).union()
 }

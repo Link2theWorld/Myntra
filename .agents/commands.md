@@ -235,8 +235,9 @@ of them, and the same inputs always give the same bytes:
 - `core/geodata/rules.txt` holds our own decisions: sites kept off the direct route or put on it, and the networks to
   treat as abroad. A site that is not clearly in the mainland belongs on the proxy, because going direct shows it the
   user's real address.
-- `core/geodata/routes.txt` lists blocks whose registration and whereabouts differ. Only `-survey` writes it, from the
-  `ip2asn-combined.tsv.gz` of <https://iptoasn.com>, downloaded by hand; the site keeps no old copies.
+- `core/geodata/routes.txt` lists blocks whose registration and whereabouts differ, and the part of Tencent's blocks abroad
+  that its own network carries. Only `-survey` writes it, from the `ip2asn-combined.tsv.gz` of <https://iptoasn.com>,
+  downloaded by hand; the site keeps no old copies.
 
 ```bash
 cd tool/chinadata

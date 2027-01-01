@@ -7,7 +7,7 @@ proxy browserleaks.com whatismyip.com
 # Listed as mainland sites, but the addresses they gave on 2027-01-01 were outside the mainland.
 proxy 51yes.com 900cha.com 999d.com acgdraw.com ahcjw.com aloys233.top anywlan.com api.blipsandchitz.me autohome.tel
 proxy auxwy.com baozoumanhua.com bsbsb.top chongbuluo.com chujingapp.com csbew.com daocloud.vip daogou.ai
-proxy djigate.com dxpmedia.com fastapi.net fnrrc.com gifpay.com gmanhua.com hkmanga.com iposl.com ipshu.com
+proxy djigate.com dxpmedia.com eeyy.com fastapi.net fnrrc.com gifpay.com gmanhua.com hkmanga.com iposl.com ipshu.com
 proxy jfcoop.com jiathis.com joyai.com juejin.im juneyaotravelvolc.com kouclo.com landian.news linglong.space
 proxy linkvans.com manhuaren.com mingluji.com moliranran.com monika.love mysqil.com myssl-uri.com mzyygb.com
 proxy mzyygk.com mzyyzl.com nbyzfeyy.com netzz.net nxog.top oend.net osbdf.com quyaoya.com rrsp.app senmuse.com
@@ -17,7 +17,15 @@ proxy youdaoads.com zhipucn.com
 # Listed as mainland sites, but not clearly so.
 proxy bpgslbcn.com bpigagtm.com bpigagtm.net byteplus-api-test.com byteplusapi-test.com bytepluses-test.com
 proxy bytepluspcs-test.com exiliumgf.com ibytepluses-test.com obriccloud.com obricclouddw.com sealsuite.com
-proxy sealsuite.net tapnow.top
+proxy sealsuite.net szu.app tapnow.top
+
+# Listed as mainland sites, but run by companies abroad: Qualcomm's clocks, which send anyone outside the mainland to
+# servers abroad, Cloudflare's own names for its mainland network, Analog Devices and OpenLearning.
+proxy izatcloud.net qcomgeo2.com xtracloud.net
+proxy cf-china.info cf-ns.com cf-ns.net cf-ns.site cf-ns.tech cftest7.com cftest8.com cloudflare-cn.com
+proxy cloudflareanycast.net cloudflarecn.net cloudflareglobal.net cloudflareinsights-cn.com cloudflareperf.com
+proxy cloudflareprod.com cloudflarestaging.com cloudflarestoragegw.com
+proxy analog.com openlearning.com
 
 # Huawei Cloud lists its regions abroad under the same name, so only the mainland regions go direct.
 proxy myhuaweicloud.com
@@ -57,6 +65,9 @@ direct yaofangwang.com ygbx.com yhachina.com yiguo.com yimidida.com ymm56.com yo
 direct yunmai.com zbird.com zblogcn.com zhangle.com zhen.com zhitongcaijing.com zhongan.com zhugeio.com zol.com
 direct zuanshi.com
 
+# WeChat's own sites the lists leave out. Tencent's name servers answered for all of them on 2027-01-01.
+direct wechat.org wechatapp.com wechatlegal.net wechatpay.com
+
 # Networks registered in the mainland that reached the Internet only through carriers elsewhere on 2026-12-31, and blocks
 # Alibaba and Baidu use the same way from networks that also run at home.
 abroad AS17789 AS63631 AS131482 AS133475 AS136180 AS136250 AS137264 AS137571 AS138545 AS140633 AS142111 AS142207
@@ -69,8 +80,13 @@ abroad 180.76.0.0/20 182.61.160.0/19 202.46.48.0/20
 mainland AS37963
 mainland 114.114.114.0/23
 
-# Tencent's networks outside the mainland, which WeChat uses there and which go direct as well: every block of the
-# company that holds 43.128.0.0, and the blocks AS132203 carries on loan from local providers.
-tencent AS132203 AS139341
+# Tencent's network outside the mainland, which holds WeChat's servers and goes direct as well: what AS132203 carries of
+# the blocks registered to the company that holds 43.128.0.0, and the blocks it has on loan from local providers.
+tencent AS132203
 tencent-holder 43.128.0.0
 tencent 1.201.184.0/22 1.201.188.0/23 103.242.1.0/24 203.156.54.0/23 210.171.232.0/21 210.180.74.0/23 211.56.92.0/22
+
+# AS139341 is the same company's delivery network. Banks, exchanges and other sites abroad share it, so it goes through
+# the proxy, except for these blocks: on 2027-01-01 they answered for the videos and mini programs of WeChat, asked from
+# 159 economies, and for none of the 300,000 most visited sites.
+tencent 43.146.27.0/24 43.174.87.0/24 43.174.99.0/24 43.174.124.0/24 43.174.131.0/24 43.175.122.0/24 43.175.129.0/24

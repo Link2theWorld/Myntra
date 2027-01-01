@@ -11,9 +11,7 @@ import (
 	"strings"
 )
 
-// routeNotes corrects the registration by where the addresses are really used: registered in the mainland or to Tencent
-// but carried by someone else abroad, and registered elsewhere but carried by a mainland network.
-type routeNotes struct{ abroad, mainland spans }
+type routeNotes struct{ abroad, mainland, tencent spans }
 
 func readRouteNotes(path string) (*routeNotes, error) {
 	text, err := os.ReadFile(path)
@@ -34,26 +32,30 @@ func readRouteNotes(path string) (*routeNotes, error) {
 			return nil, err
 		}
 		switch fields[0] {
-		case "abroad":
+		case networkAbroad:
 			out.abroad = append(out.abroad, prefixSpan(prefix))
-		case "mainland":
+		case networkMainland:
 			out.mainland = append(out.mainland, prefixSpan(prefix))
+		case networkTencent:
+			out.tencent = append(out.tencent, prefixSpan(prefix))
 		default:
-			return nil, fmt.Errorf("%s: %q is neither abroad nor mainland", path, fields[0])
+			return nil, fmt.Errorf("%s: %q is not abroad, mainland or tencent", path, fields[0])
 		}
 	}
-	out.abroad, out.mainland = out.abroad.union(), out.mainland.union()
+	out.abroad, out.mainland, out.tencent = out.abroad.union(), out.mainland.union(), out.tencent.union()
 	return out, nil
 }
 
 func (r *routeNotes) write(path, head string) error {
 	var out bytes.Buffer
 	out.WriteString(head)
-	for _, prefix := range r.abroad.prefixes() {
-		fmt.Fprintf(&out, "abroad %s\n", prefix)
-	}
-	for _, prefix := range r.mainland.prefixes() {
-		fmt.Fprintf(&out, "mainland %s\n", prefix)
+	for _, part := range []struct {
+		name string
+		spans
+	}{{networkAbroad, r.abroad}, {networkMainland, r.mainland}, {networkTencent, r.tencent}} {
+		for _, prefix := range part.prefixes() {
+			fmt.Fprintf(&out, "%s %s\n", part.name, prefix)
+		}
 	}
 	return os.WriteFile(path, out.Bytes(), 0o644)
 }
@@ -97,6 +99,7 @@ func readCarried(table []byte) ([]carried, error) {
 
 // survey compares the registrations with the networks that carry them. A block none of its own networks carry any part of
 // is abroad as a whole; otherwise only the parts seen abroad are.
+// Of Tencent's blocks abroad only what its own network carries counts, since other people's sites use the rest.
 func survey(blocks []block, table []carried, local *localRules) (*routeNotes, error) {
 	holders, err := tencentHolders(blocks, local)
 	if err != nil {
@@ -119,18 +122,16 @@ func survey(blocks []block, table []carried, local *localRules) (*routeNotes, er
 				carriedPart.to = one.to
 			}
 			role := local.networks[part.network]
-			ours := role == networkTencent
-			if one.economy == mainlandEconomy {
-				ours = ours || role == networkMainland || role == "" && part.economy == mainlandEconomy
-			} else if role == networkMainland {
-				out.mainland = append(out.mainland, carriedPart)
-				continue
-			} else if !holders[one.holder] {
-				continue
-			}
-			if ours {
+			switch {
+			case one.economy != mainlandEconomy:
+				if role == networkMainland {
+					out.mainland = append(out.mainland, carriedPart)
+				} else if role == networkTencent && holders[one.holder] && one.from.isIPv4() {
+					out.tencent = append(out.tencent, carriedPart)
+				}
+			case role == networkTencent, role == networkMainland, role == "" && part.economy == mainlandEconomy:
 				atHome = true
-			} else {
+			default:
 				away = append(away, carriedPart)
 			}
 		}
@@ -139,6 +140,6 @@ func survey(blocks []block, table []carried, local *localRules) (*routeNotes, er
 		}
 		out.abroad = append(out.abroad, away...)
 	}
-	out.abroad, out.mainland = out.abroad.union(), out.mainland.union()
+	out.abroad, out.mainland, out.tencent = out.abroad.union(), out.mainland.union(), out.tencent.union()
 	return out, nil
 }

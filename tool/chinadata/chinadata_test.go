@@ -222,17 +222,13 @@ func TestAddressesFollowTheNetworksThatCarryThem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := words(routes.abroad), "10.0.1.0/24 10.1.0.0/23 10.3.1.0/24"; got != want {
+	if got, want := words(routes.abroad), "10.0.1.0/24 10.1.0.0/23"; got != want {
 		t.Errorf("abroad %q, want %q", got, want)
 	}
 	if got, want := words(mainlandAddresses(blocks, routes, local)), "10.0.0.0/24 10.0.2.0/24 10.1.0.7/32 10.2.0.0/25 2001:db8::/32"; got != want {
 		t.Errorf("mainland %q, want %q", got, want)
 	}
-	tencent, err := tencentAddresses(blocks, routes, local)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got, want := words(tencent), "10.3.0.0/24 10.4.0.0/24 192.0.2.0/24"; got != want {
+	if got, want := words(tencentAddresses(routes, local)), "10.3.0.0/24 192.0.2.0/24"; got != want {
 		t.Errorf("Tencent %q, want %q", got, want)
 	}
 }
