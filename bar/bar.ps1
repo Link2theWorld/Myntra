@@ -25,8 +25,10 @@ public static class Bar {
   static IntPtr w;
   static void Say(string s) { Console.WriteLine("[bar] " + s); }
   static RECT R() { RECT r; GetWindowRect(w, out r); return r; }
-  static void Move(int x, int y) { var i = new INPUT[1]; i[0].mi.dx = x * 65536 / GetSystemMetrics(0) + 1; i[0].mi.dy = y * 65536 / GetSystemMetrics(1) + 1; i[0].mi.flags = 0x8001; SendInput(1, i, Marshal.SizeOf(typeof(INPUT))); }
-  static void Button(int flag) { var i = new INPUT[1]; i[0].mi.flags = flag; SendInput(1, i, Marshal.SizeOf(typeof(INPUT))); }
+  [DllImport("user32")] static extern bool GetCursorPos(out long p);
+  static uint sent;
+  static void Move(int x, int y) { SetCursorPos(x, y); var i = new INPUT[1]; i[0].mi.flags = 1; sent += SendInput(1, i, Marshal.SizeOf(typeof(INPUT))); }
+  static void Button(int flag) { var i = new INPUT[1]; i[0].mi.flags = flag; sent += SendInput(1, i, Marshal.SizeOf(typeof(INPUT))); }
   static void Click(int x, int y, int down, int up) { Move(x, y); Thread.Sleep(150); Button(down); Thread.Sleep(40); Button(up); Thread.Sleep(40); }
   static int Hit(int x, int y) { return SendMessageW(w, 0x84, IntPtr.Zero, new IntPtr((y << 16) | (x & 0xffff))); }
   static List<string> Tops() { var l = new List<string>(); EnumWindows((h, p) => { if (IsWindowVisible(h)) { var b = new StringBuilder(200); GetClassNameW(h, b, 200); l.Add(b.ToString()); } return true; }, IntPtr.Zero); return l; }
@@ -38,7 +40,7 @@ public static class Bar {
     var a = R(); int mid = a.l + 400, y = a.t + 20, max = a.r - 7 - 69;
     Say("rect " + a.l + "," + a.t + "," + a.r + "," + a.b);
     Say("hit caption " + Hit(mid, y) + " hole " + Hit(a.l + 158, y) + " max " + Hit(max, y) + " top " + Hit(mid, a.t + 2) + " body " + Hit(mid, a.t + 200));
-    Move(mid, y); Thread.Sleep(200); Button(2); Thread.Sleep(100);
+    Move(mid, y); Thread.Sleep(200); long at; GetCursorPos(out at); Say("cursor " + (int)at + "," + (int)(at >> 32) + " wanted " + mid + "," + y + " sent " + sent + " over " + WindowFromPoint(at) + " window " + w); Button(2); Thread.Sleep(100);
     for (int i = 1; i <= 10; i++) { Move(mid + i * 10, y + i * 8); Thread.Sleep(30); }
     Button(4); Thread.Sleep(400);
     var b = R(); Say("drag moved by " + (b.l - a.l) + "," + (b.t - a.t) + " size kept " + ((b.r - b.l) == (a.r - a.l)));
