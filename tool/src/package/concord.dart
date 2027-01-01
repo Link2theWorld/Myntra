@@ -525,7 +525,9 @@ Future<void> verifyConcordDmg(String path) async {
 /// Installs twice, as an update does, and expects the Helper's service to keep
 /// its account and to go with the app. The service takes no folder that other
 /// accounts can write, such as the temporary one.
-Future<void> verifyConcordInstaller(String path) async {
+/// With an installer of an [older] release it also updates from that one and
+/// goes back to it.
+Future<void> verifyConcordInstaller(String path, {String? older}) async {
   final directory = Directory(
     p.join(Platform.environment['ProgramFiles']!, 'concord-installer-$pid'),
   );
@@ -533,9 +535,9 @@ Future<void> verifyConcordInstaller(String path) async {
   final uninstall = p.join(directory.path, 'unins000.exe');
   const silent = ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'];
   final log = File(p.join(Directory.systemTemp.path, 'concord-installer.log'));
-  Future<void> install() async {
+  Future<void> install(String installer) async {
     try {
-      await Command(path, [
+      await Command(installer, [
         ...silent,
         '/SP-',
         '/DIR=${directory.path}',
@@ -548,7 +550,7 @@ Future<void> verifyConcordInstaller(String path) async {
   }
 
   try {
-    await install();
+    await install(path);
     if (!log.readAsStringSync().contains(
       'The Helper checked ${directory.path}: 0',
     )) {
@@ -559,16 +561,17 @@ Future<void> verifyConcordInstaller(String path) async {
     final sid = await _windowsAccountSid();
     await Command(helper, ['install', '--owner-sid', sid]).run(verbose: false);
     final registered = await _helperImagePath();
-    File(
-      p.join(directory.path, 'concord.exe'),
-    ).writeAsStringSync('the Core of a release up to 5.2.0');
-    await install();
-    verifyConcordBundle(directory.path, ReleaseOs.windows);
-    final updated = await _helperImagePath();
-    if (!registered.contains(sid) || updated != registered) {
-      throw PackageError(
-        '$_windowsService changed from "$registered" to "$updated"',
-      );
+    for (final installer in [?older, path]) {
+      await install(installer);
+      if (installer == path) {
+        verifyConcordBundle(directory.path, ReleaseOs.windows);
+      }
+      final updated = await _helperImagePath();
+      if (!registered.contains(sid) || updated != registered) {
+        throw PackageError(
+          '$_windowsService changed from "$registered" to "$updated"',
+        );
+      }
     }
   } finally {
     if (File(uninstall).existsSync()) {

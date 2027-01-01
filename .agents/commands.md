@@ -134,7 +134,8 @@ back only when the maintainer asks.
 
 `.github/workflows/concord.yaml` runs `tool/concord_smoke_test.dart` against the live core on all three systems,
 installs, updates and purges the deb on Debian 13 and Ubuntu 26.04, checks the rpm's payload and signature,
-builds the Windows installer, updates with it and removes it, and runs `tool/e2e/main_concord.dart` on all three
+builds the Windows installer, updates with it and removes it (the deb and the installer also go back to 5.2.0, the last
+release with the earlier Core, and update from it), and runs `tool/e2e/main_concord.dart` on all three
 systems. That entry point takes the machine's routes, kills the Core and the Helper and blocks every other way out
 while it keeps asking from outside the proxy, so it starts only on a GitHub-hosted runner, or on a Windows Compute
 Engine or Azure VM that is deleted afterwards. Never run it on your own machine. Compute Engine cannot run WSL 2; an Azure Dv4 VM can. A runner cannot restart, so the VM runs it with

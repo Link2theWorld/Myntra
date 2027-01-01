@@ -4,7 +4,7 @@
 # package put on the system, that every binary it ships loads with that
 # release's libraries and that its own sources entry parses, and finally
 # purges it and checks nothing is left behind. Given [upgrade.deb], a higher
-# version of the same package, it first cuts the container off the network and
+# version of the package, it first cuts the container off the network and
 # upgrades to it and rolls back with the apt-get the Helper's in-app updates
 # run, `apt_get_arguments` in services/helper/src/service/linux_updater.rs.
 #
@@ -126,6 +126,7 @@ if [ -f /upgrade.deb ]; then
   NEEDRESTART_SUSPEND=1 apt-get "${offline[@]}" --allow-downgrades "$store/current.deb"
   test "$(dpkg-query -W -f='${db:Status-Abbrev} ${Version}' myntra-concord)" = "ii  $VERSION"
   test -f /etc/apt/sources.list.d/myntra-concord.sources
+  test "$(readlink "$root/concord")" = mynthe
   echo "upgraded to $upgrade_version and rolled back to $VERSION offline"
 fi
 

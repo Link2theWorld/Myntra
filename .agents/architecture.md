@@ -2331,8 +2331,8 @@ Platform projects copy the artifacts out of `libclash/`; application code must n
   flutter_tools otherwise builds a universal binary and every artifact ships one slice; the hook skips a non-host slice
   for the same reason. The `Embed Core` phase copies and signs the Core after the hook may have rewritten it and
   fails when it is missing or lacks a slice for `ARCHS`. The Concord edition embeds `mynthe`
-  from the pinned release instead, without packaging `MyntraCore` as a fallback, and keeps a `concord` link to it: an
-  installed release up to 5.2.0 looks for that name in the update before it swaps itself.
+  from the pinned release instead, without packaging `MyntraCore` as a fallback, and keeps a `concord` link to it, as on
+  Linux: the boot guards record the Core by that name, which 5.2.0 and the standard edition know this edition's block by.
 - Linux and Windows: `FlClashCore`, the Rust `FlClashHelperService`, and a `manifest.json` holding `coreSha256`; the
   Core builds first because the Helper embeds its hash. The CMake `install` rules copy them, and the Windows bundle
   places `manifest.json` beside the executable. A Helper running from a Debug build keeps its exe open and the install

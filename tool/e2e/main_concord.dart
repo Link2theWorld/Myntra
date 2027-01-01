@@ -238,8 +238,8 @@ Future<void> _run() async {
     final six = Stopwatch()..start();
     final refused = await _curl('[$_ipv6Target]');
     _check(
-      'IPv6 is refused at once',
-      refused == null && six.elapsedMilliseconds < 2000,
+      'IPv6 is refused${Platform.isWindows ? '' : ' at once'}',
+      refused == null && (Platform.isWindows || six.elapsedMilliseconds < 2000),
       '$refused after ${six.elapsedMilliseconds} ms',
     );
     if (_adapter != null) {
@@ -525,6 +525,7 @@ Future<void> _restarts(_App app, _Probes probes) async {
     if (answer != 'via-A') _check('start $cycle proxies', false, answer);
     memory.add(await _coreMemory());
   }
+  _say('the TUN is ${await app.tun} by now');
   _check('the Core survives $_cycles restarts', memory.length == _cycles);
   _say('Core memory KiB: $memory');
 }

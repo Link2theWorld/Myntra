@@ -227,6 +227,8 @@ jobs:
             | cmp - linux/packaging/rpm/myntra-concord-rpm.asc
           ! grep -Ei '(MyntraCore|FlClashCore|MyntraHelperService)' <<< "$payload"
       - name: Install, update offline and purge the DEB on Debian 13 and Ubuntu 26.04
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           repo="$RUNNER_TEMP/test-apt-repo"
           rm -rf "$repo"
@@ -239,10 +241,14 @@ jobs:
           dpkg-deb --raw-extract dist/*.deb "$unpacked"
           sed -i 's/^Version: .*/Version: 0.0.1~pre.2/' "$unpacked/DEBIAN/control"
           dpkg-deb --build --root-owner-group -Zxz "$unpacked" "$upgrade"
+          # The last release with the earlier Core, to go back to and update from.
+          gh release download concord-v5.2.0 --pattern '*-linux-amd64.deb' --dir "$RUNNER_TEMP/earlier"
           for image in debian:13 ubuntu:26.04; do
-            tool/concord_deb_check.sh "$image" "$repo" "$MYNTRA_RPM_GPG_PUBKEY" pre '0.0.1~pre.1' "$upgrade"
+            for other in "$upgrade" "$RUNNER_TEMP"/earlier/*.deb; do
+              tool/concord_deb_check.sh "$image" "$repo" "$MYNTRA_RPM_GPG_PUBKEY" pre '0.0.1~pre.1' "$other"
+            done
           done
-          rm -rf "$repo" "$unpacked" "$upgrade"
+          rm -rf "$repo" "$unpacked" "$upgrade" "$RUNNER_TEMP/earlier"
       - name: Delete ephemeral GPG keyring
         if: always() && env.GNUPGHOME != ''
         run: |
@@ -394,4 +400,8 @@ jobs:
       # Administrators, and the Helper refuses to run from such a copy.
       - name: Install, update and remove
         shell: pwsh
-        run: dart tool/package.dart verify-concord-installer (Get-Item dist/*-setup.exe).FullName
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download concord-v5.2.0 --pattern '*-setup.exe' --dir "$env:RUNNER_TEMP/earlier"
+          dart tool/package.dart verify-concord-installer (Get-Item dist/*-setup.exe).FullName (Get-Item "$env:RUNNER_TEMP/earlier/*-setup.exe").FullName
