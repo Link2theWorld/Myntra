@@ -139,7 +139,3 @@ func StartTun(callbacks TunCallbacks, fd int, stack, address, dns, options strin
 	defer recoverExport("startTun")
 	return startTun(callbacks, fd, stack, address, dns, options)
 }
-
-// SetMitmPressure stays for the Android service, which reports memory pressure
-// whatever the core; this core keeps nothing to release.
-func SetMitmPressure(level int32) {}

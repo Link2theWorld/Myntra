@@ -39,10 +39,6 @@ func StartTun(fd int32, handler TunHandler, stack, address, dns, options string)
 	return core.StartTun(tunCallbacks{handler}, int(fd), stack, address, dns, options)
 }
 
-func SetMitmPressure(level int32) {
-	core.SetMitmPressure(level)
-}
-
 func UpdateDns(value string) {
 	core.UpdateDns(value)
 }

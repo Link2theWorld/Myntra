@@ -21,10 +21,7 @@ internal class ServiceModules(private val service: Service) {
         if (scope != null) return
 
         val nextScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        val nextModules = listOf(
-            NotificationModule(service, nextScope),
-            MemoryPressureModule(service, nextScope),
-        )
+        val nextModules = listOf(NotificationModule(service, nextScope))
         val startedModules = mutableListOf<ServiceModule>()
 
         try {
