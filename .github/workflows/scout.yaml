@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-11-arm, windows-2025]
+        os: [macos-26, windows-11-arm]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -24,9 +24,20 @@ jobs:
         with:
           cache: stage
       - uses: ./.github/actions/native-stage
-      - timeout-minutes: 5
+      - if: runner.os == 'macOS'
+        timeout-minutes: 5
+        run: |
+          mkdir -p out; swiftc -o "$RUNNER_TEMP/bar" bar/bar.swift
+          (sleep 90; echo quit) | "$STAGE_APP" > out/app.out 2>&1 &
+          "$RUNNER_TEMP/bar"; screencapture -x out/mac.png; pkill myntra_stage || true; cat out/app.out
+      - if: runner.os == 'Windows'
+        timeout-minutes: 5
         shell: pwsh
-        run: ./bar/bar.ps1
+        run: |
+          Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'wsl|WWAHost|bash|WindowsTerminal|OpenConsole|conhost' } | ForEach-Object { $p = $_.ParentProcessId; $n = (Get-CimInstance Win32_Process -Filter "ProcessId=$p").Name; "[who] $($_.ProcessId) $($_.Name) by $p $n since $($_.CreationDate) : $($_.CommandLine)" }
+          Get-Date
+          Get-ScheduledTask | Where-Object { ($_.Actions | Out-String) -match 'wsl' } | ForEach-Object { "[who] task $($_.TaskPath)$($_.TaskName)" }
+          ./bar/bar.ps1
       - if: always()
         uses: actions/upload-artifact@v4
         with:
