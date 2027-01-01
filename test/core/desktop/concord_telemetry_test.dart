@@ -15,6 +15,8 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../tool/src/package/mynthe.dart';
+
 final class _ScriptedTransport implements ConcordFrameTransport {
   final _incoming = StreamController<Uint8List>();
   late final StreamIterator<Uint8List> _reader = StreamIterator<Uint8List>(
@@ -574,6 +576,17 @@ void main() {
       expect(conn.metadata.dnsMode, DnsMode.fakeIp);
       expect(conn.timing?.connected, 5);
       expect(conn.end?.reason, ConnectionEndReason.finished);
+      expect(
+        [
+          for (final reason in ['local', 'closed', 'something new'])
+            concordConnectionEndToModel({'reason': reason}).reason,
+        ],
+        [
+          ConnectionEndReason.local,
+          ConnectionEndReason.core,
+          ConnectionEndReason.error,
+        ],
+      );
 
       expect(
         concordLogEntryToLog({'level': 'trace', 'text': 'a'}).logLevel,
@@ -609,8 +622,33 @@ void main() {
     },
   );
 
-  test('live Concord binary telemetry smoke test when binary exists', () async {
-    final binary = File('concord/target/debug/concord');
+  test('each way the Core says a dial failed has a name', () {
+    for (final MapEntry(key: said, value: kind) in {
+      'timeout': ConnectionFailureKind.timeout,
+      'rejected': ConnectionFailureKind.refused,
+      'dial': ConnectionFailureKind.unreachable,
+      'dns': ConnectionFailureKind.dns,
+      'tls': ConnectionFailureKind.handshake,
+      'protocol': ConnectionFailureKind.handshake,
+      'failed': ConnectionFailureKind.other,
+    }.entries) {
+      final info = concordConnectionToTrackerInfo({
+        'id': 1,
+        'start': 1,
+        'failure': {'kind': said, 'message': said},
+      });
+      expect(info.failure?.kind, kind, reason: said);
+    }
+  });
+
+  test('live telemetry of the fetched Core', () async {
+    final binary = File(
+      MyntheTarget.values
+          .firstWhere(
+            (target) => target.platform.startsWith(Platform.operatingSystem),
+          )
+          .executable(Directory.current.path),
+    );
     if (!binary.existsSync()) {
       return;
     }
@@ -619,9 +657,11 @@ void main() {
     await profileFile.writeAsString(
       'proxies:\n'
       '  - name: NodeA\n'
-      '    type: socks5\n'
+      '    type: ss\n'
       '    server: 127.0.0.1\n'
-      '    port: 1080\n',
+      '    port: 1080\n'
+      '    cipher: aes-128-gcm\n'
+      '    password: test\n',
     );
     final concord = ConcordDesktop(binary.absolute.path);
     final profile = await concord.load(profileFile.path);

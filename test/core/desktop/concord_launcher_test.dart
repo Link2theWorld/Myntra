@@ -58,7 +58,7 @@ void main() {
     final gone = FakeConcordHelper()..reachable = false;
     var held = true;
     final launcher = ConcordLauncher(
-      'concord',
+      'mynthe',
       transport,
       helper: gone.helper,
       held: () => held,

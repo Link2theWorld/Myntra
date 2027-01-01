@@ -18,6 +18,7 @@ import '../concord/china_geodata.dart';
 import '../concord/outbound_compat.dart';
 import '../concord/picked_servers.dart';
 import '../concord/policy_builder.dart';
+import '../concord/provider_compat.dart';
 import '../concord/udp_carrier.dart';
 import '../concord/udp_pair.dart';
 import '../event.dart';
@@ -80,6 +81,7 @@ final class ConcordService extends CoreHandlerInterface {
   String? _matchTarget;
   Map<String, ConcordJson> _nodeFacts = {};
   List<String> _skippedNodes = const [];
+  List<String> _skippedLists = const [];
   late final ConcordRunGuard? _guard;
   StreamSubscription<ConcordEngineStatus>? _guardWatch;
 
@@ -173,8 +175,10 @@ final class ConcordService extends CoreHandlerInterface {
         }
         final general = await call('config.general');
         if (generation != _generation) return null;
-        return Map<String, String>.from(general['selections'] as Map)
-          ..remove(concordUdpCarrierGroup);
+        return {
+          ...Map<String, String>.from(general['selections'] as Map),
+          ..._picked.picks,
+        }..remove(concordUdpCarrierGroup);
       });
 
   Future<ChangeProxyResult> selectProfileProxy(
@@ -350,7 +354,10 @@ final class ConcordService extends CoreHandlerInterface {
               'source': {
                 'whole': {
                   'path': path ?? p.join(_home, 'config.yaml'),
-                  'selection': ?(next?.selection ?? setup?.selectedMap),
+                  'selection': ?switch (next) {
+                    null => setup?.selectedMap,
+                    _ => concordSelectionOf(next.config, next.selection),
+                  },
                   if (setup != null) 'options': _options(setup.options),
                 },
               },
@@ -399,6 +406,7 @@ final class ConcordService extends CoreHandlerInterface {
     _profile = null;
     _nodeFacts = {};
     _skippedNodes = const [];
+    _skippedLists = const [];
   }
 
   void _adopt(ConcordRunProfile profile) {
@@ -445,11 +453,18 @@ final class ConcordService extends CoreHandlerInterface {
         guarded: _tunDevice != null,
       );
     }
+    for (final note in report.notes) {
+      commonPrint.log('Core: $note');
+    }
     _skippedNodes = report.skippedNodes;
+    _skippedLists = report.skippedListsOf(working);
   }
 
   /// The nodes of the applied profile that the Core runs without.
   List<String> get skippedNodes => _configured ? _skippedNodes : const [];
+
+  /// The server lists the Core runs without, each with why.
+  List<String> get skippedLists => _configured ? _skippedLists : const [];
 
   /// Where the applied profile sends what no earlier rule took.
   String? get matchTarget => _configured ? _matchTarget : null;
@@ -573,16 +588,9 @@ final class ConcordService extends CoreHandlerInterface {
   }
 
   Future<String> _newTunDevice() async {
-    final interfaces = Platform.isMacOS
-        ? (await NetworkInterface.list(
-            includeLinkLocal: true,
-          )).map((interface) => interface.name)
-        : const <String>[];
-    return concordTunDeviceName(
-      isMacOS: Platform.isMacOS,
-      isLinux: Platform.isLinux,
-      interfaces: interfaces,
-    );
+    if (!Platform.isMacOS) return _guard!.freeTunName();
+    final interfaces = await NetworkInterface.list(includeLinkLocal: true);
+    return freeUtunName(interfaces.map((interface) => interface.name));
   }
 
   Future<ConcordRunProfile> _prepareProfile(
@@ -728,8 +736,12 @@ final class ConcordService extends CoreHandlerInterface {
   void _requireReady(ConcordEngineStatus status) {
     if (!status.isReady) {
       throw CoreMethodException(
-        code: 'concord_service_fault',
-        message: 'Concord did not start all requested services',
+        code: coreServiceFaultCode,
+        message: [
+          'The Core did not start every service',
+          for (final fault in status.faults)
+            '${fault.service} ${fault.address ?? ''}: ${fault.message}',
+        ].join('\n'),
         details: status,
       );
     }
@@ -804,7 +816,13 @@ final class ConcordService extends CoreHandlerInterface {
           : const [],
       geodata: _geodata,
     );
-    return encodeYamlTask(routed);
+    return encodeYamlTask(
+      settleConcordProviders(
+        routed,
+        home: _home,
+        isDownloaded: (path) => File(path).existsSync(),
+      ),
+    );
   }
 
   @override
@@ -1001,6 +1019,7 @@ final class ConcordService extends CoreHandlerInterface {
               if (!hidden.contains(group['name']))
                 group['name'] as String: {
                   ...group,
+                  if (_picked.refusesIn(group)) 'now': concordBlockedGroup,
                   'type': group['type'] == 'Smart' ? 'URLTest' : group['type'],
                 },
           },

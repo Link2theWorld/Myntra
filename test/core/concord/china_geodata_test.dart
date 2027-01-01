@@ -39,14 +39,33 @@ void main() {
           '(OR,((RULE-SET,$concordCnDomainProvider),'
           '(RULE-SET,$concordCnIpProvider,no-resolve),'
           '(RULE-SET,$concordTencentProvider,no-resolve)))';
-      final browsers =
-          '(OR,(${concordBrowserProcesses.map((name) => '(PROCESS-NAME-WILDCARD,$name)').join(',')}))';
+      final pattern = RegExp(
+        r'\(PROCESS-NAME-REGEX,\(\?i\)(\^.*\$)\)\),Refusal$',
+      ).firstMatch(lines.first)![1]!;
+      final browsers = '(PROCESS-NAME-REGEX,(?i)$pattern)';
       expect(lines.take(3), [
         'AND,((DST-PORT,443),(NETWORK,UDP),$china,$browsers),Refusal',
         'AND,((NETWORK,UDP),$china,$browsers),Myntra UDP',
         'AND,((NETWORK,UDP),$china,$browsers),Refusal',
       ]);
       expect(lines.skip(3), everyElement(contains(',DIRECT')));
+
+      final isBrowser = RegExp(pattern, caseSensitive: false).hasMatch;
+      for (final name in [
+        'Google Chrome',
+        'Google Chrome Helper (Renderer)',
+        'chrome.exe',
+        'Safari',
+        'com.apple.WebKit.Networking',
+        'Arc',
+        'arc.exe',
+        'firefox-bin',
+      ]) {
+        expect(isBrowser(name), isTrue, reason: name);
+      }
+      for (final name in ['curl', 'arcade', 'WeChat', 'arcXexe', 'my arc']) {
+        expect(isBrowser(name), isFalse, reason: name);
+      }
     });
 
     test('knows the browsers the Go core knows', () async {

@@ -456,8 +456,8 @@ class SetupAction extends _$SetupAction {
       await setCoreRunning(running);
       if (running && !_core.concordRunning) {
         throw const CoreMethodException(
-          code: 'concord_service_fault',
-          message: 'Concord did not start running',
+          code: coreServiceFaultCode,
+          message: 'The Core did not start running',
         );
       }
       return;
@@ -946,7 +946,13 @@ class SetupAction extends _$SetupAction {
       overlay['listeners'] = [
         for (final listener in listeners)
           if (listener is Map)
-            {...listener, 'listen': '127.0.0.1'}
+            {
+              ...listener,
+              'listen': '127.0.0.1',
+              // The Core asks for these only on the port of the profile itself.
+              if (authentication.isNotEmpty && listener['users'] == null)
+                'authentication': authentication,
+            }
           else
             listener,
       ];
@@ -1297,12 +1303,17 @@ class SetupAction extends _$SetupAction {
   /// Once for each set, as every refresh skips the same nodes again.
   void _tellSkippedNodes(int? profileId) {
     final names = _core.concordSkippedNodes;
-    final skipped = '$profileId\n${names.join('\n')}';
+    final lists = _core.concordSkippedLists;
+    final skipped = [profileId, ...names, ...lists].join('\n');
     if (skipped == _toldSkippedNodes) return;
     _toldSkippedNodes = skipped;
-    if (names.isEmpty) return;
+    if (names.isEmpty && lists.isEmpty) return;
     dialogs.showBanner(
-      currentAppLocalizations.skippedNodes(names.length),
+      [
+        if (names.isNotEmpty)
+          currentAppLocalizations.skippedNodes(names.length),
+        for (final list in lists) currentAppLocalizations.coreRefused(list),
+      ].join('\n'),
       level: BannerLevel.warning,
     );
   }

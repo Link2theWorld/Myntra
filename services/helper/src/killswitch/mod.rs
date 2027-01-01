@@ -48,6 +48,7 @@ mod platform {
 
     pub(super) fn engage(
         _: &str,
+        _: u32,
         _: Vec<IpNet>,
         _: bool,
         _: &Path,
@@ -107,8 +108,11 @@ fn dispatch(operation: impl FnOnce() -> io::Result<GuardStatus>) -> io::Result<G
     operation()
 }
 
+/// Lets out `interface` only as the adapter the process `core_pid` made: a name
+/// alone could be another program's, or this machine's own card.
 pub fn engage(
     interface: &str,
+    core_pid: u32,
     lan: &[String],
     strict: bool,
     core: &Path,
@@ -118,7 +122,7 @@ pub fn engage(
     let ssh = ssh_ports.map_or_else(|| DEFAULT_SSH_PORTS.to_vec(), guarded_ssh_ports);
     dispatch(|| {
         let (lan, refused) = within_strict(lan, platform::strict_lan()?.as_deref());
-        let status = platform::engage(interface, lan, strict, core, &ssh)?;
+        let status = platform::engage(interface, core_pid, lan, strict, core, &ssh)?;
         Ok(GuardStatus { refused, ..status })
     })
 }

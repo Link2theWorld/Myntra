@@ -32,7 +32,7 @@ import '../helpers/preferences.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 
-const _failsToLaunch = ProcessException('concord', [], 'gone', 2);
+const _failsToLaunch = ProcessException('mynthe', [], 'gone', 2);
 
 /// Hands out Cores that connect as they launch, as the real ones do.
 final class _Launcher implements CoreProcessLauncher {

@@ -18,7 +18,7 @@ PrivilegesRequired=admin
 ArchitecturesAllowed={{ARCH}}
 ArchitecturesInstallIn64BitMode={{ARCH}}
 CloseApplications=yes
-CloseApplicationsFilter={{EXECUTABLE_NAME}},concord.exe
+CloseApplicationsFilter={{EXECUTABLE_NAME}},mynthe.exe,concord.exe
 RestartApplications=no
 
 [Languages]
@@ -245,7 +245,7 @@ begin
   if Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
     '-NoProfile -NonInteractive -Command "' +
     '$dir = $env:MYNTRA_CONCORD_UNINSTALL_DIR; ' +
-    'foreach ($file in @(''{{EXECUTABLE_NAME}}'', ''concord.exe'')) { ' +
+    'foreach ($file in @(''{{EXECUTABLE_NAME}}'', ''mynthe.exe'', ''concord.exe'')) { ' +
     '$path = [IO.Path]::Combine($dir, $file); ' +
     'Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($file)) -ErrorAction SilentlyContinue | ' +
     'Where-Object { [string]::Equals($_.Path, $path, [StringComparison]::OrdinalIgnoreCase) } | ' +
@@ -261,6 +261,10 @@ begin
   if not RegKeyExists(HKLM, StandardServiceKey) then
     RunHelper('--release-kill-switch');
 end;
+
+; The Core of releases up to 5.2.0.
+[InstallDelete]
+Type: files; Name: "{app}\concord.exe"
 
 [Files]
 Source: "{{SOURCE_DIR}}\MyntraConcordHelper.exe"; DestDir: "{app}"; Flags: ignoreversion

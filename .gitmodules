@@ -2,7 +2,3 @@
 	path = core/Clash.Meta
 	url = https://github.com/Link2theWorld/Myntra-core.git
 	branch = myntra
-[submodule "concord"]
-	path = concord
-	url = https://github.com/Link2theWorld/concord.git
-	branch = myntra/v0.1.1

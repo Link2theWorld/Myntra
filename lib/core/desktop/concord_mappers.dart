@@ -138,10 +138,14 @@ ConnectionFailure? _parseFailure(Object? raw) {
   if (raw is! Map) {
     return null;
   }
-  final kind = ConnectionFailureKind.values.firstWhere(
-    (value) => value.name == raw['kind'],
-    orElse: () => ConnectionFailureKind.other,
-  );
+  final kind = switch (raw['kind']) {
+    'timeout' => ConnectionFailureKind.timeout,
+    'rejected' || 'refused' => ConnectionFailureKind.refused,
+    'dial' || 'unreachable' => ConnectionFailureKind.unreachable,
+    'dns' => ConnectionFailureKind.dns,
+    'tls' || 'protocol' || 'handshake' => ConnectionFailureKind.handshake,
+    _ => ConnectionFailureKind.other,
+  };
   return ConnectionFailure(kind: kind, message: _asString(raw['message']));
 }
 
@@ -162,10 +166,12 @@ ConnectionTiming? _parseTiming(Object? raw) {
 }
 
 ConnectionEnd concordConnectionEndToModel(Map<String, Object?> json) {
-  final reason = ConnectionEndReason.values.firstWhere(
-    (value) => value.name == json['reason'],
-    orElse: () => ConnectionEndReason.error,
-  );
+  final reason = json['reason'] == 'closed'
+      ? ConnectionEndReason.core
+      : ConnectionEndReason.values.firstWhere(
+          (value) => value.name == json['reason'],
+          orElse: () => ConnectionEndReason.error,
+        );
   return ConnectionEnd(
     reason: reason,
     endedAt: _fromUnixMillis(json['endedAt']),

@@ -68,18 +68,18 @@ its GPL-3.0 license and the notices of the code it adapts stay in `LICENSE` and
 `NOTICE`. A checkout that still has the submodule runs
 `git submodule deinit -f plugins/prism_ui` before it pulls the change.
 
-The `concord` submodule is our own copy, `Link2theWorld/concord`: its branch
-`myntra/v0.1.1` is upstream's `v0.1.1` with our own commits on top. They make
-`client-fingerprint: chrome` and `naive` send the ClientHello of Chrome 159,
-verify a chain that leaves out one of the intermediates that hello names, give a
-`naive` node further connections once the server takes no more streams on one,
-and move new streams off a shared connection after a network change or when its
-server stops answering.
-Upstream declined the ClientHello change in concord-net/concord#60, and since
-2026-12-31 the copy is maintained here: core changes are committed to that
-branch, and the submodule neither follows upstream releases nor goes back to
-`concord-net/concord`. An older checkout runs `git submodule sync concord` once
-after pulling the change of URL.
+The desktop Core is Mynthe, our own (`Link2theWorld/mynthe`, MINTNC-1.0). It is a
+release, not a submodule: `tool/mynthe_pin.json` names the tag, its commit and the
+SHA-256 of the archive of each system, and `dart tool/mynthe.dart` fetches the one
+for this host, checks it and unpacks it to `build/mynthe/<system>/`. Moving to a new
+release means a new pin with all of these, read off the release. Until the change
+to Mynthe the Core was the `concord` submodule; a checkout that still has it runs
+`git submodule deinit -f concord` before it pulls. The Android and iOS apps and the
+standard edition stay on `core/Clash.Meta`.
+
+`concord` remains in names that installed copies or servers look up: release tags and
+assets, bundle and package names, the Helper, its service and its data folders. Only
+what names the Core itself says Mynthe.
 
 ## Dependency Ceilings
 

@@ -364,7 +364,7 @@ jobs:
       - name: Run tests
         run: |
           cargo test --manifest-path services/helper/Cargo.toml
-          CORE_NAME=concord cargo test --manifest-path services/helper/Cargo.toml
+          CORE_NAME=mynthe cargo test --manifest-path services/helper/Cargo.toml
           cargo test --manifest-path plugins/rust_api/rust/Cargo.toml
 
   windows-helper-test:
@@ -391,7 +391,7 @@ jobs:
 
       - name: Run Windows service tests of the Concord Helper
         env:
-          CORE_NAME: concord.exe
+          CORE_NAME: mynthe.exe
         run: cargo test --manifest-path services/helper/Cargo.toml --features windows-service
 
       - name: Run Windows IPC tests

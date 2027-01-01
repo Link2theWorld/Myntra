@@ -19,14 +19,38 @@ final class ConcordApplyReport {
 
   final Set<String> thinnedGroups;
 
-  const ConcordApplyReport._(this.skippedNodes, this.thinnedGroups);
+  /// What else the Core changed or left out, by the name of its entry.
+  final List<({String? name, String message})> _changes;
+
+  const ConcordApplyReport._(
+    this.skippedNodes,
+    this.thinnedGroups,
+    this._changes,
+  );
+
+  Iterable<String> get notes => _changes.map((change) => change.message);
+
+  List<String> skippedListsOf(Map<String, dynamic> config) {
+    final lists = config['proxy-providers'] as Map? ?? const {};
+    return [
+      for (final (:name, :message) in _changes)
+        if (lists.containsKey(name)) message,
+    ];
+  }
 
   factory ConcordApplyReport.read(ConcordJson result) {
     final skipped = <String>[];
     final thinned = <String>{};
     final refused = <String>[];
+    final changes = <({String? name, String message})>[];
     for (final warning in (result['warnings'] as List).cast<ConcordJson>()) {
-      if (warning['level'] != 'warning') continue;
+      if (warning['level'] != 'warning') {
+        changes.add((
+          name: (warning['subject'] as Map?)?['name'] as String?,
+          message: '${warning['message']}',
+        ));
+        continue;
+      }
       final path = '${warning['path']}';
       final code = warning['code'];
       if (code == _skippedNode) {
@@ -44,6 +68,7 @@ final class ConcordApplyReport {
     return ConcordApplyReport._(
       List.unmodifiable(skipped),
       Set.unmodifiable(thinned),
+      List.unmodifiable(changes),
     );
   }
 

@@ -6,7 +6,6 @@ on:
       - '**'
     paths:
       - .github/workflows/concord.yaml
-      - concord
       - core/cmd/repair/**
       - core/killswitch/**
       - lib/common/path.dart
@@ -17,6 +16,7 @@ on:
       - services/helper/**
       - tool/concord*
       - tool/e2e/**
+      - tool/mynthe*
       - tool/package.dart
       - tool/src/package/**
       - windows/**
@@ -56,14 +56,15 @@ jobs:
           rustup toolchain install 1.100.0 --profile minimal
       - run: flutter pub get
       - name: Test the Linux Concord Helper
-        run: CORE_NAME=concord cargo test --manifest-path services/helper/Cargo.toml
+        run: CORE_NAME=mynthe cargo test --manifest-path services/helper/Cargo.toml
       - run: make concord-test
       - name: Build the end-to-end app
         run: |
-          core_sha256="$(sha256sum concord/target/debug/concord | awk '{print $1}')"
-          CORE_NAME=concord CORE_SHA256="$core_sha256" \
+          core="$PWD/build/mynthe/linux-x64/mynthe"
+          core_sha256="$(sha256sum "$core" | awk '{print $1}')"
+          CORE_NAME=mynthe CORE_SHA256="$core_sha256" \
             cargo build --locked --manifest-path services/helper/Cargo.toml --target-dir build/concord-helper
-          MYNTRA_CONCORD_EXE="$PWD/concord/target/debug/concord" \
+          MYNTRA_CONCORD_EXE="$core" \
           MYNTRA_CONCORD_HELPER="$PWD/build/concord-helper/debug/helper" \
             flutter build linux --debug --dart-define=SAFE_MODE=true -t tool/e2e/main_concord.dart
       - name: Guard real runs
@@ -73,7 +74,7 @@ jobs:
         run: |
           cat > "$RUNNER_TEMP/open-network.sh" <<'EOF'
           helper='/usr/libexec/myntra-concord/MyntraConcordHelper'
-          sudo pkill -9 -x concord || true
+          sudo pkill -9 -x mynthe || true
           if [ -x "$helper" ]; then
             sudo "$helper" --repair || true
           fi
@@ -81,18 +82,14 @@ jobs:
           sudo rm -f /etc/systemd/system/myntra-concord-helper.service /etc/systemd/system/myntra-concord-bootguard.service
           sudo systemctl daemon-reload >/dev/null 2>&1 || true
           sudo nft delete table inet myntra_killswitch >/dev/null 2>&1 || true
-          sudo resolvectl revert myntra0 >/dev/null 2>&1 || true
           sudo rm -rf /etc/myntra-concord /var/lib/myntra-concord /run/myntra-concord
           EOF
           nohup sh -c "sleep 600; sh '$RUNNER_TEMP/open-network.sh'" < /dev/null > /dev/null 2>&1 &
           app='/usr/libexec/myntra-concord'
           sudo rm -rf "$app"
-          sudo mkdir -p "$app/geodata"
+          sudo mkdir -p "$app"
           sudo cp -r build/linux/x64/debug/bundle/. "$app/"
           [ -e "$app/FlClash" ] && sudo mv "$app/FlClash" "$app/myntra-concord"
-          sudo install -m 0755 concord/target/debug/concord "$app/concord"
-          sudo install -m 0755 build/concord-helper/debug/helper "$app/MyntraConcordHelper"
-          sudo install -m 0644 core/geodata/cn_domain.mrs core/geodata/cn_ip.mrs "$app/geodata/"
           sudo chown -R root:root "$app"
           sudo chmod -R u=rwX,go=rX "$app"
           sudo "$app/MyntraConcordHelper" install --owner-uid "$(id -u)"
@@ -171,6 +168,7 @@ jobs:
           printf '%s\n' "$payload"
           for required in \
             /usr/libexec/myntra-concord/myntra-concord \
+            /usr/libexec/myntra-concord/mynthe \
             /usr/libexec/myntra-concord/concord \
             /usr/libexec/myntra-concord/MyntraConcordHelper \
             /usr/libexec/myntra-concord/geodata/cn_domain.mrs \
@@ -213,6 +211,7 @@ jobs:
           printf '%s\n' "$payload"
           for required in \
             /usr/libexec/myntra-concord/myntra-concord \
+            /usr/libexec/myntra-concord/mynthe \
             /usr/libexec/myntra-concord/concord \
             /usr/libexec/myntra-concord/MyntraConcordHelper \
             /usr/libexec/myntra-concord/geodata/cn_domain.mrs \
@@ -281,7 +280,7 @@ jobs:
         run: |
           cat > "$RUNNER_TEMP/open-network.sh" <<'EOF'
           helper='/Library/Application Support/Myntra Concord/MyntraConcordHelper'
-          sudo pkill -9 -x concord
+          sudo pkill -9 -x mynthe
           sudo "$helper" --strict-off
           sudo "$helper" --release-kill-switch
           sudo "$helper" uninstall
@@ -310,8 +309,7 @@ jobs:
           submodules: recursive
       - name: Install build tools
         run: |
-          choco install nasm unzip --yes --no-progress
-          Add-Content $env:GITHUB_PATH 'C:\Program Files\NASM'
+          choco install unzip --yes --no-progress
           Add-Content $env:GITHUB_PATH 'C:\ProgramData\chocolatey\bin'
           rustup toolchain install 1.100.0 --profile minimal
           git config --global core.longpaths true
@@ -322,7 +320,6 @@ jobs:
       - run: flutter pub get
       - name: Fetch crates
         run: |
-          cargo fetch --locked --manifest-path concord/Cargo.toml
           cargo fetch --locked --manifest-path services/helper/Cargo.toml
           cargo fetch --locked --manifest-path plugins/rust_api/rust/Cargo.toml
       - name: Build the app and exercise its Core
@@ -339,7 +336,7 @@ jobs:
           Rename-Item "$app\Myntra.exe" 'Myntra Concord.exe'
           @'
           $helper = "$env:ProgramFiles\Myntra Concord\MyntraConcordHelper.exe"
-          taskkill.exe /F /IM concord.exe
+          taskkill.exe /F /IM mynthe.exe
           & $helper --strict-off
           & $helper --release-kill-switch
           & $helper uninstall
@@ -348,6 +345,11 @@ jobs:
           Start-Process pwsh -WindowStyle Hidden -ArgumentList '-Command',
             "Start-Sleep 600; & '$env:RUNNER_TEMP\open-network.ps1'"
           $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+          $driver = "$app\wintun.dll"
+          icacls.exe $driver /grant '*S-1-5-32-545:(M)'
+          & "$app\MyntraConcordHelper.exe" install --owner-sid $sid
+          if ($LASTEXITCODE -eq 0) { throw 'The Helper took a driver any account can change.' }
+          icacls.exe $driver /reset
           & "$app\MyntraConcordHelper.exe" install --owner-sid $sid
           if ($LASTEXITCODE -ne 0) { throw 'The Helper was not installed.' }
           $run = Start-Process "$app\Myntra Concord.exe" -PassThru
@@ -374,8 +376,8 @@ jobs:
           submodules: recursive
       - name: Install build tools
         run: |
-          choco install innosetup nasm unzip --yes --no-progress
-          printf '%s\n' 'C:/ProgramData/chocolatey/bin' 'C:\Program Files\NASM' >> "$GITHUB_PATH"
+          choco install innosetup unzip --yes --no-progress
+          printf '%s\n' 'C:/ProgramData/chocolatey/bin' >> "$GITHUB_PATH"
           rustup toolchain install 1.100.0 --profile minimal
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:

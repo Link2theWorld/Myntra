@@ -25,11 +25,14 @@ void main() {
       r'([\s\S]*?)endif\(\)\r?\n\r?\n# Copy the native assets',
     ).firstMatch(cmake);
     expect(runtime, isNotNull);
-    expect(runtime![1], contains('RENAME "concord.exe"'));
+    expect(runtime![1], contains('RENAME "mynthe.exe"'));
+    expect(runtime[1], contains('wintun.dll'));
+    expect(runtime[1], contains('licenses/mynthe'));
     expect(runtime[1], contains('CONFIGURATIONS Debug'));
     expect(runtime[1], contains('CONFIGURATIONS Debug Release'));
     expect(runtime[1], contains('RENAME "MyntraConcordHelper.exe"'));
     expect(build, contains(r'$env:CORE_SHA256 = (Get-FileHash'));
+    expect(build, contains(r'$env:WINTUN_SHA256 = (Get-FileHash'));
     expect(
       build,
       contains(
@@ -51,12 +54,28 @@ void main() {
   test('Concord payload check rejects nested, mixed-case legacy binaries', () {
     const payload = [
       'Myntra Concord.exe',
-      'concord.exe',
+      'mynthe.exe',
+      'wintun.dll',
+      'licenses/mynthe/LICENSE',
+      'licenses/mynthe/THIRD-PARTY-LICENSES.txt',
+      'licenses/mynthe/wintun-LICENSE.txt',
       'MyntraConcordHelper.exe',
       'geodata/cn_domain.mrs',
       'geodata/cn_ip.mrs',
     ];
     expect(concordPayloadFailures(payload, ReleaseOs.windows), isEmpty);
+    for (final (file, failure) in [
+      ('wintun.dll', 'missing Concord payload wintun.dll'),
+      ('licenses/mynthe/LICENSE', 'missing the license of Mynthe'),
+    ]) {
+      expect(
+        concordPayloadFailures(
+          payload.where((path) => path != file),
+          ReleaseOs.windows,
+        ),
+        [failure],
+      );
+    }
     expect(
       concordPayloadFailures([
         ...payload,
@@ -64,8 +83,10 @@ void main() {
         'data/MyntraCore.exe',
         'MyntraHelperService.exe',
         'manifest.json',
+        'concord.exe',
       ], ReleaseOs.windows),
       unorderedEquals([
+        'legacy payload concord.exe',
         'legacy payload libcronet.dll',
         'legacy payload myntracore.exe',
         'legacy payload myntrahelperservice.exe',
@@ -84,8 +105,11 @@ void main() {
       expect(script, contains('CloseApplications=yes'));
       expect(
         script,
-        contains('CloseApplicationsFilter={{EXECUTABLE_NAME}},concord.exe'),
+        contains(
+          'CloseApplicationsFilter={{EXECUTABLE_NAME}},mynthe.exe,concord.exe',
+        ),
       );
+      expect(script, contains(r'Type: files; Name: "{app}\concord.exe"'));
       expect(script, isNot(contains('sc.exe')));
       expect(script, isNot(contains('ClearStaleProxy')));
     },
@@ -146,7 +170,10 @@ void main() {
     final uninstall = script.split('procedure CurUninstallStepChanged').last;
     expect(uninstall, contains('CurUninstallStep <> usUninstall'));
     expect(uninstall, contains("ExpandConstant('{app}')"));
-    expect(uninstall, contains("''{{EXECUTABLE_NAME}}'', ''concord.exe''"));
+    expect(
+      uninstall,
+      contains("''{{EXECUTABLE_NAME}}'', ''mynthe.exe'', ''concord.exe''"),
+    );
     expect(uninstall, contains(r'::Combine($dir, $file)'));
     expect(uninstall, contains(r'::Equals($_.Path, $path,'));
     expect(
@@ -224,7 +251,10 @@ void main() {
     test('payload and RPM listing checks enforce SELinux-safe layout', () {
       const payload = [
         '/usr/libexec/myntra-concord/myntra-concord',
-        '/usr/libexec/myntra-concord/concord',
+        '/usr/libexec/myntra-concord/mynthe',
+        '/usr/libexec/myntra-concord/concord\tmynthe',
+        '/usr/share/licenses/myntra-concord/mynthe/LICENSE',
+        '/usr/share/licenses/myntra-concord/mynthe/THIRD-PARTY-LICENSES.txt',
         '/usr/libexec/myntra-concord/MyntraConcordHelper',
         '/usr/libexec/myntra-concord/geodata/cn_domain.mrs',
         '/usr/libexec/myntra-concord/geodata/cn_ip.mrs',
@@ -235,19 +265,30 @@ void main() {
         '/etc/yum.repos.d/myntra-concord.repo',
         '/etc/pki/rpm-gpg/RPM-GPG-KEY-myntra-concord',
       ];
-      expect(concordPayloadFailures(payload, ReleaseOs.linux), isEmpty);
-      expect(concordRpmListingFailures(payload), isEmpty);
+      List<String> failures(Iterable<String> listing) =>
+          concordRpmListingFailures(listing.join('\n'));
+      expect(failures(payload), isEmpty);
+      for (final (link, target) in [
+        ('/usr/libexec/myntra-concord/concord', ''),
+        ('/usr/libexec/myntra-concord/concord\t/tmp/core', '/tmp/core'),
+      ]) {
+        expect(
+          failures([
+            ...payload.where((line) => !line.contains('/concord\t')),
+            link,
+          ]),
+          ['the concord link points at $target, not mynthe'],
+        );
+      }
       expect(
-        concordRpmListingFailures(
-          payload.where((path) => !path.startsWith('/etc/')),
-        ),
+        failures(payload.where((path) => !path.startsWith('/etc/'))),
         unorderedEquals([
           'missing Concord RPM path /etc/yum.repos.d/myntra-concord.repo',
           'missing Concord RPM path /etc/pki/rpm-gpg/RPM-GPG-KEY-myntra-concord',
         ]),
       );
       expect(
-        concordRpmListingFailures([
+        failures([
           ...payload,
           '/opt/myntra-concord/FlClash',
           '/usr/libexec/myntra-concord/MyntraCore',
@@ -274,7 +315,13 @@ void main() {
         '${row('lrwxrwxrwx', '/usr/bin/myntra-concord')} -> ../libexec/myntra-concord/myntra-concord',
         row('drwxr-xr-x', '/usr/libexec/myntra-concord/'),
         row('-rwxr-xr-x', '/usr/libexec/myntra-concord/myntra-concord'),
-        row('-rwxr-xr-x', '/usr/libexec/myntra-concord/concord'),
+        row('-rwxr-xr-x', '/usr/libexec/myntra-concord/mynthe'),
+        '${row('lrwxrwxrwx', '/usr/libexec/myntra-concord/concord')} -> mynthe',
+        row('-rw-r--r--', '/usr/share/doc/myntra-concord/mynthe/LICENSE'),
+        row(
+          '-rw-r--r--',
+          '/usr/share/doc/myntra-concord/mynthe/THIRD-PARTY-LICENSES.txt',
+        ),
         row('-rwxr-xr-x', '/usr/libexec/myntra-concord/MyntraConcordHelper'),
         row('-rw-r--r--', '/usr/libexec/myntra-concord/geodata/cn_domain.mrs'),
         row('-rw-r--r--', '/usr/libexec/myntra-concord/geodata/cn_ip.mrs'),
@@ -296,9 +343,12 @@ void main() {
       const conffiles = '/etc/apt/sources.list.d/myntra-concord.sources';
 
       final entries = debContentsEntries(listing);
-      expect(entries['/usr/bin/myntra-concord'], 'l');
-      expect(entries['/usr/libexec/myntra-concord'], 'd');
-      expect(entries['/usr/share/pixmaps/myntra-concord.png'], '-');
+      expect(entries['/usr/bin/myntra-concord'], (
+        kind: 'l',
+        target: '../libexec/myntra-concord/myntra-concord',
+      ));
+      expect(entries['/usr/libexec/myntra-concord'], (kind: 'd', target: null));
+      expect(entries['/usr/share/pixmaps/myntra-concord.png']?.kind, '-');
       expect(
         entries,
         contains(
@@ -326,8 +376,10 @@ void main() {
           [
             ...listing
                 .split('\n')
-                .where((line) => !line.contains('./usr/bin/myntra-concord')),
+                .where((line) => !line.contains('./usr/bin/myntra-concord'))
+                .where((line) => !line.endsWith(' -> mynthe')),
             row('-rwxr-xr-x', '/usr/bin/myntra-concord'),
+            row('-rwxr-xr-x', '/usr/libexec/myntra-concord/concord'),
             row('-rwxr-xr-x', '/opt/myntra-concord/FlClash'),
             row('-rwxr-xr-x', '/usr/libexec/myntra-concord/MyntraCore'),
             row('-rw-r--r--', '/usr/libexec/myntra-concord/manifest.json'),
@@ -336,6 +388,7 @@ void main() {
         ),
         unorderedEquals([
           '/usr/bin/myntra-concord is not a symbolic link',
+          'the concord link points at null, not mynthe',
           'legacy payload flclash',
           'legacy payload myntracore',
           'legacy payload manifest.json',
@@ -419,7 +472,9 @@ void main() {
         cmake,
         contains(r'set(CONCORD_HELPER "$ENV{MYNTRA_CONCORD_HELPER}")'),
       );
-      expect(cmake, contains('RENAME "concord"'));
+      expect(cmake, contains('RENAME "mynthe"'));
+      expect(cmake, contains('CREATE_LINK'));
+      expect(cmake, contains('licenses/mynthe'));
       expect(cmake, contains('RENAME "MyntraConcordHelper"'));
       expect(cmake, contains('core/geodata/cn_domain.mrs'));
       expect(cmake, contains('core/geodata/cn_ip.mrs'));

@@ -906,7 +906,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get disclaimerSoftwareContent =>
-      '本ソフトウェアはオープンソースのネットワークプロキシクライアントです。デスクトップ版は Concord コア、iOS 版と Android 版は mihomo コアを使用します。設定の管理、トラフィックの振り分けと転送、キルスイッチ、フィンガープリントの確認、ご自身のサーバーの管理を行うためのツールにすぎません。\n\nプロキシサーバー、ノード、サブスクリプション、ネットワーク接続サービスは提供しません。開発者は、それらを提供する者と提携、代理、保証の関係にありません。\n\n公式版は GitHub で無料で公開しています。本ソフトウェアを有料で配布する、抱き合わせで販売する、商用サービスに組み込むといった行為は開発者とは無関係であり、開発者はそれを推奨、支援、保証しません。';
+      '本ソフトウェアはオープンソースのネットワークプロキシクライアントです。デスクトップ版は Mynthe コア、iOS 版と Android 版は mihomo コアを使用します。設定の管理、トラフィックの振り分けと転送、キルスイッチ、フィンガープリントの確認、ご自身のサーバーの管理を行うためのツールにすぎません。\n\nプロキシサーバー、ノード、サブスクリプション、ネットワーク接続サービスは提供しません。開発者は、それらを提供する者と提携、代理、保証の関係にありません。\n\n公式版は GitHub で無料で公開しています。本ソフトウェアを有料で配布する、抱き合わせで販売する、商用サービスに組み込むといった行為は開発者とは無関係であり、開発者はそれを推奨、支援、保証しません。';
 
   @override
   String get disclaimerProhibitedTitle => '禁止される用途';
@@ -955,7 +955,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get disclaimerLicenseContent =>
-      '本ソフトウェアは GPL-3.0 ライセンスのオープンソースソフトウェアです。同ライセンスに従って実行、研究、改変、配布できます。本ソフトウェアまたはその改変版を配布する場合は、同じく GPL-3.0 でソースコードを提供し、元の著作権表示を保持する必要があります。サードパーティコンポーネント（Concord コアと mihomo コアを含む）は、それぞれのライセンスに従います。他者が改変または配布したバージョンの問題について、原作者は責任を負いません。\n\n本声明は本ソフトウェアの性質、リスク、責任を説明するものであり、GPL-3.0 に加わる追加条項ではなく、同ライセンスが与えるいかなる権利も制限しません。両者が異なる場合は GPL-3.0 が優先します。本声明はバージョンによって変わることがあり、お使いのバージョンに付属する内容が適用されます。';
+      '本ソフトウェアは GPL-3.0 ライセンスのオープンソースソフトウェアです。同ライセンスに従って実行、研究、改変、配布できます。本ソフトウェアまたはその改変版を配布する場合は、同じく GPL-3.0 でソースコードを提供し、元の著作権表示を保持する必要があります。サードパーティコンポーネント（Mynthe コアと mihomo コアを含む）は、それぞれのライセンスに従います。他者が改変または配布したバージョンの問題について、原作者は責任を負いません。\n\n本声明は本ソフトウェアの性質、リスク、責任を説明するものであり、GPL-3.0 に加わる追加条項ではなく、同ライセンスが与えるいかなる権利も制限しません。両者が異なる場合は GPL-3.0 が優先します。本声明はバージョンによって変わることがあり、お使いのバージョンに付属する内容が適用されます。';
 
   @override
   String get disclaimerConsentTip => '「同意する」をタップすると、本声明を読み、理解したことになります。';
@@ -1787,12 +1787,45 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String coreBlockedByPolicyTip(Object code) {
-    return 'Windows が MyntraCore.exe の実行を拒否しました（エラー $code）。スマート アプリ コントロールや AppLocker などのアプリ制御ポリシーは未署名のプログラムをブロックします。ポリシーで Myntra を許可するか、ポリシーを無効にしてから再試行してください。';
+    return 'Windows が mynthe.exe の実行を拒否しました（エラー $code）。スマート アプリ コントロールや AppLocker などのアプリ制御ポリシーは未署名のプログラムをブロックします。ポリシーで Myntra を許可するか、ポリシーを無効にしてから再試行してください。';
   }
 
   @override
   String get coreBlockedBySmartAppControlTip =>
-      'Windows のスマート アプリ コントロールが、署名されていない MyntraCore.exe をブロックしました。Windows セキュリティ → アプリとブラウザーの制御 → スマート アプリ コントロールの設定で「オフ」を選び、Myntra を再起動してください。一度オフにすると、Windows を再インストールしない限り再度オンにはできません。';
+      'Windows のスマート アプリ コントロールが、署名されていない mynthe.exe をブロックしました。Windows セキュリティ → アプリとブラウザーの制御 → スマート アプリ コントロールの設定で「オフ」を選び、Myntra を再起動してください。一度オフにすると、Windows を再インストールしない限り再度オンにはできません。';
+
+  @override
+  String coreRefused(Object reason) {
+    return 'コアが受け付けませんでした: $reason';
+  }
+
+  @override
+  String corePortBusy(Object address) {
+    return '$address は別のプログラムが使用中です。そのプログラムを終了するか、設定で別のポートを選んでください。';
+  }
+
+  @override
+  String corePortDenied(Object address) {
+    return 'システムが $address の使用を許可していません。設定で 1024 より大きいポートを選んでください。';
+  }
+
+  @override
+  String corePortFailed(Object address, Object reason) {
+    return '$address を使用できません: $reason';
+  }
+
+  @override
+  String get coreTunNoFilterService =>
+      'Windows の Base Filtering Engine（BFE）サービスが動作していないため、このパソコン全体の通信を引き受けられません。「サービス」を開き、スタートアップの種類を「自動」にして開始してから、もう一度接続してください。開始できない場合は、最適化ソフトやセキュリティソフトが無効にした可能性があります。';
+
+  @override
+  String get coreTunDenied =>
+      'このパソコン全体の通信を引き受ける権限がありません。Myntra を再インストールしてから、もう一度接続してください。';
+
+  @override
+  String coreTunFailed(Object reason) {
+    return 'このパソコン全体の通信を引き受けられません: $reason';
+  }
 
   @override
   String get hideFromList => 'リストから隠す';
@@ -2211,7 +2244,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ipTypeHosting => 'データセンター';
 
   @override
-  String get unsupportedByConcordCore => 'Concord コアではサポートされていません';
+  String get unsupportedByConcordCore => 'Mynthe コアではサポートされていません';
 
   @override
   String get editorUnavailable => 'エディターを利用できません';
@@ -3220,10 +3253,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get concordDisconnecting => '切断中…';
 
   @override
-  String get concordConnectionFailed => 'Concord は操作を完了できませんでした。';
+  String get concordConnectionFailed => 'Mynthe は操作を完了できませんでした。';
 
   @override
-  String get concordSessionEnded => 'Concord セッションが予期せず終了しました。';
+  String get concordSessionEnded => 'Mynthe セッションが予期せず終了しました。';
 
   @override
   String get concordFixtureMode => '開発用の合成データ — ネットワーク通信なし';

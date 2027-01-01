@@ -937,7 +937,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disclaimerSoftwareContent =>
-      'The Software is an open-source network proxy client. The desktop versions use the Concord core and the iOS and Android versions use the mihomo core. It is only a tool for managing configurations, routing and forwarding traffic, blocking leaks with a kill switch, checking your fingerprint, and managing your own servers.\n\nIt provides no proxy server, node, subscription, or network access service, and its developers have no partnership, agency, or guarantee relationship with anyone who does.\n\nOfficial releases are free on GitHub. Anyone who charges for the Software, bundles it for sale, or builds a commercial service on it does so with no connection to the developers, who do not endorse, support, or guarantee it.';
+      'The Software is an open-source network proxy client. The desktop versions use the Mynthe core and the iOS and Android versions use the mihomo core. It is only a tool for managing configurations, routing and forwarding traffic, blocking leaks with a kill switch, checking your fingerprint, and managing your own servers.\n\nIt provides no proxy server, node, subscription, or network access service, and its developers have no partnership, agency, or guarantee relationship with anyone who does.\n\nOfficial releases are free on GitHub. Anyone who charges for the Software, bundles it for sale, or builds a commercial service on it does so with no connection to the developers, who do not endorse, support, or guarantee it.';
 
   @override
   String get disclaimerProhibitedTitle => 'Prohibited use';
@@ -986,7 +986,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get disclaimerLicenseContent =>
-      'The Software is open source under the GPL-3.0 license. Under that license you may run, study, modify, and distribute it. When you distribute the Software or a modified version, you must also provide its source code under GPL-3.0 and keep the original copyright notices. Third-party components, including the Concord and mihomo cores, follow their own licenses. The original authors are not responsible for problems in versions modified or distributed by others.\n\nThis statement explains the nature, risks, and responsibilities of using the Software. It is not an additional term beyond GPL-3.0 and does not limit any right that license grants you. Where the two differ, GPL-3.0 prevails. This statement may change between releases; the one that comes with the version you use applies.';
+      'The Software is open source under the GPL-3.0 license. Under that license you may run, study, modify, and distribute it. When you distribute the Software or a modified version, you must also provide its source code under GPL-3.0 and keep the original copyright notices. Third-party components, including the Mynthe and mihomo cores, follow their own licenses. The original authors are not responsible for problems in versions modified or distributed by others.\n\nThis statement explains the nature, risks, and responsibilities of using the Software. It is not an additional term beyond GPL-3.0 and does not limit any right that license grants you. Where the two differ, GPL-3.0 prevails. This statement may change between releases; the one that comes with the version you use applies.';
 
   @override
   String get disclaimerConsentTip =>
@@ -1891,12 +1891,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String coreBlockedByPolicyTip(Object code) {
-    return 'Windows refused to run MyntraCore.exe (error $code). An app control policy such as Smart App Control or AppLocker blocks unsigned programs; allow Myntra in that policy or turn it off, then try again.';
+    return 'Windows refused to run mynthe.exe (error $code). An app control policy such as Smart App Control or AppLocker blocks unsigned programs; allow Myntra in that policy or turn it off, then try again.';
   }
 
   @override
   String get coreBlockedBySmartAppControlTip =>
-      'Windows Smart App Control blocked MyntraCore.exe because it is not signed. Open Windows Security → App & browser control → Smart App Control settings, choose Off, then start Myntra again. Smart App Control cannot be turned back on without reinstalling Windows.';
+      'Windows Smart App Control blocked mynthe.exe because it is not signed. Open Windows Security → App & browser control → Smart App Control settings, choose Off, then start Myntra again. Smart App Control cannot be turned back on without reinstalling Windows.';
+
+  @override
+  String coreRefused(Object reason) {
+    return 'The core did not accept this: $reason';
+  }
+
+  @override
+  String corePortBusy(Object address) {
+    return 'Another program is using $address. Close that program, or choose another port in Settings.';
+  }
+
+  @override
+  String corePortDenied(Object address) {
+    return 'The system does not allow $address to be used. Choose a port above 1024 in Settings.';
+  }
+
+  @override
+  String corePortFailed(Object address, Object reason) {
+    return '$address cannot be used: $reason';
+  }
+
+  @override
+  String get coreTunNoFilterService =>
+      'The Windows Base Filtering Engine (BFE) service is not running, so Myntra cannot take over this computer’s traffic. Open Services, set its startup type to Automatic, start it, then connect again. If it will not start, a tune-up or security program may have turned it off.';
+
+  @override
+  String get coreTunDenied =>
+      'Myntra does not have permission to take over this computer’s traffic. Reinstall Myntra, then connect again.';
+
+  @override
+  String coreTunFailed(Object reason) {
+    return 'Myntra cannot take over this computer’s traffic: $reason';
+  }
 
   @override
   String get hideFromList => 'Hide from list';
@@ -2334,7 +2367,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ipTypeHosting => 'Data center';
 
   @override
-  String get unsupportedByConcordCore => 'Not supported by Concord core';
+  String get unsupportedByConcordCore => 'Not supported by Mynthe core';
 
   @override
   String get editorUnavailable => 'Editor unavailable';
@@ -3395,10 +3428,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get concordConnectionFailed =>
-      'Concord could not complete the operation.';
+      'Mynthe could not complete the operation.';
 
   @override
-  String get concordSessionEnded => 'The Concord session ended unexpectedly.';
+  String get concordSessionEnded => 'The Mynthe session ended unexpectedly.';
 
   @override
   String get concordFixtureMode =>

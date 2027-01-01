@@ -76,6 +76,17 @@ final class ConcordGuardClient {
 
   Future<ConcordGuardStatus> status() => _request('status');
 
+  /// A name for the TUN that no adapter of this machine has, in the way the
+  /// system names its own. Only the Helper sees every adapter.
+  Future<String> freeTunName() async {
+    final answer = await _helper.guardRequest('tun');
+    if (answer['name'] case final String name when name.isNotEmpty) return name;
+    throw const HelperException(
+      code: 'invalidResponse',
+      message: 'Helper named no TUN',
+    );
+  }
+
   Future<ConcordGuardStatus> engage({
     required String tunInterface,
     required List<String> lan,

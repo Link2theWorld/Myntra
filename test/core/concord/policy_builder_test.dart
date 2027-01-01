@@ -88,6 +88,31 @@ void main() {
       });
     });
 
+    test('a list that names no way down goes by a server, not directly', () {
+      Map<Object?, Object?> download(Map<String, Object?> list, String match) {
+        final routed = routeConcordProfile({
+          ..._profile,
+          'mode': 'rule',
+          'rule-providers': {
+            'set': {'type': 'http', 'url': 'https://rules.test', ...list},
+          },
+          'rules': ['DOMAIN,video.test,Proxy', 'MATCH,$match'],
+        });
+        return (routed['rule-providers'] as Map)['set'] as Map;
+      }
+
+      expect(download(const {}, 'Proxy')['proxy'], 'Proxy');
+      expect(download(const {'proxy': ''}, 'Proxy')['proxy'], 'Proxy');
+      expect(download(const {'proxy': 'Gone'}, 'DIRECT')['proxy'], 'Myntra');
+      for (final named in ['Proxy', 'Edge', 'DIRECT']) {
+        expect(download({'proxy': named}, 'Proxy')['proxy'], named);
+      }
+      expect(
+        download(const {'type': 'inline'}, 'Proxy'),
+        isNot(contains('proxy')),
+      );
+    });
+
     test('a guarded run keeps no direct route of the profile', () {
       final routed = routeConcordProfile({
         ..._profile,
@@ -826,6 +851,41 @@ void main() {
         expect(provider, isNot(contains('Proxy')));
       }
     });
+  });
+
+  test('the Core is told only of picks it can find, now or later', () {
+    const config = <String, dynamic>{
+      'proxy-groups': [
+        {
+          'name': 'Fixed',
+          'type': 'select',
+          'proxies': ['A'],
+        },
+        {
+          'name': 'Nested',
+          'type': 'select',
+          'use': ['sub'],
+        },
+        {
+          'name': 'Auto',
+          'type': 'url-test',
+          'proxies': ['A'],
+        },
+      ],
+    };
+    for (final (group, pick, told) in [
+      ('Fixed', 'A', true),
+      ('Fixed', 'Gone', false),
+      ('Fixed', 'DIRECT', false),
+      ('Nested', 'Later', true),
+      ('Nested', 'DIRECT', false),
+      ('Auto', 'Gone', true),
+      ('Nobody', 'Gone', true),
+    ]) {
+      expect(concordSelectionOf(config, {group: pick}), {
+        if (told) group: pick,
+      }, reason: '$group: $pick');
+    }
   });
 
   group('holdMissingPicks', () {

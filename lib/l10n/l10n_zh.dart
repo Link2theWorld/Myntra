@@ -899,7 +899,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get disclaimerSoftwareContent =>
-      '本软件是开源的网络代理客户端，电脑版使用 Concord 内核，iOS 版和安卓版使用 mihomo 内核。它只是工具，用来管理配置、分流和转发流量、断网保护、检测指纹，以及管理你自己的服务器。\n\n它不提供代理服务器、节点、订阅、机场或网络接入服务，开发者和提供这些服务的人也没有合作、代理或担保关系。\n\n官方版本在 GitHub 上免费发布。任何人拿它收费、捆绑销售或做成商业服务，都与开发者无关，开发者不为其背书、提供支持或担保。';
+      '本软件是开源的网络代理客户端，电脑版使用 Mynthe 内核，iOS 版和安卓版使用 mihomo 内核。它只是工具，用来管理配置、分流和转发流量、断网保护、检测指纹，以及管理你自己的服务器。\n\n它不提供代理服务器、节点、订阅、机场或网络接入服务，开发者和提供这些服务的人也没有合作、代理或担保关系。\n\n官方版本在 GitHub 上免费发布。任何人拿它收费、捆绑销售或做成商业服务，都与开发者无关，开发者不为其背书、提供支持或担保。';
 
   @override
   String get disclaimerProhibitedTitle => '禁止用途';
@@ -948,7 +948,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get disclaimerLicenseContent =>
-      '本软件以 GPL-3.0 协议开源，你可以依照协议运行、研究、修改和分发它。分发本软件或其修改版时，须同样以 GPL-3.0 提供源代码，并保留原有的版权声明。其中的第三方组件（包括 Concord 和 mihomo 内核）遵循各自的协议。别人修改或分发的版本出了问题，与原作者无关。\n\n本声明说明软件的性质、风险和责任，不是 GPL-3.0 之外的附加条款，也不限制该协议授予你的任何权利；两者不一致时，以 GPL-3.0 为准。本声明可能随版本更新，以你使用的版本所附的为准。';
+      '本软件以 GPL-3.0 协议开源，你可以依照协议运行、研究、修改和分发它。分发本软件或其修改版时，须同样以 GPL-3.0 提供源代码，并保留原有的版权声明。其中的第三方组件（包括 Mynthe 和 mihomo 内核）遵循各自的协议。别人修改或分发的版本出了问题，与原作者无关。\n\n本声明说明软件的性质、风险和责任，不是 GPL-3.0 之外的附加条款，也不限制该协议授予你的任何权利；两者不一致时，以 GPL-3.0 为准。本声明可能随版本更新，以你使用的版本所附的为准。';
 
   @override
   String get disclaimerConsentTip => '点“同意”，表示你已读完并理解这份声明。';
@@ -1766,12 +1766,44 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String coreBlockedByPolicyTip(Object code) {
-    return 'Windows 拒绝运行 MyntraCore.exe（错误 $code）。智能应用控制、AppLocker 等应用控制策略会拦截未签名程序，请在该策略中放行 Myntra 或关闭策略后重试。';
+    return 'Windows 拒绝运行 mynthe.exe（错误 $code）。智能应用控制、AppLocker 等应用控制策略会拦截未签名程序，请在该策略中放行 Myntra 或关闭策略后重试。';
   }
 
   @override
   String get coreBlockedBySmartAppControlTip =>
-      'Windows 智能应用控制拦截了未签名的 MyntraCore.exe。请打开 Windows 安全中心 → 应用和浏览器控制 → 智能应用控制设置，选择「关闭」后重新启动 Myntra。智能应用控制关闭后无法再开启，除非重装 Windows。';
+      'Windows 智能应用控制拦截了未签名的 mynthe.exe。请打开 Windows 安全中心 → 应用和浏览器控制 → 智能应用控制设置，选择「关闭」后重新启动 Myntra。智能应用控制关闭后无法再开启，除非重装 Windows。';
+
+  @override
+  String coreRefused(Object reason) {
+    return '核心没有接受：$reason';
+  }
+
+  @override
+  String corePortBusy(Object address) {
+    return '$address 已被别的程序占用。请关掉那个程序，或在设置里换一个端口。';
+  }
+
+  @override
+  String corePortDenied(Object address) {
+    return '系统不允许使用 $address。请在设置里换一个大于 1024 的端口。';
+  }
+
+  @override
+  String corePortFailed(Object address, Object reason) {
+    return '无法使用 $address：$reason';
+  }
+
+  @override
+  String get coreTunNoFilterService =>
+      'Windows 的 Base Filtering Engine（BFE）服务没有运行，所以无法接管整台电脑。请打开“服务”，把它的启动类型改成“自动”并启动，再重新连接。如果它打不开，可能是被某个优化软件或安全软件关掉了。';
+
+  @override
+  String get coreTunDenied => '没有权限接管整台电脑。请重新安装 Myntra，再重新连接。';
+
+  @override
+  String coreTunFailed(Object reason) {
+    return '无法接管整台电脑：$reason';
+  }
 
   @override
   String get hideFromList => '从列表中隐藏';
@@ -2184,7 +2216,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ipTypeHosting => '机房';
 
   @override
-  String get unsupportedByConcordCore => 'Concord 核心不支持';
+  String get unsupportedByConcordCore => 'Mynthe 核心不支持';
 
   @override
   String get editorUnavailable => '编辑器不可用';
@@ -3163,10 +3195,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get concordDisconnecting => '正在断开…';
 
   @override
-  String get concordConnectionFailed => 'Concord 未能完成操作。';
+  String get concordConnectionFailed => 'Mynthe 未能完成操作。';
 
   @override
-  String get concordSessionEnded => 'Concord 会话意外结束。';
+  String get concordSessionEnded => 'Mynthe 会话意外结束。';
 
   @override
   String get concordFixtureMode => '合成开发数据 — 不产生网络流量';

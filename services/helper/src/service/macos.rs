@@ -1,3 +1,4 @@
+use crate::edition::RECORDED_CORE;
 use crate::killswitch::{read_root, remove_root, write_root, AdminAction};
 use crate::service::hub::{
     ensure_core_sha256_configured, release_managed_core_on_shutdown, routes, serve_guard,
@@ -28,6 +29,8 @@ const CORE: &str = concat!(
     "/Library/Application Support/Myntra Concord/",
     env!("CORE_NAME")
 );
+/// The Core that releases up to 5.2.0 installed.
+const LEGACY_CORE: &str = "/Library/Application Support/Myntra Concord/concord";
 const SOURCE: &str = "/Library/Application Support/Myntra Concord/source";
 /// `macOSConcordHelperSocket` in lib/common/constant.dart.
 const SOCKET: &str = "/var/run/myntra-concord-helper.sock";
@@ -108,7 +111,7 @@ pub(super) fn core_owner() -> Option<(u32, u32)> {
     OWNER.get().copied()
 }
 
-/// The Core inside the app this copy was installed from.
+/// The link to the Core inside the app this copy was installed from.
 pub(super) fn bundled_core() -> io::Result<PathBuf> {
     read_root(SOURCE)?
         .map(PathBuf::from)
@@ -214,7 +217,8 @@ fn install(owner: u32) -> Result<()> {
     unsafe { libc::umask(0o022) };
     let helper = std::env::current_exe().context("resolve helper executable path")?;
     let core = helper.with_file_name(env!("CORE_NAME"));
-    let source = core
+    let recorded = helper.with_file_name(RECORDED_CORE);
+    let source = recorded
         .to_str()
         .filter(|path| !path.chars().any(char::is_control))
         .context("the app path is not plain UTF-8")?;
@@ -223,6 +227,7 @@ fn install(owner: u32) -> Result<()> {
     stop();
     write_root(HELPER, image, 0o755).context("install the helper")?;
     write_root(CORE, core_image, 0o755).context("install the Core")?;
+    remove_root(LEGACY_CORE).context("remove the Core of an earlier release")?;
     write_root(SOURCE, source, 0o644).context("record the app")?;
     write_root(DAEMON, daemon_plist(owner), 0o644).context("register the helper")?;
     start()
@@ -230,7 +235,7 @@ fn install(owner: u32) -> Result<()> {
 
 fn uninstall() -> Result<()> {
     stop();
-    for path in [DAEMON, HELPER, CORE, SOURCE] {
+    for path in [DAEMON, HELPER, CORE, LEGACY_CORE, SOURCE] {
         remove_root(path).with_context(|| format!("remove {path}"))?;
     }
     Ok(())

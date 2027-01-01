@@ -6,6 +6,7 @@ import 'package:fl_clash/common/release_asset.dart';
 import 'package:path/path.dart' as p;
 
 import 'context.dart';
+import 'mynthe.dart';
 import 'steps.dart';
 
 const concordMacosApp = 'Myntra Concord.app';
@@ -20,9 +21,19 @@ const concordDebSourcesPath =
     '/etc/apt/sources.list.d/$concordLinuxPackage.sources';
 const concordDebKeyringPath = '/usr/share/keyrings/$concordLinuxPackage.asc';
 
+/// What releases up to 5.2.0 call the Core. Their boot guards and the standard
+/// edition look for the file, so macOS and Linux keep a link of that name.
+const concordLegacyCore = 'concord';
+
+const _concordLinuxCore = '$concordLinuxInstallRoot/mynthe';
+const _concordLinuxLegacyCore = '$concordLinuxInstallRoot/$concordLegacyCore';
+const concordRpmNotices = '/usr/share/licenses/$concordLinuxPackage/mynthe';
+const concordDebNotices = '/usr/share/doc/$concordLinuxPackage/mynthe';
+
 const _concordLinuxInstalledPaths = [
   '$concordLinuxInstallRoot/$concordLinuxBinary',
-  '$concordLinuxInstallRoot/concord',
+  _concordLinuxCore,
+  _concordLinuxLegacyCore,
   '$concordLinuxInstallRoot/$concordLinuxHelper',
   '$concordLinuxInstallRoot/geodata/cn_domain.mrs',
   '$concordLinuxInstallRoot/geodata/cn_ip.mrs',
@@ -37,18 +48,12 @@ final _setupBuildAssetsPattern = RegExp(
   multiLine: true,
 );
 
-Task _verifyConcordSubmoduleStep(PackageContext context) {
-  return Task('verify the pinned Concord submodule', () async {
-    final status = await capture('git', [
-      'submodule',
-      'status',
-      '--',
-      'concord',
-    ], workingDirectory: context.root);
-    if (!RegExp(r'^[a-f0-9]+ concord(?: |$)').hasMatch(status)) {
-      throw const PackageError('Run git submodule update --init concord');
-    }
-  });
+Task _fetchMyntheStep(PackageContext context, MyntheTarget target) {
+  final pin = readMynthePin(context.root);
+  return Task(
+    'fetch ${pin.archive(target)} into ${target.directory(context.root)}',
+    () => fetchMynthe(context.root, target),
+  );
 }
 
 Future<T> withSetupBuildAssetsDisabled<T>(
@@ -113,33 +118,17 @@ List<Step> planConcordBuild(PackageContext context, {required bool verbose}) {
       );
     }
     const triple = 'x86_64-unknown-linux-gnu';
-    final source = context.path('concord');
-    final executable = context.path('concord/target/$triple/release/concord');
+    final target = MyntheTarget.of(context.os, context.arch);
+    final executable = target.executable(context.root);
     final helperTarget = context.path('build/concord-helper');
     final helper = p.join(helperTarget, triple, 'release', 'helper');
     return [
-      _verifyConcordSubmoduleStep(context),
-      Command('cargo', [
-        '+1.100.0',
-        'build',
-        '--locked',
-        '--release',
-        '-p',
-        'concord-desktop',
-        '--target',
-        triple,
-        '--target-dir',
-        context.path('concord/target'),
-      ], workingDirectory: source),
+      _fetchMyntheStep(context, target),
       Task(
         'build the Concord Linux Helper against the SHA256 of $executable',
         () async {
-          final coreFile = File(executable);
-          if (!coreFile.existsSync()) {
-            throw PackageError('missing built Concord core at $executable');
-          }
-          final coreSha = (await sha256.bind(coreFile.openRead()).first)
-              .toString();
+          final coreSha =
+              '${await sha256.bind(File(executable).openRead()).first}';
           await Command(
             'cargo',
             [
@@ -155,7 +144,7 @@ List<Step> planConcordBuild(PackageContext context, {required bool verbose}) {
               helperTarget,
             ],
             workingDirectory: context.root,
-            environment: {'CORE_NAME': 'concord', 'CORE_SHA256': coreSha},
+            environment: {'CORE_NAME': 'mynthe', 'CORE_SHA256': coreSha},
           ).run(verbose: verbose);
         },
       ),
@@ -193,25 +182,11 @@ List<Step> planConcordBuild(PackageContext context, {required bool verbose}) {
       'Concord release packaging supports Windows, macOS and Linux',
     );
   }
-  final arch = context.arch == ReleaseArch.arm64 ? 'aarch64' : 'x86_64';
-  final triple = '$arch-apple-darwin';
-  final source = context.path('concord');
-  final executable = context.path('concord/target/$triple/release/concord');
+  final target = MyntheTarget.of(context.os, context.arch);
+  const triple = 'aarch64-apple-darwin';
   final helperTarget = context.path('build/concord-helper');
   return [
-    _verifyConcordSubmoduleStep(context),
-    Command('cargo', [
-      '+1.100.0',
-      'build',
-      '--locked',
-      '--release',
-      '-p',
-      'concord-desktop',
-      '--target',
-      triple,
-      '--target-dir',
-      context.path('concord/target'),
-    ], workingDirectory: source),
+    _fetchMyntheStep(context, target),
     Command(
       'cargo',
       [
@@ -227,7 +202,7 @@ List<Step> planConcordBuild(PackageContext context, {required bool verbose}) {
         helperTarget,
       ],
       workingDirectory: context.root,
-      environment: {'CORE_NAME': 'concord'},
+      environment: {'CORE_NAME': 'mynthe'},
     ),
     Command(
       'flutter',
@@ -248,46 +223,57 @@ List<Step> planConcordBuild(PackageContext context, {required bool verbose}) {
         'XCODE_XCCONFIG_FILE': context.path(
           'macos/Runner/Configs/Concord.xcconfig',
         ),
-        'MYNTRA_CONCORD_EXE': executable,
+        'MYNTRA_CONCORD_EXE': target.executable(context.root),
         'MYNTRA_CONCORD_HELPER': p.join(
           helperTarget,
           triple,
           'release',
           'helper',
         ),
-        'MYNTRA_CONCORD_EXCLUDED_ARCHS': arch == 'aarch64' ? 'x86_64' : 'arm64',
-        if (context.arch == ReleaseArch.arm64)
-          'FLUTTER_MACOS_ARM64_ONLY': 'true',
+        'MYNTRA_CONCORD_EXCLUDED_ARCHS': 'x86_64',
+        'FLUTTER_MACOS_ARM64_ONLY': 'true',
       },
     ),
   ];
 }
 
 List<String> concordPayloadFailures(Iterable<String> paths, ReleaseOs os) {
-  final names = paths
-      .map((path) => p.posix.basename(path.replaceAll('\\', '/')).toLowerCase())
-      .toSet();
+  final files = {for (final path in paths) path.replaceAll('\\', '/')};
+  final names = {
+    for (final path in files) p.posix.basename(path).toLowerCase(),
+  };
   final required = {
     ...switch (os) {
       ReleaseOs.windows => {
         concordWindowsRunner.toLowerCase(),
-        'concord.exe',
+        'mynthe.exe',
+        'wintun.dll',
+        'wintun-license.txt',
         'myntraconcordhelper.exe',
       },
-      ReleaseOs.macos => {'myntra concord', 'concord', 'myntraconcordhelper'},
+      ReleaseOs.macos => {
+        'myntra concord',
+        'mynthe',
+        concordLegacyCore,
+        'myntraconcordhelper',
+      },
       ReleaseOs.linux => {
         concordLinuxBinary,
-        'concord',
+        'mynthe',
+        concordLegacyCore,
         concordLinuxHelper.toLowerCase(),
       },
       _ => throw ArgumentError.value(os, 'os'),
     },
     'cn_domain.mrs',
     'cn_ip.mrs',
+    'third-party-licenses.txt',
   };
   return [
     for (final name in required)
       if (!names.contains(name)) 'missing Concord payload $name',
+    if (!files.any((path) => path.endsWith('/mynthe/LICENSE')))
+      'missing the license of Mynthe',
     for (final name in names)
       if (name.startsWith('myntracore') ||
           name.startsWith('flclashcore') ||
@@ -296,24 +282,34 @@ List<String> concordPayloadFailures(Iterable<String> paths, ReleaseOs os) {
           ((os == ReleaseOs.windows || os == ReleaseOs.linux) &&
               name == 'manifest.json') ||
           (os == ReleaseOs.linux && name == 'flclash') ||
+          name == 'concord.exe' ||
           name == 'enableloopback.exe' ||
           name == 'myntra.exe')
         'legacy payload $name',
   ];
 }
 
-List<String> concordRpmListingFailures(Iterable<String> paths) {
-  final normalized = paths
-      .map((path) => path.trim())
-      .where((path) => path.isNotEmpty)
-      .toSet();
+List<String> concordLegacyCoreFailures(String? target) => [
+  if (target != 'mynthe') 'the concord link points at $target, not mynthe',
+];
+
+/// [listing] has a line of path and link target for every file of the package.
+List<String> concordRpmListingFailures(String listing) {
+  final links = <String, String>{
+    for (final line in listing.split('\n'))
+      if (line.trim() case final line when line.isNotEmpty)
+        line.split('\t').first: line.split('\t').skip(1).firstOrNull ?? '',
+  };
+  final normalized = links.keys.toSet();
   const requiredPaths = [
     ..._concordLinuxInstalledPaths,
     '/etc/yum.repos.d/$concordLinuxPackage.repo',
     '/etc/pki/rpm-gpg/RPM-GPG-KEY-$concordLinuxPackage',
+    '$concordRpmNotices/LICENSE',
   ];
   return [
     ...concordPayloadFailures(normalized, ReleaseOs.linux),
+    ...concordLegacyCoreFailures(links[_concordLinuxLegacyCore]),
     for (final requiredPath in requiredPaths)
       if (!normalized.contains(requiredPath))
         'missing Concord RPM path $requiredPath',
@@ -331,22 +327,28 @@ bool _isForbiddenConcordLinuxPath(String path) {
 
 final _debContentsLine = RegExp(r'^(\S)\S*\s+\S+\s+\d+\s+\S+\s+\S+\s+\.(/.*)$');
 
-/// The kind (`-`, `d`, `l`, ...) of every entry `dpkg-deb --contents` lists,
-/// by its absolute path.
-Map<String, String> debContentsEntries(String listing) {
+/// The kind (`-`, `d`, `l`, ...) of every entry `dpkg-deb --contents` lists and
+/// where a link points, by its absolute path.
+Map<String, ({String kind, String? target})> debContentsEntries(
+  String listing,
+) {
   return {
     for (final line in listing.split('\n'))
       if (_debContentsLine.firstMatch(line.trim()) case final match?)
-        _debContentsPath(match[1]!, match[2]!): match[1]!,
+        if (match[1] == 'l')
+          match[2]!.split(' -> ').first: (
+            kind: 'l',
+            target: match[2]!.split(' -> ').last,
+          )
+        else
+          _withoutTrailingSlash(match[2]!): (kind: match[1]!, target: null),
   };
 }
 
-String _debContentsPath(String kind, String name) {
-  final path = kind == 'l' ? name.split(' -> ').first : name;
-  return path.length > 1 && path.endsWith('/')
-      ? path.substring(0, path.length - 1)
-      : path;
-}
+String _withoutTrailingSlash(String path) =>
+    path.length > 1 && path.endsWith('/')
+    ? path.substring(0, path.length - 1)
+    : path;
 
 List<String> concordDebListingFailures(
   String contents, {
@@ -358,14 +360,16 @@ List<String> concordDebListingFailures(
     ..._concordLinuxInstalledPaths,
     concordDebSourcesPath,
     concordDebKeyringPath,
+    '$concordDebNotices/LICENSE',
   ];
   const launcher = '/usr/bin/$concordLinuxBinary';
   return [
     ...concordPayloadFailures(paths, ReleaseOs.linux),
+    ...concordLegacyCoreFailures(entries[_concordLinuxLegacyCore]?.target),
     for (final requiredPath in requiredPaths)
       if (!entries.containsKey(requiredPath))
         'missing Concord deb path $requiredPath',
-    if (entries[launcher] case final kind? when kind != 'l')
+    if (entries[launcher] case final entry? when entry.kind != 'l')
       '$launcher is not a symbolic link',
     for (final entry in paths)
       if (_isForbiddenConcordLinuxPath(entry))
@@ -435,8 +439,14 @@ Future<void> verifyConcordRpm(String path, {RpmSigning? signing}) async {
       fields[1] != 'x86_64') {
     throw PackageError('$path contains unexpected RPM metadata: $metadata');
   }
-  final listing = await capture('rpm', ['-qpl', path]);
-  final failures = concordRpmListingFailures(listing.split('\n'));
+  final failures = concordRpmListingFailures(
+    await capture('rpm', [
+      '-qp',
+      '--qf',
+      r'[%{FILENAMES}\t%{FILELINKTOS}\n]',
+      path,
+    ]),
+  );
   if (failures.isNotEmpty) {
     throw PackageError('$path: ${failures.join('; ')}');
   }
@@ -466,10 +476,15 @@ Future<void> verifyConcordRpm(String path, {RpmSigning? signing}) async {
 
 void verifyConcordBundle(String path, ReleaseOs os) {
   final entries = Directory(path).listSync(recursive: true, followLinks: false);
-  final failures = concordPayloadFailures(
-    entries.map((entry) => entry.path),
-    os,
-  );
+  final failures = [
+    ...concordPayloadFailures(entries.map((entry) => entry.path), os),
+    if (os != ReleaseOs.windows)
+      for (final entry in entries)
+        if (p.basename(entry.path) == concordLegacyCore)
+          ...concordLegacyCoreFailures(
+            entry is Link ? entry.targetSync() : null,
+          ),
+  ];
   if (failures.isNotEmpty) throw PackageError('$path: ${failures.join('; ')}');
 }
 
@@ -544,7 +559,11 @@ Future<void> verifyConcordInstaller(String path) async {
     final sid = await _windowsAccountSid();
     await Command(helper, ['install', '--owner-sid', sid]).run(verbose: false);
     final registered = await _helperImagePath();
+    File(
+      p.join(directory.path, 'concord.exe'),
+    ).writeAsStringSync('the Core of a release up to 5.2.0');
     await install();
+    verifyConcordBundle(directory.path, ReleaseOs.windows);
     final updated = await _helperImagePath();
     if (!registered.contains(sid) || updated != registered) {
       throw PackageError(

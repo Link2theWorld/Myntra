@@ -951,7 +951,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get disclaimerSoftwareContent =>
-      'Le Logiciel est un client proxy réseau open source. Les versions de bureau utilisent le cœur Concord et les versions iOS et Android utilisent le cœur mihomo. Ce n’est qu’un outil pour gérer des configurations, router et transférer le trafic, couper le réseau par sécurité, vérifier votre empreinte et gérer vos propres serveurs.\n\nIl ne fournit aucun serveur proxy, nœud, abonnement ni service d’accès au réseau, et ses développeurs n’ont aucun partenariat, mandat ni lien de garantie avec ceux qui en fournissent.\n\nLes versions officielles sont publiées gratuitement sur GitHub. Quiconque fait payer le Logiciel, le vend dans une offre groupée ou en fait un service commercial agit sans aucun lien avec les développeurs, qui ne l’approuvent, ne le soutiennent ni ne le garantissent.';
+      'Le Logiciel est un client proxy réseau open source. Les versions de bureau utilisent le cœur Mynthe et les versions iOS et Android utilisent le cœur mihomo. Ce n’est qu’un outil pour gérer des configurations, router et transférer le trafic, couper le réseau par sécurité, vérifier votre empreinte et gérer vos propres serveurs.\n\nIl ne fournit aucun serveur proxy, nœud, abonnement ni service d’accès au réseau, et ses développeurs n’ont aucun partenariat, mandat ni lien de garantie avec ceux qui en fournissent.\n\nLes versions officielles sont publiées gratuitement sur GitHub. Quiconque fait payer le Logiciel, le vend dans une offre groupée ou en fait un service commercial agit sans aucun lien avec les développeurs, qui ne l’approuvent, ne le soutiennent ni ne le garantissent.';
 
   @override
   String get disclaimerProhibitedTitle => 'Usages interdits';
@@ -1002,7 +1002,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get disclaimerLicenseContent =>
-      'Le Logiciel est open source sous licence GPL-3.0. Selon cette licence, vous pouvez l’exécuter, l’étudier, le modifier et le distribuer. Lorsque vous distribuez le Logiciel ou une version modifiée, vous devez également en fournir le code source sous GPL-3.0 et conserver les mentions de droits d’auteur d’origine. Les composants tiers, y compris les cœurs Concord et mihomo, suivent leurs propres licences. Les auteurs d’origine ne sont pas responsables des problèmes liés aux versions modifiées ou distribuées par d’autres.\n\nCette déclaration explique la nature, les risques et les responsabilités liés à l’utilisation du Logiciel. Elle n’ajoute aucune condition à la GPL-3.0 et ne limite aucun des droits que cette licence vous accorde. En cas de divergence, la GPL-3.0 prévaut. La déclaration peut changer d’une version à l’autre ; celle qui accompagne la version que vous utilisez s’applique.';
+      'Le Logiciel est open source sous licence GPL-3.0. Selon cette licence, vous pouvez l’exécuter, l’étudier, le modifier et le distribuer. Lorsque vous distribuez le Logiciel ou une version modifiée, vous devez également en fournir le code source sous GPL-3.0 et conserver les mentions de droits d’auteur d’origine. Les composants tiers, y compris les cœurs Mynthe et mihomo, suivent leurs propres licences. Les auteurs d’origine ne sont pas responsables des problèmes liés aux versions modifiées ou distribuées par d’autres.\n\nCette déclaration explique la nature, les risques et les responsabilités liés à l’utilisation du Logiciel. Elle n’ajoute aucune condition à la GPL-3.0 et ne limite aucun des droits que cette licence vous accorde. En cas de divergence, la GPL-3.0 prévaut. La déclaration peut changer d’une version à l’autre ; celle qui accompagne la version que vous utilisez s’applique.';
 
   @override
   String get disclaimerConsentTip =>
@@ -1914,12 +1914,45 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String coreBlockedByPolicyTip(Object code) {
-    return 'Windows a refusé d’exécuter MyntraCore.exe (erreur $code). Une stratégie de contrôle des applications, telle que Smart App Control ou AppLocker, bloque les programmes non signés ; autorisez Myntra dans cette stratégie ou désactivez-la, puis réessayez.';
+    return 'Windows a refusé d’exécuter mynthe.exe (erreur $code). Une stratégie de contrôle des applications, telle que Smart App Control ou AppLocker, bloque les programmes non signés ; autorisez Myntra dans cette stratégie ou désactivez-la, puis réessayez.';
   }
 
   @override
   String get coreBlockedBySmartAppControlTip =>
-      'Windows Smart App Control a bloqué MyntraCore.exe car il n’est pas signé. Ouvrez Sécurité Windows → Contrôle des applications et du navigateur → Paramètres de Smart App Control, choisissez Désactivé, puis relancez Myntra. Smart App Control ne peut pas être réactivé sans réinstaller Windows.';
+      'Windows Smart App Control a bloqué mynthe.exe car il n’est pas signé. Ouvrez Sécurité Windows → Contrôle des applications et du navigateur → Paramètres de Smart App Control, choisissez Désactivé, puis relancez Myntra. Smart App Control ne peut pas être réactivé sans réinstaller Windows.';
+
+  @override
+  String coreRefused(Object reason) {
+    return 'Le cœur n’a pas accepté ceci : $reason';
+  }
+
+  @override
+  String corePortBusy(Object address) {
+    return 'Un autre programme utilise $address. Fermez ce programme ou choisissez un autre port dans les Paramètres.';
+  }
+
+  @override
+  String corePortDenied(Object address) {
+    return 'Le système n’autorise pas l’utilisation de $address. Choisissez un port supérieur à 1024 dans les Paramètres.';
+  }
+
+  @override
+  String corePortFailed(Object address, Object reason) {
+    return 'Impossible d’utiliser $address : $reason';
+  }
+
+  @override
+  String get coreTunNoFilterService =>
+      'Le service Base Filtering Engine (BFE) de Windows n’est pas en cours d’exécution ; Myntra ne peut donc pas prendre en charge le trafic de cet ordinateur. Ouvrez Services, réglez son type de démarrage sur Automatique, démarrez-le, puis reconnectez-vous. S’il refuse de démarrer, un logiciel d’optimisation ou de sécurité l’a peut-être désactivé.';
+
+  @override
+  String get coreTunDenied =>
+      'Myntra n’a pas l’autorisation de prendre en charge le trafic de cet ordinateur. Réinstallez Myntra, puis reconnectez-vous.';
+
+  @override
+  String coreTunFailed(Object reason) {
+    return 'Myntra ne peut pas prendre en charge le trafic de cet ordinateur : $reason';
+  }
 
   @override
   String get hideFromList => 'Masquer de la liste';
@@ -2371,7 +2404,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get unsupportedByConcordCore =>
-      'Non pris en charge par le noyau Concord';
+      'Non pris en charge par le noyau Mynthe';
 
   @override
   String get editorUnavailable => 'Éditeur indisponible';
@@ -3445,11 +3478,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get concordConnectionFailed =>
-      'Concord n’a pas pu terminer l’opération.';
+      'Mynthe n’a pas pu terminer l’opération.';
 
   @override
   String get concordSessionEnded =>
-      'La session Concord s’est terminée de façon inattendue.';
+      'La session Mynthe s’est terminée de façon inattendue.';
 
   @override
   String get concordFixtureMode =>

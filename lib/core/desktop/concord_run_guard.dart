@@ -60,6 +60,8 @@ final class ConcordRunGuard {
       if (!_nodePorts.contains(port)) port,
   ];
 
+  Future<String> freeTunName() => _client.freeTunName();
+
   /// A new Core begins with no run; the old one's block stays until a stop.
   void forget() {
     _interface = null;

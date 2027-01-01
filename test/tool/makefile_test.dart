@@ -92,7 +92,8 @@ void main() {
     test('Concord macOS acceptance runs the standalone safe debug bundle', () {
       final result = _make(['-n', 'concord-macos-test']);
 
-      expect(result.stdout, contains('build --locked -p concord-desktop'));
+      expect(result.stdout, startsWith('dart tool/mynthe.dart\n'));
+      expect(result.stdout, contains('CORE_NAME=mynthe '));
       expect(result.stdout, contains('macos/Runner/Configs/Concord.xcconfig'));
       expect(
         result.stdout,
@@ -109,6 +110,7 @@ void main() {
       expect(result.stdout, contains('Print :CFBundleDisplayName'));
       expect(result.stdout, contains('Print :CFBundleURLTypes'));
       expect(result.stdout, contains('Contents/MacOS/MyntraCore'));
+      expect(result.stdout, contains('Contents/MacOS/concord")" = mynthe'));
       expect(result.stdout, contains('codesign --verify --strict --deep'));
       expect(
         result.stdout,

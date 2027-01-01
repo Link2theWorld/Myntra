@@ -21,6 +21,9 @@ final class FakeConcordHelper {
   bool foreign = false;
   bool reachable = true;
 
+  /// What the machine's adapters leave free, and null where it cannot tell.
+  String? freeTun = 'tun0';
+
   /// How many engage requests come before the TUN is there.
   int tunLate = 0;
   String? engageError;
@@ -90,6 +93,10 @@ final class FakeConcordHelper {
     }
 
     switch (route) {
+      case 'tun':
+        return freeTun == null
+            ? _refuse(500, 'operationFailed')
+            : (200, {'name': freeTun});
       case 'lan':
         final allowed = strictLan;
         refused = [

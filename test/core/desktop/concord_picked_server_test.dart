@@ -22,8 +22,7 @@ const _stopped = CoreLifecycleResult(
   outcome: CoreLifecycleOutcome.applied,
 );
 
-/// Picks as Concord does: a group goes by its first member where its pick is
-/// not among them, and a nested subscription loads after the apply.
+/// As in the Core, a nested subscription loads after the apply.
 final class _Core {
   _Core(this.home) {
     transport.onSend = _answer;
@@ -205,7 +204,8 @@ final class _Core {
   String now(Map<Object?, Object?> group) {
     final members = _membersOf(group);
     final pick = group['type'] == 'select' ? selections[group['name']] : null;
-    return members.contains(pick) ? pick! : members.first;
+    if (pick == null) return members.first;
+    return members.contains(pick) ? pick : 'REJECT';
   }
 
   /// The node what goes to [group] leaves by.
@@ -447,6 +447,33 @@ void main() {
       await apply(onlyA, overlay: overlay);
       expect(core.methods, isNot(contains('config.apply')));
       expect(core.exit, 'New');
+    });
+
+    test('says so on Home while it loads', () async {
+      await pickP2();
+      expect((await shown())['Myntra']!.now, 'Myntra Blocked');
+      core.load('sub', loaded);
+      expect((await shown())['Myntra']!.now, 'P2');
+    });
+
+    test('has the groups beside Home follow it while theirs is away', () async {
+      const groups =
+          'proxy-groups:\n'
+          '  - {name: Video, type: select, use: [sub]}\n'
+          'rules: ["DOMAIN,video.test,Video"]\n';
+      final profile = _servers([_node('A')], groups);
+      picks = {'Myntra': 'A', 'Video': 'P2'};
+      await apply(profile, overlay: overlay);
+      await pumpEventQueue();
+      expect(core.exitOf('Video'), 'A');
+      expect(picks, {'Myntra': 'A', 'Video': 'P2'});
+      core.load('sub', loaded);
+      await pumpEventQueue();
+      expect(core.exitOf('Video'), 'P2');
+      core.load('sub', '[{${_node('P1')}}]');
+      await pumpEventQueue();
+      expect(core.exitOf('Video'), 'A');
+      expect((await service.profileSelections(path))!['Video'], 'P2');
     });
 
     test('that drops the server lets nothing out', () async {

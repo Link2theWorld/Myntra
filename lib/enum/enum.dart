@@ -13,8 +13,8 @@ enum PanelClockMode { local, server, both }
 
 enum GroupName { GLOBAL }
 
-/// Why a dial failed, spelled as the Core sends it. `handshake`: the path to the
-/// target opened but the exchange over it failed.
+/// Why a dial failed. `handshake`: the path to the target opened but the exchange
+/// over it failed.
 enum ConnectionFailureKind {
   timeout,
   refused,

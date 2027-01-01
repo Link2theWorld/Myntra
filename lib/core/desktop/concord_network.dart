@@ -1,8 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:fl_clash/common/cidr.dart';
-import 'package:fl_clash/common/constant.dart'
-    show concordHelperService, linuxConcordTunDevice;
 import 'package:fl_clash/core/concord/policy_builder.dart'
     show buildLockdownDns;
 import 'package:fl_clash/enum/enum.dart' show DnsMode;
@@ -116,16 +114,6 @@ String freeUtunName(Iterable<String> interfaces) {
     (name) => int.tryParse(RegExp(r'^utun(\d+)$').firstMatch(name)?[1] ?? ''),
   );
   return 'utun${used.nonNulls.fold(63, math.max) + 1}';
-}
-
-String concordTunDeviceName({
-  required bool isMacOS,
-  required bool isLinux,
-  Iterable<String> interfaces = const [],
-}) {
-  if (isMacOS) return freeUtunName(interfaces);
-  if (isLinux) return linuxConcordTunDevice;
-  return concordHelperService;
 }
 
 bool concordUsesStrictRoute({required bool isWindows, required bool isLinux}) =>

@@ -175,7 +175,7 @@ class MacosSigning {
 
 /// The code inside [app] its own signature seals: each framework and dylib
 /// in `Contents/Frameworks`, and each program in `Contents/MacOS` but the main
-/// one, the Core among them.
+/// one and the links to them, the Core among them.
 ({List<String> frameworks, List<String> programs}) nestedCode(
   String app, {
   required String executable,
@@ -183,7 +183,12 @@ class MacosSigning {
   List<String> sorted(String relative, bool Function(FileSystemEntity) keep) {
     final directory = Directory(p.join(app, relative));
     if (!directory.existsSync()) return const [];
-    return directory.listSync().where(keep).map((e) => e.path).toList()..sort();
+    return directory
+        .listSync(followLinks: false)
+        .where(keep)
+        .map((e) => e.path)
+        .toList()
+      ..sort();
   }
 
   return (

@@ -119,7 +119,7 @@ class AppPath {
   }
 
   String get corePath {
-    final name = isConcord ? 'concord' : 'MyntraCore';
+    final name = isConcord ? 'mynthe' : 'MyntraCore';
     return join(executableDirPath, '$name$executableExtension');
   }
 

@@ -139,6 +139,13 @@ Map<String, dynamic> routeConcordProfile(
       ...config,
       'mode': 'rule',
       'proxy-groups': _withAppGroups(proxies, groups, providers),
+      if (config['rule-providers'] case final Map<Object?, Object?> lists)
+        'rule-providers': _downloadWhereNamed(
+          _extractNamedMap(lists),
+          rules,
+          _reachOf(proxies, groupsByName),
+          {...groupsByName.keys, for (final proxy in proxies) proxy['name']},
+        ),
       'rules': [
         ...lanRules,
         ..._identityCheckRules(rules, proxies, groupsByName),
@@ -240,6 +247,39 @@ Map<String, dynamic> routeConcordProfile(
   };
 }
 
+String homeGroupOf(
+  Map<String, dynamic> config, [
+  Map<String, Map<String, dynamic>>? groupsByName,
+]) {
+  final groups =
+      groupsByName ?? _groupsByName(_extractMapList(config['proxy-groups']));
+  final target = _extractStringList(
+    config['rules'],
+  ).map(_parseRule).where((rule) => rule.type == 'MATCH').lastOrNull?.target;
+  return groups[target]?['type'] == 'select' ? target! : concordLockdownGroup;
+}
+
+/// The Core refuses in a group whose pick it does not have, which would undo
+/// what [holdMissingPicks] has it go by.
+Map<String, String> concordSelectionOf(
+  Map<String, dynamic> config,
+  Map<String, String> picks,
+) {
+  final groups = _groupsByName(_extractMapList(config['proxy-groups']));
+  bool isGone(Map<String, dynamic> group, String pick) =>
+      group['type'] == 'select' &&
+      !_extractStringList(group['proxies']).contains(pick) &&
+      (!_takesMembersAtRuntime(group) ||
+          concordReservedProxyNames.contains(pick));
+  return {
+    for (final MapEntry(key: name, value: pick) in picks.entries)
+      if (groups[name] case final group? when isGone(group, pick))
+        ...const {}
+      else
+        name: pick,
+  };
+}
+
 /// The Core has a group go by its first member once its pick is gone. What Home
 /// goes by refuses instead until the person picks again. Home has no list for
 /// the groups beside it, so those follow it unless servers dial through them.
@@ -250,12 +290,7 @@ Map<String, dynamic> holdMissingPicks(
   final proxies = _othersThan(concordBlockedGroup, config['proxies']);
   final groups = _othersThan(concordBlockedGroup, config['proxy-groups']);
   final groupsByName = _groupsByName(groups);
-  final target = _extractStringList(
-    config['rules'],
-  ).map(_parseRule).where((rule) => rule.type == 'MATCH').lastOrNull?.target;
-  final home = groupsByName[target]?['type'] == 'select'
-      ? target!
-      : concordLockdownGroup;
+  final home = homeGroupOf(config, groupsByName);
   final path = _pickedPath(home, picks, groupsByName);
   final tied = _dialersOf(config, groupsByName);
   _collectNames(home, groupsByName, tied);
@@ -511,6 +546,32 @@ Map<String, Map<String, dynamic>> _downloadThroughServer(
     result[entry.key] = copy;
   }
   return result;
+}
+
+/// The Core downloads a list directly where it names no proxy the Core has.
+Map<String, Map<String, dynamic>> _downloadWhereNamed(
+  Map<String, Map<String, dynamic>> lists,
+  List<String> rules,
+  Map<String, _Reach> reach,
+  Set<Object?> names,
+) {
+  final rest = rules
+      .map(_parseRule)
+      .where((rule) => rule.type == 'MATCH')
+      .firstOrNull
+      ?.target;
+  final through = _downloadThroughServer(
+    lists,
+    reach[rest] == _Reach.server ? rest! : concordLockdownGroup,
+  );
+  return {
+    for (final MapEntry(:key, :value) in lists.entries)
+      key:
+          names.contains(value['proxy']) ||
+              concordReservedProxyNames.contains(value['proxy'])
+          ? value
+          : through[key]!,
+  };
 }
 
 /// Leaves nested subscriptions only servers, since the Core looks a name up

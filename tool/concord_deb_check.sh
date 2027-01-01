@@ -66,6 +66,7 @@ if [ "$installed" != "ii  $VERSION" ]; then
 fi
 for path in \
   "$root/myntra-concord" \
+  "$root/mynthe" \
   "$root/concord" \
   "$root/MyntraConcordHelper" \
   "$root/geodata/cn_domain.mrs" \
@@ -80,9 +81,10 @@ for path in \
   fi
 done
 test "$(readlink -f /usr/bin/myntra-concord)" = "$root/myntra-concord"
-for executable in myntra-concord concord MyntraConcordHelper; do
+for executable in myntra-concord mynthe MyntraConcordHelper; do
   test -x "$root/$executable"
 done
+test "$(readlink "$root/concord")" = mynthe
 
 elf=$(printf '\177ELF')
 unloadable=0

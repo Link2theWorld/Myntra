@@ -2,13 +2,12 @@
 .SYNOPSIS
 Builds the portable Windows Concord development bundle.
 .DESCRIPTION
-Initialize the pinned submodules and run flutter pub get before building.
-Use native PowerShell and Flutter 3.50.1 for the same architecture. Have the
-Flutter Windows and test artifacts, Rust toolchains and Cargo dependencies
-cached, with Visual Studio C++ tools, CMake and LLVM on the host. Upstream
-also requires NASM on x64, or clang-cl and Ninja on ARM64.
+Run flutter pub get before building. Use native PowerShell and Flutter 3.50.1
+on x64, the only Windows architecture Mynthe is released for. Have the Flutter
+Windows and test artifacts, Rust toolchains and Cargo dependencies cached, with
+Visual Studio C++ tools, CMake and LLVM on the host.
 .PARAMETER SmokeTest
-Exercise the packaged Concord executable against loopback-only fixtures.
+Exercise the packaged Mynthe executable against loopback-only fixtures.
 .PARAMETER Target
 The Dart entry point, which CMake takes only under the name main_concord.dart.
 .EXAMPLE
@@ -34,55 +33,42 @@ function Invoke-Checked([string]$Program, [string[]]$Arguments) {
 
 switch ($env:PROCESSOR_ARCHITECTURE) {
     'AMD64' { $arch = 'x64'; $triple = 'x86_64-pc-windows-msvc' }
-    'ARM64' { $arch = 'arm64'; $triple = 'aarch64-pc-windows-msvc' }
-    default { throw 'Run this script with native PowerShell on x64 or ARM64 Windows.' }
+    default { throw 'Run this script with native PowerShell on x64 Windows.' }
 }
 
-foreach ($program in @('git', 'rustup', 'flutter')) {
+foreach ($program in @('rustup', 'dart', 'flutter')) {
     if (-not (Get-Command $program -ErrorAction SilentlyContinue)) {
         throw "$program is required on PATH."
     }
 }
 
 $root = Split-Path -Parent $PSScriptRoot
-$concord = Join-Path $root 'concord'
-$concordTarget = Join-Path $concord 'target'
 $buildDir = if ($Release) { 'build/concord-release' } else { 'build/concord-dev' }
 $configuration = if ($Release) { 'Release' } else { 'Debug' }
-$exe = Join-Path $concordTarget "$triple/$($configuration.ToLowerInvariant())/concord.exe"
+$core = Join-Path $root "build/mynthe/windows-$arch"
+$exe = Join-Path $core 'mynthe.exe'
 $helperTarget = Join-Path $root 'build/concord-helper'
 $helper = Join-Path $helperTarget "$triple/$($configuration.ToLowerInvariant())/helper.exe"
 $bundle = Join-Path $root "$buildDir/windows/$arch/concord/runner/$configuration"
-$packagedExe = Join-Path $bundle 'concord.exe'
+$packagedExe = Join-Path $bundle 'mynthe.exe'
 $pubspec = Join-Path $root 'pubspec.yaml'
 $previousAppData = $env:APPDATA
 $previousExe = $env:MYNTRA_CONCORD_EXE
 $previousHelper = $env:MYNTRA_CONCORD_HELPER
 $previousCoreName = $env:CORE_NAME
 $previousCoreHash = $env:CORE_SHA256
+$previousWintunHash = $env:WINTUN_SHA256
 $previousOffline = $env:CARGO_NET_OFFLINE
 
 Push-Location $root
 try {
-    $submodule = Invoke-Checked git @('submodule', 'status', '--', 'concord')
-    if ($submodule -notmatch '^ [0-9a-f]+ concord(?: |$)') {
-        throw 'Initialize Concord at the commit pinned by this checkout: git submodule update --init concord'
-    }
-
+    Invoke-Checked dart @('tool/mynthe.dart')
     if (-not $Release) { $env:CARGO_NET_OFFLINE = 'true' }
-    Push-Location $concord
-    try {
-        $cargoArgs = @('run', '1.100.0', 'cargo', 'build', '--locked',
-            '-p', 'concord-desktop', '--target', $triple, '--target-dir', $concordTarget)
-        if ($Release) { $cargoArgs += '--release' }
-        Invoke-Checked rustup $cargoArgs
-    } finally {
-        Pop-Location
-    }
 
     # The service only runs the Core this Helper was built beside.
-    $env:CORE_NAME = 'concord.exe'
+    $env:CORE_NAME = 'mynthe.exe'
     $env:CORE_SHA256 = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+    $env:WINTUN_SHA256 = (Get-FileHash -LiteralPath (Join-Path $core 'wintun.dll') -Algorithm SHA256).Hash.ToLowerInvariant()
     $helperArgs = @('run', '1.100.0', 'cargo', 'build', '--locked',
         '--manifest-path', 'services/helper/Cargo.toml', '--features', 'windows-service',
         '--target', $triple, '--target-dir', $helperTarget,
@@ -123,21 +109,25 @@ try {
 
         $runner = if ($Release) { 'Myntra Concord.exe' } else { 'Myntra.exe' }
         $dartCode = if ($Release) { 'data/app.so' } else { 'data/flutter_assets/kernel_blob.bin' }
-        foreach ($file in @($runner, 'concord.exe', 'MyntraConcordHelper.exe',
-                'flutter_windows.dll', 'rust_api.dll',
+        foreach ($file in @($runner, 'mynthe.exe', 'wintun.dll', 'MyntraConcordHelper.exe',
+                'licenses/mynthe/LICENSE', 'licenses/mynthe/THIRD-PARTY-LICENSES.txt',
+                'licenses/mynthe/wintun-LICENSE.txt', 'flutter_windows.dll', 'rust_api.dll',
                 'data/icudtl.dat', 'geodata/cn_domain.mrs', 'geodata/cn_ip.mrs', $dartCode)) {
             if (-not (Test-Path -LiteralPath (Join-Path $bundle $file) -PathType Leaf)) {
                 throw "Missing from the Concord bundle: $file"
             }
         }
-        foreach ($file in @('MyntraCore.exe', 'MyntraHelperService.exe', 'libcronet.dll',
+        foreach ($file in @('concord.exe', 'MyntraCore.exe', 'MyntraHelperService.exe', 'libcronet.dll',
                 'manifest.json', 'EnableLoopback.exe')) {
             if (Test-Path -LiteralPath (Join-Path $bundle $file)) {
                 throw "Unexpected legacy artifact in the Concord bundle: $file"
             }
         }
-        if ((Get-FileHash -LiteralPath $exe).Hash -ne (Get-FileHash -LiteralPath $packagedExe).Hash) {
-            throw 'The packaged executable does not match the pinned Concord build.'
+        foreach ($file in @('mynthe.exe', 'wintun.dll')) {
+            if ((Get-FileHash -LiteralPath (Join-Path $core $file)).Hash -ne
+                (Get-FileHash -LiteralPath (Join-Path $bundle $file)).Hash) {
+                throw "The packaged $file does not match the pinned Mynthe release."
+            }
         }
         if ($SmokeTest) {
             Invoke-Checked flutter @('--suppress-analytics', '--no-version-check', 'test', '--no-pub',
@@ -166,6 +156,7 @@ try {
     $env:MYNTRA_CONCORD_HELPER = $previousHelper
     $env:CORE_NAME = $previousCoreName
     $env:CORE_SHA256 = $previousCoreHash
+    $env:WINTUN_SHA256 = $previousWintunHash
     $env:CARGO_NET_OFFLINE = $previousOffline
     Pop-Location
 }

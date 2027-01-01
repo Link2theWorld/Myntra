@@ -1,4 +1,4 @@
-use crate::edition::{APP_EXECUTABLE, SERVICE_NAME};
+use crate::edition::{APP_EXECUTABLE, CORE_LIBRARIES, SERVICE_NAME};
 use crate::service::hub::register_update_host;
 use crate::service::image_access::{
     dir_places, ensure_only_trusted_writers, places, Grant, Place, Security,
@@ -63,6 +63,7 @@ const ACCESS_DENIED_CALLBACK_OBJECT_ACE_TYPE: u8 = 12;
 
 static OWNER_SID: OnceCell<String> = OnceCell::new();
 
+#[cfg(not(concord_edition))]
 pub(super) fn core_owner_sid() -> Option<&'static str> {
     OWNER_SID.get().map(String::as_str)
 }
@@ -270,34 +271,36 @@ fn ensure_install_tree_trusted(helper_exe: &Path) -> Result<()> {
     let helper_dir = helper_exe
         .parent()
         .context("helper executable has no parent directory")?;
-    for name in [env!("CORE_NAME"), APP_EXECUTABLE] {
-        let sibling = helper_dir.join(name);
-        match fs::symlink_metadata(&sibling) {
-            Ok(metadata) => {
-                if metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
-                    bail!(
-                        "{} is a link; install Myntra to Program Files or a folder only administrators can change",
-                        sibling.display()
-                    );
-                }
-                let security = read_security(&sibling)
-                    .with_context(|| format!("read who may change {}", sibling.display()))?;
-                ensure_only_trusted_writers(Place::Image, &security).with_context(|| {
-                    format!(
-                        "another account could replace {} through {}; install Myntra to \
-                         Program Files or a folder only administrators can change",
-                        name,
-                        sibling.display()
-                    )
-                })?;
-            }
-            Err(error) if error.kind() == ErrorKind::NotFound => {}
-            Err(error) => {
-                return Err(error).with_context(|| format!("inspect {}", sibling.display()))
-            }
-        }
+    for name in [env!("CORE_NAME"), APP_EXECUTABLE]
+        .into_iter()
+        .chain(CORE_LIBRARIES)
+    {
+        ensure_sibling_trusted(&helper_dir.join(name))?;
     }
     Ok(())
+}
+
+fn ensure_sibling_trusted(sibling: &Path) -> Result<()> {
+    let metadata = match fs::symlink_metadata(sibling) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error).with_context(|| format!("inspect {}", sibling.display())),
+    };
+    if metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+        bail!(
+            "{} is a link; install Myntra to Program Files or a folder only administrators can change",
+            sibling.display()
+        );
+    }
+    let security = read_security(sibling)
+        .with_context(|| format!("read who may change {}", sibling.display()))?;
+    ensure_only_trusted_writers(Place::Image, &security).with_context(|| {
+        format!(
+            "another account could replace {}; install Myntra to \
+             Program Files or a folder only administrators can change",
+            sibling.display()
+        )
+    })
 }
 
 fn check_install_dir(path: &Path) -> Result<()> {
@@ -669,6 +672,23 @@ mod tests {
         ensure_only_trusted_can_swap(&system_root.join("System32").join("cmd.exe")).unwrap();
         check_install_dir(&system_root.join("System32")).unwrap();
         assert!(check_install_dir(&std::env::temp_dir().join("myntra-untrusted")).is_err());
+    }
+
+    #[cfg(concord_edition)]
+    #[test]
+    fn refuses_a_driver_another_account_could_replace() {
+        assert_eq!(CORE_LIBRARIES, ["wintun.dll"]);
+        for (sddl, trusted) in [(only_admins().to_string(), true), (user_writable(), false)] {
+            let folder = folder_with(&sddl, "driver");
+            let driver = folder.join(CORE_LIBRARIES[0]);
+            assert!(ensure_sibling_trusted(&driver).is_ok());
+            fs::write(&driver, b"driver").unwrap();
+
+            let result = ensure_sibling_trusted(&driver);
+
+            fs::remove_dir_all(&folder).unwrap();
+            assert_eq!(result.is_ok(), trusted, "{result:?}");
+        }
     }
 
     #[test]

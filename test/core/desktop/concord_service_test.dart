@@ -235,6 +235,23 @@ void main() {
       expect((await guarded.getGuardStatus()).state, GuardState.off);
     });
 
+    test('a run takes a name its Helper found free, and no other', () async {
+      helper.freeTun = 'Ethernet 3';
+      await guarded.setupConfig(setup);
+      expect((applied()['tun'] as Map)['device'], 'Ethernet 3');
+      await guarded.startListener();
+      expect(helper.interface, 'Ethernet 3');
+
+      helper.freeTun = null;
+      requests.clear();
+      await guarded.stopListener();
+      await expectLater(guarded.setupConfig(setup), throwsA(anything));
+      expect(
+        requests.map((request) => request['method']),
+        isNot(contains('config.apply')),
+      );
+    }, skip: Platform.isMacOS);
+
     test('a run with its port closed is up once its block stands', () async {
       results['config.general'] = {'mixedPort': 0, 'fellBack': false};
       await guarded.setupConfig(setup);
@@ -565,6 +582,36 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
       results['config.apply'] = {'warnings': <Object?>[]};
       await guarded.setupConfig(setup);
       expect(guarded.skippedNodes, isEmpty);
+    });
+
+    test('names the server lists the Core left out', () async {
+      mixProfile();
+      (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
+        {
+          'level': 'info',
+          'code': 'config_changed',
+          'path': 'config.sub',
+          'message': 'sub: no such file',
+          'subject': {'kind': 'config', 'name': 'sub'},
+        },
+        {
+          'level': 'info',
+          'code': 'config_changed',
+          'path': 'dns.listen',
+          'message': 'dns.listen: not opened',
+        },
+      ]);
+      await guarded.setupConfig(
+        setup.copyWith(
+          base: setup.base!.copyWith(
+            overlay:
+                '${setup.base!.overlay}'
+                'proxy-providers: {sub: {type: file, path: sub.yaml}}\n',
+          ),
+        ),
+      );
+      expect(guarded.skippedLists, ['sub: no such file']);
+      expect(guarded.skippedNodes, ['k', 't']);
     });
 
     test('refuses a profile over anything but a skipped node', () async {
@@ -1055,6 +1102,11 @@ rules: [MATCH,REJECT]
                 (error.details as ConcordEngineStatus).faults.single.reason,
             'service fault',
             'bind',
+          ),
+          isA<CoreMethodException>().having(
+            (error) => error.message,
+            'message',
+            contains('port unavailable'),
           ),
         ),
       ),
