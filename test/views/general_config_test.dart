@@ -15,6 +15,7 @@ import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/config/general.dart';
+import 'package:fl_clash/views/config/kill_switch.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -278,6 +279,22 @@ void main() {
       expect(container.read(networkSettingProvider).localPort, isFalse);
       expect(container.read(updateParamsProvider).mixedPort, defaultMixedPort);
     });
+  });
+
+  testWidgets('the iPhone kill switch writes its own setting', (tester) async {
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(child: KillSwitchItem()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final was = container.read(vpnSettingProvider).killSwitch;
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+
+    expect(container.read(vpnSettingProvider).killSwitch, !was);
   });
 
   testWidgets('keeps the external controller off this page', (tester) async {

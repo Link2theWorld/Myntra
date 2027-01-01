@@ -12,7 +12,6 @@ import 'package:fl_clash/views/config/advanced.dart';
 import 'package:fl_clash/views/config/dns.dart';
 import 'package:fl_clash/views/config/filters.dart';
 import 'package:fl_clash/views/config/general.dart';
-import 'package:fl_clash/views/config/network.dart';
 import 'package:fl_clash/views/config/ntp.dart';
 import 'package:fl_clash/views/config/on_demand.dart';
 import 'package:fl_clash/views/config/rules.dart';
@@ -59,7 +58,6 @@ void main() {
     'ntp config': NtpView(1),
     'sniffer config': SnifferView(1),
     'tun config': TunView(1),
-    'network config': const HostScaffold(body: NetworkListView()),
     'advanced config': const AdvancedConfigView(),
     'on demand config': const OnDemandView(),
     'theme': const ThemeView(),

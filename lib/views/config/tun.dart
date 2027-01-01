@@ -81,34 +81,13 @@ List<TunOverrideKey> _tunOverrideKeys({
 
 typedef _TunState = OverrideState<TunOverrideKey, ProfileTun>;
 
-_TunState _patchTun(PatchClashConfig config) =>
-    (model: config.tunOverride, keys: config.tunOverrideKeys);
-
-PatchClashConfig _setPatchTun(PatchClashConfig config, _TunState state) =>
-    config.copyWith(tunOverride: state.model, tunOverrideKeys: state.keys);
-
 _TunState _profileTun(ProfileOverrides overrides) =>
     (model: overrides.tun, keys: overrides.tunOverrideKeys);
 
 ProfileOverrides _setProfileTun(ProfileOverrides overrides, _TunState state) =>
     overrides.copyWith(tun: state.model, tunOverrideKeys: state.keys);
 
-String _patchTunDescription(AppLocalizations l) => l.tunOverrideDesc;
-
 String _profileTunDescription(AppLocalizations l) => l.profileTunSettingsDesc;
-
-OverrideSpec<TunOverrideKey, ProfileTun> appTunOverrideSpec({
-  required bool isLinux,
-  required bool isWindows,
-}) => _TunOverrideSpec(
-  const PatchOverrideTarget(
-    get: _patchTun,
-    set: _setPatchTun,
-    description: _patchTunDescription,
-  ),
-  isLinux: isLinux,
-  isWindows: isWindows,
-);
 
 class TunView extends OverrideView<TunOverrideKey, ProfileTun> {
   TunView(int profileId, {super.key, bool? isLinux, bool? isWindows})
