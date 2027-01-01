@@ -97,7 +97,7 @@ void main() {
   test('direct mode reads as global, and no other mode changes', () {
     for (final mode in Mode.values) {
       final config = Config.strictFromJson(
-        leaveDirectMode(_with('patchClashConfig', 'mode', mode.name)),
+        _with('patchClashConfig', 'mode', mode.name),
       );
       expect(
         config.patchClashConfig.mode,

@@ -452,7 +452,9 @@ abstract class Config with _$Config {
   factory Config.strictFromJson(Map<String, Object?> json) =>
       _withLegacyOverrideDns(
         _$ConfigFromJson(
-          _withLegacyTestUrl(_withLegacyRouteMode(keepHotKeys(json))),
+          _withLegacyTestUrl(
+            _withLegacyRouteMode(leaveDirectMode(keepHotKeys(json))),
+          ),
         ),
         json,
       );
