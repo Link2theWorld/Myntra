@@ -22,6 +22,7 @@ public static class Bar {
   [DllImport("user32")] static extern int SendMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32")] static extern IntPtr WindowFromPoint(long p);
   [DllImport("user32")] static extern int GetSystemMetrics(int i);
+  [DllImport("user32")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int cx, int cy, uint f);
   static IntPtr w;
   static void Say(string s) { Console.WriteLine("[bar] " + s); }
   static RECT R() { RECT r; GetWindowRect(w, out r); return r; }
@@ -36,6 +37,7 @@ public static class Bar {
     SetProcessDpiAwarenessContext(new IntPtr(-4));
     for (int i = 0; i < 100 && (w = FindWindowW(null, "Myntra Stage")) == IntPtr.Zero; i++) Thread.Sleep(100);
     Thread.Sleep(2000);
+    SetWindowPos(w, new IntPtr(-1), 0, 0, 0, 0, 3);
     Say("foreground call " + SetForegroundWindow(w) + " ours " + (GetForegroundWindow() == w));
     var a = R(); int mid = a.l + 400, y = a.t + 20, max = a.r - 7 - 69;
     Say("rect " + a.l + "," + a.t + "," + a.r + "," + a.b);

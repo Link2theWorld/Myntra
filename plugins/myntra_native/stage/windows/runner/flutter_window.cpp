@@ -105,6 +105,15 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       if (hit != HTNOWHERE) return hit;
       break;
     }
+    case WM_NCRBUTTONUP:
+      if (wparam == HTCAPTION) {
+        const UINT command = ::TrackPopupMenu(
+            ::GetSystemMenu(hwnd, FALSE), TPM_RETURNCMD | TPM_RIGHTBUTTON,
+            GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam), 0, hwnd, nullptr);
+        if (command != 0) ::PostMessage(hwnd, WM_SYSCOMMAND, command, 0);
+        return 0;
+      }
+      break;
     case WM_NCLBUTTONDOWN:
       if (wparam == HTMAXBUTTON) return 0;
       break;
