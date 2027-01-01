@@ -71,7 +71,7 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<String> {
 
   int get shownCount => _shown.length;
 
-  /// What a draft reads, built only when asked.
+  /// The latest of every connection held, shown or not, built when asked.
   List<TrackerInfo> get held => [
     for (final MapEntry(key: id, value: held) in _held.entries)
       _log?[id] ?? held.info,

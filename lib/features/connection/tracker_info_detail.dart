@@ -100,7 +100,7 @@ class TrackerPathSection extends ConsumerWidget {
 class _ProxyNodeHop extends ConsumerWidget {
   final String name;
 
-  /// Its group's, as the proxies page tests it.
+  /// Its group's, as a delay test of the group uses it.
   final String? testUrl;
   final Widget Function(int? delay) builder;
 
