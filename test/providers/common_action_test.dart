@@ -261,8 +261,6 @@ void main() {
     });
   });
 
-  group('CommonAction.updateSpeedStatistics', () {});
-
   group('CommonAction.updateTraffic', () {
     test('records the sampled traffic and the running total', () async {
       final container = buildContainer();

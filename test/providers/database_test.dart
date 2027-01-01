@@ -77,8 +77,6 @@ void main() {
   Future<void> breakTable(String table) =>
       testDatabase.customStatement('DROP TABLE $table');
 
-  group('withRollback', () {});
-
   group('Profiles', () {
     late Profiles notifier;
 

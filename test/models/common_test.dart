@@ -319,8 +319,6 @@ void main() {
     });
   });
 
-  group('ResultExt', () {});
-
   group('parseIconSet', () {
     test('reads the name and icons of a gallery subscription', () {
       final parsed = parseIconSet(
