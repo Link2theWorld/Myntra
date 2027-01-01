@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:fl_clash/common/site_rule_plan.dart';
+import 'package:fl_clash/common/site_rule_store.dart';
 import 'package:fl_clash/core/concord/china_geodata.dart';
+import 'package:fl_clash/models/site_rule.dart';
 
 final _browsers = [
   for (final pattern in concordBrowserProcesses)
@@ -33,3 +37,27 @@ SiteOutbounds outboundsFrom(Map<String, Object?> json) => SiteOutbounds(
   nested: json['nested'] == true,
   matchTarget: json['match'] as String?,
 );
+
+class MemorySiteRules extends SiteRuleStore {
+  MemorySiteRules([this.rules = const SiteRules()])
+    : super(() => throw StateError('no files'));
+
+  SiteRules rules;
+
+  @override
+  Future<KeptSiteRules> load() async =>
+      (rules: rules, damaged: false, lostBlock: false);
+
+  @override
+  Future<bool> save(SiteRules rules) async {
+    this.rules = rules;
+    return true;
+  }
+}
+
+Object? sitesIn(String config) {
+  final comment = RegExp(r'^# myntra-sites: v1\.(\S+)\n').firstMatch(config);
+  return comment == null
+      ? null
+      : jsonDecode(utf8.decode(base64Url.decode(comment[1]!)));
+}

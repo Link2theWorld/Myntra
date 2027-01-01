@@ -90,6 +90,9 @@ ConfigCounts configCountsOf(Map<Object?, Object?> config) {
 String? lastMatchTarget(List<String> rules) =>
     matchTargetOf(rules.map(Rule.parse));
 
+String? firstMatchTarget(List<String> rules) =>
+    matchTargetOf(rules.reversed.map(Rule.parse));
+
 String? matchTargetOf(Iterable<Rule> rules) {
   for (final rule in rules.toList().reversed) {
     if (rule.ruleAction == RuleAction.MATCH) {
@@ -100,34 +103,6 @@ String? matchTargetOf(Iterable<Rule> rules) {
     }
   }
   return null;
-}
-
-Set<String> outboundNamesOf(Map<dynamic, dynamic> config) => {
-  for (final key in const ['proxies', 'proxy-groups'])
-    if (config[key] case final List<dynamic> items)
-      for (final item in items)
-        if (item case {'name': final String name}) name,
-};
-
-/// mihomo sends DIRECT what no rule matches, MATCH included.
-String Function(String exit) exitTargetResolver({
-  required Map<String, String> targets,
-  required Set<String> outbounds,
-  required String? fallback,
-}) {
-  bool usable(String? target) =>
-      target != null &&
-      (RuleTarget.ruleTargets.contains(target) || outbounds.contains(target));
-  return (exit) {
-    final mapped = targets[exit];
-    if (usable(mapped)) {
-      return mapped!;
-    }
-    if (outbounds.contains(exit)) {
-      return exit;
-    }
-    return fallback ?? RuleTarget.DIRECT.value;
-  };
 }
 
 Map<String, dynamic> inboundConfigOf(
@@ -156,7 +131,6 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
   final profilesPath = data.profilesPath;
   final profileId = data.profileId;
   final overrides = data.overrides;
-  final addedRules = data.addedRules;
   final appendSystemDns = data.appendSystemDns;
   final defaultUA = data.defaultUA;
   String getProvidersFilePathInner(String type, String key) {
@@ -351,21 +325,6 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
     if (rawConfig['rules'] != null) {
       rules = List<String>.from(rawConfig['rules']);
     }
-    if (addedRules.isNotEmpty) {
-      final exitTarget = exitTargetResolver(
-        targets: data.exitTargets,
-        outbounds: data.outboundNames ?? outboundNamesOf(rawConfig),
-        fallback: data.defaultExitTarget ?? lastMatchTarget(rules),
-      );
-      final finalAddedRules = [
-        for (final rule in addedRules)
-          (rule.customExit && rule.ruleTarget != null
-                  ? rule.copyWith(ruleTarget: exitTarget(rule.ruleTarget!))
-                  : rule)
-              .rawValue,
-      ];
-      rules = [...finalAddedRules, ...rules];
-    }
   } else {
     rules = data.rules.map((item) => item.rawValue).toList();
   }
@@ -375,7 +334,8 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
         .toList();
   }
   rawConfig['rules'] = rules;
-  final yaml = await _encodeYaml(Map<String, dynamic>.from(rawConfig));
+  final config = await _encodeYaml(Map<String, dynamic>.from(rawConfig));
+  final yaml = '${data.siteComment}$config';
   return (yaml: yaml, md5: yaml.toMd5(), counts: configCountsOf(rawConfig));
 }
 

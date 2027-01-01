@@ -39,8 +39,6 @@ const _nullProfileSetupState = SetupState(
   profileType: ProfileType.file,
   rules: [],
   proxyGroups: [],
-  addedRules: [],
-  script: null,
   overrides: ProfileOverrides(),
 );
 

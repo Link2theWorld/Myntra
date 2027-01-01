@@ -197,20 +197,14 @@ void main() {
           appendSystemDns: true,
           proxyGroups: const [],
           rules: const [],
-          addedRules: const [
-            Rule(
-              ruleAction: RuleAction.DOMAIN_SUFFIX,
-              content: 'added.example',
-              ruleTarget: 'MATCH',
-              customExit: true,
-            ),
-          ],
           defaultUA: 'FlClash-Test',
+          siteComment: '# sites\n',
         ),
       );
       final config = loadYaml(result.yaml) as YamlMap;
 
-      expect(result.md5, hasLength(32));
+      expect(result.yaml, startsWith('# sites\n'));
+      expect(result.md5, result.yaml.toMd5());
       expect(config['mixed-port'], 7893);
       expect(config['allow-lan'], true);
       expect(config['global-ua'], 'FlClash-Test');
@@ -230,130 +224,18 @@ void main() {
         startsWith('/profiles/providers/7/rules/'),
       );
       expect(config['rules'], [
-        'DOMAIN-SUFFIX,added.example,Original',
         'DOMAIN,existing.example,DIRECT',
         'MATCH,Original',
       ]);
-      expect(result.counts, (groups: 0, proxies: 0, rules: 3));
+      expect(result.counts, (groups: 0, proxies: 0, rules: 2));
     },
   );
 
-  test('lastMatchTarget reads the last MATCH rule that names a target', () {
-    expect(
-      lastMatchTarget(['MATCH,A', 'DOMAIN,x.test,B', 'match,C', 'MATCH,']),
-      'C',
-    );
+  test('the first and last MATCH rules are those that name a target', () {
+    const rules = ['MATCH,', 'MATCH,A', 'DOMAIN,x.test,B', 'match,C', 'MATCH,'];
+    expect((firstMatchTarget(rules), lastMatchTarget(rules)), ('A', 'C'));
+    expect(firstMatchTarget(['DOMAIN,x.test,B']), isNull);
     expect(lastMatchTarget(['DOMAIN,x.test,B']), isNull);
-  });
-
-  group('custom exits', () {
-    Rule exitRule(String content, String exit) => Rule(
-      ruleAction: RuleAction.DOMAIN_SUFFIX,
-      content: content,
-      ruleTarget: exit,
-      customExit: true,
-    );
-
-    Future<List<Object?>> addedRulesOf({
-      List<String> groups = const [],
-      Map<String, String> exitTargets = const {},
-      Set<String>? outboundNames,
-      String? defaultExitTarget,
-      List<Rule>? addedRules,
-    }) async {
-      final rawConfig =
-          jsonDecode(
-                jsonEncode({
-                  'proxies': [
-                    {'name': 'HK', 'type': 'ss'},
-                  ],
-                  'proxy-groups': [
-                    for (final name in ['Proxy', ...groups])
-                      {'name': name, 'type': 'select'},
-                  ],
-                  'rules': ['DOMAIN,existing.example,DIRECT', 'MATCH,Proxy'],
-                }),
-              )
-              as Map<String, dynamic>;
-      final real = await makeRealProfileTask(
-        MakeRealProfileState(
-          profilesPath: '/profiles',
-          profileId: 7,
-          rawConfig: rawConfig,
-          realPatchConfig: const PatchClashConfig(),
-          appendSystemDns: false,
-          proxyGroups: const [],
-          rules: const [],
-          addedRules:
-              addedRules ??
-              [exitRule('a.example', 'Media'), exitRule('b.example', 'AI')],
-          defaultUA: 'FlClash-Test',
-          exitTargets: exitTargets,
-          outboundNames: outboundNames,
-          defaultExitTarget: defaultExitTarget,
-        ),
-      );
-      final rules = (loadYaml(real.yaml) as YamlMap)['rules'] as List;
-      return rules.take(rules.length - 2).toList();
-    }
-
-    test('go where each is mapped', () async {
-      expect(await addedRulesOf(exitTargets: {'Media': 'HK', 'AI': 'DIRECT'}), [
-        'DOMAIN-SUFFIX,a.example,HK',
-        'DOMAIN-SUFFIX,b.example,DIRECT',
-      ]);
-    });
-
-    test('go by default where the last MATCH rule goes', () async {
-      expect(await addedRulesOf(exitTargets: {'AI': 'HK'}), [
-        'DOMAIN-SUFFIX,a.example,Proxy',
-        'DOMAIN-SUFFIX,b.example,HK',
-      ]);
-    });
-
-    test('take a group of their name only while left on default', () async {
-      expect(
-        await addedRulesOf(groups: ['Media', 'AI'], exitTargets: {'AI': 'HK'}),
-        ['DOMAIN-SUFFIX,a.example,Media', 'DOMAIN-SUFFIX,b.example,HK'],
-      );
-    });
-
-    test('fall back in the same order from a target that is gone', () async {
-      expect(
-        await addedRulesOf(
-          groups: ['AI'],
-          exitTargets: {'Media': 'Gone', 'AI': 'Gone'},
-        ),
-        ['DOMAIN-SUFFIX,a.example,Proxy', 'DOMAIN-SUFFIX,b.example,AI'],
-      );
-    });
-
-    test('read the outbounds and default given for a merged profile', () async {
-      expect(
-        await addedRulesOf(
-          outboundNames: {'US'},
-          defaultExitTarget: 'US',
-          exitTargets: {'AI': 'HK'},
-        ),
-        ['DOMAIN-SUFFIX,a.example,US', 'DOMAIN-SUFFIX,b.example,US'],
-      );
-    });
-
-    test('leave a rule that names its target alone', () async {
-      expect(
-        await addedRulesOf(
-          addedRules: const [
-            Rule(
-              ruleAction: RuleAction.DOMAIN,
-              content: 'c.example',
-              ruleTarget: 'Media',
-            ),
-          ],
-          exitTargets: {'Media': 'HK'},
-        ),
-        ['DOMAIN,c.example,Media'],
-      );
-    });
   });
 
   // The core re-reads these two keys out of the generated config on every
@@ -374,7 +256,6 @@ void main() {
         appendSystemDns: false,
         proxyGroups: const [],
         rules: const [],
-        addedRules: const [],
         defaultUA: 'FlClash-Test',
       ),
     );
@@ -401,7 +282,6 @@ void main() {
       appendSystemDns: false,
       proxyGroups: const [],
       rules: const [],
-      addedRules: const [],
       defaultUA: 'FlClash-Test',
       authentication: const ['user:pass'],
     );
@@ -442,7 +322,6 @@ void main() {
             ruleTarget: 'DIRECT',
           ),
         ],
-        addedRules: [],
         defaultUA: 'Fallback-UA',
       ),
     );
@@ -491,7 +370,6 @@ void main() {
         appendSystemDns: false,
         proxyGroups: const [],
         rules: const [],
-        addedRules: const [],
         defaultUA: 'FlClash-Test',
       ),
     );
@@ -524,7 +402,6 @@ void main() {
             appendSystemDns: false,
             proxyGroups: const [],
             rules: const [],
-            addedRules: const [],
             defaultUA: 'FlClash-Test',
             safeMode: safeMode,
           ),
@@ -569,7 +446,6 @@ void main() {
             appendSystemDns: false,
             proxyGroups: const [],
             rules: const [],
-            addedRules: const [],
             defaultUA: 'FlClash-Test',
             safeMode: safeMode,
           ),
@@ -598,7 +474,6 @@ void main() {
             appendSystemDns: false,
             proxyGroups: const [],
             rules: const [],
-            addedRules: const [],
             defaultUA: 'FlClash-Test',
           ),
         );
@@ -660,7 +535,6 @@ void main() {
             appendSystemDns: false,
             proxyGroups: const [],
             rules: const [],
-            addedRules: const [],
             defaultUA: 'FlClash-Test',
             safeMode: safeMode,
           ),
@@ -699,7 +573,6 @@ void main() {
             appendSystemDns: false,
             proxyGroups: const [],
             rules: const [],
-            addedRules: const [],
             defaultUA: 'FlClash-Test',
           ),
         );
@@ -724,7 +597,6 @@ void main() {
           appendSystemDns: false,
           proxyGroups: const [],
           rules: const [],
-          addedRules: const [],
           defaultUA: 'FlClash-Test',
         ),
       );
@@ -773,7 +645,6 @@ void main() {
           appendSystemDns: false,
           proxyGroups: const [],
           rules: const [],
-          addedRules: const [],
           defaultUA: 'FlClash-Test',
         ),
       );
@@ -886,7 +757,6 @@ void main() {
           appendSystemDns: false,
           proxyGroups: const [],
           rules: const [],
-          addedRules: const [],
           defaultUA: 'FlClash-Test',
         ),
       );

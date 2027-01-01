@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:collection/collection.dart';
 import 'package:fl_clash/common/site_address.dart';
 import 'package:fl_clash/core/concord/china_geodata.dart';
@@ -163,7 +165,9 @@ class SitePlan {
       states = const {},
       learned = const {};
 
-  bool get isEmpty => site.isEmpty && frozen.isEmpty;
+  bool get isEmpty => length == 0;
+
+  int get length => site.length + frozen.length;
 
   /// What the Core needs, which the states are no part of.
   Map<String, Object?> toJson() => {
@@ -173,7 +177,18 @@ class SitePlan {
       'groups': [for (final group in groups) group.toJson()],
     if (directSites.isNotEmpty) 'direct': directSites,
   };
+
+  /// Opens the config of a phone, where `core/site_rules.go` looks for it.
+  String toComment() => isEmpty
+      ? ''
+      : '$_planMark${base64Url.encode(utf8.encode(jsonEncode(this)))}\n';
 }
+
+const _planMark = '# myntra-sites: v1.';
+
+String withoutSiteComment(String config) => config.startsWith(_planMark)
+    ? config.substring(config.indexOf('\n') + 1)
+    : config;
 
 Map<String, Object?> _lineToJson(SiteLine line) => {
   'head': line.head,

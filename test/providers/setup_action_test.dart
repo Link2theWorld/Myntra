@@ -13,11 +13,13 @@ import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/core/spill.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/models/site_rule.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
+import 'package:fl_clash/providers/site_rules.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/scheduler.dart';
@@ -36,6 +38,7 @@ import '../core/desktop/fake_concord_helper.dart';
 import '../core/desktop/fakes.dart';
 import '../helpers/app_paths.dart';
 import '../helpers/preferences.dart';
+import '../helpers/site_rules.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
 
@@ -1696,8 +1699,6 @@ void main() {
       profileType: ProfileType.file,
       rules: [],
       proxyGroups: [],
-      addedRules: [],
-      script: null,
       overrides: ProfileOverrides(),
     );
 
@@ -1951,7 +1952,7 @@ void main() {
       await leaveEditor();
       verifyNever(() => core.getProfileBase(any()));
 
-      setupState = setupState.copyWith(exitTargets: {'MATCH': 'DIRECT'});
+      setupState = setupState.copyWith(profileLastUpdateDate: 1);
       scoped.invalidate(setupStateProvider);
       await leaveEditor();
       verify(() => core.getProfileBase(any())).called(1);
@@ -2157,7 +2158,7 @@ void main() {
       expect(shownGroups(), ['Proxy', 'GLOBAL']);
     });
 
-    test('custom exits of a merged profile read its outbounds once per '
+    test('a rule for a server reads the outbounds of a profile once per '
         'profile file', () async {
       final profile = Profile.normal(label: 'p');
       final core = _MockCoreHandlerInterface();
@@ -2172,10 +2173,14 @@ void main() {
       when(() => core.getProfileOutbounds(any())).thenAnswer(
         (_) async => {
           'proxies': [
-            {'name': 'HK', 'type': 'ss'},
+            {'name': 'HK', 'type': 'ss', 'server': 'hk.example', 'port': 443},
           ],
           'proxy-groups': [
-            {'name': 'Final', 'type': 'select'},
+            {
+              'name': 'Final',
+              'type': 'select',
+              'members': ['HK'],
+            },
           ],
         },
       );
@@ -2188,25 +2193,10 @@ void main() {
           profilesProvider.overrideWith(() => TestProfiles([profile])),
           currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
           setupStateProvider.overrideWith(
-            (_, profileId) => nullProfileSetupState.copyWith(
-              profileId: profileId,
-              addedRules: const [
-                Rule(
-                  ruleAction: RuleAction.DOMAIN,
-                  content: 'a.example',
-                  ruleTarget: 'Media',
-                  customExit: true,
-                ),
-                Rule(
-                  ruleAction: RuleAction.DOMAIN,
-                  content: 'b.example',
-                  ruleTarget: 'AI',
-                  customExit: true,
-                ),
-              ],
-              exitTargets: const {'AI': 'HK', 'Media': 'Gone'},
-            ),
+            (_, profileId) =>
+                nullProfileSetupState.copyWith(profileId: profileId),
           ),
+          siteRuleKeeperProvider.overrideWithValue(MemorySiteRules()),
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
           setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
@@ -2214,15 +2204,31 @@ void main() {
       addTearDown(scoped.dispose);
       final setupAction = scoped.read(setupActionProvider.notifier);
       addTearDown(() => globalState.lastConfigCounts = null);
+      final rules = scoped.read(siteRuleListProvider.notifier);
 
+      rules.add('a.example', SiteRoute.block);
       expect(await setupAction.applyProfile(force: true), isTrue);
-      final overlay = loadYaml(pushed.last.base!.overlay) as YamlMap;
-      expect(overlay['rules'], [
-        'DOMAIN,a.example,Final',
-        'DOMAIN,b.example,HK',
-      ]);
+      verifyNever(() => core.getProfileOutbounds(any()));
+      rules.add('b.example', SiteRoute.server, target: const SiteTarget('HK'));
+      await setupAction.applyProfile();
       await setupAction.applyProfile(force: true);
       verify(() => core.getProfileOutbounds(any())).called(1);
+      final overlay = pushed.last.base!.overlay;
+      expect((loadYaml(overlay) as YamlMap)['rules'], isEmpty);
+      expect(sitesIn(overlay), {
+        'site': [
+          {'head': 'DOMAIN-SUFFIX,b.example', 'end': 'g1'},
+          {'head': 'DOMAIN-SUFFIX,b.example', 'end': 'refuse'},
+          {'head': 'DOMAIN-SUFFIX,a.example', 'end': 'refuse'},
+        ],
+        'groups': [
+          {'id': 'g1', 'of': 'server', 'name': 'HK'},
+        ],
+      });
+      expect(
+        scoped.read(siteRuleListProvider).rules.rules.last.target,
+        SiteTarget('HK', profile: profile.id, print: 'ss|hk.example|443'),
+      );
 
       digest = 'd2';
       await setupAction.applyProfile(force: true);
@@ -2248,9 +2254,6 @@ void main() {
       when(() => core.setupConfig(any())).thenAnswer((invocation) async {
         pushed.add(invocation.positionalArguments.single as SetupParams);
       });
-      when(
-        () => core.getProfileOutbounds(any()),
-      ).thenAnswer((_) async => const <String, dynamic>{});
       final configFile = File(await appPath.configFilePath);
       await configFile.writeAsString('previous');
       final scoped = ProviderContainer(
@@ -2258,15 +2261,10 @@ void main() {
           profilesProvider.overrideWith(() => TestProfiles([profile])),
           currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
           setupStateProvider.overrideWith(
-            (_, profileId) => nullProfileSetupState.copyWith(
-              profileId: profileId,
-              addedRules: [
-                Rule.parse(
-                  'DOMAIN,added.test,MATCH',
-                ).copyWith(customExit: true),
-              ],
-            ),
+            (_, profileId) =>
+                nullProfileSetupState.copyWith(profileId: profileId),
           ),
+          siteRuleKeeperProvider.overrideWithValue(MemorySiteRules()),
           coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
           setupActionProvider.overrideWith(_RealSetupAction.new),
         ],
@@ -2274,13 +2272,16 @@ void main() {
       addTearDown(scoped.dispose);
       final setupAction = scoped.read(setupActionProvider.notifier);
       addTearDown(() => globalState.lastConfigCounts = null);
+      scoped
+          .read(siteRuleListProvider.notifier)
+          .add('added.test', SiteRoute.block);
 
       expect(await setupAction.applyProfile(force: true), isTrue);
 
       final base = pushed.single.base!;
       expect(base.path, await appPath.getProfilePath(profile.id.toString()));
       final overlay = loadYaml(base.overlay) as YamlMap;
-      expect(overlay['rules'], ['DOMAIN,added.test,Proxy']);
+      expect(overlay['rules'], isEmpty);
       expect(overlay['mixed-port'], isNot(1));
       expect(await configFile.readAsString(), 'previous');
       expect(globalState.lastConfigCounts, (groups: 2, proxies: 3, rules: 6));
@@ -2554,62 +2555,39 @@ void main() {
       expect(await port(null), 7891);
     }, skip: !system.isDesktop);
 
-    test(
-      'Concord builds a custom profile from the app data and sends custom exits '
-      'to the target the profile picked',
-      () async {
-        final scoped = _concordScope({});
-        final built = await scoped
-            .read(setupActionProvider.notifier)
-            .getProfile(
-              setupState: nullProfileSetupState.copyWith(
-                profileId: 42,
-                profileType: ProfileType.custom,
-                appProxies: const [
-                  CustomProxy(
-                    id: 1,
-                    definition: {'name': 'mine', 'type': 'socks5'},
-                  ),
-                ],
-                proxyGroups: const [
-                  ProxyGroup(
-                    id: 1,
-                    name: 'Pick',
-                    type: GroupType.Selector,
-                    proxies: ['mine'],
-                  ),
-                ],
-                rules: [Rule.parse('MATCH,Pick', id: 1)],
-                addedRules: const [
-                  Rule(
-                    ruleAction: RuleAction.DOMAIN,
-                    content: 'a.example',
-                    ruleTarget: 'Media',
-                    customExit: true,
-                  ),
-                  Rule(
-                    ruleAction: RuleAction.DOMAIN,
-                    content: 'b.example',
-                    ruleTarget: 'AI',
-                    customExit: true,
-                  ),
-                ],
-                exitTargets: const {'AI': 'mine', 'Media': 'Gone'},
-              ),
-              patchConfig: const PatchClashConfig(),
-            );
-        final config = loadYaml(built.yaml) as YamlMap;
-        expect((config['proxies'] as YamlList).single['name'], 'mine');
-        expect((config['proxy-groups'] as YamlList).single['name'], 'Pick');
-        expect(config['rules'], [
-          'DOMAIN,a.example,Pick',
-          'DOMAIN,b.example,mine',
-          'MATCH,Pick',
-        ]);
-        expect(built.counts, (groups: 1, proxies: 1, rules: 3));
-        expect(built.base?.generated, isTrue);
-      },
-    );
+    test('Concord builds a custom profile from the app data', () async {
+      final scoped = _concordScope({});
+      final built = await scoped
+          .read(setupActionProvider.notifier)
+          .getProfile(
+            setupState: nullProfileSetupState.copyWith(
+              profileId: 42,
+              profileType: ProfileType.custom,
+              appProxies: const [
+                CustomProxy(
+                  id: 1,
+                  definition: {'name': 'mine', 'type': 'socks5'},
+                ),
+              ],
+              proxyGroups: const [
+                ProxyGroup(
+                  id: 1,
+                  name: 'Pick',
+                  type: GroupType.Selector,
+                  proxies: ['mine'],
+                ),
+              ],
+              rules: [Rule.parse('MATCH,Pick', id: 1)],
+            ),
+            patchConfig: const PatchClashConfig(),
+          );
+      final config = loadYaml(built.yaml) as YamlMap;
+      expect((config['proxies'] as YamlList).single['name'], 'mine');
+      expect((config['proxy-groups'] as YamlList).single['name'], 'Pick');
+      expect(config['rules'], ['MATCH,Pick']);
+      expect(built.counts, (groups: 1, proxies: 1, rules: 1));
+      expect(built.base?.generated, isTrue);
+    });
 
     test('a custom profile declares only the proxies and providers it names, '
         'without a profile file', () async {
@@ -2847,101 +2825,6 @@ void main() {
       expect(config['mixed-port'], 7899);
       expect(config['skip-auth-prefixes'], isEmpty);
       expect(res.md5, isNotEmpty);
-    });
-
-    test('only a subscription profile runs its script extension', () async {
-      final engine = scriptEvaluator;
-      addTearDown(() => scriptEvaluator = engine);
-      final evaluated = <String>[];
-      scriptEvaluator =
-          ({required String script, required String config}) async {
-            evaluated.add(script);
-            return config;
-          };
-      final script = await Script(
-        id: 77,
-        label: 'script',
-        lastUpdateTime: DateTime(2026),
-      ).save('const main = (config) => config;');
-      final core = _MockCoreHandlerInterface();
-      when(() => core.readConfig(any())).thenAnswer((_) async => {});
-      final scoped = ProviderContainer(
-        overrides: [
-          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(_RealSetupAction.new),
-        ],
-      );
-      addTearDown(scoped.dispose);
-      Future<void> build(ProfileType type) => scoped
-          .read(setupActionProvider.notifier)
-          .getProfile(
-            setupState: nullProfileSetupState.copyWith(
-              profileId: 5,
-              profileType: type,
-              script: script,
-            ),
-            patchConfig: const PatchClashConfig(),
-          );
-
-      await build(ProfileType.custom);
-      expect(evaluated, isEmpty);
-      verifyNever(() => core.readConfig(any()));
-
-      await build(ProfileType.file);
-      expect(evaluated, hasLength(1));
-      verify(() => core.readConfig(any())).called(1);
-    });
-
-    test('puts the added rules ahead of what the script returns', () async {
-      final engine = scriptEvaluator;
-      addTearDown(() => scriptEvaluator = engine);
-      scriptEvaluator =
-          ({required String script, required String config}) async =>
-              json.encode({
-                'rules': ['DOMAIN,script.com,DIRECT', 'MATCH,FromScript'],
-              });
-      final script = await Script(
-        id: 78,
-        label: 'script',
-        lastUpdateTime: DateTime(2026),
-      ).save('const main = (config) => config;');
-      final core = _MockCoreHandlerInterface();
-      when(() => core.readConfig(any())).thenAnswer(
-        (_) async => {
-          'rules': ['MATCH,FromProfile'],
-        },
-      );
-      final scoped = ProviderContainer(
-        overrides: [
-          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          setupActionProvider.overrideWith(_RealSetupAction.new),
-        ],
-      );
-      addTearDown(scoped.dispose);
-
-      final res = await scoped
-          .read(setupActionProvider.notifier)
-          .getProfile(
-            setupState: nullProfileSetupState.copyWith(
-              profileId: 5,
-              script: script,
-              addedRules: [
-                Rule.parse('DOMAIN,added.com,REJECT', id: 1),
-                Rule.parse(
-                  'DOMAIN,placeholder.com,MATCH',
-                  id: 2,
-                ).copyWith(customExit: true),
-              ],
-            ),
-            patchConfig: const PatchClashConfig(),
-          );
-
-      expect((loadYaml(res.yaml) as YamlMap)['rules'], [
-        'DOMAIN,added.com,REJECT',
-        'DOMAIN,placeholder.com,FromScript',
-        'DOMAIN,script.com,DIRECT',
-        'MATCH,FromScript',
-      ]);
     });
 
     test(

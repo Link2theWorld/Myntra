@@ -59,24 +59,15 @@ void main() {
     expect(state.profileProviders, {'Sub': subscription.id});
   });
 
-  testWidgets('a custom setup leaves the extension out but keeps its exits', (
+  testWidgets('a custom setup takes its own rules and no global ones', (
     tester,
   ) async {
     const profile = Profile(
       id: 1,
       type: ProfileType.custom,
       autoUpdateDuration: Duration.zero,
-      scriptId: 5,
-      exitTargets: {'PROXY': 'Proxy'},
     );
     await testDatabase.profilesDao.putAll([profile.toCompanion()]);
-    await testDatabase.scripts.put(
-      Script(
-        id: 5,
-        label: 'Script',
-        lastUpdateTime: DateTime(2026),
-      ).toCompanion(),
-    );
     await testDatabase.rulesDao.putRule(
       Rule.parse('DOMAIN,global.com,DIRECT', id: 10),
     );
@@ -99,9 +90,6 @@ void main() {
 
     final state = await container.read(setupStateProvider(profile.id).future);
 
-    expect(state.script, isNull);
-    expect(state.exitTargets, {'PROXY': 'Proxy'});
-    expect(state.addedRules, isEmpty);
     expect(state.rules.map((rule) => rule.id), [11]);
   });
 

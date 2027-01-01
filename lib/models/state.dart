@@ -183,17 +183,14 @@ abstract class MakeRealProfileState with _$MakeRealProfileState {
     String? defaultTunDnsMode,
     required List<ProxyGroup> proxyGroups,
     required List<Rule> rules,
-    required List<Rule> addedRules,
     required String defaultUA,
     @Default([]) List<String> authentication,
     @Default({}) Map<String, dynamic> injectedProxyProviders,
     @Default({}) Map<String, dynamic> injectedRuleProviders,
-    @Default({}) Map<String, String> exitTargets,
-
-    /// The profile's own outbounds when [rawConfig] does not carry them.
-    Set<String>? outboundNames,
-    String? defaultExitTarget,
     @Default(false) bool safeMode,
+
+    /// The comment the config opens with.
+    @Default('') String siteComment,
   }) = _MakeRealProfileState;
 }
 
@@ -222,13 +219,10 @@ abstract class SetupState with _$SetupState {
     required ProfileType profileType,
     required List<Rule> rules,
     required List<ProxyGroup> proxyGroups,
-    required List<Rule> addedRules,
-    required Script? script,
     required ProfileOverrides overrides,
     @Default([]) List<ClashProvider> clashProviders,
     @Default({}) Map<String, int> profileProviders,
     @Default([]) List<CustomProxy> appProxies,
     @Default({}) Map<int, String> proxyDialers,
-    @Default({}) Map<String, String> exitTargets,
   }) = _SetupState;
 }

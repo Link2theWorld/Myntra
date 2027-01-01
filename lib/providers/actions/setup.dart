@@ -7,13 +7,18 @@ typedef _SetupInputs = (
   PatchClashConfig,
   NetworkProps,
   SetupParams,
+  SiteRules,
 );
+
+/// What [SiteRules] came to in a profile.
+typedef _PlannedSites = ({SiteRules rules, SitePlan plan});
 
 typedef BuiltProfile = ({
   String yaml,
   String md5,
   ConfigCounts counts,
   SetupBase? base,
+  _PlannedSites? sites,
 });
 
 class _RunRequest {
@@ -60,7 +65,7 @@ class SetupAction extends _$SetupAction {
   DateTime? _startTime;
   DateTime? _runTimeMovedAt;
   var _resumeOnRestart = false;
-  ({String digest, Set<String> names})? _outboundNames;
+  ({String digest, SiteOutbounds outbounds})? _outbounds;
   _SetupInputs? _appliedInputs;
   String? _toldSkippedNodes;
   var _lastPushDuration = Duration.zero;
@@ -71,6 +76,7 @@ class SetupAction extends _$SetupAction {
   void build() {
     ref.onDispose(_stopRuntimeTicker);
     ref.listen(appVisibleProvider, (_, _) => _syncRuntimeTicker());
+    ref.listen(groupsProvider, (_, _) => _findAwaited());
     ref.listen(
       appSettingProvider.select((state) => state.showTrayTitle),
       (_, _) => _syncRuntimeTicker(),
@@ -640,6 +646,7 @@ class SetupAction extends _$SetupAction {
           _effectivePatchConfig(ref.read(patchClashConfigProvider)),
           ref.read(networkSettingProvider),
           _appliedParams,
+          ref.read(siteRuleListProvider).rules,
         );
   }
 
@@ -682,6 +689,7 @@ class SetupAction extends _$SetupAction {
         preloadInvoke: preloadInvoke,
         onUpdated: () async {
           await ref.read(proxiesActionProvider.notifier).updateGroups();
+          _findAwaited();
           await ref.read(providersProvider.notifier).syncProviders();
         },
       );
@@ -768,13 +776,14 @@ class SetupAction extends _$SetupAction {
         md5: yaml.toMd5(),
         counts: configCountsOf(const {}),
         base: null,
+        sites: null,
       );
     }
     if (_core.isConcord) {
       return _buildConcordProfile(
         profileId,
         setupState,
-        _effectivePatchConfig(patchConfig),
+        _withheld(profileId, setupState, _effectivePatchConfig(patchConfig)),
       );
     }
     final defaultUA = globalState.packageInfo.ua;
@@ -789,27 +798,16 @@ class SetupAction extends _$SetupAction {
     );
     final appendSystemDns = networkSetting.appendSystemDns;
     final isCustom = setupState.profileType == ProfileType.custom;
-    final scriptContent = isCustom ? null : await setupState.script?.content;
-    final hasScript = scriptContent?.isNotEmpty == true;
-    final profileBase = !isCustom && !hasScript
-        ? await _core.getProfileBase(profileId)
-        : null;
-    Map<String, dynamic> rawConfig = isCustom
-        ? {
-            'proxies': appProxiesPayload(
-              setupState.appProxies,
-              dialers: setupState.proxyDialers,
-              groups: setupState.proxyGroups,
-            ),
-          }
-        : profileBase?.base.config ?? await _core.readConfig(profileId);
+    final profileBase = isCustom ? null : await _core.getProfileBase(profileId);
+    final rawConfig = profileBase?.base.config ?? _customProxies(setupState);
+    final sites = await _planSites(
+      profileId,
+      setupState,
+      base: profileBase?.base,
+    );
     final proxyGroups = isCustom ? setupState.proxyGroups : <ProxyGroup>[];
     final rules = isCustom ? setupState.rules : <Rule>[];
-    if (hasScript) {
-      rawConfig = await handleEvaluate(scriptContent!, rawConfig);
-    }
     final directory = await appPath.profilesPath;
-    final hasCustomExit = setupState.addedRules.any((rule) => rule.customExit);
     final injected = await _resolveInjectedProviders(
       setupState,
       proxyGroups: proxyGroups,
@@ -832,21 +830,24 @@ class SetupAction extends _$SetupAction {
         // auto-route everywhere but macOS, where native does it through a
         // dynamic store entry that configd drops when the Core exits.
         defaultTunDnsMode: system.isMacOS ? 'native' : null,
-        addedRules: setupState.addedRules,
         defaultUA: defaultUA,
         authentication: networkSetting.authentication.credentials,
-        exitTargets: setupState.exitTargets,
-        outboundNames: profileBase != null && hasCustomExit
-            ? await _outboundNamesOf(profileId, profileBase.base.digest)
-            : null,
-        defaultExitTarget: profileBase == null
-            ? null
-            : lastMatchTarget(profileBase.base.matchRules),
         safeMode: ref.read(safeModeProvider),
+        siteComment: sites.plan.toComment(),
       ),
     );
     if (profileBase == null) {
-      return (yaml: res.yaml, md5: res.md5, counts: res.counts, base: null);
+      return (
+        yaml: res.yaml,
+        md5: res.md5,
+        counts: (
+          groups: res.counts.groups,
+          proxies: res.counts.proxies,
+          rules: res.counts.rules + sites.plan.length,
+        ),
+        base: null,
+        sites: sites,
+      );
     }
     final (:base, :path) = profileBase;
     return (
@@ -855,10 +856,108 @@ class SetupAction extends _$SetupAction {
       counts: (
         groups: res.counts.groups + base.proxyGroups,
         proxies: res.counts.proxies + base.proxies,
-        rules: res.counts.rules + base.rules,
+        rules: res.counts.rules + base.rules + sites.plan.length,
       ),
       base: SetupBase(path: path, overlay: res.yaml),
+      sites: sites,
     );
+  }
+
+  Map<String, dynamic> _customProxies(SetupState state) => {
+    'proxies': appProxiesPayload(
+      state.appProxies,
+      dialers: state.proxyDialers,
+      groups: state.proxyGroups,
+    ),
+  };
+
+  /// Without the tunnel a profile goes by its own rules, which may leave
+  /// directly where the script it had said otherwise. Until somebody lets it,
+  /// one goes by Home.
+  PatchClashConfig _withheld(
+    int profileId,
+    SetupState state,
+    PatchClashConfig patchConfig,
+  ) {
+    if (patchConfig.tun.enable || state.profileType == ProfileType.custom) {
+      return patchConfig;
+    }
+    final script = ref
+        .read(siteRuleListProvider)
+        .rules
+        .scripts
+        .firstWhereOrNull((script) => script.profile == profileId);
+    final isHeld = script == null
+        ? ref.read(profileProvider(profileId))?.scriptId != null
+        : !script.released;
+    return isHeld ? patchConfig.copyWith(mode: Mode.global) : patchConfig;
+  }
+
+  /// A profile filled in by hand has no [base], and is told whole.
+  Future<_PlannedSites> _planSites(
+    int profileId,
+    SetupState state, {
+    required ProfileBase? base,
+  }) async {
+    final rules = ref.read(siteRuleListProvider).rules;
+    final isCustom = state.profileType == ProfileType.custom;
+    final outbounds = !needsSiteOutbounds(rules, profileId, isCustom: isCustom)
+        ? const SiteOutbounds()
+        : base == null
+        ? SiteOutbounds.fromJson(
+            profileOutboundsOf({
+              ..._customProxies(state),
+              'proxy-groups': [
+                for (final group in state.proxyGroups) group.definition,
+              ],
+            }),
+            nested: state.proxyGroups.any(
+              (group) => group.use?.isNotEmpty ?? false,
+            ),
+            matchTarget: matchTargetOf(state.rules.reversed),
+          )
+        : await _outboundsOf(profileId, base);
+    return (
+      rules: rules,
+      plan: planSiteRules(
+        rules,
+        profileId: profileId,
+        outbounds: outbounds,
+        isMobile: !_core.isConcord,
+        isCustom: isCustom,
+      ),
+    );
+  }
+
+  Future<SiteOutbounds> _outboundsOf(int profileId, ProfileBase base) async {
+    if (_outbounds case (
+      :final digest,
+      :final outbounds,
+    ) when digest == base.digest) {
+      return outbounds;
+    }
+    final outbounds = SiteOutbounds.fromJson(
+      await _core.getProfileOutbounds(profileId),
+      nested: switch (base.config['proxy-providers']) {
+        final Map<Object?, Object?> providers => providers.isNotEmpty,
+        _ => false,
+      },
+      matchTarget: firstMatchTarget(base.matchRules),
+    );
+    _outbounds = (digest: base.digest, outbounds: outbounds);
+    return outbounds;
+  }
+
+  /// Tells what became of the rules, and answers those the config now goes by:
+  /// what was found out about the servers in them is kept along.
+  SiteRules _takeSites(_PlannedSites? sites) {
+    final rules = ref.read(siteRuleListProvider).rules;
+    ref
+        .read(siteRuleStatesProvider.notifier)
+        .take(sites?.plan ?? const SitePlan());
+    return sites == null || identical(rules, sites.rules)
+        ? ref.read(siteRuleListProvider).rules
+        : sites.rules;
   }
 
   Future<BuiltProfile> _buildConcordProfile(
@@ -867,25 +966,18 @@ class SetupAction extends _$SetupAction {
     PatchClashConfig patchConfig,
   ) async {
     final custom = state.profileType == ProfileType.custom;
-    final script = custom ? null : await state.script?.content;
-    final generated = custom || script?.isNotEmpty == true;
-    final saved = generated ? null : await _core.getProfileBase(profileId);
-    final overlay = custom
+    final saved = custom ? null : await _core.getProfileBase(profileId);
+    final sites = await _planSites(profileId, state, base: saved?.base);
+    final overlay = saved == null
         ? <String, dynamic>{
-            'proxies': appProxiesPayload(
-              state.appProxies,
-              dialers: state.proxyDialers,
-              groups: state.proxyGroups,
-            ),
+            ..._customProxies(state),
             'proxy-groups': state.proxyGroups
                 .map((group) => group.definition)
                 .toList(),
             'rules': state.rules.map((rule) => rule.rawValue).toList(),
           }
-        : generated
-        ? await handleEvaluate(script!, await _core.readConfig(profileId))
         : <String, dynamic>{
-            for (final MapEntry(:key, :value) in saved!.base.config.entries)
+            for (final MapEntry(:key, :value) in saved.base.config.entries)
               if (value != null && key != 'rules') key: value,
           };
     for (final key in const [
@@ -966,7 +1058,7 @@ class SetupAction extends _$SetupAction {
     final injected = await _resolveInjectedProviders(
       state,
       proxyGroups: custom ? state.proxyGroups : const [],
-      rules: [...state.rules, ...state.addedRules],
+      rules: state.rules,
     );
     for (final (section, providers) in [
       ('proxy-providers', injected.proxies),
@@ -1021,58 +1113,66 @@ class SetupAction extends _$SetupAction {
         overlay[section] = confined;
       }
     }
-    final generatedRules = (overlay['rules'] as List? ?? const [])
-        .cast<String>();
-    if (state.addedRules.isNotEmpty) {
-      final hasCustomExit = state.addedRules.any((rule) => rule.customExit);
-      final resolveExit = exitTargetResolver(
-        targets: state.exitTargets,
-        outbounds: !hasCustomExit
-            ? const {}
-            : saved == null
-            ? outboundNamesOf(overlay)
-            : await _outboundNamesOf(profileId, saved.base.digest),
-        fallback:
-            lastMatchTarget(saved?.base.matchRules ?? generatedRules) ??
-            RuleTarget.REJECT.value,
-      );
-      overlay['rules'] = [
-        for (final rule in state.addedRules)
-          (rule.customExit && rule.ruleTarget != null
-                  ? rule.copyWith(ruleTarget: resolveExit(rule.ruleTarget!))
-                  : rule)
-              .rawValue,
-        ...generatedRules,
-      ];
-    }
     final yaml = await encodeYamlTask(overlay);
+    final plan = sites.plan.isEmpty ? null : sites.plan.toJson();
+    final counts = saved == null
+        ? configCountsOf(overlay)
+        : (
+            groups: saved.base.proxyGroups,
+            proxies: saved.base.proxies,
+            rules: saved.base.rules,
+          );
     return (
       yaml: yaml,
-      md5: '$profileId:${yaml.toMd5()}:${saved?.base.digest ?? ''}'.toMd5(),
-      counts: saved == null
-          ? configCountsOf(overlay)
-          : (
-              groups: saved.base.proxyGroups,
-              proxies: saved.base.proxies,
-              rules: saved.base.rules + state.addedRules.length,
-            ),
+      md5:
+          '$profileId:${yaml.toMd5()}:${saved?.base.digest ?? ''}'
+                  '${plan == null ? '' : ':${jsonEncode(plan)}'}'
+              .toMd5(),
+      counts: (
+        groups: counts.groups,
+        proxies: counts.proxies,
+        rules: counts.rules + sites.plan.length,
+      ),
       base: SetupBase(
         path: saved?.path ?? await appPath.getProfilePath(profileId.toString()),
         overlay: yaml,
-        generated: generated ? true : null,
+        generated: custom ? true : null,
+        sites: plan,
       ),
+      sites: sites,
     );
   }
 
-  Future<Set<String>> _outboundNamesOf(int profileId, String digest) async {
-    final cached = _outboundNames;
-    if (cached != null && cached.digest == digest) {
-      return cached.names;
+  /// The servers of a subscription within the profile are known only once the
+  /// Core has loaded it, and the rules for them go by Home until then.
+  void _findAwaited() {
+    final profileId = ref.read(currentProfileIdProvider);
+    final states = ref.read(siteRuleStatesProvider);
+    if (profileId == null ||
+        _appliedInputs?.$1.profileId != profileId ||
+        !states.values.any((state) => state.waiting)) {
+      return;
     }
-    final outbounds = await _core.getProfileOutbounds(profileId);
-    final names = outboundNamesOf(outbounds);
-    _outboundNames = (digest: digest, names: names);
-    return names;
+    final servers = {
+      for (final group in ref.read(groupsProvider))
+        for (final proxy in group.all)
+          if (!isConcordServerlessType(proxy.type)) proxy.name,
+    };
+    final found = <int, SiteTarget>{};
+    for (final rule in ref.read(siteRuleListProvider).rules.rules) {
+      final target = rule.target;
+      final name = [
+        target?.name,
+        target?.or,
+      ].firstWhereOrNull(servers.contains);
+      if (name != null && (states[rule.id]?.waiting ?? false)) {
+        found[rule.id] = SiteTarget(name, or: target!.or, profile: profileId);
+      }
+    }
+    if (found.isNotEmpty) {
+      ref.read(siteRuleListProvider.notifier).learn(found);
+      applyProfileDebounce(silence: true);
+    }
   }
 
   /// Only what the custom profile actually references is injected, so an
@@ -1135,7 +1235,7 @@ class SetupAction extends _$SetupAction {
       );
       return switch (res.base) {
         final base? => await _core.buildProfile(base),
-        null => res.yaml,
+        null => withoutSiteComment(res.yaml),
       };
     } catch (e) {
       dialogs.showBanner(e.toString(), level: BannerLevel.error);
@@ -1356,6 +1456,7 @@ class SetupAction extends _$SetupAction {
         realPatchConfig,
         networkSetting,
         _appliedParams,
+        _takeSites(realProfile.sites),
       ),
       _ => null,
     };

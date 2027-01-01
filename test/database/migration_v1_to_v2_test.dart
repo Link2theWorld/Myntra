@@ -1,11 +1,9 @@
 import 'package:drift/native.dart';
-import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/database/database.dart' as fl;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
-import 'package:yaml/yaml.dart';
 
 /// Rebuilds [raw] into the shape schema version 1 left behind: no
 /// `proxy_groups`, no `icon_records`, and a `rules` table that still stores the
@@ -1004,30 +1002,12 @@ void main() {
     };
     expect(rules, {10: 1, 11: 0, 12: 0});
 
-    final real = await makeRealProfileTask(
-      MakeRealProfileState(
-        profilesPath: '/profiles',
-        profileId: 1,
-        rawConfig: {
-          'proxies': [
-            {'name': 'HK', 'type': 'ss'},
-          ],
-          'rules': ['MATCH,DIRECT'],
-        },
-        realPatchConfig: const PatchClashConfig(),
-        appendSystemDns: false,
-        proxyGroups: const [],
-        rules: const [],
-        addedRules: await database.rulesDao.queryAddedRules(1).get(),
-        defaultUA: 'FlClash-Test',
-        exitTargets: profiles[1]!,
+    expect(
+      (await database.rulesDao.queryAddedRules(1).get()).map(
+        (rule) => (rule.rawValue, rule.customExit),
       ),
+      [('DOMAIN,b.example,DIRECT', false), ('DOMAIN,a.example,MATCH', true)],
     );
-    expect((loadYaml(real.yaml) as YamlMap)['rules'], [
-      'DOMAIN,b.example,DIRECT',
-      'DOMAIN,a.example,HK',
-      'MATCH,DIRECT',
-    ]);
   });
 
   test(

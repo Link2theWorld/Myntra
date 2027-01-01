@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:async/async.dart';
 import 'package:fl_clash/common/path.dart';
+import 'package:fl_clash/common/site_rule_plan.dart';
 import 'package:fl_clash/common/yaml.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord.dart';
@@ -16,6 +17,7 @@ import 'package:fl_clash/core/event.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/models/site_rule.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/views/connection/concord_connection.dart';
@@ -49,6 +51,7 @@ void main() {
   });
   test('SOCKS5 UDP does not go direct with an HTTP outbound', _rejectUdp);
   test('global mode only leaves through the server picked', _globalMode);
+  test('a site leaves where its rule says, in any mode', _siteRules);
   test('the exit address is asked through the server picked', _exitAddress);
   test('the locked TUN applies without a warning', _lockedTun);
   test('shared Concord controller decodes a node share link', () async {
@@ -373,7 +376,7 @@ rules: ['MATCH,unsupported']
     expect(links[1].single['password'], 'example');
     expect(links[2].single['password'], 'example:only');
   });
-  test('applies editor data and profile scripts through Concord', () async {
+  test('applies editor data through Concord', () async {
     final core = CoreController.concord(
       const String.fromEnvironment('CONCORD_CORE'),
     );
@@ -426,8 +429,6 @@ rules: ['MATCH,unsupported']
       profileType: ProfileType.file,
       rules: [],
       proxyGroups: [],
-      addedRules: [],
-      script: null,
       overrides: ProfileOverrides(),
     );
     const options = CoreOptions(testUrl: 'https://example.test/204');
@@ -473,42 +474,6 @@ rules: ['MATCH,unsupported']
       (await core.getExternalProviders()).map((entry) => entry.name),
       contains('app-rules'),
     );
-
-    await initEditorNative();
-    final file = File(await appPath.getProfilePath('43'));
-    await file.create(recursive: true);
-    const original = 'rules: ["MATCH,DIRECT"]\n';
-    await file.writeAsString(original);
-    final script = await Script.create(label: 'script').save('''
-function main(config) {
-  config.rules = ['MATCH,REJECT'];
-  return config;
-}
-''');
-    final scripted = await setup.getProfile(
-      setupState: state.copyWith(
-        profileId: 43,
-        script: script,
-        exitTargets: const {'My exit': 'DIRECT'},
-        addedRules: [
-          Rule.parse(
-            'DOMAIN,script.example,My exit',
-            id: 1,
-          ).copyWith(customExit: true),
-        ],
-      ),
-      patchConfig: const PatchClashConfig(mode: Mode.rule),
-    );
-    final built = loadPlainYaml(await core.buildProfile(scripted.base!)) as Map;
-    expect(built['rules'], ['DOMAIN,script.example,DIRECT', 'MATCH,REJECT']);
-    await core.setupConfig(
-      params: SetupParams(
-        base: scripted.base,
-        selectedMap: const {},
-        options: options,
-      ),
-    );
-    expect(await file.readAsString(), original);
   });
 
   test(
@@ -949,6 +914,123 @@ rules: ['DOMAIN,localhost,Pick', 'MATCH,Pick']
     'Myntra',
     'REJECT',
   ]);
+}
+
+Future<void> _siteRules() async {
+  final home = await Directory.systemTemp.createTemp('concord-sites-');
+  addTearDown(() => home.delete(recursive: true));
+  final hits = <String>[];
+  final a = await _endpoint('A', hits, 'home.example:80');
+  final b = await _endpoint('B', hits, 'a.example:80');
+  final path = p.join(home.path, 'saved.yaml');
+  final document =
+      '''
+proxies:
+  - {name: A, type: http, server: 127.0.0.1, port: ${a.port}}
+  - {name: 'US, LA [1]', type: http, server: 127.0.0.1, port: ${b.port}}
+proxy-groups:
+  - {name: Pick, type: select, proxies: [A, DIRECT]}
+  - {name: Abroad, type: select, proxies: [DIRECT, 'US, LA [1]']}
+rules: ['DOMAIN-SUFFIX,example,DIRECT', 'MATCH,Pick']
+''';
+  await File(path).writeAsString(document);
+  final backend = ConcordService(const String.fromEnvironment('CONCORD_CORE'));
+  addTearDown(backend.close);
+  await backend.start();
+  await backend.initialize(home.path);
+  final port = await reserveLoopbackPort();
+  final outbounds = SiteOutbounds.fromJson(
+    await backend.getProfileOutbounds(path),
+    matchTarget: 'Pick',
+  );
+  SetupParams params(String mode, String target, {SiteLine? more}) {
+    final plan = planSiteRules(
+      SiteRules(
+        rules: [
+          SiteRule(
+            id: 1,
+            site: 'a.example',
+            to: SiteRoute.server,
+            target: SiteTarget(target),
+          ),
+          const SiteRule(id: 2, site: 'home.example', to: SiteRoute.home),
+          const SiteRule(id: 3, site: 'ads.example', to: SiteRoute.block),
+          const SiteRule(
+            id: 4,
+            site: 'www.home.example',
+            exact: true,
+            to: SiteRoute.direct,
+          ),
+        ],
+      ),
+      profileId: 1,
+      outbounds: outbounds,
+      isMobile: false,
+    ).toJson();
+    return SetupParams(
+      base: SetupBase(
+        path: path,
+        overlay: 'mode: $mode\nmixed-port: $port',
+        sites: {
+          ...plan,
+          'site': [
+            if (more != null) {'head': more.head, 'end': more.end},
+            ...plan['site']! as List,
+          ],
+        },
+      ),
+      selectedMap: const {},
+      options: const CoreOptions(testUrl: 'http://127.0.0.1/'),
+    );
+  }
+
+  Future<String> request(String host) async {
+    final client = HttpClient()..findProxy = (_) => 'PROXY 127.0.0.1:$port';
+    try {
+      final request = await client.get(host, 80, '/');
+      final response = await request.close().timeout(
+        const Duration(seconds: 5),
+      );
+      return response.statusCode == HttpStatus.ok
+          ? await utf8.decoder.bind(response).join()
+          : 'refused';
+    } on HttpException {
+      return 'refused';
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<void> expectRules() async {
+    expect(await request('a.example'), 'B');
+    expect(await request('home.example'), 'A');
+    expect(await request('ads.example'), 'refused');
+  }
+
+  for (final mode in ['rule', 'global']) {
+    for (final target in ['US, LA [1]', 'Abroad']) {
+      await backend.setupConfig(params(mode, target));
+      await backend.startListener();
+      await expectRules();
+    }
+  }
+  final listed = await backend.getProxies();
+  expect(listed.all, ['Myntra', 'Pick', 'Abroad']);
+
+  const broken = (
+    head: 'IP-CIDR,999.0.0.0/8',
+    end: SiteEnd.refuse,
+    tail: '',
+    exposedOnly: false,
+  );
+  await expectLater(
+    backend.checkSetup(params('rule', 'Abroad', more: broken)),
+    throwsA(isA<CoreMethodException>()),
+  );
+  await backend.checkSetup(params('rule', 'Abroad'));
+  expect(backend.running, isTrue);
+  await expectRules();
+  expect(await File(path).readAsString(), document);
 }
 
 Future<void> _exitAddress() async {

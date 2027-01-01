@@ -22,7 +22,6 @@ Future<YamlMap> _configOf(PatchClashConfig patchConfig) async {
       appendSystemDns: false,
       proxyGroups: const [],
       rules: const [],
-      addedRules: const [],
       defaultUA: 'FlClash-Test',
     ),
   );

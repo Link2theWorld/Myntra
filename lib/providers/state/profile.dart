@@ -106,35 +106,24 @@ ProfileOverrides profileOverrides(Ref ref, int? profileId) {
 @riverpod
 Future<SetupState> setupState(Ref ref, int? profileId) async {
   final profile = ref.watch(profileProvider(profileId));
-  final scriptId = profile?.scriptId;
   final profileLastUpdateDate = profile?.lastUpdateDate?.millisecondsSinceEpoch;
   final profileType = profile?.type ?? ProfileType.file;
   final overrides = ref.watch(profileOverridesProvider(profileId));
   final allProfileProviders = ref.watch(profileProvidersProvider);
   List<ProxyGroup> proxyGroups = [];
   List<Rule> rules = [];
-  List<Rule> addedRules = [];
   List<ClashProvider> clashProviders = [];
   Map<String, int> profileProviders = const {};
   List<CustomProxy> appProxies = [];
   Map<int, String> proxyDialers = const {};
-  Script? script;
-  if (profileId != null) {
-    if (profileType == ProfileType.custom) {
-      final custom = await database.readApart(_customSetupReader(profileId));
-      rules = custom.rules;
-      proxyGroups = custom.proxyGroups;
-      clashProviders = custom.clashProviders;
-      profileProviders = allProfileProviders;
-      appProxies = custom.appProxies;
-      proxyDialers = custom.proxyDialers;
-    } else {
-      final normal = await database.readApart(
-        _normalSetupReader(profileId, scriptId),
-      );
-      addedRules = normal.addedRules;
-      script = normal.script;
-    }
+  if (profileId != null && profileType == ProfileType.custom) {
+    final custom = await database.readApart(_customSetupReader(profileId));
+    rules = custom.rules;
+    proxyGroups = custom.proxyGroups;
+    clashProviders = custom.clashProviders;
+    profileProviders = allProfileProviders;
+    appProxies = custom.appProxies;
+    proxyDialers = custom.proxyDialers;
   }
   return SetupState(
     clashProviders: clashProviders,
@@ -146,10 +135,7 @@ Future<SetupState> setupState(Ref ref, int? profileId) async {
     profileId: profileId,
     profileLastUpdateDate: profileLastUpdateDate,
     profileType: profileType,
-    addedRules: addedRules,
-    script: script,
     overrides: overrides,
-    exitTargets: profile?.exitTargets ?? const {},
   );
 }
 
@@ -171,15 +157,6 @@ Future<_CustomSetupRead> Function(Database) _customSetupReader(int profileId) =>
         for (final dialer in await db.proxyDialersDao.query(profileId).get())
           dialer.proxyId: dialer.target,
       },
-    );
-
-Future<({List<Rule> addedRules, Script? script})> Function(Database)
-_normalSetupReader(int profileId, int? scriptId) =>
-    (db) async => (
-      addedRules: await db.rulesDao.queryAddedRules(profileId).get(),
-      script: scriptId == null
-          ? null
-          : await db.scriptsDao.get(scriptId).getSingleOrNull(),
     );
 
 /// Subscription profiles double as proxy providers for custom profiles.
