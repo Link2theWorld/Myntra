@@ -33,9 +33,9 @@ objc2-foundation = "0.3.2"
 objc2-system-configuration = "0.3.2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-tokio = { version = "1.55", features = ["rt", "time"] }
+tokio = { version = "1.55", features = ["rt", "sync", "time"] }
 x11rb = { version = "0.14", default-features = false, features = ["randr", "xtest"] }
-zbus = { version = "6.12", default-features = false, features = ["tokio"] }
+zbus = { version = "6.12", default-features = false, features = ["service", "tokio"] }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

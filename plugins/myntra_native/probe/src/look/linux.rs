@@ -5,8 +5,12 @@ use x11rb::rust_connection::RustConnection;
 
 use super::Seen;
 
-/// X11 only: nobody sees another program's windows on Wayland.
+/// From the desktop on Wayland, where nobody else sees the windows of a program.
 pub fn windows_of(pid: u32) -> Vec<Seen> {
+    super::wayland::windows_of(pid).unwrap_or_else(|| on_x11(pid))
+}
+
+fn on_x11(pid: u32) -> Vec<Seen> {
     let Ok((connection, screen)) = x11rb::connect(None) else {
         return Vec::new();
     };

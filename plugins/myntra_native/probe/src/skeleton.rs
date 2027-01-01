@@ -32,13 +32,15 @@ fn fakes_answer() {
     assert_eq!(moment["phase"], "baseline");
 }
 
-/// A runner is slow and busy, so the limits only catch a call that waits for a turn.
+/// In microseconds. A runner is slow and draws without a graphics card, so the limits
+/// only catch a call that waits for something: a timer, a frame, another thread's turn.
 fn a_call_is_cheap() {
     let mut stage = Stage::open(&[]);
     let speed = stage.ask("skeleton.speed").expect("the speed");
     println!("  {speed}");
-    assert!(speed["straightMicroseconds"].as_f64() < Some(50.0));
-    assert!(speed["roundTripMicroseconds"].as_f64() < Some(1000.0));
+    assert!(speed["straight"].as_f64() < Some(50.0));
+    assert!(speed["still"]["middle"].as_f64() < Some(1000.0));
+    assert!(speed["drawing"]["middle"].as_f64() < Some(5000.0));
 }
 
 fn there_is_a_window() {

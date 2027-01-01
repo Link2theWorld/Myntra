@@ -1,6 +1,9 @@
+import '../backdrop.dart';
 import '../scene.dart';
 
-/// What the way over the bridge costs, whatever is called.
+/// What the way over the bridge costs, whatever is called. A call that waits for its
+/// answer is timed twice: with nothing else to do, and while a picture is drawn 60
+/// times a second on the same thread.
 final class SkeletonScene extends Scene {
   SkeletonScene(super.native, super.report);
 
@@ -8,27 +11,34 @@ final class SkeletonScene extends Scene {
 
   @override
   Map<String, Act> get acts => {
-    'speed': (_) async => {
-      'straightMicroseconds': _each(() => native.network.setOwnTunnel(null)),
-      'roundTripMicroseconds': await _eachTrip(
-        () => native.launch.readMachineDword('', ''),
-      ),
+    'speed': (_) async {
+      final drawing = await _trips();
+      Backdrop.isStill.value = true;
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      final still = await _trips();
+      Backdrop.isStill.value = false;
+      return {'straight': _straight(), 'still': still, 'drawing': drawing};
     },
   };
 
-  double _each(void Function() call) {
+  /// In microseconds.
+  double _straight() {
     final watch = Stopwatch()..start();
     for (int round = 0; round < _rounds; round++) {
-      call();
+      native.network.setOwnTunnel(null);
     }
     return watch.elapsedMicroseconds / _rounds;
   }
 
-  Future<double> _eachTrip(Future<void> Function() call) async {
-    final watch = Stopwatch()..start();
+  /// The one in the middle and the one that only each twentieth is slower than.
+  Future<Json> _trips() async {
+    final took = <int>[];
     for (int round = 0; round < _rounds; round++) {
-      await call();
+      final watch = Stopwatch()..start();
+      await native.launch.readMachineDword('', '');
+      took.add(watch.elapsedMicroseconds);
     }
-    return watch.elapsedMicroseconds / _rounds;
+    took.sort();
+    return {'middle': took[_rounds ~/ 2], 'slow': took[_rounds * 19 ~/ 20]};
   }
 }
