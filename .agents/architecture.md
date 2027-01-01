@@ -2719,6 +2719,26 @@ nothing is shown natively) and `endSession` (Windows).
   from `ensureInitialized` until the first `setEffect`, so the `none` request is what makes the window opaque and
   parks the effect view.
 
+## myntra_native
+
+`plugins/myntra_native` takes over from `plugins/rust_api`, one part at a time: the window and the program around it,
+the start (autostart, links, one instance), the tray, global hotkeys, program icons, the system proxy, network changes,
+the channel to the Core, the Helper, and the diagnostics.
+
+- The app imports `package:myntra_native/myntra_native.dart` and, in tests, `testing.dart`. Nothing else is public.
+  What each side promises is in `lib/src/api/<part>.dart`, and `test/contract/<part>.dart` holds the fake and the real
+  one to it.
+- `rust/src/api/` is the bridge: types, and one line that forwards. Safe mode is decided there and nowhere else. Every
+  function that is not `async` is `#[frb(sync)]`, because the bridge has no thread pool of its own.
+- A part is a folder in `rust/src/` that knows `base/` and its own types, and no other part. What one means for another
+  is in `wiring.rs`. `test/layering_test.dart` checks both, and that `lib/desktop/<part>/` knows nothing else of the app.
+- Work for the window goes to the main thread as a task of its own (`base::main_thread`), never inside the call that
+  asked for it. Everything that can wait runs on two background threads (`base::background`). On Windows the parts share
+  one hidden window for the messages of the system (`base::message_thread`).
+- The runner opens the library first and calls it through the table in `include/myntra_native.h`, which `rust/src/table.rs`
+  mirrors and a test compares.
+- `MyntraBinding` reports `hidden` to the framework while nobody can see the window, so nothing is drawn.
+
 ## rust_api Crate Layout
 
 `plugins/rust_api` has no platform folders. `hook/build.dart` is a Dart build hook: Flutter runs it for every platform
