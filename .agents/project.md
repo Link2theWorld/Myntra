@@ -111,10 +111,6 @@ When an upgrade fails version solving, record the blocker here with
 what has to change upstream before the pin can move, so the next
 `flutter pub outdated` run does not rediscover it.
 
-`_initDynamicColor` in `lib/bootstrap.dart` takes the system's seeds and accent color from `DynamicColorPlugin`,
-in the plugin at `plugins/dynamic_color`, which keeps the native side out of the UI library's
-own tree. Everything downstream sees `DynamicColorSeeds`.
-
 ## Build Dependencies
 
 Linux:
