@@ -12,6 +12,9 @@ hooks:
       build_assets: true
     rust_api:
       build_assets: true
+    # Nothing calls it yet, so no build has to carry it.
+    myntra_native:
+      build_assets: false
 
 dependencies:
   flutter:
@@ -54,6 +57,8 @@ dependencies:
   sqlite3: ^3.7.0
   rust_api:
     path: plugins/rust_api
+  myntra_native:
+    path: plugins/myntra_native
   dynamic_color:
     path: plugins/dynamic_color
   prism_ui:
