@@ -105,4 +105,4 @@ flutter:
         - asset: assets/fonts/JetBrainsMono-Regular.ttf
     - family: Twemoji
       fonts:
-        - asset: assets/fonts/Twemoji.Mozilla.ttf
+        - asset: assets/fonts/TwemojiCOLRv0.ttf
