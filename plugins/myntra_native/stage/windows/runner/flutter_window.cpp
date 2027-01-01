@@ -1,8 +1,35 @@
 #include "flutter_window.h"
 
+#include <commctrl.h>
+#include <dwmapi.h>
+#include <windowsx.h>
+
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+
+static LRESULT HitTest(HWND window, LPARAM lparam) {
+  POINT at{GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
+  ::ScreenToClient(window, &at);
+  RECT client;
+  ::GetClientRect(window, &client);
+  const double scale = ::GetDpiForWindow(window) / 96.0;
+  const double x = at.x / scale, y = at.y / scale, width = client.right / scale;
+  if (y < 0 || y >= 40 || x < 0 || x >= width) return HTNOWHERE;
+  if (y < 5 && !::IsZoomed(window)) return HTTOP;
+  if (x >= width - 92 && x < width - 46) return HTMAXBUTTON;
+  if (x >= 100 && x < 200) return HTCLIENT;
+  return HTCAPTION;
+}
+
+static LRESULT CALLBACK ViewProc(HWND view, UINT message, WPARAM wparam,
+                                 LPARAM lparam, UINT_PTR, DWORD_PTR) {
+  if (message == WM_NCHITTEST) {
+    const LRESULT hit = HitTest(::GetAncestor(view, GA_ROOT), lparam);
+    if (hit != HTNOWHERE && hit != HTCLIENT) return HTTRANSPARENT;
+  }
+  return ::DefSubclassProc(view, message, wparam, lparam);
+}
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project,
                              const MyntraNativeTable* native)
@@ -30,6 +57,12 @@ bool FlutterWindow::OnCreate() {
   native_->attach_window(GetHandle(),
                          flutter_controller_->view()->GetNativeWindow());
 
+  ::SetWindowSubclass(flutter_controller_->view()->GetNativeWindow(), ViewProc,
+                      1, 0);
+  ::SetWindowPos(GetHandle(), nullptr, 0, 0, 0, 0,
+                 SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER |
+                     SWP_NOACTIVATE);
+
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
   });
@@ -54,6 +87,35 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  switch (message) {
+    case WM_NCCALCSIZE:
+      if (wparam) {
+        auto* params = reinterpret_cast<NCCALCSIZE_PARAMS*>(lparam);
+        const LONG top = params->rgrc[0].top;
+        ::DefWindowProc(hwnd, message, wparam, lparam);
+        params->rgrc[0].top =
+            ::IsZoomed(hwnd) ? top + ::GetSystemMetrics(SM_CYFRAME) +
+                                   ::GetSystemMetrics(SM_CXPADDEDBORDER)
+                             : top;
+        return 0;
+      }
+      break;
+    case WM_NCHITTEST: {
+      const LRESULT hit = HitTest(hwnd, lparam);
+      if (hit != HTNOWHERE) return hit;
+      break;
+    }
+    case WM_NCLBUTTONDOWN:
+      if (wparam == HTMAXBUTTON) return 0;
+      break;
+    case WM_NCLBUTTONUP:
+      if (wparam == HTMAXBUTTON) {
+        ::ShowWindow(hwnd, ::IsZoomed(hwnd) ? SW_RESTORE : SW_MAXIMIZE);
+        return 0;
+      }
+      break;
+  }
+
   // Give Flutter, including plugins, an opportunity to handle window messages.
   if (flutter_controller_) {
     std::optional<LRESULT> result =

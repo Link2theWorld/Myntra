@@ -17,13 +17,55 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
+static bool in_title(double x, double y) {
+  return y < 40 && (x < 100 || x >= 200);
+}
+
+static void pressed(GtkGestureMultiPress* gesture, int count, double x, double y,
+                    gpointer window) {
+  g_print("press %d at %.0f %.0f title %d\n", count, x, y, in_title(x, y));
+  if (!in_title(x, y)) {
+    gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_DENIED);
+    return;
+  }
+  gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+  if (count == 2) {
+    if (gtk_window_is_maximized(GTK_WINDOW(window))) {
+      gtk_window_unmaximize(GTK_WINDOW(window));
+    } else {
+      gtk_window_maximize(GTK_WINDOW(window));
+    }
+  }
+}
+
+static void dragged(GtkGestureDrag* gesture, double by_x, double by_y,
+                    gpointer window) {
+  double x = 0, y = 0;
+  gtk_gesture_drag_get_start_point(gesture, &x, &y);
+  if (!in_title(x, y) ||
+      !gtk_drag_check_threshold(GTK_WIDGET(window), 0, 0, by_x, by_y)) {
+    return;
+  }
+  const GdkEvent* event = gtk_gesture_get_last_event(
+      GTK_GESTURE(gesture), gtk_gesture_single_get_current_sequence(
+                                GTK_GESTURE_SINGLE(gesture)));
+  double root_x = 0, root_y = 0;
+  gdk_event_get_root_coords(event, &root_x, &root_y);
+  g_print("drag from %.0f %.0f\n", x, y);
+  gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
+  gtk_window_begin_move_drag(GTK_WINDOW(window), GDK_BUTTON_PRIMARY,
+                             static_cast<int>(root_x), static_cast<int>(root_y),
+                             gdk_event_get_time(event));
+  gtk_event_controller_reset(GTK_EVENT_CONTROLLER(gesture));
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
 
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
-  gtk_window_set_default_size(window, 1280, 720);
+  gtk_window_set_default_size(window, 700, 400);
 
   gtk_window_set_title(window, "Myntra Stage");
 
@@ -46,6 +88,16 @@ static void my_application_activate(GApplication* application) {
                            self);
   gtk_widget_realize(GTK_WIDGET(view));
   self->native->attach_window(window, view);
+  gtk_window_set_decorated(window, FALSE);
+  GtkGesture* press = gtk_gesture_multi_press_new(GTK_WIDGET(window));
+  GtkGesture* drag = gtk_gesture_drag_new(GTK_WIDGET(window));
+  gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(press),
+                                             GTK_PHASE_CAPTURE);
+  gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(drag),
+                                             GTK_PHASE_CAPTURE);
+  gtk_gesture_group(press, drag);
+  g_signal_connect(press, "pressed", G_CALLBACK(pressed), window);
+  g_signal_connect(drag, "drag-update", G_CALLBACK(dragged), window);
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
