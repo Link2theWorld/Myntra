@@ -1,4 +1,4 @@
-import 'package:fl_clash/core/concord/concord.dart';
+import 'package:fl_clash/core/concord/udp_pair.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

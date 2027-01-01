@@ -1,17 +1,13 @@
-import 'dart:convert';
 import 'dart:io' show InternetAddress;
 import 'dart:math';
 
 import 'package:fl_clash/common/cidr.dart';
-import 'package:fl_clash/common/yaml.dart';
-import 'package:yaml/yaml.dart' show YamlException;
 
 import 'china_geodata.dart';
 import 'outbound_compat.dart';
 import 'udp_pair.dart';
 
 const concordLockdownGroup = 'Myntra';
-const concordSafeguardGroup = 'Safeguard';
 
 /// Stands in for a picked server that left, and only refuses.
 const concordBlockedGroup = 'Myntra Blocked';
@@ -46,8 +42,6 @@ const concordSafeguardedDomains = <String>[
   'challenges.cloudflare.com',
   ..._identityChecks,
 ];
-
-const concordSafeguardedProcesses = <String>['claude*'];
 
 const _serverlessAdapters = 'Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair';
 
@@ -107,63 +101,6 @@ const _killswitchLocalPrefixes = <String>{
   '255.255.255.255/32',
 };
 
-enum ConcordRoutingMode { global, chinaDirect }
-
-final class ConcordPolicyOptions {
-  final int mixedPort;
-  final ConcordRoutingMode routingMode;
-  final bool includeLanRules;
-  final bool lanRejected;
-  final List<String> lanAllowList;
-  final String? cnDomainMrsPath;
-  final String? cnIpMrsPath;
-  final Map<String, String> selectedGroups;
-  final bool enableDns;
-
-  const ConcordPolicyOptions({
-    required this.mixedPort,
-    this.routingMode = ConcordRoutingMode.global,
-    this.includeLanRules = true,
-    this.lanRejected = true,
-    this.lanAllowList = const [],
-    this.cnDomainMrsPath,
-    this.cnIpMrsPath,
-    this.selectedGroups = const {},
-    this.enableDns = false,
-  });
-}
-
-final class ConcordBuiltPolicy {
-  final String content;
-  final Map<String, dynamic> config;
-  final List<String> selectableNodes;
-  final List<String> allNodes;
-  final Map<String, String> initialSelection;
-  final String? initialUdpCarrier;
-  final List<String> pinnedRules;
-  final List<ConcordCompatibilityWarning> warnings;
-
-  const ConcordBuiltPolicy({
-    required this.content,
-    required this.config,
-    required this.selectableNodes,
-    required this.allNodes,
-    required this.initialSelection,
-    required this.initialUdpCarrier,
-    required this.pinnedRules,
-    required this.warnings,
-  });
-}
-
-List<String> buildSafeguardRuleLines() {
-  return [
-    for (final domain in concordSafeguardedDomains)
-      'DOMAIN-SUFFIX,$domain,$concordSafeguardGroup',
-    for (final pattern in concordSafeguardedProcesses)
-      'PROCESS-NAME-WILDCARD,$pattern,$concordSafeguardGroup',
-  ];
-}
-
 List<String> buildLockdownLanRules({
   bool lanRejected = true,
   List<String> lanAllowList = const [],
@@ -176,195 +113,6 @@ List<String> buildLockdownLanRules({
     for (final prefix in _ipv4LocalPrefixes)
       'IP-CIDR,$prefix,${lanRejected && _killswitchLocalPrefixes.contains(prefix) ? refusal : 'DIRECT'},no-resolve',
   ];
-}
-
-ConcordBuiltPolicy buildConcordPolicy(
-  String source,
-  ConcordPolicyOptions options,
-) {
-  final Object? document;
-  try {
-    document = loadPlainYaml(source);
-  } on YamlException {
-    throw const FormatException('Invalid YAML');
-  }
-  if (document is! Map) {
-    throw const FormatException('Profile must be a YAML mapping');
-  }
-
-  final rawProxies = _extractMapList(document['proxies']);
-  final rawGroups = _extractMapList(document['proxy-groups']);
-  final rawProxyProviders = _extractNamedMap(document['proxy-providers']);
-  final rawRuleProviders = _extractNamedMap(document['rule-providers']);
-  final rawRules = _extractStringList(document['rules']);
-
-  if (rawProxies.isEmpty && rawProxyProviders.isEmpty) {
-    throw const FormatException('No inline proxies or proxy providers');
-  }
-
-  final validProxies = <Map<String, dynamic>>[];
-  final proxyNames = <String>{};
-  for (final node in rawProxies) {
-    final type = node['type'];
-    final server = node['server'];
-    final name = node['name'];
-    if (type is! String ||
-        type.trim().isEmpty ||
-        server is! String ||
-        server.trim().isEmpty ||
-        isConcordServerlessType(type)) {
-      throw const FormatException('Invalid proxy');
-    }
-    if (name is! String ||
-        name.trim().isEmpty ||
-        !proxyNames.add(name) ||
-        concordReservedProxyNames.contains(name)) {
-      throw const FormatException('Invalid proxy name');
-    }
-    validProxies.add(Map<String, dynamic>.from(node));
-  }
-
-  final warnings = analyzeOutboundCompatibility(validProxies);
-
-  final proxyProviders = validProxies.isNotEmpty
-      ? _downloadThroughServer(rawProxyProviders)
-      : {
-          for (final entry in rawProxyProviders.entries)
-            entry.key: Map<String, dynamic>.from(entry.value),
-        };
-  final ruleProviders = _downloadThroughServer(rawRuleProviders);
-
-  final pinResult = _pinProfileRules(
-    proxies: validProxies,
-    rawGroups: rawGroups,
-    rawRules: rawRules,
-    ruleProviders: ruleProviders,
-  );
-
-  final selectableNodes = [
-    for (final proxy in udpCompanionsLast(validProxies))
-      proxy['name'] as String,
-  ];
-  final allNodes = <String>[];
-  final candidates = <ConcordOutboundCandidate>[];
-  for (final proxy in validProxies) {
-    final name = proxy['name'] as String;
-    final type = (proxy['type'] as String).toLowerCase();
-    final server = proxy['server'] as String;
-    allNodes.add(name);
-    candidates.add(
-      ConcordOutboundCandidate(
-        name: name,
-        type: type,
-        server: server,
-        supportUdp: proxySupportsUdpByConfig(proxy),
-      ),
-    );
-  }
-
-  final myntraGroup = _buildLockdownGroup(
-    name: concordLockdownGroup,
-    members: selectableNodes,
-    hasProviders: proxyProviders.isNotEmpty,
-  );
-  final safeguardGroup = _buildLockdownGroup(
-    name: concordSafeguardGroup,
-    members: [concordLockdownGroup, ...selectableNodes],
-    hasProviders: proxyProviders.isNotEmpty,
-  );
-  final udpGroup = _buildUdpGroup(
-    allNodes,
-    hasProviders: proxyProviders.isNotEmpty,
-  );
-
-  final profileGroups = <Map<String, dynamic>>[
-    for (final group in pinResult.groups)
-      if (!const {
-        concordLockdownGroup,
-        concordSafeguardGroup,
-        concordUdpCarrierGroup,
-      }.contains(group['name']))
-        group,
-  ];
-
-  final mergedRuleProviders = <String, Map<String, dynamic>>{
-    ...pinResult.ruleProviders,
-  };
-  final chinaDirectRules = <String>[];
-  if (options.routingMode == ConcordRoutingMode.chinaDirect) {
-    final chinaProviders = buildChinaDirectRuleProviders(
-      cnDomainMrsPath: options.cnDomainMrsPath,
-      cnIpMrsPath: options.cnIpMrsPath,
-    );
-    mergedRuleProviders.addAll(chinaProviders);
-    chinaDirectRules.addAll(
-      buildChinaDirectRuleLines(
-        hasCnDomain: chinaProviders.containsKey(concordCnDomainProvider),
-        hasCnIp: chinaProviders.containsKey(concordCnIpProvider),
-      ),
-    );
-  }
-
-  final rules = <String>[
-    if (options.includeLanRules)
-      ...buildLockdownLanRules(
-        lanRejected: options.lanRejected,
-        lanAllowList: options.lanAllowList,
-      )
-    else
-      'IP-CIDR6,::/0,REJECT,no-resolve',
-    ...buildSafeguardRuleLines(),
-    ...chinaDirectRules,
-    ...pinResult.pinnedRules,
-    'NETWORK,UDP,$concordUdpCarrierGroup',
-    'NETWORK,TCP,$concordLockdownGroup',
-    'MATCH,REJECT',
-  ];
-
-  final requestedMain = options.selectedGroups[concordLockdownGroup] ?? '';
-  final initialMain =
-      requestedMain.isEmpty || concordReservedProxyNames.contains(requestedMain)
-      ? selectableNodes.firstOrNull
-      : requestedMain;
-  final selectedCandidate = initialMain == null
-      ? null
-      : candidates.cast<ConcordOutboundCandidate?>().firstWhere(
-          (item) => item?.name == initialMain,
-          orElse: () => null,
-        );
-  final initialUdpCarrier = pairUdpCarrier(selectedCandidate, candidates);
-
-  final initialSelection = <String, String>{
-    for (final entry in options.selectedGroups.entries)
-      if (entry.key != concordUdpCarrierGroup) entry.key: entry.value,
-    concordLockdownGroup: ?initialMain,
-    concordUdpCarrierGroup: initialUdpCarrier ?? 'REJECT',
-  };
-
-  final config = holdMissingPicks({
-    'mode': 'rule',
-    'ipv6': false,
-    'mixed-port': options.mixedPort,
-    'bind-address': '127.0.0.1',
-    'allow-lan': false,
-    if (validProxies.isNotEmpty) 'proxies': validProxies,
-    if (proxyProviders.isNotEmpty) 'proxy-providers': proxyProviders,
-    'proxy-groups': [myntraGroup, safeguardGroup, udpGroup, ...profileGroups],
-    if (mergedRuleProviders.isNotEmpty) 'rule-providers': mergedRuleProviders,
-    'rules': rules,
-    if (options.enableDns) 'dns': buildLockdownDns(),
-  }, initialSelection);
-
-  return ConcordBuiltPolicy(
-    content: jsonEncode(config),
-    config: config,
-    selectableNodes: List<String>.unmodifiable(selectableNodes),
-    allNodes: List<String>.unmodifiable(allNodes),
-    initialSelection: Map<String, String>.unmodifiable(initialSelection),
-    initialUdpCarrier: initialUdpCarrier,
-    pinnedRules: List<String>.unmodifiable(pinResult.pinnedRules),
-    warnings: List<ConcordCompatibilityWarning>.unmodifiable(warnings),
-  );
 }
 
 /// Routes a merged profile the way the app's mode asks. Global mode, a server
