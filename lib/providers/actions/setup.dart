@@ -62,7 +62,7 @@ class SetupAction extends _$SetupAction {
   var _resumeOnRestart = false;
   ({String digest, Set<String> names})? _outboundNames;
   _SetupInputs? _appliedInputs;
-  String? _toldSkippedNodes;
+  String? _toldShortfalls;
   var _lastPushDuration = Duration.zero;
   var _pendingForceApply = false;
   var _authorizing = false;
@@ -1300,22 +1300,35 @@ class SetupAction extends _$SetupAction {
     return fallback;
   }
 
-  /// Once for each set, as every refresh skips the same nodes again.
-  void _tellSkippedNodes(int? profileId) {
-    final names = _core.concordSkippedNodes;
-    final lists = _core.concordSkippedLists;
-    final skipped = [profileId, ...names, ...lists].join('\n');
-    if (skipped == _toldSkippedNodes) return;
-    _toldSkippedNodes = skipped;
-    if (names.isEmpty && lists.isEmpty) return;
-    dialogs.showBanner(
-      [
-        if (names.isNotEmpty)
-          currentAppLocalizations.skippedNodes(names.length),
-        for (final list in lists) currentAppLocalizations.coreRefused(list),
-      ].join('\n'),
-      level: BannerLevel.warning,
-    );
+  /// Once for each set, as every refresh falls short the same way again.
+  void _tellShortfalls(int? profileId) {
+    final shortfalls = _core.concordShortfalls;
+    final localizations = currentAppLocalizations;
+    String named(List<String> names) =>
+        '${names.take(3).join(', ')}${names.length > 3 ? '…' : ''}';
+    final told = [
+      if (shortfalls.skippedNodes case final names when names.isNotEmpty)
+        localizations.skippedNodes(names.length),
+      if (shortfalls.withheldNodes case final names when names.isNotEmpty)
+        localizations.withheldNodes(named(names)),
+      if (shortfalls.checkedNodes case final names when names.isNotEmpty)
+        localizations.checkedNodes(named(names)),
+      if (shortfalls.waitingLists case final names when names.isNotEmpty)
+        localizations.waitingLists(named(names)),
+      for (final list in shortfalls.skippedLists)
+        localizations.coreRefused(list),
+    ].join('\n');
+    final set = [
+      profileId,
+      ...shortfalls.skippedNodes,
+      ...shortfalls.withheldNodes,
+      ...shortfalls.checkedNodes,
+      told,
+    ].join('\n');
+    if (set == _toldShortfalls) return;
+    _toldShortfalls = set;
+    if (told.isEmpty) return;
+    dialogs.showBanner(told, level: BannerLevel.warning);
   }
 
   Future<_SetupTaskResult> _setupConfig({
@@ -1474,7 +1487,7 @@ class SetupAction extends _$SetupAction {
             realProfile?.counts ?? configCountsOf(const {});
         _appliedInputs = inputs;
         ref.read(noSupportedNodesProvider.notifier).value = false;
-        _tellSkippedNodes(profile?.id);
+        _tellShortfalls(profile?.id);
         if (system.isMobile) {
           await preferences.saveAppliedConfigMd5(yamlMd5);
         }

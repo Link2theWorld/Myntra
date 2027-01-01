@@ -3186,6 +3186,21 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String withheldNodes(Object names) {
+    return '$names: этим узлам нужно скрывать имя сайта (ECH), а ядро этого пока не умеет. Они отключены, чтобы имя не ушло в открытом виде.';
+  }
+
+  @override
+  String checkedNodes(Object names) {
+    return '$names: эти узлы просят не проверять сертификат, но проверка всё равно выполняется. Сервер с самоподписанным сертификатом не подключится. Попросите у поставщика отпечаток сертификата и укажите его в узле.';
+  }
+
+  @override
+  String waitingLists(Object names) {
+    return '$names: ещё не загружено. Аварийный выключатель не даёт загружать провайдеров прокси с вашего реального адреса, поэтому доступных узлов нет. Можно добавить этот URL как подписку.';
+  }
+
+  @override
   String get mintyxDeploy => 'Развернуть с Mintyx';
 
   @override

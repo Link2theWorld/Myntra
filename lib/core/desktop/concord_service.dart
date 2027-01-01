@@ -15,6 +15,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 
 import '../concord/china_geodata.dart';
+import '../concord/inner_groups.dart';
 import '../concord/outbound_compat.dart';
 import '../concord/picked_servers.dart';
 import '../concord/policy_builder.dart';
@@ -45,6 +46,8 @@ import 'transport.dart';
 
 /// Concord adds its own `GLOBAL`, which no mode here routes through.
 const _hiddenGroups = {'GLOBAL', concordUdpCarrierGroup, concordBlockedGroup};
+
+typedef _BuiltProfile = ({String yaml, List<String> withheld});
 
 final class ConcordService extends CoreHandlerInterface {
   final DesktopCoreLifecycleController _lifecycle;
@@ -80,8 +83,11 @@ final class ConcordService extends CoreHandlerInterface {
   String? _udpCarrier;
   String? _matchTarget;
   Map<String, ConcordJson> _nodeFacts = {};
-  List<String> _skippedNodes = const [];
-  List<String> _skippedLists = const [];
+  ConcordShortfalls _shortfalls = const ConcordShortfalls();
+
+  /// Server lists the Core has no file of, until it has a server.
+  List<String> _missingLists = const [];
+  List<String> _waitingLists = const [];
   late final ConcordRunGuard? _guard;
   StreamSubscription<ConcordEngineStatus>? _guardWatch;
 
@@ -178,7 +184,10 @@ final class ConcordService extends CoreHandlerInterface {
         return {
           ...Map<String, String>.from(general['selections'] as Map),
           ..._picked.picks,
-        }..remove(concordUdpCarrierGroup);
+        }..removeWhere(
+          (group, _) =>
+              group == concordUdpCarrierGroup || isConcordInnerGroup(group),
+        );
       });
 
   Future<ChangeProxyResult> selectProfileProxy(
@@ -376,7 +385,7 @@ final class ConcordService extends CoreHandlerInterface {
             );
           }
           if (next != null) {
-            await _checkApplied(result, general, next.config);
+            await _checkApplied(result, general, next);
             await _syncUdpCarrier();
             _followGroups();
             if (live) {
@@ -405,14 +414,17 @@ final class ConcordService extends CoreHandlerInterface {
     _configured = false;
     _profile = null;
     _nodeFacts = {};
-    _skippedNodes = const [];
-    _skippedLists = const [];
+    _shortfalls = const ConcordShortfalls();
+    _missingLists = const [];
+    _waitingLists = const [];
   }
 
   void _adopt(ConcordRunProfile profile) {
     final nodes = (profile.config['proxies'] as List? ?? const [])
         .whereType<Map>();
     _tunDevice = profile.tunDevice;
+    _missingLists = profile.missingLists;
+    _waitingLists = const [];
     _matchTarget = lastMatchTarget(
       (profile.config['rules'] as List).cast<String>(),
     );
@@ -443,9 +455,10 @@ final class ConcordService extends CoreHandlerInterface {
   Future<void> _checkApplied(
     ConcordJson result,
     ConcordJson general,
-    Map<String, dynamic> working,
+    ConcordRunProfile profile,
   ) async {
-    final report = ConcordApplyReport.read(result)..requireServer(working);
+    final report = ConcordApplyReport.read(result)
+      ..requireServer(profile.config, withheld: profile.withheldNodes);
     if (report.thinnedGroups.isNotEmpty) {
       report.requireNoDirect(
         await call('proxy.groups'),
@@ -456,15 +469,17 @@ final class ConcordService extends CoreHandlerInterface {
     for (final note in report.notes) {
       commonPrint.log('Core: $note');
     }
-    _skippedNodes = report.skippedNodes;
-    _skippedLists = report.skippedListsOf(working);
+    _shortfalls = ConcordShortfalls(
+      skippedNodes: report.skippedNodes,
+      withheldNodes: profile.withheldNodes,
+      checkedNodes: report.checkedNodes,
+      skippedLists: report.skippedListsOf(profile.config),
+    );
   }
 
-  /// The nodes of the applied profile that the Core runs without.
-  List<String> get skippedNodes => _configured ? _skippedNodes : const [];
-
-  /// The server lists the Core runs without, each with why.
-  List<String> get skippedLists => _configured ? _skippedLists : const [];
+  ConcordShortfalls get shortfalls => _configured
+      ? _shortfalls.waitingFor(_waitingLists)
+      : const ConcordShortfalls();
 
   /// Where the applied profile sends what no earlier rule took.
   String? get matchTarget => _configured ? _matchTarget : null;
@@ -481,8 +496,24 @@ final class ConcordService extends CoreHandlerInterface {
     }, onError: (_) {});
   }
 
+  /// A server that came takes over from the direct way the first list had.
+  Future<void> _syncFirstLists() async {
+    if (_missingLists.isEmpty) return;
+    final hasServer = await syncConcordFirstLists(call);
+    _waitingLists = hasServer || _tunDevice == null ? const [] : _missingLists;
+    if (hasServer) _missingLists = const [];
+  }
+
   Future<void> _syncUdpCarrier() => _carrierSync.run(() async {
     _carrierDue = false;
+    try {
+      await _syncFirstLists();
+    } catch (error) {
+      commonPrint.log(
+        'Concord first lists: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+    }
     try {
       await _picked.settle();
     } catch (error) {
@@ -598,7 +629,7 @@ final class ConcordService extends CoreHandlerInterface {
     SetupParams setup,
     int generation,
   ) async {
-    var yaml = await _buildProfile(base);
+    var (:yaml, :withheld) = await _buildProfile(base);
     final built = loadPlainYaml(yaml) as Map<String, dynamic>;
     final picks = await _picked.prepare(
       _home,
@@ -641,6 +672,8 @@ final class ConcordService extends CoreHandlerInterface {
         tunDevice: device,
         selection: picks,
         options: _options(setup.options),
+        withheldNodes: withheld,
+        missingLists: _missingListsOf(config),
       );
     } finally {
       await stage.delete(recursive: true);
@@ -758,7 +791,7 @@ final class ConcordService extends CoreHandlerInterface {
         : issues.map((issue) => issue['message'] as String).join('\n');
   }
 
-  Future<String> _buildProfile(SetupBase base) async {
+  Future<_BuiltProfile> _buildProfile(SetupBase base) async {
     if (base.generated == true) {
       final stage = await Directory(_home).createTemp('profile-build-');
       try {
@@ -793,13 +826,12 @@ final class ConcordService extends CoreHandlerInterface {
         as Map<String, dynamic>;
   }
 
-  Future<String> _buildSavedProfile(
+  Future<_BuiltProfile> _buildSavedProfile(
     String path,
     Map<String, dynamic> overlay,
   ) async {
-    final config = mergeConcordOverlay(
-      await _readProfile({'path': path}),
-      overlay,
+    final (:config, :withheld) = withholdPlainNames(
+      mergeConcordOverlay(await _readProfile({'path': path}), overlay),
     );
     final rules = (config['rules'] as List? ?? const []).cast<String>();
     final guarded = guardsTraffic && hasConcordTun(config);
@@ -817,13 +849,37 @@ final class ConcordService extends CoreHandlerInterface {
           : const [],
       geodata: _geodata,
     );
-    return encodeYamlTask(
-      settleConcordProviders(
-        routed,
+    final settled = settleConcordFiles(routed, home: _home);
+    final missing = guarded ? const <String>[] : _missingListsOf(settled);
+    return (
+      yaml: await encodeYamlTask(
+        missing.isEmpty || await _hasUsableServer(settled)
+            ? settled
+            : settleConcordFirstLists(settled, missing),
+      ),
+      withheld: withheld,
+    );
+  }
+
+  List<String> _missingListsOf(Map<String, dynamic> config) =>
+      missingConcordLists(
+        config,
         home: _home,
         isDownloaded: (path) => File(path).existsSync(),
-      ),
-    );
+      );
+
+  Future<bool> _hasUsableServer(Map<String, dynamic> config) async {
+    final servers = [
+      for (final proxy in (config['proxies'] as List? ?? const []))
+        if (proxy is Map && !isConcordServerlessType('${proxy['type'] ?? ''}'))
+          proxy,
+    ];
+    if (servers.isEmpty) return false;
+    final checked = await call('validate.proxies', {'proxies': servers});
+    final refused = {
+      for (final issue in checked['issues'] as List) (issue as Map)['index'],
+    };
+    return refused.length < servers.length;
   }
 
   @override
@@ -986,7 +1042,9 @@ final class ConcordService extends CoreHandlerInterface {
           'proxy-groups': outbounds['proxyGroups'],
         };
       case CoreMethod.profileBuild:
-        return _buildProfile(SetupBase.fromJson(arguments! as ConcordJson));
+        return (await _buildProfile(
+          SetupBase.fromJson(arguments! as ConcordJson),
+        )).yaml;
       case CoreMethod.profileClearEffect:
         await call('profile.clearEffect', {
           'profileId': (arguments! as ConcordJson)['profile-id'],
@@ -999,14 +1057,15 @@ final class ConcordService extends CoreHandlerInterface {
         final snapshot = await call('proxy.groups');
         final nodes = (snapshot['nodes'] as List).cast<ConcordJson>();
         final facts = _nodeFacts;
-        final hidden = {..._hiddenGroups, concordRefusalGroup};
+        bool isHidden(Object? name) =>
+            _hiddenGroups.contains(name) || isConcordInnerGroup(name);
         for (final node in nodes) {
           await _learnNodeFacts(node, facts);
         }
         return {
           'all': [
             for (final name in snapshot['order'] as List)
-              if (!hidden.contains(name)) name,
+              if (!isHidden(name)) name,
           ],
           'proxies': <String, dynamic>{
             for (final node in nodes)
@@ -1017,7 +1076,7 @@ final class ConcordService extends CoreHandlerInterface {
               },
             for (final group
                 in (snapshot['groups'] as List).cast<ConcordJson>())
-              if (!hidden.contains(group['name']))
+              if (!isHidden(group['name']))
                 group['name'] as String: {
                   ...group,
                   if (_picked.refusesIn(group)) 'now': concordBlockedGroup,

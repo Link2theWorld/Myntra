@@ -2,6 +2,7 @@ import 'dart:collection';
 import 'dart:math';
 
 import 'package:fl_clash/core/concord/china_geodata.dart';
+import 'package:fl_clash/core/concord/inner_groups.dart';
 import 'package:fl_clash/core/concord/policy_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -88,29 +89,125 @@ void main() {
       });
     });
 
-    test('a list that names no way down goes by a server, not directly', () {
-      Map<Object?, Object?> download(Map<String, Object?> list, String match) {
-        final routed = routeConcordProfile({
-          ..._profile,
-          'mode': 'rule',
-          'rule-providers': {
-            'set': {'type': 'http', 'url': 'https://rules.test', ...list},
-          },
-          'rules': ['DOMAIN,video.test,Proxy', 'MATCH,$match'],
-        });
-        return (routed['rule-providers'] as Map)['set'] as Map;
+    group('what the Core would fetch or ask directly', () {
+      Map<String, dynamic> route(Map<String, Object?> extra, [String? match]) =>
+          routeConcordProfile({
+            ..._profile,
+            'mode': 'rule',
+            'rules': ['DOMAIN,video.test,Proxy', 'MATCH,${match ?? 'Proxy'}'],
+            ...extra,
+          });
+
+      Object? membersOf(Map<String, dynamic> routed, Object? name) {
+        final group = _groupOf(routed, '$name');
+        expect(isConcordInnerGroup(name), isTrue);
+        expect(group, containsPair('hidden', true));
+        return group['proxies'];
       }
 
-      expect(download(const {}, 'Proxy')['proxy'], 'Proxy');
-      expect(download(const {'proxy': ''}, 'Proxy')['proxy'], 'Proxy');
-      expect(download(const {'proxy': 'Gone'}, 'DIRECT')['proxy'], 'Myntra');
-      for (final named in ['Proxy', 'Edge', 'DIRECT']) {
-        expect(download({'proxy': named}, 'Proxy')['proxy'], named);
-      }
-      expect(
-        download(const {'type': 'inline'}, 'Proxy'),
-        isNot(contains('proxy')),
-      );
+      test('goes by a group that is always there for a rule list', () {
+        Object? proxyOf(Map<String, Object?> list) =>
+            ((route({
+                      'rule-providers': {
+                        'set': {'url': 'https://rules.test', ...list},
+                      },
+                    })['rule-providers']
+                    as Map)['set']
+                as Map)['proxy'];
+        for (final named in ['DIRECT', 'REJECT']) {
+          expect(proxyOf({'type': 'http', 'proxy': named}), named);
+        }
+        for (final (list, match, members) in [
+          (const {'type': 'http'}, 'Proxy', ['Proxy', 'Myntra']),
+          (const <String, Object?>{}, 'Proxy', ['Proxy', 'Myntra']),
+          (const {'proxy': ''}, 'Proxy', ['Proxy', 'Myntra']),
+          (const {'proxy': 'Gone'}, 'DIRECT', ['Myntra']),
+          (const {'proxy': 'PASS'}, 'DIRECT', ['Myntra']),
+          (const {'proxy': 'Myntra'}, 'Proxy', ['Myntra']),
+          (const {'proxy': 'Edge'}, 'Proxy', ['Edge', 'Myntra']),
+          (const {'proxy': 'Proxy'}, 'DIRECT', ['Proxy', 'Myntra']),
+        ]) {
+          final routed = route({
+            'rule-providers': {
+              'set': {'url': 'https://rules.test', ...list},
+              'here': {'type': 'inline', 'payload': <String>[]},
+            },
+          }, match);
+          final lists = routed['rule-providers'] as Map;
+          expect(
+            membersOf(routed, (lists['set'] as Map)['proxy']),
+            members,
+            reason: '$list',
+          );
+          expect(lists['here'], isNot(contains('proxy')));
+        }
+      });
+
+      test('goes by one for a nameserver', () {
+        final routed = route({
+          'dns': {
+            'enable': true,
+            'respect-rules': true,
+            'nameserver': ['https://dns.test/q#Edge&h3=false', '1.1.1.1'],
+            'proxy-server-nameserver': ['tls://dns.test#DIRECT'],
+            'nameserver-policy': {
+              '+.a.test': 'tcp://192.0.2.1#en0',
+              '+.b.test': ['192.0.2.2#Edge'],
+            },
+          },
+        });
+        final dns = routed['dns'] as Map;
+        expect(dns['respect-rules'], isTrue);
+        expect(dns['proxy-server-nameserver'], ['tls://dns.test#DIRECT']);
+        final [first, plain] = (dns['nameserver'] as List).cast<String>();
+        expect(plain, '1.1.1.1');
+        expect(first, startsWith('https://dns.test/q#'));
+        expect(first, endsWith('&h3=false'));
+        String named(String server) => server.split('#').last.split('&').first;
+        expect(membersOf(routed, named(first)), ['Edge', 'Myntra']);
+        final policy = dns['nameserver-policy'] as Map;
+        expect(membersOf(routed, named('${policy['+.a.test']}')), [
+          'Proxy',
+          'Myntra',
+        ]);
+        expect(
+          named((policy['+.b.test'] as List).single as String),
+          named(first),
+        );
+      });
+    });
+
+    test('a listener leaves by its own rule ahead of any other', () {
+      const listeners = [
+        {'name': 'plain', 'type': 'mixed', 'port': 1},
+        {'name': 'own', 'type': 'mixed', 'port': 2, 'Proxy': 'Edge'},
+        {'name': 'sub', 'type': 'mixed', 'port': 3, 'rule': 'x'},
+      ];
+      final own = routeConcordProfile({
+        ..._profile,
+        'mode': 'rule',
+        'listeners': listeners,
+      });
+      expect((own['rules'] as List).take(3), [
+        'IN-NAME,own,Edge',
+        'SUB-RULE,(IN-NAME,sub),x',
+        'IN-NAME,sub,REJECT',
+      ]);
+      expect('${own['listeners']}', isNot(contains('proxy')));
+      final global = routeConcordProfile({
+        ..._profile,
+        'mode': 'global',
+        'listeners': listeners,
+      });
+      expect((global['rules'] as List).take(2), [
+        'IN-NAME,own,Edge',
+        'IN-NAME,sub,Myntra',
+      ]);
+      final guarded = routeConcordProfile({
+        ..._profile,
+        'listeners': listeners,
+      }, guarded: true);
+      expect('${guarded['rules']}', isNot(contains('IN-NAME')));
     });
 
     test('a guarded run keeps no direct route of the profile', () {
@@ -338,8 +435,9 @@ void main() {
       });
       expect(
         (routed['proxy-providers'] as Map)['nested'],
-        containsPair('proxy', 'Edge'),
+        containsPair('proxy', concordServersGroup),
       );
+      expect(_groupOf(routed, concordServersGroup)['proxies'], ['Edge']);
     });
 
     test('leaves nothing direct for the Core to test', () {
@@ -383,7 +481,8 @@ void main() {
         'rules': ['MATCH,DIRECT'],
       }, guarded: false);
       expect(namesOf(routed['proxies']), ['Edge', 'Plain']);
-      expect((routed['proxy-groups'] as List).skip(1), groups);
+      expect((routed['proxy-groups'] as List).skip(1).take(2), groups);
+      expect(_groupOf(routed, concordDownloadGroup)['proxies'], ['Myntra']);
       expect(
         (routed['proxy-providers'] as Map)['nested'],
         isNot(contains('exclude-type')),
@@ -847,7 +946,7 @@ void main() {
         ('rule-providers', 'list'),
       ]) {
         final provider = (routed[section] as Map)[name] as Map;
-        expect(provider, containsPair('proxy', 'Myntra'));
+        expect(provider, containsPair('proxy', concordDownloadGroup));
         expect(provider, isNot(contains('Proxy')));
       }
     });
@@ -977,7 +1076,12 @@ void main() {
         global: true,
       );
       final providers = held['proxy-providers'] as Map<String, dynamic>;
-      expect(providers['sub'], containsPair('proxy', 'Edge'));
+      expect(providers['sub'], containsPair('proxy', concordServersGroup));
+      expect(_groupOf(held, concordServersGroup)['proxies'], [
+        'Edge',
+        'Other',
+        'Edge UDP',
+      ]);
       expect(providers['local'], isNot(contains('proxy')));
     });
 

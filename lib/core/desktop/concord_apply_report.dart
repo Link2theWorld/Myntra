@@ -14,8 +14,43 @@ const _groupCodes = {
 
 const _providerSources = {'http', 'file'};
 
+/// Mynthe 0.1.1 tells these apart by their words alone.
+const _checksCertificate = '不核对证书';
+const _fetchesDirectly = '直连下载';
+
+final class ConcordShortfalls {
+  final List<String> skippedNodes;
+
+  /// The nodes kept from it, whose ECH it would leave out without a word.
+  final List<String> withheldNodes;
+
+  final List<String> checkedNodes;
+
+  final List<String> skippedLists;
+
+  final List<String> waitingLists;
+
+  const ConcordShortfalls({
+    this.skippedNodes = const [],
+    this.withheldNodes = const [],
+    this.checkedNodes = const [],
+    this.skippedLists = const [],
+    this.waitingLists = const [],
+  });
+
+  ConcordShortfalls waitingFor(List<String> lists) => ConcordShortfalls(
+    skippedNodes: skippedNodes,
+    withheldNodes: withheldNodes,
+    checkedNodes: checkedNodes,
+    skippedLists: skippedLists,
+    waitingLists: lists,
+  );
+}
+
 final class ConcordApplyReport {
   final List<String> skippedNodes;
+
+  final List<String> checkedNodes;
 
   final Set<String> thinnedGroups;
 
@@ -24,6 +59,7 @@ final class ConcordApplyReport {
 
   const ConcordApplyReport._(
     this.skippedNodes,
+    this.checkedNodes,
     this.thinnedGroups,
     this._changes,
   );
@@ -40,18 +76,27 @@ final class ConcordApplyReport {
 
   factory ConcordApplyReport.read(ConcordJson result) {
     final skipped = <String>[];
+    final checked = <String>[];
     final thinned = <String>{};
     final refused = <String>[];
     final changes = <({String? name, String message})>[];
     for (final warning in (result['warnings'] as List).cast<ConcordJson>()) {
+      final path = '${warning['path']}';
+      final message = '${warning['message']}';
       if (warning['level'] != 'warning') {
-        changes.add((
-          name: (warning['subject'] as Map?)?['name'] as String?,
-          message: '${warning['message']}',
-        ));
+        final subject = warning['subject'] as Map?;
+        final name = subject?['name'] as String?;
+        if (subject?['kind'] == 'node' &&
+            message.contains(_checksCertificate)) {
+          checked.add(name ?? path);
+        }
+        if (path.startsWith('rule-providers.') &&
+            message.contains(_fetchesDirectly)) {
+          refused.add(message);
+        }
+        changes.add((name: name, message: message));
         continue;
       }
-      final path = '${warning['path']}';
       final code = warning['code'];
       if (code == _skippedNode) {
         skipped.add(switch (warning['subject']) {
@@ -61,19 +106,23 @@ final class ConcordApplyReport {
       } else if (_groupCodes.contains(code)) {
         thinned.add(path.replaceFirst('proxy-groups.', ''));
       } else {
-        refused.add('$path: ${warning['message']}');
+        refused.add('$path: $message');
       }
     }
     if (refused.isNotEmpty) throw _unsupported(refused.join('\n'));
     return ConcordApplyReport._(
       List.unmodifiable(skipped),
+      List.unmodifiable(checked),
       Set.unmodifiable(thinned),
       List.unmodifiable(changes),
     );
   }
 
-  void requireServer(Map<String, dynamic> config) {
-    if (skippedNodes.isEmpty) return;
+  void requireServer(
+    Map<String, dynamic> config, {
+    List<String> withheld = const [],
+  }) {
+    if (skippedNodes.isEmpty && withheld.isEmpty) return;
     final providers = config['proxy-providers'] as Map? ?? const {};
     final servers = [
       for (final nodes in [

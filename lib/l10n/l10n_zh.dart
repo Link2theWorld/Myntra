@@ -2955,6 +2955,21 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String withheldNodes(Object names) {
+    return '$names 要求隐藏网站名（ECH），现在的核心还做不到。为了不让网站名明文发出去，已停用。';
+  }
+
+  @override
+  String checkedNodes(Object names) {
+    return '$names 要求不核对证书，现在照样核对。服务器用的是自己签的证书时会连不上，请向服务商要证书指纹，填到节点里。';
+  }
+
+  @override
+  String waitingLists(Object names) {
+    return '代理集 $names 还没下载过。断网保护开着时，不会用你的真实地址去下载它，所以现在没有节点可用。你可以把它的网址直接添加成订阅。';
+  }
+
+  @override
   String get mintyxDeploy => '用 Mintyx 部署';
 
   @override

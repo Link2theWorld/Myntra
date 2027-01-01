@@ -286,6 +286,14 @@ void main() {
     picks = (await service.profileSelections(path))!;
   }
 
+  /// A list that loads is followed after some writes to disk.
+  Future<void> expectExit(String group, String want) async {
+    for (var i = 0; i < 100 && core.exitOf(group) != want; i++) {
+      await pumpEventQueue();
+    }
+    expect(core.exitOf(group), want);
+  }
+
   Future<Map<String, Group>> shown() async {
     final data = ProxiesData.fromJson(
       (await service.invokeMethod(method: CoreMethod.proxyList))!
@@ -428,7 +436,10 @@ void main() {
       await pickP2();
       expect(core.exit, 'REJECT');
       expect(
-        ((core.config['proxy-providers'] as Map)['sub'] as Map)['proxy'],
+        core.exitOf(
+          ((core.config['proxy-providers'] as Map)['sub'] as Map)['proxy']
+              as String,
+        ),
         'A',
       );
       core.load('sub', loaded);
@@ -464,15 +475,12 @@ void main() {
       final profile = _servers([_node('A')], groups);
       picks = {'Myntra': 'A', 'Video': 'P2'};
       await apply(profile, overlay: overlay);
-      await pumpEventQueue();
-      expect(core.exitOf('Video'), 'A');
+      await expectExit('Video', 'A');
       expect(picks, {'Myntra': 'A', 'Video': 'P2'});
       core.load('sub', loaded);
-      await pumpEventQueue();
-      expect(core.exitOf('Video'), 'P2');
+      await expectExit('Video', 'P2');
       core.load('sub', '[{${_node('P1')}}]');
-      await pumpEventQueue();
-      expect(core.exitOf('Video'), 'A');
+      await expectExit('Video', 'A');
       expect((await service.profileSelections(path))!['Video'], 'P2');
     });
 

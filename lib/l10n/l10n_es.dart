@@ -3207,6 +3207,21 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String withheldNodes(Object names) {
+    return '$names: estos nodos piden ocultar el nombre del sitio (ECH), algo que el núcleo aún no puede hacer. Se han desactivado para que el nombre no salga sin cifrar.';
+  }
+
+  @override
+  String checkedNodes(Object names) {
+    return '$names: estos nodos piden omitir la comprobación del certificado, pero se hace igualmente. Un servidor con certificado autofirmado no se conectará. Pide a tu proveedor la huella del certificado y añádela al nodo.';
+  }
+
+  @override
+  String waitingLists(Object names) {
+    return '$names: aún no se ha descargado. El interruptor de corte no deja que tu dirección real descargue proveedores de proxies, así que no hay ningún nodo disponible. Puedes añadir su URL directamente como suscripción.';
+  }
+
+  @override
   String get mintyxDeploy => 'Desplegar con Mintyx';
 
   @override

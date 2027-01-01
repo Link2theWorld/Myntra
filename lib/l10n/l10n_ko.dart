@@ -3061,6 +3061,21 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String withheldNodes(Object names) {
+    return '$names: 사이트 이름 숨기기(ECH)가 필요하지만 코어가 아직 지원하지 않습니다. 사이트 이름이 평문으로 나가지 않도록 사용을 중지했습니다.';
+  }
+
+  @override
+  String checkedNodes(Object names) {
+    return '$names: 인증서를 확인하지 않도록 설정되어 있지만 확인은 그대로 진행됩니다. 자체 서명 인증서를 쓰는 서버에는 연결되지 않습니다. 제공업체에 인증서 지문을 받아 노드에 입력하세요.';
+  }
+
+  @override
+  String waitingLists(Object names) {
+    return '$names: 아직 다운로드되지 않았습니다. 킬 스위치가 켜져 있으면 실제 주소로 프록시 공급자를 다운로드하지 않으므로 사용할 노드가 없습니다. URL을 구독으로 직접 추가할 수 있습니다.';
+  }
+
+  @override
   String get mintyxDeploy => 'Mintyx로 배포';
 
   @override

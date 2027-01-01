@@ -734,8 +734,17 @@ The Core has no block of its own, so its edition's Helper keeps one:
   without the TUN loses a node, and then with the next profile already built and validated. The block stands throughout:
   an engage replaces it in one step, and a failure ends in `hold`.
 - Without a ready Helper the edition stays a local proxy and Home does not claim protection.
-- Two more things leave a guarded run directly on purpose: the tests of a group a server is dialled through, which fetch
-  the group's own `url`, and, while the profile has no server, the download of the lists that bring the first ones.
+- One more thing leaves a guarded run directly on purpose: the tests of a group a server is dialled through, which fetch
+  the group's own `url`.
+- Mynthe 0.1.1 does some things directly without a server to do them by, so the app keeps it from having to. It fetches a
+  rule list directly where it misses the one named, and asks the system for names where it misses every one a nameserver
+  goes by: both go through hidden groups it cannot miss (`inner_groups.dart`), and a profile whose apply still reports a
+  direct fetch is refused. It sends a listener by the rules of everyone, so `settleConcordListeners` says each `proxy`
+  and `rule` as a rule and refuses what neither takes. It leaves `ech-opts` out without a word, so `withholdPlainNames` keeps
+  those nodes from it; what a downloaded list holds the app cannot see.
+- A profile without a server it can run gets its first server list directly in an unguarded run, through a group the app
+  turns to `Myntra` once a server is there, so no later update goes that way. A guarded run has no such group: the list
+  waits, and the banner says so (`ConcordShortfalls.waitingLists`).
 - Renaming nested nodes misses some, such as one with both `Name` and `name`, and the Core passes over a rule whose end
   cannot carry the traffic and goes direct past the last one. So a guarded run refuses through `concordRefusalGroup`, a
   hidden group of `REJECT` with a random name, in the LAN rules and after the app's groups. The name stays for the whole

@@ -1025,6 +1025,9 @@
       }
     }
   },
+  "withheldNodes": "{names}: these nodes ask to hide the site name (ECH), which the core cannot do yet. They are turned off so that the name does not go out in the clear.",
+  "checkedNodes": "{names}: these nodes ask to skip the certificate check, but it is done all the same. A server with a self-signed certificate will not connect. Ask your provider for the certificate fingerprint and add it to the node.",
+  "waitingLists": "{names}: not downloaded yet. The kill switch does not let your real address fetch proxy providers, so there is no node to use. You can add the provider's URL as a subscription instead.",
   "mintyxDeploy": "Deploy with Mintyx",
   "mintyxDeployHint": "No server yet? Mintyx deploys one on your own VPS in one click and adds it here when it's done. Keep Myntra open while it deploys, as the deployer adds the server on this computer directly.",
   "guardProtectedDesc": "Traffic can only leave through the tunnel.",

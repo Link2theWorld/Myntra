@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
+import 'package:fl_clash/core/desktop/concord_apply_report.dart';
 import 'package:fl_clash/core/desktop/concord_links.dart';
 import 'package:fl_clash/core/desktop/concord_service.dart';
 import 'package:fl_clash/core/desktop/helper_client.dart';
@@ -229,14 +230,9 @@ extension type CoreController._(CoreHandlerInterface _interface)
     _ => null,
   };
 
-  List<String> get concordSkippedNodes => switch (_interface) {
-    ConcordService(:final skippedNodes) => skippedNodes,
-    _ => const [],
-  };
-
-  List<String> get concordSkippedLists => switch (_interface) {
-    ConcordService(:final skippedLists) => skippedLists,
-    _ => const [],
+  ConcordShortfalls get concordShortfalls => switch (_interface) {
+    ConcordService(:final shortfalls) => shortfalls,
+    _ => const ConcordShortfalls(),
   };
 
   Stream<Object?>? concordProxyChanges() => switch (_interface) {

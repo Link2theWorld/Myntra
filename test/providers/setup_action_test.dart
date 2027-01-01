@@ -3150,6 +3150,36 @@ void main() {
       expect(banners, ['核心没有接受：sub：读不出来']);
 
       banners.clear();
+      results['config.apply'] = {
+        'warnings': [
+          for (final name in ['n1', 'n2', 'n3', 'n4'])
+            {
+              'level': 'info',
+              'code': 'config_changed',
+              'path': 'proxies.$name',
+              'message': '$name：订阅要求不核对证书，我们照样核对',
+              'subject': {'kind': 'node', 'name': name},
+            },
+        ],
+      };
+      expect(await apply(), isTrue);
+      expect(await apply(), isTrue);
+      expect(banners, [startsWith('n1, n2, n3… 要求不核对证书')]);
+
+      banners.clear();
+      final preview = results['profile.preview']!;
+      results['profile.preview'] = {
+        'document':
+            'proxies: [{name: a, type: ss}, '
+            '{name: h, type: trojan, ech-opts: {enable: true}}]\n'
+            'rules: [MATCH,Myntra]\n',
+      };
+      results['config.apply'] = skipping(const []);
+      expect(await apply(), isTrue);
+      expect(banners, [startsWith('h 要求隐藏网站名（ECH）')]);
+      results['profile.preview'] = preview;
+
+      banners.clear();
       results['config.apply'] = skipping(['a', 'k']);
       expect(await apply(), isFalse);
       expect(banners, contains('这份订阅里的节点都不支持'));

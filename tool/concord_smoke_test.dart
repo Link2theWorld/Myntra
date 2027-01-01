@@ -6,6 +6,9 @@ import 'dart:typed_data';
 import 'package:async/async.dart';
 import 'package:fl_clash/common/path.dart';
 import 'package:fl_clash/common/yaml.dart';
+import 'package:fl_clash/core/concord/inner_groups.dart';
+import 'package:fl_clash/core/concord/policy_builder.dart';
+import 'package:fl_clash/core/concord/provider_compat.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord.dart';
 import 'package:fl_clash/core/desktop/concord_check.dart';
@@ -61,6 +64,17 @@ void main() {
   test('the locked TUN applies without a warning', _lockedTun);
   test('a server that left its list is refused, and said so', _leftServer);
   test('a rule list is not fetched around the server', _listDownload);
+  for (final guarded in [false, true]) {
+    test(
+      'a rule list is not fetched directly for want of the server it names, '
+      '${guarded ? 'guarded' : 'unguarded'}',
+      () => _namedListDownload(guarded: guarded),
+    );
+  }
+  test('only the first server list comes directly', _firstLists);
+  test('a guarded run fetches no server list directly', _guardedLists);
+  test('a listener leaves by what it names, or not at all', _listenerExits);
+  test('a node that hides its name is kept from the Core', _hiddenNames);
   test('shared Concord controller decodes a node share link', () async {
     final home = await Directory.systemTemp.createTemp('concord-links-');
     addTearDown(() => home.delete(recursive: true));
@@ -298,7 +312,7 @@ proxies:
 rules: ['MATCH,unsupported']
 ''');
       await backend.setupConfig(params);
-      expect(backend.skippedNodes, ['unsupported']);
+      expect(backend.shortfalls.skippedNodes, ['unsupported']);
       await File(path).writeAsString('rules: ["NO-SUCH-RULE,a,DIRECT"]');
       await expectLater(
         backend.setupConfig(params),
@@ -1062,7 +1076,7 @@ rules: ['MATCH,Myntra']
   Future<Object?> now() async =>
       ((await backend.getProxies()).proxies['Myntra'] as Map)['now'];
   await backend.setupConfig(params);
-  expect(backend.skippedLists, isEmpty);
+  expect(backend.shortfalls.skippedLists, isEmpty);
   expect(await now(), 'P2');
   await listed(1);
   await backend.setupConfig(params);
@@ -1208,4 +1222,305 @@ rules: ['MATCH,DIRECT']
   await profile.close();
   await expectLater(request(), throwsA(isA<SocketException>()));
   expect(hits, ['A', 'B', 'A']);
+}
+
+Future<ConcordService> _started(Directory home) async {
+  final backend = ConcordService(const String.fromEnvironment('CONCORD_CORE'));
+  addTearDown(backend.close);
+  await backend.start();
+  await backend.initialize(home.path);
+  return backend;
+}
+
+Future<Directory> _tempHome() async {
+  final home = await Directory.systemTemp.createTemp('concord-leak-');
+  addTearDown(() => home.delete(recursive: true));
+  return home;
+}
+
+Future<void> _runProfile(
+  ConcordService backend,
+  Directory home,
+  String profile, {
+  String overlay = '',
+}) async {
+  final path = p.join(home.path, 'saved.yaml');
+  await File(path).writeAsString(profile);
+  await backend.setupConfig(
+    SetupParams(
+      base: SetupBase(path: path, overlay: 'mode: rule\n$overlay'),
+      selectedMap: const {},
+      options: const CoreOptions(testUrl: 'http://127.0.0.1/'),
+    ),
+  );
+  await backend.startListener();
+}
+
+/// A guarded run as it is, but for the TUN, which would take this machine.
+Future<void> _runGuarded(
+  ConcordService backend,
+  Directory home,
+  Map<String, dynamic> profile,
+) async {
+  final path = p.join(home.path, 'guarded.yaml');
+  final routed = routeConcordProfile(profile, guarded: true);
+  await File(
+    path,
+  ).writeAsString(jsonEncode(settleConcordFiles(routed, home: home.path)));
+  await backend.apply(path);
+  await backend.startEngine();
+}
+
+const _unsupported = {
+  'name': 'Odd',
+  'type': 'snell',
+  'server': '127.0.0.1',
+  'port': 1,
+  'psk': 'x',
+};
+
+Future<void> _namedListDownload({required bool guarded}) async {
+  final home = await _tempHome();
+  final hits = <String>[];
+  final origin = await _origin(hits);
+  final node = await _endpoint('A', hits, origin.port);
+  final list = {
+    'type': 'http',
+    'behavior': 'domain',
+    'format': 'text',
+    'url': 'http://127.0.0.1:${origin.port}/',
+  };
+  final lists = {
+    'named': {...list, 'proxy': 'Odd'},
+    'relayed': {...list, 'proxy': 'Chain', 'url': '${list['url']}relayed'},
+    'untyped': {...list, 'url': '${list['url']}untyped'}..remove('type'),
+  };
+  final profile = {
+    'proxies': [
+      _unsupported,
+      loadPlainYaml(_node('A', node.port)) as Map<String, dynamic>,
+    ],
+    'proxy-groups': [
+      {
+        'name': 'Myntra',
+        'type': 'select',
+        'use': ['nested'],
+      },
+      {
+        'name': 'Chain',
+        'type': 'relay',
+        'proxies': ['A', 'A'],
+      },
+    ],
+    'proxy-providers': {
+      'nested': {
+        'type': 'inline',
+        'payload': [loadPlainYaml(_node('N', node.port))],
+      },
+    },
+    'rule-providers': lists,
+    'rules': [
+      for (final name in lists.keys) 'RULE-SET,$name,A',
+      guarded ? 'MATCH,Myntra' : 'MATCH,A',
+    ],
+  };
+  final backend = await _started(home);
+  if (guarded) {
+    await _runGuarded(backend, home, profile);
+  } else {
+    await _runProfile(
+      backend,
+      home,
+      jsonEncode(profile),
+      overlay:
+          'mixed-port: 0\n'
+          'proxy-providers: ${jsonEncode(profile['proxy-providers'])}\n'
+          'rule-providers: ${jsonEncode(lists)}',
+    );
+    expect(backend.shortfalls.skippedNodes, ['Odd']);
+  }
+  await _until(() async => hits.length >= lists.length);
+  expect(hits, everyElement('A'));
+}
+
+String _listOverlay(int port) =>
+    'mixed-port: 0\n'
+    'proxy-providers: {sub: {type: http, path: providers/sub, interval: 1, '
+    'url: "http://127.0.0.1:$port/"}}';
+
+Future<HttpServer> _listOrigin(List<String> hits) async {
+  final origin = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  addTearDown(() => origin.close(force: true));
+  origin.listen((request) async {
+    hits.add('direct');
+    request.response.write('proxies:\n  - ${_node('P', 1)}\n');
+    await request.response.close();
+  });
+  return origin;
+}
+
+Future<void> _firstLists() async {
+  final home = await _tempHome();
+  final hits = <String>[];
+  final origin = await _listOrigin(hits);
+  final backend = await _started(home);
+  const rules = "rules: ['MATCH,Myntra']\n";
+  for (final profile in [
+    "proxy-groups: [{name: Mine, type: select, use: [sub]}]\nrules: ['MATCH,Mine']\n",
+    'proxies: [${jsonEncode(_unsupported)}]\n$rules',
+  ]) {
+    hits.clear();
+    final saved = File(p.join(home.path, 'providers', 'sub'));
+    if (saved.existsSync()) saved.deleteSync();
+    await _runProfile(
+      backend,
+      home,
+      profile,
+      overlay: _listOverlay(origin.port),
+    );
+    await _until(
+      () async => (await backend.getProxies()).proxies.containsKey('P'),
+    );
+    expect(hits, ['direct']);
+    Future<Object?> way() async => [
+      for (final group
+          in (await backend.call('proxy.groups'))['groups'] as List)
+        if ((group as Map)['name'] == concordFirstListGroup) group['now'],
+    ].firstOrNull;
+    await _until(() async => await way() == 'Myntra');
+    await expectLater(backend.updateExternalProvider('sub'), throwsA(anything));
+    expect(hits, ['direct'], reason: profile);
+    expect(
+      await backend.profileSelections(p.join(home.path, 'saved.yaml')),
+      isEmpty,
+    );
+    await backend.stopListener();
+  }
+}
+
+Future<void> _guardedLists() async {
+  final home = await _tempHome();
+  final hits = <String>[];
+  final origin = await _listOrigin(hits);
+  final backend = await _started(home);
+  for (final proxies in [
+    const <Object?>[],
+    const [_unsupported],
+  ]) {
+    await _runGuarded(backend, home, {
+      ...loadPlainYaml(_listOverlay(origin.port)) as Map<String, dynamic>,
+      'proxies': proxies,
+      'rules': ['MATCH,Myntra'],
+    });
+    await expectLater(backend.updateExternalProvider('sub'), throwsA(anything));
+    expect(hits, isEmpty);
+  }
+}
+
+Future<void> _listenerExits() async {
+  final home = await _tempHome();
+  final hits = <String>[];
+  final origin = await _origin(hits);
+  final a = await _endpoint('A', hits, origin.port);
+  final ports = [for (var i = 0; i < 6; i++) await reserveLoopbackPort()];
+  final backend = await _started(home);
+  await _runProfile(
+    backend,
+    home,
+    '''
+proxies:
+  - ${_node('A', a.port)}
+  - ${jsonEncode(_unsupported)}
+sub-rules:
+  only: ['DST-PORT,${origin.port},A']
+  other: ['DST-PORT,1,A']
+rules: ['MATCH,DIRECT']
+''',
+    overlay:
+        '''
+mixed-port: 0
+listeners:
+  - {name: same, type: mixed, port: ${ports[0]}, proxy: A}
+  - {name: same, type: mixed, port: ${ports[1]}}
+  - {type: mixed, port: ${ports[2]}, rule: only}
+  - {name: 'a,b', type: mixed, port: ${ports[3]}, rule: other}
+  - {name: odd, type: mixed, port: ${ports[4]}, proxy: Odd}
+  - {name: gone, type: mixed, port: ${ports[5]}, rule: gone}
+''',
+  );
+  Future<String> by(int port) async {
+    hits.clear();
+    final client = HttpClient()..findProxy = (_) => 'PROXY 127.0.0.1:$port';
+    try {
+      final request = await client.get('127.0.0.1', origin.port, '/');
+      final response = await request.close();
+      await response.drain<void>();
+    } finally {
+      client.close(force: true);
+    }
+    return hits.isEmpty ? 'refused' : hits.single;
+  }
+
+  expect(
+    [for (final port in ports) await by(port)],
+    ['A', 'direct', 'A', 'refused', 'refused', 'refused'],
+  );
+}
+
+Future<void> _hiddenNames() async {
+  final home = await _tempHome();
+  final backend = await _started(home);
+  const ech = {
+    'name': 'Hidden',
+    'type': 'trojan',
+    'server': '127.0.0.1',
+    'port': 1,
+    'password': 'x',
+    'sni': 'hidden.test',
+    'ech-opts': {'enable': true},
+  };
+  final trusting = {
+    ...ech,
+    'name': 'Trusting',
+    'skip-cert-verify': true,
+    'port': 2,
+  }..remove('ech-opts');
+  await _runProfile(
+    backend,
+    home,
+    jsonEncode({
+      'proxies': [ech, trusting],
+      'proxy-groups': [
+        {
+          'name': 'Mine',
+          'type': 'select',
+          'proxies': ['Hidden', 'Trusting'],
+        },
+      ],
+      'rules': ['MATCH,Mine'],
+    }),
+    overlay: 'mixed-port: 0',
+  );
+  expect(backend.shortfalls.withheldNodes, ['Hidden']);
+  expect(backend.shortfalls.checkedNodes, ['Trusting']);
+  final nodes = (await backend.getProxies()).proxies.keys;
+  expect(nodes, contains('Trusting'));
+  expect(nodes, isNot(contains('Hidden')));
+  await expectLater(
+    _runProfile(
+      backend,
+      home,
+      jsonEncode({
+        'proxies': [ech],
+        'rules': ['MATCH,Hidden'],
+      }),
+    ),
+    throwsA(
+      isA<CoreMethodException>().having(
+        (error) => error.code,
+        'code',
+        'no_supported_nodes',
+      ),
+    ),
+  );
 }

@@ -5556,6 +5556,24 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 node isn\'t supported and was skipped} other{{count} nodes aren\'t supported and were skipped}}'**
   String skippedNodes(int count);
 
+  /// No description provided for @withheldNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'{names}: these nodes ask to hide the site name (ECH), which the core cannot do yet. They are turned off so that the name does not go out in the clear.'**
+  String withheldNodes(Object names);
+
+  /// No description provided for @checkedNodes.
+  ///
+  /// In en, this message translates to:
+  /// **'{names}: these nodes ask to skip the certificate check, but it is done all the same. A server with a self-signed certificate will not connect. Ask your provider for the certificate fingerprint and add it to the node.'**
+  String checkedNodes(Object names);
+
+  /// No description provided for @waitingLists.
+  ///
+  /// In en, this message translates to:
+  /// **'{names}: not downloaded yet. The kill switch does not let your real address fetch proxy providers, so there is no node to use. You can add the provider\'s URL as a subscription instead.'**
+  String waitingLists(Object names);
+
   /// No description provided for @mintyxDeploy.
   ///
   /// In en, this message translates to:
