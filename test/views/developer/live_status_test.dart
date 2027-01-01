@@ -3,20 +3,51 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
-import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/views/dashboard/widgets/live_status.dart';
+import 'package:fl_clash/views/developer/live_status.dart';
+import 'package:fl_clash/views/developer/live_status_deck.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:prism_ui/prism_ui.dart';
 
-import '../../helpers/glyph_finders.dart';
 import '../../helpers/host_scaffold.dart';
 import '../../helpers/test_app.dart';
 import '../../helpers/test_profiles.dart';
 
 final _profile = Profile.normal(label: 'My subscription');
+const _openerKey = Key('opener');
+
+class _Opener extends StatelessWidget {
+  const _Opener({required this.separateCore});
+
+  final bool separateCore;
+
+  void _open(BuildContext context) {
+    final navigator = Navigator.of(context);
+    final box = context.findRenderObject()! as RenderBox;
+    final overlay = navigator.overlay!.context.findRenderObject()! as RenderBox;
+    navigator.push(
+      LiveStatusRoute(
+        anchor: box.localToGlobal(Offset.zero, ancestor: overlay) & box.size,
+        separateCore: separateCore,
+        barrierColor: context.colorScheme.alertScrim,
+        barrierLabel: 'Close',
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 44,
+    child: TextButton(
+      key: _openerKey,
+      onPressed: () => _open(context),
+      child: const SizedBox.shrink(),
+    ),
+  );
+}
 
 void main() {
   late ProviderContainer container;
@@ -65,7 +96,7 @@ void main() {
                 alignment: Alignment.topLeft,
                 child: SizedBox(
                   height: 44,
-                  child: LiveStatusButton(separateCore: separateCore),
+                  child: _Opener(separateCore: separateCore),
                 ),
               ),
             ),
@@ -77,57 +108,11 @@ void main() {
   }
 
   Future<void> open(WidgetTester tester) async {
-    await tester.tap(find.byTooltip('Live status'));
+    await tester.tap(find.byKey(_openerKey));
     await settle(tester);
   }
 
   Finder front(String text) => find.text(text).hitTestable();
-
-  Finder badge(String label) => find.byWidgetPredicate(
-    (widget) => widget is Semantics && widget.properties.label == label,
-  );
-
-  testWidgets('is gone while nothing is happening', (tester) async {
-    await pumpButton(tester);
-
-    expect(find.byTooltip('Live status'), findsNothing);
-  });
-
-  testWidgets('wears the most important status and counts the rest', (
-    tester,
-  ) async {
-    container.read(updateDownloadStateProvider.notifier).value =
-        const UpdateDownloading('v0.9.4', received: 25, total: 100);
-    await pumpButton(tester);
-
-    expect(badge('Downloading update, 25%'), findsOneWidget);
-
-    container.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
-    await settle(tester);
-
-    expect(badge('Core stopped, 2'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
-  });
-
-  testWidgets('shows an update in progress and a finished one as full', (
-    tester,
-  ) async {
-    final download = container.read(updateDownloadStateProvider.notifier);
-    download.value = const UpdateDownloading(
-      'v0.9.4',
-      received: 25,
-      total: 100,
-    );
-    await pumpButton(tester);
-
-    expect(find.text('25%'), findsOneWidget);
-
-    download.value = const UpdateReady('v0.9.4', '/tmp/update');
-    await settle(tester);
-
-    expect(badge('Update ready, 100%'), findsOneWidget);
-    expect(find.text('100%'), findsOneWidget);
-  });
 
   testWidgets('opens the deck on the top status and steps through it', (
     tester,
@@ -256,15 +241,6 @@ void main() {
     expect(front('Stop'), findsNothing);
   });
 
-  testWidgets('leaves updating resources out', (tester) async {
-    container.read(updatingKeysProvider.notifier)
-      ..start(_profile.updatingKey)
-      ..start(const IconSet(id: 1, name: 'Remote icons').updatingKey);
-    await pumpButton(tester);
-
-    expect(find.byTooltip('Live status'), findsNothing);
-  });
-
   testWidgets('fades in a card that arrives behind the shown one', (
     tester,
   ) async {
@@ -321,7 +297,7 @@ void main() {
     container.read(viewSizeProvider.notifier).value = const Size(1200, 900);
     container.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
     await pumpButton(tester, size: const Size(1200, 900));
-    final anchor = tester.getRect(find.byType(LiveStatusButton));
+    final anchor = tester.getRect(find.byKey(_openerKey));
     await open(tester);
 
     final card = tester.getRect(
@@ -367,27 +343,10 @@ void main() {
   });
 
   group('a separate core', () {
-    testWidgets('alone shrinks the button to a check that opens its card', (
-      tester,
-    ) async {
-      await pumpButton(tester, separateCore: true);
-
-      expect(find.byGlyph(AppGlyphs.check), findsOneWidget);
-
-      await open(tester);
-
-      expect(find.text('Core running'), findsOneWidget);
-      expect(front('Force restart'), findsOneWidget);
-    });
-
-    testWidgets('running comes last and is left out of the count', (
-      tester,
-    ) async {
+    testWidgets('running comes last', (tester) async {
       container.read(updateDownloadStateProvider.notifier).value =
           const UpdateDownloading('v0.9.4', received: 25, total: 100);
       await pumpButton(tester, separateCore: true);
-
-      expect(badge('Downloading update, 25%'), findsOneWidget);
 
       await open(tester);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
@@ -405,35 +364,10 @@ void main() {
 
       expect(find.text('Force restart the core?'), findsOneWidget);
       expect(front('Restart'), findsOneWidget);
-      expect(find.byType(LiveStatusButton), findsOneWidget);
       expect(
         find.text('Are you sure you want to force restart the core?'),
         findsNothing,
       );
-    });
-
-    testWidgets('holds starting for the minimum after a fast restart', (
-      tester,
-    ) async {
-      await pumpButton(tester, separateCore: true);
-      final status = container.read(coreStatusProvider.notifier);
-      const step = Duration(milliseconds: 400);
-      final rest = HeldCoreStatus.minimumStart - step;
-
-      status.value = CoreStatus.connecting;
-      await tester.pump();
-      await tester.pump(step);
-      expect(badge('Connecting…'), findsOneWidget);
-
-      status.value = CoreStatus.connected;
-      await tester.pump();
-      await tester.pump(rest - const Duration(milliseconds: 1));
-      expect(badge('Connecting…'), findsOneWidget);
-
-      await tester.pump(const Duration(milliseconds: 1));
-      await tester.pump(step);
-      expect(badge('Connecting…'), findsNothing);
-      expect(find.byGlyph(AppGlyphs.check), findsOneWidget);
     });
 
     testWidgets('an open deck shows a fast restart for the minimum', (
@@ -456,18 +390,6 @@ void main() {
 
       expect(find.text('Starting core'), findsNothing);
       expect(front('Force restart'), findsOneWidget);
-    });
-
-    testWidgets('shows a failed start at once', (tester) async {
-      await pumpButton(tester, separateCore: true);
-      final status = container.read(coreStatusProvider.notifier);
-
-      status.value = CoreStatus.connecting;
-      await tester.pump();
-      status.value = CoreStatus.disconnected;
-      await tester.pump();
-
-      expect(badge('Core stopped'), findsOneWidget);
     });
 
     testWidgets('the stopped card says why the core stopped', (tester) async {

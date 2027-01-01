@@ -2,7 +2,6 @@ export 'about.dart';
 export 'access.dart';
 export 'backup_and_restore.dart';
 export 'connection/requests.dart';
-export 'dashboard/dashboard.dart';
 export 'home.dart';
 export 'developer.dart';
 export 'disclaimer.dart';

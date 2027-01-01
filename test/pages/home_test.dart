@@ -11,7 +11,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/general.dart';
-import 'package:fl_clash/views/dashboard/dashboard.dart';
+import 'package:fl_clash/views/logs.dart';
 import 'package:fl_clash/views/navigation.dart';
 import 'package:fl_clash/views/tools.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -1184,8 +1184,7 @@ void main() {
               NavigationItem(
                 glyph: AppGlyphs.dashboard,
                 label: PageLabel.dashboard,
-                builder: (_) =>
-                    const DashboardView(platform: SupportPlatform.Android),
+                builder: (_) => const LogsView(),
               ),
               NavigationItem(
                 glyph: AppGlyphs.tools,
@@ -1214,7 +1213,7 @@ void main() {
     final primary = PrimaryScrollController.of(
       tester.element(find.byType(ToolsView)),
     );
-    expect(find.byType(DashboardView, skipOffstage: false), findsOneWidget);
+    expect(find.byType(LogsView, skipOffstage: false), findsOneWidget);
     expect(primary.hasClients, isFalse);
 
     await tester.pumpWidget(const SizedBox.shrink());

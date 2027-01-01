@@ -14,7 +14,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/prism_ui.dart';
 
-import 'card.dart';
 import 'live_status.dart';
 
 const _cardHeight = 300.0;
@@ -1329,10 +1328,18 @@ class _ReadyHero extends StatelessWidget {
         PositionedDirectional(
           top: 8,
           end: 8,
-          child: DashboardIconButton(
-            glyph: AppGlyphs.close,
+          child: IconButton(
             tooltip: context.appLocalizations.cancel,
+            padding: EdgeInsets.zero,
+            iconSize: 18,
+            style: ButtonStyle.from(
+              minimumSize: const Size.square(32),
+              fixedSize: const Size.square(32),
+              tapTargetSize: TapTargetSize.shrinkWrap,
+              foregroundColor: colorScheme.onSurfaceVariant,
+            ),
             onPressed: onDiscard,
+            icon: const GlyphIcon(AppGlyphs.close, size: 18),
           ),
         ),
       ],

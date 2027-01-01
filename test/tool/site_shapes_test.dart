@@ -85,8 +85,6 @@ final _cycle = [
 ];
 
 final _morphs = {
-  // The start button's morph, `_startMorph` in
-  // lib/views/dashboard/widgets/current_outbound.dart.
   'start': [Morph(MaterialShapes.circle, MaterialShapes.cookie9Sided)],
   'enter': [Morph(MaterialShapes.cookie9Sided, _cycle.first)],
   'cycle': [

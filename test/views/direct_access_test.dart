@@ -7,7 +7,6 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/about.dart';
-import 'package:fl_clash/views/dashboard/widgets/profile_detail.dart';
 import 'package:fl_clash/views/profiles/profiles.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -176,8 +175,9 @@ void main() {
       Consumer(
         builder: (_, ref, _) => GestureDetector(
           onTap: () {
-            syncProfile(ref, profiles[0]);
-            syncProfile(ref, profiles[1]);
+            final action = ref.read(profilesActionProvider.notifier);
+            action.refreshProfile(profiles[0]);
+            action.refreshProfile(profiles[1]);
           },
           child: const Text('sync'),
         ),
