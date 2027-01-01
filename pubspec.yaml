@@ -54,8 +54,6 @@ dependencies:
   sqlite3: ^3.7.0
   rust_api:
     path: plugins/rust_api
-  dynamic_color:
-    path: plugins/dynamic_color
   prism_ui:
     path: plugins/prism_ui
   setup:
