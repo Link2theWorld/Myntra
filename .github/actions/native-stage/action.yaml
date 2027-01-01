@@ -1,0 +1,38 @@
+name: native stage
+description: >-
+  Builds the stage and the probe, and leaves the path of the stage in STAGE_APP and
+  that of the probe in PROBE.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: plugins/myntra_native/stage
+      run: |
+        case "$RUNNER_OS" in
+          macOS) system=macos ;;
+          Windows) system=windows ;;
+          *) system=linux ;;
+        esac
+        flutter build "$system" --release
+        case "$RUNNER_OS" in
+          macOS)
+            app=build/macos/Build/Products/Release/myntra_stage.app/Contents/MacOS/myntra_stage
+            library=build/macos/Build/Products/Release/myntra_stage.app/Contents/Frameworks/myntra_native.framework/Versions/A/myntra_native ;;
+          Windows)
+            app=$(ls build/windows/*/runner/Release/myntra_stage.exe)
+            library=$(dirname "$app")/myntra_native.dll ;;
+          *)
+            app=$(ls build/linux/*/release/bundle/myntra_stage)
+            library=$(dirname "$app")/lib/libmyntra_native.so ;;
+        esac
+        echo "STAGE_APP=$PWD/$app" >> "$GITHUB_ENV"
+        echo "the library is $(wc -c < "$library") bytes" | tee -a "$GITHUB_STEP_SUMMARY"
+
+    - shell: bash
+      working-directory: plugins/myntra_native/probe
+      run: |
+        cargo build --release --locked
+        program=target/release/myntra_probe
+        if [ "$RUNNER_OS" = Windows ]; then program=$program.exe; fi
+        echo "PROBE=$PWD/$program" >> "$GITHUB_ENV"

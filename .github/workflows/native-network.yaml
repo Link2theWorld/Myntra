@@ -1,0 +1,67 @@
+name: native network
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - '.github/workflows/native-network.yaml'
+      - 'plugins/myntra_native/lib/src/real/network.dart'
+      - 'plugins/myntra_native/probe/src/network.rs'
+      - 'plugins/myntra_native/rust/src/network/**'
+      - 'plugins/myntra_native/rust/tests/live_network.rs'
+      - 'plugins/myntra_native/stage/lib/scenes/network.dart'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-network-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  network:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, ubuntu-26.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: ./.github/actions/native-setup
+        with:
+          cache: stage
+
+      - uses: ./.github/actions/native-stage
+
+      - name: Save the settings, and have them put back in 10 minutes whatever happens
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            pwsh plugins/myntra_native/probe/rescue/rescue.ps1 arm "$RUNNER_TEMP/rescue"
+          else
+            plugins/myntra_native/probe/rescue/rescue.sh arm "$RUNNER_TEMP/rescue"
+          fi
+
+      - name: Check it on the real system
+        working-directory: plugins/myntra_native/rust
+        run: |
+          ../probe/desktops/run.sh \
+            cargo test --locked --test live_network -- --ignored
+
+      - name: Look at the stage from outside
+        run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" network
+
+      - name: Everything is as it was
+        if: always()
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            pwsh plugins/myntra_native/probe/rescue/rescue.ps1 check "$RUNNER_TEMP/rescue"
+          else
+            plugins/myntra_native/probe/rescue/rescue.sh check "$RUNNER_TEMP/rescue"
+          fi

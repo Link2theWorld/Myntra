@@ -1,0 +1,54 @@
+name: native window
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - '.github/workflows/native-window.yaml'
+      - 'plugins/myntra_native/lib/src/real/window.dart'
+      - 'plugins/myntra_native/lib/src/frames.dart'
+      - 'plugins/myntra_native/stage/linux/**'
+      - 'plugins/myntra_native/stage/macos/**'
+      - 'plugins/myntra_native/stage/windows/**'
+      - 'plugins/myntra_native/probe/src/window.rs'
+      - 'plugins/myntra_native/rust/src/window/**'
+      - 'plugins/myntra_native/rust/tests/live_window.rs'
+      - 'plugins/myntra_native/stage/lib/scenes/window.dart'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-window-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  window:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, ubuntu-26.04, windows-11-arm, windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: ./.github/actions/native-setup
+        with:
+          cache: stage
+
+      - uses: ./.github/actions/native-stage
+
+      - name: Check it on the real system
+        working-directory: plugins/myntra_native/rust
+        run: |
+          ../probe/desktops/run.sh \
+            cargo test --locked --test live_window -- --ignored
+
+      - name: Look at the stage from outside
+        run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" window
