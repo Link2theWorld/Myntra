@@ -1,8 +1,5 @@
-import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/database/database.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
-import 'package:prism_ui/color.dart';
 
 import 'preferences.dart';
 import 'system.dart';
@@ -95,13 +92,13 @@ class Migration {
   static const upgradeVersion = 8;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
-    1: _resetThemeColors,
-    2: _keepGlassLook,
-    3: _followSystemColors,
-    4: _turnOffSidebarBlur,
+    1: _changeNothing,
+    2: _changeNothing,
+    3: _changeNothing,
+    4: _changeNothing,
     5: _fixFormerDefaultHosts,
     6: _replayTipsForTheLanBlock,
-    7: _turnOnLiquidGlass,
+    7: _changeNothing,
     8: _dropFormerChinaBypassDefaults,
   };
 
@@ -125,14 +122,6 @@ class Migration {
     }
     var upgraded = config;
     if (stored != null) {
-      // Configs saved before glass was a setting had none.
-      if (!_savesGlass(stored)) {
-        upgraded = upgraded.copyWith(
-          themeProps: upgraded.themeProps.copyWith(
-            liquidGlass: LiquidGlassMode.none,
-          ),
-        );
-      }
       for (var version = from + 1; version <= upgradeVersion; version++) {
         upgraded = _upgrades[version]!(upgraded);
       }
@@ -206,50 +195,9 @@ class Migration {
   }
 }
 
-Config _resetThemeColors(Config config) => config.copyWith(
-  themeProps: config.themeProps.copyWith(
-    primaryColor: defaultPrimaryColor,
-    primaryColors: defaultPrimaryColors,
-    colorStyle: ColorStyle.vivid,
-  ),
-);
-
-// The standard glass became the ultra tier when a lighter standard joined it.
-Config _keepGlassLook(Config config) =>
-    config.themeProps.liquidGlass == LiquidGlassMode.standard
-    ? config.copyWith(
-        themeProps: config.themeProps.copyWith(
-          liquidGlass: LiquidGlassMode.ultra,
-        ),
-      )
-    : config;
-
-const _formerSystemColors = {
-  0xFFAF52DE: 0xFFCB30E0,
-  0xFFFF3B30: 0xFFFF383C,
-  0xFFFF9500: 0xFFFF8D28,
-};
-
-// Every preset but blue moved to iOS 27's system color; one picked before moves.
-Config _followSystemColors(Config config) {
-  final theme = config.themeProps;
-  return config.copyWith(
-    themeProps: theme.copyWith(
-      primaryColor:
-          _formerSystemColors[theme.primaryColor] ?? theme.primaryColor,
-      primaryColors: [
-        ...{
-          for (final color in theme.primaryColors)
-            _formerSystemColors[color] ?? color,
-        },
-      ],
-    ),
-  );
-}
-
-// Releases stored sidebar blur on while its switch stayed hidden.
-Config _turnOffSidebarBlur(Config config) =>
-    config.copyWith(themeProps: config.themeProps.copyWith(sidebarBlur: false));
+/// For a step whose setting is gone; every version up to
+/// [Migration.upgradeVersion] has to keep one.
+Config _changeNothing(Config config) => config;
 
 // Wrong former defaults, which stored lists keep as the user's own entries.
 final _formerBypassDefaults = {
@@ -303,17 +251,6 @@ Config _replayTipsForTheLanBlock(Config config) => system.isDesktop
       )
     : config;
 
-// Glass became the default; configs saved while it was off by default turn it
-// on once, and one turned off after this step stays off.
-Config _turnOnLiquidGlass(Config config) =>
-    config.themeProps.liquidGlass == LiquidGlassMode.none
-    ? config.copyWith(
-        themeProps: config.themeProps.copyWith(
-          liquidGlass: LiquidGlassMode.standard,
-        ),
-      )
-    : config;
-
 const _formerChinaBypassDefaults = <String, List<String>>{
   '*zhihu.com': [],
   '*zhimg.com': [],
@@ -330,14 +267,6 @@ Config _dropFormerChinaBypassDefaults(Config config) => config.copyWith(
     ),
   ),
 );
-
-bool _savesGlass(Map<String, Object?> configMap) =>
-    switch (configMap['themeProps']) {
-      final Map<Object?, Object?> themeProps => themeProps.containsKey(
-        'liquidGlass',
-      ),
-      _ => false,
-    };
 
 bool _isV0(Map<String, Object?>? configMap) =>
     configMap?['proxiesStyle'] != null;

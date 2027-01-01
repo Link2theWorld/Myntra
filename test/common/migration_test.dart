@@ -1,8 +1,6 @@
 import 'dart:convert';
 
-import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/migration.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -184,28 +182,47 @@ void main() {
               'pureBlack': true,
               'liquidGlass': true,
               'systemFontFamily': 'Beta Serif',
+              'textScale': {'enable': true, 'scale': 1.2},
             };
 
-      test('starts theme colors over once and keeps the rest', () async {
+      test('from any step, an old look reads as the only one left, and the '
+          'mode and the text size stay', () async {
+        for (var from = 0; from <= Migration.upgradeVersion; from++) {
+          final store = _FakeMigrationStore(
+            configMap: customized(),
+            version: Migration.currentVersion,
+            upgradeVersion: from,
+          );
+
+          final config = await Migration(store: store).run();
+
+          expect(
+            config.themeProps,
+            const ThemeProps(
+              themeMode: ThemeMode.dark,
+              textScale: TextScale(enable: true, scale: 1.2),
+            ),
+            reason: 'from $from',
+          );
+          expect(store.version, Migration.currentVersion);
+          expect(store.upgradeVersion, Migration.upgradeVersion);
+        }
+      });
+
+      test('saves once and not again when nothing is left to change', () async {
+        final configMap = customized()
+          ..['networkProps'] = {
+            'bypassDomain': ['172.2*'],
+          };
         final store = _FakeMigrationStore(
-          configMap: customized(),
+          configMap: configMap,
           version: Migration.currentVersion,
           upgradeVersion: 0,
         );
 
         final config = await Migration(store: store).run();
 
-        final theme = config.themeProps;
-        expect(theme.primaryColor, defaultPrimaryColor);
-        expect(theme.primaryColors, defaultPrimaryColors);
-        expect(theme.colorStyle, ColorStyle.vivid);
-        expect(theme.themeMode, ThemeMode.dark);
-        expect(theme.pureBlack, isTrue);
-        expect(theme.liquidGlass, LiquidGlassMode.ultra);
-        expect(theme.fontFamily, 'Beta Serif');
         expect(store.savedConfig, config);
-        expect(store.version, Migration.currentVersion);
-        expect(store.upgradeVersion, Migration.upgradeVersion);
         expect(store.events, [
           'getConfigMap',
           'getVersion',
@@ -214,106 +231,12 @@ void main() {
         ]);
 
         final later = _FakeMigrationStore(
-          configMap: jsonDecode(
-            jsonEncode(config.copyWith.themeProps(primaryColor: 0xFF123456)),
-          ),
+          configMap: jsonDecode(jsonEncode(config)) as Map<String, Object?>,
           version: store.version,
           upgradeVersion: store.upgradeVersion,
         );
-        final kept = await Migration(store: later).run();
-
-        expect(kept.themeProps.primaryColor, 0xFF123456);
+        expect(await Migration(store: later).run(), config);
         expect(later.events, ['getConfigMap', 'getVersion']);
-      });
-
-      Future<LiquidGlassMode> upgradeGlass(String mode, int from) async {
-        final configMap = _createConfigMap();
-        (configMap['themeProps']! as Map<String, Object?>)['liquidGlass'] =
-            mode;
-        final store = _FakeMigrationStore(
-          configMap: configMap,
-          version: Migration.currentVersion,
-          upgradeVersion: from,
-        );
-        return (await Migration(store: store).run()).themeProps.liquidGlass;
-      }
-
-      test('keeps standard glass on the ultra tier it became, once', () async {
-        expect(await upgradeGlass('standard', 1), LiquidGlassMode.ultra);
-        expect(await upgradeGlass('ultra', 1), LiquidGlassMode.ultra);
-        expect(await upgradeGlass('standard', 2), LiquidGlassMode.standard);
-      });
-
-      test('turns glass on once for configs saved while it was off by '
-          'default', () async {
-        expect(await upgradeGlass('none', 6), LiquidGlassMode.standard);
-        expect(await upgradeGlass('ultra', 6), LiquidGlassMode.ultra);
-        expect(await upgradeGlass('none', 7), LiquidGlassMode.none);
-      });
-
-      test('gives a config saved before glass was a setting the standard '
-          'tier', () async {
-        final configMap = _createConfigMap();
-        (configMap['themeProps']! as Map<String, Object?>).remove(
-          'liquidGlass',
-        );
-        final store = _FakeMigrationStore(
-          configMap: configMap,
-          version: Migration.currentVersion,
-          upgradeVersion: 0,
-        );
-        final config = await Migration(store: store).run();
-
-        expect(config.themeProps.liquidGlass, LiquidGlassMode.standard);
-      });
-
-      test('moves presets picked before to the current system colors, '
-          'once', () async {
-        Future<ThemeProps> upgrade(int from) async {
-          final configMap = _createConfigMap();
-          (configMap['themeProps']! as Map<String, Object?>)
-            ..['primaryColor'] = 0xFFFF9500
-            ..['primaryColors'] = [
-              0xFF007AFF,
-              0xFFAF52DE,
-              0xFFCB30E0,
-              0xFFFF9500,
-              0xFF123456,
-            ];
-          final store = _FakeMigrationStore(
-            configMap: configMap,
-            version: Migration.currentVersion,
-            upgradeVersion: from,
-          );
-          return (await Migration(store: store).run()).themeProps;
-        }
-
-        final moved = await upgrade(2);
-        expect(moved.primaryColor, 0xFFFF8D28);
-        expect(moved.primaryColors, [
-          0xFF007AFF,
-          0xFFCB30E0,
-          0xFFFF8D28,
-          0xFF123456,
-        ]);
-        expect((await upgrade(3)).primaryColor, 0xFFFF9500);
-      });
-
-      test('turns off the sidebar blur releases stored unseen, once', () async {
-        Future<bool> upgrade(int from) async {
-          final configMap = _createConfigMap();
-          (configMap['themeProps']! as Map<String, Object?>)['sidebarBlur'] =
-              true;
-          final store = _FakeMigrationStore(
-            configMap: configMap,
-            version: Migration.currentVersion,
-            upgradeVersion: from,
-          );
-          return (await Migration(store: store).run()).themeProps.sidebarBlur;
-        }
-
-        expect(await upgrade(3), isFalse);
-        expect(await upgrade(4), isTrue);
       });
 
       test('replaces the former default hosts it finds, once', () async {
@@ -487,7 +410,10 @@ void main() {
 
       test('waits for the next launch when saving fails', () async {
         final store = _FakeMigrationStore(
-          configMap: customized(),
+          configMap: customized()
+            ..['networkProps'] = {
+              'bypassDomain': ['172.2*'],
+            },
           version: Migration.currentVersion,
           upgradeVersion: 0,
           configSaveResult: false,
@@ -495,7 +421,7 @@ void main() {
 
         final config = await Migration(store: store).run();
 
-        expect(config.themeProps.primaryColor, 0xFF123456);
+        expect(config.networkProps.bypassDomain, ['172.2*']);
         expect(store.upgradeVersion, 0);
       });
     });

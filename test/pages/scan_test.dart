@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fl_clash/common/app_colors.dart';
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/pages/scan.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -823,13 +824,7 @@ void main() {
       await pumpScanPage(tester, onPopped: (_) {});
       ProviderScope.containerOf(tester.element(find.byType(ScanPage)))
           .read(themeSettingProvider.notifier)
-          .update(
-            (state) => state.copyWith(
-              themeMode: ThemeMode.light,
-              pureBlack: true,
-              fontFamily: 'Inter',
-            ),
-          );
+          .update((state) => state.copyWith(themeMode: ThemeMode.light));
       await pumpFrames(tester);
 
       final theme = Theme.of(
@@ -841,9 +836,8 @@ void main() {
         ),
       );
       expect(theme.brightness, Brightness.dark);
-      expect(theme.colorScheme.surface, Colors.black);
+      expect(theme.colorScheme, appColorScheme(Brightness.dark));
       expect(theme.elevatedColorScheme, isNotNull);
-      expect(theme.bodyTextStyle.fontFamily, 'Inter');
     });
   });
 }

@@ -654,35 +654,10 @@ void main() {
         .update((state) => state.copyWith(themeMode: ThemeMode.system));
     expect(container.read(currentBrightnessProvider), Brightness.light);
 
-    final fallback = container.read(
-      genColorSchemeProvider(Brightness.light, ignoreConfig: true),
-    );
-    expect(fallback.brightness, Brightness.light);
-    final explicit = container.read(
-      genColorSchemeProvider(Brightness.dark, color: const Color(0xFF9C27B0)),
-    );
-    expect(explicit.brightness, Brightness.dark);
-
     expect(
       container.read(realTestUrlProvider('https://custom.test')),
       'https://custom.test',
     );
-  });
-
-  test('a color scheme outlives the provider that generated it', () {
-    final provider = genColorSchemeProvider(
-      Brightness.dark,
-      color: const Color(0xFF009688),
-    );
-    final first = container.read(provider);
-    container.invalidate(provider);
-
-    expect(container.read(provider), same(first));
-
-    container
-        .read(themeSettingProvider.notifier)
-        .update((state) => state.copyWith(colorStyle: ColorStyle.soft));
-    expect(container.read(provider), isNot(same(first)));
   });
 
   test('hotkey, profile, and extend providers expose defaults', () {

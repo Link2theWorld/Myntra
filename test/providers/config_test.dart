@@ -3,6 +3,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prism_ui/prism_ui.dart' show ThemeMode;
 import 'package:riverpod/riverpod.dart';
 
 void main() {
@@ -22,7 +23,6 @@ void main() {
       expect(value.onlyStatisticsProxy, false);
       expect(value.autoLaunch, false);
       expect(value.closeConnections, true);
-      expect(value.tabAnimation, TabAnimation.fade);
     });
 
     test('can update state', () {
@@ -81,16 +81,14 @@ void main() {
   });
 
   group('ThemeSetting provider', () {
-    test('default value is dark mode', () {
-      final value = container.read(themeSettingProvider);
-      expect(value.primaryColor, null);
+    test('default values', () {
+      expect(container.read(themeSettingProvider), defaultThemeProps);
     });
 
     test('can update state', () {
-      container
-          .read(themeSettingProvider.notifier)
-          .update((_) => const ThemeProps(primaryColor: 0xFF123456));
-      expect(container.read(themeSettingProvider).primaryColor, 0xFF123456);
+      const dark = ThemeProps(themeMode: ThemeMode.dark);
+      container.read(themeSettingProvider.notifier).update((_) => dark);
+      expect(container.read(themeSettingProvider), dark);
     });
   });
 

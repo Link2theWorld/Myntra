@@ -1,6 +1,5 @@
 import 'package:fl_clash/enum/enum.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:prism_ui/color.dart';
 
 import 'app.dart';
 import 'clash_config.dart';
@@ -98,16 +97,6 @@ abstract class ProxyState with _$ProxyState {
     required int port,
     String? pacScript,
   }) = _ProxyState;
-}
-
-@freezed
-abstract class ThemeColorsSelectorState with _$ThemeColorsSelectorState {
-  const factory ThemeColorsSelectorState({
-    required int? primaryColor,
-    required List<int> primaryColors,
-    required ColorStyle colorStyle,
-    required bool isDefault,
-  }) = _ThemeColorsSelectorState;
 }
 
 @freezed

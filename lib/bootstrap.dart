@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:fl_clash/common/boot_guard.dart';
 import 'package:fl_clash/common/boot_record.dart';
-import 'package:fl_clash/common/color_seeds.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/file_drop.dart';
 import 'package:fl_clash/common/launch.dart';
@@ -70,8 +69,7 @@ class Bootstrap {
   ) async {
     if (system.isDesktop) await appPath.homeDirPath;
     await _claimDataDirectory();
-    final (dynamicColor, packageInfo, storedConfig) = await (
-      readColorSeeds(),
+    final (packageInfo, storedConfig) = await (
       PackageInfo.fromPlatform(),
       preferences.getConfigMap(),
     ).wait;
@@ -124,13 +122,6 @@ class Bootstrap {
       ],
     );
     globalState.container = container;
-    container
-        .read(dynamicColorProvider.notifier)
-        .seed(
-          lightSeed: dynamicColor.lightSeed,
-          darkSeed: dynamicColor.darkSeed,
-          accentColor: dynamicColor.accentColor,
-        );
     final rawProfiles = await database.profilesDao.query().get();
     final profiles = await container
         .read(profileSecretsProvider)

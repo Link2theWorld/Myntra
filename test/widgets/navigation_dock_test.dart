@@ -962,30 +962,25 @@ void main() {
     expect(positioned, findsOneWidget);
   });
 
-  for (final floating in [true, false]) {
-    testWidgets('a phone page shows its primary action in its bar above a '
-        '${floating ? 'floating' : 'fixed'} navigation bar', (tester) async {
-      final container = await _pumpHome(tester);
-      container
-          .read(appSettingProvider.notifier)
-          .update((state) => state.copyWith(floatingNavigationBar: floating));
-      container
-          .read(currentPageLabelProvider.notifier)
-          .toPage(PageLabel.profiles);
-      await tester.pumpAndSettle();
+  testWidgets('a phone page shows its primary action in its bar above a '
+      'navigation bar', (tester) async {
+    final container = await _pumpHome(tester);
+    container
+        .read(currentPageLabelProvider.notifier)
+        .toPage(PageLabel.profiles);
+    await tester.pumpAndSettle();
 
-      final action = find.byWidgetPredicate(
-        (widget) =>
-            widget is AppBarActionButton && widget.data.tooltip == _addLabel,
-      );
-      expect(action, findsOneWidget);
-      expect(
-        find.ancestor(of: action, matching: find.byType(AppBar)),
-        findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
-    });
-  }
+    final action = find.byWidgetPredicate(
+      (widget) =>
+          widget is AppBarActionButton && widget.data.tooltip == _addLabel,
+    );
+    expect(action, findsOneWidget);
+    expect(
+      find.ancestor(of: action, matching: find.byType(AppBar)),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('four destinations keep to their width, and five fill the row '
       'up to the widest iPhone and center past it', (tester) async {
