@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/punycode.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
@@ -171,7 +172,7 @@ class _SiteFormState extends ConsumerState<_SiteForm> {
   /// In its own letters, unless those would not be taken back, as an emoji's.
   String get _writtenDomain {
     final domain = widget.site?.domains.firstOrNull ?? '';
-    final text = panelSiteDomainText(domain);
+    final text = domainText(domain);
     return parsePanelSiteDomain(text) == domain ? text : domain;
   }
 
@@ -384,7 +385,7 @@ class _SiteFormState extends ConsumerState<_SiteForm> {
             ? _exampleDomain
             : domain == null
             ? written
-            : panelSiteDomainText(domain),
+            : domainText(domain),
         port,
         https: _https,
       ),
