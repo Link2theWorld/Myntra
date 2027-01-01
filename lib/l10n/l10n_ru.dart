@@ -10509,4 +10509,395 @@ class AppLocalizationsRu extends AppLocalizations {
   String aiMinutes(int count) {
     return '$count мин';
   }
+
+  @override
+  String get siteRules => 'Правила для сайтов';
+
+  @override
+  String get siteRulesDesc =>
+      'Направьте сайт через нужный сервер, напрямую или заблокируйте его';
+
+  @override
+  String get siteRuleAdd => 'Задать правило для этого сайта';
+
+  @override
+  String get siteRuleInputHint => 'Введите адрес сайта, например example.com';
+
+  @override
+  String get siteRuleRecent => 'Недавно открытые сайты';
+
+  @override
+  String get siteRuleWithSubsites => 'Вместе с поддоменами';
+
+  @override
+  String get siteRuleOnlyThis => 'Только этот';
+
+  @override
+  String get siteRuleHome => 'Сервер с Главной';
+
+  @override
+  String get siteRuleHomeDesc => 'Меняется вместе с выбором на Главной';
+
+  @override
+  String get siteRuleDirect => 'Напрямую';
+
+  @override
+  String get siteRuleDirectDesc => 'Этот сайт увидит ваш настоящий IP';
+
+  @override
+  String get siteRuleDirectBrowsers =>
+      'Этот сайт увидит ваш настоящий IP. Напрямую пойдут только браузеры, остальные приложения — как раньше';
+
+  @override
+  String get siteRuleDirectRefused =>
+      'Он проверяет ваш настоящий IP, поэтому напрямую нельзя';
+
+  @override
+  String get siteRuleSharedHost =>
+      'Здесь много чужих сайтов, напрямую можно пустить только один из них';
+
+  @override
+  String get siteRuleDirectUnavailable => 'Напрямую пока нельзя';
+
+  @override
+  String get siteRuleBlock => 'Заблокировать';
+
+  @override
+  String get siteRuleBlockDesc => 'Сайт не откроется';
+
+  @override
+  String get siteRuleRemove => 'Убрать это правило';
+
+  @override
+  String siteRuleSavedServer(String site, String server) {
+    return '$site теперь идёт через $server';
+  }
+
+  @override
+  String siteRuleSavedHome(String site) {
+    return '$site теперь идёт через сервер с Главной';
+  }
+
+  @override
+  String siteRuleSavedDirect(String site) {
+    return '$site теперь идёт напрямую';
+  }
+
+  @override
+  String siteRuleSavedBlock(String site) {
+    return '$site больше не откроется';
+  }
+
+  @override
+  String siteRuleRemoved(String site) {
+    return 'Правило для $site убрано';
+  }
+
+  @override
+  String siteRuleUsed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Сработало $count раза',
+      many: 'Сработало $count раз',
+      few: 'Сработало $count раза',
+      one: 'Сработало $count раз',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get siteRuleUnused => 'Ещё не срабатывало';
+
+  @override
+  String get siteRuleActive => 'Действует';
+
+  @override
+  String siteRuleWentBy(String server) {
+    return 'Только что прошло через $server';
+  }
+
+  @override
+  String siteRuleServerGone(String server) {
+    return '«$server» не найден, сайт пока заблокирован';
+  }
+
+  @override
+  String siteRuleFollowsHome(String server) {
+    return '«$server» не найден, пока идёт через сервер с Главной';
+  }
+
+  @override
+  String siteRuleOnlyDirect(String server) {
+    return '«$server» на самом деле прямое подключение, поэтому не используется';
+  }
+
+  @override
+  String siteRuleFollowsDefault(String server) {
+    return 'Сейчас идёт через сервер с Главной. Нажмите, чтобы закрепить «$server»';
+  }
+
+  @override
+  String siteRuleFrozenGone(String server) {
+    return '«$server» не найден, правило не действует';
+  }
+
+  @override
+  String get siteRuleNeedsConfirm => 'Пойдёт напрямую, когда вы подтвердите';
+
+  @override
+  String get siteRuleNeedsConfirmOther =>
+      'Начнёт действовать, когда вы подтвердите';
+
+  @override
+  String siteRuleOnlyInProfile(String profile) {
+    return 'Только в «$profile»';
+  }
+
+  @override
+  String siteRuleNotInProfile(String profile) {
+    return 'Кроме «$profile»';
+  }
+
+  @override
+  String get siteRuleWhenConnected => 'Начнёт действовать после подключения';
+
+  @override
+  String siteRuleMatched(String site) {
+    return 'Ваше правило: $site';
+  }
+
+  @override
+  String get siteRulesEmpty => 'Правил пока нет';
+
+  @override
+  String get siteRulesEmptyDesc =>
+      'Сайты без правил идут через сервер, выбранный на Главной.';
+
+  @override
+  String get siteRuleInvalid => 'Это не похоже на адрес сайта';
+
+  @override
+  String siteRuleTooWide(String site) {
+    return '$site — слишком широко. Введите адрес полностью';
+  }
+
+  @override
+  String get siteRuleLan =>
+      'Адреса локальной сети добавляйте в разделе «Общие → Разрешённые адреса LAN»';
+
+  @override
+  String get siteRuleNoServers =>
+      'Сначала добавьте сервер, тогда можно будет выбрать, через какой идти';
+
+  @override
+  String get siteRuleApplyFailed =>
+      'Не удалось применить, правило осталось прежним';
+
+  @override
+  String get siteRuleApplyStuck =>
+      'Не удалось ни применить правило, ни восстановить подключение. Сеть пока отключена. Подключитесь заново.';
+
+  @override
+  String get siteRulesBroken =>
+      'Файл правил повреждён, его копия сохранена. Последние правила нужно добавить заново.';
+
+  @override
+  String get siteRulesPartlyRead =>
+      'Некоторые правила не удалось прочитать. Загляните в «Правила для сайтов»';
+
+  @override
+  String get siteRulesNotSaved =>
+      'Не удалось сохранить правила. Myntra попробует ещё раз при следующем запуске';
+
+  @override
+  String get siteRulesFrozen => 'Старые правила';
+
+  @override
+  String get siteRulesFrozenDesc =>
+      'Перенесены из прежней версии. Они по-прежнему действуют, их можно только удалить.';
+
+  @override
+  String get siteRulesDropped => 'Старые правила, которые больше не работают';
+
+  @override
+  String get siteRulesDroppedDesc =>
+      'Новая версия их не поддерживает, поэтому они не действуют.';
+
+  @override
+  String get siteRulesRemoveAll => 'Удалить все';
+
+  @override
+  String siteRulesScriptHeld(String profile) {
+    return 'Раньше правила «$profile» менял скрипт. Теперь всё идёт через сервер с Главной';
+  }
+
+  @override
+  String get siteRulesScriptRelease => 'Использовать правила подписки';
+
+  @override
+  String siteRulesDirectCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count сайта идут напрямую по вашим правилам',
+      many: '$count сайтов идут напрямую по вашим правилам',
+      few: '$count сайта идут напрямую по вашим правилам',
+      one: '$count сайт идёт напрямую по вашим правилам',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String siteRulesBlockedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count сайта не открываются: их серверов больше нет',
+      many: '$count сайтов не открываются: их серверов больше нет',
+      few: '$count сайта не открываются: их серверов больше нет',
+      one: '$count сайт не открывается: его сервера больше нет',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get customReadOnly =>
+      'Профили, заполненные вручную, больше нельзя изменить, но они по-прежнему подключаются.';
+
+  @override
+  String get customServersName => 'Мои серверы';
+
+  @override
+  String get retiredTitle => 'В этой версии убраны некоторые функции';
+
+  @override
+  String get retiredSeeRules => 'Посмотреть правила';
+
+  @override
+  String get retiredKeepServers => 'Сохранить как список серверов';
+
+  @override
+  String get retiredCertificate =>
+      'Проверка сертификатов снова включена. Подписки с проблемными сертификатами не смогут обновляться.';
+
+  @override
+  String get retiredOnDemand =>
+      'Паузы в выбранных сетях Wi-Fi больше нет, подключение теперь сохраняется всегда.';
+
+  @override
+  String get retiredScript =>
+      'Скрипты больше не выполняются. Если на Главной не выбран сервер, выберите его заново.';
+
+  @override
+  String get retiredKernel =>
+      'Изменённые вами параметры ядра вернулись к значениям по умолчанию.';
+
+  @override
+  String get retiredUserAgent =>
+      'Указанный вами User-Agent больше не используется, подписки обновляются как раньше.';
+
+  @override
+  String get retiredWebdav =>
+      'Резервного копирования через WebDAV больше нет, учётная запись удалена с этого устройства. Старые копии на WebDAV остались: скачайте нужную, чтобы восстановить данные.';
+
+  @override
+  String get retiredCustom =>
+      'Профили, заполненные вручную, по-прежнему подключаются, но изменить их больше нельзя.';
+
+  @override
+  String retiredServers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count сервера, заполненных вами вручную, не используются ни в одном профиле.',
+      many:
+          '$count серверов, заполненных вами вручную, не используются ни в одном профиле.',
+      few:
+          '$count сервера, заполненных вами вручную, не используются ни в одном профиле.',
+      one:
+          '$count сервер, заполненный вами вручную, не используется ни в одном профиле.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String retiredRulesMoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count правила перенесены в «Правила для сайтов».',
+      many: '$count правил перенесены в «Правила для сайтов».',
+      few: '$count правила перенесены в «Правила для сайтов».',
+      one: '$count правило перенесено в «Правила для сайтов».',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String retiredRulesConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count правила начнут действовать, когда вы их подтвердите.',
+      many: '$count правил начнут действовать, когда вы их подтвердите.',
+      few: '$count правила начнут действовать, когда вы их подтвердите.',
+      one: '$count правило начнёт действовать, когда вы его подтвердите.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String retiredRulesDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count правила больше не работают. Они есть в «Правилах для сайтов».',
+      many:
+          '$count правил больше не работают. Они есть в «Правилах для сайтов».',
+      few:
+          '$count правила больше не работают. Они есть в «Правилах для сайтов».',
+      one:
+          '$count правило больше не работает. Оно есть в «Правилах для сайтов».',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get retiredShortcuts =>
+      'Осталось две горячие клавиши: для показа окна и для подключения и отключения.';
+
+  @override
+  String get retiredAppearance =>
+      'Цвета, шрифт и эффект стекла вернулись к значениям по умолчанию.';
+
+  @override
+  String get appearance => 'Внешний вид';
+
+  @override
+  String get shortcutView => 'Показать или скрыть окно';
+
+  @override
+  String get shortcutStart => 'Подключить и отключить';
+
+  @override
+  String get shortcutUnset => 'Не задано';
+
+  @override
+  String get shortcutPress => 'Нажмите новые клавиши';
+
+  @override
+  String shortcutTaken(String action) {
+    return 'Уже используется для «$action»';
+  }
+
+  @override
+  String get shortcutRefused =>
+      'Система не разрешила эти клавиши. Выберите другие';
+
+  @override
+  String get backupFileDesc =>
+      'Сохраняется одним файлом, который можно держать в своём облаке или на диске.';
 }

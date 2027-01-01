@@ -10588,4 +10588,379 @@ class AppLocalizationsFr extends AppLocalizations {
   String aiMinutes(int count) {
     return '$count min';
   }
+
+  @override
+  String get siteRules => 'Règles par site';
+
+  @override
+  String get siteRulesDesc =>
+      'Faites passer un site par le serveur de votre choix ou en direct, ou bloquez-le';
+
+  @override
+  String get siteRuleAdd => 'Définir une règle pour ce site';
+
+  @override
+  String get siteRuleInputHint => 'Saisissez un site, par exemple example.com';
+
+  @override
+  String get siteRuleRecent => 'Sites ouverts récemment';
+
+  @override
+  String get siteRuleWithSubsites => 'Avec ses sous-domaines';
+
+  @override
+  String get siteRuleOnlyThis => 'Seulement celui-ci';
+
+  @override
+  String get siteRuleHome => 'Serveur de l’Accueil';
+
+  @override
+  String get siteRuleHomeDesc => 'Change avec votre choix dans l’Accueil';
+
+  @override
+  String get siteRuleDirect => 'En direct';
+
+  @override
+  String get siteRuleDirectDesc => 'Ce site verra votre véritable IP';
+
+  @override
+  String get siteRuleDirectBrowsers =>
+      'Ce site verra votre véritable IP. Seuls les navigateurs passent en direct, rien ne change pour les autres applications';
+
+  @override
+  String get siteRuleDirectRefused =>
+      'Il vérifie votre véritable IP : impossible de passer en direct';
+
+  @override
+  String get siteRuleSharedHost =>
+      'Beaucoup d’autres sites y sont hébergés : un seul d’entre eux peut passer en direct';
+
+  @override
+  String get siteRuleDirectUnavailable =>
+      'Passage en direct indisponible pour l’instant';
+
+  @override
+  String get siteRuleBlock => 'Bloquer';
+
+  @override
+  String get siteRuleBlockDesc => 'Le site ne s’ouvrira pas';
+
+  @override
+  String get siteRuleRemove => 'Retirer cette règle';
+
+  @override
+  String siteRuleSavedServer(String site, String server) {
+    return '$site passe désormais par $server';
+  }
+
+  @override
+  String siteRuleSavedHome(String site) {
+    return '$site suit désormais l’Accueil';
+  }
+
+  @override
+  String siteRuleSavedDirect(String site) {
+    return '$site passe désormais en direct';
+  }
+
+  @override
+  String siteRuleSavedBlock(String site) {
+    return '$site ne s’ouvrira plus';
+  }
+
+  @override
+  String siteRuleRemoved(String site) {
+    return 'Règle de $site retirée';
+  }
+
+  @override
+  String siteRuleUsed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Utilisée $count fois',
+      one: 'Utilisée 1 fois',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get siteRuleUnused => 'Pas encore utilisée';
+
+  @override
+  String get siteRuleActive => 'En vigueur';
+
+  @override
+  String siteRuleWentBy(String server) {
+    return 'Vient de passer par $server';
+  }
+
+  @override
+  String siteRuleServerGone(String server) {
+    return '« $server » est introuvable, site bloqué pour l’instant';
+  }
+
+  @override
+  String siteRuleFollowsHome(String server) {
+    return '« $server » est introuvable, suit l’Accueil pour l’instant';
+  }
+
+  @override
+  String siteRuleOnlyDirect(String server) {
+    return '« $server » est en réalité une connexion directe, il n’est pas utilisé';
+  }
+
+  @override
+  String siteRuleFollowsDefault(String server) {
+    return 'Suit l’Accueil pour l’instant. Touchez pour toujours passer par « $server »';
+  }
+
+  @override
+  String siteRuleFrozenGone(String server) {
+    return '« $server » est introuvable, règle sans effet';
+  }
+
+  @override
+  String get siteRuleNeedsConfirm =>
+      'Passera en direct après votre confirmation';
+
+  @override
+  String get siteRuleNeedsConfirmOther =>
+      'Prendra effet après votre confirmation';
+
+  @override
+  String siteRuleOnlyInProfile(String profile) {
+    return 'Seulement dans « $profile »';
+  }
+
+  @override
+  String siteRuleNotInProfile(String profile) {
+    return 'Pas dans « $profile »';
+  }
+
+  @override
+  String get siteRuleWhenConnected => 'Prendra effet une fois connecté';
+
+  @override
+  String siteRuleMatched(String site) {
+    return 'Votre règle : $site';
+  }
+
+  @override
+  String get siteRulesEmpty => 'Aucune règle pour l’instant';
+
+  @override
+  String get siteRulesEmptyDesc =>
+      'Les sites sans règle suivent votre choix dans l’Accueil.';
+
+  @override
+  String get siteRuleInvalid => 'Cela ne ressemble pas à l’adresse d’un site';
+
+  @override
+  String siteRuleTooWide(String site) {
+    return '$site est trop large. Saisissez l’adresse complète';
+  }
+
+  @override
+  String get siteRuleLan =>
+      'Ajoutez les adresses du réseau local dans « Général → Liste d’autorisation du réseau local »';
+
+  @override
+  String get siteRuleNoServers =>
+      'Ajoutez d’abord un serveur pour pouvoir choisir par lequel passer';
+
+  @override
+  String get siteRuleApplyFailed =>
+      'Impossible de l’appliquer, la règle est revenue à son état précédent';
+
+  @override
+  String get siteRuleApplyStuck =>
+      'Impossible de l’appliquer, et la connexion n’a pas pu être rétablie. Vous êtes hors ligne pour l’instant : reconnectez-vous.';
+
+  @override
+  String get siteRulesBroken =>
+      'Le fichier des règles est endommagé, une copie en a été gardée. Ajoutez de nouveau vos dernières règles.';
+
+  @override
+  String get siteRulesPartlyRead =>
+      'Certaines règles n’ont pas pu être lues. Jetez un œil à « Règles par site »';
+
+  @override
+  String get siteRulesNotSaved =>
+      'Les règles n’ont pas pu être enregistrées. Myntra réessaiera à la prochaine ouverture';
+
+  @override
+  String get siteRulesFrozen => 'Anciennes règles';
+
+  @override
+  String get siteRulesFrozenDesc =>
+      'Reprises d’une ancienne version. Elles restent en vigueur et peuvent seulement être supprimées.';
+
+  @override
+  String get siteRulesDropped => 'Anciennes règles inutilisables';
+
+  @override
+  String get siteRulesDroppedDesc =>
+      'La nouvelle version ne les prend pas en charge : elles sont sans effet.';
+
+  @override
+  String get siteRulesRemoveAll => 'Tout supprimer';
+
+  @override
+  String siteRulesScriptHeld(String profile) {
+    return '« $profile » modifiait ses règles avec un script. Tout passe maintenant par le serveur de l’Accueil';
+  }
+
+  @override
+  String get siteRulesScriptRelease => 'Utiliser les règles de l’abonnement';
+
+  @override
+  String siteRulesDirectCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sites passent en direct selon vos règles',
+      one: '1 site passe en direct selon vos règles',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String siteRulesBlockedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sites ne s’ouvrent plus : leurs serveurs ne sont plus là',
+      one: '1 site ne s’ouvre plus : son serveur n’est plus là',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get customReadOnly =>
+      'Les profils saisis à la main ne sont plus modifiables, mais ils se connectent toujours.';
+
+  @override
+  String get customServersName => 'Mes serveurs';
+
+  @override
+  String get retiredTitle => 'Cette version retire quelques fonctions';
+
+  @override
+  String get retiredSeeRules => 'Voir les règles';
+
+  @override
+  String get retiredKeepServers => 'Enregistrer comme liste de serveurs';
+
+  @override
+  String get retiredCertificate =>
+      'La vérification des certificats est de nouveau active. Les abonnements dont le certificat pose problème ne se mettront plus à jour.';
+
+  @override
+  String get retiredOnDemand =>
+      'La pause sur certains réseaux Wi-Fi n’existe plus : la connexion reste toujours active.';
+
+  @override
+  String get retiredScript =>
+      'Les scripts ne s’exécutent plus. Si aucun serveur n’est sélectionné dans l’Accueil, choisissez-en un.';
+
+  @override
+  String get retiredKernel =>
+      'Les réglages du cœur que vous aviez modifiés sont revenus à leurs valeurs par défaut.';
+
+  @override
+  String get retiredUserAgent =>
+      'Le User-Agent que vous aviez saisi n’est plus utilisé, les abonnements se mettent toujours à jour.';
+
+  @override
+  String get retiredWebdav =>
+      'La sauvegarde WebDAV n’existe plus et le compte a été effacé de cet appareil. Vos anciennes sauvegardes sont toujours sur WebDAV : téléchargez-en une pour la restaurer.';
+
+  @override
+  String get retiredCustom =>
+      'Les profils saisis à la main se connectent toujours, mais ne sont plus modifiables.';
+
+  @override
+  String retiredServers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Les $count serveurs que vous avez saisis vous-même ne sont utilisés dans aucun profil.',
+      one:
+          'Le serveur que vous avez saisi vous-même n’est utilisé dans aucun profil.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String retiredRulesMoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count règles se trouvent maintenant dans « Règles par site ».',
+      one: '1 règle se trouve maintenant dans « Règles par site ».',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String retiredRulesConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count règles prendront effet après votre confirmation.',
+      one: '1 règle prendra effet après votre confirmation.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String retiredRulesDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count règles ne sont plus utilisables. Vous les trouverez dans « Règles par site ».',
+      one:
+          '1 règle n’est plus utilisable. Vous la trouverez dans « Règles par site ».',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get retiredShortcuts =>
+      'Il ne reste que deux raccourcis : afficher la fenêtre, et se connecter ou se déconnecter.';
+
+  @override
+  String get retiredAppearance =>
+      'Les couleurs, la police et l’effet de verre sont revenus à leurs valeurs par défaut.';
+
+  @override
+  String get appearance => 'Apparence';
+
+  @override
+  String get shortcutView => 'Afficher ou masquer la fenêtre';
+
+  @override
+  String get shortcutStart => 'Se connecter et se déconnecter';
+
+  @override
+  String get shortcutUnset => 'Non défini';
+
+  @override
+  String get shortcutPress => 'Appuyez sur les nouvelles touches';
+
+  @override
+  String shortcutTaken(String action) {
+    return 'Déjà utilisé pour « $action »';
+  }
+
+  @override
+  String get shortcutRefused =>
+      'Le système a refusé ces touches. Essayez-en d’autres';
+
+  @override
+  String get backupFileDesc =>
+      'Enregistrée dans un seul fichier, à garder dans votre espace en ligne ou sur un disque.';
 }

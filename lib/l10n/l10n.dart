@@ -17510,6 +17510,510 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} min'**
   String aiMinutes(int count);
+
+  /// No description provided for @siteRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Site rules'**
+  String get siteRules;
+
+  /// No description provided for @siteRulesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a site through a chosen server, let it go direct, or block it'**
+  String get siteRulesDesc;
+
+  /// No description provided for @siteRuleAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a rule for this site'**
+  String get siteRuleAdd;
+
+  /// No description provided for @siteRuleInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a site, such as example.com'**
+  String get siteRuleInputHint;
+
+  /// No description provided for @siteRuleRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently opened sites'**
+  String get siteRuleRecent;
+
+  /// No description provided for @siteRuleWithSubsites.
+  ///
+  /// In en, this message translates to:
+  /// **'With its subsites'**
+  String get siteRuleWithSubsites;
+
+  /// No description provided for @siteRuleOnlyThis.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this one'**
+  String get siteRuleOnlyThis;
+
+  /// No description provided for @siteRuleHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Server on Home'**
+  String get siteRuleHome;
+
+  /// No description provided for @siteRuleHomeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes with what you pick on Home'**
+  String get siteRuleHomeDesc;
+
+  /// No description provided for @siteRuleDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct'**
+  String get siteRuleDirect;
+
+  /// No description provided for @siteRuleDirectDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'This site will see your real IP'**
+  String get siteRuleDirectDesc;
+
+  /// No description provided for @siteRuleDirectBrowsers.
+  ///
+  /// In en, this message translates to:
+  /// **'This site will see your real IP. Only browsers go direct; other apps stay as they are'**
+  String get siteRuleDirectBrowsers;
+
+  /// No description provided for @siteRuleDirectRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'It checks your real IP, so it can\'t go direct'**
+  String get siteRuleDirectRefused;
+
+  /// No description provided for @siteRuleSharedHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Many other people\'s sites live here, so only one of them can go direct'**
+  String get siteRuleSharedHost;
+
+  /// No description provided for @siteRuleDirectUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct isn\'t available for now'**
+  String get siteRuleDirectUnavailable;
+
+  /// No description provided for @siteRuleBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get siteRuleBlock;
+
+  /// No description provided for @siteRuleBlockDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'It won\'t open'**
+  String get siteRuleBlockDesc;
+
+  /// No description provided for @siteRuleRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this rule'**
+  String get siteRuleRemove;
+
+  /// No description provided for @siteRuleSavedServer.
+  ///
+  /// In en, this message translates to:
+  /// **'{site} now goes through {server}'**
+  String siteRuleSavedServer(String site, String server);
+
+  /// No description provided for @siteRuleSavedHome.
+  ///
+  /// In en, this message translates to:
+  /// **'{site} now follows Home'**
+  String siteRuleSavedHome(String site);
+
+  /// No description provided for @siteRuleSavedDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'{site} now goes direct'**
+  String siteRuleSavedDirect(String site);
+
+  /// No description provided for @siteRuleSavedBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'{site} won\'t open from now on'**
+  String siteRuleSavedBlock(String site);
+
+  /// No description provided for @siteRuleRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed the rule for {site}'**
+  String siteRuleRemoved(String site);
+
+  /// No description provided for @siteRuleUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Used once} other{Used {count} times}}'**
+  String siteRuleUsed(int count);
+
+  /// No description provided for @siteRuleUnused.
+  ///
+  /// In en, this message translates to:
+  /// **'Not used yet'**
+  String get siteRuleUnused;
+
+  /// No description provided for @siteRuleActive.
+  ///
+  /// In en, this message translates to:
+  /// **'In effect'**
+  String get siteRuleActive;
+
+  /// No description provided for @siteRuleWentBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Just went through {server}'**
+  String siteRuleWentBy(String server);
+
+  /// No description provided for @siteRuleServerGone.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t find “{server}”, blocked for now'**
+  String siteRuleServerGone(String server);
+
+  /// No description provided for @siteRuleFollowsHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t find “{server}”, follows Home for now'**
+  String siteRuleFollowsHome(String server);
+
+  /// No description provided for @siteRuleOnlyDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'“{server}” is really a direct connection, so it isn\'t used'**
+  String siteRuleOnlyDirect(String server);
+
+  /// No description provided for @siteRuleFollowsDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows Home for now. Tap to always use “{server}”'**
+  String siteRuleFollowsDefault(String server);
+
+  /// No description provided for @siteRuleFrozenGone.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t find “{server}”, not in effect'**
+  String siteRuleFrozenGone(String server);
+
+  /// No description provided for @siteRuleNeedsConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes direct once you confirm'**
+  String get siteRuleNeedsConfirm;
+
+  /// No description provided for @siteRuleNeedsConfirmOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes effect once you confirm'**
+  String get siteRuleNeedsConfirmOther;
+
+  /// No description provided for @siteRuleOnlyInProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Only in “{profile}”'**
+  String siteRuleOnlyInProfile(String profile);
+
+  /// No description provided for @siteRuleNotInProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in “{profile}”'**
+  String siteRuleNotInProfile(String profile);
+
+  /// No description provided for @siteRuleWhenConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Takes effect once connected'**
+  String get siteRuleWhenConnected;
+
+  /// No description provided for @siteRuleMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rule: {site}'**
+  String siteRuleMatched(String site);
+
+  /// No description provided for @siteRulesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No rules yet'**
+  String get siteRulesEmpty;
+
+  /// No description provided for @siteRulesEmptyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Sites without a rule go by what you pick on Home.'**
+  String get siteRulesEmptyDesc;
+
+  /// No description provided for @siteRuleInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This doesn\'t look like a web address'**
+  String get siteRuleInvalid;
+
+  /// No description provided for @siteRuleTooWide.
+  ///
+  /// In en, this message translates to:
+  /// **'{site} is too broad. Enter the full address'**
+  String siteRuleTooWide(String site);
+
+  /// No description provided for @siteRuleLan.
+  ///
+  /// In en, this message translates to:
+  /// **'Add local network addresses in General → LAN allowlist'**
+  String get siteRuleLan;
+
+  /// No description provided for @siteRuleNoServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a server first, then you can choose which one to use'**
+  String get siteRuleNoServers;
+
+  /// No description provided for @siteRuleApplyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It didn\'t take effect, so the rule is back to what it was'**
+  String get siteRuleApplyFailed;
+
+  /// No description provided for @siteRuleApplyStuck.
+  ///
+  /// In en, this message translates to:
+  /// **'It didn\'t take effect, and the connection couldn\'t be restored. You\'re offline for now. Please connect again.'**
+  String get siteRuleApplyStuck;
+
+  /// No description provided for @siteRulesBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'The rules file is damaged, and a copy of it was kept. Add your latest rules again.'**
+  String get siteRulesBroken;
+
+  /// No description provided for @siteRulesPartlyRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Some rules couldn\'t be read. Please check “Site rules”'**
+  String get siteRulesPartlyRead;
+
+  /// No description provided for @siteRulesNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The rules couldn\'t be saved. Myntra will try again next time it opens'**
+  String get siteRulesNotSaved;
+
+  /// No description provided for @siteRulesFrozen.
+  ///
+  /// In en, this message translates to:
+  /// **'Old rules'**
+  String get siteRulesFrozen;
+
+  /// No description provided for @siteRulesFrozenDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Brought over from an older version. They still work and can only be deleted.'**
+  String get siteRulesFrozenDesc;
+
+  /// No description provided for @siteRulesDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'Old rules that can\'t be used'**
+  String get siteRulesDropped;
+
+  /// No description provided for @siteRulesDroppedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The new version doesn\'t support them, so they have no effect.'**
+  String get siteRulesDroppedDesc;
+
+  /// No description provided for @siteRulesRemoveAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all'**
+  String get siteRulesRemoveAll;
+
+  /// No description provided for @siteRulesScriptHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'“{profile}” used a script to change its rules. Everything now goes through the server on Home'**
+  String siteRulesScriptHeld(String profile);
+
+  /// No description provided for @siteRulesScriptRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the subscription\'s own rules'**
+  String get siteRulesScriptRelease;
+
+  /// No description provided for @siteRulesDirectCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 site goes direct by your rules} other{{count} sites go direct by your rules}}'**
+  String siteRulesDirectCount(int count);
+
+  /// No description provided for @siteRulesBlockedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 site won\'t open because its server is gone} other{{count} sites won\'t open because their servers are gone}}'**
+  String siteRulesBlockedCount(int count);
+
+  /// No description provided for @customReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles filled in by hand can\'t be edited any more, but they still connect.'**
+  String get customReadOnly;
+
+  /// No description provided for @customServersName.
+  ///
+  /// In en, this message translates to:
+  /// **'My own servers'**
+  String get customServersName;
+
+  /// No description provided for @retiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This version drops a few features'**
+  String get retiredTitle;
+
+  /// No description provided for @retiredSeeRules.
+  ///
+  /// In en, this message translates to:
+  /// **'See the rules'**
+  String get retiredSeeRules;
+
+  /// No description provided for @retiredKeepServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a list of servers'**
+  String get retiredKeepServers;
+
+  /// No description provided for @retiredCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate checks are back on. Subscriptions with certificate problems won\'t update.'**
+  String get retiredCertificate;
+
+  /// No description provided for @retiredOnDemand.
+  ///
+  /// In en, this message translates to:
+  /// **'Pausing on certain Wi-Fi networks is gone. Myntra now stays connected.'**
+  String get retiredOnDemand;
+
+  /// No description provided for @retiredScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Scripts no longer run. If no server is selected on Home, pick one again.'**
+  String get retiredScript;
+
+  /// No description provided for @retiredKernel.
+  ///
+  /// In en, this message translates to:
+  /// **'The Core settings you changed are back to their defaults.'**
+  String get retiredKernel;
+
+  /// No description provided for @retiredUserAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'The User-Agent you filled in is no longer used. Subscriptions still update.'**
+  String get retiredUserAgent;
+
+  /// No description provided for @retiredWebdav.
+  ///
+  /// In en, this message translates to:
+  /// **'WebDAV backup is gone, and its account was removed from this device. Your old backups are still on WebDAV: download one to restore it.'**
+  String get retiredWebdav;
+
+  /// No description provided for @retiredCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles filled in by hand still connect. They just can\'t be edited any more.'**
+  String get retiredCustom;
+
+  /// No description provided for @retiredServers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The server you filled in yourself isn\'t used in any profile.} other{The {count} servers you filled in yourself aren\'t used in any profile.}}'**
+  String retiredServers(int count);
+
+  /// No description provided for @retiredRulesMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rule became a site rule.} other{{count} rules became site rules.}}'**
+  String retiredRulesMoved(int count);
+
+  /// No description provided for @retiredRulesConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rule takes effect once you confirm it.} other{{count} rules take effect once you confirm them.}}'**
+  String retiredRulesConfirm(int count);
+
+  /// No description provided for @retiredRulesDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 rule can\'t be used any more. You\'ll find it in “Site rules”.} other{{count} rules can\'t be used any more. You\'ll find them in “Site rules”.}}'**
+  String retiredRulesDropped(int count);
+
+  /// No description provided for @retiredShortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Two shortcuts are left: one shows the window, the other connects and disconnects.'**
+  String get retiredShortcuts;
+
+  /// No description provided for @retiredAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors, font and glass effects are back to their defaults.'**
+  String get retiredAppearance;
+
+  /// No description provided for @appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearance;
+
+  /// No description provided for @shortcutView.
+  ///
+  /// In en, this message translates to:
+  /// **'Show or hide the window'**
+  String get shortcutView;
+
+  /// No description provided for @shortcutStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect and disconnect'**
+  String get shortcutStart;
+
+  /// No description provided for @shortcutUnset.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get shortcutUnset;
+
+  /// No description provided for @shortcutPress.
+  ///
+  /// In en, this message translates to:
+  /// **'Press the new keys'**
+  String get shortcutPress;
+
+  /// No description provided for @shortcutTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Already used for “{action}”'**
+  String shortcutTaken(String action);
+
+  /// No description provided for @shortcutRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The system didn\'t allow these keys. Try others'**
+  String get shortcutRefused;
+
+  /// No description provided for @backupFileDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as one file, to keep in your own cloud storage or on a drive.'**
+  String get backupFileDesc;
 }
 
 class _AppLocalizationsDelegate

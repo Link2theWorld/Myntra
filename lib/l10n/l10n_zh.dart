@@ -9672,4 +9672,304 @@ class AppLocalizationsZh extends AppLocalizations {
   String aiMinutes(int count) {
     return '$count 分钟';
   }
+
+  @override
+  String get siteRules => '网站规则';
+
+  @override
+  String get siteRulesDesc => '让某个网站走指定的服务器、直连或拦下';
+
+  @override
+  String get siteRuleAdd => '给这个网站定规则';
+
+  @override
+  String get siteRuleInputHint => '输入网址，比如 example.com';
+
+  @override
+  String get siteRuleRecent => '刚打开过的网站';
+
+  @override
+  String get siteRuleWithSubsites => '连同它的子网站';
+
+  @override
+  String get siteRuleOnlyThis => '只这一个';
+
+  @override
+  String get siteRuleHome => '首页选的那台';
+
+  @override
+  String get siteRuleHomeDesc => '跟着首页换';
+
+  @override
+  String get siteRuleDirect => '直连';
+
+  @override
+  String get siteRuleDirectDesc => '这个网站会看到你的真实地址';
+
+  @override
+  String get siteRuleDirectBrowsers => '这个网站会看到你的真实地址。只有浏览器直连，别的软件照旧';
+
+  @override
+  String get siteRuleDirectRefused => '它会查你的真实地址，不能直连';
+
+  @override
+  String get siteRuleSharedHost => '上面有很多别人的网站，只能给其中一个直连';
+
+  @override
+  String get siteRuleDirectUnavailable => '暂时不能直连';
+
+  @override
+  String get siteRuleBlock => '拦下';
+
+  @override
+  String get siteRuleBlockDesc => '打不开';
+
+  @override
+  String get siteRuleRemove => '不要这条规则';
+
+  @override
+  String siteRuleSavedServer(String site, String server) {
+    return '$site 以后走 $server';
+  }
+
+  @override
+  String siteRuleSavedHome(String site) {
+    return '$site 以后跟首页走';
+  }
+
+  @override
+  String siteRuleSavedDirect(String site) {
+    return '$site 以后直连';
+  }
+
+  @override
+  String siteRuleSavedBlock(String site) {
+    return '$site 以后打不开';
+  }
+
+  @override
+  String siteRuleRemoved(String site) {
+    return '$site 的规则去掉了';
+  }
+
+  @override
+  String siteRuleUsed(int count) {
+    return '用过 $count 次';
+  }
+
+  @override
+  String get siteRuleUnused => '还没用到';
+
+  @override
+  String get siteRuleActive => '生效中';
+
+  @override
+  String siteRuleWentBy(String server) {
+    return '刚才走的是 $server';
+  }
+
+  @override
+  String siteRuleServerGone(String server) {
+    return '找不到「$server」，先拦下';
+  }
+
+  @override
+  String siteRuleFollowsHome(String server) {
+    return '找不到「$server」，现在跟首页走';
+  }
+
+  @override
+  String siteRuleOnlyDirect(String server) {
+    return '「$server」其实是直连，没有用它';
+  }
+
+  @override
+  String siteRuleFollowsDefault(String server) {
+    return '现在跟首页走，点一下可以固定走「$server」';
+  }
+
+  @override
+  String siteRuleFrozenGone(String server) {
+    return '找不到「$server」，没有生效';
+  }
+
+  @override
+  String get siteRuleNeedsConfirm => '要你确认才直连';
+
+  @override
+  String get siteRuleNeedsConfirmOther => '要你确认才生效';
+
+  @override
+  String siteRuleOnlyInProfile(String profile) {
+    return '只在「$profile」里生效';
+  }
+
+  @override
+  String siteRuleNotInProfile(String profile) {
+    return '在「$profile」里不生效';
+  }
+
+  @override
+  String get siteRuleWhenConnected => '连接后生效';
+
+  @override
+  String siteRuleMatched(String site) {
+    return '你的规则：$site';
+  }
+
+  @override
+  String get siteRulesEmpty => '还没有规则';
+
+  @override
+  String get siteRulesEmptyDesc => '没写规则的网站，照首页的选择走。';
+
+  @override
+  String get siteRuleInvalid => '这不像一个网址';
+
+  @override
+  String siteRuleTooWide(String site) {
+    return '$site 太宽了，请写完整的网址';
+  }
+
+  @override
+  String get siteRuleLan => '局域网地址请到「常规 → 局域网白名单」里加';
+
+  @override
+  String get siteRuleNoServers => '先添加服务器，才能指定走哪台';
+
+  @override
+  String get siteRuleApplyFailed => '没能生效，规则已经退回';
+
+  @override
+  String get siteRuleApplyStuck => '没能生效，也没能接回来。现在先断网，请重新连接。';
+
+  @override
+  String get siteRulesBroken => '规则文件坏了，已经另存一份。新加的规则要重新加。';
+
+  @override
+  String get siteRulesPartlyRead => '有规则读不出来，请看一眼「网站规则」';
+
+  @override
+  String get siteRulesNotSaved => '规则没能存下来，下次打开会再试';
+
+  @override
+  String get siteRulesFrozen => '旧规则';
+
+  @override
+  String get siteRulesFrozenDesc => '从旧版本带过来的，照样生效，只能删除。';
+
+  @override
+  String get siteRulesDropped => '用不了的旧规则';
+
+  @override
+  String get siteRulesDroppedDesc => '新版本不支持，没有生效。';
+
+  @override
+  String get siteRulesRemoveAll => '全部删除';
+
+  @override
+  String siteRulesScriptHeld(String profile) {
+    return '「$profile」以前靠脚本改规则，现在全部走首页选的服务器';
+  }
+
+  @override
+  String get siteRulesScriptRelease => '按订阅自己的规则走';
+
+  @override
+  String siteRulesDirectCount(int count) {
+    return '$count 个网站按你的规则直连';
+  }
+
+  @override
+  String siteRulesBlockedCount(int count) {
+    return '$count 个网站打不开，它们的服务器不在了';
+  }
+
+  @override
+  String get customReadOnly => '手动填写的配置不能再改，照样能连。';
+
+  @override
+  String get customServersName => '自己填的服务器';
+
+  @override
+  String get retiredTitle => '这个版本去掉了几样功能';
+
+  @override
+  String get retiredSeeRules => '看看规则';
+
+  @override
+  String get retiredKeepServers => '另存成一份服务器';
+
+  @override
+  String get retiredCertificate => '证书检查已经重新打开。证书有问题的订阅会更新不了。';
+
+  @override
+  String get retiredOnDemand => '连上某些无线网就暂停的功能没有了，现在一直保持连接。';
+
+  @override
+  String get retiredScript => '脚本不再运行。如果首页没选中服务器，请重新选一台。';
+
+  @override
+  String get retiredKernel => '你改过的内核参数回到了默认。';
+
+  @override
+  String get retiredUserAgent => '你填的用户代理不再使用，订阅照样更新。';
+
+  @override
+  String get retiredWebdav => '网盘备份没有了，账号已经从这台设备清掉。网盘里的旧备份还在，下载下来就能恢复。';
+
+  @override
+  String get retiredCustom => '手动填写的配置照样能连，只是不能再改。';
+
+  @override
+  String retiredServers(int count) {
+    return '你自己填的 $count 个服务器没用在任何配置里。';
+  }
+
+  @override
+  String retiredRulesMoved(int count) {
+    return '$count 条规则转成了「网站规则」。';
+  }
+
+  @override
+  String retiredRulesConfirm(int count) {
+    return '$count 条规则要你确认才生效。';
+  }
+
+  @override
+  String retiredRulesDropped(int count) {
+    return '$count 条规则用不了了，名单在「网站规则」里。';
+  }
+
+  @override
+  String get retiredShortcuts => '快捷键只留了「显示窗口」和「连接、断开」。';
+
+  @override
+  String get retiredAppearance => '配色、字体和玻璃效果回到了默认。';
+
+  @override
+  String get appearance => '外观';
+
+  @override
+  String get shortcutView => '显示或隐藏窗口';
+
+  @override
+  String get shortcutStart => '连接和断开';
+
+  @override
+  String get shortcutUnset => '没设';
+
+  @override
+  String get shortcutPress => '按下新的键';
+
+  @override
+  String shortcutTaken(String action) {
+    return '这个键已经给了「$action」';
+  }
+
+  @override
+  String get shortcutRefused => '系统没让用这个键，换一个';
+
+  @override
+  String get backupFileDesc => '存成一个文件，放到你自己的网盘或硬盘里。';
 }

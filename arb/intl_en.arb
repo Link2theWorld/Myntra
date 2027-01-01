@@ -4890,5 +4890,260 @@
         "type": "int"
       }
     }
-  }
+  },
+  "siteRules": "Site rules",
+  "siteRulesDesc": "Send a site through a chosen server, let it go direct, or block it",
+  "siteRuleAdd": "Set a rule for this site",
+  "siteRuleInputHint": "Enter a site, such as example.com",
+  "siteRuleRecent": "Recently opened sites",
+  "siteRuleWithSubsites": "With its subsites",
+  "siteRuleOnlyThis": "Only this one",
+  "siteRuleHome": "Server on Home",
+  "siteRuleHomeDesc": "Changes with what you pick on Home",
+  "siteRuleDirect": "Direct",
+  "siteRuleDirectDesc": "This site will see your real IP",
+  "siteRuleDirectBrowsers": "This site will see your real IP. Only browsers go direct; other apps stay as they are",
+  "siteRuleDirectRefused": "It checks your real IP, so it can't go direct",
+  "siteRuleSharedHost": "Many other people's sites live here, so only one of them can go direct",
+  "siteRuleDirectUnavailable": "Direct isn't available for now",
+  "siteRuleBlock": "Block",
+  "siteRuleBlockDesc": "It won't open",
+  "siteRuleRemove": "Remove this rule",
+  "siteRuleSavedServer": "{site} now goes through {server}",
+  "@siteRuleSavedServer": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      },
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "siteRuleSavedHome": "{site} now follows Home",
+  "@siteRuleSavedHome": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "siteRuleSavedDirect": "{site} now goes direct",
+  "@siteRuleSavedDirect": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "siteRuleSavedBlock": "{site} won't open from now on",
+  "@siteRuleSavedBlock": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "siteRuleRemoved": "Removed the rule for {site}",
+  "@siteRuleRemoved": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "siteRuleUsed": "{count, plural, =1{Used once} other{Used {count} times}}",
+  "@siteRuleUsed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "siteRuleUnused": "Not used yet",
+  "siteRuleActive": "In effect",
+  "siteRuleWentBy": "Just went through {server}",
+  "@siteRuleWentBy": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "siteRuleServerGone": "Can't find “{server}”, blocked for now",
+  "@siteRuleServerGone": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "siteRuleFollowsHome": "Can't find “{server}”, follows Home for now",
+  "@siteRuleFollowsHome": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "siteRuleOnlyDirect": "“{server}” is really a direct connection, so it isn't used",
+  "@siteRuleOnlyDirect": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "siteRuleFollowsDefault": "Follows Home for now. Tap to always use “{server}”",
+  "@siteRuleFollowsDefault": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "siteRuleFrozenGone": "Can't find “{server}”, not in effect",
+  "@siteRuleFrozenGone": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "siteRuleNeedsConfirm": "Goes direct once you confirm",
+  "siteRuleNeedsConfirmOther": "Takes effect once you confirm",
+  "siteRuleOnlyInProfile": "Only in “{profile}”",
+  "@siteRuleOnlyInProfile": {
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      }
+    }
+  },
+  "siteRuleNotInProfile": "Not in “{profile}”",
+  "@siteRuleNotInProfile": {
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      }
+    }
+  },
+  "siteRuleWhenConnected": "Takes effect once connected",
+  "siteRuleMatched": "Your rule: {site}",
+  "@siteRuleMatched": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "siteRulesEmpty": "No rules yet",
+  "siteRulesEmptyDesc": "Sites without a rule go by what you pick on Home.",
+  "siteRuleInvalid": "This doesn't look like a web address",
+  "siteRuleTooWide": "{site} is too broad. Enter the full address",
+  "@siteRuleTooWide": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "siteRuleLan": "Add local network addresses in General → LAN allowlist",
+  "siteRuleNoServers": "Add a server first, then you can choose which one to use",
+  "siteRuleApplyFailed": "It didn't take effect, so the rule is back to what it was",
+  "siteRuleApplyStuck": "It didn't take effect, and the connection couldn't be restored. You're offline for now. Please connect again.",
+  "siteRulesBroken": "The rules file is damaged, and a copy of it was kept. Add your latest rules again.",
+  "siteRulesPartlyRead": "Some rules couldn't be read. Please check “Site rules”",
+  "siteRulesNotSaved": "The rules couldn't be saved. Myntra will try again next time it opens",
+  "siteRulesFrozen": "Old rules",
+  "siteRulesFrozenDesc": "Brought over from an older version. They still work and can only be deleted.",
+  "siteRulesDropped": "Old rules that can't be used",
+  "siteRulesDroppedDesc": "The new version doesn't support them, so they have no effect.",
+  "siteRulesRemoveAll": "Delete all",
+  "siteRulesScriptHeld": "“{profile}” used a script to change its rules. Everything now goes through the server on Home",
+  "@siteRulesScriptHeld": {
+    "placeholders": {
+      "profile": {
+        "type": "String"
+      }
+    }
+  },
+  "siteRulesScriptRelease": "Use the subscription's own rules",
+  "siteRulesDirectCount": "{count, plural, =1{1 site goes direct by your rules} other{{count} sites go direct by your rules}}",
+  "@siteRulesDirectCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "siteRulesBlockedCount": "{count, plural, =1{1 site won't open because its server is gone} other{{count} sites won't open because their servers are gone}}",
+  "@siteRulesBlockedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "customReadOnly": "Profiles filled in by hand can't be edited any more, but they still connect.",
+  "customServersName": "My own servers",
+  "retiredTitle": "This version drops a few features",
+  "retiredSeeRules": "See the rules",
+  "retiredKeepServers": "Save as a list of servers",
+  "retiredCertificate": "Certificate checks are back on. Subscriptions with certificate problems won't update.",
+  "retiredOnDemand": "Pausing on certain Wi-Fi networks is gone. Myntra now stays connected.",
+  "retiredScript": "Scripts no longer run. If no server is selected on Home, pick one again.",
+  "retiredKernel": "The Core settings you changed are back to their defaults.",
+  "retiredUserAgent": "The User-Agent you filled in is no longer used. Subscriptions still update.",
+  "retiredWebdav": "WebDAV backup is gone, and its account was removed from this device. Your old backups are still on WebDAV: download one to restore it.",
+  "retiredCustom": "Profiles filled in by hand still connect. They just can't be edited any more.",
+  "retiredServers": "{count, plural, =1{The server you filled in yourself isn't used in any profile.} other{The {count} servers you filled in yourself aren't used in any profile.}}",
+  "@retiredServers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "retiredRulesMoved": "{count, plural, =1{1 rule became a site rule.} other{{count} rules became site rules.}}",
+  "@retiredRulesMoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "retiredRulesConfirm": "{count, plural, =1{1 rule takes effect once you confirm it.} other{{count} rules take effect once you confirm them.}}",
+  "@retiredRulesConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "retiredRulesDropped": "{count, plural, =1{1 rule can't be used any more. You'll find it in “Site rules”.} other{{count} rules can't be used any more. You'll find them in “Site rules”.}}",
+  "@retiredRulesDropped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "retiredShortcuts": "Two shortcuts are left: one shows the window, the other connects and disconnects.",
+  "retiredAppearance": "Colors, font and glass effects are back to their defaults.",
+  "appearance": "Appearance",
+  "shortcutView": "Show or hide the window",
+  "shortcutStart": "Connect and disconnect",
+  "shortcutUnset": "Not set",
+  "shortcutPress": "Press the new keys",
+  "shortcutTaken": "Already used for “{action}”",
+  "@shortcutTaken": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "shortcutRefused": "The system didn't allow these keys. Try others",
+  "backupFileDesc": "Saved as one file, to keep in your own cloud storage or on a drive."
 }

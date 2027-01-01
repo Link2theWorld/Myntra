@@ -10520,4 +10520,374 @@ class AppLocalizationsEn extends AppLocalizations {
   String aiMinutes(int count) {
     return '$count min';
   }
+
+  @override
+  String get siteRules => 'Site rules';
+
+  @override
+  String get siteRulesDesc =>
+      'Send a site through a chosen server, let it go direct, or block it';
+
+  @override
+  String get siteRuleAdd => 'Set a rule for this site';
+
+  @override
+  String get siteRuleInputHint => 'Enter a site, such as example.com';
+
+  @override
+  String get siteRuleRecent => 'Recently opened sites';
+
+  @override
+  String get siteRuleWithSubsites => 'With its subsites';
+
+  @override
+  String get siteRuleOnlyThis => 'Only this one';
+
+  @override
+  String get siteRuleHome => 'Server on Home';
+
+  @override
+  String get siteRuleHomeDesc => 'Changes with what you pick on Home';
+
+  @override
+  String get siteRuleDirect => 'Direct';
+
+  @override
+  String get siteRuleDirectDesc => 'This site will see your real IP';
+
+  @override
+  String get siteRuleDirectBrowsers =>
+      'This site will see your real IP. Only browsers go direct; other apps stay as they are';
+
+  @override
+  String get siteRuleDirectRefused =>
+      'It checks your real IP, so it can\'t go direct';
+
+  @override
+  String get siteRuleSharedHost =>
+      'Many other people\'s sites live here, so only one of them can go direct';
+
+  @override
+  String get siteRuleDirectUnavailable => 'Direct isn\'t available for now';
+
+  @override
+  String get siteRuleBlock => 'Block';
+
+  @override
+  String get siteRuleBlockDesc => 'It won\'t open';
+
+  @override
+  String get siteRuleRemove => 'Remove this rule';
+
+  @override
+  String siteRuleSavedServer(String site, String server) {
+    return '$site now goes through $server';
+  }
+
+  @override
+  String siteRuleSavedHome(String site) {
+    return '$site now follows Home';
+  }
+
+  @override
+  String siteRuleSavedDirect(String site) {
+    return '$site now goes direct';
+  }
+
+  @override
+  String siteRuleSavedBlock(String site) {
+    return '$site won\'t open from now on';
+  }
+
+  @override
+  String siteRuleRemoved(String site) {
+    return 'Removed the rule for $site';
+  }
+
+  @override
+  String siteRuleUsed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Used $count times',
+      one: 'Used once',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get siteRuleUnused => 'Not used yet';
+
+  @override
+  String get siteRuleActive => 'In effect';
+
+  @override
+  String siteRuleWentBy(String server) {
+    return 'Just went through $server';
+  }
+
+  @override
+  String siteRuleServerGone(String server) {
+    return 'Can\'t find “$server”, blocked for now';
+  }
+
+  @override
+  String siteRuleFollowsHome(String server) {
+    return 'Can\'t find “$server”, follows Home for now';
+  }
+
+  @override
+  String siteRuleOnlyDirect(String server) {
+    return '“$server” is really a direct connection, so it isn\'t used';
+  }
+
+  @override
+  String siteRuleFollowsDefault(String server) {
+    return 'Follows Home for now. Tap to always use “$server”';
+  }
+
+  @override
+  String siteRuleFrozenGone(String server) {
+    return 'Can\'t find “$server”, not in effect';
+  }
+
+  @override
+  String get siteRuleNeedsConfirm => 'Goes direct once you confirm';
+
+  @override
+  String get siteRuleNeedsConfirmOther => 'Takes effect once you confirm';
+
+  @override
+  String siteRuleOnlyInProfile(String profile) {
+    return 'Only in “$profile”';
+  }
+
+  @override
+  String siteRuleNotInProfile(String profile) {
+    return 'Not in “$profile”';
+  }
+
+  @override
+  String get siteRuleWhenConnected => 'Takes effect once connected';
+
+  @override
+  String siteRuleMatched(String site) {
+    return 'Your rule: $site';
+  }
+
+  @override
+  String get siteRulesEmpty => 'No rules yet';
+
+  @override
+  String get siteRulesEmptyDesc =>
+      'Sites without a rule go by what you pick on Home.';
+
+  @override
+  String get siteRuleInvalid => 'This doesn\'t look like a web address';
+
+  @override
+  String siteRuleTooWide(String site) {
+    return '$site is too broad. Enter the full address';
+  }
+
+  @override
+  String get siteRuleLan =>
+      'Add local network addresses in General → LAN allowlist';
+
+  @override
+  String get siteRuleNoServers =>
+      'Add a server first, then you can choose which one to use';
+
+  @override
+  String get siteRuleApplyFailed =>
+      'It didn\'t take effect, so the rule is back to what it was';
+
+  @override
+  String get siteRuleApplyStuck =>
+      'It didn\'t take effect, and the connection couldn\'t be restored. You\'re offline for now. Please connect again.';
+
+  @override
+  String get siteRulesBroken =>
+      'The rules file is damaged, and a copy of it was kept. Add your latest rules again.';
+
+  @override
+  String get siteRulesPartlyRead =>
+      'Some rules couldn\'t be read. Please check “Site rules”';
+
+  @override
+  String get siteRulesNotSaved =>
+      'The rules couldn\'t be saved. Myntra will try again next time it opens';
+
+  @override
+  String get siteRulesFrozen => 'Old rules';
+
+  @override
+  String get siteRulesFrozenDesc =>
+      'Brought over from an older version. They still work and can only be deleted.';
+
+  @override
+  String get siteRulesDropped => 'Old rules that can\'t be used';
+
+  @override
+  String get siteRulesDroppedDesc =>
+      'The new version doesn\'t support them, so they have no effect.';
+
+  @override
+  String get siteRulesRemoveAll => 'Delete all';
+
+  @override
+  String siteRulesScriptHeld(String profile) {
+    return '“$profile” used a script to change its rules. Everything now goes through the server on Home';
+  }
+
+  @override
+  String get siteRulesScriptRelease => 'Use the subscription\'s own rules';
+
+  @override
+  String siteRulesDirectCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sites go direct by your rules',
+      one: '1 site goes direct by your rules',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String siteRulesBlockedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sites won\'t open because their servers are gone',
+      one: '1 site won\'t open because its server is gone',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get customReadOnly =>
+      'Profiles filled in by hand can\'t be edited any more, but they still connect.';
+
+  @override
+  String get customServersName => 'My own servers';
+
+  @override
+  String get retiredTitle => 'This version drops a few features';
+
+  @override
+  String get retiredSeeRules => 'See the rules';
+
+  @override
+  String get retiredKeepServers => 'Save as a list of servers';
+
+  @override
+  String get retiredCertificate =>
+      'Certificate checks are back on. Subscriptions with certificate problems won\'t update.';
+
+  @override
+  String get retiredOnDemand =>
+      'Pausing on certain Wi-Fi networks is gone. Myntra now stays connected.';
+
+  @override
+  String get retiredScript =>
+      'Scripts no longer run. If no server is selected on Home, pick one again.';
+
+  @override
+  String get retiredKernel =>
+      'The Core settings you changed are back to their defaults.';
+
+  @override
+  String get retiredUserAgent =>
+      'The User-Agent you filled in is no longer used. Subscriptions still update.';
+
+  @override
+  String get retiredWebdav =>
+      'WebDAV backup is gone, and its account was removed from this device. Your old backups are still on WebDAV: download one to restore it.';
+
+  @override
+  String get retiredCustom =>
+      'Profiles filled in by hand still connect. They just can\'t be edited any more.';
+
+  @override
+  String retiredServers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'The $count servers you filled in yourself aren\'t used in any profile.',
+      one: 'The server you filled in yourself isn\'t used in any profile.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String retiredRulesMoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rules became site rules.',
+      one: '1 rule became a site rule.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String retiredRulesConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rules take effect once you confirm them.',
+      one: '1 rule takes effect once you confirm it.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String retiredRulesDropped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count rules can\'t be used any more. You\'ll find them in “Site rules”.',
+      one: '1 rule can\'t be used any more. You\'ll find it in “Site rules”.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get retiredShortcuts =>
+      'Two shortcuts are left: one shows the window, the other connects and disconnects.';
+
+  @override
+  String get retiredAppearance =>
+      'Colors, font and glass effects are back to their defaults.';
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get shortcutView => 'Show or hide the window';
+
+  @override
+  String get shortcutStart => 'Connect and disconnect';
+
+  @override
+  String get shortcutUnset => 'Not set';
+
+  @override
+  String get shortcutPress => 'Press the new keys';
+
+  @override
+  String shortcutTaken(String action) {
+    return 'Already used for “$action”';
+  }
+
+  @override
+  String get shortcutRefused =>
+      'The system didn\'t allow these keys. Try others';
+
+  @override
+  String get backupFileDesc =>
+      'Saved as one file, to keep in your own cloud storage or on a drive.';
 }

@@ -9963,4 +9963,309 @@ class AppLocalizationsKo extends AppLocalizations {
   String aiMinutes(int count) {
     return '$count분';
   }
+
+  @override
+  String get siteRules => '사이트 규칙';
+
+  @override
+  String get siteRulesDesc => '사이트마다 사용할 서버를 정하거나, 직접 연결하거나, 차단합니다';
+
+  @override
+  String get siteRuleAdd => '이 사이트의 규칙 만들기';
+
+  @override
+  String get siteRuleInputHint => '사이트 주소 입력(예: example.com)';
+
+  @override
+  String get siteRuleRecent => '최근에 연 사이트';
+
+  @override
+  String get siteRuleWithSubsites => '하위 사이트 포함';
+
+  @override
+  String get siteRuleOnlyThis => '이 사이트만';
+
+  @override
+  String get siteRuleHome => '홈에서 고른 서버';
+
+  @override
+  String get siteRuleHomeDesc => '홈에서 바꾸면 함께 바뀝니다';
+
+  @override
+  String get siteRuleDirect => '직접 연결';
+
+  @override
+  String get siteRuleDirectDesc => '이 사이트에 실제 IP가 보입니다';
+
+  @override
+  String get siteRuleDirectBrowsers =>
+      '이 사이트에 실제 IP가 보입니다. 브라우저만 직접 연결되고 다른 앱은 그대로입니다';
+
+  @override
+  String get siteRuleDirectRefused => '실제 IP를 확인하는 사이트라 직접 연결할 수 없습니다';
+
+  @override
+  String get siteRuleSharedHost => '다른 사람의 사이트도 많이 있는 곳이라 그중 하나만 직접 연결할 수 있습니다';
+
+  @override
+  String get siteRuleDirectUnavailable => '지금은 직접 연결할 수 없습니다';
+
+  @override
+  String get siteRuleBlock => '차단';
+
+  @override
+  String get siteRuleBlockDesc => '열리지 않습니다';
+
+  @override
+  String get siteRuleRemove => '이 규칙 없애기';
+
+  @override
+  String siteRuleSavedServer(String site, String server) {
+    return '이제 $site 접속에 $server 서버를 사용합니다';
+  }
+
+  @override
+  String siteRuleSavedHome(String site) {
+    return '이제 $site 접속은 홈의 선택을 따릅니다';
+  }
+
+  @override
+  String siteRuleSavedDirect(String site) {
+    return '이제 $site에 직접 연결합니다';
+  }
+
+  @override
+  String siteRuleSavedBlock(String site) {
+    return '이제 $site 사이트는 열리지 않습니다';
+  }
+
+  @override
+  String siteRuleRemoved(String site) {
+    return '$site 규칙을 없앴습니다';
+  }
+
+  @override
+  String siteRuleUsed(int count) {
+    return '$count번 사용됨';
+  }
+
+  @override
+  String get siteRuleUnused => '아직 사용되지 않음';
+
+  @override
+  String get siteRuleActive => '적용 중';
+
+  @override
+  String siteRuleWentBy(String server) {
+    return '방금은 $server 서버를 거쳤습니다';
+  }
+
+  @override
+  String siteRuleServerGone(String server) {
+    return '“$server” 서버를 찾을 수 없어 우선 차단했습니다';
+  }
+
+  @override
+  String siteRuleFollowsHome(String server) {
+    return '“$server” 서버를 찾을 수 없어 지금은 홈의 선택을 따릅니다';
+  }
+
+  @override
+  String siteRuleOnlyDirect(String server) {
+    return '“$server” 서버는 사실 직접 연결이라 사용하지 않습니다';
+  }
+
+  @override
+  String siteRuleFollowsDefault(String server) {
+    return '지금은 홈의 선택을 따릅니다. 탭하면 “$server” 서버로 고정할 수 있습니다';
+  }
+
+  @override
+  String siteRuleFrozenGone(String server) {
+    return '“$server” 서버를 찾을 수 없어 적용되지 않습니다';
+  }
+
+  @override
+  String get siteRuleNeedsConfirm => '확인하면 직접 연결합니다';
+
+  @override
+  String get siteRuleNeedsConfirmOther => '확인하면 적용됩니다';
+
+  @override
+  String siteRuleOnlyInProfile(String profile) {
+    return '“$profile”에서만 적용';
+  }
+
+  @override
+  String siteRuleNotInProfile(String profile) {
+    return '“$profile”에서는 적용되지 않음';
+  }
+
+  @override
+  String get siteRuleWhenConnected => '연결하면 적용됩니다';
+
+  @override
+  String siteRuleMatched(String site) {
+    return '내 규칙: $site';
+  }
+
+  @override
+  String get siteRulesEmpty => '아직 규칙이 없습니다';
+
+  @override
+  String get siteRulesEmptyDesc => '규칙이 없는 사이트는 홈의 선택을 따릅니다.';
+
+  @override
+  String get siteRuleInvalid => '사이트 주소가 아닌 것 같습니다';
+
+  @override
+  String siteRuleTooWide(String site) {
+    return '$site: 범위가 너무 넓습니다. 전체 주소를 입력하세요';
+  }
+
+  @override
+  String get siteRuleLan => '로컬 네트워크 주소는 “일반 → LAN 허용 목록”에 추가하세요';
+
+  @override
+  String get siteRuleNoServers => '먼저 서버를 추가해야 어느 서버를 쓸지 고를 수 있습니다';
+
+  @override
+  String get siteRuleApplyFailed => '적용하지 못해 규칙을 되돌렸습니다';
+
+  @override
+  String get siteRuleApplyStuck =>
+      '적용하지 못했고 연결도 되살리지 못했습니다. 지금은 네트워크를 막아 두었습니다. 다시 연결하세요.';
+
+  @override
+  String get siteRulesBroken => '규칙 파일이 손상되어 따로 보관했습니다. 최근에 추가한 규칙은 다시 추가하세요.';
+
+  @override
+  String get siteRulesPartlyRead => '읽을 수 없는 규칙이 있습니다. “사이트 규칙”을 확인하세요';
+
+  @override
+  String get siteRulesNotSaved => '규칙을 저장하지 못했습니다. 다음에 열 때 다시 시도합니다';
+
+  @override
+  String get siteRulesFrozen => '이전 규칙';
+
+  @override
+  String get siteRulesFrozenDesc => '이전 버전에서 가져온 규칙입니다. 그대로 적용되며 삭제만 할 수 있습니다.';
+
+  @override
+  String get siteRulesDropped => '쓸 수 없는 이전 규칙';
+
+  @override
+  String get siteRulesDroppedDesc => '새 버전에서 지원하지 않아 적용되지 않습니다.';
+
+  @override
+  String get siteRulesRemoveAll => '모두 삭제';
+
+  @override
+  String siteRulesScriptHeld(String profile) {
+    return '“$profile” 구독은 스크립트로 규칙을 바꿔 왔습니다. 지금은 모두 홈에서 고른 서버를 거칩니다';
+  }
+
+  @override
+  String get siteRulesScriptRelease => '구독의 규칙 사용';
+
+  @override
+  String siteRulesDirectCount(int count) {
+    return '사이트 $count개가 내 규칙에 따라 직접 연결됩니다';
+  }
+
+  @override
+  String siteRulesBlockedCount(int count) {
+    return '서버가 없어져 사이트 $count개가 열리지 않습니다';
+  }
+
+  @override
+  String get customReadOnly => '직접 입력한 프로필은 더 이상 수정할 수 없지만 연결은 그대로 됩니다.';
+
+  @override
+  String get customServersName => '직접 입력한 서버';
+
+  @override
+  String get retiredTitle => '이 버전에서 몇 가지 기능이 없어졌습니다';
+
+  @override
+  String get retiredSeeRules => '규칙 보기';
+
+  @override
+  String get retiredKeepServers => '서버 목록으로 저장';
+
+  @override
+  String get retiredCertificate =>
+      '인증서 검증을 다시 켰습니다. 인증서에 문제가 있는 구독은 업데이트되지 않습니다.';
+
+  @override
+  String get retiredOnDemand => '특정 Wi-Fi에서 일시 중지하던 기능이 없어져 이제 항상 연결을 유지합니다.';
+
+  @override
+  String get retiredScript => '스크립트는 더 이상 실행되지 않습니다. 홈에서 선택된 서버가 없으면 다시 고르세요.';
+
+  @override
+  String get retiredKernel => '변경했던 코어 설정이 기본값으로 돌아갔습니다.';
+
+  @override
+  String get retiredUserAgent =>
+      '입력했던 User-Agent는 더 이상 쓰이지 않으며 구독은 그대로 업데이트됩니다.';
+
+  @override
+  String get retiredWebdav =>
+      'WebDAV 백업이 없어졌고 계정은 이 기기에서 지웠습니다. WebDAV에 있는 이전 백업은 그대로이니 내려받으면 복원할 수 있습니다.';
+
+  @override
+  String get retiredCustom => '직접 입력한 프로필은 그대로 연결되지만 더 이상 수정할 수 없습니다.';
+
+  @override
+  String retiredServers(int count) {
+    return '직접 입력한 서버 $count개가 어떤 프로필에서도 쓰이지 않습니다.';
+  }
+
+  @override
+  String retiredRulesMoved(int count) {
+    return '규칙 $count개가 “사이트 규칙”으로 옮겨졌습니다.';
+  }
+
+  @override
+  String retiredRulesConfirm(int count) {
+    return '규칙 $count개는 확인해야 적용됩니다.';
+  }
+
+  @override
+  String retiredRulesDropped(int count) {
+    return '규칙 $count개는 더 이상 쓸 수 없습니다. 목록은 “사이트 규칙”에 있습니다.';
+  }
+
+  @override
+  String get retiredShortcuts => '단축키는 창 표시와 연결·연결 해제만 남았습니다.';
+
+  @override
+  String get retiredAppearance => '색상, 글꼴, 유리 효과가 기본값으로 돌아갔습니다.';
+
+  @override
+  String get appearance => '화면 스타일';
+
+  @override
+  String get shortcutView => '창 표시 또는 숨기기';
+
+  @override
+  String get shortcutStart => '연결 및 연결 해제';
+
+  @override
+  String get shortcutUnset => '설정 안 됨';
+
+  @override
+  String get shortcutPress => '새 키를 누르세요';
+
+  @override
+  String shortcutTaken(String action) {
+    return '이미 “$action”에 사용 중입니다';
+  }
+
+  @override
+  String get shortcutRefused => '시스템이 이 키를 허용하지 않았습니다. 다른 키를 사용하세요';
+
+  @override
+  String get backupFileDesc => '파일 하나로 저장해 개인 클라우드나 드라이브에 보관할 수 있습니다.';
 }
