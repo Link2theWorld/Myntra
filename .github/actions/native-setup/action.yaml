@@ -18,6 +18,14 @@ runs:
           echo "C:/ProgramData/chocolatey/bin" >> "$GITHUB_PATH"
         fi
 
+    # Windows 11 waits there for somebody to choose, and until then nothing of ours
+    # comes to the front or into the tray.
+    - if: runner.os == 'Windows' && runner.arch == 'ARM64'
+      shell: pwsh
+      run: |
+        reg.exe add 'HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE' /v DisablePrivacyExperience /t REG_DWORD /d 1 /f
+        Get-Process WWAHost -ErrorAction SilentlyContinue | Stop-Process -Force
+
     - if: runner.os == 'Linux'
       shell: bash
       run: |

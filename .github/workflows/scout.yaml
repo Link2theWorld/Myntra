@@ -11,26 +11,24 @@ defaults:
   run:
     shell: bash
 jobs:
-  overview:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
+  bar:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-11-arm, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: ./.github/actions/native-setup
         with:
           cache: stage
       - uses: ./.github/actions/native-stage
-      - run: sudo apt-get install -y -qq python3-gi; mkdir -p out
-      - run: plugins/myntra_native/probe/desktops/wayland.sh gnome python3 bar/bar_gnome.py
-
-  arm:
-    runs-on: windows-11-arm
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - shell: pwsh
-        run: |
-          reg.exe add 'HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE' /v DisablePrivacyExperience /t REG_DWORD /d 1 /f
-          Get-Process | Where-Object { $_.ProcessName -match 'WWAHost|CloudExperience|OOBE|msoobe|FirstLogonAnim' } | ForEach-Object { "setup page $($_.ProcessName)"; Stop-Process $_ -Force }
-          Start-Sleep 20
-          ./bar/desk.ps1
+      - timeout-minutes: 5
+        shell: pwsh
+        run: ./bar/bar.ps1
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bar-${{ matrix.os }}
+          path: out

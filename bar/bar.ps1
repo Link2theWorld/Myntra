@@ -65,12 +65,6 @@ public static class Bar {
   public static void Shot(string f) { int x = GetSystemMetrics(0), y = GetSystemMetrics(1); using (var m = new System.Drawing.Bitmap(x, y)) { using (var g = System.Drawing.Graphics.FromImage(m)) g.CopyFromScreen(0, 0, 0, 0, m.Size); m.Save(f); } }
 }
 '@ -ReferencedAssemblies System.Drawing, System.Drawing.Common, System.Drawing.Primitives, System.Collections, System.Console, System.Threading.Thread, System.Diagnostics.Process, System.Runtime.InteropServices, System.Private.Windows.Core, System.Private.Windows.GdiPlus, System.ComponentModel.Primitives
-if ($env:SKIP_SETUP_PAGE) {
-  reg.exe add 'HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE' /v DisablePrivacyExperience /t REG_DWORD /d 1 /f
-  Get-Process | Where-Object { $_.ProcessName -match 'WWAHost|CloudExperience|OOBE|msoobe|FirstLogonAnim' } | ForEach-Object { "[bar] setup page $($_.ProcessName)"; Stop-Process $_ -Force }
-  Start-Sleep 5
-  Get-Process | Where-Object { $_.MainWindowTitle -or $_.ProcessName -eq 'explorer' } | ForEach-Object { "[bar] running $($_.ProcessName) $($_.MainWindowTitle)" }
-}
 $info = [System.Diagnostics.ProcessStartInfo]::new($env:STAGE_APP)
 $info.RedirectStandardInput = $true; $info.RedirectStandardOutput = $true; $info.UseShellExecute = $false
 $app = [System.Diagnostics.Process]::Start($info)
