@@ -355,16 +355,52 @@ class SiteRules extends _Stored {
     seen: seen ?? this.seen,
   );
 
-  /// Adds [rule] in place of the one it changes and of all it overrules.
-  SiteRules put(SiteRule rule) => copyWith(
-    rules: [
+  /// Adds [rule] as the newest for its site, in place of those it overrules.
+  SiteRules put(SiteRule rule) {
+    final left = [
       for (final other in rules)
         if (other.id != rule.id &&
             !(other.isSameSite(rule) && rule.scope.covers(other.scope)))
           other,
-      rule,
-    ],
+    ];
+    final isOlder = left.any(
+      (other) => other.isSameSite(rule) && other.id > rule.id,
+    );
+    return copyWith(
+      rules: [
+        ...left,
+        isOlder ? rule.copyWith(id: nextId) : rule,
+      ].sortedBy((rule) => rule.id),
+    );
+  }
+
+  SiteRules remove(Set<int> ids) => copyWith(
+    rules: rules.whereNot((rule) => ids.contains(rule.id)).toList(),
+    frozen: frozen.whereNot((rule) => ids.contains(rule.id)).toList(),
+    dropped: dropped.whereNot((rule) => ids.contains(rule.id)).toList(),
   );
+
+  /// Takes back what made [after] of [before], whatever else came since.
+  SiteRules undo({required SiteRules before, required SiteRules after}) {
+    List<T> undone<T>(List<T> Function(SiteRules) listOf, int Function(T) id) {
+      final old = {for (final entry in listOf(before)) id(entry): entry};
+      final made = {for (final entry in listOf(after)) id(entry): entry};
+      final changed = {
+        ...old.keys,
+        ...made.keys,
+      }.where((id) => old[id] != made[id]).toSet();
+      return [
+        ...listOf(this).whereNot((entry) => changed.contains(id(entry))),
+        ...listOf(before).where((entry) => changed.contains(id(entry))),
+      ].sortedBy<num>(id);
+    }
+
+    return copyWith(
+      rules: undone((rules) => rules.rules, (rule) => rule.id),
+      frozen: undone((rules) => rules.frozen, (rule) => rule.id),
+      dropped: undone((rules) => rules.dropped, (rule) => rule.id),
+    );
+  }
 
   /// Leaves out every mention of a profile that was deleted. A server of it
   /// then counts as never found, so that its rules follow Home.

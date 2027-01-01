@@ -250,7 +250,47 @@ void main() {
     expect(after(inScope(const SiteScope.all())), [2, 4]);
     expect(after(inScope(const SiteScope.only({88}))), [1, 2, 4]);
     expect(after(inScope(const SiteScope.except({88}))), [1, 2, 3, 4]);
-    expect(after(_block.chosen(SiteRoute.home)), [2, 1]);
+    expect(after(_block.chosen(SiteRoute.home)), [1, 2]);
+  });
+
+  test('a rule that is changed comes after the others for its site', () {
+    const scoped = SiteRule(
+      id: 1,
+      site: 'a.example',
+      to: SiteRoute.direct,
+      scope: SiteScope.only({88}),
+      from: 7,
+      confirmed: false,
+    );
+    const wide = SiteRule(id: 2, site: 'a.example', to: SiteRoute.home);
+    final rules = const SiteRules(
+      rules: [scoped, wide],
+    ).put(scoped.chosen(SiteRoute.direct));
+    expect(rules.rules.map((rule) => rule.id), [2, 3]);
+    expect(rules.rules.last.confirmed, isTrue);
+  });
+
+  test('a change is taken back without what came since', () {
+    final before = _read(_document).rules;
+    final after = before
+        .put(const SiteRule(id: 20, site: 'example.com', to: SiteRoute.direct))
+        .remove({7, 8});
+    final since = after.copyWith(
+      rules: [
+        for (final rule in after.rules)
+          rule.id == 5
+              ? rule.copyWith(target: const SiteTarget('东京 A', profile: 88))
+              : rule,
+      ],
+      seen: const {},
+    );
+    final undone = since.undo(before: before, after: after);
+    expect(undone.rules.map((rule) => rule.id), [1, 2, 3, 4, 5, 6]);
+    expect(undone.rules.first, before.rules.first);
+    expect(undone.rules[4].target?.profile, 88);
+    expect(undone.frozen, before.frozen);
+    expect(undone.dropped, before.dropped);
+    expect(undone.seen, isEmpty);
   });
 
   test('one scope covers another only in every profile', () {
