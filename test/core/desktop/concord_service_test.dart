@@ -291,6 +291,42 @@ void main() {
       expect('${applied()}', isNot(contains(group)));
     });
 
+    test('a run goes on untouched while its next setup is checked', () async {
+      results['profile.preview'] = {'document': servers};
+      await guarded.setupConfig(setup);
+      await guarded.startListener();
+      final written = File(p.join(home, 'config.yaml'));
+      final before = written.readAsStringSync();
+      Set<String> files() => {
+        for (final entry in Directory(home).listSync()) p.basename(entry.path),
+      };
+      final kept = files();
+      final next = setup.copyWith(
+        base: setup.base!.copyWith(sites: sites.toJson()),
+      );
+      Future<void> check() => CoreController.scoped(guarded).checkSetup(next);
+      requests.clear();
+
+      await check();
+      results['config.validate'] = {
+        'issues': [
+          {'message': 'no such rule'},
+        ],
+      };
+      await expectLater(check(), throwsA(_failure('invalid_profile')));
+      errors['profile.preview'] = {'code': -32000, 'message': 'broken'};
+      await expectLater(check(), throwsA(isA<Object>()));
+
+      expect(
+        {for (final request in requests) request['method']},
+        {'profile.preview', 'config.validate'},
+      );
+      expect(written.readAsStringSync(), before);
+      expect(guarded.running, isTrue);
+      expect(helper.state, 'protected');
+      expect(files(), kept);
+    });
+
     test('a run with its port closed is up once its block stands', () async {
       results['config.general'] = {'mixedPort': 0, 'fellBack': false};
       await guarded.setupConfig(setup);

@@ -610,6 +610,12 @@ final class ConcordService extends CoreHandlerInterface {
     return profile;
   }
 
+  /// Whether the Core would take [params], told by an error. What runs and the
+  /// config it runs by are left as they are.
+  Future<void> checkSetup(SetupParams params) => _engineCommand((_) async {
+    await _checkProfile(params.base!, params);
+  });
+
   Future<ConcordRunProfile> _checkProfile(
     SetupBase base,
     SetupParams setup,

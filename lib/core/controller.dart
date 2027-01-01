@@ -224,6 +224,14 @@ extension type CoreController._(CoreHandlerInterface _interface)
     await (_interface.setupConfig(params), preloadInvoke()).wait;
   }
 
+  /// Tells by an error what the Core would refuse, which a run goes on under.
+  /// A phone's Core holds everything by itself then.
+  Future<void> checkSetup(SetupParams params) async {
+    if (_interface case final ConcordService concord) {
+      await concord.checkSetup(params);
+    }
+  }
+
   String? get concordMatchTarget => switch (_interface) {
     ConcordService(:final matchTarget) => matchTarget,
     _ => null,
