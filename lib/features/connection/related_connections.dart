@@ -28,32 +28,6 @@ class _NoSelection implements ValueListenable<String?> {
 
 /// Connections a record names, each opening beside the list where a page
 /// shows one there and in a sheet elsewhere.
-class RelatedConnections extends StatelessWidget {
-  final String title;
-  final List<String> ids;
-  final bool atTop;
-  final ValueChanged<TrackerInfo>? onOpenConnection;
-
-  const RelatedConnections({
-    super.key,
-    required this.title,
-    required this.ids,
-    required this.atTop,
-    required this.onOpenConnection,
-  });
-
-  @override
-  Widget build(BuildContext context) => _opening(
-    onOpenConnection,
-    generateSection(
-      title: title,
-      atTop: atTop,
-      items: [for (final id in ids) _relatedRow(id)],
-    ),
-  );
-}
-
-/// [RelatedConnections] as slivers that build only the rows in view.
 class SliverRelatedConnections extends StatelessWidget {
   final String title;
   final List<String> ids;

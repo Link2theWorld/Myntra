@@ -3,7 +3,6 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/models/clash_config.dart';
 import 'package:fl_clash/models/profile.dart';
-import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/config/rules.dart';
@@ -253,29 +252,21 @@ Set<String> _namesOf(ClashConfig config) => {
   for (final item in config.proxies) item.name,
 };
 
-/// The exits a profile's added rules and the enabled MITM modules name; a
-/// custom profile has only the modules'.
+/// The exits a profile's added rules name.
 class ExitsSection extends ConsumerWidget {
   final int profileId;
-  final bool modulesOnly;
 
-  const ExitsSection(this.profileId, {super.key, this.modulesOnly = false});
+  const ExitsSection(this.profileId, {super.key});
 
-  List<String> _watchExits(WidgetRef ref, Map<String, List<String>> modules) {
-    if (modulesOnly) {
-      return modules.keys.toList();
-    }
+  List<String> _watchExits(WidgetRef ref) {
     final own = ref.watch(profileRulesProvider(profileId)).value ?? const [];
     final global = ref.watch(globalRulesProvider).value ?? const [];
     final disabled =
         ref.watch(profileDisabledRuleIdsProvider(profileId)).value ?? const [];
-    return {
-      ...customExitsOf([
-        ...own,
-        ...global.where((rule) => !disabled.contains(rule.id)),
-      ]),
-      ...modules.keys,
-    }.toList();
+    return customExitsOf([
+      ...own,
+      ...global.where((rule) => !disabled.contains(rule.id)),
+    ]).toList();
   }
 
   Future<void> _handleSelect(
@@ -377,7 +368,6 @@ class ExitsSection extends ConsumerWidget {
     required String? target,
     required Set<String>? names,
     required String? fallback,
-    required List<String>? modules,
   }) {
     bool usable(String? name) =>
         name != null &&
@@ -390,14 +380,9 @@ class ExitsSection extends ConsumerWidget {
         : usable(fallback)
         ? fallback
         : null;
-    final lines = [
-      ?actual,
-      if (modules != null)
-        context.appLocalizations.mitmExitModules(modules.join(', ')),
-    ];
     return ListItem(
       title: Text(exit),
-      subtitle: lines.isEmpty ? null : Text(lines.join('\n')),
+      subtitle: actual == null ? null : Text(actual),
       trailing: Text(
         target ?? context.appLocalizations.exitDefault,
         style: AppTextStyle.subheadline
@@ -417,8 +402,7 @@ class ExitsSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final modules = ref.watch(mitmModuleExitsProvider).value ?? const {};
-    final exits = _watchExits(ref, modules);
+    final exits = _watchExits(ref);
     if (exits.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -439,7 +423,6 @@ class ExitsSection extends ConsumerWidget {
             target: exitTargets?[exit],
             names: names,
             fallback: fallback,
-            modules: modules[exit],
           ),
       ],
     );

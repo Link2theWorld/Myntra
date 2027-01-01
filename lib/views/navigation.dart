@@ -14,7 +14,6 @@ class Navigation implements NavigationPort {
   List<NavigationItem> getItems({
     bool openLogs = false,
     bool hasProxies = false,
-    bool capturing = false,
   }) {
     return [
       NavigationItem(

@@ -18,28 +18,18 @@ EdgeInsets detailTabPaddingOf(BuildContext context) {
 
 class DetailTabs extends StatefulWidget {
   final List<(String label, WidgetBuilder builder)> tabs;
-  final int initialIndex;
 
   /// Stays above the control whichever tab shows.
   final Widget? header;
 
-  const DetailTabs({
-    super.key,
-    required this.tabs,
-    this.initialIndex = 0,
-    this.header,
-  });
-
-  /// Turns the [DetailTabs] around [context] to the tab at [index].
-  static void select(BuildContext context, int index) =>
-      context.findAncestorStateOfType<_DetailTabsState>()?._select(index);
+  const DetailTabs({super.key, required this.tabs, this.header});
 
   @override
   State<DetailTabs> createState() => _DetailTabsState();
 }
 
 class _DetailTabsState extends State<DetailTabs> {
-  late var _index = widget.initialIndex;
+  var _index = 0;
 
   void _select(int index) => setState(() => _index = index);
 

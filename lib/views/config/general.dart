@@ -6,7 +6,6 @@ import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
-import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/views/config/network.dart';
 import 'package:fl_clash/views/config/on_demand.dart';
@@ -89,9 +88,6 @@ class HostsItem extends ConsumerWidget {
     final hosts = ref.watch(
       patchClashConfigProvider.select((state) => state.hosts),
     );
-    final taken =
-        ref.watch(mitmTakeoverProvider).value?.hosts ??
-        const <String, String>{};
     return ListItem.open(
       title: const Text('Hosts'),
       subtitle: Text(
@@ -105,13 +101,7 @@ class HostsItem extends ConsumerWidget {
         keyMaxLength: TextInputLimits.domain,
         valueMaxLength: TextInputLimits.hostValue,
         titleBuilder: (item) => Text(item.key),
-        subtitleBuilder: (item) => Text(
-          [
-            item.value,
-            if (taken[item.key] case final module?)
-              appLocalizations.mitmChangeReplacedBy(module),
-          ].join('\n'),
-        ),
+        subtitleBuilder: (item) => Text(item.value),
       ),
       onChanged: (value) {
         if (value is! Map<String, String>) {

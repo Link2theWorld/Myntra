@@ -25,15 +25,8 @@ void main() {
     }
   });
 
-  List<PageLabel> labelsFor(
-    NavigationItemMode mode, {
-    bool capturing = false,
-  }) => [
-    for (final item in navigation.getItems(
-      openLogs: true,
-      hasProxies: true,
-      capturing: capturing,
-    ))
+  List<PageLabel> labelsFor(NavigationItemMode mode) => [
+    for (final item in navigation.getItems(openLogs: true, hasProxies: true))
       if (item.modes.contains(mode)) item.label,
   ];
 
@@ -42,14 +35,12 @@ void main() {
       NavigationItemMode.desktop,
       NavigationItemMode.mobile,
     ]) {
-      for (final capturing in [false, true]) {
-        expect(labelsFor(mode, capturing: capturing), [
-          PageLabel.dashboard,
-          PageLabel.profiles,
-          if (system.isMacOS || system.isWindows) PageLabel.fingerprint,
-          PageLabel.tools,
-        ]);
-      }
+      expect(labelsFor(mode), [
+        PageLabel.dashboard,
+        PageLabel.profiles,
+        if (system.isMacOS || system.isWindows) PageLabel.fingerprint,
+        PageLabel.tools,
+      ]);
     }
   });
 

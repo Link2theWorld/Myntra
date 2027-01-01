@@ -50,7 +50,6 @@ void main() {
     List<IconSet> iconSets = const [],
     List<ClashProvider> ruleProviders = const [],
     List<Script> scripts = const [],
-    List<MitmModule> modules = const [],
   }) {
     final container = ProviderContainer(
       overrides: [
@@ -59,7 +58,6 @@ void main() {
           () => TestClashProviders(ruleProviders),
         ),
         scriptsProvider.overrideWith(() => TestScripts(scripts)),
-        mitmModulesProvider.overrideWith(() => TestMitmModules(modules)),
       ],
     );
     addTearDown(container.dispose);
@@ -75,34 +73,6 @@ void main() {
       }
     }
     fail('timed out waiting for $finder');
-  }
-
-  if (rsFeature) {
-    testWidgets('only a subscribed module is listed among the resources', (
-      tester,
-    ) async {
-      final date = DateTime(2026);
-      final container = createContainer(
-        modules: [
-          MitmModule(
-            id: 1,
-            name: 'Subscribed',
-            url: 'https://example.com/a.sgmodule',
-            lastUpdateTime: date,
-          ),
-          MitmModule(id: 2, name: 'Written here', lastUpdateTime: date),
-        ],
-      );
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const TestApp(child: ResourcesView()),
-        ),
-      );
-      await pumpUntilFound(tester, find.text('Subscribed'));
-
-      expect(find.text('Written here'), findsNothing);
-    });
   }
 
   testWidgets('shows an empty state when no remote resources exist', (

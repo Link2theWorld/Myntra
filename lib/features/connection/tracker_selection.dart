@@ -40,9 +40,8 @@ class TrackerSelection extends InheritedWidget {
 void showTrackerInfoDetail(
   BuildContext context,
   TrackerInfo trackerInfo,
-  String title, {
-  bool opensRequests = false,
-}) {
+  String title,
+) {
   // A connection cleared from the log keeps the state it was last seen in.
   var current = trackerInfo;
   final actions = TrackerMenuScope.of(context);
@@ -52,9 +51,9 @@ void showTrackerInfoDetail(
       actions: actions ?? const TrackerMenuActions(),
       child: DetailSheet(
         title: title,
-        menu: Consumer(
-          builder: (context, ref, _) => DetailMenuButton(
-            items: () => trackerDetailMenuItems(context, ref, current),
+        menu: Builder(
+          builder: (context) => DetailMenuButton(
+            items: () => trackerDetailMenuItems(context, current),
           ),
         ),
         child: TrackerClock(
@@ -67,7 +66,6 @@ void showTrackerInfoDetail(
                   current;
               return TrackerInfoDetailView(
                 trackerInfo: current,
-                opensRequests: opensRequests,
                 header: TrackerInfoHeader(
                   trackerInfo: current,
                   showsMenu: false,
@@ -223,7 +221,7 @@ class TrackerInfoHeader extends ConsumerWidget {
           ),
         if (showsMenu)
           DetailMenuButton(
-            items: () => trackerDetailMenuItems(context, ref, trackerInfo),
+            items: () => trackerDetailMenuItems(context, trackerInfo),
           ),
       ],
     );
@@ -276,12 +274,10 @@ class TrackerSelectedDetail extends StatelessWidget {
     );
   }
 
-  Widget _detail(TrackerInfo trackerInfo) => DetailPane(
+  Widget _detail(TrackerInfo trackerInfo) => TrackerInfoDetailView(
     key: ValueKey(trackerInfo.id),
-    child: TrackerInfoDetailView(
-      trackerInfo: trackerInfo,
-      header: TrackerInfoHeader(trackerInfo: trackerInfo),
-    ),
+    trackerInfo: trackerInfo,
+    header: TrackerInfoHeader(trackerInfo: trackerInfo),
   );
 }
 

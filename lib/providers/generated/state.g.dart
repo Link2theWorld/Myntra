@@ -8,20 +8,20 @@ part of '../state.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The tunnel takes every app by itself, so Concord opens the local port only
-/// for what was set to use it.
+/// The tunnel takes every app by itself, so the desktop app opens the local
+/// port only for what was set to use it.
 
 @ProviderFor(localPortClosed)
 final localPortClosedProvider = LocalPortClosedProvider._();
 
-/// The tunnel takes every app by itself, so Concord opens the local port only
-/// for what was set to use it.
+/// The tunnel takes every app by itself, so the desktop app opens the local
+/// port only for what was set to use it.
 
 final class LocalPortClosedProvider
     extends $FunctionalProvider<bool, bool, bool>
     with $Provider<bool> {
-  /// The tunnel takes every app by itself, so Concord opens the local port only
-  /// for what was set to use it.
+  /// The tunnel takes every app by itself, so the desktop app opens the local
+  /// port only for what was set to use it.
   LocalPortClosedProvider._()
     : super(
         from: null,
@@ -55,7 +55,7 @@ final class LocalPortClosedProvider
   }
 }
 
-String _$localPortClosedHash() => r'40a95881bc631d478412ac951d79938304a2c27e';
+String _$localPortClosedHash() => r'74c61de86903d0a5b49558821cd9d5c2e3346f91';
 
 @ProviderFor(updateParams)
 final updateParamsProvider = UpdateParamsProvider._();
@@ -3473,7 +3473,7 @@ final class NavigationItemsStateProvider
 }
 
 String _$navigationItemsStateHash() =>
-    r'5e96a2a3cc4b5994488041371fed4be8ca972122';
+    r'97ece0a0161b0bf04178b1fb1004f9588886fa06';
 
 @ProviderFor(currentNavigationItemsState)
 final currentNavigationItemsStateProvider =
