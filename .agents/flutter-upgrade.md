@@ -32,7 +32,7 @@ be checked against the new SDK with a plain `diff` of that file between the two 
   capture without refraction; judge Intel-only visual reports against Skia, not Impeller.
 - **Remove when:** an Intel DMG built without the step passes both checks on real hardware. It reaches its window on a
   Mac whose GPU supports only the first macOS Metal family, such as a Kepler-era NVIDIA card on an OCLP-patched system.
-  Scrolling the proxies and dashboard pages does not flicker on an Intel Mac with its integrated GPU driving the
+  Scrolling a long page does not flicker on an Intel Mac with its integrated GPU driving the
   built-in display; an external display can switch to the discrete GPU and hide the flicker. Flutter no longer tests on
   Intel Macs from 3.50, so nothing upstream guards against either.
 

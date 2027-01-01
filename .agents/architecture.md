@@ -258,8 +258,8 @@ privileged filesystem operations available to the host. Changes must not widen a
 The same task also writes `interface-name` per `PatchClashConfig.interfaceNameMode`: `clear` (default) forces it empty so a
 subscription's value cannot survive into the generated profile, `follow` leaves whatever the profile YAML already has, and
 `custom` writes the user's `interfaceName`. mihomo ignores `interface-name` on Android whenever `dialer.DefaultSocketHook`
-is installed (`core/lib.go` `installHooks`, vendored `dialer.go`), so `NetworkListView` in `lib/views/config/network.dart`
-shows the mode picker and text field only on desktop.
+is installed (`core/lib.go` `installHooks`, vendored `dialer.go`). No screen edits the mode any more; a saved one still
+applies.
 
 ### Network Settings
 
@@ -617,7 +617,7 @@ Quick Settings, notification, revoke, and Always-on VPN paths converge on the sa
 - An engine that attaches to a run the service already has, started that way or outliving the last engine, adopts it:
   `SetupAction.initStatus` restores the md5 of the config.yaml the Core last accepted and pushes the profile only when it
   now builds differently. Pushing the same config again rebuilds every proxy group, and a url-test group starts over on
-  an unmeasured pick, so the dashboard's exit and service checks ran a second time once it moved. A fork patch holds
+  an unmeasured pick, so Home's exit check ran a second time once it moved. A fork patch holds
   such a pick for one second instead of mihomo's ten-second cache, which outlasted the exit IP's timeout, and moves on
   as soon as a member is measured.
 - A stop never needs Flutter. `handleStopAction()` stops the service natively whether or not an engine is attached, so
@@ -773,8 +773,8 @@ from that directory, decodes it in an isolate and deletes it; `core.init` clears
 
 A transport decodes a response of 50 KiB or more in an isolate and runs the result model there too:
 `coreResultModelOf` for the method, or one the caller passes. `getConnectionsWith` passes the caller's function, so
-the connections page ranks a poll and the dashboard sorts one in the isolate that decoded it, and the ranking state
-sent along is ids and typed data, which copies at the cost of its buffers. Such a function must be top level or
+the request log ranks a poll in the isolate that decoded it, and the ranking state sent along is ids and typed data,
+which copies at the cost of its buffers. Such a function must be top level or
 built by a top-level function, since a closure made inside an instance method can capture what an isolate cannot
 receive.
 
@@ -829,39 +829,35 @@ listener exceptions so one faulty observer does not prevent the remaining events
 
 ## User-Facing Core And Delay Feedback
 
-`LiveStatusButton` in `lib/views/dashboard/widgets/live_status.dart` is the dashboard's one status surface, shown
-outside edit mode. It wears the most important live status (the Core's phase, an update, resources updating) and opens
-the deck of them in `live_status_deck.dart`. The deck takes an alert's scrim and motion through
-`AlertMotionRouteMixin.scaleOrigin`; its front card sits where a phone's alert sits, or under the bar at the right edge
-on a desktop, and a card with a list opens it in place while the rest of the deck steps away. A Core in its own process (`coreLib == null`) adds its starting and running
-phases; an in-app Core only ever shows having stopped:
+The deck in `lib/views/developer/live_status_deck.dart` lists the live statuses (the Core's phase, an update, resources
+updating), the most important in front; only the developer preview opens it. It takes an alert's scrim and motion
+through `AlertMotionRouteMixin.scaleOrigin`; its front card sits where a phone's alert sits, or under the bar at the
+right edge on a desktop, and a card with a list opens it in place while the rest of the deck steps away. A Core in its
+own process (`coreLib == null`) adds its starting and running phases; an in-app Core only ever shows having stopped:
 
-- Provider state remains authoritative. The button keeps a separate display-only hold so a fast
+- Provider state remains authoritative. The deck keeps a separate display-only hold so a fast
   `connecting -> connected` transition still shows at least 600 milliseconds of progress instead of flashing.
 - The hold arms only after an observed transition to `connecting`; mounting while already connecting does not invent a new
   delay. A real `disconnected` transition cancels the hold immediately so failure is never hidden, while a long-running
   connecting state remains visible after the timer expires.
-- A tap always opens the deck. The Core's card restarts a stopped Core at once and asks before force restarting a
+- The Core's card restarts a stopped Core at once and asks before force restarting a
   running one, delegating both to `CoreAction`; a starting Core's card has no action. The widgets never start Core
   directly.
 
 Proxy delay testing follows the same failure-safe UI rule. `ProxiesAction._runDelayTests` marks its keys in
 `pendingDelayTestsProvider` and releases them in `finally`, and a test the Core does not answer leaves the last
 measurement in place; the delay-test bullets under Core API Safety in `.agents/rules.md` give the reasons. A key stays
-`queued` until the `TaskPool` actually runs it, so node cards animate a loader for at most `maxConcurrentDelayTests`
-nodes and show a static glyph for the rest; a loader on every queued node made fast scrolling drop frames. A group's delay
-test button, the tab page's action and the list page's group header alike, spins while `delayTestingGroupsProvider`
-holds the group; `delayTestPageGroup` marks it, ignores a second request for the same group, and clears it in `finally`,
-so an RPC failure cannot leave the button spinning and remounting a header does not lose the state.
+`queued` until the `TaskPool` actually runs it, so at most `maxConcurrentDelayTests` nodes count as running and the
+rest as waiting.
 
-The dashboard's probe cards, `ServiceStatusCard` and `CurrentOutboundCard`, hold nothing back themselves: a card
-shows its cache entry as it is. What keeps one from flashing a failure through a start and taking it back is in the
-cache (Route Consistency): no probe leaves on the tap, since `proxied` turns with the Core's epoch once the listeners
-are up, and a failure that came back before its deadline stays checking until a second attempt agrees.
+Home's exit holds nothing back itself: it shows its cache entry as it is. What keeps it from flashing a failure through
+a start and taking it back is in the cache (Route Consistency): no probe leaves on the tap, since `proxied` turns with
+the Core's epoch once the listeners are up, and a failure that came back before its deadline stays checking until a
+second attempt agrees.
 
 ## Route Consistency
 
-A probe result on the dashboard — the exit IP, a node's exit IP, a service check — either describes the route in
+A probe result — the exit IP or a node's exit IP — either describes the route in
 force or is being asked again. The mechanism has three parts.
 
 - The Core is the source of truth for the route. `core/route.go` keeps two counters. The epoch is a reset, which
@@ -1161,7 +1157,7 @@ select all included. Two text buttons are filled buttons in `actions`: the custo
 multi-selection, such as delete and select all, go into `selectionActions` instead: the bar keeps them in sight as
 one button group that takes a single slot beside the search button, so they never fold. A sheet's close button
 always leads its bar, whatever actions follow, as SwiftUI places a close in `.cancellationAction`; a pushed page puts
-its back button there instead. A report of the page's state, such as the dashboard's config warnings count, goes in
+its back button there instead. A report of the page's state goes in
 `statusActions`, which stand before every button and never fold, so an action such as edit keeps the bar's end.
 
 The search button opens its field in place, as iOS 27 does on a page above a tab bar, measured in the simulator: the
@@ -1206,10 +1202,7 @@ passes `glass` to the bar's `TonalButtonTheme`,
 which puts a `LiquidGlass` pane behind each button through `ButtonStyle.backgroundBuilder` and one behind a
 `TonalButtonGroup`; the navigation dock's bar and lifted lens become panes as well, and so do a `GooSurface`, which
 holds the bar's search and a docked search,
-the cards of a `PopupMenu`, and an `AlertDialog`. On the dashboard only the start button is a pane: its connected
-buttons keep their fills like connected buttons elsewhere, and each pane would add its area to a capture retaken
-whenever the dashboard redraws, which it does often. Each still swells on its own under `ElasticPress`, and a
-`DashboardConnectedGroup` paints the button pressed last over the neighbours it swells past. A `Switch`, which
+the cards of a `PopupMenu`, and an `AlertDialog`. A `Switch`, which
 every switch in the app is, is a pane only while held and while its thumb crosses to a value it was not dragged to,
 such as one a tap on the switch or on its row set: the thumb lifts out past the solid track and turns into a clear lens
 over it, as iOS's does, and lets go 0.2 s after the change, as LiquidGlassKit's replica of the iOS 26 switch does.
@@ -1498,7 +1491,7 @@ the row drags it, and `SortableTrailing` springs a `SortHandle` in from the row'
 trailing it replaces shrinks away. The motion is painted, not built, and the row relayouts only while the two widths
 differ, since every row on screen animates at once. A page that only reorders, such as the profiles sort sheet or a
 group's members, shows its `SortHandle`s without a mode. A row lifts through `ReorderDragStartListener`, by the pointer
-and not the platform, the dashboard's edit mode included: every pointer but a mouse or trackpad waits for a long press,
+and not the platform: every pointer but a mouse or trackpad waits for a long press,
 so a swipe that starts on a row or its handle scrolls; those two need none, with a wheel to scroll and a right click for
 the menu, so a vertical drag from a row reorders where it would scroll, and a click or a sideways drag still reaches what the row
 holds. `BaseScrollBehavior` lets a mouse drag scroll at the same 1 dp, and the row wins that tie only because its
@@ -1547,8 +1540,8 @@ where a route opens hosts the page in a nested `Navigator`, as the desktop case 
 rebuilds one row instead of the whole section. Titles and subtitles are `ConfigLabel` callbacks that receive
 `AppLocalizations`, which keeps literal labels such as `IPv6` and localized labels in the same shape.
 
-Build settings screens from these directly, or from a file-local helper that binds one provider once — see `_networkToggle`
-in `lib/views/config/network.dart` and `_appSettingToggle` in `lib/views/config/general.dart`. Declare a named
+Build settings screens from these directly, or from a file-local helper that binds one provider once — see
+`_appSettingToggle` in `lib/views/config/general.dart`. Declare a named
 `ConsumerWidget` only when a row is genuinely reused across screens. Rows with bespoke behaviour — a custom dialog, a derived value, or a
 second provider write — stay hand-written rather than growing extra parameters on the shared items.
 
@@ -1735,9 +1728,8 @@ than the frames a load costs. What a transition must not carry is work that repe
   re-rank, reorder or grow under a transition. `RouteMotionHoldMixin` (`prism_ui/lib/route_motion_hold.dart`) holds them
   while `isRouteMoving`: the page's route or a sheet carrying it is pushed, popped or dragged, a page is pushed over it,
   or a sheet covers it (`sheetCoverOf`), and until what the stop set off, such as the bar items fading in, has finished
-  (`whenNothingAnimates`). The connections, requests, logs and DNS pages and the dashboard's live connections table use
-  it. A feed's first content is no refresh: `showFirstContent` applies it at once while `ArrivalHold` still holds the
-  push, and past `arrivalHoldLimit` keeps it until the route has settled, as `RequestsView` does with its first poll. A
+  (`whenNothingAnimates`). The request log and the logs page use it. A feed's first content is no refresh: `showFirstContent` applies it at once while `ArrivalHold` still holds the
+  push, and past `arrivalHoldLimit` keeps it until the route has settled, as `RequestLogView` does with its first poll. A
   feed that trims at a cap lists through `RecordFeedList`, whose rows follow their keys and keep their stripes, so a
   refresh builds only what it added. A held poll keeps the time it was read at: `rankTrackerInfos` derives
   speeds when the poll is decoded. Per-frame work spread over frames pauses the same way: the font family page switches one name to its own family per frame and
@@ -1756,8 +1748,7 @@ than the frames a load costs. What a transition must not carry is work that repe
   content takes its place once the route has settled and nothing else animates; a home page shows it once loaded. The content comes in under a veil of the surface
   color fading off it rather than through an `Opacity` layer, and a page leaving before then never mounts it. Never a
   skeleton screen of placeholder rows: it has to guess how many rows are coming, fills in piece by piece, and rebuilds
-  every row it stood in for. `SkeletonText` is for a single value inside a card that is already on screen, such as the
-  dashboard's service status.
+  every row it stood in for. `SkeletonText` is for a single value inside a card that is already on screen.
 - `GlyphPainter` paints a translucent glyph through an offscreen layer. A placeholder repeated in every tile blends its
   color over the surface instead of carrying an alpha.
 - `PagedSheetRoute` and `CardPageRoute` share `CardRouteMixin` (`prism_ui/lib/page_transition.dart`), iOS 27's push as
@@ -1794,7 +1785,7 @@ Provider files in `lib/providers/`:
   `lib/providers/state/` and are joined with `part` directives, so importing
   `state.dart` still reaches all of them.
   - `state/proxies.dart`: group and proxy lists, filter/sort, delay, selection.
-  - `state/navigation.dart`: navigation items, current page, dashboard, more tools.
+  - `state/navigation.dart`: navigation items, current page, more tools.
   - `state/system.dart`: tray, VPN params, access control, hot keys, shared state.
   - `state/theme.dart`: dynamic color, color scheme, brightness.
   - `state/profile.dart`: profiles, current profile, clash config, setup state.
@@ -1802,7 +1793,7 @@ Provider files in `lib/providers/`:
 - `action.dart`: business logic notifiers, setup, backup, core lifecycle, proxy selection.
 - `core.dart`: `coreHandlerProvider`, the container-scoped handle on `CoreController`.
 - `route_state.dart` and `routed_probe.dart`: the route tracker and the probe cache; see Route Consistency above.
-- `outbound_ip.dart` and `service_status.dart`: the dashboard probes built on them.
+- `outbound_ip.dart`: the exit probe built on them.
 - `database.dart`: Drift database provider wrappers.
 
 ### Reaching Singletons
@@ -1904,9 +1895,7 @@ The shapes that keep the closure small:
   `lib/views/navigation.dart` implementing `NavigationPort`, which
   `providers/state/navigation.dart` reads through and `bootstrap.init` binds;
   unbound it yields no items, so a test that renders navigation assigns
-  `navigationPort` itself, as `test/pages/home_test.dart` does. `DashboardWidget`
-  is plain data, since it is persisted in the app settings; the card mapping
-  lives in `lib/views/dashboard/widget_registry.dart`.
+  `navigationPort` itself, as `test/pages/home_test.dart` does.
 
 `test/lint/platform_layering_test.dart` also pins that the barrel's closure
 contains no `lib/views` file. Data the provider layer needs from the UI layer

@@ -73,7 +73,7 @@ dialogs, and interaction behavior.
 - User-facing text goes through ARB; use `localization` when text changes are non-trivial.
 - An asynchronous control keeps four things apart: authoritative provider/domain state; display-only state such as a
   minimum progress duration; tap policy while work or a display hold is active; and failure/disposal cleanup, in
-  `finally` for animations and timers. `LiveStatusButton` and the proxies delay test action are the reference implementations,
+  `finally` for animations and timers. The live status deck and `ProxiesAction`'s delay tests are the reference implementations,
   described under User-Facing Core And Delay Feedback in `.agents/architecture.md`.
 
 ## Corner Radii
@@ -90,8 +90,8 @@ reads as a pill at 24 and as a square at 400, so one radius everywhere is the wr
 | `xs` | 4 | inset blocks | tiles clipped inside an already rounded surface |
 | `sm` | 8 | up to 48 | chips, thumbs, swatches, small square tiles |
 | `md` | 16 | up to 64 | interactive chrome: inputs, menus, buttons, popups |
-| `lg` | 20 | 64 to 180 | mid-size cards: dashboard tiles, proxy node cards |
-| `xl` | 24 | full-bleed | other surfaces spanning the whole width: the profiles card, the proxy group card |
+| `lg` | 20 | 64 to 180 | mid-size cards that leave a margin |
+| `xl` | 24 | full-bleed | other surfaces spanning the whole width: the profiles card |
 | `listGroup` | 26 | - | the ends of a grouped run, as iOS 27 rounds an inset grouped section; on `AppCorner` only |
 | `xxl` | 28 | over 200 | sheets, full-screen containers |
 | `alert` | 34 | - | alerts, the corner of iOS 27's UIAlertController; on `AppCorner` only, passed to the builders |
@@ -110,20 +110,17 @@ reads as a pill at 24 and as a square at 400, so one radius everywhere is the wr
 
 `xl` and `lg` exist because one token cannot serve both size classes. A full-bleed surface is wide and short, so its
 corner must be larger than its height alone suggests or it stops reading as a card; full-bleed surfaces share `xl`
-(the profiles card, the proxy group card in `lib/views/proxies/list.dart`) and do not use `fit()`. A grouped run in
+(the profiles card) and do not use `fit()`. A grouped run in
 `DecorationListItem` takes the measured `listGroup` instead. This is the one deliberate overshoot of the
 one-third rule; the value stays under half a standard row so nothing clamps and every full-bleed surface renders the
-same radius. `lg` is for mid-size cards that are not full-bleed: a proxy node card in the tab view at
-`ProxyCardType.compact` is only about 64 tall, which caps its radius at 21, so `xl` would break on a setting the user
-can change at any time while `lg` clears both heights and the smallest dashboard tile.
+same radius. `lg` is for mid-size cards that are not full-bleed: a card about 64 tall caps its radius at 21, so `xl`
+would break there.
 
 Outlined inputs use `AppInputBorder`, which paints the full superellipse through the floating label's notch.
 
 Nested radii are derived, never tokens: concentric corners need `outer = inner + inset`, so name the inset and compute
 the outer value, as `_cardRadius` in `prism_ui/lib/popup.dart` does. Adding a token for one of these is how a scale grows without
-bound. A card that also stands on its own elsewhere keeps its token when nested: the proxy node cards inside a proxies
-list group stay `lg` like those in the tab view, since deriving them from the group card's `xl` left them at 14, smaller
-than every other card in the app.
+bound. A card that also stands on its own elsewhere keeps its token when nested.
 
 A component the scale does not fit keeps its own value instead of growing the scale: name it once in the file and pass
 it to the `all`/`top`/`vertical` builders, as `_itemShape` in `prism_ui/lib/sidebar.dart` does with 10, between the

@@ -54,11 +54,11 @@ shows.
 
 Text sizes follow Apple's iOS Dynamic Type scale at its default size, on every platform. `AppTextStyle` in
 `prism_ui/lib/typography.dart` holds its eleven styles, `largeTitle` to `caption2`, with Apple's leading and weights, plus two
-steps the scale lacks: `display` for a dashboard figure and `pageTitle` for an app bar. Take one with
+steps the scale lacks: `display` for a large figure and `pageTitle` for an app bar. Take one with
 `AppTextStyle.body.of(context)`, pass `emphasized: true` for the scale's emphasized weight (bold for the titles,
 semibold for the rest), and change color or family with `copyWith`; a weight is either regular or emphasized. Text
-sized to the shape it marks, such as a letter scaled to its icon, comes from `AppTextStyle.custom`. The dashboard's
-roles (`DashboardText` in `lib/views/dashboard/style.dart`) are built on the same types.
+sized to the shape it marks, such as a letter scaled to its icon, comes from `AppTextStyle.custom`. The server
+desktop's roles (`PanelText` in `lib/views/profiles/panel/panel_text.dart`) are built on the same types.
 
 App bar titles sit at the leading edge in `pageTitle` on a root page and on any desktop page, at the leading edge in
 `headline` on a pushed page in the mobile view, and in the bar's centre in `headline` on a bottom sheet. A title widget,
@@ -321,7 +321,7 @@ leaving a repo-wide policy as a comment reaches only the reader of that one file
   Consistency in `.agents/architecture.md`); the Core stamps every answer with its counters and hits and checks the
   hits again on a move, so do not add a change signal, a trigger counter, or a `coreStatusProvider` watch of your
   own.
-- Presentation smoothing such as `LiveStatusButton`'s starting hold must remain local display state. It must not delay or
+- Presentation smoothing such as the live status deck's starting hold must remain local display state. It must not delay or
   overwrite `coreStatusProvider`, and a real failure must bypass/cancel the hold immediately.
 - Safe mode (`SAFE_MODE` define, see the safe mode section of `.agents/architecture.md`) is consulted by each host
   integration at its owner, never by rewriting the user's settings. `safeModeBuild` is for handles created before the

@@ -478,18 +478,12 @@ SwiftUI's `DisclosureGroup` and `Section(isExpanded:)` (`.sidebar`) were measure
 - Myntra follows the UIKit outline. `UnfoldMotion` in `prism_ui/lib/collapsible_section.dart` holds the spring and
   runs it from the controller's current value and velocity (`SpringSimulation`, tolerance 1e-3, so it ends at 0.367 s
   from rest); reduced motion (`context.disableAnimations`) jumps to the end. `SliverCollapsibleGroups` slides the
-  screen of entries it shows as one block in a bottom-aligned `SizeTransition`; the proxy page's `UnfoldSliver`
-  (`lib/views/proxies/unfold.dart`) lifts its rows by the part of the block still behind the header, clips them at the
-  header's bottom and grows the group card with the block's bottom, building each row as it comes out. Both chevrons
-  turn from -90° by `UnfoldMotion.chevronTurns`: `Glyphs.chevronDown` on the prism header, `Glyphs.caretDown` (fill 1)
-  on the proxy page's.
+  screen of entries it shows as one block in a bottom-aligned `SizeTransition`. The header's chevron turns from -90°
+  by `UnfoldMotion.chevronTurns`.
 - Deliberate deviation: what follows a group moves with the block's bottom, by the group's on-screen extent, not by
   its full height. For a group taller than the screen the content below leaves the screen slower than in UIKit; a
   sliver list knows the full height only once it has laid out every row.
 - Deliberate deviation: every tap reverses the motion, including one within 160 ms of the last.
-- Deliberate deviation: the proxy page's header squares its bottom corners when the group settles open instead of
-  animating them; while the group moves, the card behind the rows reaches up behind the header's rounded corners, so
-  no gap shows.
 
 ## Navigation push/pop and zoom transitions
 

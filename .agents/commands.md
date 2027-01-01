@@ -307,7 +307,7 @@ flutter test test/core/service_test.dart
 flutter test test/core/protocol_contract_test.dart
 flutter test test/manager/core_manager_test.dart
 flutter test test/providers/action_test.dart test/providers/system_action_test.dart
-flutter test test/views/dashboard/live_status_test.dart
+flutter test test/views/developer/live_status_test.dart
 ```
 
 What those suites own:
@@ -319,7 +319,7 @@ What those suites own:
 - `test/core/protocol_contract_test.dart`: shared Dart/Go method and event-envelope compatibility, including event batches.
 - `test/providers/action_test.dart`: Core start/restart orchestration and overlapping restart requests.
 - `test/providers/system_action_test.dart`: ordered, idempotent exit cleanup and watchdog behavior.
-- `test/views/dashboard/live_status_test.dart`: 600-millisecond starting presentation hold, immediate failure display,
+- `test/views/developer/live_status_test.dart`: 600-millisecond starting presentation hold, immediate failure display,
   the order of the live status deck, where it sits, a list opening in place, and the confirmation before a force
   restart.
 
@@ -591,8 +591,8 @@ and the emblem, `success`, `warning` and `error` for the changelog's kinds, and 
 `test/tool/site_palette_test.dart` fails when the palette in `site/assets/style.css` drifts from the app, and
 `flutter test --update-goldens test/tool/site_palette_test.dart` rewrites it.
 
-The hero's emblem is the dashboard's start button: a circle with play that morphs into the nine-sided cookie with pause,
-on the curves `_StartToggle` uses, and a click toggles it. Past the hero, every half screen of scroll morphs it one step
+The hero's emblem is a start button: a circle with play that morphs into the nine-sided cookie with pause,
+and a click toggles it. Past the hero, every half screen of scroll morphs it one step
 further through a cycle of Compose's `MaterialShapes` (sunny, clover, burst, flower and the rest), springing past each
 shape on `easeOutBack` and turning a ninth of a turn per step. `site/assets/shapes.js` holds those morphs as cubic
 pairs; `test/tool/site_shapes_test.dart` builds them, with Compose's values for the shapes prism_ui lacks, fails when
