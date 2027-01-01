@@ -25,6 +25,18 @@ static LRESULT HitTest(HWND window, LPARAM lparam) {
 
 static LRESULT CALLBACK ViewProc(HWND view, UINT message, WPARAM wparam,
                                  LPARAM lparam, UINT_PTR, DWORD_PTR) {
+  if ((message >= 0x200 && message <= 0x20e) || message == WM_MOUSEACTIVATE ||
+      (message >= 0x241 && message <= 0x257) || message == WM_MOUSELEAVE) {
+    static UINT last = 0;
+    if (message != last) {
+      printf("view %04x %llx at %llx extra %llx\n", message,
+             static_cast<unsigned long long>(wparam),
+             static_cast<unsigned long long>(lparam),
+             static_cast<unsigned long long>(::GetMessageExtraInfo()));
+      fflush(stdout);
+    }
+    last = message;
+  }
   if (message == WM_NCHITTEST) {
     const LRESULT hit = HitTest(::GetAncestor(view, GA_ROOT), lparam);
     if (hit != HTNOWHERE && hit != HTCLIENT) return HTTRANSPARENT;

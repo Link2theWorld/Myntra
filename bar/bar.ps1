@@ -36,6 +36,7 @@ public static class Bar {
   public static void Run(string shots) {
     SetProcessDpiAwarenessContext(new IntPtr(-4));
     for (int i = 0; i < 100 && (w = FindWindowW(null, "Myntra Stage")) == IntPtr.Zero; i++) Thread.Sleep(100);
+    { var t = System.Diagnostics.Stopwatch.StartNew(); while (!IsWindowVisible(w) && t.ElapsedMilliseconds < 90000) Thread.Sleep(100); Say("visible " + IsWindowVisible(w) + " after " + t.ElapsedMilliseconds); Thread.Sleep(2000); }
     Thread.Sleep(2000);
     SetWindowPos(w, new IntPtr(-1), 0, 0, 0, 0, 3);
     Say("foreground call " + SetForegroundWindow(w) + " ours " + (GetForegroundWindow() == w));
