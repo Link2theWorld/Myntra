@@ -3,7 +3,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 
 import '../concord/policy_builder.dart'
-    show concordBlockedGroup, concordRefusalGroup;
+    show concordBlockedGroup, concordRefusalGroup, isConcordHiddenGroup;
 import '../concord/udp_pair.dart' show normalizeServerHost;
 
 int _asInt(Object? value, [int fallback = 0]) =>
@@ -23,8 +23,12 @@ List<String> _asStringList(Object? value) {
 
 List<String> _chainsOf(Map<Object?, Object?> json) => [
   for (final name in _asStringList(json['chains']))
-    if (name != concordRefusalGroup && name != concordBlockedGroup) name,
+    if (!isConcordHiddenGroup(name) && name != concordBlockedGroup) name,
 ];
+
+final _hiddenGroup = '$concordRefusalGroup(?: [0-9a-f]{12})?';
+final _leavingHiddenGroup = RegExp('$_hiddenGroup\\[(.+)\\]');
+final _hiddenGroupAlone = RegExp('$_hiddenGroup ?');
 
 List<int> _asIntList(Object? value) {
   if (value is! List) {
@@ -267,9 +271,9 @@ Log concordLogEntryToLog(Map<String, Object?> json) {
   return Log(
     logLevel: _parseLogLevel(json['level']),
     payload: redactPanelTokens(
-      _asString(
-        json['text'],
-      ).replaceAll('$concordRefusalGroup[REJECT]', 'REJECT'),
+      _asString(json['text'])
+          .replaceAllMapped(_leavingHiddenGroup, (match) => match[1]!)
+          .replaceAll(_hiddenGroupAlone, ''),
     ),
     dateTime: timestamp.showFull,
   );

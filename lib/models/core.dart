@@ -38,6 +38,7 @@ abstract class SetupBase with _$SetupBase {
     required String path,
     required String overlay,
     @JsonKey(includeIfNull: false) bool? generated,
+    @JsonKey(includeIfNull: false) Map<String, dynamic>? sites,
   }) = _SetupBase;
 
   factory SetupBase.fromJson(Map<String, dynamic> json) =>

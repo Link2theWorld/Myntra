@@ -18,7 +18,40 @@ dns: {enable: false, ipv6: true}
 rules: ['MATCH,DIRECT']
 ''';
 
+const _china = ['https://223.5.5.5/dns-query', 'https://1.12.12.12/dns-query'];
+
 void main() {
+  test('a site that leaves directly is still looked up through the server', () {
+    Map<Object?, Object?> dnsFor(List<String> directSites) =>
+        lockConcordNetwork(
+              const {},
+              device: 'utun64',
+              strictRoute: false,
+              directSites: directSites,
+            )['dns']
+            as Map;
+
+    final plain = dnsFor(const []);
+    expect(plain, isNot(contains('direct-nameserver-follow-policy')));
+    expect(dnsFor(const ['+.taobao.cn', 'www.bank.cn']), plain);
+
+    final dns = dnsFor(const ['+.bank.example', 'shop.example', '+.taobao.cn']);
+    const through = [
+      'https://1.1.1.1/dns-query#Myntra',
+      'https://8.8.8.8/dns-query#Myntra',
+    ];
+    expect(dns, {
+      ...plain,
+      'direct-nameserver-follow-policy': true,
+      'nameserver-policy': {
+        ...plain['nameserver-policy'] as Map,
+        '+.bank.example': through,
+        'shop.example': through,
+      },
+    });
+    expect(dns['direct-nameserver'], _china);
+  });
+
   test('a guarded run keeps only the network the app gives it', () {
     final locked = lockConcordNetwork(
       {

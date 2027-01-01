@@ -3,8 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:fl_clash/common/site_rule_plan.dart' show SiteGroupKind;
 import 'package:fl_clash/core/concord/policy_builder.dart'
-    show concordBlockedGroup, concordRefusalGroup;
+    show concordBlockedGroup, concordRefusalGroup, concordSiteGroup;
 import 'package:fl_clash/core/desktop/concord.dart';
 import 'package:fl_clash/core/desktop/concord_core_handler.dart';
 import 'package:fl_clash/core/desktop/concord_diagnostics.dart';
@@ -246,6 +247,26 @@ void main() {
           '$concordRefusalGroup[REJECT]',
     });
     expect(log.payload, '[UDP] a --> b match IPCIDR(10.0.0.0/8) using REJECT');
+  });
+
+  test('nothing names the group that stands for where a site goes', () {
+    final group = concordSiteGroup(SiteGroupKind.server, 'US, LA [1]');
+    final info = concordConnectionToTrackerInfo({
+      'id': 1,
+      'chains': ['US, LA [1]', group],
+      'rule': 'DomainSuffix',
+      'rulePayload': 'a.example',
+    });
+    expect(info.chains, ['US, LA [1]']);
+    String textOf(String text) => concordLogEntryToLog({'text': text}).payload;
+    expect(
+      textOf('a --> b match DomainSuffix(a.example) using $group[US, LA [1]]'),
+      'a --> b match DomainSuffix(a.example) using US, LA [1]',
+    );
+    expect(
+      textOf('dial $group (match DomainSuffix/a.example) a --> b error: no'),
+      'dial (match DomainSuffix/a.example) a --> b error: no',
+    );
   });
 
   test(

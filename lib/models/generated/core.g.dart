@@ -39,6 +39,7 @@ _SetupBase _$SetupBaseFromJson(Map<String, dynamic> json) => _SetupBase(
   path: json['path'] as String,
   overlay: json['overlay'] as String,
   generated: json['generated'] as bool?,
+  sites: json['sites'] as Map<String, dynamic>?,
 );
 
 Map<String, dynamic> _$SetupBaseToJson(_SetupBase instance) =>
@@ -46,6 +47,7 @@ Map<String, dynamic> _$SetupBaseToJson(_SetupBase instance) =>
       'path': instance.path,
       'overlay': instance.overlay,
       'generated': ?instance.generated,
+      'sites': ?instance.sites,
     };
 
 _ProfileBase _$ProfileBaseFromJson(Map<String, dynamic> json) => _ProfileBase(

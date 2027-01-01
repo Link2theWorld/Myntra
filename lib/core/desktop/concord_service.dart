@@ -7,6 +7,7 @@ import 'package:fl_clash/common/file.dart';
 import 'package:fl_clash/common/function.dart';
 import 'package:fl_clash/common/path.dart';
 import 'package:fl_clash/common/print.dart';
+import 'package:fl_clash/common/site_rule_plan.dart' show SitePlan;
 import 'package:fl_clash/common/task.dart' show encodeYamlTask, lastMatchTarget;
 import 'package:fl_clash/common/yaml.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -174,7 +175,10 @@ final class ConcordService extends CoreHandlerInterface {
         final general = await call('config.general');
         if (generation != _generation) return null;
         return Map<String, String>.from(general['selections'] as Map)
-          ..remove(concordUdpCarrierGroup);
+          ..removeWhere(
+            (group, _) =>
+                group == concordUdpCarrierGroup || isConcordHiddenGroup(group),
+          );
       });
 
   Future<ChangeProxyResult> selectProfileProxy(
@@ -187,9 +191,16 @@ final class ConcordService extends CoreHandlerInterface {
         message: 'This Concord profile is not active',
       );
     }
-    final result = await _carrierSync.run(
-      () => _picked.pick(params.groupName, params.proxyName),
-    );
+    final result = await _carrierSync.run(() async {
+      final result = await _picked.pick(params.groupName, params.proxyName);
+      final copies = siteGroupPicks(_profile?.config ?? const {}, {
+        params.groupName: params.proxyName,
+      });
+      for (final MapEntry(key: group, value: proxy) in copies.entries) {
+        await _picked.pick(group, proxy);
+      }
+      return result;
+    });
     await _syncUdpCarrier();
     return ChangeProxyResult.fromJson(result);
   });
@@ -590,7 +601,20 @@ final class ConcordService extends CoreHandlerInterface {
     SetupParams setup,
     int generation,
   ) async {
-    var yaml = await _buildProfile(base);
+    final profile = await _checkProfile(base, setup);
+    _requireGeneration(generation);
+    await File(
+      p.join(_home, 'config.yaml'),
+    ).writeAsStringAtomically(profile.yaml);
+    _requireGeneration(generation);
+    return profile;
+  }
+
+  Future<ConcordRunProfile> _checkProfile(
+    SetupBase base,
+    SetupParams setup,
+  ) async {
+    var yaml = await _buildProfile(base, picks: setup.selectedMap);
     final built = loadPlainYaml(yaml) as Map<String, dynamic>;
     final picks = await _picked.prepare(
       _home,
@@ -598,6 +622,7 @@ final class ConcordService extends CoreHandlerInterface {
       config: built,
       picks: setup.selectedMap,
     );
+    picks.addAll(siteGroupPicks(built, picks));
     var config = built;
     String? device;
     if (guardsTraffic && hasConcordTun(config)) {
@@ -609,6 +634,7 @@ final class ConcordService extends CoreHandlerInterface {
           isWindows: Platform.isWindows,
           isLinux: Platform.isLinux,
         ),
+        directSites: _sitesOf(base).directSites,
       );
     }
     // What a locked run drops, such as a mesh, dials through no group.
@@ -622,9 +648,6 @@ final class ConcordService extends CoreHandlerInterface {
       if (await validate(staged.path) case final issue?) {
         throw CoreMethodException(code: 'invalid_profile', message: issue);
       }
-      _requireGeneration(generation);
-      await File(p.join(_home, 'config.yaml')).writeAsStringAtomically(yaml);
-      _requireGeneration(generation);
       return ConcordRunProfile(
         path: base.path,
         config: config,
@@ -745,7 +768,16 @@ final class ConcordService extends CoreHandlerInterface {
         : issues.map((issue) => issue['message'] as String).join('\n');
   }
 
-  Future<String> _buildProfile(SetupBase base) async {
+  SitePlan _sitesOf(SetupBase base) => switch (base.sites) {
+    final sites? => SitePlan.fromJson(sites),
+    null => const SitePlan(),
+  };
+
+  Future<String> _buildProfile(
+    SetupBase base, {
+    Map<String, String> picks = const {},
+  }) async {
+    final sites = _sitesOf(base);
     if (base.generated == true) {
       final stage = await Directory(_home).createTemp('profile-build-');
       try {
@@ -757,7 +789,7 @@ final class ConcordService extends CoreHandlerInterface {
         });
         final config = loadPlainYaml(base.overlay) as Map<String, dynamic>;
         config.remove('rules');
-        return await _buildSavedProfile(source.path, config);
+        return await _buildSavedProfile(source.path, config, sites, picks);
       } finally {
         await stage.delete(recursive: true);
       }
@@ -765,6 +797,8 @@ final class ConcordService extends CoreHandlerInterface {
     return _buildSavedProfile(
       base.path,
       loadPlainYaml(base.overlay) as Map<String, dynamic>? ?? {},
+      sites,
+      picks,
     );
   }
 
@@ -783,6 +817,8 @@ final class ConcordService extends CoreHandlerInterface {
   Future<String> _buildSavedProfile(
     String path,
     Map<String, dynamic> overlay,
+    SitePlan sites,
+    Map<String, String> picks,
   ) async {
     final config = mergeConcordOverlay(
       await _readProfile({'path': path}),
@@ -796,6 +832,8 @@ final class ConcordService extends CoreHandlerInterface {
         'rules': [...rules, if (lastMatchTarget(rules) == null) 'MATCH,REJECT'],
       },
       guarded: guarded,
+      sites: sites,
+      picks: picks,
       lanRules: guarded
           ? buildLockdownLanRules(
               lanAllowList: _guard!.lan,
@@ -976,14 +1014,15 @@ final class ConcordService extends CoreHandlerInterface {
         final snapshot = await call('proxy.groups');
         final nodes = (snapshot['nodes'] as List).cast<ConcordJson>();
         final facts = _nodeFacts;
-        final hidden = {..._hiddenGroups, concordRefusalGroup};
+        bool isHidden(Object? name) =>
+            _hiddenGroups.contains(name) || isConcordHiddenGroup('$name');
         for (final node in nodes) {
           await _learnNodeFacts(node, facts);
         }
         return {
           'all': [
             for (final name in snapshot['order'] as List)
-              if (!hidden.contains(name)) name,
+              if (!isHidden(name)) name,
           ],
           'proxies': <String, dynamic>{
             for (final node in nodes)
@@ -994,7 +1033,7 @@ final class ConcordService extends CoreHandlerInterface {
               },
             for (final group
                 in (snapshot['groups'] as List).cast<ConcordJson>())
-              if (!hidden.contains(group['name']))
+              if (!isHidden(group['name']))
                 group['name'] as String: {
                   ...group,
                   'type': group['type'] == 'Smart' ? 'URLTest' : group['type'],

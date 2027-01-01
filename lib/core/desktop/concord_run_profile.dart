@@ -41,6 +41,14 @@ final class ConcordRunProfile {
       ...(provider['payload'] as List? ?? const []).whereType<Map>(),
   ];
 
+  /// What a server can be dialled through, which no hidden group is.
+  List<Object?> get _dialers => [
+    _nodes,
+    {..._groups}..removeWhere((name, _) => isConcordHiddenGroup('$name')),
+    _providers,
+    {...selection}..removeWhere((name, _) => isConcordHiddenGroup(name)),
+  ];
+
   /// The group its rules end at goes out by servers or not at all.
   bool get endsAtServers {
     final group = _groups[concordLockdownGroup];
@@ -86,10 +94,7 @@ final class ConcordRunChange {
   final Map<Object?, ConcordJson> _groups;
   final _sameGroups = <String, bool>{};
 
-  late final _sameOutbounds = _same.equals(
-    [_was._nodes, _was._groups, _was._providers, _was.selection],
-    [_next._nodes, _next._groups, _next._providers, _next.selection],
-  );
+  late final _sameOutbounds = _same.equals(_was._dialers, _next._dialers);
   late final _sameSets =
       _same.equals(_was._ruleSets, _next._ruleSets) &&
       !_readsFiles(_was._ruleSets);

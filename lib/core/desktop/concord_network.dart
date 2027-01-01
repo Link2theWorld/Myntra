@@ -92,6 +92,7 @@ Map<String, dynamic> lockConcordNetwork(
   Map<String, dynamic> config, {
   required String device,
   required bool strictRoute,
+  List<String> directSites = const [],
 }) {
   final network = buildConcordNetworkConfig(
     ConcordNetworkOptions(
@@ -105,7 +106,7 @@ Map<String, dynamic> lockConcordNetwork(
       if (!_profileNetworkKeys.contains(key)) key: value,
     'ipv6': false,
     'tun': network['tun'],
-    'dns': buildLockdownDns(),
+    'dns': buildLockdownDns(directSites: directSites),
   };
 }
 

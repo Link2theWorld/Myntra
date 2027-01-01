@@ -2,9 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/http.dart';
+import 'package:fl_clash/common/site_rule_plan.dart';
 import 'package:fl_clash/common/yaml.dart';
 import 'package:fl_clash/core/concord/policy_builder.dart'
-    show concordRefusalGroup;
+    show concordRefusalGroup, concordSiteGroup;
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:fl_clash/core/desktop/concord_service.dart';
@@ -233,6 +234,61 @@ void main() {
       expect(params('config.patch'), isNot(contains('tun')));
       await guarded.stopListener();
       expect((await guarded.getGuardStatus()).state, GuardState.off);
+    });
+
+    const sites = SitePlan(
+      site: [
+        (
+          head: 'DOMAIN-SUFFIX,bank.example',
+          end: SiteEnd.direct,
+          tail: '',
+          exposedOnly: false,
+        ),
+        (
+          head: 'DOMAIN-SUFFIX,la.example',
+          end: 'g1',
+          tail: '',
+          exposedOnly: false,
+        ),
+      ],
+      groups: [SiteGroup(id: 'g1', of: SiteGroupKind.server, name: 'US, LA')],
+      directSites: ['+.bank.example'],
+    );
+    const servers =
+        'proxies:\n'
+        '  - {name: "US, LA", type: ss, server: a.test, port: 1}\n'
+        'rules: [MATCH,REJECT]\n';
+
+    test('the config of a run has the rules for its sites', () async {
+      results['profile.preview'] = {'document': servers};
+      await guarded.setupConfig(
+        setup.copyWith(base: setup.base!.copyWith(sites: sites.toJson())),
+      );
+      final config = applied();
+      final group = concordSiteGroup(SiteGroupKind.server, 'US, LA');
+      expect(
+        config['rules'],
+        containsAllInOrder([
+          'DOMAIN-SUFFIX,bank.example,DIRECT',
+          'DOMAIN-SUFFIX,la.example,$group',
+        ]),
+      );
+      expect(
+        (config['proxy-groups']! as List).cast<Map>().singleWhere(
+          (item) => item['name'] == group,
+        )['proxies'],
+        ['US, LA'],
+      );
+      final dns = config['dns']! as Map;
+      expect(dns['direct-nameserver-follow-policy'], isTrue);
+      expect((dns['nameserver-policy'] as Map)['+.bank.example'], [
+        'https://1.1.1.1/dns-query#Myntra',
+        'https://8.8.8.8/dns-query#Myntra',
+      ]);
+
+      await guarded.setupConfig(setup);
+      expect('${applied()}', isNot(contains('example')));
+      expect('${applied()}', isNot(contains(group)));
     });
 
     test('a run with its port closed is up once its block stands', () async {
@@ -802,8 +858,9 @@ rules: [MATCH,REJECT]
         base: SetupBase(path: p.join(home.path, 'profile.yaml'), overlay: ''),
       ),
     );
+    final site = concordSiteGroup(SiteGroupKind.server, 'T');
     results['proxy.groups'] = {
-      'order': ['Myntra', concordRefusalGroup],
+      'order': ['Myntra', concordRefusalGroup, site],
       'nodes': [
         {'name': 'R', 'type': 'Vless'},
         {'name': 'T', 'type': 'Vless'},
@@ -824,6 +881,12 @@ rules: [MATCH,REJECT]
           'now': 'REJECT',
           'all': ['REJECT'],
         },
+        {
+          'name': site,
+          'type': 'Selector',
+          'now': 'T',
+          'all': ['T'],
+        },
       ],
     };
     results['proxy.definition'] = {
@@ -843,6 +906,7 @@ rules: [MATCH,REJECT]
       );
       expect(data.all, ['Myntra']);
       expect(data.proxies, isNot(contains(concordRefusalGroup)));
+      expect(data.proxies, isNot(contains(site)));
       return {
         for (final name in ['R', 'T', 'H', 'P'])
           name: Proxy.fromJson(data.proxies[name] as Map<String, dynamic>),

@@ -95,8 +95,12 @@ class SiteGroup {
       of = SiteGroupKind.values.byName(json['of']! as String),
       name = json['name']! as String;
 
-  /// Finds [name] among nested servers. The Cores split a filter at backticks.
-  String get filter => '^${RegExp.escape(name).replaceAll('`', r'\x60')}\$';
+  /// The Cores split a filter at backticks and may trim the names it is for.
+  String get filter {
+    final text = name.trim();
+    final around = text == name ? '' : ' *';
+    return '^$around${RegExp.escape(text).replaceAll('`', r'\x60')}$around\$';
+  }
 
   Map<String, Object?> toJson() => {
     'id': id,

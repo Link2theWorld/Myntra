@@ -616,7 +616,7 @@ as int,
 /// @nodoc
 mixin _$SetupBase {
 
- String get path; String get overlay;@JsonKey(includeIfNull: false) bool? get generated;
+ String get path; String get overlay;@JsonKey(includeIfNull: false) bool? get generated;@JsonKey(includeIfNull: false) Map<String, dynamic>? get sites;
 /// Create a copy of SetupBase
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -630,20 +630,20 @@ $SetupBaseCopyWith<SetupBase> get copyWith => _$SetupBaseCopyWithImpl<SetupBase>
 @override
 bool operator ==(Object other) {
   final _this = this as SetupBase;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SetupBase&&(identical(other.path, _this.path) || other.path == _this.path)&&(identical(other.overlay, _this.overlay) || other.overlay == _this.overlay)&&(identical(other.generated, _this.generated) || other.generated == _this.generated));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SetupBase&&(identical(other.path, _this.path) || other.path == _this.path)&&(identical(other.overlay, _this.overlay) || other.overlay == _this.overlay)&&(identical(other.generated, _this.generated) || other.generated == _this.generated)&&const DeepCollectionEquality().equals(other.sites, _this.sites));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as SetupBase;
-  return Object.hash(runtimeType,_this.path,_this.overlay,_this.generated);
+  return Object.hash(runtimeType,_this.path,_this.overlay,_this.generated,const DeepCollectionEquality().hash(_this.sites));
 }
 
 @override
 String toString() {
   final _this = this as SetupBase;
-  return 'SetupBase(path: ${_this.path}, overlay: ${_this.overlay}, generated: ${_this.generated})';
+  return 'SetupBase(path: ${_this.path}, overlay: ${_this.overlay}, generated: ${_this.generated}, sites: ${_this.sites})';
 }
 
 
@@ -654,7 +654,7 @@ abstract mixin class $SetupBaseCopyWith<$Res>  {
   factory $SetupBaseCopyWith(SetupBase value, $Res Function(SetupBase) _then) = _$SetupBaseCopyWithImpl;
 @useResult
 $Res call({
- String path, String overlay,@JsonKey(includeIfNull: false) bool? generated
+ String path, String overlay,@JsonKey(includeIfNull: false) bool? generated,@JsonKey(includeIfNull: false) Map<String, dynamic>? sites
 });
 
 
@@ -671,12 +671,13 @@ class _$SetupBaseCopyWithImpl<$Res>
 
 /// Create a copy of SetupBase
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? path = null,Object? overlay = null,Object? generated = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? path = null,Object? overlay = null,Object? generated = freezed,Object? sites = freezed,}) {
   return _then(SetupBase(
 path: null == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
 as String,overlay: null == overlay ? _self.overlay : overlay // ignore: cast_nullable_to_non_nullable
 as String,generated: freezed == generated ? _self.generated : generated // ignore: cast_nullable_to_non_nullable
-as bool?,
+as bool?,sites: freezed == sites ? _self.sites : sites // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>?,
   ));
 }
 
@@ -761,10 +762,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String path,  String overlay, @JsonKey(includeIfNull: false)  bool? generated)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String path,  String overlay, @JsonKey(includeIfNull: false)  bool? generated, @JsonKey(includeIfNull: false)  Map<String, dynamic>? sites)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SetupBase() when $default != null:
-return $default(_that.path,_that.overlay,_that.generated);case _:
+return $default(_that.path,_that.overlay,_that.generated,_that.sites);case _:
   return orElse();
 
 }
@@ -782,10 +783,10 @@ return $default(_that.path,_that.overlay,_that.generated);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String path,  String overlay, @JsonKey(includeIfNull: false)  bool? generated)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String path,  String overlay, @JsonKey(includeIfNull: false)  bool? generated, @JsonKey(includeIfNull: false)  Map<String, dynamic>? sites)  $default,) {final _that = this;
 switch (_that) {
 case _SetupBase():
-return $default(_that.path,_that.overlay,_that.generated);case _:
+return $default(_that.path,_that.overlay,_that.generated,_that.sites);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -802,10 +803,10 @@ return $default(_that.path,_that.overlay,_that.generated);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String path,  String overlay, @JsonKey(includeIfNull: false)  bool? generated)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String path,  String overlay, @JsonKey(includeIfNull: false)  bool? generated, @JsonKey(includeIfNull: false)  Map<String, dynamic>? sites)?  $default,) {final _that = this;
 switch (_that) {
 case _SetupBase() when $default != null:
-return $default(_that.path,_that.overlay,_that.generated);case _:
+return $default(_that.path,_that.overlay,_that.generated,_that.sites);case _:
   return null;
 
 }
@@ -817,12 +818,21 @@ return $default(_that.path,_that.overlay,_that.generated);case _:
 @JsonSerializable()
 
 class _SetupBase implements SetupBase {
-  const _SetupBase({required this.path, required this.overlay, @JsonKey(includeIfNull: false) this.generated});
+  const _SetupBase({required this.path, required this.overlay, @JsonKey(includeIfNull: false) this.generated, @JsonKey(includeIfNull: false)  Map<String, dynamic>? sites}): _sites = sites;
   factory _SetupBase.fromJson(Map<String, dynamic> json) => _$SetupBaseFromJson(json);
 
 @override final  String path;
 @override final  String overlay;
 @override@JsonKey(includeIfNull: false) final  bool? generated;
+ final  Map<String, dynamic>? _sites;
+@override@JsonKey(includeIfNull: false) Map<String, dynamic>? get sites {
+  final value = _sites;
+  if (value == null) return null;
+  if (_sites is EqualUnmodifiableMapView) return _sites;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(value);
+}
+
 
 /// Create a copy of SetupBase
 /// with the given fields replaced by the non-null parameter values.
@@ -837,18 +847,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SetupBase&&(identical(other.path, path) || other.path == path)&&(identical(other.overlay, overlay) || other.overlay == overlay)&&(identical(other.generated, generated) || other.generated == generated));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _SetupBase&&(identical(other.path, path) || other.path == path)&&(identical(other.overlay, overlay) || other.overlay == overlay)&&(identical(other.generated, generated) || other.generated == generated)&&const DeepCollectionEquality().equals(other.sites, _sites));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,path,overlay,generated);
+    return Object.hash(runtimeType,path,overlay,generated,const DeepCollectionEquality().hash(_sites));
 }
 
 @override
 String toString() {
-    return 'SetupBase(path: $path, overlay: $overlay, generated: $generated)';
+    return 'SetupBase(path: $path, overlay: $overlay, generated: $generated, sites: $sites)';
 }
 
 
@@ -859,7 +869,7 @@ abstract mixin class _$SetupBaseCopyWith<$Res> implements $SetupBaseCopyWith<$Re
   factory _$SetupBaseCopyWith(_SetupBase value, $Res Function(_SetupBase) _then) = __$SetupBaseCopyWithImpl;
 @override @useResult
 $Res call({
- String path, String overlay,@JsonKey(includeIfNull: false) bool? generated
+ String path, String overlay,@JsonKey(includeIfNull: false) bool? generated,@JsonKey(includeIfNull: false) Map<String, dynamic>? sites
 });
 
 
@@ -876,12 +886,13 @@ class __$SetupBaseCopyWithImpl<$Res>
 
 /// Create a copy of SetupBase
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? path = null,Object? overlay = null,Object? generated = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? path = null,Object? overlay = null,Object? generated = freezed,Object? sites = freezed,}) {
   return _then(_SetupBase(
 path: null == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
 as String,overlay: null == overlay ? _self.overlay : overlay // ignore: cast_nullable_to_non_nullable
 as String,generated: freezed == generated ? _self.generated : generated // ignore: cast_nullable_to_non_nullable
-as bool?,
+as bool?,sites: freezed == sites ? _self._sites : sites // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>?,
   ));
 }
 

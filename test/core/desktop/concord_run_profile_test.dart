@@ -1,3 +1,4 @@
+import 'package:fl_clash/common/site_rule_plan.dart' show SiteGroupKind;
 import 'package:fl_clash/core/concord/policy_builder.dart';
 import 'package:fl_clash/core/desktop/concord_run_profile.dart';
 import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
@@ -227,6 +228,32 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  test('a rule for one site leaves the connections of the others alone', () {
+    final hidden = concordSiteGroup(SiteGroupKind.server, 'B');
+    final nodes = [_server('A', dialer: 'Auto'), _server('B')];
+    final groups = _profile().config['proxy-groups'] as List;
+    final before = _profile(nodes: nodes);
+    final after = _profile(
+      nodes: nodes,
+      groups: [
+        ...groups.cast(),
+        _group(hidden, ['B']),
+      ],
+      rules: ['DOMAIN,new.example,$hidden', ..._rules],
+      selection: {'Myntra': 'A', hidden: 'B'},
+    );
+    for (final (was, next) in [(before, after), (after, before)]) {
+      final rule = (was.config['rules'] as List).indexOf('NETWORK,TCP,Myntra');
+      expect(
+        keeps(was, _connection(['A', 'Myntra'], rule: rule), next, _groups()),
+        isTrue,
+      );
+    }
+    final site = _connection(['B', hidden], rule: 0);
+    expect(keeps(after, site, after, _groups()), isTrue);
+    expect(keeps(after, site, before, _groups()), isFalse);
   });
 
   test('a connection ends with the server its own is reached through', () {
