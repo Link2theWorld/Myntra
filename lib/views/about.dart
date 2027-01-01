@@ -5,6 +5,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/licenses.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -157,6 +158,12 @@ class AboutView extends ConsumerWidget {
                 title: appLocalizations.core,
                 url: 'https://github.com/$coreRepository',
                 label: 'github.com/$coreRepository',
+              ),
+              ListItem.open(
+                leading: const _GlyphBadge(glyph: AppGlyphs.certificate),
+                title: Text(appLocalizations.thirdPartyLicenses),
+                subtitle: Text(appLocalizations.thirdPartyLicensesDesc),
+                widget: const LicensesView(),
               ),
               ListItem(
                 leading: const _GlyphBadge(glyph: AppGlyphs.export),

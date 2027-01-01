@@ -583,6 +583,9 @@ Myntra 係免費嘅開源工具，按「現狀」提供，點用、有咩後果�
 多謝 [FlClash](https://github.com/chen08209/FlClash) 貢獻者提供以 GPL-3.0 發佈嘅原始程式碼，多謝 [Concord](https://github.com/concord-net/concord) 提供電腦版嘅代理核心，
 同埋 [mihomo](https://github.com/MetaCubeX/mihomo) 提供 iOS 版、安卓版同早期電腦版嘅核心。NaiveProxy 支援嚟自
 [NaiveProxy](https://github.com/klzgrad/naiveproxy) 同 [cronet-go](https://github.com/SagerNet/cronet-go)。
+軟件入面嘅字型係 [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono)（OFL-1.1）同
+[Twemoji](https://github.com/twitter/twemoji)（CC BY 4.0，由 [Emoji-COLRv0](https://github.com/Emoji-COLRv0/Emoji-COLRv0) 整成字型），
+詳見[字型授權](assets/fonts/LICENSE.md)。
 
 ## 授權
 

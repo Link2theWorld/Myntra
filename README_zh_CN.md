@@ -583,6 +583,9 @@ Myntra 是免费的开源工具，按「现状」提供，怎么用、有什么�
 以及 [mihomo](https://github.com/MetaCubeX/mihomo) 提供 iOS 版、安卓版和早期电脑版的内核。
 NaiveProxy 支持来自 [NaiveProxy](https://github.com/klzgrad/naiveproxy) 和
 [cronet-go](https://github.com/SagerNet/cronet-go)。
+软件里的字体是 [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono)（OFL-1.1）和
+[Twemoji](https://github.com/twitter/twemoji)（CC BY 4.0，由 [Emoji-COLRv0](https://github.com/Emoji-COLRv0/Emoji-COLRv0) 制成字体），
+详见[字体许可](assets/fonts/LICENSE.md)。
 
 ## 许可证
 

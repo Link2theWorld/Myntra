@@ -1018,6 +1018,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exportDiagnosticsDesc => '日志和运行状态，用于反馈问题；不含订阅链接、IP 和密码，含访问过的域名';
 
   @override
+  String get thirdPartyLicenses => '第三方许可';
+
+  @override
+  String get thirdPartyLicensesDesc => 'Myntra 用到的字体和开源组件';
+
+  @override
+  String get licenseFonts => '字体';
+
+  @override
+  String get licenseComponents => '开源组件';
+
+  @override
   String get exportSuccess => '导出成功';
 
   @override

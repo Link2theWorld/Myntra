@@ -621,6 +621,9 @@ Myntra — бесплатный инструмент с открытым исх�
 [Concord](https://github.com/concord-net/concord) — за ядро версии для компьютера и [mihomo](https://github.com/MetaCubeX/mihomo) — за ядро
 версий для iOS и Android и ранних версий для компьютера. Поддержка NaiveProxy построена на
 [NaiveProxy](https://github.com/klzgrad/naiveproxy) и [cronet-go](https://github.com/SagerNet/cronet-go).
+Встроенные шрифты: [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (OFL-1.1) и
+[Twemoji](https://github.com/twitter/twemoji) (CC BY 4.0), собранный в шрифт проектом
+[Emoji-COLRv0](https://github.com/Emoji-COLRv0/Emoji-COLRv0); см. [лицензии](assets/fonts/LICENSE.md).
 
 ## Лицензия
 

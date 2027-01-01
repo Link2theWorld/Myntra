@@ -623,6 +623,9 @@ Thanks to the [FlClash](https://github.com/chen08209/FlClash) contributors for t
 versions.
 NaiveProxy support comes from [NaiveProxy](https://github.com/klzgrad/naiveproxy) and
 [cronet-go](https://github.com/SagerNet/cronet-go).
+The bundled fonts are [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (OFL-1.1) and
+[Twemoji](https://github.com/twitter/twemoji) (CC BY 4.0), the latter built by
+[Emoji-COLRv0](https://github.com/Emoji-COLRv0/Emoji-COLRv0); see their [licenses](assets/fonts/LICENSE.md).
 
 ## License
 

@@ -1078,6 +1078,19 @@ class AppLocalizationsEs extends AppLocalizations {
       'Registros y estado para informar de un problema, sin enlaces de suscripción, IP ni contraseñas; incluye los dominios visitados';
 
   @override
+  String get thirdPartyLicenses => 'Licencias de terceros';
+
+  @override
+  String get thirdPartyLicensesDesc =>
+      'Fuentes y componentes de código abierto que usa Myntra';
+
+  @override
+  String get licenseFonts => 'Fuentes';
+
+  @override
+  String get licenseComponents => 'Componentes de código abierto';
+
+  @override
   String get exportSuccess => 'Exportación completada';
 
   @override

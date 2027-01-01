@@ -2070,6 +2070,30 @@ abstract class AppLocalizations {
   /// **'Logs and status for a bug report, without subscription links, IPs or passwords; visited domains stay'**
   String get exportDiagnosticsDesc;
 
+  /// No description provided for @thirdPartyLicenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Third-party licenses'**
+  String get thirdPartyLicenses;
+
+  /// No description provided for @thirdPartyLicensesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Fonts and open source components in Myntra'**
+  String get thirdPartyLicensesDesc;
+
+  /// No description provided for @licenseFonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Fonts'**
+  String get licenseFonts;
+
+  /// No description provided for @licenseComponents.
+  ///
+  /// In en, this message translates to:
+  /// **'Open source components'**
+  String get licenseComponents;
+
   /// No description provided for @exportSuccess.
   ///
   /// In en, this message translates to:
