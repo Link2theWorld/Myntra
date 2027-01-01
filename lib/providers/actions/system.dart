@@ -447,12 +447,6 @@ class SystemAction extends _$SystemAction {
     );
   }
 
-  void updateAutoLaunch() {
-    ref
-        .read(appSettingProvider.notifier)
-        .update((state) => state.copyWith(autoLaunch: !state.autoLaunch));
-  }
-
   /// Logs a tray the platform refuses rather than throwing, as the first
   /// show at startup has no caller to report to.
   Future<void> updateTray() async {

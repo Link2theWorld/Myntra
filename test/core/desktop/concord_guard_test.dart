@@ -72,7 +72,6 @@ void main() {
       expect((await client.checkLan(const [])).refused, ['10.0.0.0/8']);
       await client.strict(const []);
       await client.allowDirect();
-      await client.repair();
 
       expect(requests, [
         ['GET', '/guard/status', null],
@@ -104,7 +103,6 @@ void main() {
           {'lan': <String>[]},
         ],
         ['POST', '/guard/allow-direct', <String, Object?>{}],
-        ['POST', '/guard/repair', <String, Object?>{}],
       ]);
     },
   );

@@ -29,9 +29,6 @@ String appDisplayName({bool? isConcord}) =>
 String autostartEntryId({bool? isConcord}) =>
     appDisplayName(isConcord: isConcord);
 
-bool registersProtocolSchemes({bool? isConcord, bool? isSafeMode}) =>
-    !(isConcord ?? concordEdition) && !(isSafeMode ?? safeModeBuild);
-
 String davBackupRoot({bool? isConcord}) =>
     '/${(isConcord ?? concordEdition) ? _concordDavRootName : appName}';
 

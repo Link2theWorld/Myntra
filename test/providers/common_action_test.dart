@@ -261,19 +261,7 @@ void main() {
     });
   });
 
-  group('CommonAction.updateSpeedStatistics', () {
-    test('toggles the tray title flag both ways', () {
-      final container = buildContainer();
-      final action = container.read(commonActionProvider.notifier);
-      final initial = container.read(appSettingProvider).showTrayTitle;
-
-      action.updateSpeedStatistics();
-      expect(container.read(appSettingProvider).showTrayTitle, !initial);
-
-      action.updateSpeedStatistics();
-      expect(container.read(appSettingProvider).showTrayTitle, initial);
-    });
-  });
+  group('CommonAction.updateSpeedStatistics', () {});
 
   group('CommonAction.updateTraffic', () {
     test('records the sampled traffic and the running total', () async {

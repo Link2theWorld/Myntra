@@ -217,7 +217,6 @@ abstract class Proxy with _$Proxy {
     required String name,
     required String type,
     String? now,
-    @JsonKey(name: 'provider-name') String? providerName,
     @Default(false) bool reality,
     @Default('') String server,
     @Default(0) int port,
@@ -228,10 +227,6 @@ abstract class Proxy with _$Proxy {
   }) = _Proxy;
 
   factory Proxy.fromJson(Map<String, Object?> json) => _$ProxyFromJson(json);
-}
-
-extension ProxyExt on Proxy {
-  List<String> get searchFields => [name, type];
 }
 
 /// The `type` values `adapter.ParseProxy` accepts, in its own order, less the
@@ -379,15 +374,6 @@ extension CustomProxyExt on CustomProxy {
     final Object port => int.tryParse(port.toString()),
     null => null,
   };
-
-  String? get address {
-    final server = this.server;
-    if (server == null || server.isEmpty) {
-      return null;
-    }
-    final port = this.port;
-    return port == null ? server : '$server:$port';
-  }
 
   List<String> get searchFields => [name, type, ?server];
 
@@ -2178,13 +2164,6 @@ abstract class PatchClashConfig with _$PatchClashConfig {
           _withLegacyTunOverride(_withLegacyDnsOverrideKeys(json)),
         ),
       );
-
-  factory PatchClashConfig.safeFormJson(Map<String, Object?>? json) {
-    if (json == null) {
-      return defaultClashConfig;
-    }
-    return decodeSalvaging('clash config', json, PatchClashConfig.fromJson);
-  }
 }
 
 extension PatchClashConfigExt on PatchClashConfig {

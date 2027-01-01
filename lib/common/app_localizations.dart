@@ -1,4 +1,3 @@
-import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/login_key.dart';
 import 'package:fl_clash/common/network_error.dart';
@@ -338,12 +337,6 @@ String coreSessionLostMessage(
   return reason.isEmpty
       ? appLocalizations.coreStoppedDesc
       : appLocalizations.coreStoppedWithReason(reason);
-}
-
-String delayFailureText(int delay, AppLocalizations appLocalizations) {
-  return delay == delayTimedOutValue
-      ? appLocalizations.timeout
-      : appLocalizations.delayFailed;
 }
 
 Locale? getLocaleForString(String? localString) {

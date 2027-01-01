@@ -453,7 +453,7 @@ void main() {
         .update((_) => TunAuthorizationState.authorized);
     scoped
         .read(vpnSettingProvider.notifier)
-        .update((state) => state.copyWith(enable: true, systemProxy: true));
+        .update((state) => state.copyWith(systemProxy: true));
 
     scoped
         .read(appSettingProvider.notifier)

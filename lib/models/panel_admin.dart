@@ -587,8 +587,6 @@ abstract class PanelConnectionPolicy with _$PanelConnectionPolicy {
       _$PanelConnectionPolicyFromJson(json);
 }
 
-const panelAppActions = ['install', 'remove', 'start', 'stop', 'restart'];
-
 /// How the panel says an installed app can be used: `cli` runs [command] in
 /// a terminal and `web` forwards [port] to a browser.
 @freezed
@@ -679,7 +677,6 @@ abstract class PanelApps with _$PanelApps {
 const panelRetiredApps = {'openclaw'};
 
 const panelHermesId = 'hermes-agent';
-const panelGatewayActions = ['start', 'stop', 'restart'];
 
 /// [status] is `running`, `stopped` or `failed`; no [since] while stopped.
 @freezed

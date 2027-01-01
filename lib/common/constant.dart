@@ -35,8 +35,7 @@ const macOSConcordHelperSocket = '/var/run/myntra-concord-helper.sock';
 const linuxConcordHelperSocket = '/run/myntra-concord/helper.sock';
 const linuxConcordHelperUnit =
     '/etc/systemd/system/myntra-concord-helper.service';
-const linuxConcordBootGuardUnit =
-    '/etc/systemd/system/myntra-concord-bootguard.service';
+
 const linuxConcordTunDevice = 'myntra0';
 const helperSocketPath = '/run/flclash/helper.sock';
 const helperUnitPath = '/etc/systemd/system/flclash-helper.service';

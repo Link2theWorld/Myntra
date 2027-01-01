@@ -38,7 +38,6 @@ void main() {
       expect(pairing.token, _token);
       expect(pairing.name, '东京');
       expect(pairing.fingerprint, _fingerprint);
-      expect(pairing.isPlainHttp, isFalse);
     });
 
     test('trims surrounding space and a trailing slash', () {
@@ -64,7 +63,6 @@ void main() {
       final pairing = PanelPairing.parse(
         _code(url: 'http%3A%2F%2F203.0.113.7%3A8080', fp: _fingerprint),
       );
-      expect(pairing.isPlainHttp, isTrue);
       expect(pairing.fingerprint, isEmpty);
     });
 
@@ -73,7 +71,6 @@ void main() {
         _code(url: 'HTTP%3A%2F%2F203.0.113.7%3A8080', fp: _fingerprint),
       );
       expect(plain.url, 'http://203.0.113.7:8080');
-      expect(plain.isPlainHttp, isTrue);
       expect(plain.fingerprint, isEmpty);
 
       final pinned = PanelPairing.parse(
@@ -83,7 +80,6 @@ void main() {
         ).replaceFirst('myntra://panel', 'MYNTRA://PANEL'),
       );
       expect(pinned.url, 'https://panel.example.com');
-      expect(pinned.isPlainHttp, isFalse);
       expect(pinned.fingerprint, _fingerprint);
 
       expect(isPlainHttpUrl(' HtTp://203.0.113.7 '), isTrue);
@@ -164,13 +160,7 @@ void main() {
           _issue(PanelLinkIssue.notPanelLink),
           reason: code,
         );
-        expect(PanelPairing.tryParse(code), isNull, reason: code);
       }
-    });
-
-    test('tryParse answers null instead of throwing', () {
-      expect(PanelPairing.tryParse(_code(token: null)), isNull);
-      expect(PanelPairing.tryParse(_code()), isNotNull);
     });
 
     test('never shows the token in its description', () {
@@ -477,7 +467,6 @@ void main() {
         ]);
         final pinned = PinnedHostKey.tryParse('$type ${base64.encode(blob)}')!;
         expect(pinned.verifyFingerprint(type, fpOf(blob)), isTrue);
-        expect(pinned.matchesBlob(blob), isTrue);
       }
 
       final rsaBlob = sshBlob([

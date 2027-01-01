@@ -182,8 +182,6 @@ abstract final class AppGlyphs {
     GlyphCircle(12, 12, 2),
   ]);
 
-  static const arrowBack = Glyphs.arrowBack;
-
   static const chevronBack = Glyphs.chevronBack;
 
   static const chevronForward = Glyphs.chevronForward;
@@ -199,8 +197,6 @@ abstract final class AppGlyphs {
   ]);
 
   static const picker = Glyphs.picker;
-
-  static const caretDown = Glyphs.caretDown;
 
   static const arrowUp = Glyph([
     GlyphPolyline([
@@ -432,19 +428,6 @@ abstract final class AppGlyphs {
 
   static const check = Glyphs.check;
 
-  static const checkDouble = Glyph([
-    GlyphPolyline([
-      GlyphVertex(2.9, 12.5),
-      GlyphVertex(6.7, 16.3),
-      GlyphVertex(14.45, 7.9),
-    ], role: GlyphRole.line),
-    GlyphPolyline([
-      GlyphVertex(11.8, 16.3),
-      GlyphVertex(13.2, 17.7),
-      GlyphVertex(20.95, 9.3),
-    ], role: GlyphRole.line),
-  ]);
-
   static const checkCircle = Glyph([
     GlyphCircle(12, 12, 8.8),
     GlyphPolyline([
@@ -501,8 +484,6 @@ abstract final class AppGlyphs {
     GlyphCircle(12, 12, 1.4, role: GlyphRole.detail, solid: true),
     GlyphCircle(16.6, 12, 1.4, role: GlyphRole.detail, solid: true),
   ]);
-
-  static const dragHandle = Glyphs.dragHandle;
 
   static const sort = Glyphs.sort;
 
@@ -1140,21 +1121,6 @@ abstract final class AppGlyphs {
     ], role: GlyphRole.line),
   ]);
 
-  static const star = Glyph([
-    GlyphPolyline([
-      GlyphVertex(12, 3.2, 1.2),
-      GlyphVertex(14.41, 9.48, 0.6),
-      GlyphVertex(21.13, 9.83, 1.2),
-      GlyphVertex(15.9, 14.07, 0.6),
-      GlyphVertex(17.64, 20.57, 1.2),
-      GlyphVertex(12, 16.9, 0.6),
-      GlyphVertex(6.36, 20.57, 1.2),
-      GlyphVertex(8.1, 14.07, 0.6),
-      GlyphVertex(2.87, 9.83, 1.2),
-      GlyphVertex(9.59, 9.48, 0.6),
-    ], closed: true),
-  ]);
-
   static const puzzle = Glyph([
     GlyphPath(
       'M3 10A2.2 2.2 0 0 1 5.2 7.8H7.94A2.6 2.6 0 1 1 11.26 7.8H14'
@@ -1163,20 +1129,6 @@ abstract final class AppGlyphs {
       'A0.8 0.8 0 0 1 4.08 16.83A2.6 2.6 0 1 0 4.08 11.97'
       'A0.8 0.8 0 0 1 3 11.22Z',
     ),
-  ]);
-
-  static const customize = Glyph([
-    GlyphBox(3.5, 3.5, 10.5, 10.5, 2),
-    GlyphBox(3.5, 13.5, 10.5, 20.5, 2),
-    GlyphBox(13.5, 13.5, 20.5, 20.5, 2),
-    GlyphPolyline([
-      GlyphVertex(17, 4),
-      GlyphVertex(17, 10),
-    ], role: GlyphRole.line),
-    GlyphPolyline([
-      GlyphVertex(14, 7),
-      GlyphVertex(20, 7),
-    ], role: GlyphRole.line),
   ]);
 
   static const layers = Glyph([
@@ -1999,8 +1951,6 @@ abstract final class AppGlyphs {
     GlyphCircle(15.2, 8.8, 1.5, role: GlyphRole.detail, solid: true),
   ]);
 
-  static Glyph sidebar(double progress) => Glyphs.sidebar(progress);
-
   /// Play at 0, pause at 1; past either end it keeps turning, so it bounces.
   static Glyph playPause(double progress) {
     final fold = progress.clamp(0.0, 1.0);
@@ -2055,6 +2005,4 @@ abstract final class AppGlyphs {
       1.2,
     );
   }
-
-  static Glyph backFor(TargetPlatform platform) => Glyphs.backFor(platform);
 }

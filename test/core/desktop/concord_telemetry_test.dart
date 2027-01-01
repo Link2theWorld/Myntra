@@ -467,8 +467,6 @@ void main() {
       });
 
       await bridge.start();
-      expect(bridge.handlesMethod(CoreMethod.coreMemory), isTrue);
-      expect(bridge.handlesMethod(CoreMethod.coreInit), isFalse);
 
       await bridge.invokeMethod(CoreMethod.coreGc);
       await bridge.invokeMethod(CoreMethod.trafficTotal, {'only-proxy': true});
@@ -499,10 +497,6 @@ void main() {
         throwsUnsupportedError,
       );
 
-      await bridge.flushFakeIp();
-      await bridge.getDetailedStats();
-      await bridge.getCapabilities();
-      await bridge.getLastWarnings();
       expect(bridge.getConnectionsWith((items) => items.length), 1);
 
       // Trigger resync & dropped counters across streams

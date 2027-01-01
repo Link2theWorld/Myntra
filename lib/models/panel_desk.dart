@@ -3,8 +3,6 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'generated/panel_desk.freezed.dart';
 part 'generated/panel_desk.g.dart';
 
-const panelDockerActions = ['start', 'stop', 'restart'];
-
 @freezed
 abstract class PanelDockerPort with _$PanelDockerPort {
   const factory PanelDockerPort({
@@ -103,8 +101,6 @@ abstract class PanelDockerStats with _$PanelDockerStats {
   factory PanelDockerStats.fromJson(Map<String, Object?> json) =>
       _$PanelDockerStatsFromJson(json);
 }
-
-const panelSiteServers = ['nginx', 'caddy'];
 
 /// [kind] is `proxy`, `static` or `other`; [target] is where a proxy forwards
 /// to or the folder a static site serves. Only a [managed] site has an [id].

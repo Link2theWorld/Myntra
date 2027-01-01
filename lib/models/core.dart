@@ -312,10 +312,6 @@ abstract class CoreMemoryStats with _$CoreMemoryStats {
       _$CoreMemoryStatsFromJson(json);
 }
 
-extension CoreMemoryStatsExt on CoreMemoryStats {
-  int get runtimeTotal => heapInuse + heapIdle + stackInuse + runtimeOther;
-}
-
 SubscriptionInfo? subscriptionInfoFormCore(Map<String, Object?>? json) {
   if (json == null) return null;
   return SubscriptionInfo(
@@ -341,10 +337,6 @@ abstract class ExternalProvider with _$ExternalProvider {
 
   factory ExternalProvider.fromJson(Map<String, Object?> json) =>
       _$ExternalProviderFromJson(json);
-}
-
-extension ExternalProviderExt on ExternalProvider {
-  String get updatingKey => 'provider_$name';
 }
 
 @freezed

@@ -30,12 +30,6 @@ final class StaggeredNotifier implements Listenable {
     _schedule();
   }
 
-  /// Calls [callback] once, in its turn among the listeners told of a change.
-  void schedule(VoidCallback callback) {
-    _pending.add(callback);
-    _schedule();
-  }
-
   void _schedule() {
     if (_scheduled || _pending.isEmpty || _disposed) {
       return;

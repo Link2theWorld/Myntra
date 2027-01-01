@@ -52,17 +52,16 @@ void main() {
   });
 
   group('VpnSetting provider', () {
-    test('default value has enable true', () {
+    test('default values', () {
       final value = container.read(vpnSettingProvider);
-      expect(value.enable, true);
       expect(value.systemProxy, true);
     });
 
     test('can update state', () {
       container
           .read(vpnSettingProvider.notifier)
-          .update((_) => const VpnProps(enable: false));
-      expect(container.read(vpnSettingProvider).enable, false);
+          .update((_) => const VpnProps(ipv6: true));
+      expect(container.read(vpnSettingProvider).ipv6, true);
     });
   });
 
@@ -188,7 +187,7 @@ void main() {
       final config = container.read(configProvider);
       expect(config.appSettingProps.onlyStatisticsProxy, false);
       expect(config.windowProps.width, 0);
-      expect(config.vpnProps.enable, true);
+      expect(config.vpnProps, defaultVpnProps);
       expect(config.networkProps.systemProxy, false);
       expect(config.currentProfileId, null);
       expect(config.hotKeyActions, isEmpty);

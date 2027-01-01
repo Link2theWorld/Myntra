@@ -79,42 +79,6 @@ class PortItem extends ConsumerWidget {
   }
 }
 
-class HostsItem extends ConsumerWidget {
-  const HostsItem({super.key});
-
-  @override
-  Widget build(BuildContext context, ref) {
-    final appLocalizations = context.appLocalizations;
-    final hosts = ref.watch(
-      patchClashConfigProvider.select((state) => state.hosts),
-    );
-    return ListItem.open(
-      title: const Text('Hosts'),
-      subtitle: Text(
-        hosts.isEmpty
-            ? appLocalizations.none
-            : appLocalizations.itemsCount(hosts.length),
-      ),
-      widget: MapEditView(
-        title: 'Hosts',
-        entries: hosts,
-        keyMaxLength: TextInputLimits.domain,
-        valueMaxLength: TextInputLimits.hostValue,
-        titleBuilder: (item) => Text(item.key),
-        subtitleBuilder: (item) => Text(item.value),
-      ),
-      onChanged: (value) {
-        if (value is! Map<String, String>) {
-          return;
-        }
-        ref
-            .read(patchClashConfigProvider.notifier)
-            .update((state) => state.copyWith(hosts: value));
-      },
-    );
-  }
-}
-
 class AuthenticationItem extends ConsumerWidget {
   const AuthenticationItem({super.key});
 

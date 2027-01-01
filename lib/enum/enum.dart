@@ -90,12 +90,6 @@ extension GroupTypeExtension on GroupType {
   bool get isComputedSelected {
     return [GroupType.URLTest, GroupType.Fallback].contains(this);
   }
-
-  static GroupType? getGroupType(String value) {
-    final index = GroupTypeExtension.valueList.indexOf(value);
-    if (index == -1) return null;
-    return GroupType.values[index];
-  }
 }
 
 enum DelayTestPhase { queued, running }
@@ -175,13 +169,6 @@ enum AccessControlMode { acceptSelected, rejectSelected }
 enum AccessSortType { none, name, time }
 
 enum ProfileType { file, url, custom }
-
-enum ResultType {
-  @JsonValue(0)
-  success,
-  @JsonValue(-1)
-  error,
-}
 
 enum CoreEventType {
   log,
@@ -469,7 +456,7 @@ enum FunctionTag {
   autoLaunch,
   logs,
   requests,
-  dnsQueries,
+
   loadedProvider,
   saveSharedFile,
   suspend,
@@ -493,8 +480,6 @@ enum ConnectionEndReason {
 }
 
 enum IpType { residential, mobile, business, hosting }
-
-enum IpQualityLevel { good, normal, risky }
 
 enum IpQualitySource {
   identMe('ident.me'),
@@ -843,8 +828,6 @@ enum FingerprintPersona {
 enum LiquidGlassMode { none, standard, ultra }
 
 enum Language { yaml, javaScript, json, ini, xml, text }
-
-enum ScrollPositionCacheKey { proxiesTabList }
 
 enum LoadingTag {
   profiles,

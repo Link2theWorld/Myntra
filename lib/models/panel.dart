@@ -33,8 +33,6 @@ extension PanelServerExt on PanelServer {
   bool get isPlainHttp =>
       !isSsh && (Uri.tryParse(url)?.isScheme('http') ?? false);
 
-  bool get isPinned => isSsh ? sshHostKey.isNotEmpty : fingerprint.isNotEmpty;
-
   String get host => isSsh ? sshHost : (Uri.tryParse(url)?.host ?? url);
 }
 

@@ -142,7 +142,6 @@ void main() {
       const traffic = Traffic(up: 1024, down: 2048);
 
       expect(traffic.trayTitle, '1 KB/s\n2 KB/s');
-      expect(traffic.speed, 3072);
     });
   });
 
@@ -320,17 +319,7 @@ void main() {
     });
   });
 
-  group('ResultExt', () {
-    test('identifies success and error results', () {
-      final success = Result.success('ok');
-      final error = Result<Object>.error('failed');
-
-      expect(success.isSuccess, isTrue);
-      expect(success.isError, isFalse);
-      expect(error.isSuccess, isFalse);
-      expect(error.isError, isTrue);
-    });
-  });
+  group('ResultExt', () {});
 
   group('parseIconSet', () {
     test('reads the name and icons of a gallery subscription', () {

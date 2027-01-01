@@ -960,14 +960,6 @@ void main() {
 
       expect(container.read(networkSettingProvider).systemProxy, !before);
     });
-
-    test('updateAutoLaunch flips the auto launch flag', () {
-      final before = container.read(appSettingProvider).autoLaunch;
-
-      container.read(systemActionProvider.notifier).updateAutoLaunch();
-
-      expect(container.read(appSettingProvider).autoLaunch, !before);
-    });
   });
 
   group('Linux Concord protection and GNOME close recovery', () {

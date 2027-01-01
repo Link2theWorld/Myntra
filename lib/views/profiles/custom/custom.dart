@@ -24,13 +24,6 @@ import 'groups.dart';
 import 'providers.dart';
 import 'rules.dart';
 
-void showCustomProfileSheet(BuildContext context, int profileId) {
-  showNestedSheet<void>(
-    context,
-    builder: (_) => CustomProfileView(profileId: profileId),
-  );
-}
-
 Widget _sectionRow(
   BuildContext context,
   Glyph glyph,

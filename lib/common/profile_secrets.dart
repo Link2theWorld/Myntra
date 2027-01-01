@@ -52,8 +52,6 @@ class ProfileSecrets {
 
   var _exposed = false;
 
-  bool get hasStore => _store != null;
-
   bool isWithheld(int profileId) => _withheld.containsKey(profileId);
 
   /// The user turned the system's prompt down, so nothing may raise it unasked.

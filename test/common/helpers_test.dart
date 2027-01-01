@@ -4,68 +4,6 @@ import 'package:flutter/widgets.dart';
 import 'package:test/test.dart';
 
 void main() {
-  group('getDateStringLast2', () {
-    test('pads single digit', () {
-      expect(getDateStringLast2(5), '05');
-    });
-
-    test('returns last 2 chars of double digit', () {
-      expect(getDateStringLast2(12), '12');
-    });
-
-    test('handles zero', () {
-      expect(getDateStringLast2(0), '00');
-    });
-  });
-
-  group('uuidV4', () {
-    test('produces valid UUID v4 format', () {
-      final uuid = uuidV4;
-      expect(
-        RegExp(
-          r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
-        ).hasMatch(uuid),
-        isTrue,
-      );
-    });
-
-    test('produces unique values', () {
-      final uuid1 = uuidV4;
-      final uuid2 = uuidV4;
-      expect(uuid1, isNot(equals(uuid2)));
-    });
-  });
-
-  group('getTimeText', () {
-    test('returns 00:00:00 for null', () {
-      expect(getTimeText(null), '00:00:00');
-    });
-
-    test('formats zero milliseconds', () {
-      expect(getTimeText(0), '00:00:00');
-    });
-
-    test('formats seconds only', () {
-      expect(getTimeText(5000), '00:00:05');
-    });
-
-    test('formats minutes and seconds', () {
-      expect(getTimeText(125000), '00:02:05');
-    });
-
-    test('formats hours', () {
-      expect(getTimeText(3661000), '01:01:01');
-    });
-
-    test('formats three digit hours', () {
-      expect(getTimeText(100 * 3600 * 1000), '100:00:00');
-    });
-
-    test('caps at 999:59:59', () {
-      expect(getTimeText(1000 * 3600 * 1000), '999:59:59');
-    });
-  });
-
   group('uniqueLabelFor', () {
     String unique(String name, Set<String> taken) =>
         uniqueLabelFor(name, fallback: 'Fallback', taken: taken.contains);

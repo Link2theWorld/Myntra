@@ -23,7 +23,6 @@ void main() {
       expect(direct.isSsh, isFalse);
       expect(direct.host, 'panel.example.com');
       expect(direct.isPlainHttp, isFalse);
-      expect(direct.isPinned, isTrue);
       expect(
         PanelServer.fromJson(const {'id': '2', 'name': 'a', 'url': 'http://h'}),
         const PanelServer(id: '2', name: 'a', url: 'http://h'),
@@ -46,7 +45,6 @@ void main() {
       expect(PanelServer.fromJson(encodedSsh), ssh);
       expect(ssh.isSsh, isTrue);
       expect(ssh.isPlainHttp, isFalse);
-      expect(ssh.isPinned, isTrue);
       expect(ssh.host, '203.0.113.7');
     },
   );

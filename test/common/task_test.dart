@@ -14,7 +14,7 @@ void main() {
       'name': 'FlClash',
       'values': [1, true, null],
     });
-    final decoded = await decodeJSONTask<Map<String, dynamic>>(encoded);
+    final decoded = jsonDecode(encoded) as Map<String, dynamic>;
 
     expect(decoded['name'], 'FlClash');
     expect(decoded['values'], [1, true, null]);
@@ -148,29 +148,37 @@ void main() {
   test(
     'makeRealProfileTask normalizes runtime config and added rules',
     () async {
-      final rawConfig = await decodeJSONTask<Map<String, dynamic>>(
-        jsonEncode({
-          'dns': {
-            'enable': true,
-            'nameserver': ['1.1.1.1'],
-          },
-          'sniffer': {
-            'sniff': {
-              'HTTP': {
-                'ports': [80, '443'],
-              },
-            },
-          },
-          'proxy-providers': {
-            'remote': {'type': 'http', 'url': 'https://example.com/proxy.yaml'},
-            'file': {'type': 'file', 'path': './local.yaml'},
-          },
-          'rule-providers': {
-            'remote': {'type': 'http', 'url': 'https://example.com/rule.yaml'},
-          },
-          'rules': ['DOMAIN,existing.example,DIRECT', 'MATCH,Original'],
-        }),
-      );
+      final rawConfig =
+          jsonDecode(
+                jsonEncode({
+                  'dns': {
+                    'enable': true,
+                    'nameserver': ['1.1.1.1'],
+                  },
+                  'sniffer': {
+                    'sniff': {
+                      'HTTP': {
+                        'ports': [80, '443'],
+                      },
+                    },
+                  },
+                  'proxy-providers': {
+                    'remote': {
+                      'type': 'http',
+                      'url': 'https://example.com/proxy.yaml',
+                    },
+                    'file': {'type': 'file', 'path': './local.yaml'},
+                  },
+                  'rule-providers': {
+                    'remote': {
+                      'type': 'http',
+                      'url': 'https://example.com/rule.yaml',
+                    },
+                  },
+                  'rules': ['DOMAIN,existing.example,DIRECT', 'MATCH,Original'],
+                }),
+              )
+              as Map<String, dynamic>;
       final result = await makeRealProfileTask(
         MakeRealProfileState(
           profilesPath: '/profiles',
@@ -253,18 +261,20 @@ void main() {
       String? defaultExitTarget,
       List<Rule>? addedRules,
     }) async {
-      final rawConfig = await decodeJSONTask<Map<String, dynamic>>(
-        jsonEncode({
-          'proxies': [
-            {'name': 'HK', 'type': 'ss'},
-          ],
-          'proxy-groups': [
-            for (final name in ['Proxy', ...groups])
-              {'name': name, 'type': 'select'},
-          ],
-          'rules': ['DOMAIN,existing.example,DIRECT', 'MATCH,Proxy'],
-        }),
-      );
+      final rawConfig =
+          jsonDecode(
+                jsonEncode({
+                  'proxies': [
+                    {'name': 'HK', 'type': 'ss'},
+                  ],
+                  'proxy-groups': [
+                    for (final name in ['Proxy', ...groups])
+                      {'name': name, 'type': 'select'},
+                  ],
+                  'rules': ['DOMAIN,existing.example,DIRECT', 'MATCH,Proxy'],
+                }),
+              )
+              as Map<String, dynamic>;
       final real = await makeRealProfileTask(
         MakeRealProfileState(
           profilesPath: '/profiles',
@@ -351,9 +361,9 @@ void main() {
   // them would otherwise decide whether GEO databases auto-update — including
   // switching the updater back on after the user turned it off.
   test('makeRealProfileTask always disables the geo updater', () async {
-    final rawConfig = await decodeJSONTask<Map<String, dynamic>>(
-      jsonEncode({'geo-auto-update': true}),
-    );
+    final rawConfig =
+        jsonDecode(jsonEncode({'geo-auto-update': true}))
+            as Map<String, dynamic>;
 
     final result = await makeRealProfileTask(
       MakeRealProfileState(
@@ -375,12 +385,14 @@ void main() {
 
   // A profile-shipped loopback skip-auth-prefixes would bypass the credentials.
   test('makeRealProfileTask lets the app own local authentication', () async {
-    final rawConfig = await decodeJSONTask<Map<String, dynamic>>(
-      jsonEncode({
-        'authentication': ['subscription:injected'],
-        'skip-auth-prefixes': ['127.0.0.1/32'],
-      }),
-    );
+    final rawConfig =
+        jsonDecode(
+              jsonEncode({
+                'authentication': ['subscription:injected'],
+                'skip-auth-prefixes': ['127.0.0.1/32'],
+              }),
+            )
+            as Map<String, dynamic>;
     final state = MakeRealProfileState(
       profilesPath: '/profiles',
       profileId: 12,
@@ -445,22 +457,30 @@ void main() {
   });
 
   test('makeRealProfileTask keeps the DNS keys it cannot edit', () async {
-    final rawConfig = await decodeJSONTask<Map<String, dynamic>>(
-      jsonEncode({
-        'dns': {
-          'enable': false,
-          'direct-nameserver': ['223.5.5.5'],
-          'proxy-server-nameserver-policy': {
-            'www.example.com': ['8.8.8.8'],
-          },
-          'nameserver': ['9.9.9.9'],
-        },
-        'proxy-providers': {
-          'first': {'type': 'http', 'url': 'https://example.com/shared.yaml'},
-          'second': {'type': 'http', 'url': 'https://example.com/shared.yaml'},
-        },
-      }),
-    );
+    final rawConfig =
+        jsonDecode(
+              jsonEncode({
+                'dns': {
+                  'enable': false,
+                  'direct-nameserver': ['223.5.5.5'],
+                  'proxy-server-nameserver-policy': {
+                    'www.example.com': ['8.8.8.8'],
+                  },
+                  'nameserver': ['9.9.9.9'],
+                },
+                'proxy-providers': {
+                  'first': {
+                    'type': 'http',
+                    'url': 'https://example.com/shared.yaml',
+                  },
+                  'second': {
+                    'type': 'http',
+                    'url': 'https://example.com/shared.yaml',
+                  },
+                },
+              }),
+            )
+            as Map<String, dynamic>;
 
     final result = await makeRealProfileTask(
       MakeRealProfileState(
@@ -691,9 +711,9 @@ void main() {
 
   group('makeRealProfileTask interface-name mode', () {
     Future<YamlMap> runWith(PatchClashConfig realPatchConfig) async {
-      final rawConfig = await decodeJSONTask<Map<String, dynamic>>(
-        jsonEncode({'interface-name': 'en0'}),
-      );
+      final rawConfig =
+          jsonDecode(jsonEncode({'interface-name': 'en0'}))
+              as Map<String, dynamic>;
 
       final result = await makeRealProfileTask(
         MakeRealProfileState(
@@ -748,9 +768,7 @@ void main() {
         MakeRealProfileState(
           profilesPath: '/profiles',
           profileId: 14,
-          rawConfig: await decodeJSONTask<Map<String, dynamic>>(
-            jsonEncode(rawConfig),
-          ),
+          rawConfig: jsonDecode(jsonEncode(rawConfig)) as Map<String, dynamic>,
           realPatchConfig: realPatchConfig,
           appendSystemDns: false,
           proxyGroups: const [],

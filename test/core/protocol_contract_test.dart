@@ -508,7 +508,6 @@ void main() {
     });
     final memory = await handler.getMemoryStats();
     expect(memory.rss, 2048);
-    expect(memory.runtimeTotal, 1024 + 256 + 64 + 32);
     final guard = await handler.getGuardStatus();
     expect(guard.state, GuardState.protected);
     expect(guard.udp, 'A hy2');

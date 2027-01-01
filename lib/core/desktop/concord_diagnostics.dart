@@ -150,10 +150,6 @@ final class ConcordTelemetryBridge {
 
   int get droppedLogs => _droppedLogs;
   int get droppedDns => _droppedDns;
-  RouteSnapshot get latestRoute => _routeSnapshot;
-
-  bool handlesMethod(CoreMethod method) =>
-      concordTelemetryMethods.contains(method);
 
   Future<Object?> invokeMethod(CoreMethod method, [Object? arguments]) =>
       dispatchConcordTelemetryMethod(
@@ -368,9 +364,6 @@ final class ConcordTelemetryBridge {
     return concordCoreStatsToMemory(stats);
   }
 
-  Future<Map<String, Object?>> getDetailedStats() =>
-      _rpc.call('core.stats', const {'view': 'detail'});
-
   Future<void> forceGc() async {
     await _rpc.call('core.releaseMemory');
   }
@@ -405,10 +398,6 @@ final class ConcordTelemetryBridge {
     await _rpc.call('dns.clearCache');
   }
 
-  Future<void> flushFakeIp() async {
-    await _rpc.call('dns.flushFakeIp');
-  }
-
   Future<OutboundIpResult> outboundIp(OutboundIpParams params) async {
     final timeout = Duration(
       milliseconds: params.timeout > 0 ? params.timeout + 5000 : 15000,
@@ -425,20 +414,6 @@ final class ConcordTelemetryBridge {
 
   Future<void> updateGeoData(String type) async {
     await _rpc.call('geo.update', {'type': type});
-  }
-
-  Future<Map<String, Object?>> getCapabilities() =>
-      _rpc.call('core.capabilities');
-
-  Future<List<Map<String, Object?>>> getLastWarnings() async {
-    final result = await _rpc.call('core.lastWarnings');
-    final raw = result['warnings'];
-    if (raw is! List) {
-      return const [];
-    }
-    return [
-      for (final item in raw.whereType<Map>()) Map<String, Object?>.from(item),
-    ];
   }
 
   Future<void> close() async {

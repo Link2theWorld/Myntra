@@ -27,7 +27,7 @@ void main() {
   testWidgets('mirrors in right-to-left text when the glyph asks', (
     tester,
   ) async {
-    final sidebar = AppGlyphs.sidebar(0);
+    final sidebar = Glyphs.sidebar(0);
 
     expect(await _mirrored(tester, sidebar, TextDirection.rtl), isTrue);
     expect(await _mirrored(tester, sidebar, TextDirection.ltr), isFalse);

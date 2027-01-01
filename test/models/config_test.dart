@@ -205,7 +205,6 @@ void main() {
   group('VpnProps JSON round-trip', () {
     test('default values', () {
       const props = VpnProps();
-      expect(props.enable, true);
       expect(props.systemProxy, true);
       expect(props.ipv6, false);
       expect(props.killSwitch, true);
@@ -215,7 +214,7 @@ void main() {
 
     test('fromJson handles null', () {
       final props = VpnProps.fromJson(null);
-      expect(props.enable, true);
+      expect(props, defaultVpnProps);
     });
 
     test('round-trip with custom values', () {
@@ -224,14 +223,12 @@ void main() {
         mode: AccessControlMode.acceptSelected,
       );
       const props = VpnProps(
-        enable: false,
         systemProxy: false,
         ipv6: true,
         killSwitch: false,
         accessControlProps: accessControl,
       );
       final restored = roundTrip(() => props.toJson(), VpnProps.fromJson);
-      expect(restored.enable, false);
       expect(restored.systemProxy, false);
       expect(restored.ipv6, true);
       expect(restored.killSwitch, false);
@@ -805,7 +802,7 @@ void main() {
       final restored = roundTrip(() => config.toJson(), Config.fromJson);
       expect(restored.currentProfileId, null);
       expect(restored.networkProps.systemProxy, false);
-      expect(restored.vpnProps.enable, true);
+      expect(restored.vpnProps, defaultVpnProps);
       expect(restored.hotKeyActions, isEmpty);
     });
 
@@ -914,6 +911,7 @@ void main() {
           'currentProfileId': 7,
           'themeProps': const ThemeProps().toJson(),
           'appSettingProps': {...kept.toJson(), ...retired},
+          'vpnProps': {'enable': false, 'ipv6': true},
           'proxiesStyleProps': {
             'type': 'tab',
             'layout': 'tight',
@@ -923,6 +921,7 @@ void main() {
 
         expect(config.currentProfileId, 7);
         expect(config.appSettingProps, kept);
+        expect(config.vpnProps, const VpnProps(ipv6: true));
         expect(config.proxiesStyleProps.sortType, ProxiesSortType.delay);
         expect(
           config.appSettingProps.toJson().keys,
@@ -1032,7 +1031,7 @@ void main() {
         hotKeyActions: [],
         appSettingProps: AppSettingProps(locale: 'en', autoLaunch: true),
         networkProps: NetworkProps(systemProxy: false),
-        vpnProps: VpnProps(enable: false),
+        vpnProps: VpnProps(ipv6: true),
         themeProps: ThemeProps(
           primaryColor: 0xFF00FF00,
           themeMode: ThemeMode.system,
@@ -1044,7 +1043,7 @@ void main() {
       expect(restored.appSettingProps.locale, 'en');
       expect(restored.appSettingProps.autoLaunch, true);
       expect(restored.networkProps.systemProxy, false);
-      expect(restored.vpnProps.enable, false);
+      expect(restored.vpnProps.ipv6, true);
       expect(restored.windowProps.width, 1280);
       expect(restored.windowProps.height, 720);
     });

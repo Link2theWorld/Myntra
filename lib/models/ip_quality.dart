@@ -21,17 +21,3 @@ abstract class IpQuality with _$IpQuality {
   factory IpQuality.fromJson(Map<String, Object?> json) =>
       _$IpQualityFromJson(json);
 }
-
-extension IpQualityExt on IpQuality {
-  IpQualityLevel get level {
-    if (isTor || isAbuser) {
-      return IpQualityLevel.risky;
-    }
-    return switch (type) {
-      IpType.residential ||
-      IpType.mobile ||
-      IpType.business => IpQualityLevel.good,
-      IpType.hosting => IpQualityLevel.normal,
-    };
-  }
-}

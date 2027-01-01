@@ -34,10 +34,6 @@ final class ConcordRpcException implements Exception {
     );
   }
 
-  bool get isCancelled => kind == 'cancelled';
-  bool get isUnavailable => kind == 'unavailable';
-  bool get isPayloadTooLarge => kind == 'payload_too_large';
-
   @override
   String toString() => kind == null
       ? 'ConcordRpcException($code: $message)'
@@ -149,13 +145,6 @@ final class ConcordSubscription {
   Stream<ConcordStreamBatch> get batches => _controller.stream;
 
   bool get isClosed => _closed;
-
-  Future<void> grantCredit(int n) async {
-    if (_closed || n <= 0) {
-      return;
-    }
-    await _sendCredit(sub, n);
-  }
 
   Future<void> cancel() async {
     if (_closed) {

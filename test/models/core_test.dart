@@ -231,17 +231,6 @@ void main() {
       expect(provider.subscriptionInfo!.total, 1000);
       expect(provider.subscriptionInfo!.expire, 1700000000);
     });
-
-    test('updatingKey uses provider_ prefix', () {
-      final provider = ExternalProvider(
-        name: 'MyProvider',
-        type: 'Proxy',
-        count: 5,
-        vehicleType: 'HTTP',
-        updateAt: DateTime.now(),
-      );
-      expect(provider.updatingKey, 'provider_MyProvider');
-    });
   });
 
   group('CoreEvent', () {

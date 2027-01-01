@@ -104,8 +104,6 @@ final class ConcordGuardClient {
   Future<ConcordGuardStatus> strict(List<String> lan) =>
       _request('strict', {'lan': lan});
 
-  Future<ConcordGuardStatus> repair() => _request('repair', const {});
-
   Future<ConcordGuardStatus> _request(
     String action, [
     Map<String, Object?>? body,

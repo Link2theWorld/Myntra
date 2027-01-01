@@ -561,7 +561,7 @@ void main() {
     test('a backup without servers reads as before', () {
       final l = currentAppLocalizations;
 
-      expect(restoreSummary(l, PanelRestoreReport.none), l.restoreSuccess);
+      expect(restoreSummary(l, const PanelRestoreReport()), l.restoreSuccess);
     });
 
     test('names what works and how to pair the rest again', () {

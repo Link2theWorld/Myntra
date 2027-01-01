@@ -21,8 +21,6 @@ void main() {
       expect(concordEdition, isFalse);
       expect(appDisplayName(), 'Myntra');
       expect(autostartEntryId(), 'Myntra');
-      expect(registersProtocolSchemes(isSafeMode: false), isTrue);
-      expect(registersProtocolSchemes(isSafeMode: true), isFalse);
       expect(davBackupRoot(), '/Myntra');
       expect(secretStoreServiceName(), 'Myntra panel');
       expect(pairingInboxAppFolder(), 'Myntra');
@@ -31,7 +29,6 @@ void main() {
       expect(concordEdition, isTrue);
       expect(appDisplayName(), 'Myntra Concord');
       expect(autostartEntryId(), 'Myntra Concord');
-      expect(registersProtocolSchemes(isSafeMode: false), isFalse);
       expect(davBackupRoot(), '/Myntra-Concord');
       expect(secretStoreServiceName(), 'Myntra Concord panel');
       expect(pairingInboxAppFolder(), 'Myntra Concord');

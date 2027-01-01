@@ -126,8 +126,6 @@ final class PanelRestoreReport {
     this.notices = const {},
   });
 
-  static const none = PanelRestoreReport();
-
   final int added;
   final int refilled;
   final int replaced;

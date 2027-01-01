@@ -249,9 +249,6 @@ class PinnedHostKey {
       allowedNegotiatedTypes.contains(negotiatedType) &&
       constantTimeBytesEqual(sha256FingerprintBytes, presented);
 
-  bool matchesBlob(Uint8List presented) =>
-      constantTimeBytesEqual(blob, presented);
-
   static PinnedHostKey? tryParse(String raw) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty || trimmed.contains('\n') || trimmed.contains('\r')) {
@@ -499,19 +496,9 @@ class PanelPairing {
   final String name;
   final String fingerprint;
 
-  bool get isPlainHttp => isPlainHttpUrl(url);
-
   static bool isPanelLink(String text) {
     final uri = Uri.tryParse(text.trim());
     return uri != null && uri.isScheme(scheme) && uri.host == host;
-  }
-
-  static PanelPairing? tryParse(String text) {
-    try {
-      return parse(text);
-    } on PanelLinkException {
-      return null;
-    }
   }
 
   static PanelPairing parse(String text) {

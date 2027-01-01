@@ -1258,7 +1258,7 @@ as double?,
 /// @nodoc
 mixin _$VpnProps {
 
- bool get enable; bool get systemProxy; bool get ipv6; bool get dnsHijacking;/// iOS only: Android and the desktops guard traffic by other means.
+ bool get systemProxy; bool get ipv6; bool get dnsHijacking;/// iOS only: Android and the desktops guard traffic by other means.
  bool get killSwitch; AccessControlProps get accessControlProps;
 /// Create a copy of VpnProps
 /// with the given fields replaced by the non-null parameter values.
@@ -1273,20 +1273,20 @@ $VpnPropsCopyWith<VpnProps> get copyWith => _$VpnPropsCopyWithImpl<VpnProps>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as VpnProps;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnProps&&(identical(other.enable, _this.enable) || other.enable == _this.enable)&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&(identical(other.ipv6, _this.ipv6) || other.ipv6 == _this.ipv6)&&(identical(other.dnsHijacking, _this.dnsHijacking) || other.dnsHijacking == _this.dnsHijacking)&&(identical(other.killSwitch, _this.killSwitch) || other.killSwitch == _this.killSwitch)&&(identical(other.accessControlProps, _this.accessControlProps) || other.accessControlProps == _this.accessControlProps));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is VpnProps&&(identical(other.systemProxy, _this.systemProxy) || other.systemProxy == _this.systemProxy)&&(identical(other.ipv6, _this.ipv6) || other.ipv6 == _this.ipv6)&&(identical(other.dnsHijacking, _this.dnsHijacking) || other.dnsHijacking == _this.dnsHijacking)&&(identical(other.killSwitch, _this.killSwitch) || other.killSwitch == _this.killSwitch)&&(identical(other.accessControlProps, _this.accessControlProps) || other.accessControlProps == _this.accessControlProps));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as VpnProps;
-  return Object.hash(runtimeType,_this.enable,_this.systemProxy,_this.ipv6,_this.dnsHijacking,_this.killSwitch,_this.accessControlProps);
+  return Object.hash(runtimeType,_this.systemProxy,_this.ipv6,_this.dnsHijacking,_this.killSwitch,_this.accessControlProps);
 }
 
 @override
 String toString() {
   final _this = this as VpnProps;
-  return 'VpnProps(enable: ${_this.enable}, systemProxy: ${_this.systemProxy}, ipv6: ${_this.ipv6}, dnsHijacking: ${_this.dnsHijacking}, killSwitch: ${_this.killSwitch}, accessControlProps: ${_this.accessControlProps})';
+  return 'VpnProps(systemProxy: ${_this.systemProxy}, ipv6: ${_this.ipv6}, dnsHijacking: ${_this.dnsHijacking}, killSwitch: ${_this.killSwitch}, accessControlProps: ${_this.accessControlProps})';
 }
 
 
@@ -1297,7 +1297,7 @@ abstract mixin class $VpnPropsCopyWith<$Res>  {
   factory $VpnPropsCopyWith(VpnProps value, $Res Function(VpnProps) _then) = _$VpnPropsCopyWithImpl;
 @useResult
 $Res call({
- bool enable, bool systemProxy, bool ipv6, bool dnsHijacking, bool killSwitch, AccessControlProps accessControlProps
+ bool systemProxy, bool ipv6, bool dnsHijacking, bool killSwitch, AccessControlProps accessControlProps
 });
 
 
@@ -1314,10 +1314,9 @@ class _$VpnPropsCopyWithImpl<$Res>
 
 /// Create a copy of VpnProps
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? enable = null,Object? systemProxy = null,Object? ipv6 = null,Object? dnsHijacking = null,Object? killSwitch = null,Object? accessControlProps = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? systemProxy = null,Object? ipv6 = null,Object? dnsHijacking = null,Object? killSwitch = null,Object? accessControlProps = null,}) {
   return _then(VpnProps(
-enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
-as bool,systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
+systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
 as bool,ipv6: null == ipv6 ? _self.ipv6 : ipv6 // ignore: cast_nullable_to_non_nullable
 as bool,dnsHijacking: null == dnsHijacking ? _self.dnsHijacking : dnsHijacking // ignore: cast_nullable_to_non_nullable
 as bool,killSwitch: null == killSwitch ? _self.killSwitch : killSwitch // ignore: cast_nullable_to_non_nullable
@@ -1416,10 +1415,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool ipv6,  bool dnsHijacking,  bool killSwitch,  AccessControlProps accessControlProps)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool systemProxy,  bool ipv6,  bool dnsHijacking,  bool killSwitch,  AccessControlProps accessControlProps)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _VpnProps() when $default != null:
-return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.dnsHijacking,_that.killSwitch,_that.accessControlProps);case _:
+return $default(_that.systemProxy,_that.ipv6,_that.dnsHijacking,_that.killSwitch,_that.accessControlProps);case _:
   return orElse();
 
 }
@@ -1437,10 +1436,10 @@ return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.dnsHijacking,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enable,  bool systemProxy,  bool ipv6,  bool dnsHijacking,  bool killSwitch,  AccessControlProps accessControlProps)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool systemProxy,  bool ipv6,  bool dnsHijacking,  bool killSwitch,  AccessControlProps accessControlProps)  $default,) {final _that = this;
 switch (_that) {
 case _VpnProps():
-return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.dnsHijacking,_that.killSwitch,_that.accessControlProps);case _:
+return $default(_that.systemProxy,_that.ipv6,_that.dnsHijacking,_that.killSwitch,_that.accessControlProps);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1457,10 +1456,10 @@ return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.dnsHijacking,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enable,  bool systemProxy,  bool ipv6,  bool dnsHijacking,  bool killSwitch,  AccessControlProps accessControlProps)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool systemProxy,  bool ipv6,  bool dnsHijacking,  bool killSwitch,  AccessControlProps accessControlProps)?  $default,) {final _that = this;
 switch (_that) {
 case _VpnProps() when $default != null:
-return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.dnsHijacking,_that.killSwitch,_that.accessControlProps);case _:
+return $default(_that.systemProxy,_that.ipv6,_that.dnsHijacking,_that.killSwitch,_that.accessControlProps);case _:
   return null;
 
 }
@@ -1472,10 +1471,9 @@ return $default(_that.enable,_that.systemProxy,_that.ipv6,_that.dnsHijacking,_th
 @JsonSerializable()
 
 class _VpnProps implements VpnProps {
-  const _VpnProps({this.enable = true, this.systemProxy = true, this.ipv6 = false, this.dnsHijacking = false, this.killSwitch = true, this.accessControlProps = defaultAccessControlProps});
+  const _VpnProps({this.systemProxy = true, this.ipv6 = false, this.dnsHijacking = false, this.killSwitch = true, this.accessControlProps = defaultAccessControlProps});
   factory _VpnProps.fromJson(Map<String, dynamic> json) => _$VpnPropsFromJson(json);
 
-@override@JsonKey() final  bool enable;
 @override@JsonKey() final  bool systemProxy;
 @override@JsonKey() final  bool ipv6;
 @override@JsonKey() final  bool dnsHijacking;
@@ -1496,18 +1494,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnProps&&(identical(other.enable, enable) || other.enable == enable)&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&(identical(other.ipv6, ipv6) || other.ipv6 == ipv6)&&(identical(other.dnsHijacking, dnsHijacking) || other.dnsHijacking == dnsHijacking)&&(identical(other.killSwitch, killSwitch) || other.killSwitch == killSwitch)&&(identical(other.accessControlProps, accessControlProps) || other.accessControlProps == accessControlProps));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _VpnProps&&(identical(other.systemProxy, systemProxy) || other.systemProxy == systemProxy)&&(identical(other.ipv6, ipv6) || other.ipv6 == ipv6)&&(identical(other.dnsHijacking, dnsHijacking) || other.dnsHijacking == dnsHijacking)&&(identical(other.killSwitch, killSwitch) || other.killSwitch == killSwitch)&&(identical(other.accessControlProps, accessControlProps) || other.accessControlProps == accessControlProps));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,enable,systemProxy,ipv6,dnsHijacking,killSwitch,accessControlProps);
+    return Object.hash(runtimeType,systemProxy,ipv6,dnsHijacking,killSwitch,accessControlProps);
 }
 
 @override
 String toString() {
-    return 'VpnProps(enable: $enable, systemProxy: $systemProxy, ipv6: $ipv6, dnsHijacking: $dnsHijacking, killSwitch: $killSwitch, accessControlProps: $accessControlProps)';
+    return 'VpnProps(systemProxy: $systemProxy, ipv6: $ipv6, dnsHijacking: $dnsHijacking, killSwitch: $killSwitch, accessControlProps: $accessControlProps)';
 }
 
 
@@ -1518,7 +1516,7 @@ abstract mixin class _$VpnPropsCopyWith<$Res> implements $VpnPropsCopyWith<$Res>
   factory _$VpnPropsCopyWith(_VpnProps value, $Res Function(_VpnProps) _then) = __$VpnPropsCopyWithImpl;
 @override @useResult
 $Res call({
- bool enable, bool systemProxy, bool ipv6, bool dnsHijacking, bool killSwitch, AccessControlProps accessControlProps
+ bool systemProxy, bool ipv6, bool dnsHijacking, bool killSwitch, AccessControlProps accessControlProps
 });
 
 
@@ -1535,10 +1533,9 @@ class __$VpnPropsCopyWithImpl<$Res>
 
 /// Create a copy of VpnProps
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? enable = null,Object? systemProxy = null,Object? ipv6 = null,Object? dnsHijacking = null,Object? killSwitch = null,Object? accessControlProps = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? systemProxy = null,Object? ipv6 = null,Object? dnsHijacking = null,Object? killSwitch = null,Object? accessControlProps = null,}) {
   return _then(_VpnProps(
-enable: null == enable ? _self.enable : enable // ignore: cast_nullable_to_non_nullable
-as bool,systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
+systemProxy: null == systemProxy ? _self.systemProxy : systemProxy // ignore: cast_nullable_to_non_nullable
 as bool,ipv6: null == ipv6 ? _self.ipv6 : ipv6 // ignore: cast_nullable_to_non_nullable
 as bool,dnsHijacking: null == dnsHijacking ? _self.dnsHijacking : dnsHijacking // ignore: cast_nullable_to_non_nullable
 as bool,killSwitch: null == killSwitch ? _self.killSwitch : killSwitch // ignore: cast_nullable_to_non_nullable
