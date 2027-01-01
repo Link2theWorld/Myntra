@@ -2734,9 +2734,7 @@ targets on first use.
 `rust/src/frb_generated.rs`; none of them is edited by hand. A new Rust function is a public function in `rust/src/api/`,
 plus `pub mod <name>;` in `api/mod.rs` and an export from `lib/rust_api.dart` when it starts a new module. `RustLib` is
 the singleton entry point: `RustLib.init()` runs before any call and `RustLib.dispose()` on teardown. It is initialized on
-the main isolate only, so an isolate hands its result back and the main isolate makes the call; `transcodeCharset` returns
-UTF-8 bytes rather than a `String` so that decoding them stays off the UI isolate as well (`mitmBody` in
-`lib/providers/mitm.dart`).
+the main isolate only, so an isolate hands its result back and the main isolate makes the call.
 
 `plugins/rust_api/rust/src/` separates the bridge boundary from the code behind it:
 
