@@ -267,7 +267,7 @@ impl VerifiedCore {
 }
 
 fn configure_core_environment(command: &mut Command) -> Result<(), Error> {
-    #[cfg(all(windows, feature = "windows-service", not(concord_edition)))]
+    #[cfg(all(windows, feature = "windows-service"))]
     configure_windows_owner_sid_env(command, super::windows::core_owner_sid())?;
     command
         .env_remove("SKIP_SAFE_PATH_CHECK")
@@ -275,12 +275,15 @@ fn configure_core_environment(command: &mut Command) -> Result<(), Error> {
     Ok(())
 }
 
-#[cfg(all(windows, feature = "windows-service", not(concord_edition)))]
+#[cfg(all(windows, feature = "windows-service"))]
 fn configure_windows_owner_sid_env(
     command: &mut Command,
     owner_sid: Option<&str>,
 ) -> Result<(), Error> {
     let owner_sid = owner_sid.ok_or_else(|| Error::other("Helper has no owner SID for Core"))?;
+    #[cfg(concord_edition)]
+    command.env("CONCORD_HOME_OWNER_SID", owner_sid);
+    #[cfg(not(concord_edition))]
     command.env("MYNTRA_HOME_OWNER_SID", owner_sid);
     Ok(())
 }
@@ -1395,7 +1398,7 @@ mod tests {
             .any(|(k, v)| *k == std::ffi::OsStr::new("SAFE_PATHS") && v.is_none()));
     }
 
-    #[cfg(all(windows, feature = "windows-service", not(concord_edition)))]
+    #[cfg(all(windows, feature = "windows-service"))]
     #[test]
     fn windows_core_environment_requires_and_forwards_owner_sid() {
         let mut missing = Command::new("cmd");
@@ -1404,9 +1407,13 @@ mod tests {
         let mut command = Command::new("cmd");
         let sid = "S-1-5-21-1-2-3-1001";
         configure_windows_owner_sid_env(&mut command, Some(sid)).unwrap();
+        let expected_key = if cfg!(concord_edition) {
+            "CONCORD_HOME_OWNER_SID"
+        } else {
+            "MYNTRA_HOME_OWNER_SID"
+        };
         assert!(command.get_envs().any(|(k, v)| {
-            k == std::ffi::OsStr::new("MYNTRA_HOME_OWNER_SID")
-                && v == Some(std::ffi::OsStr::new(sid))
+            k == std::ffi::OsStr::new(expected_key) && v == Some(std::ffi::OsStr::new(sid))
         }));
     }
 

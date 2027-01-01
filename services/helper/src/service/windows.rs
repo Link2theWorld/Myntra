@@ -63,7 +63,6 @@ const ACCESS_DENIED_CALLBACK_OBJECT_ACE_TYPE: u8 = 12;
 
 static OWNER_SID: OnceCell<String> = OnceCell::new();
 
-#[cfg(not(concord_edition))]
 pub(super) fn core_owner_sid() -> Option<&'static str> {
     OWNER_SID.get().map(String::as_str)
 }
