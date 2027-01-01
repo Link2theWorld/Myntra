@@ -197,7 +197,6 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(false) bool homeTipsShown,
     @Default(true) bool minimizeOnExit,
     @Default(false) bool hidden,
-    @Default(false) bool developerMode,
     @Default(RestoreStrategy.compatible) RestoreStrategy restoreStrategy,
     @Default(true) bool showTrayTitle,
     @Default(true) bool monochromeTrayIcon,

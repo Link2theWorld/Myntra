@@ -152,8 +152,7 @@ func coreMethodConstants(t *testing.T) []CoreMethod {
 
 func TestEveryCoreMethodConstantIsDispatchable(t *testing.T) {
 	notDispatched := map[CoreMethod]string{
-		messageMethod:   "core-to-host event envelope, never received",
-		coreCrashMethod: "handled by the dispatcher so it bypasses panic recovery",
+		messageMethod: "core-to-host event envelope, never received",
 	}
 
 	for _, method := range coreMethodConstants(t) {

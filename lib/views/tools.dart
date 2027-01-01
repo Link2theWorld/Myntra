@@ -14,7 +14,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'config/advanced.dart';
-import 'developer.dart';
 import 'disclaimer.dart';
 import 'theme.dart';
 
@@ -60,7 +59,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     );
   }
 
-  Widget _getOtherList(bool enableDeveloperMode) {
+  Widget _getOtherList() {
     return generateSection(
       title: context.appLocalizations.other,
       items: [
@@ -69,7 +68,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         const _BackupItem(),
         const _DisclaimerItem(),
         const _HomeTipsItem(),
-        if (enableDeveloperMode) const _DeveloperItem(),
         const _InfoItem(),
       ],
     );
@@ -77,9 +75,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
 
   @override
   Widget build(BuildContext context) {
-    final developerMode = ref.watch(
-      appSettingProvider.select((state) => state.developerMode),
-    );
     final items = [
       Consumer(
         builder: (_, ref, _) {
@@ -93,7 +88,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         },
       ),
       _getSettingList(),
-      _getOtherList(developerMode),
+      _getOtherList(),
     ];
     return Scaffold(
       title: context.appLocalizations.tools,
@@ -265,19 +260,6 @@ class _InfoItem extends StatelessWidget {
       leading: const GlyphIcon(AppGlyphs.info),
       title: Text(context.appLocalizations.about),
       widget: const AboutView(),
-    );
-  }
-}
-
-class _DeveloperItem extends StatelessWidget {
-  const _DeveloperItem();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListItem.open(
-      leading: const GlyphIcon(AppGlyphs.cpu),
-      title: Text(context.appLocalizations.developerMode),
-      widget: const DeveloperView(),
     );
   }
 }
