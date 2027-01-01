@@ -1047,6 +1047,15 @@ warns: it holds back no connection, asks no vendor anything and opens no file th
   no switch for it.
 - `AwayWork` counts the time something ran while nobody touched the computer. A gap between two looks is sleep, not work.
 
+## Third-Party Licenses
+
+`LicensesView` (`lib/views/licenses.dart`), opened from the about page, lists the bundled fonts and the components
+Flutter's build collected into `LicenseRegistry`. A font's notice is a `##` section of `assets/fonts/LICENSE.md`, which
+ships beside the font; a font without one fails `test/features/license_notices_test.dart`. A license is read only once
+opened: `LicenseNotice.readBlocks` joins the lines its author wrapped, and the page lays the blocks out lazily. The
+registry knows Dart packages and the engine alone, so nothing the Go and Rust code links is listed. A license of
+Myntra's own would be a section above the fonts, read from a file with `parseLicenseSections`.
+
 ## UI Layer
 
 The UI comes in two layers, plus the app's own widgets:

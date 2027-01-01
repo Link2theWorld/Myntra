@@ -1329,6 +1329,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Logs and status for a bug report, without subscription links, IPs or passwords; visited domains stay';
 
   @override
+  String get thirdPartyLicenses => 'Third-party licenses';
+
+  @override
+  String get thirdPartyLicensesDesc =>
+      'Fonts and open source components in Myntra';
+
+  @override
+  String get licenseFonts => 'Fonts';
+
+  @override
+  String get licenseComponents => 'Open source components';
+
+  @override
   String get exportSuccess => 'Export successful';
 
   @override

@@ -1288,6 +1288,18 @@ class AppLocalizationsJa extends AppLocalizations {
       '不具合報告用のログと状態。購読リンク、IP、パスワードは含まず、アクセスしたドメインは含みます';
 
   @override
+  String get thirdPartyLicenses => 'サードパーティのライセンス';
+
+  @override
+  String get thirdPartyLicensesDesc => 'Myntra が使っているフォントとオープンソースコンポーネント';
+
+  @override
+  String get licenseFonts => 'フォント';
+
+  @override
+  String get licenseComponents => 'オープンソースコンポーネント';
+
+  @override
   String get exportSuccess => 'エクスポートが完了しました';
 
   @override

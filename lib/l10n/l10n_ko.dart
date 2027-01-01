@@ -1287,6 +1287,18 @@ class AppLocalizationsKo extends AppLocalizations {
       '문제 신고용 로그와 상태. 구독 링크, IP, 비밀번호는 빼고 방문한 도메인은 포함합니다';
 
   @override
+  String get thirdPartyLicenses => '서드파티 라이선스';
+
+  @override
+  String get thirdPartyLicensesDesc => 'Myntra에 쓰인 글꼴과 오픈 소스 구성 요소';
+
+  @override
+  String get licenseFonts => '글꼴';
+
+  @override
+  String get licenseComponents => '오픈 소스 구성 요소';
+
+  @override
   String get exportSuccess => '내보내기 완료';
 
   @override

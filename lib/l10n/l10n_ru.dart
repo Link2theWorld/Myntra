@@ -1331,6 +1331,19 @@ class AppLocalizationsRu extends AppLocalizations {
       'Журналы и состояние для отчёта об ошибке: без ссылок подписки, IP и паролей; посещённые домены остаются';
 
   @override
+  String get thirdPartyLicenses => 'Сторонние лицензии';
+
+  @override
+  String get thirdPartyLicensesDesc =>
+      'Шрифты и открытые компоненты в составе Myntra';
+
+  @override
+  String get licenseFonts => 'Шрифты';
+
+  @override
+  String get licenseComponents => 'Открытые компоненты';
+
+  @override
   String get exportSuccess => 'Экспорт выполнен';
 
   @override

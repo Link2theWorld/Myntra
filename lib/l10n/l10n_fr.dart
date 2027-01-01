@@ -1347,6 +1347,19 @@ class AppLocalizationsFr extends AppLocalizations {
       'Journaux et état pour signaler un problème, sans liens d’abonnement, IP ni mots de passe ; les domaines visités restent';
 
   @override
+  String get thirdPartyLicenses => 'Licences tierces';
+
+  @override
+  String get thirdPartyLicensesDesc =>
+      'Polices et composants open source utilisés par Myntra';
+
+  @override
+  String get licenseFonts => 'Polices';
+
+  @override
+  String get licenseComponents => 'Composants open source';
+
+  @override
   String get exportSuccess => 'Exportation réussie';
 
   @override
