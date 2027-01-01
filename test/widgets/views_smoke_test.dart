@@ -8,6 +8,7 @@ import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/views/appearance.dart';
 import 'package:fl_clash/views/config/advanced.dart';
 import 'package:fl_clash/views/config/dns.dart';
 import 'package:fl_clash/views/config/filters.dart';
@@ -23,7 +24,6 @@ import 'package:fl_clash/views/profiles/custom/custom.dart';
 import 'package:fl_clash/views/profiles/custom/custom_proxies.dart';
 import 'package:fl_clash/views/profiles/custom/rules.dart';
 import 'package:fl_clash/views/shortcuts.dart';
-import 'package:fl_clash/views/theme.dart';
 import 'package:fl_clash/views/views.dart';
 import 'package:fl_clash/views/navigation.dart';
 import 'package:flutter/widgets.dart';
@@ -53,7 +53,7 @@ void main() {
     'tun config': TunView(1),
     'advanced config': const AdvancedConfigView(),
     'on demand config': const OnDemandView(),
-    'theme': const ThemeView(),
+    'appearance': const AppearanceView(),
     'backup and restore': const BackupView(),
     'shortcuts': const ShortcutsView(),
     'access control': const AccessView(),
@@ -108,7 +108,7 @@ void main() {
   }
 
   final toolDestinations = <String, Type>{
-    'Theme': ThemeView,
+    'Appearance': AppearanceView,
     'Backup and restore': BackupView,
     'General': GeneralView,
     'Advanced configuration': AdvancedConfigView,

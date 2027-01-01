@@ -1205,31 +1205,8 @@ abstract final class AppGlyphs {
     ], role: GlyphRole.line),
   ]);
 
-  static const pureBlack = Glyph([
-    GlyphBox(3, 3.5, 21, 16.5, 2.5),
-    GlyphPath(
-      'M7 6H17A1.5 1.5 0 0 1 18.5 7.5V12.5A1.5 1.5 0 0 1 17 14H7A1.5 1.5 0 0 1 5.5 12.5V7.5A1.5 1.5 0 0 1 7 6Z',
-      role: GlyphRole.detail,
-      solid: true,
-    ),
-    GlyphPolyline([
-      GlyphVertex(12, 16.5),
-      GlyphVertex(12, 20.4),
-    ], role: GlyphRole.line),
-    GlyphPolyline([
-      GlyphVertex(8, 20.4),
-      GlyphVertex(16, 20.4),
-    ], role: GlyphRole.line),
-  ]);
-
-  static const palette = Glyph([
-    GlyphPath(
-      'M20.59 13.9A8.8 8.8 0 1 0 13.9 20.59A1.2 1.2 0 0 0 14.83 19.28A4 4 0 0 1 19.28 14.83A1.2 1.2 0 0 0 20.59 13.9Z',
-    ),
-    GlyphCircle(7.54, 13.89, 1.4, role: GlyphRole.detail, solid: true),
-    GlyphCircle(7.96, 9.32, 1.4, role: GlyphRole.detail, solid: true),
-    GlyphCircle(12, 7.15, 1.4, role: GlyphRole.detail, solid: true),
-    GlyphCircle(16.04, 9.32, 1.4, role: GlyphRole.detail, solid: true),
+  static const moon = Glyph([
+    GlyphPath('M20.6 13.6A8.8 8.8 0 1 1 10.4 3.4A7.4 7.4 0 0 0 20.6 13.6Z'),
   ]);
 
   static const paintbrush = Glyph([
@@ -1248,24 +1225,6 @@ abstract final class AppGlyphs {
     ], closed: true),
   ]);
 
-  static const eyedropper = Glyph([
-    GlyphPolyline([
-      GlyphVertex(4.79, 19.21, 0.9),
-      GlyphVertex(8.46, 18.08, 1.2),
-      GlyphVertex(14.4, 12.14, 0.5),
-      GlyphVertex(16.24, 13.98, 1),
-      GlyphVertex(18.79, 11.43, 1),
-      GlyphVertex(17.73, 10.37, 0.5),
-      GlyphVertex(21.4, 6.7, 2.9),
-      GlyphVertex(17.3, 2.6, 2.9),
-      GlyphVertex(13.63, 6.27, 0.5),
-      GlyphVertex(12.57, 5.21, 1),
-      GlyphVertex(10.02, 7.76, 1),
-      GlyphVertex(11.86, 9.6, 0.5),
-      GlyphVertex(5.92, 15.54, 1.2),
-    ], closed: true),
-  ]);
-
   static const motion = Glyph([
     GlyphCircle(15.6, 12, 5.3),
     GlyphPolyline([
@@ -1280,36 +1239,6 @@ abstract final class AppGlyphs {
       GlyphVertex(4.4, 16),
       GlyphVertex(7.6, 16),
     ], role: GlyphRole.line),
-  ]);
-
-  static const blur = Glyph([
-    GlyphCircle(9.4, 9.4, 1.6, role: GlyphRole.line, solid: true),
-    GlyphCircle(14.6, 9.4, 1.6, role: GlyphRole.line, solid: true),
-    GlyphCircle(9.4, 14.6, 1.6, role: GlyphRole.line, solid: true),
-    GlyphCircle(14.6, 14.6, 1.6, role: GlyphRole.line, solid: true),
-    GlyphCircle(9.4, 4.2, 1.1, role: GlyphRole.line, solid: true),
-    GlyphCircle(14.6, 4.2, 1.1, role: GlyphRole.line, solid: true),
-    GlyphCircle(4.2, 9.4, 1.1, role: GlyphRole.line, solid: true),
-    GlyphCircle(19.8, 9.4, 1.1, role: GlyphRole.line, solid: true),
-    GlyphCircle(4.2, 14.6, 1.1, role: GlyphRole.line, solid: true),
-    GlyphCircle(19.8, 14.6, 1.1, role: GlyphRole.line, solid: true),
-    GlyphCircle(9.4, 19.8, 1.1, role: GlyphRole.line, solid: true),
-    GlyphCircle(14.6, 19.8, 1.1, role: GlyphRole.line, solid: true),
-  ]);
-
-  static const liquidGlass = Glyph([
-    GlyphPath(
-      'M12 3.4C14.6 6.2 18.4 10.2 18.4 14.4A6.4 6.4 0 0 1 5.6 14.4'
-      'C5.6 10.2 9.4 6.2 12 3.4Z',
-    ),
-    GlyphArc(
-      12,
-      14.4,
-      3.4,
-      math.pi * 0.6,
-      math.pi * 0.36,
-      role: GlyphRole.detail,
-    ),
   ]);
 
   static const font = Glyph([

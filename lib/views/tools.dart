@@ -6,6 +6,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/about.dart';
 import 'package:fl_clash/views/access.dart';
+import 'package:fl_clash/views/appearance.dart';
 import 'package:fl_clash/views/backup.dart';
 import 'package:fl_clash/views/config/general.dart';
 import 'package:fl_clash/views/shortcuts.dart';
@@ -15,7 +16,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'config/advanced.dart';
 import 'disclaimer.dart';
-import 'theme.dart';
 
 class ToolsView extends ConsumerStatefulWidget {
   const ToolsView({super.key});
@@ -52,7 +52,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return generateSection(
       items: [
         const _LocaleItem(),
-        const _ThemeItem(),
+        const _AppearanceItem(),
         if (system.isDesktop) const _ShortcutsItem(),
         if (system.isAndroid) const _AccessItem(),
       ],
@@ -141,15 +141,15 @@ class _LocaleItem extends ConsumerWidget {
   }
 }
 
-class _ThemeItem extends StatelessWidget {
-  const _ThemeItem();
+class _AppearanceItem extends StatelessWidget {
+  const _AppearanceItem();
 
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
       leading: const GlyphIcon(AppGlyphs.paintbrush),
-      title: Text(context.appLocalizations.theme),
-      widget: const ThemeView(),
+      title: Text(context.appLocalizations.appearance),
+      widget: const AppearanceView(),
     );
   }
 }
