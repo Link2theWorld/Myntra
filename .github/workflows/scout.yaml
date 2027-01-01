@@ -48,19 +48,16 @@ jobs:
         run: DESKTOP_LOGS=$PWD/out/gnome plugins/myntra_native/probe/desktops/wayland.sh gnome python3 bar/bar_gnome.py
       - if: always() && runner.os == 'Linux'
         timeout-minutes: 8
-        run: DESKTOP_LOGS=$PWD/out/kde plugins/myntra_native/probe/desktops/wayland.sh kde "$PROBE" skeleton
-      - if: always() && runner.os == 'Linux'
-        name: KWin in a window of an X11 screen
-        timeout-minutes: 5
         run: |
-          cat > inner.sh <<'I'
-          openbox & sleep 1
-          QT_LOGGING_RULES='kwin_scripting=true;js=true' QT_FORCE_STDERR_LOGGING=1 kwin_wayland --x11-display "$DISPLAY" --width 1280 --height 800 --no-lockscreen --socket myntra-1 --xwayland > out/shell.log 2>&1 &
-          sleep 6; import -window root out/nested-empty.png; xdotool search --name KDE getwindowgeometry
-          export WAYLAND_DISPLAY=myntra-1 GDK_BACKEND=wayland
-          bash bar/bar_x11.sh kde
-          I
-          LIBGL_ALWAYS_SOFTWARE=1 dbus-run-session -- xvfb-run --auto-servernum --server-args='-screen 0 1280x800x24' bash inner.sh
+          sudo apt-get install -y -qq elfutils
+          export DESKTOP_LOGS=$PWD/out/kde QT_LOGGING_RULES='kwin_scripting=true;js=true' QT_FORCE_STDERR_LOGGING=1
+          plugins/myntra_native/probe/desktops/wayland.sh kde bash -c 'export DISPLAY=$DESKTOP_X11; bash bar/bar_x11.sh kde'
+      - if: always() && runner.os == 'Linux'
+        timeout-minutes: 8
+        run: DESKTOP_INSTALLED=1 DESKTOP_LOGS=$PWD/out/kde2 plugins/myntra_native/probe/desktops/wayland.sh kde "$PROBE" skeleton
+      - if: always() && runner.os == 'Linux'
+        timeout-minutes: 8
+        run: DESKTOP_INSTALLED=1 DESKTOP_LOGS=$PWD/out/gnome2 plugins/myntra_native/probe/desktops/wayland.sh gnome "$PROBE" skeleton
       - if: always()
         uses: actions/upload-artifact@v4
         with:

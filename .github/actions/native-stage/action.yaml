@@ -26,7 +26,9 @@ runs:
             app=$(ls build/linux/*/release/bundle/myntra_stage)
             library=$(dirname "$app")/lib/libmyntra_native.so ;;
         esac
-        echo "STAGE_APP=$PWD/$app" >> "$GITHUB_ENV"
+        folder=$PWD
+        if [ "$RUNNER_OS" = Windows ]; then folder=$(cygpath -m "$folder"); fi
+        echo "STAGE_APP=$folder/$app" >> "$GITHUB_ENV"
         echo "the library is $(wc -c < "$library") bytes" | tee -a "$GITHUB_STEP_SUMMARY"
 
     - shell: bash

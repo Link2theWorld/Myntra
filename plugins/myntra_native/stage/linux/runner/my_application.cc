@@ -51,6 +51,8 @@ static void dragged(GtkGestureDrag* gesture, double by_x, double by_y,
                                 GTK_GESTURE_SINGLE(gesture)));
   double root_x = 0, root_y = 0;
   gdk_event_get_root_coords(event, &root_x, &root_y);
+  root_x -= by_x;
+  root_y -= by_y;
   g_print("drag from %.0f %.0f\n", x, y);
   gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
   gtk_window_begin_move_drag(GTK_WINDOW(window), GDK_BUTTON_PRIMARY,
@@ -68,6 +70,7 @@ static void my_application_activate(GApplication* application) {
   gtk_window_set_default_size(window, 700, 400);
 
   gtk_window_set_title(window, "Myntra Stage");
+  gtk_window_set_decorated(window, FALSE);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
@@ -88,7 +91,6 @@ static void my_application_activate(GApplication* application) {
                            self);
   gtk_widget_realize(GTK_WIDGET(view));
   self->native->attach_window(window, view);
-  gtk_window_set_decorated(window, FALSE);
   GtkGesture* press = gtk_gesture_multi_press_new(GTK_WIDGET(window));
   GtkGesture* drag = gtk_gesture_drag_new(GTK_WIDGET(window));
   gtk_event_controller_set_propagation_phase(GTK_EVENT_CONTROLLER(press),

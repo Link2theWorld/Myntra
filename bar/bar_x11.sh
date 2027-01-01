@@ -2,9 +2,10 @@
 # the screen is X11, or a KWin in a window of it
 say() { echo "[bar] $*"; }
 mkdir -p out
-coproc APP { "$STAGE_APP" 2>out/app-$1.err; }
-pid=$APP_PID
-(cat <&"${APP[0]}" > out/app-$1.out) &
+rm -f /tmp/orders; mkfifo /tmp/orders
+"$STAGE_APP" < /tmp/orders > out/app-$1.out 2> out/app-$1.err &
+pid=$!
+exec 7> /tmp/orders
 sleep 6
 geo() {
   if [ "$1" = x11 ]; then w=$(xdotool search --onlyvisible --name 'Myntra Stage' | tail -1); eval "$(xdotool getwindowgeometry --shell "$w")"; echo "$X $Y $WIDTH $HEIGHT"
@@ -14,7 +15,7 @@ for (const w of workspace.windowList()) if (w.caption.includes('Myntra')) { cons
 J
     n=$(gdbus call --session -d org.kde.KWin -o /Scripting -m org.kde.kwin.Scripting.loadScript /tmp/geo.js "g$RANDOM" | grep -oE '[0-9]+' | tail -1)
     gdbus call --session -d org.kde.KWin -o "/Scripting/Script$n" -m org.kde.kwin.Script.run >/dev/null; sleep .4
-    grep -aoE 'GEO .*' out/shell.log | tail -1 | cut -d' ' -f2-
+    grep -aoE 'GEO .*' ${DESKTOP_LOGS:-out}/shell.log | tail -1 | cut -d' ' -f2-
   fi
 }
 k=$1
@@ -29,5 +30,6 @@ xdotool mousemove $((c[0]+400)) $((c[1]+20)) sleep .8 click 1; sleep .1; xdotool
 c=($(geo $k)); say "$k and back to ${c[*]:2}"
 xdotool mousemove $((c[0]+400)) $((c[1]+200)) sleep .5 click 1; sleep .5; say "$k clicked body"
 import -window root out/$k.png
-echo quit >&"${APP[1]}"; sleep 1; kill $pid 2>/dev/null
+command -v eu-stack >/dev/null && sudo eu-stack -p $pid > out/stack-$k.txt 2>&1
+echo quit >&7; sleep 1; kill $pid 2>/dev/null
 cat out/app-$1.out; tail -5 out/app-$1.err

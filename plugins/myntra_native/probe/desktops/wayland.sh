@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # wayland.sh gnome|kde <command>: runs it on a GNOME or KDE desktop without a screen.
 # In a container, start that with systemd and call this as a user who lingers: GNOME
-# does not come up without logind.
+# does not come up without logind. KDE is a window of an X11 screen, `DESKTOP_X11`,
+# where `xdotool` is the mouse and `import` takes the pictures.
 set -euo pipefail
 
 desktop=$1
@@ -10,8 +11,8 @@ logs=${DESKTOP_LOGS:-$(mktemp -d)}
 mkdir -p "$logs"
 
 packages=(
-  dbus dbus-user-session libgl1-mesa-dri libglib2.0-bin python3-gi
-  xdg-desktop-portal xwayland
+  dbus dbus-user-session imagemagick libgl1-mesa-dri libglib2.0-bin python3-gi
+  xdg-desktop-portal xdotool xvfb xwayland
 )
 case $desktop in
   gnome)
@@ -42,17 +43,28 @@ start() {
   "$@" > "$logs/$name.log" 2>&1 &
 }
 
-owned() {
+eventually() {
+  local what=$1
+  shift
   for _ in $(seq 100); do
-    if gdbus call --session -d org.freedesktop.DBus -o /org/freedesktop/DBus \
-      -m org.freedesktop.DBus.NameHasOwner "$1" 2>/dev/null | grep -q true; then
-      return
-    fi
+    if "$@" > /dev/null 2>&1; then return; fi
     sleep 0.2
   done
-  echo "$1 never came" >&2
+  echo "$what never came" >&2
   tail -20 "$logs"/*.log >&2
   exit 1
+}
+
+is_owned() {
+  gdbus call --session -d org.freedesktop.DBus -o /org/freedesktop/DBus \
+    -m org.freedesktop.DBus.NameHasOwner "$1" | grep -q true
+}
+
+owned() { eventually "$1" is_owned "$1"; }
+
+in_shell() {
+  gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell \
+    -m org.gnome.Shell.Eval "$1" | grep -q '^(true'
 }
 
 inside() {
@@ -66,16 +78,16 @@ inside() {
         "['$(basename /usr/share/gnome-shell/extensions/*ppindicator*)']"
       start shell env -u WAYLAND_DISPLAY gnome-shell --headless --wayland \
         --wayland-display "$WAYLAND_DISPLAY" --virtual-monitor 1280x800 --unsafe-mode
-      owned org.gnome.Shell
       # It starts in the overview, where no window has the keyboard.
-      gdbus call --session -d org.gnome.Shell -o /org/gnome/Shell \
-        -m org.gnome.Shell.Eval 'Main.overview.hide()' > /dev/null
+      eventually 'GNOME Shell' in_shell 'Main.overview.hide()'
       ;;
     kde)
       export XDG_CURRENT_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6
+      start x11 Xvfb "$DESKTOP_X11" -screen 0 1280x800x24
+      eventually "$DESKTOP_X11" test -S "/tmp/.X11-unix/X${DESKTOP_X11#:}"
       export QT_QPA_PLATFORM=wayland
-      start shell env -u WAYLAND_DISPLAY kwin_wayland --virtual --width 1280 \
-        --height 800 --no-lockscreen --socket "$WAYLAND_DISPLAY" --xwayland
+      start shell env -u WAYLAND_DISPLAY kwin_wayland --x11-display "$DESKTOP_X11" \
+        --width 1280 --height 800 --no-lockscreen --socket "$WAYLAND_DISPLAY" --xwayland
       owned org.kde.KWin
       start kded kded6
       start plasma plasmashell
@@ -97,6 +109,6 @@ inside() {
   exit "$code"
 }
 
-export desktop logs
-export -f inside owned start
+export desktop logs DESKTOP_X11=${DESKTOP_X11:-:87}
+export -f eventually in_shell inside is_owned owned start
 exec dbus-run-session -- bash -euo pipefail -c 'inside "$@"' "$desktop" "$@"

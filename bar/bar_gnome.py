@@ -36,3 +36,4 @@ to(c[0] + 400, c[1] + 200); click(); say('clicked body')
 call('org.gnome.Shell.Screenshot', '/org/gnome/Shell/Screenshot', 'org.gnome.Shell.Screenshot', 'Screenshot', GLib.Variant('(bbs)', (False, False, os.getcwd() + '/out/gnome.png')))
 app.stdin.write('quit\n'); app.stdin.flush(); time.sleep(1); app.kill()
 print('\n'.join(lines))
+

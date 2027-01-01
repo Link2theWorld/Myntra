@@ -36,4 +36,6 @@ runs:
       with:
         channel: stable
         flutter-version: '3.50.1'
+        # There is no Flutter for Windows on ARM to download, and this one runs there.
+        architecture: ${{ runner.os == 'Windows' && 'X64' || runner.arch }}
         cache: true
