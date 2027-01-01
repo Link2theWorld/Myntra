@@ -127,7 +127,7 @@ void main() {
         ).where((line) => line.startsWith('AND,')),
         'RULE-SET,myntra-cn-domain,DIRECT',
         'RULE-SET,myntra-cn-ip,DIRECT,no-resolve',
-        'RULE-SET,myntra-as132203,DIRECT,no-resolve',
+        'RULE-SET,myntra-tencent,DIRECT,no-resolve',
         'DOMAIN,added.test,Other',
         'NETWORK,UDP,Myntra UDP',
         'NETWORK,TCP,Myntra',

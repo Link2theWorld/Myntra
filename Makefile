@@ -126,9 +126,12 @@ core-check: ## gofmt, go vet and the Android go vet of the core wrapper, as CI d
 	cd core && CGO_ENABLED=0 GOOS=linux go vet ./platform
 	cd core && CGO_ENABLED=0 GOOS=android GOARCH=arm64 \
 		go vet "-tags=$$(sed -n 's/^tags: *//p' ../build_config.yaml)" . ./mobile ./tun ./platform
+	cd tool/chinadata && files="$$(gofmt -l .)"; test -z "$$files" || { echo "$$files" >&2; exit 1; }
+	cd tool/chinadata && CGO_ENABLED=0 go vet .
 
-core-test: ## go test the core wrapper without cgo
+core-test: ## go test the core wrapper and the China-direct data tool without cgo
 	cd core && CGO_ENABLED=0 go test -count=1 .
+	cd tool/chinadata && CGO_ENABLED=0 go test -count=1 .
 
 ##@ Package
 

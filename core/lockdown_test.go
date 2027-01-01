@@ -356,13 +356,13 @@ func TestLANAllowListTakesOnlyLocalNetworks(t *testing.T) {
 }
 
 func TestLockdownChinaRoutingListsTencentOverseasDirect(t *testing.T) {
-	if len(as132203Prefixes) == 0 {
-		t.Fatal("no AS132203 prefixes")
+	if len(tencentAbroadPrefixes) == 0 {
+		t.Fatal("no Tencent prefixes")
 	}
-	for _, text := range as132203Prefixes {
+	for _, text := range tencentAbroadPrefixes {
 		prefix, err := netip.ParsePrefix(text)
 		if err != nil || !prefix.Addr().Is4() || prefix != prefix.Masked() {
-			t.Errorf("AS132203 prefix %q is not a masked IPv4 prefix", text)
+			t.Errorf("Tencent prefix %q is not a masked IPv4 prefix", text)
 		}
 	}
 
@@ -371,11 +371,11 @@ func TestLockdownChinaRoutingListsTencentOverseasDirect(t *testing.T) {
 	udp := slices.IndexFunc(china, func(rule C.Rule) bool {
 		return rule.RuleType() == C.Network && rule.Adapter() == udpCarrierName
 	})
-	asIdx := slices.IndexFunc(china, func(rule C.Rule) bool {
-		return rule.RuleType() == C.IPCIDR && rule.Payload() == "AS132203" && rule.Adapter() == "DIRECT"
+	tencentIdx := slices.IndexFunc(china, func(rule C.Rule) bool {
+		return rule.RuleType() == C.IPCIDR && rule.Payload() == tencentPayload && rule.Adapter() == "DIRECT"
 	})
-	if asIdx < 0 || asIdx > udp {
-		t.Errorf("AS132203 rule sits at %d, want it before the UDP carrier at %d", asIdx, udp)
+	if tencentIdx < 0 || tencentIdx > udp {
+		t.Errorf("the Tencent rule sits at %d, want it before the UDP carrier at %d", tencentIdx, udp)
 	}
 }
 
@@ -448,8 +448,8 @@ func TestLockdownChinaRoutingDialsTencentOverseasDirect(t *testing.T) {
 	withEmptyHomeDir(t)
 	china := parsedLockdownRules(t, routingChina)
 	global := parsedLockdownRules(t, routingGlobal)
-	tencent := []*C.Metadata{{NetWork: C.TCP, Host: "rumt-sg.com", DstPort: 443}}
-	for _, text := range as132203Prefixes {
+	tencent := []*C.Metadata{{NetWork: C.TCP, Host: "sgshort.wechat.com", DstPort: 443}}
+	for _, text := range tencentAbroadPrefixes {
 		addr := netip.MustParsePrefix(text).Addr()
 		tencent = append(tencent, &C.Metadata{NetWork: C.TCP, DstIP: addr, DstPort: 443})
 	}

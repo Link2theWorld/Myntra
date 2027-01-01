@@ -266,14 +266,14 @@ func TestLockdownKeepsThePinsAcrossARoutingSwitch(t *testing.T) {
 	if got, want := adaptersOf(global), targetsOf(routedRules(routingGlobal, pinnedByProfile)); !slices.Equal(got, want) {
 		t.Errorf("switched rule targets = %v, want %v", got, want)
 	}
-	pinned := []string{"DOMAIN-SUFFIX,rumt-sg.com,AI", "DOMAIN-SUFFIX,example.com,AI"}
+	pinned := []string{"DOMAIN-SUFFIX,wechat.com,AI", "DOMAIN-SUFFIX,example.com,AI"}
 	activePins.Store(&pinned)
 	china := parsedLockdownRules(t, routingChina)
 	if got := routeOf(china, tcpTo("www.example.com")); got != "AI" {
 		t.Errorf("china routes example.com to %q, want the pinned AI", got)
 	}
-	if got := routeOf(china, tcpTo("rumt-sg.com")); got != "DIRECT" {
-		t.Errorf("china routes the pinned Tencent rumt-sg.com to %q, want the China-direct DIRECT ahead of the pin", got)
+	if got := routeOf(china, tcpTo("wechat.com")); got != "DIRECT" {
+		t.Errorf("china routes the pinned Tencent wechat.com to %q, want the China-direct DIRECT ahead of the pin", got)
 	}
 	if got := routeOf(china, &C.Metadata{NetWork: C.UDP, Host: "other.example", DstPort: 443}); got != udpCarrierName {
 		t.Errorf("china routes UDP to other.example to %q, want the pins to leave %s after them", got, udpCarrierName)

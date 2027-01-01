@@ -1,12 +1,24 @@
-# Inputs (location, sha256) and outputs (sha256) of cn_domain.mrs and cn_ip.mrs; tool/update_china_geodata.sh reads and rewrites this file.
-# An exclude line drops a domain and its subdomains, which the geosite lists as cn by mistake.
-# These inputs are the GEOSITE.dat and GEOIP.metadb that assets/data bundled before the core embedded the sets.
-# Upstream FlClash added both in ed7868282a94 (2025-07-31) without recording their source or version; that
-# commit's geox-url defaults point at the moving `latest` release of MetaCubeX/meta-rules-dat. They are pinned
-# here as blobs of 832d01761c25, the main commit the embedded sets were cut from.
-geosite git:832d01761c253d260d6dde991de285ab2984d61e:assets/data/GEOSITE.dat 098b98841c252e4b0c83cfea9fae19a97b018e142070406f019f7343b9784ad5
-geoip git:832d01761c253d260d6dde991de285ab2984d61e:assets/data/GEOIP.metadb 7722ab3c5518a27de61f4d444528dbdf3d6067d1614b6c84c66b732fbf9021d7
-exclude browserleaks.com
-exclude whatismyip.com
-cn_domain.mrs 71eb181aef49031257260f74e0e2856c33812d3c5c37775f2a2092faea65091c
-cn_ip.mrs 224919fbd9705bcfcd4b0429100da7435a288e83c3a795515777c01ae6dd2a0d
+# Where cn_domain.mrs, cn_ip.mrs and the two tencent_abroad lists come from. tool/chinadata builds them from the
+# inputs pinned here plus rules.txt and routes.txt, and only ever changes the values below.
+
+# Sites: the "cn" list of https://github.com/v2fly/domain-list-community at a commit. MIT License, Copyright (c)
+# 2018-2019 V2Ray; the full text is in LICENSE-domain-list-community.txt and inside cn_domain.mrs itself. The sum covers
+# the files under data/ and LICENSE, not the archive.
+sites-commit 6b562c47662274fd1c274e0ff6add469d31e3d14
+sites-sha256 066d6f4d132f47b35b91a7c08fba001be584afc1ffea75d7213e6f5233fb28ee
+
+# Addresses: APNIC's table of allocations, https://ftp.apnic.net/apnic/stats/apnic/<year>/delegated-apnic-extended-<day>.gz.
+# Its conditions of use, in https://ftp.apnic.net/apnic/stats/apnic/README-EXTENDED.TXT, let anyone download and use the
+# files as long as APNIC is not held responsible for the result. They do not cover APNIC's whois database, which must not
+# be used here. The sum covers the table itself, not the .gz.
+addresses-date 20261231
+addresses-sha256 9a7fabc7ee871a46f78f2e2505cf0fc7d4e24596dc1328f8315ea63799901f06
+
+# Networks: ip2asn-combined.tsv.gz of https://iptoasn.com, in the public domain (PDDL v1.0). Only routes.txt is derived
+# from it. The site keeps no old copies, so routes.txt is committed and a rebuild does not need the table.
+networks-date 2026-12-23
+networks-sha256 2b70ae70b3318d81093850c3158f0dde02842999c6184ffa9047e6b24d4c8e8e
+
+# Outputs, sha256.
+cn_domain.mrs 7fa42e0476a5a8fdfc1e78e2801e206aeef1e9065ae9799a370ae8fb27b2e26d
+cn_ip.mrs 786dea4f430e9e74da77cacd0bd23882ba366dedaf99cfd76e224119fcc28d72

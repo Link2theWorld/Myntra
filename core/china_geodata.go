@@ -1,6 +1,6 @@
 package core
 
-//go:generate bash ../tool/update_china_geodata.sh
+//go:generate go run -C ../tool/chinadata .
 
 import (
 	"bytes"
@@ -31,9 +31,9 @@ var embeddedChinaDomainMRS []byte
 var embeddedChinaIPMRS []byte
 
 type chinaGeodata struct {
-	domains  *trie.DomainSet
-	cnIPs    *cidr.IpCidrSet
-	as132203 *cidr.IpCidrSet
+	domains *trie.DomainSet
+	cnIPs   *cidr.IpCidrSet
+	tencent *cidr.IpCidrSet
 }
 
 var (
@@ -54,15 +54,15 @@ func loadChinaGeodata() (*chinaGeodata, error) {
 			chinaGeoErr = fmt.Errorf("decode embedded cn_ip.mrs: %w", err)
 			return
 		}
-		as132203, err := buildAS132203Set()
+		tencent, err := buildTencentSet()
 		if err != nil {
-			chinaGeoErr = fmt.Errorf("build AS132203 set: %w", err)
+			chinaGeoErr = fmt.Errorf("build Tencent set: %w", err)
 			return
 		}
 		chinaGeo = &chinaGeodata{
-			domains:  domains,
-			cnIPs:    cnIPs,
-			as132203: as132203,
+			domains: domains,
+			cnIPs:   cnIPs,
+			tencent: tencent,
 		}
 	})
 	return chinaGeo, chinaGeoErr
@@ -132,9 +132,9 @@ func decodeIPMRS(buf []byte) (*cidr.IpCidrSet, error) {
 	return cidr.ReadIpCidrSet(reader)
 }
 
-func buildAS132203Set() (*cidr.IpCidrSet, error) {
+func buildTencentSet() (*cidr.IpCidrSet, error) {
 	set := cidr.NewIpCidrSet()
-	for _, prefix := range as132203Prefixes {
+	for _, prefix := range tencentAbroadPrefixes {
 		if err := set.AddIpCidrForString(prefix); err != nil {
 			return nil, err
 		}
@@ -258,6 +258,8 @@ func (r *embeddedIPRule) Match(metadata *C.Metadata, helper C.RuleMatchHelper) (
 	return false, ""
 }
 
+const tencentPayload = "tencent"
+
 func chinaDirectRules() ([]C.Rule, error) {
 	data, err := loadChinaGeodata()
 	if err != nil {
@@ -278,9 +280,9 @@ func chinaDirectRules() ([]C.Rule, error) {
 		}),
 		RW.NewRuleWrapper(&embeddedIPRule{
 			ruleType: C.IPCIDR,
-			payload:  "AS132203",
+			payload:  tencentPayload,
 			adapter:  "DIRECT",
-			set:      data.as132203,
+			set:      data.tencent,
 		}),
 	}, nil
 }
