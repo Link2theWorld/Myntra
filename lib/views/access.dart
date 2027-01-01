@@ -356,14 +356,14 @@ class _AccessViewState extends ConsumerState<AccessView>
   }
 
   void _onSearch(String value) {
-    ref.read(queryProvider(QueryTag.access).notifier).value = value;
+    ref.read(accessQueryProvider.notifier).value = value;
     _pinList();
   }
 
   @override
   Widget build(BuildContext context) {
     final isLoading = ref.watch(loadingProvider(LoadingTag.access));
-    final query = SearchQuery(ref.watch(queryProvider(QueryTag.access)));
+    final query = SearchQuery(ref.watch(accessQueryProvider));
     final packages = ref.watch(packagesProvider);
     final accessControl = ref.watch(
       accessControlStateProvider.select(_withoutLists),

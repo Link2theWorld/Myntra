@@ -15,5 +15,4 @@ export 'record_table.dart';
 export 'round_flag.dart';
 export 'sky.dart';
 export 'staggered_notifier.dart';
-export 'subscription_info_view.dart';
 export 'package:fl_clash/ui/ui.dart';

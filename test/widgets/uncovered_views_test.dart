@@ -7,7 +7,6 @@ import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/exception.dart';
-import 'package:fl_clash/common/l10n_labels.dart';
 import 'package:fl_clash/common/path.dart';
 import 'package:fl_clash/common/request.dart';
 import 'package:fl_clash/core/controller.dart';
@@ -22,7 +21,6 @@ import 'package:fl_clash/views/about.dart';
 import 'package:fl_clash/views/config/rules.dart';
 import 'package:fl_clash/views/config/scripts.dart';
 import 'package:fl_clash/views/profiles/extend/added_rules.dart';
-import 'package:fl_clash/views/proxies/proxies.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
@@ -175,105 +173,6 @@ void main() {
       version: '0.0.0',
       buildNumber: '1',
     );
-  });
-
-  Future<void> openProxiesMenu(WidgetTester tester) async {
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AppBar),
-        matching: find.byGlyph(AppGlyphs.more),
-      ),
-    );
-    await tester.pumpAndSettle();
-  }
-
-  Finder inMenu(Finder finder) =>
-      find.descendant(of: find.byType(PopupMenu), matching: finder);
-
-  testWidgets('the proxies menu picks the style from a sub menu', (
-    tester,
-  ) async {
-    final container = _containerFor(tester);
-
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const TestApp(child: ProxiesView()),
-      ),
-    );
-    await tester.pump();
-    final l10n = currentAppLocalizations;
-
-    await openProxiesMenu(tester);
-    expect(inMenu(find.text(l10n.iconStyle)), findsOneWidget);
-
-    await tester.tap(inMenu(find.text(l10n.style)));
-    await tester.pumpAndSettle();
-    await tester.tap(inMenu(find.text(ProxiesType.tab.label)));
-    await tester.pumpAndSettle();
-
-    expect(container.read(proxiesStyleSettingProvider).type, ProxiesType.tab);
-    expect(find.byType(PopupMenu), findsNothing);
-
-    await openProxiesMenu(tester);
-    expect(inMenu(find.text(l10n.iconStyle)), findsNothing);
-    expect(
-      tester.getTopLeft(inMenu(find.text(l10n.scrollToSelected))).dy,
-      lessThan(tester.getTopLeft(inMenu(find.byType(Divider)).first).dy),
-    );
-    expect(
-      tester.getTopLeft(inMenu(find.byType(Divider)).first).dy,
-      lessThan(tester.getTopLeft(inMenu(find.text(l10n.style))).dy),
-    );
-    expect(tester.takeException(), null);
-  });
-
-  testWidgets('the proxies menu sorts by delay and hides timed-out proxies', (
-    tester,
-  ) async {
-    final container = _containerFor(tester);
-
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: const TestApp(child: ProxiesView()),
-      ),
-    );
-    await tester.pump();
-    final l10n = currentAppLocalizations;
-
-    await openProxiesMenu(tester);
-    await tester.tap(inMenu(find.text(l10n.sort)));
-    await tester.pumpAndSettle();
-    await tester.tap(inMenu(find.text(l10n.delay)));
-    await tester.pumpAndSettle();
-
-    expect(
-      container.read(proxiesStyleSettingProvider).sortType,
-      ProxiesSortType.delay,
-    );
-
-    await openProxiesMenu(tester);
-    expect(
-      inMenu(
-        find.descendant(
-          of: find.ancestor(
-            of: find.text(l10n.hideTimeoutProxies),
-            matching: find.byType(Row),
-          ),
-          matching: find.byGlyph(AppGlyphs.check),
-        ),
-      ),
-      findsNothing,
-    );
-    await tester.tap(inMenu(find.text(l10n.hideTimeoutProxies)));
-    await tester.pumpAndSettle();
-
-    expect(
-      container.read(proxiesStyleSettingProvider).hideTimeoutProxies,
-      isTrue,
-    );
-    expect(find.byType(PopupMenu), findsNothing);
   });
 
   testWidgets('about view names the core it runs on', (tester) async {

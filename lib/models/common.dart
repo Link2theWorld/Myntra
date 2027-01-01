@@ -486,19 +486,6 @@ extension FileInfoFileExt on File {
     return FileInfo(size: size, lastModified: lastModified);
   }
 
-  /// One stat call, for reading many files in a batch.
-  FileInfo? getFileInfoSync() {
-    final stat = statSync();
-    if (stat.type != FileSystemEntityType.file) {
-      return null;
-    }
-    final modified = stat.modified;
-    return FileInfo(
-      size: stat.size,
-      lastModified: modified.year > 1970 ? modified : null,
-    );
-  }
-
   Future<DateTime?> _getValidLastModified() async {
     try {
       final value = await lastModified();
@@ -1128,27 +1115,6 @@ bool _isHttpUrl(String value) {
 abstract class DelayState with _$DelayState {
   const factory DelayState({required int delay, required bool group}) =
       _DelayState;
-}
-
-extension DelayStateExt on DelayState {
-  int get priority {
-    if (delay > 0) return 0;
-    if (delay == 0) return 1;
-    if (delay == delayTimedOutValue) return 2;
-    return 3;
-  }
-
-  int compareTo(DelayState other) {
-    if (priority != other.priority) {
-      return priority.compareTo(other.priority);
-    }
-    if (delay != other.delay) {
-      return delay.compareTo(other.delay);
-    }
-    if (group && !other.group) return -1;
-    if (!group && other.group) return 1;
-    return 0;
-  }
 }
 
 @freezed

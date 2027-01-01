@@ -263,12 +263,12 @@ void main() {
       seedAccessControl(const AccessControlProps(enable: true));
       await pumpAccessView(tester);
 
-      container.read(queryProvider(QueryTag.access).notifier).value = 'chat';
+      container.read(accessQueryProvider.notifier).value = 'chat';
       await tester.pump();
       expect(find.text('Chat'), findsOneWidget);
       expect(find.text('Browser'), findsNothing);
 
-      container.read(queryProvider(QueryTag.access).notifier).value =
+      container.read(accessQueryProvider.notifier).value =
           'com.example.browser';
       await tester.pump();
       expect(find.text('Browser'), findsOneWidget);
@@ -281,13 +281,12 @@ void main() {
       seedAccessControl(const AccessControlProps(enable: true));
       await pumpAccessView(tester);
 
-      container.read(queryProvider(QueryTag.access).notifier).value = 'CHAT';
+      container.read(accessQueryProvider.notifier).value = 'CHAT';
       await tester.pump();
       expect(find.text('Chat'), findsOneWidget);
       expect(find.text('Browser'), findsNothing);
 
-      container.read(queryProvider(QueryTag.access).notifier).value =
-          'EXAMPLE browser';
+      container.read(accessQueryProvider.notifier).value = 'EXAMPLE browser';
       await tester.pump();
       expect(find.text('Browser'), findsOneWidget);
       expect(find.text('Chat'), findsNothing);
@@ -369,10 +368,10 @@ void main() {
       await tester.pump();
       expect(find.text(l10n.accessControlSelectedCount(2)), findsOneWidget);
 
-      container.read(queryProvider(QueryTag.access).notifier).value = 'chat';
+      container.read(accessQueryProvider.notifier).value = 'chat';
       await tester.pump();
       expect(find.text(l10n.accessControlSelectedCount(2)), findsOneWidget);
-      container.read(queryProvider(QueryTag.access).notifier).value = '';
+      container.read(accessQueryProvider.notifier).value = '';
       await tester.pump();
 
       container

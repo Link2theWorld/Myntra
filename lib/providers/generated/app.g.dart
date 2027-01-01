@@ -926,7 +926,7 @@ final class RequestsProvider
   }
 }
 
-String _$requestsHash() => r'f212f4034a9e68265ef76296f78e0063b9a49c16';
+String _$requestsHash() => r'd4d03330e20afb95aac70145ceba577ed8a29c7a';
 
 abstract class _$Requests extends $Notifier<ConnectionLog> {
   ConnectionLog build();
@@ -2772,7 +2772,7 @@ final class DelayDataSourceProvider
   }
 }
 
-String _$delayDataSourceHash() => r'0d0fb2faccb3ce4539ce683b1a2bc4dcb8c8f3c0';
+String _$delayDataSourceHash() => r'6cab38223bf6da66e2072d13fb625550d6c2589c';
 
 abstract class _$DelayDataSource extends $Notifier<DelayMap> {
   DelayMap build();
@@ -2843,59 +2843,6 @@ abstract class _$PendingDelayTests
                 Map<String, DelayTestPhase>
               >,
               Map<String, DelayTestPhase>,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
-@ProviderFor(DelayTestingGroups)
-final delayTestingGroupsProvider = DelayTestingGroupsProvider._();
-
-final class DelayTestingGroupsProvider
-    extends $NotifierProvider<DelayTestingGroups, Set<String>> {
-  DelayTestingGroupsProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'delayTestingGroupsProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$delayTestingGroupsHash();
-
-  @$internal
-  @override
-  DelayTestingGroups create() => DelayTestingGroups();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(Set<String> value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<Set<String>>(value),
-    );
-  }
-}
-
-String _$delayTestingGroupsHash() =>
-    r'3a56d623f940786303d78590b18440bcd007fab4';
-
-abstract class _$DelayTestingGroups extends $Notifier<Set<String>> {
-  Set<String> build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<Set<String>, Set<String>>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<Set<String>, Set<String>>,
-              Set<String>,
               Object?,
               Object?
             >;
@@ -3114,34 +3061,27 @@ abstract class _$CoreStatus extends $Notifier<CoreStatus> {
   }
 }
 
-@ProviderFor(Query)
-final queryProvider = QueryFamily._();
+@ProviderFor(AccessQuery)
+final accessQueryProvider = AccessQueryProvider._();
 
-final class QueryProvider extends $NotifierProvider<Query, String> {
-  QueryProvider._({
-    required QueryFamily super.from,
-    required QueryTag super.argument,
-  }) : super(
-         retry: null,
-         name: r'queryProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$queryHash();
+final class AccessQueryProvider extends $NotifierProvider<AccessQuery, String> {
+  AccessQueryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'accessQueryProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
 
   @override
-  String toString() {
-    return r'queryProvider'
-        ''
-        '($argument)';
-  }
+  String debugGetCreateSourceHash() => _$accessQueryHash();
 
   @$internal
   @override
-  Query create() => Query();
+  AccessQuery create() => AccessQuery();
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(String value) {
@@ -3150,43 +3090,12 @@ final class QueryProvider extends $NotifierProvider<Query, String> {
       providerOverride: $SyncValueProvider<String>(value),
     );
   }
-
-  @override
-  bool operator ==(Object other) {
-    return other is QueryProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
 }
 
-String _$queryHash() => r'b6be53823f3351ee2bf1c0d147c0ccf5f31bb8b5';
+String _$accessQueryHash() => r'1229e2c89c1e4029348e8de9b1108c971afb66da';
 
-final class QueryFamily extends $Family
-    with $ClassFamilyOverride<Query, String, String, String, QueryTag> {
-  QueryFamily._()
-    : super(
-        retry: null,
-        name: r'queryProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  QueryProvider call(QueryTag tag) =>
-      QueryProvider._(argument: tag, from: this);
-
-  @override
-  String toString() => r'queryProvider';
-}
-
-abstract class _$Query extends $Notifier<String> {
-  late final _$args = ref.$arg as QueryTag;
-  QueryTag get tag => _$args;
-
-  String build(QueryTag tag);
+abstract class _$AccessQuery extends $Notifier<String> {
+  String build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -3199,7 +3108,7 @@ abstract class _$Query extends $Notifier<String> {
               Object?,
               Object?
             >;
-    return element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, build);
   }
 }
 

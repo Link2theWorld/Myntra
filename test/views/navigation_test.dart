@@ -18,7 +18,7 @@ void main() {
       ),
     );
 
-    final items = navigation.getItems(openLogs: true, hasProxies: true);
+    final items = navigation.getItems(openLogs: true);
 
     for (final item in items) {
       expect(item.builder(context).key, isNot(isA<GlobalKey>()));
@@ -26,7 +26,7 @@ void main() {
   });
 
   List<PageLabel> labelsFor(NavigationItemMode mode) => [
-    for (final item in navigation.getItems(openLogs: true, hasProxies: true))
+    for (final item in navigation.getItems(openLogs: true))
       if (item.modes.contains(mode)) item.label,
   ];
 

@@ -690,79 +690,35 @@ void main() {
   group('ProxiesStyleProps JSON round-trip', () {
     test('default values', () {
       const props = ProxiesStyleProps();
-      expect(props.type, ProxiesType.list);
+      expect(props.hideTimeoutProxies, isFalse);
       expect(props.sortType, ProxiesSortType.none);
-      expect(props.layout, ProxiesLayout.standard);
     });
 
     test('round-trip with custom values', () {
-      const props = ProxiesStyleProps(
-        type: ProxiesType.tab,
-        sortType: ProxiesSortType.delay,
-      );
+      const props = ProxiesStyleProps(sortType: ProxiesSortType.delay);
       final restored = roundTrip(
         () => props.toJson(),
         ProxiesStyleProps.fromJson,
       );
-      expect(restored.type, ProxiesType.tab);
       expect(restored.sortType, ProxiesSortType.delay);
     });
 
-    test('reads the icon styles saved under their former names', () {
+    test('settings that still style the old proxies page load', () {
+      final props = ProxiesStyleProps.fromJson({
+        'type': 'tab',
+        'sortType': 'delay',
+        'layout': 'nonsense',
+        'iconStyle': 'icon',
+        'cardType': 7,
+        'hideTimeoutProxies': true,
+      });
       expect(
-        ProxiesStyleProps.fromJson({'iconStyle': 'standard'}).iconStyle,
-        ProxiesIconStyle.filled,
+        props,
+        const ProxiesStyleProps(
+          sortType: ProxiesSortType.delay,
+          hideTimeoutProxies: true,
+        ),
       );
-      expect(
-        ProxiesStyleProps.fromJson({'iconStyle': 'icon'}).iconStyle,
-        ProxiesIconStyle.plain,
-      );
-      expect(
-        ProxiesStyleProps.fromJson({'iconStyle': 'none'}).iconStyle,
-        ProxiesIconStyle.hidden,
-      );
-    });
-
-    test('falls back to the default icon style', () {
-      expect(ProxiesStyleProps.fromJson({}).iconStyle, ProxiesIconStyle.filled);
-      expect(
-        ProxiesStyleProps.fromJson({'iconStyle': 'nonsense'}).iconStyle,
-        ProxiesIconStyle.filled,
-      );
-    });
-
-    test('round-trips every icon style under its own name', () {
-      for (final style in ProxiesIconStyle.values) {
-        final restored = roundTrip(
-          () => ProxiesStyleProps(iconStyle: style).toJson(),
-          ProxiesStyleProps.fromJson,
-        );
-        expect(restored.iconStyle, style);
-      }
-    });
-
-    test('reads the card sizes saved under their former names', () {
-      for (final (saved, cardType) in [
-        ('expand', ProxyCardType.loose),
-        ('shrink', ProxyCardType.standard),
-        ('min', ProxyCardType.compact),
-        ('nonsense', ProxyCardType.standard),
-      ]) {
-        expect(
-          ProxiesStyleProps.fromJson({'cardType': saved}).cardType,
-          cardType,
-        );
-      }
-    });
-
-    test('round-trips every card size under its own name', () {
-      for (final cardType in ProxyCardType.values) {
-        final restored = roundTrip(
-          () => ProxiesStyleProps(cardType: cardType).toJson(),
-          ProxiesStyleProps.fromJson,
-        );
-        expect(restored.cardType, cardType);
-      }
     });
 
     test('round-trip keeps the timed-out node filter', () {

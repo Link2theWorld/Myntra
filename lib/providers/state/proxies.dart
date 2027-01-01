@@ -125,64 +125,6 @@ GroupsState _hideTimeoutProxies(Ref ref, GroupsState groups) {
   );
 }
 
-/// Searches before hiding, so a group whose matches all timed out keeps them,
-/// and with them its delay test, instead of dropping out of the results.
-@riverpod
-GroupsState filterGroupsState(Ref ref, String query) {
-  final searchQuery = SearchQuery(query);
-  if (searchQuery.isEmpty) {
-    return ref.watch(visibleGroupsStateProvider);
-  }
-  final currentGroups = ref.watch(currentGroupsStateProvider);
-  final matches = <Proxy, bool>{};
-  final groups = currentGroups.value
-      .map((group) {
-        return group.copyWith(
-          all: group.all
-              .where(
-                (proxy) =>
-                    matches[proxy] ??= searchQuery.matches(proxy.searchFields),
-              )
-              .toList(),
-        );
-      })
-      .where((group) => group.all.isNotEmpty)
-      .toList();
-  return _hideTimeoutProxies(ref, currentGroups.copyWith(value: groups));
-}
-
-@riverpod
-ProxiesListState proxiesListState(Ref ref) {
-  final query = ref.watch(queryProvider(QueryTag.proxies));
-  final currentGroups = ref.watch(filterGroupsStateProvider(query));
-  final currentUnfoldSet = ref.watch(unfoldSetProvider);
-  final cardType = ref.watch(
-    proxiesStyleSettingProvider.select((state) => state.cardType),
-  );
-  return ProxiesListState(
-    groups: currentGroups.value,
-    currentUnfoldSet: currentUnfoldSet,
-    proxyCardType: cardType,
-  );
-}
-
-@riverpod
-ProxiesTabState proxiesTabState(Ref ref) {
-  final query = ref.watch(queryProvider(QueryTag.proxies));
-  final currentGroups = ref.watch(filterGroupsStateProvider(query));
-  final currentGroupName = ref.watch(
-    currentProfileProvider.select((state) => state?.currentGroupName),
-  );
-  final cardType = ref.watch(
-    proxiesStyleSettingProvider.select((state) => state.cardType),
-  );
-  return ProxiesTabState(
-    groups: currentGroups.value,
-    currentGroupName: currentGroupName,
-    proxyCardType: cardType,
-  );
-}
-
 @riverpod
 bool isStart(Ref ref) {
   return ref.watch(runTimeProvider.select((state) => state != null));
@@ -192,34 +134,6 @@ bool isStart(Ref ref) {
 @riverpod
 bool isRunUp(Ref ref) =>
     ref.watch(isStartProvider) && !ref.watch(serviceStartingProvider);
-
-@riverpod
-ProxiesTabControllerState proxiesTabControllerState(Ref ref) {
-  return ref.watch(
-    proxiesTabStateProvider.select(
-      (state) => ProxiesTabControllerState(
-        groupNames: state.groups.map((group) => group.name).toList(),
-        currentGroupName: state.currentGroupName,
-      ),
-    ),
-  );
-}
-
-@riverpod
-bool currentGroupDelayTesting(Ref ref) {
-  final currentGroupName = ref.watch(
-    proxiesTabControllerStateProvider.select(
-      (state) => state.groupNames.contains(state.currentGroupName)
-          ? state.currentGroupName
-          : state.groupNames.firstOrNull,
-    ),
-  );
-  return ref.watch(
-    delayTestingGroupsProvider.select(
-      (state) => state.contains(currentGroupName),
-    ),
-  );
-}
 
 @riverpod
 String realTestUrl(Ref ref, [String? testUrl]) {
@@ -243,32 +157,11 @@ int? delay(Ref ref, {required String proxyName, String? testUrl}) {
 }
 
 @riverpod
-DelayTestPhase? delayTestPhase(
-  Ref ref, {
-  required String proxyName,
-  String? testUrl,
-}) {
-  final currentTestUrl = ref.watch(realTestUrlProvider(testUrl));
-  final proxyState = ref.watch(realSelectedProxyStateProvider(proxyName));
-  final effectiveTestUrl = proxyState.testUrl.takeFirstValid([currentTestUrl]);
-  final key = delayTestKey(effectiveTestUrl, proxyState.proxyName);
-  return ref.watch(pendingDelayTestsProvider.select((state) => state[key]));
-}
-
-@riverpod
 Map<String, String> selectedMap(Ref ref) {
   final selectedMap = ref.watch(
     currentProfileProvider.select((state) => state?.selectedMap ?? {}),
   );
   return selectedMap;
-}
-
-@riverpod
-Set<String> unfoldSet(Ref ref) {
-  final unfoldSet = ref.watch(
-    currentProfileProvider.select((state) => state?.unfoldSet ?? {}),
-  );
-  return unfoldSet;
 }
 
 @riverpod
@@ -305,15 +198,9 @@ String? selectedProxyName(Ref ref, String groupName) {
 }
 
 @riverpod
-({bool isProxies, int sortNum, ProxiesSortType sortType}) needUpdateGroups(
-  Ref ref,
-) {
-  final isProxies = ref.watch(
-    currentPageLabelProvider.select((state) => state == PageLabel.proxies),
-  );
-  final sortNum = ref.watch(sortNumProvider);
-  final sortType = ref.watch(
+({int sortNum, ProxiesSortType sortType}) needUpdateGroups(Ref ref) => (
+  sortNum: ref.watch(sortNumProvider),
+  sortType: ref.watch(
     proxiesStyleSettingProvider.select((state) => state.sortType),
-  );
-  return (isProxies: isProxies, sortNum: sortNum, sortType: sortType);
-}
+  ),
+);

@@ -446,39 +446,10 @@ extension NetworkPropsExt on NetworkProps {
   bool get usesLocalPort => localPort || systemProxy;
 }
 
-/// Reads the styles named `standard`, `icon` and `none` before they became
-/// [ProxiesIconStyle.filled], [ProxiesIconStyle.plain] and
-/// [ProxiesIconStyle.hidden].
-ProxiesIconStyle proxiesIconStyleSafeFromJson(Object? iconStyle) {
-  return switch (iconStyle) {
-    'filled' || 'standard' => ProxiesIconStyle.filled,
-    'plain' || 'icon' => ProxiesIconStyle.plain,
-    'hidden' || 'none' => ProxiesIconStyle.hidden,
-    _ => ProxiesIconStyle.filled,
-  };
-}
-
-ProxyCardType proxyCardTypeSafeFromJson(Object? cardType) {
-  return switch (cardType) {
-    'loose' || 'expand' => ProxyCardType.loose,
-    'standard' || 'shrink' => ProxyCardType.standard,
-    'compact' || 'min' => ProxyCardType.compact,
-    _ => ProxyCardType.standard,
-  };
-}
-
 @freezed
 abstract class ProxiesStyleProps with _$ProxiesStyleProps {
   const factory ProxiesStyleProps({
-    @Default(ProxiesType.list) ProxiesType type,
     @Default(ProxiesSortType.none) ProxiesSortType sortType,
-    @Default(ProxiesLayout.standard) ProxiesLayout layout,
-    @Default(ProxiesIconStyle.filled)
-    @JsonKey(fromJson: proxiesIconStyleSafeFromJson)
-    ProxiesIconStyle iconStyle,
-    @Default(ProxyCardType.standard)
-    @JsonKey(fromJson: proxyCardTypeSafeFromJson)
-    ProxyCardType cardType,
     @Default(false) bool hideTimeoutProxies,
   }) = _ProxiesStyleProps;
 

@@ -237,12 +237,6 @@ enum InterfaceNameMode { clear, follow, custom }
 
 enum RestoreOption { all, onlyProfiles, onlyServers }
 
-enum ProxiesType { tab, list }
-
-enum ProxiesLayout { loose, standard, tight }
-
-enum ProxyCardType { loose, standard, compact }
-
 enum DnsMode {
   normal,
   @JsonValue('fake-ip')
@@ -447,8 +441,6 @@ enum HotAction {
   exit,
 }
 
-enum ProxiesIconStyle { filled, plain, hidden }
-
 enum EditorFontSize {
   standard(16),
   large(18),
@@ -570,18 +562,7 @@ enum IpQualitySourceStatus { noType, timeout, rateLimited, failed, ipMismatch }
 
 enum GeodataLoader { standard, memconservative }
 
-enum PageLabel {
-  dashboard,
-  proxies,
-  profiles,
-  usage,
-  fingerprint,
-  tools,
-  logs,
-  requests,
-  resources,
-  dns,
-}
+enum PageLabel { dashboard, profiles, usage, fingerprint, tools, logs }
 
 enum RuleAction {
   DOMAIN('DOMAIN'),
@@ -913,8 +894,6 @@ enum LiquidGlassMode { none, standard, ultra }
 enum Language { yaml, javaScript, json, ini, xml, text }
 
 enum ScrollPositionCacheKey { proxiesTabList }
-
-enum QueryTag { proxies, access }
 
 enum LoadingTag {
   profiles,

@@ -55,19 +55,15 @@ void main() {
     await testDatabase.close();
   });
 
-  test(
-    'an update all that overlaps one running skips what that one runs',
-    () async {
-      final action = container.read(resourcesActionProvider.notifier);
+  test('an auto update that overlaps one running leaves it the work', () async {
+    final action = container.read(resourcesActionProvider.notifier);
 
-      final first = action.updateAll();
-      await iconSetsAction.started.future;
-      final secondFailures = await action.updateAll();
-      iconSetsAction.release.complete();
-      final firstFailures = await first;
+    final first = action.autoUpdate();
+    await iconSetsAction.started.future;
+    await action.autoUpdate();
+    iconSetsAction.release.complete();
+    await first;
 
-      expect([...firstFailures, ...secondFailures], isEmpty);
-      expect(iconSetsAction.requests, {'Remote icons': 1});
-    },
-  );
+    expect(iconSetsAction.requests, {'Remote icons': 1});
+  });
 }

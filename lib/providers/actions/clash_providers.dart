@@ -105,33 +105,6 @@ class ClashProvidersAction extends _$ClashProvidersAction {
     }
   }
 
-  /// A subscription's set can share the name, so match by path.
-  Future<ClashProvider?> remoteProviderOf(ExternalProvider external) async {
-    final path = external.path;
-    if (external.type != 'Rule' ||
-        external.vehicleType != 'File' ||
-        path == null) {
-      return null;
-    }
-    for (final provider in await database.clashProvidersDao.query().get()) {
-      if (provider.isRemote && await provider.corePath == path) {
-        return provider;
-      }
-    }
-    return null;
-  }
-
-  /// Returns false when the set changed shape, which only a reapply loads.
-  Future<bool> syncRemote(ClashProvider provider) async {
-    final next = await _compile(provider, download: true);
-    if (next == provider) {
-      return true;
-    }
-    await database.clashProviders.put(next.toCompanion());
-    unawaited(applyIfReferenced(ProviderKind.rule, {next.label}, force: true));
-    return false;
-  }
-
   /// Backups leave remote sets out and older sets have no mrs yet.
   Future<ClashProvider> prepare(ClashProvider provider) async {
     if (await File(await provider.corePath).exists()) {

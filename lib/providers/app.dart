@@ -703,10 +703,6 @@ class DelayDataSource extends _$DelayDataSource with AutoDisposeNotifierMixin {
     return {};
   }
 
-  void setDelay(Delay delay) {
-    setDelays([delay]);
-  }
-
   /// Publishes a live view, so a dependent that keeps the map must copy it.
   void setDelays(Iterable<Delay> delays) {
     final delayMap = _ownedDelayMap();
@@ -826,30 +822,6 @@ class PendingDelayTests extends _$PendingDelayTests
 }
 
 @Riverpod(keepAlive: true)
-class DelayTestingGroups extends _$DelayTestingGroups
-    with AutoDisposeNotifierMixin {
-  @override
-  Set<String> build() {
-    return const <String>{};
-  }
-
-  bool start(String groupName) {
-    if (value.contains(groupName)) {
-      return false;
-    }
-    value = {...value, groupName};
-    return true;
-  }
-
-  void stop(String groupName) {
-    if (!value.contains(groupName)) {
-      return;
-    }
-    value = {...value}..remove(groupName);
-  }
-}
-
-@Riverpod(keepAlive: true)
 class HotKeyFailures extends _$HotKeyFailures with AutoDisposeNotifierMixin {
   @override
   Map<HotAction, String> build() {
@@ -883,11 +855,9 @@ class _CoreStatus extends _$CoreStatus with AutoDisposeNotifierMixin {
 }
 
 @riverpod
-class Query extends _$Query with AutoDisposeNotifierMixin {
+class AccessQuery extends _$AccessQuery with AutoDisposeNotifierMixin {
   @override
-  String build(QueryTag tag) {
-    return '';
-  }
+  String build() => '';
 }
 
 @Riverpod(keepAlive: true)

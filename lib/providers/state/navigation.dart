@@ -5,20 +5,8 @@ NavigationItemsState navigationItemsState(Ref ref) {
   final openLogs = ref.watch(
     appSettingProvider.select((state) => state.openLogs),
   );
-  final hasProfiles = ref.watch(
-    profilesProvider.select((state) => state.isNotEmpty),
-  );
-  final hasProxies = ref.watch(
-    currentGroupsStateProvider.select((state) => state.value.isNotEmpty),
-  );
-  final isInit = ref.watch(initProvider);
   return NavigationItemsState(
-    value:
-        navigationPort?.getItems(
-          openLogs: openLogs,
-          hasProxies: !isInit ? hasProfiles : hasProxies,
-        ) ??
-        const [],
+    value: navigationPort?.getItems(openLogs: openLogs) ?? const [],
   );
 }
 

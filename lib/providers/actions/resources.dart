@@ -37,56 +37,6 @@ class ResourcesAction extends _$ResourcesAction {
     }
   }
 
-  Future<List<UpdatingMessage>> updateAll() async {
-    final appLocalizations = currentAppLocalizations;
-    final failures = <UpdatingMessage>[];
-    Future<void> update(
-      String key,
-      String label,
-      Future<void> Function() task,
-    ) async {
-      if (ref.read(updatingKeysProvider).contains(key)) {
-        return;
-      }
-      try {
-        await task();
-      } catch (e) {
-        failures.add(
-          UpdatingMessage(
-            label: label,
-            message: userFacingErrorMessage(e, appLocalizations),
-          ),
-        );
-      }
-    }
-
-    final (iconSets, scripts, providers) = await (
-      database.iconSetsDao.query().get(),
-      database.scriptsDao.query().get(),
-      database.clashProvidersDao.query().get(),
-    ).wait;
-    await Future.wait([
-      for (final iconSet in iconSets)
-        if (iconSet.isRemote)
-          update(
-            iconSet.updatingKey,
-            iconSet.name,
-            () => updateIconSet(iconSet),
-          ),
-      for (final provider in providers)
-        if (provider.isRemote)
-          update(
-            provider.updatingKey,
-            provider.label,
-            () => updateRuleProvider(provider),
-          ),
-      for (final script in scripts)
-        if (script.url != null)
-          update(script.updatingKey, script.label, () => updateScript(script)),
-    ]);
-    return failures;
-  }
-
   Future<void> autoUpdate() async {
     if (_autoUpdating) {
       return;

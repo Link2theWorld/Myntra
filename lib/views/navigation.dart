@@ -11,10 +11,7 @@ class Navigation implements NavigationPort {
   static Navigation? _instance;
 
   @override
-  List<NavigationItem> getItems({
-    bool openLogs = false,
-    bool hasProxies = false,
-  }) {
+  List<NavigationItem> getItems({bool openLogs = false}) {
     return [
       NavigationItem(
         glyph: AppGlyphs.dashboard,

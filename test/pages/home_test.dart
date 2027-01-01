@@ -383,7 +383,7 @@ void main() {
                 ),
                 NavigationItem(
                   glyph: AppGlyphs.connections,
-                  label: PageLabel.requests,
+                  label: PageLabel.usage,
                   modes: const [
                     NavigationItemMode.desktop,
                     NavigationItemMode.more,
@@ -563,7 +563,7 @@ void main() {
                 ),
                 NavigationItem(
                   glyph: AppGlyphs.proxies,
-                  label: PageLabel.proxies,
+                  label: PageLabel.usage,
                   builder: (_) => Align(
                     alignment: Alignment.topLeft,
                     child: IconButton(
@@ -621,7 +621,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pump();
 
-      expect(container.read(currentPageLabelProvider), PageLabel.proxies);
+      expect(container.read(currentPageLabelProvider), PageLabel.usage);
       final sidebar = tester.widget<NavigationSidebar>(
         find.byType(NavigationSidebar),
       );
@@ -789,7 +789,7 @@ void main() {
       ),
     );
     final dashboard = item(AppGlyphs.dashboard, PageLabel.dashboard);
-    final proxies = item(AppGlyphs.proxies, PageLabel.proxies);
+    final proxies = item(AppGlyphs.proxies, PageLabel.usage);
     final profiles = item(AppGlyphs.profiles, PageLabel.profiles);
     final container = ProviderContainer(
       overrides: [
@@ -820,19 +820,19 @@ void main() {
         .selectedIndex;
 
     expect(selectedIndex(), 1);
-    expect(find.text('page:proxies active:true'), findsOneWidget);
+    expect(find.text('page:usage active:true'), findsOneWidget);
 
     items.set([dashboard, profiles]);
     await tester.pumpAndSettle();
     expect(selectedIndex(), 0);
     expect(find.text('page:dashboard active:true'), findsOneWidget);
     expect(find.textContaining('page:profiles'), findsNothing);
-    expect(container.read(currentPageLabelProvider), PageLabel.proxies);
+    expect(container.read(currentPageLabelProvider), PageLabel.usage);
 
     items.set([dashboard, proxies, profiles]);
     await tester.pumpAndSettle();
     expect(selectedIndex(), 1);
-    expect(find.text('page:proxies active:true'), findsOneWidget);
+    expect(find.text('page:usage active:true'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -850,7 +850,7 @@ void main() {
       builder: (_) => Center(child: Text('page:${label.name}')),
     );
     final dashboard = item(AppGlyphs.dashboard, PageLabel.dashboard);
-    final proxies = item(AppGlyphs.proxies, PageLabel.proxies);
+    final proxies = item(AppGlyphs.proxies, PageLabel.usage);
     final profiles = item(AppGlyphs.profiles, PageLabel.profiles);
     final tools = item(AppGlyphs.tools, PageLabel.tools);
     final container = ProviderContainer(
@@ -1240,7 +1240,7 @@ void main() {
           navigationItemsStateProvider.overrideWithValue(
             NavigationItemsState(
               value: navigation
-                  .getItems(openLogs: true, hasProxies: true)
+                  .getItems(openLogs: true)
                   .map(
                     (item) => item.label == PageLabel.tools
                         ? item
@@ -1319,7 +1319,7 @@ void main() {
             value: [
               for (final (glyph, label) in [
                 (AppGlyphs.dashboard, PageLabel.dashboard),
-                (AppGlyphs.proxies, PageLabel.proxies),
+                (AppGlyphs.proxies, PageLabel.usage),
                 (AppGlyphs.profiles, PageLabel.profiles),
                 (AppGlyphs.tools, PageLabel.tools),
               ])

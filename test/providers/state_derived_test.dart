@@ -163,9 +163,9 @@ void main() {
     container
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith(testUrl: testUrl));
-    container
-        .read(delayDataSourceProvider.notifier)
-        .setDelay(const Delay(url: testUrl, name: 'slow', value: -1));
+    container.read(delayDataSourceProvider.notifier).setDelays(const [
+      Delay(url: testUrl, name: 'slow', value: -1),
+    ]);
 
     expect(
       container.read(visibleGroupsStateProvider).value.single.all,
@@ -227,18 +227,18 @@ void main() {
     setGroup('a');
     expect(visibleNames(), ['a', 'b', 'c']);
 
-    container
-        .read(delayDataSourceProvider.notifier)
-        .setDelay(const Delay(url: testUrl, name: 'b', value: -1));
+    container.read(delayDataSourceProvider.notifier).setDelays(const [
+      Delay(url: testUrl, name: 'b', value: -1),
+    ]);
     setGroup('c');
     expect(visibleNames(), ['a', 'b', 'c']);
 
     container.read(sortNumProvider.notifier).add();
     expect(visibleNames(), ['a', 'c']);
 
-    container
-        .read(delayDataSourceProvider.notifier)
-        .setDelay(const Delay(url: testUrl, name: 'c', value: -1));
+    container.read(delayDataSourceProvider.notifier).setDelays(const [
+      Delay(url: testUrl, name: 'c', value: -1),
+    ]);
     setGroup('a');
     expect(visibleNames(), ['a', 'c']);
 
@@ -275,9 +275,9 @@ void main() {
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith(testUrl: testUrl));
     for (final node in nodes) {
-      container
-          .read(delayDataSourceProvider.notifier)
-          .setDelay(Delay(url: testUrl, name: node.name, value: -1));
+      container.read(delayDataSourceProvider.notifier).setDelays([
+        Delay(url: testUrl, name: node.name, value: -1),
+      ]);
     }
     container
         .read(proxiesStyleSettingProvider.notifier)
@@ -319,9 +319,9 @@ void main() {
     container
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith(testUrl: testUrl));
-    container
-        .read(delayDataSourceProvider.notifier)
-        .setDelay(const Delay(url: testUrl, name: 'b', value: -1));
+    container.read(delayDataSourceProvider.notifier).setDelays(const [
+      Delay(url: testUrl, name: 'b', value: -1),
+    ]);
     container
         .read(proxiesStyleSettingProvider.notifier)
         .update((state) => state.copyWith(hideTimeoutProxies: true));
@@ -335,52 +335,6 @@ void main() {
           .map((proxy) => proxy.name),
       ['a', 'HK'],
     );
-  });
-
-  test('a search whose matches all timed out keeps them and their group', () {
-    const testUrl = 'https://default.test';
-    container
-        .read(groupsProvider.notifier)
-        .update(
-          (_) => const [
-            Group(
-              name: 'Proxy',
-              type: GroupType.Selector,
-              now: 'JP',
-              hidden: false,
-              all: [
-                Proxy(name: 'HK 01', type: 'ss'),
-                Proxy(name: 'HK 02', type: 'ss'),
-                Proxy(name: 'JP', type: 'ss'),
-              ],
-            ),
-          ],
-        );
-    container
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(mode: Mode.rule));
-    container
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(testUrl: testUrl));
-    container
-        .read(proxiesStyleSettingProvider.notifier)
-        .update((state) => state.copyWith(hideTimeoutProxies: true));
-    final delays = container.read(delayDataSourceProvider.notifier);
-    delays.setDelay(const Delay(url: testUrl, name: 'HK 01', value: -1));
-    delays.setDelay(const Delay(url: testUrl, name: 'HK 02', value: -1));
-
-    List<String> names(String query) => [
-      for (final proxy
-          in container.read(filterGroupsStateProvider(query)).value.single.all)
-        proxy.name,
-    ];
-
-    expect(names(''), ['JP']);
-    expect(names('hk'), ['HK 01', 'HK 02']);
-
-    delays.setDelay(const Delay(url: testUrl, name: 'HK 02', value: 80));
-    container.read(sortNumProvider.notifier).add();
-    expect(names('hk'), ['HK 02']);
   });
 
   test('navigation providers select items for width and current page', () {
@@ -408,9 +362,7 @@ void main() {
       PageLabel.profiles,
     );
 
-    container
-        .read(currentPageLabelProvider.notifier)
-        .toPage(PageLabel.resources);
+    container.read(currentPageLabelProvider.notifier).toPage(PageLabel.logs);
     expect(container.read(navigationStateProvider).currentIndex, 0);
   });
 
@@ -429,96 +381,6 @@ void main() {
 
     final dashboard = container.read(dashboardStateProvider);
     expect(dashboard.dashboardWidgets, isNotEmpty);
-  });
-
-  test(
-    'proxy list and tab providers filter groups and preserve selections',
-    () {
-      final profile = Profile.normal().copyWith(
-        currentGroupName: 'Group B',
-        unfoldSet: {'Group A'},
-      );
-      final groups = [
-        const Group(
-          name: 'Group A',
-          type: GroupType.Selector,
-          hidden: false,
-          all: [
-            Proxy(name: 'Alpha', type: 'Direct'),
-            Proxy(name: 'Beta', type: 'Direct'),
-          ],
-        ),
-        const Group(
-          name: 'Group B',
-          type: GroupType.URLTest,
-          hidden: false,
-          testUrl: 'https://group.test',
-          all: [Proxy(name: 'Gamma', type: 'Direct')],
-        ),
-      ];
-      _profiles(container).replace([profile]);
-      container
-          .read(currentProfileIdProvider.notifier)
-          .update((_) => profile.id);
-      container.read(groupsProvider.notifier).update((_) => groups);
-      container
-          .read(patchClashConfigProvider.notifier)
-          .update((state) => state.copyWith(mode: Mode.rule));
-      container
-          .read(viewSizeProvider.notifier)
-          .update((_) => const Size(900, 800));
-
-      expect(container.read(filterGroupsStateProvider('')).value, hasLength(2));
-      final filtered = container.read(filterGroupsStateProvider('ALP')).value;
-      expect(filtered, hasLength(1));
-      expect(filtered.single.all.single.name, 'Alpha');
-
-      container
-          .read(queryProvider(QueryTag.proxies).notifier)
-          .update((_) => 'ga');
-      final list = container.read(proxiesListStateProvider);
-      expect(list.groups.single.name, 'Group B');
-      expect(list.currentUnfoldSet, {'Group A'});
-
-      final tab = container.read(proxiesTabStateProvider);
-      expect(tab.currentGroupName, 'Group B');
-      expect(tab.groups.single.all.single.name, 'Gamma');
-      final controller = container.read(proxiesTabControllerStateProvider);
-      expect(controller.groupNames, ['Group B']);
-      expect(controller.currentGroupName, 'Group B');
-    },
-  );
-
-  test('proxy search matches the proxy type and needs every term', () {
-    container
-        .read(groupsProvider.notifier)
-        .update(
-          (_) => const [
-            Group(
-              name: 'Group A',
-              type: GroupType.Selector,
-              hidden: false,
-              all: [
-                Proxy(name: 'HK 01', type: 'Vmess'),
-                Proxy(name: 'HK 02', type: 'Trojan'),
-                Proxy(name: 'JP 01', type: 'Trojan'),
-              ],
-            ),
-          ],
-        );
-    container
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(mode: Mode.rule));
-
-    List<String> names(String query) => [
-      for (final proxy
-          in container.read(filterGroupsStateProvider(query)).value.single.all)
-        proxy.name,
-    ];
-
-    expect(names('trojan'), ['HK 02', 'JP 01']);
-    expect(names('hk TROJAN'), ['HK 02']);
-    expect(container.read(filterGroupsStateProvider('hk jp')).value, isEmpty);
   });
 
   test('runtime, VPN, and tray states follow live state', () async {
@@ -707,18 +569,15 @@ void main() {
     _profiles(container).replace([profile]);
     container.read(currentProfileIdProvider.notifier).update((_) => profile.id);
     container.read(groupsProvider.notifier).update((_) => groups);
-    container
-        .read(delayDataSourceProvider.notifier)
-        .setDelay(
-          const Delay(
-            name: 'Leaf',
-            url: 'https://www.gstatic.com/generate_204',
-            value: 42,
-          ),
-        );
+    container.read(delayDataSourceProvider.notifier).setDelays(const [
+      Delay(
+        name: 'Leaf',
+        url: 'https://www.gstatic.com/generate_204',
+        value: 42,
+      ),
+    ]);
 
     expect(container.read(selectedMapProvider), {'Selector': 'Leaf'});
-    expect(container.read(unfoldSetProvider), {'Selector'});
     expect(container.read(proxyNameProvider('Selector')), 'Leaf');
     expect(container.read(selectedProxyNameProvider('Selector')), 'Leaf');
     expect(
@@ -753,8 +612,8 @@ void main() {
           ],
         );
     container.read(delayDataSourceProvider.notifier)
-      ..setDelay(const Delay(name: 'Leaf', url: defaultTestUrl, value: 42))
-      ..setDelay(const Delay(name: 'Leaf', url: probeUrl, value: -1));
+      ..setDelays(const [Delay(name: 'Leaf', url: defaultTestUrl, value: 42)])
+      ..setDelays(const [Delay(name: 'Leaf', url: probeUrl, value: -1)]);
 
     expect(container.read(trayDelaysProvider), {
       'Selector': {'Leaf': 42},

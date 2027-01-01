@@ -232,14 +232,6 @@ class ProxiesAction extends _$ProxiesAction {
         .put(profile.copyWith(currentGroupName: groupName));
   }
 
-  void updateCurrentUnfoldSet(Set<String> value) {
-    final currentProfile = ref.read(currentProfileProvider);
-    if (currentProfile == null) return;
-    ref
-        .read(profilesProvider.notifier)
-        .put(currentProfile.copyWith(unfoldSet: value));
-  }
-
   void setDelay(Delay delay) {
     _bufferedDelays.add(delay);
     _scheduleDelayFlush();
@@ -321,135 +313,11 @@ class ProxiesAction extends _$ProxiesAction {
     ref.read(routeTrackerProvider.notifier).markPicked();
   }
 
-  Future<void> updateProvider(
-    ExternalProvider provider, {
-    bool showLoading = false,
-  }) async {
-    final operation = showLoading
-        ? ref
-              .read(updatingKeysProvider.notifier)
-              .start(provider.updatingKey, scope: UpdatingScope.core)
-        : null;
-    try {
-      final clashProvidersAction = ref.read(
-        clashProvidersActionProvider.notifier,
-      );
-      final ruleSet = await clashProvidersAction.remoteProviderOf(provider);
-      if (ruleSet != null && !await clashProvidersAction.syncRemote(ruleSet)) {
-        return;
-      }
-      await _core.updateExternalProvider(provider.name);
-      ref
-          .read(providersProvider.notifier)
-          .setProvider(await _core.getExternalProvider(provider.name));
-    } finally {
-      if (operation != null) {
-        ref
-            .read(updatingKeysProvider.notifier)
-            .stop(provider.updatingKey, operation);
-      }
-    }
-  }
-
-  Future<void> sideLoadExternalProvider(
-    ExternalProvider provider,
-    String data, {
-    bool showLoading = false,
-  }) async {
-    final operation = showLoading
-        ? ref
-              .read(updatingKeysProvider.notifier)
-              .start(provider.updatingKey, scope: UpdatingScope.core)
-        : null;
-    try {
-      await _core.sideLoadExternalProvider(
-        providerName: provider.name,
-        data: data,
-      );
-      ref
-          .read(providersProvider.notifier)
-          .setProvider(await _core.getExternalProvider(provider.name));
-    } finally {
-      if (operation != null) {
-        ref
-            .read(updatingKeysProvider.notifier)
-            .stop(provider.updatingKey, operation);
-      }
-    }
-  }
-
-  Future<void> addToLocalProxies(String proxyName) async {
-    final appLocalizations = currentAppLocalizations;
-    final definition = await _core.getProxyDefinition(proxyName);
-    if (definition == null) {
-      throw MessageException(
-        appLocalizations.customIssueMissingProxies(proxyName),
-      );
-    }
-    final (proxies, groupNames) = await (
-      database.customProxiesDao.query().get(),
-      database.proxyGroupsDao.names().get(),
-    ).wait;
-    final (:name, :added) = importProxy(
-      definition,
-      existing: [for (final proxy in proxies) proxy.definition],
-      groupNames: groupNames.toSet(),
-    );
-    if (added == null) {
-      dialogs.showBanner(appLocalizations.alreadyInLocalProxies(name));
-      return;
-    }
-    final order = indexing.generateKeyBetween(
-      proxies.map((proxy) => proxy.order).nonNulls.lastOrNull,
-      null,
-    );
-    await database.customProxies.put(
-      CustomProxy.fromDefinition(added).copyWith(order: order).toCompanion(),
-    );
-    dialogs.showBanner(appLocalizations.addedToLocalProxies(name));
-  }
-
-  Future<void> proxyDelayTest(Proxy proxy, [String? testUrl]) {
-    return _runDelayTests([
-      (proxies: [proxy], testUrl: testUrl),
-    ]);
-  }
-
-  Future<void> delayTest(List<Proxy> proxies, [String? testUrl]) async {
-    await _runDelayTests([(proxies: proxies, testUrl: testUrl)]);
-    ref.read(sortNumProvider.notifier).add();
-  }
-
   Future<void> delayTestGroups(List<Group> groups) async {
     await _runDelayTests([
       for (final group in groups) (proxies: group.all, testUrl: group.testUrl),
     ]);
     ref.read(sortNumProvider.notifier).add();
-  }
-
-  Future<void> delayTestPageGroup(
-    String groupName, {
-    bool matchSearch = true,
-  }) async {
-    final group = ref.read(groupsProvider).getGroup(groupName);
-    if (group == null) {
-      return;
-    }
-    final testing = ref.read(delayTestingGroupsProvider.notifier);
-    if (!testing.start(groupName)) {
-      return;
-    }
-    try {
-      final query = SearchQuery(
-        matchSearch ? ref.read(queryProvider(QueryTag.proxies)) : '',
-      );
-      await delayTest(
-        group.all.whereMatches(query, (proxy) => proxy.searchFields).toList(),
-        group.testUrl,
-      );
-    } finally {
-      testing.stop(groupName);
-    }
   }
 
   List<_DelayTestTarget> _resolveDelayTestTargets(

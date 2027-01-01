@@ -300,8 +300,8 @@ void main() {
     test('toPage changes page', () {
       container
           .read(currentPageLabelProvider.notifier)
-          .toPage(PageLabel.proxies);
-      expect(container.read(currentPageLabelProvider), PageLabel.proxies);
+          .toPage(PageLabel.profiles);
+      expect(container.read(currentPageLabelProvider), PageLabel.profiles);
     });
 
     test('toProfiles changes page', () {
@@ -507,11 +507,9 @@ void main() {
 
   group('DelayDataSource provider', () {
     test('sets delay by url and proxy name', () {
-      container
-          .read(delayDataSourceProvider.notifier)
-          .setDelay(
-            const Delay(name: 'Proxy', url: 'https://test.example', value: 120),
-          );
+      container.read(delayDataSourceProvider.notifier).setDelays(const [
+        Delay(name: 'Proxy', url: 'https://test.example', value: 120),
+      ]);
 
       expect(container.read(delayDataSourceProvider), {
         'https://test.example': {'Proxy': 120},
@@ -521,10 +519,10 @@ void main() {
     test('keeps same state instance when delay value is unchanged', () {
       final notifier = container.read(delayDataSourceProvider.notifier);
       const delay = Delay(name: 'Proxy', url: 'https://test.example', value: 1);
-      notifier.setDelay(delay);
+      notifier.setDelays([delay]);
       final state = container.read(delayDataSourceProvider);
 
-      notifier.setDelay(delay);
+      notifier.setDelays([delay]);
 
       expect(identical(container.read(delayDataSourceProvider), state), isTrue);
     });
@@ -532,10 +530,10 @@ void main() {
     test('a reset of the state is not undone by the next delay', () {
       const url = 'https://test.example';
       final notifier = container.read(delayDataSourceProvider.notifier);
-      notifier.setDelay(const Delay(name: 'A', url: url, value: 10));
+      notifier.setDelays(const [Delay(name: 'A', url: url, value: 10)]);
 
       notifier.value = {};
-      notifier.setDelay(const Delay(name: 'B', url: url, value: 20));
+      notifier.setDelays(const [Delay(name: 'B', url: url, value: 20)]);
 
       expect(container.read(delayDataSourceProvider), {
         url: {'B': 20},

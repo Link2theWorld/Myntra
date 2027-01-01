@@ -40,15 +40,11 @@ extension PageLabelL10n on PageLabel {
     final appLocalizations = currentAppLocalizations;
     return switch (this) {
       PageLabel.dashboard => appLocalizations.dashboard,
-      PageLabel.proxies => appLocalizations.proxies,
       PageLabel.profiles => appLocalizations.profiles,
       PageLabel.usage => appLocalizations.traffic,
       PageLabel.fingerprint => appLocalizations.fingerprint,
       PageLabel.tools => appLocalizations.tools,
       PageLabel.logs => appLocalizations.logs,
-      PageLabel.requests => appLocalizations.requests,
-      PageLabel.resources => appLocalizations.resources,
-      PageLabel.dns => appLocalizations.dnsQueries,
     };
   }
 }
@@ -59,38 +55,6 @@ extension UpdateChannelL10n on UpdateChannel {
     return switch (this) {
       UpdateChannel.stable => appLocalizations.updateChannelStable,
       UpdateChannel.pre => appLocalizations.updateChannelPre,
-    };
-  }
-}
-
-extension ModeL10n on Mode {
-  String get label {
-    final appLocalizations = currentAppLocalizations;
-    return switch (this) {
-      Mode.rule => appLocalizations.rule,
-      Mode.global => appLocalizations.global,
-      Mode.direct => appLocalizations.direct,
-    };
-  }
-}
-
-extension ProxiesTypeL10n on ProxiesType {
-  String get label {
-    final appLocalizations = currentAppLocalizations;
-    return switch (this) {
-      ProxiesType.tab => appLocalizations.tab,
-      ProxiesType.list => appLocalizations.list,
-    };
-  }
-}
-
-extension ProxyCardTypeL10n on ProxyCardType {
-  String get label {
-    final appLocalizations = currentAppLocalizations;
-    return switch (this) {
-      ProxyCardType.loose => appLocalizations.loose,
-      ProxyCardType.standard => appLocalizations.standard,
-      ProxyCardType.compact => appLocalizations.compact,
     };
   }
 }

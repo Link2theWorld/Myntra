@@ -83,32 +83,6 @@ abstract class NavigationItemsState with _$NavigationItemsState {
 }
 
 @freezed
-abstract class ProxiesListState with _$ProxiesListState {
-  const factory ProxiesListState({
-    required List<Group> groups,
-    required Set<String> currentUnfoldSet,
-    required ProxyCardType proxyCardType,
-  }) = _ProxiesListState;
-}
-
-@freezed
-abstract class ProxiesTabState with _$ProxiesTabState {
-  const factory ProxiesTabState({
-    required List<Group> groups,
-    required String? currentGroupName,
-    required ProxyCardType proxyCardType,
-  }) = _ProxiesTabState;
-}
-
-@freezed
-abstract class ProxiesTabControllerState with _$ProxiesTabControllerState {
-  const factory ProxiesTabControllerState({
-    required List<String> groupNames,
-    required String? currentGroupName,
-  }) = _ProxiesTabControllerState;
-}
-
-@freezed
 abstract class MoreToolsSelectorState with _$MoreToolsSelectorState {
   const factory MoreToolsSelectorState({
     required List<NavigationItem> navigationItems,
