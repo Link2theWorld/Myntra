@@ -1335,13 +1335,13 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get thirdPartyLicensesDesc =>
-      'Шрифты и открытые компоненты в составе Myntra';
+      'Шрифты и компоненты с открытым исходным кодом в составе Myntra';
 
   @override
   String get licenseFonts => 'Шрифты';
 
   @override
-  String get licenseComponents => 'Открытые компоненты';
+  String get licenseComponents => 'Компоненты с открытым исходным кодом';
 
   @override
   String get exportSuccess => 'Экспорт выполнен';
