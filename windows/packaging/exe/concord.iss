@@ -262,8 +262,8 @@ begin
     RunHelper('--release-kill-switch');
 end;
 
-; The Core of releases up to 5.2.0.
 [InstallDelete]
+; The Core of releases up to 5.2.0.
 Type: files; Name: "{app}\concord.exe"
 
 [Files]

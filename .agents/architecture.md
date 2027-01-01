@@ -721,7 +721,9 @@ The Core has no block of its own, so its edition's Helper keeps one:
   before the Core takes that, so a live change never passes through another server, and it counts only from that apply
   on, so a profile that fails leaves the picks as they were. The Go core has none of this.
 - `lockConcordNetwork` is `lockdownRaw` for Concord: it overrides the profile's TUN and DNS, turns IPv6 off and drops
-  the keys that open another way in or out.
+  the keys that open another way in or out. Mynthe turns IPv6 away with routes that refuse it, which macOS takes only for
+  a TUN that has an IPv6 address (0.1.1 fails to start there without one). So the TUN gets a local one there, drawn for
+  each process, and the first rule of every guarded run refuses what comes in by it.
 - A profile starts without the nodes the Core cannot run. `ConcordApplyReport` tells them by the warning's `code`,
   `proxy_quarantined` and the group codes that follow from it, and refuses a profile over any other warning, over
   having no server left, and over a group that would go out directly without them. A subscription it cannot

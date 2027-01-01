@@ -617,6 +617,7 @@ final class ConcordService extends CoreHandlerInterface {
           isWindows: Platform.isWindows,
           isLinux: Platform.isLinux,
         ),
+        ipv6Address: Platform.isMacOS ? macOSTunIpv6 : null,
       );
     }
     // What a locked run drops, such as a mesh, dials through no group.

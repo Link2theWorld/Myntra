@@ -109,7 +109,14 @@ void main() {
           'CloseApplicationsFilter={{EXECUTABLE_NAME}},mynthe.exe,concord.exe',
         ),
       );
-      expect(script, contains(r'Type: files; Name: "{app}\concord.exe"'));
+      expect(
+        script,
+        contains(
+          '[InstallDelete]\n'
+          '; The Core of releases up to 5.2.0.\n'
+          r'Type: files; Name: "{app}\concord.exe"',
+        ),
+      );
       expect(script, isNot(contains('sc.exe')));
       expect(script, isNot(contains('ClearStaleProxy')));
     },

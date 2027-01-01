@@ -235,6 +235,13 @@ Future<void> _run() async {
     probes.start();
     _check('traffic leaves through A', await _curl(_target) == 'via-A');
     _check('names leave through A', await _curl('example.com') == 'via-A');
+    final six = Stopwatch()..start();
+    final refused = await _curl('[$_ipv6Target]');
+    _check(
+      'IPv6 is refused at once',
+      refused == null && six.elapsedMilliseconds < 2000,
+      '$refused after ${six.elapsedMilliseconds} ms',
+    );
     if (_adapter != null) {
       final answer = await _byAdapter(null, root: true);
       _check('root leaves through A', answer == 'via-A', answer);
@@ -953,7 +960,7 @@ bool _isDirect(String? answer) => answer != null && !answer.startsWith('via-');
 /// Asked by another program, as the block has to hold for every one of them.
 Future<String?> _curl(String host, {String? wsl}) async {
   final curl = [
-    ...['curl', '--silent', '--max-time', '4', '--noproxy', '*'],
+    ...['curl', '--silent', '--globoff', '--max-time', '4', '--noproxy', '*'],
     'http://$host/',
   ];
   final result = wsl != null
