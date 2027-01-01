@@ -225,6 +225,14 @@ With the tray menu's monochrome icon turned off, macOS loads the color PNGs from
 build only bundles the formats its tray loads; a new status icon needs a source SVG and an entry in the
 script's `statusIconNames`, nothing in `pubspec.yaml`.
 
+17 of the icons in `assets/images/software` are Myntra's own; `assets/images/software/LICENSE.md` names them and the
+rest are their makers' marks. Their originals and prompts are in `assets_source/images/software`, whose `README.md`
+says how to redraw one. The script needs `dwebp`, `cwebp` and `rsvg-convert` on `PATH`:
+
+```bash
+dart tool/generate_software_icons.dart
+```
+
 China-direct routing sends Tencent's overseas network (AS132203) direct by the IPv4 prefixes in `core/as132203.go`,
 generated from `asn/AS132203.list` on the `meta` branch of
 [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat). The list is built in so the Core never fetches
