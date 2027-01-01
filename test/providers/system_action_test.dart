@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io' show ProcessResult;
-import 'dart:ui' show Brightness, Color;
+import 'dart:ui' show Brightness;
 
 import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/common/app_update.dart';
@@ -201,11 +201,7 @@ class _GeometryWindowPort implements WindowPort {
   }
 
   @override
-  Future<double?> setBlur({
-    required bool enabled,
-    required Brightness brightness,
-    required Color tint,
-  }) async => null;
+  Future<void> setBrightness(Brightness brightness) async {}
 
   @override
   Future<void> close() async {}

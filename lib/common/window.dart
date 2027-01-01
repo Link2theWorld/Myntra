@@ -10,10 +10,8 @@ import 'package:flutter/widgets.dart';
 import 'package:rust_api/window.dart';
 
 class Window implements WindowPort {
-  static const _tintOpacity = 0.5;
   static Window? _instance;
   bool _supportsPosition = false;
-  WindowEffect? _blurEffect;
   late final WindowVisibilityController _visibility =
       WindowVisibilityController(
         showWindow: _showWindow,
@@ -174,46 +172,14 @@ class Window implements WindowPort {
     await desktopWindow.setBounds(position: position, size: size);
   }
 
-  /// A probe that finds no effect is not cached, so a failure at startup
-  /// does not pin the toggle to off for the rest of the session.
-  Future<WindowEffect> _resolveBlurEffect() async {
-    final cached = _blurEffect;
-    if (cached != null) {
-      return cached;
-    }
-    // Windows 10's acrylic accent makes the window trail the pointer while it
-    // is dragged, so Windows 10 takes the plain accent blur.
-    final candidates = system.isMacOS
-        ? const [WindowEffect.glass, WindowEffect.blur]
-        : const [WindowEffect.mica, WindowEffect.blur];
-    for (final effect in candidates) {
-      if (await desktopWindow.isEffectSupported(effect)) {
-        return _blurEffect = effect;
-      }
-    }
-    return WindowEffect.none;
-  }
-
-  /// Only Windows 10's accent blur takes the tint natively; it draws nothing
-  /// without one. Every material still keeps the sidebar's own color half over
-  /// it, or the rail takes the hue of whatever lies behind the window while
-  /// the content beside it keeps the theme's.
+  /// The title bar and the border turn light or dark only as an effect is set,
+  /// so none is set each time.
   @override
-  Future<double?> setBlur({
-    required bool enabled,
-    required Brightness brightness,
-    required Color tint,
-  }) async {
+  Future<void> setBrightness(Brightness brightness) async {
     if (system.isLinux) {
-      return null;
+      return;
     }
-    final effect = enabled ? await _resolveBlurEffect() : WindowEffect.none;
-    await desktopWindow.setEffect(
-      effect,
-      tint: system.isWindows ? tint.withValues(alpha: _tintOpacity) : null,
-      brightness: brightness,
-    );
-    return effect == WindowEffect.none ? null : _tintOpacity;
+    await desktopWindow.setEffect(WindowEffect.none, brightness: brightness);
   }
 
   /// Every desktop runner leaves the window hidden until [init] reveals it, so

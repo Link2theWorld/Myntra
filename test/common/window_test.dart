@@ -26,7 +26,6 @@ void main() {
     bounds = const Rect.fromLTWH(20, 30, 1000, 800);
     fake = FakeDesktopWindow((call) {
       return switch (call.method) {
-        'isEffectSupported' => true,
         'isVisible' => isVisible,
         'isMaximized' => isMaximized,
         'isFullScreen' => isFullScreen,
@@ -88,84 +87,23 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  // Runs before any probe succeeds: the singleton caches a supported effect.
-  test('an unsupported probe is retried the next time blur is on', () async {
-    const tint = Color(0xFF112233);
+  test('the window is light or dark with no effect behind it', () async {
+    for (final brightness in Brightness.values) {
+      await Window().setBrightness(brightness);
+    }
+
     if (Platform.isLinux) {
+      expect(fake.calls, isEmpty);
       return;
     }
-    var supported = false;
-    fake.responder = (call) {
-      return call.method == 'isEffectSupported' ? supported : null;
-    };
-
-    final first = await Window().setBlur(
-      enabled: true,
-      brightness: Brightness.dark,
-      tint: tint,
-    );
-    supported = true;
-    final second = await Window().setBlur(
-      enabled: true,
-      brightness: Brightness.dark,
-      tint: tint,
-    );
-
-    expect(first, isNull);
-    expect(second, 0.5);
+    expect(fake.methods, ['setEffect', 'setEffect']);
     expect(
-      fake.calls.where((call) => call.method == 'isEffectSupported'),
-      hasLength(Platform.isWindows ? 4 : 3),
+      [for (final call in fake.calls) call.arguments],
+      [
+        for (final brightness in Brightness.values)
+          {'effect': 'none', 'tint': null, 'brightness': brightness.name},
+      ],
     );
-    expect(fake.calls.last.arguments['effect'], isNot('none'));
-  });
-
-  test('blur respects the platform effect support and brightness', () async {
-    const tint = Color(0xFF112233);
-    final active = await Window().setBlur(
-      enabled: true,
-      brightness: Brightness.dark,
-      tint: tint,
-    );
-
-    if (Platform.isLinux) {
-      expect(active, isNull);
-      expect(fake.calls, isEmpty);
-      return;
-    }
-
-    expect(active, 0.5);
-    expect(fake.methods.last, 'setEffect');
-    expect(fake.calls.last.arguments, {
-      'effect': Platform.isWindows ? 'mica' : 'glass',
-      'tint': Platform.isWindows
-          ? tint.withValues(alpha: 0.5).toARGB32()
-          : null,
-      'brightness': 'dark',
-    });
-  });
-
-  test('blur off sets the effect back to none', () async {
-    const tint = Color(0xFF112233);
-    final active = await Window().setBlur(
-      enabled: false,
-      brightness: Brightness.light,
-      tint: tint,
-    );
-
-    expect(active, isNull);
-    if (Platform.isLinux) {
-      expect(fake.calls, isEmpty);
-      return;
-    }
-
-    expect(fake.calls.last.arguments, {
-      'effect': 'none',
-      'tint': Platform.isWindows
-          ? tint.withValues(alpha: 0.5).toARGB32()
-          : null,
-      'brightness': 'light',
-    });
   });
 
   test('close asks the platform to close the window', () async {
