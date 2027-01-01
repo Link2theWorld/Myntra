@@ -129,7 +129,7 @@ void main() {
         ).where((line) => line.startsWith('AND,')),
         'RULE-SET,myntra-cn-domain,DIRECT',
         'RULE-SET,myntra-cn-ip,DIRECT,no-resolve',
-        'RULE-SET,myntra-as132203,DIRECT,no-resolve',
+        'RULE-SET,myntra-tencent,DIRECT,no-resolve',
         'DOMAIN,added.test,Other',
         'NETWORK,UDP,Myntra UDP',
         'NETWORK,TCP,Myntra',
@@ -1185,7 +1185,7 @@ proxy-providers:
     );
 
     test(
-      'enables China-direct MRS and AS132203 rules without generic DIRECT catch-all',
+      'enables China-direct MRS and Tencent rules without generic DIRECT catch-all',
       () {
         const yaml = '''
 proxies:
@@ -1209,7 +1209,7 @@ proxies:
           containsAll([
             concordCnDomainProvider,
             concordCnIpProvider,
-            concordAs132203Provider,
+            concordTencentProvider,
           ]),
         );
 
@@ -1223,15 +1223,15 @@ proxies:
         final cnIpIdx = rules.indexOf(
           'RULE-SET,$concordCnIpProvider,DIRECT,no-resolve',
         );
-        final asIdx = rules.indexOf(
-          'RULE-SET,$concordAs132203Provider,DIRECT,no-resolve',
+        final tencentIdx = rules.indexOf(
+          'RULE-SET,$concordTencentProvider,DIRECT,no-resolve',
         );
         final udpIdx = rules.indexOf('NETWORK,UDP,Myntra UDP');
 
         expect(cnDomainIdx, greaterThan(safeguardIdx));
         expect(cnIpIdx, greaterThan(cnDomainIdx));
-        expect(asIdx, greaterThan(cnIpIdx));
-        expect(udpIdx, greaterThan(asIdx));
+        expect(tencentIdx, greaterThan(cnIpIdx));
+        expect(udpIdx, greaterThan(tencentIdx));
         expect(rules, isNot(contains('MATCH,DIRECT')));
       },
     );

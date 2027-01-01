@@ -225,35 +225,32 @@ With the tray menu's monochrome icon turned off, macOS loads the color PNGs from
 build only bundles the formats its tray loads; a new status icon needs a source SVG and an entry in the
 script's `statusIconNames`, nothing in `pubspec.yaml`.
 
-China-direct routing sends Tencent's overseas network (AS132203) direct by the IPv4 prefixes in `core/as132203.go`,
-generated from `asn/AS132203.list` on the `meta` branch of
-[MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat). The list is built in so the Core never fetches
-it outside the tunnel; refresh it with the script below, which needs `git` and `curl` and records the commit it read in
-the file's header:
+China-direct routing matches `core/geodata/cn_domain.mrs`, `core/geodata/cn_ip.mrs` and Tencent's addresses outside the
+mainland, which WeChat uses there, in `core/tencent_abroad.go` and `lib/core/concord/tencent_abroad.dart`. The desktop and
+the phones use the same data, and it is built in so that nothing fetches it outside the tunnel. `tool/chinadata` writes all
+of them, and the same inputs always give the same bytes:
+
+- `core/geodata/SOURCE` pins where the sites and the addresses come from, with the version, the license and the sha256.
+  Every source must stay under terms that let Myntra ship it: add none without writing its terms there.
+- `core/geodata/rules.txt` holds our own decisions: sites kept off the direct route or put on it, and the networks to
+  treat as abroad. A site that is not clearly in the mainland belongs on the proxy, because going direct shows it the
+  user's real address.
+- `core/geodata/routes.txt` lists blocks whose registration and whereabouts differ. Only `-survey` writes it, from the
+  `ip2asn-combined.tsv.gz` of <https://iptoasn.com>, downloaded by hand; the site keeps no old copies.
 
 ```bash
-bash tool/update_as132203.sh
+cd tool/chinadata
+go run .                                            # rebuild from the pins, as `cd core && go generate .` does
+go run . -check                                     # fail if the committed files are not what the pins give
+go run . -sites <commit> -addresses <YYYYMMDD>      # move the pins
+go run . -survey <path to ip2asn-combined.tsv.gz>   # refresh routes.txt
+go test ./...
 ```
 
-The China-direct domain set (geosite `cn` and `tencent`) and CN IP set are embedded as compact `.mrs` files in
-`core/geodata/`, built from the `GEOSITE.dat` and `GEOIP.metadb` that `core/geodata/SOURCE` pins by location (an
-https URL, or `git:<commit>:<path>` in this repository) and sha256. The script below rebuilds them from those inputs;
-`cd core && go generate .` runs the same rebuild. It needs `git`, Go and, for an https input, `curl`, refuses an input
-whose sha256 differs from the pin, records the outputs' sha256 in `SOURCE`, and then runs the core's China-direct tests
-against the inputs. Given a `geosite.dat` and a `geoip.metadb` URL, it pins those instead; name a commit or a dated
-release in them, never a branch or the moving `latest` release. An `exclude <domain>` line in `SOURCE` drops a domain the
-geosite lists as `cn` by mistake, and stays across pins:
-
-```bash
-bash tool/update_china_geodata.sh
-bash tool/update_china_geodata.sh <geosite.dat URL> <geoip.metadb URL>
-```
-
-`TestEmbeddedChinaRulesMatchTheGoldenCorpus` holds the embedded sets to the verdicts in `core/testdata/china_direct.txt`
-on every run. The comparisons with the databases themselves — the whole of both sets, and
-`TestChinaGoldenCorpusFollowsTheGeoDatabases`, which rederives each golden verdict from the rules the sets replaced —
-skip unless `MYNTRA_GEODATA_DIR` names a directory holding the pinned `GEOSITE.dat` and `GEOIP.metadb`, as the script
-sets it. A new pin that changes a verdict fails them until `china_direct.txt` carries the new one.
+Downloads are kept in `build/chinadata/`. After a refresh, run `cd core && CGO_ENABLED=0 go test -run China .`:
+`TestEmbeddedChinaRulesMatchTheGoldenCorpus` holds the data to the verdicts in `core/testdata/china_direct.txt`, more than
+800 common sites at home and abroad. When a site abroad turns up direct, add it to `rules.txt` instead of changing the
+verdict.
 
 ## Testing
 

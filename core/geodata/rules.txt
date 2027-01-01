@@ -1,0 +1,76 @@
+# What this repository decides on top of the sources in SOURCE. tool/chinadata reads it; rebuild after a change.
+# "proxy" takes a site and everything under it out of the list, "direct" puts one in. When unsure, leave it out.
+
+# Pages people open to check their exit address.
+proxy browserleaks.com whatismyip.com
+
+# Listed as mainland sites, but the addresses they gave on 2027-01-01 were outside the mainland.
+proxy 51yes.com 900cha.com 999d.com acgdraw.com ahcjw.com aloys233.top anywlan.com api.blipsandchitz.me autohome.tel
+proxy auxwy.com baozoumanhua.com bsbsb.top chongbuluo.com chujingapp.com csbew.com daocloud.vip daogou.ai
+proxy djigate.com dxpmedia.com fastapi.net fnrrc.com gifpay.com gmanhua.com hkmanga.com iposl.com ipshu.com
+proxy jfcoop.com jiathis.com joyai.com juejin.im juneyaotravelvolc.com kouclo.com landian.news linglong.space
+proxy linkvans.com manhuaren.com mingluji.com moliranran.com monika.love mysqil.com myssl-uri.com mzyygb.com
+proxy mzyygk.com mzyyzl.com nbyzfeyy.com netzz.net nxog.top oend.net osbdf.com quyaoya.com rrsp.app senmuse.com
+proxy staticfile.org szu.moe vamaker.com wenpai.org wpcy.com wsjqnmmrmv.world xdqtech.com youbianku.com
+proxy youdaoads.com zhipucn.com
+
+# Listed as mainland sites, but not clearly so.
+proxy bpgslbcn.com bpigagtm.com bpigagtm.net byteplus-api-test.com byteplusapi-test.com bytepluses-test.com
+proxy bytepluspcs-test.com exiliumgf.com ibytepluses-test.com obriccloud.com obricclouddw.com sealsuite.com
+proxy sealsuite.net tapnow.top
+
+# Huawei Cloud lists its regions abroad under the same name, so only the mainland regions go direct.
+proxy myhuaweicloud.com
+direct cn-east-2.myhuaweicloud.com cn-east-3.myhuaweicloud.com cn-east-4.myhuaweicloud.com
+direct cn-east-5.myhuaweicloud.com cn-north-1.myhuaweicloud.com cn-north-11.myhuaweicloud.com
+direct cn-north-12.myhuaweicloud.com cn-north-2.myhuaweicloud.com cn-north-4.myhuaweicloud.com
+direct cn-north-9.myhuaweicloud.com cn-northwest-1.myhuaweicloud.com cn-south-1.myhuaweicloud.com
+direct cn-south-2.myhuaweicloud.com cn-south-4.myhuaweicloud.com cn-southwest-2.myhuaweicloud.com
+
+# Alibaba Cloud regions in the mainland the lists leave out.
+direct cn-fuzhou.aliyuncs.com cn-heyuan.aliyuncs.com cn-huhehaote.aliyuncs.com cn-nanjing.aliyuncs.com
+direct cn-qingdao.aliyuncs.com cn-shenzhen.aliyuncs.com cn-wulanchabu.aliyuncs.com cn-zhangjiakou.aliyuncs.com
+
+# Mainland sites the lists leave out. Every address they gave on 2027-01-01 was in the mainland.
+direct 100ppi.com 199it.com 21ic.com 233.com 2345.net 37wan.com 5118.com 5173.com 51kanong.com 51miz.com
+direct 51testing.com 51yuansu.com 52rd.com 588ku.com 699pic.com 7723.com 90sheji.com 91160.com 91wan.com 99bill.com
+direct 9you.com a5.net aigo.com aliyizhan.com allinpay.com ane56.com anta.com apishop.net b2b168.com babybus.com
+direct baomidou.com benlai.com bioon.com bizcn.com ccgslb.com ccgslb.net ccidnet.com cdeledu.com chanjet.com
+direct chem17.com chemnet.com chexiang.com chinaacc.com chinahrt.com chinaitlab.com chuangkit.com citics.com
+direct cmschina.com cndns.com cndzys.com cnreagent.com cocoachina.com coolpad.com czbank.com dahuatech.com danke.com
+direct digiwin.com discuz.vip dismall.com doyouhike.net ebiotrade.com ecshop.com ehaoyao.com emao.com ename.com
+direct ename.net epwk.com eqxiu.com erke.com ewt360.com fangchan.com fangdd.com foundersc.com fuiou.com fx678.com
+direct fxiaoke.com gaoding.com gaosiedu.com gewara.com gionee.com greenxf.com guahao.com haitong.com haoyisheng.com
+direct heilan.com hongniang.com htffund.com htsc.com huangye88.com hudong.com hupo.com idcspy.com ikang.com inke.com
+direct inspur.com ippzone.com jiangmin.com jianshe99.com jimu.com jinjianghotels.com jjwxc.com jjwxc.org jrj.com
+direct kaoyan.com kdnet.net kedacom.com lakala.com landicorp.com laohu8.com lgmi.com linekong.com lining.com
+direct linkshop.com luosimao.com makepolo.com mangocity.com mcuzone.com med66.com mia.com miyabaobei.com mobike.com
+direct modao.cc mogoroom.com mysteel.com newchinalife.com newsmy.com nfcmag.com nipic.com noahedu.com nowapi.com
+direct nsfocus.com ofo.com okair.net peacebird.com piaoniu.com picc.com processon.com qfang.com quanjing.com
+direct readboy.com renrenche.com renrendai.com rt-thread.org saicmotor.com sciengine.com seasungame.com secoo.com
+direct seebug.org seeyon.com semir.com sendcloud.net seowhy.com shejiben.com shouqiev.com showapi.com sinosig.com
+direct smartisan.com souche.com southernfund.com starcharge.com sunlogin.com superboss.cc testerhome.com ttkdex.com
+direct tubatu.com tuozhe8.com u17.com uisdc.com uxin.com vcbeat.net veer.com verycd.com wacai.com wedoctor.com
+direct weiyi.com wenxiaobai.com west263.com woniu.com x-mol.com xiabu.com xiaohongshu.net xiaoshouyi.com
+direct xiaoyusan.com xiaozhu.com xin.com xinnet.com xinshangmeng.com xitongzhijia.net xiuxiu.com xrzww.com xtep.com
+direct yaofangwang.com ygbx.com yhachina.com yiguo.com yimidida.com ymm56.com yohobuy.com youxinpai.com youxuepai.com
+direct yunmai.com zbird.com zblogcn.com zhangle.com zhen.com zhitongcaijing.com zhongan.com zhugeio.com zol.com
+direct zuanshi.com
+
+# Networks registered in the mainland that reached the Internet only through carriers elsewhere on 2026-12-31, and blocks
+# Alibaba and Baidu use the same way from networks that also run at home.
+abroad AS17789 AS63631 AS131482 AS133475 AS136180 AS136250 AS137264 AS137571 AS138545 AS140633 AS142111 AS142207
+abroad AS149304 AS150166 AS150374 AS151245 AS152092 AS154010 AS154402 AS155102 AS155103 AS213605
+abroad 103.67.252.0/22 103.81.186.0/23 116.251.64.0/18 203.107.64.0/22 203.107.68.0/24
+abroad 180.76.0.0/20 182.61.160.0/19 202.46.48.0/20
+
+# Alibaba's network inside the mainland, whose addresses are largely registered in Singapore, and 114DNS, which a carrier
+# elsewhere announces for it.
+mainland AS37963
+mainland 114.114.114.0/23
+
+# Tencent's networks outside the mainland, which WeChat uses there and which go direct as well: every block of the
+# company that holds 43.128.0.0, and the blocks AS132203 carries on loan from local providers.
+tencent AS132203 AS139341
+tencent-holder 43.128.0.0
+tencent 1.201.184.0/22 1.201.188.0/23 103.242.1.0/24 203.156.54.0/23 210.171.232.0/21 210.180.74.0/23 211.56.92.0/22

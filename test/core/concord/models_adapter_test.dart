@@ -137,7 +137,7 @@ void main() {
       expect(
         providers.keys,
         containsAll([
-          concordAs132203Provider,
+          concordTencentProvider,
           concordCnDomainProvider,
           concordCnIpProvider,
         ]),
@@ -149,7 +149,7 @@ void main() {
       expect(lines.where((line) => !line.startsWith('AND,')), [
         'RULE-SET,$concordCnDomainProvider,DIRECT',
         'RULE-SET,$concordCnIpProvider,DIRECT,no-resolve',
-        'RULE-SET,$concordAs132203Provider,DIRECT,no-resolve',
+        'RULE-SET,$concordTencentProvider,DIRECT,no-resolve',
       ]);
     });
 
@@ -162,7 +162,7 @@ void main() {
       const china =
           '(OR,((RULE-SET,$concordCnDomainProvider),'
           '(RULE-SET,$concordCnIpProvider,no-resolve),'
-          '(RULE-SET,$concordAs132203Provider,no-resolve)))';
+          '(RULE-SET,$concordTencentProvider,no-resolve)))';
       final browsers =
           '(OR,(${concordBrowserProcesses.map((name) => '(PROCESS-NAME-WILDCARD,$name)').join(',')}))';
       expect(lines.take(3), [

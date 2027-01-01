@@ -195,7 +195,18 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
           cache: ${{ env.BRANCH_CACHE }}
-          cache-dependency-path: core/go.sum
+          cache-dependency-path: |
+            core/go.sum
+            tool/chinadata/go.sum
+
+      - name: Validate the China-direct data tool
+        working-directory: tool/chinadata
+        env:
+          CGO_ENABLED: 0
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l . >&2; exit 1; }
+          go vet .
+          go test -count=1 .
 
       - name: Validate Go core wrapper
         working-directory: core

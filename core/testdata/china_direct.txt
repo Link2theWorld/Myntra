@@ -1,135 +1,163 @@
-# China-direct verdicts for hosts and addresses, as the rules before the embedded
-# sets gave them: GEOSITE,cn / GEOIP,CN,no-resolve / GEOSITE,tencent / the AS132203
-# prefixes, over the GEOSITE.dat and GEOIP.metadb core/geodata/SOURCE names.
-# TestChinaGoldenCorpusFollowsTheGeoDatabases rederives every verdict from them, less the domains SOURCE excludes.
+# Where China-direct routing has to send hosts and addresses: "direct" past the proxy, or through the "proxy".
+# A refreshed source that changes one of these fails TestEmbeddedChinaRulesMatchTheGoldenCorpus. A site abroad that turns
+# up direct shows it the user's real address: put it into core/geodata/rules.txt, do not change it here.
 
-# geosite cn
-direct baidu.com
-direct www.baidu.com
-direct qq.com
-direct weixin.qq.com
-direct taobao.com
-direct item.taobao.com
-direct jd.com
-direct bilibili.com
-direct www.bilibili.com
-direct zhihu.com
-direct 163.com
-direct music.163.com
-direct sina.com.cn
-direct weibo.com
-direct alipay.com
-direct aliyun.com
-direct douyin.com
-direct xiaohongshu.com
-direct example.cn
-direct gov.cn
-direct www.gov.cn
-direct joox.com
-direct wechat.com
-direct tencent.com
-direct tencentcloud.com
-direct intl.cloud.tencent.com
-direct qcloud.com
-direct myqcloud.com
-direct wetv.vip
-direct wetv.qq.com
+# Sites in the mainland.
+direct www.baidu.com tieba.baidu.com pan.baidu.com map.baidu.com baike.baidu.com www.sogou.com www.so.com www.360.cn
+direct www.sm.cn quark.cn www.qq.com weixin.qq.com mp.weixin.qq.com news.qq.com v.qq.com y.qq.com docs.qq.com
+direct mail.qq.com im.qq.com qzone.qq.com meeting.tencent.com cloud.tencent.com www.tencent.com wx.qlogo.cn
+direct mmbiz.qpic.cn www.taobao.com www.tmall.com www.1688.com www.alipay.com www.aliyun.com www.dingtalk.com
+direct www.amap.com www.youku.com www.fliggy.com www.cainiao.com www.ele.me www.freshippo.com g.alicdn.com
+direct img.alicdn.com at.alicdn.com www.jd.com www.jdcloud.com item.jd.com www.suning.com www.gome.com.cn
+direct www.pinduoduo.com mobile.yangkeduo.com www.vip.com www.dangdang.com www.smzdm.com www.meituan.com
+direct www.dianping.com www.58.com www.ganji.com www.anjuke.com www.ke.com www.lianjia.com www.guazi.com
+direct www.autohome.com.cn www.dongchedi.com www.yiche.com www.pcauto.com.cn www.xcar.com.cn www.douyin.com
+direct www.toutiao.com www.ixigua.com www.huoshan.com www.feishu.cn www.volcengine.com www.doubao.com www.kuaishou.com
+direct www.xiaohongshu.com www.bilibili.com live.bilibili.com i0.hdslb.com weibo.com m.weibo.cn www.zhihu.com
+direct zhuanlan.zhihu.com www.douban.com movie.douban.com www.iqiyi.com www.mgtv.com www.pptv.com www.le.com
+direct tv.cctv.com www.huya.com www.douyu.com www.acfun.cn www.ximalaya.com www.qingting.fm www.kugou.com www.kuwo.cn
+direct music.163.com www.163.com mail.163.com news.163.com www.126.com www.yeah.net www.youdao.com study.163.com
+direct www.sina.com.cn news.sina.com.cn finance.sina.com.cn www.sohu.com tv.sohu.com www.ifeng.com www.thepaper.cn
+direct www.guancha.cn www.huanqiu.com www.people.com.cn www.xinhuanet.com www.chinanews.com.cn www.cctv.com
+direct www.china.com.cn www.gmw.cn www.ce.cn www.caixin.com www.yicai.com www.21jingji.com www.jiemian.com www.36kr.com
+direct www.huxiu.com www.tmtpost.com www.ithome.com www.pingwest.com www.leiphone.com www.geekpark.net sspai.com
+direct www.ifanr.com www.ctrip.com www.qunar.com www.tuniu.com www.ly.com www.mafengwo.cn www.qyer.com www.12306.cn
+direct kyfw.12306.cn www.ceair.com www.airchina.com.cn www.csair.com www.hnair.com www.xiamenair.com www.umetrip.com
+direct www.variflight.com www.hellobike.com www.icbc.com.cn www.ccb.com www.boc.cn www.abchina.com www.bankcomm.com
+direct www.cmbchina.com www.spdb.com.cn www.cib.com.cn www.cmbc.com.cn www.citicbank.com www.cebbank.com www.pingan.com
+direct bank.pingan.com www.psbc.com www.hxb.com.cn www.unionpay.com www.95516.com www.eastmoney.com www.10jqka.com.cn
+direct xueqiu.com www.hexun.com www.sse.com.cn www.szse.cn www.cninfo.com.cn www.gtja.com www.htsc.com.cn
+direct www.citics.com www.cicc.com www.fund123.cn www.cpic.com.cn www.chinalife.com.cn www.picc.com www.10086.cn
+direct www.10010.com www.189.cn www.chinatelecom.com.cn www.chinaunicom.com.cn www.sf-express.com www.zto.com
+direct www.yto.net.cn www.sto.cn www.yundaex.com www.ems.com.cn www.kuaidi100.com www.deppon.com www.jtexpress.com.cn
+direct www.huawei.com consumer.huawei.com www.huaweicloud.com www.vmall.com www.mi.com www.xiaomiyoupin.com
+direct www.oppo.com www.vivo.com.cn www.honor.com www.meizu.com www.lenovo.com.cn www.haier.com www.midea.com
+direct www.gree.com www.hisense.cn www.tcl.com www.dji.com www.hikvision.com www.dahuatech.com www.iflytek.com
+direct www.xfyun.cn www.byd.com www.nio.cn www.xiaopeng.com www.lixiang.com www.geely.com www.zeekrlife.com
+direct www.saicmotor.com www.csdn.net blog.csdn.net www.cnblogs.com juejin.cn segmentfault.com www.oschina.net
+direct gitee.com www.jianshu.com www.51cto.com www.runoob.com www.liaoxuefeng.com www.infoq.cn www.imooc.com coding.net
+direct www.qiniu.com www.upyun.com www.ucloud.cn www.ksyun.com www.qingcloud.com www.ctyun.cn www.dnspod.cn www.west.cn
+direct www.wps.cn www.kdocs.cn www.yuque.com shimo.im www.processon.com www.canva.cn modao.cc lanhuapp.com
+direct www.iconfont.cn www.gov.cn www.mofcom.gov.cn www.chinatax.gov.cn www.nhc.gov.cn www.moe.gov.cn
+direct www.beijing.gov.cn www.sh.gov.cn www.gd.gov.cn www.nia.gov.cn www.cma.gov.cn www.weather.com.cn
+direct www.tsinghua.edu.cn www.pku.edu.cn www.fudan.edu.cn www.zju.edu.cn www.sjtu.edu.cn www.ustc.edu.cn www.cnki.net
+direct www.wanfangdata.com.cn www.cqvip.com www.chsi.com.cn www.neea.edu.cn www.icourse163.org www.xuetangx.com
+direct www.zuoyebang.com www.yuanfudao.com www.koolearn.com www.xdf.cn www.hujiang.com www.zhaopin.com www.51job.com
+direct www.zhipin.com www.liepin.com www.lagou.com www.nowcoder.com www.tianyancha.com www.qcc.com www.aiqicha.com
+direct www.wenxiaobai.com www.deepseek.com chat.deepseek.com www.moonshot.cn kimi.moonshot.cn www.kimi.com
+direct tongyi.aliyun.com www.zhipuai.cn chatglm.cn www.baichuan-ai.com www.minimaxi.com www.stepfun.com
+direct yuanbao.tencent.com yiyan.baidu.com www.qidian.com www.jjwxc.net www.zongheng.com www.17k.com
+direct www.fanqienovel.com www.hongxiu.com www.4399.com www.7k7k.com www.mihoyo.com ys.mihoyo.com www.taptap.cn
+direct www.gamersky.com www.3dmgame.com www.ali213.net www.17173.com www.nga.cn bbs.nga.cn www.hupu.com
+direct www.dongqiudi.com www.zhibo8.com www.pcgames.com.cn www.duowan.com www.yy.com www.zol.com.cn www.pconline.com.cn
+direct www.it168.com www.chiphell.com www.52pojie.cn www.coolapk.com www.wandoujia.com www.pp.cn www.ijinshan.com
+direct www.xunlei.com www.mydrivers.com www.expreview.com www.dxy.cn www.haodf.com www.guahao.com www.jianke.com
+direct www.111.com.cn www.babytree.com www.mama.cn www.pcbaby.com.cn www.xiachufang.com www.douguo.com www.tianya.cn
+direct www.mop.com www.xiami.com www.meitu.com www.xiuxiu.com www.eqxiu.com www.huaban.com www.zcool.com.cn www.ui.cn
+direct www.nipic.com www.58pic.com www.588ku.com www.ibaotu.com www.tukuppt.com 699pic.com www.hao123.com www.2345.com
+direct hao.360.com www.ip138.com www.chinaz.com www.aizhan.com www.sina.cn www.tom.com www.eastday.com www.youth.cn
+direct www.hunantv.com www.ahtv.cn www.jstv.com www.zjstv.com www.cztv.com www.dzwww.com www.southcn.com www.ycwb.com
+direct www.nfcmag.com www.bjnews.com.cn www.cyol.com www.rednet.cn www.cqnews.net www.hsw.cn www.babybus.com
+direct www.kaola.com www.mogu.com www.zhubajie.com www.epwk.com www.qichamao.com www.fang.com www.soufun.com
+direct www.leju.com www.ziroom.com www.xiaozhu.com www.tujia.com www.maoyan.com www.damai.cn www.taopiaopiao.com
+direct www.showstart.com www.piaoniu.com
+direct baidu.com qq.com weibo.com alipay.com bilibili.com example.cn a.b.example.cn example.com.cn xn--fiqs8s
 
-# geosite tencent only
-direct webnovel.com
-direct www.webnovel.com
-direct iemiq.com
-direct rumt-zh.com
-direct rumt-sg.com
-direct sub.rumt-sg.com
-direct rumt-us.com
-direct ugdtimg.com
-direct gdtimg.com
+# Sites abroad.
+proxy www.google.com mail.google.com drive.google.com docs.google.com maps.google.com play.google.com
+proxy translate.google.com fonts.googleapis.com fonts.gstatic.com www.gstatic.com ajax.googleapis.com
+proxy www.googletagmanager.com www.google-analytics.com accounts.google.com www.youtube.com i.ytimg.com
+proxy googlevideo.com www.blogger.com gemini.google.com firebase.google.com scholar.google.com www.recaptcha.net
+proxy www.google.com.hk www.facebook.com www.instagram.com www.whatsapp.com web.whatsapp.com www.messenger.com
+proxy www.threads.net static.xx.fbcdn.net twitter.com x.com t.co pbs.twimg.com abs.twimg.com www.tiktok.com
+proxy www.linkedin.com www.reddit.com old.reddit.com i.redd.it www.pinterest.com www.tumblr.com www.snapchat.com
+proxy discord.com cdn.discordapp.com telegram.org web.telegram.org t.me signal.org line.me www.quora.com medium.com
+proxy substack.com mastodon.social bsky.app www.twitch.tv www.clubhouse.com slack.com zoom.us teams.microsoft.com
+proxy www.skype.com chatgpt.com chat.openai.com openai.com api.openai.com platform.openai.com claude.ai
+proxy www.anthropic.com api.anthropic.com console.anthropic.com www.perplexity.ai grok.com x.ai poe.com huggingface.co
+proxy www.midjourney.com stability.ai cursor.com www.cursor.com github.com raw.githubusercontent.com gist.github.com
+proxy api.github.com objects.githubusercontent.com github.io copilot.microsoft.com gitlab.com bitbucket.org
+proxy stackoverflow.com superuser.com serverfault.com news.ycombinator.com www.npmjs.com registry.npmjs.org pypi.org
+proxy files.pythonhosted.org crates.io static.crates.io pkg.go.dev proxy.golang.org golang.org go.dev
+proxy www.rust-lang.org www.python.org nodejs.org hub.docker.com registry-1.docker.io www.docker.com kubernetes.io
+proxy www.jetbrains.com code.visualstudio.com marketplace.visualstudio.com developer.mozilla.org www.mozilla.org
+proxy addons.mozilla.org www.w3.org web.dev vercel.com netlify.com www.cloudflare.com dash.cloudflare.com
+proxy 1.1.1.1.cdn.cloudflare.net workers.dev pages.dev www.digitalocean.com www.linode.com www.vultr.com
+proxy www.ovhcloud.com www.hetzner.com aws.amazon.com console.aws.amazon.com s3.amazonaws.com cloudfront.net
+proxy azure.microsoft.com portal.azure.com cloud.google.com console.cloud.google.com www.heroku.com fly.io render.com
+proxy supabase.com www.fastly.com www.akamai.com unpkg.com cdn.jsdelivr.net cdnjs.cloudflare.com www.microsoft.com
+proxy login.microsoftonline.com outlook.live.com outlook.office.com www.office.com onedrive.live.com www.bing.com
+proxy www.msn.com www.xbox.com update.microsoft.com download.windowsupdate.com www.apple.com www.icloud.com
+proxy appleid.apple.com apps.apple.com music.apple.com developer.apple.com support.apple.com mesu.apple.com
+proxy www.adobe.com www.oracle.com www.ibm.com www.intel.com www.amd.com www.nvidia.com developer.nvidia.com
+proxy www.hp.com www.dell.com www.samsung.com www.sony.com www.lg.com www.asus.com www.logitech.com www.qualcomm.com
+proxy www.arm.com www.cisco.com www.vmware.com www.salesforce.com www.sap.com www.atlassian.com trello.com
+proxy www.notion.so www.figma.com www.canva.com www.dropbox.com www.box.com www.evernote.com todoist.com
+proxy www.grammarly.com www.deepl.com 1password.com bitwarden.com www.lastpass.com proton.me mail.proton.me
+proxy protonvpn.com nordvpn.com www.expressvpn.com mullvad.net www.torproject.org duckduckgo.com search.brave.com
+proxy brave.com www.opera.com vivaldi.com www.amazon.com www.amazon.co.jp www.ebay.com www.etsy.com www.walmart.com
+proxy www.target.com www.costco.com www.bestbuy.com www.ikea.com www.nike.com www.adidas.com www.zara.com
+proxy www.uniqlo.com www.shein.com www.temu.com www.rakuten.co.jp www.paypal.com stripe.com checkout.stripe.com
+proxy wise.com www.visa.com www.mastercard.com www.coinbase.com www.binance.com www.okx.com www.kraken.com
+proxy www.tradingview.com www.bloomberg.com www.wsj.com www.ft.com www.economist.com www.reuters.com apnews.com
+proxy www.nytimes.com cn.nytimes.com www.washingtonpost.com www.theguardian.com www.bbc.com www.bbc.co.uk www.cnn.com
+proxy www.foxnews.com www.nbcnews.com www.cnbc.com www.npr.org www.voanews.com www.voachinese.com www.rfa.org
+proxy www.dw.com www.france24.com www3.nhk.or.jp www.asahi.com www.scmp.com www.zaobao.com.sg www.theverge.com
+proxy techcrunch.com arstechnica.com www.wired.com www.engadget.com www.cnet.com 9to5mac.com www.macrumors.com
+proxy www.netflix.com www.disneyplus.com www.hulu.com www.max.com www.primevideo.com www.hbomax.com open.spotify.com
+proxy www.spotify.com soundcloud.com bandcamp.com vimeo.com www.dailymotion.com www.nicovideo.jp abema.tv
+proxy www.crunchyroll.com www.imdb.com www.rottentomatoes.com store.steampowered.com steamcommunity.com
+proxy www.epicgames.com www.ea.com www.ubisoft.com www.playstation.com www.nintendo.com www.blizzard.com
+proxy www.roblox.com www.minecraft.net itch.io www.gog.com www.ign.com www.wikipedia.org en.wikipedia.org
+proxy zh.wikipedia.org commons.wikimedia.org archive.org web.archive.org www.wolframalpha.com arxiv.org www.nature.com
+proxy www.science.org www.cell.com www.sciencedirect.com link.springer.com onlinelibrary.wiley.com ieeexplore.ieee.org
+proxy dl.acm.org www.jstor.org pubmed.ncbi.nlm.nih.gov www.nih.gov www.cdc.gov www.who.int www.un.org www.nasa.gov
+proxy www.whitehouse.gov www.usa.gov www.gov.uk europa.eu www.mit.edu www.stanford.edu www.harvard.edu
+proxy www.berkeley.edu www.ox.ac.uk www.cam.ac.uk www.coursera.org www.edx.org www.udemy.com www.khanacademy.org
+proxy www.ted.com www.duolingo.com quizlet.com www.booking.com www.airbnb.com www.expedia.com www.agoda.com
+proxy www.tripadvisor.com www.trip.com www.uber.com www.lyft.com www.skyscanner.com www.united.com www.delta.com
+proxy www.emirates.com www.singaporeair.com www.cathaypacific.com www.marriott.com www.hilton.com browserleaks.com
+proxy tls.browserleaks.com whatismyip.com www.whatismyip.com www.whatismyipaddress.com whatismyipaddress.com ipinfo.io
+proxy ip.sb api.ip.sb ifconfig.me icanhazip.com api.ipify.org ipleak.net www.dnsleaktest.com dnsleaktest.com
+proxy browserscan.net www.browserscan.net ping0.cc whoer.net ipapi.co ip-api.com www.iplocation.net
+proxy abrahamjuliot.github.io amiunique.org coveryourtracks.eff.org fingerprint.com scamalytics.com
+proxy www.ip2location.com www.maxmind.com ippure.com test-ipv6.com ipv6-test.com speed.cloudflare.com fast.com
+proxy www.speedtest.net alibabacloud.com www.alibabacloud.com www.shopee.com shopee.sg www.grab.com www.gojek.com
+proxy www.line-scdn.net www.kakao.com www.naver.com www.daum.net www.coupang.com www.yahoo.co.jp www.yahoo.com
+proxy mail.yahoo.com www.dcard.tw www.ptt.cc www.gamer.com.tw www.pixiv.net i.pximg.net www.dlsite.com www.mercari.com
+proxy example.com example.org example.net pubgmobile.com
 
-# geosite tencent regexes
-direct bucket-1250000000.cos.ap-beijing.myqcloud.com
-direct examplebucket.cos.ap-nanjing.myqcloud.com
-direct b.cos.ap-shanghai.myqcloud.com
-direct b.cos-website.ap-guangzhou.myqcloud.com
-direct b.cos.ap-chengdu.myqcloud.com
-direct b.cos.ap-chongqing.myqcloud.com
-direct b.cos.ap-shenzhen-fsi.myqcloud.com
-direct b.cos.accelerate-ap-beijing.myqcloud.com
-direct b.ap-beijing.tencentcos.cn
-direct b.ap-nanjing.tencentcos.com
-direct b.ap-shanghai.tencentcos.com.cn
-direct b.ap-guangzhou.tencentcos.cn
-direct b.ap-chengdu.tencentcos.com
-direct b.ap-chongqing.tencentcos.com.cn
-direct b.ap-shenzhen.tencentcos.cn
+# WeChat abroad, and Tencent's cloud.
+direct wechat.com short.weixin.qq.com long.weixin.qq.com hkshort.weixin.qq.com sgshort.wechat.com sgminorshort.wechat.com
+direct sglong.wechat.com sgfindershort.wechat.com finder.video.qq.com wxapp.tc.qq.com mmsns.qpic.cn servicewechat.com
+direct intl.cloud.tencent.com tencentcloud.com qcloud.com myqcloud.com ugdtimg.com gdtimg.com iemiq.com
+direct bucket-1250000000.cos.ap-beijing.myqcloud.com b.cos-website.ap-guangzhou.myqcloud.com b.ap-shanghai.tencentcos.cn
 
-# elsewhere
-proxy google.com
-proxy www.google.com
-proxy github.com
-proxy api.github.com
-proxy openai.com
-proxy chatgpt.com
-proxy claude.ai
-proxy anthropic.com
-proxy cloudflare.com
-proxy youtube.com
-proxy twitter.com
-proxy x.com
-proxy telegram.org
-proxy wikipedia.org
-proxy example.com
-proxy bbc.co.uk
-proxy pubgmobile.com
-proxy not-baidu.com
-proxy baidu.com.evil.test
-proxy qq.com.evil.test
-proxy myqcloud.com.evil.test
-proxy ap-beijing.myqcloud.com.evil.test
+# Tencent's sites for other countries.
+proxy webnovel.com www.webnovel.com wetv.vip levelinfinite.com rumt-sg.com sub.rumt-sg.com rumt-us.com
 
-# excluded in SOURCE
-proxy browserleaks.com
-proxy tls.browserleaks.com
-proxy whatismyip.com
-proxy www.whatismyip.com
+# Cloud regions: those in the mainland, and those abroad that share their name.
+direct bucket.oss-cn-hangzhou.aliyuncs.com bucket.oss-cn-shenzhen.aliyuncs.com obs.cn-north-4.myhuaweicloud.com
+proxy bucket.oss-us-west-1.aliyuncs.com bucket.oss-cn-hongkong.aliyuncs.com obs.ap-southeast-1.myhuaweicloud.com
 
-# GEOIP CN
-direct 114.114.114.114
-direct 223.5.5.5
-direct 223.6.6.6
-direct 119.29.29.29
-direct 180.76.76.76
-direct 1.2.4.8
-direct 202.96.128.86
-direct 39.156.66.10
-direct 2400:3200::1
-direct 2400:da00::6666
-direct 240e::1
-direct 2408:8899::8
-direct 2409:8088::a
-direct ::ffff:114.114.114.114
+# Names that only look like mainland sites.
+proxy not-baidu.com baidu.com.evil.test qq.com.evil.test myqcloud.com.evil.test ap-beijing.myqcloud.com.evil.test cn.evil.test
 
-# AS132203
-direct 1.12.0.1
-direct 43.128.0.1
-direct 43.129.10.20
-direct 43.130.0.1
-direct 43.152.68.1
-direct 43.156.0.1
-direct 43.173.255.254
-direct 49.51.192.1
-direct 101.32.96.1
-direct 150.109.0.1
-direct 162.62.136.1
-direct 203.205.191.1
+# Addresses in the mainland, the last IPv4 ones Alibaba's, registered in Singapore.
+direct 114.114.114.114 223.5.5.5 223.6.6.6 119.29.29.29 180.76.76.76 1.2.4.8 202.96.128.86 39.156.66.10 8.130.0.1 8.140.0.1
+# Public DNS servers and HTTPDNS, which apps reach by address.
+direct 114.114.115.115 182.254.116.116 101.226.4.6 218.30.118.6 123.125.81.6 101.198.198.198 117.50.10.10 180.184.1.1
+direct 120.53.53.53 1.12.12.12 210.2.4.8 101.6.6.6 203.107.1.1 203.107.6.88 140.205.1.1 47.96.1.1
+direct 2400:3200::1 2400:da00::6666 240e::1 2408:8899::8 2409:8088::a ::ffff:114.114.114.114
 
-# elsewhere
-proxy 1.1.1.1
-proxy 8.8.8.8
-proxy 9.9.9.9
-proxy 93.184.216.34
-proxy 192.0.2.1
-proxy 13.107.42.14
-proxy 17.253.144.10
-proxy 2001:4860:4860::8888
-proxy 2606:4700:4700::1111
+# Tencent's addresses abroad.
+direct 1.12.0.1 43.128.0.1 43.129.10.20 43.130.0.1 43.152.68.1 43.156.0.1 43.173.255.254 43.175.129.39 49.51.192.1
+direct 101.32.96.1 150.109.0.1 161.120.162.55 162.62.136.1 203.205.191.1 210.180.74.1
+
+# Addresses registered in the mainland but used abroad, and Alibaba's abroad.
+proxy 122.8.24.1 164.52.0.1 106.48.0.1 223.120.128.1 116.251.68.100 27.99.128.1 47.74.0.1 47.88.0.1 8.209.0.1
+
+# Addresses elsewhere.
+proxy 0.0.0.0 1.1.1.1 8.8.8.8 9.9.9.9 93.184.216.34 192.0.2.1 13.107.42.14 17.253.144.10 104.16.132.229 140.82.112.3
+proxy 149.154.167.50 151.101.1.140 142.250.72.14 157.240.22.35 52.94.236.248 203.104.153.1 210.130.1.1 168.95.1.1
+proxy 2001:4860:4860::8888 2606:4700:4700::1111 2a03:2880:f12f:83::1 2001:b28:f23d:f001::a

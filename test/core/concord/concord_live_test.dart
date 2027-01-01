@@ -445,7 +445,7 @@ proxies:
     );
 
     test(
-      'applies Safeguard, pinned rules, China-direct MRS + AS132203, delays, providers, and share links',
+      'applies Safeguard, pinned rules, China-direct MRS + Tencent, delays, providers, and share links',
       () async {
         final origin = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
         origin.listen((req) {
@@ -545,7 +545,7 @@ rules:
           expect(
             chinaRules.any(
               (r) =>
-                  r.payload == concordAs132203Provider && r.target == 'DIRECT',
+                  r.payload == concordTencentProvider && r.target == 'DIRECT',
             ),
             isTrue,
           );
