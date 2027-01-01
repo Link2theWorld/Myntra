@@ -13,6 +13,8 @@ mod windows;
 pub use linux::windows_of;
 #[cfg(target_os = "macos")]
 pub use macos::windows_of;
+#[cfg(target_os = "linux")]
+pub use wayland::{Desktop, evaluate_in_gnome};
 #[cfg(windows)]
 pub use windows::windows_of;
 

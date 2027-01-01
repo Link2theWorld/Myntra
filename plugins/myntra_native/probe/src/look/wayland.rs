@@ -9,23 +9,45 @@ use zbus::Connection;
 
 use super::Seen;
 
-/// `None` when this is not a desktop that can be asked.
-pub fn windows_of(pid: u32) -> Option<Vec<Seen>> {
-    std::env::var_os("WAYLAND_DISPLAY")?;
-    let desktop = std::env::var("XDG_CURRENT_DESKTOP").ok()?;
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .expect("a runtime");
-    let found = runtime.block_on(async {
-        match desktop.as_str() {
-            "GNOME" => Some(ask_shell(pid).await),
-            "KDE" => Some(ask_kwin(pid).await),
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Desktop {
+    Gnome,
+    Kde,
+}
+
+impl Desktop {
+    /// `None` on X11 and on any other desktop, which nobody can ask.
+    pub fn of_wayland() -> Option<Self> {
+        std::env::var_os("WAYLAND_DISPLAY")?;
+        match std::env::var("XDG_CURRENT_DESKTOP").ok()?.as_str() {
+            "GNOME" => Some(Self::Gnome),
+            "KDE" => Some(Self::Kde),
             _ => None,
         }
-    })?;
-    let found = found.unwrap_or_else(|error| panic!("{desktop} did not say: {error}"));
+    }
+}
+
+pub fn windows_of(pid: u32) -> Option<Vec<Seen>> {
+    let desktop = Desktop::of_wayland()?;
+    let found = match desktop {
+        Desktop::Gnome => evaluate_in_gnome(&gnome_question(pid)),
+        Desktop::Kde => wait_for(ask_kwin(pid)),
+    };
+    let found = found.unwrap_or_else(|error| panic!("{desktop:?} did not say: {error}"));
     Some(read(&found))
+}
+
+/// The value of a script in GNOME Shell, as JSON.
+pub fn evaluate_in_gnome(script: &str) -> zbus::Result<String> {
+    wait_for(ask_shell(script))
+}
+
+fn wait_for<T>(answer: impl Future<Output = T>) -> T {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("a runtime")
+        .block_on(answer)
 }
 
 fn read(found: &str) -> Vec<Seen> {
@@ -44,8 +66,8 @@ fn read(found: &str) -> Vec<Seen> {
         .collect()
 }
 
-async fn ask_shell(pid: u32) -> zbus::Result<String> {
-    let question = format!(
+fn gnome_question(pid: u32) -> String {
+    format!(
         "global.get_window_actors().map(actor => actor.meta_window)
             .filter(window => window.get_pid() === {pid} && !window.minimized)
             .map(window => {{
@@ -53,7 +75,10 @@ async fn ask_shell(pid: u32) -> zbus::Result<String> {
                 return {{title: window.get_title(), left: at.x, top: at.y,
                     width: at.width, height: at.height}};
             }})"
-    );
+    )
+}
+
+async fn ask_shell(script: &str) -> zbus::Result<String> {
     let shell = "org.gnome.Shell";
     let connection = Connection::session().await?;
     let answer = connection
@@ -62,7 +87,7 @@ async fn ask_shell(pid: u32) -> zbus::Result<String> {
             "/org/gnome/Shell",
             Some(shell),
             "Eval",
-            &(question,),
+            &(script,),
         )
         .await?;
     let (is_done, found): (bool, String) = answer.body().deserialize()?;

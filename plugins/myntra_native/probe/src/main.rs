@@ -2,6 +2,7 @@
 //! `myntra_probe <part> [check]`, with the path of the program in `STAGE_APP`. It
 //! changes the computer it runs on, so it runs on a GitHub runner only.
 
+mod hand;
 mod look;
 mod stage;
 

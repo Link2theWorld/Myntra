@@ -7,6 +7,8 @@ class Backdrop extends StatefulWidget {
   /// For what is to be measured without a picture to draw in between.
   static final isStill = ValueNotifier(false);
 
+  static void Function(PointerDownEvent press)? onPress;
+
   @override
   State<Backdrop> createState() => _BackdropState();
 }
@@ -35,14 +37,17 @@ class _BackdropState extends State<Backdrop>
   void _follow() => Backdrop.isStill.value ? _turns.stop() : _turns.repeat();
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: const Color(0xFFF2F5F8),
-    child: Center(
-      child: RotationTransition(
-        turns: _turns,
-        child: const SizedBox.square(
-          dimension: 120,
-          child: ColoredBox(color: Color(0xFF3568D4)),
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (press) => Backdrop.onPress?.call(press),
+    child: ColoredBox(
+      color: const Color(0xFFF2F5F8),
+      child: Center(
+        child: RotationTransition(
+          turns: _turns,
+          child: const SizedBox.square(
+            dimension: 120,
+            child: ColoredBox(color: Color(0xFF3568D4)),
+          ),
         ),
       ),
     ),

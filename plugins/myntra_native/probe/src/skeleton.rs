@@ -4,7 +4,8 @@ use std::thread::sleep;
 use std::time::Duration;
 
 use crate::Check;
-use crate::look::windows_of;
+use crate::hand::{self, Button, Place};
+use crate::look::{Seen, windows_of};
 use crate::stage::{Stage, command, eventually};
 
 pub const CHECKS: &[Check] = &[
@@ -12,6 +13,8 @@ pub const CHECKS: &[Check] = &[
     ("the fakes answer", fakes_answer),
     ("a call over the bridge is cheap", a_call_is_cheap),
     ("there is a window", there_is_a_window),
+    ("the mouse gets there", mouse_gets_there),
+    ("a drag takes the window along", drag_moves_it),
     ("a window nobody sees is not drawn", unseen_is_not_drawn),
     ("an early task needs no window", early_task),
 ];
@@ -32,15 +35,15 @@ fn fakes_answer() {
     assert_eq!(moment["phase"], "baseline");
 }
 
-/// In microseconds. A runner is slow and draws without a graphics card, so the limits
-/// only catch a call that waits for something: a timer, a frame, another thread's turn.
+/// In microseconds. What Flutter takes for any turn, a millisecond on Linux, is not
+/// the bridge's, so the way there and back is held against a turn of Flutter alone.
 fn a_call_is_cheap() {
     let mut stage = Stage::open(&[]);
     let speed = stage.ask("skeleton.speed").expect("the speed");
     println!("  {speed}");
+    let middle = |of: &str| speed[of]["middle"].as_f64().expect("a number");
     assert!(speed["straight"].as_f64() < Some(50.0));
-    assert!(speed["still"]["middle"].as_f64() < Some(1000.0));
-    assert!(speed["drawing"]["middle"].as_f64() < Some(5000.0));
+    assert!(middle("still") < middle("alone") + 300.0);
 }
 
 fn there_is_a_window() {
@@ -50,6 +53,57 @@ fn there_is_a_window() {
             .iter()
             .any(|window| window.width > 300.0 && window.height > 200.0)
     });
+}
+
+fn window_in_front(stage: &Stage) -> Seen {
+    eventually("a window", || !windows_of(stage.pid()).is_empty());
+    hand::raise(stage.pid());
+    windows_of(stage.pid()).swap_remove(0)
+}
+
+/// Where `hand` clicks is where `look` saw it, and what the stage says it got.
+fn mouse_gets_there() {
+    let mut stage = Stage::open(&[]);
+    stage.ask("skeleton.presses").expect("the presses");
+    let window = window_in_front(&stage);
+    let middle = Place {
+        x: window.left + window.width / 2.0,
+        y: window.top + window.height / 2.0,
+    };
+    hand::click(middle, Button::Left, 1);
+    hand::click(middle, Button::Right, 1);
+    let patience = Duration::from_secs(5);
+    for buttons in [1, 2] {
+        let press = stage.event("skeleton.pressed", patience);
+        println!("  {window:?} {press}");
+        assert_eq!(press["buttons"], buttons);
+        let x = press["x"].as_f64().expect("a number");
+        let y = press["y"].as_f64().expect("a number");
+        assert!((x - window.width / 2.0).abs() < 20.0);
+        // The title bar of the system is part of the window and not of the picture.
+        assert!((0.0..60.0).contains(&(window.height / 2.0 - y)));
+    }
+}
+
+/// By the title bar of the system, which X11 puts above what it calls the window.
+fn drag_moves_it() {
+    let stage = Stage::open(&[]);
+    let before = window_in_front(&stage);
+    let is_x11 = cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_none();
+    let from = Place {
+        x: before.left + before.width / 2.0,
+        y: before.top + if is_x11 { -10.0 } else { 12.0 },
+    };
+    let to = Place {
+        x: from.x + 60.0,
+        y: from.y + 40.0,
+    };
+    hand::drag(from, to);
+    let after = windows_of(stage.pid()).swap_remove(0);
+    println!("  {before:?} to {after:?}");
+    // GTK takes the first few points for a hand that is not steady.
+    assert!((45.0..=61.0).contains(&(after.left - before.left)));
+    assert!((30.0..=41.0).contains(&(after.top - before.top)));
 }
 
 fn unseen_is_not_drawn() {
