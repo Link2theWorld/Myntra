@@ -1,4 +1,5 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/retired_settings.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -126,9 +127,6 @@ final List<HotKeyAction> defaultHotKeyActions = system.isWindows
     : [
         _defaultHotKeyAction(HotAction.view, PhysicalKeyboardKey.keyV),
         _defaultHotKeyAction(HotAction.start, PhysicalKeyboardKey.keyS),
-        _defaultHotKeyAction(HotAction.mode, PhysicalKeyboardKey.keyM),
-        _defaultHotKeyAction(HotAction.proxy, PhysicalKeyboardKey.keyP),
-        _defaultHotKeyAction(HotAction.delayTest, PhysicalKeyboardKey.keyD),
       ];
 
 Object? _readSidebarExpanded(Map<dynamic, dynamic> json, String key) {
@@ -453,7 +451,9 @@ abstract class Config with _$Config {
 
   factory Config.strictFromJson(Map<String, Object?> json) =>
       _withLegacyOverrideDns(
-        _$ConfigFromJson(_withLegacyTestUrl(_withLegacyRouteMode(json))),
+        _$ConfigFromJson(
+          _withLegacyTestUrl(_withLegacyRouteMode(keepHotKeys(json))),
+        ),
         json,
       );
 

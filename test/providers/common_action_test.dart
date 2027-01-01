@@ -242,25 +242,6 @@ void main() {
     return container;
   }
 
-  group('CommonAction.updateMode', () {
-    test('advances through every mode and wraps back to the first', () {
-      final container = buildContainer();
-      final action = container.read(commonActionProvider.notifier);
-      container
-          .read(patchClashConfigProvider.notifier)
-          .update((state) => state.copyWith(mode: Mode.values.first));
-
-      final seen = <Mode>[container.read(patchClashConfigProvider).mode];
-      for (var i = 0; i < Mode.values.length; i++) {
-        action.updateMode();
-        seen.add(container.read(patchClashConfigProvider).mode);
-      }
-
-      expect(seen.sublist(0, Mode.values.length), Mode.values);
-      expect(seen.last, Mode.values.first, reason: 'wraps after the last mode');
-    });
-  });
-
   group('CommonAction.updateTraffic', () {
     test('records the sampled traffic and the running total', () async {
       final container = buildContainer();

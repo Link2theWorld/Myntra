@@ -19,10 +19,10 @@ import 'package:fl_clash/views/config/scripts.dart';
 import 'package:fl_clash/views/config/sniffer.dart';
 import 'package:fl_clash/views/config/tun.dart';
 import 'package:fl_clash/views/config/user_agents.dart';
-import 'package:fl_clash/views/hotkey.dart';
 import 'package:fl_clash/views/profiles/custom/custom.dart';
 import 'package:fl_clash/views/profiles/custom/custom_proxies.dart';
 import 'package:fl_clash/views/profiles/custom/rules.dart';
+import 'package:fl_clash/views/shortcuts.dart';
 import 'package:fl_clash/views/theme.dart';
 import 'package:fl_clash/views/views.dart';
 import 'package:fl_clash/views/navigation.dart';
@@ -55,7 +55,7 @@ void main() {
     'on demand config': const OnDemandView(),
     'theme': const ThemeView(),
     'backup and restore': const BackupAndRestore(),
-    'hotkeys': const HotKeyView(),
+    'shortcuts': const ShortcutsView(),
     'access control': const AccessView(),
     'added rules': const AddedRulesView(),
     'scripts': const ScriptsView(),

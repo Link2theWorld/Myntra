@@ -634,18 +634,14 @@ void main() {
               key: 2,
               modifiers: {KeyboardModifier.capsLock},
             ),
-            HotKeyAction(
-              action: HotAction.tun,
-              key: 3,
-              modifiers: {KeyboardModifier.control},
-            ),
           ],
         );
-    container.read(hotKeyFailuresProvider.notifier).value = {
-      HotAction.tun: 'taken',
-    };
-
     expect(container.read(trayStateProvider).hotKeys.keys, [HotAction.view]);
+
+    container.read(hotKeyFailuresProvider.notifier).value = {
+      HotAction.view: 'taken',
+    };
+    expect(container.read(trayStateProvider).hotKeys, isEmpty);
   });
 
   test('theme and simple derived providers cover fallback branches', () {
@@ -698,8 +694,8 @@ void main() {
     container.read(hotKeyActionsProvider.notifier).update((_) => [action]);
     expect(container.read(getHotKeyActionProvider(HotAction.start)), action);
     expect(
-      container.read(getHotKeyActionProvider(HotAction.tun)).action,
-      HotAction.tun,
+      container.read(getHotKeyActionProvider(HotAction.view)),
+      const HotKeyAction(action: HotAction.view),
     );
 
     final profile = Profile.normal();

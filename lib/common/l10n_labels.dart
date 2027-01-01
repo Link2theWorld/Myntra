@@ -63,18 +63,8 @@ extension HotActionL10n on HotAction {
   String get label {
     final appLocalizations = currentAppLocalizations;
     return switch (this) {
-      HotAction.start => appLocalizations.actionStart,
-      HotAction.view => appLocalizations.actionView,
-      HotAction.mode => appLocalizations.actionMode,
-      HotAction.proxy => appLocalizations.actionProxy,
-      HotAction.tun => appLocalizations.actionTun,
-      HotAction.ruleMode => appLocalizations.actionRuleMode,
-      HotAction.globalMode => appLocalizations.actionGlobalMode,
-      HotAction.directMode => appLocalizations.actionDirectMode,
-      HotAction.delayTest => appLocalizations.actionDelayTest,
-      HotAction.updateProfiles => appLocalizations.actionUpdateProfiles,
-      HotAction.copyEnv => appLocalizations.copyEnvVar,
-      HotAction.exit => appLocalizations.exit,
+      HotAction.start => appLocalizations.shortcutStart,
+      HotAction.view => appLocalizations.shortcutView,
     };
   }
 }

@@ -8,7 +8,7 @@ import 'package:fl_clash/views/about.dart';
 import 'package:fl_clash/views/access.dart';
 import 'package:fl_clash/views/backup_and_restore.dart';
 import 'package:fl_clash/views/config/general.dart';
-import 'package:fl_clash/views/hotkey.dart';
+import 'package:fl_clash/views/shortcuts.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -54,7 +54,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       items: [
         const _LocaleItem(),
         const _ThemeItem(),
-        if (system.isDesktop) const _HotkeyItem(),
+        if (system.isDesktop) const _ShortcutsItem(),
         if (system.isAndroid) const _AccessItem(),
       ],
     );
@@ -172,15 +172,15 @@ class _BackupItem extends StatelessWidget {
   }
 }
 
-class _HotkeyItem extends StatelessWidget {
-  const _HotkeyItem();
+class _ShortcutsItem extends StatelessWidget {
+  const _ShortcutsItem();
 
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
       leading: const GlyphIcon(AppGlyphs.keyboard),
       title: Text(context.appLocalizations.hotkeyManagement),
-      widget: const HotKeyView(),
+      widget: const ShortcutsView(),
     );
   }
 }

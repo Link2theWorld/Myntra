@@ -949,7 +949,7 @@ void main() {
         },
         'hotKeyActions': [
           {'action': 'future'},
-          {'action': 'mode', 'key': 1},
+          {'action': 'view', 'key': 1},
         ],
       };
 
@@ -970,7 +970,7 @@ void main() {
       expect(config.patchClashConfig.tun.enable, true);
       expect(config.patchClashConfig.tun.stack, TunStack.mips);
       expect(config.hotKeyActions, [
-        const HotKeyAction(action: HotAction.mode, key: 1),
+        const HotKeyAction(action: HotAction.view, key: 1),
       ]);
     });
 
@@ -984,15 +984,7 @@ void main() {
 
       expect(
         defaults.map((action) => action.action),
-        Platform.isWindows
-            ? isEmpty
-            : [
-                HotAction.view,
-                HotAction.start,
-                HotAction.mode,
-                HotAction.proxy,
-                HotAction.delayTest,
-              ],
+        Platform.isWindows ? isEmpty : [HotAction.view, HotAction.start],
       );
       for (final action in defaults) {
         expect(

@@ -935,33 +935,6 @@ void main() {
     },
   );
 
-  group('SystemAction setting toggles', () {
-    late ProviderContainer container;
-
-    setUp(() {
-      container = ProviderContainer();
-      globalState.container = container;
-    });
-
-    tearDown(() => container.dispose());
-
-    test('updateTun flips the patched Core tun flag', () {
-      final before = container.read(patchClashConfigProvider).tun.enable;
-
-      container.read(systemActionProvider.notifier).updateTun();
-
-      expect(container.read(patchClashConfigProvider).tun.enable, !before);
-    });
-
-    test('updateSystemProxy flips the system proxy flag', () {
-      final before = container.read(networkSettingProvider).systemProxy;
-
-      container.read(systemActionProvider.notifier).updateSystemProxy();
-
-      expect(container.read(networkSettingProvider).systemProxy, !before);
-    });
-  });
-
   group('Linux Concord protection and GNOME close recovery', () {
     test(
       'enables strict mode and quit confirmation for guarded Linux Concord',

@@ -399,20 +399,7 @@ Map<String, dynamic> _$HotKeyActionToJson(_HotKeyAction instance) =>
           .toList(),
     };
 
-const _$HotActionEnumMap = {
-  HotAction.start: 'start',
-  HotAction.view: 'view',
-  HotAction.mode: 'mode',
-  HotAction.proxy: 'proxy',
-  HotAction.tun: 'tun',
-  HotAction.ruleMode: 'ruleMode',
-  HotAction.globalMode: 'globalMode',
-  HotAction.directMode: 'directMode',
-  HotAction.delayTest: 'delayTest',
-  HotAction.updateProfiles: 'updateProfiles',
-  HotAction.copyEnv: 'copyEnv',
-  HotAction.exit: 'exit',
-};
+const _$HotActionEnumMap = {HotAction.start: 'start', HotAction.view: 'view'};
 
 const _$KeyboardModifierEnumMap = {
   KeyboardModifier.alt: 'alt',

@@ -382,20 +382,7 @@ enum KeyboardModifier {
   const KeyboardModifier(this.physicalKeys);
 }
 
-enum HotAction {
-  start,
-  view,
-  mode,
-  proxy,
-  tun,
-  ruleMode,
-  globalMode,
-  directMode,
-  delayTest,
-  updateProfiles,
-  copyEnv,
-  exit,
-}
+enum HotAction { start, view }
 
 enum EditorFontSize {
   standard(16),
