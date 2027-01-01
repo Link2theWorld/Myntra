@@ -10,6 +10,7 @@ use crate::stage::{Stage, command, eventually};
 pub const CHECKS: &[Check] = &[
     ("the library answers", library_answers),
     ("the fakes answer", fakes_answer),
+    ("a call over the bridge is cheap", a_call_is_cheap),
     ("there is a window", there_is_a_window),
     ("a window nobody sees is not drawn", unseen_is_not_drawn),
     ("an early task needs no window", early_task),
@@ -29,6 +30,15 @@ fn fakes_answer() {
     stage.ask("network.watch").expect("the network");
     let moment = stage.event("network.moment", Duration::from_secs(5));
     assert_eq!(moment["phase"], "baseline");
+}
+
+/// A runner is slow and busy, so the limits only catch a call that waits for a turn.
+fn a_call_is_cheap() {
+    let mut stage = Stage::open(&[]);
+    let speed = stage.ask("skeleton.speed").expect("the speed");
+    println!("  {speed}");
+    assert!(speed["straightMicroseconds"].as_f64() < Some(50.0));
+    assert!(speed["roundTripMicroseconds"].as_f64() < Some(1000.0));
 }
 
 fn there_is_a_window() {

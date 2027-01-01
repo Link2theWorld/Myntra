@@ -9,6 +9,7 @@ import 'scenes/launch.dart';
 import 'scenes/network.dart';
 import 'scenes/proxy.dart';
 import 'scenes/shortcuts.dart';
+import 'scenes/skeleton.dart';
 import 'scenes/tray.dart';
 import 'scenes/window.dart';
 
@@ -28,6 +29,7 @@ scenes = {
   'network': NetworkScene.new,
   'proxy': ProxyScene.new,
   'shortcuts': ShortcutsScene.new,
+  'skeleton': SkeletonScene.new,
   'tray': TrayScene.new,
   'window': WindowScene.new,
 };
