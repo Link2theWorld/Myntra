@@ -19,14 +19,14 @@ def place(x, y):
 move = lambda x, y: place(spot[0] + x, spot[1] + y)
 button = lambda down: shell(f'globalThis.mouse.notify_button(imports.gi.GLib.get_monotonic_time(), 1, {1 if down else 0})')
 def to(x, y):
-    place(x, y); time.sleep(.3)
+    place(x, y); time.sleep(.2); place(x + 1, y); time.sleep(1.5)
 def click(n=1):
     for _ in range(n): button(True); time.sleep(.04); button(False); time.sleep(.08)
     time.sleep(.8)
 say = lambda *a: print('[bar] gnome', *a, flush=True)
 a = rect(); say('rect', a, 'focus', shell("'' + (global.display.focus_window && global.display.focus_window.get_title())"))
-to(a[0] + 400, a[1] + 20); button(True); time.sleep(.1)
-for _ in range(10): move(10.0, 8.0); time.sleep(.03)
+to(a[0] + 400, a[1] + 20); button(True); time.sleep(.6)
+for _ in range(20): move(5.0, 4.0); time.sleep(.06)
 button(False); time.sleep(.6); b = rect(); say('drag moved by', b[0] - a[0], b[1] - a[1])
 to(b[0] + 150, b[1] + 20); click(); say('clicked hole')
 to(b[0] + 400, b[1] + 20); time.sleep(.6); click(2); c = rect(); say('double click', b[2:], 'to', c[2:])
