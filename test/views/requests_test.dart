@@ -431,10 +431,7 @@ void main() {
     expect(header, findsNothing);
     expect(empty, findsOneWidget);
     expect(
-      find.text(
-        'Its timeline, HTTP requests and connection details appear '
-        'here',
-      ),
+      find.text('Its timeline and connection details appear here'),
       findsOneWidget,
     );
     final list = tester.getRect(find.byType(ScrollToEndBox));
