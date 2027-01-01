@@ -271,7 +271,8 @@ class HeldScript extends _Stored {
   Map<String, Object?> toJson() => {'profile': profile, 'released': released};
 }
 
-/// What a text held. [lostBlock] when one of the [unread] may have blocked.
+/// What a text held, and why some of it is [unread]. [lostBlock] when one of
+/// those may have blocked.
 typedef SiteRulesReading = ({
   SiteRules rules,
   List<String> unread,
@@ -432,7 +433,7 @@ class _Reader {
         }
         found.add(value);
       } on FormatException catch (error) {
-        unread.add('${error.message}: ${jsonEncode(entry)}');
+        unread.add(error.message);
         _lose(entry);
       }
     }

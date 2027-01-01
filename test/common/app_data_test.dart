@@ -64,6 +64,15 @@ void main() {
       ..writeAsStringSync('not a database');
     final profilesDir = Directory(join(await appPath.profilesPath, '1'))
       ..createSync(recursive: true);
+    final ruleFiles = [
+      for (final name in [
+        'site-rules.json',
+        'site-rules.last.json',
+        'site-rules.broken-20270101.json',
+        'site-rules.json.1.tmp',
+      ])
+        File(join(home.path, name))..writeAsStringSync('{}'),
+    ];
     final broken = db.Database(
       LazyDatabase(() async => throw const FileSystemException('corrupt')),
     );
@@ -83,5 +92,8 @@ void main() {
           'the file most likely to be why startup failed',
     );
     expect(profilesDir.parent.existsSync(), isFalse);
+    for (final file in ruleFiles) {
+      expect(file.existsSync(), isFalse, reason: file.path);
+    }
   });
 }

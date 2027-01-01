@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/site_rule_store.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/database/usage.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -32,6 +33,7 @@ Future<void> clearAppData() async {
     await File('$path-shm').safeDelete(recursive: true);
   }
   await Directory(await appPath.profilesPath).safeDelete(recursive: true);
+  await siteRuleStore.clear();
 }
 
 Future<void> clearConcordData(AppPath paths) async {
