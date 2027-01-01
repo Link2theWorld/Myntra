@@ -23,7 +23,6 @@ Verify) and `make help`; this skill decides which of them a change runs and wher
 | `tool/` scripts, `Makefile` | `test/tool/` | host |
 | `tool/package.dart` and packaging config | `test/tool/`, a `DRY=1` package target | host; that platform for a real package |
 | `tool/hooks/` | `make hooks-test` | host |
-| `site/` | `test/tool/site_palette_test.dart`, `test/tool/site_shapes_test.dart` | host |
 | `changelog.json`, `CHANGELOG.md` | `make changelog-verify` | host |
 | `.github/scripts/`, `.github/ISSUE_TEMPLATE/` | `node --test .github/scripts/` | host |
 | `.github/workflows/` | none locally; only a run proves it | CI |
