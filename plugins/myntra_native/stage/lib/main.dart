@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:myntra_native/myntra_native.dart';
 
@@ -8,7 +10,14 @@ void say(Map<String, Object?> line) => stdout.writeln(jsonEncode(line));
 
 Future<void> main() async {
   MyntraBinding.ensureInitialized();
-  runApp(const _Bar());
+  if (Platform.environment['SPIN'] != null) {
+    runApp(const _Spin());
+    int frames = 0;
+    SchedulerBinding.instance.addPersistentFrameCallback((_) => frames++);
+    Timer.periodic(const Duration(seconds: 1), (_) => say({'event': 'tick', 'frames': frames}));
+  } else {
+    runApp(const _Bar());
+  }
   say({'event': 'ready'});
   await for (final line
       in stdin.transform(utf8.decoder).transform(const LineSplitter())) {
@@ -43,5 +52,22 @@ class _Bar extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+class _Spin extends StatefulWidget {
+  const _Spin();
+
+  @override
+  State<_Spin> createState() => _SpinState();
+}
+
+class _SpinState extends State<_Spin> with SingleTickerProviderStateMixin {
+  late final _turns = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: const Color(0xFFF2F5F8),
+    child: Center(child: RotationTransition(turns: _turns, child: const SizedBox.square(dimension: 120, child: ColoredBox(color: Color(0xFF3568D4))))),
   );
 }

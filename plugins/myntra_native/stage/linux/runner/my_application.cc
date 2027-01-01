@@ -70,7 +70,16 @@ static void my_application_activate(GApplication* application) {
   gtk_window_set_default_size(window, 700, 400);
 
   gtk_window_set_title(window, "Myntra Stage");
-  gtk_window_set_decorated(window, FALSE);
+  // KWin draws its own title bar above a window without one, unless the window says
+  // that it does that itself.
+  GtkWidget* none = gtk_fixed_new();
+  gtk_window_set_titlebar(window, none);
+  g_autoptr(GtkCssProvider) css = gtk_css_provider_new();
+  gtk_css_provider_load_from_data(
+      css, "window, decoration { box-shadow: none; margin: 0; border: none; border-radius: 0; }",
+      -1, nullptr);
+  gtk_style_context_add_provider_for_screen(
+      gdk_screen_get_default(), GTK_STYLE_PROVIDER(css), 700);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

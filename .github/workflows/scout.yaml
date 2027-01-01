@@ -54,10 +54,10 @@ jobs:
           plugins/myntra_native/probe/desktops/wayland.sh kde bash -c 'export DISPLAY=$DESKTOP_X11; bash bar/bar_x11.sh kde'
       - if: always() && runner.os == 'Linux'
         timeout-minutes: 8
-        run: DESKTOP_INSTALLED=1 DESKTOP_LOGS=$PWD/out/kde2 plugins/myntra_native/probe/desktops/wayland.sh kde "$PROBE" skeleton
+        run: DESKTOP_INSTALLED=1 DESKTOP_LOGS=$PWD/out/kde2 plugins/myntra_native/probe/desktops/wayland.sh kde bash bar/spin.sh
       - if: always() && runner.os == 'Linux'
         timeout-minutes: 8
-        run: DESKTOP_INSTALLED=1 DESKTOP_LOGS=$PWD/out/gnome2 plugins/myntra_native/probe/desktops/wayland.sh gnome "$PROBE" skeleton
+        run: DESKTOP_INSTALLED=1 DESKTOP_LOGS=$PWD/out/gnome2 plugins/myntra_native/probe/desktops/wayland.sh gnome bash bar/spin.sh
       - if: always()
         uses: actions/upload-artifact@v4
         with:

@@ -78,8 +78,11 @@ inside() {
         "['$(basename /usr/share/gnome-shell/extensions/*ppindicator*)']"
       start shell env -u WAYLAND_DISPLAY gnome-shell --headless --wayland \
         --wayland-display "$WAYLAND_DISPLAY" --virtual-monitor 1280x800 --unsafe-mode
-      # It starts in the overview, where no window has the keyboard.
-      eventually 'GNOME Shell' in_shell 'Main.overview.hide()'
+      # Once it is up it opens the overview, where no window gets the mouse.
+      eventually 'GNOME Shell' in_shell \
+        'if (Main.layoutManager._startingUp) throw 0; Main.overview.hide()'
+      eventually 'the way out of the overview' in_shell \
+        'if (Main.overview.visible) throw 0'
       ;;
     kde)
       export XDG_CURRENT_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6
