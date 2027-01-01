@@ -2,7 +2,6 @@ pub mod app_icon;
 pub mod device;
 pub mod diagnostics;
 pub mod editor;
-pub mod fonts;
 pub mod helper_pipe;
 pub mod hotkey;
 pub mod init;
