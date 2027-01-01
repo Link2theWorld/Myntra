@@ -532,6 +532,7 @@ function main(config) {
     expect(await file.readAsString(), original);
   });
 
+  test('the app reads memory, rules and routes of a live Core', _telemetry);
   test(
     'the shared service reports traffic, connections, rules and logs',
     () async {
@@ -1523,4 +1524,36 @@ Future<void> _hiddenNames() async {
       ),
     ),
   );
+}
+
+Future<void> _telemetry() async {
+  final temp = await _tempHome();
+  final profileFile = File('${temp.path}/profile.yaml');
+  await profileFile.writeAsString(
+    'proxies:\n'
+    '  - name: NodeA\n'
+    '    type: ss\n'
+    '    server: 127.0.0.1\n'
+    '    port: 1080\n'
+    '    cipher: aes-128-gcm\n'
+    '    password: test\n',
+  );
+  const concord = ConcordDesktop(String.fromEnvironment('CONCORD_CORE'));
+  final profile = await concord.load(profileFile.path);
+  try {
+    final telemetry = profile.telemetry!;
+    final memory = await telemetry.getMemoryStats();
+    expect(memory.rss, greaterThan(0));
+    final rules = RuleTable.fromJson(await telemetry.getRulesRaw());
+    expect(rules.length, greaterThan(0));
+    final route = await telemetry.watchRoute(true);
+    expect(route.running, isTrue);
+    await telemetry.startLog(level: LogLevel.info);
+    await telemetry.clearDnsCache();
+    await telemetry.resetTraffic();
+    await telemetry.stopLog();
+    await telemetry.watchRoute(false);
+  } finally {
+    await profile.close();
+  }
 }

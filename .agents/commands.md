@@ -132,8 +132,7 @@ publishes the Linux packages to the signed dnf and apt repositories on `gh-pages
 `concord-v3.5.0`: its release workflow holds their jobs, and their code is kept but no longer built or tested. Bring one
 back only when the maintainer asks.
 
-`.github/workflows/concord.yaml` runs `tool/concord_smoke_test.dart` and the live telemetry test against the live core
-on all three systems,
+`.github/workflows/concord.yaml` runs `tool/concord_smoke_test.dart` against the live core on all three systems,
 installs, updates and purges the deb on Debian 13 and Ubuntu 26.04, checks the rpm's payload and signature,
 builds the Windows installer, updates with it and removes it (the deb and the installer also go back to 5.2.0, the last
 release with the earlier Core, and update from it), and runs `tool/e2e/main_concord.dart` on all three

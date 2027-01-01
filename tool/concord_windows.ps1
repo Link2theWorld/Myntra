@@ -132,7 +132,7 @@ try {
         if ($SmokeTest) {
             Invoke-Checked flutter @('--suppress-analytics', '--no-version-check', 'test', '--no-pub',
                 '--dart-define=SAFE_MODE=true', "--dart-define=CONCORD_CORE=$packagedExe",
-                'tool/concord_smoke_test.dart', 'test/core/desktop/concord_telemetry_test.dart')
+                'tool/concord_smoke_test.dart')
         }
     } finally {
         if ($overrideSetup) {

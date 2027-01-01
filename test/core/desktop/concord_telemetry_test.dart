@@ -1,12 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:fl_clash/core/concord/inner_groups.dart';
 import 'package:fl_clash/core/concord/policy_builder.dart'
     show concordBlockedGroup;
-import 'package:fl_clash/core/desktop/concord.dart';
 import 'package:fl_clash/core/desktop/concord_core_handler.dart';
 import 'package:fl_clash/core/desktop/concord_diagnostics.dart';
 import 'package:fl_clash/core/desktop/concord_mappers.dart';
@@ -15,8 +13,6 @@ import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../../../tool/src/package/mynthe.dart';
 
 final class _ScriptedTransport implements ConcordFrameTransport {
   final _incoming = StreamController<Uint8List>();
@@ -639,47 +635,6 @@ void main() {
         'failure': {'kind': said, 'message': said},
       });
       expect(info.failure?.kind, kind, reason: said);
-    }
-  });
-
-  final binary = File(
-    MyntheTarget.values
-        .firstWhere(
-          (target) => target.platform.startsWith(Platform.operatingSystem),
-        )
-        .executable(Directory.current.path),
-  );
-  final missing = binary.existsSync() ? null : 'make concord-core fetches it';
-  test('live telemetry of the fetched Core', skip: missing, () async {
-    final temp = await Directory.systemTemp.createTemp('myntra-concord-live-');
-    final profileFile = File('${temp.path}/profile.yaml');
-    await profileFile.writeAsString(
-      'proxies:\n'
-      '  - name: NodeA\n'
-      '    type: ss\n'
-      '    server: 127.0.0.1\n'
-      '    port: 1080\n'
-      '    cipher: aes-128-gcm\n'
-      '    password: test\n',
-    );
-    final concord = ConcordDesktop(binary.absolute.path);
-    final profile = await concord.load(profileFile.path);
-    try {
-      final telemetry = profile.telemetry!;
-      final memory = await telemetry.getMemoryStats();
-      expect(memory.rss, greaterThan(0));
-      final rules = RuleTable.fromJson(await telemetry.getRulesRaw());
-      expect(rules.length, greaterThan(0));
-      final route = await telemetry.watchRoute(true);
-      expect(route.running, isTrue);
-      await telemetry.startLog(level: LogLevel.info);
-      await telemetry.clearDnsCache();
-      await telemetry.resetTraffic();
-      await telemetry.stopLog();
-      await telemetry.watchRoute(false);
-    } finally {
-      await profile.close();
-      await temp.delete(recursive: true);
     }
   });
 }
