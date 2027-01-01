@@ -46,6 +46,9 @@ public static class Bar {
     for (int i = 1; i <= 10; i++) { Move(mid + i * 10, y + i * 8); Thread.Sleep(30); }
     Button(4); Thread.Sleep(400);
     var b = R(); Say("drag moved by " + (b.l - a.l) + "," + (b.t - a.t) + " size kept " + ((b.r - b.l) == (a.r - a.l)));
+    { var s0 = R(); int sx = s0.l + 420, sy = s0.t + 24; Move(sx, sy); Thread.Sleep(900); Button(2); Thread.Sleep(700);
+      for (int i = 1; i <= 20; i++) { Move(sx + i * 5, sy + i * 4); Thread.Sleep(60); } Thread.Sleep(300); Button(4); Thread.Sleep(500);
+      b = R(); Say("slow drag moved by " + (b.l - s0.l) + "," + (b.t - s0.t)); }
     Click(b.l + 158, b.t + 20, 2, 4); Thread.Sleep(300); Say("clicked hole");
     Move(b.l + 400, b.t + 20); Thread.Sleep(700); Click(b.l + 400, b.t + 20, 2, 4); Button(2); Thread.Sleep(40); Button(4); Thread.Sleep(600); Say("double click zoomed " + IsZoomed(w));
     var z = R(); Say("zoomed rect " + z.l + "," + z.t + "," + z.r + "," + z.b);

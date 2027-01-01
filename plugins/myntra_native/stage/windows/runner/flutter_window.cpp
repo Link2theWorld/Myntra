@@ -4,6 +4,7 @@
 #include <dwmapi.h>
 #include <windowsx.h>
 
+#include <cstdio>
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
@@ -87,6 +88,18 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  switch (message) {
+    case WM_NCLBUTTONDOWN: case WM_NCLBUTTONUP: case WM_LBUTTONUP: case WM_SYSCOMMAND:
+    case WM_ENTERSIZEMOVE: case WM_EXITSIZEMOVE: case WM_MOVING: case WM_CAPTURECHANGED:
+    case WM_CANCELMODE: case WM_NCMOUSEMOVE: case WM_MOUSEMOVE: {
+      static UINT last = 0;
+      if (message != last) {
+        printf("message %04x %llx\n", message, static_cast<unsigned long long>(wparam));
+        fflush(stdout);
+      }
+      last = message;
+    }
+  }
   switch (message) {
     case WM_NCCALCSIZE:
       if (wparam) {
