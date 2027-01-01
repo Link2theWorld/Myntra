@@ -1,3 +1,6 @@
+use std::thread::sleep;
+use std::time::Duration;
+
 use x11rb::connection::{Connection, RequestConnection};
 use x11rb::errors::ReplyError;
 use x11rb::protocol::xproto::{
@@ -20,10 +23,14 @@ fn number(button: Button) -> u8 {
 pub fn raise(_pid: u32) {}
 
 pub fn point(at: Place, _held: Option<Button>) {
-    if Desktop::of_wayland() == Some(Desktop::Gnome) {
-        in_gnome(&format!("notify_absolute_motion(now, {}, {})", at.x, at.y));
-    } else {
-        on_x11(MOTION_NOTIFY_EVENT, 0, at);
+    if Desktop::of_wayland() != Some(Desktop::Gnome) {
+        return on_x11(MOTION_NOTIFY_EVENT, 0, at);
+    }
+    let motion = format!("notify_absolute_motion(now, {}, {})", at.x, at.y);
+    if in_gnome(&motion) {
+        // The first press of a mouse that has only just come is lost.
+        sleep(Duration::from_secs(1));
+        in_gnome(&motion);
     }
 }
 
@@ -44,21 +51,24 @@ pub fn press(at: Place, button: Button, _nth: u8, is_down: bool) {
     }
 }
 
-/// GNOME lets nobody else move the mouse, so the mouse is one of its own.
-fn in_gnome(what: &str) {
-    let done = evaluate_in_gnome(&format!(
+/// GNOME lets nobody else move the mouse, so the mouse is one of its own. Whether it
+/// was made for this.
+fn in_gnome(what: &str) -> bool {
+    let is_new = evaluate_in_gnome(&format!(
         "{{
             const {{Clutter, GLib}} = imports.gi;
             const seat = () => (global.stage.get_context
                 ? global.stage.get_context().get_backend()
                 : Clutter.get_default_backend()).get_default_seat();
+            const isNew = !globalThis.probeMouse;
             globalThis.probeMouse ??= seat().create_virtual_device(
                 Clutter.InputDeviceType.POINTER_DEVICE);
             const now = GLib.get_monotonic_time();
             globalThis.probeMouse.{what};
+            isNew;
         }}"
     ));
-    done.expect("a mouse in GNOME");
+    is_new.expect("a mouse in GNOME") == "true"
 }
 
 /// KDE is a window of an X11 screen, in its corner, so its mouse is the one of that.

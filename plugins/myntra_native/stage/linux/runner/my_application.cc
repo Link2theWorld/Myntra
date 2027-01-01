@@ -23,7 +23,8 @@ static void my_application_activate(GApplication* application) {
 
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
-  gtk_window_set_default_size(window, 1280, 720);
+  // Small enough to be moved about on the screen of a runner.
+  gtk_window_set_default_size(window, 700, 450);
 
   gtk_window_set_title(window, "Myntra Stage");
 
