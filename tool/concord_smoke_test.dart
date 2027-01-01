@@ -888,7 +888,7 @@ Future<ServerSocket> _endpoint(
       var request = '';
       while (!request.endsWith('\r\n\r\n')) {
         final next = await reader.readBytes(1);
-        if (next.isEmpty) return;
+        if (next.isEmpty) return socket.destroy();
         request += String.fromCharCode(next.single);
       }
       socket
@@ -898,8 +898,10 @@ Future<ServerSocket> _endpoint(
           'Connection: close\r\n\r\n$name',
         );
       await socket.flush();
-    } finally {
       await socket.close();
+    } on SocketException {
+      socket.destroy();
+    } finally {
       await reader.cancel();
     }
   });
@@ -1341,6 +1343,7 @@ Future<void> _namedListDownload({required bool guarded}) async {
     expect(backend.shortfalls.skippedNodes, ['Odd']);
   }
   await _until(() async => hits.length >= lists.length);
+  await Future<void>.delayed(const Duration(milliseconds: 500));
   expect(hits, everyElement('A'));
 }
 
