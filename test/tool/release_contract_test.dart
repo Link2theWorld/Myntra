@@ -219,18 +219,6 @@ void main() {
     ]);
   });
 
-  test('reads the names the site asks for from its script', () {
-    expect(siteAssetNames(_read(siteScript), _version), [
-      'Myntra-0.9.5-windows-amd64-setup.exe',
-      'Myntra-0.9.5-windows-arm64-setup.exe',
-      'Myntra-0.9.5-windows-amd64-portable.zip',
-      'Myntra-0.9.5-windows-arm64-portable.zip',
-      'Myntra-0.9.5-macos-arm64.dmg',
-      'Myntra-0.9.5-macos-amd64.dmg',
-      'Myntra-0.9.5-SHA256SUMS',
-    ]);
-  });
-
   test('reads every link of the release notes template', () {
     expect(
       releaseNotesAssetNames(_read(releaseNotesTemplate), _version),
@@ -257,10 +245,12 @@ void main() {
     );
   });
 
-  test('refuses a source that still holds a placeholder', () {
+  test('refuses a template that still holds a placeholder', () {
     expect(
-      () => siteAssetNames(
-        _read(siteScript).replaceFirst('macos-arm64.dmg', r'macos-${arch}.dmg'),
+      () => releaseNotesAssetNames(
+        _read(
+          releaseNotesTemplate,
+        ).replaceFirst('macos-arm64.dmg', r'macos-${arch}.dmg'),
         _version,
       ),
       throwsA(isA<PackageError>()),
@@ -289,7 +279,6 @@ void main() {
 
       const missing = 'Myntra-0.9.5-windows-arm64-setup.exe, which is missing';
       expect(await _failures(temp.path), [
-        '$siteScript looks for $missing',
         '$releaseNotesTemplate looks for $missing',
         'in-app updater looks for $missing',
       ]);

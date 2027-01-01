@@ -79,8 +79,8 @@ echo 'Optional'
 optional pre-commit 'make hooks'
 optional flutter_rust_bridge_codegen 'make frb'
 optional rsvg-convert 'make status-icons'
-optional node 'make site'
-optional gh 'release metadata in make site'
+optional node 'node --test .github/scripts/issue-gate.test.js'
+optional gh 'tool/publish.dart prune'
 case "$(uname -s)" in
   Darwin) optional appdmg 'package-macos installs it through npm when missing' ;;
   Linux)
