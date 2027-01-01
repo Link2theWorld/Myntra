@@ -177,7 +177,8 @@ concord-helper: ## Build the macOS Helper that runs the Concord TUN and kill swi
 	CORE_NAME=mynthe $(CARGO) build --locked --manifest-path services/helper/Cargo.toml --target-dir build/concord-helper
 
 concord-test: concord-core ## Check profiles, loopback forwarding and failure after the Core exits
-	flutter test --dart-define=SAFE_MODE=true --dart-define="CONCORD_CORE=$(MYNTHE)" tool/concord_smoke_test.dart
+	flutter test --dart-define=SAFE_MODE=true --dart-define="CONCORD_CORE=$(MYNTHE)" \
+		tool/concord_smoke_test.dart test/core/desktop/concord_telemetry_test.dart
 
 concord-linux: concord-core ## Build the standalone Linux debug bundle
 	flutter build linux --debug --dart-define=SAFE_MODE=true -t lib/main_concord.dart

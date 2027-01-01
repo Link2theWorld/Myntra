@@ -14,6 +14,7 @@ import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/widgets.dart';
+import 'package:path/path.dart' as p;
 import 'package:rust_api/rust_api.dart';
 
 /// A public address that answers plain HTTP. Every node here is a stand-in that
@@ -280,6 +281,7 @@ Future<void> _run() async {
     await _rebooted(app, probes);
     await _restarts(app, probes);
     await _strict(app, probes);
+    await _updates(app, probes, temporary);
     if (_stage == 'before-restart') {
       await probes.stop();
       probes.report();
@@ -542,6 +544,116 @@ Future<void> _strict(_App app, _Probes probes) async {
   await app.service.startListener();
   probes.guarded = true;
   await _expectAnswer((answer) => answer == 'via-A', 'a run after strict mode');
+}
+
+/// Goes back to 5.2.0 and updates from it while the block stands, which each
+/// Helper then finds as the other one left it.
+Future<void> _updates(_App app, _Probes probes, Directory temporary) async {
+  final earlier = Platform.environment['CONCORD_E2E_EARLIER'];
+  if (earlier == null) return;
+  final ours = p.join(temporary.path, 'ours');
+  await Directory(ours).create();
+  await _copyHelper(_bundle, ours);
+  final guard = ConcordGuardClient();
+
+  Future<void> replace(
+    String files,
+    String when, {
+    required bool strict,
+  }) async {
+    await _replaceHelper(files);
+    await _expectAnswer((answer) => answer == null, 'the block stands $when');
+    final status = await guard.status();
+    _check(
+      'strict mode is ${strict ? 'on' : 'off'} $when',
+      status.strict == strict && status.state != GuardState.off,
+      status.state.name,
+    );
+  }
+
+  await app.service.invokeMethod(
+    method: CoreMethod.coreGuardStrict,
+    arguments: true,
+  );
+  await app.service.stopListener();
+  await _kill(_core);
+  for (final strict in [false, true]) {
+    final mode = strict ? 'strict' : 'plain';
+    await replace(
+      earlier,
+      strict ? 'back in 5.2.0 once more' : 'back in 5.2.0',
+      strict: !strict,
+    );
+    probes.guarded = false;
+    await _admin(_helperPath, ['--release-kill-switch']);
+    await _expectAnswer(_isDirect, '5.2.0 opens the network, $mode next');
+    await (strict ? guard.strict(const []) : guard.hold(const []));
+    probes.guarded = true;
+    await replace(ours, 'updated from 5.2.0, $mode', strict: strict);
+  }
+  if (!await _helperReturns()) return;
+  await app.start();
+  await _expectAnswer((answer) => answer == 'via-A', 'a run after an update');
+  await _expectGuard(app, GuardState.protected, 'an update from 5.2.0');
+  await app.service.stopListener();
+  await _expectAnswer(
+    (answer) => answer == null,
+    'the strict mode of 5.2.0 blocks a stop',
+  );
+  await _admin(_helperPath, ['--strict-off']);
+  await app.service.startListener();
+  await _expectAnswer((answer) => answer == 'via-A', 'a run without it');
+  probes.report();
+}
+
+String get _bundle => p.dirname(Platform.resolvedExecutable);
+
+Future<void> _copyHelper(String from, String to) async {
+  for (final name in ['MyntraConcordHelper', 'concord']) {
+    if (Platform.isWindows) {
+      final source = File(p.join(from, '$name.exe'));
+      final target = File(p.join(to, '$name.exe'));
+      if (await target.exists()) await target.delete();
+      if (await source.exists()) await source.copy(target.path);
+    } else {
+      await _admin('rm', ['-f', p.join(to, name)]);
+      await _admin('cp', ['-PR', p.join(from, name), to]);
+    }
+  }
+}
+
+/// Puts the files in place and starts them the way each package does.
+Future<void> _replaceHelper(String files) async {
+  final helper = p.join(_bundle, p.basename(_helperPath));
+  if (Platform.isWindows) {
+    final service = await Process.run('sc.exe', ['qc', concordHelperService]);
+    final owner = RegExp(
+      r'--owner-sid (\S+)',
+    ).firstMatch('${service.stdout}')![1]!;
+    await _admin(p.join(files, p.basename(helper)), ['uninstall']);
+    await _copyHelper(files, _bundle);
+    await _admin(helper, ['install', '--owner-sid', owner]);
+  } else {
+    await _copyHelper(files, _bundle);
+    if (Platform.isMacOS) {
+      final owner = await Process.run('id', ['-u']);
+      await _admin(helper, [
+        ...['install', '--owner-uid', '${owner.stdout}'.trim()],
+      ]);
+    } else {
+      await _admin('systemctl', ['reset-failed', _linuxHelperUnit]);
+      await _admin('systemctl', ['try-restart', _linuxHelperUnit]);
+    }
+  }
+  for (var i = 0; i < 40; i++) {
+    try {
+      await ConcordGuardClient().status();
+      return;
+    } on HelperException {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+  }
+  _check('the Helper answers', false);
 }
 
 /// Direct access opens the machine, but SSH would show the server its address.

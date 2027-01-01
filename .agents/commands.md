@@ -132,7 +132,8 @@ publishes the Linux packages to the signed dnf and apt repositories on `gh-pages
 `concord-v3.5.0`: its release workflow holds their jobs, and their code is kept but no longer built or tested. Bring one
 back only when the maintainer asks.
 
-`.github/workflows/concord.yaml` runs `tool/concord_smoke_test.dart` against the live core on all three systems,
+`.github/workflows/concord.yaml` runs `tool/concord_smoke_test.dart` and the live telemetry test against the live core
+on all three systems,
 installs, updates and purges the deb on Debian 13 and Ubuntu 26.04, checks the rpm's payload and signature,
 builds the Windows installer, updates with it and removes it (the deb and the installer also go back to 5.2.0, the last
 release with the earlier Core, and update from it), and runs `tool/e2e/main_concord.dart` on all three
@@ -143,6 +144,8 @@ Engine or Azure VM that is deleted afterwards. Never run it on your own machine.
 adds WSL probes there. The macOS runner's network refuses UDP, so there the test captures the physical interface
 with `tcpdump` and counts a probe that shows on it as a leak, after checking that an unblocked one does. On Linux and
 Windows an adapter of another program stands under the name the TUN would have taken; the Helper must let out only ours.
+With the Helper and Core of 5.2.0 in `CONCORD_E2E_EARLIER` it also goes back to them and updates from them while the
+block stands, plain and in strict mode, and nothing may leave meanwhile.
 
 Use the native packaging targets for a local build:
 

@@ -3,8 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:fl_clash/core/concord/inner_groups.dart';
 import 'package:fl_clash/core/concord/policy_builder.dart'
-    show concordBlockedGroup, concordRefusalGroup;
+    show concordBlockedGroup;
 import 'package:fl_clash/core/desktop/concord.dart';
 import 'package:fl_clash/core/desktop/concord_core_handler.dart';
 import 'package:fl_clash/core/desktop/concord_diagnostics.dart';
@@ -641,17 +642,15 @@ void main() {
     }
   });
 
-  test('live telemetry of the fetched Core', () async {
-    final binary = File(
-      MyntheTarget.values
-          .firstWhere(
-            (target) => target.platform.startsWith(Platform.operatingSystem),
-          )
-          .executable(Directory.current.path),
-    );
-    if (!binary.existsSync()) {
-      return;
-    }
+  final binary = File(
+    MyntheTarget.values
+        .firstWhere(
+          (target) => target.platform.startsWith(Platform.operatingSystem),
+        )
+        .executable(Directory.current.path),
+  );
+  final missing = binary.existsSync() ? null : 'make concord-core fetches it';
+  test('live telemetry of the fetched Core', skip: missing, () async {
     final temp = await Directory.systemTemp.createTemp('myntra-concord-live-');
     final profileFile = File('${temp.path}/profile.yaml');
     await profileFile.writeAsString(

@@ -71,7 +71,12 @@ jobs:
         timeout-minutes: 12
         env:
           CONCORD_E2E_LOG: ${{ runner.temp }}/concord-e2e.log
+          CONCORD_E2E_EARLIER: ${{ runner.temp }}/earlier
+          GH_TOKEN: ${{ github.token }}
         run: |
+          gh release download concord-v5.2.0 --pattern '*-linux-amd64.deb' --dir "$CONCORD_E2E_EARLIER"
+          dpkg-deb -x "$CONCORD_E2E_EARLIER"/*.deb "$CONCORD_E2E_EARLIER/deb"
+          cp "$CONCORD_E2E_EARLIER"/deb/usr/libexec/myntra-concord/{MyntraConcordHelper,concord} "$CONCORD_E2E_EARLIER/"
           cat > "$RUNNER_TEMP/open-network.sh" <<'EOF'
           helper='/usr/libexec/myntra-concord/MyntraConcordHelper'
           sudo pkill -9 -x mynthe || true
@@ -283,7 +288,13 @@ jobs:
         timeout-minutes: 12
         env:
           CONCORD_E2E_LOG: ${{ runner.temp }}/concord-e2e.log
+          CONCORD_E2E_EARLIER: ${{ runner.temp }}/earlier
+          GH_TOKEN: ${{ github.token }}
         run: |
+          gh release download concord-v5.2.0 --pattern '*-macos-arm64.dmg' --dir "$CONCORD_E2E_EARLIER"
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" "$CONCORD_E2E_EARLIER"/*.dmg
+          cp "$RUNNER_TEMP"/dmg/*.app/Contents/MacOS/{MyntraConcordHelper,concord} "$CONCORD_E2E_EARLIER/"
+          hdiutil detach "$RUNNER_TEMP/dmg"
           cat > "$RUNNER_TEMP/open-network.sh" <<'EOF'
           helper='/Library/Application Support/Myntra Concord/MyntraConcordHelper'
           sudo pkill -9 -x mynthe
@@ -336,7 +347,15 @@ jobs:
         timeout-minutes: 12
         env:
           CONCORD_E2E_LOG: ${{ runner.temp }}\concord-e2e.log
+          CONCORD_E2E_EARLIER: ${{ runner.temp }}\earlier
+          GH_TOKEN: ${{ github.token }}
         run: |
+          $installed = "$env:ProgramFiles\Myntra Concord 5.2.0"
+          gh release download concord-v5.2.0 --pattern '*-setup.exe' --dir $env:CONCORD_E2E_EARLIER
+          Start-Process (Get-Item "$env:CONCORD_E2E_EARLIER\*-setup.exe") -Wait -ArgumentList '/VERYSILENT',
+            '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/NOICONS', "/DIR=`"$installed`""
+          Copy-Item "$installed\MyntraConcordHelper.exe", "$installed\concord.exe" $env:CONCORD_E2E_EARLIER
+          Start-Process "$installed\unins000.exe" -Wait -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
           $app = "$env:ProgramFiles\Myntra Concord"
           Copy-Item build/concord-dev/windows/x64/concord/runner/Debug $app -Recurse
           Rename-Item "$app\Myntra.exe" 'Myntra Concord.exe'
