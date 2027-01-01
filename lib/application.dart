@@ -183,7 +183,6 @@ class ApplicationState extends ConsumerState<Application> {
       await ref.read(profilesActionProvider.notifier).autoUpdateProfiles();
       if (!ref.read(coreHandlerProvider).isConcord) {
         await ref.read(resourcesActionProvider.notifier).autoUpdate();
-        await ref.read(mitmModulesActionProvider.notifier).autoUpdate();
       }
       if (!mounted) {
         return;

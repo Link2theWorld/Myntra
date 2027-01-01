@@ -809,9 +809,7 @@ class SetupAction extends _$SetupAction {
       rawConfig = await handleEvaluate(scriptContent!, rawConfig);
     }
     final directory = await appPath.profilesPath;
-    final hasCustomExit =
-        setupState.addedRules.any((rule) => rule.customExit) ||
-        setupState.mitmModules.isNotEmpty;
+    final hasCustomExit = setupState.addedRules.any((rule) => rule.customExit);
     final injected = await _resolveInjectedProviders(
       setupState,
       proxyGroups: proxyGroups,
@@ -845,7 +843,6 @@ class SetupAction extends _$SetupAction {
             ? null
             : lastMatchTarget(profileBase.base.matchRules),
         safeMode: ref.read(safeModeProvider),
-        mitmModules: setupState.mitmModules,
       ),
     );
     if (profileBase == null) {
@@ -869,12 +866,6 @@ class SetupAction extends _$SetupAction {
     SetupState state,
     PatchClashConfig patchConfig,
   ) async {
-    if (state.mitmModules.isNotEmpty) {
-      throw const CoreMethodException(
-        code: 'unsupported_profile',
-        message: 'Concord does not support app-managed MITM modules yet',
-      );
-    }
     final custom = state.profileType == ProfileType.custom;
     final script = custom ? null : await state.script?.content;
     final generated = custom || script?.isNotEmpty == true;

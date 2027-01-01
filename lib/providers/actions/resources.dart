@@ -60,11 +60,10 @@ class ResourcesAction extends _$ResourcesAction {
       }
     }
 
-    final (iconSets, scripts, providers, modules) = await (
+    final (iconSets, scripts, providers) = await (
       database.iconSetsDao.query().get(),
       database.scriptsDao.query().get(),
       database.clashProvidersDao.query().get(),
-      database.mitmModulesDao.query().get(),
     ).wait;
     await Future.wait([
       for (final iconSet in iconSets)
@@ -84,15 +83,6 @@ class ResourcesAction extends _$ResourcesAction {
       for (final script in scripts)
         if (script.url != null)
           update(script.updatingKey, script.label, () => updateScript(script)),
-      for (final module in modules)
-        if (rsFeature && module.isRemote)
-          update(
-            module.updatingKey,
-            module.name,
-            () => ref
-                .read(mitmModulesActionProvider.notifier)
-                .updateModule(module),
-          ),
     ]);
     return failures;
   }

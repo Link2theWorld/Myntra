@@ -463,12 +463,11 @@ Future<String?> showListEntryDialog(
   BuildContext context, {
   required List<String> entries,
   String? entry,
-  String? valueLabel,
   int? itemMaxLength,
   String? Function(String item)? itemValidator,
 }) {
   final appLocalizations = context.appLocalizations;
-  final label = valueLabel ?? appLocalizations.value;
+  final label = appLocalizations.value;
 
   String? validator(String? value) {
     final parsed = parseListInput(value ?? '', maxLength: itemMaxLength);

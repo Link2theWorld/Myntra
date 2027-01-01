@@ -25,7 +25,6 @@ void main() {
           testUrl: 'http://t',
           skipCertVerify: true,
           delayTestTimeout: 5000,
-          mitmCapture: true,
         ),
       );
 
@@ -34,9 +33,7 @@ void main() {
         'test-url': 'http://t',
         'skip-cert-verify': true,
         'delay-test-timeout': 5000,
-        'mitm-capture': true,
       });
-      expect(json, isNot(contains('mitm')));
     });
   });
 
@@ -404,139 +401,6 @@ void main() {
       expect(restored.systemProxy, false);
       expect(restored.bypassDomain, ['example.com']);
       expect(restored.bypassPrivateRoute, true);
-    });
-  });
-
-  group('Mitm', () {
-    test('speaks the keys of the Core MITM config', () {
-      const props = Mitm(
-        enable: true,
-        hostname: ['*.example.com'],
-        skipServerCertVerify: true,
-        autoQuicBlock: false,
-        h2: true,
-        decryptUntrusted: true,
-        trustedFingerprint: 'AB:CD',
-        capture: true,
-        captureEntries: 5000,
-      );
-
-      final json = jsonDecode(jsonEncode(props)) as Map<String, Object?>;
-
-      expect(json, {
-        'enable': true,
-        'hostname': ['*.example.com'],
-        'skip-server-cert-verify': true,
-        'auto-quic-block': false,
-        'h2': true,
-        'decrypt-untrusted': true,
-        'trusted-fingerprint': 'AB:CD',
-        'capture': true,
-        'capture-entries': 5000,
-      });
-      expect(Mitm.fromJson(json), props);
-    });
-
-    group('the Core section', () {
-      test('decrypts HTTPS only with the CA this device trusts', () {
-        expect(defaultMitm.coreJson(const MitmRules())['decrypt-tls'], isFalse);
-
-        final trusted = const Mitm(
-          trustedFingerprint: 'AB:CD',
-        ).coreJson(const MitmRules());
-
-        expect(trusted['decrypt-tls'], isTrue);
-        expect(trusted['ca-fingerprint'], 'AB:CD');
-        expect(trusted, isNot(contains('trusted-fingerprint')));
-        expect(trusted, isNot(contains('decrypt-untrusted')));
-      });
-
-      test('bounds what decryption holds with the keys the Core reads', () {
-        final limits =
-            defaultMitm.coreJson(const MitmRules())['limits']
-                as Map<String, Object?>;
-
-        expect(limits['max-body-size'], 4 << 20);
-        expect(
-          {
-            'max-body-size',
-            'body-buffer',
-            'certificate-cache',
-            'max-sessions',
-            'script-concurrency',
-            'script-memory',
-            'capture-entries',
-            'capture-bytes',
-          }.containsAll(limits.keys),
-          isTrue,
-        );
-      });
-
-      test('the capture limit reaches the Core among the limits', () {
-        final json = const Mitm(
-          captureEntries: 5000,
-        ).coreJson(const MitmRules());
-
-        expect(json, isNot(contains('capture-entries')));
-        expect((json['limits'] as Map)['capture-entries'], 5000);
-        expect(
-          (defaultMitm.coreJson(const MitmRules())['limits']
-              as Map)['capture-entries'],
-          2000,
-        );
-      });
-
-      test('decrypts with any CA for the LAN', () {
-        final json = const Mitm(
-          decryptUntrusted: true,
-          trustedFingerprint: 'AB:CD',
-        ).coreJson(const MitmRules());
-
-        expect(json['decrypt-tls'], isTrue);
-        expect(json['ca-fingerprint'], '');
-      });
-    });
-
-    test('a clash config saved before MITM existed reads it as off', () {
-      final config = PatchClashConfig.fromJson({'mixed-port': 7890});
-
-      expect(config.mitm, defaultMitm);
-      expect(config.mitm.enable, isFalse);
-      expect(config.mitm.autoQuicBlock, isTrue);
-    });
-
-    test('the Core section takes every list, hostnames included, from the '
-        'rules', () {
-      const rules = MitmRules(
-        hostname: ['-own.a.com', 'a.com'],
-        urlRewrite: ['u'],
-        headerRewrite: ['h'],
-        bodyRewrite: ['b'],
-        mapLocal: ['m'],
-        script: ['s'],
-      );
-
-      final json = const Mitm(hostname: ['ignored.com']).coreJson(rules);
-
-      for (final list in MitmList.values) {
-        expect(json[list.key], rules.linesOf(list));
-      }
-    });
-
-    test('is applied with the profile, so setupOnly keeps it', () {
-      const mitm = Mitm(enable: true, hostname: ['a.com']);
-
-      expect(const PatchClashConfig(mitm: mitm).setupOnly.mitm, mitm);
-    });
-
-    test('capture reaches the Core in its options, so setupOnly drops it', () {
-      const mitm = Mitm(enable: true, capture: true);
-
-      expect(
-        const PatchClashConfig(mitm: mitm).setupOnly.mitm,
-        mitm.copyWith(capture: false),
-      );
-      expect(mitm.coreJson(const MitmRules()), isNot(contains('capture')));
     });
   });
 
@@ -997,6 +861,53 @@ void main() {
         rejectList: ['app3', 'app4'],
       );
       expect(props.currentList, ['app3', 'app4']);
+    });
+  });
+
+  group('settings saved while HTTPS decryption existed', () {
+    const config = Config(
+      themeProps: defaultThemeProps,
+      currentProfileId: 7,
+      networkProps: NetworkProps(bypassDomain: ['a.example']),
+      patchClashConfig: PatchClashConfig(
+        mixedPort: 7895,
+        allowLan: true,
+        mode: Mode.global,
+        testUrl: 'https://example.com/generate_204',
+        hosts: {'b.example': '127.0.0.1'},
+        tunOverrideKeys: {TunOverrideKey.mtu},
+      ),
+    );
+
+    Config readWith(Object? mitm) {
+      final json =
+          jsonDecode(jsonEncode(config.toJson())) as Map<String, Object?>;
+      (json['patchClashConfig']! as Map<String, Object?>)['mitm'] = mitm;
+      return Config.fromJson(json);
+    }
+
+    test('read back with every other setting', () {
+      final restored = readWith({
+        'enable': true,
+        'hostname': ['*.example.com', '-c.example'],
+        'skip-server-cert-verify': true,
+        'auto-quic-block': false,
+        'h2': true,
+        'decrypt-untrusted': true,
+        'trusted-fingerprint': 'AB:CD',
+        'capture': true,
+        'capture-entries': 5000,
+      });
+
+      expect(restored, config);
+      expect(restored.patchClashConfig.mixedPort, 7895);
+      expect(restored.toJson()['patchClashConfig'], isNot(contains('mitm')));
+    });
+
+    test('a decryption section nothing can read costs nothing else', () {
+      expect(readWith(null), config);
+      expect(readWith('on'), config);
+      expect(readWith({'hostname': 3}), config);
     });
   });
 

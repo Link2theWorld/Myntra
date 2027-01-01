@@ -179,7 +179,6 @@ ConnectionTiming? _parseTiming(Object? raw) {
     connected: _asNullableInt(raw['connected']),
     tls: _asNullableInt(raw['tls']),
     dialEnd: _asNullableInt(raw['dialEnd']),
-    decrypted: _asNullableInt(raw['decrypted']),
   );
 }
 
@@ -231,8 +230,6 @@ TrackerInfo concordConnectionToTrackerInfo(
       destinationIPASN: _asString(json['destinationAsn']),
       specialRules: _asString(json['specialRules']),
       specialProxy: _asString(json['specialProxy']),
-      mitm: json['mitm'] == true,
-      mitmRefused: json['mitmRefused'] == true,
     ),
     chains: _chainsOf(json),
     rule: _asString(json['rule']),

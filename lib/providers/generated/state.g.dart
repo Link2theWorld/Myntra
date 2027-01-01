@@ -137,7 +137,7 @@ final class CoreOptionsProvider
   }
 }
 
-String _$coreOptionsHash() => r'eda5c10501a808d6b6cc575e0841155d88dfc2ba';
+String _$coreOptionsHash() => r'45ad57ad2e1ff6cbf489627de3491ad2f35a39c5';
 
 @ProviderFor(setupPatch)
 final setupPatchProvider = SetupPatchProvider._();
@@ -674,7 +674,7 @@ final class SharedStateProvider
   }
 }
 
-String _$sharedStateHash() => r'811d90580b23289e745bbeaad4e8409d055dc2ee';
+String _$sharedStateHash() => r'bad20df240acfd1b384cad3655a58987a992a4ca';
 
 @ProviderFor(vpnRouteAddress)
 final vpnRouteAddressProvider = VpnRouteAddressProvider._();
@@ -713,7 +713,7 @@ final class VpnRouteAddressProvider
   }
 }
 
-String _$vpnRouteAddressHash() => r'2994a2c0890fa22e06c30af4703e052b3c056c90';
+String _$vpnRouteAddressHash() => r'd2eb7ea431e630ce2ddfc634238251ed58c0bd2c';
 
 @ProviderFor(vpnOptions)
 final vpnOptionsProvider = VpnOptionsProvider._();
@@ -751,7 +751,7 @@ final class VpnOptionsProvider
   }
 }
 
-String _$vpnOptionsHash() => r'dc2d150f07107fffa4bca8bf1a27b70950f018c2';
+String _$vpnOptionsHash() => r'10a43a9f6c96a96c3b5c31b4e27d2903efec8585';
 
 @ProviderFor(AccessControlState)
 final accessControlStateProvider = AccessControlStateProvider._();
@@ -2208,7 +2208,7 @@ final class ProxyStateProvider
   }
 }
 
-String _$proxyStateHash() => r'9d3d35d421564843613dbeece688731baae12b45';
+String _$proxyStateHash() => r'c34885ac363bf8ab033cb514210956e8f907f450';
 
 /// Watching the delay map instead would drop nodes one probe at a time, and
 /// reading it on any other rebuild would drop them whenever something
@@ -4275,7 +4275,7 @@ final class SetupStateProvider
   }
 }
 
-String _$setupStateHash() => r'bc219fedd46b16fdbd0a1c9a7838b11af18cbbb2';
+String _$setupStateHash() => r'accf628ee20346326a0f7877a3c09c9d7491a14e';
 
 final class SetupStateFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<SetupState>, int?> {

@@ -859,7 +859,8 @@ final class ConcordService extends CoreHandlerInterface {
     'testUrl': options.testUrl,
     'skipCertVerify': options.skipCertVerify,
     'delayTestTimeout': options.delayTestTimeout,
-    'mitmCapture': options.mitmCapture,
+    // The core still names this option.
+    'mitmCapture': false,
   };
 
   @override
