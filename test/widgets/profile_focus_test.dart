@@ -194,10 +194,6 @@ void main() {
         findsOneWidget,
       );
     }
-    expect(
-      find.byTooltip(currentAppLocalizations.subscriptionInfo),
-      findsNothing,
-    );
   });
 
   testWidgets('a custom card counts its groups in place of an update time', (
@@ -240,7 +236,6 @@ void main() {
     await tester.tap(find.text(l.more).last);
     await tester.pumpAndSettle();
     expect(find.text(l.runtimeConfig), findsOneWidget);
-    expect(find.text(l.subscriptionInfo), findsNothing);
   });
 
   testWidgets('a custom profile lists its final config and no extend', (

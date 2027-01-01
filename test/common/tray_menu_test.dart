@@ -299,7 +299,7 @@ void main() {
 
       final content = showCall()!;
       final l10n = currentAppLocalizations;
-      expect(content.toolTip, '$appName (${l10n.safeMode})');
+      expect(content.toolTip, l10n.safeModeAppTitle(appName));
       expect(
         content.image.pngs.first,
         File('assets/images/tray/macos/status_4.png').readAsBytesSync(),

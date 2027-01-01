@@ -39,64 +39,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get logs => '日志';
 
   @override
-  String get resources => '资源';
-
-  @override
-  String get trafficUsage => '流量统计';
-
-  @override
-  String get networkSpeed => '网络速度';
-
-  @override
-  String get outboundMode => '出站模式';
-
-  @override
-  String get serviceStatus => '服务状态';
-
-  @override
-  String get serviceRestricted => '访问受限';
-
-  @override
-  String get serviceAvailable => '可用';
-
-  @override
   String get serviceUnavailable => '不可用';
 
   @override
   String get serviceFailed => '检测失败';
 
   @override
-  String get serviceDisallowedIsp => '不允许的 ISP';
-
-  @override
   String get serviceBlocked => '已被封禁';
 
   @override
-  String get serviceUnsupportedRegion => '地区不支持';
-
-  @override
-  String get serviceOriginalsOnly => '仅限自制内容';
-
-  @override
-  String get serviceComingSoon => '即将上线';
-
-  @override
   String get servicePending => '待检测';
-
-  @override
-  String get serviceManage => '管理服务';
-
-  @override
-  String get serviceCheckAll => '全部检测';
 
   @override
   String get upload => '上传';
 
   @override
   String get download => '下载';
-
-  @override
-  String get usedTraffic => '已用流量';
 
   @override
   String get totalTraffic => '总流量';
@@ -159,9 +117,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tun => '虚拟网卡';
 
   @override
-  String get tunDesc => '虚拟网卡仅在管理员模式生效。';
-
-  @override
   String get minimizeOnExit => '退出时最小化';
 
   @override
@@ -217,9 +172,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get delete => '删除';
-
-  @override
-  String get seconds => '秒';
 
   @override
   String get qrcode => '二维码';
@@ -374,12 +326,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exit => '退出';
 
   @override
-  String get systemProxy => '系统代理';
-
-  @override
-  String get safeMode => '安全模式';
-
-  @override
   String safeModeAppTitle(Object appName) {
     return '$appName（安全模式）';
   }
@@ -406,12 +352,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get localNetworkDeniedTip => '本地网络权限被拒绝：已改用 gvisor 栈，局域网无法访问。';
-
-  @override
-  String get compatible => '兼容模式';
-
-  @override
-  String get notSelectedTip => '当前代理组无法选中';
 
   @override
   String get changeProxyFailedTip => '切换代理失败，已恢复上一次的选择';
@@ -459,9 +399,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get authentication => '认证';
 
   @override
-  String get authenticationSystemProxyDesc => '认证启用时，系统代理不生效。';
-
-  @override
   String get checkUpdate => '检查更新';
 
   @override
@@ -477,19 +414,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get unknown => '未知';
 
   @override
-  String get country => '区域';
-
-  @override
   String get search => '搜索';
-
-  @override
-  String get externalController => '外部控制器';
-
-  @override
-  String get externalControllerDesc => '外部控制器监听 9090 端口。';
-
-  @override
-  String get externalControllerSecret => '外部控制器密钥';
 
   @override
   String get ipv6Desc => '开启 IPv6 后才会接收 IPv6 流量。';
@@ -522,25 +447,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get requests => '请求';
 
   @override
-  String get recentRequests => '最近请求';
-
-  @override
   String get alwaysFindProcess => '始终查找进程';
 
   @override
-  String get init => '初始化';
-
-  @override
-  String get infiniteTime => '长期有效';
-
-  @override
   String get connections => '连接';
-
-  @override
-  String get liveConnections => '实时连接';
-
-  @override
-  String get speed => '速度';
 
   @override
   String get closeActiveConnections => '关闭全部活动连接';
@@ -573,21 +483,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get failureDns => 'DNS 解析失败';
-
-  @override
-  String get dnsNoSuchDomain => '域名不存在';
-
-  @override
-  String get dnsServerFailure => '上游出错';
-
-  @override
-  String get dnsRefused => '上游拒绝了查询';
-
-  @override
-  String get dnsTimedOut => '查询超时';
-
-  @override
-  String get dnsBlockedByRule => '被规则拦截';
 
   @override
   String get failureHandshake => '握手失败';
@@ -637,92 +532,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dnsFromHosts => '来自 hosts';
 
   @override
-  String get condition => '条件';
-
-  @override
-  String get addCondition => '添加条件';
-
-  @override
-  String get conditionField => '字段';
-
-  @override
-  String get conditionContains => '包含';
-
-  @override
-  String get conditionEquals => '等于';
-
-  @override
-  String get conditionTip =>
-      '同一字段的条件满足其一即可，不同字段的都要满足。搜索框里也能这样写：host:github.com -app:slack';
-
-  @override
-  String get conditionNotContains => '不包含';
-
-  @override
-  String get conditionNotEquals => '不等于';
-
-  @override
-  String get editCondition => '编辑条件';
-
-  @override
-  String conditionValuesIn(String field) {
-    return '当前连接里的$field';
-  }
-
-  @override
-  String conditionShows(String count) {
-    return '将筛出 $count 条连接';
-  }
-
-  @override
-  String get conditionRows => '同一行满足其一，各行都要满足';
-
-  @override
-  String get clearAll => '清除全部';
-
-  @override
-  String get conditionOr => '或';
-
-  @override
-  String get selectConnection => '选择一条连接';
-
-  @override
-  String get selectConnectionHint => '这里会显示它的时间线和连接信息';
-
-  @override
-  String get selectDnsQuery => '选择一次查询';
-
-  @override
-  String get selectDnsQueryHint => '这里会显示它的应答、上游，以及相关的连接';
-
-  @override
-  String get relatedConnections => '相关的连接';
-
-  @override
-  String get upstream => '上游';
-
-  @override
-  String get dnsQueryFields => '查询';
-
-  @override
-  String dnsQueryAskedBy(String initiator) {
-    return '$initiator发起';
-  }
-
-  @override
-  String get dnsConditionTip => '同一字段的条件满足其一即可，不同字段的都要满足。';
-
-  @override
-  String dnsConditionValuesIn(String field) {
-    return '当前查询里的$field';
-  }
-
-  @override
-  String dnsConditionShows(String count) {
-    return '将筛出 $count 次查询';
-  }
-
-  @override
   String get connectionPath => '链路';
 
   @override
@@ -743,25 +552,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onlyThisApp => '只看此应用';
 
   @override
-  String get onlyThisDomain => '只看此域名';
-
-  @override
-  String get hideThisHost => '隐藏此主机';
-
-  @override
   String get copySummary => '复制摘要';
 
   @override
-  String get copyDomain => '复制域名';
-
-  @override
-  String get copyAnswers => '复制应答';
-
-  @override
   String get inbound => '入站';
-
-  @override
-  String get intranetIP => '内网 IP';
 
   @override
   String get view => '查看';
@@ -791,28 +585,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exclude => '从最近任务中隐藏';
 
   @override
-  String get compact => '紧凑';
-
-  @override
-  String get tab => '标签页';
-
-  @override
   String get list => '列表';
 
   @override
   String get delay => '延迟';
 
   @override
-  String get style => '风格';
-
-  @override
-  String get size => '尺寸';
-
-  @override
   String get sort => '排序';
-
-  @override
-  String get columns => '列数';
 
   @override
   String get proxyGroup => '策略组';
@@ -845,12 +624,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get liquidGlass => '液态玻璃';
 
   @override
-  String get keepAliveIntervalDesc => 'TCP保持活动间隔';
-
-  @override
-  String get entries => '个条目';
-
-  @override
   String get local => '本地';
 
   @override
@@ -881,28 +654,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get clipboardExport => '导出剪贴板';
 
   @override
-  String get layout => '布局';
-
-  @override
-  String get tight => '紧凑';
-
-  @override
   String get standard => '标准';
 
   @override
   String get ultra => '极致';
 
   @override
-  String get loose => '宽松';
-
-  @override
   String get profilesSort => '排序';
 
   @override
   String get start => '启动';
-
-  @override
-  String get runTime => '运行时长';
 
   @override
   String get stop => '暂停';
@@ -921,9 +682,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get disabled => '已关闭';
-
-  @override
-  String get loopback => 'UWP 回环解锁';
 
   @override
   String get providers => '外部资源';
@@ -945,9 +703,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ruleSetInvalidTip => '无法读取该 mrs 文件';
-
-  @override
-  String get subscriptionInfo => '订阅信息';
 
   @override
   String get server => '服务器';
@@ -1254,9 +1009,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get remove => '移除';
 
   @override
-  String get noNetwork => '无网络';
-
-  @override
   String get exportLogs => '导出日志';
 
   @override
@@ -1269,43 +1021,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exportSuccess => '导出成功';
 
   @override
-  String get iconStyle => '图标样式';
-
-  @override
-  String get iconStyleFilled => '色块';
-
-  @override
-  String get iconStylePlain => '纯图标';
-
-  @override
-  String get iconStyleHidden => '隐藏';
-
-  @override
   String get filter => '筛选';
 
   @override
-  String get hideTimeoutProxies => '隐藏超时代理';
-
-  @override
-  String get stackMode => '栈模式';
-
-  @override
   String get network => '网络';
-
-  @override
-  String get bypassDomain => '排除域名';
-
-  @override
-  String get pacMode => 'PAC 模式';
-
-  @override
-  String get pacScript => 'PAC 脚本';
-
-  @override
-  String get bypassDomainDesc => '排除域名仅在系统代理启用时生效。';
-
-  @override
-  String get bypassLocalWindowsOnly => '仅 Windows：不带点的内网主机名';
 
   @override
   String get resetTip => '确定要重置吗？';
@@ -1332,70 +1051,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get routeAddress => '路由地址';
 
   @override
-  String get interfaceNameMode => '出站网卡';
-
-  @override
-  String get interfaceNameModeClear => '清空';
-
-  @override
-  String get interfaceNameModeFollow => '跟随配置';
-
-  @override
-  String get interfaceNameModeCustom => '自定义';
-
-  @override
   String get interfaceName => '网卡名称';
 
   @override
   String get copyEnvVar => '复制环境变量';
-
-  @override
-  String get memoryInfo => '内存信息';
-
-  @override
-  String get total => '总计';
-
-  @override
-  String get releaseMemory => '释放内存';
-
-  @override
-  String get memoryCoreHeapInuse => '堆内存使用中';
-
-  @override
-  String get memoryCoreHeapIdle => '堆内存空闲';
-
-  @override
-  String get memoryCoreStack => '协程栈';
-
-  @override
-  String get memoryCoreRuntime => '运行时开销';
-
-  @override
-  String get memoryCoreNotRunning => '内核未运行';
-
-  @override
-  String get memoryAppResident => '常驻内存';
-
-  @override
-  String get memoryAppShared => '应用及共享';
-
-  @override
-  String get memoryEstimateDesc => '基于进程常驻内存估算，可能与系统显示的数值不同。';
-
-  @override
-  String get memoryEstimateSharedDesc =>
-      '内核与应用运行在同一进程，内核部分按运行时统计估算，其余计入应用及共享内存。';
-
-  @override
-  String get memoryReleased => '内存已释放';
-
-  @override
-  String memoryReleasedSize(Object size) {
-    return '已释放 $size';
-  }
-
-  @override
-  String get releaseMemoryFailed => '释放内存失败';
 
   @override
   String get dialog => '对话框';
@@ -1423,9 +1082,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get cacheCorrupt => '缓存已损坏，是否清空？';
-
-  @override
-  String get detectionTip => '依赖第三方api，仅供参考';
 
   @override
   String get listen => '监听';
@@ -1465,12 +1121,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scriptFailed => '脚本运行失败';
-
-  @override
-  String get sourceIp => '源IP';
-
-  @override
-  String get noResolve => '不解析IP';
 
   @override
   String get saveChanges => '是否保存更改？';
@@ -1627,9 +1277,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get interval => '间隔';
-
-  @override
   String existsTip(Object label) {
     return '$label当前已存在';
   }
@@ -1647,9 +1294,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get batchUrlInputTip => '每行一个URL';
-
-  @override
-  String get batchLinkInputTip => '每行一个链接';
 
   @override
   String batchPreviewTip(Object count, Object skipped) {
@@ -1770,9 +1414,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get networkType => '网络类型';
 
   @override
-  String get proxyChains => '代理链';
-
-  @override
   String get log => '日志';
 
   @override
@@ -1788,19 +1429,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connecting => '连接中…';
 
   @override
-  String get restartCoreTip => '您确定要重启核心吗？';
-
-  @override
-  String get forceRestartCoreTip => '您确定要强制重启核心吗？';
-
-  @override
   String get dnsHijacking => 'DNS劫持';
-
-  @override
-  String get coreStatus => '核心状态';
-
-  @override
-  String get appendSystemDns => '追加系统DNS';
 
   @override
   String get editRule => '编辑规则';
@@ -1934,9 +1563,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restart => '重启';
 
   @override
-  String get speedStatistics => '网速统计';
-
-  @override
   String get resetPageChangesTip => '当前页面存在更改，确定重置吗？';
 
   @override
@@ -1956,9 +1582,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get networkHostLookupError => '无法解析服务器地址，请确认链接正确且 DNS 可用';
-
-  @override
-  String get monochromeIcon => '单色图标';
 
   @override
   String get networkConnectionError => '无法连接到服务器，请检查网络连接或代理设置';
@@ -2091,9 +1714,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addProfile => '添加服务器';
 
   @override
-  String get delayTest => '延迟测试';
-
-  @override
   String get proxyGroupEmpty => '策略组为空';
 
   @override
@@ -2203,9 +1823,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get iconUrl => '图标链接';
-
-  @override
-  String get iconRecords => '图标记录';
 
   @override
   String get custom => '自定义';
@@ -2331,9 +1948,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get timeout => '超时';
 
   @override
-  String get delayFailed => '失败';
-
-  @override
   String invalidSubRule(Object subRule) {
     return '$subRule 是一个无效的SUB_RULE';
   }
@@ -2429,9 +2043,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tapToAuthorize => '点击授权';
 
   @override
-  String get suspended => '挂起中…';
-
-  @override
   String get minutes => '分钟';
 
   @override
@@ -2445,16 +2056,6 @@ class AppLocalizationsZh extends AppLocalizations {
       count,
       locale: localeName,
       other: '$label 个代理',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String rulesCount(num count, Object label) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$label 条规则',
     );
     return '$_temp0';
   }
@@ -2515,9 +2116,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pickFromAlbum => '从相册选择';
 
   @override
-  String get scrollToSelected => '滚动到已选';
-
-  @override
   String get showMore => '展开';
 
   @override
@@ -2542,12 +2140,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noFailedConnections => '暂无失败的连接';
 
   @override
-  String get noFailedDnsQueries => '暂无失败的DNS查询';
-
-  @override
-  String get noCachedDnsQueries => '暂无命中缓存的DNS查询';
-
-  @override
   String get showPassword => '显示密码';
 
   @override
@@ -2568,27 +2160,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '读取应用列表权限已被拒绝，无法获取已安装的应用。请前往系统设置手动开启。';
 
   @override
-  String get outboundIp => '出站 IP';
-
-  @override
-  String get ipAddress => 'IP 地址';
-
-  @override
-  String get ipQualityLevel => '等级';
-
-  @override
-  String get ipQualityGood => '优';
-
-  @override
-  String get ipQualityNormal => '普通';
-
-  @override
-  String get ipQualityRisky => '风险';
-
-  @override
-  String get ipType => '类型';
-
-  @override
   String get ipTypeResidential => '住宅';
 
   @override
@@ -2599,51 +2170,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ipTypeHosting => '机房';
-
-  @override
-  String get ipFlags => '命中标记';
-
-  @override
-  String get ipFlagProxy => '代理';
-
-  @override
-  String get ipFlagVpn => 'VPN';
-
-  @override
-  String get ipFlagTor => 'Tor';
-
-  @override
-  String get ipFlagAbuser => '滥用记录';
-
-  @override
-  String get ipOrganization => '组织';
-
-  @override
-  String get ipAsn => 'ASN';
-
-  @override
-  String get ipQualitySource => '采用来源';
-
-  @override
-  String get ipQualitySources => '各来源';
-
-  @override
-  String get ipQualityFailed => '类型查询失败';
-
-  @override
-  String get ipQualityRetry => '重新查询';
-
-  @override
-  String get ipSourceNoType => '无法判定类型';
-
-  @override
-  String get ipSourceRateLimited => '限流';
-
-  @override
-  String get ipSourceIpMismatch => '出站 IP 不一致';
-
-  @override
-  String get hideIp => '隐藏 IP';
 
   @override
   String get unsupportedByConcordCore => 'Concord 核心不支持';
@@ -2673,34 +2199,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get invalidProfileQrcode => '这个二维码里没有服务器链接';
 
   @override
-  String get dnsQueries => 'DNS查询';
-
-  @override
-  String get recordType => '记录类型';
-
-  @override
-  String get answers => '应答';
-
-  @override
-  String get responseCode => '响应码';
-
-  @override
   String get error => '错误';
 
   @override
-  String get initiator => '发起方';
-
-  @override
   String get cache => '缓存';
-
-  @override
-  String get yes => '是';
-
-  @override
-  String get no => '否';
-
-  @override
-  String get nonTextProviderFile => '该外部资源不是文本文件';
 
   @override
   String get addCustomProxy => '添加代理';
@@ -2848,9 +2350,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get extraLarge => '超大';
 
   @override
-  String get switchProfile => '切换配置';
-
-  @override
   String get lastUpdated => '上次更新';
 
   @override
@@ -2881,9 +2380,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get iconSetsEmptyTip => '暂无图标集，可在「自定义配置资源 → 图标集」中添加';
 
   @override
-  String get outbound => '出站';
-
-  @override
   String get strictRoute => '严格路由';
 
   @override
@@ -2894,12 +2390,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get routeExcludeAddress => '排除路由地址';
-
-  @override
-  String get keepAliveIdle => 'TCP 保持活动空闲时间';
-
-  @override
-  String get disableKeepAlive => '禁用 TCP 保持活动';
 
   @override
   String get routingMark => '路由标记';
@@ -2927,9 +2417,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String clearDataFailed(Object detail) {
     return '清除数据失败：$detail';
   }
-
-  @override
-  String get bypassPrivateRoute => '绕过私有路由地址';
 
   @override
   String get disableIcmpForwarding => '禁用ICMP转发';
@@ -2966,9 +2453,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get dnsHijackDesc => '未添加时劫持所有发往 53 端口的 DNS 请求（any:53）。';
-
-  @override
-  String get tunOverrideDesc => '添加的项覆写所有配置的设置，自定义配置自己的项优先。';
 
   @override
   String get generalOverrideDesc => '添加的项覆写所有配置的对应设置。';
@@ -3142,79 +2626,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ageSecretKeyRequiredTip => '该配置已用 age 加密，需要 age 私钥才能解密';
 
   @override
-  String get currentOutboundDesc => '含启动键，不可移除';
-
-  @override
   String get running => '运行中';
 
   @override
   String get notRunning => '未运行';
 
   @override
-  String trafficPeak(Object value) {
-    return '峰值 $value';
-  }
-
-  @override
-  String trafficTotal(Object value) {
-    return '累计 $value';
-  }
-
-  @override
-  String get ipQualityShort => '质量';
-
-  @override
-  String get ipTypeUnknown => '类型未知';
-
-  @override
-  String get tapIconToRetry => '点击图标重试';
-
-  @override
-  String get networkTakeover => '网络接管';
-
-  @override
   String portValue(Object port) {
     return '端口 $port';
-  }
-
-  @override
-  String serviceAbnormalCount(num count) {
-    return '$count 项异常';
-  }
-
-  @override
-  String get serviceAllAvailable => '全部可用';
-
-  @override
-  String get serviceShownOnDashboard => '显示在仪表盘';
-
-  @override
-  String groupTimeoutCount(Object count) {
-    return '$count 超时';
-  }
-
-  @override
-  String get groupCountUnit => '个';
-
-  @override
-  String groupCount(num count) {
-    return '$count 个';
-  }
-
-  @override
-  String get proxyGroupsAfterStart => '启动后在这里显示策略组';
-
-  @override
-  String get usedShort => '已用';
-
-  @override
-  String profileUpdatedAt(Object time) {
-    return '更新于 $time';
-  }
-
-  @override
-  String profileExpiresIn(Object date, num days) {
-    return '$date 到期，剩余 $days 天';
   }
 
   @override
@@ -3223,49 +2642,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get target => '目标';
-
-  @override
   String get outboundExit => '出口';
-
-  @override
-  String get duration => '时长';
 
   @override
   String get traffic => '流量';
 
   @override
-  String get totalDownload => '下载总量';
-
-  @override
-  String get totalUpload => '上传总量';
-
-  @override
-  String get initiatorShort => '发起';
-
-  @override
-  String get result => '结果';
-
-  @override
-  String get elapsed => '耗时';
-
-  @override
-  String get connectionStats => '连接统计';
-
-  @override
-  String get connectionStatsDesc => '实时连接、最近请求、DNS查询';
-
-  @override
-  String get memoryInfoDesc => '应用与内核占用的内存';
-
-  @override
-  String get editDashboard => '编辑仪表盘';
-
-  @override
   String get done => '完成';
-
-  @override
-  String get dashboardAddableSection => '可添加';
 
   @override
   String customImportDroppedSubRules(num count, Object label) {
@@ -3287,32 +2670,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get allReferencedProxyProviders => '全部被引用的代理集';
 
   @override
-  String get clearDnsCache => '清除DNS缓存';
-
-  @override
-  String get dnsCacheCleared => 'DNS缓存已清除';
-
-  @override
-  String get clearDnsCacheFailed => '清除DNS缓存失败';
-
-  @override
   String get select => '选中';
-
-  @override
-  String get preferred => '首选';
-
-  @override
-  String get addToLocalProxies => '添加到本地代理';
-
-  @override
-  String addedToLocalProxies(Object name) {
-    return '已将 $name 添加到本地代理';
-  }
-
-  @override
-  String alreadyInLocalProxies(Object name) {
-    return '本地代理中已有 $name';
-  }
 
   @override
   String get overview => '概览';
@@ -3325,9 +2683,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get copyDestination => '复制目标地址';
-
-  @override
-  String get batchLineInputTip => '每行一项';
 
   @override
   String get downloadingUpdate => '正在下载更新';
@@ -3441,9 +2796,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fallbackFilterDomainDesc => '这些域名直接使用 Fallback 解析。';
-
-  @override
-  String get liveStatus => '实时状态';
 
   @override
   String get coreStopped => '核心已停止';
@@ -4591,15 +3943,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get panelCaddyIdle => '未运行：没有开启的 Naive 线路';
 
   @override
-  String panelStartedAt(String time) {
-    return '面板启动于 $time';
-  }
-
-  @override
-  String get panelSshPasswordWarning =>
-      '这台服务器的 SSH 还能用密码登录。网上一直有程序在自动猜密码，改用密钥登录后就猜不进来了。';
-
-  @override
   String get panelSshKeyGuide => '看看怎么改';
 
   @override
@@ -4611,11 +3954,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get panelFeatureOutdated =>
       '这台服务器上的 Mintyx 版本较旧，还没有这项功能。更新 Mintyx 后再试。';
-
-  @override
-  String panelLinesSummary(int total, int enabled, int chained) {
-    return '$total 条 · 已启用 $enabled · 经出口 $chained';
-  }
 
   @override
   String get panelLinesEmpty => '还没有线路。先建一条，再给访客分享。';
