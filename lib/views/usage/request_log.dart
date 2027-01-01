@@ -386,7 +386,6 @@ class _RequestLogViewState extends ConsumerState<RequestLogView>
     onHover: (hovered) => _rows.hovered = hovered,
     itemBuilder: trackerInfoRows(
       _rows,
-      detailTitle: l.details(l.connection),
       builder: (request, {required latest, required traffic}) => _RequestRow(
         key: ValueKey(request.id),
         request: request,

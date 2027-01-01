@@ -1,21 +1,16 @@
-import 'package:collection/collection.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
-import 'tracker_app_well.dart';
-import 'tracker_clock.dart';
 import 'tracker_menu.dart';
-import 'tracker_selection.dart';
 import 'tracker_texts.dart';
 
 List<PopupMenuItem> trackerInfoMenuItems(
   BuildContext context,
-  TrackerInfo trackerInfo, {
-  ValueChanged<TrackerInfo>? onClose,
-}) {
+  TrackerInfo trackerInfo,
+) {
   final appLocalizations = context.appLocalizations;
   final metadata = trackerInfo.metadata;
   final destination = trackerEndpointText(
@@ -23,9 +18,8 @@ List<PopupMenuItem> trackerInfoMenuItems(
     metadata.destinationPort,
   );
   final menuActions = TrackerMenuScope.of(context);
-  final close = onClose ?? menuActions?.close;
+  final close = menuActions?.close;
   final onlyApp = menuActions?.onlyApp;
-  final hideHost = menuActions?.hideHost;
   return [
     if (close != null && trackerInfo.isActive)
       PopupMenuItem(
@@ -53,116 +47,7 @@ List<PopupMenuItem> trackerInfoMenuItems(
         section: const PopupMenuSection(),
         onPressed: () => onlyApp(trackerInfo),
       ),
-    if (hideHost != null && trackerInfo.title.isNotEmpty)
-      PopupMenuItem(
-        glyph: AppGlyphs.eyeOff,
-        label: appLocalizations.hideThisHost,
-        section: onlyApp == null || metadata.process.isEmpty
-            ? const PopupMenuSection()
-            : null,
-        onPressed: () => hideHost(trackerInfo),
-      ),
   ];
-}
-
-class TrackerInfoItem extends StatelessWidget {
-  final TrackerInfo trackerInfo;
-  final ValueChanged<TrackerInfo>? onClose;
-  final String detailTitle;
-
-  /// With its latest traffic, which [traffic] tells of.
-  final ValueGetter<TrackerInfo>? latest;
-  final Listenable? traffic;
-
-  const TrackerInfoItem({
-    super.key,
-    required this.trackerInfo,
-    this.onClose,
-    required this.detailTitle,
-    this.latest,
-    this.traffic,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final selection = TrackerSelection.maybeOf(context);
-    if (selection == null) {
-      return _buildRow(context, selected: false);
-    }
-    return TrackerSelected(
-      id: trackerInfo.id,
-      builder: (context, selected) => _buildRow(context, selected: selected),
-    );
-  }
-
-  Widget _buildRow(BuildContext context, {required bool selected}) {
-    final colorScheme = context.colorScheme;
-    final metadata = trackerInfo.metadata;
-    final secondary = colorScheme.onSurfaceVariant;
-    final failure = trackerInfo.failure;
-    final row = DecorationListItem(
-      isSelected: selected,
-      leading: TrackerAppWell(trackerInfo: trackerInfo, size: 40),
-      title: Text(
-        metadata.host.isNotEmpty
-            ? metadata.host
-            : trackerEndpointText(
-                metadata.destinationIP,
-                metadata.destinationPort,
-              ),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppTextStyle.subheadline.of(context),
-      ),
-      subtitle: DefaultTextStyle.merge(
-        style: AppTextStyle.caption1
-            .of(context)
-            .toTabular
-            .copyWith(color: secondary),
-        child: failure != null
-            ? RecordLabelLine(
-                labels: trackerLabels(context, trackerInfo),
-                underTitle: true,
-              )
-            : TrackerLifetime(
-                trackerInfo: trackerInfo,
-                builder: (lifetime) => RecordLabelLine(
-                  underTitle: true,
-                  labels: [
-                    if (trackerInfo.chains.lastOrNull case final node?
-                        when node.isNotEmpty)
-                      RecordLabel(label: node.nodeFlags),
-                    RecordLabel(label: lifetime),
-                    ...trackerLabels(context, trackerInfo, failure: false),
-                  ],
-                ),
-              ),
-      ),
-      trailing: switch ((traffic, latest)) {
-        (final traffic?, final latest?) => ListenableBuilder(
-          listenable: traffic,
-          builder: (context, _) {
-            final trackerInfo = latest();
-            return MemoBuilder(
-              inputs: [trackerInfo],
-              builder: (_) => TrackerTraffic(trackerInfo: trackerInfo),
-            );
-          },
-        ),
-        _ => TrackerTraffic(trackerInfo: trackerInfo),
-      },
-      onPressed: () =>
-          openTrackerInfo(context, latest?.call() ?? trackerInfo, detailTitle),
-    );
-    return ContextMenuRegion(
-      menuBuilder: (context) => trackerInfoMenuItems(
-        context,
-        latest?.call() ?? trackerInfo,
-        onClose: onClose,
-      ),
-      child: selected ? RecordSelectedRow(child: row) : row,
-    );
-  }
 }
 
 class TrackerTraffic extends StatelessWidget {

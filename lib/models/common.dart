@@ -215,15 +215,6 @@ extension TrackerInfoExt on TrackerInfo {
     return metadata.destinationIP;
   }
 
-  String get progressText {
-    final process = metadata.process;
-    final uid = metadata.uid;
-    if (uid != 0) {
-      return '$process($uid)'.trim();
-    }
-    return process.trim();
-  }
-
   String get ruleText => rulePayload.isNotEmpty ? '$rule($rulePayload)' : rule;
 
   /// Of the routes the core names no rule for, only the Global mode shows.
@@ -325,24 +316,6 @@ extension LogsStateExt on LogsState {
   }
 }
 
-final trackerInfoFacets = <RecordFacet<TrackerInfo>>[
-  RecordFacet(
-    RecordFacetKind.network,
-    (info) => [info.metadata.network],
-    labelOf: (value) => value.toUpperCase(),
-  ),
-  RecordFacet(
-    RecordFacetKind.rule,
-    (info) => [
-      info.rule.isNotEmpty
-          ? info.rule
-          : trackerRuleText(currentAppLocalizations, info),
-    ],
-  ),
-  RecordFacet(RecordFacetKind.app, (info) => [info.metadata.process]),
-  RecordFacet(RecordFacetKind.proxy, (info) => info.chains),
-];
-
 final _trackerInfoSearchTexts = Expando<String>();
 
 /// Whether a connection matches what was typed in the search, or null when
@@ -395,48 +368,7 @@ extension DnsQueryExt on DnsQuery {
       : hasFailureRcode
       ? rcode
       : answers.join(', ');
-
-  List<String> get tags => [
-    type,
-    for (final filter in resultFilters) filter.value,
-  ];
-
-  List<RecordFilter> get resultFilters {
-    final initiator = this.initiator;
-    return [
-      if (initiator != null)
-        RecordFilter(RecordFacetKind.initiator, initiator.label),
-      if (cached)
-        RecordFilter(RecordFacetKind.cache, currentAppLocalizations.cache),
-      if (hasFailureRcode) RecordFilter(RecordFacetKind.rcode, rcode),
-    ];
-  }
-
-  List<String> get searchFields => [
-    domain,
-    ...tags,
-    rcode,
-    upstream,
-    error,
-    ...answers,
-  ];
 }
-
-final dnsQueryFacets = <RecordFacet<DnsQuery>>[
-  RecordFacet(RecordFacetKind.type, (query) => [query.type]),
-  for (final kind in const [
-    RecordFacetKind.initiator,
-    RecordFacetKind.cache,
-    RecordFacetKind.rcode,
-  ])
-    RecordFacet(
-      kind,
-      (query) => [
-        for (final filter in query.resultFilters)
-          if (filter.kind == kind) filter.value,
-      ],
-    ),
-];
 
 const defaultDavFileName = 'backup.zip';
 const _davPasswordFormatVersion = 'v1';

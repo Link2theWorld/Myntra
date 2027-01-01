@@ -1,7 +1,6 @@
 import 'dart:collection';
 import 'dart:math';
 
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,29 +19,6 @@ TrackerInfo _connection(String id, {int second = 0, int? downloadSpeed}) {
 }
 
 List<String> _ids(ConnectionLog log) => [for (final c in log.list) c.id];
-
-/// Counts how often a lookup reads it.
-class _ReadQueries extends ListBase<int> {
-  final List<int> _queries;
-  var reads = 0;
-
-  _ReadQueries(this._queries);
-
-  @override
-  int get length {
-    reads++;
-    return _queries.length;
-  }
-
-  @override
-  set length(int length) => throw UnsupportedError('fixed');
-
-  @override
-  int operator [](int index) => _queries[index];
-
-  @override
-  void operator []=(int index, int value) => throw UnsupportedError('fixed');
-}
 
 void main() {
   test('a connection keeps its place when it closes', () {
@@ -246,47 +222,6 @@ void main() {
     ]);
   });
 
-  test('the connections a DNS query resolved for come newest first, and '
-      'follow what opens and goes', () {
-    var log = ConnectionLog(1).open([
-      _connection('a', second: 1).copyWith(dnsQueries: const [7]),
-      _connection('b', second: 2).copyWith(dnsQueries: const [8]),
-      _connection('c', second: 3).copyWith(dnsQueries: const [7, 8]),
-    ]);
-    final resolved = log.resolvedBy(7);
-    expect(resolved, ['c', 'a']);
-
-    log = log.open([_connection('d', second: 4)]);
-    expect(log.resolvedBy(7), same(resolved));
-    log = log.close(['a'], _t0).close(['b'], _t0);
-    expect(log.resolvedBy(7), ['c']);
-    expect(log.resolvedBy(8), ['c', 'b']);
-  });
-
-  test('traffic alone does not send a DNS query\'s lookup through the '
-      'connections again', () {
-    final queries = [
-      for (var index = 0; index < 50; index++) _ReadQueries([index]),
-    ];
-    var log = ConnectionLog(10).open([
-      for (final (index, dnsQueries) in queries.indexed)
-        _connection('c$index', second: index).copyWith(dnsQueries: dnsQueries),
-    ]);
-    final resolved = log.resolvedBy(49);
-    int reads() => queries.fold(0, (sum, dnsQueries) => sum + dnsQueries.reads);
-    final before = reads();
-
-    for (var tick = 0; tick < 20; tick++) {
-      log = log.updateTraffic({'c$tick': (upload: tick, download: tick)});
-      expect(log.resolvedBy(49), same(resolved));
-    }
-
-    expect(reads(), before);
-    log = log.open([_connection('n', second: 60)]);
-    expect(log.resolvedBy(49), ['c49']);
-    expect(reads(), greaterThan(before));
-  });
-
   test('a snapshot does not reopen a closed connection', () {
     var log = ConnectionLog(10).open([_connection('a')]);
     log = log.close(['a'], _t0);
@@ -381,19 +316,6 @@ void main() {
     expect(next.changesSince(next.revision), isEmpty);
     expect(log.changesSince(next.revision), isNull);
     expect(next['b']!.download, 2);
-  });
-
-  test('the failed connections are counted until they leave the history', () {
-    const failure = ConnectionFailure(kind: ConnectionFailureKind.refused);
-    var log = ConnectionLog(
-      1,
-    ).open([_connection('a').copyWith(closedAt: _t0, failure: failure)]);
-    expect(log.failedCount, 1);
-
-    log = log.open([_connection('b', second: 1).copyWith(closedAt: _t0)]);
-
-    expect(_ids(log), ['b']);
-    expect(log.failedCount, 0);
   });
 
   test('polls taken change by change leave the log a full snapshot would', () {

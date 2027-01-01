@@ -1,11 +1,10 @@
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
-import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/state.dart';
-import 'package:fl_clash/views/connection/requests.dart';
+import 'package:fl_clash/views/usage/request_log.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -63,7 +62,10 @@ void main() {
         child: _TestApp(
           child: PageActivityScope(
             isActive: isPageActive,
-            child: RequestsView(connectionsReader: connectionsReader),
+            child: RequestLogView(
+              segments: const SizedBox(),
+              connectionsReader: connectionsReader,
+            ),
           ),
         ),
       ),
@@ -79,7 +81,7 @@ void main() {
     await pumpConnections(tester, connectionsReader: () async => connections);
     await tester.pump(const Duration(seconds: 1));
 
-    final builtItems = find.byType(TrackerInfoItem).evaluate().length;
+    final builtItems = find.byType(DecorationListItem).evaluate().length;
     expect(builtItems, greaterThan(0));
     expect(builtItems, lessThan(connections.length));
     expect(find.textContaining('host-99.com'), findsOneWidget);
@@ -202,7 +204,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const _TestApp(child: RequestsView()),
+        child: const _TestApp(child: RequestLogView(segments: SizedBox())),
       ),
     );
     await tester.pump();
@@ -238,7 +240,10 @@ void main() {
         child: _TestApp(
           child: PageActivityScope(
             isActive: true,
-            child: RequestsView(connectionsReader: readConnections),
+            child: RequestLogView(
+              segments: const SizedBox(),
+              connectionsReader: readConnections,
+            ),
           ),
         ),
       ),
@@ -258,7 +263,10 @@ void main() {
         child: _TestApp(
           child: PageActivityScope(
             isActive: false,
-            child: RequestsView(connectionsReader: readConnections),
+            child: RequestLogView(
+              segments: const SizedBox(),
+              connectionsReader: readConnections,
+            ),
           ),
         ),
       ),

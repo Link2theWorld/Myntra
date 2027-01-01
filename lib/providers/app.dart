@@ -212,13 +212,6 @@ class Requests extends _$Requests with AutoDisposeNotifierMixin {
   void closeAll({DateTime? at}) =>
       _apply((log) => log.closeAll(at ?? DateTime.now()));
 
-  /// False, writing nothing, once a new log has replaced [lineage].
-  bool sync(
-    List<TrackerInfo> open, {
-    required DateTime requestedAt,
-    required Object lineage,
-  }) => _applyWithin(lineage, (log) => log.sync(open, requestedAt));
-
   bool poll(
     ConnectionPoll poll, {
     required DateTime requestedAt,

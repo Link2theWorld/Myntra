@@ -77,12 +77,10 @@ void main() {
     expect(_ids(rows), ['a']);
     expect(rows.infoOf('a').isActive, isFalse);
     expect(rows.infoOf('a').download, 10);
-    expect(rows.countOf(ConnectionStatus.all), 1);
 
     rows.hovered = false;
 
     expect(_ids(rows), ['a', 'b']);
-    expect(rows.countOf(ConnectionStatus.active), 1);
   });
 
   test(
@@ -144,7 +142,6 @@ void main() {
     expect(_ids(rows), ['a', 'b', 'c', 'd']);
     expect(rows.infoOf('a').isActive, isFalse);
     expect(rows.infoOf('b').download, 10);
-    expect(rows.countOf(ConnectionStatus.active), 2);
   });
 
   test('a list off its end that missed the changes ends as one that saw '
@@ -177,7 +174,6 @@ void main() {
 
     expect(_ids(seen), ['a', 'b', 'n0', 'n1', 'n2', 'n3']);
     expect(_rows(missed), _rows(seen));
-    expect(missed.counts, seen.counts);
   });
 
   for (final missesChanges in [false, true]) {
@@ -209,7 +205,6 @@ void main() {
       expect(rows.infoOf('a').closedAt, _t0.add(const Duration(seconds: 11)));
       expect(rows.infoOf('b').closedAt, _t0.add(const Duration(seconds: 11)));
       expect(rows.infoOf('d').isActive, isTrue);
-      expect(rows.countOf(ConnectionStatus.active), rows.held.length - 3);
     });
   }
 
@@ -233,7 +228,6 @@ void main() {
       ..following = false;
 
     expect(_ids(rows), ['a', 'b', 'n0', 'n1', 'n2', 'n3']);
-    expect(rows.countOf(ConnectionStatus.active), 4);
   });
 
   test('a list off its end takes new connections only up to its row limit, '
@@ -323,11 +317,6 @@ void main() {
     rows.update(log);
 
     expect(_ids(rows), ['c', 'd', 'e', 'f']);
-    expect(rows.counts, {
-      ConnectionStatus.all: 4,
-      ConnectionStatus.active: 4,
-      ConnectionStatus.failed: 0,
-    });
   });
 
   void expectFreshRows({required int most}) {
@@ -342,10 +331,9 @@ void main() {
         2 => (TrackerInfo info) => info.metadata.host != 'b.test',
         _ => (TrackerInfo info) => info.failure != null,
       };
-      final repeatKeyOf = round % 4 == 3 ? trackerRepeatKeyOf : null;
       rows
         ..follow(log)
-        ..showWhere(shows, repeatKeyOf: repeatKeyOf);
+        ..showWhere(shows);
       for (var step = 0; step < 30; step++) {
         final open = [
           for (final info in log.list)
@@ -379,10 +367,8 @@ void main() {
       }
       final fresh = ConnectionRows()
         ..follow(log)
-        ..showWhere(shows, repeatKeyOf: repeatKeyOf);
+        ..showWhere(shows);
       expect(_rows(rows), _rows(fresh), reason: 'round $round');
-      expect(rows.repeats, fresh.repeats, reason: 'round $round');
-      expect(rows.counts, fresh.counts, reason: 'round $round');
       for (var index = 0; index < rows.length; index++) {
         final key = switch (rows.rowAt(index)) {
           MinuteRecord(:final item) => rows.keyOf(item),
@@ -425,7 +411,6 @@ void main() {
       watch.reset();
       rows.showWhere(null);
       replace = min(replace, watch.elapsedMicroseconds);
-      expect(rows.countOf(ConnectionStatus.active), 0);
       rows.dispose();
     }
     expect(update, lessThan(4 * replace));

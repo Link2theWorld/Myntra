@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
-import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/core.dart';
@@ -11,7 +10,7 @@ import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/ui/ui.dart';
-import 'package:fl_clash/views/connection/requests.dart';
+import 'package:fl_clash/views/usage/request_log.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,7 +86,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const TestApp(child: RequestsView()),
+        child: const TestApp(child: RequestLogView(segments: SizedBox())),
       ),
     );
     await tester.pump();
@@ -158,9 +157,11 @@ void main() {
         child: TestApp(
           child: Builder(
             builder: (context) => TextButton(
-              onPressed: () => Navigator.of(
-                context,
-              ).push(HostPageRoute<void>(builder: (_) => const RequestsView())),
+              onPressed: () => Navigator.of(context).push(
+                HostPageRoute<void>(
+                  builder: (_) => const RequestLogView(segments: SizedBox()),
+                ),
+              ),
               child: const Text('open'),
             ),
           ),
@@ -172,7 +173,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
 
-    final route = ModalRoute.of(tester.element(find.byType(RequestsView)))!;
+    final route = ModalRoute.of(tester.element(find.byType(RequestLogView)))!;
     expect(route.animation!.isAnimating, isTrue);
     expect(find.textContaining('alpha.test'), findsWidgets);
 
@@ -255,7 +256,7 @@ void main() {
     await pumpConnections(tester);
     await pumpSettled(tester);
 
-    expect(find.byType(TrackerInfoItem), findsNWidgets(2));
+    expect(find.byType(DecorationListItem), findsNWidgets(2));
 
     double topOf(String host) =>
         tester.getTopLeft(find.textContaining(host).first).dy;

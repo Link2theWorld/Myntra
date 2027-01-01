@@ -9,9 +9,8 @@ import 'tracker_texts.dart';
 class TrackerMenuActions {
   final ValueChanged<TrackerInfo>? close;
   final ValueChanged<TrackerInfo>? onlyApp;
-  final ValueChanged<TrackerInfo>? hideHost;
 
-  const TrackerMenuActions({this.close, this.onlyApp, this.hideHost});
+  const TrackerMenuActions({this.close, this.onlyApp});
 }
 
 class TrackerMenuScope extends InheritedWidget {

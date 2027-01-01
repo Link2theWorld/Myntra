@@ -223,37 +223,6 @@ class DetailRow extends StatelessWidget {
   }
 }
 
-/// A row one level up from its run, marked at its start.
-class RecordSelectedRow extends StatelessWidget {
-  final Widget child;
-
-  const RecordSelectedRow({super.key, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        SurfaceScope(level: context.raisedSurfaceLevel, child: child),
-        PositionedDirectional(
-          start: 0,
-          top: 0,
-          bottom: 0,
-          child: Center(
-            child: Container(
-              width: 3,
-              height: 16,
-              decoration: ShapeDecoration(
-                color: context.colorScheme.primary,
-                shape: AppShape.full,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// The head of a record's detail: its well, its name, a line under it, and
 /// [actions] at the end, which share the width of the content below.
 class DetailHeader extends StatelessWidget {
@@ -300,35 +269,6 @@ class DetailHeader extends StatelessWidget {
         ),
         if (actions.isNotEmpty) TonalButtonGroup(children: actions),
       ],
-    );
-  }
-}
-
-/// A short [label], such as a record type or a method, set in a well.
-class LabelWell extends StatelessWidget {
-  final String label;
-  final double size;
-
-  const LabelWell({super.key, required this.label, this.size = _listSize});
-
-  static const _listSize = 40.0;
-
-  TextStyle _styleOf(BuildContext context) {
-    final large = size > _listSize;
-    return switch (label.length) {
-      <= 3 => large ? AppTextStyle.title3 : AppTextStyle.subheadline,
-      4 => large ? AppTextStyle.callout : AppTextStyle.caption1,
-      _ => large ? AppTextStyle.footnote : AppTextStyle.caption2,
-    }.of(context, emphasized: true).toJetBrainsMono;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return InsetWell(
-      size: size,
-      label: label,
-      style: _styleOf(context),
-      padding: EdgeInsets.all(AppCorner.fit(size) / 2),
     );
   }
 }

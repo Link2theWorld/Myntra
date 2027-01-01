@@ -4,9 +4,6 @@ import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/scheduler.dart';
-
-import 'connection_filters.dart';
 
 final class _Held {
   /// As last seen, which is all a row the log trimmed still has.
@@ -46,24 +43,17 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<String> {
   var _revision = 0;
   var _following = true;
   var _hovered = false;
-  var _staggersDetails = false;
   final _waiting = <String>[];
   var _refollowWhenFree = false;
   final _held = <String, _Held>{};
-  var _active = 0;
-  var _failed = 0;
 
   bool Function(TrackerInfo trackerInfo)? _shows;
-  Object Function(TrackerInfo trackerInfo)? _repeatKeyOf;
 
   /// Oldest first.
   final _shown = <_Held>[];
   final _shownIds = HashSet<String>();
   final _minutes = <_Minute>[];
   Int32List? _minuteRows;
-  final _runs = HashMap<Object, List<String>>();
-  final _repeats = <String, int>{};
-  Map<String, int>? _repeatsView;
 
   bool get following => _following;
 
@@ -79,30 +69,13 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<String> {
     _release();
   }
 
-  bool get staggersDetails => _staggersDetails;
-
-  void later(VoidCallback callback) => _traffic.schedule(callback);
-
   int get shownCount => _shown.length;
-
-  int countOf(ConnectionStatus status) => switch (status) {
-    ConnectionStatus.all => _held.length,
-    ConnectionStatus.active => _active,
-    ConnectionStatus.failed => _failed,
-  };
-
-  Map<ConnectionStatus, int> get counts => {
-    for (final status in ConnectionStatus.values) status: countOf(status),
-  };
 
   /// What a draft reads, built only when asked.
   List<TrackerInfo> get held => [
     for (final MapEntry(key: id, value: held) in _held.entries)
       _log?[id] ?? held.info,
   ];
-
-  /// How many failed dials each merged row stands for, where more than one.
-  Map<String, int> get repeats => _repeatsView ??= Map.unmodifiable(_repeats);
 
   TrackerInfo infoOf(String id) => heldInfoOf(id)!;
 
@@ -137,8 +110,6 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<String> {
     _waiting.clear();
     _refollowWhenFree = false;
     _held.clear();
-    _active = 0;
-    _failed = 0;
     for (final trackerInfo in log.list) {
       _hold(trackerInfo, log.seqOf(trackerInfo.id)!);
     }
@@ -197,16 +168,6 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<String> {
     notifyListeners();
   }
 
-  /// Brings the list up to [log] after a time hidden, the rows whose details
-  /// changed taking them a few a frame rather than all in the first.
-  void catchUp(ConnectionLog log) {
-    _staggersDetails = true;
-    SchedulerBinding.instance.addPostFrameCallback(
-      (_) => _staggersDetails = false,
-    );
-    update(log);
-  }
-
   void _open(ConnectionLog log, String id, {required bool placing}) {
     final trackerInfo = log[id];
     if (trackerInfo == null || _held.containsKey(id)) {
@@ -216,7 +177,7 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<String> {
       _hold(trackerInfo, log.seqOf(id)!);
       final shows = _shows;
       if (placing && (shows == null || shows(trackerInfo))) {
-        _show(_held[id]!);
+        _place(_held[id]!);
       }
     }
   }
@@ -242,14 +203,9 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<String> {
     notifyListeners();
   }
 
-  /// The search and filters chosen; [repeatKeyOf] merges the rows that share
-  /// a key into the newest of them.
-  void showWhere(
-    bool Function(TrackerInfo trackerInfo)? shows, {
-    Object Function(TrackerInfo trackerInfo)? repeatKeyOf,
-  }) {
+  /// The search and filters chosen.
+  void showWhere(bool Function(TrackerInfo trackerInfo)? shows) {
     _shows = shows;
-    _repeatKeyOf = repeatKeyOf;
     _reshow();
     notifyListeners();
   }
@@ -263,9 +219,7 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<String> {
     }
     for (final held in _held.values) {
       if (_lastOf(log, held) case final trackerInfo?) {
-        _count(held.info, -1);
         held.info = trackerInfo;
-        _count(trackerInfo, 1);
       }
     }
     if (!_following) {
@@ -307,21 +261,10 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<String> {
 
   void _hold(TrackerInfo trackerInfo, int seq) {
     _held[trackerInfo.id] = _Held(trackerInfo, seq);
-    _count(trackerInfo, 1);
   }
 
   void _unhold(_Held held) {
     _held.remove(held.info.id);
-    _count(held.info, -1);
-  }
-
-  void _count(TrackerInfo trackerInfo, int by) {
-    if (trackerInfo.isActive) {
-      _active += by;
-    }
-    if (trackerInfo.failure != null) {
-      _failed += by;
-    }
   }
 
   void _retake(_Held held, TrackerInfo trackerInfo, {required bool placing}) {
@@ -329,22 +272,16 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<String> {
     if (moves) {
       _hide(held);
     }
-    _count(held.info, -1);
     held.info = trackerInfo;
-    _count(trackerInfo, 1);
     final shows = _shows;
     if (moves && (shows == null || shows(trackerInfo))) {
-      _show(held);
+      _place(held);
     }
   }
 
   bool _placedAlike(TrackerInfo before, TrackerInfo after) {
     final shows = _shows;
-    if (shows != null && shows(before) != shows(after)) {
-      return false;
-    }
-    final repeatKeyOf = _repeatKeyOf;
-    return repeatKeyOf == null || repeatKeyOf(before) == repeatKeyOf(after);
+    return shows == null || shows(before) == shows(after);
   }
 
   void _reshow() {
@@ -352,83 +289,22 @@ class ConnectionRows extends ChangeNotifier implements MinuteRows<String> {
     _shownIds.clear();
     _minutes.clear();
     _minuteRows = null;
-    _runs.clear();
-    _repeats.clear();
-    _repeatsView = null;
     final shows = _shows;
     final passing = [
       for (final held in _held.values)
         if (shows == null || shows(held.info)) held,
     ]..sort(_compare);
     for (final held in passing) {
-      _show(held);
+      _place(held);
     }
   }
 
   static int _compare(_Held a, _Held b) =>
       a.start != b.start ? a.start.compareTo(b.start) : a.seq - b.seq;
 
-  void _show(_Held held) {
-    final repeatKeyOf = _repeatKeyOf;
-    if (repeatKeyOf == null) {
-      _place(held);
-      return;
-    }
-    final run = _runs[repeatKeyOf(held.info)] ??= [];
-    final at = _lowerBound(
-      run.length,
-      (index) => _compare(_held[run[index]]!, held),
-    );
-    run.insert(at, held.info.id);
-    final newest = run.last;
-    if (newest == held.info.id && run.length > 1) {
-      final replaced = run[run.length - 2];
-      _remove(_held[replaced]!);
-      _repeats.remove(replaced);
-      _place(held);
-    } else if (run.length == 1) {
-      _place(held);
-    }
-    if (run.length > 1) {
-      _repeats[newest] = run.length;
-    }
-    _repeatsView = null;
-  }
-
   void _hide(_Held held) {
-    final id = held.info.id;
-    final repeatKeyOf = _repeatKeyOf;
-    if (repeatKeyOf == null) {
-      if (_shownIds.contains(id)) {
-        _remove(held);
-      }
-      return;
-    }
-    final key = repeatKeyOf(held.info);
-    final run = _runs[key];
-    if (run == null || !run.remove(id)) {
-      return;
-    }
-    _repeatsView = null;
-    if (!_shownIds.contains(id)) {
-      _setRepeats(run);
-      return;
-    }
-    _remove(held);
-    _repeats.remove(id);
-    if (run.isEmpty) {
-      _runs.remove(key);
-      return;
-    }
-    _place(_held[run.last]!);
-    _setRepeats(run);
-  }
-
-  void _setRepeats(List<String> run) {
-    if (run.length > 1) {
-      _repeats[run.last] = run.length;
-    } else {
-      _repeats.remove(run.last);
+    if (_shownIds.contains(held.info.id)) {
+      _remove(held);
     }
   }
 

@@ -236,9 +236,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('a failed connection says why, in its row and its detail', (
-    tester,
-  ) async {
+  testWidgets('a failed connection says why in its detail', (tester) async {
     final failed = _tracker(host: 'example.com').copyWith(
       closedAt: DateTime(2026, 1, 1, 10, 31),
       failure: const ConnectionFailure(
@@ -246,16 +244,6 @@ void main() {
         message: 'dial tcp 1.2.3.4:443: i/o timeout',
       ),
     );
-    await tester.pumpWidget(
-      TestApp(
-        wrapInProviderScope: true,
-        homeBuilder: (child) => HostScaffold(body: child),
-        child: TrackerInfoItem(trackerInfo: failed, detailTitle: 'detail'),
-      ),
-    );
-    await tester.pump();
-    expect(recordLinesIn(tester), ['[!Timeout]']);
-
     await tester.pumpWidget(
       TestApp(
         wrapInProviderScope: true,
@@ -285,47 +273,19 @@ void main() {
       TestApp(
         overrides: [packageIconSourceProvider.overrideWithValue(null)],
         homeBuilder: (child) => HostScaffold(body: child),
-        child: TrackerInfoItem(
+        child: Row(
           key: ValueKey(trackerInfo),
-          trackerInfo: trackerInfo,
-          detailTitle: 'detail',
+          children: [
+            TrackerAppWell(trackerInfo: trackerInfo, size: 40),
+            Expanded(child: TrackerTraffic(trackerInfo: trackerInfo)),
+          ],
         ),
       ),
     );
     await tester.pump();
   }
 
-  testWidgets('TrackerInfoItem reads its host, then its app, exit and age', (
-    tester,
-  ) async {
-    final opened = DateTime.now().subtract(const Duration(seconds: 75));
-    await pumpItem(
-      tester,
-      _tracker(
-        process: 'chrome',
-        destinationIP: '5.6.7.8',
-        destinationPort: '443',
-        host: 'example.com',
-        chains: const ['Node', 'Group'],
-      ).copyWith(start: opened),
-    );
-
-    expect(find.text('example.com'), findsOneWidget);
-    expect(recordLinesIn(tester), ['[Group] [1:15]']);
-    expect(find.text('chrome'), findsNothing);
-    expect(find.text('C'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-
-    await pumpItem(
-      tester,
-      _tracker(destinationIP: '5.6.7.8', destinationPort: '443'),
-    );
-    expect(find.text('5.6.7.8:443'), findsOneWidget);
-
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
-  testWidgets('TrackerInfoItem shows the speed of an open connection, and '
+  testWidgets('a row shows the speed of an open connection, and '
       'what a closed one moved', (tester) async {
     final open = _tracker(
       host: 'example.com',
@@ -351,7 +311,6 @@ void main() {
       findsNothing,
     );
     expect(_figure('3KB'), findsOneWidget);
-    expect(find.textContaining('6 s'), findsOneWidget);
     expect(dot(), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -441,43 +400,6 @@ void main() {
     );
   });
 
-  testWidgets('a target cell keeps its labels beside the host and cuts them '
-      'off in a column too narrow for them', (tester) async {
-    final failed = _tracker(host: 'example.com', destinationPort: '443')
-        .copyWith(
-          failure: const ConnectionFailure(
-            kind: ConnectionFailureKind.unreachable,
-          ),
-        );
-    Future<void> pumpAt(double width) => tester.pumpWidget(
-      TestApp(
-        child: Align(
-          alignment: AlignmentDirectional.topStart,
-          child: SizedBox(
-            width: width,
-            height: 20,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TrackerTargetText(failed),
-            ),
-          ),
-        ),
-      ),
-    );
-
-    await pumpAt(400);
-    final label = find.byType(RecordLabel);
-    expect(
-      tester.getTopLeft(label).dx,
-      tester.getTopRight(find.byType(RichText).first).dx + 6,
-    );
-    await pumpAt(30);
-    expect(tester.takeException(), isNull);
-    expect(label, findsOneWidget);
-
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
   test('a closed connection lasts until the Core says it ended', () {
     final start = DateTime(2026, 1, 1, 10, 30);
     final closed = _tracker().copyWith(
@@ -541,9 +463,9 @@ void main() {
         TestApp(
           overrides: [packageIconSourceProvider.overrideWithValue(source)],
           homeBuilder: (child) => HostScaffold(body: child),
-          child: TrackerInfoItem(
+          child: TrackerAppWell(
             trackerInfo: _tracker(process: process, host: 'example.com'),
-            detailTitle: 'detail',
+            size: 40,
           ),
         ),
       );
@@ -674,9 +596,9 @@ void main() {
           child: Column(
             children: [
               for (var index = 0; index < 3; index++)
-                TrackerInfoItem(
+                TrackerAppWell(
                   trackerInfo: _tracker(process: 'com.own'),
-                  detailTitle: 'detail',
+                  size: 40,
                 ),
             ],
           ),
@@ -731,9 +653,9 @@ void main() {
         TestApp(
           overrides: [packageIconSourceProvider.overrideWithValue(app)],
           homeBuilder: (child) => HostScaffold(body: child),
-          child: TrackerInfoItem(
+          child: TrackerAppWell(
             trackerInfo: _tracker(process: 'com.own'),
-            detailTitle: 'detail',
+            size: 40,
           ),
         ),
       );
@@ -766,7 +688,6 @@ void main() {
           homeBuilder: (child) => HostScaffold(body: child),
           child: TrackerInfoHeader(
             trackerInfo: _tracker(process: 'Chrome', processPath: chrome),
-            showsMenu: false,
           ),
         ),
       );
@@ -807,7 +728,7 @@ void main() {
         TestApp(
           overrides: [packageIconSourceProvider.overrideWithValue(source)],
           homeBuilder: (child) => HostScaffold(body: child),
-          child: TrackerInfoItem(trackerInfo: tracker, detailTitle: 'detail'),
+          child: TrackerAppWell(trackerInfo: tracker, size: 40),
         ),
       );
       await tester.runAsync(() => source.getOwnPackageIcon(helper));

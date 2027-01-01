@@ -1,5 +1,4 @@
 import 'package:fl_clash/common/app_localizations.dart';
-import 'package:fl_clash/common/l10n_labels.dart';
 import 'package:fl_clash/common/search.dart';
 import 'package:flutter/foundation.dart';
 
@@ -8,8 +7,6 @@ import 'common.dart';
 /// A field of a record that a condition is set on, named in a query by its
 /// `name`, as in `host:github.com`.
 abstract interface class RecordField<T> implements Enum {
-  String get label;
-
   Iterable<String> valuesOf(T item);
 }
 
@@ -20,19 +17,6 @@ enum ConnectionField implements RecordField<TrackerInfo> {
   rule,
   net,
   ip;
-
-  @override
-  String get label {
-    final appLocalizations = currentAppLocalizations;
-    return switch (this) {
-      ConnectionField.host => appLocalizations.host,
-      ConnectionField.app => appLocalizations.app,
-      ConnectionField.exit => appLocalizations.outboundExit,
-      ConnectionField.rule => appLocalizations.rule,
-      ConnectionField.net => appLocalizations.protocol,
-      ConnectionField.ip => 'IP',
-    };
-  }
 
   @override
   Iterable<String> valuesOf(TrackerInfo trackerInfo) {
@@ -48,32 +32,6 @@ enum ConnectionField implements RecordField<TrackerInfo> {
       ConnectionField.ip => [metadata.destinationIP, metadata.sourceIP],
     };
   }
-}
-
-enum DnsField implements RecordField<DnsQuery> {
-  domain,
-  type,
-  initiator,
-  upstream;
-
-  @override
-  String get label {
-    final appLocalizations = currentAppLocalizations;
-    return switch (this) {
-      DnsField.domain => appLocalizations.domain,
-      DnsField.type => appLocalizations.recordType,
-      DnsField.initiator => appLocalizations.initiator,
-      DnsField.upstream => appLocalizations.upstream,
-    };
-  }
-
-  @override
-  Iterable<String> valuesOf(DnsQuery dnsQuery) => switch (this) {
-    DnsField.domain => [dnsQuery.domain],
-    DnsField.type => [dnsQuery.type],
-    DnsField.initiator => [dnsQuery.initiator?.label ?? ''],
-    DnsField.upstream => [dnsQuery.upstream],
-  };
 }
 
 /// How a condition's value meets a field's: inside it, or as all of it.

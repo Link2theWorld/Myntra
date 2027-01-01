@@ -71,16 +71,6 @@ class RecordFacet<T> {
   }
 }
 
-class RecordGroup<T> {
-  final Object key;
-  final String label;
-
-  /// Top first.
-  final List<T> items;
-
-  const RecordGroup(this.key, this.label, this.items);
-}
-
 extension RecordFilterIterableExt<T> on Iterable<T> {
   Iterable<T> whereFilters(
     List<RecordFacet<T>> facets,

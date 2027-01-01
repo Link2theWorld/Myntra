@@ -1,5 +1,4 @@
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -130,13 +129,6 @@ void main() {
       trackerRuleText(appLocalizations, trackers.first),
       'DOMAIN(api.github.com)',
     );
-    final ruleFacet = trackerInfoFacets.firstWhere(
-      (facet) => facet.kind == RecordFacetKind.rule,
-    );
-    expect(ruleFacet.valuesOf(unruled.first), [
-      appLocalizations.connectionRuleGlobal,
-    ]);
-    expect(ruleFacet.valuesOf(trackers.first), ['DOMAIN']);
     final query = ConnectionQuery.parse(
       'rule:"${appLocalizations.connectionRuleNone}"',
     );

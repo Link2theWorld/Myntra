@@ -399,7 +399,7 @@ void main() {
           );
 
       expect(notifications, 1);
-      expect(container.read(requestsProvider).length, 1);
+      expect(container.read(requestsProvider).list, hasLength(1));
     });
 
     test('Requests.updateTraffic updates the requests it names', () {
@@ -441,7 +441,7 @@ void main() {
       );
     });
 
-    test('Requests notifies once per close, sync and closeAll that changes '
+    test('Requests notifies once per close and closeAll that changes '
         'the log, and not for one that changes nothing', () {
       TrackerInfo request(String id, int second) => TrackerInfo(
         id: id,
@@ -469,24 +469,10 @@ void main() {
       notifier.close(['a', 'gone'], at: later);
       expect(notifications, 1);
 
-      notifier.sync(
-        [request('c', 2)],
-        requestedAt: later,
-        lineage: container.read(requestsProvider).lineage,
-      );
-      expect(notifications, 2);
-      expect(container.read(requestsProvider)['b']!.closedAt, later);
-      notifier.sync(
-        [request('c', 2)],
-        requestedAt: later,
-        lineage: container.read(requestsProvider).lineage,
-      );
-      expect(notifications, 2);
-
       notifier.closeAll(at: later);
-      expect(notifications, 3);
+      expect(notifications, 2);
       notifier.closeAll(at: later);
-      expect(notifications, 3);
+      expect(notifications, 2);
       expect(container.read(requestsProvider).activeCount, 0);
     });
 

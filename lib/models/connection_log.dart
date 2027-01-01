@@ -59,7 +59,6 @@ class _Entries {
 
   var changesFrom = 0;
   var changeCount = 0;
-  ({int dnsQueryId, int changeCount, List<String> ids})? resolved;
 }
 
 /// The connections of this run in the order they opened: every open one, and
@@ -81,8 +80,6 @@ class ConnectionLog {
   List<TrackerInfo> get list =>
       _list ??= List.unmodifiable(_entries.byId.values.map(_infoOf));
 
-  int get length => _entries.byId.length;
-
   /// A poll's slots hold only within one lineage.
   Object get lineage => _entries;
 
@@ -91,8 +88,6 @@ class ConnectionLog {
       Int32List.sublistView(_entries.generations, 0, _entries.slots).sublist(0);
 
   int get activeCount => _entries.byId.length - _entries.closedOrder.length;
-
-  int get failedCount => _entries.failed;
 
   TrackerInfo? operator [](String id) {
     final entry = _entries.byId[id];
@@ -104,35 +99,6 @@ class ConnectionLog {
 
   /// When every connection the log no longer knows had closed by.
   DateTime? get forgottenBy => _entries.trimmed.values.firstOrNull?.closedAt;
-
-  /// The connections DNS query [dnsQueryId] resolved for, newest first.
-  List<String> resolvedBy(int dnsQueryId) {
-    final entries = _entries;
-    final last = entries.resolved;
-    if (last != null &&
-        last.dnsQueryId == dnsQueryId &&
-        last.changeCount == entries.changeCount) {
-      return last.ids;
-    }
-    final found = List<String>.unmodifiable(
-      [
-        for (final entry in entries.byId.values)
-          if (entry.info.dnsQueries.contains(dnsQueryId)) entry.info.id,
-      ].reversed,
-    );
-    final ids =
-        last != null &&
-            last.dnsQueryId == dnsQueryId &&
-            const ListEquality<String>().equals(last.ids, found)
-        ? last.ids
-        : found;
-    entries.resolved = (
-      dnsQueryId: dnsQueryId,
-      changeCount: entries.changeCount,
-      ids: ids,
-    );
-    return ids;
-  }
 
   /// Orders connections that opened at the same instant.
   int? seqOf(String id) => _entries.byId[id]?.seq;
