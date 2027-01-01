@@ -13,7 +13,6 @@ Verify) and `make help`; this skill decides which of them a change runs and wher
 | Change under | Checks | Where |
 |---|---|---|
 | `lib/`, `test/`, `arb/`, `assets/` | Which Tests below, `flutter analyze --no-fatal-infos` | host |
-| an `rsFeature` check or code behind one | the `rsFeature` pass below, `make strip-check` | host |
 | `plugins/prism_ui`, `plugins/code_forge`, `plugins/dynamic_color`, Dart in `plugins/rust_api` | `make plugins-check`; the root `test/plugins/` files for the plugin | host |
 | `plugins/setup` | `dart analyze` and `dart test` in `plugins/setup/setup_hooks` | host |
 | `plugins/rust_api/rust` | `make rust-check`; the root tests that load the library, such as `test/plugins/code_forge/` and `test/core/desktop/ipc_native_test.dart` | host; Linux for `cfg(target_os = "linux")` |
@@ -73,12 +72,6 @@ them alone, and that run decides the exit code; the bundle failures printed abov
 - Passing your own `--file-reporter` turns the rerun off, so any failure fails the run.
 
 After a rerun, report the first run's count and the rerun's result, not just the last line.
-
-## The `rsFeature` Pass
-
-Only when the change touches code behind an `rsFeature` check, or a test inside `if (rsFeature) { ... }`, also run the
-tests it reaches with the feature on: set `const rsFeature = true;` in `lib/common/constant.dart`, run them, and set it
-back before staging. Report both counts. The check forms are in rsFeature in `.agents/rules.md`.
 
 ## A Worktree Without the Go Core Build
 

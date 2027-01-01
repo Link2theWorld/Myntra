@@ -454,8 +454,7 @@ again for another edit. `--yes` skips the stop and commits the generated notes. 
 - Reword an entry's `text` or `scope`, or write an entry for a commit git would not collect, such as a `refactor`
   users notice; its `id` is any commit in the range.
 - `"merges": ["<id>", …]` on an entry folds those commits into it, so they need no entry of their own.
-- `"omit": ["<id>", …]` on the version leaves commits out of its notes: internal fixes, or work behind a flag the
-  release ships off, such as MITM under `rsFeature`.
+- `"omit": ["<id>", …]` on the version leaves commits out of its notes, such as internal fixes.
 
 `verify` holds every commit git derives to an entry in its group, a merge or an omission, and every id, merge and
 omission to the version's range. It also checks the newest version before its tag exists, so the release commit is
@@ -620,7 +619,6 @@ bash tool/hooks/test.sh
 flutter pub get
 dart format --output=none --set-exit-if-changed lib test tool plugins
 flutter analyze --no-fatal-infos
-bash tool/strip_check.sh              # make strip-check
 dart run tool/changelog.dart verify   # main and tags only
 dart run tool/test.dart -- --reporter expanded --coverage
 dart run tool/check_coverage.dart coverage/lcov.info 75
