@@ -24,11 +24,16 @@ def click(n=1):
     for _ in range(n): button(True); time.sleep(.04); button(False); time.sleep(.08)
     time.sleep(.8)
 say = lambda *a: print('[bar] gnome', *a, flush=True)
+def shot(name):
+    call('org.gnome.Shell.Screenshot', '/org/gnome/Shell/Screenshot', 'org.gnome.Shell.Screenshot', 'Screenshot', GLib.Variant('(bbs)', (True, False, os.getcwd() + f'/out/gnome-{name}.png')))
+def under(when):
+    say(when, shell("""(() => { const p = global.get_pointer(); const a = global.stage.get_actor_at_pos(imports.gi.Clutter.PickMode.REACTIVE, p[0], p[1]); const names = []; for (let x = a; x; x = x.get_parent()) names.push('' + (x.name || x.style_class || x.constructor.name)); return 'at ' + p.slice(0, 2).join(',') + ' modals ' + Main.modalCount + ' overview ' + Main.overview.visible + ' grab ' + global.stage.get_grab_actor() + ' over ' + names.join(' < '); })()"""))
+shot('first')
 a = rect(); say('rect', a, 'focus', shell("'' + (global.display.focus_window && global.display.focus_window.get_title())"))
-to(a[0] + 400, a[1] + 20); button(True); time.sleep(.6)
+to(a[0] + 400, a[1] + 20); under('before'); shot('before'); button(True); time.sleep(.6); under('pressed')
 for _ in range(20): move(5.0, 4.0); time.sleep(.06)
 button(False); time.sleep(.6); b = rect(); say('drag moved by', b[0] - a[0], b[1] - a[1])
-to(b[0] + 150, b[1] + 20); click(); say('clicked hole')
+under('released'); to(b[0] + 150, b[1] + 20); under('hole'); click(); say('clicked hole')
 to(b[0] + 400, b[1] + 20); time.sleep(.6); click(2); c = rect(); say('double click', b[2:], 'to', c[2:])
 to(c[0] + 400, c[1] + 20); time.sleep(.6); click(2); c = rect(); say('and back to', c[2:])
 to(c[0] + 400, c[1] + 200); click(); say('clicked body')
