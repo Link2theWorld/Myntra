@@ -282,20 +282,6 @@ The TUN fields start at mihomo's own defaults, and a saved zero MTU or empty con
 as those defaults, decodes to them. The outbound rows are plain settings written over every profile, and changing one
 re-applies the profile; keep-alive is forced off on Android, and only Linux honours `routing-mark`.
 
-## HTTPS Decryption
-
-The bundled core has no MITM: it stays private, on `feature/mitm` in FlClash-internal and `feature/mitm-latest` in
-Clash.Meta-internal, with the architecture notes of that version. The core keeps the `mitm.*` method names and answers
-them `not_implemented`, and `SetMitmPressure` does nothing. The app keeps its pages, modules and trust stores behind
-`rsFeature`, a const that is false here and that the rs line strips instead of turning on, so it closes every entry
-and sends the core no modules or capture. Tests that need MITM on run inside `if (rsFeature) { ... }`.
-
-Consent to a module's scripts covers `mitmScriptScope`: every line declaring a script, as written, and every line run
-now, which names its script by a hash of the content. An update that adds to that scope turns the module off until the
-user accepts again, whether it comes by hand, which asks at once, or by auto update, which says so in a banner. None of
-this has met users: settle its interaction, listed in the MITM section of the core integration notes
-(`docs/rust-core/integration.md`, local only), before turning the flag on.
-
 ## Lifecycle Ownership And Convergence
 
 ### Shared Flutter Layer
@@ -1738,16 +1724,13 @@ than the frames a load costs. What a transition must not carry is work that repe
   fallback only once the load ends
   without an image, so a grid of placeholders is never painted only to be replaced. `whenRouteSettled`
   (`prism_ui/lib/navigator.dart`) is left for sequencing navigation, such as opening a page once the sheet above it is gone.
-- Three views arrive after the motion. `EditorPage` keeps the document it opened until its route has settled and only
+- Two views arrive after the motion. `EditorPage` keeps the document it opened until its route has settled and only
   then mounts CodeForge, sliding in with its spinner until then: the mount lays out, folds and highlights a screen of
   text in one frame, which a phone cannot fit in a transition frame whatever the file's size.
   `AccessView` reads the installed apps only once its route has settled and its bar items have faded in
   (`whenNothingAnimates`, not counting its own spinner), and slides in with that spinner when this run has not read
   them yet: a list of apps landing while its page moves reads as dropped frames. The spinner only repaints its own
-  boundary. A list already read shows from the first frame. `MitmOptionsView` asks the platform whether its
-  certificate is trusted only once its route has settled and its bar items have faded in: on Android the answer is
-  built on the main thread, which the UI isolate shares, and the first ask took 43 ms of the push's first frame on a
-  phone.
+  boundary. A list already read shows from the first frame.
 - A live feed holds its refreshes while its page moves and replays the latest once it is still, so a list does not
   re-rank, reorder or grow under a transition. `RouteMotionHoldMixin` (`prism_ui/lib/route_motion_hold.dart`) holds them
   while `isRouteMoving`: the page's route or a sheet carrying it is pushed, popped or dragged, a page is pushed over it,
@@ -2004,8 +1987,10 @@ Tables:
 - `IconSets` (`icon_sets`)
 - `ClashProviders` (`clash_providers`)
 - `IpQualities` (`ip_qualities`): a cache of IP quality lookups that backups carry and a restore never reads.
-- `MitmModules` (`mitm_modules`): the Surge modules and Loon plugins of HTTPS decryption, with their argument values;
-  their content and the files they download live under `mitm/` (HTTPS Decryption).
+
+`mitm_modules` has no Drift table: no code reads it. `RetiredTables` creates it empty in a new database and leaves an
+existing one as it is, because the releases up to desktop 5.2.0 and Android 1.0.3 share schema 26, run no migration on
+it, and query that table in every backup, restore and bulk update.
 
 `Profiles.type` is `file`, `url` or `custom`, fixed when the profile is created. A rule belongs to whoever its
 `profile_id` names: no profile makes it global, a file or url profile's rules are what its standard extension adds, and
@@ -2173,9 +2158,6 @@ rewritten; each owner reads the flag where it would otherwise act:
   OS; the in-window `Shortcuts` (close window, escape) stay.
 - URL schemes and launcher shortcuts: `Window.init` skips the Windows registry and Linux desktop-entry registration
   of the `clash` schemes, and Android never calls `initShortcuts`.
-- Trust store: `MitmTrustState` neither installs a CA nor removes the one a new CA replaces, and the HTTPS
-  decryption page offers no install row, so no CA reaches or leaves the keychain, the Windows root store, the Linux
-  anchors and NSS databases, or Android's installer; the read-only trust check and the export still work.
 - Pairing inbox: `ApplicationState._initPairingInbox` and `myntra://pair` consult `safeModeProvider` so a safe mode
   build never consumes pairing requests out of the user's inbox while the installed app runs.
 - Presentation: `AppEnvManager` shows a `SAFE MODE` banner ahead of the channel banner, and `TrayState.safeMode` gives

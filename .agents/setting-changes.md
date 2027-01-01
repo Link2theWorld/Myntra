@@ -27,9 +27,8 @@ The update path carries these fields:
 - From `PatchClashConfig`, only while picked in `generalOverrideKeys`: `ipv6`, `tcp-concurrent` and `unified-delay`.
   Unpicked, they go as null and Go leaves the profile's value running.
 - `NetworkProps.authentication`, and `coreOptionsProvider`'s `CoreOptions`, sent as `options`:
-  `PatchClashConfig.testUrl`, `AppSettingProps.checkCertificate` as `skip-cert-verify`, and `Mitm.capture` as
-  `mitm-capture`, which `setupOnly` resets and `coreJson` leaves out of the `mitm` section.
-  `SetupParams.options` carries the same object, so a Core holds them from its first config.
+  `PatchClashConfig.testUrl` and `AppSettingProps.checkCertificate` as `skip-cert-verify`. `SetupParams.options`
+  carries the same object, so a Core holds them from its first config.
 
 The core ignores `geo-auto-update`, `geo-update-interval` and `geox-url`, here and in a profile: `core/geo.go` keeps
 mihomo's Geo updater stopped and its download URLs empty whatever they say, and `stripGeoConfig` turns a profile's
@@ -72,9 +71,9 @@ rebuilds the profile YAML and hands it to Go's `applyConfig` through `setupConfi
 A change to anything else in `PatchClashConfig` therefore reaches it. Today that is the DNS, TUN and general overrides
 (`dns`, `dnsOverrideKeys`, `tunOverride`, `tunOverrideKeys`, `generalOverrideKeys`, `geodata-loader`), `hosts`, the
 extra inbound ports (`port`, `socks-port`, `redir-port`, `tproxy-port`), the dialer options (`keep-alive-*`,
-`disable-keep-alive`, `interface-name`, its mode, `routing-mark`), `global-ua` and `mitm` but its `capture`, which the
-task writes over the profile's own section. A new `PatchClashConfig` field written by `_makeRealProfileTask` lands here without further
-work. A value the profile build reads from another settings object has to be added to `setupPatchProvider`.
+`disable-keep-alive`, `interface-name`, its mode, `routing-mark`) and `global-ua`. A new `PatchClashConfig` field
+written by `_makeRealProfileTask` lands here without further work. A value the profile build reads from another settings
+object has to be added to `setupPatchProvider`.
 
 `applyProfileDebounce` waits for the changes to stop for at least 2 s, and no less than the last push to the Core
 took, up to 10 s. The floor takes in a few switches flipped in a row and keeps a change made just before leaving a page

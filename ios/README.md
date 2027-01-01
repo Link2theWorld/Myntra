@@ -70,5 +70,3 @@ itself on iOS: pull and build again for a new version.
   hit that limit.
 - The iOS core has no NaiveProxy built in. The NaiveProxy nodes of a subscription are skipped and the rest work as
   usual.
-- No app can install a root certificate on iOS. HTTPS MITM needs you to install the CA profile and turn on full trust
-  for it under **Settings → General → About → Certificate Trust Settings**.
