@@ -122,13 +122,15 @@ triangles.
 
 ### OpenVPN (`openvpn`)
 
+Its maker's mark is a keyhole in a ring, so keep arches, tunnels, locks and keyholes out of this one.
+
 ```text
-Subject: a private tunnel. A single wide smooth white hill, shaped like a half circle with a flat bottom, and in its
-middle one large dark tunnel entrance with a round arch on top. A short straight road with a white dashed centre
-line leaves the entrance toward the viewer, slightly wider at the near end, the same width as the entrance where it
-begins. Nothing else, no peaks, no trees.
+Subject: a private passage out of sight. A chunky white submarine seen from the side, facing right, with a rounded
+cigar-shaped hull, a short rounded conning tower on top with one thick periscope bent to the right, and a small
+thick propeller fin at the back. Three large round portholes in a row on the hull. Nothing else: no water line, no
+waves, no bubbles, no arch, no circle around it.
 Background: lavender violet, from #A794FF at the top to #4B35C8 at the bottom. Accent: mint green #7CF0C4 for the
-road; the tunnel opening is dark violet #2A1A80.
+three portholes.
 ```
 
 ### RustDesk (`rustdesk`)
