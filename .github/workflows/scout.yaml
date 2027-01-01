@@ -16,8 +16,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - run: sudo apt-get update -qq; sudo apt-get install -y -qq gir1.2-gtk-3.0 python3-gi
-      - run: plugins/myntra_native/probe/desktops/wayland.sh gnome bash bar/overview.sh
+      - uses: ./.github/actions/native-setup
+        with:
+          cache: stage
+      - uses: ./.github/actions/native-stage
+      - run: sudo apt-get install -y -qq python3-gi; mkdir -p out
+      - run: plugins/myntra_native/probe/desktops/wayland.sh gnome python3 bar/bar_gnome.py
+
   arm:
     runs-on: windows-11-arm
     timeout-minutes: 15

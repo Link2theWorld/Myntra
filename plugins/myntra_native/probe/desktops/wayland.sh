@@ -74,6 +74,8 @@ inside() {
     gnome)
       export XDG_CURRENT_DESKTOP=GNOME
       gsettings set org.gnome.shell disable-user-extensions false
+      # A mouse that is made here starts in the corner that opens the overview.
+      gsettings set org.gnome.desktop.interface enable-hot-corners false
       gsettings set org.gnome.shell enabled-extensions \
         "['$(basename /usr/share/gnome-shell/extensions/*ppindicator*)']"
       start shell env -u WAYLAND_DISPLAY gnome-shell --headless --wayland \
