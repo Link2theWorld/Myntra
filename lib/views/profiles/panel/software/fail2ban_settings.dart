@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/common/service_probe.dart';
+import 'package:fl_clash/common/outbound_ip.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/fingerprint.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';

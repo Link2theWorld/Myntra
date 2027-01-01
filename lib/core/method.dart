@@ -58,7 +58,6 @@ enum CoreMethod {
   routeWatch('route.watch'),
   routeCheck('route.check'),
   probeOutboundIp('probe.outboundIp'),
-  probeServices('probe.services'),
 
   /// The envelope of the Core's event batches, never called.
   message('message');

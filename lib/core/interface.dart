@@ -411,18 +411,6 @@ abstract class CoreHandlerInterface {
       timeout: coreGuardFor(params.timeout),
     );
   }
-
-  Future<List<ServiceCheckItem>> serviceCheck(ServiceCheckParams params) {
-    return _query(
-      CoreMethod.probeServices,
-      _models(ServiceCheckItem.fromJson),
-      arguments: params.toJson(),
-      timeout: coreGuardFor(
-        params.timeout,
-        budgetFactor: serviceSweepBudgetFactor,
-      ),
-    );
-  }
 }
 
 T _cast<T>(Object data) => data as T;

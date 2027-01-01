@@ -18,9 +18,6 @@ _AppSettingProps _$AppSettingPropsFromJson(
   Map<String, dynamic> json,
 ) => _AppSettingProps(
   locale: json['locale'] as String?,
-  dashboardWidgets: json['dashboardWidgets'] == null
-      ? defaultDashboardWidgets
-      : dashboardWidgetsFromJson(json['dashboardWidgets'] as List?),
   onlyStatisticsProxy: json['onlyStatisticsProxy'] as bool? ?? false,
   showNotificationStopAction:
       json['showNotificationStopAction'] as bool? ?? true,
@@ -72,26 +69,6 @@ _AppSettingProps _$AppSettingPropsFromJson(
   editorFontSize:
       $enumDecodeNullable(_$EditorFontSizeEnumMap, json['editorFontSize']) ??
       EditorFontSize.standard,
-  serviceOrder:
-      (json['serviceOrder'] as List<dynamic>?)
-          ?.map((e) => e as String)
-          .toList() ??
-      const [],
-  disabledServices:
-      (json['disabledServices'] as List<dynamic>?)
-          ?.map((e) => e as String)
-          .toList() ??
-      const [],
-  tableColumnWidths:
-      (json['tableColumnWidths'] as Map<String, dynamic>?)?.map(
-        (k, e) => MapEntry(
-          k,
-          (e as Map<String, dynamic>).map(
-            (k, e) => MapEntry(k, (e as num).toDouble()),
-          ),
-        ),
-      ) ??
-      const {},
   aiCalmTalks: (json['aiCalmTalks'] as num?)?.toInt() ?? 3,
   aiBusyTalks: (json['aiBusyTalks'] as num?)?.toInt() ?? 5,
   recordsUsage: json['recordsUsage'] as bool? ?? false,
@@ -112,9 +89,6 @@ _AppSettingProps _$AppSettingPropsFromJson(
 Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
     <String, dynamic>{
       'locale': instance.locale,
-      'dashboardWidgets': instance.dashboardWidgets
-          .map((e) => _$DashboardWidgetEnumMap[e]!)
-          .toList(),
       'onlyStatisticsProxy': instance.onlyStatisticsProxy,
       'showNotificationStopAction': instance.showNotificationStopAction,
       'autoLaunch': instance.autoLaunch,
@@ -143,9 +117,6 @@ Map<String, dynamic> _$AppSettingPropsToJson(_AppSettingProps instance) =>
       'hideIp': instance.hideIp,
       'editorLineWrap': instance.editorLineWrap,
       'editorFontSize': _$EditorFontSizeEnumMap[instance.editorFontSize]!,
-      'serviceOrder': instance.serviceOrder,
-      'disabledServices': instance.disabledServices,
-      'tableColumnWidths': instance.tableColumnWidths,
       'aiCalmTalks': instance.aiCalmTalks,
       'aiBusyTalks': instance.aiBusyTalks,
       'recordsUsage': instance.recordsUsage,
@@ -190,20 +161,6 @@ const _$FingerprintPersonaEnumMap = {
   FingerprintPersona.seoul: 'seoul',
   FingerprintPersona.singapore: 'singapore',
   FingerprintPersona.beijing: 'beijing',
-};
-
-const _$DashboardWidgetEnumMap = {
-  DashboardWidget.currentOutbound: 'currentOutbound',
-  DashboardWidget.networkSpeed: 'networkSpeed',
-  DashboardWidget.outboundMode: 'outboundMode',
-  DashboardWidget.vpnButton: 'vpnButton',
-  DashboardWidget.networkTakeover: 'networkTakeover',
-  DashboardWidget.serviceStatus: 'serviceStatus',
-  DashboardWidget.profiles: 'profiles',
-  DashboardWidget.proxyGroups: 'proxyGroups',
-  DashboardWidget.connectionStats: 'connectionStats',
-  DashboardWidget.intranetIp: 'intranetIp',
-  DashboardWidget.memoryInfo: 'memoryInfo',
 };
 
 _AccessControlProps _$AccessControlPropsFromJson(Map<String, dynamic> json) =>

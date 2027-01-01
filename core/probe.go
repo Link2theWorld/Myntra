@@ -1,7 +1,6 @@
 package core
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -26,9 +25,6 @@ const (
 	probeErrorFailed    = "failed"
 
 	probeTunnelPoll = 50 * time.Millisecond
-
-	probeScanChunk   = 32 * 1024
-	probeScanOverlap = 256
 )
 
 var (
@@ -233,15 +229,8 @@ type probeRequest struct {
 	url       string
 	proxyName string
 	headers   map[string]string
-	body      []byte
 	timeout   time.Duration
 	maxBody   int64
-
-	// A followed redirect loses the Location that Netflix names its region in.
-	noRedirect bool
-
-	// until sees the latest chunk and probeScanOverlap bytes before it.
-	until func(tail string) bool
 
 	recorder *hitRecorder
 }
@@ -257,9 +246,7 @@ type ProbeResult struct {
 	CoreEpoch    uint64
 	RouteVersion uint64
 
-	header    http.Header
-	lowerBody string
-	hits      []RouteHit
+	hits []RouteHit
 }
 
 // runProbe returns nil when the request never got a slot before its deadline.
@@ -302,15 +289,11 @@ func runProbe(parent context.Context, req probeRequest) *ProbeResult {
 	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
 
-	var body io.Reader
-	if len(req.body) > 0 {
-		body = bytes.NewReader(req.body)
-	}
 	method := req.method
 	if method == "" {
 		method = http.MethodGet
 	}
-	request, err := http.NewRequestWithContext(ctx, method, req.url, body)
+	request, err := http.NewRequestWithContext(ctx, method, req.url, nil)
 	if err != nil {
 		return fail(err)
 	}
@@ -326,11 +309,6 @@ func runProbe(parent context.Context, req probeRequest) *ProbeResult {
 	}
 	defer transport.CloseIdleConnections()
 	client := &http.Client{Transport: transport}
-	if req.noRedirect {
-		client.CheckRedirect = func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		}
-	}
 
 	start := time.Now()
 	response, err := client.Do(request)
@@ -342,37 +320,13 @@ func runProbe(parent context.Context, req probeRequest) *ProbeResult {
 	}()
 	result.Delay = time.Since(start).Milliseconds()
 	result.StatusCode = response.StatusCode
-	result.header = response.Header
 	result.Url = response.Request.URL.String()
 	if route := dialer.route(); route != nil {
 		result.Chains = route.chains
 	}
 	if req.maxBody > 0 {
-		result.Body = readProbeBody(response.Body, req.maxBody, req.until)
+		payload, _ := io.ReadAll(io.LimitReader(response.Body, req.maxBody))
+		result.Body = string(payload)
 	}
 	return result
-}
-
-func readProbeBody(body io.Reader, maxBody int64, until func(string) bool) string {
-	limited := io.LimitReader(body, maxBody)
-	if until == nil {
-		payload, _ := io.ReadAll(limited)
-		return string(payload)
-	}
-	var buffer bytes.Buffer
-	chunk := make([]byte, probeScanChunk)
-	for {
-		n, err := limited.Read(chunk)
-		if n > 0 {
-			start := max(0, buffer.Len()-probeScanOverlap)
-			buffer.Write(chunk[:n])
-			if until(string(buffer.Bytes()[start:])) {
-				break
-			}
-		}
-		if err != nil {
-			break
-		}
-	}
-	return buffer.String()
 }

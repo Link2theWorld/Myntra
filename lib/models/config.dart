@@ -131,93 +131,6 @@ final List<HotKeyAction> defaultHotKeyActions = system.isWindows
         _defaultHotKeyAction(HotAction.delayTest, PhysicalKeyboardKey.keyD),
       ];
 
-const List<DashboardWidget> defaultDashboardWidgets = [
-  DashboardWidget.currentOutbound,
-  DashboardWidget.networkSpeed,
-  DashboardWidget.outboundMode,
-  DashboardWidget.vpnButton,
-  DashboardWidget.networkTakeover,
-  DashboardWidget.intranetIp,
-  DashboardWidget.serviceStatus,
-  DashboardWidget.profiles,
-  DashboardWidget.proxyGroups,
-  DashboardWidget.connectionStats,
-];
-
-/// A phone starts without the VPN switch and the diagnostic cards, which stay
-/// addable. The field default keeps the shared list because it must be const.
-final List<DashboardWidget> platformDefaultDashboardWidgets = system.isMobile
-    ? const [
-        DashboardWidget.currentOutbound,
-        DashboardWidget.networkSpeed,
-        DashboardWidget.outboundMode,
-        DashboardWidget.profiles,
-        DashboardWidget.proxyGroups,
-      ]
-    : defaultDashboardWidgets;
-
-const _legacyDefaultDashboardWidgets = {
-  'networkSpeed',
-  'systemProxyButton',
-  'tunButton',
-  'outboundMode',
-  'networkDetection',
-  'trafficUsage',
-  'intranetIp',
-};
-
-/// The run time has no replacement: it moved onto the current outbound card,
-/// as did the outbound IP, whose card became the intranet one.
-const _legacyDashboardWidgets = {
-  'networkDetection': DashboardWidget.intranetIp,
-  'outboundModeV2': DashboardWidget.outboundMode,
-  'systemProxyButton': DashboardWidget.networkTakeover,
-  'tunButton': DashboardWidget.networkTakeover,
-  'connections': DashboardWidget.connectionStats,
-  'requests': DashboardWidget.connectionStats,
-  'dnsQueries': DashboardWidget.connectionStats,
-  'trafficUsage': DashboardWidget.networkSpeed,
-};
-
-const _retiredDashboardWidgets = {
-  'runTime',
-  'overrideDnsButton',
-  'overrideNtpButton',
-};
-
-/// The current outbound card cannot be removed: a list without it predates it.
-List<DashboardWidget> dashboardWidgetsFromJson(
-  List<dynamic>? dashboardWidgets,
-) {
-  if (dashboardWidgets == null) {
-    return platformDefaultDashboardWidgets;
-  }
-  final byName = DashboardWidget.values.asNameMap();
-  if (dashboardWidgets.contains(DashboardWidget.currentOutbound.name)) {
-    return dashboardWidgets
-        .map((e) => _legacyDashboardWidgets[e] ?? byName[e])
-        .nonNulls
-        .toSet()
-        .toList();
-  }
-  final names = {
-    for (final name in dashboardWidgets)
-      name == 'outboundModeV2' ? DashboardWidget.outboundMode.name : name,
-  };
-  if (names.length == _legacyDefaultDashboardWidgets.length &&
-      names.containsAll(_legacyDefaultDashboardWidgets)) {
-    return platformDefaultDashboardWidgets;
-  }
-  final kept = dashboardWidgets
-      .map((e) => _legacyDashboardWidgets[e] ?? byName[e])
-      .nonNulls;
-  if (kept.isEmpty &&
-      !dashboardWidgets.every(_retiredDashboardWidgets.contains)) {
-    return platformDefaultDashboardWidgets;
-  }
-  return {DashboardWidget.currentOutbound, ...kept}.toList();
-}
-
 Object? _readSidebarExpanded(Map<dynamic, dynamic> json, String key) {
   return json.containsKey(key) ? json[key] : json['showLabel'];
 }
@@ -264,9 +177,6 @@ abstract class Filter with _$Filter {
 abstract class AppSettingProps with _$AppSettingProps {
   const factory AppSettingProps({
     String? locale,
-    @Default(defaultDashboardWidgets)
-    @JsonKey(fromJson: dashboardWidgetsFromJson)
-    List<DashboardWidget> dashboardWidgets,
     @Default(false) bool onlyStatisticsProxy,
     @Default(true) bool showNotificationStopAction,
     @Default(false) bool autoLaunch,
@@ -301,9 +211,6 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(false) bool hideIp,
     @Default(false) bool editorLineWrap,
     @Default(EditorFontSize.standard) EditorFontSize editorFontSize,
-    @Default([]) List<String> serviceOrder,
-    @Default([]) List<String> disabledServices,
-    @Default({}) Map<String, Map<String, double>> tableColumnWidths,
 
     /// The most AI conversations at once that count as calm, then as busy.
     @Default(3) int aiCalmTalks,
@@ -556,9 +463,6 @@ abstract class Config with _$Config {
       return Config(
         themeProps: defaultThemeProps,
         hotKeyActions: defaultHotKeyActions,
-        appSettingProps: AppSettingProps(
-          dashboardWidgets: platformDefaultDashboardWidgets,
-        ),
         networkProps: NetworkProps(bypassDomain: platformDefaultBypassDomain),
       );
     }

@@ -77,7 +77,6 @@ const (
 	routeCheckMethod    CoreMethod = "route.check"
 
 	probeOutboundIPMethod CoreMethod = "probe.outboundIp"
-	probeServicesMethod   CoreMethod = "probe.services"
 
 	// The envelope of a batch of events, which the Core sends and never receives.
 	messageMethod CoreMethod = "message"

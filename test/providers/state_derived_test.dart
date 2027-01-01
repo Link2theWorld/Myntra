@@ -378,9 +378,6 @@ void main() {
     final profiles = container.read(profilesStateProvider);
     expect(profiles.profiles.single.label, 'Primary');
     expect(profiles.currentProfileId, profile.id);
-
-    final dashboard = container.read(dashboardStateProvider);
-    expect(dashboard.dashboardWidgets, isNotEmpty);
   });
 
   test('runtime, VPN, and tray states follow live state', () async {

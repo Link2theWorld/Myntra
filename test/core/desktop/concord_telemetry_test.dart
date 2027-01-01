@@ -197,26 +197,6 @@ final class _ScriptedTransport implements ConcordFrameTransport {
             'version': 7,
           },
         });
-      case 'probe.services':
-        push({
-          'jsonrpc': '2.0',
-          'id': id,
-          'result': {
-            'items': [
-              {
-                'name': 'google',
-                'status': 'available',
-                'region': 'US',
-                'ip': '203.0.113.5',
-                'delay': 40,
-                'chains': ['NodeA'],
-                'checkedAt': 1700000000000,
-                'epoch': 3,
-                'version': 7,
-              },
-            ],
-          },
-        });
       default:
         push({'jsonrpc': '2.0', 'id': id, 'result': <String, Object?>{}});
     }
@@ -320,15 +300,6 @@ void main() {
       );
       expect(outbound.chains, ['NodeA']);
       expect(outbound.coreEpoch, 3);
-
-      final services = await bridge.serviceCheck(
-        const ServiceCheckParams(
-          proxyName: 'NodeA',
-          names: ['google'],
-          timeout: 5000,
-        ),
-      );
-      expect(services.single.status, 'available');
 
       // Push connection delta with opened + counters + closed in same batch
       transport.push({
@@ -521,11 +492,6 @@ void main() {
       await bridge.invokeMethod(CoreMethod.probeOutboundIp, {
         'proxyName': 'NodeA',
         'urls': ['https://example.com'],
-        'timeout': 3000,
-      });
-      await bridge.invokeMethod(CoreMethod.probeServices, {
-        'proxyName': 'NodeA',
-        'names': ['google'],
         'timeout': 3000,
       });
       await expectLater(

@@ -278,37 +278,6 @@ abstract class OutboundIpResult with _$OutboundIpResult {
 }
 
 @freezed
-abstract class ServiceCheckParams with _$ServiceCheckParams {
-  const factory ServiceCheckParams({
-    @JsonKey(name: 'proxy-name') @Default('') String proxyName,
-    @Default([]) List<String> names,
-    required int timeout,
-  }) = _ServiceCheckParams;
-
-  factory ServiceCheckParams.fromJson(Map<String, Object?> json) =>
-      _$ServiceCheckParamsFromJson(json);
-}
-
-@freezed
-abstract class ServiceCheckItem with _$ServiceCheckItem {
-  const factory ServiceCheckItem({
-    @Default('') String name,
-    @Default('') String status,
-    @Default('') String region,
-    @Default('') String ip,
-    @Default(0) int delay,
-    @Default([]) List<String> chains,
-    @JsonKey(name: 'checked-at') @Default(0) int checkedAt,
-    @JsonKey(name: 'core-epoch') @Default(0) int coreEpoch,
-    @JsonKey(name: 'route-version') @Default(0) int routeVersion,
-    @Default([]) List<RouteHit> hits,
-  }) = _ServiceCheckItem;
-
-  factory ServiceCheckItem.fromJson(Map<String, Object?> json) =>
-      _$ServiceCheckItemFromJson(json);
-}
-
-@freezed
 abstract class GuardStatus with _$GuardStatus {
   const factory GuardStatus({
     @JsonKey(unknownEnumValue: GuardState.exposed)

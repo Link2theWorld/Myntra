@@ -1,5 +1,5 @@
 import 'package:fl_clash/common/constant.dart';
-import 'package:fl_clash/common/service_probe.dart';
+import 'package:fl_clash/common/outbound_ip.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/models/models.dart';

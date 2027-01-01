@@ -1047,18 +1047,6 @@ final class ConcordService extends CoreHandlerInterface {
           'timeout': params.timeout,
         }, timeout ?? concordTimeout);
         return concordProbeAnswer(answer);
-      case CoreMethod.probeServices:
-        final params = ServiceCheckParams.fromJson(arguments! as ConcordJson);
-        if (!_canProbe) return const <Object?>[];
-        final answer = await _rpc.call('probe.services', {
-          'proxy': params.proxyName,
-          'names': params.names,
-          'timeout': params.timeout,
-        }, timeout ?? concordTimeout);
-        return [
-          for (final item in (answer['items'] as List).cast<ConcordJson>())
-            concordProbeAnswer(item),
-        ];
       case CoreMethod.networkChanged:
         await call('network.update');
         return null;

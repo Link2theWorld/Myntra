@@ -6,7 +6,7 @@ import 'package:fl_clash/common/fingerprint_marks.dart';
 import 'package:fl_clash/common/fingerprint_report.dart';
 import 'package:fl_clash/common/host_diagnostics.dart';
 import 'package:fl_clash/common/root_certificates.dart';
-import 'package:fl_clash/common/service_probe.dart';
+import 'package:fl_clash/common/outbound_ip.dart';
 import 'package:fl_clash/common/system_identity.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';

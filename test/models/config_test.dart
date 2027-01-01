@@ -60,117 +60,9 @@ void main() {
       expect(restored.filters, defaultFilters);
     });
 
-    test('a saved outboundModeV2 card folds into outboundMode', () {
-      final restored = AppSettingProps.fromJson({
-        'dashboardWidgets': ['networkSpeed', 'outboundModeV2', 'outboundMode'],
-      });
-      expect(restored.dashboardWidgets, [
-        DashboardWidget.currentOutbound,
-        DashboardWidget.networkSpeed,
-        DashboardWidget.outboundMode,
-      ]);
-
-      final alone = AppSettingProps.fromJson({
-        'dashboardWidgets': ['outboundModeV2', 'trafficUsage'],
-      });
-      expect(alone.dashboardWidgets, [
-        DashboardWidget.currentOutbound,
-        DashboardWidget.outboundMode,
-        DashboardWidget.networkSpeed,
-      ]);
-    });
-
-    test('the traffic usage card folds into the network speed one', () {
-      final restored = AppSettingProps.fromJson({
-        'dashboardWidgets': ['currentOutbound', 'trafficUsage', 'profiles'],
-      });
-      expect(restored.dashboardWidgets, [
-        DashboardWidget.currentOutbound,
-        DashboardWidget.networkSpeed,
-        DashboardWidget.profiles,
-      ]);
-
-      final both = AppSettingProps.fromJson({
-        'dashboardWidgets': ['currentOutbound', 'networkSpeed', 'trafficUsage'],
-      });
-      expect(both.dashboardWidgets, [
-        DashboardWidget.currentOutbound,
-        DashboardWidget.networkSpeed,
-      ]);
-    });
-
-    test('the old default dashboard becomes the new one', () {
-      final restored = AppSettingProps.fromJson({
-        'dashboardWidgets': [
-          'intranetIp',
-          'networkSpeed',
-          'systemProxyButton',
-          'tunButton',
-          'outboundModeV2',
-          'networkDetection',
-          'trafficUsage',
-        ],
-      });
-      expect(restored.dashboardWidgets, defaultDashboardWidgets);
-    });
-
-    test('an old dashboard emptied of cards keeps only the current '
-        'outbound', () {
-      for (final saved in [
-        <String>[],
-        ['runTime'],
-      ]) {
-        final restored = AppSettingProps.fromJson({'dashboardWidgets': saved});
-        expect(restored.dashboardWidgets, [DashboardWidget.currentOutbound]);
-      }
-    });
-
-    test('the outbound IP card left its place to the intranet one', () {
-      final restored = AppSettingProps.fromJson({
-        'dashboardWidgets': [
-          'currentOutbound',
-          'networkDetection',
-          'profiles',
-          'intranetIp',
-        ],
-      });
-      expect(restored.dashboardWidgets, [
-        DashboardWidget.currentOutbound,
-        DashboardWidget.intranetIp,
-        DashboardWidget.profiles,
-      ]);
-    });
-
-    test('a changed old dashboard keeps its cards behind the current '
-        'outbound', () {
-      final restored = AppSettingProps.fromJson({
-        'dashboardWidgets': [
-          'profiles',
-          'connections',
-          'requests',
-          'runTime',
-          'tunButton',
-          'vpnButton',
-        ],
-      });
-      expect(restored.dashboardWidgets, [
-        DashboardWidget.currentOutbound,
-        DashboardWidget.profiles,
-        DashboardWidget.connectionStats,
-        DashboardWidget.networkTakeover,
-        DashboardWidget.vpnButton,
-      ]);
-    });
-
     test('consent saved before the disclaimer was versioned asks again', () {
       final restored = AppSettingProps.fromJson({'disclaimerAccepted': true});
       expect(restored.acceptedDisclaimerVersion, lessThan(disclaimerVersion));
-    });
-
-    test('every dashboard widget survives round-trip', () {
-      const props = AppSettingProps(dashboardWidgets: DashboardWidget.values);
-      final restored = roundTrip(props.toJson, AppSettingProps.fromJson);
-      expect(restored.dashboardWidgets, DashboardWidget.values);
     });
 
     test('custom values survive round-trip', () {
@@ -989,39 +881,55 @@ void main() {
       });
     }
 
-    test('drops only the dashboard cards it does not know', () {
-      final props = AppSettingProps.safeFromJson({
-        'dashboardWidgets': ['currentOutbound', 'futureCard', 'proxyGroups'],
-        'hideIp': true,
+    for (final (kind, retired) in [
+      (
+        'valid',
+        {
+          'dashboardWidgets': ['currentOutbound', 'serviceStatus'],
+          'serviceOrder': ['claude', 'netflix'],
+          'disabledServices': ['tiktok'],
+          'tableColumnWidths': {
+            'requests': {'host': 200.0},
+          },
+        },
+      ),
+      (
+        'damaged',
+        {
+          'dashboardWidgets': 'currentOutbound',
+          'serviceOrder': {'claude': 1},
+          'disabledServices': [1, null],
+          'tableColumnWidths': ['host'],
+        },
+      ),
+    ]) {
+      test('$kind settings of the old home page leave the rest alone', () {
+        const kept = AppSettingProps(
+          locale: 'zh_CN',
+          autoRun: true,
+          hideIp: true,
+          acceptedDisclaimerVersion: 1,
+        );
+        final config = Config.strictFromJson({
+          'currentProfileId': 7,
+          'themeProps': const ThemeProps().toJson(),
+          'appSettingProps': {...kept.toJson(), ...retired},
+          'proxiesStyleProps': {
+            'type': 'tab',
+            'layout': 'tight',
+            'sortType': 'delay',
+          },
+        });
+
+        expect(config.currentProfileId, 7);
+        expect(config.appSettingProps, kept);
+        expect(config.proxiesStyleProps.sortType, ProxiesSortType.delay);
+        expect(
+          config.appSettingProps.toJson().keys,
+          isNot(contains(anyOf(retired.keys.toList()))),
+        );
       });
-
-      expect(props.dashboardWidgets, [
-        DashboardWidget.currentOutbound,
-        DashboardWidget.proxyGroups,
-      ]);
-      expect(props.hideIp, true);
-    });
-
-    test('restores the default dashboard when it knows none of the cards', () {
-      final props = AppSettingProps.safeFromJson({
-        'dashboardWidgets': ['futureCard', 'otherFutureCard'],
-        'hideIp': true,
-      });
-
-      expect(props.dashboardWidgets, defaultDashboardWidgets);
-      expect(props.hideIp, true);
-    });
-
-    test('drops the dashboard cards of the retired override toggles', () {
-      expect(
-        dashboardWidgetsFromJson([
-          'overrideDnsButton',
-          'memoryInfo',
-          'overrideNtpButton',
-        ]),
-        [DashboardWidget.currentOutbound, DashboardWidget.memoryInfo],
-      );
-    });
+    }
 
     test('fromJson keeps everything but the values it cannot read', () {
       final json = <String, Object?>{

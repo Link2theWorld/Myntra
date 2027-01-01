@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/mintyx.dart';
-import 'package:fl_clash/common/service_probe.dart' show routedOutbound;
+import 'package:fl_clash/common/outbound_ip.dart' show routedOutbound;
 import 'package:fl_clash/core/concord/policy_builder.dart'
     show concordBlockedGroup;
 import 'package:fl_clash/core/controller.dart';

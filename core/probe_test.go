@@ -97,34 +97,6 @@ func TestRunProbeFollowsRedirectsAndCapsTheBody(t *testing.T) {
 	}
 }
 
-func TestReadProbeBodyStopsOnceTheMarkerArrives(t *testing.T) {
-	marker := "\"currentTerritory\":\"JP\""
-	page := strings.Repeat("x", probeScanChunk-10) + marker + strings.Repeat("y", 4*probeScanChunk)
-	var seen int
-
-	body := readProbeBody(strings.NewReader(page), int64(len(page)), func(tail string) bool {
-		seen++
-		return strings.Contains(tail, marker)
-	})
-
-	if !strings.Contains(body, marker) {
-		t.Fatalf("body lost the marker that straddled two chunks")
-	}
-	if len(body) >= len(page) || seen != 2 {
-		t.Errorf("read %d of %d bytes in %d chunks, want it to stop at the marker", len(body), len(page), seen)
-	}
-}
-
-func TestReadProbeBodyKeepsTheCapWithoutAMarker(t *testing.T) {
-	page := strings.Repeat("x", 3*probeScanChunk)
-
-	body := readProbeBody(strings.NewReader(page), probeScanChunk+5, func(string) bool { return false })
-
-	if len(body) != probeScanChunk+5 {
-		t.Errorf("body length = %d, want the cap", len(body))
-	}
-}
-
 func TestRunProbeSkipsTheBodyWhenNotAsked(t *testing.T) {
 	server := probeServer(t, func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusNoContent)

@@ -25,7 +25,6 @@ const Set<CoreMethod> concordTelemetryMethods = {
   CoreMethod.routeWatch,
   CoreMethod.routeCheck,
   CoreMethod.probeOutboundIp,
-  CoreMethod.probeServices,
 };
 
 /// Dispatches Unit G+H [CoreMethod] calls onto a live [ConcordTelemetryBridge].
@@ -103,12 +102,6 @@ Future<Object?> dispatchConcordTelemetryMethod(
           ? OutboundIpParams.fromJson(Map<String, Object?>.from(arguments))
           : const OutboundIpParams(timeout: 10000);
       return (await bridge.outboundIp(params)).toJson();
-    case CoreMethod.probeServices:
-      final params = arguments is Map
-          ? ServiceCheckParams.fromJson(Map<String, Object?>.from(arguments))
-          : const ServiceCheckParams(timeout: 10000);
-      final items = await bridge.serviceCheck(params);
-      return [for (final item in items) item.toJson()];
     default:
       throw UnsupportedError(
         '${method.wireName} is not a Concord telemetry/diagnostics method',

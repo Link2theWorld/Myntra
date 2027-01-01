@@ -126,27 +126,6 @@ OutboundIpResult concordOutboundIpToResult(Map<String, Object?> json) =>
       routeVersion: _asInt(json['version']),
     );
 
-List<ServiceCheckItem> concordServiceListToItems(Map<String, Object?> json) {
-  final raw = json['items'];
-  if (raw is! List) {
-    return const [];
-  }
-  return [
-    for (final item in raw.whereType<Map>())
-      ServiceCheckItem(
-        name: _asString(item['name']),
-        status: _asString(item['status']),
-        region: _asString(item['region']),
-        ip: _asString(item['ip']),
-        delay: _asInt(item['delay']),
-        chains: _chainsOf(item),
-        checkedAt: _asInt(item['checkedAt']),
-        coreEpoch: _asInt(item['epoch']),
-        routeVersion: _asInt(item['version']),
-      ),
-  ];
-}
-
 DnsMode? _parseDnsMode(Object? raw) => switch (raw) {
   'normal' => DnsMode.normal,
   'fake-ip' => DnsMode.fakeIp,

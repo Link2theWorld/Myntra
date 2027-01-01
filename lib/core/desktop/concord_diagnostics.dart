@@ -421,18 +421,6 @@ final class ConcordTelemetryBridge {
     return concordOutboundIpToResult(result);
   }
 
-  Future<List<ServiceCheckItem>> serviceCheck(ServiceCheckParams params) async {
-    final timeout = Duration(
-      milliseconds: params.timeout > 0 ? params.timeout + 5000 : 15000,
-    );
-    final result = await _rpc.call('probe.services', {
-      'proxy': params.proxyName,
-      'names': params.names,
-      if (params.timeout > 0) 'timeout': params.timeout,
-    }, timeout);
-    return concordServiceListToItems(result);
-  }
-
   Future<Map<String, Object?>> getRulesRaw() => _rpc.call('rule.list');
 
   Future<void> updateGeoData(String type) async {

@@ -311,12 +311,6 @@ func TestProbeAnswersCarryTheRouteStamp(t *testing.T) {
 	if failed.Error == "" || failed.CoreEpoch != 7 || failed.RouteVersion != 42 {
 		t.Errorf("failed outbound ip = %+v, want an error stamped 7/42", failed)
 	}
-
-	withServiceCheckers(t, stubChecker("alpha", ServiceCheckItem{Status: serviceAvailable}))
-	items := handleServiceCheck(&ServiceCheckParams{Timeout: 1000})
-	if items[0].CoreEpoch != 7 || items[0].RouteVersion != 42 {
-		t.Errorf("service check stamp = %d/%d, want 7/42", items[0].CoreEpoch, items[0].RouteVersion)
-	}
 }
 
 func TestProbeAnswersCarryTheExitsTheyReached(t *testing.T) {

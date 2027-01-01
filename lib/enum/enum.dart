@@ -1,7 +1,5 @@
 // ignore_for_file: constant_identifier_names
 
-import 'dart:io';
-
 import 'package:fl_clash/common/context.dart';
 import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/l10n/l10n.dart';
@@ -9,35 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:prism_ui/prism_ui.dart';
-
-enum SupportPlatform {
-  Windows,
-  MacOS,
-  Linux,
-  Android,
-  IOS;
-
-  static SupportPlatform get currentPlatform {
-    if (system.isWindows) {
-      return SupportPlatform.Windows;
-    } else if (system.isMacOS) {
-      return SupportPlatform.MacOS;
-    } else if (Platform.isLinux) {
-      return SupportPlatform.Linux;
-    } else if (system.isAndroid) {
-      return SupportPlatform.Android;
-    } else if (system.isIOS) {
-      return SupportPlatform.IOS;
-    }
-    throw UnsupportedError('Unsupported platform: ${Platform.operatingSystem}');
-  }
-}
-
-const desktopPlatforms = [
-  SupportPlatform.Linux,
-  SupportPlatform.MacOS,
-  SupportPlatform.Windows,
-];
 
 /// What the server desktop's menu-bar clock shows.
 enum PanelClockMode { local, server, both }
@@ -508,24 +477,6 @@ enum FunctionTag {
   dialerLoopNotifier,
   reloadPackages,
   networkChange,
-}
-
-enum DashboardWidget {
-  currentOutbound,
-  networkSpeed,
-  outboundMode,
-  vpnButton(platforms: [SupportPlatform.Android]),
-  networkTakeover(platforms: desktopPlatforms),
-  serviceStatus,
-  profiles,
-  proxyGroups,
-  connectionStats,
-  intranetIp,
-  memoryInfo;
-
-  final List<SupportPlatform> platforms;
-
-  const DashboardWidget({this.platforms = SupportPlatform.values});
 }
 
 enum DnsQueryInitiator { app, rule, direct, proxy, other }

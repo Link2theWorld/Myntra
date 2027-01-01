@@ -740,23 +740,10 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
         'epoch': 3,
         'version': 4,
       };
-      results['probe.services'] = {
-        'items': [
-          {
-            'name': 'github',
-            'status': 'available',
-            'checkedAt': 7,
-            'epoch': 3,
-            'version': 4,
-          },
-        ],
-      };
       const ip = OutboundIpParams(urls: ['https://ip.test'], timeout: 1000);
-      const services = ServiceCheckParams(names: ['github'], timeout: 1000);
       await service.initialize('concord-home');
       await service.watchRoute(true);
       expect((await service.outboundIp(ip)).error, 'failed');
-      expect(await service.serviceCheck(services), isEmpty);
       expect(
         requests.map((r) => r['method']),
         isNot(contains('probe.outboundIp')),
@@ -768,8 +755,6 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
       expect((answer.coreEpoch, answer.routeVersion), (3, 4));
       expect(answer.chains, ['one']);
       expect(params('probe.outboundIp')['proxy'], '');
-      final item = (await service.serviceCheck(services)).single;
-      expect((item.checkedAt, item.coreEpoch, item.routeVersion), (7, 3, 4));
       final check = await service.checkRoutes(
         const CheckRoutesParams(routes: [[]]),
       );

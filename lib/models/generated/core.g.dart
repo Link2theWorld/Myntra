@@ -376,58 +376,6 @@ Map<String, dynamic> _$OutboundIpResultToJson(_OutboundIpResult instance) =>
       'node-hits': instance.nodeHits,
     };
 
-_ServiceCheckParams _$ServiceCheckParamsFromJson(Map<String, dynamic> json) =>
-    _ServiceCheckParams(
-      proxyName: json['proxy-name'] as String? ?? '',
-      names:
-          (json['names'] as List<dynamic>?)?.map((e) => e as String).toList() ??
-          const [],
-      timeout: (json['timeout'] as num).toInt(),
-    );
-
-Map<String, dynamic> _$ServiceCheckParamsToJson(_ServiceCheckParams instance) =>
-    <String, dynamic>{
-      'proxy-name': instance.proxyName,
-      'names': instance.names,
-      'timeout': instance.timeout,
-    };
-
-_ServiceCheckItem _$ServiceCheckItemFromJson(Map<String, dynamic> json) =>
-    _ServiceCheckItem(
-      name: json['name'] as String? ?? '',
-      status: json['status'] as String? ?? '',
-      region: json['region'] as String? ?? '',
-      ip: json['ip'] as String? ?? '',
-      delay: (json['delay'] as num?)?.toInt() ?? 0,
-      chains:
-          (json['chains'] as List<dynamic>?)
-              ?.map((e) => e as String)
-              .toList() ??
-          const [],
-      checkedAt: (json['checked-at'] as num?)?.toInt() ?? 0,
-      coreEpoch: (json['core-epoch'] as num?)?.toInt() ?? 0,
-      routeVersion: (json['route-version'] as num?)?.toInt() ?? 0,
-      hits:
-          (json['hits'] as List<dynamic>?)
-              ?.map((e) => RouteHit.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          const [],
-    );
-
-Map<String, dynamic> _$ServiceCheckItemToJson(_ServiceCheckItem instance) =>
-    <String, dynamic>{
-      'name': instance.name,
-      'status': instance.status,
-      'region': instance.region,
-      'ip': instance.ip,
-      'delay': instance.delay,
-      'chains': instance.chains,
-      'checked-at': instance.checkedAt,
-      'core-epoch': instance.coreEpoch,
-      'route-version': instance.routeVersion,
-      'hits': instance.hits,
-    };
-
 _GuardStatus _$GuardStatusFromJson(Map<String, dynamic> json) => _GuardStatus(
   state:
       $enumDecodeNullable(
