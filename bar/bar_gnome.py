@@ -12,15 +12,14 @@ lines = []
 threading.Thread(target=lambda: [lines.append(l.strip()) for l in app.stdout], daemon=True).start()
 time.sleep(6)
 shell('Main.overview.hide()'); time.sleep(1)
-R = 'org.gnome.Mutter.RemoteDesktop'
-session = call(R, '/org/gnome/Mutter/RemoteDesktop', R, 'CreateSession').unpack()[0]
-S = R + '.Session'
-call(R, session, S, 'Start')
-move = lambda x, y: call(R, session, S, 'NotifyPointerMotionRelative', GLib.Variant('(dd)', (x, y)))
-button = lambda down: call(R, session, S, 'NotifyPointerButton', GLib.Variant('(ib)', (272, down)))
+print('[bar] device', shell("""(() => { const C = imports.gi.Clutter; const seat = (global.stage.get_context ? global.stage.get_context().get_backend() : C.get_default_backend()).get_default_seat(); globalThis.mouse = seat.create_virtual_device(C.InputDeviceType.POINTER_DEVICE); return '' + globalThis.mouse; })()"""), flush=True)
+spot = [0.0, 0.0]
+def place(x, y):
+    spot[:] = [x, y]; shell(f'globalThis.mouse.notify_absolute_motion(imports.gi.GLib.get_monotonic_time(), {x}, {y})')
+move = lambda x, y: place(spot[0] + x, spot[1] + y)
+button = lambda down: shell(f'globalThis.mouse.notify_button(imports.gi.GLib.get_monotonic_time(), 1, {1 if down else 0})')
 def to(x, y):
-    px, py = [float(v) for v in shell("global.get_pointer().slice(0,2).join(' ')").strip('"').split()]
-    move(x - px, y - py); time.sleep(.3)
+    place(x, y); time.sleep(.3)
 def click(n=1):
     for _ in range(n): button(True); time.sleep(.04); button(False); time.sleep(.08)
     time.sleep(.8)

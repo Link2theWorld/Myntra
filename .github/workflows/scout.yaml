@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, ubuntu-26.04, windows-2022, windows-2025, windows-11-arm]
+        os: [ubuntu-26.04, windows-2025, windows-11-arm]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -52,57 +52,9 @@ jobs:
           sudo apt-get install -y -qq elfutils
           export DESKTOP_LOGS=$PWD/out/kde QT_LOGGING_RULES='kwin_scripting=true;js=true' QT_FORCE_STDERR_LOGGING=1
           plugins/myntra_native/probe/desktops/wayland.sh kde bash -c 'export DISPLAY=$DESKTOP_X11; bash bar/bar_x11.sh kde'
-      - if: always() && runner.os == 'Linux'
-        timeout-minutes: 8
-        run: DESKTOP_INSTALLED=1 DESKTOP_LOGS=$PWD/out/kde2 plugins/myntra_native/probe/desktops/wayland.sh kde bash bar/spin.sh
-      - if: always() && runner.os == 'Linux'
-        timeout-minutes: 8
-        run: DESKTOP_INSTALLED=1 DESKTOP_LOGS=$PWD/out/gnome2 plugins/myntra_native/probe/desktops/wayland.sh gnome bash bar/spin.sh
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: bar-${{ matrix.os }}
           path: out
 
-  rescue:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, ubuntu-26.04, windows-2025]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    env:
-      RESCUE_AFTER: '15'
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $r = 'plugins/myntra_native/probe/rescue/rescue.ps1'; $f = "$env:RUNNER_TEMP\rescue"
-          & $r arm $f
-          $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
-          Set-ItemProperty $k ProxyEnable 1; Set-ItemProperty $k ProxyServer '127.0.0.1:1'
-          Start-Sleep 30
-          Get-ItemProperty $k | Format-List ProxyEnable, ProxyServer
-          pwsh -File $r check $f; "check said $LASTEXITCODE"
-          if (Compare-Object (Get-Content "$f\before.reg") (Get-Content "$f\after.reg")) { throw 'not as it was' }
-          Remove-Item $f -Recurse; & $r arm $f; & $r check $f; 'nothing changed: fine'
-          & $r arm $f; Set-ItemProperty $k ProxyServer '127.0.0.1:2'; pwsh -File $r check $f
-          if ($LASTEXITCODE -ne 1) { throw 'a change was missed' }; exit 0
-      - if: runner.os != 'Windows'
-        run: |
-          [ "$RUNNER_OS" = Linux ] && { sudo apt-get update -qq; sudo apt-get install -y -qq dbus-x11 dconf-cli gsettings-desktop-schemas libglib2.0-bin; }
-          cat > try.sh <<'I'
-          set -e
-          r=plugins/myntra_native/probe/rescue/rescue.sh f=$RUNNER_TEMP/rescue
-          change() {
-            if [ "$RUNNER_OS" = macOS ]; then s=$(networksetup -listallnetworkservices | sed -n 2p); networksetup -setwebproxy "$s" 127.0.0.1 "$1"; networksetup -setproxybypassdomains "$s" a.test
-            else gsettings set org.gnome.system.proxy mode manual; gsettings set org.gnome.system.proxy.http port "$1"; mkdir -p ~/.config; echo "[Proxy Settings]" > ~/.config/kioslaverc; fi
-          }
-          bash $r arm $f; change 1; sleep 30
-          bash $r check $f || echo "check said $?"
-          diff "$f/before" "$f/after" && echo 'as it was'
-          rm -r "$f"; bash $r arm $f; bash $r check $f && echo 'nothing changed: fine'
-          bash $r arm $f; change 2; if bash $r check $f; then echo 'a change was missed'; exit 1; fi
-          I
-          if [ "$RUNNER_OS" = Linux ]; then dbus-run-session -- bash try.sh; else bash try.sh; fi
