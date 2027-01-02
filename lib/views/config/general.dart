@@ -198,7 +198,7 @@ class LanAllowListItem extends ConsumerWidget {
 class GeneralView extends ConsumerWidget {
   const GeneralView({super.key});
 
-  List<Widget> _startupItems(AppLocalizations appLocalizations) {
+  List<Widget> _startupItems(WidgetRef ref, AppLocalizations appLocalizations) {
     return [
       if (system.isDesktop) ...[
         _appSettingToggle(
@@ -217,6 +217,14 @@ class GeneralView extends ConsumerWidget {
         select: (state) => state.autoRun,
         update: (state, value) => state.copyWith(autoRun: value),
       ),
+      if (ref.watch(batteryOptimizationIgnoredProvider).value == false)
+        ListItem(
+          title: Text(appLocalizations.ignoreBatteryOptimization),
+          subtitle: Text(appLocalizations.tapToAuthorize),
+          onTap: () => unawaited(
+            ref.read(batteryOptimizationIgnoredProvider.notifier).request(),
+          ),
+        ),
       // iOS gives an app neither the Wi-Fi name nor a way to close itself.
       if (!system.isIOS) ...[
         ListItem.open(
@@ -382,7 +390,7 @@ class GeneralView extends ConsumerWidget {
             ),
           generateSection(
             title: appLocalizations.startupAndBackground,
-            items: _startupItems(appLocalizations),
+            items: _startupItems(ref, appLocalizations),
             footer: appLocalizations.autoRunDesc,
           ),
           generateSection(

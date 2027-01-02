@@ -7,6 +7,7 @@ import 'package:fl_clash/core/desktop/lifecycle.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
+import 'package:fl_clash/providers/battery.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
@@ -31,6 +32,18 @@ class _Lifecycle extends Mock implements DesktopCoreLifecycleController {}
 class _ConfirmedCommonAction extends CommonAction {
   @override
   Future<bool?> confirmStrictMode(List<String> lan) async => true;
+}
+
+class _Battery extends BatteryOptimizationIgnored {
+  int requests = 0;
+
+  @override
+  Stream<bool> build() => const Stream.empty();
+
+  void answer(bool ignored) => state = AsyncData(ignored);
+
+  @override
+  Future<void> request() async => requests++;
 }
 
 void main() {
@@ -62,6 +75,45 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('asks for the battery exemption until it is there', (
+    tester,
+  ) async {
+    final battery = _Battery();
+    container.dispose();
+    container = ProviderContainer(
+      overrides: [
+        profilesProvider.overrideWith(TestProfiles.new),
+        batteryOptimizationIgnoredProvider.overrideWith(() => battery),
+      ],
+    );
+    globalState.container = container;
+    container.read(viewSizeProvider.notifier).value = const Size(1000, 3000);
+    await pumpGeneralView(tester);
+    final row = find.text(currentAppLocalizations.ignoreBatteryOptimization);
+    expect(row, findsNothing, reason: 'nothing is known yet');
+
+    battery.answer(false);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    expect(battery.requests, 1);
+    expect(row, findsOneWidget);
+
+    battery.answer(true);
+    await tester.pumpAndSettle();
+    expect(row, findsNothing);
+  });
+
+  testWidgets('a platform without battery optimization asks for nothing', (
+    tester,
+  ) async {
+    await pumpGeneralView(tester);
+
+    expect(
+      find.text(currentAppLocalizations.ignoreBatteryOptimization),
+      findsNothing,
+    );
+  });
 
   testWidgets('says when a restart comes up unblocked', (tester) async {
     await pumpGeneralView(tester);

@@ -4,6 +4,7 @@ import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/plugins/wifi_ssid.dart';
 import 'package:fl_clash/providers/app.dart';
+import 'package:fl_clash/providers/battery.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/on_demand.dart';
 import 'package:fl_clash/providers/state.dart';
