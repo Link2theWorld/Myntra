@@ -1,9 +1,9 @@
 {
-  "systems": ["linux", "windows", "android"],
+  "systems": ["linux", "windows", "android", "macos"],
   "versions": ["dev", "released"],
   "only": "",
   "patient": true,
-  "idle_minutes": 1,
-  "restarts": 4,
+  "idle_minutes": 45,
+  "restarts": 10,
   "gate": false
 }

@@ -144,7 +144,7 @@ def changes_port_to_taken(rig):
 @path('3', '改一项要重新生成配置的设置，生成不出来')
 def changes_setting(rig):
     rig.app.subscription_file(rig.ids['A']).unlink()
-    rig.app.do('set_bypass_private_route', on=True)
+    rig.app.do('set_bypass_private_route', on=False)
 
 
 @path('4', '断着的时候点连接，没连上', expects='open', connected=False, ends_connected=False)
@@ -175,10 +175,7 @@ def core_never_returns(rig):
 
 @path('5', '用自动脚本（PAC）时核心被杀一次', seconds=25)
 def core_dies_behind_script(rig):
-    rig.app.do('set_pac', on=True)
-    if not rig.settled(20):
-        raise RuntimeError('the PAC script did not lead through the app')
-    rig.mark()
+    through_script(rig)
     rig.app.kill_core()
 
 
@@ -197,6 +194,25 @@ def restarts_core_to_missing(rig):
 def restarts_core_to_none(rig):
     rig.app.hide_core()
     rig.app.do('restart_core')
+
+
+@path('12', '用自动脚本（PAC）时重启核心')
+def restarts_core_behind_script(rig):
+    through_script(rig)
+    rig.app.do('restart_core')
+
+
+@path('12', '用自动脚本（PAC）时重启核心，核心起不来', seconds=45, ends_connected=None)
+def restarts_core_to_none_behind_script(rig):
+    through_script(rig)
+    rig.app.hide_core()
+    rig.app.do('restart_core')
+
+
+@path('12', '用自动脚本（PAC）时软件被强行结束', seconds=30, ends_connected=None)
+def app_dies_behind_script(rig):
+    through_script(rig)
+    rig.app.kill()
 
 
 @path('7', '连上了设成「不用代理」的无线网', expects='open', ends_connected=None)
@@ -250,6 +266,14 @@ def app_dies_and_reopens(rig):
     time.sleep(3)
     rig.app.start()
     rig.note('ready')
+
+
+def through_script(rig):
+    rig.app.do('set_pac', on=True)
+    time.sleep(2)
+    if '.pac' not in rig.watch.changes[-1][2] or not rig.settled(20):
+        raise RuntimeError(f'the PAC script did not lead through the app: {rig.watch.changes[-3:]}')
+    rig.mark()
 
 
 def occupy():

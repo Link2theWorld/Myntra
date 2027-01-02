@@ -40,7 +40,7 @@ done
 
 def adb(*arguments, check=True, timeout=120):
     return subprocess.run(
-        ['adb', *arguments], check=check, timeout=timeout, capture_output=True, text=True).stdout.strip()
+        ['adb', *arguments], check=check, timeout=timeout, capture_output=True, text=True, errors='replace').stdout.strip()
 
 
 class Names:
