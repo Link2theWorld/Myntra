@@ -5,11 +5,14 @@ on:
     branches: ['**']
     paths:
       - '.github/workflows/native-shortcuts.yaml'
+      - 'lib/desktop/shortcuts/**'
       - 'plugins/myntra_native/lib/src/real/shortcuts.dart'
       - 'plugins/myntra_native/probe/src/shortcuts.rs'
+      - 'plugins/myntra_native/probe/src/shortcuts/**'
       - 'plugins/myntra_native/rust/src/shortcuts/**'
       - 'plugins/myntra_native/rust/tests/live_shortcuts.rs'
       - 'plugins/myntra_native/stage/lib/scenes/shortcuts.dart'
+      - 'test/desktop/shortcuts/**'
   workflow_dispatch:
 
 permissions:
@@ -24,13 +27,35 @@ defaults:
     shell: bash
 
 jobs:
-  shortcuts:
+  interface:
     strategy:
       fail-fast: false
       matrix:
         os: [macos-26, ubuntu-26.04, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: ./.github/actions/native-setup
+        with:
+          cache: stage
+
+      # These need none of the libraries, which take longer than all the rest.
+      - name: Test the rules for the hotkeys
+        run: |
+          sed -i.bak 's/build_assets: true/build_assets: false/' pubspec.yaml
+          flutter pub get
+          flutter test --no-test-assets test/desktop/shortcuts
+          mv pubspec.yaml.bak pubspec.yaml
+
+  shortcuts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, ubuntu-26.04, windows-2022, windows-2025, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -45,6 +70,82 @@ jobs:
         run: |
           ../probe/desktops/run.sh \
             cargo test --locked --test live_shortcuts -- --ignored
+          cargo test --locked --lib shortcuts
+
+      # The tables of every key that Flutter brings along are there.
+      - name: Say where Flutter is
+        if: ${{ !cancelled() }}
+        run: echo "FLUTTER_ROOT=$(flutter --version --machine | jq -r .flutterRoot)" >> "$GITHUB_ENV"
 
       - name: Look at the stage from outside
+        if: ${{ !cancelled() }}
         run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" shortcuts
+
+      - name: Look at it on KDE
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: plugins/myntra_native/probe/desktops/wayland.sh kde "$PROBE" shortcuts
+
+      # Its settings are what asks the user about hotkeys.
+      - name: Look at it on GNOME
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: |
+          sudo apt-get install -y -qq --no-install-recommends gnome-control-center > /dev/null
+          plugins/myntra_native/probe/desktops/wayland.sh gnome "$PROBE" shortcuts
+
+  debian:
+    runs-on: ubuntu-26.04
+    container:
+      image: debian:13
+      # Enough to start systemd in it, which GNOME does not come up without.
+      options: --privileged
+    timeout-minutes: 60
+    steps:
+      - name: Get what a machine has and a container has not
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq build-essential ca-certificates curl dbus-user-session \
+            file git jq libpam-systemd procps sudo systemd unzip xz-utils > /dev/null
+          git config --global --add safe.directory '*'
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          useradd --create-home somebody
+          echo 'somebody ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/somebody
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: ./.github/actions/native-setup
+        with:
+          cache: debian
+
+      - uses: ./.github/actions/native-stage
+
+      - name: Say where Flutter is
+        run: echo "FLUTTER_ROOT=$(flutter --version --machine | jq -r .flutterRoot)" >> "$GITHUB_ENV"
+
+      # Neither of the desktops starts for root.
+      - name: Start systemd, and let somebody in
+        run: |
+          unshare --pid --fork --mount-proc --kill-child \
+            /lib/systemd/systemd --system --unit=multi-user.target &
+          until pid=$(pgrep -o -x systemd); do sleep 1; done
+          inside="nsenter --target $pid --pid --mount"
+          until $inside loginctl enable-linger somebody; do sleep 1; done
+          cat > /usr/local/bin/as-somebody <<END
+          exec $inside --wd="\$PWD" runuser -u somebody -- env HOME=/home/somebody \
+            XDG_RUNTIME_DIR=/run/user/$(id -u somebody) "\$@"
+          END
+          chmod +x /usr/local/bin/as-somebody
+
+      - name: Look at the stage from outside
+        if: ${{ !cancelled() }}
+        run: as-somebody plugins/myntra_native/probe/desktops/run.sh "$PROBE" shortcuts
+
+      - name: Look at it on KDE
+        if: ${{ !cancelled() }}
+        run: as-somebody plugins/myntra_native/probe/desktops/wayland.sh kde "$PROBE" shortcuts
+
+      - name: Look at it on GNOME
+        if: ${{ !cancelled() }}
+        run: |
+          apt-get install -y -qq --no-install-recommends gnome-control-center > /dev/null
+          as-somebody plugins/myntra_native/probe/desktops/wayland.sh gnome "$PROBE" shortcuts
