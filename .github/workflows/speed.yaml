@@ -261,6 +261,8 @@ jobs:
           if git -C app config -f .gitmodules submodule.plugins/prism_ui.path; then
             git -C app submodule update --init plugins/prism_ui
           fi
+          # No Go on this machine, and nothing of it in this edition.
+          yq -i '.hooks.user_defines.setup.build_assets = false' app/pubspec.yaml
           bash bench/tool/bench/build_macos.sh app '${{ matrix.build.ref }}' built
 
   macos:
