@@ -20,6 +20,7 @@ const _excludedPatterns = [
 const _groupFloors = <String, double>{
   'core': 76.0,
   'database': 81.0,
+  'desktop': 96.0,
   'ui': 97.0,
   'widgets': 82.0,
   'features': 81.0,
