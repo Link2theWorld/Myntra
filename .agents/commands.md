@@ -546,7 +546,8 @@ version of its own and publishes it with `.github/android_release.md` as its not
 apps on every release; add what changed with `gh release edit`, one `- ` line each, since the app's update dialog shows
 only those lines. The release never becomes the repository's latest: the desktop release has to stay there. The
 Android app looks only at `android-v*` tags, and every other edition skips them. A pull request that touches the
-workflow builds the package with a debug key and publishes nothing.
+workflow builds the package with a debug key and publishes nothing, and so does the `android` job of the build workflow
+when it is started by hand on a branch: `gh workflow run build.yaml --ref <branch>`.
 
 - `ANDROID_KEYSTORE`: the PKCS12 keystore, base64 encoded, holding the key under the alias `myntra`.
 - `ANDROID_KEYSTORE_PASSWORD`: the password of both the keystore and the key.
