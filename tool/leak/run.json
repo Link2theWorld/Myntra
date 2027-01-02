@@ -1,37 +1,21 @@
 {
   "systems": {
-    "linux": [
-      "fixed"
-    ],
-    "windows": [
-      "fixed"
-    ],
-    "macos": [
-      "released",
-      "fixed"
-    ],
     "android": [
-      "released",
       "fixed"
     ]
   },
   "refs": {
     "fixed": {
-      "desktop": "ab0866edff68cd2ee6260cb442df71c20c296235",
-      "phone": "ab0866edff68cd2ee6260cb442df71c20c296235"
+      "desktop": "08609c439907bc2f7772342d2c60a22a073bb352",
+      "phone": "08609c439907bc2f7772342d2c60a22a073bb352"
     }
   },
   "walk": true,
-  "upgrades": [
-    "linux",
-    "windows",
-    "macos"
-  ],
+  "upgrades": [],
   "phone_walks": [
-    "changes"
+    "changes",
+    "idle"
   ],
-  "only": {
-    "macos released": "switches_script,session_ends,restores_refused,core_dies_behind_script,app_dies_behind_script,browser_reopens_behind_script,browser_reopens_behind_own_script,app_reopens_behind_script"
-  },
+  "only": {},
   "idle_minutes": 45
 }

@@ -234,17 +234,18 @@ def main():
     for path in [path for path in chosen for _ in range(path.times)]:
         result = rig.walk(path)
         result['passes'] = passes(path, result)
+        result['known'] = sys.platform in path.known
         results.append(result)
         (out / 'results.json').write_text(json.dumps(
             {'label': options.label, 'platform': sys.platform, 'results': results}, ensure_ascii=False, indent=1))
         shown = {key: result.get(key) for key in (
             'valid', 'direct', 'before_the_choice', 'proxy_left', 'first', 'last', 'lasts_to_the_end', 'connected',
             'recovery', 'notes', 'error')}
-        print(f"{'PASS' if result['passes'] else 'FAIL'} {path.key}: {json.dumps(shown)}", flush=True)
+        print(f"{'PASS' if result['passes'] else 'KNOWN' if result['known'] else 'FAIL'} {path.key}: {json.dumps(shown)}", flush=True)
     for asker in rig.askers:
         asker.close()
     rig.watch.close()
-    if options.gate and not all(result['passes'] for result in results):
+    if options.gate and not all(result['passes'] or result['known'] for result in results):
         sys.exit(1)
 
 
