@@ -182,8 +182,6 @@ enum CoreEventType {
 
 enum UsagePeriod { day, week, month, year }
 
-enum FindProcessMode { always, strict }
-
 enum InterfaceNameMode { clear, follow, custom }
 
 enum RestoreOption { all, onlyProfiles, onlyServers }

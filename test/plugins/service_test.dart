@@ -188,7 +188,6 @@ void main() {
         tun: Tun(),
         mixedPort: 7891,
         allowLan: false,
-        findProcessMode: FindProcessMode.strict,
         mode: Mode.rule,
         logLevel: LogLevel.info,
         externalController: ExternalControllerStatus.close,

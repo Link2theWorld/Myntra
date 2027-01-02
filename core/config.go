@@ -219,10 +219,6 @@ func updateConfig(params *UpdateParams) error {
 	if params.AllowLan != nil {
 		general.AllowLan = *params.AllowLan
 	}
-	if params.FindProcessMode != nil {
-		general.FindProcessMode = *params.FindProcessMode
-		tunnel.SetFindProcessMode(general.FindProcessMode)
-	}
 	if params.TCPConcurrent != nil {
 		general.TCPConcurrent = *params.TCPConcurrent
 		dialer.SetTcpConcurrent(general.TCPConcurrent)

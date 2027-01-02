@@ -17,7 +17,7 @@ extension ConcordSettings on UpdateParams {
       ('allow-lan', 'allowLan', allowLan),
       // Strict mode looks a program up only for a rule that names one, and the
       // rules an app-routed profile gets name none.
-      ('find-process-mode', 'findProcessMode', FindProcessMode.always.name),
+      ('find-process-mode', 'findProcessMode', 'always'),
       if (!patch) ('mode', 'mode', _routing(savedProfile).name),
       ('log-level', 'logLevel', logLevel.name),
       ('ipv6', 'ipv6', ipv6),

@@ -76,10 +76,6 @@ _UpdateParams _$UpdateParamsFromJson(Map<String, dynamic> json) =>
       tun: Tun.fromJson(json['tun'] as Map<String, dynamic>),
       mixedPort: (json['mixed-port'] as num).toInt(),
       allowLan: json['allow-lan'] as bool,
-      findProcessMode: $enumDecode(
-        _$FindProcessModeEnumMap,
-        json['find-process-mode'],
-      ),
       mode: $enumDecode(_$ModeEnumMap, json['mode']),
       logLevel: $enumDecode(_$LogLevelEnumMap, json['log-level']),
       ipv6: json['ipv6'] as bool?,
@@ -104,7 +100,6 @@ Map<String, dynamic> _$UpdateParamsToJson(_UpdateParams instance) =>
       'tun': _tunCoreJson(instance.tun),
       'mixed-port': instance.mixedPort,
       'allow-lan': instance.allowLan,
-      'find-process-mode': _$FindProcessModeEnumMap[instance.findProcessMode]!,
       'mode': _$ModeEnumMap[instance.mode]!,
       'log-level': _$LogLevelEnumMap[instance.logLevel]!,
       'ipv6': instance.ipv6,
@@ -117,11 +112,6 @@ Map<String, dynamic> _$UpdateParamsToJson(_UpdateParams instance) =>
       'geo-auto-update': instance.geoAutoUpdate,
       'options': instance.options,
     };
-
-const _$FindProcessModeEnumMap = {
-  FindProcessMode.always: 'always',
-  FindProcessMode.strict: 'strict',
-};
 
 const _$ModeEnumMap = {
   Mode.rule: 'rule',

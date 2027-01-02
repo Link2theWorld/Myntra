@@ -266,7 +266,6 @@ void main() {
         tun: Tun(),
         mixedPort: 7890,
         allowLan: false,
-        findProcessMode: FindProcessMode.strict,
         mode: Mode.rule,
         logLevel: LogLevel.info,
         ipv6: false,
@@ -2378,7 +2377,6 @@ void main() {
         final setup = scoped.read(setupActionProvider.notifier);
         const patch = PatchClashConfig(
           mode: Mode.global,
-          findProcessMode: FindProcessMode.always,
           logLevel: LogLevel.warning,
           ipv6: true,
           unifiedDelay: false,

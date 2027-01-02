@@ -35,7 +35,6 @@ const _update = UpdateParams(
   tun: Tun(),
   mixedPort: 7890,
   allowLan: false,
-  findProcessMode: FindProcessMode.strict,
   mode: Mode.rule,
   logLevel: LogLevel.info,
   externalController: ExternalControllerStatus.close,

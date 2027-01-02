@@ -171,7 +171,6 @@ rules:
           tun: Tun(enable: false),
           mixedPort: 0,
           allowLan: false,
-          findProcessMode: FindProcessMode.strict,
           mode: Mode.rule,
           logLevel: LogLevel.warning,
           externalController: ExternalControllerStatus.close,

@@ -884,13 +884,6 @@ _PatchClashConfig _$PatchClashConfigFromJson(Map<String, dynamic> json) =>
           $enumDecodeNullable(_$LogLevelEnumMap, json['log-level']) ??
           LogLevel.error,
       ipv6: json['ipv6'] as bool? ?? false,
-      findProcessMode:
-          $enumDecodeNullable(
-            _$FindProcessModeEnumMap,
-            json['find-process-mode'],
-            unknownValue: FindProcessMode.strict,
-          ) ??
-          FindProcessMode.strict,
       interfaceNameMode:
           $enumDecodeNullable(
             _$InterfaceNameModeEnumMap,
@@ -957,7 +950,6 @@ Map<String, dynamic> _$PatchClashConfigToJson(_PatchClashConfig instance) =>
       'allow-lan': instance.allowLan,
       'log-level': _$LogLevelEnumMap[instance.logLevel]!,
       'ipv6': instance.ipv6,
-      'find-process-mode': _$FindProcessModeEnumMap[instance.findProcessMode]!,
       'interface-name-mode':
           _$InterfaceNameModeEnumMap[instance.interfaceNameMode]!,
       'interface-name': instance.interfaceName,
@@ -1000,11 +992,6 @@ const _$LogLevelEnumMap = {
   LogLevel.warning: 'warning',
   LogLevel.error: 'error',
   LogLevel.silent: 'silent',
-};
-
-const _$FindProcessModeEnumMap = {
-  FindProcessMode.always: 'always',
-  FindProcessMode.strict: 'strict',
 };
 
 const _$InterfaceNameModeEnumMap = {

@@ -1185,12 +1185,6 @@ abstract class PatchClashConfig with _$PatchClashConfig {
     @Default(false) @JsonKey(name: 'allow-lan') bool allowLan,
     @Default(LogLevel.error) @JsonKey(name: 'log-level') LogLevel logLevel,
     @Default(false) bool ipv6,
-    @Default(FindProcessMode.strict)
-    @JsonKey(
-      name: 'find-process-mode',
-      unknownEnumValue: FindProcessMode.strict,
-    )
-    FindProcessMode findProcessMode,
     @Default(InterfaceNameMode.clear)
     @JsonKey(
       name: 'interface-name-mode',
@@ -1261,7 +1255,6 @@ extension PatchClashConfigExt on PatchClashConfig {
       tun: tun,
       authentication: authentication,
       allowLan: allowLan,
-      findProcessMode: findProcessMode,
       mode: mode,
       logLevel: logLevel,
       ipv6: _picked(GeneralOverrideKey.ipv6, ipv6),
@@ -1280,7 +1273,6 @@ extension PatchClashConfigExt on PatchClashConfig {
     tun: defaultClashConfig.tun,
     mixedPort: defaultClashConfig.mixedPort,
     allowLan: defaultClashConfig.allowLan,
-    findProcessMode: defaultClashConfig.findProcessMode,
     mode: defaultClashConfig.mode,
     logLevel: defaultClashConfig.logLevel,
     ipv6: defaultClashConfig.ipv6,
