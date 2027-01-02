@@ -1,20 +1,23 @@
-use std::process::Command;
+use std::io::{BufRead, BufReader};
+use std::process::{Command, Stdio};
 use std::thread::{JoinHandle, sleep};
 use std::time::Duration;
 
 use serde_json::json;
+use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 use tokio::sync::oneshot::{Receiver, Sender, channel};
 use x11rb::connection::Connection as _;
 use x11rb::protocol::randr::{ConnectionExt as _, MonitorInfo};
 use x11rb::protocol::xproto::{
     AtomEnum, ClientMessageEvent, ConfigureWindowAux, ConnectionExt as _, CreateWindowAux,
-    EventMask, ImageFormat, Window, WindowClass,
+    EventMask, ImageFormat, MapState, Window, WindowClass,
 };
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
+use zbus::OwnedObjectPath;
 
 use super::{SPOT, bounds, is_near, placement, seen, shown, snapshot, until};
-use crate::hand::Place;
+use crate::hand::{self, Button, Place};
 use crate::look::{Desktop, Seen, evaluate_in_gnome, windows_of};
 use crate::stage::eventually;
 
@@ -289,6 +292,143 @@ pub fn close(_window: &Seen, pid: u32) {
             .status();
         assert!(pressed.expect("xdotool").success());
     }
+}
+
+/// The part of the login service that says whether the session is locked, on a bus of
+/// its own in place of the one of the computer.
+struct Login;
+
+#[zbus::interface(name = "org.freedesktop.login1.Manager")]
+impl Login {
+    fn get_user(&self, _user: u32) -> OwnedObjectPath {
+        path_of(USER)
+    }
+}
+
+struct User;
+
+#[zbus::interface(name = "org.freedesktop.login1.User")]
+impl User {
+    #[zbus(property)]
+    fn display(&self) -> (String, OwnedObjectPath) {
+        ("2".to_owned(), path_of(SESSION))
+    }
+}
+
+struct Session {
+    is_locked: bool,
+}
+
+#[zbus::interface(name = "org.freedesktop.login1.Session")]
+impl Session {
+    #[zbus(property)]
+    fn locked_hint(&self) -> bool {
+        self.is_locked
+    }
+}
+
+const USER: &str = "/org/freedesktop/login1/user/self";
+const SESSION: &str = "/org/freedesktop/login1/session/_32";
+
+fn path_of(path: &'static str) -> OwnedObjectPath {
+    path.try_into().expect("a path")
+}
+
+async fn play_login(address: String, mut locks: UnboundedReceiver<bool>) -> zbus::Result<()> {
+    let connection = zbus::connection::Builder::address(address.as_str())
+        .name("org.freedesktop.login1")
+        .serve_at("/org/freedesktop/login1", Login)
+        .serve_at(USER, User)
+        .serve_at(SESSION, Session { is_locked: false })
+        .build()
+        .await?;
+    while let Some(is_locked) = locks.recv().await {
+        let server = connection.object_server();
+        let session = server.interface::<_, Session>(SESSION).await?;
+        session.get_mut().await.is_locked = is_locked;
+        let now = session.get().await;
+        now.locked_hint_changed(session.signal_emitter()).await?;
+    }
+    Ok(())
+}
+
+/// For GNOME and the other desktops that leave it to the login service.
+pub fn locked_by_login() {
+    let mut bus = Command::new("dbus-daemon")
+        .args(["--session", "--nofork", "--print-address=1"])
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("a bus");
+    let mut address = String::new();
+    let output = bus.stdout.take().expect("its address");
+    BufReader::new(output)
+        .read_line(&mut address)
+        .expect("its address");
+    let address = address.trim().to_owned();
+    let (lock, locks) = unbounded_channel();
+    let played = address.clone();
+    let playing = std::thread::spawn(move || {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("a runtime")
+            .block_on(play_login(played, locks))
+            .expect("the login service");
+    });
+    sleep(Duration::from_millis(500));
+
+    // SAFETY: nothing else here reads or changes the environment at the same time.
+    unsafe { std::env::set_var("DBUS_SYSTEM_BUS_ADDRESS", &address) };
+    let mut stage = shown(&placement(SPOT));
+    // SAFETY: as above.
+    unsafe { std::env::remove_var("DBUS_SYSTEM_BUS_ADDRESS") };
+    for is_locked in [true, false] {
+        lock.send(is_locked).expect("the login service is there");
+        until(&mut stage, "as the session", |now| {
+            now["screenDark"] == is_locked
+        });
+    }
+    // A service that goes away while the screen is locked leaves nobody in the dark.
+    lock.send(true).expect("the login service is there");
+    until(&mut stage, "dark", |now| now["screenDark"] == true);
+    let _ = bus.kill();
+    let _ = bus.wait();
+    until(&mut stage, "light", |now| now["screenDark"] == false);
+    drop(lock);
+    let _ = playing.join();
+}
+
+/// The menu comes from the window manager, as a window of its own.
+pub fn window_menu() {
+    let Some(x11) = x11() else {
+        println!("  the menu cannot be told from the rest of a desktop on Wayland");
+        return;
+    };
+    let others = || {
+        let tree = x11.connection.query_tree(x11.root).expect("asked");
+        let windows = tree.reply().expect("the windows").children;
+        windows
+            .into_iter()
+            .filter(|&window| {
+                let asked = x11.connection.get_window_attributes(window);
+                let attributes = asked.expect("asked").reply();
+                attributes.is_ok_and(|window| {
+                    window.override_redirect && window.map_state == MapState::VIEWABLE
+                })
+            })
+            .count()
+    };
+    let stage = shown(&placement(SPOT));
+    let before = others();
+    let window = seen(&stage);
+    hand::click(super::middle_of_the_bar(&window), Button::Right, 1);
+    eventually("the menu", || others() > before);
+    let middle = Place {
+        x: window.left + window.width / 2.0,
+        y: window.top + window.height - 40.0,
+    };
+    hand::click(middle, Button::Left, 1);
+    eventually("no menu", || others() <= before);
 }
 
 pub fn minimizes_instead() {

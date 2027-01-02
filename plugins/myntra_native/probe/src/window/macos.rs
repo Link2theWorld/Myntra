@@ -2,7 +2,11 @@ use std::process::Command;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use objc2_foundation::{NSDistributedNotificationCenter, NSString};
+use objc2::rc::Retained;
+use objc2::{class, msg_send};
+use objc2_foundation::{
+    NSAppleEventDescriptor, NSAppleEventSendOptions, NSDistributedNotificationCenter, NSString,
+};
 use serde_json::json;
 
 use super::{SPOT, open, placement, seen, shown, snapshot, until};
@@ -166,6 +170,50 @@ pub fn quitting() {
     stage.event("window.quitAsked", Duration::from_secs(10));
     assert!(stage.has_left(Duration::from_secs(5)));
     let _ = asking.join();
+}
+
+/// As the login window asks it, with the reason that only it gives.
+pub fn session_ends() {
+    let code = |letters: &[u8; 4]| u32::from_be_bytes(*letters);
+    let mut stage = shown(&placement(SPOT));
+    let pid = i32::try_from(stage.pid()).expect("a process id");
+    stage
+        .ask(r#"window.listen {"leave":false,"after":400}"#)
+        .expect("listen");
+    let asking = std::thread::spawn(move || {
+        let to = NSAppleEventDescriptor::descriptorWithProcessIdentifier(pid);
+        let reason = NSAppleEventDescriptor::descriptorWithEnumCode(code(b"logo"));
+        // SAFETY: both methods with the arguments that Foundation documents; -1 lets it
+        // number the answer.
+        let event: Retained<NSAppleEventDescriptor> = unsafe {
+            let event: Retained<NSAppleEventDescriptor> = msg_send![
+                class!(NSAppleEventDescriptor),
+                appleEventWithEventClass: code(b"aevt"),
+                eventID: code(b"quit"),
+                targetDescriptor: &*to,
+                returnID: -1_i16,
+                transactionID: 0_i32
+            ];
+            let _: () = msg_send![
+                &event,
+                setAttributeDescriptor: &*reason,
+                forKeyword: code(b"why?")
+            ];
+            event
+        };
+        let options =
+            NSAppleEventSendOptions::WaitForReply | NSAppleEventSendOptions::NeverInteract;
+        event
+            .sendEventWithOptions_timeout_error(options, 10.0)
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    });
+    let asked = stage.event("window.quitAsked", Duration::from_secs(10));
+    assert_eq!(asked["reason"], "session");
+    stage.event("window.answered", Duration::from_secs(5));
+    println!("  {:?}", asking.join());
+    sleep(Duration::from_secs(1));
+    assert_eq!(snapshot(&mut stage)["visible"], true);
 }
 
 pub fn full_screen() {

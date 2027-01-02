@@ -69,6 +69,8 @@ pub const CHECKS: &[Check] = &[
     #[cfg(target_os = "macos")]
     ("quitting waits for the answer", desk::quitting),
     #[cfg(target_os = "macos")]
+    ("the end of the session is told apart", desk::session_ends),
+    #[cfg(target_os = "macos")]
     ("hiding leaves full screen first", desk::full_screen),
     #[cfg(target_os = "macos")]
     ("a double click obeys the settings", desk::double_click),
@@ -76,6 +78,13 @@ pub const CHECKS: &[Check] = &[
     ("the runner is as it has to be", desk::runner),
     #[cfg(target_os = "linux")]
     ("without a tray it minimizes", desk::minimizes_instead),
+    #[cfg(target_os = "linux")]
+    (
+        "the login service can lock the screen",
+        desk::locked_by_login,
+    ),
+    #[cfg(target_os = "linux")]
+    ("the menu of the window opens", desk::window_menu),
     #[cfg(target_os = "linux")]
     ("a size changed while hidden is undone", desk::hidden_change),
     #[cfg(target_os = "linux")]

@@ -189,13 +189,17 @@ fn turns() -> u64 {
 mod system {
     use std::cell::OnceCell;
 
+    use myntra_native::base::main_thread::{When, call};
     use myntra_native::window;
     use objc2::rc::Retained;
     use objc2::{MainThreadMarker, MainThreadOnly};
     use objc2_app_kit::{
         NSAppearanceCustomization, NSApplication, NSBackingStoreType, NSWindow, NSWindowStyleMask,
+        NSWorkspace,
     };
-    use objc2_foundation::{NSPoint, NSRect, NSSize};
+    use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
+
+    use super::until;
 
     thread_local! {
         static WINDOW: OnceCell<Retained<NSWindow>> = const { OnceCell::new() };
@@ -249,7 +253,34 @@ mod system {
         });
     }
 
-    pub async fn more() {}
+    /// What macOS says when it turns the displays off and when somebody else logs in.
+    pub async fn more() {
+        let say = |name: &'static str| {
+            call(When::Settled, move || {
+                let center = NSWorkspace::sharedWorkspace().notificationCenter();
+                // SAFETY: a name alone, with nothing that goes along with it.
+                unsafe {
+                    center.postNotificationName_object(&NSString::from_str(name), None);
+                }
+                Ok(())
+            })
+        };
+        for (dark, light) in [
+            (
+                "NSWorkspaceScreensDidSleepNotification",
+                "NSWorkspaceScreensDidWakeNotification",
+            ),
+            (
+                "NSWorkspaceSessionDidResignActiveNotification",
+                "NSWorkspaceSessionDidBecomeActiveNotification",
+            ),
+        ] {
+            say(dark).await.unwrap();
+            until(dark, |now| now.screen_dark).await;
+            say(light).await.unwrap();
+            until(light, |now| !now.screen_dark).await;
+        }
+    }
 }
 
 #[cfg(windows)]
