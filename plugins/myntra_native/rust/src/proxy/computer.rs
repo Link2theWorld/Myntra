@@ -1,6 +1,5 @@
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream};
-use std::sync::{Mutex, Once, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -16,37 +15,12 @@ pub struct Computer {
     watcher: Option<Process>,
 }
 
-/// Goes when Myntra exits by itself. It would open Myntra again otherwise.
-static GOES_WITH_US: Mutex<Option<Process>> = Mutex::new(None);
-
 impl Computer {
     pub fn new() -> Result<Self, Failure> {
         Ok(Self {
             me: Process::current()?,
             watcher: None,
         })
-    }
-}
-
-fn goes_with_us(watcher: Option<Process>) {
-    static ONCE: Once = Once::new();
-    ONCE.call_once(|| {
-        unsafe extern "C" {
-            safe fn atexit(work: extern "C" fn()) -> i32;
-        }
-        if atexit(dismiss_on_exit) != 0 {
-            log::error!("the watcher cannot be told of an orderly exit");
-        }
-    });
-    *GOES_WITH_US.lock().unwrap_or_else(PoisonError::into_inner) = watcher;
-}
-
-/// Never runs when Myntra crashes or is ended. Another thread may be gone with the lock.
-extern "C" fn dismiss_on_exit() {
-    if let Ok(mut watcher) = GOES_WITH_US.try_lock()
-        && let Some(watcher) = watcher.take()
-    {
-        watcher.stop();
     }
 }
 
@@ -76,19 +50,13 @@ impl Around for Computer {
                 .inspect_err(|failure| log::error!("there is no watcher: {failure}"))
                 .ok();
         }
-        goes_with_us(self.watcher);
         self.watcher
     }
 
     fn dismiss_watcher(&mut self) {
-        goes_with_us(None);
         if let Some(watcher) = self.watcher.take() {
             watcher.stop();
         }
-    }
-
-    fn leave_it_to_the_watcher(&mut self) {
-        goes_with_us(None);
     }
 
     fn answers(&mut self, port: u16, patience: Duration) -> bool {

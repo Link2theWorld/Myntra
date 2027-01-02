@@ -30,8 +30,6 @@ pub trait Around {
     /// Starts one for this process, or names the one there is.
     fn watcher(&mut self) -> Option<Process>;
     fn dismiss_watcher(&mut self);
-    /// Something is left to do for it after this process, even after an orderly exit.
-    fn leave_it_to_the_watcher(&mut self);
     /// Somebody takes connections at this port of 127.0.0.1 before the time is up.
     fn answers(&mut self, port: u16, patience: Duration) -> bool;
     /// Nobody listens there, over IPv4 or IPv6. False when that is not certain.
@@ -532,13 +530,13 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
         if is_written {
             self.finish();
         }
+        // A watcher that stays goes on with what is left once this process is gone.
         if record.held.is_empty() {
             self.memory = None;
             self.shelf.clear()?;
             self.around.dismiss_watcher();
         } else {
             self.save_if_possible(record);
-            self.around.leave_it_to_the_watcher();
             if record.held.len() == count
                 && let Some(failure) = tally.first
             {

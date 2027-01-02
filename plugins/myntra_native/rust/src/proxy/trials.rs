@@ -260,8 +260,6 @@ impl Around for Here {
         }
     }
 
-    fn leave_it_to_the_watcher(&mut self) {}
-
     fn answers(&mut self, port: u16, _: Duration) -> bool {
         self.computer.world().listening.contains(&port)
     }
