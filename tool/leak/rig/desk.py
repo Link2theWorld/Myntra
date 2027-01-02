@@ -59,13 +59,7 @@ class Rig:
         return self._held[-1].getsockname()[1]
 
     def wait_for(self, holds, seconds):
-        deadline = time.time() + seconds
-        while time.time() < deadline:
-            state = self.app.state()
-            if state and holds(state):
-                return True
-            time.sleep(0.1)
-        return False
+        return self.app.wait_for(holds, seconds)
 
     def each_asker(self, direct, quiet, seconds):
         """Until every asker went the one way for `quiet` seconds and none the other."""

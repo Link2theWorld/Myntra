@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fl_clash/common/constant.dart' show disclaimerVersion;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -60,6 +61,10 @@ Future<Object?> _run(_Json command) async {
   T read<T>(ProviderListenable<T> provider) => container.read(provider);
   final profiles = read(profilesActionProvider.notifier);
   switch (verb) {
+    case 'accept_disclaimer':
+      read(appSettingProvider.notifier).update(
+        (state) => state.copyWith(acceptedDisclaimerVersion: disclaimerVersion),
+      );
     case 'add_subscription':
       final before = {for (final profile in read(profilesProvider)) profile.id};
       await profiles.addProfileFromLink(

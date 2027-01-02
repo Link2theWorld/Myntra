@@ -45,6 +45,8 @@ def main():
             out.write(f'build_{kind}={json.dumps(builds.get(kind, []))}\n')
             out.write(f'run_{kind}={json.dumps(runs.get(kind, []))}\n')
         out.write(f"only={wanted.get('only', '')}\n")
+        out.write(f"idle={wanted.get('idle_minutes', 45)}\n")
+        out.write(f"restarts={wanted.get('restarts', 6)}\n")
         out.write(f"gate={'--gate' if wanted.get('gate') else ''}\n")
 
 

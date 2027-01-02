@@ -14,15 +14,59 @@ class Refused(Exception):
     """The app answered a command with an error."""
 
 
-class App:
+class Driven:
+    """An app that takes the commands of `driver.dart` on a loopback port."""
+
+    def __init__(self):
+        self.states = []
+        self._ids = itertools.count(1)
+        self._port = None
+        self._watching = False
+
+    def watch(self):
+        if not self._watching:
+            self._watching = True
+            threading.Thread(target=self._watch, daemon=True).start()
+
+    def _watch(self):
+        while self._watching:
+            state = self.state() or {'ready': False}
+            if not self.states or self.states[-1][1] != state:
+                self.states.append((time.time(), state))
+            time.sleep(0.1)
+
+    def do(self, verb, timeout=30, **arguments):
+        with socket.create_connection(('127.0.0.1', self._port), timeout=timeout) as connection:
+            command = {'id': next(self._ids), 'do': verb, **arguments}
+            connection.sendall((json.dumps(command) + '\n').encode())
+            answer = json.loads(connection.makefile().readline())
+        if not answer['ok']:
+            raise Refused(f"{verb}: {answer['error']}")
+        return answer.get('value')
+
+    def state(self):
+        try:
+            return self.do('state', timeout=2)
+        except (OSError, ValueError, Refused):
+            return None
+
+    def wait_for(self, holds, seconds):
+        deadline = time.time() + seconds
+        while time.time() < deadline:
+            state = self.state()
+            if state and holds(state):
+                return True
+            time.sleep(0.1)
+        return False
+
+
+class App(Driven):
     def __init__(self, folder, home, log):
+        super().__init__()
         self.folder = pathlib.Path(folder)
         self.home = pathlib.Path(home)
         self.log = pathlib.Path(log)
-        self.states = []
-        self._ids = itertools.count(1)
         self._process = None
-        self._watching = False
         if sys.platform == 'darwin':
             self.bin = next(self.folder.glob('*.app')) / 'Contents/MacOS'
             self._program = self.bin / 'Myntra Concord'
@@ -57,31 +101,7 @@ class App:
             time.sleep(0.1)
         else:
             raise RuntimeError('the app did not get ready')
-        if not self._watching:
-            self._watching = True
-            threading.Thread(target=self._watch, daemon=True).start()
-
-    def _watch(self):
-        while self._watching:
-            state = self.state() or {'ready': False}
-            if not self.states or self.states[-1][1] != state:
-                self.states.append((time.time(), state))
-            time.sleep(0.1)
-
-    def do(self, verb, timeout=30, **arguments):
-        with socket.create_connection(('127.0.0.1', self._port), timeout=timeout) as connection:
-            command = {'id': next(self._ids), 'do': verb, **arguments}
-            connection.sendall((json.dumps(command) + '\n').encode())
-            answer = json.loads(connection.makefile().readline())
-        if not answer['ok']:
-            raise Refused(f"{verb}: {answer['error']}")
-        return answer.get('value')
-
-    def state(self):
-        try:
-            return self.do('state', timeout=2)
-        except (OSError, ValueError, Refused):
-            return None
+        self.watch()
 
     def subscription_file(self, identity):
         return self.home / 'profiles' / f'{identity}.yaml'
