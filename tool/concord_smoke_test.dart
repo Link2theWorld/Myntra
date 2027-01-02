@@ -313,7 +313,7 @@ rules: ['MATCH,unsupported']
 ''');
       await backend.setupConfig(params);
       expect(backend.shortfalls.skippedNodes, ['unsupported']);
-      await File(path).writeAsString('rules: ["NO-SUCH-RULE,a,DIRECT"]');
+      await File(path).writeAsString('rules: ["DOMAIN,example.test"]');
       await expectLater(
         backend.setupConfig(params),
         throwsA(isA<CoreMethodException>()),
@@ -684,13 +684,13 @@ rules:
           'proxies': nodes.map((node) => node['name']).toList(),
         },
       ]);
-      const unsupportedYaml = '''
+      const brokenYaml = '''
 proxies: []
-rules: ['NO-SUCH-RULE,a,DIRECT']
+rules: ['DOMAIN,example.test']
 ''';
-      await file.writeAsString(unsupportedYaml);
+      await file.writeAsString(brokenYaml);
       expect(await core.validateProfile(file.path), isNotNull);
-      expect(await file.readAsString(), unsupportedYaml);
+      expect(await file.readAsString(), brokenYaml);
     },
   );
   test('imports profiles for one session without writing app data', () async {
@@ -1506,7 +1506,7 @@ Future<void> _hiddenNames() async {
     overlay: 'mixed-port: 0',
   );
   expect(backend.shortfalls.withheldNodes, ['Hidden']);
-  expect(backend.shortfalls.checkedNodes, ['Trusting']);
+  expect(backend.shortfalls.checkedNodes, isEmpty);
   final nodes = (await backend.getProxies()).proxies.keys;
   expect(nodes, contains('Trusting'));
   expect(nodes, isNot(contains('Hidden')));
