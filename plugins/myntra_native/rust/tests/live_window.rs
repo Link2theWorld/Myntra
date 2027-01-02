@@ -147,17 +147,20 @@ async fn sleeps_while_nothing_happens() {
     heard().clear();
     let before = turns();
     tokio::time::sleep(Duration::from_secs(3)).await;
-    let turns = turns() - before;
-    println!("  woke up {turns} times in 3 s");
     assert!(heard().is_empty());
-    assert!(turns <= 6, "something counts the time");
+    let (Some(before), Some(after)) = (before, turns()) else {
+        println!("  this system does not count how often a program wakes up");
+        return;
+    };
+    println!("  woke up {} times in 3 s", after - before);
+    assert!(after - before <= 6, "something counts the time");
 }
 
 /// How often a thread of this program was woken up, where the system counts that.
 #[cfg(target_os = "linux")]
-fn turns() -> u64 {
+fn turns() -> Option<u64> {
     let threads = std::fs::read_dir("/proc/self/task").unwrap();
-    threads
+    let turns = threads
         .filter_map(|thread| std::fs::read_to_string(thread.ok()?.path().join("status")).ok())
         .filter_map(|status| {
             let line = status
@@ -165,24 +168,24 @@ fn turns() -> u64 {
                 .find_map(|line| line.strip_prefix("voluntary_ctxt_switches:"))?;
             line.trim().parse::<u64>().ok()
         })
-        .sum()
+        .sum();
+    Some(turns)
 }
 
 #[cfg(target_os = "macos")]
-fn turns() -> u64 {
+fn turns() -> Option<u64> {
     let mut usage = std::mem::MaybeUninit::<libc::rusage>::zeroed();
     // SAFETY: the structure outlives the call, and zero is a value it can have.
     let usage = unsafe {
         libc::getrusage(libc::RUSAGE_SELF, usage.as_mut_ptr());
         usage.assume_init()
     };
-    u64::try_from(usage.ru_nvcsw).unwrap()
+    u64::try_from(usage.ru_nvcsw).ok()
 }
 
-/// Windows does not say.
 #[cfg(windows)]
-fn turns() -> u64 {
-    0
+fn turns() -> Option<u64> {
+    None
 }
 
 #[cfg(target_os = "macos")]
