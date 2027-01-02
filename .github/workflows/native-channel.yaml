@@ -40,6 +40,13 @@ jobs:
         with:
           cache: stage
 
+      # Myntra runs without the sandbox, which would keep the stage from opening a socket.
+      - name: Let the stage out of the sandbox
+        if: runner.os == 'macOS'
+        run: |
+          /usr/libexec/PlistBuddy -c 'Delete :com.apple.security.app-sandbox' \
+            plugins/myntra_native/stage/macos/Runner/Release.entitlements
+
       - uses: ./.github/actions/native-stage
 
       # The app has parts in other repositories, which these do not need.
