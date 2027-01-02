@@ -7,24 +7,43 @@ import 'package:fl_clash/core/desktop/concord.dart';
 import 'package:fl_clash/core/desktop/concord_links.dart';
 import 'package:fl_clash/core/desktop/concord_rpc.dart';
 import 'package:fl_clash/core/desktop/concord_check.dart';
+import 'package:fl_clash/core/method.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../plugins/code_forge/support.dart' show initEditorNative;
 import 'fakes.dart';
 
-/// Writes only VLESS and, like Mynthe 0.1.2, leaves the rest out.
+/// Reads and writes only VLESS and, like Mynthe 0.1.2, leaves the rest out.
 final class _LinkRpc extends Fake implements ConcordStreamRpc {
   @override
   Future<Map<String, Object?>> call(
     String method, [
     Map<String, Object?> params = const {},
     Duration timeout = Duration.zero,
-  ]) async => {
-    'links': [
-      for (final proxy in params['proxies']! as List)
-        if (proxy case {'type': 'vless', 'name': final String name})
-          'vless://$name',
-    ],
+  ]) async => switch (method) {
+    'convert.encodeLinks' => {
+      'links': [
+        for (final proxy in params['proxies']! as List)
+          if (proxy case {'type': 'vless', 'name': final String name})
+            'vless://$name',
+      ],
+    },
+    'convert.decodeLinks' => {
+      'results': [
+        for (final line in params['lines']! as List<String>)
+          [
+            if (line.startsWith('vless://'))
+              {'name': line.substring(8), 'type': 'vless'},
+          ],
+      ],
+    },
+    'convert.subscription' => {
+      'proxies': [
+        for (final name in ['A', 'A'])
+          <String, dynamic>{'name': name, 'type': 'ss'},
+      ],
+    },
+    _ => throw UnimplementedError(method),
   };
 }
 
@@ -127,6 +146,58 @@ void main() {
         '',
       ]);
       expect(read(links.first), proxies.first);
+    });
+
+    Future<List<String>> convert(String text) async => [
+      for (final node in await convertConcordSubscription(
+        _LinkRpc(),
+        (await profile.writeAsString(text)).path,
+      ))
+        '${node['type']} ${node['name']}',
+    ];
+
+    test('keep their place in a subscription, however it is sent', () async {
+      const links = [
+        ...['# nodes', 'https://site.test', 'https://site.test/sub'],
+        ...['socks5://127.0.0.1:1080#S', 'vless://V', '', ' vless://V '],
+        ...['TUIC://id:word@node.test:1#T%20%E2%9C%93', 'ssr://YQ', 'ssr://Yg'],
+        ...['http://127.0.0.1:8080', 'anytls://a#100%', 'vless://V-01'],
+      ];
+      const nodes = [
+        ...['socks5 S', 'vless V', 'vless V-01', 'tuic:// T ✓'],
+        ...['ssr:// ssr://', 'ssr:// ssr://-01', 'http 127.0.0.1:8080'],
+        ...['anytls:// 100%', 'vless V-01-01'],
+      ];
+      final plain = links.join('\r\n');
+      final encoded = base64Url.encode(utf8.encode(plain));
+      for (final text in [
+        plain,
+        '\uFEFF$plain',
+        encoded,
+        encoded.replaceAll('=', ''),
+        encoded.replaceAllMapped(RegExp('.{64}'), (line) => '${line[0]}\n'),
+      ]) {
+        expect(await convert(text), nodes, reason: text);
+      }
+    });
+
+    test('are no subscription by themselves where none is read', () async {
+      await expectLater(
+        convert('tuic://a#T\nssr://YQ'),
+        throwsA(
+          isA<CoreMethodException>().having(
+            (error) => error.code,
+            'code',
+            'no_supported_nodes',
+          ),
+        ),
+      );
+    });
+
+    test('leave every other subscription to the Core', () async {
+      for (final text in ['https://site.test', '{"servers": []}', '%%%']) {
+        expect(await convert(text), ['ss A', 'ss A-01'], reason: text);
+      }
     });
   });
 

@@ -760,6 +760,10 @@ final class ConcordService extends CoreHandlerInterface {
   Future<void> failRun() =>
       _engineCommand((generation) => _stopAfterFailure(generation));
 
+  Future<void> blockRun() => _engineCommands.run(() async {
+    if (_tunDevice != null) await _guard?.block();
+  });
+
   Future<void> setSshPorts(List<int> ports) async {
     if (guardsTraffic) await _guard!.setSshPorts(ports);
   }
@@ -993,10 +997,10 @@ final class ConcordService extends CoreHandlerInterface {
       case CoreMethod.configValidate:
         return validate((arguments! as ConcordJson)['path'] as String);
       case CoreMethod.proxyConvert:
-        final params = arguments! as ConcordJson;
-        return (await call('convert.subscription', {
-          'profile': {'path': params['path']},
-        }))['proxies'];
+        return convertConcordSubscription(
+          _rpc,
+          (arguments! as ConcordJson)['path'] as String,
+        );
       case CoreMethod.proxyValidate:
         return (await call(
           'validate.proxies',

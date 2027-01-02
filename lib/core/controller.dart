@@ -70,6 +70,11 @@ extension type CoreController._(CoreHandlerInterface _interface)
     _ => null,
   };
 
+  /// For a run that could not go on after a pause. A local proxy has no block.
+  Future<void> blockConcordRun() async {
+    if (_interface case final ConcordService concord) await concord.blockRun();
+  }
+
   bool get concordRunning => switch (_interface) {
     ConcordService(:final running) => running,
     _ => false,
@@ -140,6 +145,9 @@ extension type CoreController._(CoreHandlerInterface _interface)
     final List<Map<String, dynamic>> proxies;
     try {
       proxies = await _interface.convertProxies(path);
+    } on CoreMethodException catch (error) {
+      if (error.code == 'no_supported_nodes') rethrow;
+      return issue;
     } on Exception {
       return issue;
     }
