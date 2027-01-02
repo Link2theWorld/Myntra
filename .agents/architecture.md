@@ -184,8 +184,7 @@ block or loosen strict mode; the app asks for an administrator through `osascrip
 closes is code running inside the app itself (injection, a debugger, the app driven by its arguments or its window),
 which a process of the same account can bring about on Windows, where nothing shields `Myntra.exe` from its own account.
 An account check cannot tell that from Myntra, so it remains a user-to-root or user-to-SYSTEM path, not a complete
-security fix. Linux has no host check. An open external controller is inside the same boundary: its secret is stored
-under the account, and `/upgrade` stays mounted (it fetches fixed MetaCubeX release URLs, not caller-chosen code).
+security fix. Linux has no host check.
 mihomo's `IsSafePath` does not hold the privileged Core's file access to the home directory against the account that
 owns that directory; that fix belongs upstream, not in the submodule.
 
@@ -1487,12 +1486,8 @@ select key lifts a handle's row for the up and down keys to move through the enc
 ## Quick Edit
 
 Quick edit, the compose button that opens what a page edits as text in an `EditorPage`, appears only where that text is
-the whole of it: a full list or section, such as a custom profile's rules, its proxies as share links, or its DNS, NTP
-and sniffer sections, or one isolated item, such as the definition of the proxy group or proxy a form edits. A page
-that edits only part of something other settings also write offers none, since its document would show a fragment and
-reject what it leaves out. The app-wide DNS page is that case, a few keys laid over the DNS of every URL and file
-profile, so only the profile's DNS spec mixes in `OverrideQuickEdit`. So is the custom profile's TUN page: it picks a
-few keys of a `tun` section the network settings own, so its spec does not mix in `OverrideQuickEdit`.
+the whole of it, such as the full list a list editor shows (`showListQuickEdit`). A page that edits only part of
+something other settings also write offers none, since its document would show a fragment and reject what it leaves out.
 
 ## Where A Route Opens
 
