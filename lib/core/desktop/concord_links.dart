@@ -94,7 +94,7 @@ List<List<Map<String, dynamic>>> normalizeConcordLinks(
   ];
 }
 
-/// Mynthe 0.1.2 drops a link it does not read without a word, so here the link
+/// Mynthe drops a link it does not read without a word, so here the link
 /// stays, as a node that the Core skips and tells of.
 Future<List<Map<String, dynamic>>> convertConcordSubscription(
   ConcordStreamRpc rpc,
@@ -187,7 +187,7 @@ String _freeName(String base, Set<String> taken) {
   return name;
 }
 
-/// Mynthe 0.1.2 runs HTTP and SOCKS5 proxies but does not read their links.
+/// Mynthe runs HTTP and SOCKS5 proxies but does not read their links.
 Map<String, dynamic>? _readProxyLink(String link) {
   final uri = Uri.tryParse(link.trim());
   final type = switch (uri?.scheme) {

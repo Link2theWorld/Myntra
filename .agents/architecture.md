@@ -687,13 +687,12 @@ The Core has no block of its own, so its edition's Helper keeps one:
 - A profile starts without the nodes the Core cannot run. `ConcordApplyReport` tells them by the warning's `code`,
   `proxy_quarantined` and the group codes that follow from it, and refuses a profile over any other warning, over
   having no server left, and over a group that would go out directly without them.
-- What the Core says below a warning goes by its `code` too: lists it left out, and lists and nameservers it refuses to
+- What the Core says below a warning goes by its `code` too: lists and groups it left out, and lists and nameservers it refuses to
   reach for want of the server they name, join the banner that counts the skipped nodes. A code the app does not know is
   only logged. `config_changed` is one it has no more than words for, so the banner repeats those where a server list is
   their subject: one whose `filter` the Core cannot read comes without it. The reasons a certificate was refused and
   `filter_service_off` come as codes as well (`_parseFailure`, `isFilterServiceOff`), the second in the `issues` of a
-  config the Core turned down too. What 0.1.2 says by its words alone is read in `mynthe_0_1_2.dart`, which goes once
-  `tool/mynthe_pin.json` moves on: a TUN whose lock another program holds, and a user who is not signed in.
+  config the Core turned down too. What it says by its words alone is read in `mynthe_words.dart`: a TUN whose lock another program holds, and a user who is not signed in.
 - The Core refuses what a rule it cannot follow may cover, where a later rule would send that out directly. The banner
   says so (`ConcordShortfalls.refusesByRule`). A guarded run keeps the rules of the profile that end at a server or refuse,
   so it comes up there too, where the Core cannot use the server a rule names.
@@ -708,7 +707,7 @@ The Core has no block of its own, so its edition's Helper keeps one:
   account is not signed in, as after "Run as different user". It says why only in the Helper's log, so a launch that
   timed out reads that (`coreUserSignedOutCode`). It writes through no link: a list whose file or folder is one fails to
   update, and the run goes on.
-- 0.1.2 runs HTTP and SOCKS5 nodes but reads no share link of them, so `concord_links.dart` does. Of a
+- Mynthe runs HTTP and SOCKS5 nodes but reads no share link of them, so `concord_links.dart` does. Of a
   subscription that is a list of links, the Core drops those it cannot read without a word and keeps one node of a name, so
   `convertConcordSubscription` reads it line by line: nodes get names of their own, and a link of another kind stays as a
   node of type `<scheme>://`, which the Core skips and the banner counts. 5.2.0 refuses a whole profile over a node of a

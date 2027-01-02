@@ -2794,6 +2794,7 @@ void main() {
             ('proxy_list_download_refused', 'sub'),
             ('rule_set_download_refused', 'cn'),
             ('proxy_list_dropped', 'old'),
+            ('group_dropped', 'relay'),
             ('resolver_refused', 'nameserver'),
           ])
             {
@@ -2817,7 +2818,7 @@ void main() {
         [
           'sub 指定的下载节点不存在，先不下载。',
           'cn 指定的下载节点不存在，先不下载。用到它的规则暂时不起作用，直连的网站可能打不开。',
-          'ads, old 整份用不了，已跳过。',
+          'ads, old, relay 整份用不了，已跳过。',
           '核心没有接受：sub 没有筛选',
           'nameserver 的 DNS 服务器指定的节点不存在，查询会失败，有些网站可能打不开。',
         ].join('\n'),

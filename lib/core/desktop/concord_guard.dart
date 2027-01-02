@@ -1,7 +1,7 @@
 import 'package:fl_clash/enum/enum.dart' show GuardState;
 
 import 'helper_client.dart';
-import 'mynthe_0_1_2.dart';
+import 'mynthe_words.dart';
 
 final class ConcordGuardStatus {
   final GuardState state;
@@ -105,8 +105,7 @@ final class ConcordGuardClient {
   }
 
   /// Whether the last Core left because its user is not signed in to Windows.
-  Future<bool> coreMissesUser() async =>
-      mynthe012MissesUser(await _helper.log());
+  Future<bool> coreMissesUser() async => myntheMissesUser(await _helper.log());
 
   Future<ConcordGuardStatus> engage({
     required String tunInterface,

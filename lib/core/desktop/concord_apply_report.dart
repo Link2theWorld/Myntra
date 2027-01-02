@@ -12,7 +12,7 @@ const _groupCodes = {
   'group_default_ignored',
 };
 
-const _droppedLists = {'rule_set_dropped', 'proxy_list_dropped'};
+const _dropped = {'rule_set_dropped', 'proxy_list_dropped', 'group_dropped'};
 const _unfetchedList = 'proxy_list_download_refused';
 const _unfetchedRuleSet = 'rule_set_download_refused';
 const _refusedResolver = 'resolver_refused';
@@ -102,7 +102,7 @@ final class ConcordApplyReport {
       final code = warning['code'];
       if (warning['level'] != 'warning') {
         notes.add(message);
-        if (_droppedLists.contains(code)) {
+        if (_dropped.contains(code)) {
           dropped.add(name);
         } else if (code == _unfetchedList) {
           unfetched.add(name);

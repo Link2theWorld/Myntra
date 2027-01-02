@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import '../method.dart';
 import 'concord_rpc.dart';
 import 'concord_transport.dart';
-import 'mynthe_0_1_2.dart';
+import 'mynthe_words.dart';
 import 'transport.dart';
 
 typedef ConcordJson = Map<String, Object?>;
@@ -87,7 +87,7 @@ final class ConcordServiceFault {
       message = json['message'] as String,
       lacksFilterService = isFilterServiceOff(json),
       isTunTaken =
-          json['service'] == 'tun' && mynthe012TunIsTaken('${json['message']}');
+          json['service'] == 'tun' && myntheTunIsTaken('${json['message']}');
 }
 
 final class ConcordEngineStatus {

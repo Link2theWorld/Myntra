@@ -13,7 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../plugins/code_forge/support.dart' show initEditorNative;
 import 'fakes.dart';
 
-/// Reads only VLESS and, like Mynthe 0.1.2, leaves the rest out.
+/// Reads only VLESS and, like Mynthe, leaves the rest out.
 final class _LinkRpc extends Fake implements ConcordStreamRpc {
   @override
   Future<Map<String, Object?>> call(
