@@ -1,3 +1,5 @@
+#[cfg(all(feature = "windows-service", target_os = "windows", concord_edition))]
+pub mod adapter;
 pub mod hub;
 #[cfg(any(all(feature = "windows-service", target_os = "windows"), test))]
 pub mod image_access;

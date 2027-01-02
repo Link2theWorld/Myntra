@@ -202,6 +202,15 @@ void main() {
     );
     final prepare = script.split('function PrepareToInstall').last;
     expect(
+      prepare,
+      stringContainsInOrder([
+        'ReadHelperOwnerSid;',
+        "RunTempHelper('unregister')",
+        'procedure CurStepChanged',
+      ]),
+      reason: 'an uninstall would also forget the number of the TUN',
+    );
+    expect(
       prepare.indexOf('ReadHelperOwnerSid;'),
       lessThan(prepare.indexOf("RunHelper('uninstall')")),
     );

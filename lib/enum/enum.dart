@@ -13,13 +13,19 @@ enum PanelClockMode { local, server, both }
 enum GroupName { GLOBAL }
 
 /// Why a dial failed. `handshake`: the path to the target opened but the exchange
-/// over it failed.
+/// over it failed, as it does for the reasons from `certificateExpired` on.
 enum ConnectionFailureKind {
   timeout,
   refused,
   unreachable,
   dns,
   handshake,
+  certificateExpired,
+  certificateWrongName,
+  certificateUntrusted,
+  certificateWrongPin,
+  certificateBroken,
+  echKeyRejected,
   other,
 }
 

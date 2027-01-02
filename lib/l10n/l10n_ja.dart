@@ -491,6 +491,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String get failureHandshake => 'ハンドシェイクに失敗';
 
   @override
+  String get failureCertificateExpired => '証明書の期限切れ';
+
+  @override
+  String get failureCertificateWrongName => '証明書の名前が不一致';
+
+  @override
+  String get failureCertificateUntrusted => '証明書が信頼できません';
+
+  @override
+  String get failureCertificateWrongPin => '証明書のフィンガープリントが不一致';
+
+  @override
+  String get failureCertificateBroken => '証明書が無効';
+
+  @override
+  String get failureEchKeyRejected => 'ECH 鍵が拒否されました';
+
+  @override
   String get failureOther => 'その他のエラー';
 
   @override
@@ -3015,6 +3033,16 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String waitingLists(Object names) {
     return '$names はまだダウンロードされていません。キルスイッチが有効な間は、実際のアドレスでプロキシプロバイダーをダウンロードしないため、使えるノードがありません。URL をそのままサブスクリプションとして追加できます。';
+  }
+
+  @override
+  String unfetchedLists(Object names) {
+    return '$names はダウンロードに使うノードが存在しないため、ダウンロードしていません。';
+  }
+
+  @override
+  String droppedLists(Object names) {
+    return '$names は使用できないため、スキップしました。';
   }
 
   @override

@@ -704,6 +704,86 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
       );
       expect(guarded.shortfalls.skippedLists, ['sub: no such file']);
       expect(guarded.shortfalls.skippedNodes, ['k', 't']);
+
+      mixProfile();
+      (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
+        for (final path in ['proxy-providers.sub', 'rule-providers.sub'])
+          {
+            'level': 'info',
+            'code': 'config_changed',
+            'path': path,
+            'message': '$path changed',
+            'subject': {'kind': 'provider', 'name': 'sub'},
+          },
+      ]);
+      await guarded.setupConfig(
+        setup.copyWith(
+          base: setup.base!.copyWith(
+            overlay:
+                '${setup.base!.overlay}'
+                'proxy-providers: {sub: {type: file, path: sub.yaml}}\n',
+          ),
+        ),
+      );
+      expect(guarded.shortfalls.skippedLists, ['proxy-providers.sub changed']);
+    });
+
+    test('goes by the code the Core gives, whatever its words', () async {
+      mixProfile();
+      (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
+        for (final (code, path) in [
+          ('rule_set_dropped', 'rule-providers.gone'),
+          ('proxy_list_dropped', 'proxy-providers.lost'),
+          ('rule_set_download_refused', 'rule-providers.set'),
+          ('proxy_list_download_refused', 'proxy-providers.list'),
+          ('resolver_certificate_checked', 'dns.nameserver'),
+          ('resolver_refused', 'dns.fallback'),
+        ])
+          {
+            'level': 'info',
+            'code': code,
+            'path': path,
+            'message': '不核对证书，直连下载',
+            'subject': {'kind': 'provider', 'name': path.split('.').last},
+          },
+      ]);
+      await guarded.setupConfig(setup);
+      final shortfalls = guarded.shortfalls;
+      expect(shortfalls.droppedLists, ['gone', 'lost']);
+      expect(shortfalls.unfetchedLists, ['set', 'list']);
+      expect(shortfalls.checkedNodes, isEmpty);
+      expect(shortfalls.skippedLists, isEmpty);
+      await guarded.startListener();
+      expect(helper.state, 'protected');
+    });
+
+    test('takes what a later Core adds as it does any other note', () async {
+      mixProfile();
+      (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
+        {
+          'level': 'info',
+          'code': 'a_code_of_a_later_core',
+          'path': 'rule-providers.set',
+          'message': 'new',
+          'subject': {'kind': 'a_later_kind', 'name': 'set', 'more': 1},
+          'more': {'of': 'it'},
+        },
+        {'level': 'info', 'code': 7, 'subject': 'set'},
+        {
+          'level': 'info',
+          'code': 'rule_set_dropped',
+          'path': 'rule-providers.a.b',
+          'message': 'no subject',
+          'subject': {'name': 7},
+        },
+        {'level': 'info', 'code': 'config_changed', 'path': 'x'},
+      ]);
+      await guarded.setupConfig(setup);
+      expect(guarded.shortfalls.droppedLists, ['a.b']);
+      expect(guarded.shortfalls.unfetchedLists, isEmpty);
+      expect(guarded.shortfalls.skippedLists, isEmpty);
+      await guarded.startListener();
+      expect(helper.state, 'protected');
     });
 
     test('keeps from the Core a node whose name it would not hide', () async {

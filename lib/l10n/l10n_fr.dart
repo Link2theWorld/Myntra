@@ -521,6 +521,24 @@ class AppLocalizationsFr extends AppLocalizations {
   String get failureHandshake => 'Échec de la négociation';
 
   @override
+  String get failureCertificateExpired => 'Certificat expiré';
+
+  @override
+  String get failureCertificateWrongName => 'Nom de certificat incorrect';
+
+  @override
+  String get failureCertificateUntrusted => 'Certificat non approuvé';
+
+  @override
+  String get failureCertificateWrongPin => 'Empreinte de certificat incorrecte';
+
+  @override
+  String get failureCertificateBroken => 'Certificat non valide';
+
+  @override
+  String get failureEchKeyRejected => 'Clé ECH refusée';
+
+  @override
   String get failureOther => 'Autre erreur';
 
   @override
@@ -3225,6 +3243,16 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String waitingLists(Object names) {
     return '$names : pas encore téléchargé. Le coupe-circuit empêche de télécharger les fournisseurs de proxys avec votre adresse réelle, il n’y a donc aucun nœud à utiliser. Vous pouvez ajouter son URL directement comme abonnement.';
+  }
+
+  @override
+  String unfetchedLists(Object names) {
+    return '$names : pas téléchargé, car le nœud prévu pour le faire n’existe pas.';
+  }
+
+  @override
+  String droppedLists(Object names) {
+    return '$names : inutilisable, ignoré.';
   }
 
   @override

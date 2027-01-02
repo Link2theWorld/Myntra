@@ -171,8 +171,10 @@ pub struct SessionActivity {
     pub on_battery: Option<bool>,
 }
 
-pub async fn read_host_diagnostics() -> HostDiagnostics {
-    crate::diagnostics::read_host_diagnostics().await
+/// `own_adapter` is the number of the Core's adapter, which on Windows only the
+/// Helper knows. Without it that adapter reads as any other.
+pub async fn read_host_diagnostics(own_adapter: Option<String>) -> HostDiagnostics {
+    crate::diagnostics::read_host_diagnostics(own_adapter).await
 }
 
 pub async fn read_session_activity() -> SessionActivity {

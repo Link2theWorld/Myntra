@@ -30,7 +30,7 @@ use windows_sys::Win32::Security::{
     TOKEN_DUPLICATE, TOKEN_IMPERSONATE, TOKEN_QUERY,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    CreateDirectoryW, FILE_ATTRIBUTE_REPARSE_POINT, FILE_SHARE_READ,
+    CreateDirectoryW, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT, FILE_SHARE_READ,
 };
 use windows_sys::Win32::System::Environment::{CreateEnvironmentBlock, DestroyEnvironmentBlock};
 use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ};
@@ -42,7 +42,7 @@ use windows_sys::Win32::System::Threading::{
     STARTUPINFOW,
 };
 
-const STORE_SDDL: &str = "O:SYG:SYD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
+pub(super) const STORE_SDDL: &str = "O:SYG:SYD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
 const TRUSTED_OWNERS: [&str; 2] = ["S-1-5-18", "S-1-5-32-544"];
 const INSTALLER_WAIT: Duration = Duration::from_secs(5 * 60);
 #[cfg(not(concord_edition))]
@@ -82,7 +82,7 @@ fn read_release_version() -> Option<ReleaseVersion> {
     ReleaseVersion::parse(&String::from_utf16_lossy(&buffer[..length]))
 }
 
-fn store_root() -> IoResult<PathBuf> {
+pub(super) fn store_root() -> IoResult<PathBuf> {
     let base = std::env::var_os("ProgramData")
         .map(PathBuf::from)
         .filter(|path| path.is_absolute())
@@ -128,7 +128,7 @@ impl SecurityDescriptor {
         Ok(())
     }
 
-    fn apply_dacl(&self, path: &Path) -> IoResult<()> {
+    pub(super) fn apply_dacl(&self, path: &Path) -> IoResult<()> {
         let mut present: BOOL = 0;
         let mut defaulted: BOOL = 0;
         let mut dacl: *mut ACL = null_mut();
@@ -188,13 +188,27 @@ fn owner_of(path: &Path) -> IoResult<String> {
     }
 }
 
-fn is_reparse_point(metadata: &Metadata) -> bool {
+pub(super) fn is_reparse_point(metadata: &Metadata) -> bool {
     metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
+}
+
+/// A link goes without what it leads to.
+pub(super) fn remove_entry(path: &Path, metadata: &Metadata) -> IoResult<()> {
+    if metadata.file_attributes() & FILE_ATTRIBUTE_DIRECTORY == 0 {
+        fs::remove_file(path)
+    } else if is_reparse_point(metadata) {
+        fs::remove_dir(path)
+    } else {
+        fs::remove_dir_all(path)
+    }
 }
 
 /// A user can create `%ProgramData%\Myntra` before the Helper does, and would
 /// own it; anything not owned by SYSTEM or administrators, or a link, goes.
-fn ensure_protected_directory(path: &Path, descriptor: &SecurityDescriptor) -> IoResult<()> {
+pub(super) fn ensure_protected_directory(
+    path: &Path,
+    descriptor: &SecurityDescriptor,
+) -> IoResult<()> {
     for _ in 0..3 {
         match fs::symlink_metadata(path) {
             Ok(metadata) => {
@@ -213,13 +227,7 @@ fn ensure_protected_directory(path: &Path, descriptor: &SecurityDescriptor) -> I
                     "Helper removes {}, which another account could change",
                     path.display()
                 ));
-                if reparse && metadata.is_dir() {
-                    fs::remove_dir(path)?;
-                } else if metadata.is_dir() {
-                    fs::remove_dir_all(path)?;
-                } else {
-                    fs::remove_file(path)?;
-                }
+                remove_entry(path, &metadata)?;
             }
             Err(error) if error.kind() == ErrorKind::NotFound => {}
             Err(error) => return Err(error),

@@ -234,7 +234,8 @@ Future<void> _run() async {
     await _letsOutItsOwnTunOnly(app, foreign);
 
     probes.start();
-    _check('traffic leaves through A', await _curl(_target) == 'via-A');
+    final answer = await _curl(_target);
+    _check('traffic leaves through A', answer == 'via-A', answer);
     _check('names leave through A', await _curl('example.com') == 'via-A');
     final six = Stopwatch()..start();
     final refused = await _curl('[$_ipv6Target]');
@@ -312,6 +313,7 @@ Future<void> _run() async {
     }
   } finally {
     await probes.stop();
+    probes.reportRest();
     await probes.wire?.close();
     await netns?.close();
     await a.close();
@@ -354,6 +356,7 @@ Future<void> _afterRestart() async {
     }
   } finally {
     await probes.stop();
+    probes.reportRest();
     await probes.wire?.close();
     await a.close();
     await b.close();
@@ -630,7 +633,11 @@ Future<void> _replaceHelper(String files) async {
     final owner = RegExp(
       r'--owner-sid (\S+)',
     ).firstMatch('${service.stdout}')![1]!;
-    await _admin(p.join(files, p.basename(helper)), ['uninstall']);
+    await _admin(p.join(files, p.basename(helper)), [
+      files == Platform.environment['CONCORD_E2E_EARLIER']
+          ? 'uninstall'
+          : 'unregister',
+    ]);
     await _copyHelper(files, _bundle);
     await _admin(helper, ['install', '--owner-sid', owner]);
   } else {
@@ -844,18 +851,44 @@ Future<void> _letsOutItsOwnTunOnly(_App app, String foreign) async {
     tun != null && tun != foreign && usual.hasMatch(tun),
     '$tun beside $foreign',
   );
-  Object? refusal;
-  try {
-    await ConcordGuardClient().engage(
-      tunInterface: foreign,
-      lan: const [],
-      strict: false,
-    );
-  } on HelperException catch (error) {
-    refusal = error;
+  Future<Object?> refusalOf(String name) async {
+    try {
+      await ConcordGuardClient().engage(
+        tunInterface: name,
+        lan: const [],
+        strict: false,
+      );
+    } on HelperException catch (error) {
+      return error;
+    }
+    return null;
   }
+
+  final refusal = await refusalOf(foreign);
   _check('the Helper lets out no other adapter', refusal != null, refusal);
+  final status = await app.service.getGuardStatus();
+  if (tun != null && status.state != GuardState.protected) {
+    _check('the Helper lets out the TUN', false, await refusalOf(tun));
+  }
   await _expectGuard(app, GuardState.protected, 'a refused adapter');
+  if (Platform.isWindows) {
+    final told = await _powershell(
+      "Get-NetAdapter -IncludeHidden -Name '$tun' | ForEach-Object {"
+      r" $_.InterfaceGuid + '|' + $_.InterfaceDescription }",
+    );
+    final [id, about] = told.contains('|') ? told.split('|') : [told, ''];
+    _check(
+      'the TUN is the adapter the Helper numbered',
+      id.isNotEmpty &&
+          id.toUpperCase() == await ConcordGuardClient().ownAdapter(),
+    );
+    // What the Helper asks for, `Tunnel` from Wintun and a count from Windows.
+    _check(
+      'the TUN is described as the Helper says',
+      RegExp(r'^Network Tunnel( #\d+)?$').hasMatch(about),
+      about,
+    );
+  }
   if (Platform.isLinux) {
     final table = await Process.run('sudo', [
       ...['-n', 'nft', 'list', 'table', 'inet', _linuxNftTable],
@@ -1554,6 +1587,7 @@ final class _Probes {
   var _proxied = 0;
   var _blocked = 0;
   final _leaks = <String>[];
+  var _reported = 0;
 
   void start() {
     _loops
@@ -1615,11 +1649,19 @@ final class _Probes {
     return Future.wait(_loops);
   }
 
-  void report() => _check(
-    'nothing left directly',
-    _leaks.isEmpty && _asked > 0,
-    '$_asked asked, $_proxied proxied, $_blocked blocked, leaks: $_leaks',
-  );
+  /// For a run that breaks off between two reports.
+  void reportRest() {
+    if (_asked > _reported) report();
+  }
+
+  void report() {
+    _reported = _asked;
+    _check(
+      'nothing left directly',
+      _leaks.isEmpty && _asked > 0,
+      '$_asked asked, $_proxied proxied, $_blocked blocked, leaks: $_leaks',
+    );
+  }
 }
 
 /// A plain VLESS server that answers every request itself.

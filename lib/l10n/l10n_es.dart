@@ -522,6 +522,24 @@ class AppLocalizationsEs extends AppLocalizations {
   String get failureHandshake => 'Error de negociación';
 
   @override
+  String get failureCertificateExpired => 'Certificado caducado';
+
+  @override
+  String get failureCertificateWrongName => 'Nombre de certificado incorrecto';
+
+  @override
+  String get failureCertificateUntrusted => 'Certificado no fiable';
+
+  @override
+  String get failureCertificateWrongPin => 'Huella de certificado incorrecta';
+
+  @override
+  String get failureCertificateBroken => 'Certificado no válido';
+
+  @override
+  String get failureEchKeyRejected => 'Clave ECH rechazada';
+
+  @override
   String get failureOther => 'Otro error';
 
   @override
@@ -3219,6 +3237,16 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String waitingLists(Object names) {
     return '$names: aún no se ha descargado. El interruptor de corte no deja que tu dirección real descargue proveedores de proxies, así que no hay ningún nodo disponible. Puedes añadir su URL directamente como suscripción.';
+  }
+
+  @override
+  String unfetchedLists(Object names) {
+    return '$names: no se ha descargado porque no existe el nodo indicado para ello.';
+  }
+
+  @override
+  String droppedLists(Object names) {
+    return '$names: no se pudo usar y se omitió.';
   }
 
   @override

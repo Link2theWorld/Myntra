@@ -232,7 +232,9 @@ abstract class RustLibApi extends BaseApi {
 
   Future<int> crateApiDeviceOsMajorVersion();
 
-  Future<HostDiagnostics> crateApiDiagnosticsReadHostDiagnostics();
+  Future<HostDiagnostics> crateApiDiagnosticsReadHostDiagnostics({
+    String? ownAdapter,
+  });
 
   int? crateApiLaunchReadLocalMachineDword({
     required String key,
@@ -1622,11 +1624,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "os_major_version", argNames: []);
 
   @override
-  Future<HostDiagnostics> crateApiDiagnosticsReadHostDiagnostics() {
+  Future<HostDiagnostics> crateApiDiagnosticsReadHostDiagnostics({
+    String? ownAdapter,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(ownAdapter, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -1639,14 +1644,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: null,
         ),
         constMeta: kCrateApiDiagnosticsReadHostDiagnosticsConstMeta,
-        argValues: [],
+        argValues: [ownAdapter],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiDiagnosticsReadHostDiagnosticsConstMeta =>
-      const TaskConstMeta(debugName: "read_host_diagnostics", argNames: []);
+      const TaskConstMeta(
+        debugName: "read_host_diagnostics",
+        argNames: ["ownAdapter"],
+      );
 
   @override
   int? crateApiLaunchReadLocalMachineDword({

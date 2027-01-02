@@ -682,4 +682,32 @@ void main() {
       expect(info.failure?.kind, kind, reason: said);
     }
   });
+
+  test('a refused certificate says what is wrong with it', () {
+    ConnectionFailure? read(Map<String, Object?> failure) =>
+        concordConnectionToTrackerInfo({
+          'id': 1,
+          'start': 1,
+          'failure': failure,
+        }).failure;
+    for (final MapEntry(key: code, value: kind) in {
+      'certificate_expired': ConnectionFailureKind.certificateExpired,
+      'certificate_wrong_name': ConnectionFailureKind.certificateWrongName,
+      'certificate_untrusted': ConnectionFailureKind.certificateUntrusted,
+      'certificate_wrong_pin': ConnectionFailureKind.certificateWrongPin,
+      'certificate_broken': ConnectionFailureKind.certificateBroken,
+      'ech_key_rejected': ConnectionFailureKind.echKeyRejected,
+      'a_code_of_a_later_core': ConnectionFailureKind.handshake,
+      7: ConnectionFailureKind.handshake,
+      null: ConnectionFailureKind.handshake,
+    }.entries) {
+      final failure = read({'kind': 'tls', 'message': 'why', 'code': ?code});
+      expect(failure?.kind, kind, reason: '$code');
+      expect(failure?.message, 'why');
+    }
+    expect(
+      read({'kind': 'a_later_kind', 'code': 'x'})?.kind,
+      ConnectionFailureKind.other,
+    );
+  });
 }

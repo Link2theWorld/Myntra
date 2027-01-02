@@ -486,6 +486,8 @@ final class ConcordService extends CoreHandlerInterface {
       withheldNodes: profile.withheldNodes,
       checkedNodes: report.checkedNodes,
       skippedLists: report.skippedListsOf(profile.config),
+      droppedLists: report.droppedLists,
+      unfetchedLists: report.unfetchedLists,
     );
   }
 
