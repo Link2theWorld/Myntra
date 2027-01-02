@@ -244,34 +244,40 @@ fn both_ways() {
     assert_eq!(stage.event("channel.closed", SECOND)["why"], Value::Null);
 }
 
+/// Flutter looks at what has come once a millisecond on Linux, so a short message is
+/// what to compare with.
 fn large_messages() {
-    const COUNT: u64 = 20;
     let (mut stage, _, mut core) = connected();
-    ask(&mut stage, "watch", &json!({}));
-    for at in 0..COUNT {
-        let mut body = vec![7; 16 << 20];
-        body[..8].copy_from_slice(&at.to_le_bytes());
-        core.say(&body).expect("a listener");
-        thread::sleep(SECOND / 20);
-    }
-    expect_heard(&mut stage, COUNT);
-    let stalls = ask(&mut stage, "stalls", &json!({}));
-    let mut stalls: Vec<_> = stalls
-        .as_array()
-        .expect("a list")
-        .iter()
-        .filter_map(Value::as_u64)
-        .collect();
-    stalls.sort_unstable();
-    println!("  16 MB hold up the interface for this many microseconds: {stalls:?}");
-    assert!(stalls[stalls.len() / 2] < 1_000);
+    let mut stalls = |from: u64, length: usize| {
+        ask(&mut stage, "watch", &json!({}));
+        for at in from..from + 20 {
+            let mut body = vec![7; length];
+            body[..8].copy_from_slice(&at.to_le_bytes());
+            core.say(&body).expect("a listener");
+            thread::sleep(SECOND / 20);
+        }
+        expect_heard(&mut stage, from + 20);
+        let stalls = ask(&mut stage, "stalls", &json!({}));
+        let mut stalls: Vec<_> = stalls
+            .as_array()
+            .expect("a list")
+            .iter()
+            .filter_map(Value::as_u64)
+            .collect();
+        stalls.sort_unstable();
+        println!("  {length} bytes hold up the interface for these microseconds: {stalls:?}");
+        stalls[stalls.len() / 2]
+    };
+    let short = stalls(0, 100);
+    let long = stalls(20, 16 << 20);
+    assert!(long < short + 1_000);
 }
 
 fn standing_still() {
     const COUNT: u64 = 512;
     let (mut stage, _, mut core) = connected();
     let pid = stage.pid();
-    let before = resident(pid);
+    let before = settled(pid);
     let writing = thread::spawn(move || {
         core.say_numbered(COUNT, 1 << 20).expect("a listener");
         core
@@ -294,6 +300,19 @@ fn standing_still() {
     assert!(most < before + 64);
     drop(core);
     stage.event("channel.closed", SECOND);
+}
+
+/// A program that has just started still grows by itself.
+fn settled(pid: u32) -> u64 {
+    let mut last = resident(pid);
+    loop {
+        thread::sleep(SECOND);
+        let now = resident(pid);
+        if now <= last + 1 {
+            return now;
+        }
+        last = now;
+    }
 }
 
 /// In megabytes.

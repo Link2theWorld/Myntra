@@ -78,11 +78,13 @@ final class ChannelScene extends Scene {
   }
 
   void _watch() {
-    _clock.start();
     _lastTurn = _clock.elapsed;
     _hasHeard = false;
     _stalls.clear();
-    Timer.run(_turn);
+    if (!_clock.isRunning) {
+      _clock.start();
+      Timer.run(_turn);
+    }
   }
 
   void _turn() {

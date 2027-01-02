@@ -19,6 +19,7 @@ use myntra_native::channel;
 use sha2::Sha256;
 use support::Check;
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
+use tokio::task::spawn_blocking;
 use tokio::time::{sleep, timeout};
 
 const CHECKS: &[Check] = &[
@@ -265,12 +266,23 @@ impl Interface {
         event
     }
 
-    /// In the background, since the core blocks.
-    async fn join(&mut self, pid: Option<u32>) -> Line {
+    /// All calls are made in the background: they wait for what the channel does, which
+    /// may be next in line on this very thread.
+    async fn call(&self) -> Line {
+        let address = self.opened.address.clone();
+        let calling = spawn_blocking(move || connect(&address));
+        calling.await.expect("no panic").expect("a way in")
+    }
+
+    async fn let_in(&self) -> Line {
         let (address, secret) = (self.opened.address.clone(), self.opened.secret.clone());
-        let joining = tokio::task::spawn_blocking(move || join(&address, &secret));
+        let joining = spawn_blocking(move || join(&address, &secret));
+        joining.await.expect("no panic").expect("a way in")
+    }
+
+    async fn join(&mut self, pid: Option<u32>) -> Line {
         channel::core_started(self.opened.id, pid);
-        let core = joining.await.expect("no panic").expect("a way in");
+        let core = self.let_in().await;
         self.expect(ChannelEventKind::Connected).await;
         core
     }
@@ -338,7 +350,7 @@ async fn another_account() {
         command.arg(program_for_everybody());
         command.args(["--call", address]);
         // Nothing may wait here, for the answer comes from this program.
-        let calling = tokio::task::spawn_blocking(move || command.output());
+        let calling = spawn_blocking(move || command.output());
         let output = calling.await.expect("no panic").expect("sudo");
         String::from_utf8_lossy(&output.stdout).trim().to_owned()
     }
@@ -469,12 +481,7 @@ async fn a_core_run_by_root() {
 async fn late_process() {
     let late = async {
         let mut interface = open().await;
-        let (address, secret) = (
-            interface.opened.address.clone(),
-            interface.opened.secret.clone(),
-        );
-        let core = tokio::task::spawn_blocking(move || join(&address, &secret));
-        let _core = core.await.expect("no panic").expect("a way in");
+        let _core = interface.let_in().await;
         sleep(Duration::from_secs(5)).await;
         assert!(interface.events.try_recv().is_err());
         channel::core_started(interface.opened.id, Some(std::process::id()));
@@ -482,13 +489,8 @@ async fn late_process() {
     };
     let never = async {
         let mut interface = open().await;
-        let (address, secret) = (
-            interface.opened.address.clone(),
-            interface.opened.secret.clone(),
-        );
         let begin = Instant::now();
-        let core = tokio::task::spawn_blocking(move || join(&address, &secret));
-        let _core = core.await.expect("no panic").expect("a way in");
+        let _core = interface.let_in().await;
         let closed = interface.expect(ChannelEventKind::Closed).await;
         let failure = closed.failure.expect("a failure");
         assert_eq!(failure.code, "channel.no-process-id");
@@ -507,9 +509,10 @@ async fn silent_crowd() {
     } {
         let mut interface = open().await;
         let begin = Instant::now();
-        let crowd: Vec<_> = (0..count)
-            .map(|_| connect(&interface.opened.address).expect("a way in"))
-            .collect();
+        let mut crowd = Vec::new();
+        for _ in 0..count {
+            crowd.push(interface.call().await);
+        }
         let _core = interface.join(Some(std::process::id())).await;
         let waited = begin.elapsed().as_secs_f64();
         println!("  behind {count} that say nothing the core waits {waited:.2} s");
@@ -527,7 +530,7 @@ async fn standing_still() {
     let mut core = interface.join(Some(std::process::id())).await;
     let written = Arc::new(AtomicUsize::new(0));
     let before = resident();
-    let writing = tokio::task::spawn_blocking({
+    let writing = spawn_blocking({
         let written = written.clone();
         move || {
             let mut body = vec![7; LENGTH];
@@ -576,7 +579,7 @@ async fn leaving_in_between() {
         let id = interface.opened.id;
         // Gone before it is answered.
         for _ in 0..3 {
-            let mut core = connect(&interface.opened.address).expect("a way in");
+            let mut core = interface.call().await;
             say(&mut core, &[1; 16]).expect("a listener");
         }
         let core = interface.join(Some(std::process::id())).await;
