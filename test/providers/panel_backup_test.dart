@@ -370,14 +370,14 @@ void main() {
       }
     });
 
-    test('goes through WebDAV the same way', () async {
+    test('restores from a copy it takes away again', () async {
       final source = buildContainer();
       await pair(source, {_ssh: _sshSecret, _direct: _directSecret});
-      List<int>? remote;
+      List<int>? saved;
       await source.read(backupActionProvider.notifier).backup((
         archivePath,
       ) async {
-        remote = File(archivePath).readAsBytesSync();
+        saved = File(archivePath).readAsBytesSync();
         return true;
       }, pairingsPassword: BackupPassword(_password));
       await wipe();
@@ -385,9 +385,9 @@ void main() {
 
       final report = await target.read(backupActionProvider.notifier).restore(
         RestoreOption.all,
-        (downloadPath) async {
-          File(downloadPath).writeAsBytesSync(remote!);
-          return downloadPath;
+        (copyPath) async {
+          File(copyPath).writeAsBytesSync(saved!);
+          return copyPath;
         },
         unlockPairings: withPassword,
       );

@@ -12,9 +12,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rule => '규칙';
 
   @override
-  String get rules => '규칙';
-
-  @override
   String get global => '전역';
 
   @override
@@ -22,9 +19,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get dashboard => '홈';
-
-  @override
-  String get proxies => '프록시';
 
   @override
   String get profile => '프로필';
@@ -99,22 +93,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ru => '러시아어';
 
   @override
-  String get zhCN => '중국어 간체';
-
-  @override
-  String get theme => '테마';
-
-  @override
-  String get extend => '확장';
+  String get zhCN => '표준 중국어';
 
   @override
   String get runtimeConfig => '런타임 구성';
 
   @override
   String get allowLan => 'LAN 허용';
-
-  @override
-  String get tun => 'TUN';
 
   @override
   String get minimizeOnExit => '종료 시 최소화';
@@ -145,12 +130,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get updateChannelPre => '프리릴리스';
-
-  @override
-  String get checkCertificate => 'TLS 인증서 검증';
-
-  @override
-  String get checkCertificateDesc => 'TLS 검증을 끄면 구독과 백업이 중간자 공격에 노출됩니다.';
 
   @override
   String get accessControl => '접근 제어';
@@ -219,15 +198,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get themeMode => '테마 모드';
 
   @override
-  String get themeColor => '테마 색상';
-
-  @override
-  String get preview => '미리보기';
-
-  @override
-  String get auto => '자동';
-
-  @override
   String get light => '라이트';
 
   @override
@@ -235,35 +205,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get importFromLink => '링크에서 가져오기';
-
-  @override
-  String get sendFromPhone => '휴대폰에서 보내기';
-
-  @override
-  String get sendFromPhoneTip =>
-      '휴대폰 카메라로 코드를 스캔한 뒤 열린 페이지에 링크를 붙여 넣으세요. 두 기기가 같은 네트워크에 연결되어 있어야 합니다.';
-
-  @override
-  String get sendFromPhoneNoNetwork => '이 기기는 로컬 네트워크에 연결되어 있지 않습니다';
-
-  @override
-  String get sendFromPhonePermissionDenied =>
-      '휴대폰에서 링크를 받으려면 Myntra가 로컬 네트워크에 접근할 수 있도록 \'근처 기기\' 권한이 필요합니다. 앱 설정에서 켜 주세요.';
-
-  @override
-  String get sendFromPhonePageTitle => 'Myntra로 링크 보내기';
-
-  @override
-  String get sendFromPhonePageHint => '구독 링크 또는 프록시 공유 링크';
-
-  @override
-  String get send => '보내기';
-
-  @override
-  String get sendFromPhonePageSent => '보냈습니다. 다른 기기에서 가져오기를 확인하세요.';
-
-  @override
-  String get sendFromPhoneConfirmTitle => '휴대폰에서 받은 링크를 가져올까요?';
 
   @override
   String get shareQrcodeTip => '다른 기기의 Myntra로 스캔하면 같은 서버를 추가할 수 있습니다.';
@@ -338,9 +279,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get core => '코어';
 
   @override
-  String get tabAnimation => '탭 애니메이션';
-
-  @override
   String desc(Object core) {
     return '$core 기반의 멀티 플랫폼 프록시 클라이언트로, 간편하게 사용할 수 있으며 오픈 소스이고 광고가 없습니다.';
   }
@@ -374,25 +312,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get backupSuccess => '백업 완료';
 
   @override
-  String get noInfo => '정보 없음';
-
-  @override
-  String get pleaseBindWebDAV => 'WebDAV를 연결하세요';
-
-  @override
-  String get bind => '연결';
-
-  @override
-  String get connectivity => '연결 상태: ';
-
-  @override
-  String get webDAVConfiguration => 'WebDAV 구성';
-
-  @override
   String get address => '주소';
-
-  @override
-  String get addressTip => '올바른 WebDAV 주소를 입력하세요';
 
   @override
   String get password => '비밀번호';
@@ -419,12 +339,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get search => '검색';
 
   @override
-  String get ipv6Desc => 'IPv6 트래픽은 IPv6가 켜져 있을 때만 수신됩니다.';
-
-  @override
-  String get app => '앱';
-
-  @override
   String get general => '일반';
 
   @override
@@ -432,24 +346,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get logsAndDiagnostics => '로그 및 진단';
-
-  @override
-  String get userAgent => 'User-Agent';
-
-  @override
-  String get unifiedDelay => '통합 지연';
-
-  @override
-  String get tcpConcurrent => 'TCP 동시 연결';
-
-  @override
-  String get geodataLoader => 'Geo 저메모리 모드';
-
-  @override
-  String get requests => '요청';
-
-  @override
-  String get alwaysFindProcess => '항상 프로세스 찾기';
 
   @override
   String get connections => '연결';
@@ -593,9 +489,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get paste => '붙여넣기';
 
   @override
-  String get testUrl => '테스트 URL';
-
-  @override
   String get delayTestTimeout => '지연 테스트 시간 제한';
 
   @override
@@ -626,28 +519,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get autoCloseConnections => '연결 자동 종료';
 
   @override
-  String get onlyStatisticsProxy => '프록시 트래픽만 집계';
-
-  @override
   String get showNotificationStopAction => '알림에 중지 버튼 표시';
-
-  @override
-  String get pureBlackMode => '퓨어 블랙 모드';
-
-  @override
-  String get sidebar => '사이드바';
-
-  @override
-  String get backgroundBlur => '배경 흐림';
-
-  @override
-  String get liquidGlass => 'Liquid Glass';
-
-  @override
-  String get local => '로컬';
-
-  @override
-  String get remote => '원격';
 
   @override
   String get mode => '모드';
@@ -677,9 +549,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get standard => '표준';
 
   @override
-  String get ultra => '최고';
-
-  @override
   String get profilesSort => '정렬';
 
   @override
@@ -689,31 +558,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get stop => '중지';
 
   @override
-  String get key => '키';
-
-  @override
   String get value => '값';
-
-  @override
-  String get options => '옵션';
 
   @override
   String get enabled => '사용';
 
   @override
   String get disabled => '사용 안 함';
-
-  @override
-  String get providers => '외부 리소스';
-
-  @override
-  String get proxyProviders => '프록시 공급자';
-
-  @override
-  String get ruleProviders => '규칙 공급자';
-
-  @override
-  String get providerUrlTip => '원격 공급자만 지원합니다';
 
   @override
   String get ruleSetEmptyTip => '규칙 세트에 사용할 수 있는 항목이 없습니다';
@@ -728,70 +579,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get server => '서버';
 
   @override
-  String get ntpInterval => '동기화 간격(분)';
-
-  @override
-  String get dialerProxy => '다이얼러 프록시';
-
-  @override
-  String get writeToSystem => '시스템에 기록';
-
-  @override
-  String get writeToSystemDesc => '시스템에 기록은 Android에서 적용되지 않습니다.';
-
-  @override
-  String get sniffer => '스니퍼';
-
-  @override
-  String get overrideDestination => '대상 덮어쓰기';
-
-  @override
-  String get forceDnsMapping => 'DNS 매핑 강제';
-
-  @override
-  String get parsePureIp => '순수 IP 분석';
-
-  @override
-  String get forceDomain => '강제 도메인';
-
-  @override
-  String get forceDomainDesc => '강제 도메인은 항상 스니핑합니다. 이미 도메인이 있는 다른 연결은 그대로 둡니다.';
-
-  @override
-  String get skipDomain => '건너뛸 도메인';
-
-  @override
-  String get skipSrcAddress => '건너뛸 출발지 주소';
-
-  @override
-  String get skipDstAddress => '건너뛸 목적지 주소';
-
-  @override
-  String get sniffProtocols => '프로토콜';
-
-  @override
   String get ports => '포트';
-
-  @override
-  String get overrideEntries => '덮어쓰기 항목';
-
-  @override
-  String get addOverrideEntry => '덮어쓰기 항목 추가';
-
-  @override
-  String get dnsOverrideDesc => '추가한 항목은 URL 및 파일 프로필의 DNS를 대체합니다.';
-
-  @override
-  String get settingEntries => '설정';
-
-  @override
-  String get addSettingEntry => '설정 추가';
-
-  @override
-  String get profileSettingsDesc => '이 프로필에만 적용되며, 추가하지 않은 항목은 기본값을 사용합니다.';
-
-  @override
-  String get healthCheck => '상태 확인';
 
   @override
   String get discardChanges => '변경 사항을 취소하시겠습니까?';
@@ -803,91 +591,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get status => '상태';
 
   @override
-  String get statusDesc => 'DNS를 끄면 시스템 DNS를 사용합니다.';
-
-  @override
-  String get respectRules => '규칙 준수';
-
-  @override
-  String get respectRulesDesc => '규칙 준수에는 Proxy Server Nameserver가 필요합니다.';
-
-  @override
   String get dnsMode => 'DNS 모드';
-
-  @override
-  String get fakeipRange => 'Fake-IP 범위';
-
-  @override
-  String get fakeipFilter => 'Fake-IP 필터';
-
-  @override
-  String get useHosts => 'hosts 사용';
-
-  @override
-  String get useSystemHosts => '시스템 hosts 사용';
-
-  @override
-  String get fallbackFilter => '폴백 필터';
 
   @override
   String get domain => '도메인';
 
   @override
-  String get listenRoutingMark => '수신 라우팅 마크';
-
-  @override
-  String get listenRoutingMarkDesc => '수신 라우팅 마크는 Linux에서만 작동합니다.';
-
-  @override
-  String get ipv6Timeout => 'IPv6 타임아웃(ms)';
-
-  @override
-  String get cacheAlgorithm => '캐시 알고리즘';
-
-  @override
-  String get cacheMaxSize => '캐시 크기';
-
-  @override
-  String get fakeipRange6 => 'Fake-IP 범위(IPv6)';
-
-  @override
-  String get fakeipFilterMode => 'Fake-IP 필터 모드';
-
-  @override
-  String get fakeipTtl => 'Fake-IP TTL';
-
-  @override
   String get reset => '초기화';
-
-  @override
-  String get actionView => '표시/숨기기';
-
-  @override
-  String get actionStart => '시작/중지';
-
-  @override
-  String get actionMode => '모드 전환';
-
-  @override
-  String get actionProxy => '시스템 프록시';
-
-  @override
-  String get actionTun => 'TUN';
-
-  @override
-  String get actionRuleMode => '규칙 모드';
-
-  @override
-  String get actionGlobalMode => '전역 모드';
-
-  @override
-  String get actionDirectMode => '직접 모드';
-
-  @override
-  String get actionDelayTest => '모든 지연 테스트';
-
-  @override
-  String get actionUpdateProfiles => '프로필 업데이트';
 
   @override
   String get disclaimer => '면책 조항';
@@ -937,7 +647,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get disclaimerResponsibilityContent =>
-      '사용하기 전에 거주 국가 또는 지역에서 합법적인지 직접 확인하고 현지 법률을 지키세요. 본 소프트웨어로 한 일과 그 결과에 대한 법적 책임은 사용자 본인에게 있습니다.\n\n서버, 구독, 노드, 구성, 규칙, 스크립트는 사용자가 직접 선택하고 추가합니다. 대부분 제3자가 제공하는 것이며, 개발자는 그 적법성, 정확성, 안전성, 안정성을 심사하거나 보장하지 않습니다. 트래픽은 사용자가 선택한 서버를 거치고, 서버 운영자는 어떤 사이트를 방문하는지 볼 수 있으므로 신뢰하는 서버만 사용하세요.\n\n제3자의 콘텐츠나 서비스로 인한 데이터 유출, 금전적 손실, 계정 정지 등의 손해는 사용자와 해당 제3자 사이에서 해결해야 하며, 개발자는 책임을 지지 않습니다.';
+      '사용하기 전에 거주 국가 또는 지역에서 합법적인지 직접 확인하고 현지 법률을 지키세요. 본 소프트웨어로 한 일과 그 결과에 대한 법적 책임은 사용자 본인에게 있습니다.\n\n서버, 구독, 노드, 구성, 규칙은 사용자가 직접 선택하고 추가합니다. 대부분 제3자가 제공하는 것이며, 개발자는 그 적법성, 정확성, 안전성, 안정성을 심사하거나 보장하지 않습니다. 트래픽은 사용자가 선택한 서버를 거치고, 서버 운영자는 어떤 사이트를 방문하는지 볼 수 있으므로 신뢰하는 서버만 사용하세요.\n\n제3자의 콘텐츠나 서비스로 인한 데이터 유출, 금전적 손실, 계정 정지 등의 손해는 사용자와 해당 제3자 사이에서 해결해야 하며, 개발자는 책임을 지지 않습니다.';
 
   @override
   String get disclaimerLimitsTitle => '보호할 수 없는 경우';
@@ -965,7 +675,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get disclaimerPrivacyContent =>
-      '개발자는 구독, 노드, 구성, 방문한 웹사이트, 연결 기록, 트래픽 내용, 로그를 수집하지 않으며 접근할 수도 없습니다. 이 데이터는 사용자의 기기에 저장되고, WebDAV 백업과 같은 기능을 직접 설정한 경우에만 사용자가 지정한 위치로 전송됩니다. 본 소프트웨어에는 분석 또는 비정상 종료 보고 서비스가 포함되어 있지 않습니다.\n\n일부 기능은 외부 네트워크에 접속합니다. 구독을 업데이트할 때는 사용자가 입력한 주소에, 업데이트를 확인할 때는 GitHub에, 출구 IP 조회나 네트워크 테스트, 지문 확인을 할 때는 제3자 사이트에, 서버를 관리할 때는 사용자 본인의 서버에 접속합니다. 상대방은 그때 사용 중인 IP 주소를 볼 수 있으며, 연결하지 않은 상태라면 그것이 실제 IP 주소입니다.';
+      '개발자는 구독, 노드, 구성, 방문한 웹사이트, 연결 기록, 트래픽 내용, 로그를 수집하지 않으며 접근할 수도 없습니다. 이 데이터는 사용자의 기기에 저장되고, 사용자가 직접 내보내거나 백업한 경우에만 지정한 위치에 저장됩니다. 본 소프트웨어에는 분석 또는 비정상 종료 보고 서비스가 포함되어 있지 않습니다.\n\n일부 기능은 외부 네트워크에 접속합니다. 구독을 업데이트할 때는 사용자가 입력한 주소에, 업데이트를 확인할 때는 GitHub에, 출구 IP 조회나 네트워크 테스트, 지문 확인을 할 때는 제3자 사이트에, 서버를 관리할 때는 사용자 본인의 서버에 접속합니다. 상대방은 그때 사용 중인 IP 주소를 볼 수 있으며, 연결하지 않은 상태라면 그것이 실제 IP 주소입니다.';
 
   @override
   String get disclaimerLicenseTitle => '오픈 소스 라이선스와 본 고지';
@@ -1009,26 +719,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get hotkeyManagement => '단축키 관리';
 
   @override
-  String get hotkeyDesc => '전역 단축키는 창이 숨겨져 있어도 작동합니다. 동작을 눌러 키 조합을 기록하세요.';
-
-  @override
-  String get hotkeyNotSet => '설정 안 됨';
-
-  @override
-  String get pressKeyboard => '키 조합을 누르세요';
-
-  @override
   String hotkeyNeedsModifier(Object modifiers) {
     return '$modifiers 중 하나 이상을 포함하세요';
   }
-
-  @override
-  String hotkeyConflictWith(Object action) {
-    return '이미 “$action”에서 사용 중입니다. 저장하면 이쪽으로 옮겨집니다.';
-  }
-
-  @override
-  String get hotkeyUnavailable => '등록되지 않음: 다른 앱이 사용 중일 수 있습니다';
 
   @override
   String get remove => '제거';
@@ -1074,25 +767,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get noData => '데이터 없음';
 
   @override
-  String get fontFamily => '글꼴';
-
-  @override
-  String get installedFonts => '설치된 글꼴';
-
-  @override
   String get toggle => '전환';
 
   @override
   String get system => '시스템';
-
-  @override
-  String get routeAddress => '라우팅 주소';
-
-  @override
-  String get interfaceName => '인터페이스 이름';
-
-  @override
-  String get copyEnvVar => '환경 변수 복사';
 
   @override
   String get dialog => '대화상자';
@@ -1122,9 +800,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get cacheCorrupt => '캐시가 손상되었습니다. 지우시겠습니까?';
 
   @override
-  String get listen => '수신';
-
-  @override
   String get undo => '실행 취소';
 
   @override
@@ -1137,112 +812,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get none => '없음';
 
   @override
-  String get advancedConfig => '고급 구성';
-
-  @override
-  String get addRule => '규칙 추가';
-
-  @override
   String get content => '내용';
-
-  @override
-  String get ruleTarget => '규칙 대상';
-
-  @override
-  String get exitDefault => '기본값';
-
-  @override
-  String get customExit => '사용자 지정 출구';
-
-  @override
-  String get inputExitName => '출구 이름을 입력하세요';
-
-  @override
-  String get scriptFailed => '스크립트 실행에 실패했습니다';
 
   @override
   String get saveChanges => '변경 사항을 저장하시겠습니까?';
 
   @override
-  String get applyNow => '지금 적용';
-
-  @override
-  String get applied => '적용했습니다';
-
-  @override
   String get cannotSave => '저장할 수 없음';
-
-  @override
-  String get navigationBarStyle => '하단 바';
-
-  @override
-  String get floating => '플로팅';
-
-  @override
-  String get docked => '고정';
-
-  @override
-  String get slide => '슬라이드';
-
-  @override
-  String get fade => '페이드';
-
-  @override
-  String get pureBlack => '퓨어 블랙';
-
-  @override
-  String get customColor => '사용자 지정 색상';
-
-  @override
-  String get colorStyle => '색상 스타일';
-
-  @override
-  String get grid => '격자';
-
-  @override
-  String get spectrum => '스펙트럼';
-
-  @override
-  String get sliders => '슬라이더';
-
-  @override
-  String get hue => '색조';
-
-  @override
-  String get saturation => '채도';
-
-  @override
-  String get brightness => '밝기';
-
-  @override
-  String get hex => '16진수';
-
-  @override
-  String get monochromeScheme => '모노크롬';
-
-  @override
-  String get vividStyle => '선명';
-
-  @override
-  String get tintedStyle => '틴트';
-
-  @override
-  String get softStyle => '부드러움';
-
-  @override
-  String get developerMode => '개발자 모드';
-
-  @override
-  String get developerModeEnableTip => '개발자 모드가 켜졌습니다.';
-
-  @override
-  String get messageTest => '메시지 테스트';
-
-  @override
-  String get messageTestTip => '이것은 메시지입니다.';
-
-  @override
-  String get crashTest => '비정상 종료 테스트';
 
   @override
   String get crashDetected => '비정상 종료 감지됨';
@@ -1263,7 +839,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get clearData => '데이터 지우기';
 
   @override
-  String get textScale => '글자 크기 조절';
+  String get textScale => '글자 크기';
 
   @override
   String get textScalePreview => '앱의 글자가 이렇게 표시됩니다';
@@ -1290,29 +866,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get restoreStrategyCompatible => '호환';
 
   @override
-  String get logsTest => '로그 테스트';
-
-  @override
   String emptyTip(Object label) {
     return '$label을(를) 입력하세요';
   }
 
   @override
-  String urlTip(Object label) {
-    return '$label은(는) URL이어야 합니다';
-  }
-
-  @override
-  String get invalidLinkTip => '구독 링크 또는 프록시 공유 링크가 아닙니다';
-
-  @override
   String numberTip(Object label) {
     return '$label은(는) 숫자여야 합니다';
-  }
-
-  @override
-  String numberRangeTip(Object label, Object min, Object max) {
-    return '$label은(는) $min에서 $max 사이여야 합니다';
   }
 
   @override
@@ -1323,20 +883,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String maxLengthTip(Object label, Object max) {
     return '$label은(는) 최대 $max자까지 입력할 수 있습니다';
-  }
-
-  @override
-  String get singleImport => '개별 가져오기';
-
-  @override
-  String get batchImport => '일괄 가져오기';
-
-  @override
-  String get batchUrlInputTip => '한 줄에 URL 하나씩';
-
-  @override
-  String batchPreviewTip(Object count, Object skipped) {
-    return '추가 $count개, 이미 있어서 건너뜀 $skipped개';
   }
 
   @override
@@ -1365,16 +911,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get script => '스크립트';
-
-  @override
-  String get color => '색상';
-
-  @override
   String get unnamed => '이름 없음';
-
-  @override
-  String get pleaseEnterScriptName => '스크립트 이름을 입력하세요';
 
   @override
   String get mixedPort => '혼합 포트';
@@ -1388,9 +925,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get localPortSystemProxy => '시스템 프록시가 사용 중입니다';
-
-  @override
-  String get localPortClosed => '로컬 프록시 포트가 닫혀 있습니다. ‘일반’ 설정에서 열 수 있습니다.';
 
   @override
   String get socksPort => 'SOCKS 포트';
@@ -1414,12 +948,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get importFile => '파일에서 가져오기';
-
-  @override
-  String get importUrl => 'URL에서 가져오기';
-
-  @override
-  String get startFromScratch => '처음부터 시작';
 
   @override
   String details(Object label) {
@@ -1469,61 +997,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get connecting => '연결 중…';
 
   @override
-  String get dnsHijacking => 'DNS 하이재킹';
-
-  @override
-  String get editRule => '규칙 편집';
-
-  @override
-  String get addedRules => '추가한 규칙';
-
-  @override
-  String get addedRulesAfterScript => '스크립트 실행 후 프로필 규칙 앞에 삽입됩니다';
-
-  @override
-  String get controlGlobalAddedRules => '전역 추가 규칙 관리';
-
-  @override
   String get quickActions => '빠른 작업';
-
-  @override
-  String get rulePresetBlockQuic => 'QUIC 차단';
-
-  @override
-  String get rulePresetBlockStun => 'STUN 차단';
-
-  @override
-  String get rulePresetBlockDot => 'DNS over TLS 차단';
-
-  @override
-  String get rulePresetBlockLoopback => '프록시 루프백 차단';
-
-  @override
-  String get rulePresetSystemServicesDirect => 'Apple 및 Microsoft 직접 연결';
-
-  @override
-  String get rulePresetBittorrentDirect => 'BitTorrent 직접 연결';
-
-  @override
-  String get rulePresetLanDirect => 'LAN 직접 연결';
-
-  @override
-  String get extendScript => '확장 스크립트';
-
-  @override
-  String get goToConfigureScript => '스크립트 구성으로 이동';
-
-  @override
-  String get goToConfigureAddedRules => '추가한 규칙 구성으로 이동';
-
-  @override
-  String get editGlobalRules => '전역 규칙 편집';
-
-  @override
-  String get confirmForceCrashCore => '코어를 강제로 비정상 종료시키시겠습니까?';
-
-  @override
-  String get confirmClearAllData => '모든 데이터를 지우시겠습니까?';
 
   @override
   String get loading => '로드 중…';
@@ -1656,12 +1130,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get resetPageChangesTip => '이 페이지에 변경 사항이 있습니다. 초기화하시겠습니까?';
 
   @override
-  String get customProfile => '사용자 지정';
-
-  @override
-  String get customResources => '사용자 지정';
-
-  @override
   String get unknownNetworkError => '알 수 없는 네트워크 오류';
 
   @override
@@ -1744,13 +1212,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get invalidBackupFile => '올바르지 않은 백업 파일';
 
   @override
-  String get pruneCache => '캐시 정리';
-
-  @override
   String get backupAndRestore => '백업 및 복원';
 
   @override
   String get restore => '복원';
+
+  @override
+  String get restoreFromFile => '파일에서 복원';
 
   @override
   String get restoreSuccess => '복원 완료';
@@ -1811,34 +1279,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get addProfile => '서버 추가';
 
   @override
-  String get proxyGroupEmpty => '프록시 그룹이 비어 있습니다';
-
-  @override
-  String get confirmExitWindow => '현재 창을 닫으시겠습니까?';
-
-  @override
   String get optional => '선택 사항';
-
-  @override
-  String get maxFailedTimes => '최대 실패 횟수';
-
-  @override
-  String get testInterval => '테스트 간격';
-
-  @override
-  String get excludeFilter => '제외 필터';
-
-  @override
-  String get expectedStatus => '예상 상태';
-
-  @override
-  String get strategy => '전략';
-
-  @override
-  String get tolerance => '허용 오차';
-
-  @override
-  String get inputProxyGroupName => '프록시 그룹 이름을 입력하세요';
 
   @override
   String get helperCorruptTip =>
@@ -1898,283 +1339,19 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get hideFromList => '목록에서 숨기기';
-
-  @override
-  String get testWhenUsed => '사용할 때 테스트';
-
-  @override
-  String get disableUDP => 'UDP 사용 안 함';
-
-  @override
-  String get confirmDeleteProxyGroup => '이 프록시 그룹을 삭제하시겠습니까?';
-
-  @override
-  String get ruleEmpty => '규칙이 비어 있습니다';
-
-  @override
-  String get inputRuleContent => '규칙 내용을 입력하세요';
-
-  @override
-  String get ruleSet => '규칙 세트';
-
-  @override
-  String get selectRuleSet => '규칙 세트를 선택하세요';
-
-  @override
-  String get splitStrategy => '분할 전략';
-
-  @override
-  String get selectSplitStrategy => '분할 전략을 선택하세요';
-
-  @override
-  String get noResolveHostname => '호스트 이름 확인 안 함';
-
-  @override
-  String get matchSourceIp => '출발지 IP 일치';
-
-  @override
   String get basicInfo => '기본 정보';
-
-  @override
-  String get additionalParameters => '추가 매개변수';
-
-  @override
-  String get proxyType => '프록시 유형';
-
-  @override
-  String get basicStrategy => '기본 전략';
-
-  @override
-  String get editProxy => '프록시 편집';
-
-  @override
-  String get addNodes => '노드 추가';
-
-  @override
-  String get addProxyGroup => '프록시 그룹 추가';
-
-  @override
-  String get editProxyGroup => '프록시 그룹 편집';
-
-  @override
-  String get iconUrl => '아이콘 URL';
 
   @override
   String get custom => '사용자 지정';
 
   @override
-  String get ruleActionDomainDesc => '전체 도메인 일치';
-
-  @override
-  String get ruleActionDomainSuffixDesc => '도메인 접미사 일치';
-
-  @override
-  String get ruleActionDomainKeywordDesc => '도메인 키워드 일치';
-
-  @override
-  String get ruleActionDomainRegexDesc => '도메인 정규식 일치';
-
-  @override
-  String get ruleActionDomainWildcardDesc => '와일드카드 일치, *와 ?만 지원';
-
-  @override
-  String get ruleActionGeositeDesc => 'Geosite의 도메인 일치';
-
-  @override
-  String get ruleActionIpCidrDesc => 'IP 주소 범위 일치';
-
-  @override
-  String get ruleActionIpCidr6Desc => 'IP 주소 범위 일치, IP-CIDR6는 별칭일 뿐입니다';
-
-  @override
-  String get ruleActionIpSuffixDesc => 'IP 접미사 범위 일치';
-
-  @override
-  String get ruleActionIpAsnDesc => 'IP의 ASN 일치';
-
-  @override
-  String get ruleActionGeoipDesc => 'IP의 국가 코드 일치';
-
-  @override
-  String get ruleActionSrcGeoipDesc => '출발지 IP의 국가 코드 일치';
-
-  @override
-  String get ruleActionSrcIpAsnDesc => '출발지 IP의 ASN 일치';
-
-  @override
-  String get ruleActionSrcIpCidrDesc => '출발지 IP 주소 범위 일치';
-
-  @override
-  String get ruleActionSrcIpSuffixDesc => '출발지 IP 접미사 범위 일치';
-
-  @override
-  String get ruleActionDstPortDesc => '목적지 포트 범위 일치';
-
-  @override
-  String get ruleActionSrcPortDesc => '출발지 포트 범위 일치';
-
-  @override
-  String get ruleActionInPortDesc => '인바운드 포트 일치';
-
-  @override
-  String get ruleActionInTypeDesc => '인바운드 유형 일치';
-
-  @override
-  String get ruleActionInUserDesc => '인바운드 사용자 이름 일치, 여러 사용자 이름은 /로 구분';
-
-  @override
-  String get ruleActionInNameDesc => '인바운드 이름 일치';
-
-  @override
-  String get ruleActionRematchNameDesc => '리매치 이름 일치, 여러 이름은 /로 구분';
-
-  @override
-  String get ruleActionProcessPathDesc => '전체 프로세스 경로로 일치';
-
-  @override
-  String get ruleActionProcessPathRegexDesc => '프로세스 경로 정규식으로 일치';
-
-  @override
-  String get ruleActionProcessPathWildcardDesc => '프로세스 경로 와일드카드로 일치, *와 ?만 지원';
-
-  @override
-  String get ruleActionProcessNameDesc => '프로세스 이름으로 일치, Android에서는 패키지 이름과 일치';
-
-  @override
-  String get ruleActionProcessNameRegexDesc =>
-      '프로세스 이름 정규식으로 일치, Android에서는 패키지 이름과 일치';
-
-  @override
-  String get ruleActionProcessNameWildcardDesc => '프로세스 이름 와일드카드로 일치, *와 ?만 지원';
-
-  @override
-  String get ruleActionUidDesc => 'Linux 사용자 ID 일치';
-
-  @override
-  String get ruleActionNetworkDesc => 'TCP 또는 UDP 일치';
-
-  @override
-  String get ruleActionDscpDesc => 'DSCP 마크 일치(tproxy UDP 인바운드 전용)';
-
-  @override
-  String get ruleActionRuleSetDesc => '규칙 세트 참조, rule-providers 필요';
-
-  @override
-  String get ruleActionAndDesc => '논리 규칙 AND';
-
-  @override
-  String get ruleActionOrDesc => '논리 규칙 OR';
-
-  @override
-  String get ruleActionNotDesc => '논리 규칙 NOT';
-
-  @override
-  String get ruleActionSubRuleDesc => '하위 규칙으로 일치, 괄호에 유의';
-
-  @override
-  String get ruleActionMatchDesc => '모든 요청과 일치, 조건 불필요';
-
-  @override
-  String get contentNotEmpty => '내용을 입력하세요';
-
-  @override
-  String get splitStrategyNotEmpty => '분할 전략을 입력하세요';
-
-  @override
   String get timeout => '시간 초과';
-
-  @override
-  String invalidSubRule(Object subRule) {
-    return '올바르지 않은 SUB_RULE: $subRule';
-  }
-
-  @override
-  String invalidPolicy(Object target) {
-    return '올바르지 않은 정책: $target';
-  }
-
-  @override
-  String invalidProxyProvider(Object providerName) {
-    return '올바르지 않은 프록시 공급자: $providerName';
-  }
-
-  @override
-  String invalidRuleSet(Object ruleSet) {
-    return '올바르지 않은 규칙 세트: $ruleSet';
-  }
-
-  @override
-  String get invalidNetworkContent => 'tcp 또는 udp만 지원합니다';
-
-  @override
-  String get invalidRangeContent => '80 또는 8000-9000과 같은 숫자나 범위를 /로 구분하여 입력하세요';
-
-  @override
-  String get invalidDscpContent => 'DSCP 마크는 63을 넘을 수 없습니다';
-
-  @override
-  String get invalidCidrContent => '192.168.0.0/16과 같은 CIDR 형식의 IP 범위를 입력하세요';
-
-  @override
-  String get invalidPortRangeContent => '443 또는 8000-9000과 같은 포트나 범위를 입력하세요';
 
   @override
   String get invalidHostContent => '도메인 또는 IP 주소를 입력하세요';
 
   @override
-  String get invalidListenContent => '0.0.0.0:1053과 같은 주소와 포트를 입력하세요';
-
-  @override
-  String invalidProxy(Object proxyName) {
-    return '올바르지 않은 프록시: $proxyName';
-  }
-
-  @override
-  String get locationPermissionRequired => '위치 권한 필요';
-
-  @override
-  String locationPermissionGuide(Object appName) {
-    return '1. 시스템 설정 > 개인정보 보호 및 보안을 엽니다\n2. 위치 서비스를 선택합니다\n3. 목록에서 $appName을(를) 찾아 체크합니다\n\n완료되면 앱으로 돌아와 계속하세요. 협조해 주셔서 감사합니다.';
-  }
-
-  @override
-  String get prerequisites => '사전 요건';
-
-  @override
   String get ignoreBatteryOptimization => '배터리 최적화 무시';
-
-  @override
-  String get locationPermission => '위치 권한';
-
-  @override
-  String get locationPermissionDesc =>
-      '시스템에서 Wi-Fi 이름을 읽으려면 위치 권한이 필요합니다. Android에서는 “항상 허용”을 선택해야 하며, 그렇지 않으면 앱이 백그라운드에 있을 때 Wi-Fi 이름을 읽을 수 없습니다.';
-
-  @override
-  String get excludeSsids => '제외할 SSID';
-
-  @override
-  String get excludeSsidsDesc => '제외 SSID의 Wi-Fi에 연결되면 앱의 실행 상태가 자동으로 전환됩니다.';
-
-  @override
-  String get ssidsEmpty => 'SSID가 비어 있습니다';
-
-  @override
-  String get onDemand => '필요 시 실행';
-
-  @override
-  String get locationPermissionDeniedMessage =>
-      '위치 권한이 거부되어 현재 Wi-Fi 이름을 읽을 수 없습니다. 시스템 설정에서 위치 권한을 직접 켜 주세요.';
-
-  @override
-  String get addSsid => 'SSID 추가';
-
-  @override
-  String get editSsid => 'SSID 편집';
-
-  @override
-  String get authorized => '허용됨';
 
   @override
   String get tapToAuthorize => '눌러서 허용';
@@ -2188,26 +1365,6 @@ class AppLocalizationsKo extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count초',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String proxiesCount(num count, Object label) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '프록시 $label개',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String proxyGroupsCount(num count, Object label) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '프록시 그룹 $label개',
     );
     return '$_temp0';
   }
@@ -2314,9 +1471,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ipTypeHosting => '데이터 센터';
 
   @override
-  String get unsupportedByConcordCore => 'Mynthe 코어에서 지원하지 않음';
-
-  @override
   String get editorUnavailable => '편집기를 사용할 수 없음';
 
   @override
@@ -2348,20 +1502,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get cache => '캐시';
 
   @override
-  String get addCustomProxy => '프록시 추가';
-
-  @override
-  String get definitionNotMap => '구성은 이름과 유형이 있는 YAML 매핑이어야 합니다';
-
-  @override
-  String get ruleTextInvalid =>
-      '규칙은 DOMAIN,example.com,DIRECT처럼 지원하는 유형으로 시작해야 합니다';
-
-  @override
-  String get ruleListInvalid =>
-      '규칙은 항목마다 규칙 하나인 YAML 목록이어야 합니다. 예: - DOMAIN,example.com,DIRECT';
-
-  @override
   String get shareLinksInvalid => '링크에서 읽을 수 있는 프록시가 없습니다';
 
   @override
@@ -2375,85 +1515,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get singleShareLinkOnly =>
-      '여기에는 링크를 하나만 입력하세요. 여러 개는 목록의 빠른 편집에서 편집하세요';
-
-  @override
   String get username => '사용자 이름';
-
-  @override
-  String get emptyFallback => '빈 폴백';
-
-  @override
-  String get defaultSelected => '기본 선택';
-
-  @override
-  String get hashByInUser => '인바운드 사용자별 해시';
-
-  @override
-  String get appProxiesEmpty => '로컬 프록시 없음';
-
-  @override
-  String get nodes => '노드';
-
-  @override
-  String get localProxies => '로컬 프록시';
-
-  @override
-  String get customIssueEmptyName => '이름이 비어 있습니다';
-
-  @override
-  String customIssueReservedName(Object name) {
-    return '내장 정책 이름이라 여기에서 사용할 수 없습니다: $name';
-  }
-
-  @override
-  String customIssueDuplicateName(Object name) {
-    return '다른 프록시 또는 프록시 그룹이 이미 사용 중인 이름입니다: $name';
-  }
-
-  @override
-  String customIssueCoreRejected(Object message) {
-    return '코어가 이 프록시를 해석할 수 없습니다: $message';
-  }
-
-  @override
-  String customIssueMissingProxies(Object names) {
-    return '존재하지 않는 프록시 또는 정책: $names';
-  }
-
-  @override
-  String customIssueMissingProviders(Object names) {
-    return '존재하지 않는 프록시 공급자: $names';
-  }
-
-  @override
-  String get customIssueNoProxySource => '선택한 프록시나 프록시 공급자가 없어 코어가 이 그룹을 거부합니다';
-
-  @override
-  String customIssueGroupLoop(Object path) {
-    return '프록시 그룹이 서로를 순환 참조합니다: $path';
-  }
-
-  @override
-  String customIssueInvalidEmptyFallback(Object name) {
-    return '빈 폴백은 프록시여야 하지만 존재하지 않거나 프록시 그룹입니다: $name';
-  }
-
-  @override
-  String customIssueInvalidFilter(Object name, Object message) {
-    return '올바른 정규식이 아닙니다($name): $message';
-  }
-
-  @override
-  String customIssueMissingDialer(Object name) {
-    return '존재하지 않는 다이얼러 프록시: $name';
-  }
-
-  @override
-  String customIssueDialerLoop(Object proxy, Object target) {
-    return '$proxy이(가) $target을(를) 거쳐 다시 $proxy(으)로 돌아오므로 다이얼이 순환합니다';
-  }
 
   @override
   String dialerProxyLoopStopped(Object name) {
@@ -2461,28 +1523,8 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String customIssuesSummary(Object count) {
-    return '문제가 있는 항목 $count개, 이 프로필을 적용하면 실패할 수 있습니다';
-  }
-
-  @override
   String providerInUse(Object label, Object profiles) {
     return '$label은(는) 아직 $profiles에서 사용 중이며, 삭제하면 해당 프로필이 제대로 작동하지 않습니다. 삭제하시겠습니까?';
-  }
-
-  @override
-  String proxyGroupInUse(Object label) {
-    return '$label은(는) 이 프로필의 규칙, 프록시 그룹, 다이얼러 프록시, DNS 또는 NTP에서 아직 참조 중이며, 삭제하면 작동하지 않게 됩니다. 삭제하시겠습니까?';
-  }
-
-  @override
-  String proxiesRemovedTip(Object removed) {
-    return '다음 프록시가 삭제됩니다: $removed. 이름이 바뀐 줄은 새 프록시로 간주되며, 삭제된 프록시를 지정한 사용자 지정 프로필에는 누락으로 표시됩니다. 그래도 적용하시겠습니까?';
-  }
-
-  @override
-  String proxiesReplacedTip(Object removed, Object added) {
-    return '다음 프록시가 삭제됩니다: $removed. 다음 프록시가 추가됩니다: $added. 이름이 바뀐 줄은 새 프록시로 간주되며, 삭제된 프록시를 지정한 사용자 지정 프로필에는 누락으로 표시됩니다. 그래도 적용하시겠습니까?';
   }
 
   @override
@@ -2498,50 +1540,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get lastUpdated => '마지막 업데이트';
 
   @override
-  String get filters => '필터';
-
-  @override
-  String get label => '레이블';
-
-  @override
   String get regex => '정규식';
 
   @override
   String get matchCase => '대/소문자 구분';
-
-  @override
-  String get iconSets => '아이콘 세트';
-
-  @override
-  String get invalidIconSet => '올바른 아이콘 세트가 아닙니다';
-
-  @override
-  String get recommendedIcons => '추천';
-
-  @override
-  String get localImage => '로컬 이미지';
-
-  @override
-  String get iconSetsEmptyTip =>
-      '아이콘 세트가 아직 없습니다. 사용자 지정 프로필 리소스 → 아이콘 세트에서 추가하세요';
-
-  @override
-  String get strictRoute => '엄격한 라우팅';
-
-  @override
-  String get congestionController => 'TCP 혼잡 제어';
-
-  @override
-  String get congestionControllerDesc => 'TCP 혼잡 제어는 mips 스택에서만 작동합니다.';
-
-  @override
-  String get routeExcludeAddress => '라우팅 제외 주소';
-
-  @override
-  String get routingMark => '라우팅 마크';
-
-  @override
-  String get strictRouteDesc => 'IPv6가 꺼져 있으면 엄격한 라우팅이 이 기기의 IPv6 연결도 차단합니다.';
 
   @override
   String get initFailed => '시작 실패';
@@ -2566,66 +1568,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get disableIcmpForwarding => 'ICMP 전달 사용 안 함';
-
-  @override
-  String get disableIcmpForwardingDesc =>
-      'ICMP 전달을 끄면 ping에 실제 지연 시간이 표시되지 않습니다.';
-
-  @override
-  String get excludeInterface => '제외할 인터페이스';
-
-  @override
-  String get includeInterface => '포함할 인터페이스';
-
-  @override
-  String get includeInterfaceDesc => '설정하면 제외할 인터페이스는 더 이상 적용되지 않습니다.';
-
-  @override
-  String get includeUid => '포함할 사용자 ID';
-
-  @override
-  String get excludeUid => '제외할 사용자 ID';
-
-  @override
-  String get excludeSrcPort => '제외할 소스 포트';
-
-  @override
-  String get excludeDstPort => '제외할 대상 포트';
-
-  @override
-  String get udpTimeout => 'UDP 시간 제한';
-
-  @override
-  String get udpTimeoutDesc =>
-      'UDP 시간 제한은 초 단위이며 gvisor, system, mixed 스택에서만 작동합니다.';
-
-  @override
-  String get dnsHijackDesc => '추가하지 않으면 53번 포트로 가는 모든 DNS 쿼리를 하이재킹합니다(any:53).';
-
-  @override
-  String get generalOverrideDesc => '추가한 항목은 모든 프로필의 해당 설정을 대체합니다.';
-
-  @override
-  String get profileTunSettingsDesc =>
-      '이 프로필에만 적용되며 네트워크 설정의 TUN 덮어쓰기보다 우선합니다.';
-
-  @override
-  String settingsCount(num count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '설정 $count개',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String sectionsInEffect(Object count) {
-    return '$count개 적용 중';
-  }
-
-  @override
   String itemsCount(num count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2634,21 +1576,6 @@ class AppLocalizationsKo extends AppLocalizations {
     );
     return '$_temp0';
   }
-
-  @override
-  String get additionalPrefix => '이름 접두사';
-
-  @override
-  String get additionalSuffix => '이름 접미사';
-
-  @override
-  String get skipCertVerify => '인증서 검증 건너뛰기';
-
-  @override
-  String get ipVersion => 'IP 버전';
-
-  @override
-  String get addFilters => '필터 추가';
 
   @override
   String failedItem(Object label, Object message) {
@@ -2670,52 +1597,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get profileContentWebPage => '구독이 아니라 웹페이지를 받았습니다. 링크를 확인하세요';
 
   @override
-  String get importConfigReplaceTip => '가져오면 이 프로필의 현재 프록시 그룹, 규칙, 설정이 대체됩니다';
-
-  @override
-  String get cipher => '암호화 방식';
-
-  @override
   String get protocol => '프로토콜';
-
-  @override
-  String get protocolParam => '프로토콜 매개변수';
-
-  @override
-  String get obfs => '난독화';
-
-  @override
-  String get obfsParam => '난독화 매개변수';
-
-  @override
-  String get obfsPassword => '난독화 비밀번호';
-
-  @override
-  String get obfsMode => '난독화 모드';
-
-  @override
-  String get obfsHost => '난독화 호스트';
-
-  @override
-  String get plugin => '플러그인';
-
-  @override
-  String get pluginMode => '플러그인 모드';
-
-  @override
-  String get pluginHost => '플러그인 호스트';
-
-  @override
-  String get pluginPath => '플러그인 경로';
-
-  @override
-  String get pluginUsername => '플러그인 사용자 이름';
-
-  @override
-  String get pluginPassword => '플러그인 비밀번호';
-
-  @override
-  String get pluginCipher => '플러그인 암호화 방식';
 
   @override
   String get privateKey => '개인 키';
@@ -2724,54 +1606,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get publicKey => '공개 키';
 
   @override
-  String get privateKeyPassphrase => '개인 키 암호';
-
-  @override
-  String get preSharedKey => '사전 공유 키';
-
-  @override
-  String get secretKey => '키';
-
-  @override
   String get transport => '전송';
-
-  @override
-  String get uploadBandwidth => '업로드 대역폭';
-
-  @override
-  String get downloadBandwidth => '다운로드 대역폭';
-
-  @override
-  String get protocolVersion => '프로토콜 버전';
-
-  @override
-  String get portHopping => '포트 호핑';
-
-  @override
-  String get hopInterval => '호핑 간격';
-
-  @override
-  String get congestionControl => '혼잡 제어';
-
-  @override
-  String get udpRelayMode => 'UDP 릴레이 모드';
-
-  @override
-  String get allowedIps => '허용 IP';
-
-  @override
-  String get remoteDnsResolve => '원격 DNS 확인';
-
-  @override
-  String get clientFingerprint => '클라이언트 핑거프린트';
-
-  @override
-  String get requestHeaders => '요청 헤더';
-
-  @override
-  String transportHeaders(Object transport) {
-    return '$transport 요청 헤더';
-  }
 
   @override
   String get required => '필수';
@@ -2808,32 +1643,10 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get outboundExit => '출구';
-
-  @override
   String get traffic => '트래픽';
 
   @override
   String get done => '완료';
-
-  @override
-  String customImportDroppedSubRules(num count, Object label) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '사용자 지정 프로필은 하위 규칙을 지원하지 않아 SUB-RULE 규칙 $label개를 제외했습니다',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get autoInclude => '자동 포함';
-
-  @override
-  String get allReferencedProxies => '참조된 모든 프록시';
-
-  @override
-  String get allReferencedProxyProviders => '참조된 모든 프록시 공급자';
 
   @override
   String get select => '선택';
@@ -2851,40 +1664,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get copyDestination => '대상 주소 복사';
 
   @override
-  String get downloadingUpdate => '업데이트 다운로드 중';
-
-  @override
   String get updateFailed => '업데이트 실패';
-
-  @override
-  String get updateDownloadTest => '업데이트 다운로드 테스트';
-
-  @override
-  String get liveStatusTest => '실시간 상태 카드 테스트';
 
   @override
   String get updateDownloadStarted => '업데이트 다운로드를 시작했습니다. 진행 상황은 대시보드에서 확인하세요.';
 
   @override
-  String get updateReady => '업데이트 준비 완료';
-
-  @override
   String get updateReadyTip => '업데이트를 다운로드했습니다. 눌러서 설치하세요.';
-
-  @override
-  String get stopUpdateDownloadTip => '업데이트 다운로드를 중지할까요?';
-
-  @override
-  String get forceRestartCoreAsk => '코어를 강제로 다시 시작할까요?';
-
-  @override
-  String get forceRestartCoreAskDesc => '진행 중인 연결이 끊어집니다';
-
-  @override
-  String get stopUpdateDownloadDesc => '이미 받은 부분은 삭제됩니다';
-
-  @override
-  String get stopDownload => '중지';
 
   @override
   String get updateInstallFailed =>
@@ -2927,49 +1713,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rollbackFailed => '이전 버전으로 롤백하지 못했습니다.';
 
   @override
-  String get defaultNameserverDesc =>
-      '다른 DNS 서버의 도메인을 확인합니다. IP 주소만 입력할 수 있습니다.';
-
-  @override
-  String get nameserverDesc =>
-      '기본으로 사용하는 DNS 서버입니다. 예: 223.5.5.5, tls://1.1.1.1, https://dns.google/dns-query';
-
-  @override
-  String get fallbackDesc => '폴백 필터가 Nameserver 결과를 오염으로 판단하면 이 서버의 결과를 사용합니다.';
-
-  @override
-  String get proxyServerNameserverDesc => '프록시 서버의 도메인 확인에만 사용합니다.';
-
-  @override
-  String get proxyServerNameserverPolicyDesc =>
-      '일치하는 프록시 서버 도메인은 Proxy Server Nameserver 대신 여기서 지정한 DNS 서버를 사용합니다.';
-
-  @override
-  String get directNameserverDesc => '직접 연결의 도메인을 확인합니다.';
-
-  @override
-  String get nameserverPolicyDesc =>
-      '일치하는 도메인은 Nameserver와 Fallback 대신 여기서 지정한 DNS 서버를 사용합니다.';
-
-  @override
-  String get fakeipFilterDesc =>
-      '이 도메인에는 Fake-IP 대신 실제 IP를 반환합니다. whitelist 모드에서는 이 도메인만 Fake-IP를 사용합니다.';
-
-  @override
-  String get fallbackFilterGeositeDesc =>
-      '이 GeoSite 분류의 도메인은 바로 Fallback으로 확인합니다.';
-
-  @override
-  String get fallbackFilterIpcidrDesc =>
-      'Nameserver가 이 범위의 IP를 반환하면 Fallback 결과를 사용합니다.';
-
-  @override
-  String get fallbackFilterDomainDesc => '이 도메인은 바로 Fallback으로 확인합니다.';
-
-  @override
-  String get coreStopped => '코어가 중지됨';
-
-  @override
   String get coreStoppedDesc => '앱과 코어의 연결이 끊어졌습니다';
 
   @override
@@ -2983,30 +1726,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get restartCore => '코어 다시 시작';
-
-  @override
   String get installUpdate => '업데이트 설치';
-
-  @override
-  String liveStatusPosition(Object index, Object count) {
-    return '$count개 중 $index번째';
-  }
-
-  @override
-  String get coreStarting => '코어 시작 중';
-
-  @override
-  String get coreStartingDesc => '코어에 연결하는 중';
-
-  @override
-  String get coreRunning => '코어 실행 중';
-
-  @override
-  String get coreRunningDesc => '앱이 코어에 연결되어 있습니다';
-
-  @override
-  String get forceRestartCore => '강제 다시 시작';
 
   @override
   String get vpnPermissionNotGranted =>
@@ -3083,16 +1803,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String withheldNodes(Object names) {
-    return '$names: 사이트 이름 숨기기(ECH)가 필요하지만 코어가 아직 지원하지 않습니다. 사이트 이름이 평문으로 나가지 않도록 사용을 중지했습니다.';
-  }
-
-  @override
-  String checkedNodes(Object names) {
-    return '$names: 인증서를 확인하지 않도록 설정되어 있지만 확인은 그대로 진행됩니다. 자체 서명 인증서를 쓰는 서버에는 연결되지 않습니다. 제공업체에 인증서 지문을 받아 노드에 입력하세요.';
-  }
-
-  @override
   String waitingLists(Object names) {
     return '$names: 아직 다운로드되지 않았습니다. 킬 스위치가 켜져 있으면 실제 주소로 프록시 공급자를 다운로드하지 않으므로 사용할 노드가 없습니다. URL을 구독으로 직접 추가할 수 있습니다.';
   }
@@ -3103,8 +1813,18 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String unfetchedRuleSets(Object names) {
+    return '$names: 다운로드에 쓸 노드가 없어 다운로드하지 않았습니다. 이것을 쓰는 규칙은 당분간 작동하지 않으며, 직접 연결하는 사이트가 열리지 않을 수 있습니다.';
+  }
+
+  @override
   String droppedLists(Object names) {
     return '$names: 사용할 수 없어 건너뛰었습니다.';
+  }
+
+  @override
+  String refusedResolvers(Object names) {
+    return '$names: DNS 서버에 지정된 노드가 없어 조회가 실패하며, 일부 사이트가 열리지 않을 수 있습니다.';
   }
 
   @override
@@ -9724,9 +8444,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get addServerFile => '파일 선택';
 
   @override
-  String get addServerManual => '직접 입력';
-
-  @override
   String get addServerPanel => '기존 Mintyx 패널 연결';
 
   @override
@@ -10047,4 +8764,320 @@ class AppLocalizationsKo extends AppLocalizations {
   String aiMinutes(int count) {
     return '$count분';
   }
+
+  @override
+  String get siteRules => '사이트 규칙';
+
+  @override
+  String get siteRulesDesc => '사이트마다 사용할 서버를 정하거나, 직접 연결하거나, 차단합니다';
+
+  @override
+  String get siteRuleAdd => '사이트 규칙 만들기';
+
+  @override
+  String get siteRuleInputHint => '사이트 주소 입력(예: example.com)';
+
+  @override
+  String get siteRuleRecent => '최근에 연 사이트';
+
+  @override
+  String get siteRuleWithSubsites => '하위 사이트 포함';
+
+  @override
+  String get siteRuleOnlyThis => '이 사이트만';
+
+  @override
+  String get siteRuleHome => '홈에서 고른 서버';
+
+  @override
+  String get siteRuleHomeDesc => '홈에서 바꾸면 함께 바뀝니다';
+
+  @override
+  String get siteRuleDirect => '직접 연결';
+
+  @override
+  String get siteRuleDirectDesc => '이 사이트에 실제 IP가 보입니다';
+
+  @override
+  String get siteRuleDirectBrowsers =>
+      '이 사이트에 실제 IP가 보입니다. 브라우저만 직접 연결되고 다른 앱은 그대로입니다';
+
+  @override
+  String get siteRuleDirectRefused => '실제 IP를 확인하는 사이트라 직접 연결할 수 없습니다';
+
+  @override
+  String get siteRuleSharedHost => '다른 사람의 사이트도 많이 있는 곳이라 그중 하나만 직접 연결할 수 있습니다';
+
+  @override
+  String get siteRuleDirectUnavailable => '지금은 직접 연결할 수 없습니다';
+
+  @override
+  String get siteRuleBlock => '차단';
+
+  @override
+  String get siteRuleBlockDesc => '열리지 않습니다';
+
+  @override
+  String get siteRuleRemove => '이 규칙 없애기';
+
+  @override
+  String siteRuleSavedServer(String site, String server) {
+    return '이제 $site 접속에 $server 서버를 사용합니다';
+  }
+
+  @override
+  String siteRuleSavedHome(String site) {
+    return '이제 $site 접속은 홈의 선택을 따릅니다';
+  }
+
+  @override
+  String siteRuleSavedDirect(String site) {
+    return '이제 $site에 직접 연결합니다';
+  }
+
+  @override
+  String siteRuleDirectOnly(String site) {
+    return '$site만 직접 연결합니다';
+  }
+
+  @override
+  String siteRuleWithWww(String site) {
+    return '$site(www 포함)';
+  }
+
+  @override
+  String siteRuleSavedBlock(String site) {
+    return '이제 $site 사이트는 열리지 않습니다';
+  }
+
+  @override
+  String siteRuleRemoved(String site) {
+    return '$site 규칙을 없앴습니다';
+  }
+
+  @override
+  String siteRuleUsed(int count) {
+    return '$count번 사용됨';
+  }
+
+  @override
+  String get siteRuleUnused => '아직 사용되지 않음';
+
+  @override
+  String siteRuleWentBy(String server) {
+    return '방금은 $server 서버를 거쳤습니다';
+  }
+
+  @override
+  String siteRuleServerGone(String server) {
+    return '“$server” 서버를 찾을 수 없어 우선 차단했습니다';
+  }
+
+  @override
+  String siteRuleFollowsHome(String server) {
+    return '“$server” 서버를 찾을 수 없어 지금은 홈의 선택을 따릅니다';
+  }
+
+  @override
+  String siteRuleOnlyDirect(String server) {
+    return '“$server” 서버는 사실 직접 연결이라 사용하지 않습니다';
+  }
+
+  @override
+  String siteRuleFollowsDefault(String server) {
+    return '지금은 홈의 선택을 따릅니다. 탭하면 “$server” 서버로 고정할 수 있습니다';
+  }
+
+  @override
+  String siteRuleFrozenGone(String server) {
+    return '“$server” 서버를 찾을 수 없어 적용되지 않습니다';
+  }
+
+  @override
+  String get siteRuleNeedsConfirm => '확인하면 직접 연결합니다';
+
+  @override
+  String get siteRuleNeedsConfirmOther => '확인하면 적용됩니다';
+
+  @override
+  String siteRuleOnlyInProfile(String profile) {
+    return '“$profile”에서만 적용';
+  }
+
+  @override
+  String siteRuleNotInProfile(String profile) {
+    return '“$profile”에서는 적용되지 않음';
+  }
+
+  @override
+  String get siteRuleWhenConnected => '연결하면 적용됩니다';
+
+  @override
+  String siteRuleMatched(String site) {
+    return '내 규칙: $site';
+  }
+
+  @override
+  String get siteRulesEmpty => '아직 규칙이 없습니다';
+
+  @override
+  String get siteRulesEmptyDesc => '규칙이 없는 사이트는 홈의 선택을 따릅니다.';
+
+  @override
+  String get siteRuleInvalid => '사이트 주소가 아닌 것 같습니다';
+
+  @override
+  String siteRuleTooWide(String site) {
+    return '$site: 범위가 너무 넓습니다. 전체 주소를 입력하세요';
+  }
+
+  @override
+  String get siteRuleLan => '로컬 네트워크 주소는 “일반 → LAN 허용 목록”에 추가하세요';
+
+  @override
+  String get siteRuleNoServers => '먼저 서버를 추가해야 어느 서버를 쓸지 고를 수 있습니다';
+
+  @override
+  String get siteRuleApplyFailed => '적용하지 못해 규칙을 되돌렸습니다';
+
+  @override
+  String get siteRuleApplyStuck =>
+      '적용하지 못했고 연결도 되살리지 못했습니다. 지금은 네트워크를 막아 두었습니다. 다시 연결하세요.';
+
+  @override
+  String get siteRulesBroken => '규칙 파일이 손상되어 따로 보관했습니다. 최근에 추가한 규칙은 다시 추가하세요.';
+
+  @override
+  String get siteRulesPartlyRead => '읽을 수 없는 규칙이 있습니다. “사이트 규칙”을 확인하세요';
+
+  @override
+  String get siteRulesLost =>
+      '읽을 수 없는 규칙이 있어 아래 목록에서 빠졌습니다. 그중에 사이트를 차단하던 규칙이 있을 수 있습니다. 필요하면 다시 추가하세요.';
+
+  @override
+  String get siteRulesNotSaved => '규칙을 저장하지 못했습니다. 다음에 열 때 다시 시도합니다';
+
+  @override
+  String get siteRulesFrozen => '이전 규칙';
+
+  @override
+  String get siteRulesFrozenDesc => '이전 버전에서 가져온 규칙입니다. 그대로 적용되며 삭제만 할 수 있습니다.';
+
+  @override
+  String get siteRulesDropped => '쓸 수 없는 이전 규칙';
+
+  @override
+  String get siteRulesDroppedDesc => '새 버전에서 지원하지 않아 적용되지 않습니다.';
+
+  @override
+  String get siteRulesRemoveAll => '모두 삭제';
+
+  @override
+  String siteRulesScriptHeld(String profile) {
+    return '“$profile” 구독은 스크립트로 규칙을 바꿔 왔습니다. 지금은 모두 홈에서 고른 서버를 거칩니다';
+  }
+
+  @override
+  String get siteRulesScriptRelease => '구독의 규칙 사용';
+
+  @override
+  String siteRulesDirectCount(int count) {
+    return '사이트 $count개가 내 규칙에 따라 직접 연결됩니다';
+  }
+
+  @override
+  String siteRulesBlockedCount(int count) {
+    return '서버가 없어져 사이트 $count개가 열리지 않습니다';
+  }
+
+  @override
+  String get customReadOnly => '직접 입력한 프로필은 더 이상 수정할 수 없지만 연결은 그대로 됩니다.';
+
+  @override
+  String get customServersName => '직접 입력한 서버';
+
+  @override
+  String get retiredTitle => '이 버전에서 몇 가지 기능이 없어졌습니다';
+
+  @override
+  String get retiredSeeRules => '규칙 보기';
+
+  @override
+  String get retiredKeepServers => '서버 목록으로 저장';
+
+  @override
+  String get retiredCertificate =>
+      '인증서 검증을 다시 켰습니다. 인증서에 문제가 있는 구독은 업데이트되지 않습니다.';
+
+  @override
+  String get retiredOnDemand => '특정 Wi-Fi에서 일시 중지하던 기능이 없어져 이제 항상 연결을 유지합니다.';
+
+  @override
+  String get retiredScript => '스크립트는 더 이상 실행되지 않습니다. 홈에서 선택된 서버가 없으면 다시 고르세요.';
+
+  @override
+  String get retiredKernel => '변경했던 코어 설정이 기본값으로 돌아갔습니다.';
+
+  @override
+  String get retiredUserAgent =>
+      '입력했던 User-Agent는 더 이상 쓰이지 않으며 구독은 그대로 업데이트됩니다.';
+
+  @override
+  String get retiredWebdav =>
+      'WebDAV 백업이 없어졌고 계정은 이 기기에서 지웠습니다. WebDAV에 있는 이전 백업은 그대로이니 내려받으면 복원할 수 있습니다.';
+
+  @override
+  String get retiredCustom => '직접 입력한 프로필은 그대로 연결되지만 더 이상 수정할 수 없습니다.';
+
+  @override
+  String retiredServers(int count) {
+    return '직접 입력한 서버 $count개가 어떤 프로필에서도 쓰이지 않습니다.';
+  }
+
+  @override
+  String retiredRulesMoved(int count) {
+    return '규칙 $count개가 “사이트 규칙”으로 옮겨졌습니다.';
+  }
+
+  @override
+  String retiredRulesConfirm(int count) {
+    return '규칙 $count개는 확인해야 적용됩니다.';
+  }
+
+  @override
+  String retiredRulesDropped(int count) {
+    return '규칙 $count개는 더 이상 쓸 수 없습니다. 목록은 “사이트 규칙”에 있습니다.';
+  }
+
+  @override
+  String get retiredShortcuts => '단축키는 창 표시와 연결·연결 해제만 남았습니다.';
+
+  @override
+  String get retiredAppearance => '색상, 글꼴, 유리 효과가 기본값으로 돌아갔습니다.';
+
+  @override
+  String get appearance => '화면 스타일';
+
+  @override
+  String get shortcutView => '창 표시 또는 숨기기';
+
+  @override
+  String get shortcutStart => '연결 및 연결 해제';
+
+  @override
+  String get shortcutUnset => '설정 안 됨';
+
+  @override
+  String get shortcutPress => '새 키를 누르세요';
+
+  @override
+  String shortcutTaken(String action) {
+    return '이미 “$action”에 사용 중입니다';
+  }
+
+  @override
+  String get shortcutRefused => '시스템이 이 키를 허용하지 않았습니다. 다른 키를 사용하세요';
+
+  @override
+  String get backupFileDesc => '파일 하나로 저장해 개인 클라우드나 드라이브에 보관할 수 있습니다.';
 }

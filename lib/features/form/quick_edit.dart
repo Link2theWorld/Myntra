@@ -4,30 +4,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/pages/editor.dart';
 import 'package:fl_clash/widgets/widgets.dart';
-import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:flutter/widgets.dart';
-
-IconButtonData customQuickEditAction(
-  BuildContext context, {
-  required VoidCallback onPressed,
-}) {
-  return IconButtonData(
-    glyph: AppGlyphs.compose,
-    onPressed: onPressed,
-    tooltip: context.appLocalizations.quickEdit,
-  );
-}
-
-IconButtonData customSaveAction(
-  BuildContext context, {
-  required VoidCallback onPressed,
-}) {
-  return IconButtonData(
-    glyph: AppGlyphs.check,
-    onPressed: onPressed,
-    tooltip: context.appLocalizations.save,
-  );
-}
 
 /// Thrown by an `apply` the user called off, which keeps the editor open.
 class QuickEditCancelled implements Exception {
@@ -82,6 +59,8 @@ Future<void> showQuickEdit(
   );
 }
 
+const _maxShownIssues = 3;
+
 void _throwIssues<T>(
   ParsedInput<T> parsed,
   String Function(InputIssue issue) messageOf,
@@ -91,7 +70,7 @@ void _throwIssues<T>(
   }
   throw MessageException(
     parsed.issues
-        .take(BatchInput.maxShownIssues)
+        .take(_maxShownIssues)
         .map(
           (issue) => currentAppLocalizations.lineIssueTip(
             issue.line,
@@ -136,61 +115,6 @@ Future<void> showListQuickEdit(
         },
       );
       await onChanged(parsed.entries);
-    },
-  );
-}
-
-/// One `key: value` a line. [reservedKeys] belong to other fields, so an
-/// entry may not take one.
-Future<void> showMapQuickEdit(
-  BuildContext context, {
-  required String title,
-  required Iterable<MapEntry<String, String>> entries,
-  int? keyMaxLength,
-  int? valueMaxLength,
-  bool ignoreKeyCase = false,
-  Set<String> reservedKeys = const {},
-  required ValueChanged<List<MapEntry<String, String>>> onChanged,
-}) {
-  return showQuickEdit(
-    context,
-    title: title,
-    content: entries.map((entry) => '${entry.key}: ${entry.value}').join('\n'),
-    language: Language.text,
-    apply: (content) {
-      final appLocalizations = currentAppLocalizations;
-      final parsed = parseMapInput(
-        content,
-        keyMaxLength: keyMaxLength,
-        valueMaxLength: valueMaxLength,
-        ignoreKeyCase: ignoreKeyCase,
-      );
-      _throwIssues(
-        parsed,
-        (issue) => switch (issue.kind) {
-          InputIssueKind.keyTooLong => appLocalizations.maxLengthTip(
-            appLocalizations.key,
-            keyMaxLength!,
-          ),
-          InputIssueKind.valueTooLong => appLocalizations.maxLengthTip(
-            appLocalizations.value,
-            valueMaxLength!,
-          ),
-          InputIssueKind.missingValue ||
-          InputIssueKind.invalidUrl ||
-          InputIssueKind.invalidValue => appLocalizations.emptyTip(
-            appLocalizations.value,
-          ),
-        },
-      );
-      String fold(String key) => ignoreKeyCase ? key.toLowerCase() : key;
-      final reserved = reservedKeys.map(fold).toSet();
-      for (final entry in parsed.entries) {
-        if (reserved.contains(fold(entry.key))) {
-          throw MessageException(appLocalizations.existsTip(entry.key));
-        }
-      }
-      onChanged(parsed.entries);
     },
   );
 }

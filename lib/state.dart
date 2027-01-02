@@ -1,9 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/providers/app.dart';
-import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/ui/ui.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -22,13 +20,6 @@ class GlobalState {
 
   bool get isPre => appEnv != 'stable';
 
-  bool get canCrashCore => canCrashCoreFor(isDebug: kDebugMode, appEnv: appEnv);
-
-  @visibleForTesting
-  static bool canCrashCoreFor({required bool isDebug, required String appEnv}) {
-    return isDebug || appEnv == 'dev';
-  }
-
   String? lastConfigMd5;
   ConfigCounts? lastConfigCounts;
   bool isAttach = false;
@@ -39,10 +30,6 @@ class GlobalState {
     _instance ??= GlobalState._internal();
     return _instance!;
   }
-
-  String get ua => container
-      .read(patchClashConfigProvider.select((state) => state.globalUa))
-      .takeFirstValid([packageInfo.ua]);
 
   Future<T?> loadingRun<T>(
     FutureOr<T> Function() futureFunction, {

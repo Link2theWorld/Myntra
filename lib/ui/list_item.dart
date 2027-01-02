@@ -5,6 +5,13 @@ import 'package:prism_ui/prism_ui.dart';
 
 import 'nested_sheet.dart';
 
+const _roomyWidth = 480.0;
+
+/// Whether the title of a row [width] wide keeps a line of its own beside a
+/// button or a row of keys, which go below it otherwise.
+bool isRoomyRow(BuildContext context, double width) =>
+    width >= MediaQuery.textScalerOf(context).scale(_roomyWidth);
+
 sealed class _ListItemAction {
   const _ListItemAction();
 }
@@ -297,16 +304,6 @@ class ListItem<T> extends StatelessWidget {
   // The glyph's stroke ends 6.7 inside its box; iOS's ends 0.7 inside its own.
   /// What the chevron glyph leaves beside its stroke.
   static const chevronInset = 6.0;
-
-  /// A row's padding when it ends in a chevron, whose stroke then meets the
-  /// margin the row's other ends keep.
-  static EdgeInsetsDirectional chevronPaddingOf(BuildContext context) {
-    final insets = context.listInsets;
-    return EdgeInsetsDirectional.only(
-      start: insets.leading,
-      end: insets.trailing - chevronInset,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {

@@ -76,15 +76,6 @@ class ProxyGroupsDao extends DatabaseAccessor<Database>
     }
   }
 
-  Selectable<String> names({int? except}) {
-    final query = selectOnly(proxyGroups, distinct: true)
-      ..addColumns([proxyGroups.name]);
-    if (except != null) {
-      query.where(proxyGroups.profileId.equals(except).not());
-    }
-    return query.map((row) => row.read(proxyGroups.name)!);
-  }
-
   Future<Set<int>> profileIdsUsing(String provider) async {
     final query = selectOnly(proxyGroups)
       ..addColumns([proxyGroups.profileId, proxyGroups.use])

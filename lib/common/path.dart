@@ -192,19 +192,6 @@ class AppPath {
     return join(await profilesPath, '$fileName.yaml');
   }
 
-  Future<String> get scriptsDirPath async {
-    final path = await homeDirPath;
-    return join(path, 'scripts');
-  }
-
-  Future<String> getScriptPath(String fileName) async {
-    return scriptPathIn(await scriptsDirPath, fileName);
-  }
-
-  static String scriptPathIn(String scriptsDir, String fileName) {
-    return join(scriptsDir, '$fileName.js');
-  }
-
   Future<String> get providerCacheRootPath async {
     final directory = await homeDirPath;
     return join(directory, providersDirectoryName);

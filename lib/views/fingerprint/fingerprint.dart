@@ -545,6 +545,7 @@ class _ExitFact extends StatelessWidget {
         : (country: null, text: value);
     final target = wording.targetOf(item);
     final style = AppTextStyle.footnote.of(context);
+    final press = onPressed ?? () => _explain(wording, item);
     return Semantics(
       button: true,
       label: [
@@ -552,13 +553,14 @@ class _ExitFact extends StatelessWidget {
         value,
         ?wording.tipOf(item),
       ].join(', '),
+      onTap: press,
       excludeSemantics: true,
       child: PressSurface(
         fill: colors.well,
         shape: AppShape.full,
         look: PressLook.tint,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        onPressed: onPressed ?? () => _explain(wording, item),
+        onPressed: press,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 6,
@@ -1089,7 +1091,7 @@ class _NetworkSection extends ConsumerWidget {
     if (agreed != true || !ref.context.mounted) return;
     ref
         .read(networkSettingProvider.notifier)
-        .update((state) => state.copyWith(localPort: false));
+        .update((state) => state.withLocalPort(false));
     dialogs.showBanner(l.fingerprintChanged, level: BannerLevel.success);
   }
 
@@ -1139,16 +1141,13 @@ class _NetworkSection extends ConsumerWidget {
     final isWindows = _isWindows(ref);
     final localPortClosed = ref.watch(localPortClosedProvider);
     final guardsTraffic = ref.watch(coreHandlerProvider).guardsTraffic;
-    final networkSetting = ref.watch(
-      networkSettingProvider.select(
-        (state) => (localPort: state.localPort, systemProxy: state.systemProxy),
-      ),
-    );
     final canCloseOwnPort =
         !localPortClosed &&
         guardsTraffic &&
-        networkSetting.localPort &&
-        !networkSetting.systemProxy;
+        ref.watch(
+          networkSettingProvider.select((state) => state.usesLocalPort),
+        ) &&
+        !ref.watch(systemProxyUsedProvider);
     final removableProxyVars =
         diagnostics?.removableUserProxyVars ?? const <String>[];
     return _Section(

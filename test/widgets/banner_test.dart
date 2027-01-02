@@ -321,6 +321,46 @@ void main() {
     expect(find.text('plain'), findsOneWidget);
   });
 
+  testWidgets('a banner says what a tap on it does', (tester) async {
+    var ran = false;
+    final host = await _pumpHost(tester);
+    host.show('moved', action: 'Undo', onTap: () => ran = true);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.text('Undo')).left,
+      greaterThan(tester.getRect(find.text('moved')).right),
+    );
+    expect(
+      find.semantics.byLabel(RegExp('moved.*Undo', dotAll: true)),
+      findsOne,
+    );
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(ran, isTrue);
+    expect(find.text('moved'), findsNothing);
+  });
+
+  for (final size in [_phone, _window]) {
+    testWidgets('only the last banner that takes something back stays on a '
+        '${size.width.toInt()} wide screen', (tester) async {
+      final ran = <String>[];
+      final host = await _pumpHost(tester, size: size);
+      void moved(String name) =>
+          host.show(name, action: 'Undo', onTap: () => ran.add(name));
+      moved('first');
+      await tester.pump();
+      moved('second');
+      moved('third');
+      await tester.pumpAndSettle();
+      expect(find.text('first'), findsNothing);
+      expect(find.text('second'), findsNothing);
+      await tester.tap(find.text('third'));
+      await tester.pumpAndSettle();
+      expect(ran, ['third']);
+      await tester.pump(const Duration(seconds: 5));
+    });
+  }
+
   testWidgets('a swipe up dismisses the banner', (tester) async {
     final host = await _pumpHost(tester);
     host.show('swipe me');

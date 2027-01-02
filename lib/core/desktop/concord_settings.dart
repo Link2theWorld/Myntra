@@ -24,20 +24,19 @@ extension ConcordSettings on UpdateParams {
       ('bind-address', 'bindAddress', '127.0.0.1'),
       // Strict mode looks a program up only for a rule that names one, and the
       // rules an app-routed profile gets name none.
-      ('find-process-mode', 'findProcessMode', FindProcessMode.always.name),
+      ('find-process-mode', 'findProcessMode', 'always'),
       if (!patch) ('mode', 'mode', _routing(savedProfile).name),
       ('log-level', 'logLevel', logLevel.name),
-      ('ipv6', 'ipv6', ipv6),
-      ('tcp-concurrent', 'tcpConcurrent', tcpConcurrent),
-      ('unified-delay', 'unifiedDelay', unifiedDelay),
-      ('external-controller', 'externalController', externalController.value),
-      ('secret', 'secret', secret),
+      // A profile may name both, and whoever reaches a controller can switch
+      // the Core to direct.
+      ('external-controller', 'externalController', ''),
+      ('secret', 'secret', ''),
       ('authentication', 'authentication', authentication),
       ('geo-auto-update', 'geoAutoUpdate', geoAutoUpdate),
     ];
     return {
       for (final (yamlKey, patchKey, value) in fields)
-        (patch ? patchKey : yamlKey): ?value,
+        (patch ? patchKey : yamlKey): value,
     };
   }
 }

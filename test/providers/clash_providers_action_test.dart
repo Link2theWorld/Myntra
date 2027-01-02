@@ -143,7 +143,6 @@ void main() {
     );
     container.listen(currentProfileProvider, (_, _) {});
     container.read(currentProfileIdProvider.notifier).value = profileId;
-    container.listen(clashProvidersProvider, (_, _) {});
     await pumpEventQueue();
   });
 
@@ -180,212 +179,6 @@ void main() {
     );
   }
 
-  Future<String?> ruleSetOf(int owner) async =>
-      (await testDatabase.rulesDao.queryProfileRules(owner).get())
-          .single
-          .ruleProvider;
-
-  test('a rule set a rule references reapplies', () async {
-    await ruleSetIn(profileId, 'Ad block', id: 30);
-
-    await action().putProvider(rules);
-    await pumpEventQueue();
-
-    expect(setup.forced, [false]);
-  });
-
-  test('new content for a used rule set forces a reapply', () async {
-    await ruleSetIn(profileId, 'Ad block', id: 30);
-
-    await action().putProvider(rules, content: 'payload: []'.codeUnits);
-    await pumpEventQueue();
-
-    expect(setup.forced, [true]);
-  });
-
-  test('renaming a used rule set reapplies under its old name', () async {
-    await ruleSetIn(profileId, 'Ad block', id: 30);
-
-    await action().putProvider(
-      rules.copyWith(label: 'Renamed'),
-      previous: rules,
-    );
-    await pumpEventQueue();
-
-    expect(setup.applies, 1);
-  });
-
-  test('a rule set a rule still references is deleted', () async {
-    await ruleSetIn(profileId, 'Ad block', id: 30);
-    await testDatabase.clashProvidersDao.putAll([rules.toCompanion()]);
-    await pumpEventQueue();
-
-    action().delProvider(rules);
-    await pumpEventQueue();
-
-    expect(await testDatabase.clashProvidersDao.query().get(), isEmpty);
-    expect(setup.applies, 0);
-  });
-
-  test('a rule set names every custom profile whose rules use it', () async {
-    await ruleSetIn(profileId, 'Ad block', id: 30);
-    await ruleSetIn(standardProfileId, 'Ad block', id: 31);
-    await ruleSetIn(otherCustomId, 'Ad block', id: 32);
-
-    expect((await action().profilesUsing(rules)).map((profile) => profile.id), [
-      profileId,
-      otherCustomId,
-    ]);
-  });
-
-  test('a rule set only a custom profile\'s DNS names is in use, and its '
-      'changes reapply', () async {
-    container
-        .read(profilesProvider.notifier)
-        .updateProfile(
-          profileId,
-          (profile) => profile.copyWith(
-            overrides: const ProfileOverrides(
-              dns: Dns(nameserverPolicy: {'rule-set:Ad block': '223.5.5.5'}),
-              dnsOverrideKeys: {DnsOverrideKey.nameserverPolicy},
-            ),
-          ),
-        );
-
-    expect((await action().profilesUsing(rules)).map((profile) => profile.id), [
-      profileId,
-    ]);
-    await action().putProvider(rules);
-    await pumpEventQueue();
-    expect(setup.forced, [false]);
-  });
-
-  test('renaming a rule set renames it in every custom profile', () async {
-    await ruleSetIn(profileId, 'Ad block', id: 30);
-    await ruleSetIn(otherCustomId, 'Ad block', id: 31);
-    await ruleSetIn(standardProfileId, 'Ad block', id: 32);
-    container
-        .read(profilesProvider.notifier)
-        .updateProfile(
-          otherCustomId,
-          (profile) => profile.copyWith(
-            overrides: const ProfileOverrides(
-              sniffer: Sniffer(forceDomain: ['rule-set:Ad block']),
-              snifferOverrideKeys: {SnifferOverrideKey.forceDomain},
-            ),
-          ),
-        );
-    await testDatabase.clashProvidersDao.putAll([rules.toCompanion()]);
-    await pumpEventQueue();
-
-    await action().putProvider(
-      rules.copyWith(label: 'Renamed'),
-      previous: rules,
-    );
-    await pumpEventQueue();
-
-    expect(await ruleSetOf(profileId), 'Renamed');
-    expect(await ruleSetOf(otherCustomId), 'Renamed');
-    expect(await ruleSetOf(standardProfileId), 'Ad block');
-    expect(
-      container
-          .read(profilesProvider)
-          .getProfile(otherCustomId)!
-          .overrides
-          .sniffer
-          .forceDomain,
-      ['rule-set:Renamed'],
-    );
-  });
-
-  group('what a delete names', () {
-    ProfilesAction profiles() =>
-        container.read(profilesActionProvider.notifier);
-
-    Future<void> targetIn(int owner, String target, {required int id}) =>
-        testDatabase.rulesDao.putRule(
-          Rule(id: id, content: 'x', ruleTarget: target, order: 'a'),
-          profileId: owner,
-        );
-
-    test('a local proxy is used by the custom profiles naming it where no '
-        'group of theirs takes the name', () async {
-      await targetIn(profileId, 'HK', id: 30);
-      await targetIn(standardProfileId, 'HK', id: 31);
-      await targetIn(otherCustomId, 'HK', id: 32);
-      await testDatabase.proxyGroups.put(
-        const ProxyGroup(
-          id: 40,
-          name: 'HK',
-          type: GroupType.Selector,
-          proxies: ['DIRECT'],
-        ).toCompanion(otherCustomId),
-      );
-
-      expect(
-        (await profiles().proxyUsers({'HK'})).map((profile) => profile.id),
-        [profileId],
-      );
-      expect(await profiles().proxyUsers({'US'}), isEmpty);
-    });
-
-    test('a group is in use while the rest of its profile names it', () async {
-      Future<void> group(int id, String name, List<String> proxies) =>
-          testDatabase.proxyGroups.put(
-            ProxyGroup(
-              id: id,
-              name: name,
-              type: GroupType.Selector,
-              proxies: proxies,
-            ).toCompanion(profileId),
-          );
-      await group(40, 'Auto', ['DIRECT']);
-      await group(41, 'Parent', ['Auto']);
-      await group(42, 'Ruled', ['DIRECT']);
-      await targetIn(profileId, 'Ruled', id: 30);
-
-      expect(await profiles().groupsInUse(profileId, {40}), {'Auto'});
-      expect(await profiles().groupsInUse(profileId, {40, 41}), isEmpty);
-      expect(await profiles().groupsInUse(profileId, {42}), {'Ruled'});
-      expect(await profiles().groupsInUse(otherCustomId, {40}), isEmpty);
-    });
-  });
-
-  test('a rule set no rule references does not reapply', () async {
-    await action().putProvider(rules);
-    await pumpEventQueue();
-
-    expect(setup.applies, 0);
-  });
-
-  test('a subscription profile never reapplies for a provider', () async {
-    await ruleSetIn(standardProfileId, 'Ad block', id: 30);
-    container.read(currentProfileIdProvider.notifier).value = standardProfileId;
-
-    await action().putProvider(rules);
-    await pumpEventQueue();
-
-    expect(setup.applies, 0);
-  });
-
-  test('a rename follows the custom profiles and leaves a standard extension '
-      'naming its own set', () async {
-    await testDatabase.clashProvidersDao.putAll([rules.toCompanion()]);
-    await ruleSetIn(profileId, 'Ad block', id: 30);
-    await ruleSetIn(standardProfileId, 'Ad block', id: 31);
-    await pumpEventQueue();
-
-    final saved = await action().putProvider(
-      rules.copyWith(label: 'Renamed "rules"'),
-      previous: rules,
-    );
-    await pumpEventQueue();
-
-    expect(saved.label, 'Renamed "rules"');
-    expect(await ruleSetOf(profileId), 'Renamed "rules"');
-    expect(await ruleSetOf(standardProfileId), 'Ad block');
-  });
-
   Future<ClashProvider> stored(int id) async =>
       (await testDatabase.clashProvidersDao.query().get()).singleWhere(
         (provider) => provider.id == id,
@@ -396,132 +189,73 @@ void main() {
     return file.existsSync() ? file.readAsStringSync() : null;
   }
 
-  test('saved content takes the behavior and format the Core reads', () async {
-    compiled = (
-      behavior: RuleProviderBehavior.ipcidr,
-      format: RuleProviderFormat.yaml,
-    );
-    const local = ClashProvider(id: 40, label: 'Local');
+  Future<List<int>> users(String label) async => [
+    for (final profile in await action().profilesReferencing(
+      ProviderKind.rule,
+      label,
+    ))
+      profile.id,
+  ];
 
-    await action().putProvider(local, content: 'IP-CIDR,10.0.0.0/8'.codeUnits);
-    await pumpEventQueue();
-
-    expect(compiles.single, (name: '${local.fileName}.new', url: ''));
-    final saved = await stored(local.id);
-    expect(saved.behavior, RuleProviderBehavior.ipcidr);
-    expect(saved.format, RuleProviderFormat.yaml);
-    expect(await read(saved.path), 'IP-CIDR,10.0.0.0/8');
-    expect(await read(saved.compiledPath), 'mrs of IP-CIDR,10.0.0.0/8');
-    final staged = await appPath.getProviderCachePath('${local.fileName}.new');
-    expect(File(staged).existsSync(), isFalse);
-    expect(File('$staged.mrs').existsSync(), isFalse);
-  });
-
-  test('content the Core rejects leaves the saved set as it was', () async {
+  test('a rule set is used by the custom profiles whose rules or DNS name '
+      'it', () async {
     await ruleSetIn(profileId, 'Ad block', id: 30);
-    File(await rules.path)
-      ..createSync(recursive: true)
-      ..writeAsStringSync('example.com');
-    compileError = const CoreMethodException(
-      code: 'rule_set_mixed',
-      message: 'mixed',
-    );
+    await ruleSetIn(standardProfileId, 'Ad block', id: 31);
+    expect(await users('Ad block'), [profileId]);
 
-    await expectLater(
-      action().putProvider(rules, content: 'example.com\n10.0.0.0/8'.codeUnits),
-      throwsA(isA<CoreMethodException>()),
-    );
-    await pumpEventQueue();
-
-    expect(await read(rules.path), 'example.com');
-    expect(await testDatabase.clashProvidersDao.query().get(), isEmpty);
-    expect(setup.applies, 0);
-    final staged = await appPath.getProviderCachePath('${rules.fileName}.new');
-    expect(File(staged).existsSync(), isFalse);
+    container
+        .read(profilesProvider.notifier)
+        .updateProfile(
+          otherCustomId,
+          (profile) => profile.copyWith(
+            overrides: const ProfileOverrides(
+              dns: Dns(nameserverPolicy: {'rule-set:Ad block': '223.5.5.5'}),
+              dnsOverrideKeys: {DnsOverrideKey.nameserverPolicy},
+            ),
+          ),
+        );
+    expect(await users('Ad block'), [profileId, otherCustomId]);
   });
 
-  test('a set that turns classical drops the mrs it had', () async {
-    File(await rules.compiledPath)
-      ..createSync(recursive: true)
-      ..writeAsStringSync('old mrs');
-    compiled = (
-      behavior: RuleProviderBehavior.classical,
+  group('a rule set downloaded again', () {
+    const remote = ClashProvider(
+      id: 41,
+      label: 'Remote',
+      url: 'https://example.com/r.list',
+      behavior: RuleProviderBehavior.domain,
       format: RuleProviderFormat.text,
     );
 
-    await action().putProvider(
-      rules,
-      previous: rules,
-      content: 'DOMAIN-KEYWORD,ad'.codeUnits,
-    );
-
-    expect(await read(rules.path), 'DOMAIN-KEYWORD,ad');
-    expect(File(await rules.compiledPath).existsSync(), isFalse);
-  });
-
-  test('a new remote set downloads, and a rename alone does not', () async {
-    const remote = ClashProvider(
-      id: 41,
-      label: 'Remote',
-      url: 'https://example.com/r.list',
-    );
-    await ruleSetIn(profileId, 'Remote', id: 30);
-
-    await action().putProvider(remote);
-    await pumpEventQueue();
-
-    expect(compiles.single, (name: remote.fileName, url: remote.url));
-    expect(setup.forced, [true]);
-    final saved = await stored(remote.id);
-    expect(saved.behavior, RuleProviderBehavior.domain);
-    expect(await read(saved.compiledPath), 'mrs of downloaded');
-
-    await action().putProvider(
-      saved.copyWith(label: 'Renamed'),
-      previous: saved,
-    );
-    await pumpEventQueue();
-
-    expect(compiles, hasLength(1));
-    expect(setup.forced, [true, false]);
-  });
-
-  group('a refreshed remote set', () {
-    const remote = ClashProvider(
-      id: 41,
-      label: 'Remote',
-      url: 'https://example.com/r.list',
-    );
-    late ClashProvider saved;
-
     setUp(() async {
       await ruleSetIn(profileId, 'Remote', id: 30);
-      await action().putProvider(remote);
-      await pumpEventQueue();
-      saved = await stored(remote.id);
-      setup.forced.clear();
+      await testDatabase.clashProvidersDao.putAll([remote.toCompanion()]);
     });
 
-    Future<void> refresh() async {
-      await action().putProvider(saved, previous: saved, refresh: true);
-      await pumpEventQueue();
-    }
-
     test('is read again in place while its definition holds', () async {
-      await refresh();
+      await action().refresh(remote);
 
+      expect(compiles.single, (name: remote.fileName, url: remote.url));
+      expect(await read(remote.corePath), 'mrs of downloaded');
       expect(reloads, ['Remote']);
       expect(setup.applies, 0);
     });
 
-    test('reapplies once it changes shape', () async {
+    test('reapplies and drops its mrs once it turns classical', () async {
+      File(await remote.compiledPath)
+        ..createSync(recursive: true)
+        ..writeAsStringSync('old mrs');
       compiled = (
         behavior: RuleProviderBehavior.classical,
         format: RuleProviderFormat.text,
       );
 
-      await refresh();
+      await action().refresh(remote);
 
+      expect(
+        (await stored(remote.id)).behavior,
+        RuleProviderBehavior.classical,
+      );
+      expect(File(await remote.compiledPath).existsSync(), isFalse);
       expect(reloads, isEmpty);
       expect(setup.forced, [true]);
     });
@@ -532,79 +266,81 @@ void main() {
         message: 'Remote',
       );
 
-      await refresh();
+      await action().refresh(remote);
 
       expect(reloads, ['Remote']);
       expect(setup.forced, [true]);
     });
 
-    test('is left alone when the current profile does not use it', () async {
-      container.read(currentProfileIdProvider.notifier).value = otherCustomId;
+    test('leaves a run that does not use it alone', () async {
+      for (final id in [otherCustomId, standardProfileId]) {
+        container.read(currentProfileIdProvider.notifier).value = id;
+        await action().refresh(remote);
+      }
 
-      await refresh();
-
+      expect(compiles, hasLength(2));
       expect(reloads, isEmpty);
       expect(setup.applies, 0);
     });
-  });
 
-  group('a set changed while it downloads', () {
-    const remote = ClashProvider(
-      id: 41,
-      label: 'Remote',
-      url: 'https://example.com/r.list',
-    );
-    late ClashProvider saved;
-    late Future<ClashProvider> updating;
+    test('keeps what it was when the Core refuses the download', () async {
+      compileError = const CoreMethodException(
+        code: 'rule_set_mixed',
+        message: 'mixed',
+      );
 
-    setUp(() async {
-      await ruleSetIn(profileId, 'Remote', id: 30);
-      await action().putProvider(remote);
-      await pumpEventQueue();
-      saved = await stored(remote.id);
-      compileGate = Completer();
-      updating = action().putProvider(saved, previous: saved, refresh: true);
-      await pumpEventQueue();
+      await expectLater(
+        action().refresh(remote),
+        throwsA(isA<CoreMethodException>()),
+      );
+
+      expect(await stored(remote.id), remote);
+      expect(reloads, isEmpty);
+      expect(setup.applies, 0);
     });
 
-    Future<void> download() async {
-      compileGate!.complete();
-      await updating;
-      await pumpEventQueue();
-    }
+    group('while a backup is restored', () {
+      late Future<void> updating;
 
-    test('stays deleted, its cache too', () async {
-      action().delProvider(saved);
-      await pumpEventQueue();
+      setUp(() async {
+        compileGate = Completer();
+        updating = action().refresh(remote);
+        await pumpEventQueue();
+      });
 
-      await download();
+      Future<void> restore(List<ClashProvider> providers) async {
+        await testDatabase.delete(testDatabase.clashProviders).go();
+        await testDatabase.clashProvidersDao.putAll([
+          for (final provider in providers) provider.toCompanion(),
+        ]);
+        compileGate!.complete();
+        await updating;
+      }
 
-      expect(await testDatabase.clashProvidersDao.query().get(), isEmpty);
-      expect(File(await saved.path).existsSync(), isFalse);
-      expect(setup.forced, [true]);
-    });
+      test('leaves no file of a set that is gone', () async {
+        final moved = remote.copyWith(url: 'https://example.com/moved.list');
 
-    test('keeps its new name', () async {
-      container
-          .read(clashProvidersProvider.notifier)
-          .put(saved.copyWith(label: 'Renamed'));
-      await pumpEventQueue();
+        await restore([moved]);
 
-      await download();
+        expect(await stored(remote.id), moved);
+        expect(File(await remote.path).existsSync(), isFalse);
+        expect(File(await remote.compiledPath).existsSync(), isFalse);
+        expect(reloads, isEmpty);
+        expect(setup.applies, 0);
+      });
 
-      expect((await stored(remote.id)).label, 'Renamed');
-      expect(await ruleSetOf(profileId), 'Renamed');
-    });
+      test('keeps the name it then has', () async {
+        await restore([
+          remote.copyWith(
+            label: 'Renamed',
+            behavior: RuleProviderBehavior.classical,
+          ),
+        ]);
 
-    test('drops the download of the url it no longer has', () async {
-      final moved = saved.copyWith(url: 'https://example.com/moved.list');
-      container.read(clashProvidersProvider.notifier).put(moved);
-      await pumpEventQueue();
-
-      await download();
-
-      expect((await stored(remote.id)).url, moved.url);
-      expect(File(await saved.path).existsSync(), isFalse);
+        final next = await stored(remote.id);
+        expect(next.label, 'Renamed');
+        expect(next.behavior, RuleProviderBehavior.domain);
+      });
     });
   });
 
@@ -711,7 +447,6 @@ void main() {
         await action().applyIfReferenced(ProviderKind.proxy, {
           'Elsewhere',
         }, force: true);
-        await action().applyIfProxiesNamed({'Unnamed'});
         await action().applyIfReferenced(ProviderKind.proxy, {
           'Home',
         }, force: true);

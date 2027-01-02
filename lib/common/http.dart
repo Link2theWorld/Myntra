@@ -64,9 +64,7 @@ class FlClashHttpOverrides extends HttpOverrides {
     if ([localhost].contains(url.host)) {
       return 'DIRECT';
     }
-    final isStart = read(isStartProvider);
-    final suspend = read(suspendProvider);
-    if (!isStart || suspend) return 'DIRECT';
+    if (!read(isStartProvider)) return 'DIRECT';
     if (read(localPortClosedProvider) &&
         (read(coreGuardStateProvider) == GuardState.protected ||
             read(authorizedTunEnableProvider) ==
@@ -84,7 +82,7 @@ class FlClashHttpOverrides extends HttpOverrides {
     final core = read(coreHandlerProvider);
     if (!core.isConcord) return null;
     final guard = read(coreGuardStateProvider);
-    if (read(isStartProvider) && !read(suspendProvider)) {
+    if (read(isStartProvider)) {
       if (core.concordMixedPort != null || core.concordTunnelsTraffic) {
         return null;
       }
@@ -118,42 +116,22 @@ class FlClashHttpOverrides extends HttpOverrides {
     return 'PROXY $userInfo$host:$port';
   }
 
-  static bool allowBadCertificate(
-    ProviderContainer container,
+  static bool _refuseCertificate(
     X509Certificate certificate,
     String host,
     int port,
   ) {
-    return allowBadCertificateForReader(
-      container.read,
-      certificate,
-      host,
-      port,
-    );
-  }
-
-  static bool allowBadCertificateForReader(
-    ProviderReader read,
-    X509Certificate certificate,
-    String host,
-    int port,
-  ) {
-    final checkCertificate = read(
-      appSettingProvider.select((state) => state.checkCertificate),
-    );
     commonPrint.log(
-      'untrusted certificate for $host:$port issued by ${certificate.issuer}, '
-      'check: $checkCertificate',
+      'untrusted certificate for $host:$port issued by ${certificate.issuer}',
       logLevel: LogLevel.warning,
     );
-    return !checkCertificate;
+    return false;
   }
 
   @override
   HttpClient createHttpClient(SecurityContext? context) {
     final client = super.createHttpClient(context);
-    client.badCertificateCallback = (certificate, host, port) =>
-        allowBadCertificate(_container, certificate, host, port);
+    client.badCertificateCallback = _refuseCertificate;
     client.findProxy = (url) => findProxyFor(_container, url);
     return client;
   }

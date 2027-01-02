@@ -19,7 +19,13 @@ class _Lifecycle extends Mock implements DesktopCoreLifecycleController {}
 /// A Concord session on a fake transport, stopped until [start]. Its local
 /// port is [port], and [helper] stands in for the one that keeps the block.
 class FakeConcord {
-  FakeConcord._(this.service, this._transport, this.helper, this._home);
+  FakeConcord._(
+    this.service,
+    this._transport,
+    this.helper,
+    this._home,
+    this.calls,
+  );
 
   static Future<FakeConcord> open({int port = 0, bool guarded = false}) async {
     final transport = FakeDesktopCoreTransport.connected();
@@ -50,11 +56,13 @@ class FakeConcord {
       'config.validate': {'issues': []},
       'config.apply': {'warnings': []},
     };
+    final calls = <String>[];
     transport.onSend = (raw) {
       final request = jsonDecode(raw) as ConcordJson;
       final id = request['id'];
       if (id == null) return;
       final method = request['method'] as String;
+      calls.add(method);
       transport.addJson({
         'jsonrpc': '2.0',
         'id': id,
@@ -72,7 +80,7 @@ class FakeConcord {
       guard: helper?.client,
     );
     final home = await Directory.systemTemp.createTemp('fake-concord-');
-    final fake = FakeConcord._(service, transport, helper, home);
+    final fake = FakeConcord._(service, transport, helper, home, calls);
     addTearDown(fake._close);
     await service.initialize(home.path);
     return fake;
@@ -82,6 +90,9 @@ class FakeConcord {
   final FakeConcordHelper? helper;
   final FakeDesktopCoreTransport _transport;
   final Directory _home;
+
+  /// Every method asked of the Core so far.
+  final List<String> calls;
 
   Future<void> start() async {
     await service.setupConfig(

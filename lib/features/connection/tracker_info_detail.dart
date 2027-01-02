@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/site_rules.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
@@ -56,7 +57,11 @@ class TrackerPathSection extends ConsumerWidget {
           first: metadata.process.isEmpty && metadata.uid == 0,
           last: hops.isEmpty,
           mark: hops.isEmpty ? RailMark.end : RailMark.step,
-          title: trackerRuleLine(appLocalizations, trackerInfo),
+          title: trackerRuleLine(
+            appLocalizations,
+            trackerInfo,
+            ref.watch(siteRuleListProvider.select((state) => state.rules)),
+          ),
           subtitle: appLocalizations.rule,
         ),
         for (final (step, (index, name)) in hops.indexed)

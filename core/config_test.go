@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"net"
-	"net/http"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -16,13 +15,12 @@ import (
 
 	"github.com/metacubex/mihomo/adapter/inbound"
 	"github.com/metacubex/mihomo/adapter/provider"
+	"github.com/metacubex/mihomo/component/process"
 	"github.com/metacubex/mihomo/config"
 	"github.com/metacubex/mihomo/constant"
 	cp "github.com/metacubex/mihomo/constant/provider"
-	"github.com/metacubex/mihomo/hub/route"
 	"github.com/metacubex/mihomo/listener"
 	authStore "github.com/metacubex/mihomo/listener/auth"
-	"github.com/metacubex/mihomo/log"
 	"github.com/metacubex/mihomo/tunnel"
 )
 
@@ -31,71 +29,6 @@ func withCurrentConfig(t *testing.T, cfg *config.Config) {
 	previous := currentConfig
 	currentConfig = cfg
 	t.Cleanup(func() { currentConfig = previous })
-}
-
-func TestRouteConfigCarriesControllerCredentials(t *testing.T) {
-	cfg := &config.Config{
-		General: &config.General{LogLevel: log.DEBUG},
-		Controller: &config.Controller{
-			ExternalController:            "127.0.0.1:9090",
-			ExternalControllerTLS:         "127.0.0.1:9443",
-			ExternalControllerUnix:        "/tmp/flclash.sock",
-			ExternalControllerPipe:        `\\.\pipe\flclash`,
-			ExternalControllerRoutingMark: 1234,
-			ExternalDohServer:             "/dns-query",
-			Secret:                        "s3cret",
-			Cors: config.Cors{
-				AllowOrigins:        []string{"https://example.test"},
-				AllowPrivateNetwork: true,
-			},
-		},
-		TLS: &config.TLS{
-			Certificate:    "cert",
-			PrivateKey:     "key",
-			ClientAuthType: "require",
-			ClientAuthCert: "clientCert",
-			EchKey:         "ech",
-		},
-	}
-
-	got := routeConfig(cfg)
-
-	if got.Secret != "s3cret" {
-		t.Errorf("Secret = %q, want it preserved; an empty secret unauthenticates the controller", got.Secret)
-	}
-	if got.Addr != "127.0.0.1:9090" || got.TLSAddr != "127.0.0.1:9443" {
-		t.Errorf("addresses = %q/%q, want the controller's own listen addresses", got.Addr, got.TLSAddr)
-	}
-	if got.UnixAddr != "/tmp/flclash.sock" || got.PipeAddr != `\\.\pipe\flclash` {
-		t.Errorf("local addresses = %q/%q, want them preserved", got.UnixAddr, got.PipeAddr)
-	}
-	if got.RoutingMark != 1234 || got.DohServer != "/dns-query" {
-		t.Errorf("routingMark/dohServer = %d/%q, want 1234//dns-query", got.RoutingMark, got.DohServer)
-	}
-	if got.Certificate != "cert" || got.PrivateKey != "key" ||
-		got.ClientAuthType != "require" || got.ClientAuthCert != "clientCert" || got.EchKey != "ech" {
-		t.Errorf("TLS material = %+v, want it carried over from cfg.TLS", got)
-	}
-	if len(got.Cors.AllowOrigins) != 1 || got.Cors.AllowOrigins[0] != "https://example.test" ||
-		!got.Cors.AllowPrivateNetwork {
-		t.Errorf("Cors = %+v, want the configured origins", got.Cors)
-	}
-	if !got.IsDebug {
-		t.Error("IsDebug = false, want it derived from a DEBUG log level")
-	}
-}
-
-func TestRouteConfigToleratesMissingTLSSection(t *testing.T) {
-	cfg := &config.Config{
-		General:    &config.General{},
-		Controller: &config.Controller{ExternalController: "127.0.0.1:9090"},
-	}
-
-	got := routeConfig(cfg)
-
-	if got.Certificate != "" || got.PrivateKey != "" {
-		t.Errorf("TLS material = %q/%q, want empty when cfg.TLS is absent", got.Certificate, got.PrivateKey)
-	}
 }
 
 func TestUpdateConfigRejectsAnUnappliedConfig(t *testing.T) {
@@ -213,76 +146,38 @@ func TestUpdateConfigDecodesTheTunSettingsTheHostSends(t *testing.T) {
 	}
 }
 
-func TestUpdateConfigLeavesTheControllerAloneWhenTheAddressIsUnchanged(t *testing.T) {
-	withCurrentConfig(t, &config.Config{
-		General:    &config.General{},
-		Controller: &config.Controller{ExternalController: "127.0.0.1:9090", Secret: "s3cret"},
-	})
-	address := "127.0.0.1:9090"
-
-	if err := updateConfig(&UpdateParams{ExternalController: &address}); err != nil {
-		t.Fatalf("updateConfig error: %v", err)
-	}
-
-	if currentConfig.Controller.Secret != "s3cret" {
-		t.Errorf("Secret = %q, want the controller left untouched", currentConfig.Controller.Secret)
-	}
-}
-
-func TestUpdateConfigReplacesTheSecretTheProfileCarried(t *testing.T) {
-	withCurrentConfig(t, &config.Config{
-		General:    &config.General{},
-		Controller: &config.Controller{Secret: "from-the-profile"},
-	})
-	closed, secret := "", "generated"
-
-	if err := updateConfig(&UpdateParams{ExternalController: &closed, Secret: &secret}); err != nil {
-		t.Fatalf("updateConfig error: %v", err)
-	}
-
-	if currentConfig.Controller.Secret != secret {
-		t.Errorf("Secret = %q, want %q", currentConfig.Controller.Secret, secret)
-	}
-}
-
-func TestUpdateConfigServesTheControllerBehindTheSecretItWasGiven(t *testing.T) {
-	probe, err := net.Listen("tcp", "127.0.0.1:0")
+// iOS can start the tunnel from settings an older app saved.
+func TestUpdateConfigReadsPastWhatOlderAppsSaved(t *testing.T) {
+	withLockdown(t)
+	_, base := defaultProfile(t, "servers", "global")
+	cfg, err := loadConfigWithBase(base, base.Path)
 	if err != nil {
-		t.Fatalf("reserve a port: %v", err)
+		t.Fatalf("loadConfigWithBase = %v", err)
 	}
-	address := probe.Addr().String()
-	_ = probe.Close()
-	withCurrentConfig(t, &config.Config{General: &config.General{}, Controller: &config.Controller{}})
-	t.Cleanup(func() { route.ReCreateServer(&route.Config{}) })
-	secret := "generated"
-
-	if err := updateConfig(&UpdateParams{ExternalController: &address, Secret: &secret}); err != nil {
-		t.Fatalf("updateConfig error: %v", err)
+	withCurrentConfig(t, cfg)
+	general, controller := *cfg.General, *cfg.Controller
+	if general.FindProcessMode != process.FindProcessStrict || controller.ExternalController != "" || controller.Secret != "" {
+		t.Fatalf("defaults = %v, %q, %q, want what updates used to send",
+			general.FindProcessMode, controller.ExternalController, controller.Secret)
 	}
 
-	status := func(authorization string) int {
-		request, _ := http.NewRequest(http.MethodGet, "http://"+address+"/version", nil)
-		if authorization != "" {
-			request.Header.Set("Authorization", authorization)
-		}
-		deadline := time.Now().Add(3 * time.Second)
-		for {
-			response, err := http.DefaultClient.Do(request)
-			if err == nil {
-				_ = response.Body.Close()
-				return response.StatusCode
-			}
-			if time.Now().After(deadline) {
-				t.Fatalf("the controller never came up: %v", err)
-			}
-			time.Sleep(50 * time.Millisecond)
-		}
+	answer := handleMethodCall(&MethodCall{Method: configUpdateMethod, Arguments: json.RawMessage(`{
+		"tun": {"enable": true}, "allow-lan": false, "mode": "global", "log-level": "error",
+		"find-process-mode": "always", "ipv6": true, "tcp-concurrent": false, "unified-delay": true,
+		"external-controller": "127.0.0.1:9090", "secret": "saved"
+	}`)})
+
+	var envelope MethodResponse
+	if err := json.Unmarshal(answer, &envelope); err != nil || envelope.Error != nil {
+		t.Fatalf("answer = %+v, error = %v", envelope.Error, err)
 	}
-	if got := status(""); got != http.StatusUnauthorized {
-		t.Errorf("without the secret: status %d, want %d", got, http.StatusUnauthorized)
+	now := cfg.General
+	if now.FindProcessMode != general.FindProcessMode || now.IPv6 != general.IPv6 ||
+		now.TCPConcurrent != general.TCPConcurrent || now.UnifiedDelay != general.UnifiedDelay {
+		t.Errorf("general = %+v, want %+v", now, general)
 	}
-	if got := status("Bearer " + secret); got != http.StatusOK {
-		t.Errorf("with the secret: status %d, want %d", got, http.StatusOK)
+	if cfg.Controller.ExternalController != "" || cfg.Controller.Secret != "" {
+		t.Errorf("controller = %+v, want it closed", cfg.Controller)
 	}
 }
 

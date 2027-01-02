@@ -48,7 +48,7 @@ func newFailedRequest(metadata *C.Metadata, rule C.Rule, proxy C.Proxy, err erro
 		Id:       utils.NewUUIDV4().String(),
 		Metadata: metadata,
 		Start:    at,
-		Chains:   chainsOf(proxy, metadata),
+		Chains:   withoutSiteGroups(chainsOf(proxy, metadata)),
 		ClosedAt: at,
 		Failure:  RequestFailure{Kind: failureKindOf(err), Message: err.Error()},
 		// A failed dial names no address it dialed, so a DIRECT lookup is not linked.

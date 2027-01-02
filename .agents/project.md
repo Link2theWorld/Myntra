@@ -1,6 +1,8 @@
 # Project Context
 
-Myntra is a multi-platform proxy client based on ClashMeta (mihomo), built with Flutter. It supports Android, Windows, macOS, and Linux, drawing its own components in the `prism_ui` package: a color system of its own with Apple's Human Interface interaction conventions.
+Myntra is a multi-platform proxy client built with Flutter. Its Core is Mynthe, our own, on Windows, macOS and Linux,
+and mihomo on Android and iOS. It draws its own components in the `prism_ui` package: a color system of its own with
+Apple's Human Interface interaction conventions.
 
 ## Version Notes
 
@@ -110,10 +112,6 @@ refreshed, except for these:
 When an upgrade fails version solving, record the blocker here with
 what has to change upstream before the pin can move, so the next
 `flutter pub outdated` run does not rediscover it.
-
-`_initDynamicColor` in `lib/bootstrap.dart` takes the system's seeds and accent color from `DynamicColorPlugin`,
-in the plugin at `plugins/dynamic_color`, which keeps the native side out of the UI library's
-own tree. Everything downstream sees `DynamicColorSeeds`.
 
 ## Build Dependencies
 

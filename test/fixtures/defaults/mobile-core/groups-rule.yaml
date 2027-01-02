@@ -1,0 +1,217 @@
+dns:
+    enable: true
+    prefer-h3: false
+    ipv6: false
+    ipv6-timeout: 100
+    use-hosts: true
+    use-system-hosts: true
+    respect-rules: true
+    nameserver:
+        - https://1.1.1.1/dns-query
+        - https://8.8.8.8/dns-query
+    fallback: []
+    fallback-filter:
+        geoip: true
+        geoip-code: CN
+        ipcidr: []
+        domain: []
+        geosite: []
+    fallback-lazy-query: false
+    listen: ""
+    listen-routing-mark: 0
+    enhanced-mode: fake-ip
+    fake-ip-range: 10.117.0.1/16
+    fake-ip-range6: ""
+    fake-ip-filter:
+        - +.lan
+        - +.local
+        - +.localdomain
+        - +.home.arpa
+        - +.msftconnecttest.com
+        - +.msftncsi.com
+        - +.ntp.org
+        - time.windows.com
+        - time.apple.com
+        - time.cloudflare.com
+        - time.google.com
+        - time.nist.gov
+    fake-ip-filter-mode: blacklist
+    fake-ip-ttl: 1
+    default-nameserver:
+        - 223.5.5.5
+        - 119.29.29.29
+    cache-algorithm: ""
+    cache-max-size: 0
+    nameserver-policy:
+        +.anthropic.com:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.claude.ai:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.claude.com:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.claudeusercontent.com:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.fpcdn.io:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.fpjs.io:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.fptls.com:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.sentry.io:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.withpersona.com:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.statsig.com:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.statsigapi.net:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.featureassets.org:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.featuregates.org:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.prodregistryv2.org:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.beyondwickedmapping.org:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.datadoghq.com:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.datadoghq.eu:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.browser-intake-datadoghq.com:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.stripe.com:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.stripe.network:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+        +.challenges.cloudflare.com:
+            - https://1.1.1.1/dns-query
+            - https://8.8.8.8/dns-query
+    proxy-server-nameserver:
+        - https://223.5.5.5/dns-query
+        - https://1.12.12.12/dns-query
+    proxy-server-nameserver-policy: null
+    direct-nameserver:
+        - https://223.5.5.5/dns-query
+        - https://1.12.12.12/dns-query
+    direct-nameserver-follow-policy: false
+proxy-groups:
+    - empty-fallback: REJECT
+      exclude-type: Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair
+      name: 节点选择
+      proxies:
+        - 自动选择
+        - 香港 A
+        - 日本 B
+        - 首尔 C
+      type: select
+    - empty-fallback: REJECT
+      exclude-type: Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair
+      interval: 300
+      name: 自动选择
+      proxies:
+        - 香港 A
+        - 日本 B
+        - 首尔 C
+      type: url-test
+      url: http://www.gstatic.com/generate_204
+    - empty-fallback: REJECT
+      exclude-type: Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair
+      name: 国外媒体
+      proxies:
+        - 日本 B
+        - 节点选择
+      type: select
+    - name: 全球直连
+      proxies:
+        - DIRECT
+        - 节点选择
+      type: select
+    - empty-fallback: REJECT
+      exclude-type: Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair
+      name: 广告拦截
+      proxies:
+        - REJECT
+      type: select
+    - name: 漏网之鱼
+      proxies:
+        - 节点选择
+        - DIRECT
+      type: select
+    - empty-fallback: REJECT
+      name: Myntra
+      proxies:
+        - 香港 A
+        - 日本 B
+        - 首尔 C
+      type: select
+    - empty-fallback: REJECT
+      name: Safeguard
+      proxies:
+        - Myntra
+        - 香港 A
+        - 日本 B
+        - 首尔 C
+      type: select
+proxy-providers: {}
+rules:
+    - IPCIDR,::/0,REJECT
+    - IPCIDR,0.0.0.0/8,DIRECT
+    - IPCIDR,10.0.0.0/8,DIRECT
+    - IPCIDR,127.0.0.0/8,DIRECT
+    - IPCIDR,169.254.0.0/16,DIRECT
+    - IPCIDR,172.16.0.0/12,DIRECT
+    - IPCIDR,192.168.0.0/16,DIRECT
+    - IPCIDR,224.0.0.0/4,DIRECT
+    - IPCIDR,255.255.255.255/32,DIRECT
+    - DomainSuffix,anthropic.com,Safeguard
+    - DomainSuffix,claude.ai,Safeguard
+    - DomainSuffix,claude.com,Safeguard
+    - DomainSuffix,claudeusercontent.com,Safeguard
+    - DomainSuffix,fpcdn.io,Safeguard
+    - DomainSuffix,fpjs.io,Safeguard
+    - DomainSuffix,fptls.com,Safeguard
+    - DomainSuffix,sentry.io,Safeguard
+    - DomainSuffix,withpersona.com,Safeguard
+    - DomainSuffix,statsig.com,Safeguard
+    - DomainSuffix,statsigapi.net,Safeguard
+    - DomainSuffix,featureassets.org,Safeguard
+    - DomainSuffix,featuregates.org,Safeguard
+    - DomainSuffix,prodregistryv2.org,Safeguard
+    - DomainSuffix,beyondwickedmapping.org,Safeguard
+    - DomainSuffix,datadoghq.com,Safeguard
+    - DomainSuffix,datadoghq.eu,Safeguard
+    - DomainSuffix,browser-intake-datadoghq.com,Safeguard
+    - DomainSuffix,stripe.com,Safeguard
+    - DomainSuffix,stripe.network,Safeguard
+    - DomainSuffix,challenges.cloudflare.com,Safeguard
+    - ProcessNameWildcard,claude*,Safeguard
+    - GeoSite,cn,DIRECT
+    - GeoIP,CN,DIRECT
+    - IPCIDR,tencent,DIRECT
+    - DomainSuffix,ads.example,广告拦截
+    - RuleSet,streaming,国外媒体
+    - DomainSuffix,video.example,国外媒体
+    - DomainSuffix,claude.ai,日本 B
+    - IPCIDR,198.51.100.0/24,国外媒体
+    - Network,udp,Myntra UDP
+    - Match,,Myntra

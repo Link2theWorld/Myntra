@@ -189,27 +189,6 @@ void main() {
     });
   });
 
-  group('generateRandomString', () {
-    test('respects the requested length bounds', () {
-      for (var attempt = 0; attempt < 20; attempt++) {
-        final value = generateRandomString(minLength: 5, maxLength: 9);
-        expect(value.length, inInclusiveRange(5, 9));
-      }
-    });
-
-    test('can produce a fixed length', () {
-      expect(generateRandomString(minLength: 7, maxLength: 7).length, 7);
-    });
-
-    test('produces different values across calls', () {
-      final values = List.generate(
-        8,
-        (_) => generateRandomString(minLength: 30, maxLength: 30),
-      ).toSet();
-      expect(values.length, greaterThan(1));
-    });
-  });
-
   group('getLocaleForString', () {
     test('returns null for null input', () {
       expect(getLocaleForString(null), isNull);

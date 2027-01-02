@@ -47,13 +47,8 @@ const _updateParams = UpdateParams(
   tun: Tun(),
   mixedPort: 7890,
   allowLan: true,
-  findProcessMode: FindProcessMode.strict,
   mode: Mode.rule,
   logLevel: LogLevel.info,
-  ipv6: false,
-  tcpConcurrent: false,
-  externalController: ExternalControllerStatus.close,
-  unifiedDelay: false,
   options: CoreOptions(testUrl: 'http://x.com'),
 );
 
@@ -93,7 +88,7 @@ void main() {
     'getExternalProviders': () => core.getExternalProviders(),
     'watchRoute': () => core.watchRoute(true),
     'validateProxies': () => core.validateProxies(const [{}]),
-    'getTraffic': () => core.getTraffic(false),
+    'getTraffic': () => core.getTraffic(),
   };
 
   group('a query that answers nothing fails instead of defaulting', () {

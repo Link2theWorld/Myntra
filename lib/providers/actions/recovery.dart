@@ -95,13 +95,7 @@ class RecoveryAction extends _$RecoveryAction {
     try {
       if (mayAsk || await setup._restartsUnasked()) {
         if (!identical(round, _round)) return;
-        final applied = await ref
-            .read(coreActionProvider.notifier)
-            .restartCore();
-        // An excluded network parks a run, which then has nothing to bring up.
-        if (applied && identical(round, _round) && ref.read(suspendProvider)) {
-          setup._setLocalRunning(true);
-        }
+        await ref.read(coreActionProvider.notifier).restartCore();
       } else {
         report(currentAppLocalizations.reconnectNeedsAdmin);
       }

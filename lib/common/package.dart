@@ -4,6 +4,10 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'common.dart';
 
+/// Some subscription servers pick what they answer by the client's name and
+/// know only this one.
+const fallbackSubscriptionUa = 'clash-verge/v2.4.2';
+
 extension PackageInfoExtension on PackageInfo {
   String get ua => [
     '$appName/v$version',

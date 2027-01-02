@@ -53,6 +53,12 @@ Widget buildManagerStack({
   );
 }
 
+@visibleForTesting
+Future<void> updateSubscriptions(ProviderReader read) async {
+  await read(profilesActionProvider.notifier).autoUpdateProfiles();
+  await read(resourcesActionProvider.notifier).autoUpdate();
+}
+
 class Application extends ConsumerStatefulWidget {
   const Application({super.key});
 
@@ -180,10 +186,7 @@ class ApplicationState extends ConsumerState<Application> {
 
   void _autoUpdateProfilesTask() {
     _autoUpdateProfilesTaskTimer = Timer(const Duration(minutes: 20), () async {
-      await ref.read(profilesActionProvider.notifier).autoUpdateProfiles();
-      if (!ref.read(coreHandlerProvider).isConcord) {
-        await ref.read(resourcesActionProvider.notifier).autoUpdate();
-      }
+      await updateSubscriptions(ref.read);
       if (!mounted) {
         return;
       }
@@ -248,11 +251,7 @@ class ApplicationState extends ConsumerState<Application> {
           textScale: textScale.enable ? textScale.scale : null,
           minTextScale: minTextScale,
           maxTextScale: maxTextScale,
-          liquidGlass: switch (themeProps.liquidGlass) {
-            LiquidGlassMode.none => null,
-            LiquidGlassMode.ultra => LiquidGlassQuality.ultra,
-            LiquidGlassMode.standard => LiquidGlassQuality.standard,
-          },
+          liquidGlass: LiquidGlassQuality.standard,
           emojiFont: (family: FontFamily.twEmoji.value, pattern: emojiPattern),
           stackedBanners: !ref.watch(isMobileViewProvider),
           bannerTopInset: ref.watch(overlayTopOffsetProvider),

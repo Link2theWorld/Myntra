@@ -1,8 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
-import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/migration.dart';
-import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/common/retired_settings.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -10,13 +10,7 @@ import 'package:prism_ui/prism_ui.dart';
 void main() {
   group('Migration', () {
     test('returns current config without rewriting storage', () async {
-      final configMap = _createConfigMap(
-        davProps: const DAVProps(
-          uri: 'https://example.com/dav',
-          user: 'user',
-          password: 'secret',
-        ),
-      );
+      final configMap = _createConfigMap()..['currentProfileId'] = 7;
       final store = _FakeMigrationStore(
         configMap: configMap,
         version: Migration.currentVersion,
@@ -25,20 +19,14 @@ void main() {
       final config = await Migration(store: store).run();
 
       expect(config, Config.realFromJson(configMap));
-      expect(config.davProps?.password, 'secret');
+      expect(config.currentProfileId, 7);
       expect(store.events, ['getConfigMap', 'getVersion']);
     });
 
     test(
       'reuses a preloaded config map without reading storage again',
       () async {
-        final configMap = _createConfigMap(
-          davProps: const DAVProps(
-            uri: 'https://example.com/dav',
-            user: 'user',
-            password: 'secret',
-          ),
-        );
+        final configMap = _createConfigMap()..['currentProfileId'] = 7;
         final store = _FakeMigrationStore(
           configMap: configMap,
           version: Migration.currentVersion,
@@ -51,45 +39,40 @@ void main() {
       },
     );
 
-    test(
-      'obfuscates a compatible DAV password without a version migration',
-      () async {
-        final configMap = _createConfigMap(
-          davProps: const DAVProps(
-            uri: 'https://example.com/dav',
-            user: 'user',
-          ),
-        );
-        final davProps = configMap['davProps']! as Map<String, Object?>;
-        davProps['password'] = 'secret';
+    test('leaves the data of a later version as it is', () async {
+      final store = _FakeMigrationStore(
+        configMap: _createConfigMap()..['davProps'] = {'uri': 'x'},
+        version: Migration.currentVersion + 1,
+        upgradeVersion: 0,
+      );
+
+      await expectLater(Migration(store: store).run(), throwsStateError);
+
+      expect(store.events, ['getConfigMap', 'getVersion']);
+    });
+
+    for (final password in ['secret', 'v1.invalid.invalid', null]) {
+      test('reads settings with a WebDAV account, whose password is $password, '
+          'and keeps none of it', () async {
+        final configMap = _createConfigMap()
+          ..['currentProfileId'] = 7
+          ..['davProps'] = {..._dav, 'password': password};
         final store = _FakeMigrationStore(configMap: configMap, version: 1);
 
         final config = await Migration(store: store).run();
 
-        expect(config.davProps?.user, 'user');
-        expect(config.davProps?.password, 'secret');
-        expect(store.savedConfig, config);
+        expect(config.currentProfileId, 7);
+        expect(jsonEncode(config), isNot(contains('dav')));
         expect(store.version, Migration.currentVersion);
-        expect(store.events, ['getConfigMap', 'getVersion', 'saveConfig']);
-        final savedConfigMap =
-            jsonDecode(jsonEncode(store.savedConfig)) as Map<String, Object?>;
-        final savedDavProps =
-            savedConfigMap['davProps']! as Map<String, Object?>;
-        expect(savedDavProps['password'], startsWith('v1.'));
-        expect(savedDavProps['password'], isNot(contains('secret')));
-      },
-    );
+      });
+    }
 
     test(
       'commits v0 cleanup and version only after migrated data is saved',
       () async {
         final configMap = <String, Object?>{
           'proxiesStyle': <String, Object?>{},
-          'dav': <String, Object?>{
-            'uri': 'https://example.com/dav',
-            'user': 'user',
-            'password': 'secret',
-          },
+          'dav': <String, Object?>{..._dav, 'password': 'secret'},
         };
         final store = _FakeMigrationStore(
           configMap: configMap,
@@ -102,13 +85,7 @@ void main() {
             store.events.add('migrateV0');
             expect(configMap['patchClashConfig'], store.clashConfigMap);
             return MigrationData(
-              configMap: _createConfigMap(
-                davProps: const DAVProps(
-                  uri: 'https://example.com/dav',
-                  user: 'user',
-                  password: 'secret',
-                ),
-              ),
+              configMap: {..._createConfigMap(), 'dav': configMap['dav']},
             );
           },
         );
@@ -118,14 +95,17 @@ void main() {
         expect(store.events, [
           'getConfigMap',
           'getVersion',
+          'noteRetired',
           'getClashConfigMap',
           'migrateV0',
           'restore',
           'saveConfig',
           'clearClashConfig',
           'setVersion',
+          'saveConfig',
         ]);
-        expect(store.savedConfig?.davProps?.password, 'secret');
+        expect(store.retired, {RetiredFeature.webdav});
+        expect(jsonEncode(store.savedConfig), isNot(contains('dav')));
         expect(store.didClearClashConfig, isTrue);
         expect(store.version, Migration.currentVersion);
       },
@@ -219,136 +199,62 @@ void main() {
               'pureBlack': true,
               'liquidGlass': true,
               'systemFontFamily': 'Beta Serif',
+              'textScale': {'enable': true, 'scale': 1.2},
             };
 
-      test('starts theme colors over once and keeps the rest', () async {
+      test('from any step, an old look reads as the only one left, and the '
+          'mode and the text size stay', () async {
+        for (var from = 0; from <= Migration.upgradeVersion; from++) {
+          final store = _FakeMigrationStore(
+            configMap: customized(),
+            version: Migration.currentVersion,
+            upgradeVersion: from,
+          );
+
+          final config = await Migration(store: store).run();
+
+          expect(
+            config.themeProps,
+            const ThemeProps(
+              themeMode: ThemeMode.dark,
+              textScale: TextScale(enable: true, scale: 1.2),
+            ),
+            reason: 'from $from',
+          );
+          expect(store.version, Migration.currentVersion);
+          expect(store.upgradeVersion, Migration.upgradeVersion);
+        }
+      });
+
+      test('saves once and not again when nothing is left to change', () async {
+        final configMap = customized()
+          ..['networkProps'] = {
+            'bypassDomain': ['172.2*'],
+          };
         final store = _FakeMigrationStore(
-          configMap: customized(),
+          configMap: configMap,
           version: Migration.currentVersion,
           upgradeVersion: 0,
         );
 
         final config = await Migration(store: store).run();
 
-        final theme = config.themeProps;
-        expect(theme.primaryColor, defaultPrimaryColor);
-        expect(theme.primaryColors, defaultPrimaryColors);
-        expect(theme.colorStyle, ColorStyle.vivid);
-        expect(theme.themeMode, ThemeMode.dark);
-        expect(theme.pureBlack, isTrue);
-        expect(theme.liquidGlass, LiquidGlassMode.ultra);
-        expect(theme.fontFamily, 'Beta Serif');
         expect(store.savedConfig, config);
-        expect(store.version, Migration.currentVersion);
-        expect(store.upgradeVersion, Migration.upgradeVersion);
         expect(store.events, [
           'getConfigMap',
           'getVersion',
+          'noteRetired',
           'saveConfig',
           'setUpgradeVersion',
         ]);
 
         final later = _FakeMigrationStore(
-          configMap: jsonDecode(
-            jsonEncode(config.copyWith.themeProps(primaryColor: 0xFF123456)),
-          ),
+          configMap: jsonDecode(jsonEncode(config)) as Map<String, Object?>,
           version: store.version,
           upgradeVersion: store.upgradeVersion,
         );
-        final kept = await Migration(store: later).run();
-
-        expect(kept.themeProps.primaryColor, 0xFF123456);
+        expect(await Migration(store: later).run(), config);
         expect(later.events, ['getConfigMap', 'getVersion']);
-      });
-
-      Future<LiquidGlassMode> upgradeGlass(String mode, int from) async {
-        final configMap = _createConfigMap();
-        (configMap['themeProps']! as Map<String, Object?>)['liquidGlass'] =
-            mode;
-        final store = _FakeMigrationStore(
-          configMap: configMap,
-          version: Migration.currentVersion,
-          upgradeVersion: from,
-        );
-        return (await Migration(store: store).run()).themeProps.liquidGlass;
-      }
-
-      test('keeps standard glass on the ultra tier it became, once', () async {
-        expect(await upgradeGlass('standard', 1), LiquidGlassMode.ultra);
-        expect(await upgradeGlass('ultra', 1), LiquidGlassMode.ultra);
-        expect(await upgradeGlass('standard', 2), LiquidGlassMode.standard);
-      });
-
-      test('turns glass on once for configs saved while it was off by '
-          'default', () async {
-        expect(await upgradeGlass('none', 6), LiquidGlassMode.standard);
-        expect(await upgradeGlass('ultra', 6), LiquidGlassMode.ultra);
-        expect(await upgradeGlass('none', 7), LiquidGlassMode.none);
-      });
-
-      test('gives a config saved before glass was a setting the standard '
-          'tier', () async {
-        final configMap = _createConfigMap();
-        (configMap['themeProps']! as Map<String, Object?>).remove(
-          'liquidGlass',
-        );
-        final store = _FakeMigrationStore(
-          configMap: configMap,
-          version: Migration.currentVersion,
-          upgradeVersion: 0,
-        );
-        final config = await Migration(store: store).run();
-
-        expect(config.themeProps.liquidGlass, LiquidGlassMode.standard);
-      });
-
-      test('moves presets picked before to the current system colors, '
-          'once', () async {
-        Future<ThemeProps> upgrade(int from) async {
-          final configMap = _createConfigMap();
-          (configMap['themeProps']! as Map<String, Object?>)
-            ..['primaryColor'] = 0xFFFF9500
-            ..['primaryColors'] = [
-              0xFF007AFF,
-              0xFFAF52DE,
-              0xFFCB30E0,
-              0xFFFF9500,
-              0xFF123456,
-            ];
-          final store = _FakeMigrationStore(
-            configMap: configMap,
-            version: Migration.currentVersion,
-            upgradeVersion: from,
-          );
-          return (await Migration(store: store).run()).themeProps;
-        }
-
-        final moved = await upgrade(2);
-        expect(moved.primaryColor, 0xFFFF8D28);
-        expect(moved.primaryColors, [
-          0xFF007AFF,
-          0xFFCB30E0,
-          0xFFFF8D28,
-          0xFF123456,
-        ]);
-        expect((await upgrade(3)).primaryColor, 0xFFFF9500);
-      });
-
-      test('turns off the sidebar blur releases stored unseen, once', () async {
-        Future<bool> upgrade(int from) async {
-          final configMap = _createConfigMap();
-          (configMap['themeProps']! as Map<String, Object?>)['sidebarBlur'] =
-              true;
-          final store = _FakeMigrationStore(
-            configMap: configMap,
-            version: Migration.currentVersion,
-            upgradeVersion: from,
-          );
-          return (await Migration(store: store).run()).themeProps.sidebarBlur;
-        }
-
-        expect(await upgrade(3), isFalse);
-        expect(await upgrade(4), isTrue);
       });
 
       test('replaces the former default hosts it finds, once', () async {
@@ -356,16 +262,6 @@ void main() {
           final configMap = _createConfigMap()
             ..['networkProps'] = {
               'bypassDomain': ['localhost', '172.19.*', '172.2*', '172.30.*'],
-            }
-            ..['patchClashConfig'] = {
-              'dns': {
-                'fake-ip-filter': [
-                  'dns.msftnsci.com',
-                  'www.msftnsci.com',
-                  'www.msftconnecttest.com',
-                  '+.lan',
-                ],
-              },
             };
           final store = _FakeMigrationStore(
             configMap: configMap,
@@ -382,41 +278,15 @@ void main() {
           for (var i = 0; i < 10; i++) '172.2$i.*',
           '172.30.*',
         ]);
-        expect(fixed.patchClashConfig.dns.fakeIpFilter, [
-          'dns.msftncsi.com',
-          'www.msftncsi.com',
-          'www.msftconnecttest.com',
-          '+.lan',
-        ]);
         final kept = await upgrade(5);
         expect(kept.networkProps.bypassDomain, contains('172.2*'));
-        expect(
-          kept.patchClashConfig.dns.fakeIpFilter,
-          contains('dns.msftnsci.com'),
-        );
       });
 
-      test('replaces each list\'s own former defaults only, keeping the rest '
-          'of it as it was', () async {
+      test('replaces the former defaults only, keeping the rest of the list '
+          'as it was', () async {
         final configMap = _createConfigMap()
           ..['networkProps'] = {
-            'bypassDomain': [
-              'dns.msftnsci.com',
-              'localhost',
-              '172.2*',
-              '172.25.*',
-              'localhost',
-            ],
-          }
-          ..['patchClashConfig'] = {
-            'dns': {
-              'fake-ip-filter': [
-                '172.2*',
-                'www.msftnsci.com',
-                '+.lan',
-                '+.lan',
-              ],
-            },
+            'bypassDomain': ['localhost', '172.2*', '172.25.*', 'localhost'],
           };
         final store = _FakeMigrationStore(
           configMap: configMap,
@@ -427,18 +297,11 @@ void main() {
         final config = await Migration(store: store).run();
 
         expect(config.networkProps.bypassDomain, [
-          'dns.msftnsci.com',
           'localhost',
           for (var i = 0; i < 10; i++)
             if (i != 5) '172.2$i.*',
           '172.25.*',
           'localhost',
-        ]);
-        expect(config.patchClashConfig.dns.fakeIpFilter, [
-          '172.2*',
-          'www.msftncsi.com',
-          '+.lan',
-          '+.lan',
         ]);
       });
 
@@ -520,9 +383,185 @@ void main() {
         );
       });
 
+      test('has nothing to tell a new install', () async {
+        final store = _FakeMigrationStore(
+          configMap: null,
+          version: 0,
+          upgradeVersion: 0,
+        );
+        await Migration(store: store).run();
+        expect(store.events, isNot(contains('noteRetired')));
+        expect(store.events, isNot(contains('forgetAppliedConfig')));
+      });
+
+      test('has a phone make its config anew, once', () async {
+        final store = _FakeMigrationStore(
+          configMap: _createConfigMap(),
+          version: Migration.currentVersion,
+          upgradeVersion: 8,
+        );
+        for (var start = 0; start < 2; start++) {
+          await Migration(store: store, isDesktop: false).run();
+        }
+        expect(store.events, [
+          'getConfigMap',
+          'getVersion',
+          'forgetAppliedConfig',
+          'setUpgradeVersion',
+          'getConfigMap',
+          'getVersion',
+        ]);
+      });
+
+      test('has nothing to tell who left the settings alone', () async {
+        for (final from in [7, 8]) {
+          final store = _FakeMigrationStore(
+            configMap: _createConfigMap(),
+            version: Migration.currentVersion,
+            upgradeVersion: from,
+          );
+          await Migration(store: store).run();
+          expect(store.events, [
+            'getConfigMap',
+            'getVersion',
+            'setUpgradeVersion',
+          ]);
+          expect(store.retired, isEmpty);
+        }
+      });
+
+      for (final (release, isWindows) in [
+        ('concord-5.2.0', false),
+        ('concord-5.2.0', true),
+        ('android-1.0.3', false),
+      ]) {
+        test('has nothing to tell of the defaults of $release'
+            '${isWindows ? ' on Windows' : ''}', () async {
+          final stored =
+              jsonDecode(
+                    File(
+                      'test/fixtures/settings/$release.json',
+                    ).readAsStringSync(),
+                  )
+                  as Map<String, Object?>;
+          // Windows has none of its own.
+          if (isWindows) stored['hotKeyActions'] = <Object?>[];
+          for (final from in [7, 8]) {
+            expect(
+              retiredFeaturesIn(
+                stored,
+                upgradedFrom: from,
+                isWindows: isWindows,
+              ),
+              isEmpty,
+            );
+            final store = _FakeMigrationStore(
+              configMap: stored,
+              version: Migration.currentVersion,
+              upgradeVersion: from,
+            );
+            final config = await Migration(store: store).run();
+            expect(config.currentProfileId, 7);
+            expect(store.retired, isEmpty);
+            expect(hasRetiredKeys(stored), isTrue);
+            expect(
+              hasRetiredKeys(
+                jsonDecode(jsonEncode(store.savedConfig))
+                    as Map<String, Object?>,
+              ),
+              isFalse,
+            );
+          }
+        });
+      }
+
+      test('gets rid of a password an older version wrote again', () async {
+        for (final from in [8, Migration.upgradeVersion]) {
+          final store = _FakeMigrationStore(
+            configMap: _createConfigMap()
+              ..['currentProfileId'] = 7
+              ..['davProps'] = {..._dav, 'password': 'secret'},
+            version: Migration.currentVersion,
+            upgradeVersion: from,
+          );
+          final config = await Migration(store: store).run();
+          expect(config.currentProfileId, 7);
+          expect(store.savedConfig, config);
+          expect(jsonEncode(store.savedConfig), isNot(contains('secret')));
+          expect(store.retired, {RetiredFeature.webdav});
+          expect(store.upgradeVersion, Migration.upgradeVersion);
+        }
+      });
+
+      test('starts with the settings it has whatever fails', () async {
+        for (final step in [
+          'getUpgradeVersion',
+          'noteRetired',
+          'saveConfig',
+          'setUpgradeVersion',
+        ]) {
+          final store = _FakeMigrationStore(
+            configMap: customized()..['currentProfileId'] = 7,
+            version: Migration.currentVersion,
+            upgradeVersion: 8,
+            failing: step,
+          );
+          final config = await Migration(store: store).run();
+          expect(config.currentProfileId, 7, reason: step);
+          expect(store.upgradeVersion, 8, reason: step);
+        }
+      });
+
+      test('comes to the same however often the power goes', () async {
+        Map<String, Object?> before() => customized()
+          ..['excludeSSIDs'] = ['Office']
+          ..['davProps'] = {..._dav, 'password': 'secret'};
+        final whole = _FakeMigrationStore(
+          configMap: before(),
+          version: Migration.currentVersion,
+          upgradeVersion: 7,
+        );
+        final expected = await Migration(store: whole).run();
+        expect(whole.retired, {
+          RetiredFeature.onDemand,
+          RetiredFeature.webdav,
+          RetiredFeature.appearance,
+        });
+        const writes = ['noteRetired', 'saveConfig', 'setUpgradeVersion'];
+        expect(whole.events.where(writes.contains), writes);
+
+        for (final lastWrite in writes) {
+          final cut = _FakeMigrationStore(
+            configMap: before(),
+            version: Migration.currentVersion,
+            upgradeVersion: 7,
+            failing: lastWrite,
+          );
+          await Migration(store: cut).run();
+          final next = _FakeMigrationStore(
+            configMap: cut.savedConfig == null
+                ? before()
+                : jsonDecode(jsonEncode(cut.savedConfig))
+                      as Map<String, Object?>,
+            version: cut.version,
+            upgradeVersion: cut.upgradeVersion,
+          )..retired.addAll(cut.retired);
+          expect(await Migration(store: next).run(), expected);
+          expect(next.retired, whole.retired, reason: lastWrite);
+          expect(next.upgradeVersion, whole.upgradeVersion);
+          expect(
+            jsonEncode(next.savedConfig ?? cut.savedConfig),
+            isNot(contains('secret')),
+          );
+        }
+      });
+
       test('waits for the next launch when saving fails', () async {
         final store = _FakeMigrationStore(
-          configMap: customized(),
+          configMap: customized()
+            ..['networkProps'] = {
+              'bypassDomain': ['172.2*'],
+            },
           version: Migration.currentVersion,
           upgradeVersion: 0,
           configSaveResult: false,
@@ -530,7 +569,7 @@ void main() {
 
         final config = await Migration(store: store).run();
 
-        expect(config.themeProps.primaryColor, 0xFF123456);
+        expect(config.networkProps.bypassDomain, ['172.2*']);
         expect(store.upgradeVersion, 0);
       });
     });
@@ -538,7 +577,7 @@ void main() {
     test('keeps what it can read of a damaged current config', () async {
       final configMap = _createConfigMap()
         ..['currentProfileId'] = 7
-        ..['excludeSSIDs'] = 'home';
+        ..['hotKeyActions'] = 'none';
       final store = _FakeMigrationStore(
         configMap: configMap,
         version: Migration.currentVersion,
@@ -547,39 +586,17 @@ void main() {
       final config = await Migration(store: store).run();
 
       expect(config.currentProfileId, 7);
-      expect(config.excludeSSIDs, isEmpty);
+      expect(config.hotKeyActions, isEmpty);
       expect(store.events, ['getConfigMap', 'getVersion']);
-    });
-
-    test('keeps the current version when password obfuscation fails', () async {
-      final configMap = _createConfigMap(
-        davProps: const DAVProps(uri: 'https://example.com/dav', user: 'user'),
-      );
-      final davProps = configMap['davProps']! as Map<String, Object?>;
-      davProps['password'] = 'secret';
-      final store = _FakeMigrationStore(
-        configMap: configMap,
-        version: Migration.currentVersion,
-        configSaveResult: false,
-      );
-
-      await expectLater(
-        Migration(store: store).run(),
-        throwsA(isA<StateError>()),
-      );
-
-      expect(store.events, ['getConfigMap', 'getVersion', 'saveConfig']);
-      expect(store.version, Migration.currentVersion);
     });
   });
 }
 
-Map<String, Object?> _createConfigMap({DAVProps? davProps}) {
-  return jsonDecode(
-        jsonEncode(Config(themeProps: defaultThemeProps, davProps: davProps)),
-      )
-      as Map<String, Object?>;
-}
+const _dav = {'uri': 'https://dav.example', 'user': 'user'};
+
+Map<String, Object?> _createConfigMap() =>
+    jsonDecode(jsonEncode(const Config(themeProps: defaultThemeProps)))
+        as Map<String, Object?>;
 
 Map<String, Object?> _createClashConfigMap({required int mixedPort}) {
   return jsonDecode(jsonEncode(PatchClashConfig(mixedPort: mixedPort)))
@@ -591,7 +608,11 @@ class _FakeMigrationStore implements MigrationStore {
   final Map<String, Object?>? clashConfigMap;
   final bool configSaveResult;
   final bool available;
+
+  /// The call that throws.
+  final String? failing;
   final List<String> events = [];
+  final Set<RetiredFeature> retired = {};
 
   int version;
   int upgradeVersion;
@@ -606,7 +627,13 @@ class _FakeMigrationStore implements MigrationStore {
     this.clashConfigMap,
     this.configSaveResult = true,
     this.available = true,
+    this.failing,
   });
+
+  void _call(String event) {
+    if (event == failing) throw StateError(event);
+    events.add(event);
+  }
 
   @override
   Future<bool> get isAvailable async {
@@ -646,7 +673,7 @@ class _FakeMigrationStore implements MigrationStore {
 
   @override
   Future<bool> saveConfig(Config config) async {
-    events.add('saveConfig');
+    _call('saveConfig');
     savedConfig = config;
     return configSaveResult;
   }
@@ -658,11 +685,21 @@ class _FakeMigrationStore implements MigrationStore {
   }
 
   @override
-  Future<int> getUpgradeVersion() async => upgradeVersion;
+  Future<int> getUpgradeVersion() async =>
+      failing == 'getUpgradeVersion' ? throw StateError('') : upgradeVersion;
 
   @override
   Future<void> setUpgradeVersion(int version) async {
-    events.add('setUpgradeVersion');
+    _call('setUpgradeVersion');
     upgradeVersion = version;
   }
+
+  @override
+  Future<void> noteRetired(Set<RetiredFeature> features) async {
+    _call('noteRetired');
+    retired.addAll(features);
+  }
+
+  @override
+  Future<void> forgetAppliedConfig() async => _call('forgetAppliedConfig');
 }

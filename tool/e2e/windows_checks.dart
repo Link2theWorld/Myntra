@@ -81,8 +81,8 @@ Future<void> _heldLock(_App app, _Probes probes) async {
   probes.report();
 }
 
-/// The app's own actions on the service of [app], as the Connect button and the
-/// watch on the Wi-Fi name call them.
+/// The app's own actions on the service of [app], as the Connect button calls
+/// them.
 ProviderContainer _appActions(_App app) {
   loadAppLocalizations(const Locale('en'));
   final container = globalState.container = ProviderContainer(
@@ -103,15 +103,11 @@ ProviderContainer _appActions(_App app) {
           profileType: ProfileType.file,
           rules: [],
           proxyGroups: [],
-          addedRules: [],
-          script: null,
           overrides: ProfileOverrides(),
         ),
       ),
-      excludeSSIDsProvider.overrideWithValue(const ['Office']),
     ],
   );
-  container.listen(currentSSIDProvider, (_, _) {});
   container.read(initProvider.notifier).value = true;
   container.read(authorizedTunEnableProvider.notifier).value =
       TunAuthorizationState.authorized;
@@ -124,49 +120,34 @@ ProviderContainer _appActions(_App app) {
 Future<void> _heldLockInTheApp(_App app, _Probes probes) async {
   final container = _appActions(app);
   final setup = container.read(setupActionProvider.notifier);
-  Future<void> join(String network) async {
-    container.read(currentSSIDProvider.notifier).value = network;
-    setup.syncSuspend();
-  }
-
   _check('the app connects', await setup.setRunning(true));
   await _expectAnswer((answer) => answer == 'via-A', 'the app runs');
-  var name = await _LockHolder.name();
-  for (final (what, pause, resume) in [
-    (
-      'the Connect button',
-      () => setup.setRunning(false),
-      () => setup.setRunning(true),
-    ),
-    ('an excluded network', () => join('Office'), () => join('Home')),
-  ]) {
-    final holder = await _LockHolder.open(name);
-    probes.guarded = false;
-    await pause();
-    await _expectAnswer(_isDirect, '$what opens the network, lock held');
-    final resumed = resume();
-    for (var i = 0; i < 400; i++) {
-      final guard = await app.service.getGuardStatus();
-      probes.guarded = const {
-        GuardState.blocked,
-        GuardState.protected,
-      }.contains(guard.state);
-      if (probes.guarded) break;
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-    }
-    _check('$what blocks the machine before it goes on', probes.guarded);
-    await resumed;
-    await _expectAnswer(
-      (answer) => answer == 'via-A',
-      '$what goes on with a new Core by itself',
-    );
-    await _expectGuard(app, GuardState.protected, what);
-    final next = await _LockHolder.name();
-    _check('$what has another lock', next != name);
-    name = next;
-    await holder.close();
-    probes.report();
+  final name = await _LockHolder.name();
+  const what = 'the Connect button';
+  final holder = await _LockHolder.open(name);
+  probes.guarded = false;
+  await setup.setRunning(false);
+  await _expectAnswer(_isDirect, '$what opens the network, lock held');
+  final resumed = setup.setRunning(true);
+  for (var i = 0; i < 400; i++) {
+    final guard = await app.service.getGuardStatus();
+    probes.guarded = const {
+      GuardState.blocked,
+      GuardState.protected,
+    }.contains(guard.state);
+    if (probes.guarded) break;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
   }
+  _check('$what blocks the machine before it goes on', probes.guarded);
+  await resumed;
+  await _expectAnswer(
+    (answer) => answer == 'via-A',
+    '$what goes on with a new Core by itself',
+  );
+  await _expectGuard(app, GuardState.protected, what);
+  _check('$what has another lock', await _LockHolder.name() != name);
+  await holder.close();
+  probes.report();
   probes.guarded = false;
   await setup.setRunning(false);
   await app.start();

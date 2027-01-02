@@ -6,7 +6,6 @@ import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/network_error.dart';
 import 'package:fl_clash/common/profile_content.dart';
-import 'package:fl_clash/common/webdav.dart';
 import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:fl_clash/core/desktop/helper_client.dart';
 import 'package:fl_clash/core/desktop/launch_policy.dart';
@@ -65,7 +64,6 @@ void main() {
       ),
       l10n,
     );
-    const noFilter = '缺少系统组件：Base Filtering Engine（BFE）服务没有运行';
 
     test('is said in every language, with what to do', () {
       for (final locale in AppLocalizations.supportedLocales) {
@@ -81,11 +79,7 @@ void main() {
         expect(told(l10n, 'mixed', 'other'), contains('why'));
         expect(told(l10n, 'tun', 'other'), l10n.coreTunFailed('why'));
         expect(told(l10n, 'tun', 'permission_denied'), l10n.coreTunDenied);
-        expect(told(l10n, 'tun', 'other', noFilter), contains('BFE'));
-        expect(
-          told(l10n, 'tun', 'other', noFilter),
-          l10n.coreTunNoFilterService,
-        );
+        expect(l10n.coreTunNoFilterService, contains('BFE'));
         expect(
           told(l10n, 'tun', 'other', 'why', 'filter_service_off'),
           l10n.coreTunNoFilterService,
@@ -109,21 +103,30 @@ void main() {
     });
 
     test('is said of a run that goes on as well', () {
-      String refused(String issue) => userFacingErrorMessage(
+      String refused(String issue, [String? code]) => userFacingErrorMessage(
         ConcordRpcError('config.apply', {
           'code': -32011,
           'message': 'rejected',
           'data': {
             'kind': 'rejected',
             'issues': [
-              {'message': issue},
+              {'message': 'rule 2'},
+              {'message': issue, 'code': ?code},
             ],
           },
         }),
         appLocalizations,
       );
-      expect(refused(noFilter), appLocalizations.coreTunNoFilterService);
-      expect(refused('rule 3'), appLocalizations.coreRefused('rule 3'));
+      expect(
+        refused('why', 'filter_service_off'),
+        appLocalizations.coreTunNoFilterService,
+      );
+      for (final code in [null, 'a_code_of_a_later_core']) {
+        expect(
+          refused('BFE', code),
+          appLocalizations.coreRefused('rule 2\nBFE'),
+        );
+      }
     });
   });
 
@@ -234,16 +237,6 @@ void main() {
       isNull,
     );
     expect(networkErrorMessage(StateError('boom'), appLocalizations), isNull);
-  });
-
-  test('maps WebDAV status failures like any HTTP response', () {
-    expect(
-      networkErrorMessage(
-        const DAVException(method: 'PUT', path: '/a', statusCode: 401),
-        appLocalizations,
-      ),
-      appLocalizations.networkAccessDeniedError(401),
-    );
   });
 
   test('maps Core request failures by their reason and status', () {

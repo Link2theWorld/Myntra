@@ -13,7 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../plugins/code_forge/support.dart' show initEditorNative;
 import 'fakes.dart';
 
-/// Reads and writes only VLESS and, like Mynthe 0.1.2, leaves the rest out.
+/// Reads only VLESS and, like Mynthe, leaves the rest out.
 final class _LinkRpc extends Fake implements ConcordStreamRpc {
   @override
   Future<Map<String, Object?>> call(
@@ -21,13 +21,6 @@ final class _LinkRpc extends Fake implements ConcordStreamRpc {
     Map<String, Object?> params = const {},
     Duration timeout = Duration.zero,
   ]) async => switch (method) {
-    'convert.encodeLinks' => {
-      'links': [
-        for (final proxy in params['proxies']! as List)
-          if (proxy case {'type': 'vless', 'name': final String name})
-            'vless://$name',
-      ],
-    },
     'convert.decodeLinks' => {
       'results': [
         for (final line in params['lines']! as List<String>)
@@ -124,28 +117,6 @@ void main() {
         () => normalizeConcordLinks(['socks5://127.0.0.1:1080'], []),
         throwsFormatException,
       );
-    });
-
-    test('are written back beside those of the Core', () async {
-      const proxies = <Map<String, dynamic>>[
-        {
-          ...{'name': 'A B', 'type': 'socks5', 'server': '2001:db8::1'},
-          ...{'port': '1080', 'username': 'me', 'password': 'local:only'},
-        },
-        {'name': 'V', 'type': 'vless'},
-        {'name': 'D', 'type': 'direct'},
-        {'name': 'T', 'type': 'http', 'server': 'a', 'port': 1, 'tls': true},
-        {'name': 'N', 'type': 'http'},
-      ];
-      final links = await encodeConcordShareLinks(_LinkRpc(), proxies);
-      expect(links, [
-        'socks5://me:local%3Aonly@[2001:db8::1]:1080#A%20B',
-        'vless://V',
-        '',
-        'https://a:1#T',
-        '',
-      ]);
-      expect(read(links.first), proxies.first);
     });
 
     Future<List<String>> convert(String text) async => [

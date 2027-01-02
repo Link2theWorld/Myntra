@@ -204,27 +204,6 @@ class Dialogs {
     );
   }
 
-  Future<String?> showUrlInput({required String title, String value = ''}) {
-    final appLocalizations = currentAppLocalizations;
-    return showCommonDialog<String>(
-      child: InputDialog(
-        title: title,
-        value: value,
-        labelText: appLocalizations.url,
-        inputFormatters: TextInputLimits.limit(TextInputLimits.url),
-        validator: (value) {
-          if (value == null || value.isEmpty) {
-            return appLocalizations.emptyTip(appLocalizations.value);
-          }
-          if (!value.isUrl) {
-            return appLocalizations.urlTip(appLocalizations.value);
-          }
-          return null;
-        },
-      ),
-    );
-  }
-
   Future<String?> showPasswordInput({
     required String title,
     bool allowEmpty = true,
@@ -264,6 +243,7 @@ class Dialogs {
     String text, {
     BannerLevel level = BannerLevel.info,
     VoidCallback? onTap,
+    String? action,
   }) {
     if (text.isEmpty) {
       return;
@@ -273,7 +253,9 @@ class Dialogs {
     if (context == null) {
       return;
     }
-    BannerHost.maybeOf(context)?.show(text, level: level, onTap: onTap);
+    BannerHost.maybeOf(
+      context,
+    )?.show(text, level: level, onTap: onTap, action: action);
   }
 
   Future<void> copy(String text) async {

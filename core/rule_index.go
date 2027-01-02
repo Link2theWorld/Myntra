@@ -94,8 +94,10 @@ func found(index int, ok bool) *int {
 	return &index
 }
 
+// Chains stands in for the tracker's own, which the Core finds the rule by.
 type requestInfo struct {
 	*statistic.TrackerInfo
+	Chains     []string `json:"chains"`
 	RuleIndex  *int     `json:"ruleIndex,omitempty"`
 	DnsQueries []uint64 `json:"dnsQueries,omitempty"`
 }
@@ -111,6 +113,7 @@ func newRequestInfo(tracker statistic.Tracker) requestInfo {
 	info := tracker.Info()
 	return requestInfo{
 		TrackerInfo: info,
+		Chains:      withoutSiteGroups(info.Chain),
 		RuleIndex:   currentRuleTable.indexOf(info, false),
 		DnsQueries:  currentDnsTrail.linkedQueries(info.Metadata, info.Start, dialedAddr(info)),
 	}
@@ -125,6 +128,7 @@ func newConnectionSnapshot(snapshot *statistic.Snapshot) *connectionSnapshot {
 	for _, info := range snapshot.Connections {
 		result.Connections = append(result.Connections, requestInfo{
 			TrackerInfo: info,
+			Chains:      withoutSiteGroups(info.Chain),
 			RuleIndex:   currentRuleTable.indexOf(info, true),
 		})
 	}

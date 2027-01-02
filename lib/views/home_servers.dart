@@ -221,6 +221,7 @@ class ServerFlag extends ConsumerWidget {
         button: true,
         selected: selected,
         label: spoken,
+        onTap: () => pressPlace(context, ref, place),
         excludeSemantics: true,
         child: Column(
           children: [
@@ -530,6 +531,11 @@ class _AddTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = SkyColors.of(context);
     final label = context.appLocalizations.addServer;
+    void add() {
+      HomeTipScope.maybeOf(context)?.targetTapped(HomeTip.servers);
+      showAddServerSheet(context);
+    }
+
     return Align(
       alignment: Alignment.topCenter,
       child: Tooltip(
@@ -538,6 +544,7 @@ class _AddTile extends StatelessWidget {
         child: Semantics(
           button: true,
           label: label,
+          onTap: add,
           excludeSemantics: true,
           child: Padding(
             padding: const EdgeInsets.all((_ringSize - _flagSize) / 2),
@@ -549,12 +556,7 @@ class _AddTile extends StatelessWidget {
                   fill: const Color(0x00000000),
                   shape: AppShape.circle,
                   look: PressLook.tint,
-                  onPressed: () {
-                    HomeTipScope.maybeOf(
-                      context,
-                    )?.targetTapped(HomeTip.servers);
-                    showAddServerSheet(context);
-                  },
+                  onPressed: add,
                   child: Center(
                     child: GlyphIcon(
                       AppGlyphs.add,

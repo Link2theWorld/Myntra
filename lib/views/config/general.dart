@@ -1,40 +1,18 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/views/config/kill_switch.dart';
-import 'package:fl_clash/views/config/on_demand.dart';
-import 'package:fl_clash/views/config/override.dart';
-import 'package:fl_clash/views/config/user_agents.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-part 'general/overrides.dart';
 part 'general/port_form.dart';
-
-class UaItem extends ConsumerWidget {
-  const UaItem({super.key});
-
-  @override
-  Widget build(BuildContext context, ref) {
-    final appLocalizations = context.appLocalizations;
-    final globalUa = ref.watch(
-      patchClashConfigProvider.select((state) => state.globalUa),
-    );
-    return ListItem.open(
-      title: Text(appLocalizations.userAgent),
-      subtitle: Text(globalUa ?? appLocalizations.defaultText),
-      widget: const UserAgentsView(),
-    );
-  }
-}
 
 class DelayTestTimeoutItem extends ConsumerWidget {
   const DelayTestTimeoutItem({super.key});
@@ -219,7 +197,7 @@ class LanAllowListItem extends ConsumerWidget {
 class GeneralView extends ConsumerWidget {
   const GeneralView({super.key});
 
-  List<Widget> _startupItems(AppLocalizations appLocalizations) {
+  List<Widget> _startupItems(WidgetRef ref, AppLocalizations appLocalizations) {
     return [
       if (system.isDesktop) ...[
         _appSettingToggle(
@@ -238,18 +216,21 @@ class GeneralView extends ConsumerWidget {
         select: (state) => state.autoRun,
         update: (state, value) => state.copyWith(autoRun: value),
       ),
-      // iOS gives an app neither the Wi-Fi name nor a way to close itself.
-      if (!system.isIOS) ...[
-        ListItem.open(
-          title: Text(appLocalizations.onDemand),
-          widget: const OnDemandView(),
+      if (ref.watch(batteryOptimizationIgnoredProvider).value == false)
+        ListItem(
+          title: Text(appLocalizations.ignoreBatteryOptimization),
+          subtitle: Text(appLocalizations.tapToAuthorize),
+          onTap: () => unawaited(
+            ref.read(batteryOptimizationIgnoredProvider.notifier).request(),
+          ),
         ),
+      // iOS gives an app no way to close itself.
+      if (!system.isIOS)
         _appSettingToggle(
           title: (l) => l.minimizeOnExit,
           select: (state) => state.minimizeOnExit,
           update: (state, value) => state.copyWith(minimizeOnExit: value),
         ),
-      ],
       if (system.isAndroid) ...[
         _appSettingToggle(
           title: (l) => l.exclude,
@@ -283,7 +264,7 @@ class GeneralView extends ConsumerWidget {
           ),
           onChanged: (ref, value) => ref
               .read(networkSettingProvider.notifier)
-              .update((state) => state.copyWith(localPort: value)),
+              .update((state) => state.withLocalPort(value)),
         ),
       if (!portClosed) const PortItem(),
       _clashToggle(
@@ -302,36 +283,10 @@ class GeneralView extends ConsumerWidget {
   List<Widget> _connectionItems() {
     return [
       const DelayTestTimeoutItem(),
-      if (!system.isDesktop)
-        _clashToggle(
-          title: (l) => l.alwaysFindProcess,
-          select: (state) => state.findProcessMode == FindProcessMode.always,
-          update: (state, value) => state.copyWith(
-            findProcessMode: value
-                ? FindProcessMode.always
-                : FindProcessMode.strict,
-          ),
-        ),
       _appSettingToggle(
         title: (l) => l.autoCloseConnections,
         select: (state) => state.closeConnections,
         update: (state, value) => state.copyWith(closeConnections: value),
-      ),
-      _appSettingToggle(
-        title: (l) => l.onlyStatisticsProxy,
-        select: (state) => state.onlyStatisticsProxy,
-        update: (state, value) => state.copyWith(onlyStatisticsProxy: value),
-      ),
-    ];
-  }
-
-  List<Widget> _requestItems() {
-    return [
-      const UaItem(),
-      _appSettingToggle(
-        title: (l) => l.checkCertificate,
-        select: (state) => state.checkCertificate,
-        update: (state, value) => state.copyWith(checkCertificate: value),
       ),
     ];
   }
@@ -429,13 +384,8 @@ class GeneralView extends ConsumerWidget {
             ),
           generateSection(
             title: appLocalizations.startupAndBackground,
-            items: _startupItems(appLocalizations),
+            items: _startupItems(ref, appLocalizations),
             footer: appLocalizations.autoRunDesc,
-          ),
-          generateSection(
-            title: appLocalizations.requests,
-            items: _requestItems(),
-            footer: appLocalizations.checkCertificateDesc,
           ),
           generateSection(
             title: appLocalizations.inbound,
@@ -443,19 +393,13 @@ class GeneralView extends ConsumerWidget {
               authentication: authentication,
               canClosePort: canClosePort,
               portClosed: ref.watch(localPortClosedProvider),
-              systemProxy: ref.watch(
-                networkSettingProvider.select((state) => state.systemProxy),
-              ),
+              systemProxy: ref.watch(systemProxyUsedProvider),
             ),
             footer: canClosePort ? appLocalizations.localPortDesc : null,
           ),
           generateSection(
             title: appLocalizations.connection,
             items: _connectionItems(),
-          ),
-          OverrideSection(
-            title: appLocalizations.core,
-            spec: _generalOverrideSpec,
           ),
           generateSection(
             title: appLocalizations.logsAndDiagnostics,

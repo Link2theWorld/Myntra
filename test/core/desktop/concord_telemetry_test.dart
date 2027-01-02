@@ -2,9 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:fl_clash/common/site_rule_plan.dart' show SiteGroupKind;
 import 'package:fl_clash/core/concord/inner_groups.dart';
 import 'package:fl_clash/core/concord/policy_builder.dart'
-    show concordBlockedGroup;
+    show concordBlockedGroup, concordSiteGroup;
 import 'package:fl_clash/core/desktop/concord_core_handler.dart';
 import 'package:fl_clash/core/desktop/concord_diagnostics.dart';
 import 'package:fl_clash/core/desktop/concord_mappers.dart';
@@ -50,16 +51,18 @@ final class _ScriptedTransport implements ConcordFrameTransport {
     switch (method) {
       case 'traffic.watch':
         final sub = _nextSub++;
-        final onlyProxy = (msg['params'] as Map?)?['onlyProxy'] == true;
-        subsByMethod[onlyProxy ? 'traffic.proxy' : 'traffic.all'] = sub;
+        subsByMethod[method] = sub;
         push({
           'jsonrpc': '2.0',
           'id': id,
           'result': {
             'sub': sub,
-            'snapshot': onlyProxy
-                ? {'up': 10, 'down': 20, 'totalUp': 100, 'totalDown': 200}
-                : {'up': 30, 'down': 40, 'totalUp': 300, 'totalDown': 400},
+            'snapshot': {
+              'up': 30,
+              'down': 40,
+              'totalUp': 300,
+              'totalDown': 400,
+            },
           },
         });
       case 'connection.watch':
@@ -226,25 +229,54 @@ void main() {
   });
 
   test('a refused connection never names the group that refused it', () {
-    final refused = concordConnectionToTrackerInfo({
-      'id': 1,
-      'chains': ['REJECT', concordRefusalGroup],
-      'rule': 'IPCIDR',
-      'rulePayload': '10.0.0.0/8',
-    });
-    expect(refused.chains, ['REJECT']);
     final gone = concordConnectionToTrackerInfo({
       'id': 2,
       'chains': ['REJECT', concordBlockedGroup, 'Myntra'],
     });
     expect(gone.chains, ['REJECT', 'Myntra']);
-    expect('$refused', isNot(contains(concordRefusalGroup)));
-    final log = concordLogEntryToLog({
-      'text':
-          '[UDP] a --> b match IPCIDR(10.0.0.0/8) using '
-          '$concordRefusalGroup[REJECT]',
+  });
+
+  test('nothing the Core says names a group it alone was given', () {
+    for (final group in [
+      concordInnerName,
+      concordSiteGroup(SiteGroupKind.server, 'A'),
+      concordServersGroup,
+      concordDownloadGroup,
+      concordFirstListGroup,
+    ]) {
+      expect(withoutConcordInnerGroups('using $group[HK 1]'), 'using HK 1');
+      expect(
+        withoutConcordInnerGroups('$group has no server'),
+        'has no server',
+      );
+      final info = concordConnectionToTrackerInfo({
+        'id': 1,
+        'chains': ['HK 1', group],
+        'failure': {'kind': 'dial', 'message': '$group: refused'},
+      });
+      expect(info.chains, ['HK 1']);
+      expect(info.failure?.message, ': refused');
+    }
+  });
+
+  test('nothing names the group that stands for where a site goes', () {
+    final group = concordSiteGroup(SiteGroupKind.server, 'US, LA [1]');
+    final info = concordConnectionToTrackerInfo({
+      'id': 1,
+      'chains': ['US, LA [1]', group],
+      'rule': 'DomainSuffix',
+      'rulePayload': 'a.example',
     });
-    expect(log.payload, '[UDP] a --> b match IPCIDR(10.0.0.0/8) using REJECT');
+    expect(info.chains, ['US, LA [1]']);
+    String textOf(String text) => concordLogEntryToLog({'text': text}).payload;
+    expect(
+      textOf('a --> b match DomainSuffix(a.example) using $group[US, LA [1]]'),
+      'a --> b match DomainSuffix(a.example) using US, LA [1]',
+    );
+    expect(
+      textOf('dial $group (match DomainSuffix/a.example) a --> b error: no'),
+      'dial (match DomainSuffix/a.example) a --> b error: no',
+    );
   });
 
   test(
@@ -260,8 +292,8 @@ void main() {
       });
 
       await bridge.start();
-      expect(bridge.getTraffic(false), const Traffic(up: 30, down: 40));
-      expect(bridge.getTotalTraffic(true), const Traffic(up: 100, down: 200));
+      expect(bridge.getTraffic(), const Traffic(up: 30, down: 40));
+      expect(bridge.getTotalTraffic(), const Traffic(up: 300, down: 400));
       expect(bridge.getConnectionCount(), 1);
       expect(bridge.getConnections().single.metadata.host, 'example.com');
 
@@ -447,9 +479,8 @@ void main() {
       final speedMap = await dispatchConcordTelemetryMethod(
         bridge,
         method: CoreMethod.trafficCurrent,
-        arguments: {'only-proxy': true},
       );
-      expect((speedMap as Map)['up'], 10);
+      expect((speedMap as Map)['up'], 30);
     },
   );
 
@@ -468,7 +499,7 @@ void main() {
       await bridge.start();
 
       await bridge.invokeMethod(CoreMethod.coreGc);
-      await bridge.invokeMethod(CoreMethod.trafficTotal, {'only-proxy': true});
+      await bridge.invokeMethod(CoreMethod.trafficTotal);
       await bridge.invokeMethod(CoreMethod.trafficReset);
       await bridge.getNodeTraffic();
       await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -521,8 +552,7 @@ void main() {
         },
       });
       for (final key in [
-        'traffic.all',
-        'traffic.proxy',
+        'traffic.watch',
         'connection.watch',
         'events.watch',
         'route.watch',

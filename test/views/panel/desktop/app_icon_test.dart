@@ -40,7 +40,8 @@ void main() {
     final image = tester.widget<Image>(find.byType(Image)).image;
     final asset = (image as AssetImage).assetName;
     expect(asset, 'assets/images/apps/hermes_agent.png');
-    expect((await rootBundle.load(asset)).lengthInBytes, greaterThan(0));
+    final art = await tester.runAsync(() => rootBundle.load(asset));
+    expect(art!.lengthInBytes, greaterThan(0));
   });
 
   test('catalog ids map to their art and unknown ids to none', () {

@@ -23,9 +23,6 @@ class CoreAction extends _$CoreAction {
       await ref.read(proxiesActionProvider.notifier).updateGroups();
       await ref.read(providersProvider.notifier).syncProviders();
     }
-    if (_core.concordCapabilities case final capabilities?) {
-      ref.read(coreCapabilitiesStateProvider.notifier).value = capabilities;
-    }
     await syncLanAllowList();
     await syncSshPorts();
     await syncProtectionPaused();
@@ -184,10 +181,6 @@ class CoreAction extends _$CoreAction {
         logLevel: coreFailureLogLevel(error),
       );
     }
-  }
-
-  Future<void> crash() async {
-    await _core.crash();
   }
 
   /// [relaunch] starts the Core process again even when this joins a restart

@@ -6,7 +6,6 @@ import 'dart:math';
 
 import 'package:collection/collection.dart';
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
@@ -94,13 +93,6 @@ bool _isPrivateDirectory(String path) {
       stat.mode & groupOrOtherAccess == 0;
 }
 
-/// Depends on [context]'s text scaler, so the caller rebuilds when the system
-/// font scale changes.
-double systemTextScaleOf(BuildContext context) {
-  MediaQuery.textScalerOf(context);
-  return WidgetsBinding.instance.platformDispatcher.textScaleFactor;
-}
-
 /// How long, in milliseconds, the Core may spend on one manual delay test. It
 /// spends this twice in the worst case - once queueing for a slot, once on the
 /// probe itself - so the guard below has to outlast twice the longest option.
@@ -149,9 +141,6 @@ Duration coreGuardFor(int timeout) =>
 
 const coreConnectionWaitDuration = Duration(seconds: 10);
 
-/// Keep at or below the Core's delay-test concurrency (`delayTestConcurrency`
-/// in core/delay.go).
-const maxConcurrentDelayTests = 32;
 const maxConcurrentImports = 4;
 const maxConcurrentIconLoads = 8;
 
@@ -176,6 +165,8 @@ const configKey = 'config';
 const systemDnsRecordKey = 'system_dns_record';
 const bootRecordKey = 'boot_record';
 const appliedConfigMd5Key = 'applied_config_md5';
+const retiredPendingKey = 'retired_pending';
+const retiredSeenKey = 'retired_seen';
 const resumeAfterUpdateKey = 'resume_after_update';
 const relaunchHiddenKey = 'relaunch_hidden';
 const skippedUpdateKey = 'skipped_update';
@@ -219,7 +210,6 @@ const shareLinkSchemes = {
 };
 
 const stringListEquality = ListEquality<String>();
-const intListEquality = ListEquality<int>();
 const ruleListEquality = ListEquality<Rule>();
 const scriptListEquality = ListEquality<Script>();
 const profileListEquality = ListEquality<Profile>();
@@ -228,9 +218,6 @@ const customProxiesEquality = ListEquality<CustomProxy>();
 const clashProviderListEquality = ListEquality<ClashProvider>();
 const iconSetListEquality = ListEquality<IconSet>();
 const hotKeyActionListEquality = ListEquality<HotKeyAction>();
-const stringAndStringMapEntryListEquality =
-    ListEquality<MapEntry<String, String>>();
-const keyboardModifierListEquality = SetEquality<KeyboardModifier>();
 
 const toolsStoreKey = PageStorageKey<String>('tools');
 const profilesStoreKey = PageStorageKey<String>('profiles');
@@ -243,25 +230,6 @@ const maxDnsQueriesLength = 3000;
 const pausedMaxLogsLength = maxLogsLength * 2;
 
 const trafficSampleLength = 30;
-
-// iOS 27's system colors but the deeper blue of earlier iOS, in the order of the
-// macOS accent colors.
-const defaultPrimaryColors = [
-  defaultPrimaryColor,
-  0xFF007AFF,
-  0xFFCB30E0,
-  0xFFFF2D55,
-  0xFFFF383C,
-  0xFFFF8D28,
-  0xFFFFCC00,
-  0xFF34C759,
-  0xFF8E8E93,
-];
-
-const scriptTemplate = '''
-const main = (config) => {
-  return config;
-}''';
 
 const backupDatabaseName = 'database.sqlite';
 const configJsonName = 'config.json';

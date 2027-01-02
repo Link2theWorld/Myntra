@@ -65,16 +65,6 @@ extension type CoreController._(CoreHandlerInterface _interface)
     }
   }
 
-  CoreCapabilities? get concordCapabilities => switch (_interface) {
-    ConcordService(:final capabilities) => capabilities?.core,
-    _ => null,
-  };
-
-  /// For a run that could not go on after a pause. A local proxy has no block.
-  Future<void> blockConcordRun() async {
-    if (_interface case final ConcordService concord) await concord.blockRun();
-  }
-
   bool get concordRunning => switch (_interface) {
     ConcordService(:final running) => running,
     _ => false,
@@ -180,20 +170,6 @@ extension type CoreController._(CoreHandlerInterface _interface)
     return _interface.validateProxies(proxies);
   }
 
-  Future<Map<int, String>> validateFilters(List<String> filters) {
-    if (filters.isEmpty) {
-      return Future.value(const {});
-    }
-    return _interface.validateFilters(filters);
-  }
-
-  Future<List<String>> encodeShareLinks(List<Map<String, dynamic>> proxies) {
-    if (proxies.isEmpty) {
-      return Future.value(const []);
-    }
-    return _interface.encodeShareLinks(proxies);
-  }
-
   Future<List<List<Map<String, dynamic>>>> decodeShareLinks(
     List<String> lines,
   ) {
@@ -231,6 +207,14 @@ extension type CoreController._(CoreHandlerInterface _interface)
       return;
     }
     await (_interface.setupConfig(params), preloadInvoke()).wait;
+  }
+
+  /// Tells by an error what the Core would refuse, which a run goes on under.
+  /// A phone's Core holds everything by itself then.
+  Future<void> checkSetup(SetupParams params) async {
+    if (_interface case final ConcordService concord) {
+      await concord.checkSetup(params);
+    }
   }
 
   String? get concordMatchTarget => switch (_interface) {
@@ -298,11 +282,6 @@ extension type CoreController._(CoreHandlerInterface _interface)
   Future<String> buildProfile(SetupBase base) async {
     final result = await _interface.buildProfile(base);
     return isConcord ? result : readSpilledText(result);
-  }
-
-  Future<String?> getProfileMatchTarget(int id) async {
-    final path = await appPath.getProfilePath(id.toString());
-    return lastMatchTarget((await _interface.getProfileBase(path)).matchRules);
   }
 
   Future<({ProfileBase base, String path})> getProfileBase(int id) async {

@@ -2,9 +2,9 @@ part of '../action.dart';
 
 typedef BackupDelivery = Future<bool> Function(String archivePath);
 
-/// Returns the archive to restore, or null when the user backed out. A source
-/// that downloads writes to [downloadPath], which is removed afterwards.
-typedef BackupFetch = Future<String?> Function(String downloadPath);
+/// Returns the archive to restore, or null when the user backed out. A copy
+/// goes to [copyPath], which is removed afterwards.
+typedef BackupFetch = Future<String?> Function(String copyPath);
 
 typedef PanelPairingsOpener =
     Future<List<PanelBackupEntry>> Function(BackupPassword password);
@@ -37,7 +37,7 @@ class BackupAction extends _$BackupAction {
     PanelPairingsPrompt? unlockPairings,
   }) {
     return _withWorkDir((workDir) async {
-      final archivePath = await fetch(join(workDir, 'download.zip'));
+      final archivePath = await fetch(join(workDir, 'picked.zip'));
       if (archivePath == null) {
         return null;
       }
@@ -126,9 +126,12 @@ class BackupAction extends _$BackupAction {
     ).wait;
     final configMap = ref.read(configProvider).toJson();
     configMap['version'] = await preferences.getVersion();
-    final documents = await ref
-        .read(panelBackupProvider.notifier)
-        .documents(password: pairingsPassword);
+    final documents = {
+      siteRulesFileName: ref.read(siteRuleListProvider).rules.encode(),
+      ...await ref
+          .read(panelBackupProvider.notifier)
+          .documents(password: pairingsPassword),
+    };
     final archivePath = join(workDir, 'backup.zip');
     await backupTask((
       archivePath: archivePath,
@@ -192,6 +195,9 @@ class BackupAction extends _$BackupAction {
     }
     await _clearReplacedProviderCaches(previousProviders);
     await _clearOutdatedCompiledRuleSets(data.clashProviders);
+    await ref
+        .read(upgradeActionProvider.notifier)
+        .restored(data, isOverride: isOverride, hasSettings: config != null);
     if (config == null) {
       return;
     }
@@ -202,7 +208,6 @@ class BackupAction extends _$BackupAction {
     writeConfig(
       ref,
       config.copyWith(
-        davProps: config.davProps ?? ref.read(davSettingProvider),
         vpnProps: config.vpnProps.copyWith(
           accessControlProps: accessControlProps,
         ),

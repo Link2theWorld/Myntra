@@ -1,6 +1,5 @@
 import 'package:fl_clash/enum/enum.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:prism_ui/color.dart';
 
 import 'app.dart';
 import 'clash_config.dart';
@@ -30,10 +29,8 @@ abstract class TrayState with _$TrayState {
     required Mode mode,
     required int port,
     required bool autoLaunch,
-    required bool systemProxy,
     required bool tunEnable,
     required bool isStart,
-    @Default(false) bool suspended,
     required List<Group> groups,
     required Map<String, String> selectedMap,
     required bool showTrayTitle,
@@ -101,19 +98,8 @@ abstract class ProxyState with _$ProxyState {
 }
 
 @freezed
-abstract class ThemeColorsSelectorState with _$ThemeColorsSelectorState {
-  const factory ThemeColorsSelectorState({
-    required int? primaryColor,
-    required List<int> primaryColors,
-    required ColorStyle colorStyle,
-    required bool isDefault,
-  }) = _ThemeColorsSelectorState;
-}
-
-@freezed
 abstract class SystemProxySelectorState with _$SystemProxySelectorState {
   const factory SystemProxySelectorState({
-    required bool systemProxy,
     required List<String> bypassDomain,
     String? pacScript,
   }) = _SystemProxySelectorState;
@@ -147,7 +133,6 @@ abstract class SharedState with _$SharedState {
     required String localNetworkTip,
     required String currentProfileName,
     required String stopText,
-    required bool onlyStatisticsProxy,
     @Default(true) bool showStopAction,
   }) = _SharedState;
 
@@ -183,17 +168,13 @@ abstract class MakeRealProfileState with _$MakeRealProfileState {
     String? defaultTunDnsMode,
     required List<ProxyGroup> proxyGroups,
     required List<Rule> rules,
-    required List<Rule> addedRules,
     required String defaultUA,
     @Default([]) List<String> authentication,
     @Default({}) Map<String, dynamic> injectedProxyProviders,
     @Default({}) Map<String, dynamic> injectedRuleProviders,
-    @Default({}) Map<String, String> exitTargets,
 
-    /// The profile's own outbounds when [rawConfig] does not carry them.
-    Set<String>? outboundNames,
-    String? defaultExitTarget,
-    @Default(false) bool safeMode,
+    /// The comment the config opens with.
+    @Default('') String siteComment,
   }) = _MakeRealProfileState;
 }
 
@@ -211,7 +192,23 @@ abstract class MigrationData with _$MigrationData {
     @Default([]) List<ClashProvider> clashProviders,
     @Default([]) List<CustomProxy> customProxies,
     @Default([]) List<ProxyDialer> proxyDialers,
+
+    /// The site rules as text, which an older version has none of.
+    String? siteRules,
+
+    /// Rules of an older version that can't be read, as they were written.
+    @Default([]) List<String> unreadRules,
   }) = _MigrationData;
+
+  const MigrationData._();
+
+  /// Settings alone say nothing about the rules.
+  bool get holdsRules =>
+      hasDatabaseSnapshot ||
+      siteRules != null ||
+      rules.isNotEmpty ||
+      profiles.isNotEmpty ||
+      unreadRules.isNotEmpty;
 }
 
 @freezed
@@ -222,13 +219,10 @@ abstract class SetupState with _$SetupState {
     required ProfileType profileType,
     required List<Rule> rules,
     required List<ProxyGroup> proxyGroups,
-    required List<Rule> addedRules,
-    required Script? script,
     required ProfileOverrides overrides,
     @Default([]) List<ClashProvider> clashProviders,
     @Default({}) Map<String, int> profileProviders,
     @Default([]) List<CustomProxy> appProxies,
     @Default({}) Map<int, String> proxyDialers,
-    @Default({}) Map<String, String> exitTargets,
   }) = _SetupState;
 }

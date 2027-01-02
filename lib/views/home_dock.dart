@@ -11,10 +11,12 @@ import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/providers/server_places.dart';
+import 'package:fl_clash/providers/site_rules.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/home_protection.dart';
 import 'package:fl_clash/views/home_route.dart';
 import 'package:fl_clash/views/home_servers.dart';
+import 'package:fl_clash/views/rules/site_rules_view.dart';
 import 'package:fl_clash/views/usage/traffic.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
@@ -61,6 +63,7 @@ class HomeDock extends StatelessWidget {
               children: [
                 compact ? _narrow(protection) : _wide(protection),
                 _Footnote(protection: protection),
+                if (protection.running) const _RuleNotes(),
               ],
             ),
           );
@@ -199,6 +202,7 @@ class PowerButton extends ConsumerWidget {
         button: true,
         enabled: enabled,
         label: label,
+        onTap: enabled ? () => _press(ref) : null,
         excludeSemantics: true,
         child: AnimatedContainer(
           duration: context.motionDuration(_paintDuration),
@@ -265,6 +269,7 @@ class _Destination extends ConsumerWidget {
               child: Semantics(
                 button: true,
                 label: place.protocolLabel(selected.node),
+                onTap: () => pressPlace(context, ref, place),
                 excludeSemantics: true,
                 child: Builder(
                   builder: (context) => PressSurface(
@@ -346,6 +351,7 @@ class _ExitLine extends ConsumerWidget {
         : failed
         ? appLocalizations.exitUnavailable
         : appLocalizations.exitChecking;
+    final copy = info == null ? null : () => unawaited(dialogs.copy(info.ip));
     // Shrunk to fit, an IPv6 address would be too small to read.
     final address = Text(
       info?.ip ?? '',
@@ -361,10 +367,11 @@ class _ExitLine extends ConsumerWidget {
       child: Semantics(
         button: info != null,
         label: spoken,
+        onTap: copy,
         excludeSemantics: true,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: info == null ? null : () => unawaited(dialogs.copy(info.ip)),
+          onTap: copy,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             spacing: 6,
@@ -628,6 +635,62 @@ class NodeWarningTag extends StatelessWidget {
           style: AppTextStyle.caption1
               .of(context, emphasized: true)
               .copyWith(color: danger),
+        ),
+      ),
+    );
+  }
+}
+
+/// What the rules for single sites do that would be missed otherwise.
+class _RuleNotes extends ConsumerWidget {
+  const _RuleNotes();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.appLocalizations;
+    final colors = SkyColors.of(context);
+    final (:direct, :blocked) = ref.watch(siteRuleCountsProvider);
+    final notes = [
+      if (blocked > 0)
+        (AppGlyphs.warning, l.siteRulesBlockedCount(blocked), colors.danger),
+      if (direct > 0)
+        (AppGlyphs.direct, l.siteRulesDirectCount(direct), colors.inkMuted),
+    ];
+    if (notes.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Semantics(
+        button: true,
+        child: PressSurface(
+          fill: colors.card.withValues(alpha: 0),
+          shape: AppShape.md,
+          look: PressLook.tint,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          onPressed: () => unawaited(
+            BaseNavigator.push<void>(context, const SiteRulesView()),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              for (final (glyph, text, color) in notes)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
+                  children: [
+                    GlyphIcon(glyph, size: 16, color: color),
+                    Flexible(
+                      child: Text(
+                        text,
+                        style: AppTextStyle.footnote
+                            .of(context)
+                            .copyWith(color: color),
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );

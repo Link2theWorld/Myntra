@@ -11,11 +11,10 @@ void main() {
         ],
       }).faults.single;
 
-  test('a fault tells of the filter service by its code, or as 0.1.1 did', () {
+  test('a fault tells of the filter service by its code alone', () {
     expect(fault({'code': 'filter_service_off'}).lacksFilterService, isTrue);
-    expect(fault({'message': 'BFE 服务没有运行'}).lacksFilterService, isTrue);
     for (final more in [
-      const <String, Object?>{},
+      {'message': 'BFE 服务没有运行'},
       {'code': 'a_code_of_a_later_core', 'more': 1},
       {'code': 7},
     ]) {

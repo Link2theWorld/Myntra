@@ -24,7 +24,7 @@ A system proxy, or a variable such as `HTTP_PROXY`, works only for programs that
 
 1. **On Windows, use the installer.** `Myntra-Concord-<version>-windows-amd64-setup.exe` goes into `Program Files`; keep it there, since TUN and the kill switch do not work from a folder that programs running as you can change. See [Limits](#limits).
 2. **Use a standard user account.** Do not run the agent or its terminal as administrator or `root`.
-3. **Keep routing on `Global`.** In `China direct` mode, mainland-China sites and the overseas Tencent servers WeChat uses see your real IP address, also when an agent opens them.
+3. **Keep routing on `Global`.** In `China direct` mode, mainland-China sites and the overseas Tencent servers WeChat uses see your real IP address, also when an agent opens them. In either mode, a site you set to **Direct** under **Site rules** sees it when a browser opens it, and an agent can drive a browser.
    - If Chinese sites do not open in `Global` mode, the server is probably blocking them. Turn off **Block traffic to mainland China** on the **Servers** page, under **Manage › Panel settings › Traffic rules**, on every Mintyx server along the way.
 4. **Turn on `Strict mode`.** It keeps the block while Myntra is disconnected or restarting. Lifting it takes an administrator. It also holds the LAN allowlist to the networks it was turned on with.
 5. **Keep WSL 2 up to date on Windows.** If Myntra says WSL is too old, run `wsl --update`. `ping` does not work inside WSL under VirtioProxy.

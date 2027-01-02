@@ -6,7 +6,8 @@ import 'package:crypto/crypto.dart' show sha256;
 import 'package:fl_clash/common/file.dart';
 import 'package:path/path.dart' as p;
 
-import 'policy_builder.dart' show concordBlockedGroup, homeGroupOf;
+import 'inner_groups.dart';
+import 'policy_builder.dart' show concordBlockedGroup, homeGroupOf, siteHomeOf;
 import 'udp_carrier.dart' show ConcordCall;
 
 /// All a server is defined by but its name, hashed as that holds credentials.
@@ -42,6 +43,7 @@ final class ConcordPickedServers {
   Map<String, Map<String, String>> _known = {};
   Map<String, String> _picks = {};
   String? _home;
+  String? _siteHome;
 
   Map<String, String> _listed = const {};
   final _looked = <String, List<String>>{};
@@ -104,6 +106,9 @@ final class ConcordPickedServers {
       _listed = listed;
       _picks = named;
       _home = homeGroupOf(config);
+      _siteHome = named.keys.any(isConcordInnerGroup)
+          ? siteHomeOf(config)
+          : null;
       _prints.addAll(renamed);
       _looked.clear();
     };
@@ -148,10 +153,11 @@ final class ConcordPickedServers {
         }
       }
       if (own != null) _prints[pick] = own;
+      final home = isConcordInnerGroup(name) ? _siteHome : _home;
       final to = members.contains(pick)
           ? pick
-          : refusesIn(group) && members.firstOrNull == _home
-          ? _home
+          : refusesIn(group) && members.firstOrNull == home
+          ? home
           : null;
       if (to != null && to != group['now']) {
         await _call('proxy.select', {'group': name, 'proxy': to});

@@ -92,34 +92,23 @@ Key Go core files:
 
 ## DNS, NTP and Sniffer Overrides
 
-A URL or file profile brings its own sections; a custom profile brings none. The app's DNS page
-(`PatchClashConfig.dns` with `dnsOverrideKeys`) is written over the DNS of every URL and file profile, and offers only
-`DnsOverrideKey.normalProfileKeys`: keys that name nothing of a profile's own, because a subscription's groups and rule
-sets change with every update. A custom profile keeps all three sections in `Profile.overrides`, a `ProfileOverrides`
-stored as JSON in the `profiles.overrides` column, with every key available, and NTP and sniffer exist nowhere else.
-`setupState` resolves `SetupState.overrides` by profile type, intersecting the app-wide keys with the normal set, and
-`_makeRealProfileTask` merges whatever it is handed; there is no on/off toggle, a picked key is the override.
+A URL or file profile brings its own sections and the app writes nothing over them. A custom profile brings none: it
+keeps all three in `Profile.overrides`, a `ProfileOverrides` stored as JSON in the `profiles.overrides` column.
+`setupState` hands them on as `SetupState.overrides`, empty for any other profile type, and `_makeRealProfileTask`
+merges whatever it is handed; there is no on/off toggle, a picked key is the override. No screen edits them any more; a
+profile saved with them still runs on them. The app-wide DNS, TUN and general overrides are gone, and their saved keys
+are not read (`retired_settings.dart`).
 
 Each `*OverrideKey` names one Clash key, with `parent.field` paths for nested maps, and covers every yaml key of the
 matching mihomo raw struct; `test/models/{dns,ntp,sniffer}_override_test.dart` read `core/Clash.Meta/config/config.go`
 and fail when a core bump adds or drops one. `overrideJson` builds the fragment in model order and writes every picked
 key as it is, empty included, for every profile type: an emptied entry clears the profile's value, and a key the core
 refuses empty, such as `nameserver`, or `proxy-server-nameserver` under `respect-rules`, fails the config in the core.
-Only removing an entry, or dropping its line in quick edit, takes a key off.
 `mergeDnsOverride` merges one level deep so a partial fallback filter keeps the profile's other filter keys; NTP spreads
 over the profile's flat `ntp` map. For a profile whose `dns.enable` is not true, the task first fills `baselineDns` for
 `baselineDnsOverrideKeys` (`enable`, `enhanced-mode: fake-ip`, `nameserver`), the one thing the core is never without:
 with DNS off, mihomo answers every TUN-hijacked query with an error. The baseline stays apart from the model defaults,
 which carry no preset of the app.
-
-An added key starts from the spec's `defaults` through its `OverrideField.reset`, and those defaults are mihomo's: a key
-starts at the value mihomo parses without it, presets included, such as the nameservers, fake-IP range and filter, and
-NTP server of `DefaultRawConfig`. A key mihomo leaves unset, such as `listen` or a sniff protocol's ports, starts empty,
-which the core reads the same as the key being absent. The fallback filter's GeoIP code also starts empty, for the user
-to choose, but there an empty value replaces mihomo's `CN`. mihomo sniffs a protocol listed without ports on that protocol's standard port, which the page shows as
-the default. The tests above pin the defaults against `DefaultRawConfig`. A spec that mixes in `OverrideQuickEdit` gets
-quick edit, which opens `overrideYaml` in an `EditorPage` and rebuilds the key set from the document through
-`applyOverrideYaml`, rejecting keys outside the section and values the model cannot hold.
 
 mihomo upper-cases sniff protocol names and ignores the deprecated `sniffing` list once `sniff` holds anything, so
 `mergeSnifferOverride` drops the profile's entry for an overridden protocol in any case and first carries `sniffing`
@@ -130,56 +119,24 @@ it on Android, where the seccomp policy kills the process for `settimeofday`.
 
 TUN is the exception to covering the raw struct. The network settings own only `Tun.coreJson` (`enable`, `device`,
 `stack`, and `auto-route` always on), spread last over the profile's section and patched again on every
-`updateConfig`, so `TunOverrideKey` offers only keys outside it that work in Myntra's TUN. Its keys exist app-wide
-(`PatchClashConfig.tunOverride` with `tunOverrideKeys`, listed in the network page's TUN section as `OverrideEntry`
-rows and added from its last row, as a custom group's options are) for every profile, and per custom profile, whose own keys `ProfileOverrides.overAppTun` lays over the app-wide ones. MTU,
-congestion control, strict route and the route lists are such keys on desktop, so a profile's own values apply unless
-picked; Android's TUN rows keep them in `Tun`, which its VPN service starts from, and a config saved before the move
-carries values changed from their defaults into picked keys. `bypassPrivateRoute` stays a network setting: the task
-appends the private ranges to whatever `route-exclude-address` results. `dns-hijack` is a key too: the task writes
-`any:53` beneath the overrides, so a profile's own value never applies, a picked key replaces it, and the key starts at
-that value. A key sing-tun reads on some platforms only is listed only there
-(`_isRead` in `lib/views/config/tun.dart`): strict route on Linux and Windows, GSO and the interface, user ID and port
-filters on Linux. `udp-timeout` reaches only the gvisor and system stacks and congestion control only mips, which their
-descriptions say. Route address sets are left out: sing-tun applies them only through `auto-redirect`.
-`test/models/tun_override_test.dart` fails if a key comes to overlap `Tun.coreJson`. Android starts its VPN from
-`core/tun` without the section, so TUN is listed on desktop only. Being a part of the section, the page has no quick
-edit; see Quick Edit.
-
-A custom profile's overview keeps rows for rules, providers and DNS, which every custom profile runs on, and puts the
-dialer proxies, NTP, sniffer and TUN behind a single "more" row, which opens a page listing them with their states.
-Both lists are the same grouped rows, glyph, title and state, ending in a chevron. Another rarely changed section joins
-the "more" list rather than taking a row of its own.
-
-Every page is an `OverrideView` over an `OverrideSpec` from `lib/views/config/override.dart`. The spec supplies the
-section's keys, labels and fields; its `OverrideTarget` is where the model and keys live, `PatchOverrideTarget` for the
-app-wide DNS and `ProfileOverrideTarget` for a profile. Another overridable section is a spec, not a copy of a page.
-
-A config from a release that still had the `overrideDns` toggle keeps, through `Config.fromJson`, the normal keys of
-an on toggle and none of an off one. That release had no custom profiles, so its app-wide NTP override is dropped.
+`updateConfig`, so `TunOverrideKey` names only keys outside it that work in Myntra's TUN, and only a custom profile
+picks any. MTU, congestion control, strict route and the route lists are the profile's own on desktop; Android's TUN
+rows keep them in `Tun`, which its VPN service starts from. `bypassPrivateRoute` stays a network setting: the task
+appends the private ranges to whatever `route-exclude-address` results. The task writes `dns-hijack: any:53` beneath
+the overrides, so a profile's own value never applies. `test/models/tun_override_test.dart` fails if a key comes to
+overlap `Tun.coreJson`. Android starts its VPN from `core/tun` without the section.
 
 ## Listener Exposure
 
 `_makeRealProfileTask` in `lib/common/task.dart` writes `mixed-port`, `allow-lan`, and `external-controller` into every
 generated profile. With `allow-lan` off, it forces `bind-address: '127.0.0.1'` and mihomo's `genAddr` binds each
-listener to `127.0.0.1`; the external controller is `ExternalControllerStatus.close` by default and never binds anywhere
-but loopback. The task clears `external-controller-tls`, `-unix`, and `-pipe` in every mode: the unix and pipe
-controllers answer without a secret, and the unix one unlinks whatever file sits at its path before opening it to
-everyone, so a profile may not choose them. In every mode (including outside safe mode), both `_makeRealProfileTask` and
+listener to `127.0.0.1`. No external controller ever opens: whoever reaches one can switch the Core to direct. The task
+writes `external-controller`, `secret`, `external-controller-tls`, `-unix` and `-pipe` empty over whatever the profile
+carries, `config.patch` does the same for Concord, and `lockdownRaw` clears them once more. In every mode (including outside safe mode), both `_makeRealProfileTask` and
 `lockdownRaw` unconditionally clear `listeners`, `tunnels`, `ss-config`, `vmess-config`, `tuic-server`, `iptables`,
 `dns.listen`, and `ntp.write-to-system`, preventing subscriptions from opening extra inbounds, altering host routing
 tables, listening on DNS, or modifying the system clock even after local overrides. The editor omits disabled alternate
 controllers and keeps listener completion.
-
-An open external controller always has a secret, because mihomo serves a controller with an empty one to every local
-user and, through CORS, to any page the user visits. `PatchClashConfig.secret` is that secret and it belongs to Myntra,
-as the address does: the task writes it over whatever the profile carries, and `UpdateParams.secret` hands the same value
-to a running Core, which restarts the controller when it changes. `ensureControllerSecret` keeps the pair consistent
-(an open controller gets a generated secret, a closed one drops it, so every opening rotates it) and runs where a
-config enters the app: the settings toggle, startup, and `writeConfig` for a restored backup. `_effectivePatchConfig`
-reports a controller without a secret as closed, and `_makeRealProfileTask` independently closes it without a secret
-or in safe mode, so a writer that skips `ensureControllerSecret` opens nothing. The settings page shows the secret in
-an editable row, which refuses an empty value.
 
 The loopback listener takes local connections without authentication by default: mandatory credentials would lock out
 every external local consumer a proxy client exists for. The binding only guarantees traffic originates on the device;
@@ -227,8 +184,7 @@ block or loosen strict mode; the app asks for an administrator through `osascrip
 closes is code running inside the app itself (injection, a debugger, the app driven by its arguments or its window),
 which a process of the same account can bring about on Windows, where nothing shields `Myntra.exe` from its own account.
 An account check cannot tell that from Myntra, so it remains a user-to-root or user-to-SYSTEM path, not a complete
-security fix. Linux has no host check. An open external controller is inside the same boundary: its secret is stored
-under the account, and `/upgrade` stays mounted (it fetches fixed MetaCubeX release URLs, not caller-chosen code).
+security fix. Linux has no host check.
 mihomo's `IsSafePath` does not hold the privileged Core's file access to the home directory against the account that
 owns that directory; that fix belongs upstream, not in the submodule.
 
@@ -255,20 +211,17 @@ paths; intentional external symlink targets need explicit allowed roots. These c
 Account authentication, a private socket directory or a symlink check at configuration time does not remove the
 privileged filesystem operations available to the host. Changes must not widen access to those operations.
 
-### Interface Name Modes
+### Dialer Options
 
-The same task also writes `interface-name` per `PatchClashConfig.interfaceNameMode`: `clear` (default) forces it empty so a
-subscription's value cannot survive into the generated profile, `follow` leaves whatever the profile YAML already has, and
-`custom` writes the user's `interfaceName`. mihomo ignores `interface-name` on Android whenever `dialer.DefaultSocketHook`
-is installed (`core/lib.go` `installHooks`, vendored `dialer.go`). No screen edits the mode any more; a saved one still
-applies.
+The same task writes `interface-name`, `routing-mark` and the keep-alive keys as constants, so a subscription's values
+never survive into the generated profile.
 
 ### Network Settings
 
 `Tun` holds what Android's VPN service starts from: the switch, device and stack, `mtu`, the mips stack's
 `congestion-controller` and the route lists. The desktop TUN takes only `Tun.coreJson` from it, written over the
 profile's `tun` section and patched on every update through `tunSchema`; MTU, congestion control, strict route and the
-route lists reach it as TUN override keys (see DNS, NTP and Sniffer Overrides). `test/models/tun_test.dart` keeps every
+route lists come from the profile (see DNS, NTP and Sniffer Overrides). `test/models/tun_test.dart` keeps every
 `Tun` key within mihomo's `RawTun` and `coreJson` equal to the keys of `tunSchema`.
 
 `NetworkProps.bypassPrivateRoute` adds `privateRouteAddress` to the excluded routes, through `TunExt.excludedRoutes` on
@@ -396,15 +349,14 @@ The kill switch (`core/killswitch`) also holds the machine from boot until Myntr
   running Core engage its block again, and reports the failure. Only a pause the Core took sets `protectionPaused` and
   stops the run, lifting the block once more if the Core did not take the stop as paused. Turning it off, or any
   start, resumes protection and connects.
-- A quit the user asks for (tray Exit, the exit hotkey, closing the window without minimize-on-exit, Cmd+Q and the Dock)
-  goes through `SystemAction.requestExit`. On Windows and macOS, while a run is up and protection is not paused, it
-  confirms first, because quitting opens the block until the next restart; Linux has no block to open. Once the user
-  confirms, every later quit joins that exit rather than asking again, the close the quitting window raises included,
-  and waits for an update deferred to the quit to be handed over.
-  `exitForUpdate`, the startup refusals and clearing data call `handleExit` directly. macOS sends log out, restart and
-  shut down through the same `applicationShouldTerminate`; `AppDelegate` marks those by their `kAEQuitReason`, and
-  `System.isSessionEnding` reads that over the `com.follow.clash/session` channel, so a session end quits without a
-  dialog.
+- A quit the user asks for (tray Exit, closing the window without minimize-on-exit, Cmd+Q and the Dock) goes through
+  `SystemAction.requestExit`. On Windows and macOS, while a run is up and protection is not paused, it confirms first,
+  because quitting opens the block until the next restart; Linux has no block to open. Once the user confirms, every
+  later quit joins that exit rather than asking again, the close the quitting window raises included, and waits for an
+  update deferred to the quit to be handed over. `exitForUpdate`, the startup refusals and clearing data call
+  `handleExit` directly. macOS sends log out, restart and shut down through the same `applicationShouldTerminate`;
+  `AppDelegate` marks those by their `kAEQuitReason`, and `System.isSessionEnding` reads that over the
+  `com.follow.clash/session` channel, so a session end quits without a dialog.
 - Removing the Windows install without its uninstaller leaves the persistent filters, so the machine stays blocked
   but for the LAN allowlist, WSL stays pinned to VirtioProxy, and the Hyper-V firewall keeps blocking the WSL
   creator's NAT guests; the uninstaller's `--release-kill-switch` and `--remove-wsl-guard` undo all three. It runs
@@ -627,8 +579,7 @@ Quick Settings, notification, revoke, and Always-on VPN paths converge on the sa
 - Whenever the run ends without Flutter having asked for it (a start that failed, a native stop, a revoke, a lost
   service), `ServicePlugin` sends `stopped` with the revision of the last `start`/`stop` command it received.
   `Service` in `lib/plugins/service.dart` drops a report older than its newest command, or one that arrives while its
-  last command was a stop (on-demand suspension stops the service while `isStartProvider` stays true), and
-  `AndroidManager` answers the rest with `setRunning(false)`. The report is read on the platform thread, where the
+  last command was a stop, and `AndroidManager` answers the rest with `setRunning(false)`. The report is read on the platform thread, where the
   commands arrive, so the revision and the intent it carries describe the same instant.
 - Android may create an Always-on `VpnService` through `onStartCommand()` without Myntra's bound-service path. The service
   sends the explicit, permission-protected `VPN_START_REQUESTED` broadcast to `ServiceBroadcastReceiver`, which routes it to
@@ -731,27 +682,24 @@ The Core has no block of its own, so its edition's Helper keeps one:
   before the Core takes that, so a live change never passes through another server, and it counts only from that apply
   on, so a profile that fails leaves the picks as they were. The Go core has none of this.
 - `lockConcordNetwork` is `lockdownRaw` for Concord: it overrides the profile's TUN and DNS, turns IPv6 off and drops
-  the keys that open another way in or out. Mynthe turns IPv6 away with routes that refuse it, which macOS takes only for
-  a TUN that has an IPv6 address (0.1.1 fails to start there without one). So the TUN gets a local one there, drawn for
-  each process, and the first rule of every guarded run refuses what comes in by it.
+  the keys that open another way in or out. Mynthe turns IPv6 away with routes that refuse it, and the first rule of
+  every guarded run refuses an IPv6 address asked for at the local port.
 - A profile starts without the nodes the Core cannot run. `ConcordApplyReport` tells them by the warning's `code`,
   `proxy_quarantined` and the group codes that follow from it, and refuses a profile over any other warning, over
-  having no server left, and over a group that would go out directly without them. A subscription it cannot
-  use comes back below a warning, so `skippedListsOf` picks those out for the banner that counts the skipped nodes.
-- What the Core says below a warning goes by its `code` too: lists it left out or could not fetch reach the same banner,
-  and a code the app does not know is only logged. Its words serve 0.1.1 alone, which has no codes for them;
-  `mynthe_0_1_1.dart` holds all of that and goes once `tool/mynthe_pin.json` moves on. The reasons a certificate was
-  refused and `filter_service_off` come as codes as well (`_parseFailure`, `ConcordServiceFault`).
-  `mynthe_0_1_2.dart` is the same for 0.1.2: the kinds of node its capabilities leave out, and a TUN whose lock another
-  program holds.
+  having no server left, and over a group that would go out directly without them.
+- What the Core says below a warning goes by its `code` too: lists and groups it left out, and lists and nameservers it refuses to
+  reach for want of the server they name, join the banner that counts the skipped nodes. A code the app does not know is
+  only logged. `config_changed` is one it has no more than words for, so the banner repeats those where a server list is
+  their subject: one whose `filter` the Core cannot read comes without it. The reasons a certificate was refused and
+  `filter_service_off` come as codes as well (`_parseFailure`, `isFilterServiceOff`), the second in the `issues` of a
+  config the Core turned down too. What it says by its words alone is read in `mynthe_words.dart`: a TUN whose lock another program holds, and a user who is not signed in.
 - The Core refuses what a rule it cannot follow may cover, where a later rule would send that out directly. The banner
   says so (`ConcordShortfalls.refusesByRule`). A guarded run keeps the rules of the profile that end at a server or refuse,
   so it comes up there too, where the Core cannot use the server a rule names.
 - On Windows another program can take the lock of the TUN from a Core that lets go of it, and a Core keeps to the lock
   it was launched with. The Helper draws another for each launch that finds its lock held. So a start that fails for it
   blocks the machine, and `SetupAction` goes on with a new Core, once: the restart's own start hands off to no other, and
-  no start does once the user stopped the run. Leaving an excluded Wi-Fi goes the same way (`syncSuspend`), and any other
-  reason the run cannot go on there keeps the block too and is told of.
+  no start does once the user stopped the run.
 - A `config.patch` listens by its own `bindAddress`, whatever the profile says, and puts its `authentication` in place of
   every listener's own login. So each patch names `127.0.0.1`, and one with listeners beside it leaves the login to the
   next profile. This edition listens for this machine alone, also with the LAN switch on.
@@ -759,7 +707,7 @@ The Core has no block of its own, so its edition's Helper keeps one:
   account is not signed in, as after "Run as different user". It says why only in the Helper's log, so a launch that
   timed out reads that (`coreUserSignedOutCode`). It writes through no link: a list whose file or folder is one fails to
   update, and the run goes on.
-- 0.1.2 runs HTTP and SOCKS5 nodes but reads and writes no share link of them, so `concord_links.dart` does. Of a
+- Mynthe runs HTTP and SOCKS5 nodes but reads no share link of them, so `concord_links.dart` does. Of a
   subscription that is a list of links, the Core drops those it cannot read without a word and keeps one node of a name, so
   `convertConcordSubscription` reads it line by line: nodes get names of their own, and a link of another kind stays as a
   node of type `<scheme>://`, which the Core skips and the banner counts. 5.2.0 refuses a whole profile over a node of a
@@ -772,20 +720,29 @@ The Core has no block of its own, so its edition's Helper keeps one:
 - Without a ready Helper the edition stays a local proxy and Home does not claim protection.
 - One more thing leaves a guarded run directly on purpose: the tests of a group a server is dialled through, which fetch
   the group's own `url`.
-- Mynthe 0.1.1 does some things directly without a server to do them by, so the app keeps it from having to. It fetches a
-  rule list directly where it misses the one named, and asks the system for names where it misses every one a nameserver
-  goes by: both go through hidden groups it cannot miss (`inner_groups.dart`), and a profile whose apply still reports a
-  direct fetch is refused. It sends a listener by the rules of everyone, so `settleConcordListeners` says each `proxy`
-  and `rule` as a rule and refuses what neither takes. It leaves `ech-opts` out without a word, so `withholdPlainNames` keeps
-  those nodes from it; what a downloaded list holds the app cannot see.
+- Mynthe refuses what names a server it cannot use, be it a listener, a list or a nameserver, so the app passes those
+  names on as they are. What names none goes by the rules, which may end at `DIRECT`, so `routeConcordProfile` sends a
+  rule list without a `proxy` through the group the profile ends at, or else `Myntra`. So it does for a nameserver that
+  goes by `#RULES`, which the Core has no word for (and never through a group with `=` in its name, which the Core takes
+  for an option and asks directly), and, where the app's rules take the place of the profile's, for a listener that goes
+  by a sub-rule.
+- Mynthe reads a key in lower case with hyphens, but for `alterId`, and says nothing of any other: a listener's `Proxy`
+  would leave directly, as would a node's `dialer_proxy`, and an `ECH-Opts` would say in the clear the name it hides.
+  `_foldKeys` keeps that from listeners, groups and nodes, but what a downloaded list holds the app cannot see.
+- Nor does Mynthe say so where it reads `ech-opts` and passes over them: without TLS, beside the `plugin-opts` of an
+  `ss` node instead of in them, or with an `enable` it has no word for. `skipToldName` gives such a node a type the Core
+  lacks, so that it is skipped and counted like any other. A node without a `config` has the Core look its key up by the
+  very name it hides, so `_askedInSecret` names encrypted nameservers for it ahead of the `nameserver-policy` of the
+  profile. They go by `#DIRECT`, as `respect-rules` would send the question through the node that waits for it.
+- Mynthe leaves out a rule it has no word for, and then refuses what that rule might have covered wherever a later one
+  says `DIRECT`. `concordRuleHead` puts the rules the app adds in its words, and one it cannot is left out and shown as
+  not in effect. Those a subscription brings itself go to the Core as they are.
 - A profile without a server it can run gets its first server list directly in an unguarded run, through a group the app
   turns to `Myntra` once a server is there, so no later update goes that way. A guarded run has no such group: the list
   waits, and the banner says so (`ConcordShortfalls.waitingLists`).
-- Renaming nested nodes misses some, such as one with both `Name` and `name`, and the Core passes over a rule whose end
-  cannot carry the traffic and goes direct past the last one. So a guarded run refuses through `concordRefusalGroup`, a
-  hidden group of `REJECT` with a random name, in the LAN rules and after the app's groups. The name stays for the whole
-  process, since configs are compared, and lists, connections and logs never show it. `MATCH,REJECT` stays last, because
-  the target of the last `MATCH` is read as Home's group.
+- The groups only the Core is to see (`inner_groups.dart`) have a random name, which stays for the whole process, since
+  configs are compared, and lists, connections and logs never show it. `MATCH,REJECT` stays last in a guarded run,
+  because the target of the last `MATCH` is read as Home's group.
 - The Core looks a name up in `hosts` once for the rules and again to dial, each time taking one of its addresses, so an
   entry could match a direct rule and go elsewhere. A guarded run keeps only the addresses of its servers' own names,
   which the Core needs to dial them, and sends all other traffic to those names to Home's group or refuses it. Servers
@@ -837,14 +794,14 @@ which copies at the cost of its buffers. Such a function must be top level or
 built by a top-level function, since a closure made inside an instance method can capture what an isolate cannot
 receive.
 
-A profile file's proxies, groups and rules never cross the bridge. `profile.base` returns the config without
-`proxies`, `proxy-groups`, `sub-rules` and `rules`, with their counts, the profile's MATCH rules and a sha256 digest.
+A profile file's proxies, groups and rules never cross the bridge. `profile.base` returns the config without `proxies`,
+`proxy-groups`, `sub-rules` and `rules`, with their counts, the profile's MATCH rules and a sha256 digest.
 `SetupAction.getProfile` patches it as before and sends the result as `SetupParams.base.overlay`. `core/profile_base.go`
 puts the profile's bulk sections into the overlay, appends the profile's rules after the overlay's, writes `config.yaml`
-for the Android service and the controller's reload, and parses it. `config.yaml` is encoded a slice at a time, because on a
-profile of 100k proxies and 2M rules one `Encode` call doubles the peak heap. The preview reads the YAML `profile.build`
-merges into the spill directory, and the extend page only the names
-and types `profile.outbounds` lists; a script extension still needs the whole config from `config.read`.
+for the Android service and the controller's reload, and parses it. `config.yaml` is encoded a slice at a time, because
+on a profile of 100k proxies and 2M rules one `Encode` call doubles the peak heap. The preview reads the YAML
+`profile.build` merges into the spill directory, and the rules for single sites only the names and types
+`profile.outbounds` lists.
 
 Go event delivery is intentionally non-blocking:
 
@@ -886,28 +843,11 @@ v0.9.0 kept `include-all-proxies` in their stored `definition`, and it takes eff
 Desktop RPC accepts both a single event object and batched event lists. Android and desktop listener dispatch isolate
 listener exceptions so one faulty observer does not prevent the remaining events/listeners from running.
 
-## User-Facing Core And Delay Feedback
+## Delay And Exit Feedback
 
-The deck in `lib/views/developer/live_status_deck.dart` lists the live statuses (the Core's phase, an update, resources
-updating), the most important in front; only the developer preview opens it. It takes an alert's scrim and motion
-through `AlertMotionRouteMixin.scaleOrigin`; its front card sits where a phone's alert sits, or under the bar at the
-right edge on a desktop, and a card with a list opens it in place while the rest of the deck steps away. A Core in its
-own process (`coreLib == null`) adds its starting and running phases; an in-app Core only ever shows having stopped:
-
-- Provider state remains authoritative. The deck keeps a separate display-only hold so a fast
-  `connecting -> connected` transition still shows at least 600 milliseconds of progress instead of flashing.
-- The hold arms only after an observed transition to `connecting`; mounting while already connecting does not invent a new
-  delay. A real `disconnected` transition cancels the hold immediately so failure is never hidden, while a long-running
-  connecting state remains visible after the timer expires.
-- The Core's card restarts a stopped Core at once and asks before force restarting a
-  running one, delegating both to `CoreAction`; a starting Core's card has no action. The widgets never start Core
-  directly.
-
-Proxy delay testing follows the same failure-safe UI rule. `ProxiesAction._runDelayTests` marks its keys in
-`pendingDelayTestsProvider` and releases them in `finally`, and a test the Core does not answer leaves the last
-measurement in place; the delay-test bullets under Core API Safety in `.agents/rules.md` give the reasons. A key stays
-`queued` until the `TaskPool` actually runs it, so at most `maxConcurrentDelayTests` nodes count as running and the
-rest as waiting.
+Delays come only from the health checks the Core runs on its own; nothing in the app starts a test. `ProxiesAction`
+collects what the Core reports and lands it in `DelayDataSource` in batches, and drops what has not landed when the Core
+goes away.
 
 Home's exit holds nothing back itself: it shows its cache entry as it is. What keeps it from flashing a failure through
 a start and taking it back is in the cache (Route Consistency): no probe leaves on the tap, since `proxied` turns with
@@ -1116,8 +1056,7 @@ The UI comes in two layers, plus the app's own widgets:
   `prism_ui/lib/hct/` (material_color_utilities, the three scheme variants at standard contrast),
   `lib/shapes/` (material_new_shapes) and `lib/sliver_list/` (super_sliver_list) in the package, and the QR encoder
   `lib/ui/qr_matrix.dart` in the app. What belongs to the app's own content stays out of the package: QR codes
-  and the emoji pattern live in `lib/ui/`, and `PrismApp.emojiFont` hands the pattern down. The package has no native code: the app reads the
-  system's colors through `plugins/dynamic_color` and hands them down as seeds.
+  and the emoji pattern live in `lib/ui/`, and `PrismApp.emojiFont` hands the pattern down. The package has no native code.
 - `lib/widgets/` holds the components built from them that read a provider or a model: settings rows, subscription
   and profile pieces. `widgets/widgets.dart` re-exports `ui/ui.dart`.
 
@@ -1209,24 +1148,22 @@ pixel-aligned stroke of Windows' 10-pixel caption glyphs on every platform.
 
 ## App Bar Actions
 
-`Scaffold` (`lib/ui/scaffold/`) keeps at most three buttons in sight in its bar, the overflow menu button included. A page hands it
-what may fold as data: `primaryAction`, `iconActions`, `menuItems`, and `searchActions` while searching; custom widgets
-passed through `actions` never fold. Past three, two buttons stay beside the overflow menu: the search button when
-there is one, then foldable actions, primary action first;
-everything else goes into one overflow menu, primary action first, and a folded action that is loading shows as a
-disabled item. The bar reads as one button group of two beside a single button: the overflow menu button when
-something folds, otherwise the last action, so the proxies list shows a search and delay test group beside the menu.
-The bar holds `primaryAction` everywhere, a phone's home page above the fixed navigation bar included, and nothing in
-the app floats an action button: a secondary action such as selecting every app goes into `menuItems`. Saving or
-confirming, in a page, a side sheet or a form, is a check in `confirmationAction`, never among `iconActions`: it ends
-the bar and never folds, and only a form sheet moves it to its foot (Forms). Bar buttons are glyphs with tooltips,
-select all included. Two text buttons are filled buttons in `actions`: the custom profile's Import, whose
-`PopupAnchor` opens the import menu, and the extension page's Apply now, which is not a save. Actions on a
-multi-selection, such as delete and select all, go into `selectionActions` instead: the bar keeps them in sight as
-one button group that takes a single slot beside the search button, so they never fold. A sheet's close button
-always leads its bar, whatever actions follow, as SwiftUI places a close in `.cancellationAction`; a pushed page puts
-its back button there instead. A report of the page's state goes in
-`statusActions`, which stand before every button and never fold, so an action such as edit keeps the bar's end.
+`Scaffold` (`lib/ui/scaffold/`) keeps at most three buttons in sight in its bar, the overflow menu button included. A
+page hands it what may fold as data: `primaryAction`, `iconActions`, `menuItems`, and `searchActions` while searching;
+custom widgets passed through `actions` never fold. Past three, two buttons stay beside the overflow menu: the search
+button when there is one, then foldable actions, primary action first; everything else goes into one overflow menu,
+primary action first, and a folded action that is loading shows as a disabled item. The bar reads as one button group of
+two beside a single button: the overflow menu button when something folds, otherwise the last action, so the profiles
+page shows its update and sort buttons as one group. The bar holds `primaryAction` everywhere, a phone's home page above
+the fixed navigation bar included, and nothing in the app floats an action button: a secondary action such as selecting
+every app goes into `menuItems`. Saving or confirming, in a page, a side sheet or a form, is a check in
+`confirmationAction`, never among `iconActions`: it ends the bar and never folds, and only a form sheet moves it to its
+foot (Forms). Bar buttons are glyphs with tooltips, select all included. Actions on a multi-selection, such as delete
+and select all, go into `selectionActions` instead: the bar keeps them in sight as one button group that takes a single
+slot beside the search button, so they never fold. A sheet's close button always leads its bar, whatever actions follow,
+as SwiftUI places a close in `.cancellationAction`; a pushed page puts its back button there instead. A report of the
+page's state goes in `statusActions`, which stand before every button and never fold, so an action such as edit keeps
+the bar's end.
 
 The search button opens its field in place, as iOS 27 does on a page above a tab bar, measured in the simulator: the
 button's group grows into the field on one spring while what it covers fades out, and the selection and
@@ -1250,7 +1187,7 @@ beside a search field is a bar button that way, the docked field's cancel in `To
 field, never a bare Material one. The outline is a path built from the same smooth minimum the glass shader blends with
 (`gooGeometry`), so the clip and the bevel agree.
 
-Actions on what the page edits as a whole, such as renaming the custom profile or viewing its final config, go into
+Actions on what the page shows as a whole, such as what a server's page offers for that server, go into
 `titleMenuItems` rather than the bar: the title shows a chevron and opens them, as an iOS document's title menu does.
 The menu opens from the title's start edge (`PopupPlacement.overAnchorStart`), since the bar's own menus, which open
 from their end edge, would cover the back button there. The title has no glass at rest (`PopupAnchor.bare`), so its
@@ -1263,9 +1200,8 @@ down through `SheetCoverRouteMixin`, as `SnapSheetRoute` and `ModalSideSheetRout
 
 ## Liquid Glass
 
-`ThemeProps.liquidGlass` picks a `LiquidGlassMode`, `standard` by default, and reaches widgets as `LiquidGlassScope`, on
-for `standard` and `ultra` with that `LiquidGlassQuality`, from `PrismApp`'s `liquidGlass`. A config saved with `none`
-while that was the default turns to `standard` once (`Migration.upgradeVersion` 7). With it on, `Scaffold`
+The app always draws glass at `LiquidGlassQuality.standard`: `lib/application.dart` passes it as `PrismApp`'s
+`liquidGlass`, and it reaches widgets as `LiquidGlassScope`, whose own default is `ultra`. With it on, `Scaffold`
 passes `glass` to the bar's `TonalButtonTheme`,
 which puts a `LiquidGlass` pane behind each button through `ButtonStyle.backgroundBuilder` and one behind a
 `TonalButtonGroup`; the navigation dock's bar and lifted lens become panes as well, and so do a `GooSurface`, which
@@ -1291,8 +1227,7 @@ over it, as iOS's does, and lets go 0.2 s after the change, as LiquidGlassKit's 
   faintly through; a lens's rim parts no colors; and the lifted lens's copy goes unwarped, tinted with the light its
   pane would add. The host applies the style changes to every pane it draws, the dock the rest. A popup's drop of glass
   traces its outline (`gooPairOutline`) on 64 rays to 0.15 dp rather than 128 to 0.05, at half the cost and a few pixels
-  off along its neck at density 3. A config saved with `standard` before `ultra` existed moves to `ultra` once
-  (`Migration.upgradeVersion` 2), since that was its look. On the SwiftShader emulator (1080×2400 at density 420, ms a
+  off along its neck at density 3. On the SwiftShader emulator (1080×2400 at density 420, ms a
   frame over glass off, median of three alternating runs), `ultra` and `standard` add 11.6 and 7.5 scrolling under the
   bar and the dock, 34.5 and 16.5 dragging the lens, 10.1 and 9.0 opening and closing a menu, 20.4 and 16.0 scrolling
   under it, 15.8 and 10.9 under the docked search, 12.1 and 7.5 flipping a switch and 26.5 and 23.4 opening and closing
@@ -1541,41 +1476,32 @@ the row, on key up rather than key down. A tap keeps the row's main action. A ro
 open its page, as a profile card's tap selects the profile, may carry a trailing button to that page, as iOS's detail
 button does, built as a `DetailButton` so a desktop's compact density cannot pull it off the column the indicator and
 the handle share; a trailing button that repeats the row's own tap is never added. A row whose tap opens a page shows
-a `DisclosureIndicator` there instead, as a script or a rule-set proxy provider does. A provider opens its content on
-a tap, read-only unless it is a local text file the app owns, and keeps a second action on its trailing button: editing
-for a proxy provider backed by a text file, the options dialog for an app rule provider.
+a `DisclosureIndicator` there instead.
 
-A long press can mean only one thing on a row. Where rows have no context menu, as in a plain list editor, the global or
-profile rules, the on-demand SSIDs or the custom proxies, the row drags from itself and there is no sort button.
-Where they have one, the list reorders only in a sort mode. When the list is the page, `Scaffold` owns the mode as
-it owns search and selection, and the page passes `canSort` for the toggle in its bar. Changes apply as they are made,
-so nothing confirms them: while the mode is on, the bar shows only its toggle, selected, and the back or close button
-fades in place rather than offer the same way out twice, as iOS hides its back button while editing; a system back still
-ends the mode. A list that is one section of its page, as the custom profile's proxy groups are, keeps its own
-`SortModeScope` around its rows and its toggle in its header and leaves the page bar alone, back button included; its
-header keeps adding while it sorts, and a system back ends its mode before it leaves the page. Each row sits in a
-`SortableItem`, which reads the scope: while it sorts `DecorationListItem` drops its tap and context menu, anywhere on
-the row drags it, and `SortableTrailing` springs a `SortHandle` in from the row's trailing edge while the
-trailing it replaces shrinks away. The motion is painted, not built, and the row relayouts only while the two widths
-differ, since every row on screen animates at once. A page that only reorders, such as the profiles sort sheet or a
-group's members, shows its `SortHandle`s without a mode. A row lifts through `ReorderDragStartListener`, by the pointer
-and not the platform: every pointer but a mouse or trackpad waits for a long press,
-so a swipe that starts on a row or its handle scrolls; those two need none, with a wheel to scroll and a right click for
-the menu, so a vertical drag from a row reorders where it would scroll, and a click or a sideways drag still reaches what the row
-holds. `BaseScrollBehavior` lets a mouse drag scroll at the same 1 dp, and the row wins that tie only because its
-recognizer is nearer the pointer, so a larger threshold would hand the drag to the scroll view. A handle only marks the row, which carries the listener itself, so a press anywhere on the row lifts it. With focus a
+A long press can mean only one thing on a row. Where rows have no context menu, as in a plain list editor, the row drags
+from itself and there is no sort button. Where they have one, the list reorders only in a sort mode. When the list is
+the page, `Scaffold` owns the mode as it owns search and selection, and the page passes `canSort` for the toggle in its
+bar. Changes apply as they are made, so nothing confirms them: while the mode is on, the bar shows only its toggle,
+selected, and the back or close button fades in place rather than offer the same way out twice, as iOS hides its back
+button while editing; a system back still ends the mode. Each row sits in a `SortableItem`, which reads the scope: while
+it sorts `DecorationListItem` drops its tap and context menu, anywhere on the row drags it, and `SortableTrailing`
+springs a `SortHandle` in from the row's trailing edge while the trailing it replaces shrinks away. The motion is
+painted, not built, and the row relayouts only while the two widths differ, since every row on screen animates at once.
+A page that only reorders, such as the profiles sort sheet, shows its `SortHandle`s without a mode. A row lifts through
+`ReorderDragStartListener`, by the pointer and not the platform: every pointer but a mouse or trackpad waits for a long
+press, so a swipe that starts on a row or its handle scrolls; those two need none, with a wheel to scroll and a right
+click for the menu, so a vertical drag from a row reorders where it would scroll, and a click or a sideways drag still
+reaches what the row holds. `BaseScrollBehavior` lets a mouse drag scroll at the same 1 dp, and the row wins that tie
+only because its recognizer is nearer the pointer, so a larger threshold would hand the drag to the scroll view. A
+handle only marks the row, which carries the listener itself, so a press anywhere on the row lifts it. With focus a
 select key lifts a handle's row for the up and down keys to move through the enclosing `SliverReorderableList`'s own
 `onReorderItem`, which is how a remote sorts.
 
 ## Quick Edit
 
 Quick edit, the compose button that opens what a page edits as text in an `EditorPage`, appears only where that text is
-the whole of it: a full list or section, such as a custom profile's rules, its proxies as share links, or its DNS, NTP
-and sniffer sections, or one isolated item, such as the definition of the proxy group or proxy a form edits. A page
-that edits only part of something other settings also write offers none, since its document would show a fragment and
-reject what it leaves out. The app-wide DNS page is that case, a few keys laid over the DNS of every URL and file
-profile, so only the profile's DNS spec mixes in `OverrideQuickEdit`. So is the custom profile's TUN page: it picks a
-few keys of a `tun` section the network settings own, so its spec does not mix in `OverrideQuickEdit`.
+the whole of it, such as the full list a list editor shows (`showListQuickEdit`). A page that edits only part of
+something other settings also write offers none, since its document would show a fragment and reject what it leaves out.
 
 ## Where A Route Opens
 
@@ -1597,8 +1523,7 @@ Never reach for the root to open a page or sheet from a page, whether through `r
 something on the root, such as a dialog: the page lands on the root too and covers the rail.
 
 The mistake only shows in the desktop layout, and `TestApp` has nothing but the root navigator. A test that guards
-where a route opens hosts the page in a nested `Navigator`, as the desktop case of a new custom profile in
-`test/features/profile_views_test.dart` does.
+where a route opens hosts the page in a nested `Navigator` of its own.
 
 ## Settings Rows
 
@@ -1613,7 +1538,7 @@ Build settings screens from these directly, or from a file-local helper that bin
 `ConsumerWidget` only when a row is genuinely reused across screens. Rows with bespoke behaviour — a custom dialog, a derived value, or a
 second provider write — stay hand-written rather than growing extra parameters on the shared items.
 
-In an inset grouped list (`generateSection`, `generateAnimatedSection`), a row's subtitle shows its value or state,
+In an inset grouped list (`generateSection`), a row's subtitle shows its value or state,
 never what the setting does, and holds one piece of information: two facts are never joined into one subtitle with
 `·`. Most groups have no `footer`. A footer, when a group has one, is drawn by `ListFooter` and holds only what the
 row cannot say and what changes the outcome, one sentence per setting that names it, such as a platform limit; a
@@ -1638,42 +1563,37 @@ never `listSectionGap`. A row's own padding starts at `listInsets.leading` and e
 `IconButton.edgeInsetOf`, `MinIconButtonTheme.edgeInsetOf`, `ListItem.chevronInset`). A grid or card whose height is a
 row's takes it from `listRowExtent`, the rule `ListRow` lays out by.
 
-A row that opens a page, `ListItem.open`, ends in `AppGlyphs.chevronForward` unless it passes its own
-`trailing`, as iOS settings rows do. A row that opens a dialog in place, `ListItem.input`, has no chevron. A setting
-that takes one of a few values is an iOS pop-up row, `ListItem.options` or `ConfigOptionsItem`: it ends in its value and
-`AppGlyphs.picker`, and a tap anywhere on it opens a `PopupMenu` out of that value with the current option
-checked. Its items are text alone, as an iOS picker's are; glyphs belong to menus of actions. One value is never picked
-from a radio dialog or a row of selectable chips; a button that picks one, as the theme's scheme variant does, opens the
-same menu through a `PopupAnchor`. A pick from a menu that returns into its control runs only once the popup has
-landed, so a setting that rebuilds the app, such as the language, never does so under the returning platter; the
-control shows its value with `PopupValueText`, which blurs across to the new value while the control eases to its
-width. A menu opened at a point, as a context menu or the editor's is, runs its pick at once. A menu capped by
-`maxVisibleItems`, such as the proxy group tabs' more menu with every group in it, builds only the rows in view and
-takes its width from its labels measured as `EmojiText` lays them out.
+A row that opens a page, `ListItem.open`, ends in `AppGlyphs.chevronForward` unless it passes its own `trailing`, as iOS
+settings rows do. A row that opens a dialog in place, `ListItem.input`, has no chevron. A setting that takes one of a
+few values is an iOS pop-up row, `ListItem.options` or `ConfigOptionsItem`: it ends in its value and `AppGlyphs.picker`,
+and a tap anywhere on it opens a `PopupMenu` out of that value with the current option checked. Its items are text
+alone, as an iOS picker's are; glyphs belong to menus of actions. One value is never picked from a radio dialog or a row
+of selectable chips; a button that picks one opens the same menu through a `PopupAnchor`. A pick from a menu that
+returns into its control runs only once the popup has landed, so a setting that rebuilds the app, such as the language,
+never does so under the returning platter; the control shows its value with `PopupValueText`, which blurs across to the
+new value while the control eases to its width. A menu opened at a point, as a context menu or the editor's is, runs its
+pick at once. A menu capped by `maxVisibleItems` builds only the rows in view and takes its width from its labels
+measured as `EmojiText` lays them out.
 
-Copy calls a proxy a proxy (`Proxy`, 代理) everywhere except the members of a custom profile's proxy group, the one
-place it says node (`Node`, 节点): the member list and the picker its add entry opens. A key names one concept in
-every locale, and a key two contexts share is split into two.
+A key names one concept in every locale, and a key two contexts share is split into two.
 
 ## Forms
 
-A form that edits more than one value opens with `showFormSheet` (`prism_ui/lib/sheet.dart`): a bottom sheet in the mobile
-layout, and elsewhere a card `FormSheetRoute` centers over the navigator, as iPad and macOS present a form sheet, moving
-as an alert does. Both give the page `SheetType.bottomSheet` or `SheetType.formSheet`, compact sheets that share
-`Scaffold`'s sheet bar, so one page serves both: `FormPage` for a plain form, or the page a `NestedPagedSheet`
-pushes for the custom profile editors. Its values sit in `FormRow`s inside `generateSection` groups, each field a
-`FormRowTextField`, bare and set against the end in both, so a focused field's only outline is its row's focus ring.
-`RenderEditable` ends a field's text short of its end by the caret's margin, so the field ends its hint as short and
-reaches as far into the row's padding: the caret follows the hint or the text, and the text ends where another row's
-value does. The
-save is the scaffold's `confirmationAction`: last in a bottom sheet's bar, and in a form sheet the filled default beside
-Cancel, which takes the close's place, in a row of alert buttons at the first page's foot, as SwiftUI places a
-confirmation action on macOS; other actions, such as quick edit, stay in the bar. A row cannot hold an error line, so a
-save the form refuses marks the row `invalid` and says why in the `ErrorBanner` above the groups, which follows each
-edit from then on. A prompt for one value, such as a URL import, a rename or a password, stays an alert (`AlertDialog`,
-`InputDialog`), as on every Apple platform; a key with its value, as `MapEditView` adds, is two values and a form.
-An alert raised while focus is in a form sheet opens on the sheet's
-navigator, centered on the card rather than on the window: `Dialogs` follows the focused route when it is an
+A form that edits more than one value opens with `showFormSheet` (`prism_ui/lib/sheet.dart`): a bottom sheet in the
+mobile layout, and elsewhere a card `FormSheetRoute` centers over the navigator, as iPad and macOS present a form sheet,
+moving as an alert does. Both give the page `SheetType.bottomSheet` or `SheetType.formSheet`, compact sheets that share
+`Scaffold`'s sheet bar, so one page serves both: `FormPage` for a plain form, or the page a `NestedPagedSheet` pushes.
+Its values sit in `FormRow`s inside `generateSection` groups, each field a `FormRowTextField`, bare and set against the
+end in both, so a focused field's only outline is its row's focus ring. `RenderEditable` ends a field's text short of
+its end by the caret's margin, so the field ends its hint as short and reaches as far into the row's padding: the caret
+follows the hint or the text, and the text ends where another row's value does. The save is the scaffold's
+`confirmationAction`: last in a bottom sheet's bar, and in a form sheet the filled default beside Cancel, which takes
+the close's place, in a row of alert buttons at the first page's foot, as SwiftUI places a confirmation action on macOS;
+other actions, such as quick edit, stay in the bar. A row cannot hold an error line, so a save the form refuses marks
+the row `invalid` and says why in the `ErrorBanner` above the groups, which follows each edit from then on. A prompt for
+one value, such as a URL import, a rename or a password, stays an alert (`AlertDialog`, `InputDialog`), as on every
+Apple platform; a key with its value is two values and a form. An alert raised while focus is in a form sheet opens on
+the sheet's navigator, centered on the card rather than on the window: `Dialogs` follows the focused route when it is an
 `AlertHostRoute`, which the form sheet and every alert are.
 
 ## Keyboard Insets
@@ -1779,12 +1699,12 @@ every offscreen pass is paid again each frame on a phone GPU. Even so, a page lo
 held back until the route settles slides in as an empty page and pops in once the motion has stopped, which reads worse
 than the frames a load costs. What a transition must not carry is work that repeats on every refresh or every frame.
 
-- Loads start as the widget mounts, never behind `whenRouteSettled`. `CommonTargetIcon` and `PackageIcon` show what is
-  already in memory at once and load the rest right away; the editor has Rust open its file as it mounts, so the text
-  itself never passes through the UI isolate. An icon still loading leaves a blank slot of its size and shows its
-  fallback only once the load ends
-  without an image, so a grid of placeholders is never painted only to be replaced. `whenRouteSettled`
-  (`prism_ui/lib/navigator.dart`) is left for sequencing navigation, such as opening a page once the sheet above it is gone.
+- Loads start as the widget mounts, never behind `whenRouteSettled`. `PackageIcon` shows what is already in memory at
+  once and loads the rest right away; the editor has Rust open its file as it mounts, so the text itself never passes
+  through the UI isolate. An icon still loading leaves a blank slot of its size and shows its fallback only once the
+  load ends without an image, so a grid of placeholders is never painted only to be replaced. `whenRouteSettled`
+  (`prism_ui/lib/navigator.dart`) is left for sequencing navigation, such as opening a page once the sheet above it is
+  gone.
 - Two views arrive after the motion. `EditorPage` keeps the document it opened until its route has settled and only
   then mounts CodeForge, sliding in with its spinner until then: the mount lays out, folds and highlights a screen of
   text in one frame, which a phone cannot fit in a transition frame whatever the file's size.
@@ -1801,23 +1721,21 @@ than the frames a load costs. What a transition must not carry is work that repe
   until the route has settled, as `RequestLogView` does with its first poll. A feed that trims at a cap lists through
   `RecordFeedList`, whose rows follow their keys and keep their stripes, so a refresh builds only what it added. A held
   poll keeps the time it was read at: `rankTrackerInfos` derives speeds when the poll is decoded. Per-frame work spread
-  over frames pauses the same way: the font family page switches one name to its own family per frame and stops while
-  `isRouteMoving`.
+  over frames pauses the same way, while `isRouteMoving`.
 - A scroll view of image tiles takes `arrivalCacheExtent` from `ArrivalCacheExtentMixin`: the rows past the viewport
   would otherwise be built in the same frame as the ones on screen, which for a screen of icon cards is most of the
   push. The extent widens at the end of the first frame after the route settles that leaves no ticker running: on a
-  phone, the rows built ahead as the route settled overran a frame of the bar items still fading in. The icon grids
-  (`IconGridScrollView`) and the access control list do this, and so does `ListEditorPage`, whose rows are heavy
-  enough that only its list rebuilds as the extent widens, reusing the rows already built.
-- A page whose content waits on what it loads (lists read from the database, file sizes, the installed fonts) shows
-  nothing of it until all of it is in, then the finished content in one step: `NullStatusSwitcher.isLoading`. Its push
-  never waits for the load: the page slides in with the switcher's `loadingStatus`, a page `ActivityIndicator` unless
-  the page passes its `NullStatus` illustration, as the font family sheet does. On a pushed page that stays at least
-  `minimumLoadingDuration` (400 ms) once shown, so a load that ends just after it appears never flashes it, and the
-  content takes its place once the route has settled and nothing else animates; a home page shows it once loaded. The content comes in under a veil of the surface
-  color fading off it rather than through an `Opacity` layer, and a page leaving before then never mounts it. Never a
-  skeleton screen of placeholder rows: it has to guess how many rows are coming, fills in piece by piece, and rebuilds
-  every row it stood in for. `SkeletonText` is for a single value inside a card that is already on screen.
+  phone, the rows built ahead as the route settled overran a frame of the bar items still fading in. The access control
+  list and `RecordFeedList` do this.
+- A page whose content waits on what it loads (lists read from the database, file sizes) shows nothing of it until all
+  of it is in, then the finished content in one step: `NullStatusSwitcher.isLoading`. Its push never waits for the load:
+  the page slides in with the switcher's `loadingStatus`, a page `ActivityIndicator` unless the page passes its
+  `NullStatus` illustration. On a pushed page that stays at least `minimumLoadingDuration` (400 ms) once shown, so a
+  load that ends just after it appears never flashes it, and the content takes its place once the route has settled and
+  nothing else animates; a home page shows it once loaded. The content comes in under a veil of the surface color fading
+  off it rather than through an `Opacity` layer, and a page leaving before then never mounts it. Never a skeleton screen
+  of placeholder rows: it has to guess how many rows are coming, fills in piece by piece, and rebuilds every row it
+  stood in for. `SkeletonText` is for a single value inside a card that is already on screen.
 - `GlyphPainter` paints a translucent glyph through an offscreen layer. A placeholder repeated in every tile blends its
   color over the surface instead of carrying an alpha.
 - `PagedSheetRoute` and `CardPageRoute` share `CardRouteMixin` (`prism_ui/lib/page_transition.dart`), iOS 27's push as
@@ -1849,16 +1767,16 @@ Provider files in `lib/providers/`:
 
 - `app.dart`: runtime/UI state, logs, traffic, delays, loading, navigation.
 - `config.dart`: persistent config providers, app settings, theme, VPN, proxy style.
-- `state.dart`: derived/computed providers, navigation, proxy, tray, color scheme.
+- `state.dart`: derived/computed providers, navigation, proxy, tray, brightness.
   Like `action.dart`, this is an entry point only: the providers live under
   `lib/providers/state/` and are joined with `part` directives, so importing
   `state.dart` still reaches all of them.
   - `state/proxies.dart`: group and proxy lists, filter/sort, delay, selection.
   - `state/navigation.dart`: navigation items, current page, more tools.
   - `state/system.dart`: tray, VPN params, access control, hot keys, shared state.
-  - `state/theme.dart`: dynamic color, color scheme, brightness.
+  - `state/theme.dart`: brightness. The colors are fixed (`appColorScheme` in `lib/common/app_colors.dart`).
   - `state/profile.dart`: profiles, current profile, clash config, setup state.
-  - `state/custom.dart`: custom profile validity and the staged group/rule notifiers.
+  - `state/custom.dart`: which local proxies and rule sets a custom profile's config declares.
 - `action.dart`: business logic notifiers, setup, backup, core lifecycle, proxy selection.
 - `core.dart`: `coreHandlerProvider`, the container-scoped handle on `CoreController`.
 - `route_state.dart` and `routed_probe.dart`: the route tracker and the probe cache; see Route Consistency above.
@@ -2050,17 +1968,19 @@ Tables:
 existing one as it is, because the releases up to desktop 5.2.0 and Android 1.0.3 share schema 26, run no migration on
 it, and query that table in every backup, restore and bulk update.
 
-`Profiles.type` is `file`, `url` or `custom`, fixed when the profile is created. A rule belongs to whoever its
-`profile_id` names: no profile makes it global, a file or url profile's rules are what its standard extension adds, and
-a custom profile's rules are all the rules it has. `DisabledRules` lets a profile leave out a global rule. Proxy groups
+No screen edits scripts, rules, custom profiles, local proxies, rule sets or icon sets any more. Their tables and DAOs
+stay, because a custom profile still connects as it was saved and a release gone back to still reads them.
+
+`Profiles.type` is `file`, `url` or `custom`, fixed when the profile is created; nothing creates a custom one now. A
+rule belongs to whoever its `profile_id` names. A custom profile's rules are all the rules it has; any other rule is
+only read to be turned into one for a single site (What An Older Version Left), `DisabledRules` included. Proxy groups
 and dialers exist only on custom profiles. Every one of these rows cascades with its profile. Rule and proxy-group
 ordering use fractional indexing.
 
-A custom profile has no file and no extension: `SetupAction.getProfile` builds its config from an empty map plus its
-groups and rules, and `clashConfigProvider` answers an empty `ClashConfig` for it. Its groups name app-level custom
-proxies directly, and the config declares only the ones some group names; they take nodes from every file or url
-profile too, each a file proxy provider under its label. A custom profile is never a provider itself. App-level
-`ClashProviders` rows are rule providers only, and only custom profiles are offered them.
+A custom profile has no file: `SetupAction.getProfile` builds its config from an empty map plus its groups and rules.
+Its groups name app-level custom proxies directly, and the config declares only the ones some group names; they take
+nodes from every file or url profile too, each a file proxy provider under its label. A custom profile is never a
+provider itself. App-level `ClashProviders` rows are rule providers only, and only custom profiles name them.
 
 A custom profile names groups, local proxies, provider profiles and rule sets by name, mihomo's own strings included
 (a DNS server's `#proxy`, a `rule-set:` policy key, the sniffer's lists). `lib/models/references.dart` reads and
@@ -2078,10 +1998,7 @@ remote set too and mihomo sees it as a `file` provider, so a sync goes through `
 HTTP vehicle. `ClashProvidersAction.prepare` rebuilds a missing cache while the config is built, since backups carry
 only local sources and sets saved before compiling existed have no `.mrs`.
 
-`IconSets` and `IconRecords` only feed the proxy-group icon picker. A set is an icon gallery in the format Quantumult X
-and Loon subscribe to, kept whole as one JSON column; a record is an icon the user saved on a group, written on save and
-never by merely displaying it. A group stores the icon string itself, a URL or a data URI, never a reference to a set,
-so renaming, syncing or deleting a set leaves every group as it was.
+`IconSets` and `IconRecords` fed a picker that is gone, so nothing reads them but a backup.
 
 Generated Drift output lives in `lib/database/generated/database.g.dart`. After schema changes, run code generation and add or update focused database tests under `test/database/` when converter or migration behavior changes.
 
@@ -2099,11 +2016,35 @@ fails startup or a whole restore.
 - DAO entity queries read through `TableInfo.readable`, which skips a row it cannot map and leaves it in the table. A
   profile's JSON columns that hold selection state, subscription info or overrides fall back to empty instead, so the
   profile stays listed.
-- Rules, disabled rules and proxy groups are the exception and read strictly, in the app and from a backup alike:
-  skipping one would quietly change how traffic is routed, so a damaged row fails loudly instead.
+- Disabled rules, proxy groups and the rules of a custom profile are the exception and read strictly: skipping one would
+  quietly change how traffic is routed, so a damaged row fails loudly instead, and a backup that holds one is not
+  restored over what is here. Any other rule is only read to be brought over, row by row, as the next section says.
 - Code that deletes files or rows by comparing against what a query listed must use raw ids (`ProfilesDao.ids`,
   `ScriptsDao.ids`, `ClashProvidersDao.fileNames`), or it deletes what a skipped row owns. Startup reorders profiles
   with `Profiles.reorder`, which writes rows but never deletes them.
+
+### What An Older Version Left
+
+Releases up to desktop 5.2.0 and Android 1.0.3 share the database and the settings with this one, and somebody may go
+back to them, so nothing of theirs is deleted and nothing here assumes an upgrade happens once.
+
+- `Migration` notes in `retired_pending` what the stored settings show was used, before its first save drops those
+  keys. Settings that still carry one of them are saved again whatever step they are at: a release gone back to writes
+  them anew, a WebDAV password among them. Nothing of this may throw, since the page for a failed start offers to clear
+  all data.
+- `UpgradeAction.start` runs in `Bootstrap._initData`, before any config is built. `carryLegacyRules` turns the rules
+  of the database into `site-rules.json` when they differ from the prints in `seen`. An entry that kept its `from` is
+  replaced; one somebody changed or deleted here stays so until an older version changes the same rule. A rule becomes
+  one for a site only if nothing it used to lose to can now come after it, and is otherwise frozen as it was;
+  `test/common/legacy_rules_order_test.dart` compares both on random tables. What would go direct waits for a
+  confirmation.
+- A profile whose script is gone is held: where its own rules would count, it runs as in global mode until somebody
+  releases it, because the script may have changed a rule that sends everything direct.
+- A backup holds `site-rules.json`. `UpgradeAction.restored` puts it together with the rules here, or clears them for a
+  restore over everything, and then carries over the rules of the database, which is committed by then. A failed
+  restore therefore never touches the rules.
+- `RetiredNotice` lists what is in `retired_pending` and not in `retired_seen` once the app is up and its window in
+  sight. Only its buttons add to the latter.
 
 ## Manager Stack
 
@@ -2153,7 +2094,7 @@ directives, so consumers continue to import the same public API:
 - `CommonAction`: update check and common UI operations.
 - `SetupAction`: config setup and TUN management.
 - `BackupAction`: backup/restore orchestration over a per-run temp work directory; the view supplies where an archive
-  goes (local save, WebDAV upload) or comes from. The archive format lives in `lib/common/backup.dart`, which stages a
+  goes or comes from. The archive format lives in `lib/common/backup.dart`, which stages a
   restore without touching the data directory; files, database rows and settings are applied only after the whole
   archive has been read and validated. Paired panel servers ride along through `PanelBackup`
   (`lib/providers/panel_backup.dart`, format in `lib/common/panel_backup.dart`); see Panel Secrets And Redaction.
@@ -2164,6 +2105,7 @@ directives, so consumers continue to import the same public API:
 - `ProxiesAction`: group management and proxy selection.
 - `ProfilesAction`: profile CRUD, auto-update, import.
 - `UpdatingAction`: stale sweep over `UpdatingKeys`.
+- `UpgradeAction`: takes in what an older version left; see What An Older Version Left.
 
 `UpdatingKeys` in `lib/providers/app.dart` owns every per-entity updating flag; `isUpdatingProvider(key)` is the
 read-only view widgets watch. Callers pair `start(key, scope: ...)` with `stop(key, operation)` using the returned
@@ -2184,10 +2126,9 @@ for the process-wide handles that exist before the provider container, and `safe
 rewritten; each owner reads the flag where it would otherwise act:
 
 - Core config: `SetupAction._effectivePatchConfig` is the one place the profile path and `updateConfig` derive what
-  the Core receives from the user's `PatchClashConfig`. In safe mode it reports `tun.enable: false` and
-  `ExternalControllerStatus.close`, so the generated profile and every `updateConfig` carry no TUN and an empty
-  `external-controller` (the Core's `route.ReCreateServer` binds no RESTful API port) while the settings keep the
-  user's values and the installed app keeps `127.0.0.1:9090`. `SetupAction.requestAdmin` skips authorization.
+  the Core receives from the user's `PatchClashConfig`. In safe mode it reports `tun.enable: false`, so the generated
+  profile and every `updateConfig` carry no TUN while the settings keep the user's value. `SetupAction.requestAdmin`
+  skips authorization.
 - System clock: `_makeRealProfileTask` sets `write-to-system: false` on whatever `ntp` section the generated profile
   ends up with, so neither the user's override nor the profile's own NTP config can move the host's time.
 - Profile listeners and firewall rules: `_makeRealProfileTask` clears `listeners`, `tunnels`, `ss-config`,
@@ -2203,15 +2144,10 @@ rewritten; each owner reads the flag where it would otherwise act:
 - Privileged Core: `CoreService` resolves the launcher with `hasHelper: false`, which is the direct child-process path
   on every desktop platform, and starts the bundled Core, never the macOS copy installed outside the app; the Helper
   keeps managing the installed app's Core.
-- Core listeners: `SetupAction` never calls `startListener` or `stopListener`, for a run or for an on-demand
-  suspension, so the Core's `isRunning` stays false and `updateListeners` binds nothing, while `isStartProvider`
-  and `applyProfile` behave as usual. The installed app keeps the mixed, DNS and other loopback ports.
+- Core listeners: `SetupAction` never calls `startListener` or `stopListener`, so the Core's `isRunning` stays false
+  and `updateListeners` binds nothing, while `isStartProvider` and `applyProfile` behave as usual. The installed app keeps the mixed, DNS and other loopback ports.
 - Android: `sharedStateProvider` hands the service `VpnOptions.enable: false` and `systemProxy: false`, so the
   foreground service runs without a `VpnService`.
-- Wi-Fi SSID: `ConnectivityManager` never reads the SSID and `LocationPermissions.refresh` neither checks
-  nor requests location authorization, so `currentSSIDProvider` stays `null` and the excluded-network suspend never
-  trips. rust_api's macOS `wifi` module builds its `CLLocationManager` on the first call, so a build that never
-  asks never reaches locationd or wifid.
 - Global hotkeys: `HotKeyManager` neither subscribes to hotkey events nor registers the configured shortcuts with the
   OS; the in-window `Shortcuts` (close window, escape) stay.
 - URL schemes and launcher shortcuts: `Window.init` skips the Windows registry and Linux desktop-entry registration
@@ -2767,22 +2703,11 @@ nothing is shown natively) and `endSession` (Windows).
   `NSGlassEffectView` as its `contentView`, with the private variant and adaptive appearance copied off the sidebar of a
   split view laid out offscreen once, so it follows each release's own sidebar; without sidebar glass it is
   unsupported. `ensureInitialized` also installs the back-buffer guard (`.agents/flutter-upgrade.md`).
-- Window effects (`blur`, `mica`, `glass`) are capability-gated by `isEffectSupported`; the Flutter content must paint a
-  translucent background for them to show. `ThemeProps.sidebarBlur` (off by default) drives them, taking the material
-  the same release's system apps give their sidebars: `Window.setBlur` tries `glass` then `blur` on macOS (Liquid Glass
-  on 26+, the `.sidebar` vibrancy before) and `mica` then `blur` on Windows (Mica on 11, the accent blur before, since
-  Windows 10's acrylic makes the window trail the pointer while dragged), and caches only a successful probe, so a
-  platform that answered unsupported is asked again the next time blur is turned on. Linux draws none, as GNOME and KDE
-  draw opaque sidebars. `WindowManager` reapplies it whenever the setting or the app brightness changes and records in
-  `windowBlurProvider` how opaque the sidebar and caption strip keep their own color over the backdrop, null while
-  there is none. Every material keeps that color at 50%, or the rail takes the hue of whatever lies behind the window
-  while the content beside it keeps the theme's; the Windows 10 accent blur also takes the same tint natively, as it
-  draws nothing without one. Glass, the macOS vibrancy and Mica each go opaque on their own where the system does (an
-  inactive window, Reduce Transparency, transparency effects off).
-- Releases stored `sidebarBlur: true` while the toggle was hidden, so upgrade 4 in `lib/common/migration.dart` turns it
-  off once. With blur off, `WindowManager` still sends its request at startup: the macOS effect view stays active
-  from `ensureInitialized` until the first `setEffect`, so the `none` request is what makes the window opaque and
-  parks the effect view.
+- The app uses no window effect (`blur`, `mica`, `glass`), each of which `isEffectSupported` gates. `WindowManager`
+  still calls `Window.setBrightness` at startup and whenever the app's brightness changes, which sends the effect
+  `none` with that brightness. It carries the title bar's light or dark look on Windows, and on macOS the effect view
+  stays active from `ensureInitialized` until the first `setEffect`, so this request is what makes the window opaque
+  and parks the view.
 
 ## myntra_native
 
@@ -2837,7 +2762,6 @@ the main isolate only, so an isolate hands its result back and the main isolate 
   the read and write halves of a connection). Each `Server` runs a current-thread tokio runtime on an `ipc-server`
   thread of its own and holds no global state, so I/O is event-driven on every platform and closing or dropping the
   handle releases the socket. It serves one peer at a time; a second one waits in the backlog.
-- `script/` runs profile override scripts on QuickJS through `rquickjs`.
 - `editor/` backs `plugins/code_forge`: a `ropey` buffer that opens files and UTF-8 bytes and compares and copies its
   text itself, fold ranges and bracket matching, indent guides for the viewport, and completion words. `api/editor.rs` exposes the buffer as the opaque `RopeBridge`; the selection
   stays in Dart. Only the editor imports this module, through `lib/editor.dart`, so `lib/rust_api.dart` keeps its
@@ -2874,12 +2798,6 @@ the main isolate only, so an isolate hands its result back and the main isolate 
   `NSProcessInfo` and `RtlGetVersion`'s major version on Windows, which is 10 on Windows 11 as well. Android takes the
   API level and whether the device is a TV (`FEATURE_TELEVISION` or `FEATURE_LEANBACK`) from `AppPlugin`'s
   `getDeviceInfo` instead, and Linux reports 0.
-- `fonts/` lists the font families the picker offers, each through the API the engine resolves names with:
-  CoreText on macOS, the DirectWrite system collection (en-us name, else the first) on Windows, scalable fontconfig
-  families on Linux, and the named families of `/system/etc/fonts.xml` on Android. DirectWrite is called through its
-  vtable slots, and `libfontconfig.so.1` is opened at run time, so a host without it gets an empty list and a logged
-  error rather than a library that fails to load. Hidden (dot-prefixed) names and case-insensitive duplicates are
-  dropped and the rest sorted as Dart compares strings.
 - `network/` streams `NetworkState` (on Wi-Fi, behind a VPN) to `ConnectivityManager` on the desktop. Windows registers
   `NotifyIpInterfaceChange`, `NotifyUnicastIpAddressChange` and `NotifyRouteChange2`, Linux reads rtnetlink and counts
   only a change in link state, in the address set or in the default routes (wireless events and address lifetime
@@ -2891,16 +2809,6 @@ the main isolate only, so an isolate hands its result back and the main isolate 
   PPP or tunnel adapter holding a default route on Windows, the main table's default PPP, TUN or WireGuard interface on
   Linux, and never on macOS; the Core's own wintun or TUN is not one. Android takes the same events from
   `DefaultNetworkWatcher` in `AppPlugin`, the app's default network, which is the app's own VPN while it runs.
-- `wifi/` reads the Wi-Fi SSID for on-demand's excluded networks and asks for the location permission it needs.
-  The three calls are async bridge calls, so they run on the flutter_rust_bridge tokio runtime, and each blocking read
-  goes to `spawn_blocking`. macOS keeps a `CLLocationManager` and its delegate on the main thread, reached through
-  the main dispatch queue, because the prompt and the delegate callbacks need the main run loop; a nested event loop
-  that holds the queue only delays the answer. The SSID comes from CoreWLAN, and from macOS 14 only once location is
-  authorized. Windows loads `wlanapi.dll` at run time, since an install without the Wireless LAN feature has none
-  and a load-time import would stop the app from starting, and from build 26100 (24H2) asks for the `wiFiControl`
-  capability through WinRT. Linux asks NetworkManager, iwd and ConnMan over the system D-Bus with `zbus`, then
-  `nmcli`, and needs no permission. Android reads the SSID in the app's `WifiSsidPlugin`; `lib/plugins/wifi_ssid.dart`
-  picks the host.
 - `proxy/` sets the desktop system proxy: `networksetup` for every macOS network service, `gsettings` (GNOME, MATE)
   or `kwriteconfig6`/`kwriteconfig5` (KDE) on Linux, and WinINet for the LAN and every RAS entry on Windows. With
   `NetworkProps.pacMode` on it points the system at a PAC URL instead: `pac` serves `NetworkProps.pacScript`, with
@@ -2911,8 +2819,8 @@ the main isolate only, so an isolate hands its result back and the main isolate 
   then run `FlClash.exe --clear-stale-proxy`, the installer once the new files are in place; the runner loads
   `rust_api.dll` and calls its exported `flclash_clear_stale_proxy` before any engine starts, which turns off only a
   proxy or `/flclash.pac` URL still set to Myntra's `127.0.0.1:<port>` with nothing listening on that port. In the app
-  `SystemProxyQueue` (`lib/common/proxy.dart`) sets the system proxy when the Core starts with it on, and stops it on
-  a stop or exit only when this run set it, since a stop also clears a proxy, PAC or auto-detect setting someone else
+  `SystemProxyQueue` (`lib/common/proxy.dart`) sets the system proxy while the Core runs with it on and the guard does
+  not protect the run (`systemProxyUsedProvider`), and stops it on a stop or exit only when this run set it, since a stop also clears a proxy, PAC or auto-detect setting someone else
   made. Nothing is stored, so a launch leaves alone the proxy a crashed run left.
 - `window/` drives the desktop window the Flutter view lives in, one submodule per platform (Win32 and DWM, AppKit
   through `objc2`, GTK through the `-sys` crates). See Desktop Window.
@@ -2925,32 +2833,12 @@ everything after it is reported as an event.
 
 What a platform does not use, it does not compile. `interprocess`, `tokio` and `global-hotkey` are declared under
 `cfg(not(target_os = "android"))`, `objc2` and its framework crates only for macOS, `ksni` and `zbus` only for Linux
-and `windows` only for Windows, and `ipc/mod.rs`, `hotkey/mod.rs`, `tray/mod.rs` and `wifi/mod.rs` swap in their
-`unsupported.rs` on Android, which loads the Core in-process, has no global shortcuts or status item, and reads the
-SSID in Kotlin. Adding a capability follows the same shape: implement it in its own module, gate the dependency by
+and `windows-sys` only for Windows, and `ipc/mod.rs`, `hotkey/mod.rs` and `tray/mod.rs` swap in their `unsupported.rs`
+on Android, which loads the Core in-process and has no global shortcuts or status item. Adding a capability follows the same shape: implement it in its own module, gate the dependency by
 target, and keep the `api/` entry point unconditional so one set of bindings still serves every platform.
 
-`RustLib.init()` runs on every platform in `main`, because the script engine and the editor are shared; the editor
-shows its unavailable state when `RustLib` is not initialized rather than loading the library itself.
-
-## Profile Script Engine
-
-`lib/common/javascript.dart` sends the profile as JSON to `evaluate_script`, which runs `main(config)` on QuickJS and
-returns the JSON the script produced. Nothing about the script runs in Dart.
-
-- QuickJS is compiled from source for the target being built, which is what removed the prebuilt `quickjs-c-bridge`
-  binaries: `flutter_js` shipped x64 Windows and desktop-only libraries, so Windows ARM64 could not start.
-- `rquickjs` carries pre-generated bindings for every target this project builds except the Android ones, so Android
-  builds enable its `bindgen` feature. That needs the NDK's own libclang and sysroot: `native_toolchain_rust` exports
-  the sysroot through `BINDGEN_EXTRA_CLANG_ARGS_<target>`, and `hook/build.dart` adds `LIBCLANG_PATH` from the NDK
-  toolchain Flutter hands the hook, because bindgen otherwise loads whatever libclang the host has, or none.
-- Evaluation is bounded: a 10-second interrupt deadline and a memory ceiling, because a script that never returns would
-  otherwise hold the profile forever. `console` is installed before the script runs, since scripts written for other
-  clients log as they work.
-- `rust/tests/fixtures/profile_script.js` is the compatibility regression: an extension script written for the suite that
-  performs the transform real ones perform, so it exercises `Map`/`Set`, spread, destructuring, optional chaining,
-  nullish coalescing, `Object.fromEntries`, named capture groups and lookbehind in one pass. Keep it first-party and
-  free of external URLs — vendoring somebody's published script here carries their attribution and their links.
+`RustLib.init()` runs on every platform in `main`, because the editor is shared; the editor shows its unavailable state
+when `RustLib` is not initialized rather than loading the library itself.
 
 ## Rust Helper Service
 

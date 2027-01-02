@@ -36,13 +36,8 @@ void main() {
         tun: Tun(),
         mixedPort: 7890,
         allowLan: true,
-        findProcessMode: FindProcessMode.strict,
         mode: Mode.rule,
         logLevel: LogLevel.info,
-        ipv6: false,
-        tcpConcurrent: false,
-        externalController: ExternalControllerStatus.close,
-        unifiedDelay: false,
         options: CoreOptions(testUrl: 'http://x.com'),
       ),
     );
@@ -99,14 +94,6 @@ void main() {
       when(() => mock.isInit).thenAnswer((_) async => true);
       final result = await controller.isInit;
       expect(result, true);
-    });
-
-    test('crash delegates to interface', () async {
-      when(() => mock.crash()).thenAnswer((_) async {});
-
-      await controller.crash();
-
-      verify(() => mock.crash()).called(1);
     });
   });
 
@@ -284,13 +271,8 @@ void main() {
         tun: Tun(enable: false),
         mixedPort: 7890,
         allowLan: true,
-        findProcessMode: FindProcessMode.strict,
         mode: Mode.rule,
         logLevel: LogLevel.info,
-        ipv6: false,
-        tcpConcurrent: false,
-        externalController: ExternalControllerStatus.close,
-        unifiedDelay: false,
         options: CoreOptions(testUrl: 'http://x.com'),
       );
       when(() => mock.updateConfig(params)).thenAnswer((_) async {});
@@ -397,18 +379,18 @@ void main() {
   group('traffic methods', () {
     test('getTraffic delegates structured traffic', () async {
       when(
-        () => mock.getTraffic(false),
+        () => mock.getTraffic(),
       ).thenAnswer((_) async => const Traffic(up: 1, down: 2));
-      final result = await controller.getTraffic(false);
+      final result = await controller.getTraffic();
       expect(result.up, 1);
       expect(result.down, 2);
     });
 
     test('getTotalTraffic delegates structured traffic', () async {
       when(
-        () => mock.getTotalTraffic(false),
+        () => mock.getTotalTraffic(),
       ).thenAnswer((_) async => const Traffic(up: 3, down: 4));
-      final result = await controller.getTotalTraffic(false);
+      final result = await controller.getTotalTraffic();
       expect(result.up, 3);
       expect(result.down, 4);
     });

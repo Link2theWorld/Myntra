@@ -40,7 +40,7 @@ final class CommonActionProvider extends $NotifierProvider<CommonAction, void> {
   }
 }
 
-String _$commonActionHash() => r'2daf70b88e8ed4e2b64a92d472b9c3a8c74bc423';
+String _$commonActionHash() => r'05f9d636cf6a566d9bd2ecb0bdaefeb04b3e7fe4';
 
 abstract class _$CommonAction extends $Notifier<void> {
   void build();
@@ -129,7 +129,7 @@ final class SetupActionProvider extends $NotifierProvider<SetupAction, void> {
   }
 }
 
-String _$setupActionHash() => r'edbc4a13addc6ee11c923dc0fe1d25ccd23c365f';
+String _$setupActionHash() => r'5830e6e686d75cb37c607838d5a386f72f71f006';
 
 abstract class _$SetupAction extends $Notifier<void> {
   void build();
@@ -232,7 +232,7 @@ final class BackupActionProvider extends $NotifierProvider<BackupAction, void> {
   }
 }
 
-String _$backupActionHash() => r'4402946f8a8998c4ce3ec06770f7077791ac1acc';
+String _$backupActionHash() => r'a4654bbccf6a355caa5ae695c12e98c9dbacf723';
 
 abstract class _$BackupAction extends $Notifier<void> {
   void build();
@@ -283,7 +283,7 @@ final class CoreActionProvider extends $NotifierProvider<CoreAction, void> {
   }
 }
 
-String _$coreActionHash() => r'2e1472755c912fad1d4cc9927c09fb2f6d2e0b5a';
+String _$coreActionHash() => r'6c1fac19967bd27b75f6e133970772c7a0f13e9c';
 
 abstract class _$CoreAction extends $Notifier<void> {
   void build();
@@ -342,7 +342,7 @@ final class RecoveryActionProvider
   }
 }
 
-String _$recoveryActionHash() => r'c87fda9cbd2ef0f09cf76246c24173ffe920fbe9';
+String _$recoveryActionHash() => r'ad16696347f0691cffcb2ee2a4d911cbda6d8030';
 
 /// Brings a Concord run back once its Core dies. It only asks for restarts:
 /// `DesktopCoreLifecycle` owns the process.
@@ -396,7 +396,7 @@ final class SystemActionProvider extends $NotifierProvider<SystemAction, void> {
   }
 }
 
-String _$systemActionHash() => r'07def680b04c6343542b94d91db439be2b943062';
+String _$systemActionHash() => r'cf69d3a4c67b8fb3e984d22c772676bbb518b022';
 
 abstract class _$SystemAction extends $Notifier<void> {
   void build();
@@ -447,7 +447,7 @@ final class StoreActionProvider extends $NotifierProvider<StoreAction, void> {
   }
 }
 
-String _$storeActionHash() => r'd2ab1ce9052fee54e51042840a49827669bf153b';
+String _$storeActionHash() => r'13661c66fc9d191d92d43cb9d26f3e48a3aa7398';
 
 abstract class _$StoreAction extends $Notifier<void> {
   void build();
@@ -550,7 +550,7 @@ final class ProxiesActionProvider
   }
 }
 
-String _$proxiesActionHash() => r'70bdfa6cf3917e006402e131dd1f31baf3343845';
+String _$proxiesActionHash() => r'f16d70c11002ef201cee4fe4fca68636071b9ada';
 
 abstract class _$ProxiesAction extends $Notifier<void> {
   void build();
@@ -602,61 +602,9 @@ final class ProfilesActionProvider
   }
 }
 
-String _$profilesActionHash() => r'8eb61a9b07d5bfb7091ff5cf23ea6e2d5dc5f339';
+String _$profilesActionHash() => r'f8793bf339e07f1f7de3f000271e8d51e667b429';
 
 abstract class _$ProfilesAction extends $Notifier<void> {
-  void build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<void, void>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<void, void>,
-              void,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
-@ProviderFor(ScriptsAction)
-final scriptsActionProvider = ScriptsActionProvider._();
-
-final class ScriptsActionProvider
-    extends $NotifierProvider<ScriptsAction, void> {
-  ScriptsActionProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'scriptsActionProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$scriptsActionHash();
-
-  @$internal
-  @override
-  ScriptsAction create() => ScriptsAction();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(void value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<void>(value),
-    );
-  }
-}
-
-String _$scriptsActionHash() => r'8ec5b8bcf1bdf8633ee687897775bf1abe5ef17d';
-
-abstract class _$ScriptsAction extends $Notifier<void> {
   void build();
   @$mustCallSuper
   @override
@@ -707,7 +655,7 @@ final class ClashProvidersActionProvider
 }
 
 String _$clashProvidersActionHash() =>
-    r'4c2db1b4396700c664adda8f549bd56e16212121';
+    r'9e0c78b1822dff3104a846d84c98276ba78756dd';
 
 abstract class _$ClashProvidersAction extends $Notifier<void> {
   void build();
@@ -727,28 +675,35 @@ abstract class _$ClashProvidersAction extends $Notifier<void> {
   }
 }
 
-@ProviderFor(IconSetsAction)
-final iconSetsActionProvider = IconSetsActionProvider._();
+/// Changes the rules for single sites and has a run go by them at once. Those
+/// the Core does not take are taken back, and the run goes on as it was.
 
-final class IconSetsActionProvider
-    extends $NotifierProvider<IconSetsAction, void> {
-  IconSetsActionProvider._()
+@ProviderFor(SiteRulesAction)
+final siteRulesActionProvider = SiteRulesActionProvider._();
+
+/// Changes the rules for single sites and has a run go by them at once. Those
+/// the Core does not take are taken back, and the run goes on as it was.
+final class SiteRulesActionProvider
+    extends $NotifierProvider<SiteRulesAction, void> {
+  /// Changes the rules for single sites and has a run go by them at once. Those
+  /// the Core does not take are taken back, and the run goes on as it was.
+  SiteRulesActionProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'iconSetsActionProvider',
+        name: r'siteRulesActionProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$iconSetsActionHash();
+  String debugGetCreateSourceHash() => _$siteRulesActionHash();
 
   @$internal
   @override
-  IconSetsAction create() => IconSetsAction();
+  SiteRulesAction create() => SiteRulesAction();
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(void value) {
@@ -759,9 +714,12 @@ final class IconSetsActionProvider
   }
 }
 
-String _$iconSetsActionHash() => r'2568fa51c9ac71e3f0b5c990db458ddc7337ee88';
+String _$siteRulesActionHash() => r'08341253178aa58e16e95ad0dfe7854ca02f28e5';
 
-abstract class _$IconSetsAction extends $Notifier<void> {
+/// Changes the rules for single sites and has a run go by them at once. Those
+/// the Core does not take are taken back, and the run goes on as it was.
+
+abstract class _$SiteRulesAction extends $Notifier<void> {
   void build();
   @$mustCallSuper
   @override
@@ -811,7 +769,7 @@ final class ResourcesActionProvider
   }
 }
 
-String _$resourcesActionHash() => r'aa7849f07b2c0deca3cf0fe3dcf8cdfec19cf1f0';
+String _$resourcesActionHash() => r'6522b66d9780e60f1f7eae6d11df853beace1e94';
 
 abstract class _$ResourcesAction extends $Notifier<void> {
   void build();
@@ -882,3 +840,113 @@ abstract class _$UpdatingAction extends $Notifier<void> {
     return element.handleCreate(ref, build);
   }
 }
+
+/// Takes in what an older version left, on a start and after a restore, and
+/// holds what somebody has yet to be told is gone.
+
+@ProviderFor(UpgradeAction)
+final upgradeActionProvider = UpgradeActionProvider._();
+
+/// Takes in what an older version left, on a start and after a restore, and
+/// holds what somebody has yet to be told is gone.
+final class UpgradeActionProvider
+    extends $NotifierProvider<UpgradeAction, Set<RetiredFeature>> {
+  /// Takes in what an older version left, on a start and after a restore, and
+  /// holds what somebody has yet to be told is gone.
+  UpgradeActionProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'upgradeActionProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$upgradeActionHash();
+
+  @$internal
+  @override
+  UpgradeAction create() => UpgradeAction();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Set<RetiredFeature> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Set<RetiredFeature>>(value),
+    );
+  }
+}
+
+String _$upgradeActionHash() => r'e616fa655b9b052c9d56999ab8d3c614383accf8';
+
+/// Takes in what an older version left, on a start and after a restore, and
+/// holds what somebody has yet to be told is gone.
+
+abstract class _$UpgradeAction extends $Notifier<Set<RetiredFeature>> {
+  Set<RetiredFeature> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<Set<RetiredFeature>, Set<RetiredFeature>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<Set<RetiredFeature>, Set<RetiredFeature>>,
+              Set<RetiredFeature>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// Whether somebody is there to read, which holds up no start: one to the tray
+/// waits for its window.
+
+@ProviderFor(canTell)
+final canTellProvider = CanTellProvider._();
+
+/// Whether somebody is there to read, which holds up no start: one to the tray
+/// waits for its window.
+
+final class CanTellProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether somebody is there to read, which holds up no start: one to the tray
+  /// waits for its window.
+  CanTellProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'canTellProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$canTellHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return canTell(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$canTellHash() => r'13d25fbc0e9818f773bff9e70bb3b5a21687eabe';

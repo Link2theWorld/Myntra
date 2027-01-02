@@ -13,7 +13,6 @@ import (
 	"github.com/metacubex/mihomo/adapter"
 	"github.com/metacubex/mihomo/adapter/outboundgroup"
 	"github.com/metacubex/mihomo/adapter/provider"
-	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/mihomo/component/resource"
 	"github.com/metacubex/mihomo/config"
 	"github.com/metacubex/mihomo/constant"
@@ -164,11 +163,7 @@ func TestRouteChangesSplitResetsFromMoves(t *testing.T) {
 	general.Mode = tunnel.Rule
 	withCurrentConfig(t, &config.Config{General: general, Controller: &config.Controller{}})
 	previousMode := tunnel.Mode()
-	previousIPv6 := resolver.DisableIPv6
-	t.Cleanup(func() {
-		tunnel.SetMode(previousMode)
-		resolver.DisableIPv6 = previousIPv6
-	})
+	t.Cleanup(func() { tunnel.SetMode(previousMode) })
 	global := tunnel.Global
 	for range 2 {
 		if err := updateConfig(&UpdateParams{Mode: &global}); err != nil {
@@ -177,14 +172,6 @@ func TestRouteChangesSplitResetsFromMoves(t *testing.T) {
 	}
 	if got := routeState(); got != (RouteState{CoreEpoch: before.CoreEpoch + 1, RouteVersion: before.RouteVersion + 2}) {
 		t.Errorf("state = %+v after one mode switch, want it to move the route once", got)
-	}
-
-	ipv6 := !general.IPv6
-	if err := updateConfig(&UpdateParams{IPv6: &ipv6}); err != nil {
-		t.Fatalf("updateConfig: %v", err)
-	}
-	if got := routeState().CoreEpoch; got != before.CoreEpoch+2 {
-		t.Errorf("epoch = %d after IPv6 changed, want %d", got, before.CoreEpoch+2)
 	}
 }
 

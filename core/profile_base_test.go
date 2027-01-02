@@ -111,8 +111,9 @@ func TestHandleGetProfileBaseLeavesTheBulkSectionsInTheCore(t *testing.T) {
 	}
 }
 
-func TestHandleGetProfileOutboundsListsOnlyNamesAndTypes(t *testing.T) {
-	path := writeBaseProfile(t, baseProfile)
+func TestHandleGetProfileOutboundsTellsWhatIsNeededToFindAServer(t *testing.T) {
+	path := writeBaseProfile(t, strings.Replace(baseProfile, "sub-rules:", `  - {name: nested, type: select, include-all-providers: true, exclude-filter: old}
+sub-rules:`, 1))
 
 	outbounds, err := handleGetProfileOutbounds(PathParams{Path: path})
 
@@ -120,8 +121,14 @@ func TestHandleGetProfileOutboundsListsOnlyNamesAndTypes(t *testing.T) {
 		t.Fatalf("handleGetProfileOutbounds = %v", err)
 	}
 	want := &ProfileOutbounds{
-		Proxies:     []ProfileOutbound{{Name: "a", Type: "socks5"}, {Name: "b", Type: "vless"}},
-		ProxyGroups: []ProfileOutbound{{Name: "g", Type: "select"}},
+		Proxies: []ProfileOutbound{
+			{Name: "a", Type: "socks5", Server: "127.0.0.1", Port: 1080},
+			{Name: "b", Type: "vless", Server: "127.0.0.1", Port: 443},
+		},
+		ProxyGroups: []ProfileOutbound{
+			{Name: "g", Type: "select", Members: []string{"a", "b"}},
+			{Name: "nested", Type: "select", Runtime: true, Excludes: true},
+		},
 	}
 	if !reflect.DeepEqual(outbounds, want) {
 		t.Errorf("outbounds = %+v, want %+v", outbounds, want)

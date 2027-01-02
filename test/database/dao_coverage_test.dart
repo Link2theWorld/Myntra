@@ -5,6 +5,8 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/older_rules.dart';
+
 void main() {
   late Database database;
 
@@ -124,14 +126,16 @@ void main() {
   });
 
   test('rule queries fail on a row they cannot read', () async {
+    const profile = Profile(id: 1, autoUpdateDuration: Duration.zero);
+    await database.profiles.put(profile.toCompanion());
     await database.customStatement(
-      'INSERT INTO rules (id, rule_action, content, rule_target) '
-      "VALUES (1, 'DOMAIN', 'example.com', 'DIRECT'), "
-      "(2, 'FUTURE', 'example.org', 'DIRECT')",
+      'INSERT INTO rules (id, profile_id, rule_action, content, rule_target) '
+      "VALUES (1, 1, 'DOMAIN', 'example.com', 'DIRECT'), "
+      "(2, 1, 'FUTURE', 'example.org', 'DIRECT')",
     );
 
     await expectLater(
-      database.rulesDao.queryGlobalRules().get(),
+      database.rulesDao.queryProfileRules(profile.id).get(),
       throwsA(anything),
     );
   });
@@ -481,11 +485,6 @@ void main() {
           (rule) => rule.id,
         ),
         isNot(contains(global.id)),
-      );
-      expect(await database.rulesDao.delDisabled(profile.id, global.id), 1);
-      expect(
-        await database.rulesDao.queryDisabledRuleIds(profile.id).get(),
-        isEmpty,
       );
 
       await database.rulesDao.order(ruleId: ruleSet.id, order: '0');

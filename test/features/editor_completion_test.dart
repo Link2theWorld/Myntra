@@ -230,30 +230,6 @@ void main() {
       );
     });
 
-    test('completes against the part of the config being edited', () {
-      expect(
-        _labels(
-          _complete('enable: true\nnameserver-p|', schema: EditorSchema.dns),
-        ).first,
-        'nameserver-policy',
-      );
-      expect(
-        _labels(
-          _complete(
-            'nameserver:\n  - https://dns.al|',
-            schema: EditorSchema.dns,
-          ),
-        ),
-        ['https://dns.alidns.com/dns-query'],
-      );
-      expect(
-        _labels(
-          _complete('name: a\ntype: vless\nfl|', schema: EditorSchema.proxy),
-        ),
-        ['flow'],
-      );
-    });
-
     test('falls back to document words where the schema has no keys', () {
       final completion = _complete(
         'hosts:\n  exa|',
@@ -265,59 +241,6 @@ void main() {
     test('stays quiet in comments', () {
       expect(_complete('# mix|'), isNull);
       expect(_complete('mode: rule # gl|'), isNull);
-    });
-  });
-
-  group('script', () {
-    CodeForgeCompletion? script(
-      String document, {
-      Set<String> words = const {},
-    }) => _complete(document, language: Language.javaScript, words: words);
-
-    test('completes config members, bracketing the dashed ones', () {
-      final completion = script('const main = (config) => {\n  config.prox|');
-      expect(completion!.prefix, '.prox');
-      expect(_labels(completion), containsAll(['proxies', 'proxy-groups']));
-      expect(_inserted(completion, 'proxy-groups'), "['proxy-groups']");
-      expect(_inserted(completion, 'proxies'), '.proxies');
-      expect(_labels(script("config['proxy-p|")).first, 'proxy-providers');
-    });
-
-    test('completes known values inside a string', () {
-      expect(_labels(script("({ type: 'vm|")), ['vmess']);
-      expect(
-        _labels(script("proxy.type === 'hyst|")),
-        unorderedEquals(['hysteria2', 'hysteria', 'hysteria2-realm']),
-      );
-    });
-
-    test('completes methods with their parentheses', () {
-      final completion = script('config.proxies.fil|');
-      expect(_labels(completion).first, 'filter');
-      expect(_inserted(completion, 'filter'), r'filter($0)');
-    });
-
-    test('completes object keys only inside an object literal', () {
-      final object = script('proxies.push({\n  name: "a",\n  skip|');
-      expect(_labels(object), ['skip-cert-verify']);
-      expect(_inserted(object, 'skip-cert-verify'), "'skip-cert-verify': ");
-      final block = script('if (ok) {\n  ret|');
-      expect(_labels(block), ['return']);
-    });
-
-    test('completes keywords, globals and document words', () {
-      expect(
-        _labels(script('con|', words: {'connections'})),
-        unorderedEquals([
-          'const',
-          'config',
-          'console',
-          'continue',
-          'connections',
-        ]),
-      );
-      expect(script("const a = 'con|"), isNull);
-      expect(script('// con|'), isNull);
     });
   });
 }

@@ -1,6 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
-
 import 'package:fl_clash/common/cidr.dart';
 import 'package:fl_clash/core/desktop/concord.dart';
 import 'package:fl_clash/core/desktop/concord_network.dart';
@@ -17,7 +15,40 @@ dns: {enable: false, ipv6: true}
 rules: ['MATCH,DIRECT']
 ''';
 
+const _china = ['https://223.5.5.5/dns-query', 'https://1.12.12.12/dns-query'];
+
 void main() {
+  test('a site that leaves directly is still looked up through the server', () {
+    Map<Object?, Object?> dnsFor(List<String> directSites) =>
+        lockConcordNetwork(
+              const {},
+              device: 'utun64',
+              strictRoute: false,
+              directSites: directSites,
+            )['dns']
+            as Map;
+
+    final plain = dnsFor(const []);
+    expect(plain, isNot(contains('direct-nameserver-follow-policy')));
+    expect(dnsFor(const ['+.taobao.cn', 'www.bank.cn']), plain);
+
+    final dns = dnsFor(const ['+.bank.example', 'shop.example', '+.taobao.cn']);
+    const through = [
+      'https://1.1.1.1/dns-query#Myntra',
+      'https://8.8.8.8/dns-query#Myntra',
+    ];
+    expect(dns, {
+      ...plain,
+      'direct-nameserver-follow-policy': true,
+      'nameserver-policy': {
+        ...plain['nameserver-policy'] as Map,
+        '+.bank.example': through,
+        'shop.example': through,
+      },
+    });
+    expect(dns['direct-nameserver'], _china);
+  });
+
   test('a guarded run keeps only the network the app gives it', () {
     final locked = lockConcordNetwork(
       {
@@ -71,12 +102,11 @@ void main() {
     );
   });
 
-  test('a TUN with an IPv6 address leaves what is local to a link alone', () {
+  test('a locked TUN has no IPv6 address', () {
     final locked = lockConcordNetwork(
       {'proxies': const <Object?>[]},
       device: 'utun64',
       strictRoute: false,
-      ipv6Address: macOSTunIpv6,
     );
     expect(locked['ipv6'], isFalse);
     expect((locked['dns'] as Map)['ipv6'], isFalse);
@@ -87,12 +117,7 @@ void main() {
       'auto-detect-interface': true,
       'disable-icmp-forwarding': true,
       'dns-hijack': ['any:53'],
-      'inet6-address': [macOSTunIpv6],
-      'route-exclude-address': ['fe80::/10', 'ff00::/8'],
     });
-    final [address, bits] = macOSTunIpv6.split('/');
-    expect(InternetAddress(address).rawAddress.first, 0xfd);
-    expect(bits, '64');
   });
 
   test('a TUN takes a utun past those in use', () {

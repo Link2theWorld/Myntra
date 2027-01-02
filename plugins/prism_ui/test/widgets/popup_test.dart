@@ -590,6 +590,35 @@ void main() {
     expect(taps, ['Off']);
   });
 
+  testWidgets('a note wraps in full over the items', (tester) async {
+    const text =
+        'Nobody can change these here any more, and they go on working as '
+        'they are for as long as you keep them.';
+    final open = await pumpMenu(tester, [
+      PopupMenuItem(
+        label: 'Rename',
+        section: const PopupMenuSection(note: text),
+        onPressed: () {},
+      ),
+      PopupMenuItem(label: 'Delete', onPressed: () {}),
+    ]);
+    open();
+    await tester.pumpAndSettle();
+
+    final note = find.text(text);
+    final paragraph = tester.renderObject<RenderParagraph>(note);
+    expect(paragraph.maxLines, isNull);
+    expect(
+      tester.getSize(note).height,
+      greaterThan(paragraph.preferredLineHeight * 1.5),
+    );
+    final rename = tester.getRect(find.text('Rename'));
+    expect(tester.getRect(note).bottom, lessThanOrEqualTo(rename.top));
+    expect(tester.getRect(note).left, rename.left);
+    expect(tester.getSemantics(note), isNot(isSemantics(isHeader: true)));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the popup grows out of its anchor and closes back into it', (
     tester,
   ) async {

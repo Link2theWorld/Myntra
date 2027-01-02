@@ -28,12 +28,13 @@ bool _hasSelection(Proxy proxy) => proxy.now?.isNotEmpty ?? false;
 
 @riverpod
 ProxyState proxyState(Ref ref) {
-  final suspend = ref.watch(suspendProvider);
   final isStart = ref.watch(runTimeProvider.select((state) => state != null));
+  final isHeld = ref.watch(
+    siteRulesApplyingProvider.select((phase) => phase != SiteRulesPhase.none),
+  );
   final systemProxySelector = ref.watch(
     networkSettingProvider.select(
       (state) => SystemProxySelectorState(
-        systemProxy: state.systemProxy,
         bypassDomain: state.bypassDomain,
         pacScript: state.pacMode ? state.pacScript : null,
       ),
@@ -43,8 +44,8 @@ ProxyState proxyState(Ref ref) {
     patchClashConfigProvider.select((state) => state.mixedPort),
   );
   return ProxyState(
-    isStart: suspend ? false : isStart,
-    systemProxy: systemProxySelector.systemProxy,
+    isStart: isStart || isHeld,
+    systemProxy: ref.watch(systemProxyUsedProvider),
     bassDomain: systemProxySelector.bypassDomain,
     port: mixedPort,
     pacScript: systemProxySelector.pacScript,
@@ -120,7 +121,7 @@ GroupsState _hideTimeoutProxies(Ref ref, GroupsState groups) {
       allGroups: ref.watch(groupsProvider),
       delayMap: ref.watch(delaysAtLastTestBatchProvider),
       selectedMap: ref.watch(selectedMapProvider),
-      defaultTestUrl: ref.watch(realTestUrlProvider()),
+      defaultTestUrl: defaultTestUrl,
     ),
   );
 }
@@ -136,18 +137,12 @@ bool isRunUp(Ref ref) =>
     ref.watch(isStartProvider) && !ref.watch(serviceStartingProvider);
 
 @riverpod
-String realTestUrl(Ref ref, [String? testUrl]) {
-  final currentTestUrl = ref.watch(
-    patchClashConfigProvider.select((state) => state.testUrl),
-  );
-  return testUrl.takeFirstValid([currentTestUrl]);
-}
-
-@riverpod
 int? delay(Ref ref, {required String proxyName, String? testUrl}) {
-  final currentTestUrl = ref.watch(realTestUrlProvider(testUrl));
   final proxyState = ref.watch(realSelectedProxyStateProvider(proxyName));
-  final effectiveTestUrl = proxyState.testUrl.takeFirstValid([currentTestUrl]);
+  final effectiveTestUrl = proxyState.testUrl.takeFirstValid([
+    testUrl,
+    defaultTestUrl,
+  ]);
   final effectiveProxyName = proxyState.proxyName;
   return ref.watch(
     delayDataSourceProvider.select(

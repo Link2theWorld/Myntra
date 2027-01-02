@@ -164,9 +164,9 @@ how important it feels.
   that.
 - **A fact that is true only at one call site, and is not visible from that call site, is the one thing a comment does
   better than a test or a document.** Its value is being in the reader's line of sight at the moment of the edit.
-  `lib/common/constant.dart` carries one: the delay-test concurrency cap is bound to `delayTestConcurrency` in
-  `core/delay.go`, and whoever changes that number must see the constraint on the same screen. This is the case a
-  comment is for; the bar is that no test and no `.agents/` entry could hold the fact instead.
+  `lib/common/constant.dart` carries one: the longest delay-test timeout a person can pick bounds the guard below it,
+  and whoever changes either must see the constraint on the same screen. This is the case a comment is for; the bar is
+  that no test and no `.agents/` entry could hold the fact instead.
 
 Both failure directions are real. Moving a local constraint into `.agents/` hides it from the person editing the line;
 leaving a repo-wide policy as a comment reaches only the reader of that one file.
@@ -257,12 +257,8 @@ leaving a repo-wide policy as a comment reaches only the reader of that one file
   test of a large subscription reported whatever sat at the back of the queue as unreachable.
 - A delay test that the Core does not answer is a fault of the Core or the channel, never a verdict on the proxy:
   `handleTestDelay` returns within its two timeouts on every path. `testDelay` therefore throws instead of answering a
-  `-1` delay, and `ProxiesAction` leaves the last measurement in place and abandons the rest of the run. Writing a
-  timeout there is what made a reachable node read as unreachable whenever the host deadline beat the Core's.
-- Delay-test progress lives in `pendingDelayTestsProvider`, not as a sentinel value in `DelayDataSource`. A delay of 0
-  used to mean "testing", which let a result and the state of a test overwrite each other and left cards spinning
-  forever when the Core restarted. The run owns its keys and releases them in a `finally`, so nothing depends on a
-  reply arriving; core status leaving `connected` cancels every run in flight.
+  `-1` delay. Writing a timeout there is what made a reachable node read as unreachable whenever the host deadline beat
+  the Core's. Nothing in the app starts such a test now.
 - Some constants in `lib/common/constant.dart` mirror the Core and move with it. `delayTimedOutValue` is the `-1` that
   `core/delay.go` reports for a delay test that ran out of time; any other negative value failed outright.
   `downloadTimeoutDuration` matches mihomo's `resource.DefaultHttpTimeout`, which bounds the Core's provider downloads
@@ -341,19 +337,8 @@ leaving a repo-wide policy as a comment reaches only the reader of that one file
   icon natively until it lands, so `Tray` still treats it as visible and `hide` reaches native to delete an add that
   may have landed. A test replaces the native side with `Tray.instance.resetForTesting(host)`, as
   `test/helpers/fake_tray_host.dart` does.
-- Reading the Wi-Fi SSID is opt-in work, not ambient state. `ConnectivityManager` reads it only while `excludeSSIDs` is
-  non-empty, because that list is its only consumer through `suspendProvider`, and the read costs a blocking platform
-  call plus a location permission on Android and macOS. A second consumer must widen that gate, not drop it.
-- On Android the SSID permission is only `granted` once `ACCESS_BACKGROUND_LOCATION` is held too (Q+). Fine
-  location alone reads the SSID in the foreground but returns `UNKNOWN_SSID` once the app is backgrounded, which is
-  where on-demand spends most of its time. `getSsid` itself only needs fine location, so the split stays inside
-  `WifiSsidPlugin`.
-- No SSID implementation may answer `getSsid` on the platform thread. Android resolves through a network callback with
-  a timeout. The desktop reads come from rust_api's `wifi` module through async bridge calls, which run on the
-  flutter_rust_bridge runtime and do the blocking part (CoreWLAN, `WlanQueryInterface`, `nmcli`) in
-  `spawn_blocking`. On macOS only the location work hops to the main queue: the `CLLocationManager`, its delegate and
-  the pending requests live there, and the SSID read waits for that answer before it asks CoreWLAN, which reaches
-  `wifid` over XPC, so a wedged daemon would freeze the window.
+- Nothing may read the Wi-Fi name. It needs a location permission on Android and macOS, and the app asks for none:
+  "My fingerprint" tells whether the location service is on without one.
 - Android's `system` nameserver resolves only through the DNS `NetworkObserver` reports; mihomo builds it with no
   fallback, so with no list every lookup through it fails at once. The Core tests delays and updates providers with no
   service running, so the observer lives for the process from the first `init` or native `quickSetup` and never sends
@@ -406,8 +391,7 @@ through its push. Check a UI change against these before moving anything to an i
   the page under a `GlobalKey`, which rebuilds every element with an inherited dependency.
 - Split a first screen that overruns a frame. A first screen that takes more than 8 ms to build and lay out is built
   in parts, each part one frame: `NextFrame` mounts its child a frame after itself, and `ArrivalHold` holds a push still
-  for the parts, at most `arrivalHoldLimit` (50 ms). `CustomProfileView` builds its proxy groups a frame after its
-  overview this way; one frame of both took 9 to 15 ms on a phone while the menu it was opened from closed.
+  for the parts, at most `arrivalHoldLimit` (50 ms).
 - Build no rows ahead while anything moves. A list on a page coming in takes its cache extent from
   `ArrivalCacheExtentMixin` or `ArrivalCacheExtentBuilder`: none until its route settles and no ticker runs, since the
   rows built ahead at the moment the route settles overran a frame of the bar items still fading in.
@@ -551,18 +535,17 @@ lights and the raw window painted black beside it, while Windows, whose slots ar
 `WindowHeaderLayout` positions the header across the top for the same reason, and the macOS group asserts the bar's
 width, not just its height — a height-only assertion cannot see this.
 
-The same seam carries the two other places a platform decision changed what was built: `AppTray` holds `isMacOS`/
-`isWindows` as state — `AppTray()` fills them from `system`, `AppTray.forPlatform` is the test seam — and `OnDemandView`
-takes nullable `isAndroid`/`isMacOS` that fall back to the host. Every test names the platform it means, because
+The same seam carries the other place a platform decision changed what was built: `AppTray` holds `isMacOS`/
+`isWindows` as state — `AppTray()` fills them from `system`, `AppTray.forPlatform` is the test seam. Every test names the platform it means, because
 `debugDefaultTargetPlatformOverride` does not move `system` and a suite that leaves it to the host asserts the macOS
 shape on a developer machine and the Linux one on CI. `WindowHeaderContainer` builds the caption buttons on every
 non-macOS host, so a test mounting it needs `TestApp` for `AppLocalizations` and an installed `FakeDesktopWindow`
 (`test/helpers/fake_desktop_window.dart`).
 
-Auto-dispose providers need a container-level hold before a test reads them back. `proxyGroupProvider`, `ruleProvider`,
-`itemsProvider` and friends mix in `AutoDisposeNotifierMixin`, so a `container.read` that no widget is currently watching
-rebuilds the provider from its override and silently discards whatever the code under test wrote. Add
-`container.listen(theProvider, (_, _) {})` in the harness, as `test/providers/action_test.dart` does for `scriptsProvider`.
+Auto-dispose providers need a container-level hold before a test reads them back. `itemsProvider` and its like mix in
+`AutoDisposeNotifierMixin`, so a `container.read` that no widget is currently watching rebuilds the provider from its
+override and silently discards whatever the code under test wrote. Add `container.listen(theProvider, (_, _) {})` in the
+harness.
 
 A field that constructs its own `ValueNotifier`, `TextEditingController`, `ScrollController`, `FocusNode`, `TabController`,
 `PageController`, `AnimationController` or `StreamController` must be released in the same file.
@@ -682,9 +665,9 @@ that introduced what it amends.
 ships to users. The subject stays the developer facing summary and is only the fallback.
 
 ```text
-feat(profiles): support per-profile override script
+feat(backup): keep the site rules in a backup
 
-Changelog: Per-profile override scripts
+Changelog: Rules for single sites go into a backup
 ```
 
 - `Changelog:` is the English entry. `Changelog: skip` drops the commit from the changelog entirely.
@@ -711,7 +694,7 @@ A release that resets or rewrites settings, instead of reading their old shape, 
 `lib/common/migration.dart` under the next `upgradeVersion`. A step takes and returns the `Config`, runs once on an
 install that already had settings, and never on a new one. Leave `currentVersion` for changes to the stored format:
 backups carry it, and an older app refuses a backup stamped newer than its own, so bumping it for a reset would strand
-backups between devices on different releases.
+backups between devices on different releases. A step whose setting is gone keeps its number and does nothing.
 
 The database takes one migration step per release. The newest step in `lib/database/database.dart` has not shipped
 while `schemaVersion` at the last release tag is below its number; a schema change then goes into that step, raising

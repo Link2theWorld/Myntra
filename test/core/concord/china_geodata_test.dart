@@ -30,23 +30,19 @@ void main() {
     });
 
     test('keeps the UDP browsers send to China off the direct route', () {
-      final lines = buildChinaDirectRuleLines(
-        hasCnDomain: true,
-        hasCnIp: true,
-        refusal: 'Refusal',
-      );
+      final lines = buildChinaDirectRuleLines(hasCnDomain: true, hasCnIp: true);
       const china =
           '(OR,((RULE-SET,$concordCnDomainProvider),'
           '(RULE-SET,$concordCnIpProvider,no-resolve),'
           '(RULE-SET,$concordTencentProvider,no-resolve)))';
       final pattern = RegExp(
-        r'\(PROCESS-NAME-REGEX,\(\?i\)(\^.*\$)\)\),Refusal$',
+        r'\(PROCESS-NAME-REGEX,\(\?i\)(\^.*\$)\)\),REJECT$',
       ).firstMatch(lines.first)![1]!;
       final browsers = '(PROCESS-NAME-REGEX,(?i)$pattern)';
       expect(lines.take(3), [
-        'AND,((DST-PORT,443),(NETWORK,UDP),$china,$browsers),Refusal',
+        'AND,((DST-PORT,443),(NETWORK,UDP),$china,$browsers),REJECT',
         'AND,((NETWORK,UDP),$china,$browsers),Myntra UDP',
-        'AND,((NETWORK,UDP),$china,$browsers),Refusal',
+        'AND,((NETWORK,UDP),$china,$browsers),REJECT',
       ]);
       expect(lines.skip(3), everyElement(contains(',DIRECT')));
 

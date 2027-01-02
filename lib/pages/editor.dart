@@ -26,7 +26,6 @@ import 'package:code_forge/code_forge.dart'
         FindController,
         UndoRedoController;
 import 'package:re_highlight/languages/ini.dart';
-import 'package:re_highlight/languages/javascript.dart';
 import 'package:re_highlight/languages/json.dart';
 import 'package:re_highlight/languages/plaintext.dart';
 import 'package:re_highlight/languages/xml.dart';
@@ -36,8 +35,7 @@ import 'package:re_highlight/styles/atom-one-light.dart';
 import 'package:rust_api/rust_api.dart' show isRustLibInitialized;
 
 export 'package:code_forge/code_forge.dart' show CodeForgeDocument;
-export 'package:fl_clash/features/editor/editor.dart'
-    show EditorSchema, readRelaxed;
+export 'package:fl_clash/features/editor/editor.dart' show EditorSchema;
 
 /// Whether `main` initialised `RustLib`, which a test that needs it missing
 /// cannot undo once another test in its isolate has.
@@ -924,7 +922,6 @@ class _CodeEditorState extends ConsumerState<_CodeEditor> {
       readOnly: widget.readOnly,
       language: switch (widget.language) {
         Language.yaml => langYaml,
-        Language.javaScript => langJavascript,
         Language.json => langJson,
         Language.ini => langIni,
         Language.xml => langXml,

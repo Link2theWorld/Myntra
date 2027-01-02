@@ -1,10 +1,10 @@
-import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
-import 'package:prism_ui/color.dart';
 
 import 'preferences.dart';
+import 'print.dart';
+import 'retired_settings.dart';
 import 'system.dart';
 import 'task.dart';
 
@@ -33,6 +33,10 @@ abstract interface class MigrationStore {
   Future<int> getUpgradeVersion();
 
   Future<void> setUpgradeVersion(int version);
+
+  Future<void> noteRetired(Set<RetiredFeature> features);
+
+  Future<void> forgetAppliedConfig();
 }
 
 class _AppMigrationStore implements MigrationStore {
@@ -78,31 +82,44 @@ class _AppMigrationStore implements MigrationStore {
   @override
   Future<void> setUpgradeVersion(int version) =>
       preferences.setUpgradeVersion(version);
+
+  @override
+  Future<void> noteRetired(Set<RetiredFeature> features) =>
+      preferences.addRetiredFeatures(features);
+
+  @override
+  Future<void> forgetAppliedConfig() => preferences.saveAppliedConfigMd5(null);
 }
 
 class Migration {
   final MigrationStore _store;
   final MigrationTransform _migrateV0;
+  final bool _isDesktop;
 
-  Migration({required MigrationStore store, MigrationTransform? migrateV0})
-    : _store = store,
-      _migrateV0 = migrateV0 ?? oldToNowTask;
+  Migration({
+    required MigrationStore store,
+    MigrationTransform? migrateV0,
+    bool? isDesktop,
+  }) : _store = store,
+       _migrateV0 = migrateV0 ?? oldToNowTask,
+       _isDesktop = isDesktop ?? system.isDesktop;
 
   static const currentVersion = 1;
 
   /// One-off setting changes for upgrades, apart from [currentVersion], which
   /// backups carry and an older app refuses when it is newer than its own.
-  static const upgradeVersion = 8;
+  static const upgradeVersion = 9;
 
   static const Map<int, Config Function(Config config)> _upgrades = {
-    1: _resetThemeColors,
-    2: _keepGlassLook,
-    3: _followSystemColors,
-    4: _turnOffSidebarBlur,
+    1: _changeNothing,
+    2: _changeNothing,
+    3: _changeNothing,
+    4: _changeNothing,
     5: _fixFormerDefaultHosts,
     6: _replayTipsForTheLanBlock,
-    7: _turnOnLiquidGlass,
+    7: _changeNothing,
     8: _dropFormerChinaBypassDefaults,
+    9: _changeNothing,
   };
 
   static const _unset = Object();
@@ -111,47 +128,76 @@ class Migration {
     final resolvedMap = identical(configMap, _unset)
         ? await _store.getConfigMap()
         : configMap as Map<String, Object?>?;
-    final config = await _migrate(resolvedMap);
-    return _upgrade(config, stored: resolvedMap);
+    final version = await _store.getVersion();
+    if (version > currentVersion) {
+      throw StateError(
+        'Local data version $version is newer than $currentVersion.',
+      );
+    }
+    final from = await _orNull(() => _noteRetired(resolvedMap));
+    final config = await _migrate(resolvedMap, version);
+    return from == null
+        ? config
+        : await _orNull(
+                () => _upgrade(config, stored: resolvedMap, from: from),
+              ) ??
+              config;
+  }
+
+  /// What fails is tried again on the next start, which it does not prevent.
+  Future<T?> _orNull<T>(Future<T> Function() step) async {
+    try {
+      return await step();
+    } catch (error) {
+      commonPrint.log(
+        'upgrading failed: ${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+      return null;
+    }
+  }
+
+  /// Before any save, which leaves out what somebody used.
+  Future<int> _noteRetired(Map<String, Object?>? stored) async {
+    final from = await _store.getUpgradeVersion();
+    if (stored != null && (from < upgradeVersion || hasRetiredKeys(stored))) {
+      final used = retiredFeaturesIn(
+        stored,
+        upgradedFrom: from,
+        isWindows: system.isWindows,
+      );
+      if (used.isNotEmpty) await _store.noteRetired(used);
+    }
+    return from;
   }
 
   Future<Config> _upgrade(
     Config config, {
     required Map<String, Object?>? stored,
+    required int from,
   }) async {
-    final from = await _store.getUpgradeVersion();
-    if (from >= upgradeVersion) {
-      return config;
-    }
     var upgraded = config;
     if (stored != null) {
-      // Configs saved before glass was a setting had none.
-      if (!_savesGlass(stored)) {
-        upgraded = upgraded.copyWith(
-          themeProps: upgraded.themeProps.copyWith(
-            liquidGlass: LiquidGlassMode.none,
-          ),
-        );
-      }
       for (var version = from + 1; version <= upgradeVersion; version++) {
         upgraded = _upgrades[version]!(upgraded);
       }
+      if ((upgraded != config || hasRetiredKeys(stored)) &&
+          !await _store.saveConfig(upgraded)) {
+        return config;
+      }
     }
-    if (upgraded != config && !await _store.saveConfig(upgraded)) {
-      return config;
+    if (from < upgradeVersion) {
+      if (stored != null && !_isDesktop) {
+        await _store.forgetAppliedConfig();
+      }
+      await _store.setUpgradeVersion(upgradeVersion);
     }
-    await _store.setUpgradeVersion(upgradeVersion);
     return upgraded;
   }
 
-  Future<Config> _migrate(Map<String, Object?>? configMap) async {
-    var oldVersion = await _store.getVersion();
+  Future<Config> _migrate(Map<String, Object?>? configMap, int version) async {
+    var oldVersion = version;
     Config? config;
-    if (oldVersion > currentVersion) {
-      throw StateError(
-        'Local data version $oldVersion is newer than $currentVersion.',
-      );
-    }
     if (oldVersion == currentVersion) {
       if (configMap != null && _isV0(configMap)) {
         try {
@@ -163,13 +209,6 @@ class Migration {
         config = Config.realFromJson(configMap);
       }
       if (config != null) {
-        final storedDavPassword = _getStoredDavPassword(configMap);
-        final hasPlainTextDavPassword =
-            storedDavPassword != null &&
-            storedDavPassword == config.davProps?.password;
-        if (hasPlainTextDavPassword && !await _store.saveConfig(config)) {
-          throw StateError('Failed to obfuscate the legacy WebDAV password');
-        }
         return config;
       }
     }
@@ -213,76 +252,23 @@ class Migration {
   }
 }
 
-Config _resetThemeColors(Config config) => config.copyWith(
-  themeProps: config.themeProps.copyWith(
-    primaryColor: defaultPrimaryColor,
-    primaryColors: defaultPrimaryColors,
-    colorStyle: ColorStyle.vivid,
-  ),
-);
-
-// The standard glass became the ultra tier when a lighter standard joined it.
-Config _keepGlassLook(Config config) =>
-    config.themeProps.liquidGlass == LiquidGlassMode.standard
-    ? config.copyWith(
-        themeProps: config.themeProps.copyWith(
-          liquidGlass: LiquidGlassMode.ultra,
-        ),
-      )
-    : config;
-
-const _formerSystemColors = {
-  0xFFAF52DE: 0xFFCB30E0,
-  0xFFFF3B30: 0xFFFF383C,
-  0xFFFF9500: 0xFFFF8D28,
-};
-
-// Every preset but blue moved to iOS 27's system color; one picked before moves.
-Config _followSystemColors(Config config) {
-  final theme = config.themeProps;
-  return config.copyWith(
-    themeProps: theme.copyWith(
-      primaryColor:
-          _formerSystemColors[theme.primaryColor] ?? theme.primaryColor,
-      primaryColors: [
-        ...{
-          for (final color in theme.primaryColors)
-            _formerSystemColors[color] ?? color,
-        },
-      ],
-    ),
-  );
-}
-
-// Releases stored sidebar blur on while its switch stayed hidden.
-Config _turnOffSidebarBlur(Config config) =>
-    config.copyWith(themeProps: config.themeProps.copyWith(sidebarBlur: false));
+/// For a step whose setting is gone; every version up to
+/// [Migration.upgradeVersion] has to keep one.
+Config _changeNothing(Config config) => config;
 
 // Wrong former defaults, which stored lists keep as the user's own entries.
 final _formerBypassDefaults = {
   '172.2*': [for (var i = 0; i < 10; i++) '172.2$i.*'],
 };
-const _formerFakeIpFilterDefaults = {
-  'dns.msftnsci.com': ['dns.msftncsi.com'],
-  'www.msftnsci.com': ['www.msftncsi.com'],
-};
 
-Config _fixFormerDefaultHosts(Config config) {
-  final dns = config.patchClashConfig.dns;
-  return config.copyWith(
-    networkProps: config.networkProps.copyWith(
-      bypassDomain: _replacing(
-        config.networkProps.bypassDomain,
-        _formerBypassDefaults,
-      ),
+Config _fixFormerDefaultHosts(Config config) => config.copyWith(
+  networkProps: config.networkProps.copyWith(
+    bypassDomain: _replacing(
+      config.networkProps.bypassDomain,
+      _formerBypassDefaults,
     ),
-    patchClashConfig: config.patchClashConfig.copyWith(
-      dns: dns.copyWith(
-        fakeIpFilter: _replacing(dns.fakeIpFilter, _formerFakeIpFilterDefaults),
-      ),
-    ),
-  );
-}
+  ),
+);
 
 List<String> _replacing(List<String> hosts, Map<String, List<String>> former) {
   if (!hosts.any(former.containsKey)) {
@@ -310,17 +296,6 @@ Config _replayTipsForTheLanBlock(Config config) => system.isDesktop
       )
     : config;
 
-// Glass became the default; configs saved while it was off by default turn it
-// on once, and one turned off after this step stays off.
-Config _turnOnLiquidGlass(Config config) =>
-    config.themeProps.liquidGlass == LiquidGlassMode.none
-    ? config.copyWith(
-        themeProps: config.themeProps.copyWith(
-          liquidGlass: LiquidGlassMode.standard,
-        ),
-      )
-    : config;
-
 const _formerChinaBypassDefaults = <String, List<String>>{
   '*zhihu.com': [],
   '*zhimg.com': [],
@@ -338,24 +313,7 @@ Config _dropFormerChinaBypassDefaults(Config config) => config.copyWith(
   ),
 );
 
-bool _savesGlass(Map<String, Object?> configMap) =>
-    switch (configMap['themeProps']) {
-      final Map<Object?, Object?> themeProps => themeProps.containsKey(
-        'liquidGlass',
-      ),
-      _ => false,
-    };
-
 bool _isV0(Map<String, Object?>? configMap) =>
     configMap?['proxiesStyle'] != null;
-
-String? _getStoredDavPassword(Map<String, Object?>? configMap) {
-  final dav = configMap?['davProps'] ?? configMap?['dav'];
-  if (dav is! Map) {
-    return null;
-  }
-  final password = dav['password'];
-  return password is String && password.isNotEmpty ? password : null;
-}
 
 final migration = Migration(store: const _AppMigrationStore());

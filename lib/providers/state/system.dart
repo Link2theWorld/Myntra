@@ -11,6 +11,13 @@ bool localPortClosed(Ref ref) {
       !ref.watch(networkSettingProvider.select((state) => state.usesLocalPort));
 }
 
+/// Behind the tunnel the system proxy has nothing to add. Without it, it is
+/// the only way in, so taking it away would let programs out directly.
+@riverpod
+bool systemProxyUsed(Ref ref) =>
+    ref.watch(networkSettingProvider.select((state) => state.systemProxy)) &&
+    ref.watch(coreGuardStateProvider) != GuardState.protected;
+
 @riverpod
 UpdateParams updateParams(Ref ref) {
   final authentication = ref.watch(
@@ -32,20 +39,11 @@ UpdateParams updateParams(Ref ref) {
 
 @riverpod
 CoreOptions coreOptions(Ref ref) {
-  final testUrl = ref.watch(
-    patchClashConfigProvider.select((state) => state.testUrl),
-  );
-  final (:checkCertificate, :delayTestTimeout) = ref.watch(
-    appSettingProvider.select(
-      (state) => (
-        checkCertificate: state.checkCertificate,
-        delayTestTimeout: state.delayTestTimeout,
-      ),
-    ),
+  final delayTestTimeout = ref.watch(
+    appSettingProvider.select((state) => state.delayTestTimeout),
   );
   return CoreOptions(
-    testUrl: testUrl,
-    skipCertVerify: !checkCertificate,
+    testUrl: defaultTestUrl,
     delayTestTimeout: delayTestTimeout,
   );
 }
@@ -78,9 +76,6 @@ setupPatch(Ref ref) {
 @riverpod
 TrayState trayState(Ref ref) {
   final isStart = ref.watch(runTimeProvider.select((state) => state != null));
-  final systemProxy = ref.watch(
-    networkSettingProvider.select((state) => state.systemProxy),
-  );
   final clashConfig = ref.watch(
     patchClashConfigProvider.select(
       (state) => (
@@ -103,17 +98,14 @@ TrayState trayState(Ref ref) {
   final groups = ref.watch(currentGroupsStateProvider).value;
   final selectedMap = ref.watch(selectedMapProvider);
   final safeMode = ref.watch(safeModeProvider);
-  final suspended = ref.watch(suspendProvider);
   final hotKeys = _trayHotKeys(ref);
 
   return TrayState(
     mode: clashConfig.mode,
     port: clashConfig.mixedPort,
     autoLaunch: appSetting.autoLaunch,
-    systemProxy: systemProxy,
     tunEnable: clashConfig.tunEnable,
     isStart: isStart,
-    suspended: isStart && suspended,
     groups: groups,
     selectedMap: selectedMap,
     showTrayTitle: appSetting.showTrayTitle,
@@ -193,9 +185,6 @@ Map<String, Map<String, int>> trayDelays(Ref ref) {
   final allGroups = ref.watch(groupsProvider);
   final groupsByName = ref.watch(groupsByNameProvider);
   final selectedMap = ref.watch(selectedMapProvider);
-  final defaultTestUrl = ref.watch(
-    patchClashConfigProvider.select((state) => state.testUrl),
-  );
   final realStates = <String, SelectedProxyState>{};
   final trimmedDefaultUrl = defaultTestUrl.trim();
   final delays = <String, Map<String, int>>{};
@@ -266,19 +255,13 @@ SharedState sharedState(Ref ref) {
   );
   final appSetting = ref.watch(
     appSettingProvider.select(
-      (state) => (
-        onlyStatisticsProxy: state.onlyStatisticsProxy,
-        showStopAction: state.showNotificationStopAction,
-        checkCertificate: state.checkCertificate,
-      ),
+      (state) => (showStopAction: state.showNotificationStopAction),
     ),
   );
   final currentProfileName = currentProfile.label;
   final selectedMap = currentProfile.selectedMap;
-  final onlyStatisticsProxy = appSetting.onlyStatisticsProxy;
   return SharedState(
     currentProfileName: currentProfileName,
-    onlyStatisticsProxy: onlyStatisticsProxy,
     showStopAction: appSetting.showStopAction,
     stopText: currentAppLocalizations.stop,
     stopTip: currentAppLocalizations.stopVpn,
@@ -353,41 +336,4 @@ class AccessControlState extends _$AccessControlState
   @override
   AccessControlProps build() =>
       ref.read(vpnSettingProvider.select((state) => state.accessControlProps));
-}
-
-@riverpod
-bool suspend(Ref ref) {
-  final currentSSID = ref.watch(currentSSIDProvider);
-  final excludeSSIDs = ref.watch(excludeSSIDsProvider);
-  return excludeSSIDs.contains(currentSSID);
-}
-
-/// Keeps a start on screen for [minimumStart] so a fast restart does not flash.
-@riverpod
-class HeldCoreStatus extends _$HeldCoreStatus {
-  static const minimumStart = Duration(milliseconds: 1500);
-
-  Timer? _hold;
-
-  @override
-  CoreStatus build() {
-    ref.onDispose(() => _hold?.cancel());
-    ref.listen(coreStatusProvider, (_, next) {
-      switch (next) {
-        case CoreStatus.connecting:
-          _hold ??= Timer(minimumStart, () {
-            _hold = null;
-            state = ref.read(coreStatusProvider);
-          });
-          state = next;
-        case CoreStatus.disconnected:
-          _hold?.cancel();
-          _hold = null;
-          state = next;
-        case CoreStatus.connected:
-          if (_hold == null) state = next;
-      }
-    });
-    return ref.read(coreStatusProvider);
-  }
 }

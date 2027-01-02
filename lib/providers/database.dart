@@ -135,11 +135,6 @@ Stream<List<Profile>> profilesStream(Ref ref) {
   return database.profilesDao.query().watch();
 }
 
-@riverpod
-Stream<Set<String>> customGroupNames(Ref ref) {
-  return database.proxyGroupsDao.names().watch().map(Set.of);
-}
-
 @Riverpod(keepAlive: true)
 class Profiles extends _$Profiles {
   late final _writes = _Writes(_reread);
@@ -395,25 +390,6 @@ class Profiles extends _$Profiles {
     _optimistic(next, () => _serial(() => _putLatest([profileId])));
   }
 
-  /// One state change and one transaction for every profile [test] picks.
-  void updateWhere(
-    bool Function(Profile profile) test,
-    Profile Function(Profile profile) builder,
-  ) {
-    final changed = <int>[];
-    final next = state.map((profile) {
-      if (!test(profile)) return profile;
-      final updated = builder(profile);
-      if (updated != profile) changed.add(profile.id);
-      return updated;
-    }).toList();
-    if (changed.isEmpty) return;
-    _optimistic(
-      next,
-      () => _serial(() => database.transaction(() => _putLatest(changed))),
-    );
-  }
-
   void reorder(List<Profile> profiles) {
     final next = List<Profile>.from(profiles);
     final moved = <int>[];
@@ -572,9 +548,6 @@ class ClashProviders extends _$ClashProviders
 Future<List<IconSet>> _readIconSets(Database db) =>
     db.iconSetsDao.query().get();
 
-Future<List<Rule>> _readGlobalRules(Database db) =>
-    db.rulesDao.queryGlobalRules().get();
-
 Future<List<Rule>> Function(Database) _profileRulesReader(int profileId) =>
     (db) => db.rulesDao.queryProfileRules(profileId).get();
 
@@ -583,9 +556,6 @@ Future<List<ProxyGroup>> Function(Database) _proxyGroupsReader(int profileId) =>
 
 Future<List<CustomProxy>> _readCustomProxies(Database db) =>
     db.customProxiesDao.query().get();
-
-Future<List<int>> Function(Database) _disabledRuleIdsReader(int profileId) =>
-    (db) => db.rulesDao.queryDisabledRuleIds(profileId).get();
 
 @Riverpod(keepAlive: true)
 class IconSets extends _$IconSets with AsyncNotifierMixin, OptimisticMixin {
@@ -735,21 +705,6 @@ mixin RuleListMixin on OptimisticMixin<List<Rule>> {
       () => database.rulesDao.order(ruleId: item.id, order: newOrder),
     );
   }
-}
-
-@riverpod
-class GlobalRules extends _$GlobalRules
-    with AsyncNotifierMixin, OptimisticMixin, RuleListMixin {
-  @override
-  Stream<List<Rule>> build() {
-    return settled(
-      database.watchApart([database.rules], _readGlobalRules),
-      () => database.readApart(_readGlobalRules),
-    );
-  }
-
-  @override
-  Future<void> persistRule(Rule rule) => database.rulesDao.putRule(rule);
 }
 
 @riverpod
@@ -1154,44 +1109,5 @@ class ProxyDialers extends _$ProxyDialers
         ),
       ),
     );
-  }
-}
-
-@riverpod
-class ProfileDisabledRuleIds extends _$ProfileDisabledRuleIds
-    with AsyncNotifierMixin, OptimisticMixin {
-  @override
-  List<int> get value => state.value ?? [];
-
-  @override
-  Stream<List<int>> build(int profileId) {
-    final read = _disabledRuleIdsReader(profileId);
-    return settled(
-      database.watchApart([database.disabledRules], read),
-      () => database.readApart(read),
-    );
-  }
-
-  @override
-  bool updateShouldNotify(
-    AsyncValue<List<int>> previous,
-    AsyncValue<List<int>> next,
-  ) {
-    return !intListEquality.equals(previous.value, next.value);
-  }
-
-  void del(int ruleId) {
-    optimistic(
-      value.where((item) => item != ruleId).toList(),
-      () => database.rulesDao.delDisabled(profileId, ruleId),
-    );
-  }
-
-  void put(int ruleId) {
-    final next = List<int>.from(value);
-    if (!next.contains(ruleId)) {
-      next.insert(0, ruleId);
-    }
-    optimistic(next, () => database.rulesDao.putDisabled(profileId, ruleId));
   }
 }

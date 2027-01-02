@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:fl_clash/common/boot_guard.dart';
 import 'package:fl_clash/common/boot_record.dart';
-import 'package:fl_clash/common/color_seeds.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/file_drop.dart';
 import 'package:fl_clash/common/launch.dart';
@@ -22,6 +21,7 @@ import 'package:fl_clash/views/navigation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:package_info_plus/package_info_plus.dart';
 
 class Bootstrap {
@@ -40,6 +40,7 @@ class Bootstrap {
   Future<ProviderContainer> init(
     int version, {
     CoreController? concordCore,
+    @visibleForTesting List<Override> overrides = const [],
   }) async {
     globalState.appEnv = const String.fromEnvironment(
       'APP_ENV',
@@ -51,7 +52,7 @@ class Bootstrap {
     if (system.isMacOS || system.isWindows) {
       fileDropPort = FileDrop();
     }
-    return _initData(version, concordCore);
+    return _initData(version, concordCore, overrides);
   }
 
   /// Runs before migration and the database: a copy started from another
@@ -67,11 +68,11 @@ class Bootstrap {
   Future<ProviderContainer> _initData(
     int version,
     CoreController? concordCore,
+    List<Override> overrides,
   ) async {
     if (system.isDesktop) await appPath.homeDirPath;
     await _claimDataDirectory();
-    final (dynamicColor, packageInfo, storedConfig) = await (
-      readColorSeeds(),
+    final (packageInfo, storedConfig) = await (
       PackageInfo.fromPlatform(),
       preferences.getConfigMap(),
     ).wait;
@@ -95,11 +96,6 @@ class Bootstrap {
       );
       shouldSaveConfig = true;
     }
-    final patchClashConfig = config.patchClashConfig.ensureControllerSecret();
-    if (patchClashConfig != config.patchClashConfig) {
-      config = config.copyWith(patchClashConfig: patchClashConfig);
-      shouldSaveConfig = true;
-    }
     if (shouldSaveConfig) {
       await preferences.saveConfig(config);
     }
@@ -121,21 +117,16 @@ class Bootstrap {
         ...configOverrides,
         if (concordCore != null)
           coreHandlerProvider.overrideWithValue(concordCore),
+        ...overrides,
       ],
     );
     globalState.container = container;
-    container
-        .read(dynamicColorProvider.notifier)
-        .seed(
-          lightSeed: dynamicColor.lightSeed,
-          darkSeed: dynamicColor.darkSeed,
-          accentColor: dynamicColor.accentColor,
-        );
     final rawProfiles = await database.profilesDao.query().get();
     final profiles = await container
         .read(profileSecretsProvider)
         .migrateAndHydrate(rawProfiles, database: database);
     container.read(profilesProvider.notifier).reorder(profiles);
+    await container.read(upgradeActionProvider.notifier).start();
     loadAppLocalizations(
       getLocaleForString(config.appSettingProps.locale) ??
           WidgetsBinding.instance.platformDispatcher.locale,
@@ -158,7 +149,6 @@ class Bootstrap {
   ProviderContainer get _container => globalState.container;
 
   Future<void> _initApp() async {
-    final concord = _container.read(coreHandlerProvider).isConcord;
     unawaited(_container.read(systemActionProvider.notifier).updateTray());
     unawaited(
       _container.read(profilesActionProvider.notifier).autoUpdateProfiles(),
@@ -192,11 +182,8 @@ class Bootstrap {
       await _container.read(setupActionProvider.notifier).initStatus();
     }
     _container.read(initProvider.notifier).value = true;
-    if (!concord) {
-      unawaited(_container.read(resourcesActionProvider.notifier).autoUpdate());
-    }
+    unawaited(_container.read(resourcesActionProvider.notifier).autoUpdate());
     await bootGuard.markRunning();
-    unawaited(_container.read(locationPermissionsProvider.notifier).refresh());
   }
 
   Future<void> _showCrashRecoveryTip() async {

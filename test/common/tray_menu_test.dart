@@ -30,7 +30,6 @@ HotKeyAction _bind(HotAction action, PhysicalKeyboardKey key) {
 TrayState _trayState({
   bool isStart = false,
   bool tunEnable = false,
-  bool systemProxy = false,
   bool autoLaunch = false,
   bool showTrayTitle = false,
   bool monochromeTrayIcon = true,
@@ -51,7 +50,6 @@ TrayState _trayState({
     mode: mode,
     port: 7890,
     autoLaunch: autoLaunch,
-    systemProxy: systemProxy,
     tunEnable: tunEnable,
     isStart: isStart,
     groups: groups,
@@ -398,10 +396,6 @@ void main() {
         isStart: true,
         hotKeys: {
           HotAction.view: _bind(HotAction.view, PhysicalKeyboardKey.keyV),
-          HotAction.globalMode: _bind(
-            HotAction.globalMode,
-            PhysicalKeyboardKey.keyG,
-          ),
           HotAction.start: _bind(HotAction.start, PhysicalKeyboardKey.keyS),
         },
       ),
@@ -410,9 +404,9 @@ void main() {
     final l10n = currentAppLocalizations;
     final call = showCall();
     expect(_item(call, l10n.show)['detail'], '⌃⇧V');
-    expect(_item(call, l10n.routingGlobal)['detail'], '⌃⇧G');
     expect(_item(call, l10n.disconnect)['detail'], '⌃⇧S');
     expect(_item(call, l10n.exit), isNot(contains('detail')));
+    expect(_item(call, l10n.routingGlobal), isNot(contains('detail')));
     expect(_item(call, l10n.routingChinaDirect), isNot(contains('detail')));
   });
 

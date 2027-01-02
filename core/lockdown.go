@@ -136,15 +136,16 @@ func lockdownLanRules() []string {
 	return rules
 }
 
-// lockdownLanRuleEnd is the index the safeguarded set occupies in the parsed
-// rule list; the China-direct rules follow both. configMu keeps the allowlist
-// the same between building the rules and splicing them in.
+// lockdownLanRuleEnd is the index the sites' own rules and then the safeguarded
+// set occupy in the parsed rule list; the China-direct rules follow both.
+// configMu keeps the allowlist the same between building the rules and splicing
+// them in.
 func lockdownLanRuleEnd() int {
 	return len(lockdownLanRules())
 }
 
 func chinaDirectRuleIndex() int {
-	return lockdownLanRuleEnd() + len(safeguardRuleLines())
+	return lockdownLanRuleEnd() + len(currentSites().rules()) + len(safeguardRuleLines())
 }
 
 func lockdownRules(_ routing) []string {
@@ -223,6 +224,7 @@ func lockdownDNS() config.RawDNS {
 	dns.DirectNameServer = slices.Clone(chinaNameservers)
 	dns.Fallback = nil
 	dns.NameServerPolicy = safeguardNameServerPolicy()
+	directSitePolicy(&dns, currentSites().Direct)
 	dns.ProxyServerNameserverPolicy = nil
 	return dns
 }
@@ -253,10 +255,10 @@ func lockdownRaw(raw *config.RawConfig) {
 
 	raw.SubRules = nil
 	raw.Proxy = slices.DeleteFunc(raw.Proxy, func(proxy map[string]any) bool {
-		return proxy["name"] == udpCarrierName || proxy["name"] == safeguardGroup
+		return proxy["name"] == udpCarrierName || proxy["name"] == safeguardGroup || isSiteNamed(proxy)
 	})
 	raw.ProxyGroup = slices.DeleteFunc(raw.ProxyGroup, func(group map[string]any) bool {
-		return group["name"] == lockdownGroup || group["name"] == udpCarrierName || group["name"] == safeguardGroup
+		return group["name"] == lockdownGroup || group["name"] == udpCarrierName || group["name"] == safeguardGroup || isSiteNamed(group)
 	})
 	raw.Rule = routedRules(r, pinProfileRules(raw))
 	raw.ProxyGroup = append(raw.ProxyGroup, lockdownGroupMapping(raw), safeguardGroupMapping(raw))

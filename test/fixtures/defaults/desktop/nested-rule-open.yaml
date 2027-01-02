@@ -1,0 +1,72 @@
+mode: "rule"
+proxy-providers:
+  airport:
+    type: "http"
+    url: "https://airport.example/subscription"
+    interval: 3600
+    health-check:
+      enable: true
+      url: "http://www.gstatic.com/generate_204"
+      interval: 600
+    path: "/myntra/profiles/providers/1/proxies/0f5864578d423a959721efdc3171463a"
+mixed-port: 7890
+port: 0
+socks-port: 0
+redir-port: 0
+tproxy-port: 0
+allow-lan: false
+bind-address: "127.0.0.1"
+authentication: []
+skip-auth-prefixes: []
+tun:
+  enable: false
+find-process-mode: "always"
+log-level: "error"
+external-controller: ""
+secret: ""
+geo-auto-update: false
+external-controller-tls: ""
+external-controller-unix: ""
+external-controller-pipe: ""
+external-ui: ""
+external-ui-url: ""
+proxies:
+  - name: "自建 VPS"
+    type: "ss"
+    server: "198.51.100.7"
+    port: 8388
+    cipher: "aes-128-gcm"
+    password: "secret"
+proxy-groups:
+  - name: "Myntra"
+    type: "select"
+    empty-fallback: "REJECT"
+    include-all-providers: true
+    exclude-type: "Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair"
+    proxies:
+      - "自建 VPS"
+  - name: "Myntra UDP"
+    type: "select"
+    hidden: true
+    empty-fallback: "REJECT"
+    proxies:
+      - "REJECT"
+      - "自建 VPS"
+    include-all-providers: true
+    exclude-type: "Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair"
+  - name: "PROXY"
+    type: "select"
+    use:
+      - "airport"
+    proxies:
+      - "自建 VPS"
+      - "DIRECT"
+  - name: "Auto"
+    type: "url-test"
+    include-all-providers: true
+    url: "http://www.gstatic.com/generate_204"
+    interval: 300
+rules:
+  - "DOMAIN-SUFFIX,stream.example,Auto"
+  - "DOMAIN-SUFFIX,intranet.example,DIRECT"
+  - "MATCH,PROXY"

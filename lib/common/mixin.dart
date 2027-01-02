@@ -1,8 +1,5 @@
-import 'package:flutter/widgets.dart';
 import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-
-import 'snowflake.dart';
 
 mixin AutoDisposeNotifierMixin<T> on AnyNotifier<T, T> {
   T get value => state;
@@ -26,8 +23,4 @@ mixin AsyncNotifierMixin<T> on AnyNotifier<AsyncValue<T>, T> {
   set value(T value) {
     state = AsyncData(value);
   }
-}
-
-mixin UniqueKeyStateMixin<T extends StatefulWidget> on State<T> {
-  final key = uniqueId;
 }

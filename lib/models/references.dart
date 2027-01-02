@@ -32,27 +32,6 @@ const _proxyHostSchemes = {'ts', 'tailscale'};
   return (start, end < 0 ? head.length : end);
 }
 
-/// Mirrors mihomo's parseNameServer, which decodes the fragment before it
-/// splits it: the last part without `=` names the proxy a server dials
-/// through, and a ts server's host is a proxy.
-List<String> dnsServerProxies(String server) {
-  final hash = server.indexOf('#');
-  final head = hash < 0 ? server : server.substring(0, hash);
-  String? dialer;
-  if (hash >= 0) {
-    for (final part in _decodedOrSelf(server.substring(hash + 1)).split('&')) {
-      if (!part.contains('=')) {
-        dialer = part;
-      }
-    }
-  }
-  return [
-    if (_proxyHostRange(head) case (final start, final end) when end > start)
-      _decodedOrSelf(head.substring(start, end)),
-    if (dialer != null && dialer.isNotEmpty) dialer,
-  ];
-}
-
 /// The app splits a policy's servers on these and mihomo decodes them back.
 /// It splits on `&` and `=` only after decoding, so no escape keeps those.
 String _fragmentName(String name) => name
@@ -61,6 +40,9 @@ String _fragmentName(String name) => name
     .replaceAll(',', '%2C')
     .replaceAll(';', '%3B');
 
+/// Mirrors mihomo's parseNameServer, which decodes the fragment before it
+/// splits it: a part without `=` names the proxy a server dials through, and a
+/// ts server's host is a proxy.
 String renamedDnsServer(String server, Map<String, String> names) {
   final hash = server.indexOf('#');
   var head = hash < 0 ? server : server.substring(0, hash);
@@ -199,14 +181,6 @@ extension ProxyGroupReferences on ProxyGroup {
 }
 
 extension ProfileOverridesReferences on ProfileOverrides {
-  List<(DnsOverrideKey, List<String>)> get _serverLists => [
-    (DnsOverrideKey.defaultNameserver, dns.defaultNameserver),
-    (DnsOverrideKey.nameserver, dns.nameserver),
-    (DnsOverrideKey.fallback, dns.fallback),
-    (DnsOverrideKey.proxyServerNameserver, dns.proxyServerNameserver),
-    (DnsOverrideKey.directNameserver, dns.directNameserver),
-  ];
-
   List<(DnsOverrideKey, Map<String, String>)> get _policies => [
     (DnsOverrideKey.nameserverPolicy, dns.nameserverPolicy),
     (
@@ -242,23 +216,6 @@ extension ProfileOverridesReferences on ProfileOverrides {
           for (final entry in entries) ..._ruleSetsIn(entry),
     };
   }
-
-  Set<String> get dnsProxies => {
-    for (final (key, servers) in _serverLists)
-      if (dnsOverrideKeys.contains(key))
-        for (final server in servers) ...dnsServerProxies(server),
-    for (final (key, policy) in _policies)
-      if (dnsOverrideKeys.contains(key))
-        for (final value in policy.values)
-          for (final server in _policyServers(value))
-            ...dnsServerProxies(server),
-  };
-
-  String? get ntpProxy =>
-      ntpOverrideKeys.contains(NtpOverrideKey.dialerProxy) &&
-          ntp.dialerProxy.isNotEmpty
-      ? ntp.dialerProxy
-      : null;
 
   ProfileOverrides renamedProxies(Map<String, String> names) {
     List<String> servers(List<String> list) => [
@@ -340,17 +297,3 @@ extension ProfileReferences on Profile {
     );
   }
 }
-
-Set<String> proxyNamesInUse(
-  Set<String> names, {
-  required Iterable<ProxyGroup> groups,
-  required Iterable<String> ruleTargets,
-  required Iterable<String> dialerTargets,
-  required ProfileOverrides overrides,
-}) => names.intersection({
-  for (final group in groups) ...[...?group.proxies, ?group.defaultSelected],
-  ...ruleTargets,
-  ...dialerTargets,
-  ...overrides.dnsProxies,
-  ?overrides.ntpProxy,
-});

@@ -196,59 +196,6 @@ abstract class _$UpdateDownloadState extends $Notifier<UpdateDownload?> {
   }
 }
 
-@ProviderFor(CoreCapabilitiesState)
-final coreCapabilitiesStateProvider = CoreCapabilitiesStateProvider._();
-
-final class CoreCapabilitiesStateProvider
-    extends $NotifierProvider<CoreCapabilitiesState, CoreCapabilities> {
-  CoreCapabilitiesStateProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'coreCapabilitiesStateProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$coreCapabilitiesStateHash();
-
-  @$internal
-  @override
-  CoreCapabilitiesState create() => CoreCapabilitiesState();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(CoreCapabilities value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<CoreCapabilities>(value),
-    );
-  }
-}
-
-String _$coreCapabilitiesStateHash() =>
-    r'd1e986c16b1dac28ab6480019ee33108da0ef185';
-
-abstract class _$CoreCapabilitiesState extends $Notifier<CoreCapabilities> {
-  CoreCapabilities build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<CoreCapabilities, CoreCapabilities>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<CoreCapabilities, CoreCapabilities>,
-              CoreCapabilities,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
 /// The warnings of the config the Core last set up; they end with the Core.
 
 @ProviderFor(CoreStopReason)
@@ -2243,67 +2190,6 @@ abstract class _$SideWidth extends $Notifier<double> {
   }
 }
 
-/// The opacity the sidebar keeps its own color at over the backdrop the native
-/// window draws behind the content, or null while it draws none.
-
-@ProviderFor(WindowBlur)
-final windowBlurProvider = WindowBlurProvider._();
-
-/// The opacity the sidebar keeps its own color at over the backdrop the native
-/// window draws behind the content, or null while it draws none.
-final class WindowBlurProvider extends $NotifierProvider<WindowBlur, double?> {
-  /// The opacity the sidebar keeps its own color at over the backdrop the native
-  /// window draws behind the content, or null while it draws none.
-  WindowBlurProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'windowBlurProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$windowBlurHash();
-
-  @$internal
-  @override
-  WindowBlur create() => WindowBlur();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(double? value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<double?>(value),
-    );
-  }
-}
-
-String _$windowBlurHash() => r'0233223726071e4dd10bcb5875977dc652100e15';
-
-/// The opacity the sidebar keeps its own color at over the backdrop the native
-/// window draws behind the content, or null while it draws none.
-
-abstract class _$WindowBlur extends $Notifier<double?> {
-  double? build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<double?, double?>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<double?, double?>,
-              double?,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
 @ProviderFor(viewWidth)
 final viewWidthProvider = ViewWidthProvider._();
 
@@ -2618,7 +2504,7 @@ final class SortNumProvider extends $NotifierProvider<SortNum, int> {
   }
 }
 
-String _$sortNumHash() => r'6682f00d1f87cb17f294ad181ac96bf4dc6edb52';
+String _$sortNumHash() => r'3bd991f4dc7e342e84a1c5b221b53cc335271826';
 
 abstract class _$SortNum extends $Notifier<int> {
   int build();
@@ -2785,64 +2671,6 @@ abstract class _$DelayDataSource extends $Notifier<DelayMap> {
             as $ClassProviderElement<
               AnyNotifier<DelayMap, DelayMap>,
               DelayMap,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
-@ProviderFor(PendingDelayTests)
-final pendingDelayTestsProvider = PendingDelayTestsProvider._();
-
-final class PendingDelayTestsProvider
-    extends $NotifierProvider<PendingDelayTests, Map<String, DelayTestPhase>> {
-  PendingDelayTestsProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'pendingDelayTestsProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$pendingDelayTestsHash();
-
-  @$internal
-  @override
-  PendingDelayTests create() => PendingDelayTests();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(Map<String, DelayTestPhase> value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<Map<String, DelayTestPhase>>(value),
-    );
-  }
-}
-
-String _$pendingDelayTestsHash() => r'e1e306c07e3ee017fe87ffd2f93884418b6caa03';
-
-abstract class _$PendingDelayTests
-    extends $Notifier<Map<String, DelayTestPhase>> {
-  Map<String, DelayTestPhase> build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref =
-        this.ref
-            as $Ref<Map<String, DelayTestPhase>, Map<String, DelayTestPhase>>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<
-                Map<String, DelayTestPhase>,
-                Map<String, DelayTestPhase>
-              >,
-              Map<String, DelayTestPhase>,
               Object?,
               Object?
             >;
@@ -3422,56 +3250,4 @@ final class IsUpdatingFamily extends $Family
 
   @override
   String toString() => r'isUpdatingProvider';
-}
-
-@ProviderFor(CurrentSSID)
-final currentSSIDProvider = CurrentSSIDProvider._();
-
-final class CurrentSSIDProvider
-    extends $NotifierProvider<CurrentSSID, String?> {
-  CurrentSSIDProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'currentSSIDProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$currentSSIDHash();
-
-  @$internal
-  @override
-  CurrentSSID create() => CurrentSSID();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(String? value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<String?>(value),
-    );
-  }
-}
-
-String _$currentSSIDHash() => r'287929b3e4d6658775012eb47f0d4f956ae31d0d';
-
-abstract class _$CurrentSSID extends $Notifier<String?> {
-  String? build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<String?, String?>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<String?, String?>,
-              String?,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
 }

@@ -7,17 +7,13 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/metacubex/mihomo/adapter"
 	"github.com/metacubex/mihomo/adapter/inbound"
 	"github.com/metacubex/mihomo/adapter/provider"
 	"github.com/metacubex/mihomo/component/age"
 	"github.com/metacubex/mihomo/component/auth"
-	"github.com/metacubex/mihomo/component/dialer"
-	"github.com/metacubex/mihomo/component/resolver"
 	"github.com/metacubex/mihomo/config"
 	"github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/hub"
-	"github.com/metacubex/mihomo/hub/route"
 	authStore "github.com/metacubex/mihomo/listener/auth"
 	LC "github.com/metacubex/mihomo/listener/config"
 	"github.com/metacubex/mihomo/log"
@@ -107,6 +103,9 @@ func loadConfig(path string) (*config.Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	if buf, err = takeSites(buf); err != nil {
+		return nil, err
+	}
 	raw, err := unmarshalRawConfig(buf)
 	if err != nil {
 		return nil, err
@@ -171,6 +170,7 @@ func applyConfig(params *SetupParams) error {
 		fallbackRaw := config.DefaultRawConfig()
 		fallbackRaw.Mode = tunnel.Global
 		stripGeoConfig(fallbackRaw)
+		activeSites.Store(nil)
 		lockdownRaw(fallbackRaw)
 		fallback, fallbackErr := config.ParseRawConfig(fallbackRaw)
 		if fallbackErr != nil {
@@ -215,46 +215,21 @@ func updateConfig(params *UpdateParams) error {
 	if params.AllowLan != nil {
 		general.AllowLan = *params.AllowLan
 	}
-	if params.FindProcessMode != nil {
-		general.FindProcessMode = *params.FindProcessMode
-		tunnel.SetFindProcessMode(general.FindProcessMode)
-	}
-	if params.TCPConcurrent != nil {
-		general.TCPConcurrent = *params.TCPConcurrent
-		dialer.SetTcpConcurrent(general.TCPConcurrent)
-	}
-	if params.UnifiedDelay != nil {
-		general.UnifiedDelay = *params.UnifiedDelay
-		adapter.UnifiedDelay.Store(general.UnifiedDelay)
-	}
-	routeChange := routeUnchanged
+	moved := false
 	if params.Mode != nil {
-		moved, err := applyMode(general, *params.Mode)
-		if err != nil {
+		var err error
+		if moved, err = applyMode(general, *params.Mode); err != nil {
 			return err
-		}
-		if moved {
-			routeChange = routeMoved
 		}
 	}
 	if params.LogLevel != nil {
 		general.LogLevel = *params.LogLevel
 		log.SetLevel(general.LogLevel)
 	}
-	// Turning IPv6 on moves a direct dial to another exit address while the
-	// route it takes stays the same.
-	if params.IPv6 != nil && !lockdownOn.Load() {
-		if general.IPv6 != *params.IPv6 {
-			routeChange = routeReset
-		}
-		general.IPv6 = *params.IPv6
-		resolver.DisableIPv6 = !general.IPv6
-	}
 	if params.Tun != nil {
 		patchTun(&general.Tun, params.Tun)
 	}
 	lockdownTun(&general.Tun)
-	patchController(params)
 	if params.Authentication != nil {
 		applyAuthentication(currentConfig, *params.Authentication)
 	}
@@ -267,8 +242,8 @@ func updateConfig(params *UpdateParams) error {
 		setGeoResourceUrl(geoType, link)
 	}
 	syncGeoUpdater(params.GeoAutoUpdate, params.GeoUpdateInterval)
-	if routeChange != routeUnchanged {
-		changeRoute(routeChange)
+	if moved {
+		changeRoute(routeMoved)
 	}
 	return nil
 }
@@ -276,7 +251,6 @@ func updateConfig(params *UpdateParams) error {
 func applyOptions(options CoreOptions) {
 	setTestURL(options.TestURL)
 	provider.SetDefaultTestTimeout(timeoutFromMillis(options.DelayTestTimeout, 0))
-	skipCertVerify.Store(options.SkipCertVerify)
 }
 
 func patchTun(target *LC.Tun, params *tunSchema) {
@@ -290,52 +264,6 @@ func patchTun(target *LC.Tun, params *tunSchema) {
 	if params.Stack != nil {
 		target.Stack = *params.Stack
 	}
-}
-
-func routeConfig(cfg *config.Config) *route.Config {
-	controller := cfg.Controller
-	routeCfg := &route.Config{
-		Addr:        controller.ExternalController,
-		TLSAddr:     controller.ExternalControllerTLS,
-		UnixAddr:    controller.ExternalControllerUnix,
-		PipeAddr:    controller.ExternalControllerPipe,
-		RoutingMark: controller.ExternalControllerRoutingMark,
-		Secret:      controller.Secret,
-		DohServer:   controller.ExternalDohServer,
-		IsDebug:     cfg.General.LogLevel == log.DEBUG,
-		Cors: route.Cors{
-			AllowOrigins:        controller.Cors.AllowOrigins,
-			AllowPrivateNetwork: controller.Cors.AllowPrivateNetwork,
-		},
-	}
-	if cfg.TLS != nil {
-		routeCfg.Certificate = cfg.TLS.Certificate
-		routeCfg.PrivateKey = cfg.TLS.PrivateKey
-		routeCfg.ClientAuthType = cfg.TLS.ClientAuthType
-		routeCfg.ClientAuthCert = cfg.TLS.ClientAuthCert
-		routeCfg.EchKey = cfg.TLS.EchKey
-	}
-	return routeCfg
-}
-
-func patchController(params *UpdateParams) {
-	controller := currentConfig.Controller
-	address, secret := controller.ExternalController, controller.Secret
-	if params.ExternalController != nil {
-		address = *params.ExternalController
-	}
-	// The REST controller can switch the mode to direct, so it stays closed.
-	if lockdownOn.Load() {
-		address = ""
-	}
-	if params.Secret != nil {
-		secret = *params.Secret
-	}
-	if address == controller.ExternalController && secret == controller.Secret {
-		return
-	}
-	controller.ExternalController, controller.Secret = address, secret
-	route.ReCreateServer(routeConfig(currentConfig))
 }
 
 func applyAuthentication(cfg *config.Config, authentication []string) {

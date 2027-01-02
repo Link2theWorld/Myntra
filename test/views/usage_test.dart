@@ -10,6 +10,7 @@ import 'package:fl_clash/providers/server_places.dart';
 import 'package:fl_clash/providers/usage.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
+import 'package:fl_clash/views/rules/target_sheet.dart';
 import 'package:fl_clash/views/usage/chart.dart';
 import 'package:fl_clash/views/usage/lists.dart';
 import 'package:fl_clash/views/usage/marks.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../helpers/context_menu.dart';
 import '../helpers/glyph_finders.dart';
 import '../helpers/preferences.dart';
 import '../helpers/test_app.dart';
@@ -185,6 +187,18 @@ void main() {
 
       await tap(tester, chip('Tokyo'));
       expect(line('Chrome'), findsOneWidget);
+    });
+
+    testWidgets('a site leads to its rule, software does not', (tester) async {
+      await count(tester);
+      await pump(tester, const TrafficView());
+      await rightClick(tester, line('curl'));
+      await settle(tester);
+      expect(find.byType(PopupMenu), findsNothing);
+      await rightClick(tester, line('a.com'));
+      await settle(tester);
+      await tap(tester, find.text('Set a site rule'));
+      expect(find.widgetWithText(RuleTargets, 'a.com'), findsOneWidget);
     });
 
     testWidgets('a bar tells its own part of the day', (tester) async {

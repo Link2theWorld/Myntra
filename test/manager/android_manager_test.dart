@@ -161,7 +161,7 @@ void main() {
     expect(store.getString('sharedState'), isNull);
 
     container.read(patchClashConfigProvider.notifier).value =
-        const PatchClashConfig(testUrl: 'http://shared.test');
+        const PatchClashConfig(mixedPort: 7899);
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
@@ -171,7 +171,7 @@ void main() {
     final restored = SharedState.fromJson(
       json.decode(raw!) as Map<String, Object?>,
     );
-    expect(restored.onlyStatisticsProxy, isFalse);
+    expect(restored.vpnOptions?.port, 7899);
     expect(tester.takeException(), null);
 
     await tester.pumpWidget(const SizedBox.shrink());

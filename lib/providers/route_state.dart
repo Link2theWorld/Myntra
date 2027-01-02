@@ -164,7 +164,6 @@ class RouteTracker extends _$RouteTracker {
     final safeMode = ref.read(safeModeProvider);
     if (safeMode) {
       ref.listen(isStartProvider, (_, _) => _scheduleSyncProxied());
-      ref.listen(suspendProvider, (_, _) => _scheduleSyncProxied());
     }
     ref.listen(initProvider, (_, _) => _subscribe());
     ref.listen(appVisibleProvider, (_, visible) {
@@ -188,8 +187,7 @@ class RouteTracker extends _$RouteTracker {
   bool get _isConcord => ref.read(coreHandlerProvider).isConcord;
 
   /// Followed only in safe mode, where the Core never starts its listeners.
-  bool get _hostProxied =>
-      _isConcord || ref.read(isStartProvider) && !ref.read(suspendProvider);
+  bool get _hostProxied => _isConcord || ref.read(isStartProvider);
 
   bool get _ready =>
       _watchers > 0 &&

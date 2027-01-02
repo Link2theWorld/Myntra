@@ -1,12 +1,10 @@
 import 'dart:io';
 
 import 'package:fl_clash/common/concord_edition.dart';
-import 'package:fl_clash/common/dav_client.dart';
 import 'package:fl_clash/common/pairing_inbox.dart';
 import 'package:fl_clash/common/panel.dart';
 import 'package:fl_clash/common/panel_ssh.dart';
 import 'package:fl_clash/common/secret_store.dart';
-import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -21,7 +19,6 @@ void main() {
       expect(concordEdition, isFalse);
       expect(appDisplayName(), 'Myntra');
       expect(autostartEntryId(), 'Myntra');
-      expect(davBackupRoot(), '/Myntra');
       expect(secretStoreServiceName(), 'Myntra panel');
       expect(pairingInboxAppFolder(), 'Myntra');
 
@@ -29,30 +26,8 @@ void main() {
       expect(concordEdition, isTrue);
       expect(appDisplayName(), 'Myntra Concord');
       expect(autostartEntryId(), 'Myntra Concord');
-      expect(davBackupRoot(), '/Myntra-Concord');
       expect(secretStoreServiceName(), 'Myntra Concord panel');
       expect(pairingInboxAppFolder(), 'Myntra Concord');
-    });
-
-    test('scopes WebDAV backup root per edition without breaking override', () {
-      const props = DAVProps(
-        uri: 'https://dav.example.com',
-        user: 'alice',
-        password: 'secret',
-        fileName: 'backup.zip',
-      );
-
-      resetConcordEditionForTest(false);
-      expect(DAVClient(props).root, '/Myntra');
-      expect(DAVClient(props).backupFile, '/Myntra/backup.zip');
-
-      enableConcordEdition();
-      expect(DAVClient(props).root, '/Myntra-Concord');
-      expect(DAVClient(props).backupFile, '/Myntra-Concord/backup.zip');
-      expect(
-        DAVClient(props, root: '/Custom').backupFile,
-        '/Custom/backup.zip',
-      );
     });
 
     test('isolates credential store service names across editions', () {

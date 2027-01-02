@@ -8,7 +8,6 @@ import 'package:fl_clash/common/secret_store.dart';
 import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:fl_clash/core/desktop/launch_policy.dart';
 import 'package:fl_clash/core/desktop/model.dart';
-import 'package:fl_clash/core/desktop/mynthe_0_1_1.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
@@ -211,8 +210,11 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
               .join('\n'),
         CoreMethodException(code: coreUserSignedOutCode) =>
           appLocalizations.coreUserSignedOut,
-        CoreMethodException(code: 'rejected', :final message)
-            when mynthe011LacksFilterService(message) =>
+        CoreMethodException(
+          code: 'rejected',
+          details: {'issues': final List<Object?> issues},
+        )
+            when issues.any(isFilterServiceOff) =>
           appLocalizations.coreTunNoFilterService,
         CoreMethodException(
           code: 'rejected' || 'invalid_profile',

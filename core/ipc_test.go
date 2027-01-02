@@ -466,7 +466,7 @@ func TestSendMessageBatchDoesNotDoubleEncodeArguments(t *testing.T) {
 }
 
 func TestHandleMethodCallReportsMissingArguments(t *testing.T) {
-	frame := handleMethodCall(&MethodCall{ID: "3", Method: trafficCurrentMethod})
+	frame := handleMethodCall(&MethodCall{ID: "3", Method: providerUpdateMethod})
 
 	var envelope struct {
 		Error *MethodError `json:"error"`
@@ -786,6 +786,32 @@ func TestHandleStartLogAndStopLogLifecycle(t *testing.T) {
 	if _, open := <-second.subscription; open {
 		t.Error("handleStopLog left the subscription open, so mihomo keeps emitting into it")
 	}
+}
+
+func TestSiteGroupsStayOutOfTheLog(t *testing.T) {
+	fake := &fakeConn{}
+	previous := swapConn(fake)
+	handleStartLog()
+	t.Cleanup(func() {
+		handleStopLog()
+		swapConn(previous)
+	})
+	group := siteGroupPrefix + "12"
+	log.Warnln("using %s[US, LA [1]]", group)
+	log.Warnln("dial %s (match DomainSuffix/a.example) error: no", group)
+
+	wants := []string{`"using US, LA [1]"`, `"dial (match DomainSuffix/a.example) error: no"`}
+	var written string
+	for range 200 {
+		fake.mu.Lock()
+		written = fake.written.String()
+		fake.mu.Unlock()
+		if strings.Contains(written, wants[0]) && strings.Contains(written, wants[1]) {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Errorf("the app is told %s, want %q", written, wants)
 }
 
 // mihomo emits to a subscriber under a lock and blocks once its buffer is full,

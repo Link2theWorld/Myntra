@@ -1,10 +1,14 @@
+import 'dart:convert';
 import 'dart:io' show InternetAddress;
 
+import 'package:collection/collection.dart';
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:fl_clash/common/cidr.dart';
+import 'package:fl_clash/common/site_rule_plan.dart';
 
 import 'china_geodata.dart';
+import 'ech_compat.dart';
 import 'inner_groups.dart';
-import 'listener_compat.dart';
 import 'outbound_compat.dart';
 import 'udp_pair.dart';
 
@@ -44,6 +48,14 @@ const concordSafeguardedDomains = <String>[
   ..._identityChecks,
 ];
 
+bool isConcordIdentityCheck(String site) =>
+    _identityChecks.any((check) => site == check || site.endsWith('.$check'));
+
+const _chinaNameservers = [
+  'https://223.5.5.5/dns-query',
+  'https://1.12.12.12/dns-query',
+];
+
 const _serverlessAdapters = 'Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair';
 
 const _ruleEnds = <String>[
@@ -51,6 +63,14 @@ const _ruleEnds = <String>[
   concordUdpCarrierGroup,
   'REJECT',
 ];
+
+/// The same whatever rules come and go beside it, so its connections go on.
+String concordSiteGroup(SiteGroupKind of, String name) {
+  final hash = sha256.convert(utf8.encode('${of.name} $name'));
+  return '$concordInnerName ${'$hash'.substring(0, 12)}';
+}
+
+String _copyName(String group) => concordSiteGroup(SiteGroupKind.group, group);
 
 const _targetLastTypes = <String>{
   'AND',
@@ -93,82 +113,121 @@ const _killswitchLocalPrefixes = <String>{
 List<String> buildLockdownLanRules({
   bool lanRejected = true,
   List<String> lanAllowList = const [],
-  String refusal = 'REJECT',
 }) {
   return [
-    'IP-CIDR6,::/0,$refusal,no-resolve',
+    'IP-CIDR6,::/0,REJECT,no-resolve',
     for (final prefix in lanAllowList)
       if (!prefix.contains(':')) 'IP-CIDR,$prefix,DIRECT,no-resolve',
     for (final prefix in _ipv4LocalPrefixes)
-      'IP-CIDR,$prefix,${lanRejected && _killswitchLocalPrefixes.contains(prefix) ? refusal : 'DIRECT'},no-resolve',
+      'IP-CIDR,$prefix,${lanRejected && _killswitchLocalPrefixes.contains(prefix) ? 'REJECT' : 'DIRECT'},no-resolve',
   ];
 }
 
 /// Routes a merged profile the way the app's mode asks. Global mode, a server
 /// list with no rules of its own and a [guarded] run leave through the server
 /// picked on Home as the standard edition does, since a guarded run promises
-/// that nothing leaves directly; any other profile keeps its rules.
+/// that nothing leaves directly; any other profile keeps its rules. [sites]
+/// decide ahead of either.
 Map<String, dynamic> routeConcordProfile(
   Map<String, dynamic> config, {
   bool guarded = false,
+  SitePlan sites = const SitePlan(),
   List<String> lanRules = const [],
   ({String? cnDomainPath, String? cnIpPath}) geodata = (
     cnDomainPath: null,
     cnIpPath: null,
   ),
 }) {
-  var proxies = _othersThan(concordUdpCarrierGroup, config['proxies']);
+  var proxies = [
+    for (final proxy in _othersThan(concordUdpCarrierGroup, config['proxies']))
+      skipToldName(proxy),
+  ];
   var groups = _othersThan(concordUdpCarrierGroup, config['proxy-groups']);
   final rules = _extractStringList(config['rules']);
-  var providers = _extractNamedMap(config['proxy-providers']);
+  var providers = {
+    for (final MapEntry(:key, :value) in _extractNamedMap(
+      config['proxy-providers'],
+    ).entries)
+      key: {
+        ...value,
+        if (value['payload'] case final List<Object?> nodes)
+          'payload': [
+            for (final node in _extractMapList(nodes)) skipToldName(node),
+          ],
+      },
+  };
+  final dns = _askedInSecret(config['dns'], [
+    ...proxies,
+    for (final list in providers.values) ..._extractMapList(list['payload']),
+  ]);
   final global = config['mode'] == 'global';
-  final groupsByName = _groupsByName(groups);
   final runsOwnRules = !global && !guarded && !_sendsAllToLockdownGroup(rules);
-  // A guarded run takes no listener of the profile.
-  final doors = settleConcordListeners(
-    guarded ? const [] : _extractMapList(config['listeners']),
-    subRules: switch (config['sub-rules']) {
-      final Map<Object?, Object?> lists => lists.keys.toSet(),
-      _ => const {},
-    },
-    server: runsOwnRules ? null : concordLockdownGroup,
-  );
-  final listeners = {if (doors.rules.isNotEmpty) 'listeners': doors.listeners};
+  final listeners = {
+    if (config['listeners'] case final List<Object?> doors)
+      'listeners': [
+        for (final door in _extractMapList(doors))
+          {
+            ...door,
+            // Only the profile's own rules come with its sub-rules.
+            if (!runsOwnRules &&
+                _isNamed(door['rule']) &&
+                !_isNamed(door['proxy']))
+              'proxy': concordLockdownGroup,
+          },
+      ],
+  };
   if (runsOwnRules) {
-    final reach = _reachOf(proxies, groupsByName);
+    final offered = _withAppGroups(proxies, groups, providers);
+    final site = _SiteRules.beside(
+      sites,
+      proxies: proxies,
+      groups: _groupsByName(offered),
+      rules: rules,
+    );
+    final reach = _reachOf(
+      proxies,
+      _groupsByName([...offered, ...site.groups]),
+    );
     final rest = rules
         .map(_parseRule)
         .where((rule) => rule.type == 'MATCH')
         .firstOrNull
         ?.target;
-    final exits = ConcordNamedExits(
-      names: {...groupsByName.keys, for (final proxy in proxies) proxy['name']},
-      rest: reach[rest] == _Reach.server ? rest! : concordLockdownGroup,
-      servers: concordLockdownGroup,
-    );
-    final lists = {
-      if (config['rule-providers'] case final Map<Object?, Object?> lists)
-        'rule-providers': _downloadWhereNamed(_extractNamedMap(lists), exits),
-      if (config['dns'] case final Map<Object?, Object?> dns)
-        'dns': exits.inDns(dns),
-    };
+    final home = reach[rest] == _Reach.server ? rest! : concordLockdownGroup;
     return {
       ...config,
       ...listeners,
-      ...lists,
+      if (dns != null)
+        'dns': _askedByRules(
+          dns,
+          // A name with these in it would read as options, and be passed over.
+          home.contains(RegExp('[=&]')) ? concordLockdownGroup : home,
+        ),
+      if (config.containsKey('proxies')) 'proxies': proxies,
+      if (providers.isNotEmpty) 'proxy-providers': providers,
+      if (config['rule-providers'] case final Map<Object?, Object?> lists)
+        'rule-providers': _downloadUnnamed(_extractNamedMap(lists), home),
       'mode': 'rule',
       'proxy-groups': [
-        ..._withAppGroups(proxies, groups, providers),
-        ...exits.groups,
+        ...offered,
+        for (final group in site.groups) _serverOnlyGroup(group, reach),
       ],
       'rules': [
-        ...doors.rules,
         ...lanRules,
-        ..._identityCheckRules(rules, proxies, groupsByName),
+        ...site.rules,
+        ..._identityCheckRules(
+          [...site.claude, ...site.frozen, ...rules],
+          proxies,
+          _groupsByName([...groups, ...site.groups]),
+          usual: site.checks,
+        ),
+        ...site.frozen,
         ...rules,
       ],
     };
   }
+  final site = _SiteRules.ahead(sites);
+  final groupsByName = _groupsByName([...groups, ...site.groups]);
   final dialers = guarded
       ? _dialersOf({...config}..remove('mesh'), groupsByName)
       : null;
@@ -207,8 +266,9 @@ Map<String, dynamic> routeConcordProfile(
   }
   final pins = _pinProfileRules(
     proxies: proxies,
-    rawGroups: groups,
-    rawRules: rules,
+    rawGroups: [...groups, ...site.groups],
+    rawRules: [...site.frozen, ...rules],
+    siteRules: site.rules,
     ruleProviders: _downloadThrough(
       _extractNamedMap(config['rule-providers']),
       downloaderName,
@@ -225,6 +285,7 @@ Map<String, dynamic> routeConcordProfile(
     for (final MapEntry(:key, :value) in config.entries)
       if (key != 'sub-rules' && (!guarded || key != 'hosts')) key: value,
     ...listeners,
+    if (dns != null) 'dns': _askedByRules(dns, concordLockdownGroup),
     'mode': 'rule',
     if (hosts.isNotEmpty) 'hosts': hosts,
     if (config.containsKey('proxies')) 'proxies': proxies,
@@ -236,30 +297,29 @@ Map<String, dynamic> routeConcordProfile(
         ...pins.ruleProviders.values,
       ].any((list) => list['proxy'] == downloaderName))
         downloader,
-      if (guarded) concordInnerGroup(concordRefusalGroup, const ['REJECT']),
     ],
     'rule-providers': {...pins.ruleProviders, ...china},
     'rules': [
       for (final name in hosts.keys) ...[
         'DOMAIN,$name,$concordLockdownGroup',
-        'DOMAIN,$name,$concordRefusalGroup',
+        'DOMAIN,$name,REJECT',
       ],
-      ...doors.rules,
       ...lanRules,
-      ..._identityCheckRules(pins.pinnedRules, proxies, groupsByName),
+      ...site.rules,
+      ..._identityCheckRules(
+        [...site.claude, ...pins.pinnedRules],
+        proxies,
+        groupsByName,
+        usual: site.checks,
+      ),
       if (china.isNotEmpty)
         ...buildChinaDirectRuleLines(
           hasCnDomain: china.containsKey(concordCnDomainProvider),
           hasCnIp: china.containsKey(concordCnIpProvider),
-          refusal: guarded ? concordRefusalGroup : 'REJECT',
         ),
       ...pins.pinnedRules,
       'NETWORK,UDP,$concordUdpCarrierGroup',
       'NETWORK,TCP,$concordLockdownGroup',
-      if (guarded) ...[
-        'NETWORK,UDP,$concordRefusalGroup',
-        'NETWORK,TCP,$concordRefusalGroup',
-      ],
       'MATCH,REJECT',
     ],
   };
@@ -269,12 +329,10 @@ String homeGroupOf(
   Map<String, dynamic> config, [
   Map<String, Map<String, dynamic>>? groupsByName,
 ]) {
-  final groups =
-      groupsByName ?? _groupsByName(_extractMapList(config['proxy-groups']));
-  final target = _extractStringList(
-    config['rules'],
-  ).map(_parseRule).where((rule) => rule.type == 'MATCH').lastOrNull?.target;
-  return groups[target]?['type'] == 'select' ? target! : concordLockdownGroup;
+  return _homeGroup(
+    _extractStringList(config['rules']),
+    groupsByName ?? _groupsByName(_extractMapList(config['proxy-groups'])),
+  );
 }
 
 /// The Core refuses in a group whose pick it does not have, which would undo
@@ -301,6 +359,7 @@ Map<String, String> concordSelectionOf(
 /// The Core has a group go by its first member once its pick is gone. What Home
 /// goes by refuses instead until the person picks again. Home has no list for
 /// the groups beside it, so those follow it unless servers dial through them.
+/// The copies that sites go by do the same among themselves.
 Map<String, dynamic> holdMissingPicks(
   Map<String, dynamic> config,
   Map<String, String> picks,
@@ -312,21 +371,36 @@ Map<String, dynamic> holdMissingPicks(
   final path = _pickedPath(home, picks, groupsByName);
   final tied = _dialersOf(config, groupsByName);
   _collectNames(home, groupsByName, tied);
+  late final siteHome = _siteHome(home, proxies, groupsByName);
+  // Nobody can pick again in our own group where it stands in for Home.
+  late final sitePath = siteHome == _copyName(home)
+      ? _pickedPath(siteHome, picks, groupsByName)
+      : const <String>{};
+  late final siteTied = _namesBehind(siteHome, groupsByName);
   final servers = _serversOf(proxies);
 
-  final lost = {
-    for (final MapEntry(key: name, value: group) in groupsByName.entries)
-      if (group['type'] == 'select' &&
-          _lost(group, picks[name]) &&
-          (path.contains(name) || !tied.contains(name)) &&
-          // With no server yet, an unguarded group brings one in directly.
-          (servers.isNotEmpty ||
-              !_takesMembersAtRuntime(group) ||
-              group['empty-fallback'] == 'REJECT'))
-        name,
-  };
-  if (lost.isEmpty) return config;
-  final held = lost.intersection(path);
+  final leads = <String, String>{};
+  for (final MapEntry(key: name, value: group) in groupsByName.entries) {
+    if (group['type'] != 'select' || !_lost(group, picks[name])) {
+      continue;
+    }
+    final isSite = isConcordInnerGroup(name);
+    if ((isSite ? sitePath : path).contains(name)) {
+      leads[name] = concordBlockedGroup;
+    } else if (!(isSite ? siteTied : tied).contains(name)) {
+      leads[name] = isSite ? siteHome : home;
+    }
+  }
+  if (servers.isEmpty) {
+    // With no server yet, an unguarded group brings one in directly.
+    leads.removeWhere((name, _) {
+      final group = groupsByName[name]!;
+      return _takesMembersAtRuntime(group) &&
+          group['empty-fallback'] != 'REJECT';
+    });
+  }
+  if (leads.isEmpty) return config;
+  final held = {...path.where(leads.containsKey)};
   final providers = _extractNamedMap(config['proxy-providers']);
   final stuck = {
     if (servers.isNotEmpty)
@@ -345,22 +419,60 @@ Map<String, dynamic> holdMissingPicks(
       },
     'proxy-groups': [
       for (final group in groups)
-        if (lost.contains(group['name']))
+        if (leads[group['name']] case final lead?)
           {
             ...group,
-            'proxies': {
-              held.contains(group['name']) ? concordBlockedGroup : home,
-              ..._extractStringList(group['proxies']),
-            }.toList(),
+            'proxies': {lead, ..._extractStringList(group['proxies'])}.toList(),
           }..remove('use-position')
         else
           group,
-      if (held.isNotEmpty) concordRefusingGroup,
+      if (leads.containsValue(concordBlockedGroup)) concordRefusingGroup,
       if (stuck.isNotEmpty && !groupsByName.containsKey(concordServersGroup))
         concordInnerGroup(concordServersGroup, servers),
     ],
   };
 }
+
+/// Where the copies in a routed [config] go whose pick is gone.
+String siteHomeOf(Map<String, dynamic> config) {
+  final groups = _groupsByName(_extractMapList(config['proxy-groups']));
+  return _siteHome(
+    homeGroupOf(config, groups),
+    _extractMapList(config['proxies']),
+    groups,
+  );
+}
+
+/// One that never leaves directly.
+String _siteHome(
+  String home,
+  List<Map<String, dynamic>> proxies,
+  Map<String, Map<String, dynamic>> groups,
+) {
+  for (final name in [home, concordLockdownGroup]) {
+    final copy = _copyName(name);
+    if (groups.containsKey(copy)) {
+      return copy;
+    }
+  }
+  return _neverLeavesDirectly(home, _reachOf(proxies, groups), groups)
+      ? home
+      : concordBlockedGroup;
+}
+
+bool _neverLeavesDirectly(
+  String name,
+  Map<String, _Reach> reach,
+  Map<String, Map<String, dynamic>> groups,
+) => _namesBehind(name, groups).every(
+  (name) => switch (groups[name]) {
+    final group? =>
+      !_takesMembersAtRuntime(group) ||
+          group['exclude-type'] == _serverlessAdapters &&
+              group['empty-fallback'] == 'REJECT',
+    null => reach.containsKey(name),
+  },
+);
 
 Set<String> _pickedPath(
   String home,
@@ -380,6 +492,20 @@ Set<String> _pickedPath(
   return path;
 }
 
+String _homeGroup(
+  List<String> rules,
+  Map<String, Map<String, dynamic>> groupsByName,
+) {
+  final target = rules
+      .map(_parseRule)
+      .where((rule) => rule.type == 'MATCH')
+      .lastOrNull
+      ?.target;
+  return groupsByName[target]?['type'] == 'select'
+      ? target!
+      : concordLockdownGroup;
+}
+
 bool _lost(Map<String, dynamic> group, String? pick) =>
     pick != null &&
     pick.isNotEmpty &&
@@ -397,6 +523,212 @@ bool _downloadsThrough(
   final reached = <String>{};
   _collectNames(proxy, groupsByName, reached);
   return reached.any(held.contains);
+}
+
+final class _SiteRules {
+  final List<String> rules;
+
+  /// Those of an older version, which go ahead of the profile's own.
+  final List<String> frozen;
+  final List<Map<String, dynamic>> groups;
+
+  final List<String> claude;
+
+  /// Where [_identityChecks] go beside a blocked site, as beside a list of ads.
+  final String? checks;
+
+  const _SiteRules._(
+    this.rules,
+    this.frozen,
+    this.groups,
+    this.claude,
+    this.checks,
+  );
+
+  factory _SiteRules.ahead(SitePlan plan) {
+    final groups = {
+      for (final group in plan.groups)
+        group.id: _siteGroup(group, concordSiteGroup(group.of, group.name)),
+    };
+    return _SiteRules._render(
+      plan,
+      exposed: false,
+      groupsFor: groups.values.toList,
+      nameOf: (end) => switch (end) {
+        SiteEnd.home || SiteEnd.guard => concordLockdownGroup,
+        SiteEnd.udp => concordUdpCarrierGroup,
+        _ => groups[end]?['name'] as String?,
+      },
+    );
+  }
+
+  /// For a run that keeps the profile's own rules, whose [groups] may leave
+  /// directly. The sites go by copies that don't.
+  factory _SiteRules.beside(
+    SitePlan plan, {
+    required List<Map<String, dynamic>> proxies,
+    required Map<String, Map<String, dynamic>> groups,
+    required List<String> rules,
+  }) {
+    if (plan.isEmpty) {
+      return const _SiteRules._([], [], [], [], null);
+    }
+    final home = _homeGroup(rules, groups);
+    final reach = _reachOf(proxies, groups);
+    final kept = {
+      for (final name in _namesBehind(home, groups))
+        if (_neverLeavesDirectly(name, reach, groups)) name,
+    };
+    final copied = <String>{};
+    String copy(String name) {
+      if (kept.contains(name)) {
+        return name;
+      }
+      if (!groups.containsKey(name)) {
+        return 'REJECT';
+      }
+      copied.addAll(
+        _namesBehind(
+          name,
+          groups,
+        ).where(groups.containsKey).toSet().difference(kept),
+      );
+      return _copyName(name);
+    }
+
+    final follows = copy(
+      kept.contains(home) || reach[home] == _Reach.server
+          ? home
+          : concordLockdownGroup,
+    );
+    final names = {
+      for (final group in plan.groups)
+        group.id: group.of == SiteGroupKind.group
+            ? copy(group.name)
+            : concordSiteGroup(group.of, group.name),
+    };
+    return _SiteRules._render(
+      plan,
+      exposed: true,
+      groupsFor: () => [
+        for (final group in plan.groups)
+          if (group.of != SiteGroupKind.group)
+            _siteGroup(group, names[group.id]!),
+        for (final name in copied) _copyOf(groups[name]!, copied),
+      ],
+      nameOf: (end) => switch (end) {
+        SiteEnd.home || SiteEnd.guard => follows,
+        _ => names[end],
+      },
+    );
+  }
+
+  factory _SiteRules._render(
+    SitePlan plan, {
+    required bool exposed,
+    required List<Map<String, dynamic>> Function() groupsFor,
+    required String? Function(String end) nameOf,
+  }) {
+    List<String> render(List<SiteLine> lines) => renderSiteLines(
+      lines,
+      exposed: exposed,
+      nameOf: (end) => switch (end) {
+        SiteEnd.refuse || SiteEnd.reject => 'REJECT',
+        SiteEnd.direct => 'DIRECT',
+        _ => nameOf(end),
+      },
+    );
+    final rules = render(plan.site);
+    final frozen = render(plan.frozen);
+    return _SiteRules._(
+      rules,
+      frozen,
+      groupsFor(),
+      render([
+        for (final line in plan.site)
+          if (_namesClaude(_parseRule('${line.head},'))) line,
+      ]),
+      exposed && plan.keepsChecks ||
+              _blocks([
+                for (final line in plan.site)
+                  if (exposed || !line.exposedOnly) line,
+              ])
+          ? nameOf(SiteEnd.guard)
+          : null,
+    );
+  }
+
+  static bool _blocks(List<SiteLine> lines) => lines.indexed.any(
+    (entry) =>
+        entry.$2.end == SiteEnd.refuse &&
+        !entry.$2.head.startsWith('AND,') &&
+        (entry.$1 == 0 || lines[entry.$1 - 1].head != entry.$2.head),
+  );
+
+  static Map<String, dynamic> _siteGroup(SiteGroup group, String name) => {
+    'name': name,
+    'type': 'select',
+    'hidden': true,
+    if (group.of == SiteGroupKind.nested) ...{
+      'include-all-providers': true,
+      'filter': group.filter,
+    } else
+      'proxies': [group.name],
+  };
+
+  static Map<String, dynamic> _copyOf(
+    Map<String, dynamic> group,
+    Set<String> copied,
+  ) {
+    String nameOf(String name) =>
+        copied.contains(name) ? _copyName(name) : name;
+    return {
+      ...group,
+      'name': nameOf('${group['name']}'),
+      'hidden': true,
+      'proxies': _extractStringList(group['proxies']).map(nameOf).toList(),
+      if (group['default-selected'] case final String name)
+        'default-selected': nameOf(name),
+    };
+  }
+}
+
+/// Has the copies of groups in a routed [config] follow the [picks] in those
+/// they were made of. One that leaves directly has a copy start over.
+Map<String, String> siteGroupPicks(
+  Map<String, dynamic> config,
+  Map<String, String> picks,
+) {
+  final groups = _groupsByName(_extractMapList(config['proxy-groups']));
+  late final serverless = {
+    ...concordReservedProxyNames,
+    for (final proxy in _extractMapList(config['proxies']))
+      if (!_isServer(proxy)) '${proxy['name']}',
+  };
+  final copied = <String, String>{};
+  for (final MapEntry(key: name, value: pick) in picks.entries) {
+    final copy = groups[_copyName(name)];
+    if (copy == null || copy['type'] != 'select' || pick.isEmpty) {
+      continue;
+    }
+    final members = _extractStringList(copy['proxies']);
+    if (members.contains(name)) {
+      // A guarded run has it go by the group itself.
+      continue;
+    }
+    final isLeftOut =
+        serverless.contains(pick) ||
+        _extractStringList(groups[name]?['proxies']).contains(pick);
+    final next = [
+      _copyName(pick),
+      pick,
+      if (isLeftOut) ...members.where((name) => name != concordBlockedGroup),
+    ].firstWhereOrNull(members.contains);
+    if (next != null || !isLeftOut) {
+      copied['${copy['name']}'] = next ?? pick;
+    }
+  }
+  return copied;
 }
 
 bool _sendsAllToLockdownGroup(List<String> rules) => rules
@@ -457,7 +789,9 @@ Iterable<String> _valuesUnder(String name, Object? value) sync* {
     yield* value.expand((item) => _valuesUnder(name, item));
   } else if (value is Map) {
     for (final MapEntry(:key, :value) in value.entries) {
-      if ('$key'.toLowerCase().replaceAll('_', '-') == name) yield '$value';
+      if (_foldKey(key) == name) {
+        yield* value is List ? value.map((item) => '$item') : ['$value'];
+      }
       yield* _valuesUnder(name, value);
     }
   }
@@ -523,14 +857,14 @@ Map<String, dynamic> _buildLockdownGroup({
   return group;
 }
 
-Map<String, dynamic> buildLockdownDns() {
+/// [directSites] are asked through the server all the same, or the resolver
+/// near the person would learn what their own address is about to open. One
+/// under `.cn` is left to it, which finds the closer copy of the site.
+Map<String, dynamic> buildLockdownDns({List<String> directSites = const []}) {
+  final askedThrough = directSites.where((site) => !site.endsWith('.cn'));
   const remoteNameservers = [
     'https://1.1.1.1/dns-query',
     'https://8.8.8.8/dns-query',
-  ];
-  const chinaNameservers = [
-    'https://223.5.5.5/dns-query',
-    'https://1.12.12.12/dns-query',
   ];
   return {
     'enable': true,
@@ -554,11 +888,17 @@ Map<String, dynamic> buildLockdownDns() {
     'respect-rules': true,
     'nameserver': remoteNameservers,
     'default-nameserver': ['223.5.5.5', '119.29.29.29'],
-    'proxy-server-nameserver': chinaNameservers,
-    'direct-nameserver': chinaNameservers,
+    'proxy-server-nameserver': _chinaNameservers,
+    'direct-nameserver': _chinaNameservers,
+    if (askedThrough.isNotEmpty) 'direct-nameserver-follow-policy': true,
     'nameserver-policy': {
       for (final domain in concordSafeguardedDomains)
         '+.$domain': remoteNameservers,
+      for (final site in askedThrough)
+        site: [
+          for (final nameserver in remoteNameservers)
+            '$nameserver#$concordLockdownGroup',
+        ],
     },
   };
 }
@@ -571,18 +911,81 @@ Map<String, Map<String, dynamic>> _downloadThrough(
     key: _isFetched(value) ? {...value, 'proxy': group} : value,
 };
 
+bool _isNamed(Object? name) => name != null && name != '';
+
 /// The Core also takes a list for one to fetch by its `url` alone.
 bool _isFetched(Map<String, dynamic> list) =>
     list['type'] == 'http' || list['url'] != null;
 
-Map<String, Map<String, dynamic>> _downloadWhereNamed(
+/// The rules may send the update of a list that names no proxy directly.
+Map<String, Map<String, dynamic>> _downloadUnnamed(
   Map<String, Map<String, dynamic>> lists,
-  ConcordNamedExits exits,
+  String group,
 ) => {
   for (final MapEntry(:key, :value) in lists.entries)
-    key: _isFetched(value)
-        ? {...value, 'proxy': exits.of(value['proxy'])}
+    key: _isFetched(value) && !_isNamed(value['proxy'])
+        ? {...value, 'proxy': group}
         : value,
+};
+
+final _encryptedNameserver = RegExp(
+  r'^(?:https|tls)://[^#]+$',
+  caseSensitive: false,
+);
+
+/// The Core asks for the key of a node by the name that node hides, which the
+/// network can read on its way to a plain nameserver.
+Object? _askedInSecret(Object? dns, List<Map<String, dynamic>> nodes) {
+  final names = nodes.where(asksToHideName).expand(_sitesBehind).toSet();
+  if (dns is! Map<Object?, Object?> || names.isEmpty) return dns;
+  final servers = [
+    ..._extractStringList(
+      dns['proxy-server-nameserver'] ?? dns['nameserver'],
+    ).where(_encryptedNameserver.hasMatch),
+  ];
+  final policy = {
+    for (final name in names)
+      name: [
+        for (final server in servers.isEmpty ? _chinaNameservers : servers)
+          '$server#DIRECT',
+      ],
+  };
+  return {
+    ...dns,
+    // The Core goes by the first that fits a name.
+    'nameserver-policy': {
+      ...policy,
+      if (dns['nameserver-policy'] case final Map<Object?, Object?> own) ...own,
+      ...policy,
+    },
+  };
+}
+
+Iterable<String> _sitesBehind(Map<String, dynamic> node) {
+  final told = [
+    for (final key in const ['servername', 'sni'])
+      if (node[key] case final String name when name.trim().isNotEmpty)
+        name.trim(),
+  ];
+  return told.isNotEmpty && node['type'] != 'ss'
+      ? told
+      : const ['host', 'server'].expand((key) => _valuesUnder(key, node));
+}
+
+/// The Core has no `RULES` for a nameserver to go by, and would refuse it.
+Object? _askedByRules(Object? dns, String group) => switch (dns) {
+  final List<Object?> items => [
+    for (final item in items) _askedByRules(item, group),
+  ],
+  final Map<Object?, Object?> map => {
+    for (final MapEntry(:key, :value) in map.entries)
+      '$key': _askedByRules(value, group),
+  },
+  final String server => server.replaceFirstMapped(
+    RegExp(r'([#&])RULES(?=&|$)'),
+    (match) => '${match[1]}$group',
+  ),
+  _ => dns,
 };
 
 /// Leaves nested subscriptions only servers, since the Core looks a name up
@@ -728,8 +1131,9 @@ Map<String, Map<String, dynamic>> _groupsByName(
 List<String> _identityCheckRules(
   List<String> rules,
   List<Map<String, dynamic>> proxies,
-  Map<String, Map<String, dynamic>> groupsByName,
-) {
+  Map<String, Map<String, dynamic>> groupsByName, {
+  String? usual,
+}) {
   final reach = _reachOf(proxies, groupsByName);
   final ends = <String, String>{};
   _Reach? endOf(String name) {
@@ -745,13 +1149,20 @@ List<String> _identityCheckRules(
       reach[name] == _Reach.reject || endOf(name) == _Reach.reject;
 
   final parsed = rules.map(_parseRule).toList();
-  if (!parsed.any((rule) => rule.type != 'MATCH' && refuses(rule.target))) {
+  final isRefusing = parsed.any(
+    (rule) => rule.type != 'MATCH' && refuses(rule.target),
+  );
+  if (!isRefusing && usual == null) {
     return const [];
   }
   final claude = parsed.where(_namesClaude).firstOrNull?.target;
   final rest = parsed.where((rule) => rule.type == 'MATCH').firstOrNull?.target;
-  final target = claude != null && !refuses(claude)
+  final target =
+      claude != null &&
+          (isRefusing ? !refuses(claude) : endOf(claude) == _Reach.server)
       ? claude
+      : !isRefusing
+      ? usual!
       : rest != null && endOf(rest) == _Reach.server
       ? rest
       : concordLockdownGroup;
@@ -778,6 +1189,7 @@ _PinResult _pinProfileRules({
   required List<Map<String, dynamic>> rawGroups,
   required List<String> rawRules,
   required Map<String, Map<String, dynamic>> ruleProviders,
+  List<String> siteRules = const [],
   Set<String>? dialers,
 }) {
   final groupsByName = _groupsByName(rawGroups);
@@ -800,6 +1212,9 @@ _PinResult _pinProfileRules({
   final reached = <String>{};
   if (dialers != null) {
     _collectNames(concordLockdownGroup, groupsByName, reached);
+  }
+  for (final line in siteRules) {
+    _collectNames(_parseRule(line).target, groupsByName, reached);
   }
 
   for (final line in rules) {
@@ -827,7 +1242,10 @@ _PinResult _pinProfileRules({
 
   final updatedGroups = [
     for (final group in rawGroups)
-      if (reached.contains(group['name']) ||
+      if (isConcordInnerGroup(group['name']) &&
+          !reached.contains(group['name']))
+        ...const <Map<String, dynamic>>[]
+      else if (reached.contains(group['name']) ||
           !(dialers?.contains(group['name']) ?? true))
         _serverOnlyGroup(group, reach)
       else
@@ -859,6 +1277,24 @@ bool _excludesMembers(Map<String, dynamic> group) {
   return (filter is String && filter.isNotEmpty) ||
       (types is String && types.isNotEmpty);
 }
+
+/// Must list what `outboundsOf` in `core/profile_base.go` does.
+Map<String, dynamic> profileOutboundsOf(Map<String, dynamic> config) => {
+  for (final key in const ['proxies', 'proxy-groups'])
+    key: [
+      for (final item in _extractMapList(_foldKeys(config)[key]))
+        {
+          'name': '${item['name'] ?? ''}',
+          'type': '${item['type'] ?? ''}',
+          'server': ?item['server']?.toString(),
+          'port': ?int.tryParse('${item['port']}'),
+          if (item['proxies'] != null)
+            'members': _extractStringList(item['proxies']),
+          if (_takesMembersAtRuntime(item)) 'runtime': true,
+          if (_excludesMembers(item)) 'excludes': true,
+        },
+    ],
+};
 
 /// The best each name comes to; one that only leaves directly is not in it.
 Map<String, _Reach> _reachOf(
@@ -956,6 +1392,15 @@ Map<String, dynamic> _serverOnlyGroup(
     'exclude-type': _excludingServerless(group),
     'empty-fallback': 'REJECT',
   };
+}
+
+Set<String> _namesBehind(
+  String name,
+  Map<String, Map<String, dynamic>> groups,
+) {
+  final names = <String>{};
+  _collectNames(name, groups, names);
+  return names;
 }
 
 void _collectNames(
@@ -1071,11 +1516,23 @@ List<Map<String, dynamic>> _extractMapList(Object? value) {
   ];
 }
 
-/// The Core reads a key in any case, and takes the first of two alike.
+/// The Core passes over any other key without a word, be it an `ECH-Opts`.
+String _foldKey(Object? key) =>
+    switch ('$key'.toLowerCase().replaceAll('_', '-')) {
+      'alterid' => 'alterId',
+      final name => name,
+    };
+
 Map<String, dynamic> _foldKeys(Map<dynamic, dynamic> map) {
   final folded = <String, dynamic>{};
   map.forEach((key, value) {
-    folded.putIfAbsent('$key'.toLowerCase(), () => value);
+    final name = _foldKey(key);
+    if (key == name || !folded.containsKey(name)) {
+      folded[name] =
+          const {'ech-opts', 'plugin-opts'}.contains(name) && value is Map
+          ? _foldKeys(value)
+          : value;
+    }
   });
   return folded;
 }

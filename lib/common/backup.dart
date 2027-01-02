@@ -6,8 +6,10 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/migration.dart';
+import 'package:fl_clash/common/site_rule_store.dart';
 import 'package:fl_clash/database/database.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/models/site_rule.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 
@@ -171,15 +173,24 @@ Future<MigrationData> readBackupArchive({
     if (schemaVersion > database.schemaVersion) {
       throw const BackupException(BackupFailure.newerVersion);
     }
-    var hasUnreadableRows = false;
+    final siteRules = await _readSiteRules(stagingDirPath);
+    var hasUnreadableRows =
+        siteRules != null && SiteRules.read(siteRules) == null;
     void onSkipped() => hasUnreadableRows = true;
+    final unreadRules = [
+      for (final row in (await database.rulesDao.legacyRules()).rows)
+        if (row.rule == null) row.line,
+    ];
     final results = await Future.wait([
       database.profilesDao.query().getForRestore(onSkipped),
       database.scriptsDao.query().getForRestore(onSkipped),
-      (database.select(database.rules)..orderBy([
-            (t) => OrderingTerm(expression: t.order, nulls: NullsOrder.last),
-          ]))
-          .map((item) => item.toRule())
+      database.rules
+          .readable(
+            (row) => row.toRule(),
+            orderBy: [
+              (t) => OrderingTerm(expression: t.order, nulls: NullsOrder.last),
+            ],
+          )
           .get(),
       database
           .select(database.disabledRules)
@@ -196,8 +207,17 @@ Future<MigrationData> readBackupArchive({
           .readable((row) => row.toProxyDialer())
           .getForRestore(onSkipped),
     ]);
+    // A profile filled in by hand runs by its own rules, all of them.
+    final ruleIds = await (database.selectOnly(
+      database.rules,
+    )..addColumns([database.rules.id])).get();
+    if (ruleIds.length > results[2].length + unreadRules.length) {
+      onSkipped();
+    }
     return MigrationData(
       configMap: configMap,
+      siteRules: siteRules,
+      unreadRules: unreadRules,
       hasDatabaseSnapshot: schemaVersion > 0,
       hasUnreadableRows: hasUnreadableRows,
       profiles: results[0].cast<Profile>(),
@@ -212,6 +232,13 @@ Future<MigrationData> readBackupArchive({
   } finally {
     await database.close();
   }
+}
+
+Future<String?> _readSiteRules(String stagingDirPath) async {
+  final file = File(join(stagingDirPath, siteRulesFileName));
+  return await file.exists()
+      ? utf8.decode(await file.readAsBytes(), allowMalformed: true)
+      : null;
 }
 
 Future<void> _extract(String archivePath, String stagingDirPath) async {

@@ -1,6 +1,5 @@
 // ignore_for_file: constant_identifier_names
 
-import 'package:fl_clash/common/context.dart';
 import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:flutter/services.dart';
@@ -56,10 +55,6 @@ enum GroupType {
       String() => throw UnimplementedError(),
     };
   }
-
-  /// The core refuses a relay group, so it stays parseable but unofferable.
-  static List<GroupType> get selectableValues =>
-      values.where((item) => item != Relay).toList();
 }
 
 enum LoadBalanceStrategy {
@@ -97,8 +92,6 @@ extension GroupTypeExtension on GroupType {
     return [GroupType.URLTest, GroupType.Fallback].contains(this);
   }
 }
-
-enum DelayTestPhase { queued, running }
 
 enum Mode { rule, global, direct }
 
@@ -193,10 +186,6 @@ enum CoreEventType {
 
 enum UsagePeriod { day, week, month, year }
 
-enum FindProcessMode { always, strict }
-
-enum InterfaceNameMode { clear, follow, custom }
-
 enum RestoreOption { all, onlyProfiles, onlyServers }
 
 enum DnsMode {
@@ -263,26 +252,6 @@ enum DnsOverrideKey with OverrideKey {
   final String path;
 
   static const fallbackFilterSection = 'fallback-filter';
-
-  /// What a subscription or file profile may override: nothing that names its
-  /// groups or rule sets, which change with every update.
-  static const normalProfileKeys = {
-    listen,
-    useHosts,
-    useSystemHosts,
-    ipv6,
-    respectRules,
-    preferH3,
-    cacheAlgorithm,
-    enhancedMode,
-    fakeIpFilter,
-    fakeIpFilterMode,
-    defaultNameserver,
-    nameserver,
-    fallback,
-    proxyServerNameserver,
-    directNameserver,
-  };
 }
 
 @JsonEnum(valueField: 'path')
@@ -348,33 +317,6 @@ enum TunOverrideKey with OverrideKey {
   final String path;
 }
 
-/// Top-level profile keys, except `test-url`: the Core takes that one apart
-/// as the URL of every group and provider that names none.
-@JsonEnum(valueField: 'path')
-enum GeneralOverrideKey with OverrideKey {
-  testUrl('test-url'),
-  unifiedDelay('unified-delay'),
-  tcpConcurrent('tcp-concurrent'),
-  ipv6('ipv6'),
-  geodataLoader('geodata-loader');
-
-  const GeneralOverrideKey(this.path);
-
-  @override
-  final String path;
-}
-
-enum ExternalControllerStatus {
-  @JsonValue('')
-  close(''),
-  @JsonValue('127.0.0.1:9090')
-  open('127.0.0.1:9090');
-
-  final String value;
-
-  const ExternalControllerStatus(this.value);
-}
-
 enum KeyboardModifier {
   alt([PhysicalKeyboardKey.altLeft, PhysicalKeyboardKey.altRight]),
   capsLock([PhysicalKeyboardKey.capsLock]),
@@ -388,20 +330,7 @@ enum KeyboardModifier {
   const KeyboardModifier(this.physicalKeys);
 }
 
-enum HotAction {
-  start,
-  view,
-  mode,
-  proxy,
-  tun,
-  ruleMode,
-  globalMode,
-  directMode,
-  delayTest,
-  updateProfiles,
-  copyEnv,
-  exit,
-}
+enum HotAction { start, view }
 
 enum EditorFontSize {
   standard(16),
@@ -464,7 +393,6 @@ enum FunctionTag {
   requests,
   loadedProvider,
   saveSharedFile,
-  suspend,
   coreErrorNotifier,
   dialerLoopNotifier,
   reloadPackages,
@@ -500,8 +428,6 @@ enum IpQualitySource {
 }
 
 enum IpQualitySourceStatus { noType, timeout, rateLimited, failed, ipMismatch }
-
-enum GeodataLoader { standard, memconservative }
 
 enum PageLabel { dashboard, profiles, usage, fingerprint, tools, logs }
 
@@ -547,29 +473,6 @@ enum RuleAction {
   final String value;
 
   const RuleAction(this.value);
-
-  /// The core ships no Geo databases, so a rule of these types never matches.
-  static const geoRuleActions = {
-    RuleAction.GEOSITE,
-    RuleAction.GEOIP,
-    RuleAction.SRC_GEOIP,
-    RuleAction.IP_ASN,
-    RuleAction.SRC_IP_ASN,
-  };
-
-  static List<RuleAction> get addedRuleActions {
-    return RuleAction.values
-        .where(
-          (item) =>
-              ![
-                RuleAction.MATCH,
-                RuleAction.RULE_SET,
-                RuleAction.SUB_RULE,
-              ].contains(item) &&
-              !geoRuleActions.contains(item),
-        )
-        .toList();
-  }
 }
 
 extension RuleActionExt on RuleAction {
@@ -598,170 +501,96 @@ extension RuleActionExt on RuleAction {
     RuleAction.PROCESS_NAME_REGEX,
     RuleAction.PROCESS_PATH_REGEX,
   ].contains(this);
-
-  String getDesc(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    return switch (this) {
-      RuleAction.DOMAIN => appLocalizations.ruleActionDomainDesc,
-      RuleAction.DOMAIN_SUFFIX => appLocalizations.ruleActionDomainSuffixDesc,
-      RuleAction.DOMAIN_KEYWORD => appLocalizations.ruleActionDomainKeywordDesc,
-      RuleAction.DOMAIN_REGEX => appLocalizations.ruleActionDomainRegexDesc,
-      RuleAction.DOMAIN_WILDCARD =>
-        appLocalizations.ruleActionDomainWildcardDesc,
-      RuleAction.GEOSITE => appLocalizations.ruleActionGeositeDesc,
-      RuleAction.IP_CIDR => appLocalizations.ruleActionIpCidrDesc,
-      RuleAction.IP_CIDR6 => appLocalizations.ruleActionIpCidr6Desc,
-      RuleAction.IP_SUFFIX => appLocalizations.ruleActionIpSuffixDesc,
-      RuleAction.IP_ASN => appLocalizations.ruleActionIpAsnDesc,
-      RuleAction.GEOIP => appLocalizations.ruleActionGeoipDesc,
-      RuleAction.SRC_GEOIP => appLocalizations.ruleActionSrcGeoipDesc,
-      RuleAction.SRC_IP_ASN => appLocalizations.ruleActionSrcIpAsnDesc,
-      RuleAction.SRC_IP_CIDR => appLocalizations.ruleActionSrcIpCidrDesc,
-      RuleAction.SRC_IP_SUFFIX => appLocalizations.ruleActionSrcIpSuffixDesc,
-      RuleAction.DST_PORT => appLocalizations.ruleActionDstPortDesc,
-      RuleAction.SRC_PORT => appLocalizations.ruleActionSrcPortDesc,
-      RuleAction.IN_PORT => appLocalizations.ruleActionInPortDesc,
-      RuleAction.IN_TYPE => appLocalizations.ruleActionInTypeDesc,
-      RuleAction.IN_USER => appLocalizations.ruleActionInUserDesc,
-      RuleAction.IN_NAME => appLocalizations.ruleActionInNameDesc,
-      RuleAction.REMATCH_NAME => appLocalizations.ruleActionRematchNameDesc,
-      RuleAction.PROCESS_PATH => appLocalizations.ruleActionProcessPathDesc,
-      RuleAction.PROCESS_PATH_REGEX =>
-        appLocalizations.ruleActionProcessPathRegexDesc,
-      RuleAction.PROCESS_PATH_WILDCARD =>
-        appLocalizations.ruleActionProcessPathWildcardDesc,
-      RuleAction.PROCESS_NAME => appLocalizations.ruleActionProcessNameDesc,
-      RuleAction.PROCESS_NAME_REGEX =>
-        appLocalizations.ruleActionProcessNameRegexDesc,
-      RuleAction.PROCESS_NAME_WILDCARD =>
-        appLocalizations.ruleActionProcessNameWildcardDesc,
-      RuleAction.UID => appLocalizations.ruleActionUidDesc,
-      RuleAction.NETWORK => appLocalizations.ruleActionNetworkDesc,
-      RuleAction.DSCP => appLocalizations.ruleActionDscpDesc,
-      RuleAction.RULE_SET => appLocalizations.ruleActionRuleSetDesc,
-      RuleAction.AND => appLocalizations.ruleActionAndDesc,
-      RuleAction.OR => appLocalizations.ruleActionOrDesc,
-      RuleAction.NOT => appLocalizations.ruleActionNotDesc,
-      RuleAction.SUB_RULE => appLocalizations.ruleActionSubRuleDesc,
-      RuleAction.MATCH => appLocalizations.ruleActionMatchDesc,
-    };
-  }
 }
 
-enum ProxyFieldKind { text, secret, number, toggle, choice, list, map }
-
-/// A key of a proxy definition the form edits, at [path] since the core reads
-/// transport, TLS and plugin settings from maps of their own.
+/// The options a server filled in by hand may list without a value, by the
+/// names they are stored under.
 enum ProxyField {
-  username(['username']),
-  password(['password'], ProxyFieldKind.secret),
-  uuid(['uuid']),
-  psk(['psk'], ProxyFieldKind.secret),
-  key(['key'], ProxyFieldKind.secret),
-  privateKey(['private-key'], ProxyFieldKind.secret),
-  publicKey(['public-key']),
-  privateKeyPassphrase(['private-key-passphrase'], ProxyFieldKind.secret),
-  preSharedKey(['pre-shared-key'], ProxyFieldKind.secret),
-  authStr(['auth-str'], ProxyFieldKind.secret),
-  cipher(['cipher'], ProxyFieldKind.choice),
-  alterId(['alterId'], ProxyFieldKind.number),
-  protocol(['protocol'], ProxyFieldKind.choice),
-  obfs(['obfs'], ProxyFieldKind.choice),
-  transport(['transport'], ProxyFieldKind.choice),
-  up(['up']),
-  down(['down']),
-  network(['network'], ProxyFieldKind.choice),
-  flow(['flow'], ProxyFieldKind.choice),
-  wsPath(['ws-opts', 'path']),
-  wsHost(['ws-opts', 'headers', 'Host']),
-  wsHeaders(['ws-opts', 'headers'], ProxyFieldKind.map),
-  wsMaxEarlyData(['ws-opts', 'max-early-data'], ProxyFieldKind.number),
-  wsEarlyDataHeaderName(['ws-opts', 'early-data-header-name']),
-  wsHttpUpgrade(['ws-opts', 'v2ray-http-upgrade'], ProxyFieldKind.toggle),
-  wsHttpUpgradeFastOpen([
-    'ws-opts',
-    'v2ray-http-upgrade-fast-open',
-  ], ProxyFieldKind.toggle),
-  httpMethod(['http-opts', 'method']),
-  httpPath(['http-opts', 'path'], ProxyFieldKind.list),
-  httpHost(['http-opts', 'headers', 'Host'], ProxyFieldKind.list),
-  httpHeaders(['http-opts', 'headers'], ProxyFieldKind.map),
-  h2Host(['h2-opts', 'host'], ProxyFieldKind.list),
-  h2Path(['h2-opts', 'path']),
-  grpcServiceName(['grpc-opts', 'grpc-service-name']),
-  xhttpPath(['xhttp-opts', 'path']),
-  xhttpHost(['xhttp-opts', 'host']),
-  mkcpSeed(['mkcp-opts', 'seed'], ProxyFieldKind.secret),
-  mkcpHeader(['mkcp-opts', 'header'], ProxyFieldKind.choice),
-  mekyaUrl(['mekya-opts', 'url']),
-  headers(['headers'], ProxyFieldKind.map),
-  tls(['tls'], ProxyFieldKind.toggle),
-  sni(['sni']),
-  servername(['servername']),
-  alpn(['alpn'], ProxyFieldKind.list),
-  skipCertVerify(['skip-cert-verify'], ProxyFieldKind.toggle),
-  clientFingerprint(['client-fingerprint'], ProxyFieldKind.choice),
-  realityPublicKey(['reality-opts', 'public-key']),
-  realityShortId(['reality-opts', 'short-id']),
-  plugin(['plugin'], ProxyFieldKind.choice),
-  pluginMode(['plugin-opts', 'mode']),
-  pluginHost(['plugin-opts', 'host']),
-  pluginPath(['plugin-opts', 'path']),
-  pluginUsername(['plugin-opts', 'username']),
-  pluginPassword(['plugin-opts', 'password'], ProxyFieldKind.secret),
-  pluginVersion(['plugin-opts', 'version'], ProxyFieldKind.number),
-  pluginVersionHint(['plugin-opts', 'version-hint'], ProxyFieldKind.choice),
-  pluginRestlsScript(['plugin-opts', 'restls-script']),
-  pluginKey(['plugin-opts', 'key'], ProxyFieldKind.secret),
-  pluginCrypt(['plugin-opts', 'crypt'], ProxyFieldKind.choice),
-  pluginTls(['plugin-opts', 'tls'], ProxyFieldKind.toggle),
-  pluginMux(['plugin-opts', 'mux'], ProxyFieldKind.toggle),
-  pluginSkipCertVerify([
-    'plugin-opts',
-    'skip-cert-verify',
-  ], ProxyFieldKind.toggle),
-  udpOverTcp(['udp-over-tcp'], ProxyFieldKind.toggle),
-  protocolParam(['protocol-param']),
-  obfsParam(['obfs-param']),
-  obfsPassword(['obfs-password'], ProxyFieldKind.secret),
-  obfsSecret(['obfs'], ProxyFieldKind.secret),
-  obfsMode(['obfs-opts', 'mode'], ProxyFieldKind.choice),
-  obfsHost(['obfs-opts', 'host']),
-  version(['version'], ProxyFieldKind.number),
-  ports(['ports']),
-  hopInterval(['hop-interval']),
-  congestionController(['congestion-controller'], ProxyFieldKind.choice),
-  udpRelayMode(['udp-relay-mode'], ProxyFieldKind.choice),
-  reduceRtt(['reduce-rtt'], ProxyFieldKind.toggle),
-  ip(['ip']),
-  ipv6(['ipv6']),
-  allowedIps(['allowed-ips'], ProxyFieldKind.list),
-  dns(['dns'], ProxyFieldKind.list),
-  remoteDnsResolve(['remote-dns-resolve'], ProxyFieldKind.toggle),
-  mtu(['mtu'], ProxyFieldKind.number),
-  tfo(['tfo'], ProxyFieldKind.toggle),
-  mptcp(['mptcp'], ProxyFieldKind.toggle),
-  interfaceName(['interface-name']),
-  routingMark(['routing-mark'], ProxyFieldKind.number),
-  ipVersion(['ip-version'], ProxyFieldKind.choice);
-
-  final List<String> path;
-  final ProxyFieldKind kind;
-
-  const ProxyField(this.path, [this.kind = ProxyFieldKind.text]);
-}
-
-enum RulePayloadError { network, numberRange, dscpRange }
-
-extension RulePayloadErrorExt on RulePayloadError {
-  String getMessage(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    return switch (this) {
-      RulePayloadError.network => appLocalizations.invalidNetworkContent,
-      RulePayloadError.numberRange => appLocalizations.invalidRangeContent,
-      RulePayloadError.dscpRange => appLocalizations.invalidDscpContent,
-    };
-  }
+  username,
+  password,
+  uuid,
+  psk,
+  key,
+  privateKey,
+  publicKey,
+  privateKeyPassphrase,
+  preSharedKey,
+  authStr,
+  cipher,
+  alterId,
+  protocol,
+  obfs,
+  transport,
+  up,
+  down,
+  network,
+  flow,
+  wsPath,
+  wsHost,
+  wsHeaders,
+  wsMaxEarlyData,
+  wsEarlyDataHeaderName,
+  wsHttpUpgrade,
+  wsHttpUpgradeFastOpen,
+  httpMethod,
+  httpPath,
+  httpHost,
+  httpHeaders,
+  h2Host,
+  h2Path,
+  grpcServiceName,
+  xhttpPath,
+  xhttpHost,
+  mkcpSeed,
+  mkcpHeader,
+  mekyaUrl,
+  headers,
+  tls,
+  sni,
+  servername,
+  alpn,
+  skipCertVerify,
+  clientFingerprint,
+  realityPublicKey,
+  realityShortId,
+  plugin,
+  pluginMode,
+  pluginHost,
+  pluginPath,
+  pluginUsername,
+  pluginPassword,
+  pluginVersion,
+  pluginVersionHint,
+  pluginRestlsScript,
+  pluginKey,
+  pluginCrypt,
+  pluginTls,
+  pluginMux,
+  pluginSkipCertVerify,
+  udpOverTcp,
+  protocolParam,
+  obfsParam,
+  obfsPassword,
+  obfsSecret,
+  obfsMode,
+  obfsHost,
+  version,
+  ports,
+  hopInterval,
+  congestionController,
+  udpRelayMode,
+  reduceRtt,
+  ip,
+  ipv6,
+  allowedIps,
+  dns,
+  remoteDnsResolve,
+  mtu,
+  tfo,
+  mptcp,
+  interfaceName,
+  routingMark,
+  ipVersion,
 }
 
 enum RuleTarget {
@@ -780,16 +609,12 @@ enum RuleTarget {
     RuleTarget.values.map((item) => item.value),
   );
 
-  static final Set<String> baseTargets = Set.unmodifiable(baseTargetNames);
-
   /// The core adds GLOBAL only after it parses the groups, so a rule, a dialer
   /// or a DNS server may name it while a group may not.
   static final List<String> ruleTargetNames = List.unmodifiable([
     ...baseTargetNames,
     GroupName.GLOBAL.name,
   ]);
-
-  static final Set<String> ruleTargets = Set.unmodifiable(ruleTargetNames);
 }
 
 enum ProviderKind { proxy, rule }
@@ -799,8 +624,6 @@ enum RuleProviderBehavior { domain, ipcidr, classical }
 enum RuleProviderFormat { yaml, text, mrs }
 
 enum RestoreStrategy { compatible, override }
-
-enum TabAnimation { slide, fade }
 
 enum UpdateChannel { stable, pre }
 
@@ -830,9 +653,7 @@ enum FingerprintPersona {
   final bool isHidden;
 }
 
-enum LiquidGlassMode { none, standard, ultra }
-
-enum Language { yaml, javaScript, json, ini, xml, text }
+enum Language { yaml, json, ini, xml, text }
 
 enum LoadingTag {
   profiles,

@@ -1,4 +1,4 @@
-import 'dart:ui' show Brightness, Color, Offset;
+import 'dart:ui' show Brightness, Offset;
 
 import 'package:fl_clash/common/provider_reader.dart';
 import 'package:fl_clash/models/models.dart';
@@ -12,13 +12,8 @@ abstract interface class WindowPort {
   /// Runs before a shown window hides, while its geometry still records.
   Future<void> Function()? beforeHide;
 
-  /// Returns the opacity the sidebar keeps its own color at over the backdrop
-  /// now drawn behind the content, or null when none is drawn.
-  Future<double?> setBlur({
-    required bool enabled,
-    required Brightness brightness,
-    required Color tint,
-  });
+  /// Has the system draw the window's own frame light or dark.
+  Future<void> setBrightness(Brightness brightness);
 
   Future<void> show();
 

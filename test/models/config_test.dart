@@ -21,17 +21,12 @@ void main() {
     test('toUpdateParams sends the Core options under options', () {
       final params = const PatchClashConfig().toUpdateParams(
         authentication: const [],
-        options: const CoreOptions(
-          testUrl: 'http://t',
-          skipCertVerify: true,
-          delayTestTimeout: 5000,
-        ),
+        options: const CoreOptions(testUrl: 'http://t', delayTestTimeout: 5000),
       );
 
       final json = jsonDecode(jsonEncode(params)) as Map<String, Object?>;
       expect(json['options'], {
         'test-url': 'http://t',
-        'skip-cert-verify': true,
         'delay-test-timeout': 5000,
       });
     });
@@ -44,20 +39,16 @@ void main() {
         () => props.toJson(),
         AppSettingProps.fromJson,
       );
-      expect(restored.onlyStatisticsProxy, false);
       expect(restored.autoLaunch, false);
       expect(restored.silentLaunch, false);
       expect(restored.autoRun, false);
       expect(restored.openLogs, false);
       expect(restored.closeConnections, true);
-      expect(restored.tabAnimation, TabAnimation.fade);
       expect(restored.autoUpdate, true);
       expect(restored.sidebarExpanded, false);
       expect(restored.homeTipsShown, false);
       expect(restored.minimizeOnExit, true);
       expect(restored.restoreStrategy, RestoreStrategy.compatible);
-      expect(restored.userAgents, defaultUserAgents);
-      expect(restored.filters, defaultFilters);
     });
 
     test('consent saved before the disclaimer was versioned asks again', () {
@@ -68,60 +59,27 @@ void main() {
     test('custom values survive round-trip', () {
       const props = AppSettingProps(
         locale: 'zh_CN',
-        onlyStatisticsProxy: true,
         autoLaunch: true,
         closeConnections: false,
-        userAgents: ['CustomUA/1.0'],
-        filters: [Filter(label: 'Asia', regex: 'hk`jp')],
       );
       final restored = roundTrip(
         () => props.toJson(),
         AppSettingProps.fromJson,
       );
       expect(restored.locale, 'zh_CN');
-      expect(restored.onlyStatisticsProxy, true);
       expect(restored.autoLaunch, true);
       expect(restored.closeConnections, false);
-      expect(restored.userAgents, ['CustomUA/1.0']);
-      expect(restored.filters, [const Filter(label: 'Asia', regex: 'hk`jp')]);
     });
 
-    test('a legacy custom user agent joins the presets', () {
-      expect(
-        AppSettingProps.fromJson({
-          'customUserAgent': ' CustomUA/1.0 ',
-        }).userAgents,
-        [...defaultUserAgents, 'CustomUA/1.0'],
-      );
-      expect(
-        AppSettingProps.fromJson({'customUserAgent': ''}).userAgents,
-        defaultUserAgents,
-      );
-      expect(
-        AppSettingProps.fromJson({
-          'customUserAgent': 'CustomUA/1.0',
-          'userAgents': <String>[],
-        }).userAgents,
-        isEmpty,
-      );
-    });
-
-    test('a legacy isAnimateToPage sets the tab animation', () {
-      expect(
-        AppSettingProps.fromJson({'isAnimateToPage': false}).tabAnimation,
-        TabAnimation.fade,
-      );
-      expect(
-        AppSettingProps.fromJson({'isAnimateToPage': true}).tabAnimation,
-        TabAnimation.slide,
-      );
-      expect(
-        AppSettingProps.fromJson({
-          'isAnimateToPage': false,
-          'tabAnimation': 'slide',
-        }).tabAnimation,
-        TabAnimation.slide,
-      );
+    test('filters saved by an older build are read past', () {
+      final restored = AppSettingProps.fromJson({
+        'locale': 'zh_CN',
+        'filters': [
+          {'label': 'Asia', 'regex': 'hk`jp'},
+        ],
+      });
+      expect(restored, const AppSettingProps(locale: 'zh_CN'));
+      expect(restored.toJson(), isNot(contains('filters')));
     });
 
     test('a legacy showLabel sets whether the sidebar is expanded', () {
@@ -156,8 +114,7 @@ void main() {
 
     test('safeFromJson returns default on null', () {
       final result = AppSettingProps.safeFromJson(null);
-      expect(result, isA<AppSettingProps>());
-      expect(result.onlyStatisticsProxy, false);
+      expect(result, defaultAppSettingProps);
     });
 
     test('safeFromJson returns default on invalid JSON', () {
@@ -300,10 +257,6 @@ void main() {
       expect(config.mixedPort, defaultMixedPort);
       expect(config.allowLan, false);
       expect(config.mode, Mode.global);
-      expect(config.externalController, ExternalControllerStatus.close);
-      expect(config.geodataLoader, GeodataLoader.memconservative);
-      expect(config.interfaceNameMode, InterfaceNameMode.clear);
-      expect(config.interfaceName, '');
     });
 
     test('live update params always keep geo auto-update off', () {
@@ -322,10 +275,6 @@ void main() {
         allowLan: true,
         mode: Mode.rule,
         logLevel: LogLevel.debug,
-        externalController: ExternalControllerStatus.open,
-        geodataLoader: GeodataLoader.memconservative,
-        interfaceNameMode: InterfaceNameMode.custom,
-        interfaceName: 'eth0',
       );
 
       final restored = roundTrip(
@@ -337,41 +286,6 @@ void main() {
       expect(restored.allowLan, true);
       expect(restored.mode, Mode.rule);
       expect(restored.logLevel, LogLevel.debug);
-      expect(restored.externalController, ExternalControllerStatus.open);
-      expect(restored.geodataLoader, GeodataLoader.memconservative);
-      expect(restored.interfaceNameMode, InterfaceNameMode.custom);
-      expect(restored.interfaceName, 'eth0');
-    });
-
-    test('the controller secret survives round-trip and defaults to none', () {
-      expect(const PatchClashConfig().secret, isEmpty);
-
-      final restored = roundTrip(
-        () => const PatchClashConfig(secret: 'abc').toJson(),
-        PatchClashConfig.fromJson,
-      );
-
-      expect(restored.secret, 'abc');
-    });
-
-    test('unknown interface-name-mode falls back to clear', () {
-      final restored = PatchClashConfig.fromJson({
-        'interface-name-mode': 'unknown',
-      });
-
-      expect(restored.interfaceNameMode, InterfaceNameMode.clear);
-    });
-
-    test('find process defaults to strict and a saved off reads as strict', () {
-      expect(const PatchClashConfig().findProcessMode, FindProcessMode.strict);
-      for (final saved in ['off', 'strict']) {
-        final restored = PatchClashConfig.fromJson({
-          'find-process-mode': saved,
-        });
-        expect(restored.findProcessMode, FindProcessMode.strict, reason: saved);
-      }
-      final always = PatchClashConfig.fromJson({'find-process-mode': 'always'});
-      expect(always.findProcessMode, FindProcessMode.always);
     });
   });
 
@@ -403,124 +317,6 @@ void main() {
     });
   });
 
-  group('PatchClashConfig.ensureControllerSecret', () {
-    const open = PatchClashConfig(
-      externalController: ExternalControllerStatus.open,
-    );
-
-    test('leaves a closed controller without a secret as it is', () {
-      const closed = PatchClashConfig();
-
-      expect(identical(closed.ensureControllerSecret(), closed), isTrue);
-    });
-
-    test('gives an open controller a secret of its own', () {
-      final ensured = open.ensureControllerSecret();
-
-      expect(ensured.secret, matches(RegExp(r'^[A-Za-z0-9]{32}$')));
-      expect(ensured.externalController, ExternalControllerStatus.open);
-    });
-
-    test('is idempotent, so a secret the user chose or was shown stays', () {
-      final ensured = open.ensureControllerSecret();
-
-      expect(ensured.ensureControllerSecret().secret, ensured.secret);
-      expect(
-        open.copyWith(secret: 'mine').ensureControllerSecret().secret,
-        'mine',
-      );
-    });
-
-    test(
-      'drops the secret with the controller, and opening again rotates it',
-      () {
-        final first = open.ensureControllerSecret();
-        final closed = first
-            .copyWith(externalController: ExternalControllerStatus.close)
-            .ensureControllerSecret();
-        final second = closed
-            .copyWith(externalController: ExternalControllerStatus.open)
-            .ensureControllerSecret();
-
-        expect(closed.secret, isEmpty);
-        expect(second.secret, isNot(first.secret));
-      },
-    );
-
-    test('reaches the Core through the update params', () {
-      final params = open
-          .copyWith(secret: 'abc')
-          .toUpdateParams(
-            authentication: const [],
-            options: const CoreOptions(testUrl: ''),
-          );
-
-      expect(params.secret, 'abc');
-      expect(params.toJson()['secret'], 'abc');
-    });
-  });
-
-  group('PatchClashConfig general overrides', () {
-    Map<String, Object?> savedBefore(Map<String, Object?> changes) => {
-      ...(jsonDecode(jsonEncode(defaultClashConfig)) as Map<String, Object?>)
-        ..remove('general-override-keys')
-        ..remove('test-url'),
-      ...changes,
-    };
-
-    test('a legacy config keeps overriding what it used to, defaults '
-        'included', () {
-      final config = PatchClashConfig.fromJson(
-        savedBefore({'tcp-concurrent': false}),
-      );
-
-      expect(config.generalOverrideKeys, {
-        GeneralOverrideKey.unifiedDelay,
-        GeneralOverrideKey.tcpConcurrent,
-        GeneralOverrideKey.ipv6,
-        GeneralOverrideKey.geodataLoader,
-      });
-      expect(config.tcpConcurrent, false);
-      expect(config.ipv6, false);
-      expect(config.unifiedDelay, true);
-    });
-
-    test('saved keys are taken as they are', () {
-      final config = PatchClashConfig.fromJson({
-        ...savedBefore({'ipv6': true}),
-        'general-override-keys': ['unified-delay'],
-      });
-
-      expect(config.generalOverrideKeys, {GeneralOverrideKey.unifiedDelay});
-    });
-
-    test('only picked keys reach the Core live', () {
-      final json = defaultClashConfig
-          .copyWith(
-            ipv6: true,
-            tcpConcurrent: false,
-            generalOverrideKeys: {GeneralOverrideKey.ipv6},
-          )
-          .toUpdateParams(
-            authentication: const [],
-            options: const CoreOptions(testUrl: ''),
-          )
-          .toJson();
-
-      expect(json['ipv6'], true);
-      expect(json['tcp-concurrent'], isNull);
-      expect(json['unified-delay'], isNull);
-    });
-
-    test('picking a key reloads the profile', () {
-      final picked = defaultClashConfig.copyWith(
-        generalOverrideKeys: {GeneralOverrideKey.ipv6},
-      );
-
-      expect(picked.setupOnly, isNot(defaultClashConfig.setupOnly));
-    });
-  });
-
   group('PatchClashConfig.setupOnly', () {
     UpdateParams liveParams(PatchClashConfig config) => config.toUpdateParams(
       authentication: const [],
@@ -532,15 +328,8 @@ void main() {
         tun: const Tun(enable: true, stack: TunStack.gvisor, mtu: 1500),
         mixedPort: 8899,
         allowLan: true,
-        findProcessMode: FindProcessMode.always,
         mode: Mode.direct,
         logLevel: LogLevel.debug,
-        ipv6: true,
-        tcpConcurrent: false,
-        externalController: ExternalControllerStatus.open,
-        secret: 'secret',
-        unifiedDelay: false,
-        testUrl: 'https://probe.test/204',
       );
 
       final defaults = defaultClashConfig.toJson();
@@ -559,14 +348,7 @@ void main() {
       final setupOnlyChanges = [
         defaultClashConfig.copyWith(socksPort: 7891),
         defaultClashConfig.copyWith(redirPort: 7892),
-        defaultClashConfig.copyWith(keepAliveInterval: 60),
-        defaultClashConfig.copyWith(interfaceName: 'wlan0'),
-        defaultClashConfig.copyWith(routingMark: 6666),
-        defaultClashConfig.copyWith(globalUa: 'ua'),
         defaultClashConfig.copyWith(hosts: const {'a.test': '1.1.1.1'}),
-        defaultClashConfig.copyWith(dns: defaultDns.copyWith(ipv6: true)),
-        defaultClashConfig.copyWith(tunOverrideKeys: {TunOverrideKey.gso}),
-        defaultClashConfig.copyWith(geodataLoader: GeodataLoader.standard),
       ];
 
       for (final config in setupOnlyChanges) {
@@ -622,11 +404,10 @@ void main() {
   group('ThemeProps JSON round-trip', () {
     test('default values', () {
       const props = ThemeProps();
-      expect(props.primaryColor, null);
-      expect(props.primaryColors, defaultPrimaryColors);
+      expect(props, defaultThemeProps);
+      expect(props.primaryColor, defaultPrimaryColor);
       expect(props.themeMode, ThemeMode.system);
-      expect(props.pureBlack, false);
-      expect(props.textScale.scale, 1.0);
+      expect(props.textScale, const TextScale());
     });
 
     test('safeFromJson returns default on null', () {
@@ -636,53 +417,59 @@ void main() {
 
     test('round-trip with custom values', () {
       const props = ThemeProps(
-        primaryColor: 0xFF123456,
         themeMode: ThemeMode.light,
-        pureBlack: true,
-        textScale: TextScale(enable: true, scale: 1.5),
+        textScale: TextScale(enable: true, scale: 1.35),
       );
-      final restored = roundTrip(() => props.toJson(), ThemeProps.fromJson);
-      expect(restored.primaryColor, 0xFF123456);
-      expect(restored.themeMode, ThemeMode.light);
-      expect(restored.pureBlack, true);
-      expect(restored.textScale.scale, 1.5);
+      expect(roundTrip(() => props.toJson(), ThemeProps.fromJson), props);
     });
 
-    test('reads an old scheme variant as the nearest color style', () {
-      ColorStyle styleOf(String variant) =>
-          ThemeProps.fromJson({'schemeVariant': variant}).colorStyle;
+    test('a saved look of any kind leaves only the mode and the size', () {
+      for (final look in <Map<String, Object?>>[
+        {},
+        {'primaryColor': null},
+        {'primaryColor': 'red'},
+        {
+          'primaryColor': 0xFF00FF00,
+          'primaryColors': [0xFF00FF00],
+          'colorStyle': 'monochrome',
+          'liquidGlass': 'none',
+          'pureBlack': true,
+          'sidebarBlur': true,
+          'systemFontFamily': 'Menlo',
+        },
+        {'schemeVariant': 'tonalSpot', 'liquidGlass': true, 'fontFamily': 2},
+        {'colorStyle': 'unknown', 'liquidGlass': 7, 'primaryColors': 'none'},
+      ]) {
+        final config = Config.fromJson({
+          'themeProps': {
+            ...look,
+            'themeMode': 'dark',
+            'textScale': {'enable': true, 'scale': 1.2},
+          },
+          'appSettingProps': {
+            'locale': 'en',
+            'tabAnimation': 'slide',
+            'isAnimateToPage': true,
+            'floatingNavigationBar': false,
+          },
+        });
 
-      expect(styleOf('content'), ColorStyle.vivid);
-      expect(styleOf('fidelity'), ColorStyle.vivid);
-      expect(styleOf('vibrant'), ColorStyle.vivid);
-      expect(styleOf('tonalSpot'), ColorStyle.soft);
-      expect(styleOf('neutral'), ColorStyle.soft);
-      expect(styleOf('monochrome'), ColorStyle.monochrome);
-      expect(
-        ThemeProps.fromJson({
-          'schemeVariant': 'monochrome',
-          'colorStyle': 'tinted',
-        }).colorStyle,
-        ColorStyle.tinted,
-      );
-      expect(const ThemeProps().toJson(), isNot(contains('schemeVariant')));
-    });
-
-    test('reads the old liquid glass switch as the standard tier', () {
-      LiquidGlassMode modeOf(Object? value) =>
-          ThemeProps.fromJson({'liquidGlass': value}).liquidGlass;
-
-      expect(modeOf(null), LiquidGlassMode.standard);
-      expect(modeOf(true), LiquidGlassMode.standard);
-      expect(modeOf(false), LiquidGlassMode.none);
-      for (final mode in LiquidGlassMode.values) {
         expect(
-          roundTrip(
-            ThemeProps(liquidGlass: mode).toJson,
-            ThemeProps.fromJson,
-          ).liquidGlass,
-          mode,
+          config.themeProps,
+          const ThemeProps(
+            themeMode: ThemeMode.dark,
+            textScale: TextScale(enable: true, scale: 1.2),
+          ),
+          reason: '$look',
         );
+        expect(config.appSettingProps, const AppSettingProps(locale: 'en'));
+
+        final saved = jsonDecode(jsonEncode(config)) as Map<String, Object?>;
+        expect(saved['themeProps'], {
+          'primaryColor': defaultPrimaryColor,
+          'themeMode': 'dark',
+          'textScale': {'enable': true, 'scale': 1.2},
+        });
       }
     });
   });
@@ -718,9 +505,7 @@ void main() {
         mixedPort: 7895,
         allowLan: true,
         mode: Mode.global,
-        testUrl: 'https://example.com/generate_204',
         hosts: {'b.example': '127.0.0.1'},
-        tunOverrideKeys: {TunOverrideKey.mtu},
       ),
     );
 
@@ -757,46 +542,6 @@ void main() {
   });
 
   group('Config composite serialization', () {
-    test('DAVProps obfuscates and restores its password', () {
-      const props = DAVProps(
-        uri: 'https://dav.example.com',
-        user: 'user',
-        password: '密碼-🔐',
-      );
-
-      final json = props.toJson();
-
-      expect(json['password'], startsWith('v1.'));
-      expect(json['password'], isNot(contains('密碼')));
-      expect(DAVProps.fromJson(json), props);
-      expect(props.toString(), isNot(contains('密碼')));
-      expect(props.toString(), contains('password: ***'));
-    });
-
-    test('DAVProps accepts and rewrites a legacy plain-text password', () {
-      final props = DAVProps.fromJson({
-        'uri': 'https://dav.example.com',
-        'user': 'user',
-        'password': 'legacy-secret',
-        'fileName': 'backup.zip',
-      });
-
-      expect(props.password, 'legacy-secret');
-      expect(props.toJson()['password'], startsWith('v1.'));
-      expect(props.toJson()['password'], isNot(contains('legacy-secret')));
-    });
-
-    test('DAVProps rejects a damaged obfuscated password', () {
-      final props = DAVProps.fromJson({
-        'uri': 'https://dav.example.com',
-        'user': 'user',
-        'password': 'v1.invalid.invalid',
-        'fileName': 'backup.zip',
-      });
-
-      expect(props.password, isEmpty);
-    });
-
     test('default Config round-trip', () {
       const config = Config(themeProps: ThemeProps());
       final restored = roundTrip(() => config.toJson(), Config.fromJson);
@@ -835,48 +580,6 @@ void main() {
       expect(config.networkProps.bypassPrivateRoute, false);
       expect(config.patchClashConfig.tun.routeAddress, ['10.0.0.0/8']);
     });
-
-    test('a legacy custom test URL becomes a general override', () {
-      final config = Config.realFromJson({
-        'themeProps': const ThemeProps().toJson(),
-        'appSettingProps': {'testUrl': 'https://probe.test/204'},
-      });
-
-      expect(config.patchClashConfig.testUrl, 'https://probe.test/204');
-      expect(
-        config.patchClashConfig.generalOverrideKeys,
-        contains(GeneralOverrideKey.testUrl),
-      );
-    });
-
-    test('a legacy default test URL stays unpicked', () {
-      final config = Config.realFromJson({
-        'themeProps': const ThemeProps().toJson(),
-        'appSettingProps': {'testUrl': defaultTestUrl},
-      });
-
-      expect(
-        config.patchClashConfig.generalOverrideKeys,
-        isNot(contains(GeneralOverrideKey.testUrl)),
-      );
-    });
-
-    for (final (overrideDns, keys) in [
-      (true, {DnsOverrideKey.nameserver}),
-      (false, <DnsOverrideKey>{}),
-    ]) {
-      test('a legacy overrideDns $overrideDns keeps $keys', () {
-        final config = Config.realFromJson({
-          'themeProps': const ThemeProps().toJson(),
-          'overrideDns': overrideDns,
-          'patchClashConfig': {
-            'dns-override-keys': ['nameserver', 'nameserver-policy'],
-          },
-        });
-
-        expect(config.patchClashConfig.dnsOverrideKeys, keys);
-      });
-    }
 
     for (final (kind, retired) in [
       (
@@ -949,7 +652,7 @@ void main() {
         },
         'hotKeyActions': [
           {'action': 'future'},
-          {'action': 'mode', 'key': 1},
+          {'action': 'view', 'key': 1},
         ],
       };
 
@@ -970,13 +673,13 @@ void main() {
       expect(config.patchClashConfig.tun.enable, true);
       expect(config.patchClashConfig.tun.stack, TunStack.mips);
       expect(config.hotKeyActions, [
-        const HotKeyAction(action: HotAction.mode, key: 1),
+        const HotKeyAction(action: HotAction.view, key: 1),
       ]);
     });
 
     test('realFromJson handles null', () {
       final result = Config.realFromJson(null);
-      expect(result.appSettingProps.onlyStatisticsProxy, false);
+      expect(result.appSettingProps, defaultAppSettingProps);
     });
 
     test('a fresh config ships valid, distinct default hotkeys', () {
@@ -984,15 +687,7 @@ void main() {
 
       expect(
         defaults.map((action) => action.action),
-        Platform.isWindows
-            ? isEmpty
-            : [
-                HotAction.view,
-                HotAction.start,
-                HotAction.mode,
-                HotAction.proxy,
-                HotAction.delayTest,
-              ],
+        Platform.isWindows ? isEmpty : [HotAction.view, HotAction.start],
       );
       for (final action in defaults) {
         expect(
@@ -1032,10 +727,7 @@ void main() {
         appSettingProps: AppSettingProps(locale: 'en', autoLaunch: true),
         networkProps: NetworkProps(systemProxy: false),
         vpnProps: VpnProps(ipv6: true),
-        themeProps: ThemeProps(
-          primaryColor: 0xFF00FF00,
-          themeMode: ThemeMode.system,
-        ),
+        themeProps: ThemeProps(themeMode: ThemeMode.light),
         windowProps: WindowProps(width: 1280, height: 720),
       );
       final restored = roundTrip(() => config.toJson(), Config.fromJson);
@@ -1136,43 +828,6 @@ void main() {
       );
     });
 
-    test('reads its YAML back and keeps what the YAML does not carry', () {
-      final edited = group.withDefinitionYaml(
-        group.definitionYaml.replaceFirst('interval: 300', 'interval: 600'),
-      );
-
-      expect(edited.id, 99);
-      expect(edited.profileId, 7);
-      expect(edited.order, 'a0');
-      expect(edited.definition, {...group.definition, 'interval': 600});
-    });
-
-    test('keeps the options its YAML leaves out and drops a removed line', () {
-      final added = group.copyWith(expectedStatus: '', emptyFallback: '');
-      final yaml = added.definitionYaml;
-
-      expect(
-        added.withDefinitionYaml(
-          yaml.replaceFirst('interval: 300', 'interval: 600'),
-        ),
-        added.copyWith(interval: 600),
-      );
-      expect(
-        added.withDefinitionYaml(yaml.replaceFirst('interval: 300\n', '')),
-        added.copyWith(interval: null),
-      );
-    });
-
-    test('reads a bare number where the group holds text', () {
-      final edited = group.withDefinitionYaml(
-        'name: 2024\ntype: select\nproxies: [1, A]\nexpected-status: 200\n',
-      );
-
-      expect(edited.name, '2024');
-      expect(edited.proxies, ['1', 'A']);
-      expect(edited.expectedStatus, '200');
-    });
-
     test('emits use-position only for providers placed before a proxy', () {
       final mixed = group.copyWith(
         proxies: ['A', 'B'],
@@ -1185,69 +840,6 @@ void main() {
         group.copyWith(usePosition: {'gone': 0}).definition,
         isNot(contains('use-position')),
       );
-    });
-
-    test('reads use-position from its YAML as the core would place it', () {
-      final edited = group.withDefinitionYaml(
-        'name: Auto\ntype: select\nproxies: [A, B]\nuse: [p1, p2, p3]\n'
-        'use-position: {p1: 1, p2: x, p3: 2, gone: 0}\n',
-      );
-      final mixed = group.copyWith(
-        proxies: ['A', 'B'],
-        use: ['p1'],
-        usePosition: {'p1': 1},
-      );
-      final stale = group.copyWith(use: ['p1'], usePosition: {'p1': 5});
-
-      expect(edited.usePosition, {'p1': 1});
-      expect(
-        mixed
-            .withDefinitionYaml(
-              'name: Auto\ntype: select\nproxies: [A, B]\nuse: [p1]\n',
-            )
-            .usePosition,
-        isNull,
-      );
-      expect(
-        stale
-            .withDefinitionYaml(
-              'name: Auto\ntype: select\nproxies: [A, B, C, D, E, F]\n'
-              'use: [p1]\n',
-            )
-            .usePosition,
-        isNull,
-      );
-    });
-
-    test('reads include-all as both include-all keys', () {
-      for (final (key, keys) in [
-        ('include-all', ['include-all-proxies', 'include-all-providers']),
-        ('include-all-proxies', ['include-all-proxies']),
-        ('include-all-providers', ['include-all-providers']),
-      ]) {
-        final edited = group.withDefinitionYaml(
-          '${group.definitionYaml}$key: true\n',
-        );
-        expect(edited.definition, {
-          ...group.definition,
-          for (final key in keys) key: true,
-        }, reason: key);
-        expect(
-          edited.withDefinitionYaml(group.definitionYaml).definition,
-          group.definition,
-          reason: key,
-        );
-      }
-    });
-
-    test('rejects YAML that is not a named and typed mapping', () {
-      for (final content in ['- Auto', 'name: Auto', 'type: select', '{']) {
-        expect(
-          () => group.withDefinitionYaml(content),
-          throwsFormatException,
-          reason: content,
-        );
-      }
     });
   });
 }

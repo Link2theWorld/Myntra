@@ -55,14 +55,6 @@ class CurrentProfileId extends _$CurrentProfileId
 }
 
 @riverpod
-class DavSetting extends _$DavSetting with AutoDisposeNotifierMixin {
-  @override
-  DAVProps? build() {
-    return null;
-  }
-}
-
-@riverpod
 class HotKeyActions extends _$HotKeyActions with AutoDisposeNotifierMixin {
   @override
   List<HotKeyAction> build() {
@@ -101,14 +93,6 @@ class _PatchClashConfig extends _$PatchClashConfig
   }
 }
 
-@riverpod
-class ExcludeSSIDs extends _$ExcludeSSIDs with AutoDisposeNotifierMixin {
-  @override
-  List<String> build() {
-    return [];
-  }
-}
-
 @Riverpod(name: 'configProvider')
 Config _config(Ref ref) {
   final appSettingProps = ref.watch(appSettingProvider);
@@ -117,11 +101,9 @@ Config _config(Ref ref) {
   final networkProps = ref.watch(networkSettingProvider);
   final themeProps = ref.watch(themeSettingProvider);
   final currentProfileId = ref.watch(currentProfileIdProvider);
-  final davProps = ref.watch(davSettingProvider);
   final hotKeyActions = ref.watch(hotKeyActionsProvider);
   final proxiesStyleProps = ref.watch(proxiesStyleSettingProvider);
   final patchClashConfig = ref.watch(patchClashConfigProvider);
-  final excludeSSIDs = ref.watch(excludeSSIDsProvider);
   return Config(
     appSettingProps: appSettingProps,
     windowProps: windowProps,
@@ -129,11 +111,9 @@ Config _config(Ref ref) {
     networkProps: networkProps,
     themeProps: themeProps,
     currentProfileId: currentProfileId,
-    davProps: davProps,
     hotKeyActions: hotKeyActions,
     proxiesStyleProps: proxiesStyleProps,
     patchClashConfig: patchClashConfig,
-    excludeSSIDs: excludeSSIDs,
   );
 }
 
@@ -144,13 +124,10 @@ void writeConfig(Ref ref, Config config) {
   ref.read(networkSettingProvider.notifier).value = config.networkProps;
   ref.read(themeSettingProvider.notifier).value = config.themeProps;
   ref.read(currentProfileIdProvider.notifier).value = config.currentProfileId;
-  ref.read(davSettingProvider.notifier).value = config.davProps;
   ref.read(hotKeyActionsProvider.notifier).value = config.hotKeyActions;
   ref.read(proxiesStyleSettingProvider.notifier).value =
       config.proxiesStyleProps;
-  ref.read(patchClashConfigProvider.notifier).value = config.patchClashConfig
-      .ensureControllerSecret();
-  ref.read(excludeSSIDsProvider.notifier).value = config.excludeSSIDs;
+  ref.read(patchClashConfigProvider.notifier).value = config.patchClashConfig;
 }
 
 List<Override> buildConfigOverrides(Config config) {
@@ -163,7 +140,6 @@ List<Override> buildConfigOverrides(Config config) {
     currentProfileIdProvider.overrideWithBuild(
       (_, _) => config.currentProfileId,
     ),
-    davSettingProvider.overrideWithBuild((_, _) => config.davProps),
     hotKeyActionsProvider.overrideWithBuild((_, _) => config.hotKeyActions),
     proxiesStyleSettingProvider.overrideWithBuild(
       (_, _) => config.proxiesStyleProps,
@@ -171,6 +147,5 @@ List<Override> buildConfigOverrides(Config config) {
     patchClashConfigProvider.overrideWithBuild(
       (_, _) => config.patchClashConfig,
     ),
-    excludeSSIDsProvider.overrideWithBuild((_, _) => config.excludeSSIDs),
   ];
 }

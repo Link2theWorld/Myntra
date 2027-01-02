@@ -52,28 +52,24 @@ class _RecordingSystemAction extends SystemAction {
 /// On Windows only an installer asks, and it waits for no answer.
 final _onTerminate = system.isWindows ? 'exit' : 'ask';
 
-typedef _BlurRequest = ({bool enabled, Brightness brightness, Color tint});
-
 class _RecordingWindowPort implements WindowPort {
   Rect bounds = const Rect.fromLTWH(0, 0, 1000, 800);
   int shows = 0;
   Completer<void>? geometryGate;
   bool isNormal = true;
   bool supportsPosition = true;
-  bool supportsBlur = true;
-  final blurRequests = <_BlurRequest>[];
+  Error? brightnessError;
+  final brightnesses = <Brightness>[];
 
   @override
   Future<void> Function()? beforeHide;
 
   @override
-  Future<double?> setBlur({
-    required bool enabled,
-    required Brightness brightness,
-    required Color tint,
-  }) async {
-    blurRequests.add((enabled: enabled, brightness: brightness, tint: tint));
-    return enabled && supportsBlur ? 0 : null;
+  Future<void> setBrightness(Brightness brightness) async {
+    brightnesses.add(brightness);
+    if (brightnessError case final error?) {
+      throw error;
+    }
   }
 
   @override
@@ -305,72 +301,45 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('sidebar blur starts off and start-up still asks for no effect', (
+  testWidgets('the window is told light or dark at start and on each change', (
     tester,
   ) async {
+    final theme = container.read(themeSettingProvider.notifier);
+    container.read(systemBrightnessProvider.notifier).value = Brightness.dark;
     await pumpWindowManager(tester);
-    await tester.pumpAndSettle();
+    expect(window.brightnesses, [Brightness.dark]);
 
-    expect(container.read(themeSettingProvider).sidebarBlur, isFalse);
-    expect(window.blurRequests.single.enabled, isFalse);
-    expect(container.read(windowBlurProvider), isNull);
+    theme.update((state) => state.copyWith(themeMode: ThemeMode.light));
+    await tester.pumpAndSettle();
+    expect(window.brightnesses, [Brightness.dark, Brightness.light]);
+
+    theme.update(
+      (state) => state.copyWith(textScale: const TextScale(enable: true)),
+    );
+    theme.update((state) => state.copyWith(themeMode: ThemeMode.system));
+    await tester.pumpAndSettle();
+    container.read(systemBrightnessProvider.notifier).value = Brightness.light;
+    await tester.pumpAndSettle();
+    expect(window.brightnesses, [
+      Brightness.dark,
+      Brightness.light,
+      Brightness.dark,
+      Brightness.light,
+    ]);
   });
 
-  group('sidebar blur', () {
-    setUp(() {
-      container
-          .read(themeSettingProvider.notifier)
-          .update((state) => state.copyWith(sidebarBlur: true));
-    });
+  testWidgets('a window that refuses the brightness still works', (
+    tester,
+  ) async {
+    window.brightnessError = StateError('no window');
+    final listener = await pumpWindowManager(tester);
+    await tester.pumpAndSettle();
 
-    testWidgets('is applied on start and mirrored into the provider', (
-      tester,
-    ) async {
-      await pumpWindowManager(tester);
-      await tester.pumpAndSettle();
+    listener.onWindowActivate();
+    await tester.pump();
 
-      expect(window.blurRequests, hasLength(1));
-      expect(window.blurRequests.single.enabled, isTrue);
-      expect(window.blurRequests.single.brightness, Brightness.dark);
-      expect(container.read(windowBlurProvider), 0);
-    });
-
-    testWidgets('a platform without a backdrop leaves the provider off', (
-      tester,
-    ) async {
-      window.supportsBlur = false;
-      await pumpWindowManager(tester);
-      await tester.pumpAndSettle();
-
-      expect(container.read(windowBlurProvider), isNull);
-    });
-
-    testWidgets('turning the setting off drops the backdrop', (tester) async {
-      await pumpWindowManager(tester);
-      await tester.pumpAndSettle();
-
-      container
-          .read(themeSettingProvider.notifier)
-          .update((state) => state.copyWith(sidebarBlur: false));
-      await tester.pumpAndSettle();
-
-      expect(window.blurRequests.last.enabled, isFalse);
-      expect(container.read(windowBlurProvider), isNull);
-    });
-
-    testWidgets('a theme mode change reapplies the effect', (tester) async {
-      await pumpWindowManager(tester);
-      await tester.pumpAndSettle();
-
-      container
-          .read(themeSettingProvider.notifier)
-          .update((state) => state.copyWith(themeMode: ThemeMode.light));
-      await tester.pumpAndSettle();
-
-      expect(window.blurRequests.last.enabled, isTrue);
-      expect(window.blurRequests.last.brightness, Brightness.light);
-      expect(container.read(windowBlurProvider), 0);
-    });
+    expect(tester.takeException(), isNull);
+    expect(window.shows, 1);
   });
 
   testWidgets('an activate request shows the window through the port', (

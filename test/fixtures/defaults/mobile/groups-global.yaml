@@ -1,0 +1,76 @@
+mixed-port: 7890
+allow-lan: false
+mode: "global"
+log-level: "error"
+external-controller: ""
+hosts:
+  seoul.example: "203.0.113.9"
+  router.example: "192.168.1.1"
+dns:
+  enable: true
+  enhanced-mode: "fake-ip"
+  nameserver:
+    - "223.5.5.5"
+  fallback:
+    - "tls://8.8.4.4"
+  listen: ""
+rule-providers:
+  streaming:
+    type: "http"
+    behavior: "domain"
+    format: "text"
+    url: "https://rules.example/streaming.txt"
+    interval: 86400
+    path: "/myntra/profiles/providers/1/rules/bae979e87382b945cb57bff349fc0957"
+secret: ""
+external-controller-tls: ""
+external-controller-unix: ""
+external-controller-pipe: ""
+external-ui: ""
+interface-name: ""
+external-ui-url: ""
+keep-alive-interval: 30
+keep-alive-idle: 15
+disable-keep-alive: false
+routing-mark: 0
+port: 0
+socks-port: 0
+redir-port: 0
+tproxy-port: 0
+bind-address: "127.0.0.1"
+authentication: []
+skip-auth-prefixes: []
+find-process-mode: "strict"
+tun:
+  dns-hijack:
+    - "any:53"
+  enable: true
+  device: "Myntra"
+  stack: "mips"
+  auto-route: true
+  auto-detect-interface: true
+  route-exclude-address:
+    - "0.0.0.0/8"
+    - "10.0.0.0/8"
+    - "127.0.0.0/8"
+    - "169.254.0.0/16"
+    - "172.16.0.0/12"
+    - "192.168.0.0/16"
+    - "224.0.0.0/4"
+    - "255.255.255.255/32"
+    - "fc00::/7"
+    - "fe80::/10"
+    - "ff00::/8"
+geo-auto-update: false
+profile:
+  store-selected: false
+global-ua: "Myntra/v1.0.0 clash-verge Platform/PHONE"
+listeners: []
+tunnels: []
+ss-config: ""
+vmess-config: ""
+tuic-server:
+  enable: false
+iptables:
+  enable: false
+rules: []

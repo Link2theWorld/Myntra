@@ -141,7 +141,7 @@ void main() {
   });
 
   test('hiding timed-out nodes leaves the rest of the group alone', () {
-    const testUrl = 'https://default.test';
+    const testUrl = defaultTestUrl;
     container
         .read(groupsProvider.notifier)
         .update(
@@ -160,9 +160,6 @@ void main() {
     container
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith(mode: Mode.rule));
-    container
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(testUrl: testUrl));
     container.read(delayDataSourceProvider.notifier).setDelays(const [
       Delay(url: testUrl, name: 'slow', value: -1),
     ]);
@@ -187,13 +184,10 @@ void main() {
   });
 
   test('hidden timed-out nodes follow test batches and cleared delays', () {
-    const testUrl = 'https://default.test';
+    const testUrl = defaultTestUrl;
     container
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith(mode: Mode.rule));
-    container
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(testUrl: testUrl));
     container
         .read(proxiesStyleSettingProvider.notifier)
         .update((state) => state.copyWith(hideTimeoutProxies: true));
@@ -233,7 +227,7 @@ void main() {
     setGroup('c');
     expect(visibleNames(), ['a', 'b', 'c']);
 
-    container.read(sortNumProvider.notifier).add();
+    container.read(sortNumProvider.notifier).update((n) => n + 1);
     expect(visibleNames(), ['a', 'c']);
 
     container.read(delayDataSourceProvider.notifier).setDelays(const [
@@ -247,7 +241,7 @@ void main() {
   });
 
   test('hiding timed-out nodes keeps the core pick, never empties a group', () {
-    const testUrl = 'https://default.test';
+    const testUrl = defaultTestUrl;
     const nodes = [Proxy(name: 'a', type: 'ss'), Proxy(name: 'b', type: 'ss')];
     container
         .read(groupsProvider.notifier)
@@ -271,9 +265,6 @@ void main() {
     container
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith(mode: Mode.rule));
-    container
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(testUrl: testUrl));
     for (final node in nodes) {
       container.read(delayDataSourceProvider.notifier).setDelays([
         Delay(url: testUrl, name: node.name, value: -1),
@@ -289,7 +280,7 @@ void main() {
   });
 
   test('hiding timed-out nodes keeps a group listed in another', () {
-    const testUrl = 'https://default.test';
+    const testUrl = defaultTestUrl;
     container
         .read(groupsProvider.notifier)
         .update(
@@ -316,9 +307,6 @@ void main() {
     container
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith(mode: Mode.rule));
-    container
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(testUrl: testUrl));
     container.read(delayDataSourceProvider.notifier).setDelays(const [
       Delay(url: testUrl, name: 'b', value: -1),
     ]);
@@ -422,11 +410,6 @@ void main() {
     expect(vpn.stack, container.read(patchClashConfigProvider).tun.stack.name);
     expect(vpn.port, 8899);
     expect(vpn.bypassDomain, ['localhost']);
-
-    container.read(excludeSSIDsProvider.notifier).update((_) => ['Office']);
-    container.read(currentSSIDProvider.notifier).update((_) => 'Office');
-    expect(container.read(suspendProvider), isTrue);
-    expect(container.read(proxyStateProvider).isStart, isFalse);
   });
 
   test('safe mode keeps every host integration off', () async {
@@ -634,18 +617,14 @@ void main() {
               key: 2,
               modifiers: {KeyboardModifier.capsLock},
             ),
-            HotKeyAction(
-              action: HotAction.tun,
-              key: 3,
-              modifiers: {KeyboardModifier.control},
-            ),
           ],
         );
-    container.read(hotKeyFailuresProvider.notifier).value = {
-      HotAction.tun: 'taken',
-    };
-
     expect(container.read(trayStateProvider).hotKeys.keys, [HotAction.view]);
+
+    container.read(hotKeyFailuresProvider.notifier).value = {
+      HotAction.view: 'taken',
+    };
+    expect(container.read(trayStateProvider).hotKeys, isEmpty);
   });
 
   test('theme and simple derived providers cover fallback branches', () {
@@ -657,39 +636,9 @@ void main() {
         .read(themeSettingProvider.notifier)
         .update((state) => state.copyWith(themeMode: ThemeMode.system));
     expect(container.read(currentBrightnessProvider), Brightness.light);
-
-    final fallback = container.read(
-      genColorSchemeProvider(Brightness.light, ignoreConfig: true),
-    );
-    expect(fallback.brightness, Brightness.light);
-    final explicit = container.read(
-      genColorSchemeProvider(Brightness.dark, color: const Color(0xFF9C27B0)),
-    );
-    expect(explicit.brightness, Brightness.dark);
-
-    expect(
-      container.read(realTestUrlProvider('https://custom.test')),
-      'https://custom.test',
-    );
   });
 
-  test('a color scheme outlives the provider that generated it', () {
-    final provider = genColorSchemeProvider(
-      Brightness.dark,
-      color: const Color(0xFF009688),
-    );
-    final first = container.read(provider);
-    container.invalidate(provider);
-
-    expect(container.read(provider), same(first));
-
-    container
-        .read(themeSettingProvider.notifier)
-        .update((state) => state.copyWith(colorStyle: ColorStyle.soft));
-    expect(container.read(provider), isNot(same(first)));
-  });
-
-  test('hotkey, profile, and extend providers expose defaults', () {
+  test('hotkey and profile providers expose defaults', () {
     const action = HotKeyAction(
       action: HotAction.start,
       key: 1,
@@ -698,8 +647,8 @@ void main() {
     container.read(hotKeyActionsProvider.notifier).update((_) => [action]);
     expect(container.read(getHotKeyActionProvider(HotAction.start)), action);
     expect(
-      container.read(getHotKeyActionProvider(HotAction.tun)).action,
-      HotAction.tun,
+      container.read(getHotKeyActionProvider(HotAction.view)),
+      const HotKeyAction(action: HotAction.view),
     );
 
     final profile = Profile.normal();
@@ -712,24 +661,17 @@ void main() {
     );
   });
 
-  test(
-    'a custom profile is no proxy provider and has no config file',
-    () async {
-      final subscription = Profile.normal(label: 'Sub');
-      final file = Profile.normal(label: 'File');
-      final custom = Profile.custom(label: 'Mine');
-      _profiles(container).replace([subscription, file, custom]);
+  test('a custom profile is no proxy provider', () {
+    final subscription = Profile.normal(label: 'Sub');
+    final file = Profile.normal(label: 'File');
+    final custom = Profile.custom(label: 'Mine');
+    _profiles(container).replace([subscription, file, custom]);
 
-      expect(container.read(profileProvidersProvider), {
-        'Sub': subscription.id,
-        'File': file.id,
-      });
-      expect(
-        await container.read(clashConfigProvider(custom.id).future),
-        const ClashConfig(),
-      );
-    },
-  );
+    expect(container.read(profileProvidersProvider), {
+      'Sub': subscription.id,
+      'File': file.id,
+    });
+  });
 
   test('shared state hands the VPN service the resolved route list', () async {
     loadAppLocalizations(const Locale('en'));

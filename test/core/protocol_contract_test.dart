@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/constant.dart';
+import 'package:fl_clash/common/site_rule_plan.dart';
 import 'package:fl_clash/core/event.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/interface.dart';
@@ -88,9 +89,17 @@ class _RecordingCoreHandler extends CoreHandlerInterface {
       },
       CoreMethod.profileOutbounds => {
         'proxies': [
-          {'name': 'a', 'type': 'ss'},
+          {'name': 'a', 'type': 'ss', 'server': 'a.example', 'port': 443},
         ],
-        'proxy-groups': <Object>[],
+        'proxy-groups': [
+          {
+            'name': 'g',
+            'type': 'select',
+            'members': ['a'],
+            'runtime': true,
+            'excludes': true,
+          },
+        ],
       },
       CoreMethod.proxyDefinition
           when arguments is Map && arguments['name'] == 'a' =>
@@ -122,10 +131,9 @@ class _RecordingCoreHandler extends CoreHandlerInterface {
       },
       CoreMethod.proxySelect => {'message': '', 'changed': true},
       CoreMethod.ruleSetCompile => {'behavior': 'ipcidr', 'format': 'text'},
-      CoreMethod.ruleSetDump => '/home/responses/2.yaml',
       CoreMethod.configDecrypt => 'mode: rule',
       CoreMethod.connectionCount => 3,
-      CoreMethod.proxyValidate || CoreMethod.filterValidate => [
+      CoreMethod.proxyValidate => [
         {'index': 1, 'message': 'missing closing )'},
       ],
       CoreMethod.routeWatch => {
@@ -257,7 +265,6 @@ void main() {
       ),
     );
     await handler.clearEffect(42);
-    await handler.getTraffic(true);
     await handler.closeConnection('connection-1');
     await handler.updateGeoData('GeoIp');
 
@@ -274,7 +281,6 @@ void main() {
       'selected-map': {'GLOBAL': 'DIRECT'},
       'options': {
         'test-url': 'test',
-        'skip-cert-verify': false,
         'delay-test-timeout': defaultDelayTestTimeout,
       },
     });
@@ -297,7 +303,6 @@ void main() {
       'timeout': 8000,
     });
     expect(handler.calls[CoreMethod.profileClearEffect], {'profile-id': 42});
-    expect(handler.calls[CoreMethod.trafficCurrent], {'only-proxy': true});
     expect(handler.calls[CoreMethod.connectionClose], {'id': 'connection-1'});
     expect(handler.calls[CoreMethod.geoUpdate], {'type': 'GeoIp'});
   });
@@ -305,16 +310,11 @@ void main() {
   test('a list validation reads only the entries the Core refuses', () async {
     final handler = _RecordingCoreHandler();
 
-    final filters = await handler.validateFilters(['hk`jp', '(hk']);
     final proxies = await handler.validateProxies([
       {'name': 'a'},
       {'name': 'b'},
     ]);
 
-    expect(handler.calls[CoreMethod.filterValidate], {
-      'filters': ['hk`jp', '(hk'],
-    });
-    expect(filters, {1: 'missing closing )'});
     expect(proxies, {1: 'missing closing )'});
   });
 
@@ -350,14 +350,6 @@ void main() {
       expect(rules.holds(2, type: 'MATCH', payload: ''), isFalse);
     },
   );
-
-  test('dumpRuleSet sends the rule set path', () async {
-    final handler = _RecordingCoreHandler();
-
-    expect(await handler.dumpRuleSet('/rules.mrs'), '/home/responses/2.yaml');
-
-    expect(handler.calls[CoreMethod.ruleSetDump], {'path': '/rules.mrs'});
-  });
 
   test('decryptConfig sends the path and the age key', () async {
     final handler = _RecordingCoreHandler();
@@ -477,11 +469,8 @@ void main() {
   test('core interface converts structured method results', () async {
     final handler = _RecordingCoreHandler();
 
-    expect(await handler.getTraffic(false), const Traffic(up: 12, down: 34));
-    expect(
-      await handler.getTotalTraffic(false),
-      const Traffic(up: 12, down: 34),
-    );
+    expect(await handler.getTraffic(), const Traffic(up: 12, down: 34));
+    expect(await handler.getTotalTraffic(), const Traffic(up: 12, down: 34));
     expect(
       await handler.testDelay(
         const TestDelayParams(
@@ -543,10 +532,16 @@ void main() {
     expect(handler.calls[CoreMethod.profileOutbounds], {
       'path': '/profiles/1.yaml',
     });
-    expect(outbounds['proxies'], [
-      {'name': 'a', 'type': 'ss'},
-    ]);
-    expect(handler.calls[CoreMethod.profileBuild], base.toJson());
+    final SiteOutbounds(:servers, :groups) = SiteOutbounds.fromJson(outbounds);
+    expect(servers, [(name: 'a', type: 'ss', server: 'a.example', port: 443)]);
+    final group = groups.single;
+    expect((group.name, group.type), ('g', 'select'));
+    expect(group.members, ['a']);
+    expect((group.runtime, group.excludes), (true, true));
+    expect(handler.calls[CoreMethod.profileBuild], {
+      'path': '/profiles/1.yaml',
+      'overlay': 'mode: rule',
+    });
     expect(built, '/home/responses/1.yaml');
   });
 

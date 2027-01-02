@@ -71,43 +71,6 @@ void main() {
     expect(groups.single.all.map((proxy) => proxy.name), ['Beta', 'Zulu']);
   });
 
-  test(
-    'clashConfigTask parses core config data off the main isolate',
-    () async {
-      final configMap = <String, dynamic>{
-        'proxies': [
-          {'name': 'Alpha', 'type': 'ss'},
-          {'name': 'Beta', 'type': 'vmess'},
-        ],
-        'proxy-groups': [
-          {
-            'name': 'Auto',
-            'type': 'url-test',
-            'proxies': ['Alpha', 'Beta'],
-          },
-        ],
-        'rules': ['DOMAIN,example.com,Auto'],
-        'proxy-providers': {
-          'provider': {'type': 'http'},
-        },
-        'rule-providers': {
-          'ruleSet': {'type': 'http'},
-        },
-        'sub-rules': {'nested': []},
-      };
-
-      final clashConfig = await clashConfigTask(configMap);
-
-      expect(clashConfig.proxies.map((item) => item.name), ['Alpha', 'Beta']);
-      expect(clashConfig.proxyGroups.single.type, GroupType.URLTest);
-      expect(clashConfig.rules.single.ruleTarget, 'Auto');
-      expect(clashConfig.rules.single.content, 'example.com');
-      expect(clashConfig.proxyProviders, ['provider']);
-      expect(clashConfig.ruleProviders, ['ruleSet']);
-      expect(clashConfig.subRules, ['nested']);
-    },
-  );
-
   test('toGroupsTask leaves the source proxy map untouched', () async {
     final proxies = <String, dynamic>{
       'Selector': {
@@ -191,26 +154,19 @@ void main() {
             redirPort: 7892,
             tproxyPort: 7894,
             allowLan: true,
-            ipv6: true,
             hosts: {'router.local': '192.168.1.1,192.168.1.2'},
           ),
           appendSystemDns: true,
           proxyGroups: const [],
           rules: const [],
-          addedRules: const [
-            Rule(
-              ruleAction: RuleAction.DOMAIN_SUFFIX,
-              content: 'added.example',
-              ruleTarget: 'MATCH',
-              customExit: true,
-            ),
-          ],
           defaultUA: 'FlClash-Test',
+          siteComment: '# sites\n',
         ),
       );
       final config = loadYaml(result.yaml) as YamlMap;
 
-      expect(result.md5, hasLength(32));
+      expect(result.yaml, startsWith('# sites\n'));
+      expect(result.md5, result.yaml.toMd5());
       expect(config['mixed-port'], 7893);
       expect(config['allow-lan'], true);
       expect(config['global-ua'], 'FlClash-Test');
@@ -230,130 +186,18 @@ void main() {
         startsWith('/profiles/providers/7/rules/'),
       );
       expect(config['rules'], [
-        'DOMAIN-SUFFIX,added.example,Original',
         'DOMAIN,existing.example,DIRECT',
         'MATCH,Original',
       ]);
-      expect(result.counts, (groups: 0, proxies: 0, rules: 3));
+      expect(result.counts, (groups: 0, proxies: 0, rules: 2));
     },
   );
 
-  test('lastMatchTarget reads the last MATCH rule that names a target', () {
-    expect(
-      lastMatchTarget(['MATCH,A', 'DOMAIN,x.test,B', 'match,C', 'MATCH,']),
-      'C',
-    );
+  test('the first and last MATCH rules are those that name a target', () {
+    const rules = ['MATCH,', 'MATCH,A', 'DOMAIN,x.test,B', 'match,C', 'MATCH,'];
+    expect((firstMatchTarget(rules), lastMatchTarget(rules)), ('A', 'C'));
+    expect(firstMatchTarget(['DOMAIN,x.test,B']), isNull);
     expect(lastMatchTarget(['DOMAIN,x.test,B']), isNull);
-  });
-
-  group('custom exits', () {
-    Rule exitRule(String content, String exit) => Rule(
-      ruleAction: RuleAction.DOMAIN_SUFFIX,
-      content: content,
-      ruleTarget: exit,
-      customExit: true,
-    );
-
-    Future<List<Object?>> addedRulesOf({
-      List<String> groups = const [],
-      Map<String, String> exitTargets = const {},
-      Set<String>? outboundNames,
-      String? defaultExitTarget,
-      List<Rule>? addedRules,
-    }) async {
-      final rawConfig =
-          jsonDecode(
-                jsonEncode({
-                  'proxies': [
-                    {'name': 'HK', 'type': 'ss'},
-                  ],
-                  'proxy-groups': [
-                    for (final name in ['Proxy', ...groups])
-                      {'name': name, 'type': 'select'},
-                  ],
-                  'rules': ['DOMAIN,existing.example,DIRECT', 'MATCH,Proxy'],
-                }),
-              )
-              as Map<String, dynamic>;
-      final real = await makeRealProfileTask(
-        MakeRealProfileState(
-          profilesPath: '/profiles',
-          profileId: 7,
-          rawConfig: rawConfig,
-          realPatchConfig: const PatchClashConfig(),
-          appendSystemDns: false,
-          proxyGroups: const [],
-          rules: const [],
-          addedRules:
-              addedRules ??
-              [exitRule('a.example', 'Media'), exitRule('b.example', 'AI')],
-          defaultUA: 'FlClash-Test',
-          exitTargets: exitTargets,
-          outboundNames: outboundNames,
-          defaultExitTarget: defaultExitTarget,
-        ),
-      );
-      final rules = (loadYaml(real.yaml) as YamlMap)['rules'] as List;
-      return rules.take(rules.length - 2).toList();
-    }
-
-    test('go where each is mapped', () async {
-      expect(await addedRulesOf(exitTargets: {'Media': 'HK', 'AI': 'DIRECT'}), [
-        'DOMAIN-SUFFIX,a.example,HK',
-        'DOMAIN-SUFFIX,b.example,DIRECT',
-      ]);
-    });
-
-    test('go by default where the last MATCH rule goes', () async {
-      expect(await addedRulesOf(exitTargets: {'AI': 'HK'}), [
-        'DOMAIN-SUFFIX,a.example,Proxy',
-        'DOMAIN-SUFFIX,b.example,HK',
-      ]);
-    });
-
-    test('take a group of their name only while left on default', () async {
-      expect(
-        await addedRulesOf(groups: ['Media', 'AI'], exitTargets: {'AI': 'HK'}),
-        ['DOMAIN-SUFFIX,a.example,Media', 'DOMAIN-SUFFIX,b.example,HK'],
-      );
-    });
-
-    test('fall back in the same order from a target that is gone', () async {
-      expect(
-        await addedRulesOf(
-          groups: ['AI'],
-          exitTargets: {'Media': 'Gone', 'AI': 'Gone'},
-        ),
-        ['DOMAIN-SUFFIX,a.example,Proxy', 'DOMAIN-SUFFIX,b.example,AI'],
-      );
-    });
-
-    test('read the outbounds and default given for a merged profile', () async {
-      expect(
-        await addedRulesOf(
-          outboundNames: {'US'},
-          defaultExitTarget: 'US',
-          exitTargets: {'AI': 'HK'},
-        ),
-        ['DOMAIN-SUFFIX,a.example,US', 'DOMAIN-SUFFIX,b.example,US'],
-      );
-    });
-
-    test('leave a rule that names its target alone', () async {
-      expect(
-        await addedRulesOf(
-          addedRules: const [
-            Rule(
-              ruleAction: RuleAction.DOMAIN,
-              content: 'c.example',
-              ruleTarget: 'Media',
-            ),
-          ],
-          exitTargets: {'Media': 'HK'},
-        ),
-        ['DOMAIN,c.example,Media'],
-      );
-    });
   });
 
   // The core re-reads these two keys out of the generated config on every
@@ -374,7 +218,6 @@ void main() {
         appendSystemDns: false,
         proxyGroups: const [],
         rules: const [],
-        addedRules: const [],
         defaultUA: 'FlClash-Test',
       ),
     );
@@ -401,7 +244,6 @@ void main() {
       appendSystemDns: false,
       proxyGroups: const [],
       rules: const [],
-      addedRules: const [],
       defaultUA: 'FlClash-Test',
       authentication: const ['user:pass'],
     );
@@ -442,7 +284,6 @@ void main() {
             ruleTarget: 'DIRECT',
           ),
         ],
-        addedRules: [],
         defaultUA: 'Fallback-UA',
       ),
     );
@@ -491,7 +332,6 @@ void main() {
         appendSystemDns: false,
         proxyGroups: const [],
         rules: const [],
-        addedRules: const [],
         defaultUA: 'FlClash-Test',
       ),
     );
@@ -509,174 +349,108 @@ void main() {
   });
 
   test(
-    'makeRealProfileTask disables DNS listen and NTP system writes in all modes',
+    'makeRealProfileTask disables DNS listen and NTP system writes',
     () async {
-      Future<YamlMap> build({required bool safeMode}) async {
-        final result = await makeRealProfileTask(
-          MakeRealProfileState(
-            profilesPath: '/profiles',
-            profileId: 14,
-            rawConfig: {
-              'dns': {'enable': true, 'listen': '0.0.0.0:53'},
-              'ntp': {'enable': true, 'write-to-system': true},
-            },
-            realPatchConfig: const PatchClashConfig(),
-            appendSystemDns: false,
-            proxyGroups: const [],
-            rules: const [],
-            addedRules: const [],
-            defaultUA: 'FlClash-Test',
-            safeMode: safeMode,
-          ),
-        );
-        return loadYaml(result.yaml) as YamlMap;
-      }
+      final result = await makeRealProfileTask(
+        const MakeRealProfileState(
+          profilesPath: '/profiles',
+          profileId: 14,
+          rawConfig: {
+            'dns': {'enable': true, 'listen': '0.0.0.0:53'},
+            'ntp': {'enable': true, 'write-to-system': true},
+          },
+          realPatchConfig: PatchClashConfig(),
+          appendSystemDns: false,
+          proxyGroups: [],
+          rules: [],
+          defaultUA: 'FlClash-Test',
+        ),
+      );
+      final config = loadYaml(result.yaml) as YamlMap;
 
-      for (final safeMode in [false, true]) {
-        final config = await build(safeMode: safeMode);
-        expect(config['dns']['listen'], '', reason: 'safeMode=$safeMode');
-        expect(
-          config['ntp']['write-to-system'],
-          false,
-          reason: 'safeMode=$safeMode',
-        );
-        expect(config['ntp']['enable'], true, reason: 'safeMode=$safeMode');
-        expect(
-          config['bind-address'],
-          '127.0.0.1',
-          reason: 'safeMode=$safeMode',
-        );
-      }
+      expect(config['dns']['listen'], '');
+      expect(config['ntp']['write-to-system'], false);
+      expect(config['ntp']['enable'], true);
+      expect(config['bind-address'], '127.0.0.1');
     },
   );
 
   test(
     'makeRealProfileTask does not let a profile open a controller',
     () async {
-      for (final safeMode in [false, true]) {
-        final result = await makeRealProfileTask(
-          MakeRealProfileState(
-            profilesPath: '/profiles',
-            profileId: 14,
-            rawConfig: {
-              'external-controller': '0.0.0.0:9090',
-              'secret': 'from-the-profile',
-              'external-controller-tls': '0.0.0.0:9443',
-              'external-controller-unix': '/tmp/victim',
-              'external-controller-pipe': r'\\.\pipe\mihomo',
-            },
-            realPatchConfig: const PatchClashConfig(),
-            appendSystemDns: false,
-            proxyGroups: const [],
-            rules: const [],
-            addedRules: const [],
-            defaultUA: 'FlClash-Test',
-            safeMode: safeMode,
-          ),
-        );
-        final config = loadYaml(result.yaml) as YamlMap;
-
-        expect(config['external-controller-tls'], '');
-        expect(config['external-controller-unix'], '');
-        expect(config['external-controller-pipe'], '');
-        expect(config['external-controller'], '');
-        expect(config['secret'], '');
-      }
-    },
-  );
-
-  test(
-    'makeRealProfileTask writes the app secret over the profile one',
-    () async {
-      Future<YamlMap> build(PatchClashConfig realPatchConfig) async {
-        final result = await makeRealProfileTask(
-          MakeRealProfileState(
-            profilesPath: '/profiles',
-            profileId: 14,
-            rawConfig: {'secret': 'from-the-profile'},
-            realPatchConfig: realPatchConfig,
-            appendSystemDns: false,
-            proxyGroups: const [],
-            rules: const [],
-            addedRules: const [],
-            defaultUA: 'FlClash-Test',
-          ),
-        );
-        return loadYaml(result.yaml) as YamlMap;
-      }
-
-      final open = await build(
-        const PatchClashConfig(
-          externalController: ExternalControllerStatus.open,
-          secret: 'from-the-app',
+      final result = await makeRealProfileTask(
+        const MakeRealProfileState(
+          profilesPath: '/profiles',
+          profileId: 14,
+          rawConfig: {
+            'external-controller': '0.0.0.0:9090',
+            'secret': 'from-the-profile',
+            'external-controller-tls': '0.0.0.0:9443',
+            'external-controller-unix': '/tmp/victim',
+            'external-controller-pipe': r'\\.\pipe\mihomo',
+          },
+          realPatchConfig: PatchClashConfig(),
+          appendSystemDns: false,
+          proxyGroups: [],
+          rules: [],
+          defaultUA: 'FlClash-Test',
         ),
       );
-      expect(open['external-controller'], '127.0.0.1:9090');
-      expect(open['secret'], 'from-the-app');
+      final config = loadYaml(result.yaml) as YamlMap;
 
-      final closed = await build(const PatchClashConfig());
-      expect(closed['secret'], '');
-      final missingSecret = await build(
-        const PatchClashConfig(
-          externalController: ExternalControllerStatus.open,
-        ),
-      );
-      expect(missingSecret['external-controller'], '');
+      expect(config['external-controller-tls'], '');
+      expect(config['external-controller-unix'], '');
+      expect(config['external-controller-pipe'], '');
+      expect(config['external-controller'], '');
+      expect(config['secret'], '');
     },
   );
 
   test(
     'profile listeners and host changes are unconditionally disabled',
     () async {
-      for (final safeMode in [false, true]) {
-        final result = await makeRealProfileTask(
-          MakeRealProfileState(
-            profilesPath: '/profiles',
-            profileId: 14,
-            rawConfig: {
-              'bind-address': '0.0.0.0',
-              'listeners': [
-                {'type': 'mixed', 'name': 'extra', 'port': 1234},
-                {'type': 'tun', 'name': 'extra-tun', 'auto-route': true},
-              ],
-              'tunnels': [
-                {
-                  'network': ['tcp'],
-                  'address': '0.0.0.0:1234',
-                  'target': 'example.test:443',
-                },
-              ],
-              'ss-config': 'ss://cipher:password@:1234',
-              'vmess-config': 'vmess://uuid@:1234',
-              'tuic-server': {'enable': true, 'listen': '0.0.0.0:1234'},
-              'iptables': {'enable': true, 'dns-redirect': true},
-              'dns': {'enable': true, 'listen': '0.0.0.0:53'},
-              'ntp': {'enable': true, 'write-to-system': true},
-            },
-            realPatchConfig: const PatchClashConfig(
-              externalController: ExternalControllerStatus.open,
-              secret: 'from-the-app',
-            ),
-            appendSystemDns: false,
-            proxyGroups: const [],
-            rules: const [],
-            addedRules: const [],
-            defaultUA: 'FlClash-Test',
-            safeMode: safeMode,
-          ),
-        );
-        final config = loadYaml(result.yaml) as YamlMap;
-        expect(config['bind-address'], '127.0.0.1');
-        expect(config['listeners'], isEmpty);
-        expect(config['tunnels'], isEmpty);
-        expect(config['ss-config'], '');
-        expect(config['vmess-config'], '');
-        expect(config['tuic-server']['enable'], false);
-        expect(config['iptables']['enable'], false);
-        expect(config['dns']['listen'], '');
-        expect(config['ntp']['write-to-system'], false);
-        expect(config['external-controller'], safeMode ? '' : '127.0.0.1:9090');
-      }
+      final result = await makeRealProfileTask(
+        const MakeRealProfileState(
+          profilesPath: '/profiles',
+          profileId: 14,
+          rawConfig: {
+            'bind-address': '0.0.0.0',
+            'listeners': [
+              {'type': 'mixed', 'name': 'extra', 'port': 1234},
+              {'type': 'tun', 'name': 'extra-tun', 'auto-route': true},
+            ],
+            'tunnels': [
+              {
+                'network': ['tcp'],
+                'address': '0.0.0.0:1234',
+                'target': 'example.test:443',
+              },
+            ],
+            'ss-config': 'ss://cipher:password@:1234',
+            'vmess-config': 'vmess://uuid@:1234',
+            'tuic-server': {'enable': true, 'listen': '0.0.0.0:1234'},
+            'iptables': {'enable': true, 'dns-redirect': true},
+            'dns': {'enable': true, 'listen': '0.0.0.0:53'},
+            'ntp': {'enable': true, 'write-to-system': true},
+          },
+          realPatchConfig: PatchClashConfig(),
+          appendSystemDns: false,
+          proxyGroups: [],
+          rules: [],
+          defaultUA: 'FlClash-Test',
+        ),
+      );
+      final config = loadYaml(result.yaml) as YamlMap;
+      expect(config['bind-address'], '127.0.0.1');
+      expect(config['listeners'], isEmpty);
+      expect(config['tunnels'], isEmpty);
+      expect(config['ss-config'], '');
+      expect(config['vmess-config'], '');
+      expect(config['tuic-server']['enable'], false);
+      expect(config['iptables']['enable'], false);
+      expect(config['dns']['listen'], '');
+      expect(config['ntp']['write-to-system'], false);
+      expect(config['external-controller'], '');
     },
   );
 
@@ -699,7 +473,6 @@ void main() {
             appendSystemDns: false,
             proxyGroups: const [],
             rules: const [],
-            addedRules: const [],
             defaultUA: 'FlClash-Test',
           ),
         );
@@ -708,56 +481,6 @@ void main() {
       }
     },
   );
-
-  group('makeRealProfileTask interface-name mode', () {
-    Future<YamlMap> runWith(PatchClashConfig realPatchConfig) async {
-      final rawConfig =
-          jsonDecode(jsonEncode({'interface-name': 'en0'}))
-              as Map<String, dynamic>;
-
-      final result = await makeRealProfileTask(
-        MakeRealProfileState(
-          profilesPath: '/profiles',
-          profileId: 13,
-          rawConfig: rawConfig,
-          realPatchConfig: realPatchConfig,
-          appendSystemDns: false,
-          proxyGroups: const [],
-          rules: const [],
-          addedRules: const [],
-          defaultUA: 'FlClash-Test',
-        ),
-      );
-      return loadYaml(result.yaml) as YamlMap;
-    }
-
-    // Default mode, so a subscription value must not survive into the
-    // generated config.
-    test('clear forces interface-name empty', () async {
-      final config = await runWith(const PatchClashConfig());
-
-      expect(config['interface-name'], '');
-    });
-
-    test('follow leaves the profile value untouched', () async {
-      final config = await runWith(
-        const PatchClashConfig(interfaceNameMode: InterfaceNameMode.follow),
-      );
-
-      expect(config['interface-name'], 'en0');
-    });
-
-    test('custom writes the configured interface name', () async {
-      final config = await runWith(
-        const PatchClashConfig(
-          interfaceNameMode: InterfaceNameMode.custom,
-          interfaceName: 'eth0',
-        ),
-      );
-
-      expect(config['interface-name'], 'eth0');
-    });
-  });
 
   group('makeRealProfileTask network settings', () {
     Future<YamlMap> runWith(
@@ -773,7 +496,6 @@ void main() {
           appendSystemDns: false,
           proxyGroups: const [],
           rules: const [],
-          addedRules: const [],
           defaultUA: 'FlClash-Test',
         ),
       );
@@ -812,23 +534,20 @@ void main() {
       expect(tun['auto-detect-interface'], true);
     });
 
-    test('outbound settings start at the core defaults', () async {
+    test('outbound settings are the same whatever the profile says', () async {
       final config = await runWith(const PatchClashConfig(), {
+        'interface-name': 'en0',
         'routing-mark': 1,
+        'keep-alive-interval': 5,
+        'keep-alive-idle': 5,
+        'disable-keep-alive': true,
       });
 
-      expect(config['keep-alive-idle'], 15);
+      expect(config['interface-name'], '');
       expect(config['routing-mark'], 0);
-    });
-
-    test('set outbound values replace the profile ones', () async {
-      final config = await runWith(
-        const PatchClashConfig(routingMark: 6666, disableKeepAlive: true),
-        {'routing-mark': 1, 'disable-keep-alive': false},
-      );
-
-      expect(config['routing-mark'], 6666);
-      expect(config['disable-keep-alive'], true);
+      expect(config['keep-alive-interval'], 30);
+      expect(config['keep-alive-idle'], 15);
+      expect(config['disable-keep-alive'], false);
     });
 
     test(
@@ -886,7 +605,6 @@ void main() {
           appendSystemDns: false,
           proxyGroups: const [],
           rules: const [],
-          addedRules: const [],
           defaultUA: 'FlClash-Test',
         ),
       );

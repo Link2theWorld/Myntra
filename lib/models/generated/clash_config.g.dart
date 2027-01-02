@@ -883,67 +883,14 @@ _PatchClashConfig _$PatchClashConfigFromJson(Map<String, dynamic> json) =>
       logLevel:
           $enumDecodeNullable(_$LogLevelEnumMap, json['log-level']) ??
           LogLevel.error,
-      ipv6: json['ipv6'] as bool? ?? false,
-      findProcessMode:
-          $enumDecodeNullable(
-            _$FindProcessModeEnumMap,
-            json['find-process-mode'],
-            unknownValue: FindProcessMode.strict,
-          ) ??
-          FindProcessMode.strict,
-      interfaceNameMode:
-          $enumDecodeNullable(
-            _$InterfaceNameModeEnumMap,
-            json['interface-name-mode'],
-            unknownValue: InterfaceNameMode.clear,
-          ) ??
-          InterfaceNameMode.clear,
-      interfaceName: json['interface-name'] as String? ?? '',
-      keepAliveInterval:
-          (json['keep-alive-interval'] as num?)?.toInt() ??
-          defaultKeepAliveInterval,
-      keepAliveIdle: (json['keep-alive-idle'] as num?)?.toInt() ?? 15,
-      disableKeepAlive: json['disable-keep-alive'] as bool? ?? false,
-      routingMark: (json['routing-mark'] as num?)?.toInt() ?? 0,
-      unifiedDelay: json['unified-delay'] as bool? ?? true,
-      tcpConcurrent: json['tcp-concurrent'] as bool? ?? true,
       tun: json['tun'] == null
           ? defaultTun
           : Tun.safeFormJson(json['tun'] as Map<String, Object?>?),
-      dns: json['dns'] == null
-          ? defaultDns
-          : Dns.safeDnsFromJson(json['dns'] as Map<String, Object?>),
-      dnsOverrideKeys: json['dns-override-keys'] == null
-          ? const {}
-          : _dnsOverrideKeysFromJson(json['dns-override-keys'] as List),
-      tunOverride: json['tun-override'] == null
-          ? defaultProfileTun
-          : ProfileTun.safeFromJson(
-              json['tun-override'] as Map<String, Object?>,
-            ),
-      tunOverrideKeys: json['tun-override-keys'] == null
-          ? const {}
-          : _tunOverrideKeysFromJson(json['tun-override-keys'] as List),
-      geodataLoader:
-          $enumDecodeNullable(_$GeodataLoaderEnumMap, json['geodata-loader']) ??
-          GeodataLoader.memconservative,
-      globalUa: json['global-ua'] as String?,
-      externalController:
-          $enumDecodeNullable(
-            _$ExternalControllerStatusEnumMap,
-            json['external-controller'],
-          ) ??
-          ExternalControllerStatus.close,
-      secret: json['secret'] as String? ?? '',
       hosts:
           (json['hosts'] as Map<String, dynamic>?)?.map(
             (k, e) => MapEntry(k, e as String),
           ) ??
           const {},
-      testUrl: json['test-url'] as String? ?? defaultTestUrl,
-      generalOverrideKeys: json['general-override-keys'] == null
-          ? const {}
-          : _generalOverrideKeysFromJson(json['general-override-keys'] as List),
     );
 
 Map<String, dynamic> _$PatchClashConfigToJson(_PatchClashConfig instance) =>
@@ -956,36 +903,8 @@ Map<String, dynamic> _$PatchClashConfigToJson(_PatchClashConfig instance) =>
       'mode': _$ModeEnumMap[instance.mode]!,
       'allow-lan': instance.allowLan,
       'log-level': _$LogLevelEnumMap[instance.logLevel]!,
-      'ipv6': instance.ipv6,
-      'find-process-mode': _$FindProcessModeEnumMap[instance.findProcessMode]!,
-      'interface-name-mode':
-          _$InterfaceNameModeEnumMap[instance.interfaceNameMode]!,
-      'interface-name': instance.interfaceName,
-      'keep-alive-interval': instance.keepAliveInterval,
-      'keep-alive-idle': instance.keepAliveIdle,
-      'disable-keep-alive': instance.disableKeepAlive,
-      'routing-mark': instance.routingMark,
-      'unified-delay': instance.unifiedDelay,
-      'tcp-concurrent': instance.tcpConcurrent,
       'tun': instance.tun,
-      'dns': instance.dns,
-      'dns-override-keys': instance.dnsOverrideKeys
-          .map((e) => _$DnsOverrideKeyEnumMap[e]!)
-          .toList(),
-      'tun-override': instance.tunOverride,
-      'tun-override-keys': instance.tunOverrideKeys
-          .map((e) => _$TunOverrideKeyEnumMap[e]!)
-          .toList(),
-      'geodata-loader': _$GeodataLoaderEnumMap[instance.geodataLoader]!,
-      'global-ua': instance.globalUa,
-      'external-controller':
-          _$ExternalControllerStatusEnumMap[instance.externalController]!,
-      'secret': instance.secret,
       'hosts': instance.hosts,
-      'test-url': instance.testUrl,
-      'general-override-keys': instance.generalOverrideKeys
-          .map((e) => _$GeneralOverrideKeyEnumMap[e]!)
-          .toList(),
     };
 
 const _$ModeEnumMap = {
@@ -1000,33 +919,4 @@ const _$LogLevelEnumMap = {
   LogLevel.warning: 'warning',
   LogLevel.error: 'error',
   LogLevel.silent: 'silent',
-};
-
-const _$FindProcessModeEnumMap = {
-  FindProcessMode.always: 'always',
-  FindProcessMode.strict: 'strict',
-};
-
-const _$InterfaceNameModeEnumMap = {
-  InterfaceNameMode.clear: 'clear',
-  InterfaceNameMode.follow: 'follow',
-  InterfaceNameMode.custom: 'custom',
-};
-
-const _$GeodataLoaderEnumMap = {
-  GeodataLoader.standard: 'standard',
-  GeodataLoader.memconservative: 'memconservative',
-};
-
-const _$ExternalControllerStatusEnumMap = {
-  ExternalControllerStatus.close: '',
-  ExternalControllerStatus.open: '127.0.0.1:9090',
-};
-
-const _$GeneralOverrideKeyEnumMap = {
-  GeneralOverrideKey.testUrl: 'test-url',
-  GeneralOverrideKey.unifiedDelay: 'unified-delay',
-  GeneralOverrideKey.tcpConcurrent: 'tcp-concurrent',
-  GeneralOverrideKey.ipv6: 'ipv6',
-  GeneralOverrideKey.geodataLoader: 'geodata-loader',
 };

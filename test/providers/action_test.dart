@@ -105,110 +105,8 @@ void main() {
         final action = container.read(profilesActionProvider.notifier);
 
         await action.autoUpdateProfiles();
-        await action.updateProfiles();
 
         expect(container.read(profilesProvider), profiles);
-      },
-    );
-  });
-
-  group('ScriptsAction', () {
-    ProviderContainer scriptsContainer(
-      Profile profile,
-      _ApplyRecordingSetupAction setupAction,
-    ) {
-      final container = ProviderContainer(
-        overrides: [
-          currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
-          profilesProvider.overrideWith(() => TestProfiles([profile])),
-          scriptsProvider.overrideWith(_MemoryScripts.new),
-          setupActionProvider.overrideWith(() => setupAction),
-        ],
-      );
-      addTearDown(container.dispose);
-      container.listen(scriptsProvider, (_, _) {});
-      return container;
-    }
-
-    Script script(int id, {String? url}) => Script(
-      id: id,
-      label: 'Script $id',
-      lastUpdateTime: DateTime(2026),
-      url: url,
-    );
-
-    test('putScript re-applies only a current profile running that script', () {
-      final profile = Profile.normal().copyWith(scriptId: 1);
-      final setupAction = _ApplyRecordingSetupAction();
-      final container = scriptsContainer(profile, setupAction);
-      final action = container.read(scriptsActionProvider.notifier);
-
-      action.putScript(script(2));
-      expect(setupAction.applyCount, 0);
-
-      action.putScript(script(1));
-      expect(setupAction.applyCount, 1);
-      expect(container.read(scriptsProvider).value?.map((item) => item.id), [
-        2,
-        1,
-      ]);
-
-      container
-          .read(profilesProvider.notifier)
-          .put(profile.copyWith(scriptId: null));
-      action.putScript(script(1));
-      expect(setupAction.applyCount, 1);
-    });
-
-    test('deleteScript takes the script off every profile running it', () {
-      final current = Profile.normal(label: 'current').copyWith(scriptId: 1);
-      final other = Profile.normal(label: 'other').copyWith(scriptId: 1);
-      final unrelated = Profile.normal(
-        label: 'unrelated',
-      ).copyWith(scriptId: 2);
-      final setupAction = _ApplyRecordingSetupAction();
-      final container = scriptsContainer(current, setupAction);
-      container.read(profilesProvider.notifier).put(other);
-      container.read(profilesProvider.notifier).put(unrelated);
-      final action = container.read(scriptsActionProvider.notifier);
-      action.putScript(script(1));
-      action.putScript(script(2));
-      final appliesBefore = setupAction.applyCount;
-
-      action.deleteScript(1);
-
-      expect(container.read(scriptsProvider).value?.map((item) => item.id), [
-        2,
-      ]);
-      expect(
-        {
-          for (final profile in container.read(profilesProvider))
-            profile.label: profile.scriptId,
-        },
-        {'current': null, 'other': null, 'unrelated': 2},
-      );
-      expect(setupAction.applyCount, appliesBefore + 1);
-
-      action.deleteScript(2);
-      expect(setupAction.applyCount, appliesBefore + 1);
-    });
-
-    test(
-      'updateScript releases the updating key when the download fails',
-      () async {
-        final profile = Profile.normal().copyWith(scriptId: 1);
-        final setupAction = _ApplyRecordingSetupAction();
-        final container = scriptsContainer(profile, setupAction);
-        final remote = script(1, url: 'bad-url');
-
-        await expectLater(
-          container.read(scriptsActionProvider.notifier).updateScript(remote),
-          throwsA(anything),
-        );
-
-        expect(container.read(isUpdatingProvider(remote.updatingKey)), isFalse);
-        expect(container.read(scriptsProvider).value, isEmpty);
-        expect(setupAction.applyCount, 0);
       },
     );
   });
@@ -839,32 +737,6 @@ void main() {
         expect(action.transitions, [false]);
         expect(container.read(isStartProvider), isFalse);
       });
-
-      test(
-        'keeps suspended startup local until the listener resumes',
-        () async {
-          final container = ProviderContainer(
-            overrides: [
-              initProvider.overrideWithBuild((_, _) => true),
-              suspendProvider.overrideWithValue(true),
-              commonActionProvider.overrideWith(_RaceCommonAction.new),
-              setupActionProvider.overrideWith(_RaceSetupAction.new),
-            ],
-          );
-          addTearDown(container.dispose);
-          final action =
-              container.read(setupActionProvider.notifier) as _RaceSetupAction;
-
-          await action.setRunning(true);
-
-          expect(action.transitions, isEmpty);
-          expect(container.read(isStartProvider), isTrue);
-          expect(action.applyProfileDebounceCount, 1);
-
-          await action.setRunning(false);
-          expect(action.transitions, [false]);
-        },
-      );
     });
 
     test(
@@ -1309,30 +1181,6 @@ class _TestCoreAction extends CoreAction {
   Future<CoreLifecycleResult> restartLifecycle() {
     lifecycleRestartCount++;
     return restartCompleter?.future ?? Future.value(_restartResult);
-  }
-}
-
-class _ApplyRecordingSetupAction extends SetupAction {
-  int applyCount = 0;
-
-  @override
-  void applyProfileDebounce({bool silence = false, bool force = false}) {
-    applyCount++;
-  }
-}
-
-class _MemoryScripts extends Scripts {
-  @override
-  Stream<List<Script>> build() => Stream.value(const []);
-
-  @override
-  void put(Script script) {
-    state = AsyncData([...value.where((item) => item.id != script.id), script]);
-  }
-
-  @override
-  void del(int id) {
-    state = AsyncData([...value.where((item) => item.id != id)]);
   }
 }
 

@@ -1,0 +1,14 @@
+{
+  "servers-global-guarded": "d3c3b543346979a79583da235aa0f1d7",
+  "servers-global-open": "cd4ccc91052fdb9f109cc2474d4e48ca",
+  "servers-rule-guarded": "8b4cebaf7489cf48a6b9799ac097bcac",
+  "servers-rule-open": "2d718f48bbcccc9c77ac941772f07c6d",
+  "groups-global-guarded": "2fb8091e57e218dd1899ab1251c1b271",
+  "groups-global-open": "89f42495a8f7bf1f3891fdd9f8b37516",
+  "groups-rule-guarded": "8c4e1bb37210273fd7084240e7597b7a",
+  "groups-rule-open": "9d597bf94c729a943572d8ade8737663",
+  "nested-global-guarded": "aafc94064a3503ea6691412bc8e746d3",
+  "nested-global-open": "710c13533fafb63084de2f4167ecca64",
+  "nested-rule-guarded": "8101a518cf1cc0a06bf5284b2d954b5c",
+  "nested-rule-open": "4f26cbc4a5d1cd381b34a9374f3a0637"
+}

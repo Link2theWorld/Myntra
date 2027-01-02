@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:fl_clash/common/proxy.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/proxy_manager.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/app.dart';
@@ -9,6 +13,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/test_app.dart';
+
+class _RecordingSystemProxy implements SystemProxy {
+  final calls = <String>[];
+
+  @override
+  Future<bool> start(
+    int port,
+    List<String> bypassDomain,
+    String? pacScript,
+  ) async {
+    calls.add('start');
+    return true;
+  }
+
+  @override
+  Future<bool> stop() async {
+    calls.add('stop');
+    return true;
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -95,16 +119,45 @@ void main() {
     expect(state.port, 7892);
   });
 
-  test('an excluded SSID suspends the system proxy', () {
-    final suspended = ProviderContainer(
-      overrides: [
-        excludeSSIDsProvider.overrideWithValue(const ['Office Wi-Fi']),
-      ],
+  test('a protected run leaves the system proxy off until it is not', () async {
+    container.read(networkSettingProvider.notifier).value = const NetworkProps(
+      systemProxy: true,
     );
-    addTearDown(suspended.dispose);
-    suspended.read(runTimeProvider.notifier).value = 1;
-    suspended.read(currentSSIDProvider.notifier).value = 'Office Wi-Fi';
+    final proxy = _RecordingSystemProxy();
+    final queue = SystemProxyQueue(proxy);
+    container.listen(
+      proxyStateProvider,
+      (_, state) => unawaited(queue.apply(state)),
+      fireImmediately: true,
+    );
+    Future<void> settle(GuardState guard) async {
+      container.read(coreGuardStateProvider.notifier).value = guard;
+      await pumpEventQueue();
+    }
 
-    expect(suspended.read(proxyStateProvider).isStart, isFalse);
+    container.read(runTimeProvider.notifier).value = 1;
+    await settle(GuardState.off);
+    expect(proxy.calls, ['start']);
+
+    await settle(GuardState.protected);
+    expect(proxy.calls, ['start', 'stop']);
+    expect(container.read(proxyStateProvider).isStart, isTrue);
+
+    for (final lost in [
+      GuardState.blocked,
+      GuardState.exposed,
+      GuardState.off,
+    ]) {
+      proxy.calls.clear();
+      await settle(lost);
+      expect(proxy.calls, ['start'], reason: lost.name);
+      await settle(GuardState.protected);
+      expect(proxy.calls, ['start', 'stop'], reason: lost.name);
+    }
+    expect(
+      container.read(networkSettingProvider).systemProxy,
+      isTrue,
+      reason: 'the setting is the user\'s',
+    );
   });
 }

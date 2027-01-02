@@ -9,8 +9,8 @@ import 'package:fl_clash/providers/ai_activity.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
-import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/route_state.dart';
+import 'package:fl_clash/providers/site_rules.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/providers/usage.dart';
 import 'package:flutter/widgets.dart';
@@ -28,6 +28,8 @@ class CoreManager extends ConsumerStatefulWidget {
 
 class _CoreContainerState extends ConsumerState<CoreManager>
     with CoreEventListener {
+  ProviderSubscription<SiteRuleHits>? _hits;
+
   CoreController get _core => ref.read(coreHandlerProvider);
 
   @override
@@ -96,9 +98,20 @@ class _CoreContainerState extends ConsumerState<CoreManager>
         }
       },
     );
-    ref.listenManual(globalRulesProvider, (prev, next) {
-      if (prev?.value != null && next.hasValue) {
-        ref.read(setupActionProvider.notifier).applyIfGlobalRulesUsed();
+    ref.listenManual(
+      siteRuleListProvider.select((state) => state.rules.rules.isNotEmpty),
+      (_, hasRules) => _countHits(hasRules),
+      fireImmediately: true,
+    );
+    ref.listenManual(siteRuleListProvider.select((state) => state.notSaved), (
+      _,
+      isNotSaved,
+    ) {
+      if (isNotSaved) {
+        dialogs.showBanner(
+          currentAppLocalizations.siteRulesNotSaved,
+          level: BannerLevel.warning,
+        );
       }
     });
     ref.listenManual(appSettingProvider.select((state) => state.openLogs), (
@@ -118,6 +131,15 @@ class _CoreContainerState extends ConsumerState<CoreManager>
         ref.read(requestsProvider.notifier).closeAll();
       }
     }, fireImmediately: true);
+  }
+
+  void _countHits(bool hasRules) {
+    if (hasRules) {
+      _hits ??= ref.listenManual(siteRuleHitsProvider, (_, _) {});
+    } else {
+      _hits?.close();
+      _hits = null;
+    }
   }
 
   void _syncLogStream() {
@@ -177,6 +199,7 @@ class _CoreContainerState extends ConsumerState<CoreManager>
   void onRequest(TrackerInfo trackerInfo) async {
     ref.read(requestsProvider.notifier).addRequest(trackerInfo);
     ref.read(requestCountProvider.notifier).update((count) => count + 1);
+    _hits?.read().add(trackerInfo);
     super.onRequest(trackerInfo);
   }
 

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'rule_compat.dart';
 import 'tencent_abroad.dart';
 import 'udp_pair.dart';
 
@@ -7,7 +8,6 @@ const concordCnDomainProvider = 'myntra-cn-domain';
 const concordCnIpProvider = 'myntra-cn-ip';
 const concordTencentProvider = 'myntra-tencent';
 
-/// As `*` and plain text, and in any case: a Mac says `Google Chrome`.
 const concordBrowserProcesses = <String>[
   '*browser*',
   '*chrome*',
@@ -85,14 +85,9 @@ Map<String, Map<String, dynamic>> buildChinaDirectRuleProviders({
 List<String> buildChinaDirectRuleLines({
   required bool hasCnDomain,
   required bool hasCnIp,
-  String refusal = 'REJECT',
 }) {
   return [
-    ..._buildBrowserUdpRuleLines(
-      hasCnDomain: hasCnDomain,
-      hasCnIp: hasCnIp,
-      refusal: refusal,
-    ),
+    ..._buildBrowserUdpRuleLines(hasCnDomain: hasCnDomain, hasCnIp: hasCnIp),
     if (hasCnDomain) 'RULE-SET,$concordCnDomainProvider,DIRECT',
     if (hasCnIp) 'RULE-SET,$concordCnIpProvider,DIRECT,no-resolve',
     'RULE-SET,$concordTencentProvider,DIRECT,no-resolve',
@@ -105,24 +100,18 @@ List<String> buildChinaDirectRuleLines({
 List<String> _buildBrowserUdpRuleLines({
   required bool hasCnDomain,
   required bool hasCnIp,
-  required String refusal,
 }) {
   final china = [
     if (hasCnDomain) '(RULE-SET,$concordCnDomainProvider)',
     if (hasCnIp) '(RULE-SET,$concordCnIpProvider,no-resolve)',
     '(RULE-SET,$concordTencentProvider,no-resolve)',
   ].join(',');
-  final browsers = [
-    for (final pattern in concordBrowserProcesses)
-      pattern.split('*').map(RegExp.escape).join('.*'),
-  ].join('|');
-  final udp =
-      '(NETWORK,UDP),(OR,($china)),'
-      '(PROCESS-NAME-REGEX,(?i)^(?:$browsers)\$)';
+  final browsers = concordProgramsNamed(concordBrowserProcesses);
+  final udp = '(NETWORK,UDP),(OR,($china)),($browsers)';
   return [
-    'AND,((DST-PORT,443),$udp),$refusal',
+    'AND,((DST-PORT,443),$udp),REJECT',
     'AND,($udp),$concordUdpCarrierGroup',
-    'AND,($udp),$refusal',
+    'AND,($udp),REJECT',
   ];
 }
 

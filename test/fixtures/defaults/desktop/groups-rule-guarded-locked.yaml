@@ -1,0 +1,259 @@
+mixed-port: 0
+allow-lan: false
+mode: "rule"
+log-level: "error"
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: "fake-ip"
+  fake-ip-range: "10.117.0.1/16"
+  fake-ip-filter:
+    - "+.lan"
+    - "+.local"
+    - "+.localdomain"
+    - "+.home.arpa"
+    - "+.msftconnecttest.com"
+    - "+.msftncsi.com"
+    - "+.ntp.org"
+    - "time.windows.com"
+    - "time.apple.com"
+    - "time.cloudflare.com"
+    - "time.google.com"
+    - "time.nist.gov"
+  respect-rules: true
+  nameserver:
+    - "https://1.1.1.1/dns-query"
+    - "https://8.8.8.8/dns-query"
+  default-nameserver:
+    - "223.5.5.5"
+    - "119.29.29.29"
+  proxy-server-nameserver:
+    - "https://223.5.5.5/dns-query"
+    - "https://1.12.12.12/dns-query"
+  direct-nameserver:
+    - "https://223.5.5.5/dns-query"
+    - "https://1.12.12.12/dns-query"
+  nameserver-policy:
+    +.anthropic.com:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.claude.ai:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.claude.com:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.claudeusercontent.com:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.sentry.io:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.statsig.com:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.statsigapi.net:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.featureassets.org:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.featuregates.org:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.prodregistryv2.org:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.beyondwickedmapping.org:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.datadoghq.com:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.datadoghq.eu:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.browser-intake-datadoghq.com:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.stripe.com:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.stripe.network:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.challenges.cloudflare.com:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.fpcdn.io:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.fpjs.io:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.fptls.com:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+    +.withpersona.com:
+      - "https://1.1.1.1/dns-query"
+      - "https://8.8.8.8/dns-query"
+rule-providers:
+  streaming:
+    type: "http"
+    behavior: "domain"
+    format: "text"
+    url: "https://rules.example/streaming.txt"
+    interval: 86400
+    path: "/myntra/profiles/providers/1/rules/bae979e87382b945cb57bff349fc0957"
+    proxy: "Myntra INNER downloads"
+  myntra-tencent:
+    type: "inline"
+    behavior: "ipcidr"
+    payload: "tencentAbroadPrefixes"
+  myntra-cn-domain:
+    type: "file"
+    behavior: "domain"
+    format: "mrs"
+    path: "/myntra/geodata/cn_domain.mrs"
+  myntra-cn-ip:
+    type: "file"
+    behavior: "ipcidr"
+    format: "mrs"
+    path: "/myntra/geodata/cn_ip.mrs"
+port: 0
+socks-port: 0
+redir-port: 0
+tproxy-port: 0
+bind-address: "127.0.0.1"
+authentication: []
+skip-auth-prefixes: []
+tun:
+  enable: true
+  auto-route: true
+  auto-detect-interface: true
+  dns-hijack:
+    - "any:53"
+  device: "utun64"
+  disable-icmp-forwarding: true
+find-process-mode: "always"
+secret: ""
+geo-auto-update: false
+external-ui-url: ""
+proxies:
+  - name: "香港 A"
+    type: "ss"
+    server: "203.0.113.11"
+    port: 8388
+    cipher: "aes-128-gcm"
+    password: "secret"
+  - name: "日本 B"
+    type: "ss"
+    server: "203.0.113.12"
+    port: 8388
+    cipher: "aes-128-gcm"
+    password: "secret"
+  - name: "首尔 C"
+    type: "trojan"
+    server: "seoul.example"
+    port: 443
+    password: "secret"
+proxy-groups:
+  - name: "Myntra"
+    type: "select"
+    empty-fallback: "REJECT"
+    proxies:
+      - "香港 A"
+      - "日本 B"
+      - "首尔 C"
+  - name: "Myntra UDP"
+    type: "select"
+    hidden: true
+    empty-fallback: "REJECT"
+    proxies:
+      - "REJECT"
+      - "香港 A"
+      - "日本 B"
+      - "首尔 C"
+  - name: "节点选择"
+    type: "select"
+    proxies:
+      - "自动选择"
+      - "香港 A"
+      - "日本 B"
+      - "首尔 C"
+    exclude-type: "Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair"
+    empty-fallback: "REJECT"
+  - name: "自动选择"
+    type: "url-test"
+    url: "http://www.gstatic.com/generate_204"
+    interval: 300
+    proxies:
+      - "香港 A"
+      - "日本 B"
+      - "首尔 C"
+    exclude-type: "Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair"
+    empty-fallback: "REJECT"
+  - name: "国外媒体"
+    type: "select"
+    proxies:
+      - "日本 B"
+      - "节点选择"
+    exclude-type: "Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair"
+    empty-fallback: "REJECT"
+  - name: "全球直连"
+    type: "select"
+    proxies:
+      - "节点选择"
+    exclude-type: "Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair"
+    empty-fallback: "REJECT"
+  - name: "广告拦截"
+    type: "select"
+    proxies:
+      - "REJECT"
+    exclude-type: "Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair"
+    empty-fallback: "REJECT"
+  - name: "漏网之鱼"
+    type: "select"
+    proxies:
+      - "节点选择"
+    exclude-type: "Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair"
+    empty-fallback: "REJECT"
+  - name: "Myntra INNER downloads"
+    type: "select"
+    hidden: true
+    proxies:
+      - "Myntra"
+rules:
+  - "DOMAIN,seoul.example,Myntra"
+  - "DOMAIN,seoul.example,REJECT"
+  - "IP-CIDR6,::/0,REJECT,no-resolve"
+  - "IP-CIDR,0.0.0.0/8,REJECT,no-resolve"
+  - "IP-CIDR,10.0.0.0/8,REJECT,no-resolve"
+  - "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve"
+  - "IP-CIDR,169.254.0.0/16,REJECT,no-resolve"
+  - "IP-CIDR,172.16.0.0/12,REJECT,no-resolve"
+  - "IP-CIDR,192.168.0.0/16,REJECT,no-resolve"
+  - "IP-CIDR,224.0.0.0/4,REJECT,no-resolve"
+  - "IP-CIDR,255.255.255.255/32,REJECT,no-resolve"
+  - "DOMAIN-SUFFIX,fpcdn.io,日本 B"
+  - "DOMAIN-SUFFIX,fpjs.io,日本 B"
+  - "DOMAIN-SUFFIX,fptls.com,日本 B"
+  - "DOMAIN-SUFFIX,withpersona.com,日本 B"
+  - "AND,((DST-PORT,443),(NETWORK,UDP),(OR,((RULE-SET,myntra-cn-domain),(RULE-SET,myntra-cn-ip,no-resolve),(RULE-SET,myntra-tencent,no-resolve))),(PROCESS-NAME-REGEX,(?i)^(?:.*browser.*|.*chrome.*|.*chromium.*|.*firefox.*|.*msedge.*|.*safari.*|.*vivaldi.*|360se.*|2345explorer.*|arc|arc helper.*|arc\\.exe|brave.*|chatgpt atlas.*|com\\.apple\\.webkit.*|com\\.duckduckgo.*|com\\.microsoft\\.emmx.*|com\\.opera.*|com\\.tencent\\.mtt.*|com\\.ucmobile.*|comet.*|dia|dia helper.*|dia\\.exe|duckduckgo.*|iexplore.*|librewolf.*|liebao.*|mark\\.via.*|maxthon.*|microsoft edge.*|opera.*|orion.*|plugin-container.*|quark|quark helper.*|quark\\.exe|sogouexplorer.*|thorium.*|waterfox.*|zen.*)$)),REJECT"
+  - "AND,((NETWORK,UDP),(OR,((RULE-SET,myntra-cn-domain),(RULE-SET,myntra-cn-ip,no-resolve),(RULE-SET,myntra-tencent,no-resolve))),(PROCESS-NAME-REGEX,(?i)^(?:.*browser.*|.*chrome.*|.*chromium.*|.*firefox.*|.*msedge.*|.*safari.*|.*vivaldi.*|360se.*|2345explorer.*|arc|arc helper.*|arc\\.exe|brave.*|chatgpt atlas.*|com\\.apple\\.webkit.*|com\\.duckduckgo.*|com\\.microsoft\\.emmx.*|com\\.opera.*|com\\.tencent\\.mtt.*|com\\.ucmobile.*|comet.*|dia|dia helper.*|dia\\.exe|duckduckgo.*|iexplore.*|librewolf.*|liebao.*|mark\\.via.*|maxthon.*|microsoft edge.*|opera.*|orion.*|plugin-container.*|quark|quark helper.*|quark\\.exe|sogouexplorer.*|thorium.*|waterfox.*|zen.*)$)),Myntra UDP"
+  - "AND,((NETWORK,UDP),(OR,((RULE-SET,myntra-cn-domain),(RULE-SET,myntra-cn-ip,no-resolve),(RULE-SET,myntra-tencent,no-resolve))),(PROCESS-NAME-REGEX,(?i)^(?:.*browser.*|.*chrome.*|.*chromium.*|.*firefox.*|.*msedge.*|.*safari.*|.*vivaldi.*|360se.*|2345explorer.*|arc|arc helper.*|arc\\.exe|brave.*|chatgpt atlas.*|com\\.apple\\.webkit.*|com\\.duckduckgo.*|com\\.microsoft\\.emmx.*|com\\.opera.*|com\\.tencent\\.mtt.*|com\\.ucmobile.*|comet.*|dia|dia helper.*|dia\\.exe|duckduckgo.*|iexplore.*|librewolf.*|liebao.*|mark\\.via.*|maxthon.*|microsoft edge.*|opera.*|orion.*|plugin-container.*|quark|quark helper.*|quark\\.exe|sogouexplorer.*|thorium.*|waterfox.*|zen.*)$)),REJECT"
+  - "RULE-SET,myntra-cn-domain,DIRECT"
+  - "RULE-SET,myntra-cn-ip,DIRECT,no-resolve"
+  - "RULE-SET,myntra-tencent,DIRECT,no-resolve"
+  - "DOMAIN-SUFFIX,ads.example,广告拦截"
+  - "RULE-SET,streaming,国外媒体"
+  - "DOMAIN-SUFFIX,video.example,国外媒体"
+  - "DOMAIN-SUFFIX,claude.ai,日本 B"
+  - "IP-CIDR,198.51.100.0/24,国外媒体,no-resolve"
+  - "NETWORK,UDP,Myntra UDP"
+  - "NETWORK,TCP,Myntra"
+  - "MATCH,REJECT"
+hosts:
+  seoul.example:
+    - "203.0.113.9"
+ipv6: false

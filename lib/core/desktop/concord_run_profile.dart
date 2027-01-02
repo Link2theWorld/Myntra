@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 
 import '../concord/china_geodata.dart';
+import '../concord/inner_groups.dart';
 import '../concord/outbound_compat.dart';
 import '../concord/policy_builder.dart';
 import '../concord/udp_pair.dart';
@@ -20,9 +21,6 @@ final class ConcordRunProfile {
   final Map<String, String> selection;
   final ConcordJson options;
 
-  /// The nodes kept from the Core, which would say in the clear what they hide.
-  final List<String> withheldNodes;
-
   /// The server lists the Core had no file of when this was built.
   final List<String> missingLists;
 
@@ -39,7 +37,6 @@ final class ConcordRunProfile {
     required this.tunDevice,
     required this.selection,
     required this.options,
-    this.withheldNodes = const [],
     this.missingLists = const [],
   });
 
@@ -51,6 +48,14 @@ final class ConcordRunProfile {
 
   bool get hasListeners =>
       (config['listeners'] as List? ?? const []).isNotEmpty;
+
+  /// What a server can be dialled through, which no hidden group is.
+  List<Object?> get _dialers => [
+    _nodes,
+    {..._groups}..removeWhere((name, _) => isConcordInnerGroup(name)),
+    _providers,
+    {...selection}..removeWhere((name, _) => isConcordInnerGroup(name)),
+  ];
 
   /// The group its rules end at goes out by servers or not at all.
   bool get endsAtServers {
@@ -97,10 +102,7 @@ final class ConcordRunChange {
   final Map<Object?, ConcordJson> _groups;
   final _sameGroups = <String, bool>{};
 
-  late final _sameOutbounds = _same.equals(
-    [_was._nodes, _was._groups, _was._providers, _was.selection],
-    [_next._nodes, _next._groups, _next._providers, _next.selection],
-  );
+  late final _sameOutbounds = _same.equals(_was._dialers, _next._dialers);
   late final _sameSets =
       _same.equals(_was._ruleSets, _next._ruleSets) &&
       !_readsFiles(_was._ruleSets);

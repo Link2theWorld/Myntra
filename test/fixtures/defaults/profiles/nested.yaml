@@ -1,0 +1,34 @@
+mode: rule
+proxy-providers:
+  airport:
+    type: http
+    url: https://airport.example/subscription
+    interval: 3600
+    health-check:
+      enable: true
+      url: http://www.gstatic.com/generate_204
+      interval: 600
+proxies:
+  - name: "自建 VPS"
+    type: ss
+    server: 198.51.100.7
+    port: 8388
+    cipher: aes-128-gcm
+    password: secret
+proxy-groups:
+  - name: PROXY
+    type: select
+    use:
+      - airport
+    proxies:
+      - "自建 VPS"
+      - DIRECT
+  - name: Auto
+    type: url-test
+    include-all-providers: true
+    url: http://www.gstatic.com/generate_204
+    interval: 300
+rules:
+  - DOMAIN-SUFFIX,stream.example,Auto
+  - DOMAIN-SUFFIX,intranet.example,DIRECT
+  - MATCH,PROXY

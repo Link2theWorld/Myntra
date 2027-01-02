@@ -7,6 +7,7 @@ import 'package:fl_clash/common/file.dart';
 import 'package:fl_clash/common/function.dart';
 import 'package:fl_clash/common/path.dart';
 import 'package:fl_clash/common/print.dart';
+import 'package:fl_clash/common/site_rule_plan.dart' show SitePlan;
 import 'package:fl_clash/common/task.dart' show encodeYamlTask, lastMatchTarget;
 import 'package:fl_clash/common/yaml.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -46,8 +47,6 @@ import 'transport.dart';
 
 /// Concord adds its own `GLOBAL`, which no mode here routes through.
 const _hiddenGroups = {'GLOBAL', concordUdpCarrierGroup, concordBlockedGroup};
-
-typedef _BuiltProfile = ({String yaml, List<String> withheld});
 
 final class ConcordService extends CoreHandlerInterface {
   final DesktopCoreLifecycleController _lifecycle;
@@ -200,9 +199,20 @@ final class ConcordService extends CoreHandlerInterface {
         message: 'This Concord profile is not active',
       );
     }
-    final result = await _carrierSync.run(
-      () => _picked.pick(params.groupName, params.proxyName),
-    );
+    final result = await _carrierSync.run(() async {
+      final result = await _picked.pick(params.groupName, params.proxyName);
+      final copies = siteGroupPicks(_profile?.config ?? const {}, {
+        params.groupName: params.proxyName,
+      });
+      for (final MapEntry(key: group, value: proxy) in copies.entries) {
+        try {
+          await _picked.pick(group, proxy);
+        } on ConcordRpcError {
+          // No copy has a nested node that leaves directly, so it stays put.
+        }
+      }
+      return result;
+    });
     await _syncUdpCarrier();
     return ChangeProxyResult.fromJson(result);
   });
@@ -476,8 +486,8 @@ final class ConcordService extends CoreHandlerInterface {
     ConcordJson general,
     ConcordRunProfile profile,
   ) async {
-    final report = ConcordApplyReport.read(result)
-      ..requireServer(profile.config, withheld: profile.withheldNodes);
+    final report = ConcordApplyReport.read(result, profile.config)
+      ..requireServer(profile.config);
     if (report.thinnedGroups.isNotEmpty) {
       report.requireNoDirect(
         await call('proxy.groups'),
@@ -488,15 +498,7 @@ final class ConcordService extends CoreHandlerInterface {
     for (final note in report.notes) {
       commonPrint.log('Core: $note');
     }
-    _shortfalls = ConcordShortfalls(
-      skippedNodes: report.skippedNodes,
-      withheldNodes: profile.withheldNodes,
-      checkedNodes: report.checkedNodes,
-      skippedLists: report.skippedListsOf(profile.config),
-      droppedLists: report.droppedLists,
-      unfetchedLists: report.unfetchedLists,
-      refusesByRule: report.refusesByRuleIn(profile.config),
-    );
+    _shortfalls = report.shortfalls;
   }
 
   ConcordShortfalls get shortfalls => _configured
@@ -651,7 +653,26 @@ final class ConcordService extends CoreHandlerInterface {
     SetupParams setup,
     int generation,
   ) async {
-    var (:yaml, :withheld) = await _buildProfile(base);
+    final profile = await _checkProfile(base, setup);
+    _requireGeneration(generation);
+    await File(
+      p.join(_home, 'config.yaml'),
+    ).writeAsStringAtomically(profile.yaml);
+    _requireGeneration(generation);
+    return profile;
+  }
+
+  /// Whether the Core would take [params], told by an error. What runs and the
+  /// config it runs by are left as they are.
+  Future<void> checkSetup(SetupParams params) => _engineCommand((_) async {
+    await _checkProfile(params.base!, params);
+  });
+
+  Future<ConcordRunProfile> _checkProfile(
+    SetupBase base,
+    SetupParams setup,
+  ) async {
+    var yaml = await _buildProfile(base);
     final built = loadPlainYaml(yaml) as Map<String, dynamic>;
     final picks = await _picked.prepare(
       _home,
@@ -659,6 +680,7 @@ final class ConcordService extends CoreHandlerInterface {
       config: built,
       picks: setup.selectedMap,
     );
+    picks.addAll(siteGroupPicks(built, picks));
     var config = built;
     String? device;
     if (guardsTraffic && hasConcordTun(config)) {
@@ -670,7 +692,7 @@ final class ConcordService extends CoreHandlerInterface {
           isWindows: Platform.isWindows,
           isLinux: Platform.isLinux,
         ),
-        ipv6Address: Platform.isMacOS ? macOSTunIpv6 : null,
+        directSites: _sitesOf(base).directSites,
       );
     }
     // What a locked run drops, such as a mesh, dials through no group.
@@ -684,9 +706,6 @@ final class ConcordService extends CoreHandlerInterface {
       if (await validate(staged.path) case final issue?) {
         throw CoreMethodException(code: 'invalid_profile', message: issue);
       }
-      _requireGeneration(generation);
-      await File(p.join(_home, 'config.yaml')).writeAsStringAtomically(yaml);
-      _requireGeneration(generation);
       return ConcordRunProfile(
         path: base.path,
         config: config,
@@ -694,7 +713,6 @@ final class ConcordService extends CoreHandlerInterface {
         tunDevice: device,
         selection: picks,
         options: _options(setup.options),
-        withheldNodes: withheld,
         missingLists: _missingListsOf(config),
       );
     } finally {
@@ -760,10 +778,6 @@ final class ConcordService extends CoreHandlerInterface {
   Future<void> failRun() =>
       _engineCommand((generation) => _stopAfterFailure(generation));
 
-  Future<void> blockRun() => _engineCommands.run(() async {
-    if (_tunDevice != null) await _guard?.block();
-  });
-
   Future<void> setSshPorts(List<int> ports) async {
     if (guardsTraffic) await _guard!.setSshPorts(ports);
   }
@@ -820,7 +834,13 @@ final class ConcordService extends CoreHandlerInterface {
         : issues.map((issue) => issue['message'] as String).join('\n');
   }
 
-  Future<_BuiltProfile> _buildProfile(SetupBase base) async {
+  SitePlan _sitesOf(SetupBase base) => switch (base.sites) {
+    final sites? => SitePlan.fromJson(sites),
+    null => const SitePlan(),
+  };
+
+  Future<String> _buildProfile(SetupBase base) async {
+    final sites = _sitesOf(base);
     if (base.generated == true) {
       final stage = await Directory(_home).createTemp('profile-build-');
       try {
@@ -832,7 +852,7 @@ final class ConcordService extends CoreHandlerInterface {
         });
         final config = loadPlainYaml(base.overlay) as Map<String, dynamic>;
         config.remove('rules');
-        return await _buildSavedProfile(source.path, config);
+        return await _buildSavedProfile(source.path, config, sites);
       } finally {
         await stage.delete(recursive: true);
       }
@@ -840,6 +860,7 @@ final class ConcordService extends CoreHandlerInterface {
     return _buildSavedProfile(
       base.path,
       loadPlainYaml(base.overlay) as Map<String, dynamic>? ?? {},
+      sites,
     );
   }
 
@@ -855,12 +876,14 @@ final class ConcordService extends CoreHandlerInterface {
         as Map<String, dynamic>;
   }
 
-  Future<_BuiltProfile> _buildSavedProfile(
+  Future<String> _buildSavedProfile(
     String path,
     Map<String, dynamic> overlay,
+    SitePlan sites,
   ) async {
-    final (:config, :withheld) = withholdPlainNames(
-      mergeConcordOverlay(await _readProfile({'path': path}), overlay),
+    final config = mergeConcordOverlay(
+      await _readProfile({'path': path}),
+      overlay,
     );
     final rules = (config['rules'] as List? ?? const []).cast<String>();
     final guarded = guardsTraffic && hasConcordTun(config);
@@ -870,23 +893,18 @@ final class ConcordService extends CoreHandlerInterface {
         'rules': [...rules, if (lastMatchTarget(rules) == null) 'MATCH,REJECT'],
       },
       guarded: guarded,
+      sites: sites,
       lanRules: guarded
-          ? buildLockdownLanRules(
-              lanAllowList: _guard!.lan,
-              refusal: concordRefusalGroup,
-            )
+          ? buildLockdownLanRules(lanAllowList: _guard!.lan)
           : const [],
       geodata: _geodata,
     );
     final settled = settleConcordFiles(routed, home: _home);
     final missing = guarded ? const <String>[] : _missingListsOf(settled);
-    return (
-      yaml: await encodeYamlTask(
-        missing.isEmpty || await _hasUsableServer(settled)
-            ? settled
-            : settleConcordFirstLists(settled, missing),
-      ),
-      withheld: withheld,
+    return encodeYamlTask(
+      missing.isEmpty || await _hasUsableServer(settled)
+          ? settled
+          : settleConcordFirstLists(settled, missing),
     );
   }
 
@@ -967,7 +985,7 @@ final class ConcordService extends CoreHandlerInterface {
 
   ConcordJson _options(CoreOptions options) => {
     'testUrl': options.testUrl,
-    'skipCertVerify': options.skipCertVerify,
+    'skipCertVerify': false,
     'delayTestTimeout': options.delayTestTimeout,
     // The core still names this option.
     'mitmCapture': false,
@@ -1016,21 +1034,8 @@ final class ConcordService extends CoreHandlerInterface {
           if (error.code == 'not_found') return null;
           rethrow;
         }
-      case CoreMethod.filterValidate:
-        return (await call(
-          'validate.filters',
-          arguments! as ConcordJson,
-        ))['issues'];
-      case CoreMethod.shareLinkEncode:
-        return encodeConcordShareLinks(
-          _rpc,
-          ((arguments! as ConcordJson)['proxies'] as List)
-              .cast<Map<String, dynamic>>(),
-        );
       case CoreMethod.ruleSetCompile:
         return call('ruleSet.compile', arguments! as ConcordJson);
-      case CoreMethod.ruleSetDump:
-        return (await call('ruleSet.dump', {'profile': arguments}))['text'];
       case CoreMethod.providerList:
         if (!_configured) return const [];
         return [
@@ -1072,15 +1077,9 @@ final class ConcordService extends CoreHandlerInterface {
           'proxy-groups': inspected['proxyGroups'],
         };
       case CoreMethod.profileOutbounds:
-        final outbounds = await _previewProfile(arguments!);
-        return {
-          'proxies': outbounds['proxies'],
-          'proxy-groups': outbounds['proxyGroups'],
-        };
+        return profileOutboundsOf(await _readProfile(arguments!));
       case CoreMethod.profileBuild:
-        return (await _buildProfile(
-          SetupBase.fromJson(arguments! as ConcordJson),
-        )).yaml;
+        return _buildProfile(SetupBase.fromJson(arguments! as ConcordJson));
       case CoreMethod.profileClearEffect:
         await call('profile.clearEffect', {
           'profileId': (arguments! as ConcordJson)['profile-id'],

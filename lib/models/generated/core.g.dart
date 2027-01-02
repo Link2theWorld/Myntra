@@ -23,7 +23,6 @@ Map<String, dynamic> _$SetupParamsToJson(_SetupParams instance) =>
 
 _CoreOptions _$CoreOptionsFromJson(Map<String, dynamic> json) => _CoreOptions(
   testUrl: json['test-url'] as String,
-  skipCertVerify: json['skip-cert-verify'] as bool? ?? false,
   delayTestTimeout:
       (json['delay-test-timeout'] as num?)?.toInt() ?? defaultDelayTestTimeout,
 );
@@ -31,7 +30,6 @@ _CoreOptions _$CoreOptionsFromJson(Map<String, dynamic> json) => _CoreOptions(
 Map<String, dynamic> _$CoreOptionsToJson(_CoreOptions instance) =>
     <String, dynamic>{
       'test-url': instance.testUrl,
-      'skip-cert-verify': instance.skipCertVerify,
       'delay-test-timeout': instance.delayTestTimeout,
     };
 
@@ -39,6 +37,7 @@ _SetupBase _$SetupBaseFromJson(Map<String, dynamic> json) => _SetupBase(
   path: json['path'] as String,
   overlay: json['overlay'] as String,
   generated: json['generated'] as bool?,
+  sites: json['sites'] as Map<String, dynamic>?,
 );
 
 Map<String, dynamic> _$SetupBaseToJson(_SetupBase instance) =>
@@ -46,6 +45,7 @@ Map<String, dynamic> _$SetupBaseToJson(_SetupBase instance) =>
       'path': instance.path,
       'overlay': instance.overlay,
       'generated': ?instance.generated,
+      'sites': ?instance.sites,
     };
 
 _ProfileBase _$ProfileBaseFromJson(Map<String, dynamic> json) => _ProfileBase(
@@ -76,20 +76,8 @@ _UpdateParams _$UpdateParamsFromJson(Map<String, dynamic> json) =>
       tun: Tun.fromJson(json['tun'] as Map<String, dynamic>),
       mixedPort: (json['mixed-port'] as num).toInt(),
       allowLan: json['allow-lan'] as bool,
-      findProcessMode: $enumDecode(
-        _$FindProcessModeEnumMap,
-        json['find-process-mode'],
-      ),
       mode: $enumDecode(_$ModeEnumMap, json['mode']),
       logLevel: $enumDecode(_$LogLevelEnumMap, json['log-level']),
-      ipv6: json['ipv6'] as bool?,
-      tcpConcurrent: json['tcp-concurrent'] as bool?,
-      externalController: $enumDecode(
-        _$ExternalControllerStatusEnumMap,
-        json['external-controller'],
-      ),
-      secret: json['secret'] as String? ?? '',
-      unifiedDelay: json['unified-delay'] as bool?,
       authentication:
           (json['authentication'] as List<dynamic>?)
               ?.map((e) => e as String)
@@ -104,24 +92,12 @@ Map<String, dynamic> _$UpdateParamsToJson(_UpdateParams instance) =>
       'tun': _tunCoreJson(instance.tun),
       'mixed-port': instance.mixedPort,
       'allow-lan': instance.allowLan,
-      'find-process-mode': _$FindProcessModeEnumMap[instance.findProcessMode]!,
       'mode': _$ModeEnumMap[instance.mode]!,
       'log-level': _$LogLevelEnumMap[instance.logLevel]!,
-      'ipv6': instance.ipv6,
-      'tcp-concurrent': instance.tcpConcurrent,
-      'external-controller':
-          _$ExternalControllerStatusEnumMap[instance.externalController]!,
-      'secret': instance.secret,
-      'unified-delay': instance.unifiedDelay,
       'authentication': instance.authentication,
       'geo-auto-update': instance.geoAutoUpdate,
       'options': instance.options,
     };
-
-const _$FindProcessModeEnumMap = {
-  FindProcessMode.always: 'always',
-  FindProcessMode.strict: 'strict',
-};
 
 const _$ModeEnumMap = {
   Mode.rule: 'rule',
@@ -135,11 +111,6 @@ const _$LogLevelEnumMap = {
   LogLevel.warning: 'warning',
   LogLevel.error: 'error',
   LogLevel.silent: 'silent',
-};
-
-const _$ExternalControllerStatusEnumMap = {
-  ExternalControllerStatus.close: '',
-  ExternalControllerStatus.open: '127.0.0.1:9090',
 };
 
 _VpnOptions _$VpnOptionsFromJson(Map<String, dynamic> json) => _VpnOptions(

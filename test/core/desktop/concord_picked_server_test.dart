@@ -1,7 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fl_clash/common/site_rule_plan.dart';
 import 'package:fl_clash/common/yaml.dart';
+import 'package:fl_clash/core/concord/policy_builder.dart'
+    show concordSiteGroup;
 import 'package:fl_clash/core/desktop/concord_service.dart';
 import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:fl_clash/core/desktop/lifecycle.dart';
@@ -190,11 +193,13 @@ final class _Core {
   List<Map<Object?, Object?>> get _groups => _nodesOf(config['proxy-groups']);
 
   List<String> _membersOf(Map<Object?, Object?> group) {
+    final excluded = '${group['exclude-type']}'.toLowerCase().split('|');
     final members = [
       ...(group['proxies'] as List? ?? const []).cast<String>(),
       if (group['include-all-providers'] == true || group['use'] != null)
         for (final nodes in lists.values)
-          for (final node in nodes) node['name'] as String,
+          for (final node in nodes)
+            if (!excluded.contains(node['type'])) node['name'] as String,
     ];
     return members.isEmpty
         ? ['${group['empty-fallback'] ?? 'DIRECT'}']
@@ -266,13 +271,14 @@ void main() {
   Future<void> apply(
     String profile, {
     String overlay = 'mode: global\n',
+    SitePlan? sites,
   }) async {
     core.profile = profile;
     await service.setupConfig(
       SetupParams(
         selectedMap: picks,
         options: const CoreOptions(testUrl: 'https://example.test'),
-        base: SetupBase(path: path, overlay: overlay),
+        base: SetupBase(path: path, overlay: overlay, sites: sites?.toJson()),
       ),
     );
     picks = (await service.profileSelections(path))!;
@@ -567,6 +573,119 @@ void main() {
       await pick('HK', group: 'Proxy');
       expect(core.exit, 'A');
       expect(picks, {'Proxy': 'HK', 'HK': 'A'});
+    });
+
+    test('take along the sites that go by what is picked in them', () async {
+      const sites = SitePlan(
+        site: [
+          (
+            head: 'DOMAIN-SUFFIX,a.example',
+            end: 'g1',
+            tail: '',
+            exposedOnly: false,
+          ),
+        ],
+        groups: [SiteGroup(id: 'g1', of: SiteGroupKind.group, name: 'Video')],
+      );
+      final copy = concordSiteGroup(SiteGroupKind.group, 'Video');
+      const own = 'mode: rule\n';
+      picks = {'Proxy': 'B', 'Video': 'C'};
+      await apply(all, overlay: own, sites: sites);
+      expect(core.config['rules'], contains('DOMAIN-SUFFIX,a.example,$copy'));
+      expect(core.exitOf(copy), 'C');
+
+      await pick('A', group: 'Video');
+      expect((core.exitOf('Video'), core.exitOf(copy)), ('A', 'A'));
+      expect(picks, {'Proxy': 'B', 'Video': 'A'});
+      expect((await shown()).keys, ['Myntra', 'Auto', 'Video', 'Proxy']);
+
+      await pick('C', group: 'Video');
+      await apply(
+        _servers([
+          _node('A'),
+          _node('B'),
+          _node('C new', host: 'C'),
+        ], groups.replaceAll('[A, C]', '[A, C new]')),
+        overlay: own,
+        sites: sites,
+      );
+      expect((core.exitOf('Video'), core.exitOf(copy)), ('C new', 'C new'));
+    });
+
+    test('take along the sites once what was picked in them left', () async {
+      const sites = SitePlan(
+        site: [
+          (
+            head: 'DOMAIN-SUFFIX,a.example',
+            end: 'g1',
+            tail: '',
+            exposedOnly: false,
+          ),
+        ],
+        groups: [SiteGroup(id: 'g1', of: SiteGroupKind.group, name: 'Video')],
+      );
+      final copy = concordSiteGroup(SiteGroupKind.group, 'Video');
+      final nested = _servers(
+        [_node('A'), _node('B')],
+        'proxy-groups:\n'
+        '  - {name: Proxy, type: select, proxies: [A, B]}\n'
+        '  - {name: Video, type: select, proxies: [A, DIRECT], use: [sub]}\n'
+        'rules: ["MATCH,Proxy"]\n',
+      );
+      const own =
+          'mode: rule\n'
+          'proxy-providers:\n'
+          '  sub: {type: http, url: "https://sub.test", path: ./sub.yaml}\n';
+      core.load('sub', '[{${_node('N')}}]');
+      picks = {'Proxy': 'B', 'Video': 'N'};
+      await apply(nested, overlay: own, sites: sites);
+      expect((core.exitOf('Video'), core.exitOf(copy)), ('N', 'N'));
+
+      core.load('sub', '[{${_node('O')}}]');
+      await pumpEventQueue();
+      expect((core.exitOf('Video'), core.exitOf(copy)), ('B', 'B'));
+      expect(picks, {'Proxy': 'B', 'Video': 'N'});
+    });
+
+    test('leave a site at its server where they go direct', () async {
+      const sites = SitePlan(
+        site: [
+          (
+            head: 'DOMAIN-SUFFIX,a.example',
+            end: 'home',
+            tail: '',
+            exposedOnly: false,
+          ),
+        ],
+      );
+      final copy = concordSiteGroup(SiteGroupKind.group, 'Proxy');
+      const own =
+          'mode: rule\n'
+          'proxy-providers:\n'
+          '  sub: {type: http, url: "https://sub.test", path: ./sub.yaml}\n';
+      final mixed = _servers(
+        [_node('A')],
+        'proxy-groups:\n'
+        '  - {name: Proxy, type: select, proxies: [A, DIRECT], use: [sub]}\n'
+        'rules: ["MATCH,Proxy"]\n',
+      );
+      core.load('sub', '[{${_node('B')}}, {name: Inner, type: direct}]');
+      await apply(mixed, overlay: own, sites: sites);
+      expect(core.config['rules'], contains('DOMAIN-SUFFIX,a.example,$copy'));
+      for (final (proxy, site) in [
+        ('B', 'B'),
+        ('Inner', 'B'),
+        ('DIRECT', 'A'),
+      ]) {
+        await pick(proxy, group: 'Proxy');
+        expect((core.exitOf('Proxy'), core.exitOf(copy)), (proxy, site));
+      }
+      await apply(
+        mixed.replaceAll('[A, ', '[A, A, '),
+        overlay: own,
+        sites: sites,
+      );
+      expect((core.exitOf('Proxy'), core.exitOf(copy)), ('DIRECT', 'A'));
     });
 
     test('stay as they are where a server is dialled through them', () async {

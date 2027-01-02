@@ -275,22 +275,6 @@ const _$DnsQueryInitiatorEnumMap = {
   DnsQueryInitiator.other: 'other',
 };
 
-_DAVProps _$DAVPropsFromJson(Map<String, dynamic> json) => _DAVProps(
-  uri: json['uri'] as String,
-  user: json['user'] as String,
-  password: json['password'] == null
-      ? ''
-      : _decodeDavPassword(json['password'] as String?),
-  fileName: json['fileName'] as String? ?? defaultDavFileName,
-);
-
-Map<String, dynamic> _$DAVPropsToJson(_DAVProps instance) => <String, dynamic>{
-  'uri': instance.uri,
-  'user': instance.user,
-  'password': _encodeDavPassword(instance.password),
-  'fileName': instance.fileName,
-};
-
 _Traffic _$TrafficFromJson(Map<String, dynamic> json) =>
     _Traffic(up: json['up'] as num? ?? 0, down: json['down'] as num? ?? 0);
 
@@ -405,20 +389,7 @@ Map<String, dynamic> _$HotKeyActionToJson(_HotKeyAction instance) =>
           .toList(),
     };
 
-const _$HotActionEnumMap = {
-  HotAction.start: 'start',
-  HotAction.view: 'view',
-  HotAction.mode: 'mode',
-  HotAction.proxy: 'proxy',
-  HotAction.tun: 'tun',
-  HotAction.ruleMode: 'ruleMode',
-  HotAction.globalMode: 'globalMode',
-  HotAction.directMode: 'directMode',
-  HotAction.delayTest: 'delayTest',
-  HotAction.updateProfiles: 'updateProfiles',
-  HotAction.copyEnv: 'copyEnv',
-  HotAction.exit: 'exit',
-};
+const _$HotActionEnumMap = {HotAction.start: 'start', HotAction.view: 'view'};
 
 const _$KeyboardModifierEnumMap = {
   KeyboardModifier.alt: 'alt',

@@ -15,7 +15,6 @@ TrayState _trayState({bool isStart = false}) {
     mode: Mode.rule,
     port: 7890,
     autoLaunch: false,
-    systemProxy: false,
     tunEnable: false,
     isStart: isStart,
     groups: const [],

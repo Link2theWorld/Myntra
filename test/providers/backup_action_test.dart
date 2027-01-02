@@ -170,7 +170,7 @@ void main() {
         ..createSync(recursive: true)
         ..writeAsStringSync('proxies: []');
       final source = buildContainer();
-      source.read(excludeSSIDsProvider.notifier).value = ['home-wifi'];
+      source.read(currentProfileIdProvider.notifier).value = 1;
       final archivePath = await backupToKept(actionOf(source));
 
       await testDatabase.delete(testDatabase.profiles).go();
@@ -184,7 +184,7 @@ void main() {
       final stored = await testDatabase.profilesDao.query().get();
       expect(stored.map((item) => item.label), ['Backed up']);
       expect(profileFile.readAsStringSync(), 'proxies: []');
-      expect(target.read(excludeSSIDsProvider), ['home-wifi']);
+      expect(target.read(currentProfileIdProvider), 1);
       expect(workDirs(), isEmpty);
     });
 
@@ -461,19 +461,6 @@ void main() {
         );
       },
     );
-
-    test('keeps the bound WebDAV account when the backup has none', () async {
-      final configMap = configMapOf(buildContainer());
-      const dav = DAVProps(uri: 'https://dav.example', user: 'me');
-      final target = buildContainer();
-      target.read(davSettingProvider.notifier).value = dav;
-
-      await actionOf(
-        target,
-      ).applyRestore(MigrationData(configMap: configMap), RestoreOption.all);
-
-      expect(target.read(davSettingProvider), dav);
-    });
 
     test('keeps the picked apps when the backup lists none', () async {
       final configMap = configMapOf(buildContainer());

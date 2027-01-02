@@ -147,7 +147,10 @@ ConnectionFailure? _parseFailure(Object? raw) {
     'ech_key_rejected' => ConnectionFailureKind.echKeyRejected,
     _ => _failureKindOf(raw['kind']),
   };
-  return ConnectionFailure(kind: kind, message: _asString(raw['message']));
+  return ConnectionFailure(
+    kind: kind,
+    message: withoutConcordInnerGroups(_asString(raw['message'])),
+  );
 }
 
 ConnectionFailureKind _failureKindOf(Object? kind) => switch (kind) {
@@ -283,9 +286,7 @@ Log concordLogEntryToLog(Map<String, Object?> json) {
   return Log(
     logLevel: _parseLogLevel(json['level']),
     payload: redactPanelTokens(
-      _asString(
-        json['text'],
-      ).replaceAll('$concordRefusalGroup[REJECT]', 'REJECT'),
+      withoutConcordInnerGroups(_asString(json['text'])),
     ),
     dateTime: timestamp.showFull,
   );

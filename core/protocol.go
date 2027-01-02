@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"github.com/metacubex/mihomo/adapter/provider"
-	P "github.com/metacubex/mihomo/component/process"
 	"github.com/metacubex/mihomo/config"
 	"github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/log"
@@ -20,7 +19,6 @@ const (
 	coreInitializedMethod      CoreMethod = "core.initialized"
 	coreGCMethod               CoreMethod = "core.gc"
 	coreMemoryMethod           CoreMethod = "core.memory"
-	coreCrashMethod            CoreMethod = "core.crash"
 	coreGuardMethod            CoreMethod = "core.guard"
 	coreGuardPauseMethod       CoreMethod = "core.guardPause"
 	coreGuardStrictMethod      CoreMethod = "core.guardStrict"
@@ -44,16 +42,13 @@ const (
 	proxyTestDelayMethod  CoreMethod = "proxy.testDelay"
 	proxyValidateMethod   CoreMethod = "proxy.validate"
 	proxyConvertMethod    CoreMethod = "proxy.convert"
-	shareLinkEncodeMethod CoreMethod = "shareLink.encode"
 	shareLinkDecodeMethod CoreMethod = "shareLink.decode"
-	filterValidateMethod  CoreMethod = "filter.validate"
 
 	providerListMethod     CoreMethod = "provider.list"
 	providerGetMethod      CoreMethod = "provider.get"
 	providerUpdateMethod   CoreMethod = "provider.update"
 	providerSideLoadMethod CoreMethod = "provider.sideLoad"
 	ruleListMethod         CoreMethod = "rule.list"
-	ruleSetDumpMethod      CoreMethod = "ruleSet.dump"
 	ruleSetCompileMethod   CoreMethod = "ruleSet.compile"
 	geoUpdateMethod        CoreMethod = "geo.update"
 
@@ -121,8 +116,7 @@ type SetupParams struct {
 
 type CoreOptions struct {
 	// An empty one keeps the URL in force.
-	TestURL        string `json:"test-url"`
-	SkipCertVerify bool   `json:"skip-cert-verify"`
+	TestURL string `json:"test-url"`
 	// In milliseconds, for every delay test whose config names no timeout; zero
 	// keeps the timeout in force.
 	DelayTestTimeout int64 `json:"delay-test-timeout"`
@@ -148,27 +142,28 @@ type ProfileOutbounds struct {
 }
 
 type ProfileOutbound struct {
-	Name string `json:"name"`
-	Type string `json:"type"`
+	Name   string `json:"name"`
+	Type   string `json:"type"`
+	Server string `json:"server,omitempty"`
+	Port   int    `json:"port,omitempty"`
+	// A group's, whose members may also come at Runtime or be left out by an
+	// exclusion.
+	Members  []string `json:"members,omitempty"`
+	Runtime  bool     `json:"runtime,omitempty"`
+	Excludes bool     `json:"excludes,omitempty"`
 }
 
 type UpdateParams struct {
-	Tun                *tunSchema         `json:"tun"`
-	AllowLan           *bool              `json:"allow-lan"`
-	MixedPort          *int               `json:"mixed-port"`
-	FindProcessMode    *P.FindProcessMode `json:"find-process-mode"`
-	Mode               *tunnel.TunnelMode `json:"mode"`
-	LogLevel           *log.LogLevel      `json:"log-level"`
-	IPv6               *bool              `json:"ipv6"`
-	TCPConcurrent      *bool              `json:"tcp-concurrent"`
-	ExternalController *string            `json:"external-controller"`
-	Secret             *string            `json:"secret"`
-	UnifiedDelay       *bool              `json:"unified-delay"`
-	Authentication     *[]string          `json:"authentication"`
-	GeoAutoUpdate      *bool              `json:"geo-auto-update"`
-	GeoUpdateInterval  *int               `json:"geo-update-interval"`
-	GeoXUrl            map[string]string  `json:"geox-url"`
-	Options            *CoreOptions       `json:"options"`
+	Tun               *tunSchema         `json:"tun"`
+	AllowLan          *bool              `json:"allow-lan"`
+	MixedPort         *int               `json:"mixed-port"`
+	Mode              *tunnel.TunnelMode `json:"mode"`
+	LogLevel          *log.LogLevel      `json:"log-level"`
+	Authentication    *[]string          `json:"authentication"`
+	GeoAutoUpdate     *bool              `json:"geo-auto-update"`
+	GeoUpdateInterval *int               `json:"geo-update-interval"`
+	GeoXUrl           map[string]string  `json:"geox-url"`
+	Options           *CoreOptions       `json:"options"`
 }
 
 type tunSchema struct {
@@ -194,10 +189,6 @@ type WatchParams struct {
 	Watch bool `json:"watch"`
 }
 
-type TrafficParams struct {
-	OnlyProxy bool `json:"only-proxy"`
-}
-
 type ClearEffectParams struct {
 	ProfileID int64 `json:"profile-id"`
 }
@@ -212,10 +203,6 @@ type ProxiesParams struct {
 
 type LinesParams struct {
 	Lines []string `json:"lines"`
-}
-
-type FiltersParams struct {
-	Filters []string `json:"filters"`
 }
 
 type ValidationIssue struct {

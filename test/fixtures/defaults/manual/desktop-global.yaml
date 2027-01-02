@@ -1,0 +1,111 @@
+proxies:
+  - name: "Home, LA"
+    type: "vless"
+    server: "203.0.113.7"
+    port: 443
+    uuid: "00000000-0000-4000-8000-000000000000"
+    tls: true
+    reality-opts:
+      public-key: "key"
+      short-id: "01"
+    dialer-proxy: "Front"
+  - name: "Front"
+    type: "socks5"
+    server: "203.0.113.8"
+    port: 1080
+proxy-groups:
+  - name: "Pick"
+    type: "select"
+    proxies:
+      - "Home, LA"
+      - "Nearest"
+      - "DIRECT"
+    use:
+      - "机场"
+    use-position:
+      机场: 1
+    icon: "https://icons.example/pick.png"
+  - name: "Nearest"
+    type: "url-test"
+    use:
+      - "机场"
+    url: "https://check.example/204"
+    interval: 300
+    filter: "(?i)tokyo`osaka"
+    hidden: true
+    tolerance: 50
+  - name: "Everything"
+    type: "fallback"
+    proxies:
+      - "Front"
+    exclude-type: "direct"
+    include-all-proxies: true
+    include-all-providers: true
+rules:
+  - "RULE-SET,ads,REJECT"
+  - "AND,((RULE-SET,work),(NETWORK,UDP)),DIRECT"
+  - "DOMAIN-SUFFIX,bank.example,DIRECT"
+  - "IP-CIDR,198.51.100.0/24,Everything,no-resolve"
+  - "PROCESS-NAME,mail,Nearest"
+  - "GEOIP,CN,DIRECT"
+  - "MATCH,Pick"
+mixed-port: 7890
+port: 0
+socks-port: 0
+redir-port: 0
+tproxy-port: 0
+allow-lan: false
+bind-address: "127.0.0.1"
+authentication: []
+skip-auth-prefixes: []
+tun:
+  enable: false
+find-process-mode: "always"
+mode: "global"
+log-level: "error"
+external-controller: ""
+secret: ""
+geo-auto-update: false
+external-controller-tls: ""
+external-controller-unix: ""
+external-controller-pipe: ""
+external-ui: ""
+external-ui-url: ""
+dns:
+  fake-ip-filter:
+    - "+.printer.example"
+  nameserver-policy:
+    rule-set:work: "system"
+    +.lan: "10.0.0.1"
+  nameserver:
+    - "https://dns.example/dns-query"
+ntp:
+  enable: true
+  server: "time.example"
+sniffer:
+  enable: true
+  skip-domain:
+    - "+.push.example"
+proxy-providers:
+  机场:
+    type: "file"
+    path: "/myntra/profiles/1.yaml"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 600
+      lazy: true
+    exclude-filter: "expire"
+    override:
+      additional-prefix: "机场 "
+rule-providers:
+  ads:
+    type: "file"
+    path: "/myntra/providers/rules/b68079aa1790c1def6e5845910b047aa.mrs"
+    behavior: "domain"
+    format: "mrs"
+  work:
+    type: "file"
+    path: "/myntra/providers/rules/09a8d0b59f8487b01bd5e9df8974c446"
+    behavior: "classical"
+    format: "yaml"

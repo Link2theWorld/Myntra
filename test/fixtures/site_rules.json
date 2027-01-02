@@ -1,0 +1,2362 @@
+[
+  {
+    "name": "a server that only leaves directly",
+    "profile": 88,
+    "outbounds": {
+      "servers": [
+        {
+          "name": "东京 A",
+          "type": "hysteria2",
+          "server": "203.0.113.7",
+          "port": 443
+        },
+        {
+          "name": "首尔 B",
+          "type": "vless",
+          "server": "203.0.113.8",
+          "port": 443
+        },
+        {
+          "name": "直连节点",
+          "type": "direct",
+          "server": "203.0.113.7",
+          "port": 443
+        }
+      ],
+      "groups": [
+        {
+          "name": "节点选择",
+          "type": "select",
+          "members": [
+            "东京 A",
+            "首尔 B"
+          ]
+        }
+      ],
+      "match": "节点选择"
+    },
+    "rules": {
+      "rules": [
+        {
+          "id": 1,
+          "site": "a.example",
+          "to": "server",
+          "target": {
+            "name": "直连节点"
+          }
+        },
+        {
+          "id": 2,
+          "site": "b.example",
+          "to": "server",
+          "target": {
+            "name": "直连节点"
+          },
+          "from": 7300
+        }
+      ],
+      "frozen": [
+        {
+          "id": 3,
+          "head": "PROCESS-NAME,foo.exe",
+          "to": "server",
+          "target": {
+            "name": "直连节点"
+          },
+          "from": 7301
+        }
+      ]
+    },
+    "outcomes": {
+      "guarded": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "home"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "home",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "udp",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse",
+              "exposed": true
+            }
+          ],
+          "frozen": [
+            {
+              "head": "PROCESS-NAME-REGEX,(?i)^foo\\.exe$",
+              "end": "home",
+              "exposed": true
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,a.example,Myntra",
+          "DOMAIN-SUFFIX,a.example,Myntra UDP",
+          "DOMAIN-SUFFIX,a.example,REJECT"
+        ],
+        "frozen": [],
+        "states": {
+          "1": "onlyDirect",
+          "2": "onlyDirect",
+          "3": "onlyDirect"
+        }
+      },
+      "own": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "home"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "home",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "udp",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse",
+              "exposed": true
+            }
+          ],
+          "frozen": [
+            {
+              "head": "PROCESS-NAME-REGEX,(?i)^foo\\.exe$",
+              "end": "home",
+              "exposed": true
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,a.example,节点选择",
+          "DOMAIN-SUFFIX,a.example,REJECT",
+          "DOMAIN-SUFFIX,b.example,节点选择",
+          "DOMAIN-SUFFIX,b.example,REJECT"
+        ],
+        "frozen": [
+          "PROCESS-NAME-REGEX,(?i)^foo\\.exe$,节点选择"
+        ],
+        "states": {
+          "1": "onlyDirect",
+          "2": "onlyDirect",
+          "3": "onlyDirect"
+        }
+      },
+      "mobile": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "home"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,a.example,Myntra",
+          "DOMAIN-SUFFIX,a.example,Myntra UDP",
+          "DOMAIN-SUFFIX,a.example,REJECT"
+        ],
+        "frozen": [],
+        "states": {
+          "1": "onlyDirect",
+          "2": "onlyDirect",
+          "3": "onlyDirect"
+        }
+      }
+    }
+  },
+  {
+    "name": "a server that turned direct under its name",
+    "profile": 88,
+    "outbounds": {
+      "servers": [
+        {
+          "name": "东京 A",
+          "type": "direct",
+          "server": "203.0.113.7",
+          "port": 443
+        },
+        {
+          "name": "首尔 B",
+          "type": "vless",
+          "server": "203.0.113.8",
+          "port": 443
+        }
+      ],
+      "groups": [
+        {
+          "name": "节点选择",
+          "type": "select",
+          "members": [
+            "东京 A",
+            "首尔 B"
+          ]
+        }
+      ],
+      "match": "节点选择"
+    },
+    "rules": {
+      "rules": [
+        {
+          "id": 1,
+          "site": "a.example",
+          "to": "server",
+          "target": {
+            "name": "东京 A",
+            "profile": 88,
+            "print": "hysteria2|203.0.113.7|443"
+          }
+        },
+        {
+          "id": 2,
+          "site": "b.example",
+          "to": "server",
+          "target": {
+            "name": "东京 A",
+            "profile": 88,
+            "print": "hysteria2|203.0.113.7|443"
+          },
+          "from": 7300
+        }
+      ]
+    },
+    "outcomes": {
+      "guarded": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,a.example,REJECT",
+          "DOMAIN-SUFFIX,b.example,REJECT"
+        ],
+        "frozen": [],
+        "states": {
+          "1": "onlyDirect blocked",
+          "2": "onlyDirect blocked"
+        }
+      },
+      "own": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,a.example,REJECT",
+          "DOMAIN-SUFFIX,b.example,REJECT"
+        ],
+        "frozen": [],
+        "states": {
+          "1": "onlyDirect blocked",
+          "2": "onlyDirect blocked"
+        }
+      },
+      "mobile": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,a.example,REJECT",
+          "DOMAIN-SUFFIX,b.example,REJECT"
+        ],
+        "frozen": [],
+        "states": {
+          "1": "onlyDirect blocked",
+          "2": "onlyDirect blocked"
+        }
+      }
+    }
+  },
+  {
+    "name": "a server of a nested subscription that leaves directly",
+    "profile": 88,
+    "outbounds": {
+      "groups": [
+        {
+          "name": "节点选择",
+          "type": "select",
+          "members": [],
+          "runtime": true
+        }
+      ],
+      "nested": true,
+      "match": "节点选择"
+    },
+    "rules": {
+      "rules": [
+        {
+          "id": 1,
+          "site": "a.example",
+          "to": "server",
+          "target": {
+            "name": "直连 (里层)",
+            "profile": 88
+          }
+        },
+        {
+          "id": 2,
+          "site": "b.example",
+          "to": "server",
+          "target": {
+            "name": "直连 (里层)"
+          }
+        },
+        {
+          "id": 3,
+          "site": "c.example",
+          "to": "server",
+          "target": {
+            "name": "直连 (里层)"
+          },
+          "from": 7300
+        }
+      ]
+    },
+    "outcomes": {
+      "guarded": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "home"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "home",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "udp",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "refuse",
+              "exposed": true
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "nested",
+              "name": "直连 (里层)",
+              "filter": "^直连 \\(里层\\)$"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,b.example,Myntra",
+          "DOMAIN-SUFFIX,b.example,Myntra UDP",
+          "DOMAIN-SUFFIX,b.example,REJECT",
+          "DOMAIN-SUFFIX,a.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,a.example,REJECT"
+        ],
+        "frozen": [],
+        "states": {
+          "1": "active",
+          "2": "followsHome waiting",
+          "3": "followsHome waiting"
+        }
+      },
+      "own": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "home"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "home",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "udp",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "refuse",
+              "exposed": true
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "nested",
+              "name": "直连 (里层)",
+              "filter": "^直连 \\(里层\\)$"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,b.example,节点选择",
+          "DOMAIN-SUFFIX,b.example,REJECT",
+          "DOMAIN-SUFFIX,a.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,a.example,REJECT",
+          "DOMAIN-SUFFIX,c.example,节点选择",
+          "DOMAIN-SUFFIX,c.example,REJECT"
+        ],
+        "frozen": [],
+        "states": {
+          "1": "active",
+          "2": "followsHome waiting",
+          "3": "followsHome waiting"
+        }
+      },
+      "mobile": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "home"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "nested",
+              "name": "直连 (里层)",
+              "filter": "^直连 \\(里层\\)$"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,b.example,Myntra",
+          "DOMAIN-SUFFIX,b.example,Myntra UDP",
+          "DOMAIN-SUFFIX,b.example,REJECT",
+          "DOMAIN-SUFFIX,a.example,Myntra Site 1",
+          "DOMAIN-SUFFIX,a.example,REJECT"
+        ],
+        "frozen": [],
+        "states": {
+          "1": "active",
+          "2": "followsHome waiting",
+          "3": "followsHome waiting"
+        }
+      }
+    }
+  },
+  {
+    "name": "a group of nothing but direct",
+    "profile": 88,
+    "outbounds": {
+      "servers": [
+        {
+          "name": "东京 A",
+          "type": "hysteria2",
+          "server": "203.0.113.7",
+          "port": 443
+        },
+        {
+          "name": "首尔 B",
+          "type": "vless",
+          "server": "203.0.113.8",
+          "port": 443
+        }
+      ],
+      "groups": [
+        {
+          "name": "节点选择",
+          "type": "select",
+          "members": [
+            "东京 A",
+            "首尔 B"
+          ]
+        },
+        {
+          "name": "全球直连",
+          "type": "select",
+          "members": [
+            "DIRECT",
+            "里层"
+          ]
+        },
+        {
+          "name": "里层",
+          "type": "fallback",
+          "members": [
+            "DIRECT"
+          ]
+        }
+      ],
+      "match": "节点选择"
+    },
+    "rules": {
+      "rules": [
+        {
+          "id": 1,
+          "site": "a.example",
+          "to": "server",
+          "target": {
+            "name": "全球直连"
+          }
+        },
+        {
+          "id": 2,
+          "site": "b.example",
+          "to": "server",
+          "target": {
+            "name": "全球直连"
+          },
+          "from": 7300
+        },
+        {
+          "id": 3,
+          "site": "c.example",
+          "to": "server",
+          "target": {
+            "name": "全球直连",
+            "profile": 88
+          }
+        }
+      ]
+    },
+    "outcomes": {
+      "guarded": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "home"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "home",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "udp",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse",
+              "exposed": true
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,c.example,REJECT",
+          "DOMAIN-SUFFIX,a.example,Myntra",
+          "DOMAIN-SUFFIX,a.example,Myntra UDP",
+          "DOMAIN-SUFFIX,a.example,REJECT"
+        ],
+        "frozen": [],
+        "states": {
+          "1": "onlyDirect",
+          "2": "onlyDirect",
+          "3": "onlyDirect blocked"
+        }
+      },
+      "own": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "home"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "home",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "udp",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse",
+              "exposed": true
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,c.example,REJECT",
+          "DOMAIN-SUFFIX,a.example,节点选择",
+          "DOMAIN-SUFFIX,a.example,REJECT",
+          "DOMAIN-SUFFIX,b.example,节点选择",
+          "DOMAIN-SUFFIX,b.example,REJECT"
+        ],
+        "frozen": [],
+        "states": {
+          "1": "onlyDirect",
+          "2": "onlyDirect",
+          "3": "onlyDirect blocked"
+        }
+      },
+      "mobile": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "home"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,c.example,REJECT",
+          "DOMAIN-SUFFIX,a.example,Myntra",
+          "DOMAIN-SUFFIX,a.example,Myntra UDP",
+          "DOMAIN-SUFFIX,a.example,REJECT"
+        ],
+        "frozen": [],
+        "states": {
+          "1": "onlyDirect",
+          "2": "onlyDirect",
+          "3": "onlyDirect blocked"
+        }
+      }
+    }
+  },
+  {
+    "name": "names with a comma and with spaces around",
+    "profile": 88,
+    "outbounds": {
+      "servers": [
+        {
+          "name": "东京 A",
+          "type": "hysteria2",
+          "server": "203.0.113.7",
+          "port": 443
+        },
+        {
+          "name": "首尔 B",
+          "type": "vless",
+          "server": "203.0.113.8",
+          "port": 443
+        },
+        {
+          "name": "US, Los Angeles 01",
+          "type": "trojan",
+          "server": "198.51.100.4",
+          "port": 443
+        },
+        {
+          "name": " 大阪 C ",
+          "type": "vmess",
+          "server": "198.51.100.5",
+          "port": 443
+        }
+      ],
+      "groups": [
+        {
+          "name": "节点选择",
+          "type": "select",
+          "members": [
+            "东京 A",
+            "首尔 B"
+          ]
+        }
+      ],
+      "match": "节点选择"
+    },
+    "rules": {
+      "rules": [
+        {
+          "id": 1,
+          "site": "a.example",
+          "to": "server",
+          "target": {
+            "name": "US, Los Angeles 01"
+          }
+        },
+        {
+          "id": 2,
+          "site": "b.example",
+          "to": "server",
+          "target": {
+            "name": " 大阪 C "
+          }
+        }
+      ],
+      "frozen": [
+        {
+          "id": 3,
+          "head": "DOMAIN-KEYWORD,tube",
+          "to": "server",
+          "target": {
+            "name": "US, Los Angeles 01"
+          },
+          "from": 7301
+        }
+      ]
+    },
+    "outcomes": {
+      "guarded": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "g2"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            }
+          ],
+          "frozen": [
+            {
+              "head": "DOMAIN-KEYWORD,tube",
+              "end": "g2"
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "server",
+              "name": " 大阪 C "
+            },
+            {
+              "id": "g2",
+              "of": "server",
+              "name": "US, Los Angeles 01"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,b.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,b.example,REJECT",
+          "DOMAIN-SUFFIX,a.example,Myntra INNER 2",
+          "DOMAIN-SUFFIX,a.example,REJECT"
+        ],
+        "frozen": [
+          "DOMAIN-KEYWORD,tube,Myntra INNER 2"
+        ],
+        "states": {
+          "1": "active",
+          "2": "active",
+          "3": "active"
+        }
+      },
+      "own": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "g2"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            }
+          ],
+          "frozen": [
+            {
+              "head": "DOMAIN-KEYWORD,tube",
+              "end": "g2"
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "server",
+              "name": " 大阪 C "
+            },
+            {
+              "id": "g2",
+              "of": "server",
+              "name": "US, Los Angeles 01"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,b.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,b.example,REJECT",
+          "DOMAIN-SUFFIX,a.example,Myntra INNER 2",
+          "DOMAIN-SUFFIX,a.example,REJECT"
+        ],
+        "frozen": [
+          "DOMAIN-KEYWORD,tube,Myntra INNER 2"
+        ],
+        "states": {
+          "1": "active",
+          "2": "active",
+          "3": "active"
+        }
+      },
+      "mobile": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "g2"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            }
+          ],
+          "frozen": [
+            {
+              "head": "DOMAIN-KEYWORD,tube",
+              "end": "g2"
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "server",
+              "name": " 大阪 C "
+            },
+            {
+              "id": "g2",
+              "of": "server",
+              "name": "US, Los Angeles 01"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,b.example,Myntra Site 1",
+          "DOMAIN-SUFFIX,b.example,REJECT",
+          "DOMAIN-SUFFIX,a.example,Myntra Site 2",
+          "DOMAIN-SUFFIX,a.example,REJECT"
+        ],
+        "frozen": [
+          "DOMAIN-KEYWORD,tube,Myntra Site 2"
+        ],
+        "states": {
+          "1": "active",
+          "2": "active",
+          "3": "active"
+        }
+      }
+    }
+  },
+  {
+    "name": "a profile that keeps rules of its own",
+    "profile": 88,
+    "outbounds": {
+      "servers": [
+        {
+          "name": "东京 A",
+          "type": "hysteria2",
+          "server": "203.0.113.7",
+          "port": 443
+        },
+        {
+          "name": "首尔 B",
+          "type": "vless",
+          "server": "203.0.113.8",
+          "port": 443
+        }
+      ],
+      "groups": [
+        {
+          "name": "节点选择",
+          "type": "select",
+          "members": [
+            "东京 A",
+            "首尔 B"
+          ]
+        }
+      ],
+      "match": "节点选择"
+    },
+    "rules": {
+      "rules": [
+        {
+          "id": 1,
+          "site": "home.example",
+          "to": "home"
+        },
+        {
+          "id": 2,
+          "site": "ads.example",
+          "to": "block"
+        },
+        {
+          "id": 3,
+          "site": "gone.example",
+          "to": "server",
+          "target": {
+            "name": "走了的"
+          },
+          "from": 7300
+        },
+        {
+          "id": 4,
+          "site": "b.example",
+          "to": "server",
+          "target": {
+            "name": "首尔 B"
+          }
+        },
+        {
+          "id": 5,
+          "site": "left.example",
+          "to": "server",
+          "target": {
+            "name": "走了的",
+            "profile": 88
+          }
+        }
+      ],
+      "frozen": [
+        {
+          "id": 6,
+          "head": "PROCESS-NAME,foo.exe",
+          "to": "server",
+          "target": {
+            "name": "走了的"
+          },
+          "from": 7301
+        },
+        {
+          "id": 7,
+          "head": "IP-CIDR,203.0.113.0/24",
+          "tail": "src",
+          "to": "block",
+          "from": 7302
+        }
+      ]
+    },
+    "outcomes": {
+      "guarded": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,left.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,ads.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,home.example",
+              "end": "home"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,home.example",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,home.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,gone.example",
+              "end": "home",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,gone.example",
+              "end": "udp",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,gone.example",
+              "end": "refuse",
+              "exposed": true
+            }
+          ],
+          "frozen": [
+            {
+              "head": "PROCESS-NAME-REGEX,(?i)^foo\\.exe$",
+              "end": "home",
+              "exposed": true
+            },
+            {
+              "head": "IP-CIDR,203.0.113.0/24",
+              "end": "reject",
+              "tail": "src"
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "server",
+              "name": "首尔 B"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,left.example,REJECT",
+          "DOMAIN-SUFFIX,b.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,b.example,REJECT",
+          "DOMAIN-SUFFIX,ads.example,REJECT",
+          "DOMAIN-SUFFIX,home.example,Myntra",
+          "DOMAIN-SUFFIX,home.example,Myntra UDP",
+          "DOMAIN-SUFFIX,home.example,REJECT"
+        ],
+        "frozen": [
+          "IP-CIDR,203.0.113.0/24,REJECT,src"
+        ],
+        "states": {
+          "1": "active",
+          "2": "active",
+          "3": "followsHome",
+          "4": "active",
+          "5": "serverGone blocked",
+          "6": "followsHome",
+          "7": "active"
+        }
+      },
+      "own": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,left.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,ads.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,home.example",
+              "end": "home"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,home.example",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,home.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,gone.example",
+              "end": "home",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,gone.example",
+              "end": "udp",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,gone.example",
+              "end": "refuse",
+              "exposed": true
+            }
+          ],
+          "frozen": [
+            {
+              "head": "PROCESS-NAME-REGEX,(?i)^foo\\.exe$",
+              "end": "home",
+              "exposed": true
+            },
+            {
+              "head": "IP-CIDR,203.0.113.0/24",
+              "end": "reject",
+              "tail": "src"
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "server",
+              "name": "首尔 B"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,left.example,REJECT",
+          "DOMAIN-SUFFIX,b.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,b.example,REJECT",
+          "DOMAIN-SUFFIX,ads.example,REJECT",
+          "DOMAIN-SUFFIX,home.example,节点选择",
+          "DOMAIN-SUFFIX,home.example,REJECT",
+          "DOMAIN-SUFFIX,gone.example,节点选择",
+          "DOMAIN-SUFFIX,gone.example,REJECT"
+        ],
+        "frozen": [
+          "PROCESS-NAME-REGEX,(?i)^foo\\.exe$,节点选择",
+          "IP-CIDR,203.0.113.0/24,REJECT,src"
+        ],
+        "states": {
+          "1": "active",
+          "2": "active",
+          "3": "followsHome",
+          "4": "active",
+          "5": "serverGone blocked",
+          "6": "followsHome",
+          "7": "active"
+        }
+      },
+      "mobile": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,left.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,ads.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,home.example",
+              "end": "home"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,home.example",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,home.example",
+              "end": "refuse"
+            }
+          ],
+          "frozen": [
+            {
+              "head": "IP-CIDR,203.0.113.0/24",
+              "end": "reject",
+              "tail": "src"
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "server",
+              "name": "首尔 B"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,left.example,REJECT",
+          "DOMAIN-SUFFIX,b.example,Myntra Site 1",
+          "DOMAIN-SUFFIX,b.example,REJECT",
+          "DOMAIN-SUFFIX,ads.example,REJECT",
+          "DOMAIN-SUFFIX,home.example,Myntra",
+          "DOMAIN-SUFFIX,home.example,Myntra UDP",
+          "DOMAIN-SUFFIX,home.example,REJECT"
+        ],
+        "frozen": [
+          "IP-CIDR,203.0.113.0/24,REJECT,src"
+        ],
+        "states": {
+          "1": "active",
+          "2": "active",
+          "3": "followsHome",
+          "4": "active",
+          "5": "serverGone blocked",
+          "6": "followsHome",
+          "7": "active"
+        }
+      }
+    }
+  },
+  {
+    "name": "the server that Home would pick anyway",
+    "profile": 88,
+    "outbounds": {
+      "servers": [
+        {
+          "name": "东京 A",
+          "type": "hysteria2",
+          "server": "203.0.113.7",
+          "port": 443
+        },
+        {
+          "name": "首尔 B",
+          "type": "vless",
+          "server": "203.0.113.8",
+          "port": 443
+        }
+      ],
+      "groups": [
+        {
+          "name": "节点选择",
+          "type": "select",
+          "members": [
+            "东京 A",
+            "首尔 B"
+          ]
+        }
+      ],
+      "match": "节点选择"
+    },
+    "rules": {
+      "rules": [
+        {
+          "id": 1,
+          "site": "a.example",
+          "to": "server",
+          "target": {
+            "name": "东京 A"
+          },
+          "from": 7300
+        },
+        {
+          "id": 2,
+          "site": "b.example",
+          "to": "server",
+          "target": {
+            "name": "节点选择"
+          },
+          "from": 7301
+        },
+        {
+          "id": 3,
+          "site": "c.example",
+          "to": "server",
+          "target": {
+            "name": "东京 A"
+          }
+        }
+      ],
+      "frozen": [
+        {
+          "id": 4,
+          "head": "PROCESS-NAME,foo.exe",
+          "to": "server",
+          "target": {
+            "name": "东京 A"
+          },
+          "from": 7302
+        }
+      ]
+    },
+    "outcomes": {
+      "guarded": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "g2",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "g1",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse",
+              "exposed": true
+            }
+          ],
+          "frozen": [
+            {
+              "head": "PROCESS-NAME-REGEX,(?i)^foo\\.exe$",
+              "end": "g1"
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "server",
+              "name": "东京 A"
+            },
+            {
+              "id": "g2",
+              "of": "group",
+              "name": "节点选择"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,c.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,c.example,REJECT"
+        ],
+        "frozen": [
+          "PROCESS-NAME-REGEX,(?i)^foo\\.exe$,Myntra INNER 1"
+        ],
+        "states": {
+          "1": "followsDefault",
+          "2": "followsDefault",
+          "3": "active",
+          "4": "followsDefault"
+        }
+      },
+      "own": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "g2",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "g1",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse",
+              "exposed": true
+            }
+          ],
+          "frozen": [
+            {
+              "head": "PROCESS-NAME-REGEX,(?i)^foo\\.exe$",
+              "end": "g1"
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "server",
+              "name": "东京 A"
+            },
+            {
+              "id": "g2",
+              "of": "group",
+              "name": "节点选择"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,c.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,c.example,REJECT",
+          "DOMAIN-SUFFIX,b.example,Myntra INNER 2",
+          "DOMAIN-SUFFIX,b.example,REJECT",
+          "DOMAIN-SUFFIX,a.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,a.example,REJECT"
+        ],
+        "frozen": [
+          "PROCESS-NAME-REGEX,(?i)^foo\\.exe$,Myntra INNER 1"
+        ],
+        "states": {
+          "1": "followsDefault",
+          "2": "followsDefault",
+          "3": "active",
+          "4": "followsDefault"
+        }
+      },
+      "mobile": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "refuse"
+            }
+          ],
+          "frozen": [
+            {
+              "head": "PROCESS-NAME,foo.exe",
+              "end": "g1"
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "server",
+              "name": "东京 A"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,c.example,Myntra Site 1",
+          "DOMAIN-SUFFIX,c.example,REJECT"
+        ],
+        "frozen": [
+          "PROCESS-NAME,foo.exe,Myntra Site 1"
+        ],
+        "states": {
+          "1": "followsDefault",
+          "2": "followsDefault",
+          "3": "active",
+          "4": "followsDefault"
+        }
+      }
+    }
+  },
+  {
+    "name": "a group with direct in it",
+    "profile": 88,
+    "outbounds": {
+      "servers": [
+        {
+          "name": "东京 A",
+          "type": "hysteria2",
+          "server": "203.0.113.7",
+          "port": 443
+        },
+        {
+          "name": "首尔 B",
+          "type": "vless",
+          "server": "203.0.113.8",
+          "port": 443
+        }
+      ],
+      "groups": [
+        {
+          "name": "节点选择",
+          "type": "select",
+          "members": [
+            "东京 A",
+            "首尔 B"
+          ]
+        },
+        {
+          "name": "流媒体",
+          "type": "select",
+          "members": [
+            "首尔 B",
+            "DIRECT",
+            "节点选择"
+          ]
+        },
+        {
+          "name": "国外",
+          "type": "select",
+          "members": [
+            "DIRECT",
+            "首尔 B"
+          ]
+        }
+      ],
+      "match": "节点选择"
+    },
+    "rules": {
+      "rules": [
+        {
+          "id": 1,
+          "site": "a.example",
+          "to": "server",
+          "target": {
+            "name": "流媒体"
+          }
+        },
+        {
+          "id": 2,
+          "site": "b.example",
+          "to": "server",
+          "target": {
+            "name": "流媒体"
+          },
+          "from": 7300
+        },
+        {
+          "id": 3,
+          "site": "c.example",
+          "to": "server",
+          "target": {
+            "name": "国外"
+          }
+        },
+        {
+          "id": 4,
+          "site": "d.example",
+          "to": "server",
+          "target": {
+            "name": "国外"
+          },
+          "from": 7301
+        }
+      ]
+    },
+    "outcomes": {
+      "guarded": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "g2"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,d.example",
+              "end": "home",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,d.example",
+              "end": "udp",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,d.example",
+              "end": "refuse",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "g2"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse"
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "group",
+              "name": "国外"
+            },
+            {
+              "id": "g2",
+              "of": "group",
+              "name": "流媒体"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,c.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,c.example,REJECT",
+          "DOMAIN-SUFFIX,a.example,Myntra INNER 2",
+          "DOMAIN-SUFFIX,a.example,REJECT",
+          "DOMAIN-SUFFIX,b.example,Myntra INNER 2",
+          "DOMAIN-SUFFIX,b.example,REJECT"
+        ],
+        "frozen": [],
+        "states": {
+          "1": "active",
+          "2": "active",
+          "3": "active",
+          "4": "onlyDirect"
+        }
+      },
+      "own": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "g2"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,d.example",
+              "end": "home",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,d.example",
+              "end": "udp",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,d.example",
+              "end": "refuse",
+              "exposed": true
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "g2"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse"
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "group",
+              "name": "国外"
+            },
+            {
+              "id": "g2",
+              "of": "group",
+              "name": "流媒体"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,c.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,c.example,REJECT",
+          "DOMAIN-SUFFIX,a.example,Myntra INNER 2",
+          "DOMAIN-SUFFIX,a.example,REJECT",
+          "DOMAIN-SUFFIX,d.example,节点选择",
+          "DOMAIN-SUFFIX,d.example,REJECT",
+          "DOMAIN-SUFFIX,b.example,Myntra INNER 2",
+          "DOMAIN-SUFFIX,b.example,REJECT"
+        ],
+        "frozen": [],
+        "states": {
+          "1": "active",
+          "2": "active",
+          "3": "active",
+          "4": "onlyDirect"
+        }
+      },
+      "mobile": {
+        "plan": {
+          "site": [
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,c.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "g2"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,a.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "g2"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,b.example",
+              "end": "refuse"
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "group",
+              "name": "国外"
+            },
+            {
+              "id": "g2",
+              "of": "group",
+              "name": "流媒体"
+            }
+          ]
+        },
+        "site": [
+          "DOMAIN-SUFFIX,c.example,Myntra Site 1",
+          "DOMAIN-SUFFIX,c.example,REJECT",
+          "DOMAIN-SUFFIX,a.example,Myntra Site 2",
+          "DOMAIN-SUFFIX,a.example,REJECT",
+          "DOMAIN-SUFFIX,b.example,Myntra Site 2",
+          "DOMAIN-SUFFIX,b.example,REJECT"
+        ],
+        "frozen": [],
+        "states": {
+          "1": "active",
+          "2": "active",
+          "3": "active",
+          "4": "onlyDirect"
+        }
+      }
+    }
+  },
+  {
+    "name": "direct sites",
+    "profile": 88,
+    "outbounds": {
+      "servers": [
+        {
+          "name": "东京 A",
+          "type": "hysteria2",
+          "server": "203.0.113.7",
+          "port": 443
+        },
+        {
+          "name": "首尔 B",
+          "type": "vless",
+          "server": "203.0.113.8",
+          "port": 443
+        }
+      ],
+      "groups": [
+        {
+          "name": "节点选择",
+          "type": "select",
+          "members": [
+            "东京 A",
+            "首尔 B"
+          ]
+        }
+      ],
+      "match": "节点选择"
+    },
+    "rules": {
+      "rules": [
+        {
+          "id": 1,
+          "site": "cloudflare.com",
+          "to": "direct"
+        },
+        {
+          "id": 2,
+          "site": "www.bank.example",
+          "exact": true,
+          "to": "direct"
+        },
+        {
+          "id": 3,
+          "site": "claude.ai",
+          "to": "direct"
+        },
+        {
+          "id": 4,
+          "site": "old.example",
+          "to": "direct",
+          "from": 7300,
+          "confirmed": false
+        },
+        {
+          "id": 5,
+          "site": "pay.bank.example",
+          "to": "server",
+          "target": {
+            "name": "首尔 B"
+          }
+        },
+        {
+          "id": 6,
+          "site": "203.0.113.0/24",
+          "to": "block"
+        },
+        {
+          "id": 7,
+          "site": "198.51.100.9",
+          "to": "home"
+        },
+        {
+          "id": 8,
+          "site": "blog.cloudflare.com",
+          "to": "server",
+          "target": {
+            "name": "走了的"
+          },
+          "from": 7301
+        }
+      ]
+    },
+    "outcomes": {
+      "guarded": {
+        "plan": {
+          "site": [
+            {
+              "head": "AND,((DOMAIN,www.bank.example),(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443))),(browsers))",
+              "end": "direct"
+            },
+            {
+              "head": "AND,((DOMAIN,www.bank.example),(NETWORK,UDP),(DST-PORT,443),(browsers))",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,pay.bank.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,pay.bank.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,challenges.cloudflare.com",
+              "end": "guard"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,challenges.cloudflare.com",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,challenges.cloudflare.com",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,blog.cloudflare.com",
+              "end": "home"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,blog.cloudflare.com",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,blog.cloudflare.com",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,claude.ai",
+              "end": "guard"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,claude.ai",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,claude.ai",
+              "end": "refuse"
+            },
+            {
+              "head": "AND,((DOMAIN-SUFFIX,cloudflare.com),(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443))),(browsers))",
+              "end": "direct"
+            },
+            {
+              "head": "AND,((DOMAIN-SUFFIX,cloudflare.com),(NETWORK,UDP),(DST-PORT,443),(browsers))",
+              "end": "refuse"
+            },
+            {
+              "head": "IP-CIDR,198.51.100.9/32",
+              "end": "home",
+              "tail": "no-resolve"
+            },
+            {
+              "head": "IP-CIDR,198.51.100.9/32",
+              "end": "udp",
+              "tail": "no-resolve"
+            },
+            {
+              "head": "IP-CIDR,198.51.100.9/32",
+              "end": "refuse",
+              "tail": "no-resolve"
+            },
+            {
+              "head": "IP-CIDR,203.0.113.0/24",
+              "end": "refuse",
+              "tail": "no-resolve"
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "server",
+              "name": "首尔 B"
+            }
+          ],
+          "direct": [
+            "www.bank.example",
+            "+.cloudflare.com"
+          ]
+        },
+        "site": [
+          "AND,((DOMAIN,www.bank.example),(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443))),(browsers)),DIRECT",
+          "AND,((DOMAIN,www.bank.example),(NETWORK,UDP),(DST-PORT,443),(browsers)),REJECT",
+          "DOMAIN-SUFFIX,pay.bank.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,pay.bank.example,REJECT",
+          "DOMAIN-SUFFIX,challenges.cloudflare.com,Myntra",
+          "DOMAIN-SUFFIX,challenges.cloudflare.com,Myntra UDP",
+          "DOMAIN-SUFFIX,challenges.cloudflare.com,REJECT",
+          "DOMAIN-SUFFIX,blog.cloudflare.com,Myntra",
+          "DOMAIN-SUFFIX,blog.cloudflare.com,Myntra UDP",
+          "DOMAIN-SUFFIX,blog.cloudflare.com,REJECT",
+          "DOMAIN-SUFFIX,claude.ai,Myntra",
+          "DOMAIN-SUFFIX,claude.ai,Myntra UDP",
+          "DOMAIN-SUFFIX,claude.ai,REJECT",
+          "AND,((DOMAIN-SUFFIX,cloudflare.com),(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443))),(browsers)),DIRECT",
+          "AND,((DOMAIN-SUFFIX,cloudflare.com),(NETWORK,UDP),(DST-PORT,443),(browsers)),REJECT",
+          "IP-CIDR,198.51.100.9/32,Myntra,no-resolve",
+          "IP-CIDR,198.51.100.9/32,Myntra UDP,no-resolve",
+          "IP-CIDR,198.51.100.9/32,REJECT,no-resolve",
+          "IP-CIDR,203.0.113.0/24,REJECT,no-resolve"
+        ],
+        "frozen": [],
+        "states": {
+          "1": "active",
+          "2": "active",
+          "3": "directRefused",
+          "4": "needsConfirm",
+          "5": "active",
+          "6": "active",
+          "7": "active",
+          "8": "followsHome"
+        }
+      },
+      "own": {
+        "plan": {
+          "site": [
+            {
+              "head": "AND,((DOMAIN,www.bank.example),(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443))),(browsers))",
+              "end": "direct"
+            },
+            {
+              "head": "AND,((DOMAIN,www.bank.example),(NETWORK,UDP),(DST-PORT,443),(browsers))",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,pay.bank.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,pay.bank.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,challenges.cloudflare.com",
+              "end": "guard"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,challenges.cloudflare.com",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,challenges.cloudflare.com",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,blog.cloudflare.com",
+              "end": "home"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,blog.cloudflare.com",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,blog.cloudflare.com",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,claude.ai",
+              "end": "guard"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,claude.ai",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,claude.ai",
+              "end": "refuse"
+            },
+            {
+              "head": "AND,((DOMAIN-SUFFIX,cloudflare.com),(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443))),(browsers))",
+              "end": "direct"
+            },
+            {
+              "head": "AND,((DOMAIN-SUFFIX,cloudflare.com),(NETWORK,UDP),(DST-PORT,443),(browsers))",
+              "end": "refuse"
+            },
+            {
+              "head": "IP-CIDR,198.51.100.9/32",
+              "end": "home",
+              "tail": "no-resolve"
+            },
+            {
+              "head": "IP-CIDR,198.51.100.9/32",
+              "end": "udp",
+              "tail": "no-resolve"
+            },
+            {
+              "head": "IP-CIDR,198.51.100.9/32",
+              "end": "refuse",
+              "tail": "no-resolve"
+            },
+            {
+              "head": "IP-CIDR,203.0.113.0/24",
+              "end": "refuse",
+              "tail": "no-resolve"
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "server",
+              "name": "首尔 B"
+            }
+          ],
+          "direct": [
+            "www.bank.example",
+            "+.cloudflare.com"
+          ]
+        },
+        "site": [
+          "AND,((DOMAIN,www.bank.example),(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443))),(browsers)),DIRECT",
+          "AND,((DOMAIN,www.bank.example),(NETWORK,UDP),(DST-PORT,443),(browsers)),REJECT",
+          "DOMAIN-SUFFIX,pay.bank.example,Myntra INNER 1",
+          "DOMAIN-SUFFIX,pay.bank.example,REJECT",
+          "DOMAIN-SUFFIX,challenges.cloudflare.com,节点选择",
+          "DOMAIN-SUFFIX,challenges.cloudflare.com,REJECT",
+          "DOMAIN-SUFFIX,blog.cloudflare.com,节点选择",
+          "DOMAIN-SUFFIX,blog.cloudflare.com,REJECT",
+          "DOMAIN-SUFFIX,claude.ai,节点选择",
+          "DOMAIN-SUFFIX,claude.ai,REJECT",
+          "AND,((DOMAIN-SUFFIX,cloudflare.com),(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443))),(browsers)),DIRECT",
+          "AND,((DOMAIN-SUFFIX,cloudflare.com),(NETWORK,UDP),(DST-PORT,443),(browsers)),REJECT",
+          "IP-CIDR,198.51.100.9/32,节点选择,no-resolve",
+          "IP-CIDR,198.51.100.9/32,REJECT,no-resolve",
+          "IP-CIDR,203.0.113.0/24,REJECT,no-resolve"
+        ],
+        "frozen": [],
+        "states": {
+          "1": "active",
+          "2": "active",
+          "3": "directRefused",
+          "4": "needsConfirm",
+          "5": "active",
+          "6": "active",
+          "7": "active",
+          "8": "followsHome"
+        }
+      },
+      "mobile": {
+        "plan": {
+          "site": [
+            {
+              "head": "PROCESS-NAME-WILDCARD,claude*",
+              "end": "guard"
+            },
+            {
+              "head": "PROCESS-NAME-WILDCARD,com.anthropic.*",
+              "end": "guard"
+            },
+            {
+              "head": "AND,((DOMAIN,www.bank.example),(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443))))",
+              "end": "direct"
+            },
+            {
+              "head": "AND,((DOMAIN,www.bank.example),(NETWORK,UDP),(DST-PORT,443))",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,pay.bank.example",
+              "end": "g1"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,pay.bank.example",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,challenges.cloudflare.com",
+              "end": "guard"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,challenges.cloudflare.com",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,challenges.cloudflare.com",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,blog.cloudflare.com",
+              "end": "home"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,blog.cloudflare.com",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,blog.cloudflare.com",
+              "end": "refuse"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,claude.ai",
+              "end": "guard"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,claude.ai",
+              "end": "udp"
+            },
+            {
+              "head": "DOMAIN-SUFFIX,claude.ai",
+              "end": "refuse"
+            },
+            {
+              "head": "AND,((DOMAIN-SUFFIX,cloudflare.com),(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443))))",
+              "end": "direct"
+            },
+            {
+              "head": "AND,((DOMAIN-SUFFIX,cloudflare.com),(NETWORK,UDP),(DST-PORT,443))",
+              "end": "refuse"
+            },
+            {
+              "head": "IP-CIDR,198.51.100.9/32",
+              "end": "home",
+              "tail": "no-resolve"
+            },
+            {
+              "head": "IP-CIDR,198.51.100.9/32",
+              "end": "udp",
+              "tail": "no-resolve"
+            },
+            {
+              "head": "IP-CIDR,198.51.100.9/32",
+              "end": "refuse",
+              "tail": "no-resolve"
+            },
+            {
+              "head": "IP-CIDR,203.0.113.0/24",
+              "end": "refuse",
+              "tail": "no-resolve"
+            }
+          ],
+          "groups": [
+            {
+              "id": "g1",
+              "of": "server",
+              "name": "首尔 B"
+            }
+          ],
+          "direct": [
+            "www.bank.example",
+            "+.cloudflare.com"
+          ]
+        },
+        "site": [
+          "PROCESS-NAME-WILDCARD,claude*,Safeguard",
+          "PROCESS-NAME-WILDCARD,com.anthropic.*,Safeguard",
+          "AND,((DOMAIN,www.bank.example),(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443)))),DIRECT",
+          "AND,((DOMAIN,www.bank.example),(NETWORK,UDP),(DST-PORT,443)),REJECT",
+          "DOMAIN-SUFFIX,pay.bank.example,Myntra Site 1",
+          "DOMAIN-SUFFIX,pay.bank.example,REJECT",
+          "DOMAIN-SUFFIX,challenges.cloudflare.com,Safeguard",
+          "DOMAIN-SUFFIX,challenges.cloudflare.com,Myntra UDP",
+          "DOMAIN-SUFFIX,challenges.cloudflare.com,REJECT",
+          "DOMAIN-SUFFIX,blog.cloudflare.com,Myntra",
+          "DOMAIN-SUFFIX,blog.cloudflare.com,Myntra UDP",
+          "DOMAIN-SUFFIX,blog.cloudflare.com,REJECT",
+          "DOMAIN-SUFFIX,claude.ai,Safeguard",
+          "DOMAIN-SUFFIX,claude.ai,Myntra UDP",
+          "DOMAIN-SUFFIX,claude.ai,REJECT",
+          "AND,((DOMAIN-SUFFIX,cloudflare.com),(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443)))),DIRECT",
+          "AND,((DOMAIN-SUFFIX,cloudflare.com),(NETWORK,UDP),(DST-PORT,443)),REJECT",
+          "IP-CIDR,198.51.100.9/32,Myntra,no-resolve",
+          "IP-CIDR,198.51.100.9/32,Myntra UDP,no-resolve",
+          "IP-CIDR,198.51.100.9/32,REJECT,no-resolve",
+          "IP-CIDR,203.0.113.0/24,REJECT,no-resolve"
+        ],
+        "frozen": [],
+        "states": {
+          "1": "active",
+          "2": "active",
+          "3": "directRefused",
+          "4": "needsConfirm",
+          "5": "active",
+          "6": "active",
+          "7": "active",
+          "8": "followsHome"
+        }
+      }
+    }
+  }
+]

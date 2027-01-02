@@ -1,15 +1,17 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/retired_settings.dart';
 import 'package:fl_clash/common/root_certificates.dart';
 import 'package:fl_clash/common/system_dns.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/fingerprint.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/site_rules.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
-import 'package:fl_clash/widgets/icon.dart';
+import 'package:fl_clash/views/retired_notice.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,10 +28,15 @@ class AppStateManager extends ConsumerStatefulWidget {
 class _AppStateManagerState extends ConsumerState<AppStateManager>
     with WidgetsBindingObserver {
   var _warned = false;
+  var _isTelling = false;
+  final _told = <RetiredFeature>{};
+  final _troubles = <String>{};
+  late final bool _startedUnsaved;
 
   @override
   void initState() {
     super.initState();
+    _startedUnsaved = ref.read(siteRuleListProvider).notSaved;
     WidgetsBinding.instance.addObserver(this);
     // A desktop build started to the tray mounts while hidden, and a paused
     // render never runs a post-frame callback.
@@ -43,31 +50,21 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         ref.read(storeActionProvider.notifier).savePreferencesDebounce();
       }
     });
-    ref.listenManual(groupsProvider, (prev, next) {
-      if (prev != next) {
-        unawaited(precacheTargetIcons(next.map((group) => group.icon)));
-      }
-    }, fireImmediately: true);
-    ref.listenManual(iconSetsProvider, (_, next) {
-      if (next.value case final iconSets?) {
-        unawaited(
-          precacheTargetIcons(iconSets.map((iconSet) => iconSet.cover)),
-        );
-      }
-    }, fireImmediately: true);
     ref.listenManual(needUpdateGroupsProvider, (prev, next) {
       if (prev != next) {
         ref.read(proxiesActionProvider.notifier).updateGroupsDebounce();
       }
     });
-    ref.listenManual(suspendProvider, (prev, next) {
-      if (prev != next) {
-        ref.read(setupActionProvider.notifier).syncSuspend();
-      }
-    });
     ref.listenManual(isStartProvider, (_, running) {
       if (running) unawaited(_warnOfAcademicChannel());
     });
+    ref
+      ..listenManual(canTellProvider, (_, _) => _tell(), fireImmediately: true)
+      ..listenManual(upgradeActionProvider, (_, _) => _tell())
+      ..listenManual(
+        siteRuleListProvider.select((it) => (it.damaged, it.lostBlock)),
+        (_, _) => _tell(),
+      );
     if (system.isMacOS && !safeModeBuild) {
       unawaited(restoreLegacySystemDns());
     }
@@ -77,6 +74,44 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  /// Each thing once a run, even when nobody confirmed it.
+  void _tell() {
+    if (!ref.read(canTellProvider)) return;
+    final l = currentAppLocalizations;
+    final SiteRulesState(:damaged, :lostBlock, :notSaved) = ref.read(
+      siteRuleListProvider,
+    );
+    for (final trouble in [
+      if (damaged) l.siteRulesBroken,
+      if (lostBlock) l.siteRulesPartlyRead,
+      if (_startedUnsaved && notSaved) l.siteRulesNotSaved,
+    ]) {
+      if (_troubles.add(trouble)) {
+        dialogs.showBanner(
+          trouble,
+          level: BannerLevel.warning,
+          onTap: openSiteRules,
+          action: l.retiredSeeRules,
+        );
+      }
+    }
+    unawaited(_tellOfRetired());
+  }
+
+  Future<void> _tellOfRetired() async {
+    final news = ref.read(upgradeActionProvider).difference(_told);
+    if (_isTelling || news.isEmpty) return;
+    _isTelling = true;
+    _told.addAll(news);
+    try {
+      if (await tellOfRetired(ref, news)) _told.removeAll(news);
+    } catch (error) {
+      commonPrint.log(compactError(error), logLevel: LogLevel.warning);
+    }
+    _isTelling = false;
+    if (mounted) _tell();
   }
 
   /// Once a run, as the tunnel starts: people count on it to hide what they do.
@@ -116,8 +151,11 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
   @override
   Future<void> didChangeAppLifecycleState(AppLifecycleState state) async {
     _updateVisible(state);
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.resumed) {
+      unawaited(ref.read(siteRuleListProvider.notifier).retrySaving());
+    }
     if (state == AppLifecycleState.resumed) {
-      unawaited(ref.read(locationPermissionsProvider.notifier).refresh());
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) {
           return;
@@ -249,7 +287,6 @@ class AppSidebarContainer extends ConsumerWidget {
     final navigationItems = navigationState.navigationItems;
     final viewMode = navigationState.viewMode;
     final currentIndex = navigationState.currentIndex;
-    final backdropOpacity = ref.watch(windowBlurProvider);
     final page = SurfaceLevel.page.colorOf(context.colorScheme);
     final chrome = context.colorScheme.chromeSurface;
     void onSelected(int index) {
@@ -259,15 +296,13 @@ class AppSidebarContainer extends ConsumerWidget {
     final hasSidebar = viewMode != ViewMode.mobile;
     final isLtr = Directionality.of(context) == TextDirection.ltr;
     return Container(
-      color: backdropOpacity != null ? Colors.transparent : page,
+      color: page,
       child: Row(
         children: [
           AnimatedVisibility.sidebar(
             visible: hasSidebar,
             child: Surface(
-              color: backdropOpacity != null
-                  ? chrome.withValues(alpha: backdropOpacity)
-                  : chrome,
+              color: chrome,
               shape: BorderDirectional(end: Divider.createBorderSide(context)),
               child: MediaQuery.removePadding(
                 context: context,

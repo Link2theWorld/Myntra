@@ -84,22 +84,11 @@ class YamlSchema {
 
 enum EditorSchema {
   config(clashConfigSchema),
-  dns(_dns, 'dns'),
-  ntp(_ntp, 'ntp'),
-  sniffer(_sniffer, 'sniffer'),
-  proxy(_proxy),
-  proxyGroup(_customProxyGroup, 'proxy-groups'),
-  rules(_rules),
-  shareLinks(_str),
-  provider(_providerFile);
+  shareLinks(_str);
+
+  const EditorSchema(this.root);
 
   final YamlSchema root;
-
-  /// The configuration key that holds this part, which a pasted fragment may
-  /// still carry.
-  final String? section;
-
-  const EditorSchema(this.root, [this.section]);
 }
 
 const _str = YamlSchema.scalar();
@@ -1220,11 +1209,6 @@ const _proxyGroup = YamlSchema.map({
   'include-all-providers': _bool,
 }, variants: _proxyGroupVariants);
 
-const _customProxyGroup = YamlSchema.map(
-  _proxyGroupFields,
-  variants: _proxyGroupVariants,
-);
-
 const _providerType = YamlSchema.scalar(['http', 'file', 'inline']);
 
 const _proxyProvider = YamlSchema.map({
@@ -1890,9 +1874,4 @@ const clashConfigSchema = YamlSchema.map({
   'rule-providers': YamlSchema.dict(_ruleProvider),
   'rules': _rules,
   'sub-rules': YamlSchema.dict(_rules),
-});
-
-const _providerFile = YamlSchema.map({
-  'proxies': YamlSchema.list(_proxy),
-  'payload': YamlSchema.list(YamlSchema.of(YamlScalar.rulePayload)),
 });

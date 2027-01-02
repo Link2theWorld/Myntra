@@ -110,7 +110,7 @@ class AppTray implements TrayPort {
     if (_isShutDown) {
       return;
     }
-    final isStart = trayState.isStart && !trayState.suspended;
+    final isStart = trayState.isStart;
     await Tray.instance.show(
       TraySpec(
         icon: TrayIcon.asset(
@@ -216,14 +216,13 @@ class AppTray implements TrayPort {
           onSelected: commonAction.abandonRun,
         ),
       const TrayMenuSeparator(),
-      for (final (mode, label, action) in [
-        (Mode.global, appLocalizations.routingGlobal, HotAction.globalMode),
-        (Mode.rule, appLocalizations.routingChinaDirect, HotAction.ruleMode),
+      for (final (mode, label) in [
+        (Mode.global, appLocalizations.routingGlobal),
+        (Mode.rule, appLocalizations.routingChinaDirect),
       ])
         TrayMenuCheckbox(
           label: label,
           checked: mode == routing,
-          detail: shortcut(action),
           onSelected: () {
             setupAction.changeMode(mode);
           },
@@ -247,7 +246,6 @@ class AppTray implements TrayPort {
       ],
       TrayMenuAction(
         label: appLocalizations.exit,
-        detail: shortcut(HotAction.exit),
         onSelected: () {
           systemAction.requestExit();
         },

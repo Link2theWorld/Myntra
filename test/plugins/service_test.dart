@@ -159,7 +159,6 @@ void main() {
             localNetworkTip: 'localNetworkTip',
             currentProfileName: 'profile',
             stopText: 'stop',
-            onlyStatisticsProxy: false,
           ),
         ),
         isEmpty,
@@ -174,14 +173,12 @@ void main() {
         localNetworkTip: 'localNetworkTip',
         currentProfileName: 'profile',
         stopText: 'stop',
-        onlyStatisticsProxy: true,
       );
 
       expect(await Service().syncState(state), 'ok');
 
       final sent = json.decode(calls.single.arguments as String);
       expect(sent['currentProfileName'], 'profile');
-      expect(sent['onlyStatisticsProxy'], isTrue);
       expect(sent, isNot(contains('setupParams')));
     });
 
@@ -191,10 +188,8 @@ void main() {
         tun: Tun(),
         mixedPort: 7891,
         allowLan: false,
-        findProcessMode: FindProcessMode.strict,
         mode: Mode.rule,
         logLevel: LogLevel.info,
-        externalController: ExternalControllerStatus.close,
         options: CoreOptions(testUrl: 'http://x.com'),
       );
 

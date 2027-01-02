@@ -326,6 +326,9 @@ class SystemAction extends _$SystemAction {
         );
       }
     }
+    if (ref.exists(siteRuleListProvider)) {
+      await ref.read(siteRuleListProvider.notifier).retrySaving();
+    }
     await preferences.saveConfig(ref.read(configProvider));
     if (ref.exists(nodeUsageProvider)) {
       await ref.read(nodeUsageProvider.notifier).flush();
@@ -417,34 +420,6 @@ class SystemAction extends _$SystemAction {
 
   Future<void> updateVisible() async {
     await windowPort?.toggle();
-  }
-
-  void updateTun() {
-    ref
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith.tun(enable: !state.tun.enable));
-  }
-
-  void updateSystemProxy() {
-    ref
-        .read(networkSettingProvider.notifier)
-        .update((state) => state.copyWith(systemProxy: !state.systemProxy));
-  }
-
-  Future<void> copyProxyEnv() async {
-    if (ref.read(localPortClosedProvider) && _core.concordMixedPort == null) {
-      dialogs.showBanner(
-        currentAppLocalizations.localPortClosed,
-        level: BannerLevel.info,
-      );
-      return;
-    }
-    final port = ref.read(
-      patchClashConfigProvider.select((state) => state.mixedPort),
-    );
-    await Clipboard.setData(
-      ClipboardData(text: proxyEnvCommand(port, isWindows: system.isWindows)),
-    );
   }
 
   /// Logs a tray the platform refuses rather than throwing, as the first

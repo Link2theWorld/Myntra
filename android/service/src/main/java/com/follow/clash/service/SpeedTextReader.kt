@@ -15,14 +15,14 @@ internal val idleSpeedText = Traffic(up = 0, down = 0).speedText
 
 internal class SpeedTextReader(
     private val uidBytes: () -> Long = ::ownUidBytes,
-    private val readText: (Boolean) -> String = Core::getSpeedTrafficText,
+    private val readText: () -> String = Core::getSpeedTrafficText,
     private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) {
     private var bytes = Long.MIN_VALUE
     private var movedAt = 0L
     private var text: String? = null
 
-    fun read(onlyStatisticsProxy: Boolean): String {
+    fun read(): String {
         val now = clock()
         val current = uidBytes()
         if (current == TrafficStats.UNSUPPORTED.toLong() || current != bytes) {
@@ -31,7 +31,7 @@ internal class SpeedTextReader(
         }
         val shown = text
         if (shown == idleSpeedText && now - movedAt >= QUIET_MILLIS) return shown
-        return readText(onlyStatisticsProxy).also { text = it }
+        return readText().also { text = it }
     }
 }
 

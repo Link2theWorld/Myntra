@@ -5,6 +5,7 @@ import 'package:archive/archive_io.dart';
 import 'package:drift/native.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/migration.dart';
+import 'package:fl_clash/common/site_rule_store.dart';
 import 'package:fl_clash/database/database.dart' as db;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -41,130 +42,6 @@ void main() {
   File writeFile(String path, String content) => File(path)
     ..createSync(recursive: true)
     ..writeAsStringSync(content);
-
-  group('shakeOrphanFiles', () {
-    test('reports only the files whose name is not a live id', () {
-      final profiles = makeDir('profiles');
-      final scripts = makeDir('scripts');
-      final providers = makeDir('providers');
-      writeFile(join(profiles.path, '1.yaml'), 'keep');
-      writeFile(join(profiles.path, '2.yaml'), 'drop');
-      writeFile(join(scripts.path, '10.js'), 'keep');
-      writeFile(join(scripts.path, '20.js'), 'drop');
-      writeFile(join(providers.path, '1', 'proxies', 'abc'), 'keep');
-      writeFile(join(providers.path, '2', 'proxies', 'abc'), 'drop');
-
-      final orphans = shakeOrphanFiles(
-        profileIds: [1],
-        scriptIds: [10],
-        profilesDirPath: profiles.path,
-        providersDirPath: providers.path,
-        scriptsDirPath: scripts.path,
-        providerFileNames: const [],
-        providerCacheDirPath: join(root.path, 'missing'),
-      );
-
-      expect(orphans.map(basename), unorderedEquals(['2.yaml', '20.js', '2']));
-      expect(
-        orphans.singleWhere((path) => basename(path) == '2'),
-        join(providers.path, '2'),
-      );
-    });
-
-    test('reports the whole provider directory a dead profile left behind', () {
-      final providers = makeDir('providers');
-      writeFile(join(providers.path, '3', 'proxies', 'abc'), 'drop');
-      writeFile(join(providers.path, '3', 'rules', 'def'), 'drop');
-      writeFile(join(providers.path, 'stray'), 'drop');
-
-      final orphans = shakeOrphanFiles(
-        profileIds: const [],
-        scriptIds: const [],
-        profilesDirPath: join(root.path, 'missing'),
-        providersDirPath: providers.path,
-        scriptsDirPath: join(root.path, 'missing'),
-        providerFileNames: const [],
-        providerCacheDirPath: join(root.path, 'missing'),
-      );
-
-      expect(
-        orphans,
-        unorderedEquals([
-          join(providers.path, '3'),
-          join(providers.path, 'stray'),
-        ]),
-      );
-    });
-
-    test('treats an unparsable file name as an orphan', () {
-      final profiles = makeDir('profiles');
-      writeFile(join(profiles.path, 'stray.yaml'), 'drop');
-
-      final orphans = shakeOrphanFiles(
-        profileIds: [1],
-        scriptIds: const [],
-        profilesDirPath: profiles.path,
-        providersDirPath: join(root.path, 'missing'),
-        scriptsDirPath: join(root.path, 'missing'),
-        providerFileNames: const [],
-        providerCacheDirPath: join(root.path, 'missing'),
-      );
-
-      expect(orphans.map(basename), ['stray.yaml']);
-    });
-
-    test('does not descend into the nested providers folder', () {
-      final profiles = makeDir('profiles');
-      final nested = Directory(join(profiles.path, 'providers'))
-        ..createSync(recursive: true);
-      writeFile(join(nested.path, '99.yaml'), 'not scanned here');
-
-      final orphans = shakeOrphanFiles(
-        profileIds: [1],
-        scriptIds: const [],
-        profilesDirPath: profiles.path,
-        providersDirPath: join(root.path, 'missing'),
-        scriptsDirPath: join(root.path, 'missing'),
-        providerFileNames: const [],
-        providerCacheDirPath: join(root.path, 'missing'),
-      );
-
-      expect(orphans, isEmpty);
-    });
-
-    test('reports a provider cache file no row names any more', () {
-      final cache = makeDir('provider_cache');
-      writeFile(join(cache.path, 'rules', 'live'), 'keep');
-      writeFile(join(cache.path, 'rules', 'stale'), 'drop');
-
-      final orphans = shakeOrphanFiles(
-        profileIds: const [],
-        scriptIds: const [],
-        providerFileNames: const ['live'],
-        profilesDirPath: join(root.path, 'missing'),
-        providersDirPath: join(root.path, 'missing'),
-        providerCacheDirPath: cache.path,
-        scriptsDirPath: join(root.path, 'missing'),
-      );
-
-      expect(orphans, [join(cache.path, 'rules', 'stale')]);
-    });
-
-    test('ignores directories that do not exist', () {
-      expect(
-        shakeOrphanFiles(
-          profileIds: const [],
-          scriptIds: const [],
-          profilesDirPath: join(root.path, 'nope'),
-          providersDirPath: join(root.path, 'nope'),
-          scriptsDirPath: join(root.path, 'nope'),
-          providerFileNames: const [],
-          providerCacheDirPath: join(root.path, 'missing'),
-        ),
-        isEmpty,
-      );
-    });
-  });
 
   group('migrateLegacyConfig', () {
     late Directory source;
@@ -468,7 +345,6 @@ void main() {
             'accessControl': <String, Object?>{'acceptList': <String>[]},
             'isAccessControl': true,
             'vpnProps': <String, Object?>{},
-            'dav': {'uri': 'https://dav.example'},
             'appSetting': {'recoveryStrategy': 'compatible'},
             'proxiesStyle': {'cardType': 'expand'},
           },
@@ -481,7 +357,6 @@ void main() {
       final vpnProps = configMap['vpnProps']! as Map;
       expect((vpnProps['accessControl'] as Map)['enable'], isTrue);
       expect(vpnProps['accessControlProps'], vpnProps['accessControl']);
-      expect((configMap['davProps'] as Map)['uri'], 'https://dav.example');
       expect(
         (configMap['appSettingProps'] as Map)['restoreStrategy'],
         'compatible',
@@ -544,6 +419,7 @@ void main() {
     Future<String> backup({
       Map<String, Object?> configMap = const {'version': 1},
       List<String>? entries,
+      Map<String, String> documents = const {},
     }) async {
       entries ??= BackupEntries.of(
         profileIds: const [1],
@@ -557,6 +433,7 @@ void main() {
         databaseSnapshotPath: databasePath,
         homeDirPath: home.path,
         entries: entries,
+        documents: documents,
       );
       return archivePath;
     }
@@ -634,6 +511,53 @@ void main() {
         ),
         ['proxies: []', 'body', 'payload: []'],
       );
+    });
+
+    test('a rule nobody can read is handed over as text, unless a profile '
+        'filled in by hand ran by it', () async {
+      await seedDatabase();
+      Future<void> change(String statement) async {
+        final database = db.Database(NativeDatabase(File(databasePath)));
+        await database.customStatement(statement);
+        await database.close();
+      }
+
+      await change(
+        'INSERT INTO rules (id, rule_action, content, rule_target) '
+        "VALUES (20, 'FUTURE', 'x', 'REJECT')",
+      );
+      final data = await restore(await backup());
+      expect(data.rules.single.content, 'example.com');
+      expect(data.unreadRules, ['FUTURE,x,REJECT']);
+      expect(data.hasUnreadableRows, isFalse);
+
+      await change(
+        "UPDATE rules SET rule_action = 'FUTURE' WHERE profile_id = 1",
+      );
+      await change("UPDATE profiles SET type = 'custom'");
+      staging = makeDir('staging');
+      final manual = await restore(await backup());
+      expect(manual.rules, isEmpty);
+      expect(manual.unreadRules, ['FUTURE,x,REJECT']);
+      expect(manual.hasUnreadableRows, isTrue);
+    });
+
+    test('the site rules come along as text, and a broken file counts as '
+        'unreadable', () async {
+      await seedDatabase();
+      expect((await restore(await backup())).siteRules, isNull);
+      for (final (text, isBroken) in [
+        ('{"format":1,"rules":[]}', false),
+        ('{', true),
+        ('{"format":2}', true),
+      ]) {
+        staging = makeDir('staging');
+        final data = await restore(
+          await backup(documents: {siteRulesFileName: text}),
+        );
+        expect(data.siteRules, text);
+        expect(data.hasUnreadableRows, isBroken, reason: text);
+      }
     });
 
     test('a version 0 archive goes through the legacy migration', () async {

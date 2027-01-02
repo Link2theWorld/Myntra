@@ -3,7 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:async/async.dart';
+import 'package:collection/collection.dart';
+import 'package:fl_clash/common/legacy_rules.dart';
 import 'package:fl_clash/common/path.dart';
+import 'package:fl_clash/common/site_rule_plan.dart';
+import 'package:fl_clash/common/task.dart';
 import 'package:fl_clash/common/yaml.dart';
 import 'package:fl_clash/core/concord/inner_groups.dart';
 import 'package:fl_clash/core/concord/policy_builder.dart';
@@ -12,6 +16,7 @@ import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord.dart';
 import 'package:fl_clash/core/desktop/concord_check.dart';
 import 'package:fl_clash/core/desktop/concord_links.dart';
+import 'package:fl_clash/core/desktop/concord_network.dart';
 import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:fl_clash/core/desktop/concord_service.dart';
 import 'package:fl_clash/core/desktop/model.dart';
@@ -19,8 +24,10 @@ import 'package:fl_clash/core/event.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/models/site_rule.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/views/connection/concord_connection.dart';
 import 'package:fl_clash/views/connection/concord_session_links.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +35,8 @@ import 'package:path/path.dart' as p;
 import 'package:riverpod/riverpod.dart';
 
 import '../test/core/desktop/fake_concord_helper.dart';
+import '../test/helpers/legacy_rules.dart';
+import '../test/helpers/test_profiles.dart';
 import '../test/plugins/code_forge/support.dart' show initEditorNative;
 import 'e2e/stand_in_node.dart';
 
@@ -58,23 +67,42 @@ void main() {
   });
   test('UDP does not go direct where the node takes none', _rejectUdp);
   test('global mode only leaves through the server picked', _globalMode);
+  test('a site leaves where its rule says, in any mode', _siteRules);
   test('the exit address is asked through the server picked', _exitAddress);
   test('the locked TUN applies without a warning', _lockedTun);
   test('a server that left its list is refused, and said so', _leftServer);
   test('a rule list is not fetched around the server', _listDownload);
   for (final guarded in [false, true]) {
     test(
-      'a rule list is not fetched directly for want of the server it names, '
+      'a rule list is not fetched for want of the server it names, '
       '${guarded ? 'guarded' : 'unguarded'}',
       () => _namedListDownload(guarded: guarded),
     );
   }
   test('only the first server list comes directly', _firstLists);
   test('a guarded run fetches no server list directly', _guardedLists);
+  for (final guarded in [false, true]) {
+    final run = guarded ? 'guarded' : 'open';
+    test('sites keep to their rules beside a profile of lists, $run', () {
+      return _sitesOfLists(guarded: guarded);
+    });
+    test('sites keep to their rules beside what the Core lacks, $run', () {
+      return _sitesBesideGaps(guarded: guarded);
+    });
+  }
+  for (final guarded in [true, false]) {
+    final run = guarded ? 'guarded' : 'bare';
+    test('the rules of an older version are taken, $run', () {
+      return _olderRules(guarded: guarded);
+    });
+  }
   test('a listener leaves by what it names, or not at all', _listenerExits);
-  test('a node that hides its name is kept from the Core', _hiddenNames);
+  test('a node that hides its name never says it', _hiddenNames);
+  test(
+    'names go to no other server for want of the one named',
+    _lostNameServer,
+  );
   test('a node goes by the one before it, or not at all', _chained);
-  test('the Core takes every kind of node it is said to', _nodeKinds);
   test('a subscription of links keeps every node, or says so', _linkList);
   test('a rule the Core does not know refuses, and is said', _unknownRules);
   test('a port is for this machine and asks for its login', _localPorts);
@@ -135,7 +163,6 @@ rules:
       expect(await backend.isInit, isTrue);
       expect(backend.readyMixedPort, isNull);
       expect(backend.capabilities!.methods, contains('config.patch'));
-      expect(backend.capabilities!.core.proxyTypes, contains('vless'));
       await expectLater(
         backend.startListener(),
         throwsA(isA<CoreMethodException>()),
@@ -161,10 +188,8 @@ rules:
           tun: Tun(enable: false),
           mixedPort: 0,
           allowLan: false,
-          findProcessMode: FindProcessMode.strict,
           mode: Mode.rule,
           logLevel: LogLevel.warning,
-          externalController: ExternalControllerStatus.close,
           options: options,
         ).copyWith(mixedPort: port),
       );
@@ -407,7 +432,7 @@ rules: ['MATCH,unsupported']
     final nodes = [for (final link in proxies) link.single];
     await core.validateProxies(nodes);
   });
-  test('applies editor data and profile scripts through Concord', () async {
+  test('applies editor data through Concord', () async {
     final core = CoreController.concord(
       const String.fromEnvironment('CONCORD_CORE'),
     );
@@ -415,7 +440,10 @@ rules: ['MATCH,unsupported']
     await core.start();
     await core.init(0);
     final scope = ProviderContainer(
-      overrides: [coreHandlerProvider.overrideWithValue(core)],
+      overrides: [
+        coreHandlerProvider.overrideWithValue(core),
+        profilesProvider.overrideWith(TestProfiles.new),
+      ],
     );
     addTearDown(scope.dispose);
 
@@ -449,10 +477,7 @@ rules: ['MATCH,unsupported']
       await core.compileRuleSet(provider.fileName),
     );
     expect(prepared.isCompiled, isTrue);
-    expect(
-      await core.dumpRuleSet(await prepared.corePath),
-      contains('smoke.example'),
-    );
+    expect(await File(await prepared.corePath).length(), isPositive);
 
     final setup = scope.read(setupActionProvider.notifier);
     const state = SetupState(
@@ -461,8 +486,6 @@ rules: ['MATCH,unsupported']
       profileType: ProfileType.file,
       rules: [],
       proxyGroups: [],
-      addedRules: [],
-      script: null,
       overrides: ProfileOverrides(),
     );
     const options = CoreOptions(testUrl: 'https://example.test/204');
@@ -508,42 +531,6 @@ rules: ['MATCH,unsupported']
       (await core.getExternalProviders()).map((entry) => entry.name),
       contains('app-rules'),
     );
-
-    await initEditorNative();
-    final file = File(await appPath.getProfilePath('43'));
-    await file.create(recursive: true);
-    const original = 'rules: ["MATCH,DIRECT"]\n';
-    await file.writeAsString(original);
-    final script = await Script.create(label: 'script').save('''
-function main(config) {
-  config.rules = ['MATCH,REJECT'];
-  return config;
-}
-''');
-    final scripted = await setup.getProfile(
-      setupState: state.copyWith(
-        profileId: 43,
-        script: script,
-        exitTargets: const {'My exit': 'DIRECT'},
-        addedRules: [
-          Rule.parse(
-            'DOMAIN,script.example,My exit',
-            id: 1,
-          ).copyWith(customExit: true),
-        ],
-      ),
-      patchConfig: const PatchClashConfig(mode: Mode.rule),
-    );
-    final built = loadPlainYaml(await core.buildProfile(scripted.base!)) as Map;
-    expect(built['rules'], ['DOMAIN,script.example,DIRECT', 'MATCH,REJECT']);
-    await core.setupConfig(
-      params: SetupParams(
-        base: scripted.base,
-        selectedMap: const {},
-        options: options,
-      ),
-    );
-    expect(await file.readAsString(), original);
   });
 
   test('the app reads memory, rules and routes of a live Core', _telemetry);
@@ -604,9 +591,8 @@ rules:
           .asFuture();
       await _until(() async => await backend.getConnectionCount() == 1);
       await _until(
-        () async => (await backend.getTotalTraffic(false)).down >= 200000,
+        () async => (await backend.getTotalTraffic()).down >= 200000,
       );
-      expect((await backend.getTotalTraffic(true)).down, 0);
       final open = await backend.getConnectionsWith((items) => items.single);
       expect(open.metadata.destinationPort, '${origin.port}');
       expect(open.rule, 'IPCIDR');
@@ -628,7 +614,7 @@ rules:
       await _until(() async => events.logs.isNotEmpty);
 
       await backend.resetTraffic();
-      expect((await backend.getTotalTraffic(false)).down, 0);
+      expect((await backend.getTotalTraffic()).down, 0);
       await backend.reportNetworkChange();
       await backend.stopListener();
       await _until(() async => events.routes.any((route) => !route.running));
@@ -636,7 +622,7 @@ rules:
       await backend.stopLog();
       await backend.restart();
       await expectLater(
-        backend.getTraffic(false),
+        backend.getTraffic(),
         throwsA(isA<CoreMethodException>()),
       );
       await backend.initialize(home.path);
@@ -1018,6 +1004,125 @@ rules: ['DOMAIN,localhost,Pick', 'MATCH,Pick']
   ]);
 }
 
+Future<void> _siteRules() async {
+  final home = await Directory.systemTemp.createTemp('concord-sites-');
+  addTearDown(() => home.delete(recursive: true));
+  final hits = <String>[];
+  final a = await _endpoint('A', hits, 80);
+  final b = await _endpoint('B', hits, 80);
+  final path = p.join(home.path, 'saved.yaml');
+  final document =
+      '''
+proxies:
+  - ${_node('A', a.port)}
+  - ${_node('US, LA [1]', b.port)}
+proxy-groups:
+  - {name: Pick, type: select, proxies: [A, DIRECT]}
+  - {name: Abroad, type: select, proxies: [DIRECT, 'US, LA [1]']}
+rules: ['DOMAIN-SUFFIX,example,DIRECT', 'MATCH,Pick']
+''';
+  await File(path).writeAsString(document);
+  final backend = ConcordService(const String.fromEnvironment('CONCORD_CORE'));
+  addTearDown(backend.close);
+  await backend.start();
+  await backend.initialize(home.path);
+  final port = await reserveLoopbackPort();
+  final outbounds = SiteOutbounds.fromJson(
+    await backend.getProfileOutbounds(path),
+    matchTarget: 'Pick',
+  );
+  SetupParams params(String mode, String target, {SiteLine? more}) {
+    final plan = planSiteRules(
+      SiteRules(
+        rules: [
+          SiteRule(
+            id: 1,
+            site: 'a.example',
+            to: SiteRoute.server,
+            target: SiteTarget(target),
+          ),
+          const SiteRule(id: 2, site: 'home.example', to: SiteRoute.home),
+          const SiteRule(id: 3, site: 'ads.example', to: SiteRoute.block),
+          const SiteRule(
+            id: 4,
+            site: 'www.home.example',
+            exact: true,
+            to: SiteRoute.direct,
+          ),
+        ],
+      ),
+      profileId: 1,
+      outbounds: outbounds,
+      isMobile: false,
+    ).toJson();
+    return SetupParams(
+      base: SetupBase(
+        path: path,
+        overlay: 'mode: $mode\nmixed-port: $port',
+        sites: {
+          ...plan,
+          'site': [
+            if (more != null) {'head': more.head, 'end': more.end},
+            ...plan['site']! as List,
+          ],
+        },
+      ),
+      selectedMap: const {},
+      options: const CoreOptions(testUrl: 'http://127.0.0.1/'),
+    );
+  }
+
+  Future<String> request(String host) => _askThrough(port, host, 80);
+
+  Future<void> expectRules() async {
+    expect(await request('a.example'), 'B');
+    expect(await request('home.example'), 'A');
+    expect(await request('ads.example'), 'refused');
+  }
+
+  for (final mode in ['rule', 'global']) {
+    for (final target in ['US, LA [1]', 'Abroad']) {
+      await backend.setupConfig(params(mode, target));
+      await backend.startListener();
+      await expectRules();
+    }
+  }
+  final listed = await backend.getProxies();
+  expect(listed.all, ['Myntra', 'Pick', 'Abroad']);
+
+  const broken = (
+    head: 'SUB-RULE,(NETWORK,TCP)',
+    end: SiteEnd.refuse,
+    tail: '',
+    exposedOnly: false,
+  );
+  await expectLater(
+    backend.checkSetup(params('rule', 'Abroad', more: broken)),
+    throwsA(isA<CoreMethodException>()),
+  );
+  await backend.checkSetup(params('rule', 'Abroad'));
+  expect(backend.running, isTrue);
+  await expectRules();
+  expect(await File(path).readAsString(), document);
+}
+
+Future<String> _askThrough(int port, String host, int to) async {
+  final client = HttpClient()..findProxy = (_) => 'PROXY 127.0.0.1:$port';
+  try {
+    final request = await client.get(host, to, '/');
+    final response = await request.close().timeout(const Duration(seconds: 8));
+    return response.statusCode == HttpStatus.ok
+        ? await utf8.decoder.bind(response).join()
+        : 'refused';
+  } on HttpException {
+    return 'refused';
+  } on SocketException {
+    return 'closed';
+  } finally {
+    client.close(force: true);
+  }
+}
+
 Future<void> _exitAddress() async {
   final home = await Directory.systemTemp.createTemp('concord-exit-');
   addTearDown(() => home.delete(recursive: true));
@@ -1094,7 +1199,7 @@ rules: ['MATCH,Myntra']
   Future<Object?> now() async =>
       ((await backend.getProxies()).proxies['Myntra'] as Map)['now'];
   await backend.setupConfig(params);
-  expect(backend.shortfalls.skippedLists, isEmpty);
+  expect(backend.shortfalls.droppedLists, isEmpty);
   expect(await now(), 'P2');
   await listed(1);
   await backend.setupConfig(params);
@@ -1262,12 +1367,17 @@ Future<void> _runProfile(
   String profile, {
   String mode = 'rule',
   String overlay = '',
+  SitePlan sites = const SitePlan(),
 }) async {
   final path = p.join(home.path, 'saved.yaml');
   await File(path).writeAsString(profile);
   await backend.setupConfig(
     SetupParams(
-      base: SetupBase(path: path, overlay: 'mode: $mode\n$overlay'),
+      base: SetupBase(
+        path: path,
+        overlay: 'mode: $mode\n$overlay',
+        sites: sites.toJson(),
+      ),
       selectedMap: const {},
       options: const CoreOptions(testUrl: 'http://127.0.0.1/'),
     ),
@@ -1279,13 +1389,23 @@ Future<void> _runProfile(
 Future<void> _runGuarded(
   ConcordService backend,
   Directory home,
-  Map<String, dynamic> profile,
-) async {
+  Map<String, dynamic> profile, {
+  SitePlan sites = const SitePlan(),
+  Map<String, dynamic> own = const {},
+}) async {
   final path = p.join(home.path, 'guarded.yaml');
-  final routed = routeConcordProfile(profile, guarded: true);
-  await File(
-    path,
-  ).writeAsString(jsonEncode(settleConcordFiles(routed, home: home.path)));
+  final routed = settleConcordFiles(
+    routeConcordProfile(profile, guarded: true, sites: sites),
+    home: home.path,
+  );
+  await File(path).writeAsString(
+    jsonEncode({
+      ...lockConcordNetwork(routed, device: '', strictRoute: false),
+      'tun': const {'enable': false},
+      ...own,
+      'rules': [...?own['rules'] as List?, ...routed['rules'] as List],
+    }),
+  );
   await backend.apply(path);
   await backend.startEngine();
 }
@@ -1357,10 +1477,390 @@ Future<void> _namedListDownload({required bool guarded}) async {
           'rule-providers: ${jsonEncode(lists)}',
     );
     expect(backend.shortfalls.skippedNodes, ['Odd']);
+    expect(backend.shortfalls.unfetchedRuleSets, ['named', 'relayed']);
   }
-  await _until(() async => hits.length >= lists.length);
+  await _until(() async => hits.length >= (guarded ? lists.length : 1));
   await Future<void>.delayed(const Duration(milliseconds: 500));
-  expect(hits, everyElement('A'));
+  expect(hits, List.filled(guarded ? lists.length : 1, 'A'));
+}
+
+/// A host the run of a test sends directly to a server on this machine, so that
+/// one which should not be is told apart from one that fails.
+const _open = 'open.example';
+const _openNames = {
+  'hosts': {'*.example': '127.0.0.1'},
+  'dns': {
+    'enable': true,
+    'use-hosts': true,
+    'nameserver': ['127.0.0.1:1'],
+  },
+};
+
+Future<void> _runWithSites(
+  ConcordService backend,
+  Directory home,
+  Map<String, dynamic> profile,
+  SiteRules rules, {
+  required bool guarded,
+  required int port,
+}) async {
+  final sites = planSiteRules(
+    rules,
+    profileId: 1,
+    outbounds: SiteOutbounds.fromJson(
+      profileOutboundsOf(profile),
+      nested: profile['proxy-providers'] != null,
+      matchTarget: lastMatchTarget((profile['rules'] as List).cast()),
+    ),
+    isMobile: false,
+  );
+  if (guarded) {
+    return _runGuarded(
+      backend,
+      home,
+      profile,
+      sites: sites,
+      own: {
+        'mixed-port': port,
+        ..._openNames,
+        'rules': const ['DOMAIN,$_open,DIRECT'],
+      },
+    );
+  }
+  const overlaid = ['listeners', 'proxy-providers', 'rule-providers'];
+  await _runProfile(
+    backend,
+    home,
+    jsonEncode({
+      for (final MapEntry(:key, :value) in profile.entries)
+        if (!overlaid.contains(key)) key: value,
+      'rules': ['DOMAIN,$_open,DIRECT', ...profile['rules'] as List],
+    }),
+    overlay: [
+      'mixed-port: $port',
+      for (final MapEntry(:key, :value) in {
+        ..._openNames,
+        for (final key in overlaid) key: ?profile[key],
+      }.entries)
+        '$key: ${jsonEncode(value)}',
+    ].join('\n'),
+    sites: sites,
+  );
+}
+
+/// While the list is on its way there is no server, and a site waits for one.
+Future<void> _sitesOfLists({required bool guarded}) async {
+  final home = await _tempHome();
+  final hits = <String>[];
+  final origin = await _origin(hits);
+  final node = await _endpoint('P', hits, origin.port);
+  final list = 'proxies:\n  - ${_node('P', node.port)}\n';
+  final asked = Completer<void>();
+  final arrives = Completer<void>();
+  final lists = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  addTearDown(() => lists.close(force: true));
+  lists.listen((request) async {
+    if (!asked.isCompleted) asked.complete();
+    await arrives.future;
+    request.response.write(list);
+    await request.response.close();
+  });
+  final port = await reserveLoopbackPort();
+  final backend = await _started(home);
+  const target = SiteTarget('P', profile: 1);
+  const sites = {
+    'server.example': (to: SiteRoute.server, target: target),
+    'group.example': (to: SiteRoute.server, target: SiteTarget('Mine')),
+    'home.example': (to: SiteRoute.home, target: null),
+    'ads.example': (to: SiteRoute.block, target: null),
+  };
+  Future<void> run() => _runWithSites(
+    backend,
+    home,
+    {
+      'proxy-groups': [
+        {
+          'name': 'Mine',
+          'type': 'select',
+          'use': ['sub'],
+        },
+      ],
+      'proxy-providers': {
+        'sub': {
+          'type': 'http',
+          'path': 'providers/sub',
+          'url': 'http://127.0.0.1:${lists.port}/',
+        },
+      },
+      'rules': ['MATCH,Mine'],
+    },
+    SiteRules(
+      rules: [
+        for (final (index, MapEntry(:key, :value)) in sites.entries.indexed)
+          SiteRule(
+            id: index + 1,
+            site: key,
+            to: value.to,
+            target: value.target,
+          ),
+      ],
+    ),
+    guarded: guarded,
+    port: port,
+  );
+  Future<Map<String, String>> exits() async => {
+    for (final site in [...sites.keys, 'other.example', _open])
+      site: await _askThrough(port, site, origin.port),
+  };
+
+  await run();
+  if (!guarded) await asked.future.timeout(const Duration(seconds: 10));
+  expect(await exits(), {
+    for (final site in [...sites.keys, 'other.example']) site: 'refused',
+    _open: 'direct',
+  });
+  expect(asked.isCompleted, !guarded);
+  expect(hits, ['direct']);
+
+  arrives.complete();
+  if (guarded) {
+    final saved = File(p.join(home.path, 'providers', 'sub'));
+    await saved.create(recursive: true);
+    await saved.writeAsString(list);
+    await run();
+  }
+  await _until(
+    () async => (await backend.getProxies()).proxies.containsKey('P'),
+  );
+  expect(await exits(), {
+    for (final site in [...sites.keys, 'other.example']) site: 'P',
+    'ads.example': 'refused',
+    _open: 'direct',
+  });
+}
+
+/// A server of a kind the Core lacks, lists that download by it, ways in that
+/// leave by it, and rules the Core is not given as they are written.
+Future<void> _sitesBesideGaps({required bool guarded}) async {
+  final home = await _tempHome();
+  final hits = <String>[];
+  final origin = await _origin(hits);
+  final a = await _endpoint('A', hits, origin.port);
+  final b = await _endpoint('B', hits, origin.port);
+  final [port, door, odd] = [
+    for (var i = 0; i < 3; i++) await reserveLoopbackPort(),
+  ];
+  final list = {
+    'type': 'http',
+    'behavior': 'domain',
+    'format': 'text',
+    'url': 'http://127.0.0.1:${origin.port}/',
+  };
+  final backend = await _started(home);
+  final program = p.basename(Platform.resolvedExecutable).toUpperCase();
+  await _runWithSites(
+    backend,
+    home,
+    {
+      'proxies': [
+        loadPlainYaml(_node('A', a.port)),
+        loadPlainYaml(_node('B', b.port)),
+        _unsupported,
+      ],
+      'proxy-groups': [
+        {
+          'name': 'Pick',
+          'type': 'select',
+          'proxies': ['A', 'DIRECT'],
+        },
+        {
+          'name': 'Lost',
+          'type': 'select',
+          'proxies': ['Odd', 'DIRECT'],
+        },
+      ],
+      'rule-providers': {
+        'odd': {...list, 'proxy': 'Odd'},
+        'gone': {...list, 'url': '${list['url']}gone', 'proxy': 'Gone'},
+      },
+      'listeners': [
+        {'name': 'door', 'type': 'mixed', 'port': door, 'proxy': 'B'},
+        {'name': 'odd', 'type': 'mixed', 'port': odd, 'proxy': 'Odd'},
+      ],
+      'rules': ['RULE-SET,odd,DIRECT', 'RULE-SET,gone,DIRECT', 'MATCH,Pick'],
+    },
+    SiteRules(
+      rules: [
+        for (final (index, name) in const ['B', 'Odd', 'Lost', 'Pick'].indexed)
+          SiteRule(
+            id: index + 1,
+            site: '${name.toLowerCase()}.example',
+            to: SiteRoute.server,
+            target: SiteTarget(name),
+          ),
+        const SiteRule(id: 5, site: 'home.example', to: SiteRoute.home),
+        const SiteRule(id: 6, site: 'ads.example', to: SiteRoute.block),
+      ],
+      frozen: [
+        for (final (index, head) in [
+          'AND,((PROCESS-NAME,$program),(DOMAIN-SUFFIX,program.example))',
+          r'DOMAIN-REGEX,^z{1,3}\.example$',
+          'DSCP,46',
+        ].indexed)
+          FrozenRule(id: index + 7, head: head, to: SiteRoute.block),
+      ],
+    ),
+    guarded: guarded,
+    port: port,
+  );
+
+  const expected = {
+    'b.example': 'B',
+    'www.b.example': 'B',
+    'odd.example': 'refused',
+    'lost.example': 'refused',
+    'pick.example': 'A',
+    'home.example': 'A',
+    'ads.example': 'refused',
+    'program.example': 'refused',
+    'zzz.example': 'refused',
+    'zzzz.example': 'A',
+    'other.example': 'A',
+  };
+  expect({
+    for (final site in expected.keys)
+      site: await _askThrough(port, site, origin.port),
+  }, expected);
+  for (final site in ['pick.example', 'other.example', 'ads.example']) {
+    expect(
+      await _askThrough(door, site, origin.port),
+      guarded ? 'closed' : 'B',
+    );
+    expect(
+      await _askThrough(odd, site, origin.port),
+      guarded ? 'closed' : 'refused',
+    );
+  }
+  await Future<void>.delayed(const Duration(milliseconds: 500));
+  expect(hits, isNot(contains('direct')));
+  expect(await _askThrough(port, _open, origin.port), 'direct');
+}
+
+/// What the form offered but for the lists the Core downloads, and what it
+/// cannot read, which must not have it refuse the others.
+const _olderLines = [
+  'DOMAIN-SUFFIX,ads.example,REJECT',
+  'DOMAIN,tokyo.example,B',
+  'DOMAIN-SUFFIX,bank.example,DIRECT',
+  'DOMAIN-SUFFIX,lost.example,Nowhere',
+  'DOMAIN-SUFFIX,filter.example,Filter',
+  'DOMAIN-KEYWORD,keyword,REJECT',
+  'DOMAIN-WILDCARD,*.wild.example,REJECT',
+  r'DOMAIN-REGEX,^(?=x)x\.example$,REJECT',
+  'DOMAIN-REGEX,(,REJECT',
+  'GEOIP,CN,DIRECT',
+  'IP-CIDR,203.0.113.0/24,REJECT,no-resolve',
+  'IP-CIDR,198.51.100.0/24,REJECT',
+  'IP-CIDR,nonsense,REJECT',
+  'IP-CIDR6,2001:db8::/32,REJECT',
+  'IP-SUFFIX,8.8.8.8/24,REJECT',
+  'SRC-IP-CIDR,192.0.2.0/24,REJECT',
+  'DST-PORT,65000-70000,REJECT',
+  'DST-PORT,6881/6889,REJECT',
+  'SRC-PORT,x,REJECT',
+  'PROCESS-NAME,nobody,REJECT',
+  'PROCESS-PATH,/nowhere,B',
+  'PROCESS-NAME-REGEX,[,REJECT',
+  'NETWORK,icmp,REJECT',
+  'UID,4242424,REJECT',
+  'DSCP,46,REJECT',
+  'IN-PORT,1,REJECT',
+  'IN-TYPE,SOCKS5,REJECT',
+  'IN-USER,nobody,REJECT',
+  'IN-NAME,nobody,REJECT',
+  'RULE-SET,gone,REJECT',
+  'AND,((DOMAIN,both.example),(NETWORK,TCP)),REJECT',
+  'NOT,((DOMAIN,a.example),(DOMAIN,b.example)),REJECT',
+  'OR,((DOMAIN,odd.example),(FUTURE,x)),REJECT',
+  'SUB-RULE,(NETWORK,tcp),sub',
+  'MATCH,DIRECT',
+];
+
+/// These look names up at the DNS server of a run, which a test has none of.
+final _asksForAddress = RegExp(r'^(GEOIP|IP-)(?!.*no-resolve)');
+
+Future<void> _olderRules({required bool guarded}) async {
+  final home = await _tempHome();
+  final hits = <String>[];
+  final origin = await _origin(hits);
+  final a = await _endpoint('A', hits, origin.port);
+  final b = await _endpoint('B', hits, origin.port);
+  final port = await reserveLoopbackPort();
+  final backend = await _started(home);
+  final lines = _olderLines.indexed.toList();
+  for (final taken in [
+    lines,
+    lines.whereNot((line) => _asksForAddress.hasMatch(line.$2)).toList(),
+  ]) {
+    final (:rules, news: _) = carryLegacyRules(
+      const SiteRules(),
+      legacyRules(
+        [for (final (id, line) in taken) legacyRow(id, line)],
+        [legacyProfile(1)],
+      ),
+      isMobile: false,
+    );
+    expect(
+      {
+        for (final rule in rules.rules) rule.from,
+        for (final rule in rules.frozen) rule.from,
+        for (final rule in rules.dropped) rule.from,
+      },
+      {for (final (id, _) in taken) id},
+    );
+    await _runWithSites(
+      backend,
+      home,
+      {
+        'proxies': [
+          loadPlainYaml(_node('A', a.port)),
+          loadPlainYaml(_node('B', b.port)),
+        ],
+        'proxy-groups': [
+          {
+            'name': 'Pick',
+            'type': 'select',
+            'proxies': ['A', 'B'],
+          },
+          {
+            'name': 'Filter',
+            'type': 'select',
+            'proxies': ['DIRECT', 'REJECT'],
+          },
+        ],
+        'rules': ['MATCH,Pick'],
+      },
+      rules,
+      guarded: guarded,
+      port: port,
+    );
+  }
+  const expected = {
+    'www.ads.example': 'refused',
+    'tokyo.example': 'B',
+    'www.bank.example': 'A',
+    'lost.example': 'A',
+    'filter.example': 'A',
+    'akeyword.example': 'refused',
+    'www.wild.example': 'refused',
+    'both.example': 'refused',
+    'other.example': 'A',
+  };
+  expect({
+    for (final site in expected.keys)
+      site: await _askThrough(port, site, origin.port),
+  }, expected);
+  expect(hits, isNot(contains('direct')));
 }
 
 String _listOverlay(int port) =>
@@ -1462,7 +1962,7 @@ mixed-port: 0
 listeners:
   - {name: same, type: mixed, port: ${ports[0]}, proxy: A}
   - {name: same, type: mixed, port: ${ports[1]}}
-  - {type: mixed, port: ${ports[2]}, rule: only}
+  - {name: sub, type: mixed, port: ${ports[2]}, rule: only}
   - {name: 'a,b', type: mixed, port: ${ports[3]}, rule: other}
   - {name: odd, type: mixed, port: ${ports[4]}, proxy: Odd}
   - {name: gone, type: mixed, port: ${ports[5]}, rule: gone}
@@ -1487,62 +1987,196 @@ listeners:
   );
 }
 
+/// Answers no query, and notes the names asked for.
+Future<int> _nameServer(List<String> asked) async {
+  final server = await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
+  addTearDown(server.close);
+  server.listen((_) {
+    final query = server.receive();
+    if (query == null) return;
+    final labels = <String>[];
+    for (var at = 12; query.data[at] != 0; at += query.data[at] + 1) {
+      labels.add(
+        ascii.decode(query.data.sublist(at + 1, at + 1 + query.data[at])),
+      );
+    }
+    asked.add(labels.join('.'));
+    server.send(
+      [...query.data.take(2), 0x81, 0x80, ...query.data.skip(4)],
+      query.address,
+      query.port,
+    );
+  });
+  return server.port;
+}
+
+/// For `cover.test`. Nobody has the key, and what opens a connection tells.
+const _echKeys =
+    'AEX+DQBBCQAgACAv/51SJiM9xx2baL8Z1OatMIaKoSa5uJj/u6gq75YOaAAMAAEAAQABAAIA'
+    'AQADAApjb3Zlci50ZXN0AAA=';
+
 Future<void> _hiddenNames() async {
   final home = await _tempHome();
-  final backend = await _started(home);
-  const ech = {
-    'name': 'Hidden',
+  final said = <List<int>>[];
+  final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+  addTearDown(server.close);
+  server.listen((socket) {
+    final hello = <int>[];
+    said.add(hello);
+    socket.listen((bytes) {
+      hello.addAll(bytes);
+      if (hello.length >= 5 && hello.length >= 5 + hello[3] * 256 + hello[4]) {
+        socket.destroy();
+      }
+    }, onError: (_) {});
+  });
+  final asked = <String>[];
+  final names = '127.0.0.1:${await _nameServer(asked)}';
+  final port = await reserveLoopbackPort();
+  Map<String, Object> node(String name, Map<String, Object> ech) => {
+    'name': name,
     'type': 'trojan',
     'server': '127.0.0.1',
-    'port': 1,
+    'port': server.port,
     'password': 'x',
     'sni': 'hidden.test',
-    'ech-opts': {'enable': true},
-  };
-  final trusting = {
     ...ech,
-    'name': 'Trusting',
-    'skip-cert-verify': true,
-    'port': 2,
-  }..remove('ech-opts');
+  };
+  final keyed = node('Keyed', {
+    'ech-opts': {'enable': true, 'config': _echKeys},
+  });
+  final backend = await _started(home);
   await _runProfile(
     backend,
     home,
     jsonEncode({
-      'proxies': [ech, trusting],
+      'proxies': [
+        keyed,
+        node('Written', {
+          'ECH-Opts': {'Enable': true, 'Config': _echKeys},
+        }),
+        node('Keyless', {
+          'ech-opts': {'enable': true},
+        }),
+        {...keyed, 'name': 'Unable', 'type': 'hysteria2'},
+        {
+          ...keyed,
+          'name': 'No TLS',
+          'type': 'vless',
+          'uuid': standInUuid,
+          'network': 'ws',
+          'ws-opts': {
+            'headers': {'Host': 'hidden.test'},
+          },
+        },
+        {
+          ...keyed,
+          'name': 'Misplaced',
+          'type': 'ss',
+          'cipher': 'aes-128-gcm',
+          'plugin': 'v2ray-plugin',
+          'plugin-opts': {
+            'mode': 'websocket',
+            'tls': true,
+            'host': 'hidden.test',
+          },
+        },
+        node('Unread', {
+          'ech-opts': {'enable': 1.0, 'config': _echKeys},
+        }),
+      ],
       'proxy-groups': [
         {
           'name': 'Mine',
           'type': 'select',
-          'proxies': ['Hidden', 'Trusting'],
+          'proxies': ['Keyed', 'Written', 'Nested', 'Keyless'],
+          'use': ['list'],
         },
       ],
       'rules': ['MATCH,Mine'],
     }),
-    overlay: 'mixed-port: 0',
+    overlay:
+        'mixed-port: $port\n'
+        'dns: {enable: true, respect-rules: true, nameserver: ["$names"], '
+        'proxy-server-nameserver: ["$names", '
+        '"https://127.0.0.1:${server.port}/dns-query"], '
+        'nameserver-policy: {"+.test": "$names"}}\n'
+        'proxy-providers: {list: {type: inline, payload: '
+        '[${jsonEncode({...keyed, 'name': 'Nested'})}]}}',
   );
-  expect(backend.shortfalls.withheldNodes, ['Hidden']);
-  expect(backend.shortfalls.checkedNodes, isEmpty);
-  final nodes = (await backend.getProxies()).proxies.keys;
-  expect(nodes, contains('Trusting'));
-  expect(nodes, isNot(contains('Hidden')));
-  await expectLater(
-    _runProfile(
-      backend,
-      home,
-      jsonEncode({
-        'proxies': [ech],
-        'rules': ['MATCH,Hidden'],
-      }),
-    ),
-    throwsA(
-      isA<CoreMethodException>().having(
-        (error) => error.code,
-        'code',
-        'no_supported_nodes',
-      ),
-    ),
+  expect(backend.shortfalls.skippedNodes, [
+    'Unable',
+    'No TLS',
+    'Misplaced',
+    'Unread',
+  ]);
+  for (final name in ['Keyed', 'Written', 'Nested', 'Keyless']) {
+    said.clear();
+    asked.clear();
+    await backend.selectProfileProxy(
+      p.join(home.path, 'saved.yaml'),
+      ChangeProxyParams(groupName: 'Mine', proxyName: name),
+    );
+    expect(await _askThrough(port, '192.0.2.1', 80), 'refused', reason: name);
+    expect(asked, isEmpty, reason: name);
+    expect(said, isNotEmpty, reason: name);
+    final hello = latin1.decode([for (final bytes in said) ...bytes]);
+    expect(hello, isNot(contains('hidden.test')), reason: name);
+    // Without a key it only got to ask for one, here as well.
+    expect(hello.contains('cover.test'), name != 'Keyless', reason: name);
+  }
+}
+
+Future<void> _lostNameServer() async {
+  final home = await _tempHome();
+  final hits = <String>[];
+  final origin = await _origin(hits);
+  final a = await _endpoint('A', hits, origin.port);
+  final asked = <String>[];
+  final names = '127.0.0.1:${await _nameServer(asked)}';
+  final port = await reserveLoopbackPort();
+  final backend = await _started(home);
+  await _runProfile(
+    backend,
+    home,
+    jsonEncode({
+      'proxies': [loadPlainYaml(_node('A', a.port)), _unsupported],
+      'rules': ['DOMAIN,sent.test,A', 'MATCH,DIRECT'],
+    }),
+    overlay:
+        'mixed-port: $port\n'
+        'dns: {enable: true, nameserver: ["$names#Odd"], '
+        'fallback: ["$names#Gone"], default-nameserver: ["$names"]}',
   );
+  expect(backend.shortfalls.refusedResolvers, ['nameserver', 'fallback']);
+  expect(await _askThrough(port, 'localtest.me', origin.port), 'refused');
+  expect(hits, isEmpty);
+  expect(asked, isEmpty);
+  expect(await _askThrough(port, 'sent.test', origin.port), 'A');
+
+  await _runProfile(
+    backend,
+    home,
+    jsonEncode({
+      'proxies': [loadPlainYaml(_node('Shut', 1))],
+      'proxy-groups': [
+        {
+          'name': 'Final=Shut',
+          'type': 'select',
+          'proxies': ['Shut'],
+        },
+      ],
+      'rules': ['DOMAIN,localtest.me,DIRECT', 'MATCH,Final=Shut'],
+    }),
+    overlay:
+        'mixed-port: $port\n'
+        'dns: {enable: true, nameserver: ["$names#RULES"]}\n'
+        'proxy-providers: {list: {type: inline, filter: "(?<!x)A", payload: '
+        '[${_node('B', 1)}]}}',
+  );
+  expect(await _askThrough(port, 'localtest.me', origin.port), 'refused');
+  expect(asked, isEmpty);
+  expect(backend.shortfalls.changedLists, [contains('filter')]);
 }
 
 Future<String?> _through(int port, int target, {String login = ''}) async {
@@ -1629,48 +2263,6 @@ proxies: [{name: Plain, type: direct}]
 rules: ['MATCH,Plain']
 ''');
   expect(await _through(port, target), 'direct');
-}
-
-Future<void> _nodeKinds() async {
-  final backend = await _started(await _tempHome());
-  const nodes = <String, Map<String, Object>>{
-    'direct': {},
-    'http': {'server': 'node.test', 'port': 1},
-    'socks5': {'server': 'node.test', 'port': 1},
-    'ss': {
-      ...{'server': 'node.test', 'port': 1},
-      ...{'cipher': 'aes-128-gcm', 'password': 'x'},
-    },
-    'vmess': {
-      ...{'server': 'node.test', 'port': 1},
-      ...{'uuid': standInUuid, 'alterId': 0, 'cipher': 'auto'},
-    },
-    'vless': {'server': 'node.test', 'port': 1, 'uuid': standInUuid},
-    'trojan': {'server': 'node.test', 'port': 1, 'password': 'x'},
-    'hysteria2': {'server': 'node.test', 'port': 1, 'password': 'x'},
-    'wireguard': {
-      ...{'server': 'node.test', 'port': 1, 'ip': '10.0.0.2'},
-      'private-key': 'eCtXsJZ27+4PbhDkHnB923tkUn2Gj59wZw5wFA75MnU=',
-      'public-key': 'Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo=',
-    },
-  };
-  final types = backend.capabilities!.core.proxyTypes.toSet();
-  // No form here makes these two.
-  expect(types, {...nodes.keys, 'naive', '2simple'});
-  final refused = await backend.validateProxies([
-    for (final MapEntry(:key, :value) in nodes.entries)
-      {'name': key, 'type': key, ...value},
-    for (final type in customProxyTypes)
-      if (!types.contains(type))
-        {'name': type, 'type': type, 'server': 'node.test', 'port': 1},
-  ]);
-  expect(refused.keys, [
-    for (var i = nodes.length; i < refused.length + nodes.length; i++) i,
-  ]);
-  expect(
-    refused.length,
-    customProxyTypes.where((type) => !types.contains(type)).length,
-  );
 }
 
 Future<void> _linkList() async {

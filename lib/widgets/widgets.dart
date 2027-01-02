@@ -4,7 +4,6 @@ export 'config_item.dart';
 export 'icon.dart';
 export 'input.dart';
 export 'last_update_time_text.dart';
-export 'palette.dart';
 export 'plain_text.dart';
 export 'record.dart';
 export 'record_feed_list.dart';

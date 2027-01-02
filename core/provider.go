@@ -13,7 +13,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
-	"strings"
 	"sync"
 	"syscall"
 
@@ -267,23 +266,6 @@ func handleSideLoadExternalProvider(params *SideLoadParams) error {
 		}
 		return nil
 	})
-}
-
-func handleDumpRuleSet(params PathParams) (string, error) {
-	buf, err := readHomeFile(params.Path)
-	if err != nil {
-		return "", err
-	}
-	var errs []error
-	for _, behavior := range []cp.RuleBehavior{cp.Domain, cp.IPCIDR} {
-		var text strings.Builder
-		err := rp.ConvertToMrs(buf, behavior, cp.MrsRule, &text)
-		if err == nil {
-			return text.String(), nil
-		}
-		errs = append(errs, err)
-	}
-	return "", errors.Join(errs...)
 }
 
 // The profile ID is an int64 rendered through strconv, so the last element can

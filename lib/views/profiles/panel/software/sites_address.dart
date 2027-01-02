@@ -1,7 +1,7 @@
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:fl_clash/common/panel_client.dart';
+import 'package:fl_clash/common/punycode.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/views/profiles/panel/common.dart';
@@ -15,120 +15,6 @@ const panelSiteSpareHttpsPort = 8443;
 
 const _maxDomain = 200;
 const _maxLabel = 63;
-const _encodedPrefix = 'xn--';
-
-const _base = 36;
-const _maxThreshold = 26;
-const _firstEncoded = 128;
-const _initialBias = 72;
-
-int _threshold(int position, int bias) =>
-    (position - bias).clamp(1, _maxThreshold);
-
-int _adapt(int delta, int count, {required bool first}) {
-  var rest = first ? delta ~/ 700 : delta ~/ 2;
-  rest += rest ~/ count;
-  var bias = 0;
-  while (rest > (_base - 1) * _maxThreshold ~/ 2) {
-    rest ~/= _base - 1;
-    bias += _base;
-  }
-  return bias + _base * rest ~/ (rest + 38);
-}
-
-int _digitOf(int value) => value < 26 ? 0x61 + value : 0x30 + value - 26;
-
-/// RFC 3492, without the `xn--`.
-String punycodeEncode(String label) {
-  final runes = label.runes.toList();
-  final basic = [
-    for (final rune in runes)
-      if (rune < _firstEncoded) rune,
-  ];
-  final out = [...basic, if (basic.isNotEmpty) 0x2D];
-  var next = _firstEncoded;
-  var delta = 0;
-  var bias = _initialBias;
-  var handled = basic.length;
-  while (handled < runes.length) {
-    final lowest = runes.where((rune) => rune >= next).reduce(math.min);
-    delta += (lowest - next) * (handled + 1);
-    next = lowest;
-    for (final rune in runes) {
-      if (rune < next) {
-        delta++;
-      }
-      if (rune != next) {
-        continue;
-      }
-      var rest = delta;
-      for (var position = _base; ; position += _base) {
-        final threshold = _threshold(position, bias);
-        if (rest < threshold) {
-          break;
-        }
-        rest -= threshold;
-        out.add(_digitOf(threshold + rest % (_base - threshold)));
-        rest ~/= _base - threshold;
-      }
-      out.add(_digitOf(rest));
-      bias = _adapt(delta, handled + 1, first: handled == basic.length);
-      delta = 0;
-      handled++;
-    }
-    delta++;
-    next++;
-  }
-  return String.fromCharCodes(out);
-}
-
-/// Null for a [code] that is no punycode.
-String? punycodeDecode(String code) {
-  final split = code.lastIndexOf('-');
-  final runes = code.substring(0, math.max(split, 0)).runes.toList();
-  final digits = [
-    for (final unit in code.substring(split + 1).codeUnits)
-      int.tryParse(String.fromCharCode(unit), radix: _base) ?? -1,
-  ];
-  var next = _firstEncoded;
-  var index = 0;
-  var bias = _initialBias;
-  var at = 0;
-  while (at < digits.length) {
-    final before = index;
-    var weight = 1;
-    for (var position = _base; ; position += _base) {
-      if (at == digits.length || digits[at] < 0 || index > 0x7FFFFFFF) {
-        return null;
-      }
-      final value = (digits[at++] + 26) % _base;
-      index += value * weight;
-      final threshold = _threshold(position, bias);
-      if (value < threshold) {
-        break;
-      }
-      weight *= _base - threshold;
-    }
-    final count = runes.length + 1;
-    bias = _adapt(index - before, count, first: before == 0);
-    next += index ~/ count;
-    if (next > 0x10FFFF || (next >= 0xD800 && next <= 0xDFFF)) {
-      return null;
-    }
-    index %= count;
-    runes.insert(index++, next);
-  }
-  return String.fromCharCodes(runes);
-}
-
-String _halfWidth(String text) => String.fromCharCodes([
-  for (final rune in text.trim().runes)
-    switch (rune) {
-      0x3002 || 0xFF61 => 0x2E,
-      >= 0xFF01 && <= 0xFF5E => rune - 0xFEE0,
-      _ => rune,
-    },
-]);
 
 final _scheme = RegExp('^https?://');
 final _path = RegExp(r'[/?#].*$');
@@ -142,7 +28,7 @@ bool _isIpv4(String text) =>
 /// The domain or IPv4 address in [text] as the panel takes one, with every
 /// label in other letters in its `xn--` form; null when there is none.
 String? parsePanelSiteDomain(String text) {
-  final host = _halfWidth(text)
+  final host = halfWidth(text)
       .toLowerCase()
       .replaceFirst(_scheme, '')
       .replaceFirst(_path, '')
@@ -152,9 +38,9 @@ String? parsePanelSiteDomain(String text) {
     if (!_writtenLabel.hasMatch(written)) {
       return null;
     }
-    final label = written.runes.every((rune) => rune < _firstEncoded)
+    final label = written.runes.every((rune) => rune < firstEncodedRune)
         ? written
-        : '$_encodedPrefix${punycodeEncode(written)}';
+        : '$punycodePrefix${punycodeEncode(written)}';
     if (label.length > _maxLabel || !_label.hasMatch(label)) {
       return null;
     }
@@ -168,14 +54,6 @@ String? parsePanelSiteDomain(String text) {
   return domain;
 }
 
-/// [domain] in the letters it was registered in.
-String panelSiteDomainText(String domain) => [
-  for (final label in domain.split('.'))
-    label.startsWith(_encodedPrefix)
-        ? punycodeDecode(label.substring(_encodedPrefix.length)) ?? label
-        : label,
-].join('.');
-
 final _upstream = RegExp(
   r'^(?:(https?)://)?(\[[0-9a-f:.]+\]|[a-z0-9][a-z0-9._-]*)(?::(\d{1,5}))?/?$',
 );
@@ -185,7 +63,7 @@ bool isPanelPort(int? port) => port != null && port >= 1 && port <= 65535;
 /// The address of a service in full, from as little as its port; null when
 /// [text] is neither.
 String? parsePanelSiteUpstream(String text) {
-  final value = _halfWidth(text).toLowerCase().replaceFirst(RegExp('^:'), '');
+  final value = halfWidth(text).toLowerCase().replaceFirst(RegExp('^:'), '');
   if (_digits.hasMatch(value)) {
     final port = int.tryParse(value);
     return isPanelPort(port) ? 'http://127.0.0.1:$port' : null;

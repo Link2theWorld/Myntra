@@ -96,6 +96,7 @@ class PersonaTile extends StatelessWidget {
       button: true,
       selected: selected,
       label: [label, if (detail.isNotEmpty) detail].join(', '),
+      onTap: onPressed,
       excludeSemantics: true,
       child: Tooltip(
         message: detail,
@@ -387,6 +388,7 @@ class _TileSurface extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
+      onTap: onPressed,
       excludeSemantics: true,
       child: PressSurface(
         fill: atRisk

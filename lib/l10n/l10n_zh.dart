@@ -12,9 +12,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rule => '规则';
 
   @override
-  String get rules => '规则';
-
-  @override
   String get global => '全局';
 
   @override
@@ -22,9 +19,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get dashboard => '首页';
-
-  @override
-  String get proxies => '代理';
 
   @override
   String get profile => '配置';
@@ -99,22 +93,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ru => '俄语';
 
   @override
-  String get zhCN => '中文简体';
-
-  @override
-  String get theme => '主题';
-
-  @override
-  String get extend => '扩展';
+  String get zhCN => '普通话';
 
   @override
   String get runtimeConfig => '运行时配置';
 
   @override
   String get allowLan => '局域网代理';
-
-  @override
-  String get tun => '虚拟网卡';
 
   @override
   String get minimizeOnExit => '退出时最小化';
@@ -145,12 +130,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get updateChannelPre => '预览版';
-
-  @override
-  String get checkCertificate => '校验 TLS 证书';
-
-  @override
-  String get checkCertificateDesc => '关闭证书校验后，订阅和备份可能遭中间人攻击。';
 
   @override
   String get accessControl => '访问控制';
@@ -219,15 +198,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeMode => '主题模式';
 
   @override
-  String get themeColor => '主题色彩';
-
-  @override
-  String get preview => '预览';
-
-  @override
-  String get auto => '自动';
-
-  @override
   String get light => '浅色';
 
   @override
@@ -235,34 +205,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get importFromLink => '从链接导入';
-
-  @override
-  String get sendFromPhone => '从手机发送';
-
-  @override
-  String get sendFromPhoneTip => '用手机相机扫描二维码，在打开的页面里粘贴链接。两台设备需要连在同一个网络。';
-
-  @override
-  String get sendFromPhoneNoNetwork => '这台设备没有连接局域网';
-
-  @override
-  String get sendFromPhonePermissionDenied =>
-      '从手机接收链接需要「附近的设备」权限，Myntra 才能访问局域网。请在应用设置中开启。';
-
-  @override
-  String get sendFromPhonePageTitle => '把链接发送到 Myntra';
-
-  @override
-  String get sendFromPhonePageHint => '订阅链接或代理分享链接';
-
-  @override
-  String get send => '发送';
-
-  @override
-  String get sendFromPhonePageSent => '已发送，请在另一台设备上确认导入。';
-
-  @override
-  String get sendFromPhoneConfirmTitle => '导入手机发来的链接？';
 
   @override
   String get shareQrcodeTip => '在另一台设备上用 Myntra 扫码，就能添加同一台服务器。';
@@ -337,9 +279,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get core => '内核';
 
   @override
-  String get tabAnimation => '选项卡动画';
-
-  @override
   String desc(Object core) {
     return '基于 $core 的多平台代理客户端，简单易用，开源无广告。';
   }
@@ -372,25 +311,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupSuccess => '备份成功';
 
   @override
-  String get noInfo => '暂无信息';
-
-  @override
-  String get pleaseBindWebDAV => '请绑定WebDAV';
-
-  @override
-  String get bind => '绑定';
-
-  @override
-  String get connectivity => '连通性：';
-
-  @override
-  String get webDAVConfiguration => 'WebDAV配置';
-
-  @override
   String get address => '地址';
-
-  @override
-  String get addressTip => '请输入有效的WebDAV地址';
 
   @override
   String get password => '密码';
@@ -417,12 +338,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get search => '搜索';
 
   @override
-  String get ipv6Desc => '开启 IPv6 后才会接收 IPv6 流量。';
-
-  @override
-  String get app => '应用';
-
-  @override
   String get general => '常规';
 
   @override
@@ -430,24 +345,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get logsAndDiagnostics => '日志与诊断';
-
-  @override
-  String get userAgent => '用户代理';
-
-  @override
-  String get unifiedDelay => '统一延迟';
-
-  @override
-  String get tcpConcurrent => 'TCP并发';
-
-  @override
-  String get geodataLoader => 'Geo低内存模式';
-
-  @override
-  String get requests => '请求';
-
-  @override
-  String get alwaysFindProcess => '始终查找进程';
 
   @override
   String get connections => '连接';
@@ -591,9 +488,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get paste => '粘贴';
 
   @override
-  String get testUrl => '测速链接';
-
-  @override
   String get delayTestTimeout => '延迟测试超时';
 
   @override
@@ -624,28 +518,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get autoCloseConnections => '自动关闭连接';
 
   @override
-  String get onlyStatisticsProxy => '仅统计代理流量';
-
-  @override
   String get showNotificationStopAction => '通知栏显示停止按钮';
-
-  @override
-  String get pureBlackMode => '纯黑模式';
-
-  @override
-  String get sidebar => '侧边栏';
-
-  @override
-  String get backgroundBlur => '背景模糊';
-
-  @override
-  String get liquidGlass => '液态玻璃';
-
-  @override
-  String get local => '本地';
-
-  @override
-  String get remote => '远程';
 
   @override
   String get mode => '模式';
@@ -675,9 +548,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get standard => '标准';
 
   @override
-  String get ultra => '极致';
-
-  @override
   String get profilesSort => '排序';
 
   @override
@@ -687,31 +557,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stop => '暂停';
 
   @override
-  String get key => '键';
-
-  @override
   String get value => '值';
-
-  @override
-  String get options => '选项';
 
   @override
   String get enabled => '已开启';
 
   @override
   String get disabled => '已关闭';
-
-  @override
-  String get providers => '外部资源';
-
-  @override
-  String get proxyProviders => '代理集';
-
-  @override
-  String get ruleProviders => '规则集';
-
-  @override
-  String get providerUrlTip => '仅支持远程资源';
 
   @override
   String get ruleSetEmptyTip => '规则集中没有可用的条目';
@@ -726,70 +578,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get server => '服务器';
 
   @override
-  String get ntpInterval => '同步间隔（分钟）';
-
-  @override
-  String get dialerProxy => '拨号代理';
-
-  @override
-  String get writeToSystem => '写入系统';
-
-  @override
-  String get writeToSystemDesc => '写入系统在 Android 上不生效。';
-
-  @override
-  String get sniffer => '域名嗅探';
-
-  @override
-  String get overrideDestination => '覆盖目标地址';
-
-  @override
-  String get forceDnsMapping => '强制DNS映射';
-
-  @override
-  String get parsePureIp => '解析纯IP';
-
-  @override
-  String get forceDomain => '强制嗅探域名';
-
-  @override
-  String get forceDomainDesc => '强制嗅探域名中的域名同样会被嗅探，其余已有域名的连接不嗅探。';
-
-  @override
-  String get skipDomain => '跳过域名';
-
-  @override
-  String get skipSrcAddress => '跳过来源地址';
-
-  @override
-  String get skipDstAddress => '跳过目标地址';
-
-  @override
-  String get sniffProtocols => '协议';
-
-  @override
   String get ports => '端口';
-
-  @override
-  String get overrideEntries => '覆写项';
-
-  @override
-  String get addOverrideEntry => '添加覆写项';
-
-  @override
-  String get dnsOverrideDesc => '添加的项覆写 URL 和文件配置的 DNS。';
-
-  @override
-  String get settingEntries => '设置项';
-
-  @override
-  String get addSettingEntry => '添加设置项';
-
-  @override
-  String get profileSettingsDesc => '仅作用于当前配置，未添加的项使用默认值。';
-
-  @override
-  String get healthCheck => '健康检查';
 
   @override
   String get discardChanges => '是否放弃更改？';
@@ -801,91 +590,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get status => '状态';
 
   @override
-  String get statusDesc => '关闭 DNS 后将使用系统 DNS。';
-
-  @override
-  String get respectRules => '遵守规则';
-
-  @override
-  String get respectRulesDesc => '遵守规则需配置 Proxy Server Nameserver。';
-
-  @override
   String get dnsMode => 'DNS模式';
-
-  @override
-  String get fakeipRange => 'Fake-IP范围';
-
-  @override
-  String get fakeipFilter => 'Fake-IP过滤';
-
-  @override
-  String get useHosts => '使用Hosts';
-
-  @override
-  String get useSystemHosts => '使用系统Hosts';
-
-  @override
-  String get fallbackFilter => 'Fallback过滤';
 
   @override
   String get domain => '域名';
 
   @override
-  String get listenRoutingMark => '监听路由标记';
-
-  @override
-  String get listenRoutingMarkDesc => '监听路由标记仅在 Linux 生效。';
-
-  @override
-  String get ipv6Timeout => 'IPv6超时（毫秒）';
-
-  @override
-  String get cacheAlgorithm => '缓存算法';
-
-  @override
-  String get cacheMaxSize => '缓存大小';
-
-  @override
-  String get fakeipRange6 => 'Fake-IP范围（IPv6）';
-
-  @override
-  String get fakeipFilterMode => 'Fake-IP过滤模式';
-
-  @override
-  String get fakeipTtl => 'Fake-IP TTL';
-
-  @override
   String get reset => '重置';
-
-  @override
-  String get actionView => '显示/隐藏';
-
-  @override
-  String get actionStart => '启动/停止';
-
-  @override
-  String get actionMode => '切换模式';
-
-  @override
-  String get actionProxy => '系统代理';
-
-  @override
-  String get actionTun => '虚拟网卡';
-
-  @override
-  String get actionRuleMode => '规则模式';
-
-  @override
-  String get actionGlobalMode => '全局模式';
-
-  @override
-  String get actionDirectMode => '直连模式';
-
-  @override
-  String get actionDelayTest => '测试全部延迟';
-
-  @override
-  String get actionUpdateProfiles => '更新全部配置';
 
   @override
   String get disclaimer => '免责声明';
@@ -931,7 +642,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get disclaimerResponsibilityContent =>
-      '使用之前，请自行确认这在你所在的国家或地区是合法的，并遵守当地法律。你用本软件做的事和带来的后果，由你自己承担法律责任。\n\n服务器、订阅、节点、配置、规则和脚本都由你自己选择和添加。它们大多来自第三方，开发者不审查，也不保证它们合法、准确、安全或稳定。你的流量会经过你选的服务器，服务器的运营者可能看到你访问了哪些网站，请只用你信任的服务器。\n\n因第三方的内容或服务造成的数据泄露、财产损失、账号封禁等损失，由你和对方解决，开发者不承担责任。';
+      '使用之前，请自行确认这在你所在的国家或地区是合法的，并遵守当地法律。你用本软件做的事和带来的后果，由你自己承担法律责任。\n\n服务器、订阅、节点、配置和规则都由你自己选择和添加。它们大多来自第三方，开发者不审查，也不保证它们合法、准确、安全或稳定。你的流量会经过你选的服务器，服务器的运营者可能看到你访问了哪些网站，请只用你信任的服务器。\n\n因第三方的内容或服务造成的数据泄露、财产损失、账号封禁等损失，由你和对方解决，开发者不承担责任。';
 
   @override
   String get disclaimerLimitsTitle => '它保护不了的情况';
@@ -959,7 +670,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get disclaimerPrivacyContent =>
-      '开发者不收集你的订阅、节点、配置、访问的网站、连接记录、流量内容和日志，也无法获取。这些数据保存在你的设备上，只有你自己设置了 WebDAV 备份这类功能，才会发送到你指定的地方。本软件没有集成任何数据统计或崩溃上报服务。\n\n有些功能要访问外部网络：更新订阅时访问你填写的地址，检查更新时访问 GitHub，查询出口 IP、测试网络和检测指纹时访问第三方网站，管理服务器时访问你自己的服务器。对方会看到你当时使用的 IP 地址；没有连接时，那就是你的真实 IP。';
+      '开发者不收集你的订阅、节点、配置、访问的网站、连接记录、流量内容和日志，也无法获取。这些数据保存在你的设备上，只有你自己导出或者备份，才会存到你指定的地方。本软件没有集成任何数据统计或崩溃上报服务。\n\n有些功能要访问外部网络：更新订阅时访问你填写的地址，检查更新时访问 GitHub，查询出口 IP、测试网络和检测指纹时访问第三方网站，管理服务器时访问你自己的服务器。对方会看到你当时使用的 IP 地址；没有连接时，那就是你的真实 IP。';
 
   @override
   String get disclaimerLicenseTitle => '开源协议和本声明';
@@ -1002,26 +713,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hotkeyManagement => '快捷键管理';
 
   @override
-  String get hotkeyDesc => '全局快捷键在窗口隐藏时依然生效，点击操作即可录制组合键。';
-
-  @override
-  String get hotkeyNotSet => '未设置';
-
-  @override
-  String get pressKeyboard => '请按下组合键';
-
-  @override
   String hotkeyNeedsModifier(Object modifiers) {
     return '至少包含 $modifiers 中的一个';
   }
-
-  @override
-  String hotkeyConflictWith(Object action) {
-    return '已被“$action”使用，保存后将移到这里';
-  }
-
-  @override
-  String get hotkeyUnavailable => '未能注册，可能已被其他应用占用';
 
   @override
   String get remove => '移除';
@@ -1066,25 +760,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noData => '暂无数据';
 
   @override
-  String get fontFamily => '字体';
-
-  @override
-  String get installedFonts => '已安装字体';
-
-  @override
   String get toggle => '切换';
 
   @override
   String get system => '系统';
-
-  @override
-  String get routeAddress => '路由地址';
-
-  @override
-  String get interfaceName => '网卡名称';
-
-  @override
-  String get copyEnvVar => '复制环境变量';
 
   @override
   String get dialog => '对话框';
@@ -1114,9 +793,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cacheCorrupt => '缓存已损坏，是否清空？';
 
   @override
-  String get listen => '监听';
-
-  @override
   String get undo => '撤销';
 
   @override
@@ -1129,112 +805,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get none => '无';
 
   @override
-  String get advancedConfig => '进阶配置';
-
-  @override
-  String get addRule => '添加规则';
-
-  @override
   String get content => '内容';
-
-  @override
-  String get ruleTarget => '规则目标';
-
-  @override
-  String get exitDefault => '默认';
-
-  @override
-  String get customExit => '自定义出口';
-
-  @override
-  String get inputExitName => '输入出口名称';
-
-  @override
-  String get scriptFailed => '脚本运行失败';
 
   @override
   String get saveChanges => '是否保存更改？';
 
   @override
-  String get applyNow => '立即应用';
-
-  @override
-  String get applied => '已应用';
-
-  @override
   String get cannotSave => '无法保存';
-
-  @override
-  String get navigationBarStyle => '底栏';
-
-  @override
-  String get floating => '悬浮';
-
-  @override
-  String get docked => '固定';
-
-  @override
-  String get slide => '滑动';
-
-  @override
-  String get fade => '淡入';
-
-  @override
-  String get pureBlack => '纯黑';
-
-  @override
-  String get customColor => '自定义颜色';
-
-  @override
-  String get colorStyle => '配色风格';
-
-  @override
-  String get grid => '网格';
-
-  @override
-  String get spectrum => '光谱';
-
-  @override
-  String get sliders => '滑块';
-
-  @override
-  String get hue => '色相';
-
-  @override
-  String get saturation => '饱和度';
-
-  @override
-  String get brightness => '亮度';
-
-  @override
-  String get hex => '十六进制';
-
-  @override
-  String get monochromeScheme => '单色';
-
-  @override
-  String get vividStyle => '鲜明';
-
-  @override
-  String get tintedStyle => '氛围';
-
-  @override
-  String get softStyle => '柔和';
-
-  @override
-  String get developerMode => '开发者模式';
-
-  @override
-  String get developerModeEnableTip => '开发者模式已启用。';
-
-  @override
-  String get messageTest => '消息测试';
-
-  @override
-  String get messageTestTip => '这是一条消息。';
-
-  @override
-  String get crashTest => '崩溃测试';
 
   @override
   String get crashDetected => '检测到崩溃';
@@ -1254,7 +831,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get clearData => '清除数据';
 
   @override
-  String get textScale => '文本缩放';
+  String get textScale => '文字大小';
 
   @override
   String get textScalePreview => '应用内的文字将以这个大小显示';
@@ -1281,29 +858,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restoreStrategyCompatible => '兼容';
 
   @override
-  String get logsTest => '日志测试';
-
-  @override
   String emptyTip(Object label) {
     return '$label不能为空';
   }
 
   @override
-  String urlTip(Object label) {
-    return '$label必须为URL';
-  }
-
-  @override
-  String get invalidLinkTip => '不是有效的订阅链接或代理分享链接';
-
-  @override
   String numberTip(Object label) {
     return '$label必须为数字';
-  }
-
-  @override
-  String numberRangeTip(Object label, Object min, Object max) {
-    return '$label必须在 $min 到 $max 之间';
   }
 
   @override
@@ -1314,20 +875,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String maxLengthTip(Object label, Object max) {
     return '$label最多$max个字符';
-  }
-
-  @override
-  String get singleImport => '单条导入';
-
-  @override
-  String get batchImport => '批量导入';
-
-  @override
-  String get batchUrlInputTip => '每行一个URL';
-
-  @override
-  String batchPreviewTip(Object count, Object skipped) {
-    return '将添加 $count 项，跳过 $skipped 项已存在';
   }
 
   @override
@@ -1356,16 +903,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get script => '脚本';
-
-  @override
-  String get color => '颜色';
-
-  @override
   String get unnamed => '未命名';
-
-  @override
-  String get pleaseEnterScriptName => '请输入脚本名称';
 
   @override
   String get mixedPort => '混合端口';
@@ -1378,9 +916,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get localPortSystemProxy => '系统代理正在用它';
-
-  @override
-  String get localPortClosed => '本地代理端口没开，可以在“常规”设置里打开。';
 
   @override
   String get socksPort => 'Socks端口';
@@ -1404,12 +939,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get importFile => '通过文件导入';
-
-  @override
-  String get importUrl => '通过URL导入';
-
-  @override
-  String get startFromScratch => '从零开始';
 
   @override
   String details(Object label) {
@@ -1459,61 +988,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get connecting => '连接中…';
 
   @override
-  String get dnsHijacking => 'DNS劫持';
-
-  @override
-  String get editRule => '编辑规则';
-
-  @override
-  String get addedRules => '附加规则';
-
-  @override
-  String get addedRulesAfterScript => '在脚本之后插入，排在配置规则前面';
-
-  @override
-  String get controlGlobalAddedRules => '控制全局附加规则';
-
-  @override
   String get quickActions => '快捷操作';
-
-  @override
-  String get rulePresetBlockQuic => '屏蔽 QUIC';
-
-  @override
-  String get rulePresetBlockStun => '屏蔽 STUN';
-
-  @override
-  String get rulePresetBlockDot => '屏蔽 DNS over TLS';
-
-  @override
-  String get rulePresetBlockLoopback => '防止代理回环';
-
-  @override
-  String get rulePresetSystemServicesDirect => 'Apple 与 Microsoft 直连';
-
-  @override
-  String get rulePresetBittorrentDirect => 'BT 下载直连';
-
-  @override
-  String get rulePresetLanDirect => '局域网直连';
-
-  @override
-  String get extendScript => '扩展脚本';
-
-  @override
-  String get goToConfigureScript => '前往配置脚本';
-
-  @override
-  String get goToConfigureAddedRules => '前往配置附加规则';
-
-  @override
-  String get editGlobalRules => '编辑全局规则';
-
-  @override
-  String get confirmForceCrashCore => '确定要强制崩溃核心？';
-
-  @override
-  String get confirmClearAllData => '确定要清除所有数据？';
 
   @override
   String get loading => '加载中…';
@@ -1596,12 +1071,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resetPageChangesTip => '当前页面存在更改，确定重置吗？';
 
   @override
-  String get customProfile => '自定义';
-
-  @override
-  String get customResources => '自定义';
-
-  @override
   String get unknownNetworkError => '未知网络错误';
 
   @override
@@ -1678,13 +1147,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get invalidBackupFile => '无效备份文件';
 
   @override
-  String get pruneCache => '修剪缓存';
-
-  @override
   String get backupAndRestore => '备份与恢复';
 
   @override
   String get restore => '恢复';
+
+  @override
+  String get restoreFromFile => '从文件恢复';
 
   @override
   String get restoreSuccess => '恢复成功';
@@ -1744,34 +1213,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addProfile => '添加服务器';
 
   @override
-  String get proxyGroupEmpty => '策略组为空';
-
-  @override
-  String get confirmExitWindow => '确定要退出当前窗口吗？';
-
-  @override
   String get optional => '可选';
-
-  @override
-  String get maxFailedTimes => '最大失败次数';
-
-  @override
-  String get testInterval => '测试间隔';
-
-  @override
-  String get excludeFilter => '排除筛选';
-
-  @override
-  String get expectedStatus => '预期状态';
-
-  @override
-  String get strategy => '策略';
-
-  @override
-  String get tolerance => '容差';
-
-  @override
-  String get inputProxyGroupName => '输入策略组名称';
 
   @override
   String get helperCorruptTip => 'Helper 服务不可用，无法启用 TUN 模式，请重新安装 Myntra。';
@@ -1828,282 +1270,19 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get hideFromList => '从列表中隐藏';
-
-  @override
-  String get testWhenUsed => '使用时测试';
-
-  @override
-  String get disableUDP => '禁用UDP';
-
-  @override
-  String get confirmDeleteProxyGroup => '确定要删除当前策略组吗？';
-
-  @override
-  String get ruleEmpty => '规则为空';
-
-  @override
-  String get inputRuleContent => '输入规则内容';
-
-  @override
-  String get ruleSet => '规则集';
-
-  @override
-  String get selectRuleSet => '请选择规则集';
-
-  @override
-  String get splitStrategy => '分流策略';
-
-  @override
-  String get selectSplitStrategy => '请选择分流策略';
-
-  @override
-  String get noResolveHostname => '不解析主机名';
-
-  @override
-  String get matchSourceIp => '匹配来源IP';
-
-  @override
   String get basicInfo => '基础信息';
-
-  @override
-  String get additionalParameters => '附加参数';
-
-  @override
-  String get proxyType => '代理类型';
-
-  @override
-  String get basicStrategy => '基础策略';
-
-  @override
-  String get editProxy => '编辑代理';
-
-  @override
-  String get addNodes => '添加节点';
-
-  @override
-  String get addProxyGroup => '添加策略组';
-
-  @override
-  String get editProxyGroup => '编辑策略组';
-
-  @override
-  String get iconUrl => '图标链接';
 
   @override
   String get custom => '自定义';
 
   @override
-  String get ruleActionDomainDesc => '匹配完整域名';
-
-  @override
-  String get ruleActionDomainSuffixDesc => '匹配域名后缀';
-
-  @override
-  String get ruleActionDomainKeywordDesc => '匹配域名关键字';
-
-  @override
-  String get ruleActionDomainRegexDesc => '使用域名正则表达式匹配';
-
-  @override
-  String get ruleActionDomainWildcardDesc => '通配符匹配，仅支持*和?通配符';
-
-  @override
-  String get ruleActionGeositeDesc => '匹配 Geosite 内的域名';
-
-  @override
-  String get ruleActionIpCidrDesc => '匹配 IP 地址范围';
-
-  @override
-  String get ruleActionIpCidr6Desc => '匹配 IP 地址范围，IP-CIDR6 只是一个别名';
-
-  @override
-  String get ruleActionIpSuffixDesc => '匹配 IP 后缀范围';
-
-  @override
-  String get ruleActionIpAsnDesc => '匹配 IP 所属 ASN';
-
-  @override
-  String get ruleActionGeoipDesc => '匹配 IP 所属国家代码';
-
-  @override
-  String get ruleActionSrcGeoipDesc => '匹配来源 IP 所属国家代码';
-
-  @override
-  String get ruleActionSrcIpAsnDesc => '匹配来源 IP 所属 ASN';
-
-  @override
-  String get ruleActionSrcIpCidrDesc => '匹配来源 IP 地址范围';
-
-  @override
-  String get ruleActionSrcIpSuffixDesc => '匹配来源 IP 后缀范围';
-
-  @override
-  String get ruleActionDstPortDesc => '匹配请求目标端口范围';
-
-  @override
-  String get ruleActionSrcPortDesc => '匹配请求来源端口范围';
-
-  @override
-  String get ruleActionInPortDesc => '匹配入站端口';
-
-  @override
-  String get ruleActionInTypeDesc => '匹配入站类型';
-
-  @override
-  String get ruleActionInUserDesc => '匹配入站用户名，支持使用 / 分隔多个用户名';
-
-  @override
-  String get ruleActionInNameDesc => '匹配入站名称';
-
-  @override
-  String get ruleActionRematchNameDesc => '匹配重匹配名称，多个名称用/分隔';
-
-  @override
-  String get ruleActionProcessPathDesc => '使用完整进程路径匹配';
-
-  @override
-  String get ruleActionProcessPathRegexDesc => '使用进程路径正则表达式匹配';
-
-  @override
-  String get ruleActionProcessPathWildcardDesc => '使用进程路径通配符匹配，仅支持*和?通配符';
-
-  @override
-  String get ruleActionProcessNameDesc => '使用进程匹配，在Android平台可以匹配包名';
-
-  @override
-  String get ruleActionProcessNameRegexDesc => '使用进程名称正则表达式匹配，在Android平台可以匹配包名';
-
-  @override
-  String get ruleActionProcessNameWildcardDesc => '使用进程名称通配符匹配，仅支持*和?通配符';
-
-  @override
-  String get ruleActionUidDesc => '匹配 Linux USER ID';
-
-  @override
-  String get ruleActionNetworkDesc => '匹配TCP或者UDP';
-
-  @override
-  String get ruleActionDscpDesc => '匹配DSCP标记（仅限 tproxy udp 入站）';
-
-  @override
-  String get ruleActionRuleSetDesc => '引用规则集合，需配置rule-providers';
-
-  @override
-  String get ruleActionAndDesc => '逻辑规则 AND';
-
-  @override
-  String get ruleActionOrDesc => '逻辑规则 OR';
-
-  @override
-  String get ruleActionNotDesc => '逻辑规则 NOT';
-
-  @override
-  String get ruleActionSubRuleDesc => '匹配至子规则，需要注意括号的使用';
-
-  @override
-  String get ruleActionMatchDesc => '匹配所有请求，无需条件';
-
-  @override
-  String get contentNotEmpty => '内容不能为空';
-
-  @override
-  String get splitStrategyNotEmpty => '分流策略不能为空';
-
-  @override
   String get timeout => '超时';
-
-  @override
-  String invalidSubRule(Object subRule) {
-    return '$subRule 是一个无效的SUB_RULE';
-  }
-
-  @override
-  String invalidPolicy(Object target) {
-    return '$target 是一个无效的策略';
-  }
-
-  @override
-  String invalidProxyProvider(Object providerName) {
-    return '$providerName 是一个无效的代理集';
-  }
-
-  @override
-  String invalidRuleSet(Object ruleSet) {
-    return '$ruleSet 不是有效的规则集';
-  }
-
-  @override
-  String get invalidNetworkContent => '仅支持 tcp 或 udp';
-
-  @override
-  String get invalidRangeContent => '请输入数字或范围，如 80 或 8000-9000，多个用 / 分隔';
-
-  @override
-  String get invalidDscpContent => 'DSCP 标记不能超过 63';
-
-  @override
-  String get invalidCidrContent => '请输入 CIDR 格式的 IP 段，如 192.168.0.0/16';
-
-  @override
-  String get invalidPortRangeContent => '请输入端口或范围，如 443 或 8000-9000';
 
   @override
   String get invalidHostContent => '请输入域名或 IP 地址';
 
   @override
-  String get invalidListenContent => '请输入地址和端口，如 0.0.0.0:1053';
-
-  @override
-  String invalidProxy(Object proxyName) {
-    return '$proxyName 是一个无效的代理';
-  }
-
-  @override
-  String get locationPermissionRequired => '需要位置权限';
-
-  @override
-  String locationPermissionGuide(Object appName) {
-    return '1. 打开 系统设置 > 隐私与安全性\n2. 选择 定位服务\n3. 在右侧列表中找到并勾选 $appName\n\n完成设置后，返回应用即可正常使用。感谢您的配合。';
-  }
-
-  @override
-  String get prerequisites => '前置条件';
-
-  @override
   String get ignoreBatteryOptimization => '忽略电池优化';
-
-  @override
-  String get locationPermission => '位置权限';
-
-  @override
-  String get locationPermissionDesc =>
-      '根据系统要求，获取Wi-Fi名称需要您授予位置权限。Android 上请选择“始终允许”，否则应用在后台时无法获取 Wi-Fi 名称。';
-
-  @override
-  String get excludeSsids => '排除SSIDs';
-
-  @override
-  String get excludeSsidsDesc => '连接到被排除 SSID 的 Wi-Fi 时，将会自动切换应用运行状态。';
-
-  @override
-  String get ssidsEmpty => 'SSIDs为空';
-
-  @override
-  String get onDemand => '按需运行';
-
-  @override
-  String get locationPermissionDeniedMessage =>
-      '位置权限已被拒绝，无法获取当前 Wi-Fi 名称。请前往系统设置手动开启位置权限。';
-
-  @override
-  String get addSsid => '添加SSID';
-
-  @override
-  String get editSsid => '编辑SSID';
-
-  @override
-  String get authorized => '已授权';
 
   @override
   String get tapToAuthorize => '点击授权';
@@ -2114,26 +1293,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String secondsCount(num count) {
     return '$count 秒';
-  }
-
-  @override
-  String proxiesCount(num count, Object label) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$label 个代理',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String proxyGroupsCount(num count, Object label) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$label 个策略组',
-    );
-    return '$_temp0';
   }
 
   @override
@@ -2238,9 +1397,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ipTypeHosting => '机房';
 
   @override
-  String get unsupportedByConcordCore => 'Mynthe 核心不支持';
-
-  @override
   String get editorUnavailable => '编辑器不可用';
 
   @override
@@ -2271,19 +1427,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cache => '缓存';
 
   @override
-  String get addCustomProxy => '添加代理';
-
-  @override
-  String get definitionNotMap => '配置必须是包含 name 和 type 的 YAML 映射';
-
-  @override
-  String get ruleTextInvalid => '规则必须以受支持的类型开头，例如 DOMAIN,example.com,DIRECT';
-
-  @override
-  String get ruleListInvalid =>
-      '规则必须是 YAML 列表，每项一条规则，例如 - DOMAIN,example.com,DIRECT';
-
-  @override
   String get shareLinksInvalid => '无法从链接中读取代理';
 
   @override
@@ -2297,84 +1440,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get singleShareLinkOnly => '这里只能填写一条链接，多条请在列表的快速编辑中填写';
-
-  @override
   String get username => '用户名';
-
-  @override
-  String get emptyFallback => '空组兜底';
-
-  @override
-  String get defaultSelected => '默认选中';
-
-  @override
-  String get hashByInUser => '按入站用户哈希';
-
-  @override
-  String get appProxiesEmpty => '暂无本地代理';
-
-  @override
-  String get nodes => '节点';
-
-  @override
-  String get localProxies => '本地代理';
-
-  @override
-  String get customIssueEmptyName => '名称为空';
-
-  @override
-  String customIssueReservedName(Object name) {
-    return '$name 是内置策略名，不能在此使用';
-  }
-
-  @override
-  String customIssueDuplicateName(Object name) {
-    return '名称 $name 已被其他代理或策略组使用';
-  }
-
-  @override
-  String customIssueCoreRejected(Object message) {
-    return '内核无法解析该代理：$message';
-  }
-
-  @override
-  String customIssueMissingProxies(Object names) {
-    return '以下代理或策略不存在：$names';
-  }
-
-  @override
-  String customIssueMissingProviders(Object names) {
-    return '以下代理集不存在：$names';
-  }
-
-  @override
-  String get customIssueNoProxySource => '未选择任何代理或代理集，内核会拒绝该策略组';
-
-  @override
-  String customIssueGroupLoop(Object path) {
-    return '策略组之间存在循环引用：$path';
-  }
-
-  @override
-  String customIssueInvalidEmptyFallback(Object name) {
-    return '空组兜底只能是代理，$name 不存在或是策略组';
-  }
-
-  @override
-  String customIssueInvalidFilter(Object name, Object message) {
-    return '$name不是有效的正则：$message';
-  }
-
-  @override
-  String customIssueMissingDialer(Object name) {
-    return '拨号代理 $name 不存在';
-  }
-
-  @override
-  String customIssueDialerLoop(Object proxy, Object target) {
-    return '$proxy 经 $target 拨号，而 $target 又会回到 $proxy，形成环路';
-  }
 
   @override
   String dialerProxyLoopStopped(Object name) {
@@ -2382,28 +1448,8 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String customIssuesSummary(Object count) {
-    return '$count 项存在问题，应用配置可能失败';
-  }
-
-  @override
   String providerInUse(Object label, Object profiles) {
     return '$label 仍被 $profiles 使用，删除后这些配置会异常。确定删除吗？';
-  }
-
-  @override
-  String proxyGroupInUse(Object label) {
-    return '$label 仍被当前配置的规则、策略组、拨号代理、DNS 或 NTP 引用，删除后这些引用会失效。确定删除吗？';
-  }
-
-  @override
-  String proxiesRemovedTip(Object removed) {
-    return '以下代理将被删除：$removed。改了名字的行按新代理处理，自定义配置中对被删除代理的引用会标为缺失。确定应用吗？';
-  }
-
-  @override
-  String proxiesReplacedTip(Object removed, Object added) {
-    return '以下代理将被删除：$removed。以下代理将新增：$added。改了名字的行按新代理处理，自定义配置中对被删除代理的引用会标为缺失。确定应用吗？';
   }
 
   @override
@@ -2419,49 +1465,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lastUpdated => '上次更新';
 
   @override
-  String get filters => '筛选';
-
-  @override
-  String get label => '标签';
-
-  @override
   String get regex => '正则';
 
   @override
   String get matchCase => '区分大小写';
-
-  @override
-  String get iconSets => '图标集';
-
-  @override
-  String get invalidIconSet => '不是有效的图标集';
-
-  @override
-  String get recommendedIcons => '推荐';
-
-  @override
-  String get localImage => '本地图片';
-
-  @override
-  String get iconSetsEmptyTip => '暂无图标集，可在「自定义配置资源 → 图标集」中添加';
-
-  @override
-  String get strictRoute => '严格路由';
-
-  @override
-  String get congestionController => 'TCP 拥塞控制';
-
-  @override
-  String get congestionControllerDesc => 'TCP 拥塞控制仅在 mips 栈生效。';
-
-  @override
-  String get routeExcludeAddress => '排除路由地址';
-
-  @override
-  String get routingMark => '路由标记';
-
-  @override
-  String get strictRouteDesc => '关闭 IPv6 时，严格路由会阻断本机的 IPv6 连接。';
 
   @override
   String get initFailed => '启动失败';
@@ -2485,76 +1492,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get disableIcmpForwarding => '禁用ICMP转发';
-
-  @override
-  String get disableIcmpForwardingDesc => '禁用 ICMP 转发后，ping 不再显示真实延迟。';
-
-  @override
-  String get excludeInterface => '排除网卡';
-
-  @override
-  String get includeInterface => '包含网卡';
-
-  @override
-  String get includeInterfaceDesc => '设置后排除网卡不再生效。';
-
-  @override
-  String get includeUid => '包含用户 ID';
-
-  @override
-  String get excludeUid => '排除用户 ID';
-
-  @override
-  String get excludeSrcPort => '排除源端口';
-
-  @override
-  String get excludeDstPort => '排除目标端口';
-
-  @override
-  String get udpTimeout => 'UDP 超时';
-
-  @override
-  String get udpTimeoutDesc => 'UDP 超时以秒为单位，仅在 gvisor、system 和 mixed 栈生效。';
-
-  @override
-  String get dnsHijackDesc => '未添加时劫持所有发往 53 端口的 DNS 请求（any:53）。';
-
-  @override
-  String get generalOverrideDesc => '添加的项覆写所有配置的对应设置。';
-
-  @override
-  String get profileTunSettingsDesc => '仅作用于当前配置，优先于网络设置中的覆写项。';
-
-  @override
-  String settingsCount(num count) {
-    return '$count 项设置';
-  }
-
-  @override
-  String sectionsInEffect(Object count) {
-    return '$count 项生效';
-  }
-
-  @override
   String itemsCount(num count) {
     return '$count 项';
   }
-
-  @override
-  String get additionalPrefix => '名称前缀';
-
-  @override
-  String get additionalSuffix => '名称后缀';
-
-  @override
-  String get skipCertVerify => '跳过证书验证';
-
-  @override
-  String get ipVersion => 'IP 版本';
-
-  @override
-  String get addFilters => '添加筛选';
 
   @override
   String failedItem(Object label, Object message) {
@@ -2576,52 +1516,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get profileContentWebPage => '拿到的是网页，不是订阅，请检查链接';
 
   @override
-  String get importConfigReplaceTip => '导入会替换此配置现有的策略组、规则和设置';
-
-  @override
-  String get cipher => '加密方式';
-
-  @override
   String get protocol => '协议';
-
-  @override
-  String get protocolParam => '协议参数';
-
-  @override
-  String get obfs => '混淆';
-
-  @override
-  String get obfsParam => '混淆参数';
-
-  @override
-  String get obfsPassword => '混淆密码';
-
-  @override
-  String get obfsMode => '混淆模式';
-
-  @override
-  String get obfsHost => '混淆主机';
-
-  @override
-  String get plugin => '插件';
-
-  @override
-  String get pluginMode => '插件模式';
-
-  @override
-  String get pluginHost => '插件主机';
-
-  @override
-  String get pluginPath => '插件路径';
-
-  @override
-  String get pluginUsername => '插件用户名';
-
-  @override
-  String get pluginPassword => '插件密码';
-
-  @override
-  String get pluginCipher => '插件加密方式';
 
   @override
   String get privateKey => '私钥';
@@ -2630,54 +1525,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get publicKey => '公钥';
 
   @override
-  String get privateKeyPassphrase => '私钥密码';
-
-  @override
-  String get preSharedKey => '预共享密钥';
-
-  @override
-  String get secretKey => '密钥';
-
-  @override
   String get transport => '传输协议';
-
-  @override
-  String get uploadBandwidth => '上行带宽';
-
-  @override
-  String get downloadBandwidth => '下行带宽';
-
-  @override
-  String get protocolVersion => '协议版本';
-
-  @override
-  String get portHopping => '端口跳跃';
-
-  @override
-  String get hopInterval => '跳跃间隔';
-
-  @override
-  String get congestionControl => '拥塞控制';
-
-  @override
-  String get udpRelayMode => 'UDP 中继模式';
-
-  @override
-  String get allowedIps => '允许的 IP';
-
-  @override
-  String get remoteDnsResolve => '远程 DNS 解析';
-
-  @override
-  String get clientFingerprint => '客户端指纹';
-
-  @override
-  String get requestHeaders => '请求头';
-
-  @override
-  String transportHeaders(Object transport) {
-    return '$transport 请求头';
-  }
 
   @override
   String get required => '必填';
@@ -2708,32 +1556,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get outboundExit => '出口';
-
-  @override
   String get traffic => '流量';
 
   @override
   String get done => '完成';
-
-  @override
-  String customImportDroppedSubRules(num count, Object label) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '自定义配置不支持子规则，已丢弃 $label 条 SUB-RULE 规则',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get autoInclude => '自动包含';
-
-  @override
-  String get allReferencedProxies => '全部被引用的代理';
-
-  @override
-  String get allReferencedProxyProviders => '全部被引用的代理集';
 
   @override
   String get select => '选中';
@@ -2751,40 +1577,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get copyDestination => '复制目标地址';
 
   @override
-  String get downloadingUpdate => '正在下载更新';
-
-  @override
   String get updateFailed => '更新失败';
-
-  @override
-  String get updateDownloadTest => '更新下载测试';
-
-  @override
-  String get liveStatusTest => '实时状态卡片测试';
 
   @override
   String get updateDownloadStarted => '已开始下载更新，可在首页查看进度';
 
   @override
-  String get updateReady => '更新已就绪';
-
-  @override
   String get updateReadyTip => '更新已下载，点击安装';
-
-  @override
-  String get stopUpdateDownloadTip => '要停止下载更新吗？';
-
-  @override
-  String get forceRestartCoreAsk => '强制重启核心？';
-
-  @override
-  String get forceRestartCoreAskDesc => '进行中的连接会断开';
-
-  @override
-  String get stopUpdateDownloadDesc => '已下载的部分会被删除';
-
-  @override
-  String get stopDownload => '停止';
 
   @override
   String get updateInstallFailed => '无法安装更新，可以前往发布页手动下载。';
@@ -2826,47 +1625,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rollbackFailed => '无法回退到之前的版本。';
 
   @override
-  String get defaultNameserverDesc => '用于解析其他 DNS 服务器的域名，只能填写 IP 地址。';
-
-  @override
-  String get nameserverDesc =>
-      '默认使用的 DNS 服务器，如 223.5.5.5、tls://1.1.1.1、https://dns.google/dns-query。';
-
-  @override
-  String get fallbackDesc => 'Nameserver 的结果被 Fallback 过滤判定为污染时，改用这些服务器的结果。';
-
-  @override
-  String get proxyServerNameserverDesc => '仅用于解析代理服务器的域名。';
-
-  @override
-  String get proxyServerNameserverPolicyDesc =>
-      '匹配的代理服务器域名改用此处指定的 DNS 服务器，优先于 Proxy Server Nameserver。';
-
-  @override
-  String get directNameserverDesc => '用于解析直连连接的域名。';
-
-  @override
-  String get nameserverPolicyDesc =>
-      '匹配的域名改用此处指定的 DNS 服务器，优先于 Nameserver 和 Fallback。';
-
-  @override
-  String get fakeipFilterDesc =>
-      '这些域名不使用 Fake-IP，返回真实 IP；过滤模式为 whitelist 时则只有它们使用 Fake-IP。';
-
-  @override
-  String get fallbackFilterGeositeDesc => '属于这些 GeoSite 分类的域名直接使用 Fallback 解析。';
-
-  @override
-  String get fallbackFilterIpcidrDesc =>
-      'Nameserver 返回这些网段内的 IP 时，改用 Fallback 的结果。';
-
-  @override
-  String get fallbackFilterDomainDesc => '这些域名直接使用 Fallback 解析。';
-
-  @override
-  String get coreStopped => '核心已停止';
-
-  @override
   String get coreStoppedDesc => '应用与核心的连接已断开';
 
   @override
@@ -2880,30 +1638,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get restartCore => '重启核心';
-
-  @override
   String get installUpdate => '安装更新';
-
-  @override
-  String liveStatusPosition(Object index, Object count) {
-    return '第 $index 项，共 $count 项';
-  }
-
-  @override
-  String get coreStarting => '正在启动核心';
-
-  @override
-  String get coreStartingDesc => '正在连接核心';
-
-  @override
-  String get coreRunning => '核心运行中';
-
-  @override
-  String get coreRunningDesc => '应用已连接到核心';
-
-  @override
-  String get forceRestartCore => '强制重启';
 
   @override
   String get vpnPermissionNotGranted =>
@@ -2977,16 +1712,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String withheldNodes(Object names) {
-    return '$names 要求隐藏网站名（ECH），现在的核心还做不到。为了不让网站名明文发出去，已停用。';
-  }
-
-  @override
-  String checkedNodes(Object names) {
-    return '$names 要求不核对证书，现在照样核对。服务器用的是自己签的证书时会连不上，请向服务商要证书指纹，填到节点里。';
-  }
-
-  @override
   String waitingLists(Object names) {
     return '代理集 $names 还没下载过。断网保护开着时，不会用你的真实地址去下载它，所以现在没有节点可用。你可以把它的网址直接添加成订阅。';
   }
@@ -2997,8 +1722,18 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String unfetchedRuleSets(Object names) {
+    return '$names 指定的下载节点不存在，先不下载。用到它的规则暂时不起作用，直连的网站可能打不开。';
+  }
+
+  @override
   String droppedLists(Object names) {
     return '$names 整份用不了，已跳过。';
+  }
+
+  @override
+  String refusedResolvers(Object names) {
+    return '$names 的 DNS 服务器指定的节点不存在，查询会失败，有些网站可能打不开。';
   }
 
   @override
@@ -9436,9 +8171,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addServerFile => '选文件';
 
   @override
-  String get addServerManual => '手动填写';
-
-  @override
   String get addServerPanel => '连接已有的 Mintyx 面板';
 
   @override
@@ -9754,4 +8486,320 @@ class AppLocalizationsZh extends AppLocalizations {
   String aiMinutes(int count) {
     return '$count 分钟';
   }
+
+  @override
+  String get siteRules => '网站规则';
+
+  @override
+  String get siteRulesDesc => '让某个网站走指定的服务器、直连或拦下';
+
+  @override
+  String get siteRuleAdd => '给这个网站定规则';
+
+  @override
+  String get siteRuleInputHint => '输入网址，比如 example.com';
+
+  @override
+  String get siteRuleRecent => '刚打开过的网站';
+
+  @override
+  String get siteRuleWithSubsites => '连同它的子网站';
+
+  @override
+  String get siteRuleOnlyThis => '只这一个';
+
+  @override
+  String get siteRuleHome => '首页选的那台';
+
+  @override
+  String get siteRuleHomeDesc => '跟着首页换';
+
+  @override
+  String get siteRuleDirect => '直连';
+
+  @override
+  String get siteRuleDirectDesc => '这个网站会看到你的真实地址';
+
+  @override
+  String get siteRuleDirectBrowsers => '这个网站会看到你的真实地址。只有浏览器直连，别的软件照旧';
+
+  @override
+  String get siteRuleDirectRefused => '它会查你的真实地址，不能直连';
+
+  @override
+  String get siteRuleSharedHost => '上面有很多别人的网站，只能给其中一个直连';
+
+  @override
+  String get siteRuleDirectUnavailable => '暂时不能直连';
+
+  @override
+  String get siteRuleBlock => '拦下';
+
+  @override
+  String get siteRuleBlockDesc => '打不开';
+
+  @override
+  String get siteRuleRemove => '不要这条规则';
+
+  @override
+  String siteRuleSavedServer(String site, String server) {
+    return '$site 以后走 $server';
+  }
+
+  @override
+  String siteRuleSavedHome(String site) {
+    return '$site 以后跟首页走';
+  }
+
+  @override
+  String siteRuleSavedDirect(String site) {
+    return '$site 以后直连';
+  }
+
+  @override
+  String siteRuleDirectOnly(String site) {
+    return '只有 $site 直连';
+  }
+
+  @override
+  String siteRuleWithWww(String site) {
+    return '$site（含 www）';
+  }
+
+  @override
+  String siteRuleSavedBlock(String site) {
+    return '$site 以后打不开';
+  }
+
+  @override
+  String siteRuleRemoved(String site) {
+    return '$site 的规则去掉了';
+  }
+
+  @override
+  String siteRuleUsed(int count) {
+    return '用过 $count 次';
+  }
+
+  @override
+  String get siteRuleUnused => '还没用到';
+
+  @override
+  String siteRuleWentBy(String server) {
+    return '刚才走的是 $server';
+  }
+
+  @override
+  String siteRuleServerGone(String server) {
+    return '找不到「$server」，先拦下';
+  }
+
+  @override
+  String siteRuleFollowsHome(String server) {
+    return '找不到「$server」，现在跟首页走';
+  }
+
+  @override
+  String siteRuleOnlyDirect(String server) {
+    return '「$server」其实是直连，没有用它';
+  }
+
+  @override
+  String siteRuleFollowsDefault(String server) {
+    return '现在跟首页走，点一下可以固定走「$server」';
+  }
+
+  @override
+  String siteRuleFrozenGone(String server) {
+    return '找不到「$server」，没有生效';
+  }
+
+  @override
+  String get siteRuleNeedsConfirm => '要你确认才直连';
+
+  @override
+  String get siteRuleNeedsConfirmOther => '要你确认才生效';
+
+  @override
+  String siteRuleOnlyInProfile(String profile) {
+    return '只在「$profile」里生效';
+  }
+
+  @override
+  String siteRuleNotInProfile(String profile) {
+    return '在「$profile」里不生效';
+  }
+
+  @override
+  String get siteRuleWhenConnected => '连接后生效';
+
+  @override
+  String siteRuleMatched(String site) {
+    return '你的规则：$site';
+  }
+
+  @override
+  String get siteRulesEmpty => '还没有规则';
+
+  @override
+  String get siteRulesEmptyDesc => '没写规则的网站，照首页的选择走。';
+
+  @override
+  String get siteRuleInvalid => '这不像一个网址';
+
+  @override
+  String siteRuleTooWide(String site) {
+    return '$site 太宽了，请写完整的网址';
+  }
+
+  @override
+  String get siteRuleLan => '局域网地址请到「常规 → 局域网白名单」里加';
+
+  @override
+  String get siteRuleNoServers => '先添加服务器，才能指定走哪台';
+
+  @override
+  String get siteRuleApplyFailed => '没能生效，规则已经退回';
+
+  @override
+  String get siteRuleApplyStuck => '没能生效，也没能接回来。现在先断网，请重新连接。';
+
+  @override
+  String get siteRulesBroken => '规则文件坏了，已经另存一份。新加的规则要重新加。';
+
+  @override
+  String get siteRulesPartlyRead => '有规则读不出来，请看一眼「网站规则」';
+
+  @override
+  String get siteRulesLost => '有几条规则读不出来，已经不在下面了，其中可能有「拦下」的。需要的话重新加。';
+
+  @override
+  String get siteRulesNotSaved => '规则没能存下来，下次打开会再试';
+
+  @override
+  String get siteRulesFrozen => '旧规则';
+
+  @override
+  String get siteRulesFrozenDesc => '从旧版本带过来的，照样生效，只能删除。';
+
+  @override
+  String get siteRulesDropped => '用不了的旧规则';
+
+  @override
+  String get siteRulesDroppedDesc => '新版本不支持，没有生效。';
+
+  @override
+  String get siteRulesRemoveAll => '全部删除';
+
+  @override
+  String siteRulesScriptHeld(String profile) {
+    return '「$profile」以前靠脚本改规则，现在全部走首页选的服务器';
+  }
+
+  @override
+  String get siteRulesScriptRelease => '按订阅自己的规则走';
+
+  @override
+  String siteRulesDirectCount(int count) {
+    return '$count 个网站按你的规则直连';
+  }
+
+  @override
+  String siteRulesBlockedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个网站打不开，它们的服务器不在了',
+      one: '1 个网站打不开，它的服务器不在了',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get customReadOnly => '手动填写的配置不能再改，照样能连。';
+
+  @override
+  String get customServersName => '自己填的服务器';
+
+  @override
+  String get retiredTitle => '这个版本去掉了几样功能';
+
+  @override
+  String get retiredSeeRules => '看看规则';
+
+  @override
+  String get retiredKeepServers => '另存成一份服务器';
+
+  @override
+  String get retiredCertificate => '证书检查已经重新打开。证书有问题的订阅会更新不了。';
+
+  @override
+  String get retiredOnDemand => '连上某些无线网就暂停的功能没有了，现在一直保持连接。';
+
+  @override
+  String get retiredScript => '脚本不再运行。如果首页没选中服务器，请重新选一台。';
+
+  @override
+  String get retiredKernel => '你改过的内核参数回到了默认。';
+
+  @override
+  String get retiredUserAgent => '你填的用户代理不再使用，订阅照样更新。';
+
+  @override
+  String get retiredWebdav => '网盘备份没有了，账号已经从这台设备清掉。网盘里的旧备份还在，下载下来就能恢复。';
+
+  @override
+  String get retiredCustom => '手动填写的配置照样能连，只是不能再改。';
+
+  @override
+  String retiredServers(int count) {
+    return '你自己填的 $count 个服务器没用在任何配置里。';
+  }
+
+  @override
+  String retiredRulesMoved(int count) {
+    return '$count 条规则转成了「网站规则」。';
+  }
+
+  @override
+  String retiredRulesConfirm(int count) {
+    return '$count 条规则要你确认才生效。';
+  }
+
+  @override
+  String retiredRulesDropped(int count) {
+    return '$count 条规则用不了了，名单在「网站规则」里。';
+  }
+
+  @override
+  String get retiredShortcuts => '快捷键只留了「显示窗口」和「连接、断开」。';
+
+  @override
+  String get retiredAppearance => '配色、字体和玻璃效果回到了默认。';
+
+  @override
+  String get appearance => '外观';
+
+  @override
+  String get shortcutView => '显示或隐藏窗口';
+
+  @override
+  String get shortcutStart => '连接和断开';
+
+  @override
+  String get shortcutUnset => '没设';
+
+  @override
+  String get shortcutPress => '按下新的键';
+
+  @override
+  String shortcutTaken(String action) {
+    return '这个键已经给了「$action」';
+  }
+
+  @override
+  String get shortcutRefused => '系统没让用这个键，换一个';
+
+  @override
+  String get backupFileDesc => '存成一个文件，放到你自己的网盘或硬盘里。';
 }

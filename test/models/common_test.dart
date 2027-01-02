@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -164,39 +163,6 @@ void main() {
     });
   });
 
-  group('ScriptsExt naming', () {
-    Script script(int id, String label) =>
-        Script(id: id, label: label, lastUpdateTime: DateTime(2026));
-
-    test('hasLabel ignores the script being renamed', () {
-      final scripts = [script(1, 'a'), script(2, 'b')];
-      expect(scripts.hasLabel('a'), isTrue);
-      expect(scripts.hasLabel('a', except: scripts[0]), isFalse);
-      expect(scripts.hasLabel('a', except: scripts[1]), isTrue);
-      expect(scripts.hasLabel('c'), isFalse);
-    });
-
-    test('uniqueLabel trims, falls back and numbers duplicates', () {
-      final scripts = [script(1, 'remote'), script(2, 'remote(1)')];
-      expect(scripts.uniqueLabel(' local ', fallback: 'Script'), 'local');
-      expect(scripts.uniqueLabel('remote', fallback: 'Script'), 'remote(2)');
-      expect(scripts.uniqueLabel('   ', fallback: 'Script'), 'Script');
-      expect(
-        [script(3, 'Script')].uniqueLabel('', fallback: 'Script'),
-        'Script(1)',
-      );
-    });
-
-    test('uniqueLabel keeps the numbered label within the name limit', () {
-      final long = 'x' * 100;
-      final scripts = [script(1, 'x' * TextInputLimits.name)];
-      final label = scripts.uniqueLabel(long, fallback: 'Script');
-      expect(label.length, lessThanOrEqualTo(TextInputLimits.name));
-      expect(label, endsWith('(1)'));
-      expect(scripts.hasLabel(label), isFalse);
-    });
-  });
-
   group('IpInfo parsers', () {
     test('parse supported response shapes', () {
       expect(
@@ -316,58 +282,6 @@ void main() {
         () => IpInfo.fromCloudflareTrace('ip=1.1.1.1\ncolo=LHR\n'),
         throwsFormatException,
       );
-    });
-  });
-
-  group('parseIconSet', () {
-    test('reads the name and icons of a gallery subscription', () {
-      final parsed = parseIconSet(
-        '{"name": " Qure ", "description": "x", "icons": ['
-        '{"name": "Hong_Kong.png", "url": "https://example.com/hk.png"},'
-        '{"url": "https://example.com/Japan.svg?raw=true"}'
-        ']}',
-      );
-
-      expect(parsed.name, 'Qure');
-      expect(parsed.icons, const [
-        IconSetIcon(name: 'Hong_Kong.png', url: 'https://example.com/hk.png'),
-        IconSetIcon(
-          name: 'Japan.svg',
-          url: 'https://example.com/Japan.svg?raw=true',
-        ),
-      ]);
-      expect(parsed.icons.first.label, 'Hong Kong');
-    });
-
-    test('drops entries without an http url and repeated urls', () {
-      final parsed = parseIconSet(
-        '{"icons": ['
-        '{"name": "a", "url": "https://example.com/a.png"},'
-        '{"name": "again", "url": "https://example.com/a.png"},'
-        '{"name": "ftp", "url": "ftp://example.com/b.png"},'
-        '{"name": "relative", "url": "c.png"},'
-        '{"name": "missing"},'
-        '"https://example.com/d.png"'
-        ']}',
-      );
-
-      expect(parsed.name, isEmpty);
-      expect(parsed.icons.map((icon) => icon.name), ['a']);
-    });
-
-    test('rejects documents that are not icon sets', () {
-      for (final content in [
-        'not json',
-        '[]',
-        '{"name": "x"}',
-        '{"icons": [{"name": "x", "url": "file:///x.png"}]}',
-      ]) {
-        expect(
-          () => parseIconSet(content),
-          throwsFormatException,
-          reason: content,
-        );
-      }
     });
   });
 }

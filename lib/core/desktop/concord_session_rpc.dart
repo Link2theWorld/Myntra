@@ -2,13 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:fl_clash/models/capabilities.dart';
-
 import '../method.dart';
 import 'concord_rpc.dart';
 import 'concord_transport.dart';
-import 'mynthe_0_1_1.dart';
-import 'mynthe_0_1_2.dart';
+import 'mynthe_words.dart';
 import 'transport.dart';
 
 typedef ConcordJson = Map<String, Object?>;
@@ -47,19 +44,10 @@ final class ConcordRpcError extends CoreMethodException {
 final class ConcordCapabilities {
   final Set<String> methods;
   final ConcordJson features;
-  final CoreCapabilities core;
 
   ConcordCapabilities(ConcordJson hello, ConcordJson capabilities)
     : methods = Set.unmodifiable((hello['methods'] as List).cast<String>()),
-      features = Map.unmodifiable(capabilities['features'] as ConcordJson),
-      core = CoreCapabilities.fromJson({
-        ...capabilities,
-        'impl': capabilities['implementation'],
-        'proxy-types': mynthe012ProxyTypes(capabilities['proxyTypes']),
-        'rule-types': capabilities['ruleTypes'],
-        'ss-plugins': capabilities['ssPlugins'],
-        'congestion-controllers': capabilities['congestionControllers'],
-      });
+      features = Map.unmodifiable(capabilities['features'] as ConcordJson);
 }
 
 enum ConcordEnginePhase {
@@ -73,6 +61,10 @@ enum ConcordEnginePhase {
   static ConcordEnginePhase of(Object? state) =>
       values.asNameMap()[state] ?? initialized;
 }
+
+/// Why the TUN could not open, in a fault or an issue of a refused profile.
+bool isFilterServiceOff(Object? json) =>
+    json is Map && json['code'] == 'filter_service_off';
 
 final class ConcordServiceFault {
   final String service;
@@ -93,11 +85,9 @@ final class ConcordServiceFault {
       address = json['address'] as String?,
       reason = json['reason'] as String,
       message = json['message'] as String,
-      lacksFilterService =
-          json['code'] == 'filter_service_off' ||
-          mynthe011LacksFilterService('${json['message']}'),
+      lacksFilterService = isFilterServiceOff(json),
       isTunTaken =
-          json['service'] == 'tun' && mynthe012TunIsTaken('${json['message']}');
+          json['service'] == 'tun' && myntheTunIsTaken('${json['message']}');
 }
 
 final class ConcordEngineStatus {

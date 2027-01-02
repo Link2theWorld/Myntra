@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io' show ProcessResult;
-import 'dart:ui' show Brightness, Color;
+import 'dart:ui' show Brightness;
 
 import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/common/app_update.dart';
@@ -13,11 +13,13 @@ import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/models/site_rule.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/actions/system_exit.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/site_rules.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +27,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:riverpod/riverpod.dart';
 
 import '../helpers/preferences.dart';
+import '../helpers/site_rules.dart';
 
 class TestSystemAction extends SystemAction {
   final List<String> calls = [];
@@ -201,11 +204,7 @@ class _GeometryWindowPort implements WindowPort {
   }
 
   @override
-  Future<double?> setBlur({
-    required bool enabled,
-    required Brightness brightness,
-    required Color tint,
-  }) async => null;
+  Future<void> setBrightness(Brightness brightness) async {}
 
   @override
   Future<void> close() async {}
@@ -887,6 +886,33 @@ void main() {
     },
   );
 
+  test('saving preferences saves the site rules that were not', () async {
+    await mockPreferences();
+    final file = FullDiskSiteRules();
+    final action = _PersistenceSystemAction();
+    final container = ProviderContainer(
+      overrides: [
+        systemActionProvider.overrideWith(() => action),
+        siteRuleKeeperProvider.overrideWithValue(file),
+      ],
+    );
+    globalState.container = container;
+    addTearDown(container.dispose);
+    container.read(systemActionProvider.notifier);
+    await action.persist();
+    expect(container.exists(siteRuleListProvider), isFalse);
+
+    container
+        .read(siteRuleListProvider.notifier)
+        .add('example.com', SiteRoute.block);
+    await pumpEventQueue();
+    file.full = false;
+    await action.persist();
+
+    expect(file.rules.rules.single.site, 'example.com');
+    expect(container.read(siteRuleListProvider).notSaved, isFalse);
+  });
+
   test('saving preferences flushes recent node traffic', () async {
     await mockPreferences({'node_usage': '{"Tokyo":{"up":1,"down":2}}'});
     final action = _PersistenceSystemAction();
@@ -934,33 +960,6 @@ void main() {
       );
     },
   );
-
-  group('SystemAction setting toggles', () {
-    late ProviderContainer container;
-
-    setUp(() {
-      container = ProviderContainer();
-      globalState.container = container;
-    });
-
-    tearDown(() => container.dispose());
-
-    test('updateTun flips the patched Core tun flag', () {
-      final before = container.read(patchClashConfigProvider).tun.enable;
-
-      container.read(systemActionProvider.notifier).updateTun();
-
-      expect(container.read(patchClashConfigProvider).tun.enable, !before);
-    });
-
-    test('updateSystemProxy flips the system proxy flag', () {
-      final before = container.read(networkSettingProvider).systemProxy;
-
-      container.read(systemActionProvider.notifier).updateSystemProxy();
-
-      expect(container.read(networkSettingProvider).systemProxy, !before);
-    });
-  });
 
   group('Linux Concord protection and GNOME close recovery', () {
     test(

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/punycode.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/panel.dart';
@@ -248,7 +249,7 @@ class _SitesPageState extends ConsumerState<_SitesPage> {
 
 String _nameOf(AppLocalizations l, PanelSite site) {
   final name = site.names.firstOrNull;
-  return name == null ? l.panelSiteAnyDomain : panelSiteDomainText(name);
+  return name == null ? l.panelSiteAnyDomain : domainText(name);
 }
 
 class _SiteCard extends StatelessWidget {
@@ -305,7 +306,7 @@ class _SiteCard extends StatelessWidget {
     final l = context.appLocalizations;
     final colorScheme = context.colorScheme;
     final muted = colorScheme.onSurfaceVariant;
-    final others = site.names.skip(1).map(panelSiteDomainText).join(' · ');
+    final others = site.names.skip(1).map(domainText).join(' · ');
     final usual = site.https ? panelSiteHttpsPort : panelSiteHttpPort;
     final source = panelSiteSource(l, site.kind, site.target);
     return Column(

@@ -1,7 +1,9 @@
 import 'package:fl_clash/application.dart';
 import 'package:fl_clash/manager/hotkey_manager.dart';
 import 'package:fl_clash/manager/manager.dart';
+import 'package:fl_clash/providers/action.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _leaf = SizedBox.shrink();
@@ -54,7 +56,40 @@ Widget _stack({required bool isDesktop}) {
   );
 }
 
+class _ProfilesAction extends ProfilesAction {
+  _ProfilesAction(this.calls);
+
+  final List<String> calls;
+
+  @override
+  Future<void> autoUpdateProfiles() async => calls.add('subscriptions');
+}
+
+class _ResourcesAction extends ResourcesAction {
+  _ResourcesAction(this.calls);
+
+  final List<String> calls;
+
+  @override
+  Future<void> autoUpdate() async => calls.add('rule sets');
+}
+
 void main() {
+  test('every 20 minutes the rule sets follow the subscriptions', () async {
+    final calls = <String>[];
+    final container = ProviderContainer(
+      overrides: [
+        profilesActionProvider.overrideWith(() => _ProfilesAction(calls)),
+        resourcesActionProvider.overrideWith(() => _ResourcesAction(calls)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await updateSubscriptions(container.read);
+
+    expect(calls, ['subscriptions', 'rule sets']);
+  });
+
   test('the desktop manager stack nests in ownership order', () {
     expect(_chainFrom(_stack(isDesktop: true)), [
       AppEnvManager,

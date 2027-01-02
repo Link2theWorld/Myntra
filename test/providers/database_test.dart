@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_panel.dart';
+import '../helpers/older_rules.dart';
 
 /// Every notifier in `lib/providers/database.dart` writes optimistically: the
 /// in-memory state is mutated first and the row is persisted afterwards through
@@ -342,30 +343,6 @@ void main() {
         expect(read().single.label, 'Before', reason: 'rolled back');
       },
     );
-
-    test('updateWhere changes every match in one state change', () async {
-      notifier
-        ..put(profile(1, label: 'One', order: 0))
-        ..put(profile(2, label: 'Two', order: 1))
-        ..put(profile(3, label: 'Three', order: 2));
-      await pumpEventQueue();
-      final states = <List<Profile>>[];
-      final subscription = container.listen(
-        profilesProvider,
-        (_, next) => states.add(next),
-      );
-      addTearDown(subscription.close);
-
-      notifier.updateWhere(
-        (item) => item.id != 2,
-        (item) => item.copyWith(label: '${item.label}!'),
-      );
-      expect(states, hasLength(1));
-      await pumpEventQueue();
-
-      final rows = await testDatabase.profilesDao.query().get();
-      expect(rows.map((item) => item.label), ['One!', 'Two', 'Three!']);
-    });
 
     test('reorder only writes the rows whose order actually changed', () async {
       notifier
@@ -718,100 +695,6 @@ void main() {
       await pumpEventQueue();
 
       expect((await testDatabase.scriptsDao.get(1).getSingle()).url, isNull);
-    });
-  });
-
-  group('GlobalRules', () {
-    late GlobalRules notifier;
-
-    setUp(() async {
-      await keepAlive(globalRulesProvider);
-      notifier = container.read(globalRulesProvider.notifier);
-    });
-
-    List<Rule> read() => notifier.value;
-
-    test('put assigns an order to a rule that has none', () async {
-      notifier.put(const Rule(id: 1, content: 'first'));
-      await pumpEventQueue();
-
-      expect(read().single.order, isNotNull);
-      final rows = await testDatabase.rulesDao.queryGlobalRules().get();
-      expect(rows.single.order, isNotNull);
-    });
-
-    test('put keeps an order the caller already supplied', () async {
-      notifier.put(const Rule(id: 1, content: 'first', order: 'm'));
-      await pumpEventQueue();
-
-      expect(read().single.order, 'm');
-    });
-
-    test('put prepends so the newest rule sorts first', () async {
-      notifier.put(const Rule(id: 1, content: 'first'));
-      await pumpEventQueue();
-      notifier.put(const Rule(id: 2, content: 'second'));
-      await pumpEventQueue();
-
-      final rows = await testDatabase.rulesDao.queryGlobalRules().get();
-      expect(rows.map((item) => item.id), [2, 1]);
-    });
-
-    test(
-      'putAll puts the batch ahead of existing rules in its order',
-      () async {
-        notifier.put(const Rule(id: 1, content: 'existing'));
-        await pumpEventQueue();
-
-        notifier.putAll(const [
-          Rule(id: 2, content: 'second'),
-          Rule(id: 3, content: 'third'),
-        ]);
-        expect(read().map((item) => item.id), [2, 3, 1], reason: 'optimistic');
-        await pumpEventQueue();
-
-        final rows = await testDatabase.rulesDao.queryGlobalRules().get();
-        expect(rows.map((item) => item.id), [2, 3, 1]);
-      },
-    );
-
-    test('delAll removes every listed rule', () async {
-      notifier.put(const Rule(id: 1, content: 'first'));
-      await pumpEventQueue();
-      notifier.put(const Rule(id: 2, content: 'second'));
-      await pumpEventQueue();
-
-      notifier.delAll([1, 2]);
-      await pumpEventQueue();
-
-      expect(read(), isEmpty);
-      expect(await testDatabase.rulesDao.queryGlobalRules().get(), isEmpty);
-    });
-
-    test('delAll restores the previous list when the write fails', () async {
-      notifier.put(const Rule(id: 1, content: 'first'));
-      await pumpEventQueue();
-      await breakTable('rules');
-
-      final failure = captureWriteFailure(() => notifier.delAll([1]));
-      expect(read(), isEmpty, reason: 'optimistic');
-
-      await failure;
-      expect(read().map((item) => item.id), [1], reason: 'rolled back');
-    });
-
-    test('order moves a rule and rewrites only its order key', () async {
-      notifier.put(const Rule(id: 1, content: 'first'));
-      await pumpEventQueue();
-      notifier.put(const Rule(id: 2, content: 'second'));
-      await pumpEventQueue();
-
-      final before = read().map((item) => item.id).toList();
-      notifier.order(0, 1);
-      await pumpEventQueue();
-
-      final rows = await testDatabase.rulesDao.queryGlobalRules().get();
-      expect(rows.map((item) => item.id), before.reversed);
     });
   });
 
@@ -1251,61 +1134,6 @@ void main() {
         expect(container.read(profilesProvider).single, row);
       },
     );
-  });
-
-  group('ProfileDisabledRuleIds', () {
-    late ProfileDisabledRuleIds notifier;
-
-    setUp(() async {
-      await testDatabase.profilesDao.putAll([profile(profileId).toCompanion()]);
-      await testDatabase.rulesDao.putRule(
-        const Rule(id: 7, content: 'toggled', order: 'a'),
-      );
-      await keepAlive(profileDisabledRuleIdsProvider(profileId));
-      notifier = container.read(
-        profileDisabledRuleIdsProvider(profileId).notifier,
-      );
-    });
-
-    List<int> read() => notifier.value;
-
-    test('put disables the rule and del enables it again', () async {
-      notifier.put(7);
-      expect(read(), [7]);
-      await pumpEventQueue();
-
-      expect(
-        await testDatabase.rulesDao.queryDisabledRuleIds(profileId).get(),
-        [7],
-      );
-
-      notifier.del(7);
-      await pumpEventQueue();
-      expect(read(), isEmpty);
-      expect(
-        await testDatabase.rulesDao.queryDisabledRuleIds(profileId).get(),
-        isEmpty,
-      );
-    });
-
-    test('put is idempotent for an id that is already disabled', () async {
-      notifier.put(7);
-      await pumpEventQueue();
-      notifier.put(7);
-      await pumpEventQueue();
-
-      expect(read(), [7]);
-    });
-
-    test('put restores the previous ids when the write fails', () async {
-      await breakTable('disabled_rules');
-
-      final failure = captureWriteFailure(() => notifier.put(7));
-      expect(read(), [7], reason: 'optimistic');
-
-      await failure;
-      expect(read(), isEmpty, reason: 'rolled back');
-    });
   });
 
   group('ProxyGroups', () {

@@ -94,7 +94,7 @@ List<List<Map<String, dynamic>>> normalizeConcordLinks(
   ];
 }
 
-/// Mynthe 0.1.2 drops a link it does not read without a word, so here the link
+/// Mynthe drops a link it does not read without a word, so here the link
 /// stays, as a node that the Core skips and tells of.
 Future<List<Map<String, dynamic>>> convertConcordSubscription(
   ConcordStreamRpc rpc,
@@ -187,41 +187,7 @@ String _freeName(String base, Set<String> taken) {
   return name;
 }
 
-/// One link for each of [proxies], empty for what has none.
-Future<List<String>> encodeConcordShareLinks(
-  ConcordStreamRpc rpc,
-  List<Map<String, dynamic>> proxies,
-) async {
-  final others = [
-    for (final proxy in proxies)
-      if (!_isLinkedHere(proxy)) proxy,
-  ];
-  Future<List<String>> encode(List<Map<String, dynamic>> proxies) async => [
-    if (proxies.isNotEmpty)
-      ...((await rpc.call('convert.encodeLinks', {'proxies': proxies}))['links']
-              as List)
-          .cast<String>(),
-  ];
-  var links = await encode(others);
-  if (links.length != others.length) {
-    // The Core leaves out what it has no link for without saying which.
-    links = [
-      for (final proxy in others) (await encode([proxy])).firstOrNull ?? '',
-    ];
-  }
-  final left = links.iterator;
-  return [
-    for (final proxy in proxies)
-      _isLinkedHere(proxy)
-          ? _writeProxyLink(proxy)
-          : (left..moveNext()).current,
-  ];
-}
-
-/// Mynthe 0.1.2 runs these but neither reads nor writes their links.
-bool _isLinkedHere(Map<String, dynamic> proxy) =>
-    const {'http', 'socks5'}.contains(proxy['type']);
-
+/// Mynthe runs HTTP and SOCKS5 proxies but does not read their links.
 Map<String, dynamic>? _readProxyLink(String link) {
   final uri = Uri.tryParse(link.trim());
   final type = switch (uri?.scheme) {
@@ -277,25 +243,4 @@ String _plainLogin(String text) {
   } on FormatException {
     return text;
   }
-}
-
-String _writeProxyLink(Map<String, dynamic> proxy) {
-  final port = int.tryParse('${proxy['port']}');
-  final server = '${proxy['server'] ?? ''}';
-  if (port == null || server.isEmpty) return '';
-  final username = '${proxy['username'] ?? ''}';
-  return Uri(
-    scheme: proxy['type'] == 'socks5'
-        ? 'socks5'
-        : proxy['tls'] == true
-        ? 'https'
-        : 'http',
-    userInfo: username.isEmpty
-        ? ''
-        : '${Uri.encodeComponent(username)}:'
-              '${Uri.encodeComponent('${proxy['password'] ?? ''}')}',
-    host: server,
-    port: port,
-    fragment: '${proxy['name']}',
-  ).toString();
 }

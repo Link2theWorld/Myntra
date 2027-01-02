@@ -21,12 +21,7 @@ sealed class UpdateDownload {
 }
 
 final class UpdateDownloading extends UpdateDownload {
-  const UpdateDownloading(super.tag, {this.received = 0, this.total = 0});
-
-  final int received;
-
-  /// Zero until the server reports a length.
-  final int total;
+  const UpdateDownloading(super.tag);
 }
 
 final class UpdateReady extends UpdateDownload {
@@ -136,16 +131,6 @@ String installedVersionLabel(
   String packageVersion, {
   String builtTag = _builtReleaseTag,
 }) => ReleaseVersion.tryParse(builtTag)?.toString() ?? 'v$packageVersion';
-
-/// The installed version as the update card sets it beside a tag without its
-/// leading `v`.
-String installedVersionName(
-  String packageVersion, {
-  String builtTag = _builtReleaseTag,
-}) => installedVersionLabel(
-  packageVersion,
-  builtTag: builtTag,
-).replaceFirst(RegExp('^v'), '');
 
 Future<bool> openReleasePage(String tag) {
   return launchReleasePage(

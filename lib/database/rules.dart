@@ -56,49 +56,90 @@ class DisabledRules extends Table {
 class RulesDao extends DatabaseAccessor<Database> with _$RulesDaoMixin {
   RulesDao(super.attachedDatabase);
 
-  Selectable<Rule> queryGlobalRules() {
-    return _ownedBy(null).map((item) => item.toRule());
-  }
-
   Selectable<Rule> queryProfileRules(int profileId) {
-    return _ownedBy(profileId).map((item) => item.toRule());
-  }
-
-  Selectable<int> queryDisabledRuleIds(int profileId) {
-    final query = selectOnly(disabledRules)
-      ..addColumns([disabledRules.ruleId])
-      ..where(disabledRules.profileId.equals(profileId));
-    return query.map((row) => row.read(disabledRules.ruleId)!);
-  }
-
-  /// The profile's own rules come before the global ones it keeps.
-  Selectable<Rule> queryAddedRules(int profileId) {
-    final disabledIds = selectOnly(disabledRules)
-      ..addColumns([disabledRules.ruleId])
-      ..where(disabledRules.profileId.equals(profileId));
     final query = rules.select()
-      ..where(
-        (t) =>
-            (t.profileId.isNull() | t.profileId.equals(profileId)) &
-            t.id.isNotInQuery(disabledIds),
-      )
+      ..where((t) => t.profileId.equals(profileId))
       ..orderBy([
-        (t) => OrderingTerm.asc(t.profileId.isNull()),
         (t) => OrderingTerm(expression: t.order, nulls: NullsOrder.last),
       ]);
     return query.map((item) => item.toRule());
   }
 
-  SimpleSelectStatement<$RulesTable, RawRule> _ownedBy(int? profileId) {
-    return rules.select()
-      ..where(
-        (t) => profileId == null
-            ? t.profileId.isNull()
-            : t.profileId.equals(profileId),
-      )
-      ..orderBy([
-        (t) => OrderingTerm(expression: t.order, nulls: NullsOrder.last),
-      ]);
+  /// Row by row, so that one nobody can read takes no other along.
+  Future<LegacyRules> legacyRules() async {
+    final profileRows =
+        await (selectOnly(profiles)
+              ..addColumns([
+                profiles.id,
+                profiles.type,
+                profiles.scriptId,
+                profiles.exitTargets,
+              ])
+              ..orderBy([OrderingTerm.asc(profiles.id)]))
+            .get();
+    final off = <int, Set<int>>{};
+    for (final row in await select(disabledRules).get()) {
+      off.putIfAbsent(row.profileId, () => {}).add(row.ruleId);
+    }
+    bool isCustom(TypedResult row) =>
+        row.read(profiles.type) == ProfileType.custom.name;
+    final custom = {
+      for (final row in profileRows)
+        if (isCustom(row)) row.read(profiles.id)!,
+    };
+    final ruleRows =
+        await (selectOnly(rules)
+              ..addColumns(rules.$columns)
+              ..orderBy([
+                OrderingTerm.asc(rules.profileId.isNull()),
+                OrderingTerm(expression: rules.order, nulls: NullsOrder.last),
+                OrderingTerm.asc(rules.id),
+              ]))
+            .get();
+    return LegacyRules(
+      profileIds: {for (final row in profileRows) row.read(profiles.id)!},
+      profiles: [
+        for (final row in profileRows)
+          if (!isCustom(row))
+            (
+              id: row.read(profiles.id)!,
+              hasScript: row.read(profiles.scriptId) != null,
+              off: off[row.read(profiles.id)] ?? const {},
+              exits: switch (row.read(profiles.exitTargets)) {
+                final exits? => const StringMapConverter().fromSql(exits),
+                null => const {},
+              },
+            ),
+      ],
+      rows: [
+        for (final row in ruleRows)
+          if (!custom.contains(row.read(rules.profileId)))
+            _legacyRowOf(row.rawData.data),
+      ],
+    );
+  }
+
+  LegacyRow _legacyRowOf(Map<String, Object?> data) {
+    Object? valueOf(GeneratedColumn<Object> column) =>
+        data['${rules.aliasedName}.${column.name}'];
+    final rule = rules._readRow(data, (row) => row.toRule());
+    return (
+      id: valueOf(rules.id)! as int,
+      profileId: valueOf(rules.profileId) as int?,
+      rule: rule,
+      line:
+          rule?.rawValue ??
+          [
+            for (final column in [
+              rules.ruleAction,
+              rules.content,
+              rules.ruleProvider,
+              rules.ruleTarget,
+              rules.subRule,
+            ])
+              ?valueOf(column),
+          ].join(','),
+    );
   }
 
   Future<int> putRule(Rule rule, {int? profileId}) {
@@ -126,18 +167,6 @@ class RulesDao extends DatabaseAccessor<Database> with _$RulesDaoMixin {
       ),
       deleteFilter: (t) => t.profileId.equals(profileId),
       preDelete: true,
-    );
-  }
-
-  Future<int> putDisabled(int profileId, int ruleId) {
-    return disabledRules.insertOnConflictUpdate(
-      DisabledRule(profileId: profileId, ruleId: ruleId).toCompanion(),
-    );
-  }
-
-  Future<int> delDisabled(int profileId, int ruleId) {
-    return disabledRules.remove(
-      (t) => t.profileId.equals(profileId) & t.ruleId.equals(ruleId),
     );
   }
 

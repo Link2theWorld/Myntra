@@ -496,15 +496,6 @@ void main() {
     });
   });
 
-  group('SortNum provider', () {
-    test('increment returns previous value and updates state', () {
-      final value = container.read(sortNumProvider.notifier).add();
-
-      expect(value, 0);
-      expect(container.read(sortNumProvider), 1);
-    });
-  });
-
   group('DelayDataSource provider', () {
     test('sets delay by url and proxy name', () {
       container.read(delayDataSourceProvider.notifier).setDelays(const [
@@ -673,12 +664,6 @@ void main() {
       container.read(coreStatusProvider.notifier).value = CoreStatus.connecting;
 
       expect(container.read(coreStopReasonProvider), isNull);
-    });
-
-    test('a core that reports nothing supports everything', () {
-      final capabilities = container.read(coreCapabilitiesStateProvider);
-
-      expect(capabilities.restricted, isFalse);
     });
   });
 }

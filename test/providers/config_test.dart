@@ -1,8 +1,8 @@
-import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prism_ui/prism_ui.dart' show ThemeMode;
 import 'package:riverpod/riverpod.dart';
 
 void main() {
@@ -19,10 +19,8 @@ void main() {
   group('AppSetting provider', () {
     test('default value is defaultAppSettingProps', () {
       final value = container.read(appSettingProvider);
-      expect(value.onlyStatisticsProxy, false);
       expect(value.autoLaunch, false);
       expect(value.closeConnections, true);
-      expect(value.tabAnimation, TabAnimation.fade);
     });
 
     test('can update state', () {
@@ -81,16 +79,14 @@ void main() {
   });
 
   group('ThemeSetting provider', () {
-    test('default value is dark mode', () {
-      final value = container.read(themeSettingProvider);
-      expect(value.primaryColor, null);
+    test('default values', () {
+      expect(container.read(themeSettingProvider), defaultThemeProps);
     });
 
     test('can update state', () {
-      container
-          .read(themeSettingProvider.notifier)
-          .update((_) => const ThemeProps(primaryColor: 0xFF123456));
-      expect(container.read(themeSettingProvider).primaryColor, 0xFF123456);
+      const dark = ThemeProps(themeMode: ThemeMode.dark);
+      container.read(themeSettingProvider.notifier).update((_) => dark);
+      expect(container.read(themeSettingProvider), dark);
     });
   });
 
@@ -102,44 +98,6 @@ void main() {
     test('can set profile id', () {
       container.read(currentProfileIdProvider.notifier).update((_) => 42);
       expect(container.read(currentProfileIdProvider), 42);
-    });
-  });
-
-  group('DavSetting provider', () {
-    test('default is null', () {
-      expect(container.read(davSettingProvider), null);
-    });
-
-    test('can update WebDAV settings', () {
-      const davProps = DAVProps(
-        uri: 'https://dav.example.com',
-        user: 'user',
-        password: 'secret',
-      );
-
-      container.read(davSettingProvider.notifier).update((_) => davProps);
-
-      expect(container.read(davSettingProvider), davProps);
-      expect(container.read(configProvider).davProps?.password, 'secret');
-    });
-  });
-
-  group('ExcludeSSIDs provider', () {
-    test('reorders with final insertion index semantics', () {
-      container
-          .read(excludeSSIDsProvider.notifier)
-          .update((_) => ['Home', 'Office', 'Cafe', 'Hotel']);
-
-      container.read(excludeSSIDsProvider.notifier).update((value) {
-        return value.copyAndReorder(1, 3);
-      });
-
-      expect(container.read(excludeSSIDsProvider), [
-        'Home',
-        'Cafe',
-        'Hotel',
-        'Office',
-      ]);
     });
   });
 
@@ -185,14 +143,13 @@ void main() {
   group('configProvider (composite)', () {
     test('composes all sub-providers with defaults', () {
       final config = container.read(configProvider);
-      expect(config.appSettingProps.onlyStatisticsProxy, false);
+      expect(config.appSettingProps, defaultAppSettingProps);
       expect(config.windowProps.width, 0);
       expect(config.vpnProps, defaultVpnProps);
       expect(config.networkProps.systemProxy, false);
       expect(config.currentProfileId, null);
       expect(config.hotKeyActions, isEmpty);
       expect(config.patchClashConfig, const PatchClashConfig());
-      expect(config.excludeSSIDs, isEmpty);
     });
 
     test('reflects updated sub-provider values', () {
@@ -200,14 +157,10 @@ void main() {
       container
           .read(patchClashConfigProvider.notifier)
           .update((_) => const PatchClashConfig(mixedPort: 7890));
-      container
-          .read(excludeSSIDsProvider.notifier)
-          .update((_) => ['Office Wi-Fi']);
 
       final config = container.read(configProvider);
       expect(config.currentProfileId, 99);
       expect(config.patchClashConfig.mixedPort, 7890);
-      expect(config.excludeSSIDs, ['Office Wi-Fi']);
     });
   });
 
@@ -217,30 +170,12 @@ void main() {
       notifier.update((state) => state.copyWith(mixedPort: 7899));
 
       notifier.update((state) => state.copyWith(mixedPort: 0, allowLan: true));
-      notifier.value = notifier.value.copyWith(mixedPort: 0, ipv6: true);
+      notifier.value = notifier.value.copyWith(mixedPort: 0, port: 7000);
 
       final config = container.read(patchClashConfigProvider);
       expect(config.mixedPort, 7899);
       expect(config.allowLan, isTrue);
-      expect(config.ipv6, isTrue);
-    });
-  });
-
-  group('writeConfig', () {
-    test('never leaves a restored open controller without a secret', () {
-      final ref = container.read(Provider<Ref>((ref) => ref));
-
-      writeConfig(
-        ref,
-        const Config(
-          themeProps: ThemeProps(),
-          patchClashConfig: PatchClashConfig(
-            externalController: ExternalControllerStatus.open,
-          ),
-        ),
-      );
-
-      expect(container.read(patchClashConfigProvider).secret, hasLength(32));
+      expect(config.port, 7000);
     });
   });
 
@@ -248,7 +183,7 @@ void main() {
     test('produces correct overrides', () {
       const config = Config(themeProps: ThemeProps(), currentProfileId: 7);
       final overrides = buildConfigOverrides(config);
-      expect(overrides.length, 11);
+      expect(overrides.length, 9);
 
       final overrideContainer = ProviderContainer(overrides: overrides);
       addTearDown(overrideContainer.dispose);
@@ -258,10 +193,9 @@ void main() {
         overrideContainer.read(patchClashConfigProvider),
         config.patchClashConfig,
       );
-      expect(overrideContainer.read(excludeSSIDsProvider), config.excludeSSIDs);
       expect(
-        overrideContainer.read(appSettingProvider).onlyStatisticsProxy,
-        false,
+        overrideContainer.read(appSettingProvider),
+        config.appSettingProps,
       );
     });
   });

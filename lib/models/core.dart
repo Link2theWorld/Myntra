@@ -22,7 +22,6 @@ abstract class SetupParams with _$SetupParams {
 abstract class CoreOptions with _$CoreOptions {
   const factory CoreOptions({
     @JsonKey(name: 'test-url') required String testUrl,
-    @Default(false) @JsonKey(name: 'skip-cert-verify') bool skipCertVerify,
     @Default(defaultDelayTestTimeout)
     @JsonKey(name: 'delay-test-timeout')
     int delayTestTimeout,
@@ -38,6 +37,7 @@ abstract class SetupBase with _$SetupBase {
     required String path,
     required String overlay,
     @JsonKey(includeIfNull: false) bool? generated,
+    @JsonKey(includeIfNull: false) Map<String, dynamic>? sites,
   }) = _SetupBase;
 
   factory SetupBase.fromJson(Map<String, dynamic> json) =>
@@ -65,16 +65,8 @@ abstract class UpdateParams with _$UpdateParams {
     @JsonKey(toJson: _tunCoreJson) required Tun tun,
     @JsonKey(name: 'mixed-port') required int mixedPort,
     @JsonKey(name: 'allow-lan') required bool allowLan,
-    @JsonKey(name: 'find-process-mode')
-    required FindProcessMode findProcessMode,
     required Mode mode,
     @JsonKey(name: 'log-level') required LogLevel logLevel,
-    bool? ipv6,
-    @JsonKey(name: 'tcp-concurrent') bool? tcpConcurrent,
-    @JsonKey(name: 'external-controller')
-    required ExternalControllerStatus externalController,
-    @Default('') String secret,
-    @JsonKey(name: 'unified-delay') bool? unifiedDelay,
     @Default([]) List<String> authentication,
     @Default(false) @JsonKey(name: 'geo-auto-update') bool geoAutoUpdate,
     required CoreOptions options,

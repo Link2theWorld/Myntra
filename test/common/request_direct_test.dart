@@ -118,7 +118,6 @@ void main() {
     Future<void> refuseTheRest() async {
       for (final other in [
         () => request.getFileResponseForUrl(url),
-        () => request.getTextResponseForUrl(url),
         () => request.dio.get<String>(url),
         () => request.releaseDio.get<String>(url),
         () => request.checkForUpdate(UpdateChannel.pre),

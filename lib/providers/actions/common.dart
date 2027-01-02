@@ -4,7 +4,6 @@ part of '../action.dart';
 class CommonAction extends _$CommonAction {
   CoreController get _core => ref.read(coreHandlerProvider);
   bool _isUpdatingTraffic = false;
-  CancelToken? _updateCancelToken;
   Timer? _autoUpdateTimer;
   bool _installOnExit = false;
   bool _countingDown = false;
@@ -62,27 +61,15 @@ class CommonAction extends _$CommonAction {
     ),
   );
 
-  void updateMode() {
-    ref.read(patchClashConfigProvider.notifier).update((state) {
-      final index = Mode.values.indexWhere((item) => item == state.mode);
-      if (index == -1) return state;
-      final nextIndex = index + 1 > Mode.values.length - 1 ? 0 : index + 1;
-      return state.copyWith(mode: Mode.values[nextIndex]);
-    });
-  }
-
   Future<void> updateTraffic() async {
     if (_isUpdatingTraffic) {
       return;
     }
     _isUpdatingTraffic = true;
     try {
-      final onlyStatisticsProxy = ref.read(
-        appSettingProvider.select((state) => state.onlyStatisticsProxy),
-      );
       final (traffic, totalTraffic, _) = await (
-        _readTraffic(() => _core.getTraffic(onlyStatisticsProxy)),
-        _readTraffic(() => _core.getTotalTraffic(onlyStatisticsProxy)),
+        _readTraffic(_core.getTraffic),
+        _readTraffic(_core.getTotalTraffic),
         _updateNodeTraffic(),
       ).wait;
       if (traffic != null) {
@@ -656,23 +643,6 @@ class CommonAction extends _$CommonAction {
     }
   }
 
-  /// Downloads the latest release for this build even when it is not newer.
-  Future<void> testUpdateDownload() async {
-    final asset = selfUpdateAsset;
-    if (asset == null || ref.read(updateDownloadStateProvider) != null) {
-      return;
-    }
-    final channel = ref.read(appSettingProvider).updateChannel;
-    final release = await globalState.loadingRun(
-      () => request.newestRelease(channel),
-      title: currentAppLocalizations.updateDownloadTest,
-      tag: LoadingTag.checkUpdate,
-    );
-    if (release == null) return;
-    final tag = release['tag_name'] as String;
-    await _downloadUpdate(tag, updateAssetName(tag, asset));
-  }
-
   @protected
   bool get usesLinuxConcordHelperUpdate =>
       system.isLinux && appPath.isConcord && system.hasConcordHelper;
@@ -717,8 +687,6 @@ class CommonAction extends _$CommonAction {
   }) async {
     final download = ref.read(updateDownloadStateProvider.notifier);
     if (download.value != null) return;
-    final cancelToken = CancelToken();
-    _updateCancelToken = cancelToken;
     download.value = UpdateDownloading(tag);
     if (!unattended) {
       dialogs.showBanner(currentAppLocalizations.updateDownloadStarted);
@@ -727,32 +695,18 @@ class CommonAction extends _$CommonAction {
       final directory = await appPath.updateDirPath;
       await clearUpdateDownloads();
       await Directory(directory).create(recursive: true);
-      var shown = 0;
       String? verifiedSha256;
       final path = await updateRequest.downloadVerifiedRelease(
         tag: tag,
         name: name,
         directory: directory,
-        cancelToken: cancelToken,
         keepSignedChecksums: usesHelperUpdate,
         onVerifiedSha256: (digest) => verifiedSha256 = digest,
-        onReceiveProgress: (received, total) {
-          // Every chunk would otherwise rebuild the status on its own frame.
-          final step = total > 0 ? total / 100 : 1 << 20;
-          if (received - shown < step && received != total) return;
-          shown = received;
-          download.value = UpdateDownloading(
-            tag,
-            received: received,
-            total: total,
-          );
-        },
       );
       final ready = switch (macosAppUpdate) {
         final macos? => await macos.stage(path, directory),
         null => path,
       };
-      if (cancelToken.cancelError case final cancelled?) throw cancelled;
       download.value = UpdateReady(
         tag,
         ready,
@@ -789,10 +743,6 @@ class CommonAction extends _$CommonAction {
         tag,
         userFacingErrorMessage(error, currentAppLocalizations),
       );
-    } finally {
-      if (identical(_updateCancelToken, cancelToken)) {
-        _updateCancelToken = null;
-      }
     }
   }
 
@@ -875,10 +825,6 @@ class CommonAction extends _$CommonAction {
         logLevel: LogLevel.warning,
       );
     }
-  }
-
-  void cancelUpdateDownload() {
-    _updateCancelToken?.cancel();
   }
 
   Future<void> discardUpdate() async {

@@ -8,12 +8,14 @@ import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/core_manager.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/models/site_rule.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/route_state.dart';
+import 'package:fl_clash/providers/site_rules.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
@@ -25,7 +27,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/desktop/fakes.dart';
 import '../helpers/app_paths.dart';
-import '../helpers/test_database_providers.dart';
+import '../helpers/site_rules.dart';
 import '../helpers/test_profiles.dart';
 import '../helpers/test_app.dart';
 
@@ -39,8 +41,6 @@ const _nullProfileSetupState = SetupState(
   profileType: ProfileType.file,
   rules: [],
   proxyGroups: [],
-  addedRules: [],
-  script: null,
   overrides: ProfileOverrides(),
 );
 
@@ -49,10 +49,6 @@ const _crash = CoreEvent(type: CoreEventType.crash, data: 'boom');
 class _ApplyRecordingSetupAction extends SetupAction {
   int updates = 0;
   int applies = 0;
-  int globalRulesApplies = 0;
-
-  @override
-  void applyIfGlobalRulesUsed() => globalRulesApplies++;
 
   @override
   Future<void> updateConfigDebounce() async {
@@ -87,6 +83,11 @@ _MockCoreHandlerInterface _coreInterface() {
   when(() => coreInterface.startLog()).thenAnswer((_) async {});
   when(() => coreInterface.stopLog()).thenAnswer((_) async {});
   return coreInterface;
+}
+
+class _FullDisk extends MemorySiteRules {
+  @override
+  Future<bool> save(SiteRules rules) async => false;
 }
 
 Future<ProviderContainer> _pumpCoreManager(
@@ -517,7 +518,7 @@ void main() {
     }
   });
 
-  testWidgets('a test URL change reaches the Core as an update, without an '
+  testWidgets('a log level change reaches the Core as an update, without an '
       'apply', (tester) async {
     final setupAction = _ApplyRecordingSetupAction();
     final container = await _pumpCoreManager(
@@ -528,7 +529,7 @@ void main() {
 
     container
         .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(testUrl: 'https://probe.test/204'));
+        .update((state) => state.copyWith(logLevel: LogLevel.debug));
     await tester.pump();
 
     expect(setupAction.updates, 1);
@@ -537,28 +538,69 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('a change to the global added rules, not their first load, '
-      'asks for an apply', (tester) async {
-    final setupAction = _ApplyRecordingSetupAction();
+  testWidgets('what meets the rules is counted while there are any', (
+    tester,
+  ) async {
     final container = await _pumpCoreManager(
       tester,
       _coreInterface(),
       overrides: [
-        setupActionProvider.overrideWith(() => setupAction),
-        globalRulesProvider.overrideWith(() => TestGlobalRules()),
+        siteRuleKeeperProvider.overrideWithValue(MemorySiteRules()),
+        currentProfileIdProvider.overrideWithBuild((_, _) => 88),
       ],
     );
-    await tester.pump();
-    expect(setupAction.globalRulesApplies, 0);
+    void meet(String host) {
+      coreEventManager.sendEvent(
+        CoreEvent(
+          type: CoreEventType.request,
+          data: {
+            'id': host,
+            'start': '2026-11-21T08:00:00Z',
+            'metadata': {'network': 'tcp', 'host': host},
+            'chains': const ['Tokyo'],
+            'rule': 'Match',
+            'rulePayload': '',
+          },
+        ),
+      );
+    }
 
-    container.read(globalRulesProvider.notifier).value = [
-      const Rule(id: 1, content: 'a.test', ruleTarget: 'DIRECT'),
-    ];
+    final rules = container.read(siteRuleListProvider.notifier);
+    meet('a.example');
     await tester.pump();
+    expect(container.exists(siteRuleHitsProvider), isFalse);
 
-    expect(setupAction.globalRulesApplies, 1);
+    for (final site in ['a.example', 'b.example']) {
+      rules.add(site, SiteRoute.home);
+      await tester.pump();
+      meet('www.$site');
+      await tester.pump();
+      final id = container.read(siteRuleListProvider).rules.rules.single.id;
+      expect(container.read(siteRuleHitsProvider)[id]?.count, 1, reason: site);
+      rules.remove({id});
+      await tester.pump();
+    }
 
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('rules that could not be saved are told once', (tester) async {
+    final container = await _pumpCoreManager(
+      tester,
+      _coreInterface(),
+      overrides: [siteRuleKeeperProvider.overrideWithValue(_FullDisk())],
+    );
+    final rules = container.read(siteRuleListProvider.notifier);
+    final told = find.text(currentAppLocalizations.siteRulesNotSaved);
+    for (final site in ['a.example', 'b.example']) {
+      rules.add(site, SiteRoute.home);
+      await tester.pump();
+      await tester.pump();
+      expect(told, findsOneWidget);
+    }
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets('core logs are recorded for the logs view', (tester) async {

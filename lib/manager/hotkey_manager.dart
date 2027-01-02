@@ -6,7 +6,6 @@ import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
-import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
@@ -118,43 +117,12 @@ class _HotKeyManagerState extends ConsumerState<HotKeyManager> {
     _handleHotKeyAction(HotAction.values[id]);
   }
 
-  Future<void> _handleHotKeyAction(HotAction action) async {
-    final commonAction = ref.read(commonActionProvider.notifier);
-    final systemAction = ref.read(systemActionProvider.notifier);
-    final setupAction = ref.read(setupActionProvider.notifier);
+  void _handleHotKeyAction(HotAction action) {
     switch (action) {
-      case HotAction.mode:
-        commonAction.updateMode();
       case HotAction.start:
-        commonAction.toggleRunning();
+        ref.read(commonActionProvider.notifier).toggleRunning();
       case HotAction.view:
-        unawaited(systemAction.updateVisible());
-      case HotAction.proxy:
-        systemAction.updateSystemProxy();
-      case HotAction.tun:
-        systemAction.updateTun();
-      case HotAction.ruleMode:
-        setupAction.changeMode(Mode.rule);
-      case HotAction.globalMode:
-        setupAction.changeMode(Mode.global);
-      case HotAction.directMode:
-        setupAction.changeMode(Mode.direct);
-      case HotAction.delayTest:
-        unawaited(
-          ref
-              .read(proxiesActionProvider.notifier)
-              .delayTestGroups(ref.read(currentGroupsStateProvider).value),
-        );
-      case HotAction.updateProfiles:
-        unawaited(
-          globalState.safeRun(
-            ref.read(profilesActionProvider.notifier).updateProfiles,
-          ),
-        );
-      case HotAction.copyEnv:
-        unawaited(systemAction.copyProxyEnv());
-      case HotAction.exit:
-        unawaited(systemAction.requestExit());
+        unawaited(ref.read(systemActionProvider.notifier).updateVisible());
     }
   }
 

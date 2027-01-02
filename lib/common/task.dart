@@ -6,7 +6,6 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:path/path.dart';
 
 Future<String> encodeYamlTask<T>(T data) async {
@@ -65,14 +64,6 @@ Future<List<Group>> buildGroups(ComputeGroupsState state) async {
   );
 }
 
-Future<ClashConfig> clashConfigTask(Map<String, dynamic> data) async {
-  return compute<Map<String, dynamic>, ClashConfig>(_buildClashConfig, data);
-}
-
-ClashConfig _buildClashConfig(Map<String, dynamic> configMap) {
-  return ClashConfig.fromJson(configMap);
-}
-
 typedef ConfigCounts = ({int groups, int proxies, int rules});
 
 typedef RealProfile = ({String yaml, String md5, ConfigCounts counts});
@@ -90,6 +81,9 @@ ConfigCounts configCountsOf(Map<Object?, Object?> config) {
 String? lastMatchTarget(List<String> rules) =>
     matchTargetOf(rules.map(Rule.parse));
 
+String? firstMatchTarget(List<String> rules) =>
+    matchTargetOf(rules.reversed.map(Rule.parse));
+
 String? matchTargetOf(Iterable<Rule> rules) {
   for (final rule in rules.toList().reversed) {
     if (rule.ruleAction == RuleAction.MATCH) {
@@ -100,34 +94,6 @@ String? matchTargetOf(Iterable<Rule> rules) {
     }
   }
   return null;
-}
-
-Set<String> outboundNamesOf(Map<dynamic, dynamic> config) => {
-  for (final key in const ['proxies', 'proxy-groups'])
-    if (config[key] case final List<dynamic> items)
-      for (final item in items)
-        if (item case {'name': final String name}) name,
-};
-
-/// mihomo sends DIRECT what no rule matches, MATCH included.
-String Function(String exit) exitTargetResolver({
-  required Map<String, String> targets,
-  required Set<String> outbounds,
-  required String? fallback,
-}) {
-  bool usable(String? target) =>
-      target != null &&
-      (RuleTarget.ruleTargets.contains(target) || outbounds.contains(target));
-  return (exit) {
-    final mapped = targets[exit];
-    if (usable(mapped)) {
-      return mapped!;
-    }
-    if (outbounds.contains(exit)) {
-      return exit;
-    }
-    return fallback ?? RuleTarget.DIRECT.value;
-  };
 }
 
 Map<String, dynamic> inboundConfigOf(
@@ -156,7 +122,6 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
   final profilesPath = data.profilesPath;
   final profileId = data.profileId;
   final overrides = data.overrides;
-  final addedRules = data.addedRules;
   final appendSystemDns = data.appendSystemDns;
   final defaultUA = data.defaultUA;
   String getProvidersFilePathInner(String type, String key) {
@@ -196,36 +161,25 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
     }
   }
 
-  rawConfig['external-controller'] =
-      data.safeMode || realPatchConfig.secret.isEmpty
-      ? ''
-      : realPatchConfig.externalController.value;
-  rawConfig['secret'] = realPatchConfig.secret;
-  // mihomo serves the unix and pipe controllers without a secret, and the unix
-  // one unlinks whatever sits at its path before opening it to everyone.
+  // Whoever reaches a controller can switch the Core to direct. The unix one
+  // also unlinks whatever sits at its path.
+  rawConfig['external-controller'] = '';
+  rawConfig['secret'] = '';
   rawConfig['external-controller-tls'] = '';
   rawConfig['external-controller-unix'] = '';
   rawConfig['external-controller-pipe'] = '';
   rawConfig['external-ui'] = '';
-  switch (realPatchConfig.interfaceNameMode) {
-    case InterfaceNameMode.clear:
-      rawConfig['interface-name'] = '';
-    case InterfaceNameMode.follow:
-      break;
-    case InterfaceNameMode.custom:
-      rawConfig['interface-name'] = realPatchConfig.interfaceName;
-  }
+  rawConfig['interface-name'] = '';
   rawConfig['external-ui-url'] = '';
-  rawConfig.addAll(realPatchConfig.generalOverrideJson);
   rawConfig['log-level'] = realPatchConfig.logLevel.name;
-  rawConfig['keep-alive-interval'] = realPatchConfig.keepAliveInterval;
-  rawConfig['keep-alive-idle'] = realPatchConfig.keepAliveIdle;
-  rawConfig['disable-keep-alive'] = realPatchConfig.disableKeepAlive;
-  rawConfig['routing-mark'] = realPatchConfig.routingMark;
+  rawConfig['keep-alive-interval'] = 30;
+  rawConfig['keep-alive-idle'] = 15;
+  rawConfig['disable-keep-alive'] = false;
+  rawConfig['routing-mark'] = 0;
   rawConfig.addAll(
     inboundConfigOf(realPatchConfig, authentication: data.authentication),
   );
-  rawConfig['find-process-mode'] = realPatchConfig.findProcessMode.name;
+  rawConfig['find-process-mode'] = 'strict';
   rawConfig['mode'] = realPatchConfig.mode.name;
   // auto-route is always on, so without auto-detect-interface the core sends
   // its own outbound back into the TUN unless interface-name binds it, and
@@ -294,7 +248,7 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
   injectUnconfinedProviders('proxy-providers', data.injectedProxyProviders);
   injectUnconfinedProviders('rule-providers', data.injectedRuleProviders);
   rawConfig['profile']['store-selected'] = false;
-  rawConfig['global-ua'] = realPatchConfig.globalUa ?? defaultUA;
+  rawConfig['global-ua'] = defaultUA;
   if (rawConfig['hosts'] == null) {
     rawConfig['hosts'] = {};
   }
@@ -351,21 +305,6 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
     if (rawConfig['rules'] != null) {
       rules = List<String>.from(rawConfig['rules']);
     }
-    if (addedRules.isNotEmpty) {
-      final exitTarget = exitTargetResolver(
-        targets: data.exitTargets,
-        outbounds: data.outboundNames ?? outboundNamesOf(rawConfig),
-        fallback: data.defaultExitTarget ?? lastMatchTarget(rules),
-      );
-      final finalAddedRules = [
-        for (final rule in addedRules)
-          (rule.customExit && rule.ruleTarget != null
-                  ? rule.copyWith(ruleTarget: exitTarget(rule.ruleTarget!))
-                  : rule)
-              .rawValue,
-      ];
-      rules = [...finalAddedRules, ...rules];
-    }
   } else {
     rules = data.rules.map((item) => item.rawValue).toList();
   }
@@ -375,84 +314,9 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
         .toList();
   }
   rawConfig['rules'] = rules;
-  final yaml = await _encodeYaml(Map<String, dynamic>.from(rawConfig));
+  final config = await _encodeYaml(Map<String, dynamic>.from(rawConfig));
+  final yaml = '${data.siteComment}$config';
   return (yaml: yaml, md5: yaml.toMd5(), counts: configCountsOf(rawConfig));
-}
-
-typedef ShakingStoreArgs = ({
-  Iterable<int> profileIds,
-  Iterable<int> scriptIds,
-  Iterable<String> providerFileNames,
-});
-
-Future<List<String>> shakingProfileTask(ShakingStoreArgs data) async {
-  return compute<
-    ({ShakingStoreArgs args, RootIsolateToken token}),
-    List<String>
-  >(_shakingProfileTask, (args: data, token: RootIsolateToken.instance!));
-}
-
-Future<List<String>> _shakingProfileTask(
-  ({ShakingStoreArgs args, RootIsolateToken token}) data,
-) async {
-  BackgroundIsolateBinaryMessenger.ensureInitialized(data.token);
-  return shakeOrphanFiles(
-    profileIds: data.args.profileIds,
-    scriptIds: data.args.scriptIds,
-    providerFileNames: data.args.providerFileNames,
-    profilesDirPath: await appPath.profilesPath,
-    providersDirPath: await appPath.getProvidersRootPath(),
-    providerCacheDirPath: await appPath.providerCacheRootPath,
-    scriptsDirPath: await appPath.scriptsDirPath,
-  );
-}
-
-@visibleForTesting
-List<String> shakeOrphanFiles({
-  required Iterable<int> profileIds,
-  required Iterable<int> scriptIds,
-  required Iterable<String> providerFileNames,
-  required String profilesDirPath,
-  required String providersDirPath,
-  required String providerCacheDirPath,
-  required String scriptsDirPath,
-}) {
-  final List<String> targets = [];
-  void scanDirectory(
-    Directory dir,
-    bool Function(String baseName) isLive, {
-    bool includeDirectories = false,
-  }) {
-    if (!dir.existsSync()) return;
-    final entities = dir.listSync(recursive: false, followLinks: false);
-
-    for (final entity in entities) {
-      final selected =
-          entity is File || (includeDirectories && entity is Directory);
-      if (!selected) {
-        continue;
-      }
-      if (!isLive(basenameWithoutExtension(entity.path))) {
-        targets.add(entity.path);
-      }
-    }
-  }
-
-  bool Function(String) isLiveId(Iterable<int> ids) =>
-      (baseName) => ids.contains(int.tryParse(baseName));
-
-  scanDirectory(Directory(profilesDirPath), isLiveId(profileIds));
-  scanDirectory(
-    Directory(providersDirPath),
-    isLiveId(profileIds),
-    includeDirectories: true,
-  );
-  scanDirectory(
-    Directory(join(providerCacheDirPath, rulesProviderDirectoryName)),
-    providerFileNames.toSet().contains,
-  );
-  scanDirectory(Directory(scriptsDirPath), isLiveId(scriptIds));
-  return targets;
 }
 
 // Best-effort: a legacy url shared by two providers, or any rename failure,
@@ -519,7 +383,6 @@ Future<MigrationData> migrateLegacyConfig({
     final vpnPropsRaw = configMap['vpnProps'] as Map;
     vpnPropsRaw['accessControlProps'] = vpnPropsRaw['accessControl'];
   }
-  configMap['davProps'] = configMap['dav'];
   final appSettingProps =
       configMap['appSetting'] as Map<String, dynamic>? ?? {};
   appSettingProps['restoreStrategy'] = appSettingProps['recoveryStrategy'];

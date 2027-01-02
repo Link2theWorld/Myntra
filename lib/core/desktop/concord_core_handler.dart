@@ -40,9 +40,9 @@ Future<Object?> dispatchConcordTelemetryMethod(
     case CoreMethod.coreMemory:
       return (await bridge.getMemoryStats()).toJson();
     case CoreMethod.trafficCurrent:
-      return bridge.getTraffic(_argBool(arguments, 'only-proxy')).toJson();
+      return bridge.getTraffic().toJson();
     case CoreMethod.trafficTotal:
-      return bridge.getTotalTraffic(_argBool(arguments, 'only-proxy')).toJson();
+      return bridge.getTotalTraffic().toJson();
     case CoreMethod.trafficReset:
       await bridge.resetTraffic();
       return null;

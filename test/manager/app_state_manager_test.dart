@@ -1,16 +1,20 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/root_certificates.dart';
+import 'package:fl_clash/common/site_rule_store.dart';
 import 'package:fl_clash/common/system_identity.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/app_manager.dart';
+import 'package:fl_clash/models/site_rule.dart';
 import 'package:fl_clash/providers/fingerprint.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/site_rules.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/fake_identity.dart';
 import '../helpers/preferences.dart';
+import '../helpers/site_rules.dart';
 import '../helpers/test_app.dart';
 
 final _running = NotifierProvider<_Running, bool>(_Running.new);
@@ -29,17 +33,19 @@ void main() {
 
   Future<ProviderContainer> open(
     WidgetTester tester,
-    SystemIdentity identity,
-  ) async {
+    SystemIdentity identity, {
+    SiteRuleStore? siteRules,
+  }) async {
     await tester.pumpWidget(
       TestApp(
         locale: const Locale('en'),
         overrides: [
           isStartProvider.overrideWith((ref) => ref.watch(_running)),
-          iconSetsProvider.overrideWithBuild((_, _) => const Stream.empty()),
           systemIdentityHostProvider.overrideWithValue(
             FakeIdentityHost(identity),
           ),
+          if (siteRules != null)
+            siteRuleKeeperProvider.overrideWithValue(siteRules),
         ],
         child: const AppStateManager(child: SizedBox()),
       ),
@@ -101,5 +107,36 @@ void main() {
     );
     await start(tester, container);
     expect(alert(), findsNothing);
+  });
+
+  testWidgets('a site rule that could not be saved is tried again on the way '
+      'out of sight and back', (tester) async {
+    final file = FullDiskSiteRules();
+    final container = await open(
+      tester,
+      const SystemIdentity(),
+      siteRules: file,
+    );
+    container
+        .read(siteRuleListProvider.notifier)
+        .add('example.com', SiteRoute.block);
+    await tester.pumpAndSettle();
+    expect(file.saves, 1);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pumpAndSettle();
+    expect(file.saves, 2);
+    expect(container.read(siteRuleListProvider).notSaved, isTrue);
+
+    file.full = false;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(file.saves, 3);
+    expect(container.read(siteRuleListProvider).notSaved, isFalse);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(file.saves, 3);
   });
 }

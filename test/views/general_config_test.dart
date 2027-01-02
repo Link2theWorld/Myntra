@@ -8,6 +8,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
+import 'package:fl_clash/providers/battery.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
@@ -32,6 +33,18 @@ class _Lifecycle extends Mock implements DesktopCoreLifecycleController {}
 class _ConfirmedCommonAction extends CommonAction {
   @override
   Future<bool?> confirmStrictMode(List<String> lan) async => true;
+}
+
+class _Battery extends BatteryOptimizationIgnored {
+  int requests = 0;
+
+  @override
+  Stream<bool> build() => const Stream.empty();
+
+  void answer(bool ignored) => state = AsyncData(ignored);
+
+  @override
+  Future<void> request() async => requests++;
 }
 
 void main() {
@@ -64,20 +77,43 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  PatchClashConfig config() => container.read(patchClashConfigProvider);
+  testWidgets('asks for the battery exemption until it is there', (
+    tester,
+  ) async {
+    final battery = _Battery();
+    container.dispose();
+    container = ProviderContainer(
+      overrides: [
+        profilesProvider.overrideWith(TestProfiles.new),
+        batteryOptimizationIgnoredProvider.overrideWith(() => battery),
+      ],
+    );
+    globalState.container = container;
+    container.read(viewSizeProvider.notifier).value = const Size(1000, 3000);
+    await pumpGeneralView(tester);
+    final row = find.text(currentAppLocalizations.ignoreBatteryOptimization);
+    expect(row, findsNothing, reason: 'nothing is known yet');
 
-  testWidgets('keeps the update settings off the requests group', (
+    battery.answer(false);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    expect(battery.requests, 1);
+    expect(row, findsOneWidget);
+
+    battery.answer(true);
+    await tester.pumpAndSettle();
+    expect(row, findsNothing);
+  });
+
+  testWidgets('a platform without battery optimization asks for nothing', (
     tester,
   ) async {
     await pumpGeneralView(tester);
-    final l = currentAppLocalizations;
 
-    expect(find.widgetWithText(ListHeader, l.requests), findsOneWidget);
-    expect(find.text(l.userAgent), findsOneWidget);
-    expect(find.text(l.checkCertificate), findsOneWidget);
-    expect(find.text(l.checkCertificateDesc), findsOneWidget);
-    expect(find.text(l.autoUpdate), findsNothing);
-    expect(find.text(l.updateChannel), findsNothing);
+    expect(
+      find.text(currentAppLocalizations.ignoreBatteryOptimization),
+      findsNothing,
+    );
   });
 
   testWidgets('says when a restart comes up unblocked', (tester) async {
@@ -95,47 +131,6 @@ void main() {
         .update((state) => state.copyWith(protectionPaused: true));
     await tester.pumpAndSettle();
     expect(find.text(l.restartUnguarded), findsNothing);
-  });
-
-  testWidgets('lists no override until one is added', (tester) async {
-    await pumpGeneralView(tester);
-    final l = currentAppLocalizations;
-
-    expect(find.text(l.tcpConcurrent), findsNothing);
-    expect(find.text(l.testUrl), findsNothing);
-    expect(find.textContaining(l.generalOverrideDesc), findsOneWidget);
-
-    await tester.tap(find.text(l.addOverrideEntry));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(l.tcpConcurrent));
-    await tester.pumpAndSettle();
-    await tester.tapAt(Offset.zero);
-    await tester.pumpAndSettle();
-
-    expect(config().generalOverrideKeys, {GeneralOverrideKey.tcpConcurrent});
-    expect(config().tcpConcurrent, defaultClashConfig.tcpConcurrent);
-    expect(find.text(l.tcpConcurrent), findsOneWidget);
-  });
-
-  testWidgets('removing an override resets its value', (tester) async {
-    container
-        .read(patchClashConfigProvider.notifier)
-        .update(
-          (state) => state.copyWith(
-            tcpConcurrent: !defaultClashConfig.tcpConcurrent,
-            generalOverrideKeys: {GeneralOverrideKey.tcpConcurrent},
-          ),
-        );
-    await pumpGeneralView(tester);
-    final l = currentAppLocalizations;
-    expect(find.text(l.tcpConcurrent), findsOneWidget);
-
-    await tester.tap(find.byTooltip(l.remove));
-    await tester.pumpAndSettle();
-
-    expect(config().generalOverrideKeys, isEmpty);
-    expect(config().tcpConcurrent, defaultClashConfig.tcpConcurrent);
-    expect(find.text(l.tcpConcurrent), findsNothing);
   });
 
   void guard({FakeConcordHelper? helper, List<Override> extra = const []}) {
@@ -276,8 +271,35 @@ void main() {
 
       await tester.tap(find.text(l.localPort));
       await tester.pumpAndSettle();
-      expect(container.read(networkSettingProvider).localPort, isFalse);
+      expect(container.read(networkSettingProvider).systemProxy, isTrue);
       expect(container.read(updateParamsProvider).mixedPort, defaultMixedPort);
+    });
+
+    testWidgets('behind the tunnel it closes with the system proxy it was '
+        'kept open for', (tester) async {
+      guard();
+      container
+          .read(networkSettingProvider.notifier)
+          .update((state) => state.copyWith(systemProxy: true));
+      container.read(coreGuardStateProvider.notifier).value =
+          GuardState.protected;
+      await pumpGeneralView(tester);
+      final l = currentAppLocalizations;
+      expect(find.text(l.localPortSystemProxy), findsNothing);
+      expect(find.text(l.port), findsOneWidget);
+
+      await tester.tap(find.text(l.localPort));
+      await tester.pumpAndSettle();
+      final setting = container.read(networkSettingProvider);
+      expect(setting.localPort, isFalse);
+      expect(setting.systemProxy, isFalse);
+      expect(find.text(l.port), findsNothing);
+      expect(container.read(updateParamsProvider).mixedPort, 0);
+
+      await tester.tap(find.text(l.localPort));
+      await tester.pumpAndSettle();
+      expect(container.read(networkSettingProvider).localPort, isTrue);
+      expect(container.read(networkSettingProvider).systemProxy, isFalse);
     });
   });
 
@@ -297,43 +319,12 @@ void main() {
     expect(container.read(vpnSettingProvider).killSwitch, !was);
   });
 
-  testWidgets('keeps the external controller off this page', (tester) async {
+  testWidgets('offers none of the Core settings it used to', (tester) async {
     await pumpGeneralView(tester);
 
     expect(find.text('External controller'), findsNothing);
-    expect(find.text('External controller secret'), findsNothing);
-  });
-
-  testWidgets('IPv6 is not offered as an override', (tester) async {
-    await pumpGeneralView(tester);
-
-    await tester.tap(find.text(currentAppLocalizations.addOverrideEntry));
-    await tester.pumpAndSettle();
-
-    expect(find.text(currentAppLocalizations.tcpConcurrent), findsOneWidget);
-    expect(find.text('IPv6'), findsNothing);
-  });
-
-  testWidgets('the test URL takes only a URL', (tester) async {
-    container
-        .read(patchClashConfigProvider.notifier)
-        .update(
-          (state) =>
-              state.copyWith(generalOverrideKeys: {GeneralOverrideKey.testUrl}),
-        );
-    await pumpGeneralView(tester);
-    final l = currentAppLocalizations;
-
-    await tester.tap(find.text(l.testUrl));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'not a url');
-    await tester.tap(find.text(l.submit));
-    await tester.pumpAndSettle();
-    expect(find.text(l.urlTip(l.testUrl)), findsOneWidget);
-
-    await tester.enterText(find.byType(TextField), 'https://probe.test/204');
-    await tester.tap(find.text(l.submit));
-    await tester.pumpAndSettle();
-    expect(config().testUrl, 'https://probe.test/204');
+    for (final gone in ['User-Agent', 'TCP concurrent', 'Test URL']) {
+      expect(find.text(gone), findsNothing);
+    }
   });
 }

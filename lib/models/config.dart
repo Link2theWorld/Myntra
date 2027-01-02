@@ -1,4 +1,5 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/retired_settings.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -52,55 +53,6 @@ const defaultPacScript = '''function FindProxyForURL(url, host) {
 }
 ''';
 
-const defaultUserAgents = ['clash-verge/v2.4.2', 'ClashforWindows/0.19.23'];
-
-const defaultFilters = [
-  Filter(
-    label: 'Hong Kong',
-    regex: r'(?i)🇭🇰|港|(?<![a-z])hk(?![a-z])|hong\s*kong',
-  ),
-  Filter(
-    label: 'Taiwan',
-    regex: r'(?i)🇹🇼|台湾|台灣|台北|新北|彰化|(?<![a-z])tw(?![a-z])|taiwan',
-  ),
-  Filter(
-    label: 'Japan',
-    regex: r'(?i)🇯🇵|日本|东京|東京|大阪|埼玉|(?<![a-z])jp(?![a-z])|japan|tokyo|osaka',
-  ),
-  Filter(
-    label: 'Singapore',
-    regex: r'(?i)🇸🇬|新加坡|狮城|獅城|(?<![a-z])sg(?![a-z])|singapore',
-  ),
-  Filter(
-    label: 'United States',
-    regex:
-        r'(?i)🇺🇸|美国|美國|美西|美东|美東|洛杉矶|圣何塞|西雅图|硅谷|纽约'
-        r'|(?<![a-z])usa?(?![a-z])|united\s*states',
-  ),
-  Filter(
-    label: 'South Korea',
-    regex: r'(?i)🇰🇷|韩国|韓國|首尔|首爾|(?<![a-z])kr(?![a-z])|korea|seoul',
-  ),
-  Filter(
-    label: 'United Kingdom',
-    regex:
-        r'(?i)🇬🇧|英国|英國|伦敦|倫敦|(?<![a-z])(uk|gb)(?![a-z])'
-        r'|united\s*kingdom|britain|london',
-  ),
-  Filter(
-    label: 'Remaining Traffic',
-    regex: r'(?i)剩余|剩餘|已用|流量\s*[:：]|traffic|remaining',
-  ),
-  Filter(label: 'Expiry Date', regex: r'(?i)到期|过期|過期|有效期|expir'),
-  Filter(label: 'Traffic Reset', regex: r'(?i)重置|reset'),
-  Filter(
-    label: 'Website & Notices',
-    regex:
-        r'(?i)官网|官網|网址|網址|域名|公告|套餐|客服|群组|群組|频道|頻道'
-        r'|website|telegram|(?<![a-z])tg(?![a-z])',
-  ),
-];
-
 const defaultAppSettingProps = AppSettingProps();
 const defaultVpnProps = VpnProps();
 const defaultAuthenticationProps = AuthenticationProps();
@@ -108,7 +60,7 @@ const defaultNetworkProps = NetworkProps();
 const defaultProxiesStyleProps = ProxiesStyleProps();
 const defaultWindowProps = WindowProps();
 const defaultAccessControlProps = AccessControlProps();
-const defaultThemeProps = ThemeProps(primaryColor: defaultPrimaryColor);
+const defaultThemeProps = ThemeProps();
 
 HotKeyAction _defaultHotKeyAction(HotAction action, PhysicalKeyboardKey key) {
   return HotKeyAction(
@@ -126,9 +78,6 @@ final List<HotKeyAction> defaultHotKeyActions = system.isWindows
     : [
         _defaultHotKeyAction(HotAction.view, PhysicalKeyboardKey.keyV),
         _defaultHotKeyAction(HotAction.start, PhysicalKeyboardKey.keyS),
-        _defaultHotKeyAction(HotAction.mode, PhysicalKeyboardKey.keyM),
-        _defaultHotKeyAction(HotAction.proxy, PhysicalKeyboardKey.keyP),
-        _defaultHotKeyAction(HotAction.delayTest, PhysicalKeyboardKey.keyD),
       ];
 
 Object? _readSidebarExpanded(Map<dynamic, dynamic> json, String key) {
@@ -139,45 +88,10 @@ Object? _readAutoUpdate(Map<dynamic, dynamic> json, String key) {
   return json.containsKey(key) ? json[key] : json['autoCheckUpdate'];
 }
 
-Object? _readTabAnimation(Map<dynamic, dynamic> json, String key) {
-  if (json.containsKey(key)) {
-    return json[key];
-  }
-  return switch (json['isAnimateToPage']) {
-    true => TabAnimation.slide.name,
-    false => TabAnimation.fade.name,
-    _ => null,
-  };
-}
-
-Object? _readUserAgents(Map<dynamic, dynamic> json, String key) {
-  if (json.containsKey(key)) {
-    return json[key];
-  }
-  final legacy = json['customUserAgent'];
-  if (legacy is! String) {
-    return null;
-  }
-  final custom = legacy.trim();
-  if (custom.isEmpty || defaultUserAgents.contains(custom)) {
-    return null;
-  }
-  return [...defaultUserAgents, custom];
-}
-
-@freezed
-abstract class Filter with _$Filter {
-  const factory Filter({required String label, required String regex}) =
-      _Filter;
-
-  factory Filter.fromJson(Map<String, Object?> json) => _$FilterFromJson(json);
-}
-
 @freezed
 abstract class AppSettingProps with _$AppSettingProps {
   const factory AppSettingProps({
     String? locale,
-    @Default(false) bool onlyStatisticsProxy,
     @Default(true) bool showNotificationStopAction,
     @Default(false) bool autoLaunch,
     @Default(false) bool silentLaunch,
@@ -186,10 +100,6 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(false) bool openLogs,
     @Default(true) bool closeConnections,
     @Default(defaultDelayTestTimeout) int delayTestTimeout,
-    @Default(TabAnimation.fade)
-    @JsonKey(readValue: _readTabAnimation)
-    TabAnimation tabAnimation,
-    @Default(true) bool floatingNavigationBar,
     @Default(true) @JsonKey(readValue: _readAutoUpdate) bool autoUpdate,
     @Default(UpdateChannel.stable) UpdateChannel updateChannel,
     @Default(false)
@@ -199,15 +109,9 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(false) bool homeTipsShown,
     @Default(true) bool minimizeOnExit,
     @Default(false) bool hidden,
-    @Default(false) bool developerMode,
     @Default(RestoreStrategy.compatible) RestoreStrategy restoreStrategy,
     @Default(true) bool showTrayTitle,
     @Default(true) bool monochromeTrayIcon,
-    @Default(true) bool checkCertificate,
-    @Default(defaultUserAgents)
-    @JsonKey(readValue: _readUserAgents)
-    List<String> userAgents,
-    @Default(defaultFilters) List<Filter> filters,
     @Default(false) bool hideIp,
     @Default(false) bool editorLineWrap,
     @Default(EditorFontSize.standard) EditorFontSize editorFontSize,
@@ -350,6 +254,10 @@ abstract class NetworkProps with _$NetworkProps {
 
 extension NetworkPropsExt on NetworkProps {
   bool get usesLocalPort => localPort || systemProxy;
+
+  /// The system proxy has nowhere to point once the port it uses is shut.
+  NetworkProps withLocalPort(bool open) =>
+      copyWith(localPort: open, systemProxy: open && systemProxy);
 }
 
 @freezed
@@ -375,45 +283,14 @@ abstract class TextScale with _$TextScale {
       _$TextScaleFromJson(json);
 }
 
-// Older configs name one of Material's nine scheme variants instead.
-Object? _readColorStyle(Map<dynamic, dynamic> json, String key) {
-  if (json.containsKey(key)) {
-    return json[key];
-  }
-  return switch (json['schemeVariant']) {
-    'monochrome' => ColorStyle.monochrome.name,
-    'tonalSpot' || 'neutral' => ColorStyle.soft.name,
-    _ => null,
-  };
-}
-
-// Older configs say whether glass is on.
-Object? _readLiquidGlass(Map<dynamic, dynamic> json, String key) {
-  return switch (json[key]) {
-    true => LiquidGlassMode.standard.name,
-    false => LiquidGlassMode.none.name,
-    final value => value,
-  };
-}
-
 @freezed
 abstract class ThemeProps with _$ThemeProps {
   const factory ThemeProps({
-    int? primaryColor,
-    @Default(defaultPrimaryColors) List<int> primaryColors,
+    /// Written but never read: without one, 5.2.0 and before would take the
+    /// system's color after a downgrade.
+    @Default(defaultPrimaryColor) int primaryColor,
     @Default(ThemeMode.system) ThemeMode themeMode,
-    @Default(ColorStyle.vivid)
-    @JsonKey(readValue: _readColorStyle)
-    ColorStyle colorStyle,
-    @Default(false) bool pureBlack,
-    @Default(false) bool sidebarBlur,
-    @Default(LiquidGlassMode.standard)
-    @JsonKey(readValue: _readLiquidGlass)
-    LiquidGlassMode liquidGlass,
     @Default(TextScale()) TextScale textScale,
-    // `fontFamily` held the names of a removed enum, which old configs may
-    // still carry.
-    @JsonKey(name: 'systemFontFamily') String? fontFamily,
   }) = _ThemeProps;
 
   factory ThemeProps.fromJson(Map<String, Object?> json) =>
@@ -435,7 +312,6 @@ abstract class Config with _$Config {
     @JsonKey(fromJson: AppSettingProps.safeFromJson)
     @Default(defaultAppSettingProps)
     AppSettingProps appSettingProps,
-    DAVProps? davProps,
     @Default(defaultNetworkProps) NetworkProps networkProps,
     @Default(defaultVpnProps) VpnProps vpnProps,
     @JsonKey(fromJson: ThemeProps.safeFromJson) required ThemeProps themeProps,
@@ -445,17 +321,14 @@ abstract class Config with _$Config {
     @JsonKey(name: 'windowGeometry')
     WindowProps windowProps,
     @Default(defaultClashConfig) PatchClashConfig patchClashConfig,
-    @Default([]) List<String> excludeSSIDs,
   }) = _Config;
 
   factory Config.fromJson(Map<String, Object?> json) =>
       decodeSalvaging('config', json, Config.strictFromJson);
 
-  factory Config.strictFromJson(Map<String, Object?> json) =>
-      _withLegacyOverrideDns(
-        _$ConfigFromJson(_withLegacyTestUrl(_withLegacyRouteMode(json))),
-        json,
-      );
+  factory Config.strictFromJson(Map<String, Object?> json) => _$ConfigFromJson(
+    _withLegacyRouteMode(fixPrimaryColor(leaveDirectMode(keepHotKeys(json)))),
+  );
 
   factory Config.realFromJson(Map<String, Object?>? json) {
     if (json == null) {
@@ -467,41 +340,6 @@ abstract class Config with _$Config {
     }
     return Config.fromJson(json);
   }
-}
-
-const _legacyOverrideDnsKey = 'overrideDns';
-
-/// An off `overrideDns` left a profile's own DNS section alone.
-Config _withLegacyOverrideDns(Config config, Map<String, Object?> json) {
-  if (!json.containsKey(_legacyOverrideDnsKey)) {
-    return config;
-  }
-  final keys = json[_legacyOverrideDnsKey] == true
-      ? config.patchClashConfig.dnsOverrideKeys.intersection(
-          DnsOverrideKey.normalProfileKeys,
-        )
-      : <DnsOverrideKey>{};
-  return config.copyWith.patchClashConfig(dnsOverrideKeys: keys);
-}
-
-/// The test URL moved from the app settings into the general overrides.
-Map<String, Object?> _withLegacyTestUrl(Map<String, Object?> json) {
-  final app = json['appSettingProps'];
-  final testUrl = app is Map ? app['testUrl'] : null;
-  final clash = json['patchClashConfig'] ?? const <String, Object?>{};
-  if (testUrl is! String ||
-      testUrl.isEmpty ||
-      clash is! Map ||
-      clash.containsKey(GeneralOverrideKey.testUrl.path)) {
-    return json;
-  }
-  return {
-    ...json,
-    'patchClashConfig': {
-      ...Map<String, Object?>.from(clash),
-      GeneralOverrideKey.testUrl.path: testUrl,
-    },
-  };
 }
 
 Map<String, Object?> _withLegacyRouteMode(Map<String, Object?> json) {

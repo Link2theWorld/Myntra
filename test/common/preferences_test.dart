@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:fl_clash/common/boot_record.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/preferences.dart';
+import 'package:fl_clash/common/retired_settings.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,7 +16,6 @@ const _sharedState = SharedState(
   localNetworkTip: 'local',
   currentProfileName: 'profile',
   stopText: 'stopped',
-  onlyStatisticsProxy: true,
 );
 
 void main() {
@@ -40,6 +40,37 @@ void main() {
     });
   });
 
+  group('retired features', () {
+    test('are kept until somebody has seen them', () async {
+      await preferences.addRetiredFeatures({RetiredFeature.webdav});
+      await preferences.addRetiredFeatures({RetiredFeature.script});
+      await preferences.addRetiredSeen({RetiredFeature.webdav});
+
+      final (:pending, :seen) = await preferences.getRetiredFeatures();
+      expect(pending, {RetiredFeature.webdav, RetiredFeature.script});
+      expect(seen, {RetiredFeature.webdav});
+
+      await preferences.addRetiredFeatures({RetiredFeature.webdav});
+      expect((await preferences.getRetiredFeatures()).seen, {
+        RetiredFeature.webdav,
+      });
+
+      await preferences.addRetiredFeatures({
+        RetiredFeature.webdav,
+      }, again: true);
+      expect((await preferences.getRetiredFeatures()).seen, isEmpty);
+    });
+
+    test('leave out what they cannot read', () async {
+      await store.setStringList(retiredPendingKey, ['webdav', 'future']);
+      await store.setString(retiredSeenKey, 'webdav');
+
+      final (:pending, :seen) = await preferences.getRetiredFeatures();
+      expect(pending, {RetiredFeature.webdav});
+      expect(seen, isEmpty);
+    });
+  });
+
   group('version', () {
     test('defaults to 0 when never written', () async {
       expect(await preferences.getVersion(), 0);
@@ -61,7 +92,6 @@ void main() {
       const config = Config(
         themeProps: defaultThemeProps,
         currentProfileId: 42,
-        excludeSSIDs: ['home'],
       );
 
       expect(await preferences.saveConfig(config), isTrue);
@@ -69,7 +99,6 @@ void main() {
 
       expect(restored, isNotNull);
       expect(restored!.currentProfileId, 42);
-      expect(restored.excludeSSIDs, ['home']);
     });
 
     test('getConfigMap returns null for malformed JSON', () async {

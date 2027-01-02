@@ -35,7 +35,6 @@ Future<YamlMap> _tunOf({
       defaultTunDnsMode: defaultTunDnsMode,
       proxyGroups: const [],
       rules: const [],
-      addedRules: const [],
       defaultUA: 'FlClash-Test',
     ),
   );

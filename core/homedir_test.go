@@ -478,7 +478,7 @@ func TestWriteConfigDocumentEnforcesOwnerOnlyMode(t *testing.T) {
 		t.Fatal(err)
 	}
 	target := filepath.Join(homeDir, "config.yaml")
-	if err := writeConfigDocument(target, &doc); err != nil {
+	if err := writeConfigDocument(target, nil, &doc); err != nil {
 		t.Fatalf("writeConfigDocument: %v", err)
 	}
 	if runtime.GOOS != "windows" {

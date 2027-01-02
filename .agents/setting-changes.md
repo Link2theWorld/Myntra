@@ -21,14 +21,14 @@ running config and calls the runtime setter for each one, or `updateListeners` f
 
 The update path carries these fields:
 
-- From `PatchClashConfig`: `mode`, `log-level`, `mixed-port`, `allow-lan`, `find-process-mode`, `external-controller`,
-  `secret`, `geo-auto-update` (always `false`: the core ships no Geo databases), and the `tun` keys of
-  `Tun.coreJson`: `enable`, `device`, `stack`, and `auto-route`, always on.
-- From `PatchClashConfig`, only while picked in `generalOverrideKeys`: `ipv6`, `tcp-concurrent` and `unified-delay`.
-  Unpicked, they go as null and Go leaves the profile's value running.
-- `NetworkProps.authentication`, and `coreOptionsProvider`'s `CoreOptions`, sent as `options`:
-  `PatchClashConfig.testUrl` and `AppSettingProps.checkCertificate` as `skip-cert-verify`. `SetupParams.options`
+- From `PatchClashConfig`: `mode`, `log-level`, `mixed-port`, `allow-lan`, `geo-auto-update` (always `false`: the core
+  ships no Geo databases), and the `tun` keys of `Tun.coreJson`: `enable`, `device`, `stack`, and `auto-route`, always
+  on.
+- `NetworkProps.authentication`, and `coreOptionsProvider`'s `CoreOptions`, sent as `options`. `SetupParams.options`
   carries the same object, so a Core holds them from its first config.
+
+Go reads past a key it does not know. A phone's service can start a tunnel from settings an older version saved, and
+whatever this version no longer has in `UpdateParams` stays at the profile's value there.
 
 The core ignores `geo-auto-update`, `geo-update-interval` and `geox-url`, here and in a profile: `core/geo.go` keeps
 mihomo's Geo updater stopped and its download URLs empty whatever they say, and `stripGeoConfig` turns a profile's
@@ -52,9 +52,7 @@ To move a setting onto this path:
 3. Reset it in `PatchClashConfig.setupOnly`. If you skip this, every change also reloads the profile. The
    `PatchClashConfig.setupOnly` test in `test/models/config_test.dart` fails until its fixture changes the field and
    `setupOnly` resets it.
-4. Keep writing it in `_makeRealProfileTask`, so a full apply hands the Core the same value. A general override is
-   written there through `generalOverrideJson` and sent by `toUpdateParams` only while picked, so both paths leave an
-   unpicked one to the profile.
+4. Keep writing it in `_makeRealProfileTask`, so a full apply hands the Core the same value.
 
 Prefer update whenever Go has a setter for the setting, because an apply reloads the whole config.
 
@@ -68,10 +66,8 @@ rebuilds the profile YAML and hands it to Go's `applyConfig` through `setupConfi
 - `NetworkProps.bypassPrivateRoute` on desktop, where the task adds the private ranges to the TUN's final
   `route-exclude-address`.
 
-A change to anything else in `PatchClashConfig` therefore reaches it. Today that is the DNS, TUN and general overrides
-(`dns`, `dnsOverrideKeys`, `tunOverride`, `tunOverrideKeys`, `generalOverrideKeys`, `geodata-loader`), `hosts`, the
-extra inbound ports (`port`, `socks-port`, `redir-port`, `tproxy-port`), the dialer options (`keep-alive-*`,
-`disable-keep-alive`, `interface-name`, its mode, `routing-mark`) and `global-ua`. A new `PatchClashConfig` field
+A change to anything else in `PatchClashConfig` therefore reaches it. Today that is `hosts`, the extra inbound ports
+(`port`, `socks-port`, `redir-port`, `tproxy-port`). A new `PatchClashConfig` field
 written by `_makeRealProfileTask` lands here without further work. A value the profile build reads from another settings
 object has to be added to `setupPatchProvider`.
 
@@ -85,23 +81,20 @@ subscription updates and the start's catch-up apply included, would otherwise wa
 Core a little after it is changed, not at once; until then the Core keeps running what it had.
 
 A page waits for its own close to apply only behind a save or an apply-now button. The list editors
-(`EditViewState`: Hosts, bypass domains, route addresses, DNS lists and policies, sniff ports) hand their entries back
-through their save button alone, and leaving with unsaved entries asks first.
+(`ListEditView`, as the LAN list uses) hand their entries back through their save button alone, and
+leaving with unsaved entries asks first.
 
 An apply without `force` sends nothing when the md5 of the generated YAML has not changed. A value that only
 `SetupParams` carries never changes the YAML, so this path does not deliver it; `CoreOptions` reach a running Core
 through the update path instead.
 
-Profile content does not go through `setupPatchProvider`. `setupStateProvider` reads rules, groups and scripts from the
-database once instead of watching them. Content is applied explicitly by whatever changes it:
+Profile content does not go through `setupPatchProvider`. `setupStateProvider` reads what a custom profile is made of
+from the database once instead of watching it. Content is applied explicitly by whatever changes it:
 
-- The profile's edit form, the custom profile editor, whose edits make a working profile only together, and the
-  extension page call `autoApplyProfile` when they close. The extension page also shows an apply-now button while its
-  profile is the current one and holds changes not applied yet, for applying them without leaving: changes made on
-  the page, and whatever `inputsApplied` found unapplied when it opened.
-- Subscription updates, scripts and app-level providers call `applyProfileDebounce`. The global added rules are the
-  one content `CoreManager` watches, small enough to keep watched, so no writer has to remember the apply: any change
-  to them calls `applyIfGlobalRulesUsed`, since only a profile with the standard extension takes them in.
+- The profile's edit form calls `autoApplyProfile` when it closes.
+- Subscription updates and app-level rule sets call `applyProfileDebounce`.
+- A change to the rules for single sites goes through `SiteRulesAction`, which applies at once: the Core checks the
+  new profile first, and a change it refuses is taken back while the run goes on as it was.
 - A profile switch runs `fullSetup`.
 - A start applies again with `force` unless the last apply saw the same inputs (`inputsApplied`), the `CoreOptions`
   in `SetupParams` included.
@@ -116,7 +109,7 @@ the last listener start handed it. The route list is subtracted in an isolate by
 reruns only when the route lists or `bypassPrivateRoute` change, so `vpnOptionsProvider` is async: a start awaits it
 before recording, the Android Core awaits it before its first `syncState`, and the shared state keeps the last options
 while new routes compute rather than handing the service an empty list. `SetupAction` owns every start and stop: it
-sets the record on a start and clears it on a stop, on-demand SSID suspension included.
+sets the record on a start and clears it on a stop.
 
 `VpnManager` shows the notifier whenever a change leaves `VpnOptions.effective` different from the recorded options.
 Repeated changes refresh the same notifier instead of stacking new ones. Changing a setting back to the running value
@@ -144,7 +137,7 @@ To add a VPN option:
 2. If the service reads it only under a condition, put that condition in `VpnOptions.effective`, which mirrors
    `ServiceController.start` and `VpnService.handleStart`.
 
-The notifier stays off while nothing runs, during on-demand suspension, in safe mode, and on desktop, where
+The notifier stays off while nothing runs, in safe mode, and on desktop, where
 `VpnManager` is not mounted. When Flutter reattaches to a service that is already running, it records the current
 options, because the service does not report the options it was started with.
 
@@ -153,11 +146,12 @@ options, because the service does not report the options it was started with.
 Each path watches its own provider, so a single setting can take more than one of them:
 
 - `mixedPort`: update moves the Core's listener; under the VPN system proxy, the restart notice follows. Behind
-  Concord's TUN it goes as 0 until `NetworkProps.localPort` or `systemProxy` is on.
+  Concord's TUN it goes as 0 until `NetworkProps.localPort` or `systemProxy` is on. No screen turns `systemProxy` on any
+  more: one saved as on is set only while the guard is not `protected` (`systemProxyUsedProvider`), and closing the local
+  port then turns it off too.
 - TUN switch and stack: update rebuilds the desktop TUN. On Android the update reaches no TUN, and the restart notice
   carries the stack.
-- MTU, congestion control and routes: Android's rows take the restart path; on desktop they are TUN overrides, applied
-  with the profile.
+- MTU, congestion control and routes: Android's rows take the restart path; desktop takes them from the profile.
 - `bypassPrivateRoute`: apply on desktop, restart on Android.
 - Local authentication: update applies it to the inbounds. It also switches the VPN system proxy, which needs a
   restart.
@@ -195,11 +189,10 @@ strict mode was turned on with.
 
 Tests that hold these rules:
 
-- `test/models/config_test.dart` (`PatchClashConfig.setupOnly`, the general overrides and their migration).
-- `test/common/task_general_override_test.dart` (only picked general overrides reach the generated config).
-- `test/views/general_config_test.dart` (removing an override resets its value).
+- `test/models/config_test.dart` (`PatchClashConfig.setupOnly`).
+- `core/config_test.go` (the keys older versions saved).
 - `test/models/core_test.dart` (`VpnOptions.effective`).
 - `test/providers/state_derived_test.dart` (the setup patch).
 - `test/manager/core_manager_test.dart` (update against apply).
 - `test/manager/vpn_manager_test.dart` (the restart notice).
-- `test/providers/setup_action_test.dart` (running options, suspension, `restartVpn`, the apply debounce).
+- `test/providers/setup_action_test.dart` (running options, `restartVpn`, the apply debounce).

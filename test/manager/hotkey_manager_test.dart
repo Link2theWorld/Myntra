@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/hotkey_manager.dart';
 import 'package:fl_clash/models/common.dart';
+import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +11,30 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rust_api/rust_api.dart';
+
+class _Common extends CommonAction {
+  _Common(this.done);
+
+  final List<HotAction> done;
+
+  @override
+  void build() {}
+
+  @override
+  void toggleRunning() => done.add(HotAction.start);
+}
+
+class _System extends SystemAction {
+  _System(this.done);
+
+  final List<HotAction> done;
+
+  @override
+  void build() {}
+
+  @override
+  Future<void> updateVisible() async => done.add(HotAction.view);
+}
 
 void main() {
   group('KeyboardModifierExt', () {
@@ -36,12 +63,12 @@ void main() {
   group('HotKeyActionExt', () {
     test('builds a spec keyed by the action index and the HID usage', () {
       final spec = HotKeyAction(
-        action: HotAction.tun,
+        action: HotAction.view,
         key: PhysicalKeyboardKey.keyT.usbHidUsage,
         modifiers: {KeyboardModifier.control, KeyboardModifier.shift},
       ).toHotKeySpec();
 
-      expect(spec?.id, HotAction.tun.index);
+      expect(spec?.id, HotAction.view.index);
       expect(spec?.key, PhysicalKeyboardKey.keyT.usbHidUsage);
       expect(
         spec?.modifiers,
@@ -112,6 +139,33 @@ void main() {
       expect(registrations, hasLength(1));
       expect(registrations.single.single.id, HotAction.view.index);
       expect(container.read(hotKeyFailuresProvider), isEmpty);
+    });
+
+    testWidgets('runs what a shortcut stands for, and no former one', (
+      tester,
+    ) async {
+      final events = StreamController<int>();
+      addTearDown(events.close);
+      final done = <HotAction>[];
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            safeModeProvider.overrideWithValue(false),
+            commonActionProvider.overrideWith(() => _Common(done)),
+            systemActionProvider.overrideWith(() => _System(done)),
+          ],
+          child: HotKeyManager(
+            registerHotKeys: ({required specs}) => const [],
+            hotKeyEventSource: () => events.stream,
+            child: const SizedBox.shrink(),
+          ),
+        ),
+      );
+
+      [-1, 2, 7, 11, 0, 1].forEach(events.add);
+      await tester.pumpAndSettle();
+
+      expect(done, [HotAction.start, HotAction.view]);
     });
 
     testWidgets('a safe mode build registers nothing', (tester) async {

@@ -117,8 +117,6 @@ abstract class CoreHandlerInterface {
     return _query(CoreMethod.coreMemory, _model(CoreMemoryStats.fromJson));
   }
 
-  Future<void> crash() => _command(CoreMethod.coreCrash);
-
   Future<GuardStatus> getGuardStatus() {
     return _query(CoreMethod.coreGuard, _model(GuardStatus.fromJson));
   }
@@ -239,14 +237,6 @@ abstract class CoreHandlerInterface {
     );
   }
 
-  Future<List<String>> encodeShareLinks(List<Map<String, dynamic>> proxies) {
-    return _query(
-      CoreMethod.shareLinkEncode,
-      _strings,
-      arguments: {'proxies': proxies},
-    );
-  }
-
   Future<List<List<Map<String, dynamic>>>> decodeShareLinks(
     List<String> lines,
   ) {
@@ -254,14 +244,6 @@ abstract class CoreHandlerInterface {
       CoreMethod.shareLinkDecode,
       (data) => [for (final line in data as List) _jsonList(line)],
       arguments: {'lines': lines},
-    );
-  }
-
-  Future<Map<int, String>> validateFilters(List<String> filters) {
-    return _query(
-      CoreMethod.filterValidate,
-      _issues,
-      arguments: {'filters': filters},
     );
   }
 
@@ -299,14 +281,6 @@ abstract class CoreHandlerInterface {
     );
   }
 
-  Future<String> dumpRuleSet(String path) {
-    return _query(
-      CoreMethod.ruleSetDump,
-      _cast<String>,
-      arguments: {'path': path},
-    );
-  }
-
   Future<RuleSetInfo> compileRuleSet(String name, {String url = ''}) {
     return _query(CoreMethod.ruleSetCompile, (data) {
       final info = _json(data);
@@ -323,21 +297,11 @@ abstract class CoreHandlerInterface {
     return _command(CoreMethod.geoUpdate, arguments: {'type': type});
   }
 
-  Future<Traffic> getTraffic(bool onlyProxy) {
-    return _query(
-      CoreMethod.trafficCurrent,
-      _model(Traffic.fromJson),
-      arguments: {'only-proxy': onlyProxy},
-    );
-  }
+  Future<Traffic> getTraffic() =>
+      _query(CoreMethod.trafficCurrent, _model(Traffic.fromJson));
 
-  Future<Traffic> getTotalTraffic(bool onlyProxy) {
-    return _query(
-      CoreMethod.trafficTotal,
-      _model(Traffic.fromJson),
-      arguments: {'only-proxy': onlyProxy},
-    );
-  }
+  Future<Traffic> getTotalTraffic() =>
+      _query(CoreMethod.trafficTotal, _model(Traffic.fromJson));
 
   Future<void> resetTraffic() => _commandUnobserved(CoreMethod.trafficReset);
 
@@ -420,10 +384,6 @@ Map<String, dynamic> _json(Object? data) =>
 
 List<Map<String, dynamic>> _jsonList(Object? data) => [
   for (final item in data as List) _json(item),
-];
-
-List<String> _strings(Object data) => [
-  for (final item in data as List) item as String,
 ];
 
 T Function(Object) _model<T>(T Function(Map<String, dynamic>) fromJson) =>

@@ -3,8 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/http.dart';
+import 'package:fl_clash/common/site_rule_plan.dart';
 import 'package:fl_clash/common/yaml.dart';
 import 'package:fl_clash/core/concord/inner_groups.dart';
+import 'package:fl_clash/core/concord/policy_builder.dart'
+    show concordSiteGroup;
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:fl_clash/core/desktop/concord_service.dart';
@@ -33,13 +36,8 @@ const _update = UpdateParams(
   tun: Tun(),
   mixedPort: 7890,
   allowLan: false,
-  findProcessMode: FindProcessMode.strict,
   mode: Mode.rule,
   logLevel: LogLevel.info,
-  externalController: ExternalControllerStatus.close,
-  ipv6: true,
-  tcpConcurrent: true,
-  unifiedDelay: true,
   options: _options,
 );
 const _faulty = {
@@ -132,8 +130,6 @@ void main() {
     expect(await service.isInit, isTrue);
     expect(params('core.init'), {'home': 'concord-home'});
     expect(service.capabilities?.methods, {'config.apply', 'engine.state'});
-    // Mynthe 0.1.2 leaves out the first two, and names a kind it does not take.
-    expect(service.capabilities?.core.proxyTypes, {'http', 'socks5', 'ss'});
 
     await service.setupConfig(_setup);
     final whole =
@@ -141,13 +137,18 @@ void main() {
             as ConcordJson;
     expect(whole['path'], p.join('concord-home', 'config.yaml'));
     expect(whole['selection'], {'choice': 'one'});
-    expect(whole['options'], containsPair('testUrl', _options.testUrl));
+    expect(whole['options'], {
+      'testUrl': _options.testUrl,
+      'skipCertVerify': false,
+      'delayTestTimeout': _options.delayTestTimeout,
+      'mitmCapture': false,
+    });
     await service.startListener();
     await service.updateConfig(_update);
     expect(params('config.patch'), containsPair('mixedPort', 7890));
     expect(params('config.patch'), containsPair('allowLan', false));
+    expect(params('config.patch'), isNot(contains('ipv6')));
     expect(params('config.patch'), containsPair('bindAddress', '127.0.0.1'));
-    expect(params('config.patch'), containsPair('ipv6', true));
     await service.stopListener();
     expect(requests.last['method'], 'engine.stop');
   });
@@ -222,7 +223,7 @@ void main() {
       );
       expect(
         config['rules'],
-        contains('IP-CIDR,192.168.0.0/16,$concordRefusalGroup,no-resolve'),
+        contains('IP-CIDR,192.168.0.0/16,REJECT,no-resolve'),
       );
       expect(helper.requests, isEmpty);
 
@@ -235,6 +236,97 @@ void main() {
       expect(params('config.patch'), isNot(contains('tun')));
       await guarded.stopListener();
       expect((await guarded.getGuardStatus()).state, GuardState.off);
+    });
+
+    const sites = SitePlan(
+      site: [
+        (
+          head: 'DOMAIN-SUFFIX,bank.example',
+          end: SiteEnd.direct,
+          tail: '',
+          exposedOnly: false,
+        ),
+        (
+          head: 'DOMAIN-SUFFIX,la.example',
+          end: 'g1',
+          tail: '',
+          exposedOnly: false,
+        ),
+      ],
+      groups: [SiteGroup(id: 'g1', of: SiteGroupKind.server, name: 'US, LA')],
+      directSites: ['+.bank.example'],
+    );
+    const servers =
+        'proxies:\n'
+        '  - {name: "US, LA", type: ss, server: a.test, port: 1}\n'
+        'rules: [MATCH,REJECT]\n';
+
+    test('the config of a run has the rules for its sites', () async {
+      results['profile.preview'] = {'document': servers};
+      await guarded.setupConfig(
+        setup.copyWith(base: setup.base!.copyWith(sites: sites.toJson())),
+      );
+      final config = applied();
+      final group = concordSiteGroup(SiteGroupKind.server, 'US, LA');
+      expect(
+        config['rules'],
+        containsAllInOrder([
+          'DOMAIN-SUFFIX,bank.example,DIRECT',
+          'DOMAIN-SUFFIX,la.example,$group',
+        ]),
+      );
+      expect(
+        (config['proxy-groups']! as List).cast<Map>().singleWhere(
+          (item) => item['name'] == group,
+        )['proxies'],
+        ['US, LA'],
+      );
+      final dns = config['dns']! as Map;
+      expect(dns['direct-nameserver-follow-policy'], isTrue);
+      expect((dns['nameserver-policy'] as Map)['+.bank.example'], [
+        'https://1.1.1.1/dns-query#Myntra',
+        'https://8.8.8.8/dns-query#Myntra',
+      ]);
+
+      await guarded.setupConfig(setup);
+      expect('${applied()}', isNot(contains('example')));
+      expect('${applied()}', isNot(contains(group)));
+    });
+
+    test('a run goes on untouched while its next setup is checked', () async {
+      results['profile.preview'] = {'document': servers};
+      await guarded.setupConfig(setup);
+      await guarded.startListener();
+      final written = File(p.join(home, 'config.yaml'));
+      final before = written.readAsStringSync();
+      Set<String> files() => {
+        for (final entry in Directory(home).listSync()) p.basename(entry.path),
+      };
+      final kept = files();
+      final next = setup.copyWith(
+        base: setup.base!.copyWith(sites: sites.toJson()),
+      );
+      Future<void> check() => CoreController.scoped(guarded).checkSetup(next);
+      requests.clear();
+
+      await check();
+      results['config.validate'] = {
+        'issues': [
+          {'message': 'no such rule'},
+        ],
+      };
+      await expectLater(check(), throwsA(_failure('invalid_profile')));
+      errors['profile.preview'] = {'code': -32000, 'message': 'broken'};
+      await expectLater(check(), throwsA(isA<Object>()));
+
+      expect(
+        {for (final request in requests) request['method']},
+        {'profile.preview', 'config.validate'},
+      );
+      expect(written.readAsStringSync(), before);
+      expect(guarded.running, isTrue);
+      expect(helper.state, 'protected');
+      expect(files(), kept);
     });
 
     test('a patch leaves the login to the next profile where a listener would '
@@ -642,58 +734,6 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
       expect(guarded.shortfalls.skippedNodes, isEmpty);
     });
 
-    test('names the server lists the Core left out', () async {
-      mixProfile();
-      (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
-        {
-          'level': 'info',
-          'code': 'config_changed',
-          'path': 'config.sub',
-          'message': 'sub: no such file',
-          'subject': {'kind': 'config', 'name': 'sub'},
-        },
-        {
-          'level': 'info',
-          'code': 'config_changed',
-          'path': 'dns.listen',
-          'message': 'dns.listen: not opened',
-        },
-      ]);
-      await guarded.setupConfig(
-        setup.copyWith(
-          base: setup.base!.copyWith(
-            overlay:
-                '${setup.base!.overlay}'
-                'proxy-providers: {sub: {type: file, path: sub.yaml}}\n',
-          ),
-        ),
-      );
-      expect(guarded.shortfalls.skippedLists, ['sub: no such file']);
-      expect(guarded.shortfalls.skippedNodes, ['k', 't']);
-
-      mixProfile();
-      (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
-        for (final path in ['proxy-providers.sub', 'rule-providers.sub'])
-          {
-            'level': 'info',
-            'code': 'config_changed',
-            'path': path,
-            'message': '$path changed',
-            'subject': {'kind': 'provider', 'name': 'sub'},
-          },
-      ]);
-      await guarded.setupConfig(
-        setup.copyWith(
-          base: setup.base!.copyWith(
-            overlay:
-                '${setup.base!.overlay}'
-                'proxy-providers: {sub: {type: file, path: sub.yaml}}\n',
-          ),
-        ),
-      );
-      expect(guarded.shortfalls.skippedLists, ['proxy-providers.sub changed']);
-    });
-
     test('goes by the code the Core gives, whatever its words', () async {
       mixProfile();
       (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
@@ -703,6 +743,7 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
           ('rule_set_download_refused', 'rule-providers.set'),
           ('proxy_list_download_refused', 'proxy-providers.list'),
           ('resolver_certificate_checked', 'dns.nameserver'),
+          ('resolver_refused', 'dns.fallback'),
           ('resolver_refused', 'dns.fallback'),
         ])
           {
@@ -716,9 +757,9 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
       await guarded.setupConfig(setup);
       final shortfalls = guarded.shortfalls;
       expect(shortfalls.droppedLists, ['gone', 'lost']);
-      expect(shortfalls.unfetchedLists, ['set', 'list']);
-      expect(shortfalls.checkedNodes, isEmpty);
-      expect(shortfalls.skippedLists, isEmpty);
+      expect(shortfalls.unfetchedLists, ['list']);
+      expect(shortfalls.unfetchedRuleSets, ['set']);
+      expect(shortfalls.refusedResolvers, ['fallback']);
       await guarded.startListener();
       expect(helper.state, 'protected');
     });
@@ -770,47 +811,23 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
           'message': 'no subject',
           'subject': {'name': 7},
         },
-        {'level': 'info', 'code': 'config_changed', 'path': 'x'},
+        for (final path in ['x', 'proxy-providers.list'])
+          {
+            'level': 'info',
+            'code': 'config_changed',
+            'path': path,
+            'message': 'what became of $path',
+          },
       ]);
       await guarded.setupConfig(setup);
       expect(guarded.shortfalls.droppedLists, ['a.b']);
-      expect(guarded.shortfalls.unfetchedLists, isEmpty);
-      expect(guarded.shortfalls.skippedLists, isEmpty);
+      expect(guarded.shortfalls.changedLists, [
+        'what became of proxy-providers.list',
+      ]);
+      expect(guarded.shortfalls.unfetchedRuleSets, isEmpty);
+      expect(guarded.shortfalls.refusedResolvers, isEmpty);
       await guarded.startListener();
       expect(helper.state, 'protected');
-    });
-
-    test('keeps from the Core a node whose name it would not hide', () async {
-      const hidden =
-          '{name: H, type: trojan, server: 192.0.2.4, port: 1, password: p, '
-          'ech-opts: {enable: true}}';
-      const shown =
-          '{name: S, type: trojan, server: 192.0.2.5, port: 1, password: p, '
-          'ech-opts: {enable: false}}';
-      results['profile.preview'] = {
-        'document': 'proxies: [$hidden, $shown]\nrules: ["MATCH,H"]\n',
-      };
-      await guarded.setupConfig(
-        setup.copyWith(
-          base: setup.base!.copyWith(
-            overlay:
-                '${setup.base!.overlay}'
-                'proxy-providers: {sub: {type: inline, payload: [$hidden]}}\n',
-          ),
-        ),
-      );
-      expect(guarded.shortfalls.withheldNodes, ['H', 'H']);
-      final config = await File(p.join(home, 'config.yaml')).readAsString();
-      expect(config, contains('192.0.2.5'));
-      expect(config, isNot(contains('192.0.2.4')));
-
-      results['profile.preview'] = {
-        'document': 'proxies: [$hidden]\nrules: ["MATCH,H"]\n',
-      };
-      await expectLater(
-        guarded.setupConfig(setup),
-        throwsA(_failure('no_supported_nodes')),
-      );
     });
 
     test('tells of a server list a guarded run has no way to fetch', () async {
@@ -837,44 +854,6 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
       await guarded.setupConfig(listed);
       expect(guarded.shortfalls.waitingLists, isEmpty);
     });
-
-    test('names the nodes whose certificate is checked all the same', () async {
-      mixProfile();
-      (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
-        for (final (kind, name, why) in [
-          ('node', 'A', '订阅要求不核对证书，我们照样核对'),
-          ('node', 'B', '已忽略订阅指定的浏览器指纹'),
-          ('dns', 'nameserver', '要求不核对证书'),
-        ])
-          {
-            'level': 'info',
-            'code': 'config_changed',
-            'path': '$kind.$name',
-            'message': '$name：$why',
-            'subject': {'kind': kind, 'name': name},
-          },
-      ]);
-      await guarded.setupConfig(setup);
-      expect(guarded.shortfalls.checkedNodes, ['A']);
-    });
-
-    test(
-      'refuses a profile whose rule list the Core fetches directly',
-      () async {
-        mixProfile();
-        (results['config.apply']!['warnings']! as List).add({
-          'level': 'info',
-          'code': 'config_changed',
-          'path': 'rule-providers.set',
-          'message': 'set：规则集指定的下载代理不存在，已改为直连下载',
-          'subject': {'kind': 'provider', 'name': 'set'},
-        });
-        await expectLater(
-          guarded.setupConfig(setup),
-          throwsA(_failure('unsupported_profile')),
-        );
-      },
-    );
 
     test('refuses a profile over anything but a skipped node', () async {
       for (final code in [
@@ -1111,8 +1090,9 @@ rules: [MATCH,REJECT]
         base: SetupBase(path: p.join(home.path, 'profile.yaml'), overlay: ''),
       ),
     );
+    final site = concordSiteGroup(SiteGroupKind.server, 'T');
     results['proxy.groups'] = {
-      'order': ['Myntra', concordRefusalGroup],
+      'order': ['Myntra', concordDownloadGroup, site],
       'nodes': [
         {'name': 'R', 'type': 'Vless'},
         {'name': 'T', 'type': 'Vless'},
@@ -1128,10 +1108,16 @@ rules: [MATCH,REJECT]
           'all': ['R', 'T', 'H', 'P'],
         },
         {
-          'name': concordRefusalGroup,
+          'name': concordDownloadGroup,
           'type': 'Selector',
-          'now': 'REJECT',
-          'all': ['REJECT'],
+          'now': 'Myntra',
+          'all': ['Myntra'],
+        },
+        {
+          'name': site,
+          'type': 'Selector',
+          'now': 'T',
+          'all': ['T'],
         },
       ],
     };
@@ -1151,7 +1137,8 @@ rules: [MATCH,REJECT]
             as Map<String, dynamic>,
       );
       expect(data.all, ['Myntra']);
-      expect(data.proxies, isNot(contains(concordRefusalGroup)));
+      expect(data.proxies, isNot(contains(concordDownloadGroup)));
+      expect(data.proxies, isNot(contains(site)));
       return {
         for (final name in ['R', 'T', 'H', 'P'])
           name: Proxy.fromJson(data.proxies[name] as Map<String, dynamic>),
@@ -1277,11 +1264,8 @@ rules: [MATCH,REJECT]
         'snapshot': {'epoch': 3, 'version': 4, 'running': true},
       };
       await service.initialize('concord-home');
-      expect(await service.getTraffic(true), const Traffic(up: 1, down: 2));
-      expect(
-        await service.getTotalTraffic(false),
-        const Traffic(up: 3, down: 4),
-      );
+      expect(await service.getTraffic(), const Traffic(up: 1, down: 2));
+      expect(await service.getTotalTraffic(), const Traffic(up: 3, down: 4));
       expect(await service.getConnectionCount(), 1);
       expect(
         await service.getConnectionsWith((items) => items.single.metadata.host),
@@ -1302,7 +1286,7 @@ rules: [MATCH,REJECT]
       );
       transport.disconnect(1);
       await expectLater(
-        service.getTraffic(true),
+        service.getTraffic(),
         throwsA(_failure('transport_disconnected')),
       );
     },

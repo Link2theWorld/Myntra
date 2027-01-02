@@ -769,66 +769,6 @@ void main() {
     expect(find.text('-c'), findsOneWidget);
   });
 
-  testWidgets('MapEditView adds, reorders, selects, and deletes entries', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        child: TestApp(
-          overrides: [
-            viewSizeProvider.overrideWithBuild(
-              (_, _) => const Size(1200, 1000),
-            ),
-          ],
-          child: const MapEditView(
-            title: 'Map',
-            entries: {'a': '1', 'b': '2'},
-            titleBuilder: _entryTitle,
-            subtitleBuilder: _entrySubtitle,
-            keyMaxLength: 4,
-            valueMaxLength: 4,
-          ),
-        ),
-      ),
-    );
-
-    final listView = tester.widget<PrismReorderableListView>(
-      find.byType(PrismReorderableListView),
-    );
-    listView.onReorderItem(0, 1);
-    await tester.pump();
-    expect(
-      tester.getTopLeft(find.text('b').first).dy,
-      lessThan(tester.getTopLeft(find.text('a').first).dy),
-    );
-
-    await _openAddMenuItem(tester, 'Add');
-    final fields = find.byType(TextFormField);
-    await tester.tap(find.byTooltip('Confirm'));
-    await tester.pumpAndSettle();
-    expect(find.text('Key cannot be empty'), findsOneWidget);
-    await tester.enterText(fields.first, 'a');
-    await tester.pumpAndSettle();
-    expect(find.text('Key already exists'), findsOneWidget);
-    await tester.enterText(fields.first, 'ccccc');
-    await tester.enterText(fields.last, '33333');
-    await tester.tap(find.byTooltip('Confirm'));
-    await tester.pumpAndSettle();
-    expect(find.text('cccc'), findsOneWidget);
-    expect(find.text('3333'), findsOneWidget);
-
-    await tester.tap(find.byType(Checkbox).first);
-    await tester.pump();
-    await tester.tap(find.byTooltip('Select all'));
-    await tester.pump();
-    await tester.tap(find.byGlyph(AppGlyphs.delete));
-    await tester.pumpAndSettle();
-    expect(find.text('No data'), findsNothing);
-    await tester.tap(find.widgetWithText(TextButton, 'Delete'));
-    await tester.pumpAndSettle();
-    expect(find.text('No data'), findsOneWidget);
-  });
-
   testWidgets(
     'ListEditView quick edit keeps the editor open when confirmation refuses',
     (tester) async {
@@ -925,58 +865,6 @@ void main() {
     await _unmount(tester);
   });
 
-  testWidgets('MapEditView quick edit writes key: value lines back', (
-    tester,
-  ) async {
-    _setViewport(tester);
-    await tester.pumpWidget(
-      ProviderScope(
-        child: TestApp(
-          overrides: [_viewSizeOverride],
-          child: const MapEditView(
-            title: 'Map',
-            entries: {'a': '1'},
-            titleBuilder: _entryTitle,
-            subtitleBuilder: _entrySubtitle,
-          ),
-        ),
-      ),
-    );
-
-    final (:editor, :context) = await _openQuickEdit(tester);
-    expect(editor.content, 'a: 1');
-    final refused = editor.onPop!(
-      context,
-      editor.title,
-      const EditorContent.text('a: 1\nd'),
-    );
-    await tester.pump();
-    await tester.pump();
-    expect(
-      find.textContaining('Line 2: Value cannot be empty'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Cancel'));
-    await tester.pump();
-    expect(await refused, isFalse);
-
-    expect(
-      await editor.onPop!(
-        context,
-        editor.title,
-        const EditorContent.text('geosite:cn: tls://1.1.1.1:853\na: 9'),
-      ),
-      isTrue,
-    );
-    Navigator.of(context).pop();
-    await tester.pumpAndSettle();
-    expect(find.text('geosite:cn'), findsOneWidget);
-    expect(find.text('tls://1.1.1.1:853'), findsOneWidget);
-    expect(find.text('9'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-    await _unmount(tester);
-  });
-
   test('NoInputBorder implements border geometry and interior painting', () {
     const border = NoInputBorder();
     const rect = Rect.fromLTWH(1, 2, 30, 40);
@@ -1006,10 +894,6 @@ String _scalarEntry(String value) => value;
 Widget _textBuilder(String value) {
   return Text(value);
 }
-
-Widget _entryTitle(MapEntry<String, String> value) => Text(value.key);
-
-Widget _entrySubtitle(MapEntry<String, String> value) => Text(value.value);
 
 Future<void> _openAddMenuItem(WidgetTester tester, String label) async {
   await tester.tap(find.byTooltip('Add'));

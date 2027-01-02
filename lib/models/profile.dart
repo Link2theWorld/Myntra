@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart' show DioException, DioExceptionType;
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -187,10 +188,43 @@ extension ProfileExtension on Profile {
     bool directOnboarding = false,
     bool direct = false,
   }) async {
+    Future<Profile> fetch([String? userAgent]) => _fetch(
+      validate: validate,
+      directOnboarding: directOnboarding,
+      direct: direct,
+      userAgent: userAgent,
+    );
+    try {
+      return await fetch();
+    } catch (error) {
+      if (!_isUnusable(error)) rethrow;
+      commonPrint.log(
+        'Subscription asked for once more as $fallbackSubscriptionUa: '
+        '${compactError(error)}',
+        logLevel: LogLevel.warning,
+      );
+      return fetch(fallbackSubscriptionUa);
+    }
+  }
+
+  bool _isUnusable(Object error) => switch (error) {
+    MessageException() ||
+    ProfileContentException() ||
+    DioException(type: DioExceptionType.badResponse) => true,
+    _ => false,
+  };
+
+  Future<Profile> _fetch({
+    required ValidateConfig validate,
+    required bool directOnboarding,
+    required bool direct,
+    String? userAgent,
+  }) async {
     final response = await request.getFileResponseForUrl(
       url,
       directOnboarding: directOnboarding,
       direct: direct,
+      userAgent: userAgent,
     );
     final disposition = response.headers.value('content-disposition');
     final userinfo = response.headers.value('subscription-userinfo');
