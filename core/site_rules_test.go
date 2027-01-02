@@ -229,7 +229,7 @@ func TestSiteRulesDecideBetweenTheLANAndTheSafeguardedSet(t *testing.T) {
 func TestADirectSiteLeavesClaudeAndEverythingElseWithTheServer(t *testing.T) {
 	head := "AND,((DOMAIN-SUFFIX,bank.example),(NETWORK,%s),(DST-PORT,443))"
 	_, route := routeWithSites(t, sitePlan{Site: slices.Concat(
-		to("guard", "PROCESS-NAME-WILDCARD,claude*"),
+		to("guard", "PROCESS-NAME-WILDCARD,claude*", "PROCESS-NAME-WILDCARD,com.anthropic.*"),
 		to("direct", fmt.Sprintf(head, "TCP")), to("refuse", fmt.Sprintf(head, "UDP")),
 	)})
 
@@ -239,6 +239,7 @@ func TestADirectSiteLeavesClaudeAndEverythingElseWithTheServer(t *testing.T) {
 	}{
 		{C.Metadata{NetWork: C.TCP, Host: "www.bank.example", DstPort: 443, Process: "chrome"}, "DIRECT"},
 		{C.Metadata{NetWork: C.TCP, Host: "www.bank.example", DstPort: 443, Process: "Claude Helper"}, safeguardGroup},
+		{C.Metadata{NetWork: C.TCP, Host: "www.bank.example", DstPort: 443, Process: "com.anthropic.claude"}, safeguardGroup},
 		{C.Metadata{NetWork: C.TCP, Host: "www.bank.example", DstPort: 22}, lockdownGroup},
 		{C.Metadata{NetWork: C.UDP, Host: "www.bank.example", DstPort: 443}, "REJECT"},
 		{C.Metadata{NetWork: C.UDP, Host: "www.bank.example", DstPort: 3478}, udpCarrierName},

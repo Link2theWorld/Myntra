@@ -788,6 +788,32 @@ func TestHandleStartLogAndStopLogLifecycle(t *testing.T) {
 	}
 }
 
+func TestSiteGroupsStayOutOfTheLog(t *testing.T) {
+	fake := &fakeConn{}
+	previous := swapConn(fake)
+	handleStartLog()
+	t.Cleanup(func() {
+		handleStopLog()
+		swapConn(previous)
+	})
+	group := siteGroupPrefix + "12"
+	log.Warnln("using %s[US, LA [1]]", group)
+	log.Warnln("dial %s (match DomainSuffix/a.example) error: no", group)
+
+	wants := []string{`"using US, LA [1]"`, `"dial (match DomainSuffix/a.example) error: no"`}
+	var written string
+	for range 200 {
+		fake.mu.Lock()
+		written = fake.written.String()
+		fake.mu.Unlock()
+		if strings.Contains(written, wants[0]) && strings.Contains(written, wants[1]) {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Errorf("the app is told %s, want %q", written, wants)
+}
+
 // mihomo emits to a subscriber under a lock and blocks once its buffer is full,
 // so a pump that stopped reading before the unsubscribe would wedge the stop.
 func TestHandleStopLogReturnsWhileTheLogIsFlooded(t *testing.T) {

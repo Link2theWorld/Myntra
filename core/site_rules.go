@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -31,6 +32,9 @@ var (
 		"guard":  safeguardGroup,
 		"direct": "DIRECT",
 	}
+
+	leavingSiteGroup = regexp.MustCompile(siteGroupPrefix + `\d+\[(.+)\]`)
+	siteGroupAlone   = regexp.MustCompile(siteGroupPrefix + `\d+ ?`)
 )
 
 type sitePlan struct {
@@ -147,6 +151,13 @@ func withoutSiteGroups(names []string) []string {
 		return names
 	}
 	return slices.DeleteFunc(slices.Clone(names), isSiteGroup)
+}
+
+func withoutSiteNames(text string) string {
+	if !strings.Contains(text, siteGroupPrefix) {
+		return text
+	}
+	return siteGroupAlone.ReplaceAllString(leavingSiteGroup.ReplaceAllString(text, "$1"), "")
 }
 
 func isSiteNamed(mapping map[string]any) bool {
