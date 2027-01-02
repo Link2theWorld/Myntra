@@ -175,7 +175,8 @@ def calls(machine, builds, args):
                     press(hand, step)
                     time.sleep(1.5)
                 result = count(machine, hand, key, steps, args.rebuilds)
-                result |= {"core": machine.core, "build": name, "action": action, "times": times}
+                result |= {"build": name, "core": machine.core}
+                result |= {"action": action, "times": times}
                 results.append(result)
                 say(name, json.dumps(result, ensure_ascii=False))
                 picture = f"calls-{name}-{len(results):02d}.png"

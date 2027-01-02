@@ -184,7 +184,9 @@ def boot(machine, builds, args):
         for turn in range(args.turns):
             for name, build in builds.items():
                 machine.use(build)
-                for size in args.profiles:
+                # What starts first after a new build is put in place starts
+                # slower, so the sizes take turns at it.
+                for size in args.profiles[:: -1 if turn % 2 else 1]:
                     for cold in (False,) if args.warm else (True, False):
                         folder = None
                         if group == 0 and turn == 0:
@@ -204,6 +206,8 @@ def boot(machine, builds, args):
                                 **result,
                             }
                         )
+                        (args.out / "boot.json").write_text(json.dumps(results))
+                        time.sleep(args.rest)
     return results
 
 
