@@ -73,6 +73,9 @@ pub struct Native {
     was_maximized: Cell<bool>,
     was_sized_by_desktop: Cell<bool>,
     came_up_at: Cell<Option<Instant>>,
+    /// It was told to show and has not been drawn yet, which on Wayland waits for the
+    /// first word of the desktop.
+    is_coming: Cell<bool>,
     /// What X11 says of it, because GTK does not tell for a window that can be seen.
     is_above: Cell<bool>,
     minimizes_when_mapped: Cell<bool>,
@@ -120,6 +123,7 @@ impl Native {
                 was_maximized: Cell::new(false),
                 was_sized_by_desktop: Cell::new(false),
                 came_up_at: Cell::new(None),
+                is_coming: Cell::new(false),
                 is_above: Cell::new(false),
                 minimizes_when_mapped: Cell::new(false),
                 minimized_at: Cell::new(None),
@@ -164,7 +168,8 @@ impl Native {
 
     fn has_keyboard(&self) -> bool {
         if self.is_wayland {
-            self.state() & GDK_WINDOW_STATE_FOCUSED != 0
+            // GDK says so from the start, before anybody has given it the keyboard.
+            !self.is_coming.get() && self.state() & GDK_WINDOW_STATE_FOCUSED != 0
         } else {
             // Not every window manager says so in the state of the window.
             // SAFETY: see `Native`.
@@ -305,6 +310,11 @@ impl Native {
         }
     }
 
+    /// True for the first picture since it was told to show.
+    fn drawn(&self) -> bool {
+        self.is_coming.take()
+    }
+
     /// The window manager has changed something, or has the window for the first time.
     fn read_above(&self) {
         // SAFETY: see `Native`; the surface is null or there.
@@ -348,6 +358,7 @@ impl Native {
 
     fn appear(&self) {
         self.came_up_at.set(Some(Instant::now()));
+        self.is_coming.set(true);
         self.ask_for(self.wanted.get());
         self.settle();
         // SAFETY: see `Native`.
