@@ -223,7 +223,13 @@ final class SystemProxyRun {
   /// and the script with it, may be gone.
   Future<void> _behindScript() async {
     final network = _container.read(networkSettingProvider.notifier);
-    network.update((state) => state.copyWith(pacMode: true));
+    network.update(
+      (state) => state.copyWith(
+        pacMode: true,
+        // One of the user's own, as Linux sets no script for the default.
+        pacScript: '// own\n$defaultPacScript',
+      ),
+    );
     await _until(() async => await _systemScript() != null);
     await _expectVia('A', 'a script leads a browser through');
     final losses = _losses;
