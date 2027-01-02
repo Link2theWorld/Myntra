@@ -4087,6 +4087,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restartGapConfirm => '这项改动要让 VPN 断开几秒再连上。这期间应用会直接上网，对方会看到你的真实地址。';
 
   @override
+  String get updateGapConfirm =>
+      '装好之前会先断开，这期间应用直接上网，对方会看到你的真实地址。装完没有自动连上的话，请打开 Myntra。';
+
+  @override
   String get requestPath => '路径';
 
   @override

@@ -1252,6 +1252,7 @@
   "vpnHeldDetail": "실제 IP가 드러나지 않도록 Myntra를 쓰는 앱은 지금 인터넷을 쓸 수 없습니다.",
   "vpnSettingsRefused": "시스템이 새 설정을 받아들이지 않았습니다",
   "restartGapConfirm": "이 변경을 적용하려면 VPN이 몇 초 동안 끊깁니다. 그동안 앱은 직접 연결되어 상대가 실제 IP를 보게 됩니다.",
+  "updateGapConfirm": "설치가 끝날 때까지 연결이 끊깁니다. 그동안 앱은 직접 연결되어 상대가 실제 IP를 보게 됩니다. 설치 후 자동으로 연결되지 않으면 Myntra를 여세요.",
   "requestPath": "경로",
   "statusCode": "상태 코드",
   "contentKind": "유형",

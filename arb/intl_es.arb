@@ -1252,6 +1252,7 @@
   "vpnHeldDetail": "Las apps que usan Myntra no tienen red por ahora, para no mostrar tu IP real.",
   "vpnSettingsRefused": "El sistema no aceptó los nuevos ajustes",
   "restartGapConfirm": "La VPN se corta unos segundos para aplicar este cambio. Mientras tanto, las apps se conectan directamente y el otro lado ve tu IP real.",
+  "updateGapConfirm": "Se desconecta hasta que termine la instalación. Mientras tanto, las apps se conectan directamente y el otro lado ve tu IP real. Si después no se vuelve a conectar, abre Myntra.",
   "requestPath": "Ruta",
   "statusCode": "Código de estado",
   "contentKind": "Tipo",

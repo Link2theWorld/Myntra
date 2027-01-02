@@ -1252,6 +1252,7 @@
   "vpnHeldDetail": "Les apps qui passent par Myntra sont hors ligne pour l'instant, afin de ne pas montrer votre IP réelle.",
   "vpnSettingsRefused": "Le système a refusé les nouveaux réglages",
   "restartGapConfirm": "Le VPN s'interrompt quelques secondes pour appliquer ce changement. Entre-temps, les apps se connectent directement et l'autre côté voit votre IP réelle.",
+  "updateGapConfirm": "La connexion est coupée jusqu'à la fin de l'installation. Entre-temps, les apps se connectent directement et l'autre côté voit votre IP réelle. Si elle ne revient pas ensuite, ouvrez Myntra.",
   "requestPath": "Chemin",
   "statusCode": "Code d’état",
   "contentKind": "Type",

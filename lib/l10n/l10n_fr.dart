@@ -4415,6 +4415,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Le VPN s\'interrompt quelques secondes pour appliquer ce changement. Entre-temps, les apps se connectent directement et l\'autre côté voit votre IP réelle.';
 
   @override
+  String get updateGapConfirm =>
+      'La connexion est coupée jusqu\'à la fin de l\'installation. Entre-temps, les apps se connectent directement et l\'autre côté voit votre IP réelle. Si elle ne revient pas ensuite, ouvrez Myntra.';
+
+  @override
   String get requestPath => 'Chemin';
 
   @override

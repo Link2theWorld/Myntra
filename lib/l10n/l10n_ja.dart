@@ -2056,11 +2056,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get directDownloadConfirm =>
-      '接続していません。このまま直接ダウンロードすると、相手に実際の IPが見えます。';
+      '接続していません。このまま直接ダウンロードすると、相手に実際の IP が見えます。';
 
   @override
   String get firstDownloadDirect =>
-      '最初のサブスクリプションは直接ダウンロードするため、そのサーバーに実際の IPが見えます。';
+      '最初のサブスクリプションは直接ダウンロードするため、そのサーバーに実際の IP が見えます。';
 
   @override
   String get profileFileMissing => 'このサブスクリプションのファイルが見つかりません。タップして再ダウンロード';
@@ -4134,14 +4134,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get vpnTakenOver => '別の VPN アプリに切り替わったため、Myntra は切断されました。';
 
   @override
-  String get vpnHeldDetail => '実際の IPを見せないよう、Myntra を使うアプリは今は通信できません。';
+  String get vpnHeldDetail => '実際の IP を見せないよう、Myntra を使うアプリは今は通信できません。';
 
   @override
   String get vpnSettingsRefused => 'システムが新しい設定を受け付けませんでした';
 
   @override
   String get restartGapConfirm =>
-      'この変更を反映するため、VPN が数秒切れます。その間アプリは直接接続し、相手に実際の IPが見えます。';
+      'この変更を反映するため、VPN が数秒切れます。その間アプリは直接接続し、相手に実際の IP が見えます。';
+
+  @override
+  String get updateGapConfirm =>
+      'インストールが終わるまで接続が切れます。その間アプリは直接接続し、相手に実際の IP が見えます。終わっても自動で接続しないときは、Myntra を開いてください。';
 
   @override
   String get requestPath => 'パス';
