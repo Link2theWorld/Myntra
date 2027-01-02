@@ -5,13 +5,11 @@ on:
     branches: ['**']
     paths:
       - '.github/workflows/native-helper.yaml'
-      - 'lib/desktop/helper/**'
       - 'plugins/myntra_native/lib/src/real/helper.dart'
       - 'plugins/myntra_native/probe/src/helper.rs'
       - 'plugins/myntra_native/rust/src/helper/**'
       - 'plugins/myntra_native/rust/tests/live_helper.rs'
       - 'plugins/myntra_native/stage/lib/scenes/helper.dart'
-      - 'test/desktop/helper/**'
   workflow_dispatch:
 
 permissions:
@@ -41,15 +39,6 @@ jobs:
           cache: stage
 
       - uses: ./.github/actions/native-stage
-
-      # The app has parts in other repositories, which these do not need.
-      - name: Check what the app makes of it
-        run: |
-          sed -i.bak 's/build_assets: true/build_assets: false/' pubspec.yaml
-          flutter pub get
-          flutter analyze lib/desktop/helper test/desktop/helper
-          flutter test --no-test-assets --reporter expanded test/desktop/helper
-          mv pubspec.yaml.bak pubspec.yaml
 
       - name: Check it on the real system
         working-directory: plugins/myntra_native/rust

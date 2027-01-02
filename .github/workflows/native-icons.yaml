@@ -11,6 +11,10 @@ on:
       - 'plugins/myntra_native/rust/tests/live_icons.rs'
       - 'plugins/myntra_native/stage/lib/scenes/icons.dart'
   workflow_dispatch:
+    inputs:
+      full:
+        description: Everything there is, on every system and desktop
+        type: boolean
 
 permissions:
   contents: read
@@ -18,6 +22,9 @@ permissions:
 concurrency:
   group: native-icons-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  CHECKS: ${{ inputs.full && 'full' || '' }}
 
 defaults:
   run:
@@ -29,7 +36,10 @@ jobs:
       fail-fast: false
       matrix:
         # Only Windows 11 comes with programs out of the Microsoft Store.
-        os: [macos-26, ubuntu-26.04, windows-11-arm, windows-2025]
+        os: >-
+          ${{ fromJSON(inputs.full
+          && '["macos-26","ubuntu-26.04","windows-11-arm","windows-2025"]'
+          || '["macos-26","ubuntu-26.04","windows-2025"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -59,7 +69,7 @@ jobs:
             cargo test --locked --release --test live_icons -- --ignored
 
       - name: And without a screen
-        if: runner.os == 'Linux'
+        if: inputs.full && runner.os == 'Linux'
         working-directory: plugins/myntra_native/rust
         run: |
           rm -rf ~/.local/share/io.github.link2theworld.myntra.stage
@@ -78,11 +88,11 @@ jobs:
         run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" icons
 
       - name: And on KDE
-        if: runner.os == 'Linux'
+        if: inputs.full && runner.os == 'Linux'
         timeout-minutes: 8
         run: plugins/myntra_native/probe/desktops/wayland.sh kde "$PROBE" icons
 
       - name: And on GNOME
-        if: runner.os == 'Linux'
+        if: inputs.full && runner.os == 'Linux'
         timeout-minutes: 8
         run: plugins/myntra_native/probe/desktops/wayland.sh gnome "$PROBE" icons

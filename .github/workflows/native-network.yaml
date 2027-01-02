@@ -5,7 +5,6 @@ on:
     branches: ['**']
     paths:
       - '.github/workflows/native-network.yaml'
-      - 'lib/desktop/network/**'
       - 'plugins/myntra_native/lib/src/network_moments.dart'
       - 'plugins/myntra_native/lib/src/real/network.dart'
       - 'plugins/myntra_native/probe/src/network.rs'
@@ -13,8 +12,11 @@ on:
       - 'plugins/myntra_native/rust/tests/live_network.rs'
       - 'plugins/myntra_native/rust/tests/live_network/**'
       - 'plugins/myntra_native/stage/lib/scenes/network.dart'
-      - 'test/desktop/network/**'
   workflow_dispatch:
+    inputs:
+      full:
+        description: Everything there is, on every system and desktop
+        type: boolean
     inputs:
       quiet:
         description: Only leave it alone, for this many minutes
@@ -26,53 +28,14 @@ concurrency:
   group: native-network-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  CHECKS: ${{ (inputs.full || inputs.quiet) && 'full' || '' }}
+
 defaults:
   run:
     shell: bash
 
 jobs:
-  # In a package of their own. All of Myntra would want the sources of its Core first.
-  rules:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-
-      - uses: ./.github/actions/native-setup
-        with:
-          cache: rules
-
-      - name: Check who hears of a change, and when to reconnect
-        run: |
-          mkdir -p build/rules/lib/desktop build/rules/test/desktop
-          cp -R lib/desktop/network build/rules/lib/desktop/
-          cp -R test/desktop/network build/rules/test/desktop/
-          cp lint_options.yaml analysis_options.yaml build/rules/
-          cd build/rules
-          cat > pubspec.yaml <<'END'
-          name: fl_clash
-          publish_to: none
-          environment:
-            sdk: '>=3.10.0 <4.0.0'
-          dependencies:
-            flutter:
-              sdk: flutter
-            myntra_native:
-              path: ../../plugins/myntra_native
-          dev_dependencies:
-            flutter_lints: any
-            flutter_test:
-              sdk: flutter
-          hooks:
-            user_defines:
-              myntra_native:
-                build_assets: false
-          END
-          flutter pub get
-          flutter analyze
-          dart format --output=none --set-exit-if-changed lib test
-          flutter test --reporter expanded test/desktop/network
-
   network:
     strategy:
       fail-fast: false

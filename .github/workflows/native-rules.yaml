@@ -9,7 +9,13 @@ on:
       - 'lib/desktop/**'
       - 'plugins/myntra_native/**'
       - 'test/desktop/**'
+      - 'test/tool/tray_icons_test.dart'
+      - 'tool/tray_icons.dart'
   workflow_dispatch:
+    inputs:
+      full:
+        description: Everything there is, on every system and desktop
+        type: boolean
 
 permissions:
   contents: read
@@ -17,6 +23,9 @@ permissions:
 concurrency:
   group: native-rules-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  CHECKS: ${{ inputs.full && 'full' || '' }}
 
 defaults:
   run:
@@ -58,11 +67,24 @@ jobs:
           flutter analyze
           flutter test --reporter expanded
 
+      # These need none of the libraries, which take longer than all the rest.
+      - name: Check what the app makes of it
+        run: |
+          sed -i.bak 's/build_assets: true/build_assets: false/' pubspec.yaml
+          flutter pub get
+          dart format --output=none --set-exit-if-changed lib/desktop test/desktop
+          flutter analyze lib/desktop test/desktop
+          flutter test --no-test-assets --reporter expanded \
+            test/desktop test/tool/tray_icons_test.dart
+
   stage:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, ubuntu-26.04, windows-11-arm, windows-2022, windows-2025]
+        os: >-
+          ${{ fromJSON(inputs.full
+          && '["macos-26","ubuntu-26.04","windows-11-arm","windows-2022","windows-2025"]'
+          || '["macos-26","ubuntu-26.04","windows-2025"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -84,12 +106,12 @@ jobs:
         run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" skeleton
 
       - name: And on KDE
-        if: runner.os == 'Linux'
+        if: inputs.full && runner.os == 'Linux'
         timeout-minutes: 8
         run: plugins/myntra_native/probe/desktops/wayland.sh kde "$PROBE" skeleton
 
       - name: And on GNOME
-        if: runner.os == 'Linux'
+        if: inputs.full && runner.os == 'Linux'
         timeout-minutes: 8
         run: plugins/myntra_native/probe/desktops/wayland.sh gnome "$PROBE" skeleton
 

@@ -7,17 +7,19 @@ on:
       - '.github/workflows/native-tray.yaml'
       - 'assets/images/tray/**'
       - 'assets_source/images/icon/**'
-      - 'lib/desktop/tray/**'
       - 'plugins/myntra_native/lib/src/real/tray.dart'
       - 'plugins/myntra_native/probe/src/tray.rs'
       - 'plugins/myntra_native/probe/src/tray/**'
       - 'plugins/myntra_native/rust/src/tray/**'
       - 'plugins/myntra_native/rust/tests/live_tray.rs'
       - 'plugins/myntra_native/stage/lib/scenes/tray.dart'
-      - 'test/desktop/tray/**'
       - 'test/tool/tray_icons_test.dart'
       - 'tool/tray_icons.dart'
   workflow_dispatch:
+    inputs:
+      full:
+        description: Everything there is, on every system and desktop
+        type: boolean
 
 permissions:
   contents: read
@@ -25,6 +27,9 @@ permissions:
 concurrency:
   group: native-tray-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  CHECKS: ${{ inputs.full && 'full' || '' }}
 
 defaults:
   run:
@@ -35,7 +40,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26, ubuntu-26.04, windows-2022, windows-2025, windows-11-arm]
+        os: >-
+          ${{ fromJSON(inputs.full
+          && '["macos-15","macos-26","ubuntu-26.04","windows-2022","windows-2025","windows-11-arm"]'
+          || '["macos-26","ubuntu-26.04","windows-2025"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -46,11 +54,6 @@ jobs:
           cache: stage
 
       - uses: ./.github/actions/native-stage
-
-      # The real program is in none either, and this one could not read the icons.
-      - name: Take the stage out of its sandbox
-        if: runner.os == 'macOS'
-        run: codesign --force --sign - "${STAGE_APP%/Contents/MacOS/*}"
 
       - name: Check it on the real system
         working-directory: plugins/myntra_native/rust
@@ -63,14 +66,15 @@ jobs:
         run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" tray
 
       - name: Look at it on KDE
-        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        if: ${{ inputs.full && !cancelled() && runner.os == 'Linux' }}
         run: plugins/myntra_native/probe/desktops/wayland.sh kde "$PROBE" tray
 
       - name: Look at it on GNOME
-        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        if: ${{ inputs.full && !cancelled() && runner.os == 'Linux' }}
         run: plugins/myntra_native/probe/desktops/wayland.sh gnome "$PROBE" tray
 
   debian:
+    if: inputs.full
     runs-on: ubuntu-26.04
     container:
       image: debian:13
@@ -104,31 +108,20 @@ jobs:
           runuser -u somebody -- env HOME=/home/somebody XDG_RUNTIME_DIR=/run/user/somebody \
             plugins/myntra_native/probe/desktops/wayland.sh kde "$PROBE" tray
 
-  interface:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, ubuntu-26.04, windows-2025]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+  icons:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - uses: ./.github/actions/native-setup
         with:
-          cache: stage
-
-      # These need none of the libraries, which take longer than all the rest.
-      - name: Test what the tray shows
-        run: |
-          sed -i.bak 's/build_assets: true/build_assets: false/' pubspec.yaml
-          flutter pub get
-          flutter test --no-test-assets test/desktop/tray test/tool/tray_icons_test.dart
-          mv pubspec.yaml.bak pubspec.yaml
+          cache: rules
 
       - name: Draw the icons again
-        if: runner.os == 'Linux'
         run: |
+          sed -i 's/build_assets: true/build_assets: false/' pubspec.yaml
+          flutter pub get
           sudo apt-get update -qq
           sudo apt-get install -y -qq librsvg2-bin imagemagick > /dev/null
           dart tool/tray_icons.dart "$RUNNER_TEMP/icons"

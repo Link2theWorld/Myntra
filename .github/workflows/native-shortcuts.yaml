@@ -5,15 +5,17 @@ on:
     branches: ['**']
     paths:
       - '.github/workflows/native-shortcuts.yaml'
-      - 'lib/desktop/shortcuts/**'
       - 'plugins/myntra_native/lib/src/real/shortcuts.dart'
       - 'plugins/myntra_native/probe/src/shortcuts.rs'
       - 'plugins/myntra_native/probe/src/shortcuts/**'
       - 'plugins/myntra_native/rust/src/shortcuts/**'
       - 'plugins/myntra_native/rust/tests/live_shortcuts.rs'
       - 'plugins/myntra_native/stage/lib/scenes/shortcuts.dart'
-      - 'test/desktop/shortcuts/**'
   workflow_dispatch:
+    inputs:
+      full:
+        description: Everything there is, on every system and desktop
+        type: boolean
 
 permissions:
   contents: read
@@ -22,38 +24,22 @@ concurrency:
   group: native-shortcuts-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  CHECKS: ${{ inputs.full && 'full' || '' }}
+
 defaults:
   run:
     shell: bash
 
 jobs:
-  interface:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, ubuntu-26.04, windows-2025]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-
-      - uses: ./.github/actions/native-setup
-        with:
-          cache: stage
-
-      # These need none of the libraries, which take longer than all the rest.
-      - name: Test the rules for the hotkeys
-        run: |
-          sed -i.bak 's/build_assets: true/build_assets: false/' pubspec.yaml
-          flutter pub get
-          flutter test --no-test-assets test/desktop/shortcuts
-          mv pubspec.yaml.bak pubspec.yaml
-
   shortcuts:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26, ubuntu-26.04, windows-2022, windows-2025, windows-11-arm]
+        os: >-
+          ${{ fromJSON(inputs.full
+          && '["macos-15","macos-26","ubuntu-26.04","windows-2022","windows-2025","windows-11-arm"]'
+          || '["macos-26","ubuntu-26.04","windows-2025"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -70,7 +56,6 @@ jobs:
         run: |
           ../probe/desktops/run.sh \
             cargo test --locked --test live_shortcuts -- --ignored
-          cargo test --locked --lib shortcuts
 
       # The tables of every key that Flutter brings along are there.
       - name: Say where Flutter is
@@ -82,17 +67,18 @@ jobs:
         run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" shortcuts
 
       - name: Look at it on KDE
-        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        if: ${{ inputs.full && !cancelled() && runner.os == 'Linux' }}
         run: plugins/myntra_native/probe/desktops/wayland.sh kde "$PROBE" shortcuts
 
       # Its settings are what asks the user about hotkeys.
       - name: Look at it on GNOME
-        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        if: ${{ inputs.full && !cancelled() && runner.os == 'Linux' }}
         run: |
           sudo apt-get install -y -qq --no-install-recommends gnome-control-center > /dev/null
           plugins/myntra_native/probe/desktops/wayland.sh gnome "$PROBE" shortcuts
 
   debian:
+    if: inputs.full
     runs-on: ubuntu-26.04
     container:
       image: debian:13

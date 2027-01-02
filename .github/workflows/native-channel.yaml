@@ -5,14 +5,16 @@ on:
     branches: ['**']
     paths:
       - '.github/workflows/native-channel.yaml'
-      - 'lib/desktop/channel/**'
       - 'plugins/myntra_native/lib/src/real/channel.dart'
       - 'plugins/myntra_native/probe/src/channel.rs'
       - 'plugins/myntra_native/rust/src/channel/**'
       - 'plugins/myntra_native/rust/tests/live_channel.rs'
       - 'plugins/myntra_native/stage/lib/scenes/channel.dart'
-      - 'test/desktop/channel/**'
   workflow_dispatch:
+    inputs:
+      full:
+        description: Everything there is, on every system and desktop
+        type: boolean
 
 permissions:
   contents: read
@@ -20,6 +22,9 @@ permissions:
 concurrency:
   group: native-channel-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  CHECKS: ${{ inputs.full && 'full' || '' }}
 
 defaults:
   run:
@@ -40,23 +45,7 @@ jobs:
         with:
           cache: stage
 
-      # Myntra runs without the sandbox, which would keep the stage from opening a socket.
-      - name: Let the stage out of the sandbox
-        if: runner.os == 'macOS'
-        run: |
-          /usr/libexec/PlistBuddy -c 'Delete :com.apple.security.app-sandbox' \
-            plugins/myntra_native/stage/macos/Runner/Release.entitlements
-
       - uses: ./.github/actions/native-stage
-
-      # The app has parts in other repositories, which these do not need.
-      - name: Check what the app makes of it
-        run: |
-          sed -i.bak 's/build_assets: true/build_assets: false/' pubspec.yaml
-          flutter pub get
-          flutter analyze lib/desktop/channel test/desktop/channel
-          flutter test --no-test-assets --reporter expanded test/desktop/channel
-          mv pubspec.yaml.bak pubspec.yaml
 
       - name: Check it on the real system
         working-directory: plugins/myntra_native/rust
@@ -65,6 +54,7 @@ jobs:
             cargo test --locked --test live_channel -- --ignored
 
       - name: See how fast it is
+        if: inputs.full
         working-directory: plugins/myntra_native/rust
         run: |
           cargo test --locked --release --lib channel::tests::speed -- \

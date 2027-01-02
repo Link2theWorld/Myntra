@@ -279,7 +279,11 @@ flutter test                                       # the interface against its f
 ```
 
 - None of these touch the computer. `rust/tests/live_<part>.rs` and `probe/` do, and refuse to run anywhere but on a
-  GitHub runner: push the branch, or start `native <part>` by hand.
+  GitHub runner.
+- A push runs the short of them: one desktop on each system, about a minute for a part, and none that `LONG` names in
+  `probe/src/main.rs` and `rust/tests/support/mod.rs`. Before a release, or after a change that could slow a part down
+  or break it on one desktop, run everything: `gh workflow run "native <part>" --ref <branch> -f full=true`, and
+  `gh workflow run "native network" --ref <branch> -f quiet=60` for an hour in which nothing may be told.
 - `probe/desktops/run.sh <command>` runs it on an X11 screen of its own, and `probe/desktops/wayland.sh gnome|kde
   <command>` on that desktop. `probe/rescue/` puts the proxy settings back 10 minutes later whatever happens.
 - To check the other systems' code from a Mac, `cargo check --target x86_64-pc-windows-msvc` needs a C compiler for

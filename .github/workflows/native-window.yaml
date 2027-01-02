@@ -5,7 +5,6 @@ on:
     branches: ['**']
     paths:
       - '.github/workflows/native-window.yaml'
-      - 'lib/desktop/window/**'
       - 'plugins/myntra_native/lib/src/real/window.dart'
       - 'plugins/myntra_native/lib/src/frames.dart'
       - 'plugins/myntra_native/stage/linux/**'
@@ -17,8 +16,11 @@ on:
       - 'plugins/myntra_native/rust/tests/live_window.rs'
       - 'plugins/myntra_native/stage/lib/main.dart'
       - 'plugins/myntra_native/stage/lib/scenes/window.dart'
-      - 'test/desktop/window/**'
   workflow_dispatch:
+    inputs:
+      full:
+        description: Everything there is, on every system and desktop
+        type: boolean
 
 permissions:
   contents: read
@@ -27,63 +29,22 @@ concurrency:
   group: native-window-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  CHECKS: ${{ inputs.full && 'full' || '' }}
+
 defaults:
   run:
     shell: bash
 
 jobs:
-  # In a package of their own: with the rest of the app around them they would need its
-  # core first.
-  rules:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, ubuntu-26.04, windows-2025]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-
-      - uses: ./.github/actions/native-setup
-        with:
-          cache: rules
-
-      - name: Check the rules of the window
-        run: |
-          mkdir -p build/rules/lib build/rules/test
-          cp -R lib/desktop build/rules/lib/
-          cp -R test/desktop build/rules/test/
-          cp lint_options.yaml analysis_options.yaml build/rules/
-          cd build/rules
-          cat > pubspec.yaml <<'END'
-          name: fl_clash
-          publish_to: none
-          environment:
-            sdk: '>=3.10.0 <4.0.0'
-          dependencies:
-            flutter:
-              sdk: flutter
-            myntra_native:
-              path: ../../plugins/myntra_native
-          dev_dependencies:
-            flutter_lints: any
-            flutter_test:
-              sdk: flutter
-          hooks:
-            user_defines:
-              myntra_native:
-                build_assets: false
-          END
-          flutter pub get
-          flutter analyze
-          dart format --output=none --set-exit-if-changed lib test
-          flutter test --reporter expanded test/desktop/window
-
   window:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, ubuntu-26.04, windows-11-arm, windows-2022, windows-2025]
+        os: >-
+          ${{ fromJSON(inputs.full
+          && '["macos-26","ubuntu-26.04","windows-11-arm","windows-2022","windows-2025"]'
+          || '["macos-26","ubuntu-26.04","windows-2025"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -107,11 +68,11 @@ jobs:
         run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" window
 
       - name: And on KDE
-        if: runner.os == 'Linux' && !cancelled()
+        if: inputs.full && runner.os == 'Linux' && !cancelled()
         timeout-minutes: 12
         run: plugins/myntra_native/probe/desktops/wayland.sh kde "$PROBE" window
 
       - name: And on GNOME
-        if: runner.os == 'Linux' && !cancelled()
+        if: inputs.full && runner.os == 'Linux' && !cancelled()
         timeout-minutes: 12
         run: plugins/myntra_native/probe/desktops/wayland.sh gnome "$PROBE" window
