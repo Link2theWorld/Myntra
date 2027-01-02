@@ -1,8 +1,7 @@
-use std::net::IpAddr;
 use std::process::Command;
 use std::ptr::null_mut;
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use myntra_native::api::network::NetworkCause::{Address, Dns, Link, OtherVpn, Route, Woke};
 use myntra_native::base::message_thread::CLASS;
@@ -15,7 +14,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 use crate::support::Check;
-use crate::{Ear, NOTHING, PATIENCE, patiently, run};
+use crate::{Ear, NOTHING, patiently, run};
 
 pub const CHECKS: &[Check] = &[
     ("how it is comes first", || {
@@ -121,21 +120,16 @@ fn the_cable() {
     .has(Route)
     .online(true)
     .is_prompt();
-    // Windows takes a second or two to find out whether the address is free, and
-    // remembers the route but not how good it is.
+    // Windows takes seconds to find out whether the address is free, and nothing gets out
+    // before that. It remembers the route, but not how good it is.
     ear.change("in", || {
         sh("Enable-NetAdapter home -Confirm:$false
             while (!(Get-NetRoute -InterfaceAlias home -DestinationPrefix 0.0.0.0/0 -ErrorAction Ignore)) { Start-Sleep -Milliseconds 50 }
-            Set-NetRoute -InterfaceAlias home -DestinationPrefix 0.0.0.0/0 -RouteMetric 0");
-        let end = Instant::now() + PATIENCE;
-        while crate::way_out() != Some(IpAddr::from([10, 77, 0, 2])) {
-            assert!(Instant::now() < end, "the card works again");
-            thread::sleep(Duration::from_millis(5));
-        }
+            Set-NetRoute -InterfaceAlias home -DestinationPrefix 0.0.0.0/0 -RouteMetric 0
+            while ((Get-NetIPAddress -IPAddress 10.77.0.2).AddressState -ne 'Preferred') { Start-Sleep -Milliseconds 50 }");
     })
     .has(Route)
-    .online(true)
-    .is_prompt();
+    .online(true);
     ear.silence("of a card that is not in use", || {
         sh("Restart-NetAdapter cafe; Start-Sleep 4");
     });
