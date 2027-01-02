@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	P "github.com/metacubex/mihomo/component/process"
 	"github.com/metacubex/mihomo/config"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/tunnel"
@@ -72,6 +73,10 @@ func routeWithSites(t *testing.T, plan sitePlan) (*config.Config, func(*C.Metada
 	keepTunnel(t)
 	tunnel.UpdateProxies(cfg.Proxies, cfg.Providers)
 	tunnel.UpdateRules(cfg.Rules, cfg.SubRules, cfg.RuleProviders)
+	// Linux finds some process of the machine behind the empty source port.
+	finding := tunnel.FindProcessMode()
+	tunnel.SetFindProcessMode(P.FindProcessOff)
+	t.Cleanup(func() { tunnel.SetFindProcessMode(finding) })
 	return cfg, func(metadata *C.Metadata) C.Proxy {
 		t.Helper()
 		proxy, err := tunnel.ResolveRoute(metadata)
