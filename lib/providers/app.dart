@@ -961,14 +961,6 @@ bool isUpdating(Ref ref, String name) {
   return ref.watch(updatingKeysProvider).contains(name);
 }
 
-@Riverpod(keepAlive: true)
-class CurrentSSID extends _$CurrentSSID with AutoDisposeNotifierMixin {
-  @override
-  String? build() {
-    return null;
-  }
-}
-
 List<Override> buildAppStateOverrides(AppState appState) {
   return [
     initProvider.overrideWithBuild((_, _) => appState.isInit),

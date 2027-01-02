@@ -64,9 +64,7 @@ class FlClashHttpOverrides extends HttpOverrides {
     if ([localhost].contains(url.host)) {
       return 'DIRECT';
     }
-    final isStart = read(isStartProvider);
-    final suspend = read(suspendProvider);
-    if (!isStart || suspend) return 'DIRECT';
+    if (!read(isStartProvider)) return 'DIRECT';
     if (read(localPortClosedProvider) &&
         (read(coreGuardStateProvider) == GuardState.protected ||
             read(authorizedTunEnableProvider) ==
@@ -84,7 +82,7 @@ class FlClashHttpOverrides extends HttpOverrides {
     final core = read(coreHandlerProvider);
     if (!core.isConcord) return null;
     final guard = read(coreGuardStateProvider);
-    if (read(isStartProvider) && !read(suspendProvider)) {
+    if (read(isStartProvider)) {
       if (core.concordMixedPort != null || core.concordTunnelsTraffic) {
         return null;
       }

@@ -48,11 +48,6 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
         ref.read(proxiesActionProvider.notifier).updateGroupsDebounce();
       }
     });
-    ref.listenManual(suspendProvider, (prev, next) {
-      if (prev != next) {
-        ref.read(setupActionProvider.notifier).syncSuspend();
-      }
-    });
     ref.listenManual(isStartProvider, (_, running) {
       if (running) unawaited(_warnOfAcademicChannel());
     });
@@ -109,7 +104,6 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
       unawaited(ref.read(siteRuleListProvider.notifier).retrySaving());
     }
     if (state == AppLifecycleState.resumed) {
-      unawaited(ref.read(locationPermissionsProvider.notifier).refresh());
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) {
           return;

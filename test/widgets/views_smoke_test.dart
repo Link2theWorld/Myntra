@@ -7,7 +7,6 @@ import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/appearance.dart';
 import 'package:fl_clash/views/config/general.dart';
-import 'package:fl_clash/views/config/on_demand.dart';
 import 'package:fl_clash/views/shortcuts.dart';
 import 'package:fl_clash/views/views.dart';
 import 'package:fl_clash/views/navigation.dart';
@@ -31,7 +30,6 @@ void main() {
     'logs': const LogsView(),
     'tools': const ToolsView(),
     'general settings': const GeneralView(),
-    'on demand config': const OnDemandView(),
     'appearance': const AppearanceView(),
     'backup and restore': const BackupView(),
     'shortcuts': const ShortcutsView(),

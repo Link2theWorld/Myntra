@@ -1,4 +1,3 @@
-import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/config.dart';
@@ -102,25 +101,6 @@ void main() {
     });
   });
 
-  group('ExcludeSSIDs provider', () {
-    test('reorders with final insertion index semantics', () {
-      container
-          .read(excludeSSIDsProvider.notifier)
-          .update((_) => ['Home', 'Office', 'Cafe', 'Hotel']);
-
-      container.read(excludeSSIDsProvider.notifier).update((value) {
-        return value.copyAndReorder(1, 3);
-      });
-
-      expect(container.read(excludeSSIDsProvider), [
-        'Home',
-        'Cafe',
-        'Hotel',
-        'Office',
-      ]);
-    });
-  });
-
   group('HotKeyActions provider', () {
     test('default is empty list', () {
       expect(container.read(hotKeyActionsProvider), isEmpty);
@@ -170,7 +150,6 @@ void main() {
       expect(config.currentProfileId, null);
       expect(config.hotKeyActions, isEmpty);
       expect(config.patchClashConfig, const PatchClashConfig());
-      expect(config.excludeSSIDs, isEmpty);
     });
 
     test('reflects updated sub-provider values', () {
@@ -178,14 +157,10 @@ void main() {
       container
           .read(patchClashConfigProvider.notifier)
           .update((_) => const PatchClashConfig(mixedPort: 7890));
-      container
-          .read(excludeSSIDsProvider.notifier)
-          .update((_) => ['Office Wi-Fi']);
 
       final config = container.read(configProvider);
       expect(config.currentProfileId, 99);
       expect(config.patchClashConfig.mixedPort, 7890);
-      expect(config.excludeSSIDs, ['Office Wi-Fi']);
     });
   });
 
@@ -208,7 +183,7 @@ void main() {
     test('produces correct overrides', () {
       const config = Config(themeProps: ThemeProps(), currentProfileId: 7);
       final overrides = buildConfigOverrides(config);
-      expect(overrides.length, 10);
+      expect(overrides.length, 9);
 
       final overrideContainer = ProviderContainer(overrides: overrides);
       addTearDown(overrideContainer.dispose);
@@ -218,7 +193,6 @@ void main() {
         overrideContainer.read(patchClashConfigProvider),
         config.patchClashConfig,
       );
-      expect(overrideContainer.read(excludeSSIDsProvider), config.excludeSSIDs);
       expect(
         overrideContainer.read(appSettingProvider),
         config.appSettingProps,

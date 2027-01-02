@@ -110,7 +110,7 @@ class AppTray implements TrayPort {
     if (_isShutDown) {
       return;
     }
-    final isStart = trayState.isStart && !trayState.suspended;
+    final isStart = trayState.isStart;
     await Tray.instance.show(
       TraySpec(
         icon: TrayIcon.asset(

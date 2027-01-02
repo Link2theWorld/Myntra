@@ -386,7 +386,7 @@ void main() {
     test('keeps what it can read of a damaged current config', () async {
       final configMap = _createConfigMap()
         ..['currentProfileId'] = 7
-        ..['excludeSSIDs'] = 'home';
+        ..['hotKeyActions'] = 'none';
       final store = _FakeMigrationStore(
         configMap: configMap,
         version: Migration.currentVersion,
@@ -395,7 +395,7 @@ void main() {
       final config = await Migration(store: store).run();
 
       expect(config.currentProfileId, 7);
-      expect(config.excludeSSIDs, isEmpty);
+      expect(config.hotKeyActions, isEmpty);
       expect(store.events, ['getConfigMap', 'getVersion']);
     });
   });

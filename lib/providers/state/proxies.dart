@@ -28,7 +28,6 @@ bool _hasSelection(Proxy proxy) => proxy.now?.isNotEmpty ?? false;
 
 @riverpod
 ProxyState proxyState(Ref ref) {
-  final suspend = ref.watch(suspendProvider);
   final isStart = ref.watch(runTimeProvider.select((state) => state != null));
   final isHeld = ref.watch(
     siteRulesApplyingProvider.select((phase) => phase != SiteRulesPhase.none),
@@ -46,7 +45,7 @@ ProxyState proxyState(Ref ref) {
     patchClashConfigProvider.select((state) => state.mixedPort),
   );
   return ProxyState(
-    isStart: !suspend && (isStart || isHeld),
+    isStart: isStart || isHeld,
     systemProxy: systemProxySelector.systemProxy,
     bassDomain: systemProxySelector.bypassDomain,
     port: mixedPort,

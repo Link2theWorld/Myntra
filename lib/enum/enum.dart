@@ -389,7 +389,6 @@ enum FunctionTag {
   requests,
   loadedProvider,
   saveSharedFile,
-  suspend,
   coreErrorNotifier,
   dialerLoopNotifier,
   reloadPackages,

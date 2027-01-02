@@ -112,7 +112,7 @@ the last listener start handed it. The route list is subtracted in an isolate by
 reruns only when the route lists or `bypassPrivateRoute` change, so `vpnOptionsProvider` is async: a start awaits it
 before recording, the Android Core awaits it before its first `syncState`, and the shared state keeps the last options
 while new routes compute rather than handing the service an empty list. `SetupAction` owns every start and stop: it
-sets the record on a start and clears it on a stop, on-demand SSID suspension included.
+sets the record on a start and clears it on a stop.
 
 `VpnManager` shows the notifier whenever a change leaves `VpnOptions.effective` different from the recorded options.
 Repeated changes refresh the same notifier instead of stacking new ones. Changing a setting back to the running value
@@ -140,7 +140,7 @@ To add a VPN option:
 2. If the service reads it only under a condition, put that condition in `VpnOptions.effective`, which mirrors
    `ServiceController.start` and `VpnService.handleStart`.
 
-The notifier stays off while nothing runs, during on-demand suspension, in safe mode, and on desktop, where
+The notifier stays off while nothing runs, in safe mode, and on desktop, where
 `VpnManager` is not mounted. When Flutter reattaches to a service that is already running, it records the current
 options, because the service does not report the options it was started with.
 
@@ -196,4 +196,4 @@ Tests that hold these rules:
 - `test/providers/state_derived_test.dart` (the setup patch).
 - `test/manager/core_manager_test.dart` (update against apply).
 - `test/manager/vpn_manager_test.dart` (the restart notice).
-- `test/providers/setup_action_test.dart` (running options, suspension, `restartVpn`, the apply debounce).
+- `test/providers/setup_action_test.dart` (running options, `restartVpn`, the apply debounce).

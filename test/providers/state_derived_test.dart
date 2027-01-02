@@ -410,11 +410,6 @@ void main() {
     expect(vpn.stack, container.read(patchClashConfigProvider).tun.stack.name);
     expect(vpn.port, 8899);
     expect(vpn.bypassDomain, ['localhost']);
-
-    container.read(excludeSSIDsProvider.notifier).update((_) => ['Office']);
-    container.read(currentSSIDProvider.notifier).update((_) => 'Office');
-    expect(container.read(suspendProvider), isTrue);
-    expect(container.read(proxyStateProvider).isStart, isFalse);
   });
 
   test('safe mode keeps every host integration off', () async {

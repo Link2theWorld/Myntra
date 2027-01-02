@@ -317,7 +317,6 @@ abstract class Config with _$Config {
     @JsonKey(name: 'windowGeometry')
     WindowProps windowProps,
     @Default(defaultClashConfig) PatchClashConfig patchClashConfig,
-    @Default([]) List<String> excludeSSIDs,
   }) = _Config;
 
   factory Config.fromJson(Map<String, Object?> json) =>

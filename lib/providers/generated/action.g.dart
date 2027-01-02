@@ -129,7 +129,7 @@ final class SetupActionProvider extends $NotifierProvider<SetupAction, void> {
   }
 }
 
-String _$setupActionHash() => r'7a76682ed429329c400eaa754b1377599a264b02';
+String _$setupActionHash() => r'48b05ff8810a69b2b64bce2a0836ba0d09a10940';
 
 abstract class _$SetupAction extends $Notifier<void> {
   void build();
@@ -342,7 +342,7 @@ final class RecoveryActionProvider
   }
 }
 
-String _$recoveryActionHash() => r'c87fda9cbd2ef0f09cf76246c24173ffe920fbe9';
+String _$recoveryActionHash() => r'ad16696347f0691cffcb2ee2a4d911cbda6d8030';
 
 /// Brings a Concord run back once its Core dies. It only asks for restarts:
 /// `DesktopCoreLifecycle` owns the process.

@@ -60,7 +60,6 @@ void main() {
       const config = Config(
         themeProps: defaultThemeProps,
         currentProfileId: 42,
-        excludeSSIDs: ['home'],
       );
 
       expect(await preferences.saveConfig(config), isTrue);
@@ -68,7 +67,6 @@ void main() {
 
       expect(restored, isNotNull);
       expect(restored!.currentProfileId, 42);
-      expect(restored.excludeSSIDs, ['home']);
     });
 
     test('getConfigMap returns null for malformed JSON', () async {

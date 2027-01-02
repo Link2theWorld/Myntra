@@ -123,7 +123,7 @@ void main() {
     test('for none that stays', () {
       expect(hasRetiredKeys(_without), isFalse);
       expect(hasRetiredKeys(const {}), isFalse);
-      expect(hasRetiredKeys(_saved(_default)), isTrue);
+      expect(hasRetiredKeys(_saved(_default)), isFalse);
     });
 
     for (final (section, keys) in <(String?, List<String>)>[

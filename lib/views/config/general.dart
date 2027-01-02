@@ -7,7 +7,6 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/views/config/kill_switch.dart';
-import 'package:fl_clash/views/config/on_demand.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -225,18 +224,13 @@ class GeneralView extends ConsumerWidget {
             ref.read(batteryOptimizationIgnoredProvider.notifier).request(),
           ),
         ),
-      // iOS gives an app neither the Wi-Fi name nor a way to close itself.
-      if (!system.isIOS) ...[
-        ListItem.open(
-          title: Text(appLocalizations.onDemand),
-          widget: const OnDemandView(),
-        ),
+      // iOS gives an app no way to close itself.
+      if (!system.isIOS)
         _appSettingToggle(
           title: (l) => l.minimizeOnExit,
           select: (state) => state.minimizeOnExit,
           update: (state, value) => state.copyWith(minimizeOnExit: value),
         ),
-      ],
       if (system.isAndroid) ...[
         _appSettingToggle(
           title: (l) => l.exclude,

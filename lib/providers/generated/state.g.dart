@@ -268,7 +268,7 @@ final class TrayStateProvider
   }
 }
 
-String _$trayStateHash() => r'be8a0df6b4537647ba0a96890280ed81d0ca2d29';
+String _$trayStateHash() => r'c497db59f1ae79472f050325d9d42ee7948d9a6f';
 
 /// An administrator let traffic out past the strict block, as the Core says.
 
@@ -806,46 +806,6 @@ abstract class _$AccessControlState extends $Notifier<AccessControlProps> {
   }
 }
 
-@ProviderFor(suspend)
-final suspendProvider = SuspendProvider._();
-
-final class SuspendProvider extends $FunctionalProvider<bool, bool, bool>
-    with $Provider<bool> {
-  SuspendProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'suspendProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$suspendHash();
-
-  @$internal
-  @override
-  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  bool create(Ref ref) {
-    return suspend(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
-    );
-  }
-}
-
-String _$suspendHash() => r'9ab9210f4f3c70f63d9858d492a9c09b3fb24bf1';
-
 @ProviderFor(currentGroupsState)
 final currentGroupsStateProvider = CurrentGroupsStateProvider._();
 
@@ -927,7 +887,7 @@ final class ProxyStateProvider
   }
 }
 
-String _$proxyStateHash() => r'e073223609718e54d7a7f7b8c97f3fcee78190b5';
+String _$proxyStateHash() => r'64675c07722f24945998d9d80b1f0a26cd4dfcd4';
 
 /// Watching the delay map instead would drop nodes one probe at a time, and
 /// reading it on any other rebuild would drop them whenever something

@@ -341,19 +341,8 @@ leaving a repo-wide policy as a comment reaches only the reader of that one file
   icon natively until it lands, so `Tray` still treats it as visible and `hide` reaches native to delete an add that
   may have landed. A test replaces the native side with `Tray.instance.resetForTesting(host)`, as
   `test/helpers/fake_tray_host.dart` does.
-- Reading the Wi-Fi SSID is opt-in work, not ambient state. `ConnectivityManager` reads it only while `excludeSSIDs` is
-  non-empty, because that list is its only consumer through `suspendProvider`, and the read costs a blocking platform
-  call plus a location permission on Android and macOS. A second consumer must widen that gate, not drop it.
-- On Android the SSID permission is only `granted` once `ACCESS_BACKGROUND_LOCATION` is held too (Q+). Fine
-  location alone reads the SSID in the foreground but returns `UNKNOWN_SSID` once the app is backgrounded, which is
-  where on-demand spends most of its time. `getSsid` itself only needs fine location, so the split stays inside
-  `WifiSsidPlugin`.
-- No SSID implementation may answer `getSsid` on the platform thread. Android resolves through a network callback with
-  a timeout. The desktop reads come from rust_api's `wifi` module through async bridge calls, which run on the
-  flutter_rust_bridge runtime and do the blocking part (CoreWLAN, `WlanQueryInterface`, `nmcli`) in
-  `spawn_blocking`. On macOS only the location work hops to the main queue: the `CLLocationManager`, its delegate and
-  the pending requests live there, and the SSID read waits for that answer before it asks CoreWLAN, which reaches
-  `wifid` over XPC, so a wedged daemon would freeze the window.
+- Nothing may read the Wi-Fi name. It needs a location permission on Android and macOS, and the app asks for none:
+  "My fingerprint" tells whether the location service is on without one.
 - Android's `system` nameserver resolves only through the DNS `NetworkObserver` reports; mihomo builds it with no
   fallback, so with no list every lookup through it fails at once. The Core tests delays and updates providers with no
   service running, so the observer lives for the process from the first `init` or native `quickSetup` and never sends
@@ -551,9 +540,8 @@ lights and the raw window painted black beside it, while Windows, whose slots ar
 `WindowHeaderLayout` positions the header across the top for the same reason, and the macOS group asserts the bar's
 width, not just its height — a height-only assertion cannot see this.
 
-The same seam carries the two other places a platform decision changed what was built: `AppTray` holds `isMacOS`/
-`isWindows` as state — `AppTray()` fills them from `system`, `AppTray.forPlatform` is the test seam — and `OnDemandView`
-takes nullable `isAndroid`/`isMacOS` that fall back to the host. Every test names the platform it means, because
+The same seam carries the other place a platform decision changed what was built: `AppTray` holds `isMacOS`/
+`isWindows` as state — `AppTray()` fills them from `system`, `AppTray.forPlatform` is the test seam. Every test names the platform it means, because
 `debugDefaultTargetPlatformOverride` does not move `system` and a suite that leaves it to the host asserts the macOS
 shape on a developer machine and the Linux one on CI. `WindowHeaderContainer` builds the caption buttons on every
 non-macOS host, so a test mounting it needs `TestApp` for `AppLocalizations` and an installed `FakeDesktopWindow`

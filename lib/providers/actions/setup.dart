@@ -456,8 +456,7 @@ class SetupAction extends _$SetupAction {
   Future<void> _setCoreRunning(_RunRequest request) {
     return _listenerScheduler.run(() async {
       if (!_isCurrent(request)) return;
-      if (request.running && ref.read(suspendProvider) ||
-          (ref.read(safeModeProvider) && !_core.isConcord)) {
+      if (ref.read(safeModeProvider) && !_core.isConcord) {
         _setServiceStarting(false);
         return;
       }
@@ -494,25 +493,6 @@ class SetupAction extends _$SetupAction {
   bool _isUnanswered(Object error) =>
       isUnansweredCoreError(error) ||
       error is CoreMethodException && error.code == 'service_refused';
-
-  /// An excluded SSID parks the listener without ending the run.
-  void syncSuspend() {
-    debouncer.call(FunctionTag.suspend, () {
-      return _listenerScheduler.run(() async {
-        if (!ref.read(isStartProvider) ||
-            (ref.read(safeModeProvider) && !_core.isConcord)) {
-          return;
-        }
-        try {
-          await _setListening(!ref.read(suspendProvider));
-        } catch (error) {
-          if (!_isUnanswered(error)) {
-            rethrow;
-          }
-        }
-      });
-    });
-  }
 
   Future<void> restartVpn() async {
     if (!ref.read(isStartProvider)) {

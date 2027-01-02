@@ -11,5 +11,4 @@ mod launch;
 mod network;
 mod proxy;
 mod tray;
-mod wifi;
 mod window;

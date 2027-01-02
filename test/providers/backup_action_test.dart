@@ -170,7 +170,7 @@ void main() {
         ..createSync(recursive: true)
         ..writeAsStringSync('proxies: []');
       final source = buildContainer();
-      source.read(excludeSSIDsProvider.notifier).value = ['home-wifi'];
+      source.read(currentProfileIdProvider.notifier).value = 1;
       final archivePath = await backupToKept(actionOf(source));
 
       await testDatabase.delete(testDatabase.profiles).go();
@@ -184,7 +184,7 @@ void main() {
       final stored = await testDatabase.profilesDao.query().get();
       expect(stored.map((item) => item.label), ['Backed up']);
       expect(profileFile.readAsStringSync(), 'proxies: []');
-      expect(target.read(excludeSSIDsProvider), ['home-wifi']);
+      expect(target.read(currentProfileIdProvider), 1);
       expect(workDirs(), isEmpty);
     });
 
