@@ -146,7 +146,7 @@ class _BackupViewState extends ConsumerState<BackupView> {
                   child: PopupAnchor(
                     targetBuilder: (open) => _BigButton(
                       glyph: AppGlyphs.importFile,
-                      label: l.restore,
+                      label: l.restoreFromFile,
                       onPressed: busy ? null : open,
                     ),
                     popupBuilder: (_) => PopupMenu(

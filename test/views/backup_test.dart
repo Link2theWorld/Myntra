@@ -171,7 +171,7 @@ void main() {
 
     expect(find.text(l10n.backupFileDesc), findsOneWidget);
     expect(find.text(l10n.backup), findsOneWidget);
-    expect(find.text(l10n.restore), findsOneWidget);
+    expect(find.text(l10n.restoreFromFile), findsOneWidget);
     expect(find.text(l10n.restoreStrategy), findsOneWidget);
     expect(find.textContaining('WebDAV'), findsNothing);
   });
