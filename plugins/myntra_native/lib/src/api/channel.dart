@@ -29,7 +29,11 @@ abstract interface class CoreChannel {
   /// After the last message, and without a failure when the other side hung up.
   Future<NativeFailure?> get closed;
 
+  /// Takes it or says why not, and never waits. Nothing is taken before the core is
+  /// [connected]. What is [urgent] still fits when the rest is [SendOutcome.busy].
   SendOutcome send(Uint8List message, {bool urgent = false});
 
+  /// Everything of it is gone from the system when this comes back, and [messages] end
+  /// like after a core that hung up.
   Future<void> close();
 }

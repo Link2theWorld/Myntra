@@ -43,9 +43,52 @@ void channelContract(ChannelRig Function() make) {
     ]);
   });
 
+  test('nothing is taken without a core', () async {
+    final channel = await rig.channels.open();
+    final message = Uint8List(1);
+    expect(channel.send(message), SendOutcome.closed);
+    rig.connect(1);
+    await channel.connected;
+    expect(channel.send(message), SendOutcome.accepted);
+    rig.hangUp();
+    await channel.closed;
+    expect(channel.send(message), SendOutcome.closed);
+    expect(rig.sent, hasLength(1));
+  });
+
+  test('an empty message is a mistake', () async {
+    final channel = await rig.channels.open();
+    expect(() => channel.send(Uint8List(0)), throwsArgumentError);
+  });
+
+  test('closing ends the messages, and is no failure', () async {
+    for (final isConnected in [false, true]) {
+      final channel = await rig.channels.open();
+      if (isConnected) {
+        rig.connect(1);
+      }
+      final ended = channel.messages.toList();
+      await channel.close();
+      await channel.close();
+      expect(await ended, isEmpty);
+      expect(await channel.closed, isNull);
+    }
+  });
+
+  /// Taking the listener away first used to hang the close.
+  test('closing after listening no more does not hang', () async {
+    final channel = await rig.channels.open();
+    rig.connect(1);
+    await channel.messages.listen((_) {}).cancel();
+    await channel.close();
+    expect(await channel.closed, isNull);
+  });
+
   test('a message of any size arrives as it was', () async {
     final channel = await rig.channels.open();
-    for (final length in [0, 1, 16 * 1024 - 1, 16 * 1024, 300000]) {
+    rig.connect(1);
+    await channel.connected;
+    for (final length in [1, 16 * 1024 - 1, 16 * 1024, 300000]) {
       final message = Uint8List.fromList([
         for (int at = 0; at < length; at++) at % 251,
       ]);

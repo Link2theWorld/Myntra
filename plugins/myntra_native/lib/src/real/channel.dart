@@ -86,6 +86,9 @@ final class _RealChannel implements CoreChannel {
       SendOutcome.values.byName(_send(message, urgent).name);
 
   wire.SendOutcome _send(Uint8List message, bool urgent) {
+    if (message.isEmpty) {
+      throw ArgumentError.value(message, 'message', 'says nothing');
+    }
     if (message.length < _large) {
       return wire.channelSend(id: _id, body: message, urgent: urgent);
     }
