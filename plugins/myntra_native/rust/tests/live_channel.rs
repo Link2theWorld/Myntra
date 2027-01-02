@@ -42,6 +42,10 @@ const CHECKS: &[Check] = &[
     ("an interface that stands still costs no memory", || {
         Box::pin(standing_still())
     }),
+    #[cfg(unix)]
+    ("a channel that has nothing to do sleeps", || {
+        Box::pin(idle())
+    }),
     ("a core that leaves while it is written to", || {
         Box::pin(leaving_in_between())
     }),
@@ -570,6 +574,28 @@ fn resident() -> usize {
     };
     let said = String::from_utf8(output.expect("an answer").stdout).expect("text");
     said.trim().parse::<f64>().expect("a number") as usize >> 10
+}
+
+/// Counts how often any thread of this program gave way, which one that looks again and
+/// again does all the time.
+#[cfg(unix)]
+async fn idle() {
+    let naps = || {
+        // SAFETY: numbers only, so all may be zero.
+        let mut used: libc::rusage = unsafe { std::mem::zeroed() };
+        // SAFETY: the pointer outlives the call.
+        unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut used) };
+        used.ru_nvcsw
+    };
+    let mut interface = open().await;
+    let _core = interface.join(Some(std::process::id())).await;
+    sleep(Duration::from_secs(1)).await;
+    let before = naps();
+    sleep(Duration::from_secs(3)).await;
+    let count = naps() - before;
+    println!("  in three seconds it woke up {count} times");
+    assert!(count <= 10);
+    channel::close(interface.opened.id).await;
 }
 
 /// Writing to somebody who is gone must not end this program.
