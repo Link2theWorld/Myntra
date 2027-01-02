@@ -157,7 +157,7 @@
   "failureHandshake": "Ошибка рукопожатия",
   "failureCertificateExpired": "Сертификат истёк",
   "failureCertificateWrongName": "Имя в сертификате не совпадает",
-  "failureCertificateUntrusted": "Сертификат не доверен",
+  "failureCertificateUntrusted": "Недоверенный сертификат",
   "failureCertificateWrongPin": "Отпечаток сертификата не совпадает",
   "failureCertificateBroken": "Сертификат недействителен",
   "failureEchKeyRejected": "Ключ ECH отклонён",

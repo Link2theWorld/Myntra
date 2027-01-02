@@ -519,7 +519,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get failureCertificateWrongName => 'Имя в сертификате не совпадает';
 
   @override
-  String get failureCertificateUntrusted => 'Сертификат не доверен';
+  String get failureCertificateUntrusted => 'Недоверенный сертификат';
 
   @override
   String get failureCertificateWrongPin => 'Отпечаток сертификата не совпадает';

@@ -524,14 +524,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get failureCertificateExpired => 'Certificat expiré';
 
   @override
-  String get failureCertificateWrongName => 'Nom du certificat non concordant';
+  String get failureCertificateWrongName => 'Nom de certificat incorrect';
 
   @override
   String get failureCertificateUntrusted => 'Certificat non approuvé';
 
   @override
-  String get failureCertificateWrongPin =>
-      'Empreinte du certificat non concordante';
+  String get failureCertificateWrongPin => 'Empreinte de certificat incorrecte';
 
   @override
   String get failureCertificateBroken => 'Certificat non valide';
