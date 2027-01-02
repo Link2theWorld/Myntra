@@ -9286,7 +9286,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Haz que un sitio pase por el servidor que elijas o vaya en directo, o bloquéalo';
 
   @override
-  String get siteRuleAdd => 'Crear una regla para este sitio';
+  String get siteRuleAdd => 'Regla para el sitio';
 
   @override
   String get siteRuleInputHint => 'Escribe un sitio, por ejemplo example.com';
@@ -9295,7 +9295,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get siteRuleRecent => 'Sitios abiertos hace poco';
 
   @override
-  String get siteRuleWithSubsites => 'Con sus subdominios';
+  String get siteRuleWithSubsites => 'Con subdominios';
 
   @override
   String get siteRuleOnlyThis => 'Solo este';

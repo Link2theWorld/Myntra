@@ -9246,7 +9246,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Send a site through a chosen server, let it go direct, or block it';
 
   @override
-  String get siteRuleAdd => 'Set a rule for this site';
+  String get siteRuleAdd => 'Set a site rule';
 
   @override
   String get siteRuleInputHint => 'Enter a site, such as example.com';

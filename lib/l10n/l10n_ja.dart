@@ -8620,7 +8620,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get siteRulesDesc => 'サイトごとに、使うサーバーの指定、直接接続、ブロックができます';
 
   @override
-  String get siteRuleAdd => 'このサイトのルールを決める';
+  String get siteRuleAdd => 'このサイトのルール';
 
   @override
   String get siteRuleInputHint => 'サイトのアドレスを入力（例：example.com）';
@@ -8629,7 +8629,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get siteRuleRecent => '最近開いたサイト';
 
   @override
-  String get siteRuleWithSubsites => 'サブサイトも含める';
+  String get siteRuleWithSubsites => 'サブサイトも';
 
   @override
   String get siteRuleOnlyThis => 'このサイトだけ';

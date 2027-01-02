@@ -9214,7 +9214,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Направьте сайт через нужный сервер, напрямую или заблокируйте его';
 
   @override
-  String get siteRuleAdd => 'Задать правило для этого сайта';
+  String get siteRuleAdd => 'Правило для сайта';
 
   @override
   String get siteRuleInputHint => 'Введите адрес сайта, например example.com';
@@ -9223,7 +9223,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get siteRuleRecent => 'Недавно открытые сайты';
 
   @override
-  String get siteRuleWithSubsites => 'Вместе с поддоменами';
+  String get siteRuleWithSubsites => 'С поддоменами';
 
   @override
   String get siteRuleOnlyThis => 'Только этот';

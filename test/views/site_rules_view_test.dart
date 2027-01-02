@@ -246,7 +246,7 @@ void main() {
         );
         await rightClick(tester, row('www.example.com'));
         await settle(tester);
-        await tester.tap(find.text('Set a rule for this site'));
+        await tester.tap(find.text('Set a site rule'));
         await settle(tester);
         await tester.tap(find.text('首尔'));
         await tester.pump();

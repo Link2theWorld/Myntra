@@ -3140,7 +3140,7 @@
   "aiMinutes": "{count}분",
   "siteRules": "사이트 규칙",
   "siteRulesDesc": "사이트마다 사용할 서버를 정하거나, 직접 연결하거나, 차단합니다",
-  "siteRuleAdd": "이 사이트의 규칙 만들기",
+  "siteRuleAdd": "사이트 규칙 만들기",
   "siteRuleInputHint": "사이트 주소 입력(예: example.com)",
   "siteRuleRecent": "최근에 연 사이트",
   "siteRuleWithSubsites": "하위 사이트 포함",

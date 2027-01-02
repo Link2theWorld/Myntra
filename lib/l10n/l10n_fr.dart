@@ -9290,7 +9290,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Faites passer un site par le serveur de votre choix ou en direct, ou bloquez-le';
 
   @override
-  String get siteRuleAdd => 'Définir une règle pour ce site';
+  String get siteRuleAdd => 'Règle pour ce site';
 
   @override
   String get siteRuleInputHint => 'Saisissez un site, par exemple example.com';
@@ -9299,7 +9299,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get siteRuleRecent => 'Sites ouverts récemment';
 
   @override
-  String get siteRuleWithSubsites => 'Avec ses sous-domaines';
+  String get siteRuleWithSubsites => 'Tout le domaine';
 
   @override
   String get siteRuleOnlyThis => 'Seulement celui-ci';

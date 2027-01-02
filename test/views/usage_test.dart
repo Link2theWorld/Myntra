@@ -197,7 +197,7 @@ void main() {
       expect(find.byType(PopupMenu), findsNothing);
       await rightClick(tester, line('a.com'));
       await settle(tester);
-      await tap(tester, find.text('Set a rule for this site'));
+      await tap(tester, find.text('Set a site rule'));
       expect(find.widgetWithText(RuleTargets, 'a.com'), findsOneWidget);
     });
 

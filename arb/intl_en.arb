@@ -4460,7 +4460,7 @@
   },
   "siteRules": "Site rules",
   "siteRulesDesc": "Send a site through a chosen server, let it go direct, or block it",
-  "siteRuleAdd": "Set a rule for this site",
+  "siteRuleAdd": "Set a site rule",
   "siteRuleInputHint": "Enter a site, such as example.com",
   "siteRuleRecent": "Recently opened sites",
   "siteRuleWithSubsites": "With its subsites",

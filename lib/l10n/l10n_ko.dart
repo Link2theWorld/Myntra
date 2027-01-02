@@ -8736,7 +8736,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get siteRulesDesc => '사이트마다 사용할 서버를 정하거나, 직접 연결하거나, 차단합니다';
 
   @override
-  String get siteRuleAdd => '이 사이트의 규칙 만들기';
+  String get siteRuleAdd => '사이트 규칙 만들기';
 
   @override
   String get siteRuleInputHint => '사이트 주소 입력(예: example.com)';

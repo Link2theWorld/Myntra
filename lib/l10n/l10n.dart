@@ -15222,7 +15222,7 @@ abstract class AppLocalizations {
   /// No description provided for @siteRuleAdd.
   ///
   /// In en, this message translates to:
-  /// **'Set a rule for this site'**
+  /// **'Set a site rule'**
   String get siteRuleAdd;
 
   /// No description provided for @siteRuleInputHint.

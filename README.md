@@ -286,7 +286,7 @@ Give the NaiveProxy node and its UDP node the same server address and Myntra pai
 <details>
 <summary><b>Site rules</b>: send one site through a chosen server, let it go direct, or block it</summary>
 
-Open the site in the network log and choose **Set a rule for this site**, or enter its address under **Settings › Site rules**.
+Open the site in the network log and choose **Set a site rule**, or enter its address under **Settings › Site rules**.
 
 - **A server of your choice.** The site always uses it. If that server can no longer be found, the site stays blocked instead of going direct.
 - **Direct.** The site sees your real IP. On a computer only browsers go direct; other programs still use the server.

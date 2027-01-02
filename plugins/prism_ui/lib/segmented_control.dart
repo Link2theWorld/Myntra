@@ -25,6 +25,7 @@ class SegmentedControl<T> extends StatelessWidget {
 
   static const double _inset = 4;
   static const double _sizedInset = 2;
+  static const double _leastLabelInset = 8;
   static int _labelInsetOf(TonalButtonSize size) =>
       size == TonalButtonSize.compact ? 10 : 14;
 
@@ -81,7 +82,13 @@ class SegmentedControl<T> extends StatelessWidget {
                 ? colorScheme.onPrimary
                 : colorScheme.onSurfaceVariant,
           ),
-          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: _leastLabelInset),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label, maxLines: 1),
+            ),
+          ),
         ),
       ),
     );
