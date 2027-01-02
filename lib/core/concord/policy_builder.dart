@@ -48,6 +48,9 @@ const concordSafeguardedDomains = <String>[
   ..._identityChecks,
 ];
 
+bool isConcordIdentityCheck(String site) =>
+    _identityChecks.any((check) => site == check || site.endsWith('.$check'));
+
 const _serverlessAdapters = 'Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair';
 
 const _ruleEnds = <String>[
@@ -196,6 +199,7 @@ Map<String, dynamic> routeConcordProfile(
           [...site.claude, ...site.frozen, ...rules],
           proxies,
           _groupsByName([...groups, ...site.groups]),
+          usual: site.checks,
         ),
         ...site.frozen,
         ...rules,
@@ -290,6 +294,7 @@ Map<String, dynamic> routeConcordProfile(
         [...site.claude, ...pins.pinnedRules],
         proxies,
         groupsByName,
+        usual: site.checks,
       ),
       if (china.isNotEmpty)
         ...buildChinaDirectRuleLines(
@@ -518,7 +523,16 @@ final class _SiteRules {
 
   final List<String> claude;
 
-  const _SiteRules._(this.rules, this.frozen, this.groups, this.claude);
+  /// Where [_identityChecks] go beside a blocked site, as beside a list of ads.
+  final String? checks;
+
+  const _SiteRules._(
+    this.rules,
+    this.frozen,
+    this.groups,
+    this.claude,
+    this.checks,
+  );
 
   factory _SiteRules.ahead(SitePlan plan, {required String refusal}) {
     final groups = {
@@ -547,7 +561,7 @@ final class _SiteRules {
     required List<String> rules,
   }) {
     if (plan.isEmpty) {
-      return const _SiteRules._([], [], [], []);
+      return const _SiteRules._([], [], [], [], null);
     }
     final home = _homeGroup(rules, groups);
     final reach = _reachOf(proxies, groups);
@@ -628,8 +642,16 @@ final class _SiteRules {
         for (final line in plan.site)
           if (_namesClaude(_parseRule('${line.head},'))) line,
       ], 'REJECT'),
+      _blocks(plan.site) ? nameOf(SiteEnd.guard) : null,
     );
   }
+
+  static bool _blocks(List<SiteLine> lines) => lines.indexed.any(
+    (entry) =>
+        entry.$2.end == SiteEnd.refuse &&
+        !entry.$2.head.startsWith('AND,') &&
+        (entry.$1 == 0 || lines[entry.$1 - 1].head != entry.$2.head),
+  );
 
   static Map<String, dynamic> _siteGroup(SiteGroup group, String name) => {
     'name': name,
@@ -1036,8 +1058,9 @@ Map<String, Map<String, dynamic>> _groupsByName(
 List<String> _identityCheckRules(
   List<String> rules,
   List<Map<String, dynamic>> proxies,
-  Map<String, Map<String, dynamic>> groupsByName,
-) {
+  Map<String, Map<String, dynamic>> groupsByName, {
+  String? usual,
+}) {
   final reach = _reachOf(proxies, groupsByName);
   final ends = <String, String>{};
   _Reach? endOf(String name) {
@@ -1053,13 +1076,20 @@ List<String> _identityCheckRules(
       reach[name] == _Reach.reject || endOf(name) == _Reach.reject;
 
   final parsed = rules.map(_parseRule).toList();
-  if (!parsed.any((rule) => rule.type != 'MATCH' && refuses(rule.target))) {
+  final isRefusing = parsed.any(
+    (rule) => rule.type != 'MATCH' && refuses(rule.target),
+  );
+  if (!isRefusing && usual == null) {
     return const [];
   }
   final claude = parsed.where(_namesClaude).firstOrNull?.target;
   final rest = parsed.where((rule) => rule.type == 'MATCH').firstOrNull?.target;
-  final target = claude != null && !refuses(claude)
+  final target =
+      claude != null &&
+          (isRefusing ? !refuses(claude) : endOf(claude) == _Reach.server)
       ? claude
+      : !isRefusing
+      ? usual!
       : rest != null && endOf(rest) == _Reach.server
       ? rest
       : concordLockdownGroup;

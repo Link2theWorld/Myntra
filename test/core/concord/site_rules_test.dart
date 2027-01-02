@@ -845,6 +845,43 @@ void main() {
     });
   });
 
+  test('the checks of an identity page leave by a server beside a block', () {
+    const block = SiteRule(id: 2, site: 'ads.example', to: SiteRoute.block);
+    final plans = [
+      _planFor(_profile, const [block]),
+      _planFor(_profile, [block, _to('claude.ai', 'Tokyo')]),
+      _planFor(
+        _profile,
+        const [block],
+        frozen: const [
+          FrozenRule(
+            id: 3,
+            head: 'DOMAIN-SUFFIX,ai',
+            to: SiteRoute.server,
+            target: SiteTarget('Tokyo'),
+          ),
+        ],
+      ),
+    ];
+    for (final rules in [
+      ['MATCH,DIRECT'],
+      ['GEOIP,CN,DIRECT', 'MATCH,Abroad'],
+    ]) {
+      for (final guarded in [true, false]) {
+        final config = {..._profile, 'rules': rules};
+        for (final (index, plan) in plans.indexed) {
+          final routed = _held(config, plan, const {
+            'Myntra': 'US, LA 01',
+          }, guarded: guarded);
+          final exits = _exitsOf(routed, _targetOf(routed, 'fpcdn.io'), const {
+            'Myntra': 'US, LA 01',
+          });
+          expect(exits, {if (index == 0) 'vless' else 'hysteria2'});
+        }
+      }
+    }
+  });
+
   test('a rule of an older version is filtered as it was', () {
     const old = [
       FrozenRule(
