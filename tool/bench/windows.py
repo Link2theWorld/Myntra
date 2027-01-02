@@ -23,6 +23,7 @@ HELPER = INSTALLED / "MyntraConcordHelper.exe"
 SERVICE = "MyntraConcordHelper"
 CORES = {"mynthe.exe", "concord.exe"}
 WM_CLOSE = 0x10
+IP_UNICAST_IF = 31
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
@@ -125,10 +126,17 @@ class Windows:
 
     def open_node(self, port):
         self.node_log = self.work / "node.log"
+        index = run(
+            "powershell.exe",
+            "-NoProfile",
+            "-Command",
+            "(Get-NetRoute 0.0.0.0/0 | Sort-Object RouteMetric)[0].ifIndex",
+        ).stdout
+        way = node.BoundWay(IP_UNICAST_IF, struct.pack("!I", int(index)))
         ready = threading.Event()
         threading.Thread(
             target=lambda: asyncio.run(
-                node.serve("127.0.0.1", port, self.node_log, ready=ready)
+                node.serve("127.0.0.1", port, self.node_log, way, ready=ready)
             ),
             daemon=True,
         ).start()

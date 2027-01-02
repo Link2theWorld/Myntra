@@ -6,6 +6,7 @@ import json
 import os
 import pathlib
 import signal
+import socket
 import struct
 import subprocess
 import sys
@@ -24,6 +25,7 @@ HELPER = pathlib.Path(
     "/Library/Application Support/Myntra Concord/MyntraConcordHelper"
 )
 CORES = {"mynthe", "concord"}
+IP_BOUND_IF = 25
 
 
 def sudo(*command, check=True):
@@ -97,10 +99,15 @@ class Macos:
 
     def open_node(self, port):
         self.node_log = self.work / "node.log"
+        route = subprocess.run(
+            ["route", "-n", "get", "default"], capture_output=True, text=True
+        ).stdout
+        adapter = socket.if_nametoindex(route.split("interface: ")[1].split()[0])
+        way = node.BoundWay(IP_BOUND_IF, adapter)
         ready = threading.Event()
         threading.Thread(
             target=lambda: asyncio.run(
-                node.serve("127.0.0.1", port, self.node_log, ready=ready)
+                node.serve("127.0.0.1", port, self.node_log, way, ready=ready)
             ),
             daemon=True,
         ).start()

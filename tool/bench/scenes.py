@@ -102,7 +102,11 @@ def frames_of(hand, steps):
 def ui(machine, builds, args):
     """Every scene [turns] times in one run of the app, the builds in turn."""
     results = []
-    settings = {"patch": {"log-level": "info"}, "recordsUsage": True}
+    settings = {
+        "patch": {"log-level": "info"},
+        "recordsUsage": True,
+        "protectionPaused": args.unguarded,
+    }
     for name, build in builds.items():
         machine.use(build)
         prepare(machine, f"{name}-ui", [args.servers], **settings)

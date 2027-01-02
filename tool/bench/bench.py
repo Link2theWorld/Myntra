@@ -128,7 +128,7 @@ def restore(machine, name):
     seed.copy(machine.data / f"{name}-kept", machine.home(name))
 
 
-def boot_once(machine, name, cold, pictures=None):
+def boot_once(machine, name, cold, least, pictures=None):
     restore(machine, name)
     if cold:
         machine.drop_caches()
@@ -146,7 +146,7 @@ def boot_once(machine, name, cold, pictures=None):
                 notes = machine.node_notes(started, "record")
                 if notes:
                     connected = notes[0][0]
-                    end = min(end, max(connected + 3, started + 6))
+                    end = min(end, max(connected + 3, started + least))
     finally:
         knocks.stop()
     moments = film.moments()
@@ -190,7 +190,9 @@ def boot(machine, builds, args):
                         if group == 0 and turn == 0:
                             folder = args.out / f"boot-{name}-{size}-{cold}"
                             folder.mkdir(parents=True, exist_ok=True)
-                        result = boot_once(machine, f"{name}-{size}", cold, folder)
+                        result = boot_once(
+                            machine, f"{name}-{size}", cold, args.film, folder
+                        )
                         say("boot", name, size, "cold" if cold else "warm", result)
                         results.append(
                             {
@@ -261,7 +263,10 @@ def idle(machine, builds, args):
 
 
 def quiet_settings(args):
-    return {"patch": {"log-level": args.log_level}}
+    return {
+        "patch": {"log-level": args.log_level},
+        "protectionPaused": args.unguarded,
+    }
 
 
 def hand_on(machine, name):
@@ -372,6 +377,12 @@ def main():
     parser.add_argument("--seconds", type=float, default=600)
     parser.add_argument("--servers", type=int, default=3000)
     parser.add_argument("--log-level", default="error")
+    parser.add_argument(
+        "--unguarded",
+        action="store_true",
+        help="without the block, which keeps a Windows or macOS runner offline",
+    )
+    parser.add_argument("--film", type=float, default=6, help="seconds, at least")
     parser.add_argument("--lines", type=int, default=5000)
     parser.add_argument("--rebuilds", action="store_true", help="of a debug build")
     parser.add_argument("--steps", help="a file of what to ask the hand")

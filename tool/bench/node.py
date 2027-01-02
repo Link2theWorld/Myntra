@@ -57,6 +57,21 @@ class Way:
         return made
 
 
+class BoundWay:
+    """The way out by the number of the real adapter, where nothing but the
+    routes leads into the app."""
+
+    def __init__(self, option, value):
+        self.option = option
+        self.value = value
+
+    def open(self, kind):
+        made = socket.socket(socket.AF_INET, kind)
+        made.setsockopt(socket.IPPROTO_IP, self.option, self.value)
+        made.setblocking(False)
+        return made
+
+
 class Node:
     def __init__(self, way, resolver, log):
         self.way = way
@@ -114,8 +129,6 @@ class Node:
                 self.note("refused", port)
             elif host == RECORD:
                 await self.record(reader, writer)
-            elif self.way is None:
-                self.note("refused", port)
             elif command == 2:
                 await self.carry_datagrams(host, port, reader, writer)
             else:
@@ -201,11 +214,11 @@ def notes(path, since=0.0, what=None):
     return found
 
 
-async def serve(address, port, log_path, adapter=None, resolver=None, ready=None):
-    """Runs until the loop ends. Without an [adapter] only the record address
-    answers, for a system whose block lets no helper of ours past."""
+async def serve(address, port, log_path, way, resolver="8.8.8.8", ready=None):
+    """Runs until the loop ends. While the app blocks the network the [way] of
+    Windows and macOS leads nowhere, and only the record address answers."""
     with open(log_path, "w") as log:
-        node = Node(Way(adapter) if adapter else None, resolver, log)
+        node = Node(way, resolver, log)
         server = await asyncio.start_server(node.serve, address, port, backlog=1024)
         node.note("ready", port)
         if ready:
@@ -218,12 +231,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--address", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=18443)
-    parser.add_argument("--adapter", default="")
+    parser.add_argument("--adapter", required=True)
     parser.add_argument("--resolver", default="8.8.8.8")
     parser.add_argument("--log", required=True)
     args = parser.parse_args()
     os.umask(0o022)
-    asyncio.run(serve(args.address, args.port, args.log, args.adapter, args.resolver))
+    way = Way(args.adapter)
+    asyncio.run(serve(args.address, args.port, args.log, way, args.resolver))
 
 
 if __name__ == "__main__":
