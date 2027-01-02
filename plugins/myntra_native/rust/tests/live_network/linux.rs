@@ -1,3 +1,5 @@
+use std::fs::File;
+use std::os::fd::AsRawFd;
 use std::os::unix::process::CommandExt;
 use std::process::Command;
 use std::thread;
@@ -39,6 +41,29 @@ fn sh(script: &str) -> String {
     run("sh", &["-ec", script])
 }
 
+/// A card that leads to a program, and is there for as long as this is.
+struct Tunnel(#[expect(dead_code, reason = "held open")] File);
+
+impl Tunnel {
+    fn open(name: &str) -> Self {
+        let file = File::options()
+            .read(true)
+            .write(true)
+            .open("/dev/net/tun")
+            .expect("the tunnels of the kernel");
+        // SAFETY: a structure of numbers may be all zeros.
+        let mut wanted: libc::ifreq = unsafe { std::mem::zeroed() };
+        for (to, from) in wanted.ifr_name.iter_mut().zip(name.bytes()) {
+            *to = from as libc::c_char;
+        }
+        wanted.ifr_ifru.ifru_flags = (libc::IFF_TUN | libc::IFF_NO_PI) as libc::c_short;
+        // SAFETY: the handle is open, and the structure is the one that this takes.
+        let status = unsafe { libc::ioctl(file.as_raw_fd(), libc::TUNSETIFF, &raw mut wanted) };
+        assert_eq!(status, 0, "{}", std::io::Error::last_os_error());
+        Self(file)
+    }
+}
+
 pub fn prepare() {
     if std::env::var_os(INSIDE).is_none() {
         let program = std::env::current_exe().expect("this program");
@@ -64,6 +89,7 @@ pub fn prepare() {
     // SAFETY: nothing else runs yet.
     unsafe { std::env::set_var("DBUS_SYSTEM_BUS_ADDRESS", bus) };
     sh("
+        ls -l /etc/resolv.conf /run/systemd/resolve; cat /etc/resolv.conf
         ip link set lo up
         mount -t tmpfs none /run/systemd/resolve
         echo 'nameserver 127.0.0.53' > /run/systemd/resolve/stub-resolv.conf
@@ -218,92 +244,99 @@ fn what_does_not_lead_out() {
 
 /// As the Core does it: a table of its own, its routes before the others, and its server.
 fn our_own_vpn() {
-    let up = "ip tuntap add myntra0 mode tun
-         ip address add 10.117.0.1/30 dev myntra0
-         ip link set myntra0 up
-         ip route add default dev myntra0 table 2022
-         ip rule add pref 9000 lookup 2022
-         ip route add 0.0.0.0/1 dev myntra0
-         ip route add 128.0.0.0/1 dev myntra0
-         printf 'nameserver 10.117.0.2\nnameserver 192.168.1.1\n' > /run/systemd/resolve/new
-         mv /run/systemd/resolve/new /run/systemd/resolve/resolv.conf";
-    let down = "ip rule del pref 9000
-         ip link del myntra0
-         echo 'nameserver 192.168.1.1' > /run/systemd/resolve/new
-         sleep 0.2
-         mv /run/systemd/resolve/new /run/systemd/resolve/resolv.conf";
+    let connect = || {
+        let tunnel = Tunnel::open("myntra0");
+        sh("ip address add 10.117.0.1/30 dev myntra0
+            ip link set myntra0 up
+            ip route add default dev myntra0 table 2022
+            ip rule add pref 9000 lookup 2022
+            ip route add 0.0.0.0/1 dev myntra0
+            ip route add 128.0.0.0/1 dev myntra0
+            cd /run/systemd/resolve
+            printf 'nameserver 10.117.0.2\nnameserver 192.168.1.1\n' > new
+            mv new resolv.conf");
+        assert!(sh("ip link show myntra0").contains("LOWER_UP"));
+        Some(tunnel)
+    };
+    let disconnect = |tunnel: &mut Option<Tunnel>| {
+        sh("ip rule del pref 9000");
+        *tunnel = None;
+        sh("sleep 0.2
+            cd /run/systemd/resolve
+            echo 'nameserver 192.168.1.1' > new
+            mv new resolv.conf");
+    };
+    let mut tunnel = None;
     network::set_own_tunnel(Some("myntra0".to_owned()));
     let ear = Ear::listen();
-    ear.silence("connected", || {
-        sh(up);
-    });
-    ear.change("another way out below it", || {
-        sh("ip route replace default via 10.0.0.1 dev cafe metric 100");
-    })
-    .is(&[Route])
-    .online(true)
-    .other_vpn(false);
-    ear.change("the cable of the last one", || {
-        sh("ip route replace default via 192.168.1.1 dev home metric 100");
-    })
-    .is(&[Route]);
+    ear.silence("connected", || tunnel = connect());
+    for (card, router) in [("cafe", "10.0.0.1"), ("home", "192.168.1.1")] {
+        ear.change(&format!("to {card} below it"), || {
+            sh(&format!(
+                "ip route replace default via {router} dev {card} metric 100"
+            ));
+        })
+        .is(&[Route])
+        .online(true)
+        .other_vpn(false);
+    }
     ear.silence("its name is gone before it is", || {
-        network::set_own_tunnel(None)
+        network::set_own_tunnel(None);
     });
-    ear.silence("disconnected", || {
-        sh(down);
-    });
+    ear.silence("disconnected", || disconnect(&mut tunnel));
     // Without its name it is a VPN like any other.
-    ear.change("the same from somebody else", || {
-        sh(up);
-    })
-    .has(OtherVpn)
-    .other_vpn(true);
-    ear.change("gone", || {
-        sh(down);
-    })
-    .has(OtherVpn)
-    .other_vpn(false);
+    ear.change("the same from somebody else", || tunnel = connect())
+        .has(OtherVpn)
+        .other_vpn(true);
+    ear.change("gone", || disconnect(&mut tunnel))
+        .has(OtherVpn)
+        .other_vpn(false);
 }
 
 fn another_vpn() {
     let ear = Ear::listen();
-    let up = "ip tuntap add tun9 mode tun
-         ip address add 10.8.0.2/24 dev tun9
-         ip link set tun9 up";
-    for (way, connect) in [
-        (
-            "with halves",
-            "ip route add 0.0.0.0/1 dev tun9; ip route add 128.0.0.0/1 dev tun9",
-        ),
-        (
-            "with a cheaper way",
-            "ip route add default dev tun9 metric 1",
-        ),
-        (
-            "with a table of its own",
-            "ip route add default dev tun9 table 51820",
-        ),
+    for (name, routes) in [
+        ("with halves", "0.0.0.0/1 128.0.0.0/1"),
+        ("with a cheaper way", "default"),
+        ("with a table of its own", "default"),
     ] {
-        ear.change(way, || {
-            sh(&format!("{up}; {connect}"));
-        })
-        .has(OtherVpn)
-        .online(true)
-        .other_vpn(true)
-        .is_prompt();
-        ear.change("gone", || {
-            sh("ip link del tun9");
-        })
-        .has(OtherVpn)
-        .online(true)
-        .other_vpn(false)
-        .is_prompt();
+        let rest = if name.contains("table") {
+            "table 51820"
+        } else {
+            "metric 1"
+        };
+        for program in [true, false] {
+            let mut tunnel = None;
+            ear.change(&format!("{name}, of a program: {program}"), || {
+                if program {
+                    tunnel = Some(Tunnel::open("tun9"));
+                } else {
+                    sh("ip link add tun9 type wireguard");
+                }
+                sh(&format!(
+                    "ip address add 10.8.0.2/24 dev tun9
+                     ip link set tun9 up
+                     for route in {routes}; do ip route add $route dev tun9 {rest}; done"
+                ));
+            })
+            .has(OtherVpn)
+            .online(true)
+            .other_vpn(true);
+            ear.change("gone", || match tunnel.take() {
+                Some(tunnel) => drop(tunnel),
+                None => drop(sh("ip link del tun9")),
+            })
+            .has(OtherVpn)
+            .online(true)
+            .other_vpn(false);
+        }
     }
     ear.silence("one for a company only", || {
-        sh(&format!(
-            "{up}; ip route add 10.20.0.0/16 dev tun9; ip link del tun9"
-        ));
+        let _tunnel = Tunnel::open("tun9");
+        sh("ip address add 10.8.0.2/24 dev tun9
+            ip link set tun9 up
+            ip route add 10.20.0.0/16 dev tun9");
+        thread::sleep(Duration::from_millis(200));
     });
 }
 

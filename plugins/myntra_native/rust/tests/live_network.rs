@@ -125,6 +125,7 @@ impl Ear {
         let is_over = AtomicBool::new(false);
         let before = way_out();
         thread::scope(|scope| {
+            let _ends_with_this = Ends(&is_over);
             let watching = scope.spawn(|| {
                 while !is_over.load(Ordering::SeqCst) {
                     if way_out() != before {
@@ -148,6 +149,15 @@ impl Ear {
             let moved = watching.join().expect("the watch over the way out");
             (moved.unwrap_or(acted), told)
         })
+    }
+}
+
+/// Also when a check fails, or the scope would wait for the thread for good.
+struct Ends<'a>(&'a AtomicBool);
+
+impl Drop for Ends<'_> {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::SeqCst);
     }
 }
 
