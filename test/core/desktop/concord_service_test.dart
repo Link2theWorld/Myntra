@@ -145,6 +145,7 @@ void main() {
     await service.updateConfig(_update);
     expect(params('config.patch'), containsPair('mixedPort', 7890));
     expect(params('config.patch'), containsPair('allowLan', false));
+    expect(params('config.patch'), containsPair('bindAddress', '127.0.0.1'));
     expect(params('config.patch'), containsPair('ipv6', true));
     await service.stopListener();
     expect(requests.last['method'], 'engine.stop');
@@ -233,6 +234,28 @@ void main() {
       expect(params('config.patch'), isNot(contains('tun')));
       await guarded.stopListener();
       expect((await guarded.getGuardStatus()).state, GuardState.off);
+    });
+
+    test('a patch leaves the login to the next profile where a listener would '
+        'lose its own to it', () async {
+      final login = _update.copyWith(authentication: const ['me:secret']);
+      for (final (more, carried) in [
+        ('', true),
+        ('listeners: [{name: own, type: mixed, port: 1}]\n', false),
+      ]) {
+        await guarded.setupConfig(
+          setup.copyWith(
+            base: setup.base!.copyWith(overlay: 'mixed-port: 0\n$more'),
+          ),
+        );
+        await guarded.updateConfig(login);
+        expect(
+          params('config.patch'),
+          carried
+              ? containsPair('authentication', ['me:secret'])
+              : isNot(contains('authentication')),
+        );
+      }
     });
 
     test('a run takes a name its Helper found free, and no other', () async {

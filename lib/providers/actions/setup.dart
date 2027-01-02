@@ -912,7 +912,6 @@ class SetupAction extends _$SetupAction {
     overlay.addAll({
       ...inboundConfigOf(patchConfig, authentication: authentication),
       ..._hostUpdateParams(patchConfig).concordSettings(savedProfile: true),
-      'bind-address': '127.0.0.1',
       'external-controller-tls': '',
       'external-controller-unix': '',
       'external-controller-pipe': '',
@@ -950,7 +949,8 @@ class SetupAction extends _$SetupAction {
               ...listener,
               'listen': '127.0.0.1',
               // The Core asks for these only on the port of the profile itself.
-              if (authentication.isNotEmpty && listener['users'] == null)
+              if (authentication.isNotEmpty &&
+                  !concordListenerHasLogins(listener))
                 'authentication': authentication,
             }
           else

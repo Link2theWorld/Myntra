@@ -893,11 +893,17 @@ final class ConcordService extends CoreHandlerInterface {
         final wasRunning = _running;
         _running = false;
         try {
+          final settings = params.concordSettings(
+            savedProfile: _profilePath != null,
+            patch: true,
+          );
+          // The Core would put it in place of the listeners' own logins, so
+          // for them it comes with the next profile.
+          if (_profile?.hasListeners ?? false) {
+            settings.remove('authentication');
+          }
           await call('config.patch', {
-            ...params.concordSettings(
-              savedProfile: _profilePath != null,
-              patch: true,
-            ),
+            ...settings,
             'options': _options(params.options),
           });
           _patched = true;

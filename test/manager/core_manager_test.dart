@@ -487,6 +487,36 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('a login of the local port also comes with the next Concord '
+      'profile, for its listeners', (tester) async {
+    final lifecycle = _Lifecycle();
+    when(() => lifecycle.crashEvents).thenAnswer((_) => const Stream.empty());
+    final concord = ConcordService.test(lifecycle, FakeDesktopCoreTransport());
+    for (final (core, applies) in [(concord, 1), (_coreInterface(), 0)]) {
+      final setupAction = _ApplyRecordingSetupAction();
+      final container = await _pumpCoreManager(
+        tester,
+        core,
+        overrides: [setupActionProvider.overrideWith(() => setupAction)],
+      );
+
+      container
+          .read(networkSettingProvider.notifier)
+          .update(
+            (state) => state.copyWith.authentication(
+              enable: true,
+              username: 'me',
+              password: 'secret',
+            ),
+          );
+      await tester.pump();
+
+      expect(setupAction.updates, 1);
+      expect(setupAction.applies, applies);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  });
+
   testWidgets('a test URL change reaches the Core as an update, without an '
       'apply', (tester) async {
     final setupAction = _ApplyRecordingSetupAction();

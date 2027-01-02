@@ -69,6 +69,17 @@ class _CoreContainerState extends ConsumerState<CoreManager>
         ref.read(setupActionProvider.notifier).updateConfigDebounce();
       }
     });
+    // The listeners of a profile take their logins only with it.
+    ref.listenManual(
+      networkSettingProvider.select((state) => state.authentication),
+      (prev, next) {
+        if (prev != next && _core.isConcord) {
+          ref
+              .read(setupActionProvider.notifier)
+              .applyProfileDebounce(silence: true);
+        }
+      },
+    );
     ref.listenManual(setupPatchProvider, (prev, next) {
       if (prev != next) {
         ref

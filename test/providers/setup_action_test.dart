@@ -2489,13 +2489,19 @@ void main() {
     test(
       'a listener of the profile asks for the login the app is set to',
       () async {
-        Future<Map<Object?, Object?>> listener({bool enable = true}) async {
+        Future<Map<Object?, Object?>> listener({
+          bool enable = true,
+          List<Object>? users,
+        }) async {
           final scoped = _concordScope(
             {
               'profile.inspect': {
                 'config': {
                   'listeners': [
-                    {'name': 'own', 'type': 'http', 'port': 1, 'listen': '::'},
+                    {
+                      ...{'name': 'own', 'type': 'http', 'port': 1},
+                      ...{'listen': '::', 'users': ?users},
+                    },
                   ],
                 },
                 'digest': 'saved',
@@ -2528,6 +2534,18 @@ void main() {
         final asked = await listener();
         expect(asked['listen'], '127.0.0.1');
         expect(asked['authentication'], ['me:secret']);
+        expect(
+          await listener(users: const []),
+          containsPair('authentication', ['me:secret']),
+        );
+        expect(
+          await listener(
+            users: const [
+              {'username': 'you', 'password': 'hidden'},
+            ],
+          ),
+          isNot(contains('authentication')),
+        );
         expect(
           await listener(enable: false),
           isNot(contains('authentication')),
