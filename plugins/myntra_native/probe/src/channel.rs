@@ -371,23 +371,32 @@ fn assert_not_in(place: &Path, secret: &str) {
     }
 }
 
-/// Only a Mac writes a report by itself.
+/// Only a Mac writes a report by itself, and the computers that run this are often set up
+/// not to.
 #[cfg(target_os = "macos")]
 fn crash(stage: Stage, secret: &str) {
-    let home = std::env::var_os("HOME").expect("a home");
-    let reports = Path::new(&home).join("Library/Logs/DiagnosticReports");
-    // SAFETY: a signal to the program this one has started.
-    unsafe { libc::kill(stage.pid() as i32, libc::SIGABRT) };
-    eventually("there is a report", || {
+    let home = PathBuf::from(std::env::var_os("HOME").expect("a home"));
+    let reports = home.join("Library/Logs/DiagnosticReports");
+    let is_there = || {
         std::fs::read_dir(&reports).is_ok_and(|files| {
             files.flatten().any(|file| {
-                file.file_name()
-                    .to_string_lossy()
-                    .starts_with("myntra_stage")
+                let name = file.file_name();
+                name.to_string_lossy().starts_with("myntra_stage")
             })
         })
-    });
+    };
+    // SAFETY: a signal to the program this one has started.
+    unsafe { libc::kill(stage.pid() as i32, libc::SIGABRT) };
+    let end = Instant::now() + SECOND * 30;
+    while !is_there() && Instant::now() < end {
+        thread::sleep(SECOND / 2);
+    }
     thread::sleep(SECOND);
+    let count = std::fs::read_dir(&reports).map_or(0, Iterator::count);
+    println!(
+        "  {count} crash reports, one of them of the stage: {}",
+        is_there()
+    );
     assert_not_in(&reports, secret);
 }
 
