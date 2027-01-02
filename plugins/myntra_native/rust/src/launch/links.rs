@@ -12,6 +12,10 @@ const MOST_WAITING: usize = 256;
 /// A page that calls for the same thing over and over gets it once.
 const ONCE: Duration = Duration::from_secs(1);
 
+/// Goes out in place of a link once the system has said what the program was started
+/// for. Whether it was the login is not known before.
+const START_IS_OVER: u32 = 0;
+
 type Sink = Box<dyn Fn(IncomingLink) -> bool + Send>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,6 +50,7 @@ pub struct Book {
     last: u32,
     sink: Option<Sink>,
     audience: Audience,
+    is_starting: bool,
 }
 
 impl Book {
@@ -56,7 +61,19 @@ impl Book {
             last: 0,
             sink: None,
             audience: Audience::NotYet,
+            is_starting: false,
         }
+    }
+
+    #[cfg(any(target_os = "macos", test))]
+    pub fn start_begins(&mut self) {
+        self.is_starting = true;
+    }
+
+    #[cfg(any(target_os = "macos", test))]
+    pub fn start_is_over(&mut self) {
+        self.is_starting = false;
+        self.send(start_is_over());
     }
 
     pub fn take(&mut self, link: &str, schemes: &[&str], now: Instant) -> Taken {
@@ -95,10 +112,13 @@ impl Book {
     /// Hands a link on if somebody is there. One that came before goes out again: it
     /// was asked for again, and the first try may have failed.
     pub fn hand_on(&mut self, id: u32) {
-        let Some(link) = self.waiting.iter().find(|link| link.id == id) else {
-            return;
-        };
-        if self.sink.as_ref().is_some_and(|sink| !sink(link.clone())) {
+        if let Some(link) = self.waiting.iter().find(|link| link.id == id) {
+            self.send(link.clone());
+        }
+    }
+
+    fn send(&mut self, link: IncomingLink) {
+        if self.sink.as_ref().is_some_and(|sink| !sink(link)) {
             self.sink = None;
         }
     }
@@ -114,7 +134,9 @@ impl Book {
                 return;
             }
         }
-        self.sink = Some(sink);
+        if self.is_starting || sink(start_is_over()) {
+            self.sink = Some(sink);
+        }
     }
 
     pub fn leave(&mut self) {
@@ -131,6 +153,13 @@ impl Book {
     #[cfg(any(target_os = "macos", test))]
     pub fn waiting(&self) -> Vec<String> {
         self.waiting.iter().map(|link| link.url.clone()).collect()
+    }
+}
+
+fn start_is_over() -> IncomingLink {
+    IncomingLink {
+        id: START_IS_OVER,
+        url: String::new(),
     }
 }
 
@@ -188,7 +217,7 @@ mod tests {
         let (into, still) = (heard.clone(), open.clone());
         book.listen(Box::new(move |link| {
             let open = *still.lock().unwrap();
-            if open {
+            if open && link.id != START_IS_OVER {
                 into.lock().unwrap().push(link.url);
             }
             open
@@ -320,6 +349,30 @@ mod tests {
         );
         book.accept(1);
         assert!(matches!(take(&mut book, "more", now), Taken::Waiting(_)));
+    }
+
+    #[test]
+    fn every_listener_hears_once_that_the_start_is_over() {
+        fn count(book: &mut Book) -> Arc<Mutex<Vec<u32>>> {
+            let heard = Arc::new(Mutex::new(Vec::new()));
+            let into = heard.clone();
+            book.listen(Box::new(move |link| {
+                into.lock().unwrap().push(link.id);
+                true
+            }));
+            heard
+        }
+        let mut book = Book::new();
+        assert_eq!(*count(&mut book).lock().unwrap(), [START_IS_OVER]);
+
+        let mut book = Book::new();
+        book.start_begins();
+        take(&mut book, "a", Instant::now());
+        let early = count(&mut book);
+        assert_eq!(*early.lock().unwrap(), [1]);
+        book.start_is_over();
+        assert_eq!(*early.lock().unwrap(), [1, START_IS_OVER]);
+        assert_eq!(*count(&mut book).lock().unwrap(), [1, START_IS_OVER]);
     }
 
     #[test]

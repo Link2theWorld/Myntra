@@ -24,6 +24,27 @@ void main() {
     expect(system.waiting, isEmpty);
     await links.cancel();
   });
+
+  test(
+    'nobody is told of the start before the system has said it all',
+    () async {
+      system
+        ..reset()
+        ..openLink('myntra-stage://pair')
+        ..isStarting = true;
+      RealLaunch? launch;
+      final opened = RealLaunch.afterStart().then((now) => launch = now);
+      await settle();
+      expect(launch, isNull);
+      system.endStart();
+      await opened;
+      final seen = <IncomingLink>[];
+      final links = launch!.links.listen(seen.add);
+      await settle();
+      expect(seen.map((link) => '${link.uri}'), ['myntra-stage://pair']);
+      await links.cancel();
+    },
+  );
 }
 
 final class _FakeRig implements LaunchRig {
@@ -66,6 +87,7 @@ final class _Wire extends PlayedWire {
   final List<wire.IncomingLink> waiting = [];
   wire.AutostartStatus autostart = wire.AutostartStatus.disabled;
   bool isLeaving = false;
+  bool isStarting = false;
   void Function(wire.IncomingLink link)? _links;
   int _last = 0;
 
@@ -73,7 +95,13 @@ final class _Wire extends PlayedWire {
     waiting.clear();
     autostart = wire.AutostartStatus.disabled;
     isLeaving = false;
+    isStarting = false;
     _links = null;
+  }
+
+  void endStart() {
+    isStarting = false;
+    _links?.call(const wire.IncomingLink(id: 0, url: ''));
   }
 
   void openLink(String url) {
@@ -91,6 +119,9 @@ final class _Wire extends PlayedWire {
       isLeaving = false;
       waiting.forEach(listener.add);
       _links = listener.add;
+      if (!isStarting) {
+        endStart();
+      }
     });
   }
 

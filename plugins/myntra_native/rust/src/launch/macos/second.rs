@@ -48,8 +48,7 @@ fn started(process: i32) -> Option<u64> {
 }
 
 impl First {
-    /// Gives it the links, or only the word to come up, and ends this program. Where
-    /// that fails the lock on the data folder still keeps the two apart.
+    /// Gives it the links, or only the word to come up, and ends this program.
     pub fn take_over(&self, links: Vec<String>) {
         let Some(place) = self.app.bundleURL() else {
             return log::error!("the Myntra that is running is no app");

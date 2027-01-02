@@ -37,6 +37,9 @@ const CHECK_LOOPBACK: &str = "--check-loopback";
 /// start is over.
 const LINKS_TO_COME: Duration = Duration::from_millis(250);
 
+/// For the one that runs to take over. After that the lock on the data folder decides.
+const PATIENCE: Duration = Duration::from_secs(10);
+
 thread_local! {
     /// The one that was there before, which has the data folder. On the main thread.
     static BEFORE_US: RefCell<Option<First>> = const { RefCell::new(None) };
@@ -79,6 +82,7 @@ pub fn will_launch() {
         log::error!("the start was told on another thread");
         return;
     };
+    links().start_begins();
     let events = Events::alloc(main_thread).set_ivars(());
     // SAFETY: an object that is new gets the one call every object needs.
     let events: Retained<Events> = unsafe { msg_send![super(events), init] };
@@ -131,14 +135,23 @@ fn launched() {
     if let Some(first) = BEFORE_US.with(RefCell::take) {
         background::spawn(async move {
             tokio::time::sleep(LINKS_TO_COME).await;
-            let _ = main_thread::post(When::Settled, move || first.take_over(links().waiting()));
+            let _ = main_thread::post(When::Settled, move || {
+                let waiting = links().waiting();
+                first.take_over(waiting);
+            });
+            tokio::time::sleep(PATIENCE).await;
+            links().start_is_over();
         });
         return;
     }
     let event = NSAppleEventManager::sharedAppleEventManager().currentAppleEvent();
-    if !event.is_some_and(|event| is_login(&event)) {
-        return;
+    if event.is_some_and(|event| is_login(&event)) {
+        started_at_login();
     }
+    links().start_is_over();
+}
+
+fn started_at_login() {
     AT_LOGIN.store(true, Ordering::SeqCst);
     log::info!("started at login");
     // The interface says seconds later whether there is to be a window, and a window
