@@ -634,9 +634,9 @@ Android deliberately keeps Flutter requests optimistic and the native layer auth
 - A held run stays requested. `ServiceStateMachine` tries it again after 1, 4 and 10 seconds, and then only on a tap or
   on another network. Meanwhile `RunState` is `HELD`, the tile stays on, the notification says so with reconnect and
   disconnect, and `held` reports it to `PhoneRunAction`, which shows it the way a lost desktop run is shown.
-- `VpnRestarter` is started for as long as the VPN runs, because Android brings back only a started service after it
-  kills the process, and drops the VPN service from that list as soon as the TUN is gone. Its restart arrives like an
-  Always-on start.
+- `VpnRestarter` and the VPN service itself are started for as long as the VPN runs, because Android brings back only
+  started services after it kills the process. It may drop the VPN service from that list when the TUN goes, and if it
+  does not, whichever it picks second waits ten seconds longer. The restart arrives like an Always-on start.
 - Generic service creation/destruction is lifecycle evidence, not user intent. New commands must flow through
   `ServiceState.requestStart()`/`requestStop()` or the explicit system-action handlers instead of inferring intent from a
   callback.

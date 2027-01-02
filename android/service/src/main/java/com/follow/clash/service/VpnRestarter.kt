@@ -7,8 +7,8 @@ import android.os.IBinder
 import com.follow.clash.common.GlobalState
 
 /**
- * Runs beside the VPN for the system to start it again after killing the process. The system does
- * not do that for the VPN service, which it forgets as soon as the TUN is gone.
+ * Runs beside the VPN for the system to start it again after killing the process. It may forget the
+ * VPN service itself when the TUN goes.
  */
 class VpnRestarter : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
