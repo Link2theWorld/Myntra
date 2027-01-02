@@ -742,6 +742,21 @@ The Core has no block of its own, so its edition's Helper keeps one:
   and a code the app does not know is only logged. Its words serve 0.1.1 alone, which has no codes for them;
   `mynthe_0_1_1.dart` holds all of that and goes once `tool/mynthe_pin.json` moves on. The reasons a certificate was
   refused and `filter_service_off` come as codes as well (`_parseFailure`, `ConcordServiceFault`).
+  `mynthe_0_1_2.dart` is the same for 0.1.2: the kinds of node its capabilities leave out, and a TUN whose lock another
+  program holds.
+- The Core refuses what a rule it cannot follow may cover, where a later rule would send that out directly. The banner
+  says so (`ConcordShortfalls.refusesByRule`). A guarded run takes no rule of the profile, so it never comes up there.
+- On Windows another program can take the lock of the TUN from a Core that lets go of it, and a Core keeps to the lock
+  it was launched with. The Helper draws another for each launch that finds its lock held. So a start that fails for it
+  blocks the machine, and `SetupAction` goes on with a new Core, once: the restart's own start hands off to no other.
+- A `config.patch` listens by its own `bindAddress`, whatever the profile says, and puts its `authentication` in place of
+  every listener's own login. So each patch names `127.0.0.1`, and one with listeners beside it leaves the login to the
+  next profile. This edition listens for this machine alone, also with the LAN switch on.
+- On Windows the Core reads and writes the files in its home as the user of the Helper, and leaves at once where that
+  account is not signed in, as after "Run as different user". It says why only in the Helper's log, so a launch that
+  timed out reads that (`coreUserSignedOutCode`). It writes through no link: a list whose file or folder is one fails to
+  update, and the run goes on.
+- 0.1.2 runs HTTP and SOCKS5 nodes but reads and writes no share link of them, so `concord_links.dart` does.
 - A run goes on under its next profile: the Core takes a config live and keeps a TUN whose settings stay, so
   `ConcordService._apply` only ends the connections that profile would carry another way (`ConcordRunChange`), and does
   not apply one equal to the profile in use. The engine stops to open or close the TUN, after a fault, or when a run
