@@ -14,9 +14,16 @@ class AiNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final danger = SkyColors.of(context).danger;
+    void explain() => unawaited(
+      dialogs.showAlert(
+        message: TextSpan(text: appLocalizations.aiOnAndroidDesc),
+      ),
+    );
+
     return Semantics(
       button: true,
       label: appLocalizations.aiOnAndroid,
+      onTap: explain,
       excludeSemantics: true,
       child: PressSurface(
         fill: Color.alphaBlend(
@@ -26,11 +33,7 @@ class AiNotice extends StatelessWidget {
         shape: AppShape.xl,
         look: PressLook.tint,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        onPressed: () => unawaited(
-          dialogs.showAlert(
-            message: TextSpan(text: appLocalizations.aiOnAndroidDesc),
-          ),
-        ),
+        onPressed: explain,
         child: Row(
           spacing: 12,
           children: [

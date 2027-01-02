@@ -8656,7 +8656,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get siteRulesDesc => 'サイトごとに、使うサーバーの指定、直接接続、ブロックができます';
 
   @override
-  String get siteRuleAdd => 'このサイトのルールを決める';
+  String get siteRuleAdd => 'このサイトのルール';
 
   @override
   String get siteRuleInputHint => 'サイトのアドレスを入力（例：example.com）';
@@ -8665,7 +8665,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get siteRuleRecent => '最近開いたサイト';
 
   @override
-  String get siteRuleWithSubsites => 'サブサイトも含める';
+  String get siteRuleWithSubsites => 'サブサイトも';
 
   @override
   String get siteRuleOnlyThis => 'このサイトだけ';
@@ -8717,6 +8717,16 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String siteRuleSavedDirect(String site) {
     return '$site は今後直接つながります';
+  }
+
+  @override
+  String siteRuleDirectOnly(String site) {
+    return '直接つながるのは $site だけです';
+  }
+
+  @override
+  String siteRuleWithWww(String site) {
+    return '$site（www も含む）';
   }
 
   @override
@@ -8824,6 +8834,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get siteRulesPartlyRead => '読み取れないルールがあります。「サイトルール」を確認してください';
+
+  @override
+  String get siteRulesLost =>
+      '読み取れなかったルールがあり、下の一覧にはもうありません。「ブロック」のルールが含まれているかもしれません。必要ならもう一度追加してください。';
 
   @override
   String get siteRulesNotSaved => 'ルールを保存できませんでした。次に開いたときにもう一度試します';

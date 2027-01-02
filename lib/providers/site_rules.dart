@@ -86,21 +86,25 @@ class SiteRuleList extends _$SiteRuleList {
     }
   }
 
+  /// Takes the place of the rule [instead] as well, which would count first.
   SiteRulesChange add(
     String site,
     SiteRoute to, {
     bool exact = false,
     SiteTarget? target,
+    int? instead,
   }) => _change(
-    _rules.put(
-      SiteRule(
-        id: _rules.nextId,
-        site: site,
-        exact: exact,
-        to: to,
-        target: target,
-      ),
-    ),
+    _rules
+        .remove({?instead})
+        .put(
+          SiteRule(
+            id: _rules.nextId,
+            site: site,
+            exact: exact,
+            to: to,
+            target: target,
+          ),
+        ),
   );
 
   /// Null when the rule is gone.
@@ -296,6 +300,7 @@ class SiteRuleHits extends ChangeNotifier {
         .sorted(_settleLast);
     final sites = here.whereNot((rule) => isSiteAddress(rule.site)).toList();
     _exact = {
+      ...siteRulesByWww(sites),
       for (final rule in sites)
         if (rule.exact) rule.site: rule,
     };
@@ -374,7 +379,9 @@ int _prefixOf(String site) =>
 bool isForSiteOf(SiteRule rule, TrackerInfo info) {
   final host = info.metadata.host.toLowerCase();
   if (!isSiteAddress(rule.site)) {
-    return rule.exact ? host == rule.site : isSiteUnder(host, rule.site);
+    return rule.exact
+        ? host == rule.site || host == rule.www
+        : isSiteUnder(host, rule.site);
   }
   final address = InternetAddress.tryParse(
     isSiteAddress(host) ? host : info.metadata.destinationIP,
@@ -396,11 +403,14 @@ SiteRule? siteRuleBehind(TrackerInfo info, SiteRules rules) {
   final exact = line[1]!.toLowerCase() == 'domain';
   final site = line[2]!.toLowerCase().replaceFirst(RegExp(r'/32$'), '');
   return rules.rules.lastWhereOrNull(
-    (rule) =>
-        rule.confirmed &&
-        rule.site == site &&
-        (rule.exact == exact || isSiteAddress(site)),
-  );
+        (rule) =>
+            rule.confirmed &&
+            rule.site == site &&
+            (rule.exact == exact || isSiteAddress(site)),
+      ) ??
+      (exact
+          ? siteRulesByWww(rules.rules.where((rule) => rule.confirmed))[site]
+          : null);
 }
 
 final _browsers = RegExp(

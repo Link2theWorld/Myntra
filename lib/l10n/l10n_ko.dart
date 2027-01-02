@@ -8772,7 +8772,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get siteRulesDesc => '사이트마다 사용할 서버를 정하거나, 직접 연결하거나, 차단합니다';
 
   @override
-  String get siteRuleAdd => '이 사이트의 규칙 만들기';
+  String get siteRuleAdd => '사이트 규칙 만들기';
 
   @override
   String get siteRuleInputHint => '사이트 주소 입력(예: example.com)';
@@ -8833,6 +8833,16 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String siteRuleSavedDirect(String site) {
     return '이제 $site에 직접 연결합니다';
+  }
+
+  @override
+  String siteRuleDirectOnly(String site) {
+    return '$site만 직접 연결합니다';
+  }
+
+  @override
+  String siteRuleWithWww(String site) {
+    return '$site(www 포함)';
   }
 
   @override
@@ -8939,6 +8949,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get siteRulesPartlyRead => '읽을 수 없는 규칙이 있습니다. “사이트 규칙”을 확인하세요';
+
+  @override
+  String get siteRulesLost =>
+      '읽을 수 없는 규칙이 있어 아래 목록에서 빠졌습니다. 그중에 사이트를 차단하던 규칙이 있을 수 있습니다. 필요하면 다시 추가하세요.';
 
   @override
   String get siteRulesNotSaved => '규칙을 저장하지 못했습니다. 다음에 열 때 다시 시도합니다';

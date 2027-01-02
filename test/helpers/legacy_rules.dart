@@ -11,7 +11,7 @@ LegacyRow legacyRow(int id, String line, {int? profileId, bool? customExit}) {
     rule: rule.copyWith(
       profileId: profileId,
       customExit:
-          customExit ?? !RuleTarget.ruleTargets.contains(rule.ruleTarget),
+          customExit ?? !RuleTarget.ruleTargetNames.contains(rule.ruleTarget),
     ),
     line: line,
   );

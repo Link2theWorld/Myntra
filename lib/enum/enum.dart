@@ -473,29 +473,6 @@ enum RuleAction {
   final String value;
 
   const RuleAction(this.value);
-
-  /// The core ships no Geo databases, so a rule of these types never matches.
-  static const geoRuleActions = {
-    RuleAction.GEOSITE,
-    RuleAction.GEOIP,
-    RuleAction.SRC_GEOIP,
-    RuleAction.IP_ASN,
-    RuleAction.SRC_IP_ASN,
-  };
-
-  static List<RuleAction> get addedRuleActions {
-    return RuleAction.values
-        .where(
-          (item) =>
-              ![
-                RuleAction.MATCH,
-                RuleAction.RULE_SET,
-                RuleAction.SUB_RULE,
-              ].contains(item) &&
-              !geoRuleActions.contains(item),
-        )
-        .toList();
-  }
 }
 
 extension RuleActionExt on RuleAction {
@@ -632,16 +609,12 @@ enum RuleTarget {
     RuleTarget.values.map((item) => item.value),
   );
 
-  static final Set<String> baseTargets = Set.unmodifiable(baseTargetNames);
-
   /// The core adds GLOBAL only after it parses the groups, so a rule, a dialer
   /// or a DNS server may name it while a group may not.
   static final List<String> ruleTargetNames = List.unmodifiable([
     ...baseTargetNames,
     GroupName.GLOBAL.name,
   ]);
-
-  static final Set<String> ruleTargets = Set.unmodifiable(ruleTargetNames);
 }
 
 enum ProviderKind { proxy, rule }

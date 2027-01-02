@@ -80,6 +80,25 @@ void main() {
     );
   });
 
+  test('only a domain of its own has a www', () {
+    for (final domain in ['example.com', 'example.co.uk', 'xn--fiqs8s.cn']) {
+      expect(wwwOf(domain), 'www.$domain');
+    }
+    for (final other in [
+      'shop.example.com',
+      'www.example.com',
+      'co.uk',
+      'github.io',
+      'somebody.github.io',
+      'a.pages.dev',
+      'router.local',
+      '203.0.113.7',
+      '203.0.113.0/24',
+    ]) {
+      expect(wwwOf(other), isNull, reason: other);
+    }
+  });
+
   test('an address is taken and a block starts where it does', () {
     expectKind('http://203.0.113.7:8080/a', SiteKind.address, '203.0.113.7');
     expectKind('203.0.113.7/32', SiteKind.address, '203.0.113.7');

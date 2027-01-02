@@ -7,6 +7,8 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/older_rules.dart';
+
 Future<List<Rule>> _readGlobalRules(Database db) =>
     db.rulesDao.queryGlobalRules().get();
 

@@ -27,6 +27,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/models/site_rule.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/views/connection/concord_connection.dart';
 import 'package:fl_clash/views/connection/concord_session_links.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,6 +36,7 @@ import 'package:riverpod/riverpod.dart';
 
 import '../test/core/desktop/fake_concord_helper.dart';
 import '../test/helpers/legacy_rules.dart';
+import '../test/helpers/test_profiles.dart';
 import '../test/plugins/code_forge/support.dart' show initEditorNative;
 import 'e2e/stand_in_node.dart';
 
@@ -437,7 +439,10 @@ rules: ['MATCH,unsupported']
     await core.start();
     await core.init(0);
     final scope = ProviderContainer(
-      overrides: [coreHandlerProvider.overrideWithValue(core)],
+      overrides: [
+        coreHandlerProvider.overrideWithValue(core),
+        profilesProvider.overrideWith(TestProfiles.new),
+      ],
     );
     addTearDown(scope.dispose);
 
@@ -1747,6 +1752,7 @@ const _olderLines = [
   'DOMAIN,tokyo.example,B',
   'DOMAIN-SUFFIX,bank.example,DIRECT',
   'DOMAIN-SUFFIX,lost.example,Nowhere',
+  'DOMAIN-SUFFIX,filter.example,Filter',
   'DOMAIN-KEYWORD,keyword,REJECT',
   'DOMAIN-WILDCARD,*.wild.example,REJECT',
   r'DOMAIN-REGEX,^(?=x)x\.example$,REJECT',
@@ -1825,6 +1831,11 @@ Future<void> _olderRules({required bool guarded}) async {
             'type': 'select',
             'proxies': ['A', 'B'],
           },
+          {
+            'name': 'Filter',
+            'type': 'select',
+            'proxies': ['DIRECT', 'REJECT'],
+          },
         ],
         'rules': ['MATCH,Pick'],
       },
@@ -1838,6 +1849,7 @@ Future<void> _olderRules({required bool guarded}) async {
     'tokyo.example': 'B',
     'www.bank.example': 'A',
     'lost.example': 'A',
+    'filter.example': 'A',
     'akeyword.example': 'refused',
     'www.wild.example': 'refused',
     'both.example': 'refused',

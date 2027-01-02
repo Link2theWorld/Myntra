@@ -9322,7 +9322,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Haz que un sitio pase por el servidor que elijas o vaya en directo, o bloquéalo';
 
   @override
-  String get siteRuleAdd => 'Crear una regla para este sitio';
+  String get siteRuleAdd => 'Regla para el sitio';
 
   @override
   String get siteRuleInputHint => 'Escribe un sitio, por ejemplo example.com';
@@ -9331,7 +9331,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get siteRuleRecent => 'Sitios abiertos hace poco';
 
   @override
-  String get siteRuleWithSubsites => 'Con sus subdominios';
+  String get siteRuleWithSubsites => 'Con subdominios';
 
   @override
   String get siteRuleOnlyThis => 'Solo este';
@@ -9385,6 +9385,16 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String siteRuleSavedDirect(String site) {
     return '$site va ahora en directo';
+  }
+
+  @override
+  String siteRuleDirectOnly(String site) {
+    return 'Solo $site va en directo';
+  }
+
+  @override
+  String siteRuleWithWww(String site) {
+    return '$site (con www)';
   }
 
   @override
@@ -9503,6 +9513,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get siteRulesPartlyRead =>
       'Algunas reglas no se pudieron leer. Echa un vistazo a «Reglas por sitio»';
+
+  @override
+  String get siteRulesLost =>
+      'Algunas reglas no se pudieron leer y ya no aparecen abajo; quizá una bloqueaba un sitio. Vuelve a añadirlas si las necesitas.';
 
   @override
   String get siteRulesNotSaved =>

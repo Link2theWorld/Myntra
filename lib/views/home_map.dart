@@ -547,6 +547,7 @@ class _StopPin extends ConsumerWidget {
       child: Semantics(
         button: press != null,
         label: spoken,
+        onTap: press == null ? null : () => press(context),
         excludeSemantics: true,
         child: Builder(
           builder: (context) => PressSurface(
@@ -619,21 +620,24 @@ class _CountryPin extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final spoken = places.map((place) => place.label).join('\n');
+    void press(BuildContext context) => places.length == 1
+        ? pressPlace(context, ref, places.single)
+        : openPlaces(context, places);
+
     return Tooltip(
       message: spoken,
       excludeFromSemantics: true,
       child: Semantics(
         button: true,
         label: spoken,
+        onTap: () => press(context),
         excludeSemantics: true,
         child: Builder(
           builder: (context) => PressSurface(
             fill: SkyColors.of(context).paper,
             shape: AppShape.circle,
             look: PressLook.tint,
-            onPressed: () => places.length == 1
-                ? pressPlace(context, ref, places.single)
-                : openPlaces(context, places),
+            onPressed: () => press(context),
             child: Center(
               child: FlagDisc(country: country, size: size - 5),
             ),

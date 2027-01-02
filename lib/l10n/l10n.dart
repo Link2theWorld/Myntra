@@ -15282,7 +15282,7 @@ abstract class AppLocalizations {
   /// No description provided for @siteRuleAdd.
   ///
   /// In en, this message translates to:
-  /// **'Set a rule for this site'**
+  /// **'Set a site rule'**
   String get siteRuleAdd;
 
   /// No description provided for @siteRuleInputHint.
@@ -15392,6 +15392,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{site} now goes direct'**
   String siteRuleSavedDirect(String site);
+
+  /// No description provided for @siteRuleDirectOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {site} goes direct'**
+  String siteRuleDirectOnly(String site);
+
+  /// No description provided for @siteRuleWithWww.
+  ///
+  /// In en, this message translates to:
+  /// **'{site} (with www)'**
+  String siteRuleWithWww(String site);
 
   /// No description provided for @siteRuleSavedBlock.
   ///
@@ -15548,6 +15560,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Some rules couldn\'t be read. Please check “Site rules”'**
   String get siteRulesPartlyRead;
+
+  /// No description provided for @siteRulesLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Some rules couldn\'t be read and are no longer listed, perhaps one that blocked a site. Add them again if you need them.'**
+  String get siteRulesLost;
 
   /// No description provided for @siteRulesNotSaved.
   ///

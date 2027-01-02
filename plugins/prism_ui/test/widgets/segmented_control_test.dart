@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -114,6 +115,12 @@ void main() {
     expect(tester.takeException(), isNull);
     for (final (index, width) in widths().indexed) {
       expect(width, moreOrLessEquals(natural[index] / 2));
+      final label = find.text(labels[index]);
+      expect(tester.getRect(label).width, lessThan(width));
+      expect(
+        tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
+        isFalse,
+      );
     }
     final primary = tester.element(control).colorScheme.primary;
     final thumb = find.descendant(

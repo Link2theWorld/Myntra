@@ -1,5 +1,7 @@
+import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/keyboard.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/manager/hotkey_manager.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/app.dart';
@@ -84,6 +86,7 @@ Future<_Page> _pump(
   WidgetTester tester, {
   List<HotKeyAction>? bound,
   Set<int> refusedKeys = const {},
+  Locale locale = const Locale('en'),
 }) async {
   final registered = <List<HotKeySpec>>[];
   final container = ProviderContainer(
@@ -98,7 +101,7 @@ Future<_Page> _pump(
     UncontrolledProviderScope(
       container: container,
       child: TestApp(
-        locale: const Locale('en'),
+        locale: locale,
         child: HotKeyManager(
           registerHotKeys: ({required specs}) {
             registered.add(specs);
@@ -277,6 +280,47 @@ void main() {
     expect(page.saved, [_startOnS]);
     expect(page.within(_view, find.text(_unset)), findsOneWidget);
     expect(page.registered.last, hasLength(1));
+  });
+
+  group('in a narrow window the cross of many keys stays in reach', () {
+    final many = _bind(HotAction.view, PhysicalKeyboardKey.pageDown, const {
+      KeyboardModifier.control,
+      KeyboardModifier.alt,
+      KeyboardModifier.shift,
+      KeyboardModifier.meta,
+    });
+    for (final locale in AppLocalizations.supportedLocales) {
+      for (final textScale in [1.0, maxTextScale]) {
+        testWidgets('in $locale at $textScale', (tester) async {
+          tester.view
+            ..physicalSize = const Size(380, 600)
+            ..devicePixelRatio = 1;
+          tester.platformDispatcher.textScaleFactorTestValue = textScale;
+          addTearDown(tester.view.reset);
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          final page = await _pump(tester, bound: [many], locale: locale);
+
+          final row = find.byType(DecorationListItem).first;
+          for (final part in _labels.parts(many.modifiers, many.key!)) {
+            expect(
+              tester
+                  .getRect(row)
+                  .contains(
+                    tester.getCenter(
+                      find.descendant(of: row, matching: find.text(part)),
+                    ),
+                  ),
+              isTrue,
+            );
+          }
+          await tester.tap(
+            find.descendant(of: row, matching: find.byType(IconButton)),
+          );
+          await tester.pumpAndSettle();
+          expect(page.saved, isEmpty);
+        });
+      }
+    }
   });
 
   group('leaves the keys as they were', () {

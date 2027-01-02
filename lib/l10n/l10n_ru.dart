@@ -9250,7 +9250,7 @@ class AppLocalizationsRu extends AppLocalizations {
       'Направьте сайт через нужный сервер, напрямую или заблокируйте его';
 
   @override
-  String get siteRuleAdd => 'Задать правило для этого сайта';
+  String get siteRuleAdd => 'Правило для сайта';
 
   @override
   String get siteRuleInputHint => 'Введите адрес сайта, например example.com';
@@ -9259,7 +9259,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get siteRuleRecent => 'Недавно открытые сайты';
 
   @override
-  String get siteRuleWithSubsites => 'Вместе с поддоменами';
+  String get siteRuleWithSubsites => 'С поддоменами';
 
   @override
   String get siteRuleOnlyThis => 'Только этот';
@@ -9313,6 +9313,16 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String siteRuleSavedDirect(String site) {
     return '$site теперь идёт напрямую';
+  }
+
+  @override
+  String siteRuleDirectOnly(String site) {
+    return 'Напрямую идёт только $site';
+  }
+
+  @override
+  String siteRuleWithWww(String site) {
+    return '$site (включая www)';
   }
 
   @override
@@ -9434,6 +9444,10 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get siteRulesPartlyRead =>
       'Некоторые правила не удалось прочитать. Загляните в «Правила для сайтов»';
+
+  @override
+  String get siteRulesLost =>
+      'Некоторые правила не удалось прочитать, и в списке их больше нет. Среди них могло быть и то, что блокировало сайт. Если они нужны, добавьте их заново.';
 
   @override
   String get siteRulesNotSaved =>

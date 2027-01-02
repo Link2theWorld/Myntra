@@ -68,11 +68,13 @@ class SiteRuleRow extends ConsumerWidget {
     final problem = _problemOf(l, state, target);
     final isUp = ref.watch(isRunUpProvider);
     final isPinned = state?.status == SiteRuleStatus.followsDefault;
+    final isPending = state?.status == SiteRuleStatus.needsConfirm;
+    final agreed = isPending ? rule.chosen(rule.to, target: rule.target) : rule;
     void confirm() => ref
         .read(siteRulesActionProvider.notifier)
         .change(
           (list) => list.confirm(rule.id),
-          told: siteRuleSavedText(l, rule.to, name, target),
+          told: siteRuleSavedText(l, agreed, target),
         );
     void choose() => unawaited(showRuleTargets(context, rule: rule));
 
@@ -104,58 +106,71 @@ class SiteRuleRow extends ConsumerWidget {
               (strayed == null
                   ? null
                   : (text: l.siteRuleWentBy(strayed), tone: _Tone.warning));
-          return DecorationListItem(
-            leading: _RouteMark(rule: rule),
-            title: Row(
-              spacing: 8,
-              children: [
-                Flexible(
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+          final way = Text(
+            [
+              switch (rule.to) {
+                SiteRoute.server => target,
+                SiteRoute.home => l.siteRuleHome,
+                SiteRoute.direct => l.siteRuleDirect,
+                SiteRoute.block => l.siteRuleBlock,
+              },
+              if (rule.exact) siteWithWww(l, agreed, l.siteRuleOnlyThis),
+            ].join(' · '),
+          );
+          final end = isPending
+              ? TonalButton(label: l.confirm, onPressed: confirm)
+              : note != null || state?.status == SiteRuleStatus.elsewhere
+              ? null
+              : _Standing(
+                  text: !isUp
+                      ? l.siteRuleWhenConnected
+                      : hit == null
+                      ? l.siteRuleUnused
+                      : l.siteRuleUsed(hit.count),
+                  isMet: isUp && hit != null,
+                );
+          return WidthBuilder(
+            builder: (context, width) {
+              final isRoomy = isRoomyRow(context, width);
+              return DecorationListItem(
+                leading: _RouteMark(rule: rule),
+                title: Text(name),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (isRoomy || isPending || end == null)
+                      way
+                    else
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 12,
+                        children: [way, end],
+                      ),
+                    if (scope != null) Text(scope),
+                    if (note != null)
+                      Text(
+                        note.text,
+                        style: TextStyle(
+                          color: _colorOf(note.tone, context.colorScheme),
+                        ),
+                      ),
+                    if (!isRoomy && isPending)
+                      Container(
+                        alignment: AlignmentDirectional.centerStart,
+                        padding: const EdgeInsets.only(top: 8),
+                        child: end,
+                      ),
+                  ],
                 ),
-                if (rule.exact)
-                  Text(
-                    l.siteRuleOnlyThis,
-                    maxLines: 1,
-                    style: context.listCaptionStyle,
-                  ),
-              ],
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(switch (rule.to) {
-                  SiteRoute.server => target,
-                  SiteRoute.home => l.siteRuleHome,
-                  SiteRoute.direct => l.siteRuleDirect,
-                  SiteRoute.block => l.siteRuleBlock,
-                }),
-                if (scope != null) Text(scope),
-                if (note != null)
-                  Text(
-                    note.text,
-                    style: TextStyle(
-                      color: _colorOf(note.tone, context.colorScheme),
-                    ),
-                  ),
-              ],
-            ),
-            trailing: state?.status == SiteRuleStatus.needsConfirm
-                ? TonalButton(label: l.confirm, onPressed: confirm)
-                : note != null || state?.status == SiteRuleStatus.elsewhere
-                ? null
-                : _Standing(
-                    text: !isUp
-                        ? l.siteRuleWhenConnected
-                        : hit == null
-                        ? l.siteRuleUnused
-                        : l.siteRuleUsed(hit.count),
-                    isMet: isUp && hit != null,
-                  ),
-            onPressed: isPinned ? confirm : choose,
+                trailing: !isRoomy || end == null
+                    ? null
+                    : ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: width / 3),
+                        child: end,
+                      ),
+                onPressed: isPinned ? confirm : choose,
+              );
+            },
           );
         },
       ),
@@ -302,7 +317,6 @@ class _Standing extends StatelessWidget {
   const _Standing({required this.text, required this.isMet});
 
   static const _dot = 7.0;
-  static const _maxWidth = 120.0;
 
   final String text;
   final bool isMet;
@@ -320,8 +334,7 @@ class _Standing extends StatelessWidget {
           ),
           child: const SizedBox.square(dimension: _dot),
         ),
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _maxWidth),
+      Flexible(
         child: Text(
           text,
           maxLines: 2,

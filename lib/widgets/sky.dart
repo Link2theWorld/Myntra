@@ -280,6 +280,7 @@ class SkyButton extends StatelessWidget {
       button: true,
       enabled: enabled,
       label: label,
+      onTap: loading ? null : onPressed,
       excludeSemantics: true,
       child: SizedBox(
         height: 46,
@@ -333,6 +334,7 @@ class SkyIconButton extends StatelessWidget {
         button: true,
         enabled: onPressed != null,
         label: label,
+        onTap: onPressed,
         excludeSemantics: true,
         child: SizedBox.square(
           dimension: _size,
@@ -498,6 +500,7 @@ class SkySegmented<T> extends StatelessWidget {
                   button: true,
                   selected: value == selected,
                   label: labelOf(value),
+                  onTap: value == selected ? null : () => onChanged(value),
                   excludeSemantics: true,
                   child: SizedBox(
                     height: 40,

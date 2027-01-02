@@ -153,6 +153,10 @@ class SiteRule extends _Stored {
     }
   }
 
+  /// Goes along with a bare domain that somebody named alone. A rule of an older
+  /// version keeps to the one name.
+  String? get www => exact && from == null ? wwwOf(site) : null;
+
   bool isSameSite(SiteRule other) =>
       other.site == site && (other.exact == exact || isSiteAddress(site));
 
@@ -195,6 +199,15 @@ class SiteRule extends _Stored {
     ...scope.toJson(),
     'from': ?from,
     if (!confirmed) 'confirmed': false,
+  };
+}
+
+/// The [SiteRule.www] of those that no other of [rules] is for.
+Map<String, SiteRule> siteRulesByWww(Iterable<SiteRule> rules) {
+  final named = {for (final rule in rules) rule.site};
+  return {
+    for (final rule in rules)
+      if (rule.www case final www? when !named.contains(www)) www: rule,
   };
 }
 

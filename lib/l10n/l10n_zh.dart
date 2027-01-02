@@ -8557,6 +8557,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String siteRuleDirectOnly(String site) {
+    return '只有 $site 直连';
+  }
+
+  @override
+  String siteRuleWithWww(String site) {
+    return '$site（含 www）';
+  }
+
+  @override
   String siteRuleSavedBlock(String site) {
     return '$site 以后打不开';
   }
@@ -8659,6 +8669,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get siteRulesPartlyRead => '有规则读不出来，请看一眼「网站规则」';
+
+  @override
+  String get siteRulesLost => '有几条规则读不出来，已经不在下面了，其中可能有「拦下」的。需要的话重新加。';
 
   @override
   String get siteRulesNotSaved => '规则没能存下来，下次打开会再试';

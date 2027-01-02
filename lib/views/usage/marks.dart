@@ -207,6 +207,7 @@ class UsageChip extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
+      onTap: onPressed ?? onRemoved,
       excludeSemantics: true,
       child: SizedBox(
         height: height,

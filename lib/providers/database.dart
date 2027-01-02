@@ -135,11 +135,6 @@ Stream<List<Profile>> profilesStream(Ref ref) {
   return database.profilesDao.query().watch();
 }
 
-@riverpod
-Stream<Set<String>> customGroupNames(Ref ref) {
-  return database.proxyGroupsDao.names().watch().map(Set.of);
-}
-
 @Riverpod(keepAlive: true)
 class Profiles extends _$Profiles {
   late final _writes = _Writes(_reread);

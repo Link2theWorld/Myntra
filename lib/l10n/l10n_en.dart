@@ -9282,7 +9282,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Send a site through a chosen server, let it go direct, or block it';
 
   @override
-  String get siteRuleAdd => 'Set a rule for this site';
+  String get siteRuleAdd => 'Set a site rule';
 
   @override
   String get siteRuleInputHint => 'Enter a site, such as example.com';
@@ -9345,6 +9345,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String siteRuleSavedDirect(String site) {
     return '$site now goes direct';
+  }
+
+  @override
+  String siteRuleDirectOnly(String site) {
+    return 'Only $site goes direct';
+  }
+
+  @override
+  String siteRuleWithWww(String site) {
+    return '$site (with www)';
   }
 
   @override
@@ -9463,6 +9473,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get siteRulesPartlyRead =>
       'Some rules couldn\'t be read. Please check “Site rules”';
+
+  @override
+  String get siteRulesLost =>
+      'Some rules couldn\'t be read and are no longer listed, perhaps one that blocked a site. Add them again if you need them.';
 
   @override
   String get siteRulesNotSaved =>

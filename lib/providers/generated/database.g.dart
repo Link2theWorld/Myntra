@@ -48,45 +48,6 @@ final class ProfilesStreamProvider
 
 String _$profilesStreamHash() => r'ea944e081294567f0f63286e95e4e66cdc650383';
 
-@ProviderFor(customGroupNames)
-final customGroupNamesProvider = CustomGroupNamesProvider._();
-
-final class CustomGroupNamesProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<Set<String>>,
-          Set<String>,
-          Stream<Set<String>>
-        >
-    with $FutureModifier<Set<String>>, $StreamProvider<Set<String>> {
-  CustomGroupNamesProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'customGroupNamesProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$customGroupNamesHash();
-
-  @$internal
-  @override
-  $StreamProviderElement<Set<String>> $createElement(
-    $ProviderPointer pointer,
-  ) => $StreamProviderElement(pointer);
-
-  @override
-  Stream<Set<String>> create(Ref ref) {
-    return customGroupNames(ref);
-  }
-}
-
-String _$customGroupNamesHash() => r'9d3d1a6b57aeee7b4cf34afd20e28336484a5de7';
-
 @ProviderFor(Profiles)
 final profilesProvider = ProfilesProvider._();
 

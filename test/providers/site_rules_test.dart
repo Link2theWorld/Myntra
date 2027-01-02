@@ -297,6 +297,8 @@ void main() {
       ('DOMAIN-SUFFIX', 'example.com', 1),
       ('DomainSuffix', 'example.com', 1),
       ('DOMAIN', 'example.com', 2),
+      ('DOMAIN', 'www.example.com', 2),
+      ('DOMAIN', 'www.old.test', null),
       ('AND', '((DOMAIN,example.com),(OR,((PROCESS-NAME,chrome))))', 2),
       ('IP-CIDR', '203.0.113.7/32', 3),
       ('IPCIDR', '203.0.113.0/24', 4),
@@ -335,7 +337,8 @@ void main() {
       final counter = hits();
       for (final (host, ip, id) in [
         ('example.com', '', 3),
-        ('www.Example.com', '', 1),
+        ('www.Example.com', '', 3),
+        ('docs.example.com', '', 1),
         ('b.a.example.com', '', 2),
         ('notexample.com', '', null),
         ('com', '', null),
@@ -344,7 +347,7 @@ void main() {
         ('203.0.113.7', '', 5),
         ('', '198.51.100.1', null),
         ('', '', null),
-        ('www.example.com', '203.0.113.9', 1),
+        ('www.example.com', '203.0.113.9', 3),
       ]) {
         expect(
           counter.ruleFor(_connection(host, ip: ip))?.id,

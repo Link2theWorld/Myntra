@@ -1,9 +1,11 @@
 import 'package:fl_clash/common/app_localizations.dart';
+import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/site_rule_plan.dart';
 import 'package:fl_clash/common/site_rule_store.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/models/site_rule.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -17,6 +19,7 @@ import 'package:fl_clash/views/rules/target_sheet.dart';
 import 'package:fl_clash/views/tools.dart';
 import 'package:fl_clash/views/usage/request_log.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -138,11 +141,15 @@ void main() {
     SiteRules rules = const SiteRules(),
     Map<int, SiteRuleState> states = const {},
     bool running = false,
+    Locale locale = const Locale('en'),
+    double textScale = 1,
   }) async {
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    loadAppLocalizations(const Locale('en'));
+    loadAppLocalizations(locale);
     globalState.container = container;
     kept.rules = rules;
     container.read(viewSizeProvider.notifier).value = size;
@@ -154,7 +161,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: TestApp(locale: const Locale('en'), child: page),
+        child: TestApp(locale: locale, child: page),
       ),
     );
     await settle(tester);
@@ -239,7 +246,7 @@ void main() {
         );
         await rightClick(tester, row('www.example.com'));
         await settle(tester);
-        await tester.tap(find.text('Set a rule for this site'));
+        await tester.tap(find.text('Set a site rule'));
         await settle(tester);
         await tester.tap(find.text('首尔'));
         await tester.pump();
@@ -300,22 +307,86 @@ void main() {
     ) async {
       await show(tester);
       await type(tester, 'shop.example.com');
+      const told = 'Only shop.example.com goes direct';
+      expect(find.textContaining('$told\n'), findsOneWidget);
       await choose(tester, 'Direct');
       expect(rules().rules.single.site, 'shop.example.com');
       expect(rules().rules.single.exact, isTrue);
       await settle(tester);
-      expect(find.text('shop.example.com now goes direct'), findsOneWidget);
+      expect(find.text(told), findsOneWidget);
+      expect(
+        find.descendant(
+          of: row('shop.example.com'),
+          matching: find.text('Direct · Only this one'),
+        ),
+        findsOneWidget,
+      );
 
       await type(tester, 'shop.example.com');
-      await tester.tap(find.text('Only this one').first);
-      await tester.pump();
       await tester.tap(find.text('With its subsites').first);
       await tester.pump();
+      expect(find.textContaining('$told\n'), findsNothing);
       await choose(tester, 'Direct');
+      await settle(tester);
+      expect(find.text('example.com now goes direct'), findsOneWidget);
+      expect(rules().rules.map((rule) => (rule.site, rule.exact)), [
+        ('example.com', false),
+      ]);
+      await leave(tester);
+    });
+
+    testWidgets('takes the www of a domain along and says so', (tester) async {
+      await show(tester);
+      await type(tester, 'example.com');
+      const told = 'Only example.com (with www) goes direct';
+      expect(find.textContaining('$told\n'), findsOneWidget);
+      await choose(tester, 'Direct');
+      await settle(tester);
+      expect(find.text(told), findsOneWidget);
       expect(
-        rules().rules.map((rule) => (rule.site, rule.exact)),
-        contains(('example.com', false)),
+        find.descendant(
+          of: row('example.com'),
+          matching: find.text('Direct · Only this one (with www)'),
+        ),
+        findsOneWidget,
       );
+
+      await type(tester, 'www.example.com');
+      expect(find.byType(SelectionCheck), findsOneWidget);
+      await choose(tester, 'Block');
+      expect(rules().rules.map((rule) => (rule.site, rule.exact, rule.to)), [
+        ('example.com', true, SiteRoute.block),
+      ]);
+      await leave(tester);
+    });
+
+    testWidgets('gives way once all its sites go elsewhere', (tester) async {
+      await show(
+        tester,
+        rules: const SiteRules(
+          rules: [
+            SiteRule(
+              id: 1,
+              site: 'shop.example.com',
+              exact: true,
+              to: SiteRoute.direct,
+            ),
+            SiteRule(id: 2, site: 'other.example.com', to: SiteRoute.direct),
+          ],
+        ),
+      );
+      await type(tester, 'shop.example.com');
+      await tester.tap(find.text('With its subsites').first);
+      await tester.pump();
+      await choose(tester, 'Server on Home');
+      expect(rules().rules.map((rule) => (rule.site, rule.to)), [
+        ('other.example.com', SiteRoute.direct),
+        ('example.com', SiteRoute.home),
+      ]);
+      await settle(tester);
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      expect(rules().rules.map((rule) => rule.id), [1, 2]);
       await leave(tester);
     });
 
@@ -390,6 +461,19 @@ void main() {
     expect(find.text('Direct'), findsOneWidget);
     expect(find.text('Block'), findsOneWidget);
     await leave(tester);
+  });
+
+  testWidgets('a screen reader can pick a server', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await show(tester);
+    await type(tester, 'example.com');
+    await tester.ensureVisible(find.text('首尔'));
+    await tester.pump();
+    tester.semantics.tap(find.semantics.byLabel('首尔'));
+    await tester.pump();
+    expect(rules().rules.single.target?.name, '首尔 Naive');
+    await leave(tester);
+    semantics.dispose();
   });
 
   testWidgets('a press on a rule changes or removes it', (tester) async {
@@ -550,6 +634,78 @@ void main() {
     });
   });
 
+  group('a site is shown in full and nothing runs over', () {
+    const sites = [
+      'mybank3.online.citi.com',
+      'pbsz.ebank.cmbchina.com',
+      'jd.com',
+    ];
+    for (final locale in AppLocalizations.supportedLocales) {
+      for (final textScale in [1.0, maxTextScale]) {
+        testWidgets('in $locale at $textScale', (tester) async {
+          final hits = container.read(siteRuleHitsProvider);
+          for (final (size, running) in [
+            (const Size(360, 3000), false),
+            (const Size(360, 3000), true),
+            (const Size(1100, 3000), true),
+          ]) {
+            await show(
+              tester,
+              size: size,
+              locale: locale,
+              textScale: textScale,
+              rules: SiteRules(
+                rules: [
+                  for (final (index, site) in sites.indexed) ...[
+                    SiteRule(
+                      id: index * 2 + 1,
+                      site: site,
+                      exact: true,
+                      to: SiteRoute.direct,
+                      confirmed: false,
+                    ),
+                    SiteRule(
+                      id: index * 2 + 2,
+                      site: 'www.$site',
+                      exact: true,
+                      to: SiteRoute.home,
+                    ),
+                  ],
+                ],
+              ),
+              states: {
+                for (var id = 1; id <= sites.length * 2; id++)
+                  id: _state(
+                    id.isOdd
+                        ? SiteRuleStatus.needsConfirm
+                        : SiteRuleStatus.active,
+                  ),
+              },
+              running: running,
+            );
+            hits.add(_request(1, 'www.${sites.first}'));
+            await tester.pump(const Duration(seconds: 1));
+            for (final site in sites) {
+              for (final name in [site, 'www.$site']) {
+                final paragraph = tester.renderObject<RenderParagraph>(
+                  find.text(name),
+                );
+                expect(paragraph.didExceedMaxLines, isFalse, reason: name);
+                expect(paragraph.maxLines, isNull);
+                expect(
+                  tester.getRect(find.text(name)).right,
+                  lessThanOrEqualTo(size.width),
+                );
+              }
+            }
+            await leave(tester);
+            container.read(runTimeProvider.notifier).value = null;
+          }
+        });
+      }
+    }
+  });
+
   testWidgets('a server that leaves while the page is open is told', (
     tester,
   ) async {
@@ -608,8 +764,14 @@ void main() {
       ),
     );
     expect(sites(tester).first, 'site-13.test');
+    const refusal = "doesn't look like";
     await type(tester, 'site-4');
     expect(sites(tester).first, 'site-4.test');
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining(refusal), findsNothing);
+    await type(tester, 'site-44');
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining(refusal), findsOneWidget);
     await leave(tester);
   });
 
@@ -735,6 +897,8 @@ void main() {
     kept = _Kept(damaged: true, lostBlock: true);
     await show(tester);
     expect(find.textContaining('is damaged'), findsOneWidget);
+    expect(find.textContaining('are no longer listed'), findsOneWidget);
+    expect(find.textContaining('Please check'), findsNothing);
     expect(find.text('No rules yet'), findsOneWidget);
     await leave(tester);
   });
