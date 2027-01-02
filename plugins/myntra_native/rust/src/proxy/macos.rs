@@ -29,7 +29,7 @@ use super::Farewell;
 use super::layout::Layout;
 use super::layout::piece::{BYPASS, DISCOVERY, SCRIPT, SECURE, SOCKS, WEB};
 use super::process::Process;
-use super::system::{Place, Settings, System};
+use super::system::{Change, Place, Settings, System};
 use super::tool;
 use super::words::{Answer, Words};
 use crate::base::{Failure, FailureKind, bundle};
@@ -90,30 +90,48 @@ impl System for Here {
     }
 
     fn write(&mut self, place: &Place, now: &Settings, then: &Settings) -> Result<(), Failure> {
-        let preferences = preferences()?;
-        let service = service_here(&preferences, &place.id)?;
-        let name = name_of(&service);
-        let Steps { first, together } = steps(&name, now, then);
-        run_all(&first)?;
-        // They wait for each other inside the system, and still it is faster than one
-        // after the other.
-        thread::scope(|scope| {
-            let chains: Vec<_> = together
-                .iter()
-                .map(|chain| scope.spawn(move || run_all(chain)))
-                .collect();
-            let lost = || Failure::closed("proxy.lost");
-            let ends = chains
-                .into_iter()
-                .map(|chain| chain.join().unwrap_or_else(|_| Err(lost())));
-            // Each of them gets its turn, whatever becomes of the others.
-            ends.collect::<Vec<_>>().into_iter().collect()
+        write(place, now, then)
+    }
+
+    fn write_all(&mut self, changes: &[Change]) -> Vec<Result<(), Failure>> {
+        together(changes, |change| {
+            write(&change.place, &change.now, &change.then)
         })
     }
 
     fn finish(&mut self) -> Result<(), Failure> {
         Ok(())
     }
+}
+
+fn write(place: &Place, now: &Settings, then: &Settings) -> Result<(), Failure> {
+    let preferences = preferences()?;
+    let service = service_here(&preferences, &place.id)?;
+    let name = name_of(&service);
+    let steps = steps(&name, now, then);
+    run_all(&steps.first)?;
+    let ends = together(&steps.together, |chain| run_all(chain));
+    ends.into_iter().collect()
+}
+
+/// They wait for each other inside the system, and still it is faster than one after the
+/// other. Each of them gets its turn, whatever becomes of the others.
+fn together<T: Sync>(
+    all: &[T],
+    work: impl Fn(&T) -> Result<(), Failure> + Sync,
+) -> Vec<Result<(), Failure>> {
+    thread::scope(|scope| {
+        let work = &work;
+        let started: Vec<_> = all
+            .iter()
+            .map(|one| scope.spawn(move || work(one)))
+            .collect();
+        let lost = || Failure::closed("proxy.lost");
+        started
+            .into_iter()
+            .map(|one| one.join().unwrap_or_else(|_| Err(lost())))
+            .collect()
+    })
 }
 
 type Arguments = Vec<String>;

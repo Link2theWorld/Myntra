@@ -7,7 +7,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use super::system::{Place, Settings, System};
+use super::system::{Change, Place, Settings, System};
 use crate::base::{Failure, FailureKind};
 
 const PATIENCE: Duration = Duration::from_secs(2);
@@ -89,6 +89,12 @@ impl<S: System + Send + 'static> System for Patient<S> {
     fn write(&mut self, place: &Place, now: &Settings, then: &Settings) -> Result<(), Failure> {
         let (place, now, then) = (place.clone(), now.clone(), then.clone());
         self.call(move |system| system.write(&place, &now, &then))
+    }
+
+    fn write_all(&mut self, changes: &[Change]) -> Vec<Result<(), Failure>> {
+        let all = changes.to_vec();
+        self.call(move |system| Ok(system.write_all(&all)))
+            .unwrap_or_else(|failure| vec![Err(failure); changes.len()])
     }
 
     fn finish(&mut self) -> Result<(), Failure> {

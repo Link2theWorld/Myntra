@@ -25,6 +25,14 @@ pub struct Place {
     pub is_copy: bool,
 }
 
+/// One place on its way from what it holds to what it is going to hold.
+#[derive(Clone, Debug)]
+pub struct Change {
+    pub place: Place,
+    pub now: Settings,
+    pub then: Settings,
+}
+
 /// All that a system has to be able to do. What to write and when is decided above.
 pub trait System {
     /// The one in use first.
@@ -35,6 +43,12 @@ pub trait System {
 
     /// Changes only what differs between the two.
     fn write(&mut self, place: &Place, now: &Settings, then: &Settings) -> Result<(), Failure>;
+
+    /// Several places at once, where that is faster. Gives an answer for each of them.
+    fn write_all(&mut self, changes: &[Change]) -> Vec<Result<(), Failure>> {
+        let write = |change: &Change| self.write(&change.place, &change.now, &change.then);
+        changes.iter().map(write).collect()
+    }
 
     /// Tells the programs that are running. Called once after some places were written.
     fn finish(&mut self) -> Result<(), Failure>;

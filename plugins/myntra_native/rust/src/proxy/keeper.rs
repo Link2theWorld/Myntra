@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use super::layout::{End, Layout, Ours, before_ours, fill_in, put_back};
 use super::process::Process;
 use super::record::{Held, Kept, Record, Shelf};
-use super::system::{Place, Settings, System};
+use super::system::{Change, Place, Settings, System};
 use crate::api::proxy::{ProxyHold, ProxyNotice, ProxyOutcome, ProxyReport, ProxySkip};
 use crate::base::{Failure, FailureKind};
 
@@ -116,12 +116,12 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
         }
 
         let mut tally = Tally::default();
-        let mut plans = Vec::new();
+        let mut changes = Vec::new();
         for place in places {
             match self.system.read(&place) {
                 Ok(Some(now)) => {
                     let then = self.note(&mut record, &place, &now, &mut tally);
-                    plans.push((place, now, then));
+                    changes.push(Change { place, now, then });
                 }
                 Ok(None) => record.held.retain(|held| held.place.id != place.id),
                 Err(failure) => tally.miss(&place, failure),
@@ -130,7 +130,7 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
         record.owner = me;
         record.is_wanted = true;
         record.is_leaving = false;
-        record.is_complete &= plans.iter().all(|(_, now, then)| now == then);
+        record.is_complete &= changes.iter().all(|change| change.now == change.then);
         self.hand_watcher_over(&mut record);
         if found.as_ref() != Some(&record)
             && let Err(failure) = self.save(&record)
@@ -142,11 +142,12 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
 
         let mut covered = Vec::new();
         let mut is_written = false;
-        for (place, now, then) in &plans {
-            if gives_way() {
-                return Ok(nothing());
-            }
-            match self.change(place, now, then) {
+        let outcomes = self.change_all(&changes, gives_way);
+        if outcomes.len() < changes.len() {
+            return Ok(nothing());
+        }
+        for (Change { place, .. }, outcome) in changes.iter().zip(outcomes) {
+            match outcome {
                 Ok(written) => {
                     is_written |= written;
                     covered.push(place);
@@ -275,7 +276,7 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
             record.is_complete = false;
             self.save(&record)?;
             self.memory = Some(record.clone());
-            match self.change(&place, &now, &then) {
+            match self.change(Change { place, now, then }) {
                 Ok(_) => {
                     self.finish();
                     notices.push(ProxyNotice::NewPlaceCovered);
@@ -464,22 +465,63 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
 
     /// Whether anything had to be written. What the system says afterwards is what
     /// counts, and a change that got lost is made once more.
-    fn change(&mut self, place: &Place, now: &Settings, then: &Settings) -> Result<bool, Failure> {
-        let mut now = now.clone();
+    fn change(&mut self, change: Change) -> Result<bool, Failure> {
+        let Change {
+            place,
+            mut now,
+            then,
+        } = change;
         for attempt in 0..3 {
-            if now == *then {
+            if now == then {
                 return Ok(attempt > 0);
             }
             if attempt == 2 {
                 break;
             }
-            self.system.write(place, &now, then)?;
-            now = self
-                .system
-                .read(place)?
-                .ok_or_else(|| Failure::new(FailureKind::NotReady, "proxy.place-gone"))?;
+            self.system.write(&place, &now, &then)?;
+            now = self.look_again(&place)?;
         }
         Err(Failure::new(FailureKind::Other, "proxy.not-taken"))
+    }
+
+    fn look_again(&mut self, place: &Place) -> Result<Settings, Failure> {
+        let gone = || Failure::new(FailureKind::NotReady, "proxy.place-gone");
+        self.system.read(place)?.ok_or_else(gone)
+    }
+
+    /// The first is the place in use, and does not wait for the others. Gives fewer
+    /// answers than there are changes when it is over before all of them had their turn.
+    fn change_all(
+        &mut self,
+        changes: &[Change],
+        is_over: &dyn Fn() -> bool,
+    ) -> Vec<Result<bool, Failure>> {
+        let Some((first, others)) = changes.split_first() else {
+            return Vec::new();
+        };
+        if is_over() {
+            return Vec::new();
+        }
+        let mut outcomes = vec![self.change(first.clone())];
+        if is_over() {
+            return outcomes;
+        }
+        let needed = others.iter().filter(|change| change.now != change.then);
+        let needed: Vec<_> = needed.cloned().collect();
+        let mut written = self.system.write_all(&needed).into_iter();
+        for change in others {
+            outcomes.push(if change.now == change.then {
+                Ok(false)
+            } else {
+                let lost = || Err(Failure::closed("proxy.lost"));
+                written.next().unwrap_or_else(lost).and_then(|()| {
+                    let now = self.look_again(&change.place)?;
+                    let change = change.clone();
+                    self.change(Change { now, ..change }).map(|_| true)
+                })
+            });
+        }
+        outcomes
     }
 
     /// For the watcher, after which nobody tries again.
@@ -520,20 +562,39 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
         let count = held.len();
         let mut tally = Tally::default();
         let mut is_written = is_taken_up;
+        let mut failed = Vec::new();
+        let (mut there, mut changes) = (Vec::new(), Vec::new());
         for held in held {
-            let returned = if Instant::now() < end {
-                self.return_one(&held, &mut tally)
-            } else {
-                Err(Failure::new(FailureKind::TimedOut, "proxy.timed-out"))
-            };
-            match returned {
-                Ok(written) => is_written |= written,
-                Err(failure) => {
-                    log::warn!("{} is not put back: {failure}", held.place.layout.name());
-                    tally.miss(&held.place, failure);
-                    record.held.push(held);
+            match self.system.read(&held.place) {
+                Ok(Some(now)) => {
+                    let back = put_back(held.place.layout, &now, &held.ours, &held.before);
+                    if back.is_changed {
+                        tally.skip(&held.place, FailureKind::Busy, None);
+                    }
+                    changes.push(Change {
+                        place: held.place.clone(),
+                        now,
+                        then: back.then,
+                    });
+                    there.push(held);
                 }
+                Ok(None) => {}
+                Err(failure) => failed.push((held, failure)),
             }
+        }
+        let outcomes = self.change_all(&changes, &|| Instant::now() >= end);
+        let late = || Err(Failure::new(FailureKind::TimedOut, "proxy.timed-out"));
+        let outcomes = outcomes.into_iter().chain(std::iter::repeat_with(late));
+        for (held, outcome) in there.into_iter().zip(outcomes) {
+            match outcome {
+                Ok(written) => is_written |= written,
+                Err(failure) => failed.push((held, failure)),
+            }
+        }
+        for (held, failure) in failed {
+            log::warn!("{} is not put back: {failure}", held.place.layout.name());
+            tally.miss(&held.place, failure);
+            record.held.push(held);
         }
         if is_written {
             self.finish();
@@ -554,17 +615,6 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
         Ok(tally.report())
     }
 
-    fn return_one(&mut self, held: &Held, tally: &mut Tally) -> Result<bool, Failure> {
-        let Some(now) = self.system.read(&held.place)? else {
-            return Ok(false);
-        };
-        let back = put_back(held.place.layout, &now, &held.ours, &held.before);
-        if back.is_changed {
-            tally.skip(&held.place, FailureKind::Busy, None);
-        }
-        self.change(&held.place, &now, &back.then)
-    }
-
     /// The connection is to go on, and until it does nothing gets out around it.
     fn take_up(&mut self, mut record: Record) -> Result<ProxyReport, Failure> {
         record.owner = self.around.me();
@@ -576,19 +626,25 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
         if record.is_complete {
             return Ok(nothing());
         }
+        let mut changes = Vec::new();
         for held in &record.held {
-            let filled = match self.system.read(&held.place) {
+            match self.system.read(&held.place) {
                 Ok(Some(now)) => {
                     let ours = &held.ours[held.ours.len() - 1];
                     let then = fill_in(&now, &held.before, ours);
-                    self.change(&held.place, &now, &then)
+                    let place = held.place.clone();
+                    changes.push(Change { place, now, then });
                 }
-                Ok(None) => Ok(false),
-                Err(failure) => Err(failure),
-            };
-            if let Err(failure) = filled {
-                log::error!("a place stays without the proxy: {failure}");
+                Ok(None) => {}
+                Err(failure) => log::error!("a place stays without the proxy: {failure}"),
             }
+        }
+        for failure in self
+            .change_all(&changes, &|| false)
+            .into_iter()
+            .filter_map(Result::err)
+        {
+            log::error!("a place stays without the proxy: {failure}");
         }
         self.finish();
         record.is_complete = true;
@@ -604,7 +660,9 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
                 let Some(now) = now else { return Ok(false) };
                 // A program that was just ended takes a moment to let go of its port.
                 let old = self.leftovers(place.layout, &now, &[port], PORT_PATIENCE, 0);
-                self.change(&place, &now, &place.layout.without(&now, &old))
+                let then = place.layout.without(&now, &old);
+                let place = place.clone();
+                self.change(Change { place, now, then })
             });
             match cleared {
                 Ok(written) => {
