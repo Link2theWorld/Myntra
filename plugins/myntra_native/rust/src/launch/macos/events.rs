@@ -140,6 +140,7 @@ fn launched() {
         return;
     }
     AT_LOGIN.store(true, Ordering::SeqCst);
+    log::info!("started at login");
     // The interface says seconds later whether there is to be a window, and a window
     // that shows brings the icon along.
     if let Some(main_thread) = MainThreadMarker::new()
@@ -155,8 +156,10 @@ fn is_login(event: &NSAppleEventDescriptor) -> bool {
     let (class, id): (u32, u32) =
         unsafe { (msg_send![event, eventClass], msg_send![event, eventID]) };
     (class, id) == (CORE_EVENT, OPEN_APPLICATION)
-        && parameter(event, PROPERTIES)
-            .is_some_and(|properties| properties.enumCodeValue() == AS_LOGIN_ITEM)
+        && parameter(event, PROPERTIES).is_some_and(|properties| {
+            // On its way the code loses that it was one of a list.
+            [properties.enumCodeValue(), properties.typeCodeValue()].contains(&AS_LOGIN_ITEM)
+        })
 }
 
 #[cfg(test)]
@@ -193,6 +196,9 @@ mod tests {
         with(&plain, PROPERTIES, &service);
         assert!(!is_login(&plain));
         with(&plain, PROPERTIES, &login);
+        assert!(is_login(&plain));
+        let login_as_a_type = NSAppleEventDescriptor::descriptorWithTypeCode(AS_LOGIN_ITEM);
+        with(&plain, PROPERTIES, &login_as_a_type);
         assert!(is_login(&plain));
         let link = event(INTERNET_EVENT, GET_URL);
         with(&link, PROPERTIES, &login);
