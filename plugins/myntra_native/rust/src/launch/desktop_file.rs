@@ -14,12 +14,19 @@ pub fn at_login(edition: &Edition, program: &str) -> String {
             "Comment",
             &text(&format!("Start {} at login", edition.display_name)),
         ),
-        ("Exec", &text(&format!("{} {AT_LOGIN}", argument(program)))),
+        ("Exec", &text(&at_login_command(program))),
         ("TryExec", &text(program)),
         ("Icon", edition.linux_app),
         ("StartupNotify", "false"),
         ("Terminal", "false"),
     ])
+}
+
+/// What starts programs at login in systemd looks for one with `%%` in its name when
+/// the path has a percent sign, and reads it as it should only behind the program.
+fn at_login_command(program: &str) -> String {
+    let before = if program.contains('%') { "env " } else { "" };
+    format!("{before}{} {AT_LOGIN}", argument(program))
 }
 
 pub fn for_links(edition: &Edition, program: &str) -> String {
@@ -124,9 +131,10 @@ mod tests {
     fn a_path_is_written_so_that_every_character_survives() {
         let file = at_login(&CONCORD, r#"/opt/我的 $app/100%/a"b`c\d"#);
         assert!(
-            file.contains(r#"Exec="/opt/我的 \\$app/100%%/a\\"b\\`c\\\\d" --started-at-login"#)
+            file.contains(r#"Exec=env "/opt/我的 \\$app/100%%/a\\"b\\`c\\\\d" --started-at-login"#)
         );
         assert!(file.contains(r#"TryExec=/opt/我的 $app/100%/a"b`c\\d"#));
+        assert!(at_login(&CONCORD, "/opt/m").contains("\nExec=\"/opt/m\" --started-at-login\n"));
     }
 
     #[test]
