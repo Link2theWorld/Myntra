@@ -87,7 +87,7 @@ def build_library(source, tag, target, out):
     run(
         *(flutter, 'assemble', '--output=build/samples'),
         *(f'-dTargetPlatform={platform_name}', '-dBuildMode=release'),
-        *(f'-dTargetFile=tool/samples/{main}', f'-dDartDefines={encoded}'),
+        *(f'-dTargetFile=tool/samples/{main}', f'--DartDefines={encoded}'),
         'kernel_snapshot_program',
         cwd=source,
     )
