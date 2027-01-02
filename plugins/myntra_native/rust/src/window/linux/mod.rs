@@ -162,6 +162,16 @@ impl Native {
         unsafe { gdk_sys::gdk_window_get_state(surface) }
     }
 
+    fn has_keyboard(&self) -> bool {
+        if self.is_wayland {
+            self.state() & GDK_WINDOW_STATE_FOCUSED != 0
+        } else {
+            // Not every window manager says so in the state of the window.
+            // SAFETY: see `Native`.
+            unsafe { gtk_sys::gtk_window_is_active(self.window) != 0 }
+        }
+    }
+
     /// Where the view begins in the window, past its shadow.
     fn inset(&self) -> (i32, i32) {
         let (mut x, mut y) = (0, 0);
@@ -310,8 +320,7 @@ impl Native {
             self.ask_for(self.wanted.get());
             self.settle();
         }
-        let has_keyboard = self.state() & GDK_WINDOW_STATE_FOCUSED != 0;
-        if has_keyboard {
+        if self.has_keyboard() {
             self.seems_minimized.set(false);
         } else if let Some(at) = self.minimized_at.take() {
             self.seems_minimized.set(at.elapsed() < MINIMIZING);
@@ -405,7 +414,7 @@ impl System for Native {
         let scale = unsafe { gtk_sys::gtk_widget_get_scale_factor(self.window.cast()) };
         Glance {
             visible,
-            focused: visible && !minimized && state & GDK_WINDOW_STATE_FOCUSED != 0,
+            focused: visible && !minimized && self.has_keyboard(),
             minimized,
             maximized,
             full_screen,
@@ -565,10 +574,7 @@ impl System for Native {
                 .get()
                 .is_none_or(|at| at.elapsed() > ARRIVING);
             let is_lost = self.seems_minimized.take()
-                || (self.is_wayland
-                    && has_arrived
-                    && !has_activation
-                    && self.state() & GDK_WINDOW_STATE_FOCUSED == 0);
+                || (self.is_wayland && has_arrived && !has_activation && !self.has_keyboard());
             if is_lost && self.is_wayland {
                 // Nobody brings a window to the front there without the leave of the
                 // desktop, but a new one comes up in front.
@@ -603,9 +609,8 @@ impl System for Native {
 
     fn minimize(&self) -> Result<(), Failure> {
         if self.is_wayland {
-            let has_keyboard = self.state() & GDK_WINDOW_STATE_FOCUSED != 0;
             self.minimized_at.set(Some(Instant::now()));
-            self.seems_minimized.set(!has_keyboard);
+            self.seems_minimized.set(!self.has_keyboard());
         }
         // SAFETY: see `Native`.
         unsafe { gtk_sys::gtk_window_iconify(self.window) };

@@ -333,58 +333,51 @@ pub fn hidden_change() {
     assert!((saved["width"].as_f64().unwrap() - SPOT[2]).abs() <= 1.0);
 }
 
-/// Two displays made of one, and the window on the second when that goes.
+/// The display shrinks to its left half while the window is hidden on the right one.
+/// GTK only knows displays with an output, of which there is one here.
 pub fn lost_display() {
     let Some(x11) = x11() else {
         println!("  only X11 can have a display taken away here");
         return;
     };
-    let (half, height) = (640u16, 800u16);
-    let outputs = x11
+    let resources = x11
         .connection
         .randr_get_screen_resources_current(x11.root)
-        .expect("asked")
-        .reply()
-        .expect("the outputs")
-        .outputs;
-    let monitor = |name: &str, x: i16| MonitorInfo {
-        name: x11.atom(name),
-        primary: x == 0,
-        automatic: false,
-        x,
-        y: 0,
-        width: half,
-        height,
-        width_in_millimeters: 300,
-        height_in_millimeters: 300,
-        // The one that is taken away from the display there was.
-        outputs: if x == 0 { outputs.clone() } else { Vec::new() },
-    };
-    for (name, x) in [("LEFT", 0), ("RIGHT", 640)] {
+        .expect("asked");
+    let outputs = resources.reply().expect("the outputs").outputs;
+    let name = x11.atom("ONLY");
+    let resize = |width: u16| {
+        let monitor = MonitorInfo {
+            name,
+            primary: true,
+            automatic: false,
+            x: 0,
+            y: 0,
+            width,
+            height: 800,
+            width_in_millimeters: 300,
+            height_in_millimeters: 300,
+            outputs: outputs.clone(),
+        };
         x11.connection
-            .randr_set_monitor(x11.root, monitor(name, x))
+            .randr_set_monitor(x11.root, monitor)
             .expect("asked")
             .check()
             .expect("a display");
-    }
-    sleep(Duration::from_secs(1));
+        sleep(Duration::from_secs(1));
+    };
+    resize(1280);
     let mut stage = shown(&placement([700.0, 100.0, 420.0, 450.0]));
-    let displays = stage.ask("window.displays").expect("the displays");
-    println!("  {displays}");
-    assert_eq!(displays.as_array().map(Vec::len), Some(2));
     assert!(bounds(&snapshot(&mut stage))[0] >= 699.0);
     stage.ask("window.hide").expect("hide");
-    x11.connection
-        .randr_delete_monitor(x11.root, x11.atom("RIGHT"))
-        .expect("asked")
-        .check()
-        .expect("one display less");
-    sleep(Duration::from_secs(1));
+    resize(640);
+    let displays = stage.ask("window.displays").expect("the displays");
+    println!("  {displays}");
     stage.ask("window.show").expect("show");
     sleep(Duration::from_millis(1500));
     let now = bounds(&snapshot(&mut stage));
     x11.connection
-        .randr_delete_monitor(x11.root, x11.atom("LEFT"))
+        .randr_delete_monitor(x11.root, name)
         .expect("asked")
         .check()
         .expect("the one display there was");

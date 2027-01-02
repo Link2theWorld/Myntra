@@ -95,19 +95,6 @@ jobs:
 
       - uses: ./.github/actions/native-stage
 
-      - name: Listen in
-        if: runner.os == 'Linux'
-        timeout-minutes: 10
-        run: |
-          for desktop in gnome kde; do
-            WAYLAND_DEBUG=client \
-              plugins/myntra_native/probe/desktops/wayland.sh $desktop "$PROBE" window three \
-              > listen.log 2>&1 || true
-            echo "== $desktop"
-            grep -n "three presses" listen.log || true
-            grep -E "xdg_|wl_surface#?@?[0-9]*[.](commit|attach|destroy|frame)|create_surface|wl_keyboard|wl_callback|panicked|^window|ms between" listen.log | head -700
-          done
-
       - name: Check it on the real system
         working-directory: plugins/myntra_native/rust
         run: |

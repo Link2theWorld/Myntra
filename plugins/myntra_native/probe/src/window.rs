@@ -351,8 +351,8 @@ fn one_press() {
         println!("  nothing can be put in front of it here");
         return;
     };
-    until(&mut stage, "covered", |now| now["focused"] == false);
     assert_eq!(desk::is_in_front(stage.pid()), Some(false));
+    until(&mut stage, "covered", |now| now["focused"] == false);
     desk::hand_over(stage.pid());
     stage.ask("window.toggle").expect("toggle");
     eventually("the window in front", || {
