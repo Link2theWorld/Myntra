@@ -11,28 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../helpers/preferences.dart';
+import '../helpers/self_signed.dart';
 
-// A throwaway self-signed certificate for 127.0.0.1, made for this test only.
-const _certificate = '''
------BEGIN CERTIFICATE-----
-MIIBoDCCAUagAwIBAgIUTAaOziE8VvWQcRe56toM6f9jAN4wCgYIKoZIzj0EAwIw
-HDEaMBgGA1UEAwwRTXludHJhIHRlc3QgcGFuZWwwIBcNMjYxMjA2MDQyMTE5WhgP
-MjEyNjExMTIwNDIxMTlaMBwxGjAYBgNVBAMMEU15bnRyYSB0ZXN0IHBhbmVsMFkw
-EwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAETcSxwD+CdykQSrUxjafhRYgnWDd2LXzc
-jKJ7CUcikITqPELYCpPrMp0dSW4kMZ8QXp+iomPgkvWSk06imUzi7aNkMGIwHQYD
-VR0OBBYEFF8VauTBaANqs/GNSS7NmLyUGYBlMB8GA1UdIwQYMBaAFF8VauTBaANq
-s/GNSS7NmLyUGYBlMA8GA1UdEwEB/wQFMAMBAf8wDwYDVR0RBAgwBocEfwAAATAK
-BggqhkjOPQQDAgNIADBFAiEAmdBUJrvfQflaQto3UgukXKur31y8LSW26VmzXVrr
-UNkCIFGSGztWGnkVmkeyjo/UAVX81Sik1yvGY/2GsQRkIXvg
------END CERTIFICATE-----
-''';
-const _key = '''
------BEGIN PRIVATE KEY-----
-MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg01jy9SSl8LqZ5CZY
-TkOt2ymv1rsECJt4QEzzbyF3LHihRANCAARNxLHAP4J3KRBKtTGNp+FFiCdYN3Yt
-fNyMonsJRyKQhOo8QtgKk+synR1JbiQxnxBen6KiY+CS9ZKTTqKZTOLt
------END PRIVATE KEY-----
-''';
 const _fingerprint =
     '77c5047bfbbb6b0e7b4b17d9ee6c64d4b467801f3bfc9d77a6c22d9048d2fb29';
 
@@ -47,14 +27,7 @@ void main() {
       version: '1.0.0',
       buildNumber: '1',
     );
-    final context = SecurityContext()
-      ..useCertificateChainBytes(utf8.encode(_certificate))
-      ..usePrivateKeyBytes(utf8.encode(_key));
-    server = await HttpServer.bindSecure(
-      InternetAddress.loopbackIPv4,
-      0,
-      context,
-    );
+    server = await bindSelfSigned();
     server.listen((request) async {
       request.response.write('subscription ${request.uri.path}');
       await request.response.close();

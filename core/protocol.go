@@ -117,8 +117,7 @@ type SetupParams struct {
 
 type CoreOptions struct {
 	// An empty one keeps the URL in force.
-	TestURL        string `json:"test-url"`
-	SkipCertVerify bool   `json:"skip-cert-verify"`
+	TestURL string `json:"test-url"`
 	// In milliseconds, for every delay test whose config names no timeout; zero
 	// keeps the timeout in force.
 	DelayTestTimeout int64 `json:"delay-test-timeout"`

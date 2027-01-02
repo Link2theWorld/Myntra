@@ -280,7 +280,6 @@ func updateConfig(params *UpdateParams) error {
 func applyOptions(options CoreOptions) {
 	setTestURL(options.TestURL)
 	provider.SetDefaultTestTimeout(timeoutFromMillis(options.DelayTestTimeout, 0))
-	skipCertVerify.Store(options.SkipCertVerify)
 }
 
 func patchTun(target *LC.Tun, params *tunSchema) {

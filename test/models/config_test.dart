@@ -21,17 +21,12 @@ void main() {
     test('toUpdateParams sends the Core options under options', () {
       final params = const PatchClashConfig().toUpdateParams(
         authentication: const [],
-        options: const CoreOptions(
-          testUrl: 'http://t',
-          skipCertVerify: true,
-          delayTestTimeout: 5000,
-        ),
+        options: const CoreOptions(testUrl: 'http://t', delayTestTimeout: 5000),
       );
 
       final json = jsonDecode(jsonEncode(params)) as Map<String, Object?>;
       expect(json['options'], {
         'test-url': 'http://t',
-        'skip-cert-verify': true,
         'delay-test-timeout': 5000,
       });
     });

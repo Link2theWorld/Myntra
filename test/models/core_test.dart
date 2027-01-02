@@ -10,12 +10,11 @@ void main() {
     test('fromJson uses snake-case keys', () {
       final json = {
         'selected-map': {'G1': 'P1'},
-        'options': {'test-url': 'http://test.com', 'skip-cert-verify': true},
+        'options': {'test-url': 'http://test.com'},
       };
       final params = SetupParams.fromJson(json);
       expect(params.selectedMap, {'G1': 'P1'});
       expect(params.options.testUrl, 'http://test.com');
-      expect(params.options.skipCertVerify, isTrue);
     });
 
     test('toJson uses snake-case keys', () {
@@ -27,7 +26,6 @@ void main() {
       expect(json['selected-map'], {'G1': 'P1'});
       expect(json['options'], {
         'test-url': 'http://t.com',
-        'skip-cert-verify': false,
         'delay-test-timeout': defaultDelayTestTimeout,
       });
     });

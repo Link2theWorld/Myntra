@@ -22,7 +22,6 @@ abstract class SetupParams with _$SetupParams {
 abstract class CoreOptions with _$CoreOptions {
   const factory CoreOptions({
     @JsonKey(name: 'test-url') required String testUrl,
-    @Default(false) @JsonKey(name: 'skip-cert-verify') bool skipCertVerify,
     @Default(defaultDelayTestTimeout)
     @JsonKey(name: 'delay-test-timeout')
     int delayTestTimeout,

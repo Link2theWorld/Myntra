@@ -137,7 +137,7 @@ final class CoreOptionsProvider
   }
 }
 
-String _$coreOptionsHash() => r'45ad57ad2e1ff6cbf489627de3491ad2f35a39c5';
+String _$coreOptionsHash() => r'ae62129e4cc944e969881b4a8febb9b60cbda45a';
 
 @ProviderFor(setupPatch)
 final setupPatchProvider = SetupPatchProvider._();
@@ -674,7 +674,7 @@ final class SharedStateProvider
   }
 }
 
-String _$sharedStateHash() => r'bad20df240acfd1b384cad3655a58987a992a4ca';
+String _$sharedStateHash() => r'b2f04ef81458fe33fd3723b39fa12c4941baac44';
 
 @ProviderFor(vpnRouteAddress)
 final vpnRouteAddressProvider = VpnRouteAddressProvider._();

@@ -971,7 +971,7 @@ final class ConcordService extends CoreHandlerInterface {
 
   ConcordJson _options(CoreOptions options) => {
     'testUrl': options.testUrl,
-    'skipCertVerify': options.skipCertVerify,
+    'skipCertVerify': false,
     'delayTestTimeout': options.delayTestTimeout,
     // The core still names this option.
     'mitmCapture': false,

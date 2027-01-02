@@ -141,7 +141,12 @@ void main() {
             as ConcordJson;
     expect(whole['path'], p.join('concord-home', 'config.yaml'));
     expect(whole['selection'], {'choice': 'one'});
-    expect(whole['options'], containsPair('testUrl', _options.testUrl));
+    expect(whole['options'], {
+      'testUrl': _options.testUrl,
+      'skipCertVerify': false,
+      'delayTestTimeout': _options.delayTestTimeout,
+      'mitmCapture': false,
+    });
     await service.startListener();
     await service.updateConfig(_update);
     expect(params('config.patch'), containsPair('mixedPort', 7890));

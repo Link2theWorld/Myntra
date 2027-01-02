@@ -35,19 +35,10 @@ CoreOptions coreOptions(Ref ref) {
   final testUrl = ref.watch(
     patchClashConfigProvider.select((state) => state.testUrl),
   );
-  final (:checkCertificate, :delayTestTimeout) = ref.watch(
-    appSettingProvider.select(
-      (state) => (
-        checkCertificate: state.checkCertificate,
-        delayTestTimeout: state.delayTestTimeout,
-      ),
-    ),
+  final delayTestTimeout = ref.watch(
+    appSettingProvider.select((state) => state.delayTestTimeout),
   );
-  return CoreOptions(
-    testUrl: testUrl,
-    skipCertVerify: !checkCertificate,
-    delayTestTimeout: delayTestTimeout,
-  );
+  return CoreOptions(testUrl: testUrl, delayTestTimeout: delayTestTimeout);
 }
 
 @riverpod
@@ -269,7 +260,6 @@ SharedState sharedState(Ref ref) {
       (state) => (
         onlyStatisticsProxy: state.onlyStatisticsProxy,
         showStopAction: state.showNotificationStopAction,
-        checkCertificate: state.checkCertificate,
       ),
     ),
   );

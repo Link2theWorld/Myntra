@@ -282,7 +282,6 @@ void main() {
       'selected-map': {'GLOBAL': 'DIRECT'},
       'options': {
         'test-url': 'test',
-        'skip-cert-verify': false,
         'delay-test-timeout': defaultDelayTestTimeout,
       },
     });

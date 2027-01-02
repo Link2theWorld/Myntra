@@ -23,7 +23,6 @@ Map<String, dynamic> _$SetupParamsToJson(_SetupParams instance) =>
 
 _CoreOptions _$CoreOptionsFromJson(Map<String, dynamic> json) => _CoreOptions(
   testUrl: json['test-url'] as String,
-  skipCertVerify: json['skip-cert-verify'] as bool? ?? false,
   delayTestTimeout:
       (json['delay-test-timeout'] as num?)?.toInt() ?? defaultDelayTestTimeout,
 );
@@ -31,7 +30,6 @@ _CoreOptions _$CoreOptionsFromJson(Map<String, dynamic> json) => _CoreOptions(
 Map<String, dynamic> _$CoreOptionsToJson(_CoreOptions instance) =>
     <String, dynamic>{
       'test-url': instance.testUrl,
-      'skip-cert-verify': instance.skipCertVerify,
       'delay-test-timeout': instance.delayTestTimeout,
     };
 

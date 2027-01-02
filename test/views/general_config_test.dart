@@ -74,8 +74,7 @@ void main() {
 
     expect(find.widgetWithText(ListHeader, l.requests), findsOneWidget);
     expect(find.text(l.userAgent), findsOneWidget);
-    expect(find.text(l.checkCertificate), findsOneWidget);
-    expect(find.text(l.checkCertificateDesc), findsOneWidget);
+    expect(find.text(l.checkCertificate), findsNothing);
     expect(find.text(l.autoUpdate), findsNothing);
     expect(find.text(l.updateChannel), findsNothing);
   });

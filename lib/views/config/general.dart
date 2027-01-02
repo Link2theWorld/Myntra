@@ -326,14 +326,7 @@ class GeneralView extends ConsumerWidget {
   }
 
   List<Widget> _requestItems() {
-    return [
-      const UaItem(),
-      _appSettingToggle(
-        title: (l) => l.checkCertificate,
-        select: (state) => state.checkCertificate,
-        update: (state, value) => state.copyWith(checkCertificate: value),
-      ),
-    ];
+    return [const UaItem()];
   }
 
   List<Widget> _logItems() {
@@ -435,7 +428,6 @@ class GeneralView extends ConsumerWidget {
           generateSection(
             title: appLocalizations.requests,
             items: _requestItems(),
-            footer: appLocalizations.checkCertificateDesc,
           ),
           generateSection(
             title: appLocalizations.inbound,
