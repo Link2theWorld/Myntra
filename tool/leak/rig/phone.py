@@ -148,21 +148,14 @@ class Phone(Driven):
         adb('shell', 'am', 'force-stop', PACKAGE)
         time.sleep(2)
 
-    def first_start(self):
-        """The disclaimer waits for a sentence typed by hand, once."""
-        self.launch()
-        if not self.wait_for(lambda state: True, 120):
-            raise RuntimeError('the app did not start')
-        self.do('accept_disclaimer')
-        time.sleep(5)
-        self.stop()
-        self.start()
-
     def start(self):
-        for _ in range(3):
+        """The disclaimer waits for a sentence typed by hand, once."""
+        for _ in range(5):
             self.launch()
-            if self.wait_for(lambda state: state['ready'], 60):
-                return
+            if self.wait_for(lambda state: True, 60):
+                self.do('accept_disclaimer')
+                if self.wait_for(lambda state: state['ready'], 30):
+                    return
             self.stop()
         raise RuntimeError('the app did not get ready')
 
@@ -228,7 +221,7 @@ class Rig:
 
     def idle(self, minutes):
         """Left open and never connected, with a subscription due for an update."""
-        self.phone.first_start()
+        self.phone.start()
         # The first one may come straight from its server: there is no other way yet.
         self.subscription = self.phone.do(
             'add_subscription', url=self.network.url('A'), name='A', timeout=60)
@@ -306,6 +299,7 @@ def main():
         try:
             results.append(walk())
         except Exception as error:
+            rig.shot(f'failed-{len(results)}')
             results.append({'valid': False, 'passes': False, 'error': f'{type(error).__name__}: {error}'})
         print(json.dumps(results[-1], ensure_ascii=False), flush=True)
         (out / 'results.json').write_text(json.dumps(

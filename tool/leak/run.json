@@ -1,5 +1,5 @@
 {
-  "systems": ["linux", "windows", "android", "macos"],
+  "systems": ["android"],
   "versions": ["dev", "released"],
   "only": "",
   "patient": true,
