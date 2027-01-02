@@ -406,6 +406,8 @@ class OldRuleRow extends ConsumerWidget {
             currentAppLocalizations.siteRuleFrozenGone(rule.target?.name ?? ''),
           SiteRuleStatus.onlyDirect =>
             currentAppLocalizations.siteRuleOnlyDirect(rule.target?.name ?? ''),
+          SiteRuleStatus.unsupported =>
+            currentAppLocalizations.siteRulesDroppedDesc,
           _ => null,
         },
       );

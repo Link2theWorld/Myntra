@@ -101,7 +101,7 @@
           ],
           "frozen": [
             {
-              "head": "PROCESS-NAME,foo.exe",
+              "head": "PROCESS-NAME-REGEX,(?i)^foo\\.exe$",
               "end": "home",
               "exposed": true
             }
@@ -152,7 +152,7 @@
           ],
           "frozen": [
             {
-              "head": "PROCESS-NAME,foo.exe",
+              "head": "PROCESS-NAME-REGEX,(?i)^foo\\.exe$",
               "end": "home",
               "exposed": true
             }
@@ -165,7 +165,7 @@
           "DOMAIN-SUFFIX,b.example,REJECT"
         ],
         "frozen": [
-          "PROCESS-NAME,foo.exe,节点选择"
+          "PROCESS-NAME-REGEX,(?i)^foo\\.exe$,节点选择"
         ],
         "states": {
           "1": "onlyDirect",
@@ -1138,7 +1138,7 @@
           ],
           "frozen": [
             {
-              "head": "PROCESS-NAME,foo.exe",
+              "head": "PROCESS-NAME-REGEX,(?i)^foo\\.exe$",
               "end": "home",
               "exposed": true
             },
@@ -1227,7 +1227,7 @@
           ],
           "frozen": [
             {
-              "head": "PROCESS-NAME,foo.exe",
+              "head": "PROCESS-NAME-REGEX,(?i)^foo\\.exe$",
               "end": "home",
               "exposed": true
             },
@@ -1256,7 +1256,7 @@
           "DOMAIN-SUFFIX,gone.example,REJECT"
         ],
         "frozen": [
-          "PROCESS-NAME,foo.exe,节点选择",
+          "PROCESS-NAME-REGEX,(?i)^foo\\.exe$,节点选择",
           "IP-CIDR,203.0.113.0/24,REJECT,src"
         ],
         "states": {
@@ -1446,7 +1446,7 @@
           ],
           "frozen": [
             {
-              "head": "PROCESS-NAME,foo.exe",
+              "head": "PROCESS-NAME-REGEX,(?i)^foo\\.exe$",
               "end": "g1"
             }
           ],
@@ -1468,7 +1468,7 @@
           "DOMAIN-SUFFIX,c.example,Myntra REFUSAL"
         ],
         "frozen": [
-          "PROCESS-NAME,foo.exe,Myntra REFUSAL 1"
+          "PROCESS-NAME-REGEX,(?i)^foo\\.exe$,Myntra REFUSAL 1"
         ],
         "states": {
           "1": "followsDefault",
@@ -1511,7 +1511,7 @@
           ],
           "frozen": [
             {
-              "head": "PROCESS-NAME,foo.exe",
+              "head": "PROCESS-NAME-REGEX,(?i)^foo\\.exe$",
               "end": "g1"
             }
           ],
@@ -1537,7 +1537,7 @@
           "DOMAIN-SUFFIX,a.example,REJECT"
         ],
         "frozen": [
-          "PROCESS-NAME,foo.exe,Myntra REFUSAL 1"
+          "PROCESS-NAME-REGEX,(?i)^foo\\.exe$,Myntra REFUSAL 1"
         ],
         "states": {
           "1": "followsDefault",

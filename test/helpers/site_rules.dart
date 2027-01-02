@@ -3,16 +3,14 @@ import 'dart:convert';
 import 'package:fl_clash/common/site_rule_plan.dart';
 import 'package:fl_clash/common/site_rule_store.dart';
 import 'package:fl_clash/core/concord/china_geodata.dart';
+import 'package:fl_clash/core/concord/rule_compat.dart';
 import 'package:fl_clash/models/site_rule.dart';
 
-final _browsers = [
-  for (final pattern in concordBrowserProcesses)
-    '(PROCESS-NAME-WILDCARD,$pattern)',
-].join(',');
+final _browsers = concordProgramsNamed(concordBrowserProcesses);
 
 /// Keeps the long list of browsers out of what a test spells out.
 String withoutBrowsers(String line) =>
-    line.replaceAll('(OR,($_browsers))', '(browsers)');
+    line.replaceAll('($_browsers)', '(browsers)');
 
 SiteOutbounds outboundsFrom(Map<String, Object?> json) => SiteOutbounds(
   servers: [

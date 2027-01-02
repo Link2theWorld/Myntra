@@ -9,6 +9,7 @@ import 'package:fl_clash/common/site_rule_plan.dart';
 import 'package:fl_clash/common/site_rule_store.dart';
 import 'package:fl_clash/common/system.dart';
 import 'package:fl_clash/core/concord/china_geodata.dart';
+import 'package:fl_clash/core/concord/rule_compat.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/models/site_rule.dart';
 import 'package:flutter/foundation.dart';
@@ -395,6 +396,6 @@ SiteRule? siteRuleBehind(TrackerInfo info, SiteRules rules) {
 }
 
 final _browsers = RegExp(
-  '^(?:${concordBrowserProcesses.map((pattern) => RegExp.escape(pattern).replaceAll(r'\*', '.*')).join('|')})\$',
+  concordProgramPattern(concordBrowserProcesses),
   caseSensitive: false,
 );

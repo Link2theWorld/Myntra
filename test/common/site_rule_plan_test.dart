@@ -856,12 +856,13 @@ void main() {
       SiteTarget? target,
       String tail = '',
       bool isMobile = false,
+      String head = 'PROCESS-NAME,foo.exe',
     }) => _plan(
       const [],
       frozen: [
         FrozenRule(
           id: 1,
-          head: 'PROCESS-NAME,foo.exe',
+          head: head,
           tail: tail,
           to: to,
           target: target,
@@ -871,16 +872,16 @@ void main() {
       isMobile: isMobile,
     );
 
+    const program = r'PROCESS-NAME-REGEX,(?i)^foo\.exe$';
+
     test('has one line', () {
-      expect(_shown(planFor(SiteRoute.block).frozen), [
-        'PROCESS-NAME,foo.exe reject',
-      ]);
+      expect(_shown(planFor(SiteRoute.block).frozen), ['$program reject']);
       expect(_shown(planFor(SiteRoute.block, tail: 'src,no-resolve').frozen), [
-        'PROCESS-NAME,foo.exe reject src,no-resolve',
+        '$program reject src,no-resolve',
       ]);
       for (final name in ['东京', '首尔']) {
         final plan = planFor(SiteRoute.server, target: SiteTarget(name));
-        expect(_shown(plan.frozen), ['PROCESS-NAME,foo.exe g1']);
+        expect(_shown(plan.frozen), ['$program g1']);
         expect(plan.groups.single.name, name);
         expect(plan.learned, isEmpty);
         expect(plan.site, isEmpty);
@@ -895,7 +896,7 @@ void main() {
         for (final profile in [null, _profile]) {
           final target = SiteTarget(name, profile: profile);
           final plan = planFor(SiteRoute.server, target: target);
-          expect(_shown(plan.frozen), ['PROCESS-NAME,foo.exe home (exposed)']);
+          expect(_shown(plan.frozen), ['$program home (exposed)']);
           expect(plan.states[1]?.status, status);
           expect(plan.states[1]?.blocked, isFalse);
           expect(
@@ -903,6 +904,28 @@ void main() {
             isEmpty,
           );
         }
+      }
+    });
+
+    test('stays as it was written on a phone, whose Core goes by it', () {
+      for (final head in ['PROCESS-NAME,foo.exe', 'DSCP,46']) {
+        final plan = planFor(SiteRoute.block, head: head, isMobile: true);
+        expect(_shown(plan.frozen), ['$head reject']);
+        expect(plan.states[1]?.status, SiteRuleStatus.active);
+      }
+    });
+
+    test('is left out, and said so, where a computer cannot go by it', () {
+      for (final target in [null, const SiteTarget('东京')]) {
+        final plan = planFor(
+          target == null ? SiteRoute.block : SiteRoute.server,
+          target: target,
+          head: 'DSCP,46',
+        );
+        expect(plan.frozen, isEmpty);
+        expect(plan.groups, isEmpty);
+        expect(plan.states[1]?.status, SiteRuleStatus.unsupported);
+        expect(plan.states[1]?.blocked, isFalse);
       }
     });
   });

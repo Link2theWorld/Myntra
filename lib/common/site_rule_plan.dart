@@ -5,6 +5,7 @@ import 'package:fl_clash/common/site_address.dart';
 import 'package:fl_clash/core/concord/china_geodata.dart';
 import 'package:fl_clash/core/concord/outbound_compat.dart';
 import 'package:fl_clash/core/concord/policy_builder.dart';
+import 'package:fl_clash/core/concord/rule_compat.dart';
 import 'package:fl_clash/models/site_rule.dart';
 
 /// Where a line goes, until each Core has its own names for them. A hidden
@@ -121,6 +122,9 @@ enum SiteRuleStatus {
   needsConfirm,
   elsewhere,
   directRefused,
+
+  /// The Core has no word for what it goes by.
+  unsupported,
 }
 
 /// [blocked] when the site is held for want of its server, and [waiting] when
@@ -335,9 +339,14 @@ class _Planner {
         states[rule.id] = _state(SiteRuleStatus.elsewhere, rule.target);
         continue;
       }
+      final head = isMobile ? rule.head : concordRuleHead(rule.head);
+      if (head == null) {
+        states[rule.id] = _state(SiteRuleStatus.unsupported, rule.target);
+        continue;
+      }
       final way = _wayOfFrozen(rule);
       states[rule.id] = way.state;
-      if (_frozenLine(rule, way) case final line?) {
+      if (_frozenLine(head, rule.tail, way) case final line?) {
         frozen.add(line);
       }
     }
@@ -549,10 +558,7 @@ class _Planner {
   List<SiteLine> _directLines(String head) {
     final browsers = isMobile
         ? null
-        : _any([
-            for (final pattern in concordBrowserProcesses)
-              'PROCESS-NAME-WILDCARD,$pattern',
-          ]);
+        : concordProgramsNamed(concordBrowserProcesses);
     return [
       _line(
         _all([
@@ -579,7 +585,7 @@ class _Planner {
 
   /// One that follows the default is written all the same, since the filter it
   /// goes through knows the default best.
-  SiteLine? _frozenLine(FrozenRule rule, _Way way) {
+  SiteLine? _frozenLine(String head, String tail, _Way way) {
     final target = way.target;
     final exposedOnly = target == null && way.exposedOnly;
     if (isMobile && exposedOnly) {
@@ -590,7 +596,7 @@ class _Planner {
         : way.end == SiteEnd.refuse
         ? SiteEnd.reject
         : way.end!;
-    return _line(rule.head, end, tail: rule.tail, exposedOnly: exposedOnly);
+    return _line(head, end, tail: tail, exposedOnly: exposedOnly);
   }
 
   String _groupOf(_Target target) => _groups

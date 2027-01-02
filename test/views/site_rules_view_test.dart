@@ -652,15 +652,26 @@ void main() {
             to: SiteRoute.server,
             target: SiteTarget('东京 Naive', profile: _id),
           ),
+          FrozenRule(id: 4, head: 'DSCP,46', to: SiteRoute.block),
         ],
         dropped: [
           DroppedRule(id: 2, line: 'GEOSITE,ads,REJECT'),
           DroppedRule(id: 3, line: 'AND,((A))'),
         ],
       ),
-      states: {1: _state(SiteRuleStatus.followsHome)},
+      states: {
+        1: _state(SiteRuleStatus.followsHome),
+        4: _state(SiteRuleStatus.unsupported),
+      },
     );
     expect(find.text('No rules yet'), findsNothing);
+    expect(
+      find.descendant(
+        of: row('DSCP,46,REJECT'),
+        matching: find.textContaining("doesn't support them"),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('PROCESS-NAME,game,东京 Naive'), findsOneWidget);
     expect(find.textContaining('东京 Naive'), findsNWidgets(2));
     await tester.tap(
@@ -670,7 +681,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(rules().frozen, isEmpty);
+    expect(rules().frozen.single.id, 4);
     await tester.tap(find.text('Delete all'));
     await tester.pump();
     expect(rules().dropped, isEmpty);
