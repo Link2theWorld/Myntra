@@ -28,6 +28,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/models/site_rule.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/views/connection/concord_connection.dart';
 import 'package:fl_clash/views/connection/concord_session_links.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +37,7 @@ import 'package:riverpod/riverpod.dart';
 
 import '../test/core/desktop/fake_concord_helper.dart';
 import '../test/helpers/legacy_rules.dart';
+import '../test/helpers/test_profiles.dart';
 import '../test/plugins/code_forge/support.dart' show initEditorNative;
 
 const _uuid = '6f1a7c34-0a5e-4d0f-9f0c-2f5a3a5d1c77';
@@ -56,17 +58,7 @@ void main() {
     appHome = await Directory.systemTemp.createTemp('concord-shell-');
     AppPath.configureConcord(appHome);
   });
-  // Windows holds on to a folder for a moment after the Core in it is gone.
-  tearDownAll(
-    () => _until(() async {
-      try {
-        await appHome.delete(recursive: true);
-        return true;
-      } on FileSystemException {
-        return false;
-      }
-    }),
-  );
+  tearDownAll(() => appHome.delete(recursive: true));
   test(
     'switches A → B, fails closed, recovers only on explicit selection',
     _selection,
@@ -431,7 +423,10 @@ rules: ['MATCH,unsupported']
     await core.start();
     await core.init(0);
     final scope = ProviderContainer(
-      overrides: [coreHandlerProvider.overrideWithValue(core)],
+      overrides: [
+        coreHandlerProvider.overrideWithValue(core),
+        profilesProvider.overrideWith(TestProfiles.new),
+      ],
     );
     addTearDown(scope.dispose);
 
