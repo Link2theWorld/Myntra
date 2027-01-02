@@ -264,7 +264,7 @@ class GeneralView extends ConsumerWidget {
           ),
           onChanged: (ref, value) => ref
               .read(networkSettingProvider.notifier)
-              .update((state) => state.copyWith(localPort: value)),
+              .update((state) => state.withLocalPort(value)),
         ),
       if (!portClosed) const PortItem(),
       _clashToggle(
@@ -393,9 +393,7 @@ class GeneralView extends ConsumerWidget {
               authentication: authentication,
               canClosePort: canClosePort,
               portClosed: ref.watch(localPortClosedProvider),
-              systemProxy: ref.watch(
-                networkSettingProvider.select((state) => state.systemProxy),
-              ),
+              systemProxy: ref.watch(systemProxyUsedProvider),
             ),
             footer: canClosePort ? appLocalizations.localPortDesc : null,
           ),

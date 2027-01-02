@@ -35,7 +35,6 @@ ProxyState proxyState(Ref ref) {
   final systemProxySelector = ref.watch(
     networkSettingProvider.select(
       (state) => SystemProxySelectorState(
-        systemProxy: state.systemProxy,
         bypassDomain: state.bypassDomain,
         pacScript: state.pacMode ? state.pacScript : null,
       ),
@@ -46,7 +45,7 @@ ProxyState proxyState(Ref ref) {
   );
   return ProxyState(
     isStart: isStart || isHeld,
-    systemProxy: systemProxySelector.systemProxy,
+    systemProxy: ref.watch(systemProxyUsedProvider),
     bassDomain: systemProxySelector.bypassDomain,
     port: mixedPort,
     pacScript: systemProxySelector.pacScript,

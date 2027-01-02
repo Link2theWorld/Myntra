@@ -123,6 +123,7 @@ void main() {
     HostDiagnosticsReader? diagnosticsReader,
     bool localPortClosed = true,
     NetworkProps networkSetting = const NetworkProps(),
+    GuardState guard = GuardState.off,
     Future<bool> Function(Uri uri)? openUri,
   }) async {
     tester.view.physicalSize = size;
@@ -140,6 +141,7 @@ void main() {
           ),
           networkSettingProvider.overrideWithBuild((_, _) => networkSetting),
           localPortClosedProvider.overrideWithValue(localPortClosed),
+          coreGuardStateProvider.overrideWithBuild((_, _) => guard),
           if (diagnosticsReader != null)
             hostDiagnosticsReaderProvider.overrideWithValue(diagnosticsReader),
           if (openUri != null)
@@ -967,6 +969,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(reader.reads, greaterThan(readsBeforeResume));
     });
+
+    for (final guard in GuardState.values) {
+      testWidgets('a port the system proxy keeps open can be closed only '
+          'behind the tunnel: ${guard.name}', (tester) async {
+        await open(
+          tester,
+          size: const Size(1400, 2200),
+          diagnosticsReader: _TestDiagnosticsReader(
+            const HostDiagnostics(ntp: NtpStatus(serviceRunning: true)),
+          ),
+          localPortClosed: false,
+          networkSetting: const NetworkProps(systemProxy: true),
+          guard: guard,
+        );
+
+        await tap(tester, find.text(l().fingerprintListeningPorts));
+        final close = find.text(l().fingerprintListeningPortsCloseOwn);
+        if (guard != GuardState.protected) {
+          expect(close, findsNothing);
+          return;
+        }
+        await tap(tester, close);
+        final setting = ProviderScope.containerOf(
+          tester.element(find.byType(FingerprintView)),
+        ).read(networkSettingProvider);
+        expect(setting.usesLocalPort, isFalse);
+      });
+    }
   });
 }
 

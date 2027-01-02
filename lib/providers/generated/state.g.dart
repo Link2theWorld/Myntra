@@ -57,6 +57,55 @@ final class LocalPortClosedProvider
 
 String _$localPortClosedHash() => r'74c61de86903d0a5b49558821cd9d5c2e3346f91';
 
+/// Behind the tunnel the system proxy has nothing to add. Without it, it is
+/// the only way in, so taking it away would let programs out directly.
+
+@ProviderFor(systemProxyUsed)
+final systemProxyUsedProvider = SystemProxyUsedProvider._();
+
+/// Behind the tunnel the system proxy has nothing to add. Without it, it is
+/// the only way in, so taking it away would let programs out directly.
+
+final class SystemProxyUsedProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Behind the tunnel the system proxy has nothing to add. Without it, it is
+  /// the only way in, so taking it away would let programs out directly.
+  SystemProxyUsedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'systemProxyUsedProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$systemProxyUsedHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return systemProxyUsed(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$systemProxyUsedHash() => r'dc72760214efc0a43d39e6b21b1f310f947d0d88';
+
 @ProviderFor(updateParams)
 final updateParamsProvider = UpdateParamsProvider._();
 
@@ -268,7 +317,7 @@ final class TrayStateProvider
   }
 }
 
-String _$trayStateHash() => r'c497db59f1ae79472f050325d9d42ee7948d9a6f';
+String _$trayStateHash() => r'ad09241c0f2129f0c51cca76ef8079db1f724baf';
 
 /// An administrator let traffic out past the strict block, as the Core says.
 
@@ -887,7 +936,7 @@ final class ProxyStateProvider
   }
 }
 
-String _$proxyStateHash() => r'64675c07722f24945998d9d80b1f0a26cd4dfcd4';
+String _$proxyStateHash() => r'f84d7604751a9d251725feec3a6d60c3787ed529';
 
 /// Watching the delay map instead would drop nodes one probe at a time, and
 /// reading it on any other rebuild would drop them whenever something

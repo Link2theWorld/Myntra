@@ -11,6 +11,13 @@ bool localPortClosed(Ref ref) {
       !ref.watch(networkSettingProvider.select((state) => state.usesLocalPort));
 }
 
+/// Behind the tunnel the system proxy has nothing to add. Without it, it is
+/// the only way in, so taking it away would let programs out directly.
+@riverpod
+bool systemProxyUsed(Ref ref) =>
+    ref.watch(networkSettingProvider.select((state) => state.systemProxy)) &&
+    ref.watch(coreGuardStateProvider) != GuardState.protected;
+
 @riverpod
 UpdateParams updateParams(Ref ref) {
   final authentication = ref.watch(
@@ -69,9 +76,6 @@ setupPatch(Ref ref) {
 @riverpod
 TrayState trayState(Ref ref) {
   final isStart = ref.watch(runTimeProvider.select((state) => state != null));
-  final systemProxy = ref.watch(
-    networkSettingProvider.select((state) => state.systemProxy),
-  );
   final clashConfig = ref.watch(
     patchClashConfigProvider.select(
       (state) => (
@@ -100,7 +104,6 @@ TrayState trayState(Ref ref) {
     mode: clashConfig.mode,
     port: clashConfig.mixedPort,
     autoLaunch: appSetting.autoLaunch,
-    systemProxy: systemProxy,
     tunEnable: clashConfig.tunEnable,
     isStart: isStart,
     groups: groups,

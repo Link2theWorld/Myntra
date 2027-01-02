@@ -1089,7 +1089,7 @@ class _NetworkSection extends ConsumerWidget {
     if (agreed != true || !ref.context.mounted) return;
     ref
         .read(networkSettingProvider.notifier)
-        .update((state) => state.copyWith(localPort: false));
+        .update((state) => state.withLocalPort(false));
     dialogs.showBanner(l.fingerprintChanged, level: BannerLevel.success);
   }
 
@@ -1139,16 +1139,13 @@ class _NetworkSection extends ConsumerWidget {
     final isWindows = _isWindows(ref);
     final localPortClosed = ref.watch(localPortClosedProvider);
     final guardsTraffic = ref.watch(coreHandlerProvider).guardsTraffic;
-    final networkSetting = ref.watch(
-      networkSettingProvider.select(
-        (state) => (localPort: state.localPort, systemProxy: state.systemProxy),
-      ),
-    );
     final canCloseOwnPort =
         !localPortClosed &&
         guardsTraffic &&
-        networkSetting.localPort &&
-        !networkSetting.systemProxy;
+        ref.watch(
+          networkSettingProvider.select((state) => state.usesLocalPort),
+        ) &&
+        !ref.watch(systemProxyUsedProvider);
     final removableProxyVars =
         diagnostics?.removableUserProxyVars ?? const <String>[];
     return _Section(

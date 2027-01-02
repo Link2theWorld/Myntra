@@ -4,6 +4,7 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord_service.dart';
 import 'package:fl_clash/core/desktop/lifecycle.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
@@ -270,8 +271,35 @@ void main() {
 
       await tester.tap(find.text(l.localPort));
       await tester.pumpAndSettle();
-      expect(container.read(networkSettingProvider).localPort, isFalse);
+      expect(container.read(networkSettingProvider).systemProxy, isTrue);
       expect(container.read(updateParamsProvider).mixedPort, defaultMixedPort);
+    });
+
+    testWidgets('behind the tunnel it closes with the system proxy it was '
+        'kept open for', (tester) async {
+      guard();
+      container
+          .read(networkSettingProvider.notifier)
+          .update((state) => state.copyWith(systemProxy: true));
+      container.read(coreGuardStateProvider.notifier).value =
+          GuardState.protected;
+      await pumpGeneralView(tester);
+      final l = currentAppLocalizations;
+      expect(find.text(l.localPortSystemProxy), findsNothing);
+      expect(find.text(l.port), findsOneWidget);
+
+      await tester.tap(find.text(l.localPort));
+      await tester.pumpAndSettle();
+      final setting = container.read(networkSettingProvider);
+      expect(setting.localPort, isFalse);
+      expect(setting.systemProxy, isFalse);
+      expect(find.text(l.port), findsNothing);
+      expect(container.read(updateParamsProvider).mixedPort, 0);
+
+      await tester.tap(find.text(l.localPort));
+      await tester.pumpAndSettle();
+      expect(container.read(networkSettingProvider).localPort, isTrue);
+      expect(container.read(networkSettingProvider).systemProxy, isFalse);
     });
   });
 

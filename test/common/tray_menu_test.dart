@@ -30,7 +30,6 @@ HotKeyAction _bind(HotAction action, PhysicalKeyboardKey key) {
 TrayState _trayState({
   bool isStart = false,
   bool tunEnable = false,
-  bool systemProxy = false,
   bool autoLaunch = false,
   bool showTrayTitle = false,
   bool monochromeTrayIcon = true,
@@ -51,7 +50,6 @@ TrayState _trayState({
     mode: mode,
     port: 7890,
     autoLaunch: autoLaunch,
-    systemProxy: systemProxy,
     tunEnable: tunEnable,
     isStart: isStart,
     groups: groups,

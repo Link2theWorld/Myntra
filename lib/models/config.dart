@@ -254,6 +254,10 @@ abstract class NetworkProps with _$NetworkProps {
 
 extension NetworkPropsExt on NetworkProps {
   bool get usesLocalPort => localPort || systemProxy;
+
+  /// The system proxy has nowhere to point once the port it uses is shut.
+  NetworkProps withLocalPort(bool open) =>
+      copyWith(localPort: open, systemProxy: open && systemProxy);
 }
 
 @freezed

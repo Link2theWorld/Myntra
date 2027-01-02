@@ -2767,8 +2767,8 @@ the main isolate only, so an isolate hands its result back and the main isolate 
   then run `FlClash.exe --clear-stale-proxy`, the installer once the new files are in place; the runner loads
   `rust_api.dll` and calls its exported `flclash_clear_stale_proxy` before any engine starts, which turns off only a
   proxy or `/flclash.pac` URL still set to Myntra's `127.0.0.1:<port>` with nothing listening on that port. In the app
-  `SystemProxyQueue` (`lib/common/proxy.dart`) sets the system proxy when the Core starts with it on, and stops it on
-  a stop or exit only when this run set it, since a stop also clears a proxy, PAC or auto-detect setting someone else
+  `SystemProxyQueue` (`lib/common/proxy.dart`) sets the system proxy while the Core runs with it on and the guard does
+  not protect the run (`systemProxyUsedProvider`), and stops it on a stop or exit only when this run set it, since a stop also clears a proxy, PAC or auto-detect setting someone else
   made. Nothing is stored, so a launch leaves alone the proxy a crashed run left.
 - `window/` drives the desktop window the Flutter view lives in, one submodule per platform (Win32 and DWM, AppKit
   through `objc2`, GTK through the `-sys` crates). See Desktop Window.

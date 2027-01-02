@@ -149,7 +149,9 @@ options, because the service does not report the options it was started with.
 Each path watches its own provider, so a single setting can take more than one of them:
 
 - `mixedPort`: update moves the Core's listener; under the VPN system proxy, the restart notice follows. Behind
-  Concord's TUN it goes as 0 until `NetworkProps.localPort` or `systemProxy` is on.
+  Concord's TUN it goes as 0 until `NetworkProps.localPort` or `systemProxy` is on. No screen turns `systemProxy` on any
+  more: one saved as on is set only while the guard is not `protected` (`systemProxyUsedProvider`), and closing the local
+  port then turns it off too.
 - TUN switch and stack: update rebuilds the desktop TUN. On Android the update reaches no TUN, and the restart notice
   carries the stack.
 - MTU, congestion control and routes: Android's rows take the restart path; desktop takes them from the profile.

@@ -29,7 +29,6 @@ abstract class TrayState with _$TrayState {
     required Mode mode,
     required int port,
     required bool autoLaunch,
-    required bool systemProxy,
     required bool tunEnable,
     required bool isStart,
     required List<Group> groups,
@@ -101,7 +100,6 @@ abstract class ProxyState with _$ProxyState {
 @freezed
 abstract class SystemProxySelectorState with _$SystemProxySelectorState {
   const factory SystemProxySelectorState({
-    required bool systemProxy,
     required List<String> bypassDomain,
     String? pacScript,
   }) = _SystemProxySelectorState;
