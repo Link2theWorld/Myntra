@@ -19,7 +19,7 @@ import threading
 import time
 
 import servers
-from app import Driven, Refused
+from app import Driven, Refused, differences
 
 PACKAGE = 'io.github.link2theworld.myntra.dev'
 PORT = 17899
@@ -546,6 +546,53 @@ class Rig:
             'key': 'killed', 'rounds': rounds,
             'passes': all(r['again'] and r['back'] is not None and (r['last'] or 0) < 6 for r in rounds)}
 
+    def updated(self, apk, seconds):
+        """Connected, with the app off the screen, as its new version goes in over it."""
+        self.heard()
+        self.connect()
+        before = self.phone.do('data')
+        adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
+        time.sleep(3)
+        start = time.time()
+        adb('install', '-r', apk, timeout=300)
+        installed = time.time()
+        again = self.asker.only('through', 3, seconds, since=installed)
+        found = {
+            'installed': round(installed - start, 1), 'again': again, **self.span(start, time.time()),
+            'notice': self.notice()}
+        self.shot(f'updated-{"alone" if again else "waiting"}')
+        self.phone.start()
+        found['connected'] = self.phone.state()['connected']
+        found['changed'] = differences(before, self.phone.do('data'))
+        return found
+
+    def update_from_released(self):
+        """1.0.3 writes nothing down that says it was connected, so a press brings it back."""
+        found = self.updated(self.fixed, 20)
+        if not found['connected']:
+            self.phone.do('press_connect')
+        found['after_a_press'] = self.asker.only('through', 3, 60)
+        found['back'] = self.disconnect()
+        return {
+            'key': 'update_from_released', **found,
+            'passes': found['after_a_press'] and not found['changed'] and found['back'] is not None}
+
+    def update(self):
+        """The fixed version over itself: back with no app open, and not when it was off."""
+        rounds = []
+        for _ in range(3):
+            found = self.updated(self.fixed, 90)
+            found['back'] = self.disconnect()
+            rounds.append(found)
+        adb('install', '-r', self.fixed, timeout=300)
+        time.sleep(20)
+        stays_off = self.asker.only('direct', 3, 20) and not self.tunnels()
+        return {
+            'key': 'update', 'rounds': rounds, 'stays_off': stays_off,
+            'passes': stays_off and all(
+                turn['again'] and turn['connected'] and not turn['changed'] and turn['back'] is not None
+                for turn in rounds)}
+
     def taken(self):
         """The system takes its consent back, as it does for another VPN app."""
         self.heard()
@@ -605,7 +652,8 @@ def main():
     parser.add_argument('apk')
     parser.add_argument('--out', required=True)
     parser.add_argument('--label', default='')
-    parser.add_argument('--walk', choices=('idle', 'changes'), required=True)
+    parser.add_argument('--old', help='the released app, under the same signature, to update from')
+    parser.add_argument('--walk', choices=('idle', 'changes', 'upgrade'), required=True)
     parser.add_argument('--idle', type=float, default=45)
     parser.add_argument('--restarts', type=int, default=18)
     options = parser.parse_args()
@@ -613,9 +661,13 @@ def main():
         sys.exit('The rig answers for the phone\'s whole network: a GitHub runner only.')
     out = pathlib.Path(options.out)
     out.mkdir(parents=True, exist_ok=True)
-    rig = Rig(options.apk, out)
+    rig = Rig(options.old or options.apk, out)
+    rig.fixed = options.apk
     if options.walk == 'idle':
         walks = [lambda: rig.idle(options.idle), rig.caught_up]
+    elif options.walk == 'upgrade':
+        walks = [rig.update_from_released, rig.update]
+        rig.prepare()
     else:
         walks = [
             lambda: rig.reconnects(options.restarts), rig.agreed, rig.kept, rig.held, rig.broken, rig.emptied, rig.killed,
@@ -624,7 +676,7 @@ def main():
     results = []
     for walk in walks:
         try:
-            if options.walk == 'changes' or results:
+            if options.walk != 'idle' or results:
                 rig.recover()
             results.append(walk())
         except Exception as error:

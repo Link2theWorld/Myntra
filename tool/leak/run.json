@@ -1,18 +1,34 @@
 {
   "systems": {
+    "linux": [
+      "fixed"
+    ],
+    "windows": [
+      "fixed"
+    ],
     "macos": [
+      "fixed"
+    ],
+    "android": [
       "fixed"
     ]
   },
   "refs": {
     "fixed": {
-      "desktop": "ab0866edff68cd2ee6260cb442df71c20c296235",
-      "phone": "e6963bc95eaa3b6a65da2ca3d097936e9e68376a"
+      "desktop": "fdbc276851ad93e5ff33664c6b86f34ea91b924d",
+      "phone": "fdbc276851ad93e5ff33664c6b86f34ea91b924d"
     }
   },
   "walk": true,
-  "upgrades": [],
-  "phone_walks": [],
+  "upgrades": [
+    "linux",
+    "windows",
+    "macos"
+  ],
+  "phone_walks": [
+    "changes",
+    "upgrade"
+  ],
   "only": {},
   "idle_minutes": 45
 }

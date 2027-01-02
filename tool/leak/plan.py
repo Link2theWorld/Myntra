@@ -51,7 +51,8 @@ def main():
                 'only': wanted['only'].get(f'{system} {version}', '')}
             kind = 'macos' if system == 'macos' else 'android' if phone else 'desktop'
             runs.setdefault(kind, []).extend(
-                [{**entry, 'walk': walk} for walk in wanted['phone_walks']] if phone else [entry])
+                [{**entry, 'walk': walk, 'old': f'leak-app-android-released-{digest}' if walk == 'upgrade' else ''}
+                 for walk in wanted['phone_walks']] if phone else [entry])
             if not exists(entry['app']):
                 builds.setdefault(kind, []).append(entry)
     for system in wanted['upgrades']:

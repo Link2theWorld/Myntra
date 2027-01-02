@@ -16,7 +16,7 @@ Edit `run.json` and push the branch the `leak` workflow listens to.
 | `only` | keys of `rig/paths.py` for a `"<system> <version>"`, comma separated; the others walk every path |
 | `walk` | false leaves only the upgrades |
 | `upgrades` | the desktops to update a connected app on, with real installers, see `rig/upgrade.py` |
-| `phone_walks` | `idle`, never connected, and `changes`, everything while connected |
+| `phone_walks` | `idle`, never connected, `changes`, everything while connected, and `upgrade`, a new version over a connected one |
 | `idle_minutes` | how long the phone is left alone |
 
 A built app is kept for 30 days and built again only when `driver.dart`, an entry

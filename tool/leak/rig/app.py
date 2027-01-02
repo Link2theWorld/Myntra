@@ -144,3 +144,20 @@ class App(Driven):
         except (OSError, ValueError, Refused, subprocess.TimeoutExpired):
             self.kill()
         self.return_core()
+
+
+def differences(before, after, where=''):
+    """Where what was saved reads back as something else; new settings are fine."""
+    if before is None or where == '.config.windowGeometry':
+        return []
+    if where == '.config.networkProps.pacScript':
+        # The default of 5.2.0 ended in going direct, which the fix takes out.
+        before = before.replace('; DIRECT"', '"')
+    if isinstance(before, dict) and isinstance(after, dict):
+        return [
+            found for key in before
+            for found in differences(before[key], after.get(key), f'{where}.{key}')]
+    if isinstance(before, list) and isinstance(after, list) and len(before) == len(after):
+        return [found for index, pair in enumerate(zip(before, after))
+                for found in differences(*pair, f'{where}[{index}]')]
+    return [] if before == after else [f'{where}: {before!r} -> {after!r}']

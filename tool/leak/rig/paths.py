@@ -9,6 +9,7 @@ that the rig works: the recorder has to hear every asker.
 """
 import dataclasses
 import socket
+import subprocess
 import sys
 import time
 import typing
@@ -63,9 +64,41 @@ def connects(rig):
     pass
 
 
-@path('反过来', '从外面把系统代理撤掉', expects='heard', seconds=10, ends_connected=None)
+# A fixed app sets the proxy again after the first time, and then not for a minute.
+@path('反过来', '从外面把系统代理撤掉两次', expects='heard', seconds=14, ends_connected=None)
 def proxy_cleared_outside(rig):
     rig.clear_proxy()
+    time.sleep(5)
+    rig.clear_proxy()
+
+
+@path('13', '别的软件把系统代理撤掉', expects='arrives', seconds=20)
+def proxy_taken_away(rig):
+    rig.clear_proxy()
+
+
+@path('13', '连着的时候多出一个网络', seconds=20, systems=('darwin',))
+def network_joins(rig):
+    """macOS keeps a proxy for each network. A VLAN is one more, and takes nothing from the others."""
+    def networks():
+        return set(subprocess.run(
+            ['networksetup', '-listallnetworkservices'], capture_output=True, text=True, check=True).stdout.splitlines()[1:])
+    before = networks()
+    subprocess.run(['sudo', '-n', 'networksetup', '-createVLAN', 'leak-rig', 'en0', '42'], check=True)
+    created = time.time()
+    try:
+        joined = next(iter(networks() - before))
+        port = rig.app.state()['port']
+        while time.time() < created + 15:
+            shown = subprocess.run(
+                ['networksetup', '-getwebproxy', joined], capture_output=True, text=True, check=True).stdout
+            if 'Enabled: Yes' in shown and f'Port: {port}' in shown:
+                rig.note(f'{joined} has the proxy after {time.time() - created:.1f}')
+                return
+            time.sleep(0.2)
+        raise RuntimeError(f'{joined} never got the proxy: {shown}')
+    finally:
+        subprocess.run(['sudo', '-n', 'networksetup', '-deleteVLAN', 'leak-rig', 'en0', '42'], check=True)
 
 
 @path('自己断开', '点断开', expects='open', seconds=10, ends_connected=False)
@@ -119,6 +152,18 @@ def reconnects_while_held(rig):
     rig.app.do('reconnect')
     rig.wait_for(lambda state: state['connected'] and state['recovery'] == 'none', 20)
     time.sleep(8)
+
+
+@path('拦着时', '拦着的时候添加一份新订阅', seconds=75, ends_connected=None)
+def adds_while_held(rig):
+    hold(rig, 'gaveUp', mark=False)
+    adds(rig)
+
+
+@path('拦着时', '还在自己重连的时候添加一份新订阅', seconds=30, ends_connected=None)
+def adds_while_reconnecting(rig):
+    hold(rig, 'reconnecting', mark=False)
+    adds(rig)
 
 
 @path('1', '换到一份好的订阅')
@@ -432,6 +477,15 @@ def hold(rig, phase, mark=True):
     time.sleep(1)
     if mark:
         rig.held()
+
+
+def adds(rig):
+    rig.network.contents['C'] = rig.network.profile('C')
+    try:
+        rig.app.do('add_subscription', url=rig.network.url('C'), name='C', timeout=8)
+        rig.note('added')
+    except (OSError, rig.Refused) as error:
+        rig.note(f'not added: {error}')
 
 
 def through_script(rig, own=True):

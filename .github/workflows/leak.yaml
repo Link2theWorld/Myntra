@@ -225,6 +225,15 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Take the built app
         run: tool/leak/fetch.sh '${{ matrix.app }}' .
+      - name: Take the released app too, and give both one signature
+        if: matrix.old
+        run: |
+          tool/leak/fetch.sh '${{ matrix.old }}' old
+          keytool -genkeypair -keystore rig.jks -storepass leak-rig -alias rig -dname CN=rig -keyalg RSA -validity 30
+          signer="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          for apk in app.apk old/app.apk; do
+            "$signer" sign --ks rig.jks --ks-pass pass:leak-rig "$apk"
+          done
       - name: Start an emulator whose names resolve here
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
@@ -251,7 +260,7 @@ jobs:
       - name: Watch what leaves the emulator
         run: |
           python3 tool/leak/rig/phone.py app.apk --out leak --label '${{ matrix.version }}' \
-            --walk '${{ matrix.walk }}' --idle '${{ needs.plan.outputs.idle }}'
+            --walk '${{ matrix.walk }}' --idle '${{ needs.plan.outputs.idle }}' ${{ matrix.old && '--old old/app.apk' || '' }}
       - name: Show the emulator's log
         if: failure()
         run: tail -50 emulator.log
