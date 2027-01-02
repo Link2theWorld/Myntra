@@ -83,6 +83,10 @@ final class ConcordServiceFault {
 
   final bool lacksFilterService;
 
+  /// Another program holds the lock of the TUN. Each launch of a Core gets one
+  /// that nothing holds.
+  final bool isTunTaken;
+
   ConcordServiceFault.fromJson(ConcordJson json)
     : service = json['service'] as String,
       name = json['name'] as String?,
@@ -91,7 +95,9 @@ final class ConcordServiceFault {
       message = json['message'] as String,
       lacksFilterService =
           json['code'] == 'filter_service_off' ||
-          mynthe011LacksFilterService('${json['message']}');
+          mynthe011LacksFilterService('${json['message']}'),
+      isTunTaken =
+          json['service'] == 'tun' && mynthe012TunIsTaken('${json['message']}');
 }
 
 final class ConcordEngineStatus {
@@ -109,6 +115,13 @@ final class ConcordEngineStatus {
 
   bool get isReady => phase == ConcordEnginePhase.running && faults.isEmpty;
 }
+
+/// Whether a start failed in a way that one of another Core would not.
+bool concordNeedsNewCore(Object? error) => switch (error) {
+  CoreMethodException(details: ConcordEngineStatus(:final faults)) =>
+    faults.any((fault) => fault.isTunTaken),
+  _ => false,
+};
 
 final class _Request {
   final completer = Completer<ConcordJson>();

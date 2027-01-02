@@ -112,6 +112,13 @@ final class ConcordRunGuard {
     } on HelperException catch (_) {}
   });
 
+  /// For a start that another Core goes on with.
+  Future<void> block() => _commands.run(() async {
+    _left = !engaged;
+    _keepReading();
+    await _hold();
+  });
+
   /// It leaves a block that guards the standard edition's run.
   Future<void> open() => _commands.run(() async {
     final ownRun = holdsRun;

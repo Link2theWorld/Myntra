@@ -401,9 +401,9 @@ final class ConcordService extends CoreHandlerInterface {
           _configured = true;
           _profile = next;
           _patched = false;
-        } catch (_) {
+        } catch (error) {
           _leaveProfile();
-          await _stopAfterFailure(generation);
+          await _stopAfterFailure(generation, error);
           rethrow;
         }
       });
@@ -695,8 +695,8 @@ final class ConcordService extends CoreHandlerInterface {
       _requireGeneration(generation);
       await _publishRun(generation, await call('config.general'));
       await _guardRun();
-    } catch (_) {
-      await _stopAfterFailure(generation);
+    } catch (error) {
+      await _stopAfterFailure(generation, error);
       rethrow;
     }
   });
@@ -723,7 +723,9 @@ final class ConcordService extends CoreHandlerInterface {
     _running = true;
   }
 
-  Future<void> _stopAfterFailure(int? generation) async {
+  /// What another Core goes on with is blocked until it does, even where
+  /// nothing was yet.
+  Future<void> _stopAfterFailure(int? generation, [Object? error]) async {
     if (generation == null || generation != _generation) return;
     _running = false;
     try {
@@ -731,12 +733,13 @@ final class ConcordService extends CoreHandlerInterface {
     } catch (_) {
       if (generation == _generation) await stop();
     }
-    await _guard?.hold();
+    await (concordNeedsNewCore(error) ? _guard?.block() : _guard?.hold());
   }
 
   /// Ends a run that lost its profile. A guarded one keeps its block, as only
   /// the user's own stop opens it.
-  Future<void> failRun() => _engineCommand(_stopAfterFailure);
+  Future<void> failRun() =>
+      _engineCommand((generation) => _stopAfterFailure(generation));
 
   Future<void> setSshPorts(List<int> ports) async {
     if (guardsTraffic) await _guard!.setSshPorts(ports);

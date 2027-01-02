@@ -1,4 +1,5 @@
 import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
+import 'package:fl_clash/core/method.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -20,6 +21,29 @@ void main() {
     ]) {
       expect(fault(more).lacksFilterService, isFalse, reason: '$more');
     }
+  });
+
+  test('only a TUN whose lock another program holds needs a new Core', () {
+    const taken = {'message': '这个名字的网卡已经有了，是另一个正开着的核心'};
+    for (final (more, needed) in [
+      (taken, true),
+      ({...taken, 'service': 'mixed'}, false),
+      ({'message': '这个名字的网卡已经有了'}, false),
+    ]) {
+      final status = ConcordEngineStatus.fromJson({
+        'state': 'running',
+        'faults': [
+          {'service': 'tun', 'reason': 'other', ...more},
+        ],
+      });
+      final error = CoreMethodException(
+        code: coreServiceFaultCode,
+        message: 'why',
+        details: status,
+      );
+      expect(concordNeedsNewCore(error), needed, reason: '$more');
+    }
+    expect(concordNeedsNewCore(StateError('why')), isFalse);
   });
 
   test('a state a later Core adds is no run', () {

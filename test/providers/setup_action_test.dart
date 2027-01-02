@@ -79,6 +79,31 @@ class _RestartWatchingCoreAction extends CoreAction {
   }
 }
 
+class _StillAuthorizedSetupAction extends _RealSetupAction {
+  @override
+  Future<bool> coreStillAuthorized() async => true;
+}
+
+class _NewCoreAction extends CoreAction {
+  _NewCoreAction(this.onRestart);
+
+  final void Function() onRestart;
+  var restarts = 0;
+
+  @override
+  Future<CoreLifecycleResult> restartLifecycle() async {
+    restarts++;
+    onRestart();
+    return CoreLifecycleResult(
+      revision: restarts,
+      outcome: CoreLifecycleOutcome.applied,
+    );
+  }
+
+  @override
+  Future<void> initCore() async {}
+}
+
 class _MessageFailureSetupAction extends _RealSetupAction {
   final List<bool> coreRunningCalls = [];
 
@@ -3044,6 +3069,55 @@ void main() {
       },
     );
 
+    Map<String, ConcordJson> profileResults() => <String, ConcordJson>{
+      'core.hello': {
+        'protocol': 1,
+        'methods': <Object?>[],
+        'limits': {'maxMessage': 1 << 20},
+      },
+      'core.capabilities': {
+        'features': <String, Object?>{},
+        'proxyTypes': <Object?>[],
+        'ruleTypes': <Object?>[],
+      },
+      for (final method in ['core.init', 'engine.stop']) method: {},
+      for (final method in [
+        'traffic.watch',
+        'connection.watch',
+        'dns.watch',
+        'events.watch',
+        'proxy.watch',
+      ])
+        method: {'sub': 2},
+      'engine.state': {
+        'sub': 1,
+        'snapshot': {'state': 'configured'},
+      },
+      'profile.inspect': {
+        'config': <String, Object?>{},
+        'digest': 'saved',
+        'matchRules': <Object?>[],
+        'proxyGroups': 0,
+      },
+      'profile.preview': {
+        'document':
+            'proxies: [{name: a, type: ss}, {name: k, type: vmess}]\n'
+            'rules: [MATCH,Myntra]\n',
+      },
+      'config.validate': {'issues': <Object?>[]},
+      'config.general': {
+        'mixedPort': 7890,
+        'fellBack': false,
+        'selections': <String, Object?>{},
+      },
+      'proxy.groups': {
+        'order': <Object?>[],
+        'groups': <Object?>[],
+        'nodes': <Object?>[],
+      },
+      'provider.list': {'providers': <Object?>[]},
+    };
+
     test('Concord tells of skipped nodes once, and why none is left', () async {
       final home = await Directory.systemTemp.createTemp('concord-skips-');
       addTearDown(() => home.delete(recursive: true));
@@ -3071,54 +3145,7 @@ void main() {
             },
         ],
       };
-      final results = <String, ConcordJson>{
-        'core.hello': {
-          'protocol': 1,
-          'methods': <Object?>[],
-          'limits': {'maxMessage': 1 << 20},
-        },
-        'core.capabilities': {
-          'features': <String, Object?>{},
-          'proxyTypes': <Object?>[],
-          'ruleTypes': <Object?>[],
-        },
-        for (final method in ['core.init', 'engine.stop']) method: {},
-        for (final method in [
-          'traffic.watch',
-          'connection.watch',
-          'dns.watch',
-          'events.watch',
-          'proxy.watch',
-        ])
-          method: {'sub': 2},
-        'engine.state': {
-          'sub': 1,
-          'snapshot': {'state': 'configured'},
-        },
-        'profile.inspect': {
-          'config': <String, Object?>{},
-          'digest': 'saved',
-          'matchRules': <Object?>[],
-          'proxyGroups': 0,
-        },
-        'profile.preview': {
-          'document':
-              'proxies: [{name: a, type: ss}, {name: k, type: vmess}]\n'
-              'rules: [MATCH,Myntra]\n',
-        },
-        'config.validate': {'issues': <Object?>[]},
-        'config.general': {
-          'mixedPort': 7890,
-          'fellBack': false,
-          'selections': <String, Object?>{},
-        },
-        'proxy.groups': {
-          'order': <Object?>[],
-          'groups': <Object?>[],
-          'nodes': <Object?>[],
-        },
-        'provider.list': {'providers': <Object?>[]},
-      };
+      final results = profileResults();
       final scoped = _concordScope(
         results,
         overrides: [
@@ -3245,6 +3272,77 @@ void main() {
       expect(await apply(), isTrue);
       expect(scoped.read(noSupportedNodesProvider), isFalse);
     });
+
+    for (final helps in [true, false]) {
+      test(
+        'a TUN another program holds is tried once more behind the block, '
+        'by a new Core that ${helps ? 'gets it' : 'does not get it either'}',
+        () async {
+          final helper = FakeConcordHelper();
+          final states = <String>[];
+          ConcordJson engine(String state) => {
+            'sub': 1,
+            'snapshot': {
+              'state': state,
+              if (state == 'failed')
+                'faults': [
+                  {
+                    'service': 'tun',
+                    'reason': 'other',
+                    'message': '这个名字的网卡已经有了，是另一个正开着的核心',
+                  },
+                ],
+            },
+          };
+          final results = profileResults()
+            ..['config.apply'] = {'warnings': <Object?>[]}
+            ..['engine.start'] = {}
+            ..['traffic.reset'] = {}
+            ..['engine.state'] = engine('failed');
+          final preview = results['profile.preview']!;
+          preview['document'] = '${preview['document']}tun: {enable: true}\n';
+          final coreAction = _NewCoreAction(() {
+            states.add(helper.state);
+            if (helps) results['engine.state'] = engine('running');
+          });
+          final scoped = _concordScope(
+            results,
+            helper: helper,
+            overrides: [
+              profilesProvider.overrideWith(TestProfiles.new),
+              currentProfileIdProvider.overrideWithBuild((_, _) => 42),
+              currentProfileProvider.overrideWithValue(
+                Profile.normal(label: 'mixed').copyWith(id: 42),
+              ),
+              setupStateProvider.overrideWith(
+                (_, _) => nullProfileSetupState.copyWith(profileId: 42),
+              ),
+              setupActionProvider.overrideWith(_StillAuthorizedSetupAction.new),
+              coreActionProvider.overrideWith(() => coreAction),
+            ],
+          );
+          scoped.read(initProvider.notifier).value = true;
+          scoped.read(authorizedTunEnableProvider.notifier).value =
+              TunAuthorizationState.authorized;
+          final core = scoped.read(coreHandlerProvider);
+          await core.init(1);
+
+          final started = await scoped
+              .read(setupActionProvider.notifier)
+              .setRunning(true);
+          expect(coreAction.restarts, 1);
+          expect(states, ['blocked']);
+          expect(started, helps);
+          expect(core.concordRunning, helps);
+          expect(helper.state, helps ? 'protected' : 'blocked');
+          // Its button stops the run or opens what the failed one left blocked.
+          expect(scoped.read(isStartProvider), isTrue);
+          await scoped.read(setupActionProvider.notifier).setRunning(false);
+          expect((await core.getGuardStatus()).state, GuardState.off);
+        },
+        skip: !system.isDesktop,
+      );
+    }
 
     test(
       'a rejected setupConfig without a handoff reports failure, not success',

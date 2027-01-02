@@ -1426,6 +1426,7 @@ class SetupAction extends _$SetupAction {
     // Recaptured so _start's catch can roll back after safeRun swallows it.
     (Object, StackTrace)? handoffFailure;
     var setupFailed = false;
+    var needsNewCore = false;
     await globalState.loadingRun(
       () async {
         try {
@@ -1478,6 +1479,12 @@ class SetupAction extends _$SetupAction {
           ref.read(noSupportedNodesProvider.notifier).value =
               e is CoreMethodException && e.code == 'no_supported_nodes';
           setupFailed = true;
+          // A restart gives the Core it starts just one try.
+          if (concordNeedsNewCore(e) &&
+              !ref.read(coreActionProvider.notifier).restarting) {
+            needsNewCore = true;
+            return;
+          }
           if (preloadInvoke != null) {
             handoffFailure = (e, s);
           } else if (_core.isConcord) {
@@ -1505,6 +1512,7 @@ class SetupAction extends _$SetupAction {
       onError: _onSetupError,
     );
     _lastPushDuration = pushWatch.elapsed;
+    if (needsNewCore) return _SetupTaskResult.handoffToCoreRestart;
     if (handoffFailure != null) {
       Error.throwWithStackTrace(handoffFailure!.$1, handoffFailure!.$2);
     }

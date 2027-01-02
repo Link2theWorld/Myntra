@@ -11,3 +11,5 @@ List<Object?> mynthe012ProxyTypes(Object? named) => [
   for (final type in {...named as List? ?? const [], ..._unnamedProxyTypes})
     if (!_misnamedProxyTypes.contains(type)) type,
 ];
+
+bool mynthe012TunIsTaken(String message) => message.contains('另一个正开着的核心');
