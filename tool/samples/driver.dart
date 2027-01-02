@@ -128,7 +128,10 @@ class _Sampler {
     await _step('panels', _addPanels);
     await _step('known hosts', () async {
       final hosts = AppSupportMintyxKnownHosts();
-      for (final MapEntry(:key, :value) in _map('panels', 'knownHosts').entries) {
+      for (final MapEntry(:key, :value) in _map(
+        'panels',
+        'knownHosts',
+      ).entries) {
         await hosts.remember(key, MintyxKnownHostEntry.fromJson(value)!);
       }
     });
@@ -247,18 +250,23 @@ class _Sampler {
   }
 
   Future<void> _addGlobalRules() async {
-    if (_list('globalRules').isEmpty) return;
+    if (_list('sharedRules').isEmpty) return;
     final rules = await _rows(globalRulesProvider, () {
       return _app.read(globalRulesProvider.notifier);
     });
-    final parsed = [for (final line in _list('globalRules')) Rule.parse('$line')];
+    final parsed = [
+      for (final line in _list('sharedRules')) Rule.parse('$line'),
+    ];
     rules.putAll(parsed);
     await _wait(500);
     final profile = _app.read(profilesProvider).first;
-    final disabled = await _rows(profileDisabledRuleIdsProvider(profile.id), () {
-      return _app.read(profileDisabledRuleIdsProvider(profile.id).notifier);
-    });
-    disabled.put(parsed[_plan['disabledGlobalRule']! as int].id);
+    final disabled = await _rows(
+      profileDisabledRuleIdsProvider(profile.id),
+      () {
+        return _app.read(profileDisabledRuleIdsProvider(profile.id).notifier);
+      },
+    );
+    disabled.put(parsed[_plan['skippedRule']! as int].id);
     final own = await _rows(profileRulesProvider(profile.id), () {
       return _app.read(profileRulesProvider(profile.id).notifier);
     });
@@ -272,7 +280,7 @@ class _Sampler {
   Future<void> _addRuleSets() async {
     final sets = _app.read(clashProvidersActionProvider.notifier);
     await _rows(clashProvidersProvider, () => null);
-    for (final item in _list('ruleSets').cast<_Json>()) {
+    for (final item in _list('ruleLists').cast<_Json>()) {
       final provider = ClashProvider.create(
         label: '${item['label']}',
         url: item['url'] as String? ?? '',
@@ -286,7 +294,10 @@ class _Sampler {
   }
 
   Future<void> _addIconSets() async {
-    if (_plan['iconSets'] case {'url': final String url, 'file': final _Json file}) {
+    if (_plan['iconSets'] case {
+      'url': final String url,
+      'file': final _Json file,
+    }) {
       final sets = _app.read(iconSetsActionProvider.notifier);
       await _rows(iconSetsProvider, () => null);
       await sets.importUrl(url);
@@ -302,20 +313,25 @@ class _Sampler {
           .updateProfile(
             id,
             (profile) => profile.copyWith(
-              overrides: ProfileOverrides.fromJson(custom['overrides']! as _Json),
+              overrides: ProfileOverrides.fromJson(
+                custom['overrides']! as _Json,
+              ),
             ),
           );
       final groups = await _rows(proxyGroupsProvider(id), () {
         return _app.read(proxyGroupsProvider(id).notifier);
       });
       for (final item in custom['groups']! as List<Object?>) {
-        groups.put(ProxyGroup.fromJson({...item! as _Json, 'id': snowflake.id}));
+        groups.put(
+          ProxyGroup.fromJson({...item! as _Json, 'id': snowflake.id}),
+        );
       }
       final rules = await _rows(profileRulesProvider(id), () {
         return _app.read(profileRulesProvider(id).notifier);
       });
       rules.setAll([
-        for (final line in custom['rules']! as List<Object?>) Rule.parse('$line'),
+        for (final line in custom['rules']! as List<Object?>)
+          Rule.parse('$line'),
       ]);
       await _wait(500);
       if (custom['dialer'] case {
@@ -358,7 +374,8 @@ class _Sampler {
       );
       await preferences.savePanelClockHour12(id, extras['hour12'] as bool?);
       await preferences.savePanelWindowLayout(id, [
-        for (final window in extras['layout']! as List<Object?>) window! as _Json,
+        for (final window in extras['layout']! as List<Object?>)
+          window! as _Json,
       ]);
       await preferences.savePanelAgentFolders(
         id,
@@ -378,7 +395,9 @@ class _Sampler {
       final app = _app.read(appSettingProvider.notifier);
       app.value = AppSettingProps.fromJson(over('appSettingProps', app.value));
       final network = _app.read(networkSettingProvider.notifier);
-      network.value = NetworkProps.fromJson(over('networkProps', network.value));
+      network.value = NetworkProps.fromJson(
+        over('networkProps', network.value),
+      );
       final vpn = _app.read(vpnSettingProvider.notifier);
       vpn.value = VpnProps.fromJson(over('vpnProps', vpn.value));
       final theme = _app.read(themeSettingProvider.notifier);
@@ -426,7 +445,9 @@ class _Sampler {
       );
       proxies
         ..updateCurrentGroupName(selectable.name)
-        ..updateCurrentUnfoldSet({for (final group in groups.take(2)) group.name});
+        ..updateCurrentUnfoldSet({
+          for (final group in groups.take(2)) group.name,
+        });
       await _say('picked ${pick.name} in ${selectable.name}');
     }
     final port = _app.read(patchClashConfigProvider).mixedPort;
@@ -489,7 +510,10 @@ class _Sampler {
               app: app,
               site: '$site',
               node: nodes[j % nodes.length],
-            )] = (up: 1000 * (i + 1), down: 100000 * (j + 1));
+            )] = (
+              up: 1000 * (i + 1),
+              down: 100000 * (j + 1),
+            );
           }
         }
       }
@@ -518,13 +542,14 @@ class _Sampler {
         );
         notifier.add({
           host: {
-            for (final MapEntry(:key, :value) in (quota['days']! as _Json).entries)
+            for (final MapEntry(:key, :value)
+                in (quota['days']! as _Json).entries)
               now.subtract(Duration(days: int.parse(key))): value! as int,
           },
         });
       }
     }
-    if (_plan['ipQuality'] case final List<Object?> items) {
+    if (_plan['addresses'] case final List<Object?> items) {
       for (final item in items) {
         await database.ipQualitiesDao.put(
           IpQuality.fromJson(item! as _Json),
@@ -556,21 +581,20 @@ class _Sampler {
 
   Future<void> _backup() async {
     final password = '${_map('backup')['password']}';
-    await _app
-        .read(backupActionProvider.notifier)
-        .backup(
-          (path) async {
-            await _post('backup.zip', await File(path).readAsBytes());
-            return true;
-          },
-          pairingsPassword: password.isEmpty ? null : BackupPassword(password),
-        );
+    await _app.read(backupActionProvider.notifier).backup((path) async {
+      await _post('backup.zip', await File(path).readAsBytes());
+      return true;
+    }, pairingsPassword: password.isEmpty ? null : BackupPassword(password));
   }
 
   /// Read back by the app that wrote them: on macOS no other program may.
   Future<void> _reportSecrets() async {
     final secrets = <_Json>[];
-    Future<void> take(SecretStore? store, String service, String account) async {
+    Future<void> take(
+      SecretStore? store,
+      String service,
+      String account,
+    ) async {
       final secret = await store?.read(account);
       if (secret == null) return;
       secrets.add({'service': service, 'account': account, 'secret': secret});

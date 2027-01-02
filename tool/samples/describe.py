@@ -163,7 +163,7 @@ def check(plan, found, secrets=None):
 
     checks.say('scripts', ['Remote script', '本地脚本'], sorted(row['label'] for row in rows['scripts']))
     rules = rows['rules']
-    checks.say('global rules', len(plan['globalRules']), sum(row['profile_id'] is None for row in rules))
+    checks.say('global rules', len(plan['sharedRules']), sum(row['profile_id'] is None for row in rules))
     skipped = plan.get('skippedRules', 1)
     checks.say('global rules a profile skips', skipped, len(rows['disabled_rules']))
     checks.say('rules with a custom exit', 1, sum(row['custom_exit'] for row in rules))
@@ -174,7 +174,7 @@ def check(plan, found, secrets=None):
     checks.say('a server behind another', 'Own front', (rows['proxy_dialers'] or [{}])[0].get('target'))
     checks.say('rule sets', ['Ads', 'CDN', '本地规则集'], sorted(row['label'] for row in rows['clash_providers']))
     checks.say('icon sets', 2, len(rows['icon_sets']))
-    looked_up = sorted(item['ip'] for item in plan['ipQuality'])
+    looked_up = sorted(item['ip'] for item in plan['addresses'])
     checks.say('addresses looked up', looked_up, sorted(row['ip'] for row in rows['ip_qualities']))
 
     settings = plan['settings']

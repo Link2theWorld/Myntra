@@ -287,12 +287,12 @@ def _used_plan(base, platform):
             },
             {'label': 'Remote script', 'url': f'{base}/scripts/remote.js'},
         ],
-        'globalRules': [
+        'sharedRules': [
             'DOMAIN-SUFFIX,ads.example.com,REJECT',
             'IP-CIDR,198.51.100.0/24,DIRECT,no-resolve',
             'PROCESS-NAME,sample-app,DIRECT',
         ],
-        'disabledGlobalRule': 0,
+        'skippedRule': 0,
         'profileRules': ['DOMAIN-KEYWORD,intranet,DIRECT'],
         'exitRules': ['DOMAIN-SUFFIX,stream.example.com,自定义出口'],
         'customProxies': [
@@ -313,7 +313,7 @@ def _used_plan(base, platform):
                 'password': 'sample-password',
             },
         ],
-        'ruleSets': [
+        'ruleLists': [
             {'label': 'Ads', 'url': f'{base}/rules/ads.yaml'},
             {'label': 'CDN', 'url': f'{base}/rules/cdn.txt'},
             {'label': '本地规则集', 'content': 'payload:\n  - DOMAIN-SUFFIX,local.example.com\n'},
@@ -396,7 +396,7 @@ def _used_plan(base, platform):
             '127.0.0.1': {'resetDay': 31, 'limitGb': 500.0, 'days': {3: 1234567890, 40: 987654321}},
             'la.example.net': {'resetDay': 1, 'limitGb': 1024.5, 'days': {}},
         },
-        'ipQuality': [
+        'addresses': [
             {'ip': '203.0.113.7', 'source': 'ipApiCom', 'type': 'hosting', 'organization': 'Sample Hosting', 'asn': 64500, 'isVpn': True},
             {'ip': '2001:db8::7', 'source': 'ipQuery', 'type': 'residential'},
         ],
@@ -423,9 +423,9 @@ def killed_plan(base, platform):
 
 def grown_plan(base, platform):
     """The same, less what a library of schema 18 had no place for."""
-    plan = {**used_plan(base, platform), 'kind': 'grown', 'ipQuality': []}
+    plan = {**used_plan(base, platform), 'kind': 'grown', 'addresses': []}
     # A profile with a script used to leave every global rule out.
-    plan['skippedRules'] = 1 + len(plan['globalRules'])
+    plan['skippedRules'] = 1 + len(plan['sharedRules'])
     plan['subscriptions'][1] = {
         'url': f'{base}/sub/plain',
         'label': '加密的订阅',
