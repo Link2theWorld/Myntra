@@ -4,8 +4,8 @@ use std::ffi::{CStr, c_char, c_void};
 use std::mem::transmute;
 use std::ptr::null_mut;
 
-use gdk_sys::{GDK_PROPERTY_CHANGE_MASK, GdkDisplay, GdkRGBA, GdkWindow};
-use glib_sys::GList;
+use gdk_sys::{GDK_PROPERTY_CHANGE_MASK, GdkAtom, GdkDisplay, GdkRGBA, GdkWindow};
+use glib_sys::{GFALSE, GList};
 use gobject_sys::GObject;
 use gtk_sys::GtkWidget;
 
@@ -47,6 +47,53 @@ pub unsafe fn server_time(display: *mut GdkDisplay, surface: *mut GdkWindow) -> 
         gdk_sys::gdk_window_set_events(surface, events | GDK_PROPERTY_CHANGE_MASK);
         let server_time: unsafe extern "C" fn(*mut GdkWindow) -> u32 = transmute(function);
         Some(server_time(surface))
+    }
+}
+
+fn atom(name: &CStr) -> GdkAtom {
+    // SAFETY: the name is nul-terminated, and is copied.
+    unsafe { gdk_sys::gdk_atom_intern(name.as_ptr(), GFALSE) }
+}
+
+/// The list on a window in which the window manager says what it has made of it.
+pub fn is_state_of_window(property: GdkAtom) -> bool {
+    property == atom(c"_NET_WM_STATE")
+}
+
+/// # Safety
+///
+/// `surface` is null or a window of GDK on X11.
+pub unsafe fn is_above(surface: *mut GdkWindow) -> bool {
+    if surface.is_null() {
+        return false;
+    }
+    let mut data: *mut u8 = null_mut();
+    let mut length = 0;
+    // SAFETY: as the caller promises; the numbers outlive the call. GDK hands atoms out
+    // as an array of its own ones, with its length in bytes, for the caller to free.
+    unsafe {
+        let is_there = gdk_sys::gdk_property_get(
+            surface,
+            atom(c"_NET_WM_STATE"),
+            atom(c"ATOM"),
+            0,
+            1024,
+            GFALSE,
+            null_mut(),
+            null_mut(),
+            &mut length,
+            &mut data,
+        ) != 0;
+        if !is_there || data.is_null() {
+            return false;
+        }
+        let states = std::slice::from_raw_parts(
+            data.cast::<GdkAtom>(),
+            usize::try_from(length).unwrap_or(0) / size_of::<GdkAtom>(),
+        );
+        let is_above = states.contains(&atom(c"_NET_WM_STATE_ABOVE"));
+        glib_sys::g_free(data.cast());
+        is_above
     }
 }
 

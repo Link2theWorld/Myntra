@@ -314,7 +314,11 @@ fn three_presses() {
         }
         let end = Duration::from_millis(900);
         sleep(end);
-        assert!(is_seen(&stage), "{pause} ms between: three from hidden");
+        assert!(
+            is_seen(&stage),
+            "{pause} ms between: three from hidden, {}",
+            snapshot(&mut stage)
+        );
         let had_keyboard = snapshot(&mut stage)["focused"] == true;
         for _ in 0..3 {
             stage.ask("window.toggle").expect("toggle");
@@ -337,8 +341,8 @@ fn three_presses() {
 fn one_press() {
     let mut stage = shown(&placement(SPOT));
     stage.ask("window.minimize").expect("minimize");
-    sleep(Duration::from_secs(1));
-    assert!(!is_seen(&stage), "it is still there");
+    eventually("nothing", || !is_seen(&stage));
+    sleep(Duration::from_millis(500));
     stage.ask("window.toggle").expect("toggle");
     eventually("the window", || is_seen(&stage));
     until(&mut stage, "restored", |now| now["minimized"] == false);
@@ -349,6 +353,7 @@ fn one_press() {
     };
     until(&mut stage, "covered", |now| now["focused"] == false);
     assert_eq!(desk::is_in_front(stage.pid()), Some(false));
+    desk::hand_over(stage.pid());
     stage.ask("window.toggle").expect("toggle");
     eventually("the window in front", || {
         desk::is_in_front(stage.pid()) == Some(true)
@@ -471,6 +476,9 @@ fn hole_stays_put() {
         .expect("a hole");
     let before = seen(&stage);
     let from = middle_of_the_bar(&before);
+    // Nobody presses the moment the pointer is there.
+    hand::point(from);
+    sleep(Duration::from_millis(200));
     hand::drag(
         from,
         Place {

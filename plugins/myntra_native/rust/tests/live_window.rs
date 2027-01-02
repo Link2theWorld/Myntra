@@ -118,6 +118,8 @@ async fn changes_its_look() {
 }
 
 async fn stays_large_enough() {
+    // A window that just came up is still being put where it belongs on Linux.
+    tokio::time::sleep(Duration::from_millis(600)).await;
     call(When::Settled, || {
         system::shrink();
         Ok(())

@@ -74,6 +74,11 @@ pub struct Native {
     /// late activation does not bring back what was hidden since.
     turn: Cell<u32>,
     is_coming: Cell<bool>,
+    /// The app was told to hide, which macOS does a little later. A window shown until
+    /// then would go with it.
+    app_hides: Cell<bool>,
+    wants_keyboard: Cell<bool>,
+    was_maximized: Cell<bool>,
     hides_after_full_screen: Cell<bool>,
 }
 
@@ -105,6 +110,9 @@ impl Native {
             dock: Cell::default(),
             turn: Cell::new(0),
             is_coming: Cell::new(false),
+            app_hides: Cell::new(false),
+            wants_keyboard: Cell::new(false),
+            was_maximized: Cell::new(false),
             hides_after_full_screen: Cell::new(false),
         })
     }
@@ -154,19 +162,58 @@ impl Native {
         turn
     }
 
+    fn come(&self, turn: u32) {
+        let app = self.app();
+        if app.isHidden() {
+            app.unhideWithoutActivation();
+        }
+        if self.window.isMiniaturized() {
+            self.window.deminiaturize(None);
+        }
+        if app.isActive() {
+            self.arrive(turn);
+            return;
+        }
+        self.wants_keyboard.set(true);
+        // What replaces it is not there before macOS 14, and asks the other app first.
+        #[allow(deprecated)]
+        app.activateIgnoringOtherApps(true);
+        if self.window.isVisible() || self.window.isOnActiveSpace() {
+            self.arrive(turn);
+        } else {
+            // A window shown before the app is active pulls the user over to the
+            // space it was last in.
+            self.arrive_later(turn);
+        }
+    }
+
+    fn arrive_later(&self, turn: u32) {
+        super::later(RAISING, move || {
+            super::with(|window| {
+                window.system.arrive(turn);
+                window.look_again();
+            });
+        });
+    }
+
     /// The app is active, or macOS had its time to make it so.
     fn arrive(&self, turn: u32) {
         if !self.is_coming.get() || self.turn.get() != turn {
             return;
         }
         self.is_coming.set(false);
+        self.app_hides.set(false);
+        let app = self.app();
+        if app.isHidden() {
+            app.unhideWithoutActivation();
+        }
         let behavior = self.window.collectionBehavior();
         if !self.is_full_screen() {
             let here = behavior | NSWindowCollectionBehavior::MoveToActiveSpace;
             self.window.setCollectionBehavior(here);
         }
         self.window.makeKeyAndOrderFront(None);
-        if !self.app().isActive() {
+        if !app.isActive() {
             self.window.orderFrontRegardless();
         }
         self.window.setCollectionBehavior(behavior);
@@ -174,7 +221,29 @@ impl Native {
 
     /// The app has become the active one.
     fn activated(&self) {
-        self.arrive(self.turn.get());
+        let was_asked_for = self.wants_keyboard.take();
+        if self.is_coming.get() {
+            self.arrive(self.turn.get());
+        } else if was_asked_for && !self.window.isVisible() && !self.window.isMiniaturized() {
+            // The window was hidden again in the meantime.
+            self.hide_app();
+        }
+    }
+
+    fn app_hidden(&self) {
+        self.app_hides.set(false);
+        if self.is_coming.get() {
+            self.come(self.turn.get());
+        }
+    }
+
+    /// The app that had the keyboard before gets it back.
+    fn hide_app(&self) {
+        let app = self.app();
+        if app.isActive() && !app.isHidden() {
+            self.app_hides.set(true);
+            app.hide(None);
+        }
     }
 
     fn left_full_screen(&self) {
@@ -183,13 +252,9 @@ impl Native {
         }
     }
 
-    /// The app that had the keyboard before gets it back.
     fn vanish(&self) {
         self.window.orderOut(None);
-        let app = self.app();
-        if app.isActive() {
-            app.hide(None);
-        }
+        self.hide_app();
         let mut dock = self.dock.get();
         let wait = dock.hide(Instant::now());
         self.dock.set(dock);
@@ -240,11 +305,18 @@ impl System for Native {
         let frame = self.frame();
         let minimized = self.window.isMiniaturized();
         let full_screen = self.is_full_screen();
+        let visible = (self.window.isVisible() || minimized) && !app.isHidden();
+        // What is free on the display changes with the Dock while the window is away.
+        let maximized = if visible {
+            !full_screen && self.is_maximized(&frame)
+        } else {
+            self.was_maximized.get()
+        };
         Glance {
-            visible: (self.window.isVisible() || minimized) && !app.isHidden(),
+            visible,
             focused: self.window.isKeyWindow() && app.isActive(),
             minimized,
-            maximized: !full_screen && self.is_maximized(&frame),
+            maximized,
             full_screen,
             pinned: false,
             frame,
@@ -335,7 +407,7 @@ impl System for Native {
 
     fn raise(&self, maximized: bool) -> Result<(), Failure> {
         self.hides_after_full_screen.set(false);
-        if maximized {
+        if maximized || self.was_maximized.take() {
             let frame = self.frame();
             let middle = Point {
                 x: frame.left + frame.width / 2.0,
@@ -356,38 +428,22 @@ impl System for Native {
         if app.activationPolicy() != NSApplicationActivationPolicy::Regular {
             app.setActivationPolicy(NSApplicationActivationPolicy::Regular);
         }
-        if app.isHidden() {
-            app.unhideWithoutActivation();
-        }
-        let is_seen = self.window.isVisible();
-        if self.window.isMiniaturized() {
-            self.window.deminiaturize(None);
-        }
         let turn = self.next_turn(true);
-        if app.isActive() {
-            self.arrive(turn);
-            return Ok(());
-        }
-        // What replaces it is not there before macOS 14, and asks the other app first.
-        #[allow(deprecated)]
-        app.activateIgnoringOtherApps(true);
-        if is_seen {
-            self.arrive(turn);
+        if self.app_hides.get() {
+            // It comes once the app is hidden, or when that does not happen.
+            self.arrive_later(turn);
         } else {
-            // A window shown before the app is active pulls the user over to the
-            // space it was last in.
-            super::later(RAISING, move || {
-                super::with(|window| {
-                    window.system.arrive(turn);
-                    window.look_again();
-                });
-            });
+            self.come(turn);
         }
         Ok(())
     }
 
     fn conceal(&self) -> Result<(), Failure> {
         self.next_turn(false);
+        if self.window.isVisible() {
+            let is_maximized = !self.is_full_screen() && self.is_maximized(&self.frame());
+            self.was_maximized.set(is_maximized);
+        }
         if self.is_full_screen() {
             // Hidden right away it would leave an empty black space behind.
             self.hides_after_full_screen.set(true);

@@ -346,6 +346,8 @@ pub fn set_look(look: WindowLook) {
 
 pub fn set_title_bar(bar: TitleBar) {
     *locked(&TITLE_BAR) = bar;
+    #[cfg(target_os = "macos")]
+    tell(|window| window.system.bar_changed());
 }
 
 #[cfg(windows)]

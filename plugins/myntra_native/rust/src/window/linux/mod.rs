@@ -9,7 +9,7 @@ use std::ptr::null_mut;
 use std::time::{Duration, Instant};
 
 use gdk_sys::{
-    GDK_CURRENT_TIME, GDK_WINDOW_STATE_ABOVE, GDK_WINDOW_STATE_FOCUSED,
+    GDK_CURRENT_TIME, GDK_PROPERTY_CHANGE_MASK, GDK_WINDOW_STATE_FOCUSED,
     GDK_WINDOW_STATE_FULLSCREEN, GDK_WINDOW_STATE_ICONIFIED, GDK_WINDOW_STATE_MAXIMIZED,
     GDK_WINDOW_STATE_TILED, GdkDisplay, GdkRGBA, GdkRectangle, GdkScreen, GdkWindow,
     GdkWindowState,
@@ -73,11 +73,8 @@ pub struct Native {
     was_maximized: Cell<bool>,
     was_sized_by_desktop: Cell<bool>,
     came_up_at: Cell<Option<Instant>>,
-    /// It was told to show and has not been drawn yet.
-    is_coming: Cell<bool>,
-    /// It was told to hide in that time. GTK loses track on Wayland when it is hidden
-    /// before the desktop has answered, and never draws the window again.
-    hides_once_there: Cell<bool>,
+    /// What X11 says of it, because GTK does not tell for a window that can be seen.
+    is_above: Cell<bool>,
     minimizes_when_mapped: Cell<bool>,
     minimized_at: Cell<Option<Instant>>,
     seems_minimized: Cell<bool>,
@@ -101,6 +98,7 @@ impl Native {
             gobject_sys::g_object_ref(window.cast());
             gobject_sys::g_object_ref(view.cast());
             gtk_sys::gtk_widget_set_name(window.cast(), NAME.as_ptr());
+            gtk_sys::gtk_widget_add_events(window.cast(), GDK_PROPERTY_CHANGE_MASK as i32);
             let (width, height) = (SMALLEST.width as i32, SMALLEST.height as i32);
             gtk_sys::gtk_widget_set_size_request(view, width, height);
             let style = gtk_sys::gtk_css_provider_new();
@@ -122,8 +120,7 @@ impl Native {
                 was_maximized: Cell::new(false),
                 was_sized_by_desktop: Cell::new(false),
                 came_up_at: Cell::new(None),
-                is_coming: Cell::new(false),
-                hides_once_there: Cell::new(false),
+                is_above: Cell::new(false),
                 minimizes_when_mapped: Cell::new(false),
                 minimized_at: Cell::new(None),
                 seems_minimized: Cell::new(false),
@@ -154,10 +151,6 @@ impl Native {
     fn is_shown(&self) -> bool {
         // SAFETY: see `Native`.
         unsafe { gtk_sys::gtk_widget_get_visible(self.window.cast()) != 0 }
-    }
-
-    fn is_visible(&self) -> bool {
-        self.is_shown() && !self.hides_once_there.get()
     }
 
     fn state(&self) -> GdkWindowState {
@@ -253,7 +246,8 @@ impl Native {
         }
     }
 
-    /// The window is somewhere else than it was put: asks again, by as much more.
+    /// Asks again when the window is somewhere else than it was put. On Wayland it gets
+    /// the size it asks for, or has a reason not to.
     fn correct(&self, number: u32, is_last: bool) {
         if number != self.settling.get() || !self.is_settling() {
             return;
@@ -261,19 +255,20 @@ impl Native {
         if is_last {
             self.let_it_be();
         }
-        let Some(actual) = self.actual().filter(|_| self.is_visible()) else {
+        let is_plain = self.is_shown() && self.state() & SIZED_BY_DESKTOP == 0;
+        let Some(actual) = self.actual().filter(|_| is_plain && !self.is_wayland) else {
             return;
         };
         let (wanted, asked) = (self.wanted.get(), self.asked.get());
-        if actual.is_near(&wanted) || self.state() & SIZED_BY_DESKTOP != 0 {
+        if actual.is_near(&wanted) {
             return;
         }
         log::debug!("the window is at {actual:?} and not at {wanted:?}");
         self.ask_for(Frame::new(
-            asked.left + wanted.left - actual.left,
-            asked.top + wanted.top - actual.top,
-            asked.width + wanted.width - actual.width,
-            asked.height + wanted.height - actual.height,
+            asked_again(asked.left, wanted.left, actual.left),
+            asked_again(asked.top, wanted.top, actual.top),
+            asked_again(asked.width, wanted.width, actual.width),
+            asked_again(asked.height, wanted.height, actual.height),
         ));
     }
 
@@ -300,22 +295,17 @@ impl Native {
         }
     }
 
-    fn drawn(&self) {
-        if self.is_coming.take() && self.hides_once_there.get() {
-            super::later(Duration::ZERO, || {
-                super::with(|window| {
-                    if window.system.hides_once_there.take() {
-                        window.system.disappear();
-                    }
-                });
-            });
-        }
+    /// The window manager has changed something, or has the window for the first time.
+    fn read_above(&self) {
+        // SAFETY: see `Native`; the surface is null or there.
+        self.is_above
+            .set(!self.is_wayland && unsafe { ffi::is_above(self.surface()) });
     }
 
     fn state_changed(&self) {
         let is_sized = self.state() & SIZED_BY_DESKTOP != 0;
         let has_its_size_back = self.was_sized_by_desktop.replace(is_sized) && !is_sized;
-        if has_its_size_back && self.is_wayland && self.is_visible() {
+        if has_its_size_back && self.is_wayland && self.is_shown() {
             // Nobody else there knows the size a window had that came up maximized.
             self.ask_for(self.wanted.get());
             self.settle();
@@ -351,9 +341,6 @@ impl Native {
         self.came_up_at.set(Some(Instant::now()));
         self.ask_for(self.wanted.get());
         self.settle();
-        if !self.hides_once_there.take() {
-            self.is_coming.set(true);
-        }
         // SAFETY: see `Native`.
         unsafe {
             if self.was_maximized.take() {
@@ -364,12 +351,20 @@ impl Native {
     }
 
     fn disappear(&self) {
-        if self.is_wayland && self.is_coming.get() {
-            self.hides_once_there.set(true);
-            return;
-        }
         // SAFETY: see `Native`.
         unsafe { gtk_sys::gtk_widget_hide(self.window.cast()) };
+    }
+}
+
+/// By as much more as a border or a shadow took away. A gap that is wider comes from
+/// somebody else, or from an answer that is not there yet.
+fn asked_again(asked: f64, wanted: f64, actual: f64) -> f64 {
+    const WIDEST_BORDER: f64 = 64.0;
+    let gap = wanted - actual;
+    if gap.abs() <= WIDEST_BORDER {
+        asked + gap
+    } else {
+        wanted
     }
 }
 
@@ -389,7 +384,7 @@ impl System for Native {
 
     fn glance(&self) -> Glance {
         let state = self.state();
-        let visible = self.is_visible();
+        let visible = self.is_shown();
         let minimized =
             visible && (state & GDK_WINDOW_STATE_ICONIFIED != 0 || self.seems_minimized.get());
         let full_screen = state & GDK_WINDOW_STATE_FULLSCREEN != 0;
@@ -414,7 +409,7 @@ impl System for Native {
             minimized,
             maximized,
             full_screen,
-            pinned: state & GDK_WINDOW_STATE_ABOVE != 0,
+            pinned: self.is_above.get(),
             frame: actual.unwrap_or(self.wanted.get()),
             units: 1.0,
             scale: scale.into(),
@@ -554,7 +549,7 @@ impl System for Native {
         let frame = Frame::new(corner.0, corner.1, frame.width, frame.height);
         self.wanted.set(frame);
         self.ask_for(frame);
-        if self.is_visible() {
+        if self.is_shown() {
             self.settle();
         }
     }
@@ -564,7 +559,7 @@ impl System for Native {
             self.was_maximized.set(true);
         }
         let has_activation = self.has_activation.take();
-        if self.is_visible() {
+        if self.is_shown() {
             let has_arrived = self
                 .came_up_at
                 .get()
@@ -598,7 +593,9 @@ impl System for Native {
     }
 
     fn conceal(&self) -> Result<(), Failure> {
-        self.was_maximized.set(self.is_maximized());
+        if self.is_shown() {
+            self.was_maximized.set(self.is_maximized());
+        }
         self.seems_minimized.set(false);
         self.disappear();
         Ok(())
@@ -659,5 +656,23 @@ impl System for Native {
             }
         }
         std::process::exit(0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A window manager that takes five pixels for a border, and answers late.
+    #[test]
+    fn asking_again_ends_where_the_window_belongs() {
+        for start in [145.0, 5.0, -3000.0, 140.0] {
+            let (wanted, mut asked, mut actual) = (140.0, 140.0, start);
+            for _ in CORRECTIONS {
+                asked = asked_again(asked, wanted, actual);
+                actual = asked + 5.0;
+            }
+            assert_eq!(actual, wanted, "from {start}");
+        }
     }
 }

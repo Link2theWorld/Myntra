@@ -39,6 +39,9 @@ pub fn is_in_front(pid: u32) -> Option<bool> {
     Some(found.ends_with(&format!("={pid}")))
 }
 
+/// Nobody needs a leave for that here.
+pub fn hand_over(_pid: u32) {}
+
 /// Another program in front of it.
 pub struct Cover;
 

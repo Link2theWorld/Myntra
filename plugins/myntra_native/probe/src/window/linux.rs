@@ -5,11 +5,10 @@ use std::time::Duration;
 use serde_json::json;
 use tokio::sync::oneshot::{Receiver, Sender, channel};
 use x11rb::connection::Connection as _;
-use x11rb::errors::ReplyError;
 use x11rb::protocol::randr::{ConnectionExt as _, MonitorInfo};
 use x11rb::protocol::xproto::{
     AtomEnum, ClientMessageEvent, ConfigureWindowAux, ConnectionExt as _, CreateWindowAux,
-    EventMask, ImageFormat, InputFocus, Window, WindowClass,
+    EventMask, ImageFormat, Window, WindowClass,
 };
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
@@ -126,44 +125,44 @@ pub fn is_on_top(pid: u32) -> Option<bool> {
     Some(state.contains(&above))
 }
 
+/// Nobody needs a leave for that here.
+pub fn hand_over(_pid: u32) {}
+
 pub struct Cover {
-    _connection: RustConnection,
+    _x11: X11,
 }
 
 /// Over it and with the keyboard. On Wayland the desktop gives that to nobody who asks.
 pub fn cover([left, top, width, height]: [f64; 4]) -> Option<Cover> {
     let X11 { connection, root } = x11()?;
     let window = connection.generate_id().expect("a name for a window");
-    let show = || -> Result<(), ReplyError> {
-        connection
-            .create_window(
-                0,
-                window,
-                root,
-                left as i16,
-                top as i16,
-                width as u16,
-                height as u16,
-                0,
-                WindowClass::INPUT_OUTPUT,
-                0,
-                &CreateWindowAux::new().background_pixel(0x0080_8080),
-            )?
-            .check()?;
-        connection.map_window(window)?.check()?;
-        connection.sync()?;
-        sleep(Duration::from_secs(1));
-        connection
-            .set_input_focus(InputFocus::PARENT, window, x11rb::CURRENT_TIME)?
-            .check()?;
-        connection.sync()?;
-        Ok(())
-    };
-    show().expect("a window over it");
+    connection
+        .create_window(
+            0,
+            window,
+            root,
+            left as i16,
+            top as i16,
+            width as u16,
+            height as u16,
+            0,
+            WindowClass::INPUT_OUTPUT,
+            0,
+            &CreateWindowAux::new().background_pixel(0x0080_8080),
+        )
+        .expect("asked")
+        .check()
+        .expect("a window over it");
+    connection.map_window(window).expect("asked");
+    connection.sync().expect("done");
+    sleep(Duration::from_secs(1));
+    let x11 = X11 { connection, root };
+    x11.tell_desktop(window, "_NET_ACTIVE_WINDOW", [2, 0, 0, 0, 0]);
+    eventually("the cover in front", || {
+        x11.numbers(root, "_NET_ACTIVE_WINDOW", 1) == [window]
+    });
     sleep(Duration::from_millis(500));
-    Some(Cover {
-        _connection: connection,
-    })
+    Some(Cover { _x11: x11 })
 }
 
 /// A screen saver, as desktops have one that do not tell the login service. It ends
@@ -341,6 +340,13 @@ pub fn lost_display() {
         return;
     };
     let (half, height) = (640u16, 800u16);
+    let outputs = x11
+        .connection
+        .randr_get_screen_resources_current(x11.root)
+        .expect("asked")
+        .reply()
+        .expect("the outputs")
+        .outputs;
     let monitor = |name: &str, x: i16| MonitorInfo {
         name: x11.atom(name),
         primary: x == 0,
@@ -351,7 +357,8 @@ pub fn lost_display() {
         height,
         width_in_millimeters: 300,
         height_in_millimeters: 300,
-        outputs: Vec::new(),
+        // The one that is taken away from the display there was.
+        outputs: if x == 0 { outputs.clone() } else { Vec::new() },
     };
     for (name, x) in [("LEFT", 0), ("RIGHT", 640)] {
         x11.connection

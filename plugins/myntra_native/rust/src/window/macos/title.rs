@@ -7,7 +7,7 @@ use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2_app_kit::{NSEvent, NSEventMask, NSEventType, NSWindowButton};
-use objc2_foundation::{NSPointInRect, NSUserDefaults, ns_string};
+use objc2_foundation::{NSPoint, NSPointInRect, NSUserDefaults, ns_string};
 
 use crate::window::rules::{Point, Spot};
 
@@ -40,13 +40,15 @@ impl Double {
     }
 }
 
+/// The title bar of macOS, which has grown to this.
+const HEIGHT_OF_MACOS: f64 = 32.0;
+
 pub struct Presses {
     monitor: OnceCell<Option<Retained<AnyObject>>>,
     /// The interface draws the title bar.
     is_own: Cell<bool>,
     /// The press went to macOS, so what follows it does too.
     takes_release: Cell<bool>,
-    holds_still: Cell<bool>,
 }
 
 impl Presses {
@@ -55,7 +57,6 @@ impl Presses {
             monitor: OnceCell::new(),
             is_own: Cell::new(false),
             takes_release: Cell::new(false),
-            holds_still: Cell::new(false),
         }
     }
 
@@ -76,36 +77,61 @@ fn listen() -> Option<Retained<AnyObject>> {
             event.as_ptr()
         }
     });
-    let mask = NSEventMask::LeftMouseDown | NSEventMask::LeftMouseUp;
+    let mask = NSEventMask::MouseMoved | NSEventMask::LeftMouseDown | NSEventMask::LeftMouseUp;
     // SAFETY: the block returns the event it got, or null to keep it.
     unsafe { NSEvent::addLocalMonitorForEventsMatchingMask_handler(mask, &hear) }
 }
 
 impl Native {
+    /// Under the title bar of macOS, which is there all the time and only cannot be
+    /// seen, a press moves the window by itself. The system decides that before the
+    /// press gets here, so it has to know as soon as the pointer is over something of
+    /// the interface.
+    fn hold_still_under(&self, at: Option<Point>) {
+        let is_free = at.is_none_or(|at| {
+            at.y > HEIGHT_OF_MACOS
+                || at.x < 0.0
+                || at.y < 0.0
+                || crate::window::spot(at) != Spot::Content
+        });
+        if self.window.isMovable() != is_free {
+            self.window.setMovable(is_free);
+        }
+    }
+
+    /// The pointer stays where it is, and something else has come under it.
+    pub fn bar_changed(&self) {
+        if !self.presses.is_own.get() || !self.window.isVisible() {
+            return;
+        }
+        let place = self.window.mouseLocationOutsideOfEventStream();
+        self.hold_still_under(Some(self.counted_from_top(place)));
+    }
+
+    fn counted_from_top(&self, place: NSPoint) -> Point {
+        Point {
+            x: place.x,
+            y: self.window.frame().size.height - place.y,
+        }
+    }
+
     fn press(&self, event: &NSEvent) -> bool {
         let presses = &self.presses;
-        if event.r#type() == NSEventType::LeftMouseUp {
-            if presses.holds_still.take() {
-                self.window.setMovable(true);
-            }
-            return presses.takes_release.take();
-        }
-        presses.takes_release.set(false);
         let is_here = event
             .window(self.main_thread)
             .is_some_and(|window| *window == *self.window);
-        if !is_here || !presses.is_own.get() || self.is_full_screen() || self.is_on_a_light(event) {
-            return false;
+        let is_own = is_here && presses.is_own.get() && !self.is_full_screen();
+        let at = self.counted_from_top(event.locationInWindow());
+        match event.r#type() {
+            NSEventType::MouseMoved => {
+                self.hold_still_under(is_own.then_some(at));
+                return false;
+            }
+            NSEventType::LeftMouseUp => return presses.takes_release.take(),
+            _ => {}
         }
-        let place = event.locationInWindow();
-        let at = Point {
-            x: place.x,
-            y: self.window.frame().size.height - place.y,
-        };
-        if crate::window::spot(at) != Spot::Bar {
-            // macOS would also move the window by what is under its own title bar.
-            presses.holds_still.set(true);
-            self.window.setMovable(false);
+        presses.takes_release.set(false);
+        if !is_own || self.is_on_a_light(event) || crate::window::spot(at) != Spot::Bar {
             return false;
         }
         presses.takes_release.set(true);

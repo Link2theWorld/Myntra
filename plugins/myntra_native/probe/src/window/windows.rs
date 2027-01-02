@@ -158,6 +158,14 @@ impl Drop for Cover {
     }
 }
 
+/// What a hotkey or the click on a tray brings along, and an order from here does not:
+/// the leave to come to the front.
+pub fn hand_over(pid: u32) {
+    // SAFETY: a plain number.
+    let code = unsafe { AllowSetForegroundWindow(pid) };
+    assert_ne!(code, 0, "this program has nothing to hand over");
+}
+
 const LOCKED: usize = 7;
 const UNLOCKED: usize = 8;
 
@@ -268,6 +276,8 @@ pub fn leaves_a_game_alone() {
         println!("  nobody can have the keyboard here");
         return;
     };
+    // Windows would let it, so nothing but the window itself is in the way.
+    hand_over(stage.pid());
     for _ in 0..20 {
         stage.ask("window.wantFocus").expect("the focus");
         sleep(Duration::from_millis(50));

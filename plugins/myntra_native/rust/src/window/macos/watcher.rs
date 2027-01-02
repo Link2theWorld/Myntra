@@ -105,6 +105,14 @@ define_class!(
             });
         }
 
+        #[unsafe(method(appHidden:))]
+        fn app_hidden(&self, _notification: &NSNotification) {
+            with(|window| {
+                window.system.app_hidden();
+                window.look_again();
+            });
+        }
+
         #[unsafe(method(screensSlept:))]
         fn screens_slept(&self, _notification: &NSNotification) {
             darken(Dark::Asleep, true);
@@ -155,18 +163,19 @@ impl Watcher {
     pub fn follow_the_app(&self) {
         let center = NSNotificationCenter::defaultCenter();
         // SAFETY: constants of the system.
-        let (activated, others) = unsafe {
+        let (activated, hidden, others) = unsafe {
             (
                 NSApplicationDidBecomeActiveNotification,
+                NSApplicationDidHideNotification,
                 [
                     NSApplicationDidResignActiveNotification,
-                    NSApplicationDidHideNotification,
                     NSApplicationDidUnhideNotification,
                     NSApplicationDidChangeScreenParametersNotification,
                 ],
             )
         };
         self.hear(&center, activated, sel!(appActivated:));
+        self.hear(&center, hidden, sel!(appHidden:));
         for other in others {
             self.hear(&center, other, sel!(appChanged:));
         }
