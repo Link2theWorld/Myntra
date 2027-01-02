@@ -5,11 +5,18 @@ on:
     branches: ['**']
     paths:
       - '.github/workflows/native-tray.yaml'
+      - 'assets/images/tray/**'
+      - 'assets_source/images/icon/**'
+      - 'lib/desktop/tray/**'
       - 'plugins/myntra_native/lib/src/real/tray.dart'
       - 'plugins/myntra_native/probe/src/tray.rs'
+      - 'plugins/myntra_native/probe/src/tray/**'
       - 'plugins/myntra_native/rust/src/tray/**'
       - 'plugins/myntra_native/rust/tests/live_tray.rs'
       - 'plugins/myntra_native/stage/lib/scenes/tray.dart'
+      - 'test/desktop/tray/**'
+      - 'test/tool/tray_icons_test.dart'
+      - 'tool/tray_icons.dart'
   workflow_dispatch:
 
 permissions:
@@ -28,9 +35,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, ubuntu-26.04, windows-2022, windows-2025]
+        os: [macos-15, macos-26, ubuntu-26.04, windows-2022, windows-2025, windows-11-arm]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -40,6 +47,11 @@ jobs:
 
       - uses: ./.github/actions/native-stage
 
+      # The real program is in none either, and this one could not read the icons.
+      - name: Take the stage out of its sandbox
+        if: runner.os == 'macOS'
+        run: codesign --force --sign - "${STAGE_APP%/Contents/MacOS/*}"
+
       - name: Check it on the real system
         working-directory: plugins/myntra_native/rust
         run: |
@@ -47,4 +59,90 @@ jobs:
             cargo test --locked --test live_tray -- --ignored
 
       - name: Look at the stage from outside
+        if: ${{ !cancelled() }}
         run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" tray
+
+      - name: Look at it on KDE
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: plugins/myntra_native/probe/desktops/wayland.sh kde "$PROBE" tray
+
+      - name: Look at it on GNOME
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: plugins/myntra_native/probe/desktops/wayland.sh gnome "$PROBE" tray
+
+  debian:
+    runs-on: ubuntu-26.04
+    container:
+      image: debian:13
+      # KWin is installed with this one, and does not start where it cannot have it.
+      options: --cap-add=SYS_NICE
+    timeout-minutes: 60
+    steps:
+      - name: Get what a machine has and a container has not
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq build-essential ca-certificates curl file git jq \
+            procps sudo unzip xz-utils > /dev/null
+          git config --global --add safe.directory '*'
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          useradd --create-home somebody
+          echo 'somebody ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/somebody
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: ./.github/actions/native-setup
+        with:
+          cache: debian
+
+      - uses: ./.github/actions/native-stage
+
+      # KDE does not start for root.
+      - name: Look at it on KDE
+        run: |
+          install -d -m 700 -o somebody /run/user/somebody
+          runuser -u somebody -- env HOME=/home/somebody XDG_RUNTIME_DIR=/run/user/somebody \
+            plugins/myntra_native/probe/desktops/wayland.sh kde "$PROBE" tray
+
+  interface:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, ubuntu-26.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: ./.github/actions/native-setup
+        with:
+          cache: stage
+
+      # These need none of the libraries, which take longer than all the rest.
+      - name: Test what the tray shows
+        run: |
+          sed -i.bak 's/build_assets: true/build_assets: false/' pubspec.yaml
+          flutter pub get
+          flutter test --no-test-assets test/desktop/tray test/tool/tray_icons_test.dart
+          mv pubspec.yaml.bak pubspec.yaml
+
+      - name: Draw the icons again
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq librsvg2-bin imagemagick > /dev/null
+          dart tool/tray_icons.dart "$RUNNER_TEMP/icons"
+          cd "$RUNNER_TEMP/icons"
+          find . -type f | sort > drawn
+          (cd "$GITHUB_WORKSPACE" && find ./assets/images/tray \
+            ./windows/runner/resources/app_icon.ico -type f | sort) | diff - <(grep -v ./drawn drawn)
+          # Another version of the renderer smooths the edges a little differently.
+          while read -r file; do
+            for nth in $(magick identify -format '%s ' "$file"); do
+              far=$(magick compare -metric RMSE "$file[$nth]" \
+                "$GITHUB_WORKSPACE/$file[$nth]" null: 2>&1 || true)
+              echo "$far $file $nth" | sed 's/.*(\(.*\))/\1/'
+            done
+          done < <(grep -v ./drawn drawn) | sort -gr > far
+          head -20 far
+          awk '$1 > 0.05 { exit 1 }' far
