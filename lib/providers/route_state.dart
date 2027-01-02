@@ -181,8 +181,17 @@ class RouteTracker extends _$RouteTracker {
         _dropSync();
       }
     });
+    if (_isPhone) {
+      ref.listen(
+        phoneTunnelUpProvider,
+        (_, up) => up ? _subscribe() : _dropSync(),
+      );
+    }
     return RouteState(proxied: _isConcord || safeMode && _hostProxied);
   }
+
+  /// A probe with no run up would leave from the phone's own address.
+  bool get _isPhone => ref.read(coreHandlerProvider).hostOwnsTun;
 
   /// Concord answers no probe without a route, so none goes to DIRECT instead.
   bool get _isConcord => ref.read(coreHandlerProvider).isConcord;
@@ -195,10 +204,13 @@ class RouteTracker extends _$RouteTracker {
       _watchers > 0 &&
       ref.read(appVisibleProvider) &&
       ref.read(initProvider) &&
-      _canWatchRoute;
+      _canWatchRoute &&
+      _canProbe;
 
   bool get _canWatchRoute =>
       ref.read(coreStatusProvider) == CoreStatus.connected;
+
+  bool get _canProbe => !_isPhone || ref.read(phoneTunnelUpProvider);
 
   void attach() {
     if (++_watchers == 1) {
@@ -220,6 +232,7 @@ class RouteTracker extends _$RouteTracker {
   void resync() => _subscribe();
 
   void applySnapshot(RouteSnapshot snapshot) {
+    if (!_canProbe) return;
     state = state.copyWith(
       coreEpoch: snapshot.coreEpoch,
       routeVersion: snapshot.routeVersion,
@@ -228,7 +241,7 @@ class RouteTracker extends _$RouteTracker {
           : snapshot.running,
       hostEpoch: state.synced ? state.hostEpoch : state.hostEpoch + 1,
       synced: true,
-      live: true,
+      live: !_isPhone || snapshot.running,
     );
   }
 

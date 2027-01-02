@@ -2165,6 +2165,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get goDirectOnce => 'Напрямую в этот раз';
 
   @override
+  String get directDownloadConfirm =>
+      'Нет подключения. Если скачать напрямую, сервер увидит ваш настоящий адрес.';
+
+  @override
+  String get firstDownloadDirect =>
+      'Первая подписка скачивается напрямую, поэтому её сервер увидит ваш настоящий адрес.';
+
+  @override
+  String get profileFileMissing =>
+      'Файл этой подписки пропал. Нажмите, чтобы скачать его снова';
+
+  @override
   String get invalidBackupFile => 'Недопустимый файл резервной копии';
 
   @override
@@ -4331,6 +4343,19 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get vpnServiceStartFailed => 'Не удалось запустить службу VPN.';
+
+  @override
+  String changeKept(Object reason) {
+    return 'Изменить не удалось, всё работает по-прежнему: $reason';
+  }
+
+  @override
+  String get vpnTakenOver =>
+      'Сетью занялось другое VPN-приложение, Myntra отключился.';
+
+  @override
+  String get vpnHeldDetail =>
+      'Приложения, работающие через Myntra, пока без сети, чтобы не показать ваш настоящий адрес.';
 
   @override
   String get requestPath => 'Путь';

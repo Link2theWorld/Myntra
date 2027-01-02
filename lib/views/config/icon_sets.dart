@@ -33,6 +33,15 @@ class _IconSetsViewState extends ConsumerState<IconSetsView> {
     return globalState.loadingRun(task, title: title, tag: LoadingTag.iconSets);
   }
 
+  Future<void> _download(
+    Future<IconSet> Function(bool direct) task, {
+    String? title,
+  }) => globalState.safeRun<void>(
+    () => ref
+        .read(commonActionProvider.notifier)
+        .downloadByHand((direct) => _run(() => task(direct), title: title)),
+  );
+
   Future<void> _handleImportFromUrl() async {
     final res = await showNamedUrlForm(
       context,
@@ -41,7 +50,10 @@ class _IconSetsViewState extends ConsumerState<IconSetsView> {
     if (res == null || !mounted) {
       return;
     }
-    await _run(() => _iconSetsAction.importUrl(res.url, name: res.label));
+    await _download(
+      (direct) =>
+          _iconSetsAction.importUrl(res.url, name: res.label, direct: direct),
+    );
   }
 
   Future<void> _handleImportFromFile() async {
@@ -99,7 +111,10 @@ class _IconSetsViewState extends ConsumerState<IconSetsView> {
       ref.read(iconSetsProvider.notifier).put(next);
       return;
     }
-    await _run(() => _iconSetsAction.sync(next), title: next.name);
+    await _download(
+      (direct) => _iconSetsAction.sync(next, direct: direct),
+      title: next.name,
+    );
   }
 
   Future<void> _handleDelete(IconSet iconSet) async {
@@ -127,7 +142,10 @@ class _IconSetsViewState extends ConsumerState<IconSetsView> {
           glyph: AppGlyphs.sync,
           label: appLocalizations.sync,
           onPressed: () {
-            _run(() => _iconSetsAction.sync(iconSet), title: iconSet.name);
+            _download(
+              (direct) => _iconSetsAction.sync(iconSet, direct: direct),
+              title: iconSet.name,
+            );
           },
         ),
       PopupMenuItem(

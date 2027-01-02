@@ -2055,6 +2055,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get goDirectOnce => '今回だけ直接接続';
 
   @override
+  String get directDownloadConfirm =>
+      '接続していません。このまま直接ダウンロードすると、相手に実際のアドレスが見えます。';
+
+  @override
+  String get firstDownloadDirect =>
+      '最初のサブスクリプションは直接ダウンロードするため、そのサーバーに実際のアドレスが見えます。';
+
+  @override
+  String get profileFileMissing => 'このサブスクリプションのファイルが見つかりません。タップして再ダウンロード';
+
+  @override
   String get invalidBackupFile => '無効なバックアップファイル';
 
   @override
@@ -4118,6 +4129,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get vpnServiceStartFailed => 'VPN サービスを起動できませんでした。';
+
+  @override
+  String changeKept(Object reason) {
+    return '変更できなかったため、元のまま使っています：$reason';
+  }
+
+  @override
+  String get vpnTakenOver => '別の VPN アプリに切り替わったため、Myntra は切断されました。';
+
+  @override
+  String get vpnHeldDetail => '実際のアドレスを見せないよう、Myntra を使うアプリは今は通信できません。';
 
   @override
   String get requestPath => 'パス';

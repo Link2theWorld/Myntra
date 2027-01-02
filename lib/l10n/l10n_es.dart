@@ -2188,6 +2188,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get goDirectOnce => 'Acceso directo esta vez';
 
   @override
+  String get directDownloadConfirm =>
+      'No hay conexión. Si descargas ahora directamente, el servidor verá tu dirección real.';
+
+  @override
+  String get firstDownloadDirect =>
+      'La primera suscripción se descarga directamente, así que su servidor verá tu dirección real.';
+
+  @override
+  String get profileFileMissing =>
+      'Falta el archivo de esta suscripción. Toca para descargarlo de nuevo';
+
+  @override
   String get invalidBackupFile => 'Archivo de copia de seguridad no válido';
 
   @override
@@ -4381,6 +4393,19 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get vpnServiceStartFailed => 'No se pudo iniciar el servicio VPN.';
+
+  @override
+  String changeKept(Object reason) {
+    return 'No se cambió, se mantiene lo anterior: $reason';
+  }
+
+  @override
+  String get vpnTakenOver =>
+      'Otra app de VPN tomó el control y Myntra se desconectó.';
+
+  @override
+  String get vpnHeldDetail =>
+      'Las apps que usan Myntra no tienen red por ahora, para no mostrar tu dirección real.';
 
   @override
   String get requestPath => 'Ruta';

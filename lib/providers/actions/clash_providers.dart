@@ -12,6 +12,7 @@ class ClashProvidersAction extends _$ClashProvidersAction {
     ClashProvider? previous,
     List<int>? content,
     bool refresh = false,
+    bool direct = false,
   }) async {
     final before = await _stored(provider.id);
     final download =
@@ -19,7 +20,7 @@ class ClashProvidersAction extends _$ClashProvidersAction {
         (refresh || provider.fileName != previous?.fileName);
     final compiled = switch (content) {
       final content? => await _compileContent(provider, content),
-      null when download => await _compile(provider, download: true),
+      null when download => await _fetch(provider, direct: direct),
       null => provider,
     };
     final latest = before == null ? null : await _stored(provider.id);
@@ -64,6 +65,29 @@ class ClashProvidersAction extends _$ClashProvidersAction {
         ref.read(clashProvidersProvider).value ??
         await database.clashProvidersDao.query().get();
     return rows.where((item) => item.id == id).firstOrNull;
+  }
+
+  Future<ClashProvider> _fetch(
+    ClashProvider provider, {
+    required bool direct,
+  }) async {
+    if (!direct) {
+      requireRoute();
+      return _compile(provider, download: true);
+    }
+    final response = await request.getFileResponseForUrl(
+      provider.url,
+      direct: true,
+    );
+    return _compileContent(provider, response.data ?? const []);
+  }
+
+  NoRoute? get _noRouteOnPhone =>
+      _core.hostOwnsTun ? FlClashHttpOverrides.noRouteFor(ref.read) : null;
+
+  /// A phone's Core downloads by its rules, which may send it out directly.
+  void requireRoute() {
+    if (_noRouteOnPhone case final reason?) throw NoRouteException(reason);
   }
 
   Future<ClashProvider> _compile(
@@ -123,7 +147,7 @@ class ClashProvidersAction extends _$ClashProvidersAction {
 
   /// Returns false when the set changed shape, which only a reapply loads.
   Future<bool> syncRemote(ClashProvider provider) async {
-    final next = await _compile(provider, download: true);
+    final next = await _fetch(provider, direct: false);
     if (next == provider) {
       return true;
     }
@@ -137,12 +161,11 @@ class ClashProvidersAction extends _$ClashProvidersAction {
     if (await File(await provider.corePath).exists()) {
       return provider;
     }
+    final download =
+        provider.isRemote && !await File(await provider.path).exists();
+    if (download && _noRouteOnPhone != null) return provider;
     try {
-      final next = await _compile(
-        provider,
-        download:
-            provider.isRemote && !await File(await provider.path).exists(),
-      );
+      final next = await _compile(provider, download: download);
       if (next != provider) {
         await database.clashProviders.put(next.toCompanion());
       }

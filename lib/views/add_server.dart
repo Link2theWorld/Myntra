@@ -234,6 +234,7 @@ class _AddServerFormState extends ConsumerState<AddServerForm> {
                 ),
             ],
           ),
+          const FirstDownloadNote(padding: EdgeInsets.only(top: 12)),
           const SizedBox(height: 20),
           Align(
             alignment: AlignmentDirectional.centerEnd,
@@ -244,6 +245,29 @@ class _AddServerFormState extends ConsumerState<AddServerForm> {
             const MintyxDeployNote(),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Who sees the user's own address as the first subscription is downloaded.
+class FirstDownloadNote extends ConsumerWidget {
+  const FirstDownloadNote({super.key, this.textAlign, required this.padding});
+
+  final TextAlign? textAlign;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(firstDownloadDirectProvider)) return const SizedBox.shrink();
+    return Padding(
+      padding: padding,
+      child: Text(
+        context.appLocalizations.firstDownloadDirect,
+        textAlign: textAlign,
+        style: AppTextStyle.footnote
+            .of(context)
+            .copyWith(color: SkyColors.of(context).inkMuted),
       ),
     );
   }

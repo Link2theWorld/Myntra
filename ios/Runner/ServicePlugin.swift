@@ -111,6 +111,9 @@ final class ServicePlugin: NSObject, FlutterPlugin {
             commandRevision = call.arguments as? Int ?? commandRevision
             tunnel.start()
             result(true)
+            if tunnel.isUp {
+                notifyStarted()
+            }
         case "stop":
             commandRevision = call.arguments as? Int ?? commandRevision
             tunnel.stop()
@@ -126,6 +129,10 @@ final class ServicePlugin: NSObject, FlutterPlugin {
             pump.start(session)
         }
         channel.invokeMethod("coreChanged", arguments: true)
+    }
+
+    private func notifyStarted() {
+        channel.invokeMethod("started", arguments: commandRevision)
     }
 
     private func useLocalCore() {

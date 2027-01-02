@@ -11,6 +11,18 @@ bool localPortClosed(Ref ref) {
       !ref.watch(networkSettingProvider.select((state) => state.usesLocalPort));
 }
 
+/// Whether a phone's own requests have its tunnel to go through.
+@riverpod
+bool phoneTunnelUp(Ref ref) =>
+    ref.watch(coreHandlerProvider).hostOwnsTun &&
+    ref.watch(isRunUpProvider) &&
+    !ref.watch(suspendProvider) &&
+    !ref.watch(safeModeProvider) &&
+    ref.watch(coreGuardStateProvider) != GuardState.blocked &&
+    ref.watch(
+      runRecoveryProvider.select((state) => state.phase == RecoveryPhase.none),
+    );
+
 @riverpod
 UpdateParams updateParams(Ref ref) {
   final authentication = ref.watch(

@@ -118,7 +118,7 @@ class SetupAction extends _$SetupAction {
   }
 
   @protected
-  bool get reportsServiceStart => system.isAndroid;
+  bool get reportsServiceStart => system.isMobile;
 
   void _setServiceStarting(bool starting) =>
       ref.read(serviceStartingProvider.notifier).value = starting;
@@ -1316,6 +1316,17 @@ class SetupAction extends _$SetupAction {
     );
   }
 
+  /// A phone's profile whose file is gone is not fetched past the tunnel unasked.
+  void _offerDownload(Profile profile) => dialogs.showBanner(
+    currentAppLocalizations.profileFileMissing,
+    level: BannerLevel.error,
+    onTap: () => unawaited(
+      globalState.safeRun(
+        () => ref.read(profilesActionProvider.notifier).refreshProfile(profile),
+      ),
+    ),
+  );
+
   Future<_SetupTaskResult> _setupConfig({
     bool force = false,
     bool silence = false,
@@ -1323,8 +1334,13 @@ class SetupAction extends _$SetupAction {
     FutureOr Function()? onUpdated,
   }) async {
     var profile = ref.read(currentProfileProvider) ?? recoverMissingProfile();
+    final awaitsDownload =
+        _core.hostOwnsTun &&
+        profile != null &&
+        FlClashHttpOverrides.noRouteFor(ref.read) != null &&
+        await profile.isFileMissing;
     // A refresh failure is surfaced by safeRun; setup keeps the old profile.
-    final nextProfile = _core.isConcord
+    final nextProfile = _core.isConcord || awaitsDownload
         ? null
         : await globalState.safeRun(
             () => profile?.checkAndUpdateAndCopy(
@@ -1355,6 +1371,7 @@ class SetupAction extends _$SetupAction {
       onError: _onSetupError,
     );
     final profileFailed = realProfile == null;
+    if (awaitsDownload && profile != null) _offerDownload(profile);
     if (_core.isConcord && profile?.id != ref.read(currentProfileIdProvider)) {
       return _SetupTaskResult.failed;
     }

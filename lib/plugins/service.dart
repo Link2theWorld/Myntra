@@ -33,7 +33,7 @@ Future<Map<String, Object?>> _decodeResponse(
 abstract mixin class ServiceListener {
   void onServiceEvent(CoreEvent event) {}
 
-  /// Android takes a start before it asks for consent and tells here once the
+  /// A phone takes a start before it asks for consent and tells here once the
   /// service is up.
   void onServiceStarted() {}
 

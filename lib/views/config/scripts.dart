@@ -173,7 +173,11 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
 
   Future<void> _handleUpdate(Script script) async {
     await globalState.safeRun(
-      () => _scriptsAction.updateScript(script),
+      () => ref
+          .read(commonActionProvider.notifier)
+          .downloadByHand(
+            (direct) => _scriptsAction.updateScript(script, direct: direct),
+          ),
       title: script.label,
     );
   }
@@ -307,8 +311,15 @@ class _ScriptsViewState extends ConsumerState<ScriptsView> {
     if (url == null) {
       return;
     }
+    final direct = await globalState.safeRun(
+      ref.read(commonActionProvider.notifier).confirmDirectDownload,
+      silence: false,
+    );
+    if (direct == null || !mounted) {
+      return;
+    }
     final res = await globalState.loadingRun(
-      () => request.getTextResponseForUrl(url),
+      () => request.getTextResponseForUrl(url, direct: direct),
       title: appLocalizations.importUrl,
       tag: LoadingTag.scripts,
     );

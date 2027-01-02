@@ -2037,6 +2037,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get goDirectOnce => '这次直连';
 
   @override
+  String get directDownloadConfirm => '现在没连接。这次直接下载的话，对方会看到你的真实地址。';
+
+  @override
+  String get firstDownloadDirect => '第一份要直接下载，订阅服务器会看到你的真实地址。';
+
+  @override
+  String get profileFileMissing => '这份订阅的文件不见了，点这里重新下载';
+
+  @override
   String get invalidBackupFile => '无效备份文件';
 
   @override
@@ -4064,6 +4073,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get vpnServiceStartFailed => 'VPN 服务无法启动。';
+
+  @override
+  String changeKept(Object reason) {
+    return '没改成，还在用原来的：$reason';
+  }
+
+  @override
+  String get vpnTakenOver => '另一个 VPN 软件接管了网络，Myntra 已断开。';
+
+  @override
+  String get vpnHeldDetail => '为了不露出真实地址，走 Myntra 的应用现在上不了网。';
 
   @override
   String get requestPath => '路径';

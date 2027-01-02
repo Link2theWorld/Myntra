@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/android_manager.dart';
 import 'package:fl_clash/models/models.dart';
@@ -8,6 +9,7 @@ import 'package:fl_clash/plugins/service.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
+import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
@@ -16,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/fake_phone_core.dart';
 import '../helpers/preferences.dart';
 import '../helpers/test_app.dart';
 import '../helpers/test_profiles.dart';
@@ -36,6 +39,13 @@ class _RecordingSetupAction extends SetupAction {
   }
 }
 
+class _RecordingProfilesAction extends ProfilesAction {
+  static var updates = 0;
+
+  @override
+  Future<void> autoUpdateProfiles() async => updates++;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -51,6 +61,10 @@ void main() {
       overrides: [
         profilesProvider.overrideWith(TestProfiles.new),
         setupActionProvider.overrideWith(_RecordingSetupAction.new),
+        profilesActionProvider.overrideWith(_RecordingProfilesAction.new),
+        coreHandlerProvider.overrideWithValue(
+          CoreController.scoped(FakePhoneCore()),
+        ),
         // Bypassing private addresses computes the routes in Isolate.run, which
         // the fake clock never lets finish.
         networkSettingProvider.overrideWithBuild(
@@ -129,6 +143,28 @@ void main() {
 
     expect(_RecordingSetupAction.adopted, [true, false]);
 
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('the updates that waited go out once the run has settled', (
+    tester,
+  ) async {
+    await pumpAndroidManager(tester);
+    container.read(initProvider.notifier).value = true;
+
+    container.read(runTimeProvider.notifier).value = 1;
+    await tester.pump(const Duration(seconds: 2));
+    expect(_RecordingProfilesAction.updates, 0);
+
+    container.read(runTimeProvider.notifier).value = null;
+    await tester.pump(const Duration(seconds: 5));
+    expect(_RecordingProfilesAction.updates, 0);
+
+    container.read(runTimeProvider.notifier).value = 1;
+    await tester.pump(const Duration(seconds: 4));
+    expect(_RecordingProfilesAction.updates, 1);
+
+    container.read(runTimeProvider.notifier).value = null;
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

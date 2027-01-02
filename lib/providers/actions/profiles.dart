@@ -1,8 +1,14 @@
 part of '../action.dart';
 
+/// How a new subscription is fetched: `onboarding` goes out directly wherever
+/// it is sent on to, `direct` only to the server named in its address.
+typedef DownloadWay = ({bool onboarding, bool direct});
+
 @Riverpod(keepAlive: true)
 class ProfilesAction extends _$ProfilesAction {
   CoreController get _core => ref.read(coreHandlerProvider);
+
+  Future<void>? _autoUpdating;
 
   @override
   void build() {}
@@ -57,7 +63,13 @@ class ProfilesAction extends _$ProfilesAction {
     return _core.validateConfigWithData(data);
   }
 
-  Future<void> autoUpdateProfiles() async {
+  Future<void> autoUpdateProfiles() {
+    return _autoUpdating ??= _autoUpdateProfiles().whenComplete(
+      () => _autoUpdating = null,
+    );
+  }
+
+  Future<void> _autoUpdateProfiles() async {
     for (final id in [
       for (final profile in ref.read(profilesProvider)) profile.id,
     ]) {
@@ -338,7 +350,11 @@ class ProfilesAction extends _$ProfilesAction {
   /// [config] replaces what [profileId] holds. The providers it adds are saved
   /// before the groups and rules naming them, and loaded afterwards; the
   /// future completes once they have loaded.
-  Future<void> importCustomProfile(int profileId, CustomProfileImport config) {
+  Future<void> importCustomProfile(
+    int profileId,
+    CustomProfileImport config, {
+    bool direct = false,
+  }) {
     final profiles = ref.read(profilesProvider.notifier);
     final clashProviders = ref.read(clashProvidersProvider.notifier);
     final loads = <({String label, Future<void> Function() load})>[];
@@ -352,7 +368,7 @@ class ProfilesAction extends _$ProfilesAction {
       loads.add((
         label: label,
         load: url.isNotEmpty
-            ? () => updateProfile(profile, showLoading: true)
+            ? () => updateProfile(profile, showLoading: true, direct: direct)
             : () async => profiles.put(
                 await profile.saveFile(
                   utf8.encode(content),
@@ -373,7 +389,7 @@ class ProfilesAction extends _$ProfilesAction {
         load: url.isNotEmpty
             ? () => ref
                   .read(resourcesActionProvider.notifier)
-                  .updateRuleProvider(provider)
+                  .updateRuleProvider(provider, direct: direct)
             : () => ref
                   .read(clashProvidersActionProvider.notifier)
                   .putProvider(provider, content: utf8.encode(content)),
@@ -421,23 +437,18 @@ class ProfilesAction extends _$ProfilesAction {
     List<String> shareLinks,
     List<String> subscriptions,
   ) async {
-    final directOnboarding = _canDownloadForOnboarding;
+    final way = subscriptions.isEmpty
+        ? _throughRun
+        : await globalState.safeRun<DownloadWay?>(_wayToAdd);
     if (shareLinks.isNotEmpty) await addShareLinks(shareLinks);
+    if (way == null) return;
     switch (subscriptions) {
       case []:
         break;
       case [final single]:
-        await addProfileFromLink(
-          single,
-          navigate: false,
-          directOnboarding: directOnboarding,
-        );
+        await addProfileFromLink(single, navigate: false, way: way);
       default:
-        await addProfilesFromLinks(
-          subscriptions,
-          navigate: false,
-          directOnboarding: directOnboarding,
-        );
+        await addProfilesFromLinks(subscriptions, navigate: false, way: way);
     }
   }
 
@@ -446,9 +457,13 @@ class ProfilesAction extends _$ProfilesAction {
     String? label,
     String ageSecretKey = '',
     bool navigate = true,
-    bool? directOnboarding,
+    DownloadWay? way,
   }) async {
     if (navigate) _showProfiles();
+    final download = link.isShareLink
+        ? _throughRun
+        : way ?? await globalState.safeRun<DownloadWay?>(_wayToAdd);
+    if (download == null) return;
     final profile = await globalState.loadingRun(
       tag: LoadingTag.profiles,
       () => link.isShareLink
@@ -458,10 +473,7 @@ class ProfilesAction extends _$ProfilesAction {
                 label: label,
                 url: link,
               ).copyWith(ageSecretKey: ageSecretKey),
-              (profile) => _download(
-                profile,
-                directOnboarding: directOnboarding ?? _canDownloadForOnboarding,
-              ),
+              (profile) => _download(profile, download),
             ),
       title: currentAppLocalizations.addProfile,
     );
@@ -475,10 +487,11 @@ class ProfilesAction extends _$ProfilesAction {
   Future<void> addProfilesFromLinks(
     List<String> links, {
     bool navigate = true,
-    bool? directOnboarding,
+    DownloadWay? way,
   }) async {
     if (navigate) _showProfiles();
-    final downloadDirect = directOnboarding ?? _canDownloadForOnboarding;
+    final download = way ?? await globalState.safeRun<DownloadWay?>(_wayToAdd);
+    if (download == null) return;
     final shareLinks = [
       for (final link in links)
         if (link.isShareLink) link,
@@ -493,7 +506,7 @@ class ProfilesAction extends _$ProfilesAction {
       ],
       (item) async => putProfile(
         await (item.shareLinks.isEmpty
-            ? _download(item.profile, directOnboarding: downloadDirect)
+            ? _download(item.profile, download)
             : _fromShareLinks(item.profile, item.shareLinks)),
       ),
       label: (item) => item.shareLinks.firstOrNull ?? item.profile.url,
@@ -588,7 +601,7 @@ class ProfilesAction extends _$ProfilesAction {
         if (existingUrls.contains(url)) {
           continue;
         }
-        final saved = await _download(Profile.normal(url: url));
+        final saved = await _download(Profile.normal(url: url), _throughRun);
         putProfile(saved);
         existingUrls.add(url);
         imported++;
@@ -663,16 +676,34 @@ class ProfilesAction extends _$ProfilesAction {
     return !_core.isConcord || isConcordLinkProfile(base) ? base : null;
   }
 
-  Future<Profile> _download(Profile profile, {bool directOnboarding = false}) {
+  Future<Profile> _download(Profile profile, DownloadWay way) {
     return profile.update(
       validate: (path, key) => _core.validateProfile(path, key),
-      directOnboarding: directOnboarding,
+      directOnboarding: way.onboarding,
+      direct: way.direct,
     );
   }
 
-  bool get _canDownloadForOnboarding =>
-      _core.isConcord &&
-      (!ref.read(isStartProvider) || ref.read(currentProfileProvider) == null);
+  static const DownloadWay _throughRun = (onboarding: false, direct: false);
+
+  /// Null once the user turns down going direct.
+  Future<DownloadWay?> _wayToAdd() async {
+    if (_core.isConcord) {
+      return (
+        onboarding:
+            !ref.read(isStartProvider) ||
+            ref.read(currentProfileProvider) == null,
+        direct: false,
+      );
+    }
+    if (ref.read(firstDownloadDirectProvider)) {
+      return (onboarding: true, direct: false);
+    }
+    final direct = await ref
+        .read(commonActionProvider.notifier)
+        .confirmDirectDownload();
+    return direct == null ? null : (onboarding: false, direct: direct);
+  }
 
   Future<Profile> _withAgeSecretKey(
     Profile profile,

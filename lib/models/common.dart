@@ -993,8 +993,8 @@ extension ScriptExt on Script {
     return copyWith(lastUpdateTime: DateTime.now());
   }
 
-  Future<Script> update() async {
-    final response = await request.getTextResponseForUrl(url!);
+  Future<Script> update({bool direct = false}) async {
+    final response = await request.getTextResponseForUrl(url!, direct: direct);
     return save(response.data ?? '');
   }
 }

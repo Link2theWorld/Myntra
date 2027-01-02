@@ -516,6 +516,7 @@ enum FunctionTag {
   coreErrorNotifier,
   dialerLoopNotifier,
   reloadPackages,
+  phoneUpdates,
   networkChange,
 }
 

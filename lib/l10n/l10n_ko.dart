@@ -2105,6 +2105,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get goDirectOnce => '이번만 직접 연결';
 
   @override
+  String get directDownloadConfirm =>
+      '연결되어 있지 않습니다. 이번에 직접 다운로드하면 상대방에게 실제 주소가 보입니다.';
+
+  @override
+  String get firstDownloadDirect => '첫 구독은 직접 다운로드하므로 구독 서버에 실제 주소가 보입니다.';
+
+  @override
+  String get profileFileMissing => '이 구독의 파일이 없습니다. 눌러서 다시 다운로드하세요';
+
+  @override
   String get invalidBackupFile => '올바르지 않은 백업 파일';
 
   @override
@@ -4195,6 +4205,17 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get vpnServiceStartFailed => 'VPN 서비스를 시작하지 못했습니다.';
+
+  @override
+  String changeKept(Object reason) {
+    return '바꾸지 못해 이전 설정을 그대로 사용합니다: $reason';
+  }
+
+  @override
+  String get vpnTakenOver => '다른 VPN 앱이 연결을 넘겨받아 Myntra 연결이 끊겼습니다.';
+
+  @override
+  String get vpnHeldDetail => '실제 주소가 드러나지 않도록 Myntra를 쓰는 앱은 지금 인터넷을 쓸 수 없습니다.';
 
   @override
   String get requestPath => '경로';

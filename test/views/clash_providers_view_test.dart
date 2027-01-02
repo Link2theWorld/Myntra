@@ -85,6 +85,7 @@ class _RecordingClashProvidersAction extends ClashProvidersAction {
     ClashProvider? previous,
     List<int>? content,
     bool refresh = false,
+    bool direct = false,
   }) async {
     if (putFailure case final failure?) {
       throw failure;
