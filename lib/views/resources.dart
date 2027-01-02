@@ -120,12 +120,17 @@ class _ResourcesViewState extends ConsumerState<ResourcesView> {
     setState(() => _resources = _readResources());
   }
 
-  Future<void> _updateAll() async {
-    final failures = await ref
-        .read(resourcesActionProvider.notifier)
-        .updateAll();
-    dialogs.showFailures(failures);
-  }
+  Future<void> _updateAll() => globalState.safeRun<void>(
+    () =>
+        ref.read(commonActionProvider.notifier).downloadByHand((direct) async {
+          dialogs.showFailures(
+            await ref
+                .read(resourcesActionProvider.notifier)
+                .updateAll(direct: direct),
+          );
+        }),
+    silence: false,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -443,8 +448,13 @@ class _IconSetItem extends ConsumerWidget {
       chip: iconSet.icons.length.compact,
       lastUpdateTime: iconSet.lastUpdateTime,
       isUpdating: ref.watch(isUpdatingProvider(iconSet.updatingKey)),
-      onSync: () =>
-          ref.read(resourcesActionProvider.notifier).updateIconSet(iconSet),
+      onSync: () => ref
+          .read(commonActionProvider.notifier)
+          .downloadByHand(
+            (direct) => ref
+                .read(resourcesActionProvider.notifier)
+                .updateIconSet(iconSet, direct: direct),
+          ),
     );
   }
 }
@@ -471,8 +481,12 @@ class _RuleProviderItem extends ConsumerWidget {
         pending: pending,
         isUpdating: isUpdating,
         onSync: () => ref
-            .read(resourcesActionProvider.notifier)
-            .updateRuleProvider(provider),
+            .read(commonActionProvider.notifier)
+            .downloadByHand(
+              (direct) => ref
+                  .read(resourcesActionProvider.notifier)
+                  .updateRuleProvider(provider, direct: direct),
+            ),
       ),
     );
   }
@@ -498,8 +512,13 @@ class _ScriptItem extends ConsumerWidget {
         chip: fileInfo?.size.traffic.show,
         lastUpdateTime: script.lastUpdateTime,
         isUpdating: isUpdating,
-        onSync: () =>
-            ref.read(resourcesActionProvider.notifier).updateScript(script),
+        onSync: () => ref
+            .read(commonActionProvider.notifier)
+            .downloadByHand(
+              (direct) => ref
+                  .read(resourcesActionProvider.notifier)
+                  .updateScript(script, direct: direct),
+            ),
       ),
     );
   }

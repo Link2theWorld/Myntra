@@ -507,6 +507,45 @@ func TestApplyConfigTellsARejectedProfileFromAFailedCall(t *testing.T) {
 	}
 }
 
+func TestApplyConfigKeepsAPhoneRunningOnTheConfigItHas(t *testing.T) {
+	home := t.TempDir()
+	previous := constant.Path.HomeDir()
+	constant.SetHomeDir(home)
+	t.Cleanup(func() { constant.SetHomeDir(previous) })
+	running := &config.Config{General: &config.General{}}
+	withCurrentConfig(t, running)
+	keepTunnel(t)
+	previousKeeps, previousRunning := keepsRunningConfig, isRunning.Swap(true)
+	previousRouting, previousPins := currentRouting.Load(), activePins.Load()
+	t.Cleanup(func() {
+		keepsRunningConfig = previousKeeps
+		isRunning.Store(previousRunning)
+		currentRouting.Store(previousRouting)
+		activePins.Store(previousPins)
+	})
+	keepsRunningConfig = true
+	pins := []string{"DOMAIN,example.com,Tokyo"}
+	activePins.Store(&pins)
+	currentRouting.Store(int32(routingChina))
+	refused := "mode: global\nproxies: [{name: a, type: unheard-of}]\n"
+	if err := os.WriteFile(filepath.Join(home, "config.yaml"), []byte(refused), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	err := applyConfig(&SetupParams{})
+
+	var methodErr *MethodError
+	if !errors.As(err, &methodErr) || methodErr.Code != "config_kept" {
+		t.Fatalf("applyConfig = %v, want a config_kept error", err)
+	}
+	if currentConfig != running {
+		t.Error("the refused config took the place of the running one")
+	}
+	if routing(currentRouting.Load()) != routingChina || activePins.Load() != &pins {
+		t.Error("the refused config left its routing behind")
+	}
+}
+
 func TestHandleSetupConfigLeavesTheListenerAloneOnSuccess(t *testing.T) {
 	withSetupConfig(t, func(*SetupParams) error { return nil })
 

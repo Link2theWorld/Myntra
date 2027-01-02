@@ -66,6 +66,7 @@ class _ClashProvidersViewState extends ConsumerState<ClashProvidersView> {
     ClashProvider? previous,
     List<int>? content,
     bool refresh = false,
+    bool direct = false,
   }) async {
     final saved = await globalState.loadingRun(
       () => _providersAction.putProvider(
@@ -73,6 +74,7 @@ class _ClashProvidersViewState extends ConsumerState<ClashProvidersView> {
         previous: previous,
         content: content,
         refresh: refresh,
+        direct: direct,
       ),
       title: provider.label,
       tag: LoadingTag.ruleProviders,
@@ -97,11 +99,18 @@ class _ClashProvidersViewState extends ConsumerState<ClashProvidersView> {
     if (res == null || !mounted) {
       return;
     }
+    final direct = await _confirmDirect();
+    if (direct == null || !mounted) {
+      return;
+    }
     if (res case [final single]) {
       final label = single.label.isNotEmpty
           ? single.label
           : _uniqueLabel(single.url.urlFileName.fileStem);
-      await _put(ClashProvider.create(label: label, url: single.url));
+      await _put(
+        ClashProvider.create(label: label, url: single.url),
+        direct: direct,
+      );
       return;
     }
     final reserved = _reservedLabels();
@@ -113,11 +122,23 @@ class _ClashProvidersViewState extends ConsumerState<ClashProvidersView> {
     }
     await globalState.batchRun(
       providers,
-      _providersAction.putProvider,
+      (provider) => _providersAction.putProvider(provider, direct: direct),
       label: (provider) => provider.url,
       concurrency: maxConcurrentImports,
       tag: LoadingTag.ruleProviders,
     );
+  }
+
+  Future<bool?> _confirmDirect() => globalState.safeRun<bool?>(
+    ref.read(commonActionProvider.notifier).confirmDirectDownload,
+  );
+
+  Future<void> _sync(ClashProvider provider) async {
+    final direct = await _confirmDirect();
+    if (direct == null) {
+      return;
+    }
+    await _put(provider, previous: provider, refresh: true, direct: direct);
   }
 
   Future<void> _handleImportFromFile() async {
@@ -294,7 +315,7 @@ class _ClashProvidersViewState extends ConsumerState<ClashProvidersView> {
           glyph: AppGlyphs.sync,
           label: appLocalizations.sync,
           onPressed: () {
-            _put(provider, previous: provider, refresh: true);
+            _sync(provider);
           },
         ),
       PopupMenuItem(
@@ -493,10 +514,18 @@ Future<void> _showClashProviderOptions(
   if (res == null) {
     return;
   }
+  final direct = !res.isRemote || res.fileName == provider.fileName
+      ? false
+      : await globalState.safeRun(
+          ref.read(commonActionProvider.notifier).confirmDirectDownload,
+        );
+  if (direct == null) {
+    return;
+  }
   await globalState.loadingRun(
     () => ref
         .read(clashProvidersActionProvider.notifier)
-        .putProvider(res, previous: provider),
+        .putProvider(res, previous: provider, direct: direct),
     title: res.label,
     tag: LoadingTag.ruleProviders,
   );

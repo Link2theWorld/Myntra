@@ -8,6 +8,7 @@ import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
+import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +23,20 @@ import '../helpers/test_profiles.dart';
 class _CommonAction extends CommonAction {
   bool? agrees = true;
   final asked = <String>[];
+  bool? triesAgain;
+  final held = <String>[];
+
+  @override
+  Future<bool?> showHeldChoice() async {
+    held.add('asked');
+    return triesAgain;
+  }
+
+  @override
+  void reconnect() => held.add('reconnect');
+
+  @override
+  void abandonRun() => held.add('disconnect');
 
   @override
   Future<bool?> showDirectConfirmation(String message) async {
@@ -221,6 +236,76 @@ void main() {
     expect(network.connections.every((to) => to.proxied), isTrue);
   });
 
+  group('a new subscription', () {
+    List<String> links(String tag) => [
+      for (final name in [tag, '$tag-too'])
+        'http://127.0.0.1:${server.port}/$name',
+    ];
+
+    Future<int> add(String tag) async {
+      final before = container.read(profilesProvider).length;
+      await action().addProfileFromLink(links('$tag-alone').first);
+      await action().addProfilesFromLinks(links(tag));
+      return container.read(profilesProvider).length - before;
+    }
+
+    void hold(RecoveryPhase phase) {
+      container.read(runHeldProvider.notifier).value = true;
+      container.read(runRecoveryProvider.notifier).value = (
+        phase: phase,
+        reason: '',
+      );
+    }
+
+    test('downloads at a tap while the user is not connected', () async {
+      expect(await add('stopped'), 3);
+      expect(common.asked, isEmpty);
+      expect(served, hasLength(3));
+    });
+
+    test('is fetched directly on a run that has none to carry it', () async {
+      await concord.start();
+      container.read(runTimeProvider.notifier).value = 1;
+      container.read(profilesProvider.notifier).reorder(const []);
+      await action().addProfilesFromLinks(links('first'));
+      expect(container.read(profilesProvider), hasLength(2));
+      expect(served, hasLength(2));
+      expect(network.connections, isEmpty);
+    });
+
+    for (final phase in RecoveryPhase.values) {
+      test('waits for a held run, $phase', () async {
+        hold(phase);
+        expect(await add('held'), 0);
+        expect(served, isEmpty);
+        expect(
+          common.held,
+          phase == RecoveryPhase.none ? isEmpty : ['asked', 'asked'],
+        );
+      });
+    }
+
+    test('waits for a run with no subscription picked', () async {
+      hold(RecoveryPhase.gaveUp);
+      container.read(profilesProvider.notifier).reorder([profiles[2]]);
+      expect(container.read(currentProfileProvider), isNull);
+      expect(await add('unpicked'), 0);
+      expect(served, isEmpty);
+    });
+
+    test('waits for a run still coming up', () async {
+      container.read(runTimeProvider.notifier).value = 1;
+      expect(await add('starting'), 0);
+      expect(served, isEmpty);
+    });
+
+    test('does not slip past strict mode', () async {
+      container.read(strictModeProvider.notifier).value = true;
+      expect(await add('strict'), 0);
+      expect(served, isEmpty);
+    });
+  });
+
   group('a block that stands', () {
     Future<void> expectRefused(NoRoute reason, String message) async {
       for (final refresh in [
@@ -260,6 +345,34 @@ void main() {
       concord.helper!.state = 'blocked';
       await expectRefused(NoRoute.guarded, '断网保护拦住了网络，请重新连接后再试');
     });
+
+    for (final guarded in [true, false]) {
+      test(
+        'or a proxy left on for a lost run, never goes direct, but tries '
+        'again or disconnects${guarded ? ', behind the block' : ''}',
+        () async {
+          await open(guarded: guarded);
+          if (guarded) concord.helper!.state = 'blocked';
+          container.read(runHeldProvider.notifier).value = true;
+          container.read(runRecoveryProvider.notifier).value = (
+            phase: RecoveryPhase.gaveUp,
+            reason: '',
+          );
+          for (final (answer, done) in [
+            (true, 'reconnect'),
+            (false, 'disconnect'),
+            (null, 'asked'),
+          ]) {
+            common.held.clear();
+            common.triesAgain = answer;
+            expect(await common.confirmDirect('check'), isNull);
+            expect(common.held.last, done);
+          }
+          expect(common.asked, isEmpty);
+          expect(network.connections, isEmpty);
+        },
+      );
+    }
 
     test(
       'that an administrator opened for now leaves it to the user',

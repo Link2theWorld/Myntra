@@ -8,20 +8,20 @@ part of '../state.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The tunnel takes every app by itself, so Concord opens the local port only
-/// for what was set to use it.
+/// The tunnel takes every app by itself, so the desktop app opens the local
+/// port only for what was set to use it.
 
 @ProviderFor(localPortClosed)
 final localPortClosedProvider = LocalPortClosedProvider._();
 
-/// The tunnel takes every app by itself, so Concord opens the local port only
-/// for what was set to use it.
+/// The tunnel takes every app by itself, so the desktop app opens the local
+/// port only for what was set to use it.
 
 final class LocalPortClosedProvider
     extends $FunctionalProvider<bool, bool, bool>
     with $Provider<bool> {
-  /// The tunnel takes every app by itself, so Concord opens the local port only
-  /// for what was set to use it.
+  /// The tunnel takes every app by itself, so the desktop app opens the local
+  /// port only for what was set to use it.
   LocalPortClosedProvider._()
     : super(
         from: null,
@@ -55,7 +55,52 @@ final class LocalPortClosedProvider
   }
 }
 
-String _$localPortClosedHash() => r'40a95881bc631d478412ac951d79938304a2c27e';
+String _$localPortClosedHash() => r'74c61de86903d0a5b49558821cd9d5c2e3346f91';
+
+/// Whether a phone's own requests have its tunnel to go through.
+
+@ProviderFor(phoneTunnelUp)
+final phoneTunnelUpProvider = PhoneTunnelUpProvider._();
+
+/// Whether a phone's own requests have its tunnel to go through.
+
+final class PhoneTunnelUpProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether a phone's own requests have its tunnel to go through.
+  PhoneTunnelUpProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'phoneTunnelUpProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$phoneTunnelUpHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return phoneTunnelUp(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$phoneTunnelUpHash() => r'9aa44835ff3d0902425248925cf776142ce6a079';
 
 @ProviderFor(updateParams)
 final updateParamsProvider = UpdateParamsProvider._();
@@ -268,7 +313,7 @@ final class TrayStateProvider
   }
 }
 
-String _$trayStateHash() => r'be8a0df6b4537647ba0a96890280ed81d0ca2d29';
+String _$trayStateHash() => r'70d3e1fe209c88f3687f050a598fcc7f458cfc9d';
 
 /// An administrator let traffic out past the strict block, as the Core says.
 
@@ -362,6 +407,54 @@ final class LostRunBlockedProvider extends $FunctionalProvider<bool, bool, bool>
 }
 
 String _$lostRunBlockedHash() => r'0e37a5ce30529ccee2e1732d1bd877fabb331fee';
+
+/// Whether the system proxy, left on a closed port, is what holds a lost run's
+/// traffic: a browser's, and no other program's.
+
+@ProviderFor(lostRunWebHeld)
+final lostRunWebHeldProvider = LostRunWebHeldProvider._();
+
+/// Whether the system proxy, left on a closed port, is what holds a lost run's
+/// traffic: a browser's, and no other program's.
+
+final class LostRunWebHeldProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether the system proxy, left on a closed port, is what holds a lost run's
+  /// traffic: a browser's, and no other program's.
+  LostRunWebHeldProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'lostRunWebHeldProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$lostRunWebHeldHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return lostRunWebHeld(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$lostRunWebHeldHash() => r'85cf989972eaea08bd0a7b0eb72f8a32d5898071';
 
 /// Off the TUN without the pause the user chose. A strict block holding a
 /// stopped run lets nothing out, and before init the start-up run is undecided.
@@ -674,7 +767,7 @@ final class SharedStateProvider
   }
 }
 
-String _$sharedStateHash() => r'811d90580b23289e745bbeaad4e8409d055dc2ee';
+String _$sharedStateHash() => r'eec01b87112802979db71a9fc72a5479ac9bf4f7';
 
 @ProviderFor(vpnRouteAddress)
 final vpnRouteAddressProvider = VpnRouteAddressProvider._();
@@ -2208,7 +2301,7 @@ final class ProxyStateProvider
   }
 }
 
-String _$proxyStateHash() => r'9d3d35d421564843613dbeece688731baae12b45';
+String _$proxyStateHash() => r'5136dcda77e68ac04a70b86145a8468bd3f3f41d';
 
 /// Watching the delay map instead would drop nodes one probe at a time, and
 /// reading it on any other rebuild would drop them whenever something
@@ -3818,6 +3911,56 @@ final class CurrentProfileProvider
 }
 
 String _$currentProfileHash() => r'55f3cb9570a0aa6b9e0b83a36693b69d52e753ab';
+
+/// A phone's first subscription has no run to go through, so it is downloaded
+/// directly, and the page that adds it says so.
+
+@ProviderFor(firstDownloadDirect)
+final firstDownloadDirectProvider = FirstDownloadDirectProvider._();
+
+/// A phone's first subscription has no run to go through, so it is downloaded
+/// directly, and the page that adds it says so.
+
+final class FirstDownloadDirectProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// A phone's first subscription has no run to go through, so it is downloaded
+  /// directly, and the page that adds it says so.
+  FirstDownloadDirectProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'firstDownloadDirectProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$firstDownloadDirectHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return firstDownloadDirect(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$firstDownloadDirectHash() =>
+    r'326e964c8049611cc1299b81fcc36d4887116129';
 
 @ProviderFor(profile)
 final profileProvider = ProfileFamily._();

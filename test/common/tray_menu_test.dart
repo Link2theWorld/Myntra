@@ -234,7 +234,7 @@ void main() {
         GuardState.blocked,
         false,
         l10n.runReconnectingBlocked,
-        [l10n.disconnect],
+        [l10n.disconnect, l10n.reconnect],
       ),
       (
         RecoveryPhase.gaveUp,
@@ -248,21 +248,21 @@ void main() {
         GuardState.blocked,
         true,
         l10n.runLostBlocked,
-        [l10n.reconnect],
+        [l10n.reconnect, l10n.disconnect],
       ),
       (
         RecoveryPhase.reconnecting,
         GuardState.exposed,
         false,
         l10n.runReconnecting,
-        [l10n.disconnect],
+        [l10n.disconnect, l10n.reconnect],
       ),
       (
         RecoveryPhase.gaveUp,
         GuardState.off,
         false,
         l10n.runLost,
-        [l10n.reconnect],
+        [l10n.reconnect, l10n.disconnect],
       ),
     ]) {
       await update(
@@ -276,6 +276,17 @@ void main() {
         ...offered,
       ]);
       expect(_item(showCall(), said)['enabled'], isFalse);
+    }
+  });
+
+  test('a lost run on the system proxy alone says what is held', () async {
+    final l10n = currentAppLocalizations;
+    for (final (recovery, said) in [
+      (RecoveryPhase.reconnecting, l10n.runReconnectingWeb),
+      (RecoveryPhase.gaveUp, l10n.runLostWeb),
+    ]) {
+      await update(_trayState(recovery: recovery).copyWith(webHeld: true));
+      expect(showCall()!.toolTip, '$appName - $said');
     }
   });
 

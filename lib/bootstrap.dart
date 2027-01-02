@@ -136,6 +136,9 @@ class Bootstrap {
         .read(profileSecretsProvider)
         .migrateAndHydrate(rawProfiles, database: database);
     container.read(profilesProvider.notifier).reorder(profiles);
+    if (concordCore != null) {
+      await container.read(runHeldProvider.notifier).restore();
+    }
     loadAppLocalizations(
       getLocaleForString(config.appSettingProps.locale) ??
           WidgetsBinding.instance.platformDispatcher.locale,

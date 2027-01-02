@@ -160,12 +160,9 @@ rules:
           ),
         ),
       );
-      expect((await backend.engineStates().first).isReady, isFalse);
-      expect(backend.readyMixedPort, isNull);
-      await expectLater(
-        Socket.connect(InternetAddress.loopbackIPv4, port),
-        throwsA(isA<SocketException>()),
-      );
+      expect((await backend.engineStates().first).isReady, isTrue);
+      expect(backend.readyMixedPort, port);
+      (await Socket.connect(InternetAddress.loopbackIPv4, port)).destroy();
       final restarted = await backend.restart();
       expect(
         restarted.session!.connectionGeneration,
@@ -291,10 +288,18 @@ rules: ['MATCH,unsupported']
         backend.setupConfig(params),
         throwsA(isA<CoreMethodException>()),
       );
-      expect(backend.readyMixedPort, isNull);
+      expect(backend.readyMixedPort, port);
+      expect(await backend.profileSelections(path), {'Pick': 'inline'});
       await File(
         path,
       ).writeAsString('rules: ["DOMAIN,example.test,NOT-A-PROXY"]');
+      await expectLater(
+        backend.setupConfig(params),
+        throwsA(isA<CoreMethodException>()),
+      );
+      expect(backend.readyMixedPort, port);
+      expect(await backend.profileSelections(path), {'Pick': 'inline'});
+      await backend.stopListener();
       await expectLater(
         backend.setupConfig(params),
         throwsA(isA<CoreMethodException>()),

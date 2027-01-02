@@ -40,7 +40,7 @@ final class CommonActionProvider extends $NotifierProvider<CommonAction, void> {
   }
 }
 
-String _$commonActionHash() => r'dfc4b5b0c09e9aaa264f8bfa92387df7c72b7809';
+String _$commonActionHash() => r'004fe32bc55d50879f4fa8c960082cb60521e120';
 
 abstract class _$CommonAction extends $Notifier<void> {
   void build();
@@ -129,7 +129,7 @@ final class SetupActionProvider extends $NotifierProvider<SetupAction, void> {
   }
 }
 
-String _$setupActionHash() => r'66a4cb6cf531d79a87eed09e3a62faf5aa1ab4b3';
+String _$setupActionHash() => r'e54477bbe7472c651a62c560137a6fa2590a618f';
 
 abstract class _$SetupAction extends $Notifier<void> {
   void build();
@@ -232,7 +232,7 @@ final class BackupActionProvider extends $NotifierProvider<BackupAction, void> {
   }
 }
 
-String _$backupActionHash() => r'2f043b50b589f6d71decfb33e2833d28ada75d95';
+String _$backupActionHash() => r'343874793e597a14f3696bd863d967975ad4228e';
 
 abstract class _$BackupAction extends $Notifier<void> {
   void build();
@@ -283,7 +283,7 @@ final class CoreActionProvider extends $NotifierProvider<CoreAction, void> {
   }
 }
 
-String _$coreActionHash() => r'2fec0b87ac3d668c2e3aea9362bdc02b893f514c';
+String _$coreActionHash() => r'4ce3a50aefdb563c70c814e0f2dfdb18765300e1';
 
 abstract class _$CoreAction extends $Notifier<void> {
   void build();
@@ -342,12 +342,74 @@ final class RecoveryActionProvider
   }
 }
 
-String _$recoveryActionHash() => r'c87fda9cbd2ef0f09cf76246c24173ffe920fbe9';
+String _$recoveryActionHash() => r'92a8dd2086a96c7400243a66e87c6d6d0307bb6c';
 
 /// Brings a Concord run back once its Core dies. It only asks for restarts:
 /// `DesktopCoreLifecycle` owns the process.
 
 abstract class _$RecoveryAction extends $Notifier<void> {
+  void build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<void, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<void, void>,
+              void,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// What a phone's VPN service tells of its run, which it never lets go of by
+/// itself: it keeps the old settings where new ones fail, or holds traffic.
+
+@ProviderFor(PhoneRunAction)
+final phoneRunActionProvider = PhoneRunActionProvider._();
+
+/// What a phone's VPN service tells of its run, which it never lets go of by
+/// itself: it keeps the old settings where new ones fail, or holds traffic.
+final class PhoneRunActionProvider
+    extends $NotifierProvider<PhoneRunAction, void> {
+  /// What a phone's VPN service tells of its run, which it never lets go of by
+  /// itself: it keeps the old settings where new ones fail, or holds traffic.
+  PhoneRunActionProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'phoneRunActionProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$phoneRunActionHash();
+
+  @$internal
+  @override
+  PhoneRunAction create() => PhoneRunAction();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(void value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<void>(value),
+    );
+  }
+}
+
+String _$phoneRunActionHash() => r'4bf09307c91fb45518c12108dd2781c8b5258554';
+
+/// What a phone's VPN service tells of its run, which it never lets go of by
+/// itself: it keeps the old settings where new ones fail, or holds traffic.
+
+abstract class _$PhoneRunAction extends $Notifier<void> {
   void build();
   @$mustCallSuper
   @override
@@ -396,7 +458,7 @@ final class SystemActionProvider extends $NotifierProvider<SystemAction, void> {
   }
 }
 
-String _$systemActionHash() => r'49fa975f566425e038ab92d9a7a34ac15ed4bd89';
+String _$systemActionHash() => r'04d7a519685ea32edd10ff39857cce60faae4193';
 
 abstract class _$SystemAction extends $Notifier<void> {
   void build();
@@ -550,7 +612,7 @@ final class ProxiesActionProvider
   }
 }
 
-String _$proxiesActionHash() => r'93499056810dffc1d5bf1ed13f1da098344d9c69';
+String _$proxiesActionHash() => r'96756f0133eb2f0a03a3d8632c0757823aa20ed1';
 
 abstract class _$ProxiesAction extends $Notifier<void> {
   void build();
@@ -602,7 +664,7 @@ final class ProfilesActionProvider
   }
 }
 
-String _$profilesActionHash() => r'9d9cfe4976a817d127509c95d2a6b96b2b6e7eab';
+String _$profilesActionHash() => r'74f11ec61fce5838f6d77c87d1ff28136097d8a6';
 
 abstract class _$ProfilesAction extends $Notifier<void> {
   void build();
@@ -654,7 +716,7 @@ final class ScriptsActionProvider
   }
 }
 
-String _$scriptsActionHash() => r'8ec5b8bcf1bdf8633ee687897775bf1abe5ef17d';
+String _$scriptsActionHash() => r'12c61e4a6e0b42c0e9b2bea459823680e5c4ded2';
 
 abstract class _$ScriptsAction extends $Notifier<void> {
   void build();
@@ -759,7 +821,7 @@ final class ClashProvidersActionProvider
 }
 
 String _$clashProvidersActionHash() =>
-    r'05974f1e96dda366a99e6d867338fe4af559e0dd';
+    r'2e8372b06ed50801e76d1c573fcdfac0bb2db99d';
 
 abstract class _$ClashProvidersAction extends $Notifier<void> {
   void build();
@@ -811,7 +873,7 @@ final class IconSetsActionProvider
   }
 }
 
-String _$iconSetsActionHash() => r'2568fa51c9ac71e3f0b5c990db458ddc7337ee88';
+String _$iconSetsActionHash() => r'c0357805466dc5f8cdf778af867f6012497edd59';
 
 abstract class _$IconSetsAction extends $Notifier<void> {
   void build();
@@ -863,7 +925,7 @@ final class ResourcesActionProvider
   }
 }
 
-String _$resourcesActionHash() => r'f2ad141c553dbc0bddfb0f2c1454a69978b58d7e';
+String _$resourcesActionHash() => r'41fa174294b9bf79ce17c075592babe5da3e97ec';
 
 abstract class _$ResourcesAction extends $Notifier<void> {
   void build();

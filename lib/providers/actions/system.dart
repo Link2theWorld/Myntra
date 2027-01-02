@@ -48,6 +48,7 @@ class SystemAction extends _$SystemAction {
   Future<void> _runExit() async {
     _recovery.cancel();
     if (!_exitingForUpdate) {
+      unawaited(ref.read(setupActionProvider.notifier).releaseRun());
       await ref.read(commonActionProvider.notifier).startDeferredUpdate();
     }
     final coordinator = SystemExitCoordinator(
@@ -287,7 +288,8 @@ class SystemAction extends _$SystemAction {
       if (ref.exists(panelDeskProvider))
         ref.read(panelDeskProvider.notifier).stopTransfers(),
       closeAllPanelBrowserForwards(),
-      ?systemProxyQueue?.close(),
+      if (!_holdKillSwitch) ref.read(setupActionProvider.notifier).releaseRun(),
+      ?ref.read(systemProxyQueueProvider)?.close(keep: _holdKillSwitch),
     ]);
   }
 
@@ -296,6 +298,7 @@ class SystemAction extends _$SystemAction {
   Future<void> handleEndSession() => Future.wait([
     _savePreferencesSafely(),
     ref.read(usageRecorderProvider.notifier).store(),
+    ref.read(setupActionProvider.notifier).readyForSessionEnd(),
   ]);
 
   Future<void> _savePreferencesSafely() async {
@@ -343,14 +346,21 @@ class SystemAction extends _$SystemAction {
   /// A run keeps its kill switch engaged until the relaunched app resumes it.
   /// [hidden] reopens the app the way it was, in the tray.
   Future<void> exitForUpdate({bool hidden = false}) async {
-    _exitingForUpdate = true;
     if (hidden) {
       await preferences.saveRelaunchHidden();
     }
-    if (system.isDesktop && (ref.read(isStartProvider) || _recovery.active)) {
+    // An installer that runs as the user quits brings nothing back up.
+    if (_exit != null) return handleExit();
+    _exitingForUpdate = true;
+    final held = ref.read(runHeldProvider);
+    if (system.isDesktop &&
+        (held || ref.read(isStartProvider) || _recovery.active)) {
+      _holdKillSwitch = held;
       try {
         await preferences.saveResumeAfterUpdate();
         _holdKillSwitch = true;
+        // An older version put back in place would leave this one stale.
+        await preferences.saveRunHeld(null);
       } catch (error) {
         commonPrint.log(
           'Saving the run for after the update failed: ${compactError(error)}',

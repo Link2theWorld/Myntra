@@ -193,6 +193,9 @@ class BackupAction extends _$BackupAction {
         await profileSecrets.delete(removedId);
       }
     }
+    for (final profile in data.profiles) {
+      await ProfileExtension.dropPrevious(profile.id);
+    }
     await _clearReplacedProviderCaches(previousProviders);
     await _clearOutdatedCompiledRuleSets(data.clashProviders);
     if (config == null) {

@@ -41,6 +41,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart'
     show basename, basenameWithoutExtension, dirname, isWithin, join, normalize;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:rust_api/rust_api.dart' as rust_api;
 
 part 'actions/common.dart';
 part 'actions/setup.dart';
@@ -48,6 +49,7 @@ part 'actions/router_mode.dart';
 part 'actions/backup.dart';
 part 'actions/core.dart';
 part 'actions/recovery.dart';
+part 'actions/phone_run.dart';
 part 'actions/system.dart';
 part 'actions/store.dart';
 part 'actions/theme.dart';

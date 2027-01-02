@@ -155,6 +155,7 @@ class _EditProfileViewState extends ConsumerState<EditProfileView> {
           _fileData!,
           validate: (path, key) =>
               ref.read(coreHandlerProvider).validateProfile(path, key),
+          typed: true,
         ),
       );
       if (savedProfile == null) {

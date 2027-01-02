@@ -360,6 +360,23 @@ class Preferences {
     await preferences?.remove(resumeAfterUpdateKey);
   }
 
+  Future<void> saveRunHeld(bool? held) async {
+    final preferences = await _store.value;
+    await (held == null
+        ? preferences?.remove(runHeldKey)
+        : preferences?.setBool(runHeldKey, held));
+  }
+
+  /// Null where the last version to run did not say.
+  Future<bool?> isRunHeld() async {
+    final preferences = await _store.value;
+    return preferences?.getBool(runHeldKey);
+  }
+
+  /// Whether the last app to run never let go of its run.
+  Future<bool> leftHeldRun() async =>
+      await hasResumeAfterUpdate() || await isRunHeld() == true;
+
   Future<void> saveRelaunchHidden() async {
     final preferences = await _store.value;
     await preferences?.setBool(relaunchHiddenKey, true);

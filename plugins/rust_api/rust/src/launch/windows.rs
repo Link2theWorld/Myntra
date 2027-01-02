@@ -1,13 +1,20 @@
 use std::ffi::c_void;
 use std::ptr::{null, null_mut};
 
-use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_MORE_DATA, ERROR_SUCCESS};
+use windows_sys::Win32::Foundation::{
+    CloseHandle, ERROR_FILE_NOT_FOUND, ERROR_MORE_DATA, ERROR_SUCCESS, HANDLE,
+};
+use windows_sys::Win32::Security::{
+    GetTokenInformation, TokenElevation, TokenElevationType, TokenElevationTypeLimited,
+    TOKEN_INFORMATION_CLASS, TOKEN_QUERY,
+};
 use windows_sys::Win32::System::Registry::{
     RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegGetValueW, RegOpenKeyExW, RegSetValueExW,
     HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE, REG_BINARY,
     REG_OPTION_NON_VOLATILE, REG_ROUTINE_FLAGS, REG_SZ, REG_VALUE_TYPE, RRF_RT_REG_BINARY,
     RRF_RT_REG_DWORD, RRF_RT_REG_SZ,
 };
+use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
 use super::entries::{
     run_value, startup_approved, url_command, url_protocol_key, RUN_KEY, STARTUP_APPROVED_ENABLED,
@@ -47,6 +54,25 @@ pub fn register_url_scheme(scheme: &str, executable: &str) -> bool {
     protocol.set_string(URL_PROTOCOL_VALUE, "")
         && Key::create(protocol.0, URL_COMMAND_KEY)
             .is_some_and(|command| command.set_string("", &url_command(executable)))
+}
+
+pub fn elevates_as_self() -> bool {
+    let mut token: HANDLE = null_mut();
+    if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) } == 0 {
+        return false;
+    }
+    let limited = token_number(token, TokenElevationType) == Some(TokenElevationTypeLimited);
+    let elevated = token_number(token, TokenElevation).is_some_and(|elevated| elevated != 0);
+    unsafe { CloseHandle(token) };
+    limited || elevated
+}
+
+fn token_number(token: HANDLE, class: TOKEN_INFORMATION_CLASS) -> Option<i32> {
+    let (mut value, mut length) = (0i32, 0u32);
+    let size = size_of::<i32>() as u32;
+    let read =
+        unsafe { GetTokenInformation(token, class, (&raw mut value).cast(), size, &mut length) };
+    (read != 0).then_some(value)
 }
 
 pub fn read_local_machine_dword(key: &str, value: &str) -> Option<u32> {

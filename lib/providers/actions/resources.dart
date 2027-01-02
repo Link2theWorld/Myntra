@@ -7,24 +7,36 @@ class ResourcesAction extends _$ResourcesAction {
   @override
   void build() {}
 
-  Future<void> updateIconSet(IconSet iconSet) {
+  Future<void> updateIconSet(IconSet iconSet, {bool direct = false}) {
     return _track(
       iconSet.updatingKey,
-      () => ref.read(iconSetsActionProvider.notifier).sync(iconSet),
+      () => ref
+          .read(iconSetsActionProvider.notifier)
+          .sync(iconSet, direct: direct),
     );
   }
 
-  Future<void> updateRuleProvider(ClashProvider provider) {
+  Future<void> updateRuleProvider(
+    ClashProvider provider, {
+    bool direct = false,
+  }) {
     return _track(
       provider.updatingKey,
       () => ref
           .read(clashProvidersActionProvider.notifier)
-          .putProvider(provider, previous: provider, refresh: true),
+          .putProvider(
+            provider,
+            previous: provider,
+            refresh: true,
+            direct: direct,
+          ),
     );
   }
 
-  Future<void> updateScript(Script script) {
-    return ref.read(scriptsActionProvider.notifier).updateScript(script);
+  Future<void> updateScript(Script script, {bool direct = false}) {
+    return ref
+        .read(scriptsActionProvider.notifier)
+        .updateScript(script, direct: direct);
   }
 
   Future<void> _track(String key, Future<Object?> Function() task) async {
@@ -37,7 +49,7 @@ class ResourcesAction extends _$ResourcesAction {
     }
   }
 
-  Future<List<UpdatingMessage>> updateAll() async {
+  Future<List<UpdatingMessage>> updateAll({bool direct = false}) async {
     final appLocalizations = currentAppLocalizations;
     final failures = <UpdatingMessage>[];
     Future<void> update(
@@ -72,18 +84,22 @@ class ResourcesAction extends _$ResourcesAction {
           update(
             iconSet.updatingKey,
             iconSet.name,
-            () => updateIconSet(iconSet),
+            () => updateIconSet(iconSet, direct: direct),
           ),
       for (final provider in providers)
         if (provider.isRemote)
           update(
             provider.updatingKey,
             provider.label,
-            () => updateRuleProvider(provider),
+            () => updateRuleProvider(provider, direct: direct),
           ),
       for (final script in scripts)
         if (script.url != null)
-          update(script.updatingKey, script.label, () => updateScript(script)),
+          update(
+            script.updatingKey,
+            script.label,
+            () => updateScript(script, direct: direct),
+          ),
       for (final module in modules)
         if (rsFeature && module.isRemote)
           update(
@@ -97,8 +113,10 @@ class ResourcesAction extends _$ResourcesAction {
     return failures;
   }
 
+  bool get _hasNoRoute => FlClashHttpOverrides.noRouteFor(ref.read) != null;
+
   Future<void> autoUpdate() async {
-    if (_autoUpdating) {
+    if (_autoUpdating || _hasNoRoute) {
       return;
     }
     _autoUpdating = true;
@@ -106,17 +124,20 @@ class ResourcesAction extends _$ResourcesAction {
       bool isDue(DateTime? lastUpdateTime) =>
           lastUpdateTime?.add(defaultUpdateDuration).isBeforeNow ?? true;
       for (final iconSet in await database.iconSetsDao.query().get()) {
+        if (_hasNoRoute) return;
         if (iconSet.isRemote && isDue(iconSet.lastUpdateTime)) {
           await _tryUpdate(iconSet.name, () => updateIconSet(iconSet));
         }
       }
       for (final script in await database.scriptsDao.query().get()) {
+        if (_hasNoRoute) return;
         if (script.url != null && isDue(script.lastUpdateTime)) {
           await _tryUpdate(script.label, () => updateScript(script));
         }
       }
       for (final provider in await database.clashProvidersDao.query().get()) {
-        if (ref.read(coreStatusProvider) != CoreStatus.connected) {
+        if (_hasNoRoute ||
+            ref.read(coreStatusProvider) != CoreStatus.connected) {
           break;
         }
         if (provider.isRemote &&

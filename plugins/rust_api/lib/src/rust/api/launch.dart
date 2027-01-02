@@ -42,3 +42,7 @@ int? readLocalMachineDword({required String key, required String value}) =>
       key: key,
       value: value,
     );
+
+/// Whether a program this account starts as administrator still runs as this
+/// account, not as whoever typed a password.
+bool elevatesAsSelf() => RustLib.instance.api.crateApiLaunchElevatesAsSelf();

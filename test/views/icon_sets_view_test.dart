@@ -85,7 +85,11 @@ class _RecordingIconSetsAction extends IconSetsAction {
   final synced = <IconSet>[];
 
   @override
-  Future<IconSet> importUrl(String url, {String name = ''}) async {
+  Future<IconSet> importUrl(
+    String url, {
+    String name = '',
+    bool direct = false,
+  }) async {
     if (failure case final failure?) {
       throw failure;
     }
@@ -94,7 +98,7 @@ class _RecordingIconSetsAction extends IconSetsAction {
   }
 
   @override
-  Future<IconSet> sync(IconSet iconSet) async {
+  Future<IconSet> sync(IconSet iconSet, {bool direct = false}) async {
     synced.add(iconSet);
     return iconSet;
   }

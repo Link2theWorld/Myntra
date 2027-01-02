@@ -48,6 +48,9 @@ final class ConcordPickedServers {
 
   Map<String, String> get _prints => _known[_profile] ??= {};
 
+  /// What is picked now, by group.
+  Map<String, String> get picks => {..._picks};
+
   /// Answers [picks] under the names those servers have in [config]. The map is
   /// kept up from [take] on; until then the profile in use is followed.
   Future<Map<String, String>> prepare(

@@ -36,6 +36,7 @@ private data class ExtendedNotificationParams(
     val stopText: String,
     val showStopAction: Boolean,
     val contentText: String,
+    val reconnectText: String?,
 )
 
 internal class NotificationModule(
@@ -48,8 +49,9 @@ internal class NotificationModule(
         get() = ExtendedNotificationParams(
             title,
             stopText,
-            showStopAction,
-            speedTexts.read(onlyStatisticsProxy),
+            showStopAction || heldText != null,
+            heldText ?: speedTexts.read(onlyStatisticsProxy),
+            reconnectText.takeIf { heldText != null },
         )
 
     override fun start() {
@@ -111,6 +113,7 @@ internal class NotificationModule(
     }
 
     private val stopIntent by lazy { QuickAction.STOP.quickIntent.toPendingIntent }
+    private val reconnectIntent by lazy { QuickAction.RECONNECT.quickIntent.toPendingIntent }
 
     private fun update(params: ExtendedNotificationParams) {
         service.startForeground(
@@ -118,6 +121,7 @@ internal class NotificationModule(
                 setContentTitle(params.title)
                 setContentText(params.contentText)
                 clearActions()
+                params.reconnectText?.let { addAction(0, it, reconnectIntent) }
                 if (params.showStopAction) {
                     addAction(0, params.stopText, stopIntent)
                 }

@@ -138,10 +138,17 @@ class _CustomProfileViewState extends ConsumerState<CustomProfileView> {
     if (url == null || !mounted) {
       return;
     }
+    final direct = await globalState.safeRun(
+      ref.read(commonActionProvider.notifier).confirmDirectDownload,
+      silence: false,
+    );
+    if (direct == null || !mounted) {
+      return;
+    }
     await _import(() async {
-      final response = await request.getFileResponseForUrl(url);
+      final response = await request.getFileResponseForUrl(url, direct: direct);
       return decompressUnlabeled(response.data ?? Uint8List(0));
-    });
+    }, direct: direct);
   }
 
   Future<void> _handleImportFromFile() async {
@@ -152,7 +159,10 @@ class _CustomProfileViewState extends ConsumerState<CustomProfileView> {
     await _import(file.readBytes);
   }
 
-  Future<void> _import(Future<Uint8List> Function() readBytes) async {
+  Future<void> _import(
+    Future<Uint8List> Function() readBytes, {
+    bool direct = false,
+  }) async {
     final appLocalizations = context.appLocalizations;
     setState(() {
       _importing = true;
@@ -179,7 +189,11 @@ class _CustomProfileViewState extends ConsumerState<CustomProfileView> {
           return;
         }
       }
-      await _profilesAction.importCustomProfile(widget.profileId, config);
+      await _profilesAction.importCustomProfile(
+        widget.profileId,
+        config,
+        direct: direct,
+      );
       final dropped = [
         if (config.droppedSubRules > 0)
           appLocalizations.customImportDroppedSubRules(

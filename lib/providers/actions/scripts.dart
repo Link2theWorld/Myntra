@@ -26,11 +26,11 @@ class ScriptsAction extends _$ScriptsAction {
     }
   }
 
-  Future<void> updateScript(Script script) async {
+  Future<void> updateScript(Script script, {bool direct = false}) async {
     final updatingKeys = ref.read(updatingKeysProvider.notifier);
     final operation = updatingKeys.start(script.updatingKey);
     try {
-      putScript(await script.update());
+      putScript(await script.update(direct: direct));
     } finally {
       updatingKeys.stop(script.updatingKey, operation);
     }

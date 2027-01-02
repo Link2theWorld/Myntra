@@ -2190,6 +2190,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get goDirectOnce => 'Accès direct cette fois';
 
   @override
+  String get directDownloadConfirm =>
+      'Non connecté. En téléchargeant directement, le serveur verra votre IP réelle.';
+
+  @override
+  String get firstDownloadDirect =>
+      'Le premier abonnement se télécharge directement : son serveur verra votre IP réelle.';
+
+  @override
+  String get profileFileMissing =>
+      'Le fichier de cet abonnement a disparu. Touchez pour le télécharger à nouveau';
+
+  @override
   String get invalidBackupFile => 'Fichier de sauvegarde non valide';
 
   @override
@@ -4388,6 +4400,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String get vpnServiceStartFailed => 'Le service VPN n\'a pas pu démarrer.';
 
   @override
+  String get vpnTakenOver =>
+      'Une autre app VPN a pris le relais, Myntra s\'est déconnecté.';
+
+  @override
+  String get vpnHeldDetail =>
+      'Les apps qui passent par Myntra sont hors ligne pour l\'instant, afin de ne pas montrer votre IP réelle.';
+
+  @override
+  String get vpnSettingsRefused => 'Le système a refusé les nouveaux réglages';
+
+  @override
+  String get restartGapConfirm =>
+      'Le VPN s\'interrompt quelques secondes pour appliquer ce changement. Entre-temps, les apps se connectent directement et l\'autre côté voit votre IP réelle.';
+
+  @override
+  String get updateGapConfirm =>
+      'La connexion est coupée jusqu\'à la fin de l\'installation. Entre-temps, les apps se connectent directement et l\'autre côté voit votre IP réelle. Si elle ne revient pas ensuite, ouvrez Myntra.';
+
+  @override
   String get requestPath => 'Chemin';
 
   @override
@@ -4641,6 +4672,82 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get runLostBlocked => 'Réseau bloqué, reconnexion impossible';
+
+  @override
+  String profileNotApplied(Object reason) {
+    return 'Pas de changement, l’ancien reste utilisé : $reason';
+  }
+
+  @override
+  String restoreNotApplied(Object reason) {
+    return 'Pas de changement, celui d’avant la restauration reste utilisé : $reason';
+  }
+
+  @override
+  String settingNotChanged(Object reason) {
+    return 'Non modifié : $reason';
+  }
+
+  @override
+  String get coreRefusedConfig => 'Le cœur refuse ce profil';
+
+  @override
+  String portTaken(Object port) {
+    return 'Un autre programme utilise le port $port';
+  }
+
+  @override
+  String get deleteLastProfileTip =>
+      'C’est le dernier serveur. Le supprimer vous déconnecte : le trafic passe en direct et votre IP réelle est visible.';
+
+  @override
+  String get deleteLastProfileStrictTip =>
+      'C’est le dernier serveur. Le supprimer vous déconnecte et cet ordinateur n’a plus de réseau.';
+
+  @override
+  String get disconnectAndDelete => 'Déconnecter et supprimer';
+
+  @override
+  String get keepProfile => 'Ne pas supprimer';
+
+  @override
+  String nextProfileRefused(Object reason) {
+    return 'Le suivant ne marche pas : $reason. Passez à un autre qui marche, ou déconnectez-vous avant de supprimer.';
+  }
+
+  @override
+  String get runReconnectingWeb => 'Pages web retenues, reconnexion…';
+
+  @override
+  String get runLostWeb => 'Pages web retenues, reconnexion impossible';
+
+  @override
+  String get runHeldBlockedDesc =>
+      'Cet ordinateur est hors ligne pour l’instant, afin de cacher votre IP réelle.';
+
+  @override
+  String get runHeldWebDesc =>
+      'Les navigateurs n’ouvrent pas de page pour l’instant. Les autres programmes ne sont pas protégés : ils passent en direct et montrent votre IP réelle.';
+
+  @override
+  String get runLostExposedDesc =>
+      'Cet ordinateur n’est pas protégé. Tous les programmes passent en direct et montrent votre IP réelle.';
+
+  @override
+  String get disconnectGoesDirect =>
+      'Une fois déconnecté, le trafic passe en direct et votre IP réelle est visible';
+
+  @override
+  String get disconnectStaysBlocked =>
+      'Une fois déconnecté, l’ordinateur reste hors ligne sauf si un administrateur autorise l’accès direct';
+
+  @override
+  String get noRouteHeld =>
+      'Retenu pour l’instant. Réessayez une fois connecté';
+
+  @override
+  String get systemProxyNotSet =>
+      'Le proxy système n’a pas été défini. Les navigateurs passent en direct et montrent votre IP réelle';
 
   @override
   String get reconnectNeedsAdmin =>

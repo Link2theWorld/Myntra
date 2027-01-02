@@ -23,10 +23,11 @@ class HomeProtection {
     required this.detail,
     required this.note,
     required this.canReauthorize,
+    required this.canRestoreProxy,
     required this.canAllowDirect,
     required this.canLockDown,
     required this.recovery,
-    required this.canAbandon,
+    required this.strict,
   });
 
   /// [status] is null until the Core first answers a run.
@@ -81,7 +82,8 @@ class HomeProtection {
             appLocalizations,
             read(runRecoveryProvider),
             blocked: read(lostRunBlockedProvider),
-            localProxy: localProxy,
+            webHeld: read(lostRunWebHeldProvider),
+            hostOwnsTun: core.hostOwnsTun,
           )
         : _describe(
             appLocalizations,
@@ -99,6 +101,12 @@ class HomeProtection {
             unprotected: unprotected,
             serverGone: running && read(serverGoneProvider),
           );
+    final proxyNote =
+        running &&
+            state != GuardState.protected &&
+            read(systemProxyFailedProvider)
+        ? appLocalizations.systemProxyNotSet
+        : null;
     final restartNote = !connecting && read(restartUnguardedProvider)
         ? appLocalizations.restartUnguarded
         : null;
@@ -112,16 +120,18 @@ class HomeProtection {
       title: title,
       detail: detail,
       note: recovery == RecoveryPhase.none
-          ? refusal ?? note ?? restartNote ?? (routerMode ? detail : null)
+          ? refusal ??
+                proxyNote ??
+                note ??
+                restartNote ??
+                (routerMode ? detail : null)
           : note,
       canReauthorize: askAgain,
+      canRestoreProxy: refusal == null && proxyNote != null,
       canAllowDirect: strictStopped && state == GuardState.blocked,
       canLockDown: canLockDown,
       recovery: recovery,
-      canAbandon:
-          recovery == RecoveryPhase.gaveUp &&
-          !strictStopped &&
-          read(lostRunBlockedProvider),
+      strict: strictStopped,
     );
   }
 
@@ -130,20 +140,30 @@ class HomeProtection {
     AppLocalizations l,
     RunRecoveryState recovery, {
     required bool blocked,
-    required bool localProxy,
+    required bool webHeld,
+    required bool hostOwnsTun,
   }) {
     final gaveUp = recovery.phase == RecoveryPhase.gaveUp;
+    final detail = hostOwnsTun
+        ? l.vpnHeldDetail
+        : blocked
+        ? l.runHeldBlockedDesc
+        : webHeld
+        ? l.runHeldWebDesc
+        : l.runLostExposedDesc;
+    String label([String reason = '']) => recovery.phase.label(
+      l,
+      blocked: blocked,
+      webHeld: webHeld,
+      reason: reason,
+    );
     return (
       gaveUp ? ProtectionTone.idle : ProtectionTone.busy,
       blocked ? AppGlyphs.lock : AppGlyphs.warning,
       gaveUp || !blocked,
-      recovery.phase.label(l, blocked: blocked),
-      blocked
-          ? l.guardBlockedDesc
-          : localProxy
-          ? l.localProxyUnprotectedDesc
-          : l.guardExposedDesc,
-      recovery.phase.label(l, blocked: blocked, reason: recovery.reason),
+      label(),
+      detail,
+      label(hostOwnsTun ? detail : recovery.reason),
     );
   }
 
@@ -264,6 +284,7 @@ class HomeProtection {
   /// did not ask for.
   final String? note;
   final bool canReauthorize;
+  final bool canRestoreProxy;
   final bool canAllowDirect;
 
   /// The run has no kill switch, and Android's VPN settings can add one.
@@ -272,8 +293,8 @@ class HomeProtection {
   /// Where a run its Core lost stands, over anything else there is to say.
   final RecoveryPhase recovery;
 
-  /// The block of a lost run holds, and a disconnect opens it.
-  final bool canAbandon;
+  /// A disconnect opens no block while strict mode holds it.
+  final bool strict;
 
   String get spoken => detail.isEmpty ? title : '$title\n$detail';
 

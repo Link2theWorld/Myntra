@@ -256,6 +256,7 @@ class CoreAction extends _$CoreAction {
         setup._forgetTunAuthorization();
       }
       _markStopped(error);
+      setup._onRunGone(ref.read(coreStopReasonProvider) ?? '');
       rethrow;
     } finally {
       _restartOperation = null;

@@ -11,7 +11,7 @@ interface ManagedService {
     val isLockdown: Boolean
         get() = false
 
-    fun start()
+    fun start(): StartResult
 
     fun stop()
 }

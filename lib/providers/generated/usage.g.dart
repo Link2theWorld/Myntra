@@ -47,7 +47,7 @@ final class UsageRecorderProvider
   }
 }
 
-String _$usageRecorderHash() => r'c9e8ecc6945612b9a102de3adeb65323122f1f8c';
+String _$usageRecorderHash() => r'bab2f619933285eb864eabd27e07befde04ff5db';
 
 /// Keeps what the Core counts, while the setting is on. Its value counts the
 /// times something was stored, for what reads the store to follow.
@@ -130,7 +130,7 @@ final class UsageReportProvider
   }
 }
 
-String _$usageReportHash() => r'50dd7ba2a9ac44f42515423396f5af09ee9462e5';
+String _$usageReportHash() => r'e14be0fbd2d2e3233be0286f8f2e980c9eae827d';
 
 /// All a page shows of [range], read together so that its parts agree.
 

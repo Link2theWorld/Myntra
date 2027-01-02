@@ -9,6 +9,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/plugins/app_icon.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/database.dart';
 import 'package:flutter/foundation.dart' show mapEquals, visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -363,6 +364,68 @@ class RunStarting extends _$RunStarting with AutoDisposeNotifierMixin {
   @override
   bool build() {
     return false;
+  }
+}
+
+/// Whether a run that came up is still wanted, which only the user ends.
+@Riverpod(keepAlive: true)
+class RunHeld extends _$RunHeld with AutoDisposeNotifierMixin {
+  @override
+  bool build() {
+    return false;
+  }
+
+  Future<void> restore() async {
+    value =
+        ref.read(profilesProvider).isNotEmpty &&
+        await preferences.leftHeldRun();
+  }
+}
+
+@Riverpod(keepAlive: true)
+SystemProxyQueue? systemProxyQueue(Ref ref) =>
+    system.isDesktop && !ref.watch(safeModeProvider)
+    ? SystemProxyQueue(const NativeSystemProxy())
+    : null;
+
+@Riverpod(keepAlive: true)
+class SystemProxyFailed extends _$SystemProxyFailed
+    with AutoDisposeNotifierMixin {
+  @override
+  bool build() {
+    return false;
+  }
+
+  Future<void> apply(ProxyState proxy) => _take((queue) => queue.apply(proxy));
+
+  /// Nothing goes out past a block, whatever the proxy is set to.
+  Future<void> recheck() async {
+    if (const {
+      GuardState.protected,
+      GuardState.blocked,
+    }.contains(ref.read(coreGuardStateProvider))) {
+      return;
+    }
+    await _take((queue) => queue.recheck());
+  }
+
+  Future<void> restore() => _take((queue) => queue.restore());
+
+  Future<void> _take(
+    Future<bool?> Function(SystemProxyQueue queue) change,
+  ) async {
+    final queue = ref.read(systemProxyQueueProvider);
+    if (queue == null) return;
+    final taken = await change(queue);
+    if (ref.mounted) value = taken == false;
+  }
+}
+
+@Riverpod(keepAlive: true)
+class ProfileRefusals extends _$ProfileRefusals with AutoDisposeNotifierMixin {
+  @override
+  Map<int, String> build() {
+    return const {};
   }
 }
 

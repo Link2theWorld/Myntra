@@ -83,6 +83,7 @@ class SharedStateTest {
         assertEquals("Stop", defaults.stopText)
         assertEquals(false, defaults.onlyStatisticsProxy)
         assertEquals(true, defaults.showStopAction)
+        assertEquals("Reconnect", defaults.reconnectText)
         assertNull(defaults.vpnOptions)
         assertNull(defaults.setupParams)
     }
@@ -97,6 +98,7 @@ class SharedStateTest {
         assertNotNull(state)
         assertEquals("Starting VPN...", state.startTip)
         assertEquals("Myntra", state.currentProfileName)
+        assertEquals("Network blocked", state.heldText)
         assertNull(state.vpnOptions)
         assertNull(state.setupParams)
     }

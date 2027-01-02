@@ -8,17 +8,13 @@ part of '../exit_hops.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The paired server at [host], or null where none is.
 
 @ProviderFor(panelServerAt)
 final panelServerAtProvider = PanelServerAtFamily._();
 
-/// The paired server at [host], or null where none is.
-
 final class PanelServerAtProvider
     extends $FunctionalProvider<String?, String?, String?>
     with $Provider<String?> {
-  /// The paired server at [host], or null where none is.
   PanelServerAtProvider._({
     required PanelServerAtFamily super.from,
     required String super.argument,
@@ -72,8 +68,6 @@ final class PanelServerAtProvider
 
 String _$panelServerAtHash() => r'e72869d3d586dae764587fc756bc47aad71606de';
 
-/// The paired server at [host], or null where none is.
-
 final class PanelServerAtFamily extends $Family
     with $FunctionalFamilyOverride<String?, String> {
   PanelServerAtFamily._()
@@ -84,8 +78,6 @@ final class PanelServerAtFamily extends $Family
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
-
-  /// The paired server at [host], or null where none is.
 
   PanelServerAtProvider call(String host) =>
       PanelServerAtProvider._(argument: host, from: this);
@@ -157,7 +149,7 @@ final class ExitHopsProvider
   }
 }
 
-String _$exitHopsHash() => r'5cbcdb3fe428850cafd169b1e5fa73452a5c7dcd';
+String _$exitHopsHash() => r'041156b979e3a3dbef6760bc30f5837d21b4d12c';
 
 /// The exits the line [node] connects to hands its traffic on through, nearest
 /// first, as the panel of [serverId] has them; empty where it has no such line.

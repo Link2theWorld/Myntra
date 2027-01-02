@@ -1,4 +1,5 @@
-use std::process::{Command, Stdio};
+use std::io::Read;
+use std::process::{Child, Command, Stdio};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProxyCommand {
@@ -38,13 +39,35 @@ pub fn run_all(
 }
 
 pub fn spawn(command: &ProxyCommand) -> bool {
-    Command::new(&command.program)
+    output(command).is_some()
+}
+
+/// What a program printed, or nothing where it failed. The shell tells how it
+/// ended: Dart waits for any child of the process, and so takes the exit of
+/// these whenever a program of its own, such as the Core, is running.
+pub fn output(command: &ProxyCommand) -> Option<String> {
+    outcome(launch(command)?)
+}
+
+fn launch(command: &ProxyCommand) -> Option<Child> {
+    Command::new("/bin/sh")
+        .args(["-c", r#""$@"; printf '\n%s' "$?""#, "sh", &command.program])
         .args(&command.args)
         .stdin(Stdio::null())
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|status| status.success())
+        .spawn()
+        .ok()
+}
+
+fn outcome(mut child: Child) -> Option<String> {
+    let mut printed = Vec::new();
+    let read = child.stdout.take()?.read_to_end(&mut printed);
+    let _ = child.wait();
+    read.ok()?;
+    let printed = String::from_utf8_lossy(&printed);
+    let (text, status) = printed.rsplit_once('\n')?;
+    (status == "0").then(|| text.to_owned())
 }
 
 #[cfg(test)]
@@ -88,6 +111,26 @@ mod tests {
         });
         assert!(result);
         assert_eq!(ran, ["a", "b"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn answers_what_a_program_printed_unless_it_failed() {
+        let echo = |script| super::output(&ProxyCommand::new("sh", ["-c", script]));
+        assert_eq!(echo("echo \"it's $0\"").as_deref(), Some("it's sh\n"));
+        assert_eq!(echo("printf 10"), Some("10".into()));
+        assert_eq!(echo("echo 0; exit 10"), None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn needs_no_exit_that_someone_else_took() {
+        for (program, printed) in [("true", Some(String::new())), ("false", None)] {
+            let child = super::launch(&ProxyCommand::new(program, [""; 0])).unwrap();
+            let pid = child.id() as libc::pid_t;
+            assert_eq!(unsafe { libc::waitpid(pid, std::ptr::null_mut(), 0) }, pid);
+            assert_eq!(super::outcome(child), printed);
+        }
     }
 
     #[test]

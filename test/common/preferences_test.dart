@@ -15,6 +15,9 @@ const _sharedState = SharedState(
   localNetworkTip: 'local',
   currentProfileName: 'profile',
   stopText: 'stopped',
+  heldText: 'held',
+  heldRetryingText: 'retrying',
+  reconnectText: 'reconnect',
   onlyStatisticsProxy: true,
 );
 

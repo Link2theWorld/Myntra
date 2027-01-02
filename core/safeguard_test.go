@@ -31,7 +31,9 @@ func TestSafeguardedProcessRoutesWhateverItDials(t *testing.T) {
 	withEmptyHomeDir(t)
 	for _, r := range []routing{routingGlobal, routingChina} {
 		rules := parsedLockdownRules(t, r)
-		for _, process := range []string{"claude", "claude.exe", "Claude Helper (GPU)", "claude-code"} {
+		for _, process := range []string{
+			"claude", "claude.exe", "Claude Helper (GPU)", "claude-code", "com.anthropic.claude",
+		} {
 			metadata := &C.Metadata{NetWork: C.TCP, Host: "example.test", DstPort: 443, Process: process}
 			if got := routeOf(rules, metadata); got != safeguardGroup {
 				t.Errorf("routing %d: %s dialing example.test goes %q, want %s", r, process, got, safeguardGroup)

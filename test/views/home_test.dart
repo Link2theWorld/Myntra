@@ -15,6 +15,7 @@ import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/core/lib.dart';
 import 'package:fl_clash/database/usage.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/node_exits.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
@@ -126,10 +127,21 @@ class _Exits extends NodeExits {
   void lookUp(List<String> nodes) {}
 }
 
+class _RecordingSystemProxy extends SystemProxyFailed {
+  var restores = 0;
+
+  @override
+  bool build() => true;
+
+  @override
+  Future<void> restore() async => restores++;
+}
+
 class _RecordingCommonAction extends CommonAction {
   var toggles = 0;
   var directs = 0;
   var abandons = 0;
+  var reconnects = 0;
 
   @override
   void toggleRunning() => toggles++;
@@ -139,6 +151,9 @@ class _RecordingCommonAction extends CommonAction {
 
   @override
   void abandonRun() => abandons++;
+
+  @override
+  void reconnect() => reconnects++;
 
   final stricts = <bool>[];
 
@@ -1038,6 +1053,26 @@ void main() {
     expect(find.text(l10n.currentNode('Tokyo')), findsNothing);
   });
 
+  testWidgets('a system proxy that was not set says so', (tester) async {
+    _useTallView(tester);
+    final proxy = _RecordingSystemProxy();
+    final concord = CoreController.concord('concord');
+    addTearDown(concord.close);
+    await tester.pumpWidget(
+      _app(
+        core: concord,
+        extra: [systemProxyFailedProvider.overrideWith(() => proxy)],
+      ),
+    );
+    await tester.pump();
+
+    final l10n = currentAppLocalizations;
+    expect(find.text(l10n.systemProxyNotSet), findsOneWidget);
+    await tester.tap(_button(l10n.retry));
+    expect(proxy.restores, 1);
+    expect(find.text(l10n.localProxyUnprotectedDesc), findsNothing);
+  });
+
   testWidgets('Concord shows a running listener even without a profile', (
     tester,
   ) async {
@@ -1327,14 +1362,18 @@ void main() {
       GuardState state, {
       String reason = '',
       bool strict = false,
+      bool systemProxy = false,
+      Locale locale = const Locale('en'),
+      Size size = const Size(900, 1400),
     }) async {
-      _useTallView(tester);
+      _useView(tester, size);
       common = _RecordingCommonAction();
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(
         _app(
           core: core,
           running: false,
+          locale: locale,
           extra: [
             commonActionProvider.overrideWith(() => common),
             initProvider.overrideWithBuild((_, _) => true),
@@ -1346,10 +1385,19 @@ void main() {
               (_, _) => (phase: phase, reason: reason),
             ),
             coreGuardStateProvider.overrideWithBuild((_, _) => state),
+            networkSettingProvider.overrideWithBuild(
+              (_, _) => NetworkProps(systemProxy: systemProxy),
+            ),
           ],
         ),
       );
       await tester.pump();
+    }
+
+    String letGo(bool strict) {
+      final l10n = currentAppLocalizations;
+      return '${l10n.disconnect}\n'
+          '${strict ? l10n.disconnectStaysBlocked : l10n.disconnectGoesDirect}';
     }
 
     testWidgets('coming back behind its block, it says so and can be stopped', (
@@ -1368,7 +1416,8 @@ void main() {
         expect(find.text(l10n.runReconnectingBlocked), findsOneWidget);
         expect(find.byGlyph(AppGlyphs.lock), findsOneWidget);
         expect(find.byType(ActivityIndicator), findsOneWidget);
-        expect(_button(l10n.reconnect), findsNothing);
+        await tester.tap(_button(l10n.reconnect));
+        expect(common.reconnects, 1);
         await tester.tap(find.widgetWithGlyph(PowerButton, AppGlyphs.stop));
         expect(common.toggles, 1);
       }
@@ -1392,12 +1441,29 @@ void main() {
       expect(find.byType(ActivityIndicator), findsNothing);
       await tester.tap(find.widgetWithGlyph(PowerButton, AppGlyphs.refresh));
       expect(common.toggles, 1);
-      await tester.tap(_button(l10n.disconnect));
+      await tester.tap(_button(letGo(false)));
       expect(common.abandons, 1);
     });
 
+    testWidgets('on the system proxy alone, it says only web pages are held', (
+      tester,
+    ) async {
+      for (final (phase, said) in [
+        (
+          RecoveryPhase.reconnecting,
+          currentAppLocalizations.runReconnectingWeb,
+        ),
+        (RecoveryPhase.gaveUp, currentAppLocalizations.runLostWeb),
+      ]) {
+        await pumpLost(tester, phase, GuardState.off, systemProxy: true);
+        final l10n = currentAppLocalizations;
+        expect(_button('$said\n${l10n.runHeldWebDesc}'), findsOneWidget);
+        expect(find.text(said), findsOneWidget);
+      }
+    });
+
     testWidgets('a strict block stays after letting go, so the card offers '
-        'direct access instead', (tester) async {
+        'direct access as well', (tester) async {
       await pumpLost(
         tester,
         RecoveryPhase.gaveUp,
@@ -1408,9 +1474,42 @@ void main() {
       final l10n = currentAppLocalizations;
       expect(_state(l10n.runLostBlocked), findsOneWidget);
       expect(_button(l10n.reconnect), findsOneWidget);
-      expect(_button(l10n.disconnect), findsNothing);
+      await tester.tap(_button(letGo(true)));
+      expect(common.abandons, 1);
       await tester.tap(_button(l10n.allowDirect));
       expect(common.directs, 1);
+    });
+
+    testWidgets('both ways on fit the smallest window in every language', (
+      tester,
+    ) async {
+      addTearDown(() => loadAppLocalizations(const Locale('en')));
+      for (final locale in AppLocalizations.supportedLocales) {
+        for (final phase in [
+          RecoveryPhase.reconnecting,
+          RecoveryPhase.gaveUp,
+        ]) {
+          await pumpLost(
+            tester,
+            phase,
+            GuardState.blocked,
+            reason: 'The Core stopped: ' * 4,
+            locale: locale,
+            size: const Size(360, 640),
+          );
+          expect(tester.takeException(), isNull, reason: '$locale $phase');
+          final disconnect = phase == RecoveryPhase.gaveUp
+              ? AppGlyphs.power
+              : AppGlyphs.stop;
+          for (final glyph in [AppGlyphs.refresh, disconnect]) {
+            expect(
+              find.byGlyph(glyph).hitTestable(),
+              findsOneWidget,
+              reason: '$locale $phase',
+            );
+          }
+        }
+      }
     });
 
     testWidgets('with nothing holding traffic back, it claims no block', (
@@ -1425,14 +1524,16 @@ void main() {
 
           final l10n = currentAppLocalizations;
           expect(
-            _button('$said\n${l10n.guardExposedDesc}'),
+            _button('$said\n${l10n.runLostExposedDesc}'),
             findsOneWidget,
             reason: '$phase, $guardState',
           );
           expect(find.byGlyph(AppGlyphs.lock), findsNothing);
           expect(
-            _button(l10n.disconnect),
-            phase == RecoveryPhase.gaveUp ? findsNothing : findsOneWidget,
+            _button(
+              phase == RecoveryPhase.gaveUp ? letGo(false) : l10n.disconnect,
+            ),
+            findsOneWidget,
           );
         }
       }

@@ -2037,6 +2037,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get goDirectOnce => '这次直连';
 
   @override
+  String get directDownloadConfirm => '现在没连接。这次直接下载的话，对方会看到你的真实地址。';
+
+  @override
+  String get firstDownloadDirect => '第一份要直接下载，订阅服务器会看到你的真实地址。';
+
+  @override
+  String get profileFileMissing => '这份订阅的文件不见了，点这里重新下载';
+
+  @override
   String get invalidBackupFile => '无效备份文件';
 
   @override
@@ -4066,6 +4075,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vpnServiceStartFailed => 'VPN 服务无法启动。';
 
   @override
+  String get vpnTakenOver => '另一个 VPN 软件接管了网络，Myntra 已断开。';
+
+  @override
+  String get vpnHeldDetail => '为了不露出真实地址，走 Myntra 的应用现在上不了网。';
+
+  @override
+  String get vpnSettingsRefused => '系统没接受新设置';
+
+  @override
+  String get restartGapConfirm => '这项改动要让 VPN 断开几秒再连上。这期间应用会直接上网，对方会看到你的真实地址。';
+
+  @override
+  String get updateGapConfirm =>
+      '装好之前会先断开，这期间应用直接上网，对方会看到你的真实地址。装完没有自动连上的话，请打开 Myntra。';
+
+  @override
   String get requestPath => '路径';
 
   @override
@@ -4287,13 +4312,80 @@ class AppLocalizationsZh extends AppLocalizations {
   String get runReconnecting => '正在重连…';
 
   @override
-  String get runReconnectingBlocked => '网络已拦住，正在重连…';
+  String get runReconnectingBlocked => '网络先拦着，正在重连…';
 
   @override
   String get runLost => '没能重新连上';
 
   @override
-  String get runLostBlocked => '网络已拦住，没能重新连上';
+  String get runLostBlocked => '网络先拦着，没能重新连上';
+
+  @override
+  String profileNotApplied(Object reason) {
+    return '没换成，还在用原来的：$reason';
+  }
+
+  @override
+  String restoreNotApplied(Object reason) {
+    return '没换成，还在用恢复前的那份：$reason';
+  }
+
+  @override
+  String settingNotChanged(Object reason) {
+    return '没改成：$reason';
+  }
+
+  @override
+  String get coreRefusedConfig => '核心不收这份配置';
+
+  @override
+  String portTaken(Object port) {
+    return '端口 $port 被别的程序占着';
+  }
+
+  @override
+  String get deleteLastProfileTip => '删掉以后没有服务器可用，会断开，网络直接走本地，真实地址看得见。';
+
+  @override
+  String get deleteLastProfileStrictTip => '删掉以后没有服务器可用，会断开，这台电脑上不了网。';
+
+  @override
+  String get disconnectAndDelete => '断开并删掉';
+
+  @override
+  String get keepProfile => '不删';
+
+  @override
+  String nextProfileRefused(Object reason) {
+    return '下一份用不了：$reason。先换一份能用的，或者先断开再删。';
+  }
+
+  @override
+  String get runReconnectingWeb => '网页先拦着，正在重连…';
+
+  @override
+  String get runLostWeb => '网页先拦着，没能重新连上';
+
+  @override
+  String get runHeldBlockedDesc => '为了不露出真实地址，这台电脑现在上不了网。';
+
+  @override
+  String get runHeldWebDesc => '浏览器先打不开网页。别的程序没有保护，还是直接上网，会露出真实地址。';
+
+  @override
+  String get runLostExposedDesc => '这台电脑没有保护，所有程序现在都直接上网，真实地址看得见。';
+
+  @override
+  String get disconnectGoesDirect => '断开后网络直接走本地，真实地址看得见';
+
+  @override
+  String get disconnectStaysBlocked => '断开后仍然上不了网，除非管理员放行';
+
+  @override
+  String get noRouteHeld => '现在被拦着，等连上再试';
+
+  @override
+  String get systemProxyNotSet => '系统代理没设上，浏览器还是直接上网，真实地址看得见';
 
   @override
   String get reconnectNeedsAdmin => '重新连接需要管理员授权';

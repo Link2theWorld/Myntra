@@ -193,6 +193,7 @@ const systemDnsRecordKey = 'system_dns_record';
 const bootRecordKey = 'boot_record';
 const appliedConfigMd5Key = 'applied_config_md5';
 const resumeAfterUpdateKey = 'resume_after_update';
+const runHeldKey = 'run_held';
 const relaunchHiddenKey = 'relaunch_hidden';
 const skippedUpdateKey = 'skipped_update';
 const previousReleaseKey = 'previous_release';

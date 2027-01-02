@@ -1,6 +1,6 @@
 use std::net::Ipv6Addr;
 
-use super::{PAC_PATH, PROXY_HOST};
+use super::{Point, PAC_PATH, PROXY_HOST};
 
 /// WinINet rejects the whole list over one bare IPv6 literal or one entry
 /// ending in `/`, so the system proxy is not set at all. Loopback needs no
@@ -43,6 +43,11 @@ pub fn local_pac_port(url: &str) -> Option<u16> {
     (path == PAC_PATH).then(|| parse_port(port)).flatten()
 }
 
+/// Whether the settings in force, those not in use left out, are the ones set.
+pub fn stands(server: Option<&str>, script: Option<&str>, point: &Point) -> bool {
+    server.and_then(local_proxy_port) == Some(point.port) && script == point.pac_url.as_deref()
+}
+
 fn parse_port(digits: &str) -> Option<u16> {
     if digits.is_empty() || digits.len() > 5 || !digits.bytes().all(|b| b.is_ascii_digit()) {
         return None;
@@ -57,6 +62,26 @@ mod tests {
     fn list(values: &[&str]) -> String {
         let values: Vec<String> = values.iter().map(|v| v.to_string()).collect();
         bypass_list(&values)
+    }
+
+    #[test]
+    fn tells_settings_that_stand_from_ones_changed_since() {
+        let url = "http://127.0.0.1:5/flclash.pac?v=0";
+        let point = |pac_url: Option<&str>| Point {
+            port: 7890,
+            pac_url: pac_url.map(str::to_owned),
+        };
+        let ours = Some("127.0.0.1:7890");
+        assert!(stands(ours, None, &point(None)));
+        assert!(!stands(None, None, &point(None)));
+        assert!(!stands(Some("127.0.0.1:7897"), None, &point(None)));
+        assert!(!stands(
+            ours,
+            Some("http://10.0.0.1/corp.pac"),
+            &point(None)
+        ));
+        assert!(stands(ours, Some(url), &point(Some(url))));
+        assert!(!stands(ours, None, &point(Some(url))));
     }
 
     #[test]

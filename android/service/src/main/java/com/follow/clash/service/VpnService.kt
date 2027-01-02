@@ -7,6 +7,7 @@ import android.net.ProxyInfo
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
+import android.os.ParcelFileDescriptor
 import androidx.core.content.getSystemService
 import com.follow.clash.common.AccessControlMode
 import com.follow.clash.common.GlobalState
@@ -27,8 +28,27 @@ import android.net.VpnService as SystemVpnService
 class VpnService : SystemVpnService(), ManagedService {
     private val modules = ServiceModules(this)
     private val binder = LocalBinder()
-    private val tunLock = Any()
-    private var tunRunning = false
+    private val tunnel = TunnelKeeper(
+        object : TunnelHost {
+            override fun establish(options: VpnOptions): TunHandle? =
+                build(options).establish()?.let(::SystemTun)
+
+            override fun serve(fd: Int, options: VpnOptions): Boolean = Core.startTun(
+                fd = fd,
+                protect = this@VpnService::protect,
+                resolveUid = this@VpnService::resolveUid,
+                resolvePackage = this@VpnService::resolvePackage,
+                stack = options.stack,
+                address = options.tunAddress,
+                dns = options.tunDns,
+                options = options.tunOptions,
+            )
+
+            override fun stopServing() = Core.stopTun()
+
+            override fun log(message: String) = GlobalState.log(message)
+        },
+    )
 
     override val isLockdown: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && isLockdownEnabled
@@ -116,7 +136,9 @@ class VpnService : SystemVpnService(), ManagedService {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Android starts always-on VPN through this callback instead of Myntra's bound-service
         // path. Notify the app layer so it can restore Core and fully initialize the VPN service.
-        notifyVpnStartRequested()
+        if (intent?.action != ACTION_STAY) {
+            notifyVpnStartRequested()
+        }
         return super.onStartCommand(intent, flags, startId)
     }
 
@@ -125,54 +147,25 @@ class VpnService : SystemVpnService(), ManagedService {
         notifyVpnRevoked()
     }
 
-    private fun handleStart(options: VpnOptions) {
-        val fd = with(Builder()) {
-            addAddressAndRoutes(options)
-            addDnsServers(options)
-            setMtu(options.tunMtu)
-            configureAccessControl(options)
-            setSession(getString(CommonR.string.app_name))
-            setBlocking(false)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                setMetered(false)
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && options.systemProxy) {
-                GlobalState.log("Enable VPN HTTP proxy")
-                setHttpProxy(
-                    ProxyInfo.buildDirectProxy(
-                        LOCAL_HOST,
-                        options.port,
-                        options.bypassDomain,
-                    ),
-                )
-            }
-            establish()?.detachFd()
-                ?: error("VPN establishment was rejected by the system")
+    private fun build(options: VpnOptions): Builder = Builder().apply {
+        addAddressAndRoutes(options)
+        addDnsServers(options)
+        setMtu(options.tunMtu)
+        configureAccessControl(options)
+        setSession(getString(CommonR.string.app_name))
+        setBlocking(false)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            setMetered(false)
         }
-        synchronized(tunLock) {
-            tunRunning = true
-            try {
-                // A Core that fails to take the descriptor leaves the system
-                // routes pointing at an interface nothing reads, and it no
-                // longer keeps its own sockets out of them: every connection
-                // then hangs until it times out. Tear the VPN down instead of
-                // reporting a start that only looks successful.
-                check(
-                    Core.startTun(
-                        fd = fd,
-                        protect = this::protect,
-                        resolveUid = this::resolveUid,
-                        resolvePackage = this::resolvePackage,
-                        stack = options.stack,
-                        address = options.tunAddress,
-                        dns = options.tunDns,
-                        options = options.tunOptions,
-                    ),
-                ) { "Core rejected the tun file descriptor" }
-            } catch (error: Exception) {
-                stopTunLocked()
-                throw error
-            }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && options.systemProxy) {
+            GlobalState.log("Enable VPN HTTP proxy")
+            setHttpProxy(
+                ProxyInfo.buildDirectProxy(
+                    LOCAL_HOST,
+                    options.port,
+                    options.bypassDomain,
+                ),
+            )
         }
     }
 
@@ -210,16 +203,16 @@ class VpnService : SystemVpnService(), ManagedService {
         fallbackAddress: String,
         routeAll: Boolean,
     ) {
-        val routeList = runCatching(routes).getOrNull()
-        if (routeAll || routeList == null) {
+        if (routeAll) {
             addRoute(fallbackAddress, 0)
             return
         }
         try {
-            routeList.forEach { route ->
+            routes().forEach { route ->
                 addRoute(route.address, route.prefixLength)
             }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            GlobalState.log("Routing all of $fallbackAddress, as a route is not usable: $error")
             addRoute(fallbackAddress, 0)
         }
     }
@@ -258,14 +251,29 @@ class VpnService : SystemVpnService(), ManagedService {
         }
     }
 
-    override fun start() {
-        try {
+    override fun start(): StartResult {
+        val result = try {
             modules.start()
-            handleStart(requireNotNull(ServiceConfig.vpnOptions) { "VPN options are missing" })
+            tunnel.start(requireNotNull(ServiceConfig.vpnOptions) { "VPN options are missing" })
         } catch (error: Exception) {
             stop()
             throw error
         }
+        when (result) {
+            StartResult.FAILED, StartResult.TAKEN_OVER -> stop()
+            else -> {
+                VpnRestarter.start(this)
+                stay()
+            }
+        }
+        return result
+    }
+
+    // Android starts killed services ten seconds apart and in any order. This one may come before
+    // VpnRestarter, and is only kept in line if it was started as well.
+    private fun stay() {
+        runCatching { startService(Intent(this, VpnService::class.java).setAction(ACTION_STAY)) }
+            .onFailure { error -> GlobalState.log("Unable to keep the VPN service started: $error") }
     }
 
     override fun stop() {
@@ -278,24 +286,22 @@ class VpnService : SystemVpnService(), ManagedService {
 
     private fun cleanup() {
         try {
+            VpnRestarter.stop(this)
             modules.stop()
         } finally {
-            stopTun()
+            tunnel.stop()
         }
     }
 
-    private fun stopTun() = synchronized(tunLock) {
-        stopTunLocked()
-    }
+    private class SystemTun(private val descriptor: ParcelFileDescriptor) : TunHandle {
+        override fun share(): Int = descriptor.dup().detachFd()
 
-    private fun stopTunLocked() {
-        if (tunRunning) {
-            Core.stopTun()
-            tunRunning = false
-        }
+        override fun close() = descriptor.close()
     }
 
     companion object {
+        private const val ACTION_STAY = "com.follow.clash.service.STAY"
+
         // The first /30 of FAKE_IP_RANGE, whose pool starts at .4, past it.
         private const val IPV4_ADDRESS = "10.117.0.1/30"
         private const val FAKE_IP_RANGE = "10.117.0.0/16"

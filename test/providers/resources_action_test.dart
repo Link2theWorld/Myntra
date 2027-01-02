@@ -15,7 +15,7 @@ class _RecordingIconSetsAction extends IconSetsAction {
   final Completer<void> release = Completer<void>();
 
   @override
-  Future<IconSet> sync(IconSet iconSet) async {
+  Future<IconSet> sync(IconSet iconSet, {bool direct = false}) async {
     requests[iconSet.name] = (requests[iconSet.name] ?? 0) + 1;
     if (!started.isCompleted) {
       started.complete();

@@ -320,6 +320,19 @@ callers must not try to reuse a closed platform implementation.
   run's block stands `ConcordLauncher` starts no Core past the Helper: an installer removes the Helper first, and a Core
   the app started by itself then would hold the file the installer is about to replace. The other editions leave the
   restart to the user.
+- A Concord run is held from the moment it comes up until the user stops it, quits the app, or the session ends:
+  `runHeldProvider`, saved as `run_held`, since an app that is killed says nothing. While it is held and down the
+  system proxy stays on the port nothing answers, so a browser is refused instead of going out directly, and nothing
+  but turning the system proxy off or an excluded network takes it away. A launch that finds the mark, or
+  `resume_after_update`, puts the proxy back first and then connects. A launch that fails altogether lets go of both on
+  the way out, as it has no button to disconnect with.
+- What a held run refuses never ends it. `ConcordService` builds and checks a profile before it touches the running one,
+  and goes back to the last accepted profile when the Core turns the new one down; only when that fails too does the run
+  go to `RecoveryAction`. `SetupAction` then puts back what asked for the change: the selected profile, whose tile keeps
+  the reason (`profileRefusalsProvider`), or the setting. A subscription file keeps its last accepted text beside it as
+  `<id>.last` until the Core has taken the new one, unless the user typed the new one (`Profile.saveFile`), which is then
+  the only copy there is. Deleting the profile in use switches the run first, and asks before
+  the last one goes.
 - The provider is an orchestration and presentation layer, not a process owner. Platform lifecycle code remains responsible
   for determining whether a Core process/service is actually running.
 
@@ -613,7 +626,21 @@ Android deliberately keeps Flutter requests optimistic and the native layer auth
 - A start that does not bring the service up gives its intent back and takes down whatever it left running, unless a
   newer request has claimed the service. A failed start therefore always ends in `STOPPED`, whichever step refused it.
   The one start that mints no request is a repeat on a settled run of the same kind, which Flutter sends every time it
-  reattaches: a request refused at a permission prompt there would stop a service that was running fine.
+  reattaches: a request refused at a permission prompt there would stop a service that was running fine. Newer
+  settings reach such a run in place.
+- `TunnelKeeper` has a TUN open from the first start until a stop, so a run is never without one: Kotlin keeps a
+  descriptor of its own beside the Core's, and a TUN nobody reads holds traffic back. New settings open the new TUN
+  first. One that cannot be built leaves the run as it is, and one the Core refuses twice is followed by another on the
+  old settings; both answer `KEPT`. If the Core takes that one neither, the answer is `HELD`.
+- A held run stays requested. `ServiceStateMachine` tries it again after 1, 4 and 10 seconds, and then only on a tap or
+  on another network. Meanwhile `RunState` is `HELD`, the tile stays on, the notification says so with reconnect and
+  disconnect, and `held` reports it to `PhoneRunAction`, which shows it the way a lost desktop run is shown.
+- `VpnRestarter` and the VPN service itself are started for as long as the VPN runs, because Android brings back only
+  started services after it kills the process. It may drop the VPN service from that list when the TUN goes, and if it
+  does not, whichever it picks second waits ten seconds longer. The restart arrives like an Always-on start. An update
+  starts no service again, so `VpnRestarter` also writes down that it runs, for this boot, and
+  `ServiceBroadcastReceiver` starts that run at `MY_PACKAGE_REPLACED`. Apps are direct meanwhile, which
+  `CommonAction.installUpdate` asks about first.
 - Generic service creation/destruction is lifecycle evidence, not user intent. New commands must flow through
   `ServiceState.requestStart()`/`requestStop()` or the explicit system-action handlers instead of inferring intent from a
   callback.
@@ -751,13 +778,18 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   port. The app's own requests take an open port, else the ordinary way while the block reads `protected`
   (`ConcordService.tunnelsTraffic`), and otherwise fail in `FlClashHttpOverrides` rather than go out directly, with a
   `NoRouteException` whose reason `networkErrorMessage` puts into words.
-- Three of the app's downloads can go out directly with no run up. A subscription being added always has
-  (`directOnboarding`). A refresh and an update check do only at the user's own tap, once `CommonAction.confirmDirect`
-  has told them who will see their real IP; a batch asks once. The consent is an argument passed down to that request,
-  never state: `Request` gives it a client of its own that reaches only the named servers, asks `noRouteFor` again at
-  every hop, takes a run that has come up since, refuses a redirect to another server, and is closed afterwards. Strict
-  mode, a block that stands and a run still coming up refuse without asking. Automatic refreshes and update checks skip
-  quietly until a run is up.
+- A phone's own requests follow the same rules (`FlClashHttpOverrides.noRouteFor`): with no tunnel up, nothing is sent
+  by itself, `AndroidManager` runs what was due three seconds after one is, and a tap asks through
+  `CommonAction.confirmDirectDownload`. Only its first subscription goes out directly unasked
+  (`firstDownloadDirectProvider`), and the pages that add it say so.
+- Three of the app's downloads can go out directly with no run up. A subscription being added does without asking
+  (`directOnboarding`), and also on a run that has no subscription at all. A refresh and an update check do only at the
+  user's own tap, once `CommonAction.confirmDirect` has told them who will see their real IP; a batch asks once. The
+  consent is an argument passed down to that request, never state: `Request` gives it a client of its own that reaches
+  only the named servers, asks `noRouteFor` again at every hop, takes a run that has come up since, refuses a redirect
+  to another server, and is closed afterwards. Strict mode, a block that stands and a run still coming up refuse all
+  three without asking, and a held run asks whether to reconnect or disconnect. Automatic refreshes and update checks
+  skip quietly until a run is up.
 - The macOS Helper answers only the app it was installed from, by the program the kernel names for the caller, as the
   standard edition's Core does; the Windows Helper checks the caller's image the same way. Known gap: a program of that
   account that can rewrite the app or load code into it still gets in. Closing that takes a Developer ID signature the
@@ -778,7 +810,8 @@ the entries it refuses. `CoreHandlerInterface` returns the decoded result or thr
 the Core reports, for a Core out of reach (`core_unavailable`, `transport_*`, `no_response`) or for a query that
 answered nothing (`empty_result`), and a `TimeoutException` for no answer in time; `isUnansweredCoreError` tells a Core
 that never answered from one that refused. `config.setup` on a profile the Core cannot load applies the default config
-and answers `config_rejected`, which `SetupAction` reports as that profile's error.
+and answers `config_rejected`, which `SetupAction` reports as that profile's error. A phone in a run keeps the config it
+has instead and answers `config_kept`, and `SetupAction` puts the config file and the selected profile back.
 
 A response over 1 MiB goes to a file under `<home>/responses/`, and the envelope carries only its `file`
 (`core/spill.go`). Sent inline, Android copies it into the Java heap three times (the gomobile `byte[]`, the codec and a
@@ -2149,7 +2182,7 @@ rewritten; each owner reads the flag where it would otherwise act:
   ends up with, so neither the user's override nor the profile's own NTP config can move the host's time.
 - Profile listeners and firewall rules: `_makeRealProfileTask` clears `listeners`, `tunnels`, `ss-config`,
   `vmess-config`, `tuic-server` and `iptables`, and closes `dns.listen`, preventing profile-only changes during apply.
-- System proxy: `systemProxyQueue` in `lib/common/proxy.dart` is `null`, so `ProxyManager` and exit cleanup never
+- System proxy: `systemProxyQueueProvider` is `null`, so `ProxyManager` and exit cleanup never
   write the OS setting, not even the stop that would clear what the installed app configured.
 - System DNS: with no TUN in the generated profile the Core registers no resolver, and `restoreLegacySystemDns` does
   not run. The restore matters because a profile or release build shares the preferences of the installed app (only a
@@ -2444,12 +2477,14 @@ local and CI alike. Bump it whenever the submodule moves onto a new upstream rel
   from `dart tool/package.dart keygen --out <file outside the checkout>`; installed apps trust only the key they
   shipped with, so releases signed by it reach them through a manual download alone.
 - An in-app update quits through `SystemAction.exitForUpdate`, which leaves a run's kill switch engaged and records
-  `resume_after_update`, so the installer works behind the block and the relaunched app starts the run again
-  instead of releasing it. The Windows installer kills the Core (filters stay) and relaunches the app; the macOS
+  `resume_after_update`, so the installer works behind the block, and on the system proxy left on, and the relaunched
+  app starts the run again instead of releasing it. The Windows installer kills the Core (filters stay) and relaunches the app; the macOS
   swap script reopens it, and since the installed Core no longer matches the swapped one, the app asks for the
   administrator password again before it runs it. Until a privileged Core engages or releases, everything but the
   Core stays blocked on Windows, and everything, root included, on macOS, where the app stops the Core with `SIGTERM`
-  and it leaves the hold.
+  and it leaves the hold. Two updates take the system proxy along instead, and the user is told so first: one whose
+  installer runs for another account (`CommonAction.installerReopensApp`), which opens no app again, and a rollback, as
+  an older version may not undo a proxy it did not set.
 - Automatic updates (`AppSettingProps.autoUpdate`, which reads a saved `autoCheckUpdate`) check at startup and every
   six hours (`CommonAction.startAutoUpdate`); the decisions are the pure functions in `lib/common/auto_update.dart`.
   A build the updater can replace downloads the release without a word; a portable or unreplaceable one keeps the
@@ -2830,18 +2865,29 @@ UTF-8 bytes rather than a `String` so that decoding them stays off the UI isolat
   `nmcli`, and needs no permission. Android reads the SSID in the app's `WifiSsidPlugin`; `lib/plugins/wifi_ssid.dart`
   picks the host.
 - `proxy/` sets the desktop system proxy: `networksetup` for every macOS network service, `gsettings` (GNOME, MATE)
-  or `kwriteconfig6`/`kwriteconfig5` (KDE) on Linux, and WinINet for the LAN and every RAS entry on Windows. With
+  or `kwriteconfig6`/`kwriteconfig5` (KDE) on Linux, and WinINet for the LAN and every RAS entry on Windows. Those
+  programs run behind `/bin/sh`, which prints how they ended: Dart waits for any child of the process, so while it runs
+  one of its own, such as the Core, the exit of a program that Rust started is gone before Rust can ask. With
   `NetworkProps.pacMode` on it points the system at a PAC URL instead: `pac` serves `NetworkProps.pacScript`, with
   `%mixed-port%` replaced, from a loopback listener on an ephemeral port that lives as long as the app process, and
-  each start adds a new `?v=` query so a system that caches PAC files by URL fetches the edited script. On
+  each start adds a new `?v=` query so a system that caches PAC files by URL fetches the edited script. Windows and
+  macOS get the plain proxy beside the URL, which programs take once the script is gone with a killed app; GNOME and
+  KDE hold one of the two, so Linux sets the plain proxy for the default script, and a browser opened after such a crash
+  goes out directly only behind a script of the user's own. macOS changes one setting at
+  a time, so the new one is on before the old one goes. On
   Windows a hidden top-level window on its own thread turns a proxy this run set back off at `WM_ENDSESSION`, since
   shutdown kills the process before the Dart exit path runs. The package installer and uninstaller kill the app and
-  then run `FlClash.exe --clear-stale-proxy`, the installer once the new files are in place; the runner loads
+  then run `FlClash.exe --clear-stale-proxy`, the installer once the new files are in place, while Concord's does so on
+  an uninstall alone, as an update leaves the proxy to the relaunched app; the runner loads
   `rust_api.dll` and calls its exported `flclash_clear_stale_proxy` before any engine starts, which turns off only a
   proxy or `/flclash.pac` URL still set to Myntra's `127.0.0.1:<port>` with nothing listening on that port. In the app
   `SystemProxyQueue` (`lib/common/proxy.dart`) sets the system proxy when the Core starts with it on, and stops it on
-  a stop or exit only when this run set it, since a stop also clears a proxy, PAC or auto-detect setting someone else
-  made. Nothing is stored, so a launch leaves alone the proxy a crashed run left.
+  a stop or exit only when this app set it, since a stop also clears a proxy, PAC or auto-detect setting someone else
+  made. A held run keeps it, as the plain proxy: a PAC script may fall back on `DIRECT`, and its server ends with the
+  app. What was set is not stored, so a launch that has no run to bring back leaves alone the proxy it finds. Every
+  three seconds of a run with no block `ProxyManager` has it read back (`proxy::hold`): macOS keeps a proxy for each
+  network, so one that joins later has none, and another program may take the setting for itself. It is then set again,
+  at most once a minute against a program that keeps at it, and `systemProxyFailedProvider` says so on Home in between.
 - `window/` drives the desktop window the Flutter view lives in, one submodule per platform (Win32 and DWM, AppKit
   through `objc2`, GTK through the `-sys` crates). See Desktop Window.
 

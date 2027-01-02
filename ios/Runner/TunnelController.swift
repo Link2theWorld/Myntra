@@ -59,6 +59,11 @@ final class TunnelController {
         connected ? manager?.connection as? NETunnelProviderSession : nil
     }
 
+    /// Whether the tunnel carries traffic and is not on its way down.
+    var isUp: Bool {
+        connected && !stopRequested
+    }
+
     /// A held run counts as running before its tunnel is back.
     var runTime: Int {
         guard isRunRequested, connected || isHeld else {

@@ -109,7 +109,7 @@ database once instead of watching them. Content is applied explicitly by whateve
 
 ## Restart
 
-`VpnService.handleStart` builds the tunnel once from `VpnOptions` and never reads them again.
+`VpnService` builds a tunnel once from `VpnOptions` and never reads them again.
 `ServiceController.start` uses `enable` to choose between `VpnService` and `ProxyService`.
 
 `vpnOptionsProvider` derives the options the service would start with now. `runningVpnOptionsProvider` records what
@@ -121,7 +121,16 @@ sets the record on a start and clears it on a stop, on-demand SSID suspension in
 
 `VpnManager` shows the notifier whenever a change leaves `VpnOptions.effective` different from the recorded options.
 Repeated changes refresh the same notifier instead of stacking new ones. Changing a setting back to the running value
-asks for nothing. The tap runs `SetupAction.restartVpn`: a stop, then a start, and only while a run is up.
+asks for nothing. The tap runs `SetupAction.restartVpn`, only while a run is up. iOS stops and starts, once the user
+agreed to the seconds of direct traffic in between (`PhoneRunAction.applySettings`). Android never
+lets go of the tunnel in between, as traffic would leave directly: `PhoneRunAction.restart` syncs the shared state and
+starts again, and `TunnelKeeper` opens the new TUN before the old one closes. A change it reports as `kept` goes back:
+`PhoneRunAction` restores the settings the run is on.
+
+The apps a run takes are the exception: Android hands a VPN over without a gap only while its apps stay the same, in the
+same order, and otherwise drops the old one about a second before the new one is up. So `ServiceStateMachine` keeps the
+apps of a run whatever else changes, until `SharedState.movesApps` says that the user agreed to that gap too. A system
+that blocks connections without a VPN leaves none, so nobody is asked.
 
 | `VpnOptions` field     | Taken from                                                    | The service reads it                   |
 |------------------------|---------------------------------------------------------------|----------------------------------------|
@@ -137,7 +146,8 @@ asks for nothing. The tap runs `SetupAction.restartVpn`: a stop, then a start, a
 | `congestionController` | `Tun`                                                         | with the VPN                           |
 
 The service never reads the access list's sort and filter fields. `effective` resets them, along with every field
-the table does not mark as read, so changing them does not ask for a restart.
+the table does not mark as read, and puts the app and route lists in order, so changing those does not ask for a
+restart. `VpnOptions.runsLike` is the same comparison in Kotlin.
 
 To add a VPN option:
 

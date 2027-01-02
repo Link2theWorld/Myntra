@@ -2,6 +2,7 @@ package com.follow.clash
 
 import com.follow.clash.common.AccessControlMode
 import com.follow.clash.models.SharedState
+import com.follow.clash.service.StartResult
 import com.follow.clash.service.models.AccessControlProps
 import com.follow.clash.service.models.NotificationParams
 import com.follow.clash.service.models.VpnOptions
@@ -12,6 +13,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -93,6 +97,7 @@ private class FakeHost(override val scope: CoroutineScope) : ServiceStateHost {
     var storedSharedState = configuredState()
     var setupResult: Result<String> = Result.success("")
     var startSucceeds = true
+    var startResult = StartResult.RUNNING
     var vpnPermissionGranted = true
     var localNetworkPermissionGranted = true
     var runsAsVpn: Boolean? = null
@@ -115,6 +120,7 @@ private class FakeHost(override val scope: CoroutineScope) : ServiceStateHost {
     var stopCalls = 0
     var stoppedNotifications = 0
     val stopFailures = mutableListOf<StartFailure?>()
+    val reports = mutableListOf<String>()
     var lastInitParams: String? = null
     var lastSetupParams: String? = null
 
@@ -149,6 +155,18 @@ private class FakeHost(override val scope: CoroutineScope) : ServiceStateHost {
         stopFailures += failure
     }
 
+    override fun notifyStarted() {
+        reports += "started"
+    }
+
+    override fun notifyKept() {
+        reports += "kept"
+    }
+
+    override fun notifyHeld(retrying: Boolean) {
+        reports += if (retrying) "retrying" else "gave up"
+    }
+
     override suspend fun quickSetup(initParams: String, setupParams: String): Result<String> {
         setupCalls++
         lastInitParams = initParams
@@ -157,15 +175,20 @@ private class FakeHost(override val scope: CoroutineScope) : ServiceStateHost {
         return setupResult
     }
 
-    override suspend fun startService(options: VpnOptions): Boolean {
+    override suspend fun startService(options: VpnOptions): StartResult {
         startCalls++
         lastStartOptions = options
         beforeStartService?.invoke()
-        if (!startSucceeds) {
-            return false
+        val result = if (startSucceeds) startResult else StartResult.FAILED
+        when (result) {
+            StartResult.FAILED, StartResult.TAKEN_OVER -> runtime = null
+            StartResult.KEPT -> Unit
+            else -> runtime = ServiceRuntime(
+                startedAtMillis = STARTED_AT,
+                options = options.copy(enable = runsAsVpn ?: options.enable),
+            )
         }
-        runtime = ServiceRuntime(vpn = runsAsVpn ?: options.enable, startedAtMillis = STARTED_AT)
-        return true
+        return result
     }
 
     override suspend fun stopService() {
@@ -310,6 +333,181 @@ class ServiceStateMachineTest {
         assertEquals(1, host.startCalls)
         assertEquals(0, host.stopCalls)
         assertEquals(RunState.STARTED, machine.runState.value)
+    }
+
+    private val TestScope.held: Pair<FakeHost, ServiceStateMachine>
+        get() {
+            val host = FakeHost(backgroundScope)
+            val machine = ServiceStateMachine(host)
+            machine.syncSharedState(configuredState())
+            machine.requestStart()
+            runCurrent()
+            host.startResult = StartResult.HELD
+            machine.syncSharedState(configuredState(stack = "system"))
+            machine.requestStart()
+            runCurrent()
+            return host to machine
+        }
+
+    @Test
+    fun `new settings reach a run in place, with nothing asked and nothing stopped`() = runTest {
+        val host = FakeHost(backgroundScope)
+        val machine = ServiceStateMachine(host)
+        machine.syncSharedState(configuredState())
+        machine.requestStart().await()
+        host.app = FakeApp(notificationGranted = false, vpnGranted = false)
+        val states = mutableListOf<RunState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            machine.runState.toList(states)
+        }
+
+        machine.syncSharedState(configuredState(stack = "system"))
+
+        assertTrue(machine.requestStart().await())
+        assertEquals(2, host.startCalls)
+        assertEquals("system", host.lastStartOptions?.stack)
+        assertEquals(0, host.stopCalls)
+        assertEquals(listOf(RunState.STARTED), states)
+    }
+
+    @Test
+    fun `a run changes its apps only once the user agreed to the gap`() = runTest {
+        val host = FakeHost(backgroundScope)
+        val machine = ServiceStateMachine(host)
+        machine.syncSharedState(configuredState())
+        machine.requestStart().await()
+        val apps = AccessControlProps(true, AccessControlMode.REJECT_SELECTED, emptyList(), listOf("com.example"))
+        fun SharedState.withApps() = copy(vpnOptions = vpnOptions?.copy(accessControlProps = apps))
+
+        machine.syncSharedState(configuredState().withApps())
+        assertTrue(machine.requestStart().await())
+        assertEquals(1, host.startCalls)
+        machine.syncSharedState(configuredState(stack = "system").withApps())
+        assertTrue(machine.requestStart().await())
+        assertEquals(2, host.startCalls)
+        assertEquals("system", host.lastStartOptions?.stack)
+        assertFalse(host.lastStartOptions?.accessControlProps == apps)
+
+        machine.syncSharedState(configuredState(stack = "system").withApps().copy(movesApps = true))
+        assertTrue(machine.requestStart().await())
+        assertEquals(apps, host.lastStartOptions?.accessControlProps)
+        assertEquals(0, host.stopCalls)
+    }
+
+    @Test
+    fun `new settings a run refuses leave it on the old ones and say so`() = runTest {
+        val host = FakeHost(backgroundScope)
+        val machine = ServiceStateMachine(host)
+        machine.syncSharedState(configuredState())
+        machine.requestStart().await()
+        host.startResult = StartResult.KEPT
+        machine.syncSharedState(configuredState(stack = "system"))
+
+        assertTrue(machine.requestStart().await())
+
+        assertEquals(listOf("kept"), host.reports)
+        assertEquals("gvisor", host.runtime?.options?.stack)
+        assertEquals(0, host.stopCalls)
+        assertEquals(RunState.STARTED, machine.runState.value)
+    }
+
+    @Test
+    fun `a held run retries after one, four and ten seconds, then waits`() = runTest {
+        val (host, machine) = held
+
+        assertEquals(RunState.HELD, machine.runState.value)
+        assertEquals("Network blocked, reconnecting...", host.notificationParams.last().heldText)
+        assertEquals(2, host.startCalls)
+        for ((seconds, calls) in listOf(1 to 3, 4 to 4, 10 to 5, 600 to 5)) {
+            advanceTimeBy(seconds * 1_000L)
+            runCurrent()
+            assertEquals(calls, host.startCalls)
+        }
+
+        assertEquals(listOf("retrying", "gave up"), host.reports)
+        assertEquals("Network blocked", host.notificationParams.last().heldText)
+        assertEquals(RunState.HELD, machine.runState.value)
+        assertTrue(machine.isRunRequested)
+        assertEquals(0, host.stopCalls)
+    }
+
+    @Test
+    fun `a held run that carries traffic again is reported and shows its speed`() = runTest {
+        val (host, machine) = held
+        host.startResult = StartResult.RUNNING
+
+        advanceTimeBy(1_001)
+        runCurrent()
+
+        assertEquals(listOf("retrying", "started"), host.reports)
+        assertEquals(null, host.notificationParams.last().heldText)
+        assertEquals(RunState.STARTED, machine.runState.value)
+        advanceTimeBy(60_000)
+        assertEquals(3, host.startCalls)
+    }
+
+    @Test
+    fun `a tap or another network tries a run that gave up at once`() = runTest {
+        val (host, machine) = held
+        advanceTimeBy(60_000)
+        runCurrent()
+        val calls = host.startCalls
+
+        machine.handleReconnectAction()
+        runCurrent()
+        assertEquals(calls + 1, host.startCalls)
+        advanceTimeBy(60_000)
+        runCurrent()
+
+        host.startResult = StartResult.RUNNING
+        machine.requestStart()
+        runCurrent()
+        assertEquals(RunState.STARTED, machine.runState.value)
+        assertEquals(
+            listOf("retrying", "gave up", "retrying", "gave up", "retrying", "started"),
+            host.reports,
+        )
+    }
+
+    @Test
+    fun `an app that opens on a held run hears of it`() = runTest {
+        val (host, machine) = held
+
+        assertFalse(machine.requestStart().await())
+
+        assertEquals(listOf("retrying", "retrying"), host.reports)
+        assertEquals(RunState.HELD, machine.runState.value)
+        assertEquals(0, host.stopCalls)
+    }
+
+    @Test
+    fun `a disconnect ends a held run and its retries`() = runTest {
+        val (host, machine) = held
+
+        machine.handleToggleAction()
+        runCurrent()
+
+        assertEquals(RunState.STOPPED, machine.runState.value)
+        assertEquals(1, host.stopCalls)
+        val calls = host.startCalls
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertEquals(calls, host.startCalls)
+        assertEquals(RunState.STOPPED, machine.runState.value)
+    }
+
+    @Test
+    fun `another VPN app taking over while held disconnects and says so`() = runTest {
+        val (host, machine) = held
+        host.startResult = StartResult.TAKEN_OVER
+
+        advanceTimeBy(1_001)
+        runCurrent()
+
+        assertEquals(RunState.STOPPED, machine.runState.value)
+        assertFalse(machine.isRunRequested)
+        assertEquals(1, host.stopCalls)
+        assertEquals(listOf<StartFailure?>(StartFailure.TAKEN_OVER), host.stopFailures)
     }
 
     @Test

@@ -12,6 +12,7 @@ import 'package:fl_clash/common/release_signature.dart';
 import 'package:fl_clash/common/release_version.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/plugins/app.dart';
+import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' show join;
@@ -74,7 +75,8 @@ class Request {
   }
 
   /// The route subscription downloads take, through the tunnel when it runs.
-  String proxyFor(Uri uri) => _findProxy(uri);
+  String proxyFor(Uri uri, {List<Uri> direct = const []}) =>
+      _findProxy(uri, direct: direct);
 
   IOHttpClientAdapter _downloadAdapter(
     HttpClient Function() createHttpClient, {
@@ -192,9 +194,12 @@ class Request {
     }
   }
 
-  Future<Response<String>> getTextResponseForUrl(String url) async {
+  Future<Response<String>> getTextResponseForUrl(
+    String url, {
+    bool direct = false,
+  }) async {
     try {
-      return await _download<String>(url, ResponseType.plain);
+      return await _download<String>(url, ResponseType.plain, direct: direct);
     } catch (e) {
       commonPrint.log(
         'getTextResponseForUrl error ${compactError(e)}',
@@ -209,7 +214,9 @@ class Request {
     UpdateChannel channel, {
     bool direct = false,
   }) async {
-    final directDio = direct ? _directUpdateDio() : null;
+    final directDio = direct
+        ? (this.directDio(_updateServers)..options = dio.options)
+        : null;
     final Map<String, dynamic> release;
     try {
       release = await newestRelease(channel, client: directDio);
@@ -225,12 +232,16 @@ class Request {
         : null;
   }
 
-  Dio _directUpdateDio() =>
-      Dio(dio.options)
+  // An app of its own downloads, which per-app routing can leave out.
+  bool get _systemDownloadsTunnel =>
+      _read?.call(vpnSettingProvider).accessControlProps.enable != true;
+
+  Dio directDio(List<Uri> servers) =>
+      Dio()
         ..httpClientAdapter = IOHttpClientAdapter(
           createHttpClient: () =>
               HttpClient()
-                ..findProxy = (uri) => _findProxy(uri, direct: _updateServers),
+                ..findProxy = (uri) => _findProxy(uri, direct: servers),
         );
 
   Future<Map<String, dynamic>> newestRelease(
@@ -423,7 +434,7 @@ class Request {
     final path = join(directory, name);
     final uri = assetUri(tag, name);
     await _releaseFile(name, () async {
-      if (app case final android?) {
+      if (app case final android? when _systemDownloadsTunnel) {
         await android.downloadFile(
           uri,
           path,

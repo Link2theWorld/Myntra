@@ -544,7 +544,11 @@ Future<void> verifyConcordInstaller(String path) async {
     final sid = await _windowsAccountSid();
     await Command(helper, ['install', '--owner-sid', sid]).run(verbose: false);
     final registered = await _helperImagePath();
+    await _leaveSystemProxy();
     await install();
+    if (!await _usesSystemProxy()) {
+      throw const PackageError('an update took the system proxy of its run');
+    }
     final updated = await _helperImagePath();
     if (!registered.contains(sid) || updated != registered) {
       throw PackageError(
@@ -561,6 +565,32 @@ Future<void> verifyConcordInstaller(String path) async {
   if (left.isNotEmpty) {
     throw PackageError('$_windowsService is left behind: $left');
   }
+  if (await _usesSystemProxy()) {
+    throw const PackageError('the system proxy is left on a closed port');
+  }
+}
+
+const _internetSettings =
+    r'HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings';
+
+/// What an app that was killed leaves behind: the port of a run that is gone.
+Future<void> _leaveSystemProxy() async {
+  for (final (name, type, value) in [
+    ('ProxyServer', 'REG_SZ', '127.0.0.1:17893'),
+    ('ProxyEnable', 'REG_DWORD', '1'),
+  ]) {
+    await Command('reg', [
+      ...['add', _internetSettings, '/v', name],
+      ...['/t', type, '/d', value, '/f'],
+    ]).run(verbose: false);
+  }
+}
+
+Future<bool> _usesSystemProxy() async {
+  final value = await capture('reg', [
+    ...['query', _internetSettings, '/v', 'ProxyEnable'],
+  ]);
+  return value.contains('0x1');
 }
 
 /// The installer runs the Helper from a folder of its own, where a computer

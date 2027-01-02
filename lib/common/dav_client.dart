@@ -9,15 +9,20 @@ import 'package:flutter/foundation.dart';
 typedef DAVClientFactory = DAVClient Function(DAVProps props);
 
 class DAVClient {
-  DAVClient(DAVProps dav, {String? root})
-    : _transport = DAVTransport(
+  DAVClient(this._dav, {String? root})
+    : _transport = _transportTo(_dav),
+      _root = root,
+      fileName = _dav.fileName;
+
+  static DAVTransport _transportTo(DAVProps dav, {bool direct = false}) =>
+      DAVTransport(
         uri: dav.uri,
         user: dav.user,
         password: dav.password,
-      ),
-      _root = root,
-      fileName = dav.fileName;
+        dio: direct ? request.directDio([?dav.uri.trim().webUri]) : null,
+      );
 
+  final DAVProps _dav;
   final DAVTransport _transport;
   final String? _root;
   final String fileName;
@@ -39,13 +44,17 @@ class DAVClient {
 
   String get backupFile => '$root/$fileName';
 
-  Future<void> upload(String localPath) async {
-    await _transport.mkcol(root);
-    await _transport.put(backupFile, await io.File(localPath).readAsBytes());
+  /// [direct] lets this one transfer go past the tunnel while no run is up.
+  Future<void> upload(String localPath, {bool direct = false}) async {
+    final transport = direct ? _transportTo(_dav, direct: true) : _transport;
+    await transport.mkcol(root);
+    await transport.put(backupFile, await io.File(localPath).readAsBytes());
   }
 
-  Future<void> download(String localPath) async {
-    final bytes = await _transport.get(backupFile);
+  /// [direct] as for [upload].
+  Future<void> download(String localPath, {bool direct = false}) async {
+    final transport = direct ? _transportTo(_dav, direct: true) : _transport;
+    final bytes = await transport.get(backupFile);
     await io.File(localPath).safeWriteAsBytes(bytes);
   }
 }
