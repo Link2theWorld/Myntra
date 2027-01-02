@@ -20,6 +20,17 @@ pub fn start(target: &Target) -> bool {
         return false;
     };
     command::run_all(start_commands(target, &home, backend, tool), command::spawn)
+        && (backend == Backend::Kde || kept(target, gsettings_schema(backend)))
+}
+
+/// gsettings also succeeds where nothing stores what it set.
+fn kept(target: &Target, schema: &str) -> bool {
+    let mode = match target {
+        Target::Pac { .. } => "'auto'",
+        Target::Manual { .. } => "'manual'",
+    };
+    command::output(&ProxyCommand::new("gsettings", ["get", schema, "mode"]))
+        .is_some_and(|set| set.trim() == mode)
 }
 
 pub fn stop() -> bool {

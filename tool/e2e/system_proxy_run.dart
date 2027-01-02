@@ -85,6 +85,7 @@ final class SystemProxyRun {
   Timer? _frames;
   var _losses = 0;
   var _watching = false;
+  var _proxyFailed = false;
   var _asked = 0;
   final _leaks = <String>{};
 
@@ -125,6 +126,10 @@ final class SystemProxyRun {
         _leaks.isEmpty,
         '$_asked asked, leaks: $_leaks',
       );
+      check(
+        'setting the system proxy is never taken for a failure',
+        !_proxyFailed,
+      );
       await _setup.setRunning(false);
       await _until(() async => await _systemPort() == null);
       final after = await _browse();
@@ -154,6 +159,9 @@ final class SystemProxyRun {
     globalState.container = _container;
     _container.listen(coreStatusProvider, (_, status) {
       if (status == CoreStatus.disconnected) _losses++;
+    });
+    _container.listen(systemProxyFailedProvider, (_, failed) {
+      if (failed) _proxyFailed = true;
     });
     // The window may be hidden, and a hidden one draws no frames of its own.
     _frames = Timer.periodic(

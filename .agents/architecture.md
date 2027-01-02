@@ -2858,7 +2858,9 @@ UTF-8 bytes rather than a `String` so that decoding them stays off the UI isolat
   `nmcli`, and needs no permission. Android reads the SSID in the app's `WifiSsidPlugin`; `lib/plugins/wifi_ssid.dart`
   picks the host.
 - `proxy/` sets the desktop system proxy: `networksetup` for every macOS network service, `gsettings` (GNOME, MATE)
-  or `kwriteconfig6`/`kwriteconfig5` (KDE) on Linux, and WinINet for the LAN and every RAS entry on Windows. With
+  or `kwriteconfig6`/`kwriteconfig5` (KDE) on Linux, and WinINet for the LAN and every RAS entry on Windows. Those
+  programs run behind `/bin/sh`, which prints how they ended: Dart waits for any child of the process, so while it runs
+  one of its own, such as the Core, the exit of a program that Rust started is gone before Rust can ask. With
   `NetworkProps.pacMode` on it points the system at a PAC URL instead: `pac` serves `NetworkProps.pacScript`, with
   `%mixed-port%` replaced, from a loopback listener on an ephemeral port that lives as long as the app process, and
   each start adds a new `?v=` query so a system that caches PAC files by URL fetches the edited script. On

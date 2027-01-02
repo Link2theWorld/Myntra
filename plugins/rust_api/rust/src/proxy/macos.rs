@@ -1,5 +1,3 @@
-use std::process::{Command, Stdio};
-
 use super::command::{self, ProxyCommand};
 use super::{without_wininet_local, Target, PROXY_HOST};
 
@@ -22,18 +20,9 @@ pub fn stop() -> bool {
 }
 
 fn network_services() -> Vec<String> {
-    let Ok(output) = Command::new(NETWORKSETUP)
-        .arg("-listallnetworkservices")
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-    else {
-        return Vec::new();
-    };
-    if !output.status.success() {
-        return Vec::new();
-    }
-    parse_network_services(&String::from_utf8_lossy(&output.stdout))
+    command::output(&networksetup(&["-listallnetworkservices"]))
+        .map(|listed| parse_network_services(&listed))
+        .unwrap_or_default()
 }
 
 fn parse_network_services(stdout: &str) -> Vec<String> {
