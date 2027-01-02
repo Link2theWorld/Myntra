@@ -8,6 +8,7 @@ import 'package:fl_clash/common/secret_store.dart';
 import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:fl_clash/core/desktop/launch_policy.dart';
 import 'package:fl_clash/core/desktop/model.dart';
+import 'package:fl_clash/core/desktop/mynthe_0_1_1.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
@@ -168,7 +169,8 @@ String _serviceFaultMessage(
   if (fault.service == 'tun') {
     return switch (fault.reason) {
       'permission_denied' => appLocalizations.coreTunDenied,
-      _ when reason.contains('BFE') => appLocalizations.coreTunNoFilterService,
+      _ when fault.lacksFilterService =>
+        appLocalizations.coreTunNoFilterService,
       _ => appLocalizations.coreTunFailed(reason),
     };
   }
@@ -207,8 +209,10 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
           faults
               .map((fault) => _serviceFaultMessage(fault, appLocalizations))
               .join('\n'),
+        CoreMethodException(code: coreUserSignedOutCode) =>
+          appLocalizations.coreUserSignedOut,
         CoreMethodException(code: 'rejected', :final message)
-            when message.contains('BFE') =>
+            when mynthe011LacksFilterService(message) =>
           appLocalizations.coreTunNoFilterService,
         CoreMethodException(
           code: 'rejected' || 'invalid_profile',

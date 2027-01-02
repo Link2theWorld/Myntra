@@ -561,6 +561,7 @@ Future<void> verifyConcordInstaller(String path, {String? older}) async {
     final sid = await _windowsAccountSid();
     await Command(helper, ['install', '--owner-sid', sid]).run(verbose: false);
     final registered = await _helperImagePath();
+    final adapter = _adapterRecord.readAsStringSync();
     for (final installer in [?older, path]) {
       await install(installer);
       if (installer == path) {
@@ -572,6 +573,14 @@ Future<void> verifyConcordInstaller(String path, {String? older}) async {
           '$_windowsService changed from "$registered" to "$updated"',
         );
       }
+      if (_adapterRecord.readAsStringSync() != adapter) {
+        throw const PackageError('an update gives the TUN another number');
+      }
+    }
+    await _verifyHelperUninstall(helper);
+    await Command(helper, ['install', '--owner-sid', sid]).run(verbose: false);
+    if (_adapterRecord.readAsStringSync() == adapter) {
+      throw const PackageError('a new Helper numbers the TUN as the last one');
     }
   } finally {
     if (File(uninstall).existsSync()) {
@@ -582,6 +591,30 @@ Future<void> verifyConcordInstaller(String path, {String? older}) async {
   final left = await _helperImagePath();
   if (left.isNotEmpty) {
     throw PackageError('$_windowsService is left behind: $left');
+  }
+  if (_helperData.existsSync()) {
+    throw PackageError('${_helperData.path} is left behind');
+  }
+}
+
+Directory get _helperData =>
+    Directory(p.join(Platform.environment['ProgramData']!, 'Myntra Concord'));
+
+/// What the Helper tells the adapter of the Core by.
+File get _adapterRecord => File(p.join(_helperData.path, 'Update', 'adapter'));
+
+/// The uninstaller deletes the whole folder, which hides what this leaves.
+Future<void> _verifyHelperUninstall(String helper) async {
+  final beside = File(p.join(_adapterRecord.parent.path, 'beside-the-record'))
+    ..createSync();
+  for (final action in ['uninstall', '--release-kill-switch']) {
+    await Command(helper, [action]).run(verbose: false);
+  }
+  if (_adapterRecord.existsSync()) {
+    throw const PackageError('the Helper leaves the number of the TUN behind');
+  }
+  if (!beside.existsSync()) {
+    throw const PackageError('the Helper deletes more than its own record');
   }
 }
 

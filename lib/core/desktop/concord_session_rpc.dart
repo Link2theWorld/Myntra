@@ -7,6 +7,8 @@ import 'package:fl_clash/models/capabilities.dart';
 import '../method.dart';
 import 'concord_rpc.dart';
 import 'concord_transport.dart';
+import 'mynthe_0_1_1.dart';
+import 'mynthe_0_1_2.dart';
 import 'transport.dart';
 
 typedef ConcordJson = Map<String, Object?>;
@@ -53,14 +55,24 @@ final class ConcordCapabilities {
       core = CoreCapabilities.fromJson({
         ...capabilities,
         'impl': capabilities['implementation'],
-        'proxy-types': capabilities['proxyTypes'],
+        'proxy-types': mynthe012ProxyTypes(capabilities['proxyTypes']),
         'rule-types': capabilities['ruleTypes'],
         'ss-plugins': capabilities['ssPlugins'],
         'congestion-controllers': capabilities['congestionControllers'],
       });
 }
 
-enum ConcordEnginePhase { created, initialized, configured, running, failed }
+enum ConcordEnginePhase {
+  created,
+  initialized,
+  configured,
+  running,
+  failed;
+
+  /// One a later Core adds is neither a run nor a failed one.
+  static ConcordEnginePhase of(Object? state) =>
+      values.asNameMap()[state] ?? initialized;
+}
 
 final class ConcordServiceFault {
   final String service;
@@ -69,12 +81,23 @@ final class ConcordServiceFault {
   final String reason;
   final String message;
 
+  final bool lacksFilterService;
+
+  /// Another program holds the lock of the TUN. Each launch of a Core gets one
+  /// that nothing holds.
+  final bool isTunTaken;
+
   ConcordServiceFault.fromJson(ConcordJson json)
     : service = json['service'] as String,
       name = json['name'] as String?,
       address = json['address'] as String?,
       reason = json['reason'] as String,
-      message = json['message'] as String;
+      message = json['message'] as String,
+      lacksFilterService =
+          json['code'] == 'filter_service_off' ||
+          mynthe011LacksFilterService('${json['message']}'),
+      isTunTaken =
+          json['service'] == 'tun' && mynthe012TunIsTaken('${json['message']}');
 }
 
 final class ConcordEngineStatus {
@@ -83,7 +106,7 @@ final class ConcordEngineStatus {
   final List<ConcordServiceFault> faults;
 
   ConcordEngineStatus.fromJson(ConcordJson json)
-    : phase = ConcordEnginePhase.values.byName(json['state'] as String),
+    : phase = ConcordEnginePhase.of(json['state']),
       kind = json['kind'] as String?,
       faults = List.unmodifiable([
         for (final fault in (json['faults'] as List? ?? const []))
@@ -92,6 +115,13 @@ final class ConcordEngineStatus {
 
   bool get isReady => phase == ConcordEnginePhase.running && faults.isEmpty;
 }
+
+/// Whether a start failed in a way that one of another Core would not.
+bool concordNeedsNewCore(Object? error) => switch (error) {
+  CoreMethodException(details: ConcordEngineStatus(:final faults)) =>
+    faults.any((fault) => fault.isTunTaken),
+  _ => false,
+};
 
 final class _Request {
   final completer = Completer<ConcordJson>();

@@ -488,6 +488,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get failureHandshake => '握手失败';
 
   @override
+  String get failureCertificateExpired => '证书已过期';
+
+  @override
+  String get failureCertificateWrongName => '证书域名不符';
+
+  @override
+  String get failureCertificateUntrusted => '证书不受信任';
+
+  @override
+  String get failureCertificateWrongPin => '证书指纹不符';
+
+  @override
+  String get failureCertificateBroken => '证书无效';
+
+  @override
+  String get failureEchKeyRejected => 'ECH 公钥被拒绝';
+
+  @override
   String get failureOther => '其他错误';
 
   @override
@@ -1801,6 +1819,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get coreTunDenied => '没有权限接管整台电脑。请重新安装 Myntra，再重新连接。';
 
   @override
+  String get coreUserSignedOut =>
+      '这个 Windows 账户没有登录，核心不能替它读写文件。请先用这个账户登录 Windows，再打开 Myntra，不要用“以其他用户身份运行”。';
+
+  @override
   String coreTunFailed(Object reason) {
     return '无法接管整台电脑：$reason';
   }
@@ -2968,6 +2990,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String waitingLists(Object names) {
     return '代理集 $names 还没下载过。断网保护开着时，不会用你的真实地址去下载它，所以现在没有节点可用。你可以把它的网址直接添加成订阅。';
   }
+
+  @override
+  String unfetchedLists(Object names) {
+    return '$names 指定的下载节点不存在，先不下载。';
+  }
+
+  @override
+  String droppedLists(Object names) {
+    return '$names 整份用不了，已跳过。';
+  }
+
+  @override
+  String get refusingRules => '这份订阅里有的规则核心用不了。它们可能管到的连接会被拒绝，不会直接发出去。';
 
   @override
   String get mintyxDeploy => '用 Mintyx 部署';

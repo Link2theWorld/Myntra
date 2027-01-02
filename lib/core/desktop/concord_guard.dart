@@ -1,6 +1,7 @@
 import 'package:fl_clash/enum/enum.dart' show GuardState;
 
 import 'helper_client.dart';
+import 'mynthe_0_1_2.dart';
 
 final class ConcordGuardStatus {
   final GuardState state;
@@ -86,6 +87,26 @@ final class ConcordGuardClient {
       message: 'Helper named no TUN',
     );
   }
+
+  /// The number Windows knows the adapter of this Core by, and null where no
+  /// Helper tells. It must reach no log: nothing else tells that adapter apart.
+  Future<String?> ownAdapter() async {
+    try {
+      final answer = await _helper
+          .guardRequest('adapter')
+          .timeout(const Duration(seconds: 2));
+      return switch (answer['id']) {
+        final String id when id.isNotEmpty => id,
+        _ => null,
+      };
+    } on Exception {
+      return null;
+    }
+  }
+
+  /// Whether the last Core left because its user is not signed in to Windows.
+  Future<bool> coreMissesUser() async =>
+      mynthe012MissesUser(await _helper.log());
 
   Future<ConcordGuardStatus> engage({
     required String tunInterface,

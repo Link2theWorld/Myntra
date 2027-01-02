@@ -126,6 +126,18 @@ extension ConnectionFailureKindL10n on ConnectionFailureKind {
       ConnectionFailureKind.unreachable => appLocalizations.failureUnreachable,
       ConnectionFailureKind.dns => appLocalizations.failureDns,
       ConnectionFailureKind.handshake => appLocalizations.failureHandshake,
+      ConnectionFailureKind.certificateExpired =>
+        appLocalizations.failureCertificateExpired,
+      ConnectionFailureKind.certificateWrongName =>
+        appLocalizations.failureCertificateWrongName,
+      ConnectionFailureKind.certificateUntrusted =>
+        appLocalizations.failureCertificateUntrusted,
+      ConnectionFailureKind.certificateWrongPin =>
+        appLocalizations.failureCertificateWrongPin,
+      ConnectionFailureKind.certificateBroken =>
+        appLocalizations.failureCertificateBroken,
+      ConnectionFailureKind.echKeyRejected =>
+        appLocalizations.failureEchKeyRejected,
       ConnectionFailureKind.other => appLocalizations.failureOther,
     };
   }

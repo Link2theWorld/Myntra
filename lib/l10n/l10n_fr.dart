@@ -521,6 +521,24 @@ class AppLocalizationsFr extends AppLocalizations {
   String get failureHandshake => 'Échec de la négociation';
 
   @override
+  String get failureCertificateExpired => 'Certificat expiré';
+
+  @override
+  String get failureCertificateWrongName => 'Nom de certificat incorrect';
+
+  @override
+  String get failureCertificateUntrusted => 'Certificat non approuvé';
+
+  @override
+  String get failureCertificateWrongPin => 'Empreinte de certificat incorrecte';
+
+  @override
+  String get failureCertificateBroken => 'Certificat non valide';
+
+  @override
+  String get failureEchKeyRejected => 'Clé ECH refusée';
+
+  @override
   String get failureOther => 'Autre erreur';
 
   @override
@@ -1950,6 +1968,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Myntra n’a pas l’autorisation de prendre en charge le trafic de cet ordinateur. Réinstallez Myntra, puis reconnectez-vous.';
 
   @override
+  String get coreUserSignedOut =>
+      'Ce compte Windows n’a pas de session ouverte : le cœur ne peut donc pas utiliser ses fichiers. Ouvrez une session Windows avec ce compte et lancez Myntra depuis celle-ci, sans passer par « Exécuter en tant qu’autre utilisateur ».';
+
+  @override
   String coreTunFailed(Object reason) {
     return 'Myntra ne peut pas prendre en charge le trafic de cet ordinateur : $reason';
   }
@@ -3226,6 +3248,20 @@ class AppLocalizationsFr extends AppLocalizations {
   String waitingLists(Object names) {
     return '$names : pas encore téléchargé. Le coupe-circuit empêche de télécharger les fournisseurs de proxys avec votre adresse réelle, il n’y a donc aucun nœud à utiliser. Vous pouvez ajouter son URL directement comme abonnement.';
   }
+
+  @override
+  String unfetchedLists(Object names) {
+    return '$names : pas téléchargé, car le nœud prévu pour le faire n’existe pas.';
+  }
+
+  @override
+  String droppedLists(Object names) {
+    return '$names : inutilisable, ignoré.';
+  }
+
+  @override
+  String get refusingRules =>
+      'Le cœur ne peut pas appliquer certaines règles de ce profil. Les connexions qu’elles peuvent concerner sont refusées au lieu de partir en direct.';
 
   @override
   String get mintyxDeploy => 'Déployer avec Mintyx';

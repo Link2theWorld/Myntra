@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:async/async.dart';
 import 'package:fl_clash/common/path.dart';
@@ -30,13 +29,12 @@ import 'package:riverpod/riverpod.dart';
 
 import '../test/core/desktop/fake_concord_helper.dart';
 import '../test/plugins/code_forge/support.dart' show initEditorNative;
-
-const _uuid = '6f1a7c34-0a5e-4d0f-9f0c-2f5a3a5d1c77';
+import 'e2e/stand_in_node.dart';
 
 /// A node [_endpoint] can stand in for.
 String _node(String name, int port, {bool udp = false}) =>
     '{name: "$name", type: vless, server: 127.0.0.1, port: $port, '
-    'uuid: $_uuid, udp: $udp}';
+    'uuid: $standInUuid, udp: $udp}';
 
 void main() {
   if (const String.fromEnvironment('CONCORD_CORE').isEmpty) {
@@ -75,6 +73,10 @@ void main() {
   test('a guarded run fetches no server list directly', _guardedLists);
   test('a listener leaves by what it names, or not at all', _listenerExits);
   test('a node that hides its name is kept from the Core', _hiddenNames);
+  test('a node goes by the one before it, or not at all', _chained);
+  test('the Core takes every kind of node it is said to', _nodeKinds);
+  test('a rule the Core does not know refuses, and is said', _unknownRules);
+  test('a port is for this machine and asks for its login', _localPorts);
   test('shared Concord controller decodes a node share link', () async {
     final home = await Directory.systemTemp.createTemp('concord-links-');
     addTearDown(() => home.delete(recursive: true));
@@ -85,7 +87,7 @@ void main() {
     await backend.start();
     await backend.initialize(home.path);
     final decoded = await backend.decodeShareLinks([
-      'vless://$_uuid@127.0.0.1:1080#Local',
+      'vless://$standInUuid@127.0.0.1:1080#Local',
     ]);
     expect(decoded.single.single, containsPair('type', 'vless'));
     expect(decoded.single.single, containsPair('name', 'Local'));
@@ -313,7 +315,7 @@ rules: ['MATCH,unsupported']
 ''');
       await backend.setupConfig(params);
       expect(backend.shortfalls.skippedNodes, ['unsupported']);
-      await File(path).writeAsString('rules: ["NO-SUCH-RULE,a,DIRECT"]');
+      await File(path).writeAsString('rules: ["DOMAIN,example.test"]');
       await expectLater(
         backend.setupConfig(params),
         throwsA(isA<CoreMethodException>()),
@@ -392,6 +394,17 @@ rules: ['MATCH,unsupported']
       expect(link.single['password'], 'example:only');
       expect(link.single['cipher'], method);
     }
+    final proxies = await core.decodeShareLinks([
+      'socks5://fixture:example%3Aonly@127.0.0.1:1080#Plain',
+      'socks://${base64.encode(utf8.encode('fixture:example:only')).replaceAll('=', '')}@127.0.0.1:1080#Encoded',
+      'https://fixture:example%3Aonly@127.0.0.1:8443#Secured',
+    ]);
+    for (final proxy in proxies) {
+      expect(proxy.single['username'], 'fixture');
+      expect(proxy.single['password'], 'example:only');
+    }
+    final nodes = [for (final link in proxies) link.single];
+    await core.validateProxies(nodes);
   });
   test('applies editor data and profile scripts through Concord', () async {
     final core = CoreController.concord(
@@ -410,7 +423,7 @@ rules: ['MATCH,unsupported']
       'type': 'vless',
       'server': '127.0.0.1',
       'port': 1080,
-      'uuid': _uuid,
+      'uuid': standInUuid,
     };
     final dialer = {...node, 'name': 'Relay hop', 'port': 1081};
     expect(await core.validateProxies([node, dialer]), isEmpty);
@@ -684,13 +697,13 @@ rules:
           'proxies': nodes.map((node) => node['name']).toList(),
         },
       ]);
-      const unsupportedYaml = '''
+      const brokenYaml = '''
 proxies: []
-rules: ['NO-SUCH-RULE,a,DIRECT']
+rules: ['DOMAIN,example.test']
 ''';
-      await file.writeAsString(unsupportedYaml);
+      await file.writeAsString(brokenYaml);
       expect(await core.validateProfile(file.path), isNotNull);
-      expect(await file.readAsString(), unsupportedYaml);
+      expect(await file.readAsString(), brokenYaml);
     },
   );
   test('imports profiles for one session without writing app data', () async {
@@ -719,7 +732,7 @@ proxies:
     expect(fileProfile.nodes, ['File']);
     await fileProfile.close();
     String link(Object port, String name, [String query = '']) =>
-        'vless://$_uuid@127.0.0.1:$port$query#$name';
+        'vless://$standInUuid@127.0.0.1:$port$query#$name';
     expect(await links.addLinks(link(1080, 'Local')), 'Local');
     await expectLater(
       links.addLinks(link(65536, 'Invalid')),
@@ -856,52 +869,53 @@ Future<HttpServer> _origin(List<String> hits) async {
   return target;
 }
 
-/// A plain VLESS server that answers every request to port [target] with its own
-/// name: a version, the user, no addons, then a command, a port and an address.
+/// A server that answers every request to port [target] with its own name.
 Future<ServerSocket> _endpoint(
   String name,
   List<String> hits,
-  int target,
-) async {
+  int target, {
+  StandInKind kind = StandInKind.vless,
+}) async {
   final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
   addTearDown(server.close);
   server.listen((socket) async {
     hits.add(name);
     final reader = ChunkedStreamReader<int>(socket);
     try {
-      final head = await reader.readBytes(22);
-      expect(head[0], 0);
-      expect(
-        [
-          for (final byte in head.skip(1).take(16))
-            byte.toRadixString(16).padLeft(2, '0'),
-        ].join(),
-        _uuid.replaceAll('-', ''),
+      expect((await kind.accept(reader, socket)).port, target);
+      await readHttpHead(reader);
+      socket.write(
+        'HTTP/1.1 200 OK\r\nContent-Length: ${name.length}\r\n'
+        'Connection: close\r\n\r\n$name',
       );
-      expect(head.skip(17).take(2), [0, 1]);
-      expect(ByteData.sublistView(head).getUint16(19), target);
-      await reader.readBytes(switch (head[21]) {
-        1 => 4,
-        2 => (await reader.readBytes(1)).single,
-        _ => 16,
-      });
-      var request = '';
-      while (!request.endsWith('\r\n\r\n')) {
-        final next = await reader.readBytes(1);
-        if (next.isEmpty) return socket.destroy();
-        request += String.fromCharCode(next.single);
-      }
-      socket
-        ..add([0, 0])
-        ..write(
-          'HTTP/1.1 200 OK\r\nContent-Length: ${name.length}\r\n'
-          'Connection: close\r\n\r\n$name',
-        );
       await socket.flush();
       await socket.close();
     } on SocketException {
       socket.destroy();
     } finally {
+      await reader.cancel();
+    }
+  });
+  return server;
+}
+
+/// A plain VLESS server that passes on what it gets.
+Future<ServerSocket> _hop(String name, List<String> hits) async {
+  final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+  addTearDown(server.close);
+  server.listen((socket) async {
+    hits.add(name);
+    final reader = ChunkedStreamReader<int>(socket);
+    try {
+      await passOn(
+        reader,
+        socket,
+        await StandInKind.vless.accept(reader, socket),
+      );
+    } on SocketException {
+      // The other end hung up.
+    } finally {
+      socket.destroy();
       await reader.cancel();
     }
   });
@@ -982,7 +996,7 @@ rules: ['DOMAIN,localhost,Pick', 'MATCH,Pick']
           'type': 'vless',
           'server': '127.0.0.1',
           'port': a.port,
-          'uuid': _uuid,
+          'uuid': standInUuid,
         },
       ]),
     ),
@@ -1245,13 +1259,14 @@ Future<void> _runProfile(
   ConcordService backend,
   Directory home,
   String profile, {
+  String mode = 'rule',
   String overlay = '',
 }) async {
   final path = p.join(home.path, 'saved.yaml');
   await File(path).writeAsString(profile);
   await backend.setupConfig(
     SetupParams(
-      base: SetupBase(path: path, overlay: 'mode: rule\n$overlay'),
+      base: SetupBase(path: path, overlay: 'mode: $mode\n$overlay'),
       selectedMap: const {},
       options: const CoreOptions(testUrl: 'http://127.0.0.1/'),
     ),
@@ -1506,7 +1521,7 @@ Future<void> _hiddenNames() async {
     overlay: 'mixed-port: 0',
   );
   expect(backend.shortfalls.withheldNodes, ['Hidden']);
-  expect(backend.shortfalls.checkedNodes, ['Trusting']);
+  expect(backend.shortfalls.checkedNodes, isEmpty);
   final nodes = (await backend.getProxies()).proxies.keys;
   expect(nodes, contains('Trusting'));
   expect(nodes, isNot(contains('Hidden')));
@@ -1527,6 +1542,239 @@ Future<void> _hiddenNames() async {
       ),
     ),
   );
+}
+
+Future<String?> _through(int port, int target, {String login = ''}) async {
+  final client = HttpClient()
+    ..findProxy = (_) =>
+        'PROXY $login${login.isEmpty ? '' : '@'}127.0.0.1:$port';
+  try {
+    final request = await client.get('127.0.0.1', target, '/');
+    final response = await request.close().timeout(const Duration(seconds: 8));
+    return response.statusCode == HttpStatus.ok
+        ? await utf8.decoder.bind(response).join()
+        : null;
+  } on HttpException {
+    return null;
+  } on TimeoutException {
+    return null;
+  } finally {
+    client.close(force: true);
+  }
+}
+
+Future<void> _chained() async {
+  final home = await _tempHome();
+  final hits = <String>[];
+  final target = (await _origin(hits)).port;
+  final hop = await _hop('Hop', hits);
+  final servers = {
+    for (final kind in StandInKind.values)
+      kind: (await _endpoint(kind.name, hits, target, kind: kind)).port,
+  };
+  const broken = {
+    'Lost': 'Nowhere',
+    'Unread': 'Odd',
+    'Emptied': 'Nothing',
+    'Turned away': 'REJECT',
+    'Around': 'Around',
+  };
+  final backend = await _started(home);
+  final port = await reserveLoopbackPort();
+  await _runProfile(backend, home, mode: 'global', overlay: 'mixed-port: $port', '''
+proxies:
+  - ${_node('Hop', hop.port)}
+  - ${jsonEncode(_unsupported)}
+  - {name: Plain, type: direct}
+${[
+    for (final MapEntry(key: kind, value: port) in servers.entries) ...[kind.node(kind.name, port), kind.node('${kind.name} behind', port, behind: 'Hop')],
+    for (final MapEntry(:key, :value) in broken.entries) StandInKind.vless.node(key, servers[StandInKind.vless]!, behind: value),
+  ].map((node) => '  - ${jsonEncode(node)}').join('\n')}
+proxy-groups:
+  - {name: Nothing, type: select, proxies: [Odd]}
+rules: ['MATCH,vless']
+''');
+  Future<String?> by(String name) async {
+    hits.clear();
+    await backend.selectProfileProxy(
+      p.join(home.path, 'saved.yaml'),
+      ChangeProxyParams(groupName: 'Myntra', proxyName: name),
+    );
+    return _through(port, target);
+  }
+
+  for (final StandInKind(:name) in servers.keys) {
+    expect(await by(name), name);
+    expect(hits, [name]);
+    expect(await by('$name behind'), name);
+    expect(hits, ['Hop', name]);
+  }
+  final offered =
+      ((await backend.getProxies()).proxies['Myntra'] as Map)['all'] as List;
+  expect(offered, containsAll(broken.keys));
+  expect(offered, isNot(contains('Plain')));
+  for (final name in broken.keys) {
+    expect(await by(name), isNull, reason: name);
+    expect(hits, isEmpty, reason: name);
+  }
+  await hop.close();
+  for (final StandInKind(:name) in servers.keys) {
+    expect(await by('$name behind'), isNull, reason: name);
+    expect(hits, isEmpty, reason: name);
+  }
+
+  await _runProfile(backend, home, overlay: 'mixed-port: $port', '''
+proxies: [{name: Plain, type: direct}]
+rules: ['MATCH,Plain']
+''');
+  expect(await _through(port, target), 'direct');
+}
+
+Future<void> _nodeKinds() async {
+  final backend = await _started(await _tempHome());
+  const nodes = <String, Map<String, Object>>{
+    'direct': {},
+    'http': {'server': 'node.test', 'port': 1},
+    'socks5': {'server': 'node.test', 'port': 1},
+    'ss': {
+      ...{'server': 'node.test', 'port': 1},
+      ...{'cipher': 'aes-128-gcm', 'password': 'x'},
+    },
+    'vmess': {
+      ...{'server': 'node.test', 'port': 1},
+      ...{'uuid': standInUuid, 'alterId': 0, 'cipher': 'auto'},
+    },
+    'vless': {'server': 'node.test', 'port': 1, 'uuid': standInUuid},
+    'trojan': {'server': 'node.test', 'port': 1, 'password': 'x'},
+    'hysteria2': {'server': 'node.test', 'port': 1, 'password': 'x'},
+    'wireguard': {
+      ...{'server': 'node.test', 'port': 1, 'ip': '10.0.0.2'},
+      'private-key': 'eCtXsJZ27+4PbhDkHnB923tkUn2Gj59wZw5wFA75MnU=',
+      'public-key': 'Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo=',
+    },
+  };
+  final types = backend.capabilities!.core.proxyTypes.toSet();
+  // No form here makes these two.
+  expect(types, {...nodes.keys, 'naive', '2simple'});
+  final refused = await backend.validateProxies([
+    for (final MapEntry(:key, :value) in nodes.entries)
+      {'name': key, 'type': key, ...value},
+    for (final type in customProxyTypes)
+      if (!types.contains(type))
+        {'name': type, 'type': type, 'server': 'node.test', 'port': 1},
+  ]);
+  expect(refused.keys, [
+    for (var i = nodes.length; i < refused.length + nodes.length; i++) i,
+  ]);
+  expect(
+    refused.length,
+    customProxyTypes.where((type) => !types.contains(type)).length,
+  );
+}
+
+Future<void> _unknownRules() async {
+  final hits = <String>[];
+  final target = (await _origin(hits)).port;
+  final port = await reserveLoopbackPort();
+  final home = await _tempHome();
+  final backend = await _started(home);
+  for (final (rules, answer, refuses) in [
+    (['MATCH,DIRECT'], 'direct', false),
+    (['IP-CIDR,127.0.0.1/32,PASS', 'MATCH,DIRECT'], 'direct', false),
+    (['NO-SUCH-RULE,x,A', 'MATCH,DIRECT'], null, true),
+    (['IP-CIDR,127.0.0.1/32,Gone', 'MATCH,DIRECT'], null, true),
+  ]) {
+    hits.clear();
+    await _runProfile(backend, home, overlay: 'mixed-port: $port', '''
+proxies:
+  - ${_node('A', 1)}
+rules: ${jsonEncode(rules)}
+''');
+    expect(await _through(port, target), answer, reason: '$rules');
+    expect(hits, answer == null ? isEmpty : isNotEmpty, reason: '$rules');
+    expect(backend.shortfalls.refusesByRule, refuses, reason: '$rules');
+  }
+}
+
+/// Each patch the app sends tells the whole of its settings.
+Future<void> _localPorts() async {
+  final home = await _tempHome();
+  final target = (await _origin([])).port;
+  final backend = await _started(home);
+  final [port, own, asking] = [
+    for (var i = 0; i < 3; i++) await reserveLoopbackPort(),
+  ];
+  Future<void> run({
+    required bool listeners,
+    String logins = '',
+  }) => _runProfile(
+    backend,
+    home,
+    "rules: ['MATCH,DIRECT']",
+    overlay:
+        'mixed-port: $port\nbind-address: 127.0.0.1\n$logins'
+        '${listeners ? 'listeners:\n'
+                  '  - {name: asking, type: mixed, listen: 127.0.0.1, '
+                  "port: $asking, authentication: ['me:secret']}\n"
+                  '  - {name: own, type: mixed, listen: 127.0.0.1, port: $own, '
+                  'users: [{username: you, password: hidden}]}' : ''}',
+  );
+  final outside = [
+    for (final device in await NetworkInterface.list(
+      type: InternetAddressType.IPv4,
+    ))
+      // What goes to another TUN is for the program behind it.
+      if (!device.name.startsWith('utun'))
+        for (final address in device.addresses) address.address,
+  ];
+  Future<String?> from(int port, {String as = ''}) =>
+      _through(port, target, login: as);
+  // Windows tries a closed port again for two seconds.
+  Future<bool> answers(String host) =>
+      Socket.connect(
+        host,
+        port,
+        timeout: const Duration(milliseconds: 500),
+      ).then((socket) {
+        socket.destroy();
+        return true;
+      }, onError: (_) => false);
+
+  for (final listeners in [true, false]) {
+    for (final logins in <List<String>>[
+      const [],
+      const ['me:secret'],
+    ]) {
+      await run(
+        listeners: listeners,
+        logins: 'authentication: ${jsonEncode(logins)}\n',
+      );
+      for (final lan in [null, true, false]) {
+        if (lan != null) {
+          await backend.updateConfig(
+            PatchClashConfig(mixedPort: port, allowLan: lan).toUpdateParams(
+              authentication: logins,
+              options: const CoreOptions(testUrl: 'http://127.0.0.1/'),
+            ),
+          );
+        }
+        expect(await answers('127.0.0.1'), isTrue);
+        final open = await Future.wait(outside.map(answers));
+        expect(open, isNot(contains(true)), reason: '$lan');
+        expect(await from(port), logins.isEmpty ? 'direct' : isNull);
+        expect(await from(port, as: 'me:secret'), 'direct');
+        if (!listeners) continue;
+        for (final (port, login, other) in [
+          (asking, 'me:secret', 'you:hidden'),
+          (own, 'you:hidden', 'me:secret'),
+        ]) {
+          expect(await from(port), isNull);
+          expect(await from(port, as: other), isNull);
+          expect(await from(port, as: login), 'direct');
+        }
+      }
+    }
+  }
 }
 
 Future<void> _telemetry() async {

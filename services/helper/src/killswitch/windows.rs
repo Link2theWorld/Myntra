@@ -3,7 +3,7 @@ use super::{
     Family, GuardState, GuardStatus, Mode, Rule, Settings, LAYER_CONNECT_V4, LAYER_CONNECT_V6,
     LAYER_RECV_V4, LAYER_RECV_V6,
 };
-use crate::tun::own_tun;
+use crate::tun::{is_own, own_tun};
 use ipnet::IpNet;
 use std::ffi::c_void;
 use std::io;
@@ -741,7 +741,7 @@ fn reinstall(
     settings: &Settings,
     core: &Path,
 ) -> io::Result<()> {
-    if let Some(luid) = prior.active.filter(|luid| interface_up(*luid)) {
+    if let Some(luid) = prior.active.filter(|luid| own_interface_up(*luid)) {
         engine.install(prior, settings, Mode::Engage(luid), Some(core))
     } else {
         engine.install(prior, settings, Mode::Hold, None)
@@ -762,6 +762,10 @@ fn interface_up(luid: u64) -> bool {
         row.InterfaceLuid.Value = luid;
         GetIfEntry2(&mut row) == 0 && row.OperStatus == 1 && row.Type == PROP_VIRTUAL
     }
+}
+
+fn own_interface_up(luid: u64) -> bool {
+    is_own(luid) && interface_up(luid)
 }
 
 fn protect_wsl() -> io::Result<GuardStatus> {
@@ -794,7 +798,11 @@ fn status_with(wsl: impl FnOnce() -> Option<wsl::Status>) -> io::Result<GuardSta
         });
     }
     let wsl = wsl();
-    let active = installed.active.is_some_and(interface_up);
+    let active = installed.active.is_some_and(if installed.foreign {
+        interface_up
+    } else {
+        own_interface_up
+    });
     let foreign = installed.foreign && standard_installed();
     Ok(GuardStatus {
         foreign,

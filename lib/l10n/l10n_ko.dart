@@ -490,6 +490,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get failureHandshake => '핸드셰이크 실패';
 
   @override
+  String get failureCertificateExpired => '인증서 만료';
+
+  @override
+  String get failureCertificateWrongName => '인증서 이름 불일치';
+
+  @override
+  String get failureCertificateUntrusted => '신뢰할 수 없는 인증서';
+
+  @override
+  String get failureCertificateWrongPin => '인증서 지문 불일치';
+
+  @override
+  String get failureCertificateBroken => '잘못된 인증서';
+
+  @override
+  String get failureEchKeyRejected => 'ECH 키 거부됨';
+
+  @override
   String get failureOther => '기타 오류';
 
   @override
@@ -1871,6 +1889,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 컴퓨터의 전체 트래픽을 맡을 권한이 없습니다. Myntra를 다시 설치한 다음 다시 연결하세요.';
 
   @override
+  String get coreUserSignedOut =>
+      '이 Windows 계정이 로그인되어 있지 않아 코어가 이 계정의 파일을 사용할 수 없습니다. 이 계정으로 Windows에 로그인한 다음 Myntra를 여세요. “다른 사용자로 실행”은 사용하지 마세요.';
+
+  @override
   String coreTunFailed(Object reason) {
     return '이 컴퓨터의 전체 트래픽을 맡을 수 없습니다: $reason';
   }
@@ -3074,6 +3096,20 @@ class AppLocalizationsKo extends AppLocalizations {
   String waitingLists(Object names) {
     return '$names: 아직 다운로드되지 않았습니다. 킬 스위치가 켜져 있으면 실제 주소로 프록시 공급자를 다운로드하지 않으므로 사용할 노드가 없습니다. URL을 구독으로 직접 추가할 수 있습니다.';
   }
+
+  @override
+  String unfetchedLists(Object names) {
+    return '$names: 다운로드에 쓸 노드가 없어 다운로드하지 않았습니다.';
+  }
+
+  @override
+  String droppedLists(Object names) {
+    return '$names: 사용할 수 없어 건너뛰었습니다.';
+  }
+
+  @override
+  String get refusingRules =>
+      '이 프로필에는 코어가 따를 수 없는 규칙이 있습니다. 해당될 수 있는 연결은 직접 내보내지 않고 거부합니다.';
 
   @override
   String get mintyxDeploy => 'Mintyx로 배포';

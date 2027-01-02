@@ -513,6 +513,24 @@ class AppLocalizationsRu extends AppLocalizations {
   String get failureHandshake => 'Ошибка рукопожатия';
 
   @override
+  String get failureCertificateExpired => 'Сертификат истёк';
+
+  @override
+  String get failureCertificateWrongName => 'Имя в сертификате не совпадает';
+
+  @override
+  String get failureCertificateUntrusted => 'Недоверенный сертификат';
+
+  @override
+  String get failureCertificateWrongPin => 'Отпечаток сертификата не совпадает';
+
+  @override
+  String get failureCertificateBroken => 'Сертификат недействителен';
+
+  @override
+  String get failureEchKeyRejected => 'Ключ ECH отклонён';
+
+  @override
   String get failureOther => 'Другая ошибка';
 
   @override
@@ -1929,6 +1947,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'У Myntra нет прав, чтобы взять на себя трафик этого компьютера. Переустановите Myntra и подключитесь снова.';
 
   @override
+  String get coreUserSignedOut =>
+      'Эта учётная запись Windows не вошла в систему, поэтому ядро не может работать с её файлами. Войдите в Windows под этой учётной записью и откройте Myntra там, а не через «Запуск от имени другого пользователя».';
+
+  @override
   String coreTunFailed(Object reason) {
     return 'Myntra не может взять на себя трафик этого компьютера: $reason';
   }
@@ -3199,6 +3221,20 @@ class AppLocalizationsRu extends AppLocalizations {
   String waitingLists(Object names) {
     return '$names: ещё не загружено. Аварийный выключатель не даёт загружать провайдеров прокси с вашего реального адреса, поэтому доступных узлов нет. Можно добавить этот URL как подписку.';
   }
+
+  @override
+  String unfetchedLists(Object names) {
+    return '$names: не загружено, так как узла, указанного для загрузки, нет.';
+  }
+
+  @override
+  String droppedLists(Object names) {
+    return '$names: не удалось использовать, пропущено.';
+  }
+
+  @override
+  String get refusingRules =>
+      'Ядро не может выполнить некоторые правила этого профиля. Соединения, которые они могут затрагивать, отклоняются, а не идут напрямую.';
 
   @override
   String get mintyxDeploy => 'Развернуть с Mintyx';

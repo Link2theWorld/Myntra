@@ -512,6 +512,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get failureHandshake => 'Handshake failed';
 
   @override
+  String get failureCertificateExpired => 'Certificate expired';
+
+  @override
+  String get failureCertificateWrongName => 'Certificate name mismatch';
+
+  @override
+  String get failureCertificateUntrusted => 'Certificate not trusted';
+
+  @override
+  String get failureCertificateWrongPin => 'Certificate fingerprint mismatch';
+
+  @override
+  String get failureCertificateBroken => 'Certificate not valid';
+
+  @override
+  String get failureEchKeyRejected => 'ECH key rejected';
+
+  @override
   String get failureOther => 'Other error';
 
   @override
@@ -1927,6 +1945,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Myntra does not have permission to take over this computer’s traffic. Reinstall Myntra, then connect again.';
 
   @override
+  String get coreUserSignedOut =>
+      'This Windows account is not signed in, so the core cannot use its files. Sign in to Windows with this account and open Myntra there, not with “Run as different user”.';
+
+  @override
   String coreTunFailed(Object reason) {
     return 'Myntra cannot take over this computer’s traffic: $reason';
   }
@@ -3180,6 +3202,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String waitingLists(Object names) {
     return '$names: not downloaded yet. The kill switch does not let your real address fetch proxy providers, so there is no node to use. You can add the provider\'s URL as a subscription instead.';
   }
+
+  @override
+  String unfetchedLists(Object names) {
+    return '$names: not downloaded, as the node set to fetch it does not exist.';
+  }
+
+  @override
+  String droppedLists(Object names) {
+    return '$names: could not be used and was skipped.';
+  }
+
+  @override
+  String get refusingRules =>
+      'The core cannot follow some of this profile\'s rules. What they may cover is refused instead of going out directly.';
 
   @override
   String get mintyxDeploy => 'Deploy with Mintyx';

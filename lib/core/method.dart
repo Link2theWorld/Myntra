@@ -174,6 +174,7 @@ class CoreMethodResponse {
 /// The Core runs without something it was asked to start. The details are its
 /// status, which says what and why.
 const coreServiceFaultCode = 'concord_service_fault';
+const coreUserSignedOutCode = 'core_user_signed_out';
 
 class CoreMethodException implements Exception {
   final String code;

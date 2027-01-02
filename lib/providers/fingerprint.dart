@@ -11,6 +11,7 @@ import 'package:fl_clash/common/icu.dart';
 import 'package:fl_clash/common/root_certificates.dart';
 import 'package:fl_clash/common/outbound_ip.dart';
 import 'package:fl_clash/common/system_identity.dart';
+import 'package:fl_clash/core/desktop/concord_guard.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -327,7 +328,11 @@ class _RustHostDiagnosticsReader implements HostDiagnosticsReader {
   @override
   Future<HostDiagnostics> readDiagnostics() async {
     if (!rust_api.isRustLibInitialized) return const HostDiagnostics();
-    final raw = await rust_api.readHostDiagnostics();
+    final raw = await rust_api.readHostDiagnostics(
+      ownAdapter: system.isWindows && system.hasConcordHelper
+          ? await ConcordGuardClient().ownAdapter()
+          : null,
+    );
     return HostDiagnostics(
       hostsOverrides: [
         for (final entry in raw.hostsOverrides)

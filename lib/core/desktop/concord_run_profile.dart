@@ -49,6 +49,9 @@ final class ConcordRunProfile {
       ...(provider['payload'] as List? ?? const []).whereType<Map>(),
   ];
 
+  bool get hasListeners =>
+      (config['listeners'] as List? ?? const []).isNotEmpty;
+
   /// The group its rules end at goes out by servers or not at all.
   bool get endsAtServers {
     final group = _groups[concordLockdownGroup];

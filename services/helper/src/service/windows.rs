@@ -72,7 +72,13 @@ pub fn main() -> Result<()> {
         ServiceCommand::Run { owner_sid } => start_service(owner_sid).map_err(Into::into),
         ServiceCommand::Install { owner_pid } => install_service(owner_pid),
         ServiceCommand::Reinstall { owner_sid } => register_service(owner_sid),
-        ServiceCommand::Uninstall => uninstall_service(),
+        ServiceCommand::Unregister => uninstall_service(),
+        ServiceCommand::Uninstall => {
+            uninstall_service()?;
+            #[cfg(concord_edition)]
+            super::adapter::forget()?;
+            Ok(())
+        }
         ServiceCommand::CheckInstallDir(path) => check_install_dir(&path),
         ServiceCommand::Administer(action) => Ok(action.run()?),
     }
@@ -365,7 +371,7 @@ fn check_install_dir(path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn read_security(path: &Path) -> Result<Security> {
+pub(super) fn read_security(path: &Path) -> Result<Security> {
     let name: Vec<u16> = path
         .as_os_str()
         .encode_wide()

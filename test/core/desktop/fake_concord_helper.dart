@@ -24,6 +24,9 @@ final class FakeConcordHelper {
   /// What the machine's adapters leave free, and null where it cannot tell.
   String? freeTun = 'tun0';
 
+  /// What it and its Core said.
+  String log = '';
+
   /// How many engage requests come before the TUN is there.
   int tunLate = 0;
   String? engageError;
@@ -53,6 +56,9 @@ final class FakeConcordHelper {
       );
     }
     final route = options.uri.pathSegments.last;
+    if (route == 'logs') {
+      return handler.resolve(Response(requestOptions: options, data: log));
+    }
     const changesNothing = {'status', 'lan', 'tun'};
     if (!changesNothing.contains(route)) requests.add(route);
     if (strictDelay case final delay? when route == 'strict') await delay;

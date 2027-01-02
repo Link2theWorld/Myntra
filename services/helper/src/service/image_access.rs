@@ -94,13 +94,14 @@ pub struct Security {
     pub grants: Option<Vec<Grant>>,
 }
 
+fn is_trusted(sid: &str) -> bool {
+    [SYSTEM, ADMINISTRATORS, TRUSTED_INSTALLER]
+        .iter()
+        .any(|trusted| same_sid(sid, trusted))
+}
+
 pub fn ensure_only_trusted_writers(place: Place, security: &Security) -> Result<()> {
-    let trusted = |sid: &str| {
-        [SYSTEM, ADMINISTRATORS, TRUSTED_INSTALLER]
-            .iter()
-            .any(|trusted| same_sid(sid, trusted))
-    };
-    if !trusted(&security.owner) {
+    if !is_trusted(&security.owner) {
         bail!("{} owns it", security.owner);
     }
     let Some(grants) = &security.grants else {
@@ -109,9 +110,24 @@ pub fn ensure_only_trusted_writers(place: Place, security: &Security) -> Result<
     let rights = place.swapping_rights();
     if let Some(grant) = grants
         .iter()
-        .find(|grant| !grant.inherit_only && grant.mask & rights != 0 && !trusted(&grant.sid))
+        .find(|grant| !grant.inherit_only && grant.mask & rights != 0 && !is_trusted(&grant.sid))
     {
         bail!("{} may change it", grant.sid);
+    }
+    Ok(())
+}
+
+/// Reading counts too, and so does what would reach only new children.
+#[cfg_attr(not(all(windows, concord_edition)), allow(dead_code))]
+pub fn ensure_only_trusted_access(security: &Security) -> Result<()> {
+    if !is_trusted(&security.owner) {
+        bail!("{} owns it", security.owner);
+    }
+    let Some(grants) = &security.grants else {
+        bail!("it has no access list, so every account may open it");
+    };
+    if let Some(grant) = grants.iter().find(|grant| !is_trusted(&grant.sid)) {
+        bail!("{} may open it", grant.sid);
     }
     Ok(())
 }
@@ -337,6 +353,31 @@ mod tests {
         );
 
         assert!(allows(Place::Folder, &folder));
+    }
+
+    #[test]
+    fn a_secret_is_one_only_while_no_other_account_may_open_it() {
+        let trusted = vec![
+            grant(SYSTEM, FULL_CONTROL),
+            grant(ADMINISTRATORS, FULL_CONTROL),
+        ];
+        let secret = owned_by(SYSTEM, trusted.clone());
+        assert!(ensure_only_trusted_access(&secret).is_ok());
+        for other in [
+            grant(USERS, READ_EXECUTE),
+            grant(OWNER, 0),
+            for_children(EVERYONE, READ_EXECUTE),
+        ] {
+            let opened = owned_by(SYSTEM, [trusted.clone(), vec![other.clone()]].concat());
+            let error = ensure_only_trusted_access(&opened).unwrap_err();
+            assert!(error.to_string().contains(&other.sid), "{error}");
+        }
+        assert!(ensure_only_trusted_access(&owned_by(OWNER, trusted)).is_err());
+        assert!(ensure_only_trusted_access(&Security {
+            owner: SYSTEM.to_string(),
+            grants: None,
+        })
+        .is_err());
     }
 
     #[test]

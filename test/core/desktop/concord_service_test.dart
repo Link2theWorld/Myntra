@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -131,7 +132,8 @@ void main() {
     expect(await service.isInit, isTrue);
     expect(params('core.init'), {'home': 'concord-home'});
     expect(service.capabilities?.methods, {'config.apply', 'engine.state'});
-    expect(service.capabilities?.core.proxyTypes, {'ss'});
+    // Mynthe 0.1.2 leaves out the first two, and names a kind it does not take.
+    expect(service.capabilities?.core.proxyTypes, {'http', 'socks5', 'ss'});
 
     await service.setupConfig(_setup);
     final whole =
@@ -144,6 +146,7 @@ void main() {
     await service.updateConfig(_update);
     expect(params('config.patch'), containsPair('mixedPort', 7890));
     expect(params('config.patch'), containsPair('allowLan', false));
+    expect(params('config.patch'), containsPair('bindAddress', '127.0.0.1'));
     expect(params('config.patch'), containsPair('ipv6', true));
     await service.stopListener();
     expect(requests.last['method'], 'engine.stop');
@@ -233,6 +236,62 @@ void main() {
       await guarded.stopListener();
       expect((await guarded.getGuardStatus()).state, GuardState.off);
     });
+
+    test('a patch leaves the login to the next profile where a listener would '
+        'lose its own to it', () async {
+      final login = _update.copyWith(authentication: const ['me:secret']);
+      for (final (more, carried) in [
+        ('', true),
+        ('listeners: [{name: own, type: mixed, port: 1}]\n', false),
+      ]) {
+        await guarded.setupConfig(
+          setup.copyWith(
+            base: setup.base!.copyWith(overlay: 'mixed-port: 0\n$more'),
+          ),
+        );
+        await guarded.updateConfig(login);
+        expect(
+          params('config.patch'),
+          carried
+              ? containsPair('authentication', ['me:secret'])
+              : isNot(contains('authentication')),
+        );
+      }
+    });
+
+    test(
+      'a Core that left because its user is not signed in says so',
+      () async {
+        const signedOut =
+            'Cannot start: 读不了计划里写的文件：核心要替它碰文件的用户没有登录\n'
+            'Core exited on its own: exit code: 1';
+        final silent = TimeoutException('no Core');
+        for (final (cause, log, explained) in [
+          (silent, signedOut, true),
+          (silent, '$signedOut\nCannot start: something else', false),
+          (silent, '', false),
+          (StateError('refused'), signedOut, false),
+        ]) {
+          helper.log = log;
+          final failure = DesktopCoreFailure(
+            code: 'start_failed',
+            phase: DesktopCorePhase.starting,
+            revision: 1,
+            cause: cause,
+          );
+          when(lifecycle.start).thenAnswer((_) async => throw failure);
+          when(lifecycle.restart).thenAnswer((_) async => throw failure);
+          for (final launch in [guarded.start, guarded.restart]) {
+            await expectLater(
+              launch(),
+              throwsA(explained ? _failure(coreUserSignedOutCode) : failure),
+            );
+          }
+        }
+        helper.reachable = false;
+        await expectLater(guarded.start(), throwsA(isA<DesktopCoreFailure>()));
+      },
+    );
 
     test('a run takes a name its Helper found free, and no other', () async {
       helper.freeTun = 'Ethernet 3';
@@ -611,6 +670,114 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
       );
       expect(guarded.shortfalls.skippedLists, ['sub: no such file']);
       expect(guarded.shortfalls.skippedNodes, ['k', 't']);
+
+      mixProfile();
+      (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
+        for (final path in ['proxy-providers.sub', 'rule-providers.sub'])
+          {
+            'level': 'info',
+            'code': 'config_changed',
+            'path': path,
+            'message': '$path changed',
+            'subject': {'kind': 'provider', 'name': 'sub'},
+          },
+      ]);
+      await guarded.setupConfig(
+        setup.copyWith(
+          base: setup.base!.copyWith(
+            overlay:
+                '${setup.base!.overlay}'
+                'proxy-providers: {sub: {type: file, path: sub.yaml}}\n',
+          ),
+        ),
+      );
+      expect(guarded.shortfalls.skippedLists, ['proxy-providers.sub changed']);
+    });
+
+    test('goes by the code the Core gives, whatever its words', () async {
+      mixProfile();
+      (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
+        for (final (code, path) in [
+          ('rule_set_dropped', 'rule-providers.gone'),
+          ('proxy_list_dropped', 'proxy-providers.lost'),
+          ('rule_set_download_refused', 'rule-providers.set'),
+          ('proxy_list_download_refused', 'proxy-providers.list'),
+          ('resolver_certificate_checked', 'dns.nameserver'),
+          ('resolver_refused', 'dns.fallback'),
+        ])
+          {
+            'level': 'info',
+            'code': code,
+            'path': path,
+            'message': '不核对证书，直连下载',
+            'subject': {'kind': 'provider', 'name': path.split('.').last},
+          },
+      ]);
+      await guarded.setupConfig(setup);
+      final shortfalls = guarded.shortfalls;
+      expect(shortfalls.droppedLists, ['gone', 'lost']);
+      expect(shortfalls.unfetchedLists, ['set', 'list']);
+      expect(shortfalls.checkedNodes, isEmpty);
+      expect(shortfalls.skippedLists, isEmpty);
+      await guarded.startListener();
+      expect(helper.state, 'protected');
+    });
+
+    test('says so where a rule it cannot follow may refuse what it covers, '
+        'other than one that refuses nothing', () async {
+      for (final (rules, refuses) in [
+        (['RULE-SET,gone,PASS', 'MATCH,COMPATIBLE'], false),
+        (['RULE-SET,gone,PASS', 'NO-SUCH-RULE,x,A'], true),
+      ]) {
+        mixProfile();
+        (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
+          for (var i = 0; i < 2; i++)
+            {
+              'level': 'info',
+              'code': 'config_changed',
+              'path': 'rules[$i]',
+              'message': 'changed',
+              'subject': {'kind': 'rule', 'name': '${i + 1}'},
+            },
+        ]);
+        await guarded.setupConfig(
+          setup.copyWith(
+            base: setup.base!.copyWith(
+              overlay: 'mode: rule\nrules: ${jsonEncode(rules)}\n',
+            ),
+          ),
+        );
+        expect(guarded.shortfalls.refusesByRule, refuses, reason: '$rules');
+      }
+    });
+
+    test('takes what a later Core adds as it does any other note', () async {
+      mixProfile();
+      (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
+        {
+          'level': 'info',
+          'code': 'a_code_of_a_later_core',
+          'path': 'rule-providers.set',
+          'message': 'new',
+          'subject': {'kind': 'a_later_kind', 'name': 'set', 'more': 1},
+          'more': {'of': 'it'},
+        },
+        {'level': 'info', 'code': 7, 'subject': 'set'},
+        {
+          'level': 'info',
+          'code': 'rule_set_dropped',
+          'path': 'rule-providers.a.b',
+          'message': 'no subject',
+          'subject': {'name': 7},
+        },
+        {'level': 'info', 'code': 'config_changed', 'path': 'x'},
+      ]);
+      await guarded.setupConfig(setup);
+      expect(guarded.shortfalls.droppedLists, ['a.b']);
+      expect(guarded.shortfalls.unfetchedLists, isEmpty);
+      expect(guarded.shortfalls.skippedLists, isEmpty);
+      await guarded.startListener();
+      expect(helper.state, 'protected');
     });
 
     test('keeps from the Core a node whose name it would not hide', () async {

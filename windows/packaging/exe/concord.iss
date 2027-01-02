@@ -201,7 +201,7 @@ begin
   if Result <> '' then
     Exit;
   HelperOwnerSid := ReadHelperOwnerSid;
-  HelperUnregistered := RunTempHelper('uninstall');
+  HelperUnregistered := RunTempHelper('unregister');
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

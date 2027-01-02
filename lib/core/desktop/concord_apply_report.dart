@@ -2,6 +2,7 @@ import '../concord/outbound_compat.dart';
 import '../concord/policy_builder.dart';
 import '../method.dart';
 import 'concord_session_rpc.dart';
+import 'mynthe_0_1_1.dart';
 
 /// The Core takes a node it cannot run out of every group and refuses what
 /// still names it. `code` is stable across its releases, unlike the message.
@@ -12,11 +13,16 @@ const _groupCodes = {
   'group_default_ignored',
 };
 
+const _droppedLists = {'rule_set_dropped', 'proxy_list_dropped'};
+const _unfetchedLists = {
+  'rule_set_download_refused',
+  'proxy_list_download_refused',
+};
+
 const _providerSources = {'http', 'file'};
 
-/// Mynthe 0.1.1 tells these apart by their words alone.
-const _checksCertificate = '不核对证书';
-const _fetchesDirectly = '直连下载';
+/// The Core says so of these as well, though it does as they ask.
+final _passingRule = RegExp(r',\s*(PASS|COMPATIBLE)\s*(,|$)');
 
 final class ConcordShortfalls {
   final List<String> skippedNodes;
@@ -28,14 +34,26 @@ final class ConcordShortfalls {
 
   final List<String> skippedLists;
 
+  final List<String> droppedLists;
+
+  /// The lists whose download goes through a server that is not there.
+  final List<String> unfetchedLists;
+
   final List<String> waitingLists;
+
+  /// Whether a rule the Core cannot follow may have it refuse what would leave
+  /// directly.
+  final bool refusesByRule;
 
   const ConcordShortfalls({
     this.skippedNodes = const [],
     this.withheldNodes = const [],
     this.checkedNodes = const [],
     this.skippedLists = const [],
+    this.droppedLists = const [],
+    this.unfetchedLists = const [],
     this.waitingLists = const [],
+    this.refusesByRule = false,
   });
 
   ConcordShortfalls waitingFor(List<String> lists) => ConcordShortfalls(
@@ -43,7 +61,10 @@ final class ConcordShortfalls {
     withheldNodes: withheldNodes,
     checkedNodes: checkedNodes,
     skippedLists: skippedLists,
+    droppedLists: droppedLists,
+    unfetchedLists: unfetchedLists,
     waitingLists: lists,
+    refusesByRule: refusesByRule,
   );
 }
 
@@ -52,57 +73,82 @@ final class ConcordApplyReport {
 
   final List<String> checkedNodes;
 
+  final List<String> droppedLists;
+
+  final List<String> unfetchedLists;
+
   final Set<String> thinnedGroups;
 
-  /// What else the Core changed or left out, by the name of its entry.
-  final List<({String? name, String message})> _changes;
+  /// What else the Core changed or left out, and the server list it says so of.
+  final List<({String? list, String message})> _changes;
 
-  const ConcordApplyReport._(
-    this.skippedNodes,
-    this.checkedNodes,
-    this.thinnedGroups,
-    this._changes,
-  );
+  final int _changedRules;
 
-  Iterable<String> get notes => _changes.map((change) => change.message);
+  final List<String> notes;
+
+  const ConcordApplyReport._({
+    required this.skippedNodes,
+    required this.checkedNodes,
+    required this.droppedLists,
+    required this.unfetchedLists,
+    required this.thinnedGroups,
+    required this.notes,
+    required List<({String? list, String message})> changes,
+    required int changedRules,
+  }) : _changes = changes,
+       _changedRules = changedRules;
+
+  bool refusesByRuleIn(Map<String, dynamic> config) =>
+      _changedRules >
+      (config['rules'] as List? ?? const [])
+          .where((rule) => _passingRule.hasMatch('$rule'))
+          .length;
 
   List<String> skippedListsOf(Map<String, dynamic> config) {
     final lists = config['proxy-providers'] as Map? ?? const {};
     return [
-      for (final (:name, :message) in _changes)
-        if (lists.containsKey(name)) message,
+      for (final (:list, :message) in _changes)
+        if (lists.containsKey(list)) message,
     ];
   }
 
   factory ConcordApplyReport.read(ConcordJson result) {
     final skipped = <String>[];
     final checked = <String>[];
+    final dropped = <String>[];
+    final unfetched = <String>[];
     final thinned = <String>{};
     final refused = <String>[];
-    final changes = <({String? name, String message})>[];
+    final notes = <String>[];
+    final changes = <({String? list, String message})>[];
+    var changedRules = 0;
     for (final warning in (result['warnings'] as List).cast<ConcordJson>()) {
       final path = '${warning['path']}';
       final message = '${warning['message']}';
+      final name = switch (warning['subject']) {
+        {'name': final String name} => name,
+        _ => path.substring(path.indexOf('.') + 1),
+      };
+      final code = mynthe011WarningCode(warning) ?? warning['code'];
       if (warning['level'] != 'warning') {
-        final subject = warning['subject'] as Map?;
-        final name = subject?['name'] as String?;
-        if (subject?['kind'] == 'node' &&
-            message.contains(_checksCertificate)) {
-          checked.add(name ?? path);
-        }
-        if (path.startsWith('rule-providers.') &&
-            message.contains(_fetchesDirectly)) {
+        notes.add(message);
+        if (code == checkedNodeCode) {
+          checked.add(name);
+        } else if (code == directRuleSetCode) {
           refused.add(message);
+        } else if (_droppedLists.contains(code)) {
+          dropped.add(name);
+        } else if (_unfetchedLists.contains(code)) {
+          unfetched.add(name);
+        } else if (_serverListOf(warning) case final list?) {
+          changes.add((list: list, message: message));
+        } else if (warning['subject'] case {'kind': 'rule'}) {
+          changedRules++;
         }
-        changes.add((name: name, message: message));
         continue;
       }
-      final code = warning['code'];
       if (code == _skippedNode) {
-        skipped.add(switch (warning['subject']) {
-          {'name': final String name} => name,
-          _ => path,
-        });
+        skipped.add(name);
       } else if (_groupCodes.contains(code)) {
         thinned.add(path.replaceFirst('proxy-groups.', ''));
       } else {
@@ -111,12 +157,28 @@ final class ConcordApplyReport {
     }
     if (refused.isNotEmpty) throw _unsupported(refused.join('\n'));
     return ConcordApplyReport._(
-      List.unmodifiable(skipped),
-      List.unmodifiable(checked),
-      Set.unmodifiable(thinned),
-      List.unmodifiable(changes),
+      skippedNodes: List.unmodifiable(skipped),
+      checkedNodes: List.unmodifiable(checked),
+      droppedLists: List.unmodifiable(dropped),
+      unfetchedLists: List.unmodifiable(unfetched),
+      thinnedGroups: Set.unmodifiable(thinned),
+      notes: List.unmodifiable(notes),
+      changes: List.unmodifiable(changes),
+      changedRules: changedRules,
     );
   }
+
+  /// 0.1.1 calls a server list a `config`, later releases a `provider`.
+  static String? _serverListOf(ConcordJson warning) => switch (warning) {
+    {'subject': {'kind': 'config', 'name': final String name}} => name,
+    {
+      'subject': {'kind': 'provider', 'name': final String name},
+      'path': final String path,
+    }
+        when path.startsWith('proxy-providers.') =>
+      name,
+    _ => null,
+  };
 
   void requireServer(
     Map<String, dynamic> config, {
