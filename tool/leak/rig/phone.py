@@ -517,32 +517,34 @@ class Rig:
             'passes': connected and agrees and most == 1}
 
     def killed(self):
-        """The process dies and the system brings the service back, with no app open."""
-        self.heard()
-        self.connect()
+        """The process dies and the system brings the service back, with no app open. Which of its
+        services the system takes first is chance, so it dies more than once."""
         adb('root', check=False)
         adb('wait-for-device')
         adb('forward', f'tcp:{PORT}', f'tcp:{PORT}')
         self.asker.close()
         self.asker = Asker()
-        self.asker.only('through', 3, 30)
-        adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
-        time.sleep(3)
-        start = time.time()
-        adb('shell', f'kill -9 $(pidof {PACKAGE})')
-        time.sleep(1)
-        again = self.asker.only('through', 3, 90, since=start + 1)
-        found = self.span(start, time.time())
-        self.shot('killed')
-        log = adb('logcat', '-d', '-v', 'threadtime', '-t', '4000', check=False)
-        restarts = [line for line in log.splitlines() if PACKAGE in line and (
-            'Scheduling restart' in line or 'Start proc' in line or 'has died' in line)][-6:]
-        self.phone.start()
-        state = self.phone.state()
-        back = self.disconnect()
+        rounds = []
+        for _ in range(5):
+            self.heard()
+            self.connect()
+            self.asker.only('through', 3, 30)
+            adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
+            time.sleep(3)
+            start = time.time()
+            adb('shell', f'kill -9 $(pidof {PACKAGE})')
+            time.sleep(1)
+            again = self.asker.only('through', 3, 90, since=start + 1)
+            found = self.span(start, time.time())
+            log = adb('logcat', '-d', '-v', 'threadtime', '-t', '4000', check=False)
+            restarts = [line for line in log.splitlines() if PACKAGE in line and (
+                'Scheduling restart' in line or 'Start proc' in line or 'has died' in line)][-4:]
+            self.phone.start()
+            rounds.append({**found, 'again': again, 'back': self.disconnect(), 'log': restarts})
+        # The system itself takes a second, and nothing of the app is left to hold what goes out.
         return {
-            'key': 'killed', 'log': restarts, **found, 'again': again, 'state': state, 'back': back,
-            'passes': again and back is not None}
+            'key': 'killed', 'rounds': rounds,
+            'passes': all(r['again'] and r['back'] is not None and (r['last'] or 0) < 6 for r in rounds)}
 
     def taken(self):
         """The system takes its consent back, as it does for another VPN app."""

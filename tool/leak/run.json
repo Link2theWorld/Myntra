@@ -1,13 +1,13 @@
 {
   "systems": {
     "android": [
-      "released"
+      "fixed"
     ]
   },
   "refs": {
     "fixed": {
-      "desktop": "08609c439907bc2f7772342d2c60a22a073bb352",
-      "phone": "08609c439907bc2f7772342d2c60a22a073bb352"
+      "desktop": "e6963bc95eaa3b6a65da2ca3d097936e9e68376a",
+      "phone": "e6963bc95eaa3b6a65da2ca3d097936e9e68376a"
     }
   },
   "walk": true,
