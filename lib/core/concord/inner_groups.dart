@@ -21,6 +21,17 @@ String _randomHex() {
 bool isConcordInnerGroup(Object? name) =>
     '$name'.startsWith(concordRefusalGroup);
 
+final _inner =
+    '$concordRefusalGroup'
+    r'(?: (?:[\da-f]{12}|servers|downloads|lists|\d+)\b)?';
+final _leavingInner = RegExp('$_inner\\[(.+)\\]');
+final _innerAlone = RegExp('$_inner ?');
+
+/// What the Core says, without the names it alone was given.
+String withoutConcordInnerGroups(String text) => text
+    .replaceAllMapped(_leavingInner, (match) => match[1]!)
+    .replaceAll(_innerAlone, '');
+
 Map<String, dynamic> concordInnerGroup(String name, Iterable<String> members) =>
     {
       'name': name,

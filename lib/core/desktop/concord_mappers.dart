@@ -26,10 +26,6 @@ List<String> _chainsOf(Map<Object?, Object?> json) => [
     if (!isConcordInnerGroup(name) && name != concordBlockedGroup) name,
 ];
 
-final _hiddenGroup = '$concordRefusalGroup(?: [0-9a-f]{12})?';
-final _leavingHiddenGroup = RegExp('$_hiddenGroup\\[(.+)\\]');
-final _hiddenGroupAlone = RegExp('$_hiddenGroup ?');
-
 List<int> _asIntList(Object? value) {
   if (value is! List) {
     return const [];
@@ -150,7 +146,10 @@ ConnectionFailure? _parseFailure(Object? raw) {
     'tls' || 'protocol' || 'handshake' => ConnectionFailureKind.handshake,
     _ => ConnectionFailureKind.other,
   };
-  return ConnectionFailure(kind: kind, message: _asString(raw['message']));
+  return ConnectionFailure(
+    kind: kind,
+    message: withoutConcordInnerGroups(_asString(raw['message'])),
+  );
 }
 
 ConnectionTiming? _parseTiming(Object? raw) {
@@ -277,9 +276,7 @@ Log concordLogEntryToLog(Map<String, Object?> json) {
   return Log(
     logLevel: _parseLogLevel(json['level']),
     payload: redactPanelTokens(
-      _asString(json['text'])
-          .replaceAllMapped(_leavingHiddenGroup, (match) => match[1]!)
-          .replaceAll(_hiddenGroupAlone, ''),
+      withoutConcordInnerGroups(_asString(json['text'])),
     ),
     dateTime: timestamp.showFull,
   );

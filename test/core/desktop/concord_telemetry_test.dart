@@ -248,6 +248,30 @@ void main() {
     expect(log.payload, '[UDP] a --> b match IPCIDR(10.0.0.0/8) using REJECT');
   });
 
+  test('nothing the Core says names a group it alone was given', () {
+    for (final group in [
+      concordRefusalGroup,
+      concordSiteGroup(SiteGroupKind.server, 'A'),
+      concordServersGroup,
+      concordDownloadGroup,
+      concordFirstListGroup,
+      '$concordRefusalGroup 12',
+    ]) {
+      expect(withoutConcordInnerGroups('using $group[HK 1]'), 'using HK 1');
+      expect(
+        withoutConcordInnerGroups('$group has no server'),
+        'has no server',
+      );
+      final info = concordConnectionToTrackerInfo({
+        'id': 1,
+        'chains': ['HK 1', group],
+        'failure': {'kind': 'dial', 'message': '$group: refused'},
+      });
+      expect(info.chains, ['HK 1']);
+      expect(info.failure?.message, ': refused');
+    }
+  });
+
   test('nothing names the group that stands for where a site goes', () {
     final group = concordSiteGroup(SiteGroupKind.server, 'US, LA [1]');
     final info = concordConnectionToTrackerInfo({
