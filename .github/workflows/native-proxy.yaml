@@ -28,9 +28,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, ubuntu-26.04, windows-2025]
+        include:
+          - { os: macos-26, desktop: macOS }
+          - { os: windows-2025, desktop: Windows }
+          - { os: ubuntu-26.04, desktop: GNOME }
+          - { os: ubuntu-26.04, desktop: KDE }
+    name: ${{ matrix.desktop }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 45
+    env:
+      PROXY_PICTURES: ${{ github.workspace }}/pictures
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -40,6 +47,21 @@ jobs:
 
       - uses: ./.github/actions/native-stage
 
+      - name: Build the stage that goes on where it was cut off
+        working-directory: plugins/myntra_native/stage
+        run: |
+          flutter build "$(echo "$RUNNER_OS" | tr '[:upper:]' '[:lower:]')" \
+            --release --target lib/scenes/proxy.dart
+
+      - name: Have a desktop that keeps settings
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y -qq --no-install-recommends \
+            dconf-cli dconf-gsettings-backend dconf-service gsettings-desktop-schemas \
+            imagemagick kio6 libglib2.0-bin libkf6config-bin xdotool
+          echo 'XDG_CURRENT_DESKTOP=${{ matrix.desktop }}' >> "$GITHUB_ENV"
+          echo 'KDE_SESSION_VERSION=6' >> "$GITHUB_ENV"
+
       - name: Save the settings, and have them put back in 10 minutes whatever happens
         run: |
           if [ "$RUNNER_OS" = Windows ]; then
@@ -47,6 +69,8 @@ jobs:
           else
             plugins/myntra_native/probe/rescue/rescue.sh arm "$RUNNER_TEMP/rescue"
           fi
+        env:
+          RESCUE_AFTER: 1500
 
       - name: Check it on the real system
         working-directory: plugins/myntra_native/rust
@@ -54,7 +78,7 @@ jobs:
           ../probe/desktops/run.sh \
             cargo test --locked --test live_proxy -- --ignored
 
-      - name: Look at the stage from outside
+      - name: End it in every way there is
         run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" proxy
 
       - name: Everything is as it was
@@ -65,3 +89,10 @@ jobs:
           else
             plugins/myntra_native/probe/rescue/rescue.sh check "$RUNNER_TEMP/rescue"
           fi
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: pictures-${{ matrix.desktop }}
+          path: pictures
+          if-no-files-found: ignore

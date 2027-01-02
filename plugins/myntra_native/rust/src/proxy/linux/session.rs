@@ -9,6 +9,7 @@ use std::ptr::null_mut;
 use std::sync::Arc;
 
 use futures_util::StreamExt;
+use tokio::io::Interest;
 use tokio::io::unix::AsyncFd;
 use tokio::task::JoinHandle;
 use zbus::{MatchRule, MessageStream};
@@ -102,7 +103,9 @@ impl Watched {
 
     async fn follow(self, notify: &(dyn Fn() + Send + Sync)) {
         let mut buffer = [0_u8; 4096];
-        let Ok(file) = AsyncFd::new(self.0) else {
+        // SAFETY: it owns the descriptor, which stays open for as long as it lives.
+        let registered = unsafe { AsyncFd::register_with_interest(self.0, Interest::READABLE) };
+        let Ok(file) = registered else {
             log::error!("the settings of KDE are not watched");
             return;
         };
@@ -195,7 +198,7 @@ async fn follow_logind(leave: impl Fn(Farewell) + Send + Sync + 'static) -> Resu
         .map_err(of_the_bus)?;
     let body = asked.body();
     // Closing it lets the computer go on.
-    let _delay: zbus::zvariant::OwnedFd = body.deserialize().map_err(of_the_bus)?;
+    let _delay: zbus::OwnedFd = body.deserialize().map_err(of_the_bus)?;
     while let Some(Ok(message)) = messages.next().await {
         if message.body().deserialize::<bool>().unwrap_or(false) {
             return background::blocking(move || {
