@@ -126,9 +126,12 @@ class BackupAction extends _$BackupAction {
     ).wait;
     final configMap = ref.read(configProvider).toJson();
     configMap['version'] = await preferences.getVersion();
-    final documents = await ref
-        .read(panelBackupProvider.notifier)
-        .documents(password: pairingsPassword);
+    final documents = {
+      siteRulesFileName: ref.read(siteRuleListProvider).rules.encode(),
+      ...await ref
+          .read(panelBackupProvider.notifier)
+          .documents(password: pairingsPassword),
+    };
     final archivePath = join(workDir, 'backup.zip');
     await backupTask((
       archivePath: archivePath,
@@ -192,6 +195,9 @@ class BackupAction extends _$BackupAction {
     }
     await _clearReplacedProviderCaches(previousProviders);
     await _clearOutdatedCompiledRuleSets(data.clashProviders);
+    await ref
+        .read(upgradeActionProvider.notifier)
+        .restored(data, isOverride: isOverride, hasSettings: config != null);
     if (config == null) {
       return;
     }

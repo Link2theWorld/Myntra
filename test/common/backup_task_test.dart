@@ -5,6 +5,7 @@ import 'package:archive/archive_io.dart';
 import 'package:drift/native.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/migration.dart';
+import 'package:fl_clash/common/site_rule_store.dart';
 import 'package:fl_clash/database/database.dart' as db;
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -418,6 +419,7 @@ void main() {
     Future<String> backup({
       Map<String, Object?> configMap = const {'version': 1},
       List<String>? entries,
+      Map<String, String> documents = const {},
     }) async {
       entries ??= BackupEntries.of(
         profileIds: const [1],
@@ -431,6 +433,7 @@ void main() {
         databaseSnapshotPath: databasePath,
         homeDirPath: home.path,
         entries: entries,
+        documents: documents,
       );
       return archivePath;
     }
@@ -508,6 +511,53 @@ void main() {
         ),
         ['proxies: []', 'body', 'payload: []'],
       );
+    });
+
+    test('a rule nobody can read is handed over as text, unless a profile '
+        'filled in by hand ran by it', () async {
+      await seedDatabase();
+      Future<void> change(String statement) async {
+        final database = db.Database(NativeDatabase(File(databasePath)));
+        await database.customStatement(statement);
+        await database.close();
+      }
+
+      await change(
+        'INSERT INTO rules (id, rule_action, content, rule_target) '
+        "VALUES (20, 'FUTURE', 'x', 'REJECT')",
+      );
+      final data = await restore(await backup());
+      expect(data.rules.single.content, 'example.com');
+      expect(data.unreadRules, ['FUTURE,x,REJECT']);
+      expect(data.hasUnreadableRows, isFalse);
+
+      await change(
+        "UPDATE rules SET rule_action = 'FUTURE' WHERE profile_id = 1",
+      );
+      await change("UPDATE profiles SET type = 'custom'");
+      staging = makeDir('staging');
+      final manual = await restore(await backup());
+      expect(manual.rules, isEmpty);
+      expect(manual.unreadRules, ['FUTURE,x,REJECT']);
+      expect(manual.hasUnreadableRows, isTrue);
+    });
+
+    test('the site rules come along as text, and a broken file counts as '
+        'unreadable', () async {
+      await seedDatabase();
+      expect((await restore(await backup())).siteRules, isNull);
+      for (final (text, isBroken) in [
+        ('{"format":1,"rules":[]}', false),
+        ('{', true),
+        ('{"format":2}', true),
+      ]) {
+        staging = makeDir('staging');
+        final data = await restore(
+          await backup(documents: {siteRulesFileName: text}),
+        );
+        expect(data.siteRules, text);
+        expect(data.hasUnreadableRows, isBroken, reason: text);
+      }
     });
 
     test('a version 0 archive goes through the legacy migration', () async {
