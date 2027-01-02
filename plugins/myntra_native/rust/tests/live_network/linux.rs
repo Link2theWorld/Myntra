@@ -88,7 +88,6 @@ pub fn prepare() {
     let bus = std::env::var("DBUS_SESSION_BUS_ADDRESS").expect("a bus of our own");
     // SAFETY: nothing else runs yet.
     unsafe { std::env::set_var("DBUS_SYSTEM_BUS_ADDRESS", bus) };
-    println!("{}", sh("ls -l /etc/resolv.conf /run/systemd/resolve; cat /etc/resolv.conf"));
     sh("
         ip link set lo up
         mount -t tmpfs none /run/systemd/resolve
@@ -199,7 +198,12 @@ fn servers_for_names() {
              for server in {servers}; do echo nameserver $server; done > new
              mv new resolv.conf"
         ));
-        println!("{}", sh("cat /etc/resolv.conf; ls -l /run/systemd/resolve; cat /run/systemd/resolve/resolv.conf"));
+        println!(
+            "{}",
+            sh(
+                "cat /etc/resolv.conf; ls -l /run/systemd/resolve; cat /run/systemd/resolve/resolv.conf"
+            )
+        );
     };
     ear.change("others", || write("9.9.9.9 1.1.1.1"))
         .is(&[Dns])

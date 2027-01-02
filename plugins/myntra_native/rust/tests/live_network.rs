@@ -38,6 +38,10 @@ const NOTHING: Check = ("nothing happens", || Box::pin(patiently(nothing_happens
 
 /// `NETWORK_QUIET` is how many minutes it stays quiet for, and nothing else is checked.
 fn main() {
+    #[cfg(target_os = "macos")]
+    if lab::is_the_tunnel() {
+        return;
+    }
     if std::env::args().any(|argument| argument == "--ignored")
         && std::env::var_os("GITHUB_ACTIONS").is_some()
     {
@@ -212,6 +216,8 @@ fn run(program: &str, arguments: &[&str]) -> String {
 }
 
 /// All of the time that this process has had a processor.
+#[cfg(windows)]
+use lab::busy;
 #[cfg(unix)]
 fn busy() -> Duration {
     // SAFETY: a structure of numbers may be all zeros.
