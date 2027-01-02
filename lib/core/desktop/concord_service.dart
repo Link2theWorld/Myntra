@@ -197,7 +197,11 @@ final class ConcordService extends CoreHandlerInterface {
         params.groupName: params.proxyName,
       });
       for (final MapEntry(key: group, value: proxy) in copies.entries) {
-        await _picked.pick(group, proxy);
+        try {
+          await _picked.pick(group, proxy);
+        } on ConcordRpcError {
+          // No copy has a nested node that leaves directly, so it stays put.
+        }
       }
       return result;
     });
@@ -620,7 +624,7 @@ final class ConcordService extends CoreHandlerInterface {
     SetupBase base,
     SetupParams setup,
   ) async {
-    var yaml = await _buildProfile(base, picks: setup.selectedMap);
+    var yaml = await _buildProfile(base);
     final built = loadPlainYaml(yaml) as Map<String, dynamic>;
     final picks = await _picked.prepare(
       _home,
@@ -779,10 +783,7 @@ final class ConcordService extends CoreHandlerInterface {
     null => const SitePlan(),
   };
 
-  Future<String> _buildProfile(
-    SetupBase base, {
-    Map<String, String> picks = const {},
-  }) async {
+  Future<String> _buildProfile(SetupBase base) async {
     final sites = _sitesOf(base);
     if (base.generated == true) {
       final stage = await Directory(_home).createTemp('profile-build-');
@@ -795,7 +796,7 @@ final class ConcordService extends CoreHandlerInterface {
         });
         final config = loadPlainYaml(base.overlay) as Map<String, dynamic>;
         config.remove('rules');
-        return await _buildSavedProfile(source.path, config, sites, picks);
+        return await _buildSavedProfile(source.path, config, sites);
       } finally {
         await stage.delete(recursive: true);
       }
@@ -804,7 +805,6 @@ final class ConcordService extends CoreHandlerInterface {
       base.path,
       loadPlainYaml(base.overlay) as Map<String, dynamic>? ?? {},
       sites,
-      picks,
     );
   }
 
@@ -824,7 +824,6 @@ final class ConcordService extends CoreHandlerInterface {
     String path,
     Map<String, dynamic> overlay,
     SitePlan sites,
-    Map<String, String> picks,
   ) async {
     final config = mergeConcordOverlay(
       await _readProfile({'path': path}),
@@ -839,7 +838,6 @@ final class ConcordService extends CoreHandlerInterface {
       },
       guarded: guarded,
       sites: sites,
-      picks: picks,
       lanRules: guarded
           ? buildLockdownLanRules(
               lanAllowList: _guard!.lan,

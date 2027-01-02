@@ -194,11 +194,13 @@ final class _Core {
   List<Map<Object?, Object?>> get _groups => _nodesOf(config['proxy-groups']);
 
   List<String> _membersOf(Map<Object?, Object?> group) {
+    final excluded = '${group['exclude-type']}'.toLowerCase().split('|');
     final members = [
       ...(group['proxies'] as List? ?? const []).cast<String>(),
       if (group['include-all-providers'] == true || group['use'] != null)
         for (final nodes in lists.values)
-          for (final node in nodes) node['name'] as String,
+          for (final node in nodes)
+            if (!excluded.contains(node['type'])) node['name'] as String,
     ];
     return members.isEmpty
         ? ['${group['empty-fallback'] ?? 'DIRECT'}']
@@ -573,6 +575,47 @@ void main() {
         sites: sites,
       );
       expect((core.exitOf('Video'), core.exitOf(copy)), ('C new', 'C new'));
+    });
+
+    test('leave a site at its server where they go direct', () async {
+      const sites = SitePlan(
+        site: [
+          (
+            head: 'DOMAIN-SUFFIX,a.example',
+            end: 'home',
+            tail: '',
+            exposedOnly: false,
+          ),
+        ],
+      );
+      final copy = concordSiteGroup(SiteGroupKind.group, 'Proxy');
+      const own =
+          'mode: rule\n'
+          'proxy-providers:\n'
+          '  sub: {type: http, url: "https://sub.test", path: ./sub.yaml}\n';
+      final mixed = _servers(
+        [_node('A')],
+        'proxy-groups:\n'
+        '  - {name: Proxy, type: select, proxies: [A, DIRECT], use: [sub]}\n'
+        'rules: ["MATCH,Proxy"]\n',
+      );
+      core.load('sub', '[{${_node('B')}}, {name: Inner, type: direct}]');
+      await apply(mixed, overlay: own, sites: sites);
+      expect(core.config['rules'], contains('DOMAIN-SUFFIX,a.example,$copy'));
+      for (final (proxy, site) in [
+        ('B', 'B'),
+        ('Inner', 'B'),
+        ('DIRECT', 'A'),
+      ]) {
+        await pick(proxy, group: 'Proxy');
+        expect((core.exitOf('Proxy'), core.exitOf(copy)), (proxy, site));
+      }
+      await apply(
+        mixed.replaceAll('[A, ', '[A, A, '),
+        overlay: own,
+        sites: sites,
+      );
+      expect((core.exitOf('Proxy'), core.exitOf(copy)), ('DIRECT', 'A'));
     });
 
     test('stay as they are where a server is dialled through them', () async {

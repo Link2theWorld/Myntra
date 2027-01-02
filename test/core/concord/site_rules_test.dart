@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:fl_clash/common/site_rule_plan.dart';
 import 'package:fl_clash/core/concord/china_geodata.dart';
@@ -74,16 +75,141 @@ Map<String, dynamic> _route(
   Map<String, dynamic> config,
   SitePlan plan, {
   bool guarded = false,
-  Map<String, String> picks = const {},
   bool china = false,
 }) => routeConcordProfile(
   config,
   guarded: guarded,
   sites: plan,
-  picks: picks,
   lanRules: [_lan],
   geodata: (cnDomainPath: china ? 'cn.yaml' : null, cnIpPath: null),
 );
+
+/// What a run goes by, made in the order the app makes it in.
+Map<String, dynamic> _held(
+  Map<String, dynamic> config,
+  SitePlan plan,
+  Map<String, String> picks, {
+  bool guarded = false,
+}) {
+  final routed = _route(config, plan, guarded: guarded);
+  return holdMissingPicks(routed, {...picks, ...siteGroupPicks(routed, picks)});
+}
+
+const _nested = {'Osaka': 'vless', 'Inner': 'direct'};
+
+(Map<String, dynamic>, Map<String, String>) _anyProfile(Random random) {
+  T any<T>(List<T> items) => items[random.nextInt(items.length)];
+  bool once(int times) => random.nextInt(times) == 0;
+  final servers = {
+    if (once(2)) 'S0': 'vless',
+    if (once(2)) 'S1': 'hysteria2',
+    if (once(2)) 'Plain': 'direct',
+  };
+  final names = ['G0', 'G1', 'G2', if (once(6)) 'Myntra'];
+  final nodes = [...servers.keys, 'DIRECT', 'REJECT'];
+  final hasNested = once(2);
+  final groups = [
+    for (final (index, name) in names.indexed)
+      {
+        'name': name,
+        'type': any(['select', 'select', 'url-test']),
+        'proxies': [
+          for (final member in [...nodes, ...names.skip(index + 1)])
+            if (once(2)) member,
+        ]..shuffle(random),
+        if (once(5)) 'include-all': true,
+        if (hasNested && once(3)) 'use': ['sub'],
+        if (once(5)) 'default-selected': any([...nodes, 'G2', 'Gone']),
+      },
+  ];
+  for (final group in groups) {
+    final members = group['proxies']! as List;
+    if (members.isEmpty) {
+      members.add('DIRECT');
+    }
+  }
+  final config = <String, dynamic>{
+    'mode': once(4) ? 'global' : 'rule',
+    'proxies': [
+      for (final MapEntry(key: name, value: type) in servers.entries)
+        {'name': name, 'type': type, 'server': '203.0.113.7', 'port': 443},
+    ],
+    'proxy-groups': groups,
+    if (hasNested)
+      'proxy-providers': {
+        'sub': {'type': 'http', 'url': 'https://example.test/'},
+      },
+    'rules': [
+      'GEOIP,CN,DIRECT',
+      'MATCH,${any([...names, 'DIRECT'])}',
+    ],
+  };
+  final choices = [...nodes, ..._nested.keys, 'G1', 'G2', 'Gone'];
+  return (
+    config,
+    {
+      for (final name in {...names, 'Myntra'})
+        if (once(2)) name: any(choices),
+    },
+  );
+}
+
+/// The types of all that [name] may come to, going by groups as the Core does.
+Set<String> _exitsOf(
+  Map<String, dynamic> config,
+  String name,
+  Map<String, String> picks,
+) {
+  final groups = _groupsOf(config);
+  final chosen = {...picks, ...siteGroupPicks(config, picks)};
+  final own = {
+    for (final proxy in (config['proxies'] as List? ?? const []).cast<Map>())
+      '${proxy['name']}': '${proxy['type']}',
+  };
+  final types = {..._nested, ...own, 'DIRECT': 'direct', 'REJECT': 'reject'};
+  final exits = <String>{};
+  final pending = [name];
+  final seen = <String>{};
+  while (pending.isNotEmpty) {
+    final next = pending.removeLast();
+    final group = groups[next];
+    if (group == null) {
+      exits.add(types[next] ?? 'missing');
+      continue;
+    }
+    if (!seen.add(next)) {
+      continue;
+    }
+    final isAll = group['include-all'] == true;
+    final excluded = '${group['exclude-type']}'.toLowerCase().split('|');
+    final members = {
+      for (final member in [
+        ...?group['proxies'] as List?,
+        if (isAll) ...own.keys,
+        if (config['proxy-providers'] != null &&
+            (isAll ||
+                group['use'] != null ||
+                group['include-all-providers'] == true))
+          ..._nested.keys.where(RegExp('${group['filter'] ?? ''}').hasMatch),
+      ])
+        if (groups.containsKey(member) || !excluded.contains(types[member]))
+          member as String,
+    };
+    if (members.isEmpty) {
+      exits.add(group['empty-fallback'] == 'REJECT' ? 'reject' : 'direct');
+    } else if (group['type'] == 'select') {
+      pending.add(
+        [
+          chosen[next] ?? group['default-selected'],
+          members.first,
+        ].firstWhere(members.contains),
+      );
+    } else {
+      pending.addAll(members);
+    }
+  }
+  return exits;
+}
 
 List<String> _rulesOf(Map<String, dynamic> config) =>
     (config['rules'] as List).cast();
@@ -138,8 +264,18 @@ void main() {
             ? match
             : concordSiteGroup(group.of, group.name);
 
-        // What comes of a nested subscription may leave directly.
-        final isOpen = !guarded && outbounds['nested'] == true;
+        final servers = (outbounds['servers'] as List? ?? const []).cast<Map>();
+        final home = (outbounds['groups'] as List).cast<Map>().firstWhere(
+          (group) => group['name'] == match,
+        );
+        final isOpen =
+            !guarded &&
+            (home['runtime'] == true ||
+                servers.any(
+                  (server) =>
+                      server['type'] == 'direct' &&
+                      (home['members'] as List).contains(server['name']),
+                ));
 
         List<String> named(Object? lines) => [
           for (final line in (lines! as List).cast<String>())
@@ -322,28 +458,33 @@ void main() {
         'name': copyOf('Abroad'),
         'type': 'select',
         'hidden': true,
-        'proxies': [copyOf('Auto'), 'Proxy', 'Tokyo'],
+        'proxies': [copyOf('Auto'), copyOf('Proxy'), 'Tokyo'],
         'exclude-type': isA<String>(),
         'empty-fallback': 'REJECT',
       });
       expect(groups[copyOf('Auto')]!['proxies'], ['US, LA 01']);
       expect(groups[copyOf('Auto')]!['type'], 'url-test');
-      expect(groups, isNot(contains(copyOf('Proxy'))));
+      expect(groups[copyOf('Proxy')]!['proxies'], ['Tokyo', 'US, LA 01']);
     });
 
     test('follows what is picked in it', () {
       final routed = _route(_profile, plan);
-      expect(siteGroupPicks(routed, {'Abroad': 'Tokyo', 'Proxy': 'Tokyo'}), {
+      expect(siteGroupPicks(routed, {'Abroad': 'Tokyo', 'Other': 'Tokyo'}), {
         copyOf('Abroad'): 'Tokyo',
       });
-      expect(siteGroupPicks(routed, {'Abroad': 'Auto'}), {
-        copyOf('Abroad'): copyOf('Auto'),
-      });
-      for (final pick in ['DIRECT', 'Gone']) {
-        expect(siteGroupPicks(routed, {'Abroad': pick}), isEmpty);
+      for (final (pick, next) in [
+        ('Auto', copyOf('Auto')),
+        ('DIRECT', copyOf('Auto')),
+        ('Gone', 'Gone'),
+      ]) {
+        expect(siteGroupPicks(routed, {'Abroad': pick}), {
+          copyOf('Abroad'): next,
+        });
       }
       final guarded = _route(_profile, plan, guarded: true);
-      expect(siteGroupPicks(guarded, {'Abroad': 'Tokyo'}), isEmpty);
+      for (final pick in ['Tokyo', 'Gone']) {
+        expect(siteGroupPicks(guarded, {'Abroad': pick}), isEmpty);
+      }
     });
 
     test('of itself ends somewhere', () {
@@ -374,13 +515,41 @@ void main() {
     const rule = SiteRule(id: 1, site: 'a.example', to: SiteRoute.home);
     final plan = _planFor(_profile, const [rule]);
 
+    String copyOf(String name) => concordSiteGroup(SiteGroupKind.group, name);
+
+    Map<String, dynamic> home(Map<String, dynamic> group) => {
+      ..._profile,
+      'proxy-groups': [group, ..._groups],
+      'rules': ['MATCH,${group['name']}'],
+    };
+
     test('goes where Home does', () {
-      expect(_targetOf(_route(_profile, plan), 'a.example'), 'Proxy');
+      final servers = home({
+        'name': 'Servers',
+        'type': 'select',
+        'proxies': ['Nearby', 'Tokyo'],
+      });
+      (servers['proxy-groups'] as List).add({
+        'name': 'Nearby',
+        'type': 'url-test',
+        'proxies': ['Tokyo', 'US, LA 01'],
+      });
+      expect(_targetOf(_route(servers, plan), 'a.example'), 'Servers');
+      expect(
+        _groupsOf(
+          _route(servers, plan),
+        ).keys.where((name) => isConcordHiddenGroup(name)),
+        isEmpty,
+      );
       for (final config in [
         {..._profile, 'mode': 'global'},
         {
           ..._profile,
           'rules': ['MATCH,Myntra'],
+        },
+        {
+          ..._profile,
+          'rules': ['MATCH,DIRECT'],
         },
       ]) {
         expect(_targetOf(_route(config, plan), 'a.example'), 'Myntra');
@@ -391,83 +560,55 @@ void main() {
       );
     });
 
-    test('goes by a copy without what leaves directly', () {
-      Map<String, dynamic> routeTo(String home, Map<String, String> picks) =>
-          _route(
-            {
-              ..._profile,
-              'rules': ['MATCH,$home'],
-            },
-            plan,
-            picks: picks,
-          );
-      String copyOf(String name) => concordSiteGroup(SiteGroupKind.group, name);
-
-      final first = routeTo('Abroad', const {});
-      expect(_targetOf(first, 'a.example'), copyOf('Abroad'));
-      expect(_siteGroupOf(first, 'a.example')['proxies'], [
+    test('goes by a copy where somebody could pick what leaves directly', () {
+      final routed = _route({
+        ..._profile,
+        'rules': ['MATCH,Abroad'],
+      }, plan);
+      expect(_targetOf(routed, 'a.example'), copyOf('Abroad'));
+      expect(_siteGroupOf(routed, 'a.example')['proxies'], [
         copyOf('Auto'),
         copyOf('Proxy'),
         'Tokyo',
       ]);
-      expect(_groupsOf(first)['Abroad'], _groups[1]);
-
-      final picked = routeTo('Proxy', const {'Proxy': 'DIRECT'});
-      expect(_targetOf(picked, 'a.example'), copyOf('Proxy'));
-      expect(_siteGroupOf(picked, 'a.example')['proxies'], [
-        'Tokyo',
-        'US, LA 01',
-      ]);
-
-      final other = routeTo('Abroad', const {
-        'Abroad': 'Proxy',
-        'Proxy': 'Tokyo',
-      });
-      expect(_targetOf(other, 'a.example'), 'Abroad');
-      expect(_groupsOf(other).keys.where(isConcordHiddenGroup), isEmpty);
+      expect(_groupsOf(routed)['Abroad'], _groups[1]);
     });
 
-    test('waits for the servers of a nested subscription', () {
-      const nested = {
-        'name': 'Nested',
-        'type': 'select',
-        'use': ['sub'],
-        'proxies': ['DIRECT'],
-      };
-      final config = {
-        ..._profile,
-        'proxy-groups': const [nested],
-        'proxy-providers': const {
-          'sub': {'type': 'http', 'url': 'https://example.test/'},
-        },
-        'rules': const ['MATCH,Nested'],
-      };
-      const picks = {'Nested': 'Osaka'};
-      final name = concordSiteGroup(SiteGroupKind.group, 'Nested');
-      final held = _route(config, plan, picks: picks);
-      expect(_targetOf(held, 'a.example'), 'Nested');
-      final bare = _route({...config}..remove('proxies'), plan, picks: picks);
-      expect(_targetOf(bare, 'a.example'), name);
-      expect(_siteGroupOf(bare, 'a.example')['proxies'], isEmpty);
-      expect(_siteGroupOf(bare, 'a.example')['empty-fallback'], 'REJECT');
-      expect(siteGroupPicks(bare, picks), {name: 'Osaka'});
-      expect(siteGroupPicks(bare, {'Nested': 'DIRECT'}), isEmpty);
+    test('has a copy take the same one until somebody picks', () {
+      for (final (chosen, same) in [
+        ('US, LA 01', 'US, LA 01'),
+        ('Auto', copyOf('Auto')),
+      ]) {
+        final routed = _route(
+          home({
+            'name': 'Chosen',
+            'type': 'select',
+            'proxies': ['Tokyo', 'Auto', 'US, LA 01', 'DIRECT'],
+            'default-selected': chosen,
+          }),
+          plan,
+        );
+        expect(_siteGroupOf(routed, 'a.example')['default-selected'], same);
+      }
     });
 
     test('goes by our own group where its has no server', () {
-      final routed = _route({
-        ..._profile,
-        'proxy-groups': const [
-          {
-            'name': 'Direct',
-            'type': 'select',
-            'proxies': ['DIRECT', 'Plain'],
-          },
-        ],
-        'rules': ['MATCH,Direct'],
-      }, plan);
-      expect(_targetOf(routed, 'a.example'), 'Myntra');
-      expect(_groupsOf(routed)['Myntra']!['proxies'], ['Tokyo', 'US, LA 01']);
+      final config = home(const {
+        'name': 'Nothing',
+        'type': 'select',
+        'proxies': ['DIRECT', 'Plain'],
+      });
+      for (final picks in const [
+        <String, String>{},
+        {'Myntra': 'Gone', 'Nothing': 'Gone'},
+      ]) {
+        final held = _held(config, plan, picks);
+        expect(_targetOf(held, 'a.example'), copyOf('Myntra'));
+        expect(_siteGroupOf(held, 'a.example')['proxies'], [
+          'Tokyo',
+          'US, LA 01',
+        ]);
+      }
     });
 
     test('is refused where even our name leaves directly', () {
@@ -482,8 +623,98 @@ void main() {
         ],
         'rules': ['MATCH,DIRECT'],
       };
-      expect(_targetOf(_route(config, plan), 'a.example'), 'REJECT');
+      expect(_siteGroupOf(_route(config, plan), 'a.example')['proxies'], [
+        'REJECT',
+      ]);
     });
+  });
+
+  group('a server picked that is gone', () {
+    String copyOf(String name) => concordSiteGroup(SiteGroupKind.group, name);
+    final config = {
+      ..._profile,
+      'proxy-groups': [
+        {
+          'name': 'Nested',
+          'type': 'select',
+          'use': ['sub'],
+          'proxies': ['DIRECT'],
+        },
+        ..._groups,
+      ],
+      'proxy-providers': const {
+        'sub': {'type': 'http', 'url': 'https://example.test/'},
+      },
+      'rules': const ['MATCH,Nested'],
+    };
+    final plan = _planFor(config, [
+      const SiteRule(id: 1, site: 'a.example', to: SiteRoute.home),
+      _to('b.example', 'Abroad', id: 2),
+    ]);
+
+    test('has a site that follows Home refused as Home is', () {
+      for (final servers in [_servers, const <Map<String, Object>>[]]) {
+        final held = _held(
+          {...config, 'proxies': servers},
+          plan,
+          const {'Nested': 'Osaka'},
+        );
+        expect(_targetOf(held, 'a.example'), copyOf('Nested'));
+        expect(_siteGroupOf(held, 'a.example')['proxies'], [
+          concordBlockedGroup,
+        ]);
+        expect(_groupsOf(held)[concordBlockedGroup]!['proxies'], ['REJECT']);
+      }
+    });
+
+    test('has a site of another group follow Home without going direct', () {
+      final held = _held(config, plan, const {
+        'Nested': 'DIRECT',
+        'Abroad': 'Gone',
+      });
+      expect(_siteGroupOf(held, 'b.example')['proxies'], [
+        copyOf('Nested'),
+        copyOf('Auto'),
+        copyOf('Proxy'),
+        'Tokyo',
+      ]);
+      expect(_siteGroupOf(held, 'a.example')['proxies'], isEmpty);
+      expect(_siteGroupOf(held, 'a.example')['empty-fallback'], 'REJECT');
+    });
+  });
+
+  test('no site leaves directly that was not told to', () {
+    for (var seed = 0; seed < 4000; seed++) {
+      final random = Random(seed);
+      final (config, picks) = _anyProfile(random);
+      final targets = ['S0', 'S1', 'Plain', 'G0', 'G1', 'G2', 'Osaka', 'Gone'];
+      final plan = _planFor(config, [
+        const SiteRule(id: 1, site: 'a.example', to: SiteRoute.home),
+        for (final (index, site) in ['b.example', 'c.example'].indexed)
+          SiteRule(
+            id: index + 2,
+            site: site,
+            to: SiteRoute.server,
+            from: random.nextBool() ? 7 : null,
+            target: SiteTarget(
+              targets[random.nextInt(targets.length)],
+              profile: random.nextBool() ? 88 : null,
+            ),
+          ),
+      ]);
+      for (final guarded in [true, false]) {
+        final held = _held(config, plan, picks, guarded: guarded);
+        for (final rule in _rulesOf(held)) {
+          if (rule.startsWith('DOMAIN-SUFFIX,')) {
+            expect(
+              _exitsOf(held, rule.split(',')[2], picks),
+              isNot(contains('direct')),
+              reason: 'seed $seed, guarded $guarded, $rule',
+            );
+          }
+        }
+      }
+    }
   });
 
   test('a direct site is direct for browsers on the two ports of a page', () {
@@ -587,7 +818,7 @@ void main() {
       _rulesOf(
         _route(_profile, plan),
       ).where((rule) => rule.contains('DOMAIN-KEYWORD')),
-      [kept, 'DOMAIN-KEYWORD,same,Proxy'],
+      [kept, lineOf('same', SiteGroupKind.group, 'Proxy')],
     );
   });
 }
