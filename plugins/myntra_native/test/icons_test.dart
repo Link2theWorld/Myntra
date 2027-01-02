@@ -15,6 +15,12 @@ void main() {
   group('fake', () => iconsContract(_FakeRig.new));
   group('real', () => iconsContract(() => _RealRig(system)));
 
+  test('the process and the size reach the system side', () async {
+    system.icons['/bin/a'] = (kind: AppIconKind.none, file: null);
+    await RealIcons().find('/bin/a', pid: 7, pixels: 104);
+    expect(system.asked, ('/bin/a', 7, 104));
+  });
+
   test('a panic on the system side is a failure like any other', () async {
     system.failure = PanicException('index out of bounds');
     await expectLater(
@@ -60,6 +66,7 @@ final class _RealRig implements IconsRig {
 final class _Wire extends PlayedWire {
   final Map<String, AppIcon> icons = {};
   Exception? failure;
+  (String, int?, int)? asked;
 
   @override
   Future<wire.AppIcon> crateApiIconsAppIcon({
@@ -67,6 +74,7 @@ final class _Wire extends PlayedWire {
     int? pid,
     required int pixels,
   }) async {
+    asked = (program, pid, pixels);
     final failure = this.failure;
     this.failure = null;
     if (failure != null) {

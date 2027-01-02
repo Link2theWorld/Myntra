@@ -28,6 +28,16 @@ void iconsContract(IconsRig Function() make) {
     expect((await find('/bin/none')).file, isNull);
   });
 
+  test('a program that is updated has its new icon', () async {
+    rig.put('/bin/own', (kind: AppIconKind.own, file: '/cache/1.png'));
+    expect((await rig.icons.find('/bin/own', pixels: 64)).file, '/cache/1.png');
+    rig.put('/bin/own', (kind: AppIconKind.own, file: '/cache/2.png'));
+    expect(
+      (await rig.icons.find('/bin/own', pid: 7, pixels: 64)).file,
+      '/cache/2.png',
+    );
+  });
+
   test('an icon that could not be read is not one that is missing', () async {
     rig
       ..put('/bin/own', (kind: AppIconKind.own, file: '/cache/own.png'))
