@@ -1,0 +1,30 @@
+{
+  "systems": [
+    "linux",
+    "windows",
+    "macos",
+    "android"
+  ],
+  "versions": [
+    "released",
+    "fixed"
+  ],
+  "refs": {
+    "fixed": {
+      "desktop": "077fdeaf3dff800aed7a25607d0f1667213e430e",
+      "phone": "077fdeaf3dff800aed7a25607d0f1667213e430e"
+    }
+  },
+  "walk": true,
+  "upgrades": [
+    "linux",
+    "windows",
+    "macos"
+  ],
+  "phone_walks": [
+    "idle",
+    "changes"
+  ],
+  "only": "",
+  "idle_minutes": 45
+}
