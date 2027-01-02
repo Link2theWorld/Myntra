@@ -94,6 +94,17 @@ class SiteScope extends _Stored {
     _ => SiteScope.except({...except}..remove(profileId)),
   };
 
+  /// Null when [other] covers it.
+  SiteScope? minus(SiteScope other) {
+    if (other.covers(this)) return null;
+    if (only.isNotEmpty) {
+      return SiteScope.only(only.whereNot(other.holds).toSet());
+    }
+    return other.only.isNotEmpty
+        ? SiteScope.except({...except, ...other.only})
+        : SiteScope.only(other.except.difference(except));
+  }
+
   @override
   Map<String, Object?> toJson() => {
     if (only.isNotEmpty) 'only': only.toList(),
