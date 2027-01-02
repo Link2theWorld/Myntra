@@ -264,6 +264,7 @@ class Dialogs {
     String text, {
     BannerLevel level = BannerLevel.info,
     VoidCallback? onTap,
+    String? action,
   }) {
     if (text.isEmpty) {
       return;
@@ -273,7 +274,9 @@ class Dialogs {
     if (context == null) {
       return;
     }
-    BannerHost.maybeOf(context)?.show(text, level: level, onTap: onTap);
+    BannerHost.maybeOf(
+      context,
+    )?.show(text, level: level, onTap: onTap, action: action);
   }
 
   Future<void> copy(String text) async {

@@ -64,12 +64,14 @@ class _BannerMessage {
     required this.text,
     required this.level,
     required this.onTap,
+    required this.action,
   });
 
   final int id;
   final String text;
   final BannerLevel level;
   final VoidCallback? onTap;
+  final String? action;
 
   Duration get duration {
     final duration = level.duration;
@@ -133,12 +135,15 @@ class BannerHostState extends State<BannerHost> {
       _entries.where((entry) => entry.visible);
 
   /// A banner with [onTap] runs it when tapped, as an iOS notification
-  /// opens what it tells of.
+  /// opens what it tells of. [action] names what that does, and only the last
+  /// such banner stays.
   void show(
     String text, {
     BannerLevel level = BannerLevel.info,
     VoidCallback? onTap,
+    String? action,
   }) {
+    assert(action == null || onTap != null);
     if (text.isEmpty) {
       return;
     }
@@ -147,9 +152,18 @@ class BannerHostState extends State<BannerHost> {
       text: text,
       level: level,
       onTap: onTap,
+      action: action,
     );
+    if (action != null) {
+      _buffer.removeWhere((buffered) => buffered.action != null);
+    }
     if (_merge(message)) {
       return;
+    }
+    if (action != null) {
+      for (final entry in _visibleEntries.toList()) {
+        if (entry.message.action != null) _hide(entry.id);
+      }
     }
     _buffer.add(message);
     _trimBuffer();
@@ -168,6 +182,7 @@ class BannerHostState extends State<BannerHost> {
         text: message.text,
         level: message.level,
         onTap: message.onTap,
+        action: message.action,
       );
       _entriesNotifier.value = List<_BannerEntry>.from(entries)
         ..[index] = _BannerEntry(message: merged, visible: true);
@@ -651,19 +666,36 @@ class _BannerContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final level = message.level;
+    final style = AppTextStyle.subheadline.of(context, emphasized: true);
+    final text = Text(
+      message.text,
+      maxLines: 3,
+      style: style.copyWith(color: level.contentOf(colorScheme)),
+      overflow: TextOverflow.ellipsis,
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Text(
-          message.text,
-          maxLines: 3,
-          style: AppTextStyle.subheadline
-              .of(context, emphasized: true)
-              .copyWith(color: message.level.contentOf(context.colorScheme)),
-          overflow: TextOverflow.ellipsis,
+      child: switch (message.action) {
+        null => Align(alignment: AlignmentDirectional.centerStart, child: text),
+        final action => MergeSemantics(
+          child: Row(
+            spacing: 16,
+            children: [
+              Expanded(child: text),
+              Text(
+                action,
+                style: style.copyWith(
+                  color: level == BannerLevel.info
+                      ? colorScheme.primary
+                      : level.contentOf(colorScheme),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
+      },
     );
   }
 }
