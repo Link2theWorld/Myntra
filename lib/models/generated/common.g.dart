@@ -99,6 +99,12 @@ const _$ConnectionFailureKindEnumMap = {
   ConnectionFailureKind.unreachable: 'unreachable',
   ConnectionFailureKind.dns: 'dns',
   ConnectionFailureKind.handshake: 'handshake',
+  ConnectionFailureKind.certificateExpired: 'certificateExpired',
+  ConnectionFailureKind.certificateWrongName: 'certificateWrongName',
+  ConnectionFailureKind.certificateUntrusted: 'certificateUntrusted',
+  ConnectionFailureKind.certificateWrongPin: 'certificateWrongPin',
+  ConnectionFailureKind.certificateBroken: 'certificateBroken',
+  ConnectionFailureKind.echKeyRejected: 'echKeyRejected',
   ConnectionFailureKind.other: 'other',
 };
 

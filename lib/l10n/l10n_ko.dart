@@ -490,6 +490,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get failureHandshake => '핸드셰이크 실패';
 
   @override
+  String get failureCertificateExpired => '인증서 만료';
+
+  @override
+  String get failureCertificateWrongName => '인증서 이름 불일치';
+
+  @override
+  String get failureCertificateUntrusted => '신뢰할 수 없는 인증서';
+
+  @override
+  String get failureCertificateWrongPin => '인증서 지문 불일치';
+
+  @override
+  String get failureCertificateBroken => '잘못된 인증서';
+
+  @override
+  String get failureEchKeyRejected => 'ECH 키 거부됨';
+
+  @override
   String get failureOther => '기타 오류';
 
   @override
@@ -3073,6 +3091,16 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String waitingLists(Object names) {
     return '$names: 아직 다운로드되지 않았습니다. 킬 스위치가 켜져 있으면 실제 주소로 프록시 공급자를 다운로드하지 않으므로 사용할 노드가 없습니다. URL을 구독으로 직접 추가할 수 있습니다.';
+  }
+
+  @override
+  String unfetchedLists(Object names) {
+    return '$names: 다운로드에 쓸 노드가 없어 다운로드하지 않았습니다.';
+  }
+
+  @override
+  String droppedLists(Object names) {
+    return '$names: 사용할 수 없어 건너뛰었습니다.';
   }
 
   @override

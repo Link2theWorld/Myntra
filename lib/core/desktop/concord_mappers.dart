@@ -138,16 +138,26 @@ ConnectionFailure? _parseFailure(Object? raw) {
   if (raw is! Map) {
     return null;
   }
-  final kind = switch (raw['kind']) {
-    'timeout' => ConnectionFailureKind.timeout,
-    'rejected' || 'refused' => ConnectionFailureKind.refused,
-    'dial' || 'unreachable' => ConnectionFailureKind.unreachable,
-    'dns' => ConnectionFailureKind.dns,
-    'tls' || 'protocol' || 'handshake' => ConnectionFailureKind.handshake,
-    _ => ConnectionFailureKind.other,
+  final kind = switch (raw['code']) {
+    'certificate_expired' => ConnectionFailureKind.certificateExpired,
+    'certificate_wrong_name' => ConnectionFailureKind.certificateWrongName,
+    'certificate_untrusted' => ConnectionFailureKind.certificateUntrusted,
+    'certificate_wrong_pin' => ConnectionFailureKind.certificateWrongPin,
+    'certificate_broken' => ConnectionFailureKind.certificateBroken,
+    'ech_key_rejected' => ConnectionFailureKind.echKeyRejected,
+    _ => _failureKindOf(raw['kind']),
   };
   return ConnectionFailure(kind: kind, message: _asString(raw['message']));
 }
+
+ConnectionFailureKind _failureKindOf(Object? kind) => switch (kind) {
+  'timeout' => ConnectionFailureKind.timeout,
+  'rejected' || 'refused' => ConnectionFailureKind.refused,
+  'dial' || 'unreachable' => ConnectionFailureKind.unreachable,
+  'dns' => ConnectionFailureKind.dns,
+  'tls' || 'protocol' || 'handshake' => ConnectionFailureKind.handshake,
+  _ => ConnectionFailureKind.other,
+};
 
 ConnectionTiming? _parseTiming(Object? raw) {
   if (raw is! Map) {

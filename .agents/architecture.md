@@ -736,6 +736,10 @@ The Core has no block of its own, so its edition's Helper keeps one:
   `proxy_quarantined` and the group codes that follow from it, and refuses a profile over any other warning, over
   having no server left, and over a group that would go out directly without them. A subscription it cannot
   use comes back below a warning, so `skippedListsOf` picks those out for the banner that counts the skipped nodes.
+- What the Core says below a warning goes by its `code` too: lists it left out or could not fetch reach the same banner,
+  and a code the app does not know is only logged. Its words serve 0.1.1 alone, which has no codes for them;
+  `mynthe_0_1_1.dart` holds all of that and goes once `tool/mynthe_pin.json` moves on. The reasons a certificate was
+  refused and `filter_service_off` come as codes as well (`_parseFailure`, `ConcordServiceFault`).
 - A run goes on under its next profile: the Core takes a config live and keeps a TUN whose settings stay, so
   `ConcordService._apply` only ends the connections that profile would carry another way (`ConcordRunChange`), and does
   not apply one equal to the profile in use. The engine stops to open or close the TUN, after a fault, or when a run

@@ -45,6 +45,7 @@ void main() {
       String service,
       String reason, [
       String message = 'why',
+      String? code,
     ]) => userFacingErrorMessage(
       CoreMethodException(
         code: coreServiceFaultCode,
@@ -57,6 +58,7 @@ void main() {
               'address': '127.0.0.1:7890',
               'reason': reason,
               'message': message,
+              'code': ?code,
             },
           ],
         }),
@@ -83,6 +85,14 @@ void main() {
         expect(
           told(l10n, 'tun', 'other', noFilter),
           l10n.coreTunNoFilterService,
+        );
+        expect(
+          told(l10n, 'tun', 'other', 'why', 'filter_service_off'),
+          l10n.coreTunNoFilterService,
+        );
+        expect(
+          told(l10n, 'tun', 'other', 'why', 'a_code_of_a_later_core'),
+          l10n.coreTunFailed('why'),
         );
       }
     });

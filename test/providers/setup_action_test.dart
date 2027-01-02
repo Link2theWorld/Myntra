@@ -3152,6 +3152,28 @@ void main() {
       banners.clear();
       results['config.apply'] = {
         'warnings': [
+          for (final (code, name) in [
+            ('rule_set_dropped', 'ads'),
+            ('proxy_list_download_refused', 'sub'),
+            ('rule_set_download_refused', 'cn'),
+            ('proxy_list_dropped', 'old'),
+          ])
+            {
+              'level': 'info',
+              'code': code,
+              'path': 'providers.$name',
+              'message': 'not for people',
+              'subject': {'kind': 'provider', 'name': name},
+            },
+        ],
+      };
+      expect(await apply(), isTrue);
+      expect(await apply(), isTrue);
+      expect(banners, ['sub, cn 指定的下载节点不存在，先不下载。\nads, old 整份用不了，已跳过。']);
+
+      banners.clear();
+      results['config.apply'] = {
+        'warnings': [
           for (final name in ['n1', 'n2', 'n3', 'n4'])
             {
               'level': 'info',

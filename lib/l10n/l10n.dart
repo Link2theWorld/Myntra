@@ -1044,6 +1044,42 @@ abstract class AppLocalizations {
   /// **'Handshake failed'**
   String get failureHandshake;
 
+  /// No description provided for @failureCertificateExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate expired'**
+  String get failureCertificateExpired;
+
+  /// No description provided for @failureCertificateWrongName.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate name mismatch'**
+  String get failureCertificateWrongName;
+
+  /// No description provided for @failureCertificateUntrusted.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate not trusted'**
+  String get failureCertificateUntrusted;
+
+  /// No description provided for @failureCertificateWrongPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate fingerprint mismatch'**
+  String get failureCertificateWrongPin;
+
+  /// No description provided for @failureCertificateBroken.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate not valid'**
+  String get failureCertificateBroken;
+
+  /// No description provided for @failureEchKeyRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'ECH key rejected'**
+  String get failureEchKeyRejected;
+
   /// No description provided for @failureOther.
   ///
   /// In en, this message translates to:
@@ -5573,6 +5609,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{names}: not downloaded yet. The kill switch does not let your real address fetch proxy providers, so there is no node to use. You can add the provider\'s URL as a subscription instead.'**
   String waitingLists(Object names);
+
+  /// No description provided for @unfetchedLists.
+  ///
+  /// In en, this message translates to:
+  /// **'{names}: not downloaded, as the node set to fetch it does not exist.'**
+  String unfetchedLists(Object names);
+
+  /// No description provided for @droppedLists.
+  ///
+  /// In en, this message translates to:
+  /// **'{names}: could not be used and was skipped.'**
+  String droppedLists(Object names);
 
   /// No description provided for @mintyxDeploy.
   ///

@@ -268,6 +268,48 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  for (final (kind, label) in [
+    (ConnectionFailureKind.certificateExpired, 'Certificate expired'),
+    (ConnectionFailureKind.certificateWrongName, 'Certificate name mismatch'),
+    (ConnectionFailureKind.certificateUntrusted, 'Certificate not trusted'),
+    (
+      ConnectionFailureKind.certificateWrongPin,
+      'Certificate fingerprint mismatch',
+    ),
+    (ConnectionFailureKind.certificateBroken, 'Certificate not valid'),
+    (ConnectionFailureKind.echKeyRejected, 'ECH key rejected'),
+  ]) {
+    testWidgets('a detail tells of a ${kind.name}', (tester) async {
+      await tester.pumpWidget(
+        TestApp(
+          wrapInProviderScope: true,
+          homeBuilder: (child) => HostScaffold(body: child),
+          child: SheetProvider(
+            type: SheetType.page,
+            child: TrackerInfoDetailView(
+              trackerInfo: _tracker(
+                host: 'example.com',
+              ).copyWith(failure: ConnectionFailure(kind: kind)),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await openDetailTab(tester, 'Info');
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: find.text(label),
+            matching: find.byType(DetailRow),
+          ),
+          matching: find.byGlyph(AppGlyphs.error),
+        ),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
+
   Future<void> pumpItem(WidgetTester tester, TrackerInfo trackerInfo) async {
     await tester.pumpWidget(
       TestApp(

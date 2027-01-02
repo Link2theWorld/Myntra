@@ -1315,6 +1315,10 @@ class SetupAction extends _$SetupAction {
         localizations.checkedNodes(named(names)),
       if (shortfalls.waitingLists case final names when names.isNotEmpty)
         localizations.waitingLists(named(names)),
+      if (shortfalls.unfetchedLists case final names when names.isNotEmpty)
+        localizations.unfetchedLists(named(names)),
+      if (shortfalls.droppedLists case final names when names.isNotEmpty)
+        localizations.droppedLists(named(names)),
       for (final list in shortfalls.skippedLists)
         localizations.coreRefused(list),
     ].join('\n');
@@ -1323,6 +1327,8 @@ class SetupAction extends _$SetupAction {
       ...shortfalls.skippedNodes,
       ...shortfalls.withheldNodes,
       ...shortfalls.checkedNodes,
+      ...shortfalls.unfetchedLists,
+      ...shortfalls.droppedLists,
       told,
     ].join('\n');
     if (set == _toldShortfalls) return;

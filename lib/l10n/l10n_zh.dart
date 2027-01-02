@@ -488,6 +488,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get failureHandshake => '握手失败';
 
   @override
+  String get failureCertificateExpired => '证书已过期';
+
+  @override
+  String get failureCertificateWrongName => '证书域名不符';
+
+  @override
+  String get failureCertificateUntrusted => '证书不受信任';
+
+  @override
+  String get failureCertificateWrongPin => '证书指纹不符';
+
+  @override
+  String get failureCertificateBroken => '证书无效';
+
+  @override
+  String get failureEchKeyRejected => 'ECH 公钥被拒绝';
+
+  @override
   String get failureOther => '其他错误';
 
   @override
@@ -2967,6 +2985,16 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String waitingLists(Object names) {
     return '代理集 $names 还没下载过。断网保护开着时，不会用你的真实地址去下载它，所以现在没有节点可用。你可以把它的网址直接添加成订阅。';
+  }
+
+  @override
+  String unfetchedLists(Object names) {
+    return '$names 指定的下载节点不存在，先不下载。';
+  }
+
+  @override
+  String droppedLists(Object names) {
+    return '$names 整份用不了，已跳过。';
   }
 
   @override

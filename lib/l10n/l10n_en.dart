@@ -512,6 +512,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get failureHandshake => 'Handshake failed';
 
   @override
+  String get failureCertificateExpired => 'Certificate expired';
+
+  @override
+  String get failureCertificateWrongName => 'Certificate name mismatch';
+
+  @override
+  String get failureCertificateUntrusted => 'Certificate not trusted';
+
+  @override
+  String get failureCertificateWrongPin => 'Certificate fingerprint mismatch';
+
+  @override
+  String get failureCertificateBroken => 'Certificate not valid';
+
+  @override
+  String get failureEchKeyRejected => 'ECH key rejected';
+
+  @override
   String get failureOther => 'Other error';
 
   @override
@@ -3179,6 +3197,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String waitingLists(Object names) {
     return '$names: not downloaded yet. The kill switch does not let your real address fetch proxy providers, so there is no node to use. You can add the provider\'s URL as a subscription instead.';
+  }
+
+  @override
+  String unfetchedLists(Object names) {
+    return '$names: not downloaded, as the node set to fetch it does not exist.';
+  }
+
+  @override
+  String droppedLists(Object names) {
+    return '$names: could not be used and was skipped.';
   }
 
   @override

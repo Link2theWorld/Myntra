@@ -513,6 +513,24 @@ class AppLocalizationsRu extends AppLocalizations {
   String get failureHandshake => 'Ошибка рукопожатия';
 
   @override
+  String get failureCertificateExpired => 'Сертификат истёк';
+
+  @override
+  String get failureCertificateWrongName => 'Имя в сертификате не совпадает';
+
+  @override
+  String get failureCertificateUntrusted => 'Сертификат не доверен';
+
+  @override
+  String get failureCertificateWrongPin => 'Отпечаток сертификата не совпадает';
+
+  @override
+  String get failureCertificateBroken => 'Сертификат недействителен';
+
+  @override
+  String get failureEchKeyRejected => 'Ключ ECH отклонён';
+
+  @override
   String get failureOther => 'Другая ошибка';
 
   @override
@@ -3198,6 +3216,16 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String waitingLists(Object names) {
     return '$names: ещё не загружено. Аварийный выключатель не даёт загружать провайдеров прокси с вашего реального адреса, поэтому доступных узлов нет. Можно добавить этот URL как подписку.';
+  }
+
+  @override
+  String unfetchedLists(Object names) {
+    return '$names: не загружено, так как узла, указанного для загрузки, нет.';
+  }
+
+  @override
+  String droppedLists(Object names) {
+    return '$names: не удалось использовать, пропущено.';
   }
 
   @override
