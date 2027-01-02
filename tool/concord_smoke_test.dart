@@ -4,6 +4,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:async/async.dart';
+import 'package:collection/collection.dart';
+import 'package:fl_clash/common/legacy_rules.dart';
 import 'package:fl_clash/common/path.dart';
 import 'package:fl_clash/common/site_rule_plan.dart';
 import 'package:fl_clash/common/task.dart';
@@ -33,6 +35,7 @@ import 'package:path/path.dart' as p;
 import 'package:riverpod/riverpod.dart';
 
 import '../test/core/desktop/fake_concord_helper.dart';
+import '../test/helpers/legacy_rules.dart';
 import '../test/plugins/code_forge/support.dart' show initEditorNative;
 
 const _uuid = '6f1a7c34-0a5e-4d0f-9f0c-2f5a3a5d1c77';
@@ -85,6 +88,12 @@ void main() {
     });
     test('sites keep to their rules beside what the Core lacks, $run', () {
       return _sitesBesideGaps(guarded: guarded);
+    });
+  }
+  for (final guarded in [true, false]) {
+    final run = guarded ? 'guarded' : 'bare';
+    test('the rules of an older version are taken, $run', () {
+      return _olderRules(guarded: guarded);
     });
   }
   test('a listener leaves by what it names, or not at all', _listenerExits);
@@ -1710,6 +1719,116 @@ Future<void> _sitesBesideGaps({required bool guarded}) async {
   await Future<void>.delayed(const Duration(milliseconds: 500));
   expect(hits, isNot(contains('direct')));
   expect(await _askThrough(port, _open, origin.port), 'direct');
+}
+
+/// What the form offered but for the lists the Core downloads, and what it
+/// cannot read, which must not have it refuse the others.
+const _olderLines = [
+  'DOMAIN-SUFFIX,ads.example,REJECT',
+  'DOMAIN,tokyo.example,B',
+  'DOMAIN-SUFFIX,bank.example,DIRECT',
+  'DOMAIN-SUFFIX,lost.example,Nowhere',
+  'DOMAIN-KEYWORD,keyword,REJECT',
+  'DOMAIN-WILDCARD,*.wild.example,REJECT',
+  r'DOMAIN-REGEX,^(?=x)x\.example$,REJECT',
+  'DOMAIN-REGEX,(,REJECT',
+  'GEOIP,CN,DIRECT',
+  'IP-CIDR,203.0.113.0/24,REJECT,no-resolve',
+  'IP-CIDR,198.51.100.0/24,REJECT',
+  'IP-CIDR,nonsense,REJECT',
+  'IP-CIDR6,2001:db8::/32,REJECT',
+  'IP-SUFFIX,8.8.8.8/24,REJECT',
+  'SRC-IP-CIDR,192.0.2.0/24,REJECT',
+  'DST-PORT,65000-70000,REJECT',
+  'DST-PORT,6881/6889,REJECT',
+  'SRC-PORT,x,REJECT',
+  'PROCESS-NAME,nobody,REJECT',
+  'PROCESS-PATH,/nowhere,B',
+  'PROCESS-NAME-REGEX,[,REJECT',
+  'NETWORK,icmp,REJECT',
+  'UID,1001,REJECT',
+  'DSCP,46,REJECT',
+  'IN-PORT,1,REJECT',
+  'IN-TYPE,SOCKS5,REJECT',
+  'IN-USER,nobody,REJECT',
+  'IN-NAME,nobody,REJECT',
+  'RULE-SET,gone,REJECT',
+  'AND,((DOMAIN,both.example),(NETWORK,TCP)),REJECT',
+  'NOT,((DOMAIN,a.example),(DOMAIN,b.example)),REJECT',
+  'OR,((DOMAIN,odd.example),(FUTURE,x)),REJECT',
+  'SUB-RULE,(NETWORK,tcp),sub',
+  'MATCH,DIRECT',
+];
+
+/// These look names up at the DNS server of a run, which a test has none of.
+final _asksForAddress = RegExp(r'^(GEOIP|IP-)(?!.*no-resolve)');
+
+Future<void> _olderRules({required bool guarded}) async {
+  final home = await _tempHome();
+  final hits = <String>[];
+  final origin = await _origin(hits);
+  final a = await _endpoint('A', hits, origin.port);
+  final b = await _endpoint('B', hits, origin.port);
+  final port = await reserveLoopbackPort();
+  final backend = await _started(home);
+  final lines = _olderLines.indexed.toList();
+  for (final taken in [
+    lines,
+    lines.whereNot((line) => _asksForAddress.hasMatch(line.$2)).toList(),
+  ]) {
+    final (:rules, news: _) = carryLegacyRules(
+      const SiteRules(),
+      legacyRules(
+        [for (final (id, line) in taken) legacyRow(id, line)],
+        [legacyProfile(1)],
+      ),
+      isMobile: false,
+    );
+    expect(
+      {
+        for (final rule in rules.rules) rule.from,
+        for (final rule in rules.frozen) rule.from,
+        for (final rule in rules.dropped) rule.from,
+      },
+      {for (final (id, _) in taken) id},
+    );
+    await _runWithSites(
+      backend,
+      home,
+      {
+        'proxies': [
+          loadPlainYaml(_node('A', a.port)),
+          loadPlainYaml(_node('B', b.port)),
+        ],
+        'proxy-groups': [
+          {
+            'name': 'Pick',
+            'type': 'select',
+            'proxies': ['A', 'B'],
+          },
+        ],
+        'rules': ['MATCH,Pick'],
+      },
+      rules,
+      guarded: guarded,
+      port: port,
+    );
+  }
+  const expected = {
+    'www.ads.example': 'refused',
+    'tokyo.example': 'B',
+    'www.bank.example': 'A',
+    'lost.example': 'A',
+    'akeyword.example': 'refused',
+    'www.wild.example': 'refused',
+    'both.example': 'refused',
+    'other.example': 'A',
+  };
+  expect({
+    for (final site in expected.keys)
+      site: await _askThrough(port, site, origin.port),
+  }, expected);
+  expect(hits, isNot(contains('direct')));
 }
 
 String _listOverlay(int port) =>
