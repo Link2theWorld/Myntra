@@ -347,6 +347,7 @@ def sample(app, kind, folder, state):
             about['madeBy'].append('a script, which took the library back to schema 18')
     if kill:
         pack(app, folder)
+        found = describe.describe(app.data)
         about['madeBy'].append('killed while connected, and packed as it lay')
         # Connecting by itself would close the machine to all but the tunnel.
         broken.write_config(app.data, lambda config: config['appSettingProps'].update(autoRun=False))
@@ -362,7 +363,11 @@ def sample(app, kind, folder, state):
     if kind.startswith('grown'):
         secrets = stored_secrets(app)
         (results / 'secrets.json').write_text(json.dumps(secrets), 'utf-8')
-    found = describe.describe(app.data)
+    if kill:
+        after = describe.describe(app.data)
+        (folder / 'after.json').write_text(json.dumps(after, ensure_ascii=False, indent=1), 'utf-8')
+    else:
+        found = describe.describe(app.data)
     (folder / 'contents.json').write_text(json.dumps(found, ensure_ascii=False, indent=1), 'utf-8')
     if kind in plans.PLANS:
         checks = describe.check(state.plan, found, secrets)

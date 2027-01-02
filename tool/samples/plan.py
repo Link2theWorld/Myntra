@@ -243,7 +243,7 @@ def _panels():
 
 def used_plan(base, platform):
     plan = _used_plan(base, platform)
-    if platform == 'android':
+    if platform in ('android', 'ios'):
         # What only the desktop has.
         for name in ('panels', 'oldUsage', 'window'):
             del plan[name]

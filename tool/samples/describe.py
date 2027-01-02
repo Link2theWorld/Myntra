@@ -52,14 +52,11 @@ def _tables(path):
         return found
 
 
-def _preferences(text):
-    return {
-        key.removeprefix('flutter.'): _decoded(value)
-        for key, value in json.loads(text).items()
-    }
+def preferences(values):
+    return {key.removeprefix('flutter.'): _decoded(value) for key, value in values.items()}
 
 
-def _files(home):
+def list_files(home):
     listed = {}
     for path in sorted(home.rglob('*')):
         if path.is_symlink() or not path.is_file():
@@ -74,13 +71,13 @@ def _files(home):
 
 def describe(home):
     home = pathlib.Path(home)
-    found = {'files': _files(home)}
+    found = {'files': list_files(home)}
     for name in ('database.sqlite', 'usage.sqlite'):
         if (home / name).exists():
             found[name] = _tables(home / name)
-    preferences = home / 'shared_preferences.json'
-    if preferences.exists():
-        found['preferences'] = _preferences(preferences.read_text('utf-8'))
+    settings = home / 'shared_preferences.json'
+    if settings.exists():
+        found['preferences'] = preferences(json.loads(settings.read_text('utf-8')))
     for name in ('picked-servers.json', 'mintyx_known_hosts.json'):
         if (home / name).exists():
             found[name] = json.loads((home / name).read_text('utf-8'))
@@ -90,7 +87,7 @@ def describe(home):
 def describe_android(root):
     """The same of an app's folder on Android, whose settings are XML."""
     library = next(root.rglob('database.sqlite'))
-    found = {**describe(library.parent), 'files': _files(root)}
+    found = {**describe(library.parent), 'files': list_files(root)}
     found['library'] = library.parent.relative_to(root).as_posix()
     for path in root.glob('shared_prefs/*.xml'):
         values = {}

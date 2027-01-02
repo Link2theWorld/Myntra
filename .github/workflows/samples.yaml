@@ -34,11 +34,12 @@ jobs:
       windows: ${{ steps.read.outputs.windows }}
       macos: ${{ steps.read.outputs.macos }}
       android: ${{ steps.read.outputs.android }}
+      iphone: ${{ steps.read.outputs.iphone }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - id: read
         run: |
-          for key in linux windows macos android; do
+          for key in linux windows macos android iphone; do
             echo "$key=$(jq -c ".$key // {} | to_entries" tool/samples/ci.json)" >> "$GITHUB_OUTPUT"
           done
 
@@ -170,5 +171,44 @@ jobs:
         if: always()
         with:
           name: macos
+          path: ${{ runner.temp }}/out
+          retention-days: 14
+
+  # After the other one, so that they never hold two such machines at once.
+  iphone:
+    needs: [plan, macos]
+    if: always() && needs.plan.outputs.iphone != '[]'
+    name: iPhone ${{ matrix.sample.key }}
+    strategy:
+      max-parallel: 1
+      matrix:
+        sample: ${{ fromJson(needs.plan.outputs.iphone) }}
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: '1.27.1'
+          cache: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - run: pip3 install --break-system-packages pyrage
+      - name: Make the samples
+        run: |
+          source="$RUNNER_TEMP/source"
+          git clone --quiet --depth 1 --branch '${{ matrix.sample.key }}' \
+            https://github.com/Link2theWorld/Myntra.git "$source"
+          git -C "$source" submodule --quiet update --init --depth 1 plugins/prism_ui core/Clash.Meta
+          (cd "$source/plugins/rust_api/rust" &&
+            rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios)
+          python3 tool/samples/iphone.py --tag '${{ matrix.sample.key }}' --kinds '${{ matrix.sample.value }}' \
+            --source "$source" --work "$RUNNER_TEMP/samples-work" --out "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: iphone-${{ matrix.sample.key }}
           path: ${{ runner.temp }}/out
           retention-days: 14
