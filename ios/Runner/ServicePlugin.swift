@@ -232,8 +232,7 @@ enum LocalCore {
     private static let parsing: Set<String> = [
         "config.validate", "config.decrypt", "config.read",
         "profile.base", "profile.outbounds", "profile.build",
-        "proxy.validate", "proxy.convert", "filter.validate",
-        "shareLink.encode", "shareLink.decode", "ruleSet.dump",
+        "proxy.validate", "proxy.convert", "shareLink.decode",
     ]
 
     static func answersAlways(_ method: String?) -> Bool {
