@@ -246,6 +246,12 @@ jobs:
           path: app
           ref: ${{ matrix.build.ref }}
           fetch-depth: 0
+      # The packager builds every hook, the Go core of the other edition too.
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: '1.27.1'
+          cache: false
       - if: steps.built.outputs.cache-hit != 'true'
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
@@ -261,8 +267,6 @@ jobs:
           if git -C app config -f .gitmodules submodule.plugins/prism_ui.path; then
             git -C app submodule update --init plugins/prism_ui
           fi
-          # No Go on this machine, and nothing of it in this edition.
-          yq -i '.hooks.user_defines.setup.build_assets = false' app/pubspec.yaml
           bash bench/tool/bench/build_macos.sh app '${{ matrix.build.ref }}' built
 
   macos:
