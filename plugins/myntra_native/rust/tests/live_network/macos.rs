@@ -111,16 +111,6 @@ impl Drop for Service {
     }
 }
 
-fn state() -> String {
-    run(
-        "sh",
-        &[
-            "-c",
-            "printf 'show State:/Network/Global/IPv4\nshow State:/Network/Global/DNS\nshow State:/Network/Interface/utun88/IPv4\nshow State:/Network/Interface/utun9/IPv4\n' | scutil; netstat -rnf inet | grep -E 'default|utun'",
-        ],
-    )
-}
-
 fn another_way_out() {
     let ear = Ear::listen();
     let mut service = None;
@@ -264,7 +254,7 @@ pub fn is_the_tunnel() -> bool {
         &[
             &format!("utun{unit}"),
             "10.117.0.1",
-            "10.117.0.2",
+            "10.117.0.3",
             "netmask",
             "255.255.255.252",
             "up",
@@ -339,14 +329,13 @@ fn our_own_vpn() {
             tunnel = Some(Tunnel::open(88, pause, HALVES));
             thread::sleep(Duration::from_secs(3));
         });
-        println!("{}", state());
         ear.silence("with a server of its own", || {
             store(
                 "d.init\nd.add ServerAddresses * 10.117.0.2\nd.add SearchOrder # 1\n\
+                 d.add SupplementalMatchDomains * \"\"\n\
                  set State:/Network/Service/own/DNS\n",
             );
         });
-        println!("{}", state());
         ear.silence("disconnected", || {
             drop(tunnel.take());
             thread::sleep(Duration::from_millis(200));
@@ -358,7 +347,6 @@ fn our_own_vpn() {
         let card = Tunnel::open(88, 0, "");
         tunnel = Some((Service::tunnel("own", "utun88"), card));
     });
-    println!("{}", state());
     ear.silence("its name is gone before it is", || {
         network::set_own_tunnel(None);
     });
@@ -388,7 +376,6 @@ fn another_vpn() {
     .has(OtherVpn)
     .online(true)
     .other_vpn(true);
-    println!("{}", state());
     ear.change("gone", || drop(tunnel.take()))
         .has(OtherVpn)
         .online(true)
@@ -405,17 +392,18 @@ fn the_store_starts_over() {
         String::from_utf8(listed.expect("the tool starts").stdout).expect("a number")
     };
     let before = server();
+    // It starts over with every card as well, so for a moment there is no network.
     let (_, told) = ear.hear(|| {
         sh("killall -9 configd");
         let end = Instant::now() + PATIENCE;
         while [before.as_str(), ""].contains(&server().as_str()) && Instant::now() < end {
             thread::sleep(Duration::from_millis(50));
         }
+        thread::sleep(Duration::from_secs(5));
     });
-    println!("  {before} became {}: {told:?}", server());
-    thread::sleep(Duration::from_secs(5));
     assert_ne!(before, server());
-    let ear = Ear::listen();
+    println!("  told {} times of it", told.len());
+    assert!(told.last().is_some_and(|(_, last)| last.online), "{told:?}");
     let mut service = None;
     ear.change("to home", || service = Some(Service::home()))
         .has(Route)
