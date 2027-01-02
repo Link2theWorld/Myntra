@@ -732,22 +732,22 @@ class ProfilesAction extends _$ProfilesAction {
 
   static const DownloadWay _throughRun = (onboarding: false, direct: false);
 
-  /// Null once the user turns down going direct.
+  /// Null where the user turns down going direct, or the run is held.
   Future<DownloadWay?> _wayToAdd() async {
+    final common = ref.read(commonActionProvider.notifier);
     if (_core.isConcord) {
-      return (
-        onboarding:
-            !ref.read(isStartProvider) ||
-            ref.read(currentProfileProvider) == null,
-        direct: false,
-      );
+      // A run on no subscription at all carries nothing, this one included.
+      final first =
+          ref.read(isStartProvider) &&
+          ref.read(currentProfileProvider) == null &&
+          ref.read(profilesProvider).isEmpty;
+      final direct = first ? true : await common.confirmDirect(null);
+      return direct == null ? null : (onboarding: direct, direct: false);
     }
     if (ref.read(firstDownloadDirectProvider)) {
       return (onboarding: true, direct: false);
     }
-    final direct = await ref
-        .read(commonActionProvider.notifier)
-        .confirmDirectDownload();
+    final direct = await common.confirmDirectDownload();
     return direct == null ? null : (onboarding: false, direct: direct);
   }
 
