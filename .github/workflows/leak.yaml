@@ -139,6 +139,7 @@ jobs:
             glib-networking libglib2.0-bin python3-gi gir1.2-soup-3.0 libsecret-1-0 libgtk-3-0 \
             libegl1 libgles2 libgl1-mesa-dri strace
           export XDG_CURRENT_DESKTOP=GNOME
+          # Who takes the exit of the proxy commands, see patient_wait.c.
           LEAK_RIG_TRACE="$PWD/trace.txt" dbus-run-session -- xvfb-run -a \
             /usr/bin/python3 tool/leak/rig/desk.py built --out traced --label "$LABEL" --only steady || true
           mkdir -p leak
