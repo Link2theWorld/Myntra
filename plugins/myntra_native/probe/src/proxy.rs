@@ -179,13 +179,15 @@ fn within(patience: Duration, what: &str, mut is_so: impl FnMut() -> bool) -> Du
 static AROUND: AtomicUsize = AtomicUsize::new(0);
 static IN_THE_HOUSE: AtomicUsize = AtomicUsize::new(0);
 
+/// Often enough to find any gap, and not so often that the computer runs out of ports for
+/// connections: each of them stays taken for two minutes.
 const PAGE: &str = "<script>
 const ask = (url) => fetch(url + '?' + Math.random(), {
   mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(400),
 }).catch(() => {});
 const pause = (time) => new Promise((done) => setTimeout(done, time));
 const forever = async (url, time) => { for (;;) { await ask(url); await pause(time); } };
-for (let at = 0; at < 4; at++) forever('http://outside.example:17813/tick', 5);
+for (let at = 0; at < 4; at++) forever('http://outside.example:17813/tick', 60);
 forever('http://192.168.77.77:17813/house', 100);
 </script>";
 
