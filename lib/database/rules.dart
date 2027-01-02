@@ -89,6 +89,83 @@ class RulesDao extends DatabaseAccessor<Database> with _$RulesDaoMixin {
     return query.map((item) => item.toRule());
   }
 
+  /// Row by row, so that one nobody can read takes no other along.
+  Future<LegacyRules> legacyRules() async {
+    final profileRows =
+        await (selectOnly(profiles)
+              ..addColumns([
+                profiles.id,
+                profiles.type,
+                profiles.scriptId,
+                profiles.exitTargets,
+              ])
+              ..orderBy([OrderingTerm.asc(profiles.id)]))
+            .get();
+    final off = <int, Set<int>>{};
+    for (final row in await select(disabledRules).get()) {
+      off.putIfAbsent(row.profileId, () => {}).add(row.ruleId);
+    }
+    bool isCustom(TypedResult row) =>
+        row.read(profiles.type) == ProfileType.custom.name;
+    final custom = {
+      for (final row in profileRows)
+        if (isCustom(row)) row.read(profiles.id)!,
+    };
+    final ruleRows =
+        await (selectOnly(rules)
+              ..addColumns(rules.$columns)
+              ..orderBy([
+                OrderingTerm.asc(rules.profileId.isNull()),
+                OrderingTerm(expression: rules.order, nulls: NullsOrder.last),
+                OrderingTerm.asc(rules.id),
+              ]))
+            .get();
+    return LegacyRules(
+      profileIds: {for (final row in profileRows) row.read(profiles.id)!},
+      profiles: [
+        for (final row in profileRows)
+          if (!isCustom(row))
+            (
+              id: row.read(profiles.id)!,
+              hasScript: row.read(profiles.scriptId) != null,
+              off: off[row.read(profiles.id)] ?? const {},
+              exits: switch (row.read(profiles.exitTargets)) {
+                final exits? => const StringMapConverter().fromSql(exits),
+                null => const {},
+              },
+            ),
+      ],
+      rows: [
+        for (final row in ruleRows)
+          if (!custom.contains(row.read(rules.profileId)))
+            _legacyRowOf(row.rawData.data),
+      ],
+    );
+  }
+
+  LegacyRow _legacyRowOf(Map<String, Object?> data) {
+    Object? valueOf(GeneratedColumn<Object> column) =>
+        data['${rules.aliasedName}.${column.name}'];
+    final rule = rules._readRow(data, (row) => row.toRule());
+    return (
+      id: valueOf(rules.id)! as int,
+      profileId: valueOf(rules.profileId) as int?,
+      rule: rule,
+      line:
+          rule?.rawValue ??
+          [
+            for (final column in [
+              rules.ruleAction,
+              rules.content,
+              rules.ruleProvider,
+              rules.ruleTarget,
+              rules.subRule,
+            ])
+              ?valueOf(column),
+          ].join(','),
+    );
+  }
+
   SimpleSelectStatement<$RulesTable, RawRule> _ownedBy(int? profileId) {
     return rules.select()
       ..where(
