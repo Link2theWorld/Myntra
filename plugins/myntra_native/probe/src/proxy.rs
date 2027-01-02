@@ -19,6 +19,7 @@ use crate::stage::command;
 
 pub const CHECKS: &[Check] = &[
     ("a browser that never gets around it", never_around),
+    ("a browser that is opened later", opened_later),
     ("twenty deaths", twenty_deaths),
     ("two deaths in a minute ask the user", two_deaths),
     ("the watcher dies as well", the_watcher_too),
@@ -216,10 +217,21 @@ fn serve_the_web() {
 struct Browser {
     program: Child,
     folder: PathBuf,
+    has_mode: bool,
 }
 
 impl Browser {
+    /// Before Myntra comes. On KDE it is Chrome that listens for changes only if there
+    /// was a mode when it was opened.
     fn open() -> Self {
+        set_mode_of_kde(Some("0"));
+        let mut browser = Self::start();
+        browser.has_mode = true;
+        eventually("a request without the proxy", || around() > 5);
+        browser
+    }
+
+    fn start() -> Self {
         static WEB: std::sync::Once = std::sync::Once::new();
         WEB.call_once(serve_the_web);
         let program = if cfg!(target_os = "macos") {
@@ -249,9 +261,11 @@ impl Browser {
             .expect("a browser");
         AROUND.store(0, Ordering::SeqCst);
         IN_THE_HOUSE.store(0, Ordering::SeqCst);
-        let browser = Self { program, folder };
-        eventually("a request without the proxy", || around() > 5);
-        browser
+        Self {
+            program,
+            folder,
+            has_mode: false,
+        }
     }
 
     /// Every request goes through the proxy from now on.
@@ -278,6 +292,17 @@ impl Drop for Browser {
         let _ = self.program.kill();
         let _ = self.program.wait();
         let _ = std::fs::remove_dir_all(&self.folder);
+        if self.has_mode {
+            set_mode_of_kde(None);
+        }
+    }
+}
+
+fn set_mode_of_kde(mode: Option<&str>) {
+    if std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|name| name == "KDE") {
+        let place = ["--file", "kioslaverc", "--group", "Proxy Settings", "--key"];
+        let what = ["ProxyType", mode.unwrap_or("--delete")];
+        run("kwriteconfig6", &[&place[..], &what].concat());
     }
 }
 
@@ -309,6 +334,17 @@ fn never_around() {
     assert!(!hosts.contains("192.168"), "{hosts}");
     myntra.leave();
     eventually("requests without the proxy", || around() > 20);
+}
+
+/// It has to notice as well that the proxy is gone.
+fn opened_later() {
+    let myntra = Myntra::connected();
+    let browser = Browser::start();
+    browser.goes_through();
+    assert_eq!(around(), 0, "requests without the proxy");
+    myntra.leave();
+    let took = eventually("requests without the proxy", || around() > 20);
+    println!("  online without Myntra after {took:.1?}");
 }
 
 fn twenty_deaths() {
@@ -683,7 +719,7 @@ mod linux {
         let folder = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
         let home = || PathBuf::from(std::env::var_os("HOME").expect("a home")).join(".config");
         let file = folder.unwrap_or_else(home).join("kioslaverc");
-        std::fs::read_to_string(file).unwrap_or_else(|_| "no file".to_owned())
+        std::fs::read_to_string(file).unwrap_or_default()
     }
 
     pub fn look() -> Vec<String> {

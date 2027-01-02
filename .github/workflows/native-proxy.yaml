@@ -105,6 +105,8 @@ jobs:
             imagemagick kio6 libglib2.0-bin libkf6config-bin xdotool
           echo 'XDG_CURRENT_DESKTOP=${{ matrix.desktop }}' >> "$GITHUB_ENV"
           echo 'KDE_SESSION_VERSION=6' >> "$GITHUB_ENV"
+          # An empty one is as good as none, and is what the checks leave.
+          touch "${XDG_CONFIG_HOME:-$HOME/.config}/kioslaverc"
 
       - name: Save the settings, and have them put back in 10 minutes whatever happens
         run: |

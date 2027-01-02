@@ -29,11 +29,12 @@ fn main() {
     } else if has(OPENED_AGAIN) {
         std::fs::write(opened_again(), "").expect("a trace");
         return;
+    } else if has("--ignored") {
+        #[cfg(target_os = "linux")]
+        linux::pretend_a_system_bus();
+        let at_first = AT_FIRST.get_or_init(system::look);
+        println!("  at first {at_first:?}");
     }
-    #[cfg(target_os = "linux")]
-    linux::pretend_a_system_bus();
-    let at_first = AT_FIRST.get_or_init(system::look);
-    println!("  at first {at_first:?}");
     support::live(&[
         ("four originals come back", || Box::pin(four_originals())),
         ("what the user changed stays", || {
@@ -823,6 +824,10 @@ mod linux {
 
     pub const ORIGINALS: &[Set] = &[
         ("nothing", nothing),
+        ("no file either", || {
+            nothing();
+            std::fs::remove_file(file()).expect("the file of KDE");
+        }),
         ("a proxy and a list", a_proxy),
         ("a script", || {
             nothing();
@@ -887,7 +892,7 @@ mod linux {
 
     pub fn nothing() {
         run("dconf", &["reset", "-f", "/system/proxy/"]);
-        let _ = std::fs::remove_file(file());
+        std::fs::write(file(), "").expect("the file of KDE");
     }
 
     pub use nothing as fresh;
@@ -904,9 +909,10 @@ mod linux {
         kde("ProxyType", "1");
     }
 
-    /// The order of the lines in the file of KDE means nothing.
+    /// The order of the lines in the file of KDE means nothing, and an empty one is as
+    /// good as none.
     pub fn look() -> Vec<String> {
-        let file = std::fs::read_to_string(file()).unwrap_or_else(|_| "no file".to_owned());
+        let file = std::fs::read_to_string(file()).unwrap_or_default();
         let mut lines: Vec<_> = file.lines().map(str::to_owned).collect();
         lines.sort();
         lines.push(run("dconf", &["dump", "/system/proxy/"]));

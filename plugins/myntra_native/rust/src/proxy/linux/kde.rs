@@ -95,7 +95,8 @@ pub fn tool() -> Result<PathBuf, Failure> {
         .ok_or_else(|| Failure::unsupported("proxy.no-kwriteconfig"))
 }
 
-/// What turns it on and off goes last.
+/// What turns it on and off goes last. Where there was no file an empty one is left: a
+/// browser that is running goes on with what it knows when the file is gone.
 pub fn write(now: &Settings, then: &Settings) -> Result<(), Failure> {
     let tool = tool()?;
     let names = KDE.iter().filter(|&&name| name != KDE_MODE);
@@ -119,15 +120,6 @@ pub fn write(now: &Settings, then: &Settings) -> Result<(), Failure> {
                 );
             }
         }
-    }
-    Ok(())
-}
-
-/// The tool leaves an empty file where there was none.
-pub fn remove_if_empty() -> Result<(), Failure> {
-    let path = folder()?.join(FILE);
-    if std::fs::metadata(&path).is_ok_and(|about| about.len() == 0) {
-        std::fs::remove_file(path).map_err(|error| Failure::from_io("proxy.kde-file", &error))?;
     }
     Ok(())
 }

@@ -115,7 +115,6 @@ impl System for Here {
 
     fn finish(&mut self) -> Result<(), Failure> {
         if std::mem::take(&mut self.has_written_kde) || Desktop::running() == Desktop::Kde {
-            kde::remove_if_empty()?;
             kde::tell()?;
         }
         Ok(())
