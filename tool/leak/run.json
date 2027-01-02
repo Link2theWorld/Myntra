@@ -2,7 +2,6 @@
   "systems": [
     "linux",
     "windows",
-    "macos",
     "android"
   ],
   "versions": [
@@ -11,18 +10,16 @@
   ],
   "refs": {
     "fixed": {
-      "desktop": "077fdeaf3dff800aed7a25607d0f1667213e430e",
-      "phone": "077fdeaf3dff800aed7a25607d0f1667213e430e"
+      "desktop": "e72c34828293a52a2d3341cd67d2a786bc7466c4",
+      "phone": "e72c34828293a52a2d3341cd67d2a786bc7466c4"
     }
   },
   "walk": true,
   "upgrades": [
     "linux",
-    "windows",
-    "macos"
+    "windows"
   ],
   "phone_walks": [
-    "idle",
     "changes"
   ],
   "only": "",
