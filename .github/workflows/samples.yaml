@@ -19,6 +19,12 @@ concurrency:
 
 env:
   FLUTTER_VERSION: '3.50.1'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   plan:
@@ -27,23 +33,22 @@ jobs:
       linux: ${{ steps.read.outputs.linux }}
       windows: ${{ steps.read.outputs.windows }}
       macos: ${{ steps.read.outputs.macos }}
-      kinds: ${{ steps.read.outputs.kinds }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - id: read
         run: |
           for key in linux windows macos; do
-            echo "$key=$(jq -c ".$key" tool/samples/ci.json)" >> "$GITHUB_OUTPUT"
+            echo "$key=$(jq -c ".$key // {} | to_entries" tool/samples/ci.json)" >> "$GITHUB_OUTPUT"
           done
-          echo "kinds=$(jq -r .kinds tool/samples/ci.json)" >> "$GITHUB_OUTPUT"
 
   linux:
     needs: plan
     if: needs.plan.outputs.linux != '[]'
+    name: Linux ${{ matrix.sample.key }}
     strategy:
       fail-fast: false
       matrix:
-        tag: ${{ fromJson(needs.plan.outputs.linux) }}
+        sample: ${{ fromJson(needs.plan.outputs.linux) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -52,29 +57,83 @@ jobs:
         with:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
-      - name: Get the release's source
-        run: sh tool/samples/source.sh '${{ matrix.tag }}' "$RUNNER_TEMP/source"
       - name: Install what a desktop has
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb dbus-x11 gnome-keyring libsecret-tools imagemagick
           pip install --break-system-packages pyrage
       - name: Compile the driver
-        run: >-
-          python3 tool/samples/make.py library --target linux --tag '${{ matrix.tag }}'
-          --source "$RUNNER_TEMP/source" --out "$RUNNER_TEMP/library/driver"
+        run: sh tool/samples/library.sh '${{ matrix.sample.key }}' linux
       - name: Make the samples
         run: |
           cat > "$RUNNER_TEMP/session.sh" <<'EOF'
           eval "$(printf 'sample' | gnome-keyring-daemon --unlock --components=secrets)"
-          exec python3 tool/samples/make.py samples --tag "$1" --kinds "$2" \
-            --library "$RUNNER_TEMP/library/driver" --out "$RUNNER_TEMP/out"
+          exec sh tool/samples/samples.sh "$1" "$2"
           EOF
           xvfb-run -a -s '-screen 0 1280x860x24' dbus-run-session -- \
-            bash "$RUNNER_TEMP/session.sh" '${{ matrix.tag }}' '${{ needs.plan.outputs.kinds }}'
+            bash "$RUNNER_TEMP/session.sh" '${{ matrix.sample.key }}' '${{ matrix.sample.value }}'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: linux-${{ matrix.tag }}
+          name: linux-${{ matrix.sample.key }}
+          path: ${{ runner.temp }}/out
+          retention-days: 14
+
+  windows:
+    needs: plan
+    if: needs.plan.outputs.windows != '[]'
+    name: Windows ${{ matrix.sample.key }}
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: ${{ fromJson(needs.plan.outputs.windows) }}
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - run: pip install pyrage
+      - name: Compile the driver
+        run: sh tool/samples/library.sh '${{ matrix.sample.key }}' windows
+      - name: Make the samples
+        run: sh tool/samples/samples.sh '${{ matrix.sample.key }}' '${{ matrix.sample.value }}'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: windows-${{ matrix.sample.key }}
+          path: ${{ runner.temp }}/out
+          retention-days: 14
+
+  # One machine for every release, as those are hard to come by.
+  macos:
+    needs: plan
+    if: needs.plan.outputs.macos != '[]'
+    name: macOS
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - run: pip3 install --break-system-packages pyrage
+      - name: Make the samples
+        env:
+          SAMPLES: ${{ needs.plan.outputs.macos }}
+        run: |
+          failed=0
+          for row in $(jq -r '.[] | .key + "=" + .value' <<< "$SAMPLES"); do
+            sh tool/samples/library.sh "${row%%=*}" macos &&
+              sh tool/samples/samples.sh "${row%%=*}" "${row#*=}" || failed=1
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: macos
           path: ${{ runner.temp }}/out
           retention-days: 14

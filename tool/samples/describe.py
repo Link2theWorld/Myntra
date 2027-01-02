@@ -115,7 +115,7 @@ def check(plan, found, secrets=None):
 
     profiles = sorted(rows['profiles'], key=lambda row: (row['order'] is None, row['order']))
     wanted = ['主力订阅.yaml']
-    if plan['kind'] == 'used':
+    if plan['kind'] != 'fresh':
         wanted += ['加密的订阅', '本地文件', 'Shared', '手动配置']
     checks.say('profiles in order', wanted, [row['label'] for row in profiles])
     for row in profiles:
@@ -124,7 +124,7 @@ def check(plan, found, secrets=None):
             checks.say(f'{row["label"]} has its file', True, name in found['files'])
     current = next((row for row in profiles if row['id'] == config.get('currentProfileId')), {})
     checks.say('profile in use', '主力订阅.yaml', current.get('label'))
-    if plan['kind'] != 'used':
+    if plan['kind'] == 'fresh':
         return checks
 
     by_label = {row['label']: row for row in profiles}
@@ -165,6 +165,8 @@ def check(plan, found, secrets=None):
         for path, want, got in _within(value, config.get(name) or {}, name):
             checks.say(f'setting {path}', want, got)
     checks.say('mode', plan['mode'], config['patchClashConfig'].get('mode'))
+    box = config.get('windowGeometry') or {}
+    checks.say('window', plan['window'], [box.get(key) for key in ('left', 'top', 'width', 'height')])
     checks.say('wireless names', settings['excludeSSIDs'], config.get('excludeSSIDs'))
     checks.say('shortcuts', 12, len(config.get('hotKeyActions', [])))
     dav = config.get('davProps') or {}

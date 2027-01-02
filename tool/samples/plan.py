@@ -400,4 +400,9 @@ def used_plan(base, platform):
     }
 
 
-PLANS = {'fresh': fresh_plan, 'used': used_plan}
+def killed_plan(base, platform):
+    """The same, still connected when the machine loses power."""
+    return {**used_plan(base, platform), 'mode': 'rule', 'stay': True}
+
+
+PLANS = {'fresh': fresh_plan, 'used': used_plan, 'killed': killed_plan}

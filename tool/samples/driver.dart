@@ -97,7 +97,6 @@ class _Sampler {
         await _profiles.addProfileFromLink('$link', navigate: false);
       }
     });
-    await _step('scripts', _addScripts);
     await _step('global rules', _addGlobalRules);
     await _step('own servers', () async {
       final own = await _rows(customProxiesProvider, () {
@@ -109,7 +108,6 @@ class _Sampler {
       ]);
     });
     await _step('rule sets', _addRuleSets);
-    await _step('icon sets', _addIconSets);
     await _step('custom profile', _addCustom);
     await _step('panels', _addPanels);
     await _step('known hosts', () async {
@@ -120,8 +118,12 @@ class _Sampler {
     });
     await _step('settings', _applySettings);
     await _step('connect', _connect);
-    await _step('records', _addRecords);
+    // The app's own downloads go through the connection or not at all.
+    await _step('scripts', _addScripts);
+    await _step('icon sets', _addIconSets);
     await _step('dav', _useDav);
+    await _step('disconnect', _disconnect);
+    await _step('records', _addRecords);
     await _step('mode', () async {
       if (_plan['mode'] case final String mode) {
         final clash = _app.read(patchClashConfigProvider.notifier);
@@ -135,12 +137,19 @@ class _Sampler {
           position: Offset(left.toDouble(), top.toDouble()),
           size: Size(width.toDouble(), height.toDouble()),
         );
-        await _say('window ${await desktopWindow.getBounds()}');
+        final now = await desktopWindow.getBounds();
+        await _say('window ${now.left} ${now.top} ${now.width} ${now.height}');
       }
     });
     await _wait(1500);
     await _step('backup', _backup);
     await _step('secrets', _reportSecrets);
+    if (_plan['stay'] == true) {
+      await _step('connect again', _connect);
+      await _wait(1000);
+      await _post('ready', const []);
+      await Future<void>.delayed(const Duration(minutes: 10));
+    }
   }
 
   ProfilesAction get _profiles => _app.read(profilesActionProvider.notifier);
@@ -417,8 +426,16 @@ class _Sampler {
         await _wait(6000);
       });
     }
-    await setup.setRunning(false);
+  }
+
+  Future<void> _disconnect() async {
+    if (_plan['connect'] != true) return;
+    await _app.read(setupActionProvider.notifier).setRunning(false);
     await _wait(1000);
+    if (_map('settings', 'appSettingProps')['protectionPaused'] == true) {
+      final app = _app.read(appSettingProvider.notifier);
+      app.value = app.value.copyWith(protectionPaused: true);
+    }
   }
 
   Future<void> _visit(String site, int port) async {

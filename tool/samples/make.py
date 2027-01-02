@@ -26,6 +26,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 
 import describe  # noqa: E402
 import fake_server  # noqa: E402
+import old  # noqa: E402
 import plan as plans  # noqa: E402
 
 HERE = pathlib.Path(__file__).parent
@@ -146,7 +147,7 @@ class App:
             self.root = pathlib.Path('/usr/libexec/myntra-concord')
             self.data = home / '.local/share' / describe.CONCORD_ID
             self.driven = work / 'driven'
-            run('cp', '-r', self.root, self.driven)
+            shutil.copytree(self.root, self.driven)
             shutil.copy(library, self.driven / 'lib/libapp.so')
             self.program = 'myntra-concord'
         elif OS == 'windows':
@@ -164,6 +165,8 @@ class App:
             shutil.rmtree(bundle, ignore_errors=True)
             run('ditto', mount / bundle.name, bundle)
             run('hdiutil', 'detach', mount)
+            signature = run('codesign', '-dv', bundle, capture_output=True, text=True).stderr
+            self.team = re.search(r'TeamIdentifier=(\w+)', signature)[1]
             driven = work / 'driven' / bundle.name
             run('ditto', bundle, driven)
             shutil.copy(library, driven / 'Contents/Frameworks/App.framework/Versions/A/App')
@@ -267,20 +270,56 @@ def drop_secret(item):
         run('cmdkey', f'/delete:{service}/{account}', check=False, capture_output=True)
 
 
-def open_secret(item):
+KEYCHAIN = 'samples.keychain-db'
+
+
+def new_keychain():
+    """One whose password is known, so a later reader can be let in by script."""
+    run('security', 'create-keychain', '-p', 'sample', KEYCHAIN)
+    run('security', 'set-keychain-settings', KEYCHAIN)
+    run('security', 'unlock-keychain', '-p', 'sample', KEYCHAIN)
+    run('security', 'list-keychains', '-d', 'user', '-s', KEYCHAIN)
+    run('security', 'default-keychain', '-s', KEYCHAIN)
+
+
+def open_secret(item, team):
     """Lets the published app read what its re-signed twin put in the keychain."""
     drop_secret(item)
-    service, account = item['service'], item['account']
-    run('security', 'add-generic-password', '-s', service, '-a', account, '-w', item['secret'], '-A')
+    names = ['-s', item['service'], '-a', item['account']]
+    run('security', 'add-generic-password', *names, '-w', item['secret'], '-A', KEYCHAIN)
+    partitions = f'apple-tool:,apple:,teamid:{team}'
+    command = ['security', 'set-generic-password-partition-list', '-S', partitions]
+    run(*command, *names, '-k', 'sample', KEYCHAIN, stdout=subprocess.DEVNULL)
 
 
-def sample(app, kind, folder, state, kill=False):
+def stored_secrets(app):
+    """What the published app itself put in the store, on Linux."""
+    rows = describe.describe(app.data)['database.sqlite']['tables']['profiles']['rows']
+    found = []
+    for row in rows:
+        item = {'service': SERVICES[1], 'account': f'profile_{row["id"]}'}
+        command = ['secret-tool', 'lookup', 'service', item['service'], 'account', item['account']]
+        answer = subprocess.run(command, capture_output=True, text=True)
+        if answer.returncode == 0:
+            found.append({**item, 'secret': answer.stdout})
+    return found
+
+
+def sample(app, kind, folder, state):
     """One run of the driver, then one of the package as published."""
+    kill = kind == 'killed'
     results = folder / 'results'
     results.mkdir(parents=True)
     about = {'kind': kind, 'madeBy': [], 'os': platform.platform()}
     secrets = []
-    if kind != 'untouched':
+    if kind == 'grown':
+        with (folder / 'first-app.log').open('wb') as log:
+            process = app.start(driven=False, log=log)
+            time.sleep(15)
+            app.end(process)
+        old.plant(app.data, state)
+        about['madeBy'].append('a library with the schema of version 1, put there by a script')
+    elif kind != 'untouched':
         state.out = results
         state.plan = plans.PLANS[kind](BASE, OS)
         state.renamed = False
@@ -289,35 +328,43 @@ def sample(app, kind, folder, state, kill=False):
             deadline = time.time() + 420
             while process.poll() is None and time.time() < deadline:
                 time.sleep(1)
-                if kill and (results / 'secrets.json').exists():
+                if kill and (results / 'ready').exists():
                     app.end(process, kill=True)
             about['driverExit'] = process.poll()
             app.end(process)
         about['madeBy'].append('driver library from the same tag inside the published package')
-        about['failedSteps'] = read(results / 'failed.json', ['the driver never finished'])
+        unfinished = ['the driver never finished']
+        about['failedSteps'] = read(results / 'failed.json', [] if kill else unfinished)
         secrets = read(results / 'secrets.json', [])
         if OS == 'macos':
             for item in secrets:
-                open_secret(item)
-    if not kill:
-        with (folder / 'published-app.log').open('wb') as log:
-            process = app.start(driven=False, log=log)
-            time.sleep(25)
-            about['publishedStillRunning'] = process.poll() is None
-            screenshot(folder / 'screen.png')
-            app.end(process)
-        about['madeBy'].append('the published package, unchanged, opened and closed it')
+                open_secret(item, app.team)
+    if kill:
+        pack(app, folder)
+        about['madeBy'].append('killed while connected, and packed as it lay')
+    with (folder / 'published-app.log').open('wb') as log:
+        process = app.start(driven=False, log=log)
+        time.sleep(25)
+        about['publishedStillRunning'] = process.poll() is None
+        screenshot(folder / 'screen.png')
+        app.end(process)
+    opened = 'the published package, unchanged, opened and closed '
+    about['madeBy'].append(opened + ('a copy' if kill else 'it'))
     about['autostart'] = autostart()
+    if kind == 'grown':
+        secrets = stored_secrets(app)
+        (results / 'secrets.json').write_text(json.dumps(secrets), 'utf-8')
     found = describe.describe(app.data)
     (folder / 'contents.json').write_text(json.dumps(found, ensure_ascii=False, indent=1), 'utf-8')
-    if kind != 'untouched':
+    if kind in plans.PLANS:
         checks = describe.check(state.plan, found, secrets)
         (folder / 'expected.json').write_text(json.dumps(checks, ensure_ascii=False, indent=1), 'utf-8')
         wrong = [item for item in checks if not item['ok']]
         about['checks'] = {'all': len(checks), 'wrong': len(wrong)}
         for item in wrong:
             print('WRONG', json.dumps(item, ensure_ascii=False), flush=True)
-    pack(app, folder)
+    if not kill:
+        pack(app, folder)
     (folder / 'about.json').write_text(json.dumps(about, ensure_ascii=False, indent=1), 'utf-8')
     print(json.dumps(about, ensure_ascii=False, indent=1), flush=True)
     clean(app, secrets)
@@ -328,6 +375,8 @@ def read(path, otherwise):
 
 
 def make_samples(tag, library, out, kinds):
+    if OS == 'macos':
+        new_keychain()
     out = pathlib.Path(out).resolve() / tag / OS
     work = pathlib.Path(os.environ.get('RUNNER_TEMP', '.')).resolve() / 'samples-work' / tag
     shutil.rmtree(work, ignore_errors=True)
@@ -338,8 +387,7 @@ def make_samples(tag, library, out, kinds):
     for kind in kinds:
         folder = out / kind
         shutil.rmtree(folder, ignore_errors=True)
-        name, _, how = kind.partition('-')
-        sample(app, name, folder, state, kill=how == 'killed')
+        sample(app, kind, folder, state)
         about = json.loads((folder / 'about.json').read_text('utf-8'))
         about |= {'tag': tag, 'package': package.name, 'packageSha256': digest}
         (folder / 'about.json').write_text(json.dumps(about, ensure_ascii=False, indent=1), 'utf-8')

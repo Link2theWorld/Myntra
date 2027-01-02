@@ -1,6 +1,12 @@
 {
-  "linux": ["concord-v5.2.0"],
-  "windows": [],
-  "macos": [],
-  "kinds": "untouched,fresh,used"
+  "linux": {
+    "concord-v5.2.0": "untouched,fresh,used,killed,grown",
+    "concord-v4.5.0": "untouched,fresh,used"
+  },
+  "windows": {
+    "concord-v5.2.0": "untouched,fresh,used"
+  },
+  "macos": {
+    "concord-v5.2.0": "untouched,fresh,used"
+  }
 }
