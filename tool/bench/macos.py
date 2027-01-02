@@ -4,6 +4,7 @@ import ctypes
 import json
 import os
 import pathlib
+import plistlib
 import signal
 import struct
 import subprocess
@@ -11,6 +12,7 @@ import sys
 import time
 
 import node
+import seed
 from clock import now
 from screen import Film, picture
 from usage import FolderPoll, Usage, ended
@@ -22,6 +24,8 @@ HELPER = pathlib.Path(
     "/Library/Application Support/Myntra Concord/MyntraConcordHelper"
 )
 CORES = {"mynthe", "concord"}
+SETTINGS = "settings.plist"
+SYSTEM_SETTINGS = f"Library/Preferences/{APP_ID}.plist"
 
 
 def sudo(*command, check=True):
@@ -47,7 +51,7 @@ class WatchedFilm(Film):
     def look(self):
         time.sleep(0.01)
 
-    def moments(self):
+    def moments(self, tell=False):
         self.process.terminate()
         self.process.wait()
         data = self.path.read_bytes()
@@ -59,7 +63,7 @@ class WatchedFilm(Film):
             frames.append((shown, data[at + 8 : at + 8 + size]))
         self.before = frames[0][1]
         self.frames = frames[1:]
-        return super().moments()
+        return super().moments(tell)
 
     def picture(self, sample):
         return picture(sample, self.width, self.height)
@@ -123,6 +127,7 @@ class Macos:
         if current.exists():
             if current.read_text() == str(build):
                 return
+            sudo(HELPER, "uninstall", check=False)
             INSTALLED.rename(pathlib.Path(current.read_text()) / INSTALLED.name)
         (build / INSTALLED.name).rename(INSTALLED)
         current.write_text(str(build))
@@ -144,6 +149,7 @@ class Macos:
             "MYNTRA_BENCH": "1",
             "MYNTRA_BENCH_HOME": str(self.home(name)),
         }
+        self._give_settings(self.home(name))
         log = open(self.work / "app.log", "ab")
         started = now()
         self.process = subprocess.Popen(
@@ -153,6 +159,18 @@ class Macos:
             stderr=log,
         )
         return started
+
+    @staticmethod
+    def _give_settings(home):
+        """Hands the system the settings it keeps for the app, from the file
+        other systems have or from what the last run left."""
+        kept = home / SETTINGS
+        given = home / seed.PREFERENCES
+        if given.exists():
+            kept.write_bytes(plistlib.dumps(json.loads(given.read_text())))
+            given.unlink()
+        subprocess.run(["defaults", "delete", APP_ID], capture_output=True)
+        subprocess.run(["defaults", "import", APP_ID, str(kept)], check=True)
 
     def film(self):
         return WatchedFilm(self.watcher, self.work / "film.bin")
@@ -171,6 +189,8 @@ class Macos:
             process.kill()
             process.wait()
         self.open_network()
+        kept = self.home("") / SETTINGS
+        subprocess.run(["defaults", "export", APP_ID, str(kept)], check=True)
         return took
 
     def _windows(self):
@@ -220,7 +240,9 @@ class Macos:
         return Usage(*json.loads(answer))
 
     def watch_files(self, folder):
-        return FolderPoll(folder)
+        """With the system's own file of the app's settings, which it writes
+        in its own time."""
+        return FolderPoll(folder, [pathlib.Path.home() / SYSTEM_SETTINGS])
 
 
 def read_usage(pid):

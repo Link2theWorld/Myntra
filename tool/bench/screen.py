@@ -99,12 +99,13 @@ class Film:
             self._last = sample
             self.frames.append((at, sample))
 
-    def moments(self):
+    def moments(self, tell=False):
         """The window, the first screen and the last of its changes.
 
         The window is there once 2% of the screen changed. The first screen is
         there once it holds half the detail of the last picture, and the look is
-        whole once only 3% of it is still to change.
+        whole once only 3% of it is still to change. Asked to [tell], it keeps
+        the numbers of every change.
         """
         found = {"window": None, "content": None, "full": None}
         self.story = []
@@ -115,15 +116,17 @@ class Film:
         window = list(map(operator.ne, before, memoryview(final).cast("I")))
         whole = detail(final, window) or 1
         for at, sample in self.frames:
-            shown = detail(sample, window) / whole
-            left = differing(sample, final)
-            self.story.append((at, shown, left))
+            shown = None
+            if tell or found["content"] is None:
+                shown = detail(sample, window) / whole
             if found["window"] is None and differing(self.before, sample) > 0.02:
                 found["window"] = at
             if found["content"] is None and found["window"] and shown >= 0.5:
                 found["content"] = at
-        for at, _, left in reversed(self.story):
-            if left > 0.03:
+            if tell:
+                self.story.append((at, shown, differing(sample, final)))
+        for at, sample in reversed(self.frames):
+            if differing(sample, final) > 0.03:
                 break
             found["full"] = at
         return found

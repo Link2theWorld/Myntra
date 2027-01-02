@@ -115,7 +115,7 @@ def idle(rows):
             total = sum(
                 count
                 for name, count in row["files"].items()
-                if name.startswith("shared_preferences.json ")
+                if name.startswith(("shared_preferences.json ", "io.github."))
                 and name.endswith(("moved in", "changed"))
             )
             return total * ten / row["seconds"]

@@ -149,7 +149,7 @@ def boot_once(machine, name, cold, least, pictures=None):
                     end = min(end, max(connected + 3, started + least))
     finally:
         knocks.stop()
-    moments = film.moments()
+    moments = film.moments(tell=pictures is not None)
     result = {
         key: None if at is None else round((at - started) * 1000, 1)
         for key, at in {**moments, "connected": connected}.items()
