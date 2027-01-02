@@ -14,9 +14,11 @@ typedef NetworkMoment = ({
 abstract interface class NetworkWatch {
   NetworkMoment? get latest;
 
-  /// Every listener gets the current one first. A `baseline` is not a change.
+  /// Every listener gets the current one first, as a `baseline`, which is not a
+  /// change. Each `changed` is followed by a `settled` within about a second.
   Stream<NetworkMoment> get moments;
 
-  /// Changes of our own network card do not count.
+  /// Our own network card does not count. Say its name before it is there; after null
+  /// it is left out for as long as it takes to go away.
   void setOwnTunnel(String? name);
 }
