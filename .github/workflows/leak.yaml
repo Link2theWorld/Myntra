@@ -132,7 +132,7 @@ jobs:
             --jq '[.artifacts[] | select(.expired | not)][0].id')"
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > app.zip
           mkdir -p built
-          unzip -q app.zip
+          "$(command -v python3 || command -v python)" -m zipfile -e app.zip .
           tar -xzf app.tar.gz -C built
           rm app.zip app.tar.gz
       - name: Walk every path on GNOME
@@ -242,7 +242,7 @@ jobs:
           id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=${{ matrix.app }}" \
             --jq '[.artifacts[] | select(.expired | not)][0].id')"
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > app.zip
-          unzip -q app.zip
+          "$(command -v python3 || command -v python)" -m zipfile -e app.zip .
       - name: Start an emulator whose names resolve here
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \

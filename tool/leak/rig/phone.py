@@ -25,12 +25,15 @@ PORT = 17899
 RECORDER, NODE, SINK = '203.0.113.10', '203.0.113.20', '203.0.113.99'
 # What the system asks for on its own, app or no app.
 SYSTEM_NAMES = ('gstatic.com', 'googleapis.com', 'google.com', 'android.com', 'ntp.org', 'gvt1.com')
+# With `nc`, which every Android image has.
 ASK = '''n=0
 while true; do
   n=$((n + 1))
-  echo "$(curl -s -m 2 "http://%s:%d/?by=system&n=$n")."
+  answer="$(printf 'GET /?by=system&n=%%s HTTP/1.0\\r\\nHost: %s\\r\\n\\r\\n' "$n" \\
+    | timeout 3 nc -w 2 %s %d 2>/dev/null | tail -n 1)"
+  echo "$answer."
 done
-''' % (servers.ASKED, servers.PLAIN_PORT)
+''' % (servers.ASKED, servers.ASKED, servers.PLAIN_PORT)
 
 
 def adb(*arguments, check=True, timeout=120):
@@ -202,6 +205,8 @@ class Rig:
         self.capture = Capture(self.out / 'phone.pcap')
         adb('shell', 'settings', 'put', 'global', 'captive_portal_mode', '0')
         adb('shell', 'svc', 'power', 'stayon', 'true')
+        # Comes with the image and keeps asking for its own site.
+        adb('shell', 'pm', 'disable-user', '--user', '0', 'com.google.android.youtube', check=False)
         self.phone = Phone(apk)
 
     def direct_requests(self, start, end):
@@ -247,7 +252,9 @@ class Rig:
         """A setting only a new tunnel takes in, and the notice's restart."""
         asker = Asker()
         if not asker.only('direct', 2, 30):
-            raise RuntimeError('the recorder does not hear the phone with nothing connected')
+            raise RuntimeError(
+                f'the recorder does not hear the phone with nothing connected: {asker.lines[-3:]} '
+                + adb('shell', f'ls /system/bin/curl; nc -w 2 {servers.ASKED} {servers.PLAIN_PORT} < /dev/null 2>&1', check=False))
         self.connect()
         if not asker.only('through', 3, 60):
             raise RuntimeError('the phone does not go through the app')
