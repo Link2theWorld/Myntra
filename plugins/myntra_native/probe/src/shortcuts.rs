@@ -56,7 +56,7 @@ const USUAL: &[Modifier] = &[Control, Alt];
 
 fn hotkey(id: &str, place: Place, modifiers: &[Modifier]) -> Value {
     let modifiers: Vec<_> = modifiers.iter().map(|modifier| modifier.name()).collect();
-    json!({"id": id, "key": place.usb, "modifiers": modifiers, "runs": "toggleWindow"})
+    json!({"id": id, "key": place.usb, "modifiers": modifiers, "runs": "notifyOnly"})
 }
 
 fn listening() -> Stage {
@@ -208,7 +208,9 @@ fn others_stay(view: Place, start: Place, other: Place) {
 fn turns_the_window(view: Place) {
     let mut stage = listening();
     eventually("the window", || is_seen(&stage));
-    apply(&mut stage, &[hotkey("view", view, USUAL)]);
+    let mut wanted = hotkey("view", view, USUAL);
+    wanted["runs"] = "toggleWindow".into();
+    apply(&mut stage, &[wanted]);
     stage.ask("window.hide").expect("hide");
     eventually("nothing", || !is_seen(&stage));
     press(view, USUAL);

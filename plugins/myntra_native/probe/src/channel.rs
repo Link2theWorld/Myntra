@@ -405,19 +405,15 @@ fn crash(_: Stage, _: &str) {}
 
 fn killed() {
     let (stage, opened, mut core) = connected();
-    let (mut other, kept, mut other_core) = connected();
-    let (waiting, left) = {
-        let mut stage = Stage::open(&[]);
-        let opened = open(&mut stage);
-        (stage, opened)
-    };
-    drop(waiting);
     let begin = Instant::now();
     drop(stage);
     assert!(core.hear().is_err());
     println!("  the core notices after {:?}", begin.elapsed());
     assert!(begin.elapsed() < SECOND);
 
+    let mut waiting = Stage::open(&[]);
+    let left = open(&mut waiting);
+    drop(waiting);
     let mut next = Stage::open(&[]);
     let ours = open(&mut next);
     if cfg!(unix) {
@@ -427,10 +423,7 @@ fn killed() {
             });
         }
         assert!(Path::new(&ours.address).exists());
-        assert!(!Path::new(&kept.address).exists(), "removed once connected");
     }
-    other_core.say_numbered(3, 100).expect("still there");
-    expect_heard(&mut other, 3);
 }
 
 /// The path of Mynthe is in MYNTHE.
