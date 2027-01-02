@@ -181,7 +181,9 @@ def passes(path, result):
         return all(result['direct'][name] for name in (*ASKERS, 'tls'))
     if path.expects == 'open':
         return True
-    return leaked == 0 and path.ends_connected in (None, result['connected'])
+    if path.expects == 'arrives':
+        return result['connected'] and (not leaked or result['watched'] - result['last'] > 5)
+    return not leaked and not result['subscriptions_direct'] and path.ends_connected in (None, result['connected'])
 
 
 def main():

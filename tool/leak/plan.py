@@ -32,10 +32,13 @@ def main():
             'driver.dart', 'main_concord.dart', 'build.py']
         digest = hashlib.sha256(b''.join((HERE / name).read_bytes() for name in inputs)).hexdigest()[:10]
         for version in wanted['versions']:
-            ref = (PHONE_VERSIONS if phone else VERSIONS)[version]
+            ref = (PHONE_VERSIONS if phone else VERSIONS).get(version)
+            pinned = version if ref else None
+            if not ref:
+                ref = wanted['refs'][version]['phone' if phone else 'desktop']
             entry = {
                 'system': system, 'runner': SYSTEMS[system], 'version': version, 'ref': ref,
-                'app': f'leak-app-{system}-{version}-{digest}'}
+                'app': f'leak-app-{system}-{pinned or ref[:9]}-{digest}'}
             kind = 'macos' if system == 'macos' else 'android' if phone else 'desktop'
             runs.setdefault(kind, []).append(entry)
             if not exists(entry['app']):

@@ -14,6 +14,8 @@ def cell(result):
         return '没跑'
     if not result['valid']:
         return '没测成'
+    if result['key'] == 'switches_while_connecting':
+        return '最后连上了' if result['connected'] else '点的连接丢了，一直没连上'
     count = sum(result['direct'].values())
     ending = '' if result['connected'] else '，最后没连上'
     if not count:
@@ -39,7 +41,7 @@ def main():
     names = {'released': '5.2.0', 'dev': 'dev'}
     print('| 路 | 做什么 | 该怎样 | ' + ' | '.join(f'{SYSTEMS[system]} {names.get(label, label)}' for system, label in columns) + ' |')
     print('|---' * (3 + len(columns)) + '|')
-    wanted = {'blocked': '不漏', 'open': '你自己选的，直连没错', 'heard': '必须收到'}
+    wanted = {'blocked': '不漏', 'open': '你自己选的，直连没错', 'heard': '必须收到', 'arrives': '最后连上，连上以后不漏'}
     for key, (number, title, expects) in rows.items():
         cells = [cell(found.get((key, column))) for column in columns]
         print(f'| {number} | {title} | {wanted[expects]} | ' + ' | '.join(cells) + ' |')

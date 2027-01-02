@@ -12,7 +12,8 @@ Edit `run.json` and push the branch the `leak` workflow listens to.
 | Key | Meaning |
 | --- | --- |
 | `systems` | any of `linux`, `windows`, `macos`, `android` |
-| `versions` | `released` and `dev`, whose commits are in `plan.py` |
+| `versions` | `released` and `dev`, whose commits are in `plan.py`, or a name of `refs` |
+| `refs` | `{"name": {"desktop": "<full commit>", "phone": "<full commit>"}}` |
 | `only` | keys of `rig/paths.py`, comma separated; empty walks every path |
 | `patient` | on Linux, see `rig/patient_wait.c` |
 | `idle_minutes`, `restarts` | how long the phone is left alone, how many restarts |
@@ -39,12 +40,13 @@ hears nothing then, no other result of that run counts.
 
 ## As an acceptance test
 
-1. Point a version in `plan.py` at the commit to check.
+1. Name the commit to check in `refs` and in `versions`.
 2. Set `gate` to true, and `patient` to false.
 
 `expects` in `rig/paths.py` is what each path must do: `blocked` allows no direct
-request at all, `open` is a path where the user asked for it. `ends_connected`
-is whether the app must be connected at the end.
+request at all, `open` is a path where the user asked for it, `arrives` starts
+disconnected and must end connected. `ends_connected` is whether the app must be
+connected at the end, `None` where either will do.
 
 Only `driver.dart` and the two entry points know the app's code. After a rewrite,
 make them answer the same commands; the rig does not change.

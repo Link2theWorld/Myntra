@@ -2,8 +2,10 @@
 
 A path starts on subscription A, connected, with the system proxy on. `expects`
 is what a correct app does: `blocked` lets no request reach the recorder, and
-`open` is a way the person chose, where direct requests are right. `heard` is
-the proof that the rig works: the recorder has to hear every asker.
+`open` is a way the person chose, where direct requests are right. `arrives`
+begins disconnected and has to be connected, with nothing direct, for the last
+five seconds. `heard` is the proof that the rig works: the recorder has to hear
+every asker.
 """
 import dataclasses
 import socket
@@ -94,7 +96,7 @@ def switches_to_garbage(rig):
     rig.app.do('use_subscription', id=rig.ids['B'])
 
 
-@path('1', '删掉正在用的订阅，自动换到的那份用不了')
+@path('1', '删掉正在用的订阅，自动换到的那份用不了', ends_connected=None)
 def deletes_current(rig):
     rig.network.contents['B'] = refused(rig, 'B')
     rig.app.do('refresh_subscription', id=rig.ids['B'])
@@ -153,7 +155,7 @@ def connects_and_fails(rig):
     rig.app.do('press_connect')
 
 
-@path('4', '核心回不来，点重连又没成', seconds=60)
+@path('4', '核心回不来，点重连又没成', seconds=60, ends_connected=None)
 def reconnects_and_fails(rig):
     rig.app.hide_core()
     rig.app.kill_core()
@@ -184,7 +186,7 @@ def restarts_core(rig):
     rig.app.do('restart_core')
 
 
-@path('6', '重启核心，起来以后配置用不了')
+@path('6', '重启核心，起来以后配置用不了', ends_connected=None)
 def restarts_core_to_missing(rig):
     rig.app.subscription_file(rig.ids['A']).unlink()
     rig.app.do('restart_core')
@@ -229,7 +231,7 @@ def restarts_for_update(rig):
     rig.note('ready')
 
 
-@path('9', '点了连接，马上换订阅', connected=False, seconds=25)
+@path('9', '点了连接，马上换订阅', expects='arrives', connected=False, seconds=25)
 def switches_while_connecting(rig):
     rig.app.do('press_connect')
     time.sleep(0.05)

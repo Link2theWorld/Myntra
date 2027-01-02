@@ -1,9 +1,15 @@
 {
-  "systems": ["android"],
-  "versions": ["released"],
+  "systems": ["linux", "windows", "android"],
+  "versions": ["fixed"],
+  "refs": {
+    "fixed": {
+      "desktop": "76835e3294ce2c6cac9f3c01112de833a5104867",
+      "phone": "4e02e9a3cc0ba13142799b69f122321eb52e8c08"
+    }
+  },
   "only": "",
-  "patient": true,
+  "patient": false,
   "idle_minutes": 45,
   "restarts": 10,
-  "gate": false
+  "gate": true
 }
