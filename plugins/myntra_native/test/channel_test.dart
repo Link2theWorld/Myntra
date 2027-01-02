@@ -31,7 +31,7 @@ final class _FakeRig implements ChannelRig {
   @override
   final FakeChannels channels = FakeChannels();
 
-  FakeChannel get _channel => channels.opened.single;
+  FakeChannel get _channel => channels.opened.last;
 
   @override
   void connect(int pid) => _channel.connect(pid);
@@ -86,11 +86,19 @@ final class _Wire extends PlayedWire {
   late StreamController<wire.ChannelEvent> _events;
   final List<List<int>> sent = [];
   wire.SendOutcome? refusal;
+  bool _hasCore = false;
 
   void reset() {
-    _events = StreamController();
     sent.clear();
     refusal = null;
+  }
+
+  wire.SendOutcome _take(List<int> body) {
+    if (!_hasCore) {
+      return wire.SendOutcome.closed;
+    }
+    sent.add(body);
+    return wire.SendOutcome.accepted;
   }
 
   void tell(
@@ -98,19 +106,37 @@ final class _Wire extends PlayedWire {
     int? pid,
     Uint8List? body,
     wire.Failure? failure,
-  }) => _events.add(
-    wire.ChannelEvent(
-      kind: kind,
-      connection: 1,
-      pid: pid,
-      body: body,
-      failure: failure,
-    ),
-  );
+  }) {
+    _hasCore = kind != wire.ChannelEventKind.closed;
+    _events.add(
+      wire.ChannelEvent(
+        kind: kind,
+        connection: 1,
+        pid: pid,
+        body: body,
+        failure: failure,
+      ),
+    );
+  }
 
   @override
-  Future<wire.ChannelAddress> crateApiChannelChannelOpen() async =>
-      const wire.ChannelAddress(id: 1, address: '/tmp/line', secret: 'secret');
+  Future<wire.ChannelAddress> crateApiChannelChannelOpen() async {
+    _events = StreamController();
+    _hasCore = false;
+    return const wire.ChannelAddress(
+      id: 1,
+      address: '/tmp/line',
+      secret: 'secret',
+    );
+  }
+
+  @override
+  Future<void> crateApiChannelChannelClose({required int id}) async {
+    if (!_events.isClosed) {
+      tell(wire.ChannelEventKind.closed);
+      unawaited(_events.close());
+    }
+  }
 
   @override
   Stream<wire.ChannelEvent> crateApiChannelChannelEvents({required int id}) =>
@@ -121,10 +147,7 @@ final class _Wire extends PlayedWire {
     required int id,
     required List<int> body,
     required bool urgent,
-  }) {
-    sent.add(body);
-    return wire.SendOutcome.accepted;
-  }
+  }) => _take(body);
 
   @override
   wire.SendRoom crateApiChannelChannelRoom({
@@ -148,8 +171,8 @@ final class _Wire extends PlayedWire {
     required bool urgent,
   }) {
     final room = Pointer<Uint8>.fromAddress(address);
-    sent.add(Uint8List.fromList(room.asTypedList(length)));
+    final outcome = _take(Uint8List.fromList(room.asTypedList(length)));
     malloc.free(room);
-    return wire.SendOutcome.accepted;
+    return outcome;
   }
 }

@@ -5,11 +5,13 @@ on:
     branches: ['**']
     paths:
       - '.github/workflows/native-channel.yaml'
+      - 'lib/desktop/channel/**'
       - 'plugins/myntra_native/lib/src/real/channel.dart'
       - 'plugins/myntra_native/probe/src/channel.rs'
       - 'plugins/myntra_native/rust/src/channel/**'
       - 'plugins/myntra_native/rust/tests/live_channel.rs'
       - 'plugins/myntra_native/stage/lib/scenes/channel.dart'
+      - 'test/desktop/channel/**'
   workflow_dispatch:
 
 permissions:
@@ -30,7 +32,7 @@ jobs:
       matrix:
         os: [macos-26, ubuntu-26.04, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -38,13 +40,69 @@ jobs:
         with:
           cache: stage
 
+      # Myntra runs without the sandbox, which would keep the stage from opening a socket.
+      - name: Let the stage out of the sandbox
+        if: runner.os == 'macOS'
+        run: |
+          /usr/libexec/PlistBuddy -c 'Delete :com.apple.security.app-sandbox' \
+            plugins/myntra_native/stage/macos/Runner/Release.entitlements
+
       - uses: ./.github/actions/native-stage
+
+      # The app has parts in other repositories, which these do not need.
+      - name: Check what the app makes of it
+        run: |
+          sed -i.bak 's/build_assets: true/build_assets: false/' pubspec.yaml
+          flutter pub get
+          flutter analyze lib/desktop/channel test/desktop/channel
+          flutter test --no-test-assets --reporter expanded test/desktop/channel
+          mv pubspec.yaml.bak pubspec.yaml
 
       - name: Check it on the real system
         working-directory: plugins/myntra_native/rust
         run: |
           ../probe/desktops/run.sh \
             cargo test --locked --test live_channel -- --ignored
+
+      - name: See how fast it is
+        working-directory: plugins/myntra_native/rust
+        run: |
+          cargo test --locked --release --lib channel::tests::speed -- \
+            --ignored --nocapture | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Get the real core
+        env:
+          VERSION: 0.1.1
+        run: |
+          case "$RUNNER_OS" in
+            macOS)
+              file=macos-arm64.tar.gz
+              hash=126ed55faca3532770b25a66980376d95e61ff90173c0cbab5368ce3b7748d0b ;;
+            Windows)
+              file=windows-x64.zip
+              hash=5930dd702f7ccb9cfb8b5c0520881db153f0c16ab6885a3a2cf17e06cf68fb8c ;;
+            *)
+              file=linux-x64.tar.gz
+              hash=926704ff6e8538281939a159bd34dae11863fee6b4713b7655bd91fe9b9c6152 ;;
+          esac
+          cd "$(mktemp -d)"
+          curl --fail --silent --show-error --location --remote-name --retry 3 \
+            "https://github.com/Link2theWorld/mynthe/releases/download/v$VERSION/mynthe-$VERSION-$file"
+          # A Mac has only shasum, and Windows only the other.
+          sum=sha256sum
+          if [ "$RUNNER_OS" = macOS ]; then sum='shasum -a 256'; fi
+          echo "$hash  mynthe-$VERSION-$file" | $sum -c -
+          case "$file" in
+            *.zip) unzip -q ./*.zip ;;
+            *) tar -xzf ./*.tar.gz ;;
+          esac
+          program=$(find "$PWD" -type f \( -name mynthe -o -name mynthe.exe \))
+          if [ "$RUNNER_OS" = Windows ]; then program=$(cygpath -m "$program"); fi
+          echo "MYNTHE=$program" >> "$GITHUB_ENV"
+
+      - name: Have crash reports written
+        if: runner.os == 'macOS'
+        run: launchctl load -w /System/Library/LaunchAgents/com.apple.ReportCrash.plist || true
 
       - name: Look at the stage from outside
         run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" channel

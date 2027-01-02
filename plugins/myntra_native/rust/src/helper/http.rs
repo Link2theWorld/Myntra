@@ -1,531 +1,441 @@
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Response {
+//! One request and its answer, as far as the Helper and this side need HTTP/1.1.
+
+use std::io;
+
+use tokio::io::{AsyncBufRead, AsyncBufReadExt, AsyncRead, AsyncReadExt, BufReader};
+
+use crate::base::{Failure, FailureKind};
+
+/// The Helper refuses a longer one with no explanation that anybody could act on.
+pub const MOST_ASKED: usize = 4096;
+const MOST_HEAD: usize = 64 << 10;
+const MOST_BODY: usize = 16 << 20;
+const BUFFER: usize = 16 << 10;
+const PROTOCOL: &str = "x-flclash-helper-protocol";
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Answer {
     pub status: u16,
-    pub headers: Vec<(String, String)>,
+    pub protocol: Option<String>,
     pub body: Vec<u8>,
 }
 
-const MAX_HEADER_BYTES: usize = 64 * 1024;
-const MAX_BODY_BYTES: usize = 16 * 1024 * 1024;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ResponseFraming {
-    NoBody,
-    ContentLength(usize),
-    Chunked,
-    UntilEof,
-}
-
-#[derive(Debug, PartialEq, Eq)]
-enum ChunkedDecode {
-    Complete(Vec<u8>),
-    Incomplete,
-}
-
-pub fn encode_request(
-    method: &str,
-    path: &str,
-    headers: &[(String, String)],
-    body: Option<&[u8]>,
-) -> Result<Vec<u8>, String> {
-    if method.is_empty()
-        || !method
-            .bytes()
-            .all(|byte| byte.is_ascii_graphic() && !matches!(byte, b':' | b'(' | b')'))
-    {
-        return Err("invalid HTTP method".to_string());
-    }
-    if path.is_empty()
-        || (!path.starts_with('/') && path != "*")
-        || path
-            .bytes()
-            .any(|byte| byte.is_ascii_control() || byte.is_ascii_whitespace())
-    {
-        return Err("invalid HTTP request path".to_string());
-    }
-
-    let mut has_host = false;
-    let mut validated_headers = Vec::with_capacity(headers.len());
-    for (name, value) in headers {
-        if name.is_empty()
-            || !name
-                .bytes()
-                .all(|byte| byte.is_ascii_graphic() && byte != b':')
-        {
-            return Err(format!("invalid HTTP header name: {name}"));
-        }
-        if value.bytes().any(|byte| matches!(byte, b'\r' | b'\n' | 0)) {
-            return Err(format!("invalid HTTP header value for {name}"));
-        }
-        if name.eq_ignore_ascii_case("connection") || name.eq_ignore_ascii_case("content-length") {
-            continue;
-        }
-        if name.eq_ignore_ascii_case("host") {
-            has_host = true;
-        }
-        validated_headers.push((name.as_str(), value.as_str()));
-    }
-
-    let body_len = body.map_or(0, <[u8]>::len);
-    let mut out = Vec::with_capacity(128 + body_len);
-    out.extend_from_slice(method.as_bytes());
-    out.push(b' ');
-    out.extend_from_slice(path.as_bytes());
-    out.extend_from_slice(b" HTTP/1.1\r\n");
-    if !has_host {
-        out.extend_from_slice(b"Host: localhost\r\n");
-    }
-    out.extend_from_slice(b"Connection: close\r\n");
-    if let Some(bytes) = body {
-        out.extend_from_slice(format!("Content-Length: {}\r\n", bytes.len()).as_bytes());
-    }
-    for (name, value) in validated_headers {
-        out.extend_from_slice(name.as_bytes());
-        out.extend_from_slice(b": ");
-        out.extend_from_slice(value.as_bytes());
-        out.extend_from_slice(b"\r\n");
-    }
-    out.extend_from_slice(b"\r\n");
-    if let Some(bytes) = body {
-        out.extend_from_slice(bytes);
-    }
-    Ok(out)
-}
-
-#[cfg(test)]
-pub fn parse_response(raw: &[u8]) -> Result<Response, String> {
-    parse_response_for_method(raw, false)
-}
-
-#[cfg(test)]
-pub fn parse_response_for_method(raw: &[u8], is_head: bool) -> Result<Response, String> {
-    let head_end = find_header_end(raw)
-        .ok_or_else(|| "malformed HTTP response: missing header terminator".to_string())?;
-    if head_end > MAX_HEADER_BYTES {
-        return Err("HTTP response headers exceed limit".to_string());
-    }
-    let (status, headers) = parse_head(&raw[..head_end])?;
-    let framing = response_framing(status, &headers, is_head)?;
-    let tail = &raw[head_end + 4..];
-    let body = match framing {
-        ResponseFraming::NoBody => Vec::new(),
-        ResponseFraming::ContentLength(len) => {
-            if len > MAX_BODY_BYTES {
-                return Err("HTTP response body exceeds limit".to_string());
-            }
-            if tail.len() < len {
-                return Err("truncated HTTP response body".to_string());
-            }
-            tail[..len].to_vec()
-        }
-        ResponseFraming::Chunked => match try_decode_chunked(tail)? {
-            ChunkedDecode::Complete(decoded) => decoded,
-            ChunkedDecode::Incomplete => {
-                return Err("truncated chunked HTTP response".to_string());
-            }
-        },
-        ResponseFraming::UntilEof => {
-            if tail.len() > MAX_BODY_BYTES {
-                return Err("HTTP response body exceeds limit".to_string());
-            }
-            tail.to_vec()
-        }
-    };
-    Ok(Response {
-        status,
-        headers,
-        body,
-    })
-}
-
-pub async fn read_response<R: tokio::io::AsyncRead + Unpin>(
-    reader: &mut R,
-    is_head: bool,
-) -> Result<Response, String> {
-    use tokio::io::AsyncReadExt;
-
-    let mut buffer = Vec::new();
-    let mut chunk = [0u8; 4096];
-    let head_end = loop {
-        if let Some(pos) = find_header_end(&buffer) {
-            break pos;
-        }
-        if buffer.len() > MAX_HEADER_BYTES {
-            return Err("HTTP response headers exceed limit".to_string());
-        }
-        let read = reader
-            .read(&mut chunk)
-            .await
-            .map_err(|error| format!("failed to read HTTP response headers: {error}"))?;
-        if read == 0 {
-            return Err("unexpected EOF while reading HTTP response headers".to_string());
-        }
-        buffer.extend_from_slice(&chunk[..read]);
-    };
-
-    if head_end > MAX_HEADER_BYTES {
-        return Err("HTTP response headers exceed limit".to_string());
-    }
-    let (status, headers) = parse_head(&buffer[..head_end])?;
-    let framing = response_framing(status, &headers, is_head)?;
-    let mut body_buf = buffer.split_off(head_end + 4);
-
-    let body = match framing {
-        ResponseFraming::NoBody => Vec::new(),
-        ResponseFraming::ContentLength(len) => {
-            if len > MAX_BODY_BYTES {
-                return Err("HTTP response body exceeds limit".to_string());
-            }
-            while body_buf.len() < len {
-                let read = reader
-                    .read(&mut chunk)
-                    .await
-                    .map_err(|error| format!("failed to read HTTP response body: {error}"))?;
-                if read == 0 {
-                    return Err("truncated HTTP response body".to_string());
-                }
-                body_buf.extend_from_slice(&chunk[..read]);
-            }
-            body_buf.truncate(len);
-            body_buf
-        }
-        ResponseFraming::Chunked => loop {
-            match try_decode_chunked(&body_buf)? {
-                ChunkedDecode::Complete(decoded) => break decoded,
-                ChunkedDecode::Incomplete => {
-                    if body_buf.len() > MAX_BODY_BYTES + MAX_HEADER_BYTES {
-                        return Err("chunked HTTP response exceeds limit".to_string());
-                    }
-                    let read = reader.read(&mut chunk).await.map_err(|error| {
-                        format!("failed to read chunked HTTP response: {error}")
-                    })?;
-                    if read == 0 {
-                        return Err("truncated chunked HTTP response".to_string());
-                    }
-                    body_buf.extend_from_slice(&chunk[..read]);
-                }
-            }
-        },
-        ResponseFraming::UntilEof => {
-            loop {
-                if body_buf.len() > MAX_BODY_BYTES {
-                    return Err("HTTP response body exceeds limit".to_string());
-                }
-                let read = reader
-                    .read(&mut chunk)
-                    .await
-                    .map_err(|error| format!("failed to read HTTP response body: {error}"))?;
-                if read == 0 {
-                    break;
-                }
-                body_buf.extend_from_slice(&chunk[..read]);
-            }
-            body_buf
-        }
-    };
-
-    Ok(Response {
-        status,
-        headers,
-        body,
-    })
-}
-
-fn find_header_end(data: &[u8]) -> Option<usize> {
-    data.windows(4).position(|window| window == b"\r\n\r\n")
-}
-
-fn parse_head(head_bytes: &[u8]) -> Result<(u16, Vec<(String, String)>), String> {
-    let head = std::str::from_utf8(head_bytes)
-        .map_err(|_| "HTTP response headers are not valid UTF-8".to_string())?;
-    let mut lines = head.split("\r\n");
-    let status_line = lines
-        .next()
-        .ok_or_else(|| "empty HTTP status line".to_string())?;
-    let status = parse_status_line(status_line)?;
-
-    let mut headers = Vec::new();
-    for line in lines {
-        let Some((name, value)) = line.split_once(':') else {
-            return Err(format!("malformed HTTP header line: {line}"));
-        };
-        let name = name.trim();
-        if name.is_empty() {
-            return Err("empty HTTP header name".to_string());
-        }
-        headers.push((name.to_string(), value.trim().to_string()));
-    }
-    Ok((status, headers))
-}
-
-fn parse_status_line(line: &str) -> Result<u16, String> {
-    let mut parts = line.splitn(3, ' ');
-    let version = parts.next().unwrap_or_default();
-    let code = parts.next().unwrap_or_default();
-    if !matches!(version, "HTTP/1.1" | "HTTP/1.0") {
-        return Err(format!("unsupported HTTP version: {version}"));
-    }
-    if code.len() != 3 || !code.bytes().all(|byte| byte.is_ascii_digit()) {
-        return Err(format!("invalid HTTP status code: {code}"));
-    }
-    let status: u16 = code
-        .parse()
-        .map_err(|_| format!("invalid HTTP status code: {code}"))?;
-    if !(100..=599).contains(&status) {
-        return Err(format!("HTTP status out of range: {status}"));
-    }
-    Ok(status)
-}
-
-fn response_framing(
+#[derive(Debug, Default, PartialEq, Eq)]
+struct Head {
     status: u16,
-    headers: &[(String, String)],
-    is_head: bool,
-) -> Result<ResponseFraming, String> {
-    if is_head || (100..200).contains(&status) || matches!(status, 204 | 304) {
-        return Ok(ResponseFraming::NoBody);
+    protocol: Option<String>,
+    length: Option<usize>,
+    is_chunked: bool,
+}
+
+pub fn request(method: &str, path: &str, json: Option<&str>) -> Result<Vec<u8>, Failure> {
+    let refused =
+        |what| Err(Failure::new(FailureKind::Invalid, "helper.bad-request").with_detail(what));
+    if method.is_empty() || !method.bytes().all(|byte| byte.is_ascii_uppercase()) {
+        return refused("the method");
     }
-    let is_chunked = headers.iter().any(|(name, value)| {
-        name.eq_ignore_ascii_case("transfer-encoding")
-            && value
-                .split(',')
-                .any(|token| token.trim().eq_ignore_ascii_case("chunked"))
-    });
-    if is_chunked {
-        return Ok(ResponseFraming::Chunked);
+    if !path.starts_with('/') || !path.bytes().all(|byte| byte.is_ascii_graphic()) {
+        return refused("the path");
     }
-    let mut content_length: Option<usize> = None;
-    for (name, value) in headers {
-        if name.eq_ignore_ascii_case("content-length") {
-            let parsed = value
-                .trim()
-                .parse::<usize>()
-                .map_err(|_| format!("invalid Content-Length header: {value}"))?;
-            if let Some(existing) = content_length {
-                if existing != parsed {
-                    return Err("conflicting Content-Length headers".to_string());
-                }
-            } else {
-                content_length = Some(parsed);
-            }
+    let mut text = format!("{method} {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n");
+    if let Some(json) = json {
+        if json.len() > MOST_ASKED {
+            return Err(Failure::new(
+                FailureKind::Invalid,
+                "helper.request-too-large",
+            ));
         }
+        text += &format!(
+            "Content-Type: application/json\r\nContent-Length: {}\r\n",
+            json.len()
+        );
     }
-    Ok(match content_length {
-        Some(len) => ResponseFraming::ContentLength(len),
-        None => ResponseFraming::UntilEof,
+    text += "\r\n";
+    text += json.unwrap_or_default();
+    Ok(text.into_bytes())
+}
+
+pub async fn answer(from: impl AsyncRead + Unpin, is_head: bool) -> Result<Answer, Failure> {
+    let mut from = BufReader::with_capacity(BUFFER, from);
+    let head = loop {
+        let head = read_head(&mut from).await?;
+        // A word in between, and the answer is still to come.
+        if !(100..200).contains(&head.status) {
+            break head;
+        }
+    };
+    let has_body = !is_head && !matches!(head.status, 204 | 304);
+    let body = match (has_body, head.is_chunked, head.length) {
+        (false, _, _) => Vec::new(),
+        (true, true, _) => read_chunks(&mut from).await?,
+        (true, false, Some(length)) => {
+            let mut body = Vec::new();
+            read_exactly(&mut from, length, &mut body).await?;
+            body
+        }
+        (true, false, None) => read_to_end(&mut from).await?,
+    };
+    Ok(Answer {
+        status: head.status,
+        protocol: head.protocol,
+        body,
     })
 }
 
-fn try_decode_chunked(data: &[u8]) -> Result<ChunkedDecode, String> {
-    let mut cursor = 0usize;
-    let mut decoded = Vec::new();
+async fn read_head(from: &mut (impl AsyncBufRead + Unpin)) -> Result<Head, Failure> {
+    let mut left = MOST_HEAD;
+    let first = read_line(from, &mut left).await?;
+    let mut head = Head {
+        status: read_status(&first)?,
+        ..Head::default()
+    };
     loop {
-        let Some(rel_end) = data[cursor..].windows(2).position(|w| w == b"\r\n") else {
-            return Ok(ChunkedDecode::Incomplete);
-        };
-        let size_line = std::str::from_utf8(&data[cursor..cursor + rel_end])
-            .map_err(|_| "invalid UTF-8 in chunk size line".to_string())?;
-        let size_hex = size_line.split(';').next().unwrap_or_default().trim();
-        if size_hex.is_empty() {
-            return Err("empty chunk size".to_string());
+        let line = read_line(from, &mut left).await?;
+        if line.is_empty() {
+            return Ok(head);
         }
-        let chunk_size = usize::from_str_radix(size_hex, 16)
-            .map_err(|_| format!("invalid chunk size: {size_hex}"))?;
-        cursor += rel_end + 2;
-
-        if chunk_size == 0 {
-            if data[cursor..].starts_with(b"\r\n") {
-                return Ok(ChunkedDecode::Complete(decoded));
-            }
-            if let Some(trailer_end) = find_header_end(&data[cursor..]) {
-                let _ = trailer_end;
-                return Ok(ChunkedDecode::Complete(decoded));
-            }
-            return Ok(ChunkedDecode::Incomplete);
-        }
-
-        if decoded.len().saturating_add(chunk_size) > MAX_BODY_BYTES {
-            return Err("chunked HTTP response body exceeds limit".to_string());
-        }
-        let needed = cursor.saturating_add(chunk_size).saturating_add(2);
-        if data.len() < needed {
-            return Ok(ChunkedDecode::Incomplete);
-        }
-        decoded.extend_from_slice(&data[cursor..cursor + chunk_size]);
-        if &data[cursor + chunk_size..cursor + chunk_size + 2] != b"\r\n" {
-            return Err("missing CRLF after chunk payload".to_string());
-        }
-        cursor += chunk_size + 2;
+        let (name, value) = line
+            .split_once(':')
+            .ok_or_else(|| garbled("a header without a value"))?;
+        head.note(name, value.trim())?;
     }
+}
+
+impl Head {
+    fn note(&mut self, name: &str, value: &str) -> Result<(), Failure> {
+        if name.is_empty() || name.contains(char::is_whitespace) {
+            return Err(garbled("the name of a header"));
+        }
+        if name.eq_ignore_ascii_case(PROTOCOL) {
+            self.protocol = Some(value.to_owned());
+        } else if name.eq_ignore_ascii_case("transfer-encoding") {
+            let mut encodings = value.split(',').map(str::trim);
+            self.is_chunked |= encodings.any(|one| one.eq_ignore_ascii_case("chunked"));
+        } else if name.eq_ignore_ascii_case("content-length") {
+            let length = digits(value, 10).ok_or_else(|| garbled("the length"))?;
+            if self
+                .length
+                .replace(length)
+                .is_some_and(|other| other != length)
+            {
+                return Err(garbled("two different lengths"));
+            }
+        }
+        Ok(())
+    }
+}
+
+fn read_status(line: &str) -> Result<u16, Failure> {
+    let mut words = line.splitn(3, ' ');
+    let is_known = matches!(words.next(), Some("HTTP/1.1" | "HTTP/1.0"));
+    words
+        .next()
+        .filter(|word| is_known && word.len() == 3)
+        .and_then(|word| digits(word, 10))
+        .and_then(|status| u16::try_from(status).ok())
+        .filter(|status| (100..600).contains(status))
+        .ok_or_else(|| garbled("the first line"))
+}
+
+/// Without the sign that parsing a number would allow.
+fn digits(text: &str, radix: u32) -> Option<usize> {
+    let is_plain = !text.is_empty() && text.chars().all(|digit| digit.is_digit(radix));
+    is_plain.then(|| usize::from_str_radix(text, radix).ok())?
+}
+
+async fn read_chunks(from: &mut (impl AsyncBufRead + Unpin)) -> Result<Vec<u8>, Failure> {
+    let mut body = Vec::new();
+    loop {
+        let line = read_line(from, &mut { MOST_HEAD }).await?;
+        let size = line.split(';').next().unwrap_or_default().trim();
+        let size = digits(size, 16).ok_or_else(|| garbled("the size of a chunk"))?;
+        if size == 0 {
+            break;
+        }
+        read_exactly(from, size, &mut body).await?;
+        if !read_line(from, &mut 2).await?.is_empty() {
+            return Err(garbled("a chunk longer than it said"));
+        }
+    }
+    let mut left = MOST_HEAD;
+    while !read_line(from, &mut left).await?.is_empty() {}
+    Ok(body)
+}
+
+async fn read_exactly(
+    from: &mut (impl AsyncRead + Unpin),
+    length: usize,
+    body: &mut Vec<u8>,
+) -> Result<(), Failure> {
+    let end = body.len().saturating_add(length);
+    if end > MOST_BODY {
+        return Err(too_large());
+    }
+    let mut from = from.take(length as u64);
+    while body.len() < end {
+        if from.read_buf(body).await.map_err(|error| broken(&error))? == 0 {
+            return Err(cut_short());
+        }
+    }
+    Ok(())
+}
+
+async fn read_to_end(from: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>, Failure> {
+    let mut body = Vec::new();
+    let mut from = from.take(MOST_BODY as u64 + 1);
+    from.read_to_end(&mut body)
+        .await
+        .map_err(|error| broken(&error))?;
+    if body.len() > MOST_BODY {
+        return Err(too_large());
+    }
+    Ok(body)
+}
+
+/// Without its end. Each one uses up some of what is `left`.
+async fn read_line(
+    from: &mut (impl AsyncBufRead + Unpin),
+    left: &mut usize,
+) -> Result<String, Failure> {
+    let mut line = Vec::new();
+    let read = from
+        .take(*left as u64)
+        .read_until(b'\n', &mut line)
+        .await
+        .map_err(|error| broken(&error))?;
+    *left -= read;
+    match line.strip_suffix(b"\r\n") {
+        Some(text) => str::from_utf8(text)
+            .map(str::to_owned)
+            .map_err(|_| garbled("a head that is not text")),
+        None if *left == 0 || line.ends_with(b"\n") => Err(garbled("a line without its end")),
+        None => Err(cut_short()),
+    }
+}
+
+fn garbled(what: &'static str) -> Failure {
+    Failure::new(FailureKind::Invalid, "helper.garbled").with_detail(what)
+}
+
+fn too_large() -> Failure {
+    Failure::new(FailureKind::Invalid, "helper.answer-too-large")
+}
+
+fn cut_short() -> Failure {
+    Failure::closed("helper.hung-up")
+}
+
+/// A Helper that wants nothing to do with somebody closes the connection.
+pub fn broken(error: &io::Error) -> Failure {
+    const PIPE_NOT_CONNECTED: i32 = 233;
+    let is_hang_up = matches!(
+        error.kind(),
+        io::ErrorKind::BrokenPipe
+            | io::ErrorKind::ConnectionAborted
+            | io::ErrorKind::ConnectionReset
+            | io::ErrorKind::NotConnected
+            | io::ErrorKind::UnexpectedEof
+    ) || (cfg!(windows) && error.raw_os_error() == Some(PIPE_NOT_CONNECTED));
+    let mut failure = Failure::from_io("helper.broken", error);
+    if is_hang_up {
+        failure.kind = FailureKind::Closed;
+        "helper.hung-up".clone_into(&mut failure.code);
+    }
+    failure
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::pin::Pin;
+    use std::task::{Context, Poll};
+    use std::time::Instant;
+    use tokio::io::ReadBuf;
+
+    /// A line that carries one byte at a time.
+    struct Drops<'a>(&'a [u8]);
+
+    impl AsyncRead for Drops<'_> {
+        fn poll_read(
+            mut self: Pin<&mut Self>,
+            _context: &mut Context<'_>,
+            into: &mut ReadBuf<'_>,
+        ) -> Poll<io::Result<()>> {
+            if let Some((first, rest)) = self.0.split_first() {
+                into.put_slice(&[*first]);
+                self.0 = rest;
+            }
+            Poll::Ready(Ok(()))
+        }
+    }
+
+    /// However it comes, the outcome has to be the same.
+    async fn read(raw: impl AsRef<[u8]>) -> Result<Answer, String> {
+        let raw = raw.as_ref();
+        let whole = answer(raw, false).await;
+        assert_eq!(answer(Drops(raw), false).await, whole);
+        whole.map_err(|failure| failure.code)
+    }
+
+    fn body(text: &str) -> Result<Answer, String> {
+        Ok(Answer {
+            status: 200,
+            protocol: None,
+            body: text.as_bytes().to_vec(),
+        })
+    }
 
     #[test]
-    fn encodes_get_request_with_default_host_and_close() {
-        let encoded = encode_request("GET", "/ping", &[], None).unwrap();
+    fn a_request_says_all_the_helper_asks_for() {
         assert_eq!(
-            String::from_utf8(encoded).unwrap(),
-            "GET /ping HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+            request("GET", "/ping?coreSha256=00", None).unwrap(),
+            b"GET /ping?coreSha256=00 HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
         );
-    }
-
-    #[test]
-    fn encodes_post_request_with_body_and_overrides_framing_headers() {
-        let headers = vec![
-            ("Host".to_string(), "myntra.local".to_string()),
-            ("Connection".to_string(), "keep-alive".to_string()),
-            ("Content-Length".to_string(), "999".to_string()),
-            ("Content-Type".to_string(), "application/json".to_string()),
-        ];
-        let encoded = encode_request("POST", "/start", &headers, Some(b"{\"ok\":true}")).unwrap();
-        let text = String::from_utf8(encoded).unwrap();
-        assert!(text.starts_with("POST /start HTTP/1.1\r\n"));
-        assert!(text.contains("Connection: close\r\n"));
-        assert!(!text.contains("keep-alive"));
-        assert!(text.contains("Content-Length: 11\r\n"));
-        assert!(!text.contains("Content-Length: 999"));
-        assert!(text.contains("Host: myntra.local\r\n"));
-        assert!(!text.contains("Host: localhost\r\n"));
-        assert!(text.contains("Content-Type: application/json\r\n"));
-        assert!(text.ends_with("\r\n\r\n{\"ok\":true}"));
-    }
-
-    #[test]
-    fn rejects_crlf_injection_in_request_fields() {
-        assert!(encode_request("GET\r\n", "/ping", &[], None).is_err());
-        assert!(encode_request("GET", "/ping\r\nEvil: 1", &[], None).is_err());
-        assert!(
-            encode_request(
-                "GET",
-                "/ping",
-                &[("X-Test".to_string(), "a\r\nB: c".to_string())],
-                None
-            )
-            .is_err()
-        );
-        assert!(
-            encode_request(
-                "GET",
-                "/ping",
-                &[("Bad:Name".to_string(), "v".to_string())],
-                None
-            )
-            .is_err()
-        );
-    }
-
-    #[test]
-    fn parses_content_length_response_with_headers() {
-        let raw = b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 14\r\n\r\n{\"ready\":true}";
-        let response = parse_response(raw).unwrap();
-        assert_eq!(response.status, 200);
+        let start = request("POST", "/start", Some(r#"{"a":"文"}"#)).unwrap();
         assert_eq!(
-            response.headers,
-            vec![
-                ("Content-Type".to_string(), "application/json".to_string()),
-                ("Content-Length".to_string(), "14".to_string()),
-            ]
-        );
-        assert_eq!(response.body, b"{\"ready\":true}");
-    }
-
-    #[test]
-    fn parses_chunked_response_with_extensions_and_trailers() {
-        let raw = concat!(
-            "HTTP/1.1 200 OK\r\n",
-            "Transfer-Encoding: chunked\r\n",
-            "\r\n",
-            "5;ext=1\r\nhello\r\n",
-            "6\r\n world\r\n",
-            "0\r\n",
-            "X-Checksum: abc\r\n",
-            "\r\n"
-        );
-        let response = parse_response(raw.as_bytes()).unwrap();
-        assert_eq!(response.status, 200);
-        assert_eq!(response.body, b"hello world");
-    }
-
-    #[test]
-    fn parses_eof_framed_and_no_body_responses() {
-        let eof = b"HTTP/1.0 200\r\nX-Mode: plain\r\n\r\nbody-until-eof";
-        let response = parse_response(eof).unwrap();
-        assert_eq!(response.status, 200);
-        assert_eq!(response.body, b"body-until-eof");
-
-        let no_content = b"HTTP/1.1 204 No Content\r\nContent-Length: 99\r\n\r\n";
-        let response = parse_response(no_content).unwrap();
-        assert_eq!(response.status, 204);
-        assert!(response.body.is_empty());
-
-        let head = b"HTTP/1.1 200 OK\r\nContent-Length: 42\r\n\r\n";
-        let response = parse_response_for_method(head, true).unwrap();
-        assert_eq!(response.status, 200);
-        assert!(response.body.is_empty());
-    }
-
-    #[test]
-    fn rejects_malformed_and_truncated_responses() {
-        assert!(parse_response(b"not http at all").is_err());
-        assert!(parse_response(b"HTTP/2 200 OK\r\n\r\n").is_err());
-        assert!(parse_response(b"HTTP/1.1 999 Odd\r\n\r\n").is_err());
-        assert!(parse_response(b"HTTP/1.1 200 OK\r\nBrokenHeader\r\n\r\n").is_err());
-        assert!(parse_response(b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nshort").is_err());
-        assert!(
-            parse_response(
-                b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nContent-Length: 6\r\n\r\n123456"
-            )
-            .is_err()
-        );
-        assert!(
-            parse_response(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nabc")
-                .is_err()
-        );
-        assert!(
-            parse_response(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nZZ\r\nab\r\n")
-                .is_err()
+            String::from_utf8(start).unwrap(),
+            "POST /start HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\
+             Content-Type: application/json\r\nContent-Length: 11\r\n\r\n{\"a\":\"文\"}"
         );
     }
 
     #[test]
-    fn async_read_response_handles_fragmented_content_length_and_chunked_streams() {
-        use tokio::io::AsyncWriteExt;
+    fn a_request_cannot_be_made_to_say_more() {
+        for (method, path) in [
+            ("", "/ping"),
+            ("GET\r\nEvil:", "/ping"),
+            ("GET /", "/ping"),
+            ("get", "/ping"),
+            ("GET", ""),
+            ("GET", "ping"),
+            ("GET", "/ping\r\nEvil: 1"),
+            ("GET", "/ping HTTP/1.1"),
+            ("GET", "/文"),
+        ] {
+            let refused = request(method, path, None).unwrap_err();
+            assert_eq!(refused.code, "helper.bad-request", "{method:?} {path:?}");
+        }
+        assert!(request("POST", "/a", Some(&"x".repeat(MOST_ASKED))).is_ok());
+        let long = request("POST", "/a", Some(&"x".repeat(MOST_ASKED + 1)));
+        assert_eq!(long.unwrap_err().code, "helper.request-too-large");
+    }
 
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .unwrap();
-        runtime.block_on(async {
-            let (mut writer, mut reader) = tokio::io::duplex(64);
-            let task = tokio::spawn(async move {
-                writer
-                    .write_all(b"HTTP/1.1 201 Created\r\nContent-Le")
-                    .await
-                    .unwrap();
-                writer.write_all(b"ngth: 4\r\n\r\npo").await.unwrap();
-                writer.write_all(b"ng").await.unwrap();
-            });
-            let response = read_response(&mut reader, false).await.unwrap();
-            task.await.unwrap();
-            assert_eq!(response.status, 201);
-            assert_eq!(response.body, b"pong");
+    #[tokio::test]
+    async fn an_answer_ends_where_it_says() {
+        let by_length = "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello";
+        assert_eq!(read(by_length).await, body("hello"));
+        let and_more = "HTTP/1.1 200 OK\r\ncontent-length:5\r\n\r\nhello again";
+        assert_eq!(read(and_more).await, body("hello"));
+        let to_the_end = "HTTP/1.0 200\r\nX: y\r\n\r\nall of it";
+        assert_eq!(read(to_the_end).await, body("all of it"));
+        let nothing = "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
+        assert_eq!(read(nothing).await, body(""));
+        let chunks = "HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip, Chunked\r\n\r\n\
+                      5;name=value\r\nhello\r\nc\r\n and more on\r\n0\r\nTrailer: 1\r\n\r\n";
+        assert_eq!(read(chunks).await, body("hello and more on"));
+        let twice = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nContent-Length: 2\r\n\r\nok";
+        assert_eq!(read(twice).await, body("ok"));
+    }
 
-            let (mut writer, mut reader) = tokio::io::duplex(64);
-            let task = tokio::spawn(async move {
-                writer
-                    .write_all(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n")
-                    .await
-                    .unwrap();
-                writer.write_all(b"3\r\nabc\r\n").await.unwrap();
-                writer.write_all(b"0\r\n\r\n").await.unwrap();
-            });
-            let response = read_response(&mut reader, false).await.unwrap();
-            task.await.unwrap();
-            assert_eq!(response.status, 200);
-            assert_eq!(response.body, b"abc");
-        });
+    #[tokio::test]
+    async fn some_answers_have_no_body_whatever_they_say() {
+        for status in [204, 304] {
+            let raw = format!("HTTP/1.1 {status} x\r\nContent-Length: 9\r\n\r\n");
+            let read = read(raw).await.unwrap();
+            assert_eq!((read.status, read.body.len()), (status, 0));
+        }
+        let raw = &b"HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\n"[..];
+        assert!(answer(raw, true).await.unwrap().body.is_empty());
+        let wait = "HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok";
+        assert_eq!(read(wait).await, body("ok"));
+    }
+
+    #[tokio::test]
+    async fn the_version_of_the_helper_is_told() {
+        let raw = "HTTP/1.1 409 Conflict\r\nX-FlClash-Helper-Protocol: 7 \r\n\
+                   Content-Length: 2\r\n\r\n{}";
+        let read = read(raw).await.unwrap();
+        assert_eq!(read.status, 409);
+        assert_eq!(read.protocol.as_deref(), Some("7"));
+    }
+
+    #[tokio::test]
+    async fn part_of_an_answer_is_none() {
+        for whole in [
+            "HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello",
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\n\r\n",
+        ] {
+            for end in 0..whole.len() {
+                let cut = read(&whole[..end]).await.unwrap_err();
+                assert_eq!(cut, "helper.hung-up", "{:?}", &whole[..end]);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn what_makes_no_sense_is_refused() {
+        for raw in [
+            "nonsense\r\n\r\n",
+            "HTTP/2 200 OK\r\n\r\n",
+            "HTTP/1.1 999 Odd\r\n\r\n",
+            "HTTP/1.1 +20 Odd\r\n\r\n",
+            "HTTP/1.1 20 Odd\r\n\r\n",
+            "HTTP/1.1 200 OK\nContent-Length: 2\n\nok",
+            "HTTP/1.1 200 OK\r\nno value\r\n\r\n",
+            "HTTP/1.1 200 OK\r\n: no name\r\n\r\n",
+            "HTTP/1.1 200 OK\r\nContent-Length: +2\r\n\r\nok",
+            "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nContent-Length: 3\r\n\r\nok!",
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nzz\r\nab\r\n",
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n\r\nab\r\n",
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nabc\r\n0\r\n\r\n",
+        ] {
+            assert_eq!(read(raw).await, Err("helper.garbled".into()), "{raw:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn nothing_grows_without_end() {
+        let head = format!("HTTP/1.1 200 OK\r\nX: {}\r\n\r\n", "y".repeat(MOST_HEAD));
+        assert_eq!(read(head).await, Err("helper.garbled".into()));
+        let many = format!("HTTP/1.1 200 OK\r\n{}\r\n", "X: y\r\n".repeat(MOST_HEAD));
+        assert_eq!(read(many).await, Err("helper.garbled".into()));
+        let too_large = Err("helper.answer-too-large".to_owned());
+        for head in [
+            format!("Content-Length: {}\r\n\r\n", MOST_BODY + 1),
+            format!("Transfer-Encoding: chunked\r\n\r\n{:x}\r\n", MOST_BODY + 1),
+            "Transfer-Encoding: chunked\r\n\r\n1\r\na\r\nffffffffffffffff\r\n".to_owned(),
+        ] {
+            let raw = format!("HTTP/1.1 200 OK\r\n{head}");
+            assert_eq!(read(raw).await, too_large);
+        }
+        let endless = [&b"HTTP/1.1 200 OK\r\n\r\n"[..], &vec![b'x'; MOST_BODY + 1]].concat();
+        let read = answer(&endless[..], false).await;
+        assert_eq!(read.unwrap_err().code, "helper.answer-too-large");
+    }
+
+    /// Each piece used to be looked at again for every one that followed.
+    #[tokio::test]
+    async fn a_large_answer_in_pieces_takes_no_longer_than_a_whole_one() {
+        let piece = format!("1000\r\n{}\r\n", "x".repeat(4096));
+        let raw = format!(
+            "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n{}0\r\n\r\n",
+            piece.repeat(MOST_BODY / 4096)
+        );
+        let begin = Instant::now();
+        let read = answer(raw.as_bytes(), false).await.unwrap();
+        let took = begin.elapsed();
+        println!("16 MB in pieces of 4 KB: {took:?}");
+        assert_eq!(read.body.len(), MOST_BODY);
+        let most = if cfg!(debug_assertions) { 500 } else { 20 };
+        assert!(took.as_millis() <= most, "{took:?}");
+    }
+
+    #[test]
+    fn a_helper_that_hangs_up_is_told_apart_from_a_broken_line() {
+        let hung_up = broken(&io::ErrorKind::ConnectionReset.into());
+        assert_eq!(hung_up.kind, FailureKind::Closed);
+        assert_eq!(hung_up.code, "helper.hung-up");
+        let odd = broken(&io::Error::other("odd"));
+        assert_eq!(odd.code, "helper.broken");
     }
 }

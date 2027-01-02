@@ -58,7 +58,10 @@ final class FakeChannel extends FakePart implements CoreChannel {
 
   @override
   SendOutcome send(Uint8List message, {bool urgent = false}) {
-    if (_isClosed) {
+    if (message.isEmpty) {
+      throw ArgumentError.value(message, 'message', 'says nothing');
+    }
+    if (_isClosed || !_connected.isCompleted) {
       return SendOutcome.closed;
     }
     if (outcome == SendOutcome.accepted) {
