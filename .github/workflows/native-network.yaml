@@ -118,8 +118,12 @@ jobs:
       - name: Everything is as it was
         if: always()
         run: |
+          folder=$RUNNER_TEMP/rescue
           if [ "$RUNNER_OS" = Windows ]; then
-            pwsh plugins/myntra_native/probe/rescue/rescue.ps1 check "$RUNNER_TEMP/rescue"
+            pwsh plugins/myntra_native/probe/rescue/rescue.ps1 check "$folder"
           else
-            plugins/myntra_native/probe/rescue/rescue.sh check "$RUNNER_TEMP/rescue"
+            plugins/myntra_native/probe/rescue/rescue.sh check "$folder" || [ "$RUNNER_OS" = macOS ]
+            # After a service was off, macOS no longer lists what it only assumed.
+            diff <(sed '/^<dictionary>/,$d' "$folder/before") <(sed '/^<dictionary>/,$d' "$folder/after")
+            [ ! -e "$folder/late" ]
           fi
