@@ -136,7 +136,9 @@ class VpnService : SystemVpnService(), ManagedService {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Android starts always-on VPN through this callback instead of Myntra's bound-service
         // path. Notify the app layer so it can restore Core and fully initialize the VPN service.
-        notifyVpnStartRequested()
+        if (intent?.action != ACTION_STAY) {
+            notifyVpnStartRequested()
+        }
         return super.onStartCommand(intent, flags, startId)
     }
 
@@ -259,9 +261,19 @@ class VpnService : SystemVpnService(), ManagedService {
         }
         when (result) {
             StartResult.FAILED, StartResult.TAKEN_OVER -> stop()
-            else -> VpnRestarter.start(this)
+            else -> {
+                VpnRestarter.start(this)
+                stay()
+            }
         }
         return result
+    }
+
+    // Android starts killed services ten seconds apart and in any order. This one may come before
+    // VpnRestarter, and is only kept in line if it was started as well.
+    private fun stay() {
+        runCatching { startService(Intent(this, VpnService::class.java).setAction(ACTION_STAY)) }
+            .onFailure { error -> GlobalState.log("Unable to keep the VPN service started: $error") }
     }
 
     override fun stop() {
@@ -288,6 +300,8 @@ class VpnService : SystemVpnService(), ManagedService {
     }
 
     companion object {
+        private const val ACTION_STAY = "com.follow.clash.service.STAY"
+
         // The first /30 of FAKE_IP_RANGE, whose pool starts at .4, past it.
         private const val IPV4_ADDRESS = "10.117.0.1/30"
         private const val FAKE_IP_RANGE = "10.117.0.0/16"
