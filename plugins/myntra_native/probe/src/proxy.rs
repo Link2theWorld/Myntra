@@ -23,7 +23,8 @@ pub const CHECKS: &[Check] = &[
     ("two deaths in a minute ask the user", two_deaths),
     ("the watcher dies as well", the_watcher_too),
     ("killed on the way there and back", killed_on_the_way),
-    ("an orderly exit opens nothing", orderly_exit),
+    #[cfg(target_os = "linux")]
+    ("with the desktop it all goes", the_desktop_goes),
     ("an installer is not disturbed", an_installer),
     ("two hundred clicks", two_hundred_clicks),
     ("the watcher is small", a_small_watcher),
@@ -115,16 +116,18 @@ impl Drop for Myntra {
     }
 }
 
-fn diagnosis() -> (Result<Value, String>, Vec<u32>, Vec<String>) {
-    (ask("proxy.found"), watchers(), look())
+fn diagnosis() -> (Result<Value, String>, Vec<u32>, usize, Vec<String>) {
+    (ask("proxy.found"), watchers(), around(), look())
 }
 
 fn open() {
-    command(&[])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .spawn()
-        .expect("the stage starts");
+    open_on(&mut command(&[]));
+}
+
+fn open_on(command: &mut Command) {
+    let stage = command.stdin(Stdio::null()).stdout(Stdio::null()).spawn();
+    let mut stage = stage.expect("the stage starts");
+    thread::spawn(move || stage.wait());
 }
 
 /// One order, over a line of its own.
@@ -233,6 +236,7 @@ impl Browser {
                 "--no-sandbox",
                 "--disable-background-networking",
                 "--disable-sync",
+                "--password-store=basic",
                 "--host-resolver-rules=MAP * 127.0.0.1",
                 "http://127.0.0.1:47813/page",
             ])
@@ -401,9 +405,7 @@ fn killed_on_the_way() {
             seen.into_iter().chain(watchers()).for_each(kill);
         }
         myntra.die();
-        if has_watcher {
-            thread::sleep(Duration::from_millis(1500));
-        }
+        thread::sleep(Duration::from_millis(1500));
         // A watcher that is still there has opened it, and waits for it to end.
         if watchers().is_empty() {
             open();
@@ -424,21 +426,25 @@ fn killed_on_the_way() {
     myntra.leave();
 }
 
-fn orderly_exit() {
-    let mut myntra = Myntra::connected();
-    let held = look();
-    let _ = ask("proxy.exit");
-    let gone = eventually("the end of both", || {
+/// As when the user logs out. Myntra dies of it, and nobody is there to open it for.
+#[cfg(target_os = "linux")]
+fn the_desktop_goes() {
+    let mut screen = Command::new("Xvfb").arg(":98").spawn().expect("a screen");
+    eventually("the screen", || {
+        PathBuf::from("/tmp/.X11-unix/X98").exists()
+    });
+    let before = look();
+    let mut myntra = Myntra { before, pid: 0 };
+    open_on(command(&[]).env("DISPLAY", ":98"));
+    myntra.comes_back(Duration::from_secs(20));
+    assert_eq!(ask("proxy.connect"), Ok("done".into()));
+    screen.kill().expect("the screen goes");
+    screen.wait().expect("the screen is gone");
+    let took = eventually("the settings as they were", || look() == myntra.before);
+    println!("  put back {took:.1?} after the desktop went");
+    eventually("the end of both", || {
         !is_alive(myntra.pid) && watchers().is_empty()
     });
-    assert!(gone < SOON);
-    thread::sleep(Duration::from_secs(3));
-    assert!(ask("proxy.pid").is_err(), "the watcher has opened it");
-    assert!(look() == held, "the next version goes on with it");
-    open();
-    myntra.comes_back(Duration::from_secs(20));
-    assert!(look() == held);
-    myntra.leave();
 }
 
 fn an_installer() {

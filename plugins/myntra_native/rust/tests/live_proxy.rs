@@ -9,15 +9,28 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
 use myntra_native::api::proxy::{ProxyHold, ProxyNotice, ProxyOutcome, ProxyReport, ProxyWish};
+use myntra_native::base::background::block_on;
 use myntra_native::base::{FailureKind, edition};
 use myntra_native::proxy;
 
+/// This program once more, in another part.
+const LEAVES: &str = "--leaves-for-an-update";
+const OPENED_AGAIN: &str = "--after-crash";
+
 fn main() {
-    // The watcher is this program once more.
-    if std::env::args().any(|argument| argument == "--watch-system-proxy") {
-        edition::choose("stage").expect("the stage edition");
+    let arguments: Vec<_> = std::env::args().collect();
+    let has = |flag: &str| arguments.iter().any(|argument| argument == flag);
+    edition::choose("stage").expect("the stage edition");
+    if has("--watch-system-proxy") {
         std::process::exit(proxy::watch());
+    } else if has(LEAVES) {
+        leave_for_an_update(&arguments);
+    } else if has(OPENED_AGAIN) {
+        std::fs::write(opened_again(), "").expect("a trace");
+        return;
     }
+    #[cfg(target_os = "linux")]
+    linux::pretend_a_system_bus();
     support::live(&[
         ("four originals come back", || Box::pin(four_originals())),
         ("what the user changed stays", || {
@@ -37,6 +50,7 @@ fn main() {
             Box::pin(a_list_with_mistakes())
         }),
         ("others are noticed", || Box::pin(others_are_noticed())),
+        ("an update opens nothing", || Box::pin(an_update())),
         #[cfg(target_os = "macos")]
         ("five services, and one that refuses", || {
             Box::pin(mac::five_services())
@@ -60,6 +74,10 @@ fn main() {
         }),
         #[cfg(target_os = "linux")]
         ("gnome gets one change", || Box::pin(linux::one_change())),
+        #[cfg(target_os = "linux")]
+        ("a shutdown waits until it is put back", || {
+            Box::pin(linux::a_shutdown())
+        }),
     ]);
 }
 
@@ -246,6 +264,41 @@ async fn others_are_noticed() {
     assert_eq!(notices.try_iter().collect::<Vec<_>>(), []);
     restore().await;
     system::nothing();
+}
+
+fn opened_again() -> std::path::PathBuf {
+    std::env::temp_dir().join("myntra-opened-again")
+}
+
+/// A Myntra that goes with the proxy on, as the next version goes on with it.
+fn leave_for_an_update(arguments: &[String]) -> ! {
+    let port = arguments.last().and_then(|port| port.parse().ok());
+    block_on(async {
+        take_over(port.expect("a port"), usual_list()).await;
+        proxy::set_leaving(true);
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    });
+    std::process::exit(0)
+}
+
+async fn an_update() {
+    system::nothing();
+    let before = system::look();
+    let _ = std::fs::remove_file(opened_again());
+    let core = Core::open();
+    let port = core.port().to_string();
+    let program = std::env::current_exe().expect("this program");
+    run(&program.display().to_string(), &[LEAVES, &port]);
+    assert!(is_ours(core.port()));
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert!(!opened_again().exists(), "the watcher has opened it");
+    assert!(is_ours(core.port()));
+
+    let cleared = proxy::clear_leftovers(core.port()).await.expect("it looks");
+    assert_eq!(cleared.outcome, ProxyOutcome::NothingToDo);
+    assert_eq!(proxy::inspect().await, Ok(ProxyHold::Held));
+    restore().await;
+    assert_eq!(system::look(), before);
 }
 
 fn listen() -> Receiver<ProxyNotice> {
@@ -695,8 +748,8 @@ mod windows {
         end_session(ENDSESSION_CLOSEAPP as isize);
         assert!(is_set_to(core.port()), "the next version goes on with it");
         let watchers = powershell(
-            "@(Get-CimInstance Win32_Process | Where-Object CommandLine -Match \
-             '--watch-system-proxy').Count",
+            "@(Get-CimInstance Win32_Process -Filter \"Name LIKE 'live_proxy%'\" | \
+             Where-Object CommandLine -Match '--watch-system-proxy').Count",
         );
         assert_eq!(watchers.trim(), "0");
         stay_after_all().await;
@@ -850,6 +903,65 @@ mod linux {
             format!("{about:?}")
         });
         times.collect()
+    }
+
+    const LOGIND: &str = "org.freedesktop.login1";
+
+    /// Before any other thread can look at the environment.
+    pub fn pretend_a_system_bus() {
+        let address = run("dbus-daemon", &["--session", "--fork", "--print-address"]);
+        // SAFETY: there is only this thread yet.
+        unsafe { std::env::set_var("DBUS_SYSTEM_BUS_ADDRESS", address.trim()) };
+    }
+
+    /// Plays logind: gives out something to hold the shutdown back with, tells of the
+    /// shutdown, and waits until that is let go of.
+    pub async fn a_shutdown() {
+        a_proxy();
+        let before = look();
+        let logind = bus::system().await.expect("the bus");
+        logind.request_name(LOGIND).await.expect("the name");
+        let asked = zbus::MatchRule::builder()
+            .msg_type(zbus::message::Type::MethodCall)
+            .member("Inhibit")
+            .build()
+            .expect("the rule");
+        let mut asked = zbus::MessageStream::for_match_rule(asked, &logind, None)
+            .await
+            .expect("the calls");
+        let core = Core::open();
+        core.take_over().await;
+        let call = asked.next().await.expect("a call").expect("a good one");
+        let (what, who, _, mode): (String, String, String, String) =
+            call.body().deserialize().expect("what is wanted");
+        assert_eq!((&*what, &*mode), ("shutdown", "delay"));
+        println!("  {who} holds the shutdown back");
+        let (mut held, given) = std::io::pipe().expect("a pipe");
+        let given = zbus::Fd::from(std::os::fd::OwnedFd::from(given));
+        logind
+            .reply(&call.header(), &given)
+            .await
+            .expect("the answer");
+        drop(given);
+        let begun = Instant::now();
+        logind
+            .emit_signal(
+                None::<()>,
+                "/org/freedesktop/login1",
+                "org.freedesktop.login1.Manager",
+                "PrepareForShutdown",
+                &true,
+            )
+            .await
+            .expect("the signal");
+        let end = tokio::task::spawn_blocking(move || std::io::Read::read(&mut held, &mut [0]));
+        let end = tokio::time::timeout(Duration::from_secs(5), end).await;
+        assert!(matches!(end, Ok(Ok(Ok(0)))), "{end:?}");
+        println!("  let go after {:.1?}", begun.elapsed());
+        assert!(begun.elapsed() < Duration::from_secs(1));
+        assert_eq!(look(), before);
+        proxy::set_leaving(false);
+        nothing();
     }
 
     pub async fn one_change() {

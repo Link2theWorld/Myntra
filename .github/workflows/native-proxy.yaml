@@ -5,11 +5,13 @@ on:
     branches: ['**']
     paths:
       - '.github/workflows/native-proxy.yaml'
+      - 'lib/desktop/proxy/**'
       - 'plugins/myntra_native/lib/src/real/proxy.dart'
       - 'plugins/myntra_native/probe/src/proxy.rs'
       - 'plugins/myntra_native/rust/src/proxy/**'
       - 'plugins/myntra_native/rust/tests/live_proxy.rs'
       - 'plugins/myntra_native/stage/lib/scenes/proxy.dart'
+      - 'test/desktop/proxy/**'
   workflow_dispatch:
 
 permissions:
@@ -24,6 +26,48 @@ defaults:
     shell: bash
 
 jobs:
+  # In a package of their own. All of Myntra would want the sources of its Core first.
+  rules:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: ./.github/actions/native-setup
+        with:
+          cache: rules
+
+      - name: Check when the proxy goes on and off
+        run: |
+          mkdir -p build/rules/lib/desktop build/rules/test/desktop
+          cp -R lib/desktop/proxy build/rules/lib/desktop/
+          cp -R test/desktop/proxy build/rules/test/desktop/
+          cp lint_options.yaml analysis_options.yaml build/rules/
+          cd build/rules
+          cat > pubspec.yaml <<'END'
+          name: fl_clash
+          publish_to: none
+          environment:
+            sdk: '>=3.10.0 <4.0.0'
+          dependencies:
+            flutter:
+              sdk: flutter
+            myntra_native:
+              path: ../../plugins/myntra_native
+          dev_dependencies:
+            flutter_lints: any
+            flutter_test:
+              sdk: flutter
+          hooks:
+            user_defines:
+              myntra_native:
+                build_assets: false
+          END
+          flutter pub get
+          flutter analyze
+          dart format --output=none --set-exit-if-changed lib test
+          flutter test --reporter expanded test/desktop/proxy
+
   proxy:
     strategy:
       fail-fast: false
@@ -79,6 +123,7 @@ jobs:
             cargo test --locked --test live_proxy -- --ignored
 
       - name: End it in every way there is
+        if: ${{ !cancelled() }}
         run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" proxy
 
       - name: Everything is as it was
