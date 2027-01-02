@@ -42,9 +42,18 @@ fn sh(script: &str) -> String {
 pub fn prepare() {
     if std::env::var_os(INSIDE).is_none() {
         let program = std::env::current_exe().expect("this program");
+        let kept = [
+            "GITHUB_ACTIONS",
+            "NETWORK_QUIET",
+            "DISPLAY",
+            "XAUTHORITY",
+            "GDK_BACKEND",
+        ];
+        let kept = kept.map(|name| Some(format!("{name}={}", std::env::var(name).ok()?)));
         let error = Command::new("sudo")
-            .args(["--non-interactive", "--preserve-env", "env"])
+            .args(["--non-interactive", "env"])
             .arg(format!("{INSIDE}=1"))
+            .args(kept.into_iter().flatten())
             .args(["unshare", "--net", "--mount", "dbus-run-session", "--"])
             .arg(program)
             .args(std::env::args_os().skip(1))

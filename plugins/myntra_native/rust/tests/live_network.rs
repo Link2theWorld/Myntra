@@ -38,7 +38,9 @@ const NOTHING: Check = ("nothing happens", || Box::pin(patiently(nothing_happens
 
 /// `NETWORK_QUIET` is how many minutes it stays quiet for, and nothing else is checked.
 fn main() {
-    if std::env::args().any(|argument| argument == "--ignored") {
+    if std::env::args().any(|argument| argument == "--ignored")
+        && std::env::var_os("GITHUB_ACTIONS").is_some()
+    {
         lab::prepare();
     }
     let minutes = std::env::var("NETWORK_QUIET").ok();
