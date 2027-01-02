@@ -364,7 +364,7 @@ mod tests {
     fn an_empty_binary_value_is_a_value() {
         let (_scratch, key) = Scratch::new("empty");
         key.write_binary("nothing", &[]).unwrap();
-        assert_eq!(key.binary("nothing").unwrap(), []);
+        assert!(key.binary("nothing").unwrap().is_empty());
     }
 
     #[test]
