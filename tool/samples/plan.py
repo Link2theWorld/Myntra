@@ -421,6 +421,8 @@ def killed_plan(base, platform):
 def grown_plan(base, platform):
     """The same, less what a library of schema 18 had no place for."""
     plan = {**used_plan(base, platform), 'kind': 'grown', 'ipQuality': []}
+    # A profile with a script used to leave every global rule out.
+    plan['skippedRules'] = 1 + len(plan['globalRules'])
     plan['subscriptions'][1] = {
         'url': f'{base}/sub/plain',
         'label': '加密的订阅',

@@ -21,7 +21,7 @@ def _preferences(data):
     return path, json.loads(path.read_text('utf-8'))
 
 
-def _write_config(data, change):
+def write_config(data, change):
     path, values = _preferences(data)
     config = json.loads(values['flutter.config'])
     change(config)
@@ -59,7 +59,7 @@ def setting_wrong_type(data):
         config['appSettingProps']['delayTestTimeout'] = 'fast'
         config['networkProps']['bypassDomain'] = 'localhost'
 
-    _write_config(data, change)
+    write_config(data, change)
 
 
 def rows_unreadable(data):

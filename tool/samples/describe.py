@@ -167,7 +167,8 @@ def check(plan, found, secrets=None):
     checks.say('scripts', ['Remote script', '本地脚本'], sorted(row['label'] for row in rows['scripts']))
     rules = rows['rules']
     checks.say('global rules', len(plan['globalRules']), sum(row['profile_id'] is None for row in rules))
-    checks.say('a global rule one profile skips', 1, len(rows['disabled_rules']))
+    skipped = plan.get('skippedRules', 1)
+    checks.say('global rules a profile skips', skipped, len(rows['disabled_rules']))
     checks.say('rules with a custom exit', 1, sum(row['custom_exit'] for row in rules))
     custom = by_label.get('手动配置', {}).get('id')
     checks.say('rules of the custom profile', 3, sum(row['profile_id'] == custom for row in rules))
@@ -188,7 +189,11 @@ def check(plan, found, secrets=None):
     checks.say('mode', plan['mode'], config['patchClashConfig'].get('mode'))
     box = config.get('windowGeometry') or {}
     if 'window' in plan:
-        checks.say('window', plan['window'], [box.get(key) for key in ('left', 'top', 'width', 'height')])
+        keys = ('left', 'top', 'width', 'height')
+        # macOS keeps no place, and fits the height to the screen.
+        known = [0, 1, 2, 3] if plan['platform'] != 'macos' else [2]
+        wanted = [plan['window'][index] for index in known]
+        checks.say('window', wanted, [box.get(keys[index]) for index in known])
     checks.say('wireless names', settings['excludeSSIDs'], config.get('excludeSSIDs'))
     if 'hotKeyActions' in settings:
         checks.say('shortcuts', 12, len(config.get('hotKeyActions', [])))

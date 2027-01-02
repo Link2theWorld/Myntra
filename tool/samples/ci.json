@@ -1,15 +1,26 @@
 {
   "linux": {
-    "concord-v5.2.0": "untouched,fresh,killed,grown-1,grown-18,used,broken",
-    "concord-v4.5.0": "untouched,fresh,used"
+    "concord-v5.2.0": "untouched,fresh,grown-1,grown-18,used,broken,killed",
+    "concord-v5.1.1": "fresh",
+    "concord-v5.0.3": "fresh",
+    "concord-v4.5.0": "untouched,fresh,used",
+    "concord-v4.4.5": "fresh,used"
+  },
+  "windows": {
+    "concord-v5.2.0": "untouched,fresh,used,killed",
+    "concord-v5.1.1": "fresh",
+    "concord-v5.0.3": "fresh",
+    "concord-v4.5.0": "untouched,fresh,used",
+    "concord-v4.4.5": "fresh,used"
+  },
+  "macos": {
+    "concord-v5.2.0": "untouched,fresh,used",
+    "concord-v4.5.0": "untouched,fresh,used",
+    "concord-v4.4.5": "fresh,used",
+    "concord-v5.1.1": "fresh",
+    "concord-v5.0.3": "fresh"
   },
   "android": {
     "android-v1.0.3": "fresh,used"
-  },
-  "windows": {
-    "concord-v5.2.0": "untouched,fresh,used"
-  },
-  "macos": {
-    "concord-v5.2.0": "untouched,fresh,used"
   }
 }

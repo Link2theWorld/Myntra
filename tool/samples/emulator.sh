@@ -4,6 +4,8 @@ echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
   sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
 sudo udevadm control --reload-rules
 sudo udevadm trigger --name-match=kvm
+export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 tools="$ANDROID_HOME/cmdline-tools/latest/bin"
 image='system-images;android-33;google_apis;x86_64'
 yes | "$tools/sdkmanager" --licenses > /dev/null || true

@@ -124,7 +124,6 @@ class _Sampler {
           CustomProxy.fromDefinition(item as _Json),
       ]);
     });
-    await _step('rule sets', _addRuleSets);
     await _step('custom profile', _addCustom);
     await _step('panels', _addPanels);
     await _step('known hosts', () async {
@@ -135,7 +134,9 @@ class _Sampler {
     });
     await _step('settings', _applySettings);
     await _step('connect', _connect);
-    // The app's own downloads go through the connection or not at all.
+    // The app's own downloads go through the connection or not at all, and rule
+    // sets want a Core that is surely there.
+    await _step('rule sets', _addRuleSets);
     await _step('scripts', _addScripts);
     await _step('icon sets', _addIconSets);
     await _step('dav', _useDav);

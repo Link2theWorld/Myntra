@@ -277,6 +277,7 @@ KEYCHAIN = 'samples.keychain-db'
 
 def new_keychain():
     """One whose password is known, so a later reader can be let in by script."""
+    run('security', 'delete-keychain', KEYCHAIN, check=False, capture_output=True)
     run('security', 'create-keychain', '-p', 'sample', KEYCHAIN)
     run('security', 'set-keychain-settings', KEYCHAIN)
     run('security', 'unlock-keychain', '-p', 'sample', KEYCHAIN)
@@ -347,6 +348,8 @@ def sample(app, kind, folder, state):
     if kill:
         pack(app, folder)
         about['madeBy'].append('killed while connected, and packed as it lay')
+        # Connecting by itself would close the machine to all but the tunnel.
+        broken.write_config(app.data, lambda config: config['appSettingProps'].update(autoRun=False))
     with (folder / 'published-app.log').open('wb') as log:
         process = app.start(driven=False, log=log)
         time.sleep(25)
@@ -386,6 +389,8 @@ def spoil(app, good, folder):
         shutil.rmtree(app.data)
         with tarfile.open(good / 'data.tar.gz') as archive:
             archive.extractall(app.data.parent, filter='tar')
+        # Connected to nothing by default, its home page would show no servers.
+        broken.write_config(app.data, lambda config: config['patchClashConfig'].update(mode='rule'))
         way(app.data)
         if name != 'full-disk':
             pack(app, place)
@@ -394,7 +399,8 @@ def spoil(app, good, folder):
             app.data.rename(whole)
             run('sudo', 'sh', HERE / 'full_disk.sh', whole, app.data)
         if name == 'store-unreadable' and OS == 'linux':
-            run('gnome-keyring-daemon', '--replace', '--components=pkcs11', check=False, timeout=5)
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                run('gnome-keyring-daemon', '--replace', '--components=pkcs11', check=False, timeout=5)
         with (place / 'published-app.log').open('wb') as log:
             process = app.start(driven=False, log=log)
             time.sleep(20)
