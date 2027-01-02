@@ -4,6 +4,7 @@ The noise is how far apart two groups of one build came out. A difference
 counts only past 5% and past twice the noise; README.md has the rule.
 """
 
+import collections
 import json
 import pathlib
 
@@ -69,7 +70,19 @@ def builds_of(rows):
     return list(dict.fromkeys(row["build"] for row in rows))
 
 
+def alternating(rows):
+    """Every other run of a build is its second group, so that a machine that
+    slows down with the hours slows both groups."""
+    seen = collections.Counter()
+    for row in rows:
+        key = (row["build"], row["profiles"], row["cold"])
+        row["group"] = seen[key] % 2
+        seen[key] += 1
+    return rows
+
+
 def boot(rows):
+    rows = alternating(rows)
     builds = builds_of(rows)
     found = []
     for profiles, cold in sorted({(r["profiles"], not r["cold"]) for r in rows}):
@@ -91,7 +104,7 @@ def idle(rows):
     found = []
     for hidden, traffic in sorted({(r["hidden"], r["traffic"]) for r in rows}):
         mine = [
-            {**r, "group": r["turn"]}
+            {**r, "group": r.get("group", r["turn"])}
             for r in rows
             if r["hidden"] == hidden and r["traffic"] == traffic
         ]

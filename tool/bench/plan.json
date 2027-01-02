@@ -3,16 +3,37 @@
     "old": "concord-v5.2.0",
     "dev": "a55377543acde36e3d48ef8a6eca89181fa1c2dc"
   },
-  "linux": [],
+  "linux": [
+    {
+      "name": "calls",
+      "run": "calls --servers 30",
+      "on": "hand"
+    },
+    {
+      "name": "rebuilds",
+      "run": "calls --servers 30 --rebuilds",
+      "on": "hand-debug"
+    },
+    {
+      "name": "boot-50",
+      "run": "boot --groups 2 --turns 10 --warm --profiles 1 50",
+      "on": "ship"
+    }
+  ],
   "windows": [
     {
       "name": "boot",
-      "run": "boot --groups 1 --turns 1 --film 20",
+      "run": "boot --groups 2 --turns 10 --film 12",
       "on": "ship"
     },
     {
       "name": "idle",
-      "run": "idle --turns 1 --settle 30 --seconds 180 --traffic 1 --online",
+      "run": "idle --groups 2 --turns 5 --settle 10 --seconds 30 --traffic 1 --rest 15",
+      "on": "ship"
+    },
+    {
+      "name": "idle-hidden",
+      "run": "idle --groups 2 --turns 5 --settle 10 --seconds 30 --traffic 1 --rest 15 --hidden",
       "on": "ship"
     }
   ],

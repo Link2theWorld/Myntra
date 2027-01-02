@@ -10,7 +10,7 @@ import json
 import time
 
 import seed
-from bench import RECORD, Knocks, hand_on, prepare, restore, say, settings
+from bench import RECORD, Knocks, at_level, hand_on, prepare, restore, say
 
 BESIDE = {"do": "tapAt", "x": 250, "y": 110}
 
@@ -102,7 +102,7 @@ def frames_of(hand, steps):
 def ui(machine, builds, args):
     """Every scene [turns] times in one run of the app, the builds in turn."""
     results = []
-    loud = settings(args, "info", recordsUsage=True)
+    loud = at_level("info", recordsUsage=True)
     for name, build in builds.items():
         machine.use(build)
         prepare(machine, f"{name}-ui", [args.servers], **loud)
@@ -161,7 +161,7 @@ def ui(machine, builds, args):
 def calls(machine, builds, args):
     """What each action asks of the Core, writes to disk and builds again."""
     results = []
-    quiet, loud = settings(args, "error"), settings(args, "info")
+    quiet, loud = at_level("error"), at_level("info")
     for name, build in builds.items():
         machine.use(build)
         for kind, wanted in [("calls", quiet), ("loud", loud)]:
@@ -199,7 +199,7 @@ def quiet_actions(machine):
     return {
         "choose a server": (
             [tap("首页")],
-            [(named(seed.server_name(index)), 3) for index in (1, 2, 3, 4, 0)],
+            [(named(seed.server_name(index)), 3) for index in (1, 2, 5, 7, 0)],
             5,
         ),
         "choose a mode": (

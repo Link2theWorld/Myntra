@@ -97,7 +97,7 @@ def wait_for_line(machine, since, seconds=40):
         knocks.stop()
 
 
-def prepare(machine, name, servers, online=False, **app):
+def prepare(machine, name, servers, **app):
     """Lets the app make its own database, then gives it subscriptions.
 
     The app runs once more on them, so that what it only does once is done.
@@ -112,7 +112,7 @@ def prepare(machine, name, servers, online=False, **app):
     until(machine.window, 30)
     time.sleep(3)
     machine.stop()
-    first = seed.add_profiles(home, servers, PORT, online)
+    first = seed.add_profiles(home, servers, PORT)
     seed.write_preferences(home, current=first, **app)
     since = machine.start(name)
     if not wait_for_line(machine, since):
@@ -185,7 +185,7 @@ def boot(machine, builds, args):
             for name, build in builds.items():
                 machine.use(build)
                 for size in args.profiles:
-                    for cold in (True, False) if size == 1 else (False,):
+                    for cold in (False,) if args.warm else (True, False):
                         folder = None
                         if group == 0 and turn == 0:
                             folder = args.out / f"boot-{name}-{size}-{cold}"
@@ -212,8 +212,9 @@ def idle(machine, builds, args):
     results = []
     for name, build in builds.items():
         machine.use(build)
-        prepare(machine, f"{name}-idle", [30], **quiet_settings(args))
-    for turn in range(args.turns):
+        prepare(machine, f"{name}-idle", [30], **at_level(args.log_level))
+    for index in range(args.groups * args.turns):
+        group, turn = divmod(index, args.turns)
         for name, build in builds.items():
             machine.use(build)
             restore(machine, f"{name}-idle")
@@ -245,6 +246,7 @@ def idle(machine, builds, args):
             result = {
                 "build": name,
                 "core_name": machine.core,
+                "group": group,
                 "turn": turn,
                 "hidden": args.hidden,
                 "traffic": args.traffic,
@@ -255,22 +257,16 @@ def idle(machine, builds, args):
             }
             for who, tally in tallies.items():
                 result[who] = tally.result()
-            (args.out / f"idle-{name}-{turn}.png").write_bytes(machine.screen.png())
+            (args.out / f"idle-{name}-{index}.png").write_bytes(machine.screen.png())
             machine.stop()
             say("idle", json.dumps(result, ensure_ascii=False))
             results.append(result)
+            time.sleep(args.rest)
     return results
 
 
-def quiet_settings(args):
-    return settings(args, args.log_level)
-
-
-def settings(args, level, **app):
-    """What keeps a Windows or macOS runner online for longer than a minute is
-    a subscription by rules; the block lets nothing out but the Core."""
-    mode = {"mode": "rule"} if args.online else {}
-    return {"patch": {"log-level": level, **mode}, "online": args.online, **app}
+def at_level(level, **app):
+    return {"patch": {"log-level": level}, **app}
 
 
 def hand_on(machine, name):
@@ -295,7 +291,7 @@ def look_around(machine, builds, args):
     results = []
     for name, build in builds.items():
         machine.use(build)
-        prepare(machine, f"{name}-ui", [args.servers], **quiet_settings(args))
+        prepare(machine, f"{name}-ui", [args.servers], **at_level(args.log_level))
         hand = hand_on(machine, f"{name}-ui")
         for step in json.loads(pathlib.Path(args.steps).read_text()):
             try:
@@ -381,11 +377,8 @@ def main():
     parser.add_argument("--seconds", type=float, default=600)
     parser.add_argument("--servers", type=int, default=3000)
     parser.add_argument("--log-level", default="error")
-    parser.add_argument(
-        "--online",
-        action="store_true",
-        help="by rules, so that a Windows or macOS runner reaches GitHub",
-    )
+    parser.add_argument("--warm", action="store_true", help="boot without cold starts")
+    parser.add_argument("--rest", type=float, default=0, help="offline between turns")
     parser.add_argument("--film", type=float, default=6, help="seconds, at least")
     parser.add_argument("--lines", type=int, default=5000)
     parser.add_argument("--rebuilds", action="store_true", help="of a debug build")

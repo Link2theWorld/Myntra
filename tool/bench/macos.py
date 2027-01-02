@@ -1,16 +1,13 @@
 """Installs, starts, watches and stops the app on a throwaway Mac."""
 
-import asyncio
 import ctypes
 import json
 import os
 import pathlib
 import signal
-import socket
 import struct
 import subprocess
 import sys
-import threading
 import time
 
 import node
@@ -25,7 +22,6 @@ HELPER = pathlib.Path(
     "/Library/Application Support/Myntra Concord/MyntraConcordHelper"
 )
 CORES = {"mynthe", "concord"}
-IP_BOUND_IF = 25
 
 
 def sudo(*command, check=True):
@@ -84,6 +80,7 @@ class Macos:
         self.data = pathlib.Path(data)
         self.process = None
         self.core = None
+        self.node = None
 
     def open_stage(self):
         self.screen = Screen()
@@ -96,23 +93,23 @@ class Macos:
         self.open_network()
         if HELPER.exists():
             sudo(HELPER, "uninstall", check=False)
+        if self.node:
+            sudo("pkill", "-f", "bench/node.py", check=False)
 
     def open_node(self, port):
-        self.node_log = self.work / "node.log"
         route = subprocess.run(
             ["route", "-n", "get", "default"], capture_output=True, text=True
         ).stdout
-        adapter = socket.if_nametoindex(route.split("interface: ")[1].split()[0])
-        way = node.BoundWay(IP_BOUND_IF, adapter)
-        ready = threading.Event()
-        threading.Thread(
-            target=lambda: asyncio.run(
-                node.serve("127.0.0.1", port, self.node_log, way, ready=ready)
-            ),
-            daemon=True,
-        ).start()
-        if not ready.wait(10):
-            raise RuntimeError("the node did not start")
+        self.node_log = self.work / "node.log"
+        command = ["sudo", "-n", sys.executable, node.__file__]
+        command += ["--adapter", route.split("interface: ")[1].split()[0]]
+        command += ["--port", str(port), "--log", str(self.node_log)]
+        self.node = subprocess.Popen(command)
+        for _ in range(100):
+            if self.node_log.exists() and self.node_log.read_text():
+                return
+            time.sleep(0.1)
+        raise RuntimeError("the node did not start")
 
     def node_notes(self, since=0.0, what=None):
         return node.notes(self.node_log, since, what)

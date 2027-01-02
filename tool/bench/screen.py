@@ -1,6 +1,7 @@
 """Watches the X server's frame buffer, which Xvfb keeps in a file."""
 
 import array
+import itertools
 import mmap
 import operator
 import struct
@@ -75,11 +76,11 @@ def differing(a, b):
     return sum(map(operator.ne, first, second)) / len(first)
 
 
-def detail(sample):
+def detail(sample, within):
     """How many samples do not look like the one before them. A plain window
     has next to none, and every letter and picture adds some."""
     pixels = memoryview(sample).cast("I")
-    return sum(map(operator.ne, pixels, pixels[1:]))
+    return sum(itertools.compress(map(operator.ne, pixels, pixels[1:]), within))
 
 
 class Film:
@@ -110,15 +111,16 @@ class Film:
         if not self.frames:
             return found
         final = self.frames[-1][1]
-        bare = detail(self.before)
-        whole = detail(final) - bare
+        before = memoryview(self.before).cast("I")
+        window = list(map(operator.ne, before, memoryview(final).cast("I")))
+        whole = detail(final, window) or 1
         for at, sample in self.frames:
-            shown = (detail(sample) - bare) / whole if whole > 0 else 0
+            shown = detail(sample, window) / whole
             left = differing(sample, final)
             self.story.append((at, shown, left))
             if found["window"] is None and differing(self.before, sample) > 0.02:
                 found["window"] = at
-            if found["content"] is None and shown >= 0.5:
+            if found["content"] is None and found["window"] and shown >= 0.5:
                 found["content"] = at
         for at, _, left in reversed(self.story):
             if left > 0.03:

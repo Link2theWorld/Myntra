@@ -53,7 +53,7 @@ def server_name(index):
     return f"{PLACES[index % len(PLACES)]} {index + 1:04d}"
 
 
-def profile(servers, port, online):
+def profile(servers, port):
     lines = ["proxies:"]
     lines += [
         f"  - {{name: '{server_name(index)}', type: vless, "
@@ -61,18 +61,13 @@ def profile(servers, port, online):
         f"uuid: {UUID}, udp: true}}"
         for index in range(servers)
     ]
-    line = f"IP-CIDR,203.0.113.10/32,{server_name(0)}" if online else ""
-    lines += ["rules:", *[f"  - '{rule}'" for rule in (line, "MATCH,DIRECT") if rule]]
+    lines.append("rules: ['MATCH,DIRECT']")
     return "\n".join(lines) + "\n"
 
 
-def add_profiles(home, servers, port, online=False):
+def add_profiles(home, servers, port):
     """Puts a subscription of each size in [servers] into a database the app
-    itself made, and returns the id of the first.
-
-    In rule mode an [online] one takes only the record address down the line
-    and lets the Core carry everything else out directly.
-    """
+    itself made, and returns the id of the first."""
     home = pathlib.Path(home)
     (home / "profiles").mkdir(exist_ok=True, mode=0o700)
     database = sqlite3.connect(home / DATABASE)
@@ -82,7 +77,7 @@ def add_profiles(home, servers, port, online=False):
             key = FIRST + index
             label = f"线路{index + 1}"
             path = home / "profiles" / f"{key}.yaml"
-            path.write_text(profile(count, port, online), encoding="utf-8")
+            path.write_text(profile(count, port), encoding="utf-8")
             path.chmod(0o600)
             database.execute(
                 'INSERT INTO profiles (id, type, label, url, extend_type, '

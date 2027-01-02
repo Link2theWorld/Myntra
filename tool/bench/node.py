@@ -13,61 +13,51 @@ import re
 import socket
 import struct
 import subprocess
+import sys
 
 from clock import now
 
 RECORD = "203.0.113.10"
+IP_BOUND_IF = 25
 BODY = b"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\n\r\n"
 
 
 class Way:
-    """The way out past the app: the Core's own group and the real adapter."""
+    """The way out past the app: the real adapter and, while the app blocks the
+    network, the group it lets its Core out by."""
 
     def __init__(self, adapter):
         self.adapter = adapter
         self.group = None
         self.checked = 0.0
+        if sys.platform == "darwin":
+            self.rules = ["ps", "-axo", "gid=,comm="]
+            self.pattern = r"(\d+) \S.*/(?:mynthe|concord)\n"
+            index = socket.if_nametoindex(adapter)
+            self.binding = (socket.IPPROTO_IP, IP_BOUND_IF, index)
+        else:
+            self.rules = ["nft", "list", "table", "inet", "myntra_killswitch"]
+            self.pattern = r"skgid (\d+)"
+            option = socket.SO_BINDTODEVICE
+            self.binding = (socket.SOL_SOCKET, option, adapter.encode())
 
     def _core_group(self):
         if now() - self.checked > 1:
             self.checked = now()
-            rules = subprocess.run(
-                ["nft", "list", "table", "inet", "myntra_killswitch"],
-                capture_output=True,
-                text=True,
-            ).stdout
-            found = re.search(r"skgid (\d+)", rules)
+            rules = subprocess.run(self.rules, capture_output=True, text=True).stdout
+            found = re.search(self.pattern, rules)
             self.group = int(found[1]) if found else None
         return self.group
 
     def open(self, kind):
-        made = socket.socket(socket.AF_INET, kind)
         group = self._core_group()
         if group is not None:
-            made.close()
             os.setegid(group)
-            try:
-                made = socket.socket(socket.AF_INET, kind)
-            finally:
-                os.setegid(0)
-        made.setsockopt(
-            socket.SOL_SOCKET, socket.SO_BINDTODEVICE, self.adapter.encode()
-        )
-        made.setblocking(False)
-        return made
-
-
-class BoundWay:
-    """The way out by the number of the real adapter, where nothing but the
-    routes leads into the app."""
-
-    def __init__(self, option, value):
-        self.option = option
-        self.value = value
-
-    def open(self, kind):
-        made = socket.socket(socket.AF_INET, kind)
-        made.setsockopt(socket.IPPROTO_IP, self.option, self.value)
+        try:
+            made = socket.socket(socket.AF_INET, kind)
+        finally:
+            os.setegid(0)
+        made.setsockopt(*self.binding)
         made.setblocking(False)
         return made
 
@@ -125,7 +115,7 @@ class Node:
                 await reader.readexactly(16)
                 return
             writer.write(b"\0\0")
-            if host == RECORD and port != 80:
+            if self.way is None and host != RECORD or host == RECORD and port != 80:
                 self.note("refused", port)
             elif host == RECORD:
                 await self.record(reader, writer)
@@ -215,8 +205,8 @@ def notes(path, since=0.0, what=None):
 
 
 async def serve(address, port, log_path, way, resolver="8.8.8.8", ready=None):
-    """Runs until the loop ends. While the app blocks the network the [way] of
-    Windows and macOS leads nowhere, and only the record address answers."""
+    """Runs until the loop ends. Without a [way], as on Windows, where the block
+    goes by the program, only the record address answers."""
     with open(log_path, "w") as log:
         node = Node(way, resolver, log)
         server = await asyncio.start_server(node.serve, address, port, backlog=1024)

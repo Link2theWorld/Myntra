@@ -368,7 +368,7 @@ class Trace:
                 "-ttt",
                 "-y",
                 "-s",
-                "400",
+                "9000",
                 "-e",
                 "trace=write,writev,pwrite64,pwritev,sendto,sendmsg,recvfrom,"
                 "recvmsg,read,readv,rename,renameat,renameat2,fsync,fdatasync,"
@@ -400,6 +400,9 @@ class Trace:
         )
         call = re.compile(r"^(?:\d+ +)?([\d.]+) (\w+)\((.*)$")
         method = re.compile(r'\\"method\\":\\"([\w.]+)\\"')
+        event = re.compile(
+            r'\\"method\\":\\"\$/event\\",\\"params\\":\{\\"sub\\":(\d+)'
+        )
         for line in open(path, errors="replace"):
             found = call.match(line)
             if not found:
@@ -412,7 +415,7 @@ class Trace:
                 continue
             if name.startswith(("recv", "read")):
                 if "jsonrpc" in rest:
-                    told.update(method.findall(rest))
+                    told.update(f"event {sub}" for sub in event.findall(rest))
                 continue
             target = re.search(r"<(/[^>]+)>", rest) or re.search(r'"(/[^"]+)"', rest)
             if name.startswith("rename"):
