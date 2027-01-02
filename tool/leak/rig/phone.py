@@ -23,8 +23,10 @@ from app import Driven
 PACKAGE = 'io.github.link2theworld.myntra.dev'
 PORT = 17899
 RECORDER, NODE, SINK = '203.0.113.10', '203.0.113.20', '203.0.113.99'
-# What the system asks for on its own, app or no app.
-SYSTEM_NAMES = ('gstatic.com', 'googleapis.com', 'google.com', 'android.com', 'ntp.org', 'gvt1.com')
+# What the image's own apps ask for, app or no app.
+SYSTEM_NAMES = (
+    'gstatic.com', 'googleapis.com', 'google.com', 'android.com', 'ntp.org', 'gvt1.com', 'youtube.com',
+    'googleusercontent.com', 'ytimg.com', 'ggpht.com')
 # With `nc`, which every Android image has.
 ASK = '''n=0
 while true; do
@@ -157,9 +159,12 @@ class Phone(Driven):
         self.start()
 
     def start(self):
-        self.launch()
-        if not self.wait_for(lambda state: state['ready'], 120):
-            raise RuntimeError('the app did not get ready')
+        for _ in range(3):
+            self.launch()
+            if self.wait_for(lambda state: state['ready'], 60):
+                return
+            self.stop()
+        raise RuntimeError('the app did not get ready')
 
 
 class Asker:
@@ -205,8 +210,6 @@ class Rig:
         self.capture = Capture(self.out / 'phone.pcap')
         adb('shell', 'settings', 'put', 'global', 'captive_portal_mode', '0')
         adb('shell', 'svc', 'power', 'stayon', 'true')
-        # Comes with the image and keeps asking for its own site.
-        adb('shell', 'pm', 'disable-user', '--user', '0', 'com.google.android.youtube', check=False)
         self.phone = Phone(apk)
 
     def direct_requests(self, start, end):
@@ -307,7 +310,7 @@ def main():
         print(json.dumps(results[-1], ensure_ascii=False), flush=True)
         (out / 'results.json').write_text(json.dumps(
             {'label': options.label, 'platform': 'android', 'results': results}, ensure_ascii=False, indent=1))
-    (out / 'logcat.txt').write_text(adb('logcat', '-d', '-s', 'flutter', 'FlClash', 'AndroidRuntime', check=False))
+    (out / 'logcat.txt').write_text(adb('logcat', '-d', '-v', 'threadtime', check=False))
     if options.gate and not all(result['passes'] for result in results):
         sys.exit(1)
 
