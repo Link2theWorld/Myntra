@@ -3159,6 +3159,8 @@
   "siteRuleSavedServer": "{site} passe désormais par {server}",
   "siteRuleSavedHome": "{site} suit désormais l’Accueil",
   "siteRuleSavedDirect": "{site} passe désormais en direct",
+  "siteRuleDirectOnly": "Seul {site} passe en direct",
+  "siteRuleWithWww": "{site} (www compris)",
   "siteRuleSavedBlock": "{site} ne s’ouvrira plus",
   "siteRuleRemoved": "Règle de {site} retirée",
   "siteRuleUsed": "{count, plural, =1{Utilisée 1 fois} other{Utilisée {count} fois}}",

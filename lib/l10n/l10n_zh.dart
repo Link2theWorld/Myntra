@@ -8522,6 +8522,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String siteRuleDirectOnly(String site) {
+    return '只有 $site 直连';
+  }
+
+  @override
+  String siteRuleWithWww(String site) {
+    return '$site（含 www）';
+  }
+
+  @override
   String siteRuleSavedBlock(String site) {
     return '$site 以后打不开';
   }

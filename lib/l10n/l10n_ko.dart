@@ -8800,6 +8800,16 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String siteRuleDirectOnly(String site) {
+    return '$site만 직접 연결합니다';
+  }
+
+  @override
+  String siteRuleWithWww(String site) {
+    return '$site(www 포함)';
+  }
+
+  @override
   String siteRuleSavedBlock(String site) {
     return '이제 $site 사이트는 열리지 않습니다';
   }

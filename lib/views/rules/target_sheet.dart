@@ -93,6 +93,9 @@ class _RuleTargetsState extends ConsumerState<RuleTargets> {
   late bool _exact;
   late bool _isSettled;
 
+  /// The rule for the one site that was asked for.
+  int? _taken;
+
   String get _site => _exact ? _host : _wide;
 
   bool get _isAddress => isSiteAddress(_host);
@@ -127,7 +130,11 @@ class _RuleTargetsState extends ConsumerState<RuleTargets> {
         .read(siteRuleListProvider)
         .rules
         .inProfile(ref.read(currentProfileIdProvider));
-    _host = host;
+    final taken =
+        rules.lastWhereOrNull((rule) => rule.exact && rule.site == host) ??
+        siteRulesByWww(rules)[host];
+    _taken = taken?.id;
+    _host = taken?.site ?? host;
     _wide =
         maxBy(
           rules
@@ -137,8 +144,7 @@ class _RuleTargetsState extends ConsumerState<RuleTargets> {
           (site) => site.length,
         ) ??
         main;
-    _exact = rules.any((rule) => rule.exact && rule.site == host);
-    _isSettled = _exact;
+    _exact = _isSettled = taken != null;
   }
 
   SiteRule? _currentOf(SiteRules rules, int? profileId) {
@@ -154,34 +160,38 @@ class _RuleTargetsState extends ConsumerState<RuleTargets> {
   }
 
   void _pick(SiteRoute to, {ServerPlace? place}) {
-    final l = context.appLocalizations;
-    final exact = to == SiteRoute.direct ? _isDirectExact : _exact;
-    final site = exact ? _host : _wide;
+    final exact =
+        !_isAddress && (to == SiteRoute.direct ? _isDirectExact : _exact);
     final target = place == null
         ? null
         : SiteTarget(
             place.nodeLike(ref.read(selectedPlaceProvider)?.node).name,
             profile: ref.read(currentProfileIdProvider),
           );
-    final name = domainText(site);
+    final made = SiteRule(
+      id: widget.rule?.id ?? 0,
+      site: exact ? _host : _wide,
+      exact: exact,
+      to: to,
+      target: target,
+    );
     ref
         .read(siteRulesActionProvider.notifier)
         .change(
-          (list) => switch (widget.rule) {
-            final rule? => list.choose(
-              rule.id,
-              to,
-              target: target,
-              exact: exact,
-            ),
-            null => list.add(
-              site,
-              to,
-              target: target,
-              exact: exact && !_isAddress,
-            ),
-          },
-          told: siteRuleSavedText(l, to, name, place?.label ?? ''),
+          (list) => widget.rule == null
+              ? list.add(
+                  made.site,
+                  to,
+                  target: target,
+                  exact: exact,
+                  instead: exact ? null : _taken,
+                )
+              : list.choose(made.id, to, target: target, exact: exact),
+          told: siteRuleSavedText(
+            context.appLocalizations,
+            made,
+            place?.label ?? '',
+          ),
         );
     widget.onPicked();
   }
@@ -256,8 +266,12 @@ class _RuleTargetsState extends ConsumerState<RuleTargets> {
               glyph: AppGlyphs.direct,
               title: l.siteRuleDirect,
               subtitle: switch (refusal) {
-                null when system.isDesktop => l.siteRuleDirectBrowsers,
-                null => l.siteRuleDirectDesc,
+                null => [
+                  if (_isDirectExact) _directText(l, _host),
+                  system.isDesktop
+                      ? l.siteRuleDirectBrowsers
+                      : l.siteRuleDirectDesc,
+                ].join('\n'),
                 DirectRefusal.sharedHost => l.siteRuleSharedHost,
                 _ => l.siteRuleDirectRefused,
               },
@@ -288,17 +302,28 @@ class _RuleTargetsState extends ConsumerState<RuleTargets> {
   }
 }
 
-String siteRuleSavedText(
-  AppLocalizations l,
-  SiteRoute to,
-  String site,
-  String server,
-) => switch (to) {
-  SiteRoute.server => l.siteRuleSavedServer(site, server),
-  SiteRoute.home => l.siteRuleSavedHome(site),
-  SiteRoute.direct => l.siteRuleSavedDirect(site),
-  SiteRoute.block => l.siteRuleSavedBlock(site),
-};
+String siteRuleSavedText(AppLocalizations l, SiteRule rule, String server) {
+  final site = domainText(rule.site);
+  return switch (rule.to) {
+    SiteRoute.server => l.siteRuleSavedServer(site, server),
+    SiteRoute.home => l.siteRuleSavedHome(site),
+    SiteRoute.direct when rule.exact => _directText(l, rule.site),
+    SiteRoute.direct => l.siteRuleSavedDirect(site),
+    SiteRoute.block => l.siteRuleSavedBlock(site),
+  };
+}
+
+/// For a rule that leaves the sites under [site] alone.
+String _directText(AppLocalizations l, String site) => l.siteRuleDirectOnly(
+  siteWithWww(
+    l,
+    SiteRule(id: 0, site: site, exact: true, to: SiteRoute.direct),
+    domainText(site),
+  ),
+);
+
+String siteWithWww(AppLocalizations l, SiteRule rule, String text) =>
+    rule.www == null ? text : l.siteRuleWithWww(text);
 
 void removeSiteRule(BuildContext context, WidgetRef ref, int id, String name) =>
     ref

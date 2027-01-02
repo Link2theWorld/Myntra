@@ -9357,6 +9357,16 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String siteRuleDirectOnly(String site) {
+    return 'Seul $site passe en direct';
+  }
+
+  @override
+  String siteRuleWithWww(String site) {
+    return '$site (www compris)';
+  }
+
+  @override
   String siteRuleSavedBlock(String site) {
     return '$site ne s’ouvrira plus';
   }

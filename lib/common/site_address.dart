@@ -226,6 +226,18 @@ String _mainDomain(String site) {
   return labels.sublist(labels.length - kept).join('.');
 }
 
+/// Where most sites have the page that a bare domain opens. Null for a name
+/// that is no domain of its own.
+String? wwwOf(String domain) {
+  final www = 'www.$domain';
+  final SiteAddress(:site, :main) = parseSiteAddress(www);
+  final isOwn =
+      site == domain &&
+      main == domain &&
+      !_sharedHosts.any((host) => isSiteUnder(domain, host));
+  return isOwn ? www : null;
+}
+
 bool isSiteUnder(String site, String parent) =>
     site == parent || site.endsWith('.$parent');
 

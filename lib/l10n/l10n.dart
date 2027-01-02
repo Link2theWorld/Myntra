@@ -15333,6 +15333,18 @@ abstract class AppLocalizations {
   /// **'{site} now goes direct'**
   String siteRuleSavedDirect(String site);
 
+  /// No description provided for @siteRuleDirectOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {site} goes direct'**
+  String siteRuleDirectOnly(String site);
+
+  /// No description provided for @siteRuleWithWww.
+  ///
+  /// In en, this message translates to:
+  /// **'{site} (with www)'**
+  String siteRuleWithWww(String site);
+
   /// No description provided for @siteRuleSavedBlock.
   ///
   /// In en, this message translates to:

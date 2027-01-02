@@ -3159,6 +3159,8 @@
   "siteRuleSavedServer": "{site} は今後 {server} を通ります",
   "siteRuleSavedHome": "{site} は今後ホームの選択に従います",
   "siteRuleSavedDirect": "{site} は今後直接つながります",
+  "siteRuleDirectOnly": "直接つながるのは {site} だけです",
+  "siteRuleWithWww": "{site}（www も含む）",
   "siteRuleSavedBlock": "{site} は今後開けません",
   "siteRuleRemoved": "{site} のルールをなくしました",
   "siteRuleUsed": "{count} 回使われました",

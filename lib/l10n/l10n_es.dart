@@ -9352,6 +9352,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String siteRuleDirectOnly(String site) {
+    return 'Solo $site va en directo';
+  }
+
+  @override
+  String siteRuleWithWww(String site) {
+    return '$site (con www)';
+  }
+
+  @override
   String siteRuleSavedBlock(String site) {
     return '$site ya no se abrirá';
   }

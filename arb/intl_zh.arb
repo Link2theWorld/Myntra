@@ -3159,6 +3159,8 @@
   "siteRuleSavedServer": "{site} 以后走 {server}",
   "siteRuleSavedHome": "{site} 以后跟首页走",
   "siteRuleSavedDirect": "{site} 以后直连",
+  "siteRuleDirectOnly": "只有 {site} 直连",
+  "siteRuleWithWww": "{site}（含 www）",
   "siteRuleSavedBlock": "{site} 以后打不开",
   "siteRuleRemoved": "{site} 的规则去掉了",
   "siteRuleUsed": "用过 {count} 次",

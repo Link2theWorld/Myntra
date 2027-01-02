@@ -3159,6 +3159,8 @@
   "siteRuleSavedServer": "{site} теперь идёт через {server}",
   "siteRuleSavedHome": "{site} теперь идёт через сервер с Главной",
   "siteRuleSavedDirect": "{site} теперь идёт напрямую",
+  "siteRuleDirectOnly": "Напрямую идёт только {site}",
+  "siteRuleWithWww": "{site} (включая www)",
   "siteRuleSavedBlock": "{site} больше не откроется",
   "siteRuleRemoved": "Правило для {site} убрано",
   "siteRuleUsed": "{count, plural, one{Сработало {count} раз} few{Сработало {count} раза} many{Сработало {count} раз} other{Сработало {count} раза}}",

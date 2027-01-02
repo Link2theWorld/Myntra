@@ -4503,6 +4503,22 @@
       }
     }
   },
+  "siteRuleDirectOnly": "Only {site} goes direct",
+  "@siteRuleDirectOnly": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "siteRuleWithWww": "{site} (with www)",
+  "@siteRuleWithWww": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
   "siteRuleSavedBlock": "{site} won't open from now on",
   "@siteRuleSavedBlock": {
     "placeholders": {

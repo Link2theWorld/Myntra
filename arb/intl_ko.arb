@@ -3159,6 +3159,8 @@
   "siteRuleSavedServer": "이제 {site} 접속에 {server} 서버를 사용합니다",
   "siteRuleSavedHome": "이제 {site} 접속은 홈의 선택을 따릅니다",
   "siteRuleSavedDirect": "이제 {site}에 직접 연결합니다",
+  "siteRuleDirectOnly": "{site}만 직접 연결합니다",
+  "siteRuleWithWww": "{site}(www 포함)",
   "siteRuleSavedBlock": "이제 {site} 사이트는 열리지 않습니다",
   "siteRuleRemoved": "{site} 규칙을 없앴습니다",
   "siteRuleUsed": "{count}번 사용됨",

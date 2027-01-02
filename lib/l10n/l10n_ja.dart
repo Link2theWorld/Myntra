@@ -8684,6 +8684,16 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String siteRuleDirectOnly(String site) {
+    return '直接つながるのは $site だけです';
+  }
+
+  @override
+  String siteRuleWithWww(String site) {
+    return '$site（www も含む）';
+  }
+
+  @override
   String siteRuleSavedBlock(String site) {
     return '$site は今後開けません';
   }

@@ -69,11 +69,12 @@ class SiteRuleRow extends ConsumerWidget {
     final isUp = ref.watch(isRunUpProvider);
     final isPinned = state?.status == SiteRuleStatus.followsDefault;
     final isPending = state?.status == SiteRuleStatus.needsConfirm;
+    final agreed = isPending ? rule.chosen(rule.to, target: rule.target) : rule;
     void confirm() => ref
         .read(siteRulesActionProvider.notifier)
         .change(
           (list) => list.confirm(rule.id),
-          told: siteRuleSavedText(l, rule.to, name, target),
+          told: siteRuleSavedText(l, agreed, target),
         );
     void choose() => unawaited(showRuleTargets(context, rule: rule));
 
@@ -113,7 +114,7 @@ class SiteRuleRow extends ConsumerWidget {
                 SiteRoute.direct => l.siteRuleDirect,
                 SiteRoute.block => l.siteRuleBlock,
               },
-              if (rule.exact) l.siteRuleOnlyThis,
+              if (rule.exact) siteWithWww(l, agreed, l.siteRuleOnlyThis),
             ].join(' · '),
           );
           final end = isPending

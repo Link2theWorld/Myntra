@@ -322,6 +322,10 @@ class _Planner {
     final states = <int, SiteRuleState>{};
     final learned = <int, SiteTarget>{};
     final blocks = <_Block>[];
+    final byWww = siteRulesByWww([
+      for (final rule in rules.rules)
+        if (rule.confirmed && _counts(rule, profileId, isCustom)) rule,
+    ]);
     for (final rule in rules.rules) {
       if (!rule.confirmed) {
         states[rule.id] = _state(SiteRuleStatus.needsConfirm, rule.target);
@@ -336,13 +340,18 @@ class _Planner {
       if (_learn(rule.target, way) case final target?) {
         learned[rule.id] = target;
       }
-      blocks.add((
-        site: rule.site,
-        exact: rule.exact && !isSiteAddress(rule.site),
-        id: rule.id,
-        isOwn: rule.from == null,
-        way: way,
-      ));
+      for (final site in [
+        rule.site,
+        if (byWww.containsKey(rule.www)) rule.www!,
+      ]) {
+        blocks.add((
+          site: site,
+          exact: rule.exact && !isSiteAddress(site),
+          id: rule.id,
+          isOwn: rule.from == null,
+          way: way,
+        ));
+      }
     }
     final kept = _keptOf(blocks, states);
     final ordered = [...kept, ..._guardsOf(kept)]..sort(_compareBlocks);

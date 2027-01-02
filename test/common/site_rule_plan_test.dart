@@ -174,8 +174,66 @@ void main() {
     });
 
     test('one site alone', () {
-      final plan = _plan([_rule('a.example', SiteRoute.block, exact: true)]);
-      expect(_shown(plan.site), ['DOMAIN,a.example refuse']);
+      final plan = _plan([_rule('b.a.example', SiteRoute.block, exact: true)]);
+      expect(_shown(plan.site), ['DOMAIN,b.a.example refuse']);
+    });
+
+    group('a domain alone', () {
+      const direct = ['www.a.example', 'a.example'];
+
+      test('has its www along', () {
+        final plan = _plan([_rule('a.example', SiteRoute.direct, exact: true)]);
+        expect(plan.directSites, direct);
+        expect(
+          _shown(_plan([_rule('a.example', SiteRoute.home, exact: true)]).site),
+          [
+            for (final site in direct)
+              for (final end in ['home', 'udp', 'refuse']) 'DOMAIN,$site $end',
+          ],
+        );
+      });
+
+      test('leaves it to a rule that names it', () {
+        final own = _rule('a.example', SiteRoute.direct, id: 1, exact: true);
+        for (final exact in [true, false]) {
+          final www = _rule('www.a.example', SiteRoute.block, exact: exact);
+          expect(_plan([own, www]).directSites, ['a.example']);
+          expect(_plan([www, own]).directSites, ['a.example']);
+        }
+        for (final idle in [
+          _rule('www.a.example', SiteRoute.direct, from: 1, confirmed: false),
+          _rule(
+            'www.a.example',
+            SiteRoute.block,
+            scope: const SiteScope.only({91}),
+          ),
+        ]) {
+          expect(_plan([own, idle]).directSites, direct);
+        }
+      });
+
+      test('takes it from a wider rule, which keeps the other sites', () {
+        final plan = _plan([
+          _rule('a.example', SiteRoute.block),
+          _rule('a.example', SiteRoute.home, exact: true),
+        ]);
+        expect(
+          [
+            for (final line in plan.site)
+              if (line.end != SiteEnd.udp && line.end != SiteEnd.refuse)
+                line.head,
+          ],
+          [for (final site in direct) 'DOMAIN,$site'],
+        );
+        expect(_shown(plan.site).last, 'DOMAIN-SUFFIX,a.example refuse');
+      });
+
+      test('stays alone in a rule of an older version', () {
+        final plan = _plan([
+          _rule('a.example', SiteRoute.direct, exact: true, from: 1),
+        ]);
+        expect(plan.directSites, ['a.example']);
+      });
     });
 
     test('an address', () {
@@ -206,6 +264,7 @@ void main() {
       [for (final line in plan.site) line.head],
       [
         'DOMAIN-SUFFIX,b.a.example.com',
+        'DOMAIN,www.example.com',
         'DOMAIN-SUFFIX,a.example.com',
         'DOMAIN,example.com',
         'DOMAIN-SUFFIX,example.com',
@@ -750,7 +809,8 @@ void main() {
       final plan = _plan([
         _rule('cloudflare.com', SiteRoute.direct, exact: true),
       ]);
-      expect(plan.site, hasLength(2));
+      expect(plan.directSites, ['www.cloudflare.com', 'cloudflare.com']);
+      expect(plan.site, hasLength(4));
     });
   });
 

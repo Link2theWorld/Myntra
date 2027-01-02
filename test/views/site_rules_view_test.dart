@@ -307,22 +307,86 @@ void main() {
     ) async {
       await show(tester);
       await type(tester, 'shop.example.com');
+      const told = 'Only shop.example.com goes direct';
+      expect(find.textContaining('$told\n'), findsOneWidget);
       await choose(tester, 'Direct');
       expect(rules().rules.single.site, 'shop.example.com');
       expect(rules().rules.single.exact, isTrue);
       await settle(tester);
-      expect(find.text('shop.example.com now goes direct'), findsOneWidget);
+      expect(find.text(told), findsOneWidget);
+      expect(
+        find.descendant(
+          of: row('shop.example.com'),
+          matching: find.text('Direct · Only this one'),
+        ),
+        findsOneWidget,
+      );
 
       await type(tester, 'shop.example.com');
-      await tester.tap(find.text('Only this one').first);
-      await tester.pump();
       await tester.tap(find.text('With its subsites').first);
       await tester.pump();
+      expect(find.textContaining('$told\n'), findsNothing);
       await choose(tester, 'Direct');
+      await settle(tester);
+      expect(find.text('example.com now goes direct'), findsOneWidget);
+      expect(rules().rules.map((rule) => (rule.site, rule.exact)), [
+        ('example.com', false),
+      ]);
+      await leave(tester);
+    });
+
+    testWidgets('takes the www of a domain along and says so', (tester) async {
+      await show(tester);
+      await type(tester, 'example.com');
+      const told = 'Only example.com (with www) goes direct';
+      expect(find.textContaining('$told\n'), findsOneWidget);
+      await choose(tester, 'Direct');
+      await settle(tester);
+      expect(find.text(told), findsOneWidget);
       expect(
-        rules().rules.map((rule) => (rule.site, rule.exact)),
-        contains(('example.com', false)),
+        find.descendant(
+          of: row('example.com'),
+          matching: find.text('Direct · Only this one (with www)'),
+        ),
+        findsOneWidget,
       );
+
+      await type(tester, 'www.example.com');
+      expect(find.byType(SelectionCheck), findsOneWidget);
+      await choose(tester, 'Block');
+      expect(rules().rules.map((rule) => (rule.site, rule.exact, rule.to)), [
+        ('example.com', true, SiteRoute.block),
+      ]);
+      await leave(tester);
+    });
+
+    testWidgets('gives way once all its sites go elsewhere', (tester) async {
+      await show(
+        tester,
+        rules: const SiteRules(
+          rules: [
+            SiteRule(
+              id: 1,
+              site: 'shop.example.com',
+              exact: true,
+              to: SiteRoute.direct,
+            ),
+            SiteRule(id: 2, site: 'other.example.com', to: SiteRoute.direct),
+          ],
+        ),
+      );
+      await type(tester, 'shop.example.com');
+      await tester.tap(find.text('With its subsites').first);
+      await tester.pump();
+      await choose(tester, 'Server on Home');
+      expect(rules().rules.map((rule) => (rule.site, rule.to)), [
+        ('other.example.com', SiteRoute.direct),
+        ('example.com', SiteRoute.home),
+      ]);
+      await settle(tester);
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      expect(rules().rules.map((rule) => rule.id), [1, 2]);
       await leave(tester);
     });
 

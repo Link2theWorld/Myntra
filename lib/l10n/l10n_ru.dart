@@ -9280,6 +9280,16 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String siteRuleDirectOnly(String site) {
+    return 'Напрямую идёт только $site';
+  }
+
+  @override
+  String siteRuleWithWww(String site) {
+    return '$site (включая www)';
+  }
+
+  @override
   String siteRuleSavedBlock(String site) {
     return '$site больше не откроется';
   }
