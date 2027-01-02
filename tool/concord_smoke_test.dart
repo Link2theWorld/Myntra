@@ -2032,6 +2032,31 @@ Future<void> _hiddenNames() async {
           'ech-opts': {'enable': true},
         }),
         {...keyed, 'name': 'Unable', 'type': 'hysteria2'},
+        {
+          ...keyed,
+          'name': 'No TLS',
+          'type': 'vless',
+          'uuid': _uuid,
+          'network': 'ws',
+          'ws-opts': {
+            'headers': {'Host': 'hidden.test'},
+          },
+        },
+        {
+          ...keyed,
+          'name': 'Misplaced',
+          'type': 'ss',
+          'cipher': 'aes-128-gcm',
+          'plugin': 'v2ray-plugin',
+          'plugin-opts': {
+            'mode': 'websocket',
+            'tls': true,
+            'host': 'hidden.test',
+          },
+        },
+        node('Unread', {
+          'ech-opts': {'enable': 1.0, 'config': _echKeys},
+        }),
       ],
       'proxy-groups': [
         {
@@ -2045,12 +2070,19 @@ Future<void> _hiddenNames() async {
     }),
     overlay:
         'mixed-port: $port\n'
-        'dns: {enable: true, nameserver: ["$names"], '
-        'proxy-server-nameserver: ["$names"]}\n'
+        'dns: {enable: true, respect-rules: true, nameserver: ["$names"], '
+        'proxy-server-nameserver: ["$names", '
+        '"https://127.0.0.1:${server.port}/dns-query"], '
+        'nameserver-policy: {"+.test": "$names"}}\n'
         'proxy-providers: {list: {type: inline, payload: '
         '[${jsonEncode({...keyed, 'name': 'Nested'})}]}}',
   );
-  expect(backend.shortfalls.skippedNodes, ['Unable']);
+  expect(backend.shortfalls.skippedNodes, [
+    'Unable',
+    'No TLS',
+    'Misplaced',
+    'Unread',
+  ]);
   for (final name in ['Keyed', 'Written', 'Nested', 'Keyless']) {
     said.clear();
     asked.clear();
@@ -2059,15 +2091,12 @@ Future<void> _hiddenNames() async {
       ChangeProxyParams(groupName: 'Mine', proxyName: name),
     );
     expect(await _askThrough(port, '192.0.2.1', 80), 'refused', reason: name);
-    if (name == 'Keyless') {
-      expect(said, isEmpty);
-      expect(asked, contains('hidden.test'));
-      continue;
-    }
-    final hello = latin1.decode([for (final bytes in said) ...bytes]);
-    expect(hello, contains('cover.test'), reason: name);
-    expect(hello, isNot(contains('hidden.test')), reason: name);
     expect(asked, isEmpty, reason: name);
+    expect(said, isNotEmpty, reason: name);
+    final hello = latin1.decode([for (final bytes in said) ...bytes]);
+    expect(hello, isNot(contains('hidden.test')), reason: name);
+    // Without a key it only got to ask for one, here as well.
+    expect(hello.contains('cover.test'), name != 'Keyless', reason: name);
   }
 }
 
@@ -2097,6 +2126,30 @@ Future<void> _lostNameServer() async {
   expect(hits, isEmpty);
   expect(asked, isEmpty);
   expect(await _askThrough(port, 'sent.test', origin.port), 'A');
+
+  await _runProfile(
+    backend,
+    home,
+    jsonEncode({
+      'proxies': [loadPlainYaml(_node('Shut', 1))],
+      'proxy-groups': [
+        {
+          'name': 'Final=Shut',
+          'type': 'select',
+          'proxies': ['Shut'],
+        },
+      ],
+      'rules': ['DOMAIN,localtest.me,DIRECT', 'MATCH,Final=Shut'],
+    }),
+    overlay:
+        'mixed-port: $port\n'
+        'dns: {enable: true, nameserver: ["$names#RULES"]}\n'
+        'proxy-providers: {list: {type: inline, filter: "(?<!x)A", payload: '
+        '[${_node('B', 1)}]}}',
+  );
+  expect(await _askThrough(port, 'localtest.me', origin.port), 'refused');
+  expect(asked, isEmpty);
+  expect(backend.shortfalls.changedLists, [contains('filter')]);
 }
 
 Future<void> _telemetry() async {

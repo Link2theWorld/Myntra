@@ -689,9 +689,10 @@ The Core has no block of its own, so its edition's Helper keeps one:
   having no server left, and over a group that would go out directly without them.
 - What the Core says below a warning goes by its `code` too: lists it left out, and lists and nameservers it refuses to
   reach for want of the server they name, join the banner that counts the skipped nodes. A code the app does not know is
-  only logged, and the Core's words are never read for what they mean. The reasons a certificate was refused and
-  `filter_service_off` come as codes as well (`_parseFailure`, `isFilterServiceOff`), the second in the `issues` of a
-  config the Core turned down too.
+  only logged, and the Core's words are never read for what they mean. `config_changed` is the one it has no more than
+  words for, so the banner repeats those where a server list is their subject: one whose `filter` the Core cannot read
+  comes without it. The reasons a certificate was refused and `filter_service_off` come as codes as well
+  (`_parseFailure`, `isFilterServiceOff`), the second in the `issues` of a config the Core turned down too.
 - A run goes on under its next profile: the Core takes a config live and keeps a TUN whose settings stay, so
   `ConcordService._apply` only ends the connections that profile would carry another way (`ConcordRunChange`), and does
   not apply one equal to the profile in use. The engine stops to open or close the TUN, after a fault, or when a run
@@ -703,11 +704,17 @@ The Core has no block of its own, so its edition's Helper keeps one:
 - Mynthe refuses what names a server it cannot use, be it a listener, a list or a nameserver, so the app passes those
   names on as they are. What names none goes by the rules, which may end at `DIRECT`, so `routeConcordProfile` sends a
   rule list without a `proxy` through the group the profile ends at, or else `Myntra`. So it does for a nameserver that
-  goes by `#RULES`, which the Core has no word for, and, where the app's rules take the place of the profile's, for a
-  listener that goes by a sub-rule.
-- Mynthe reads a key in lower case alone and says nothing of any other: a listener's `Proxy` would leave directly, and a
-  node's `ECH-Opts` would say in the clear the name it hides. `_foldKeys` keeps that from listeners, groups and nodes,
-  but what a downloaded list holds the app cannot see.
+  goes by `#RULES`, which the Core has no word for (and never through a group with `=` in its name, which the Core takes
+  for an option and asks directly), and, where the app's rules take the place of the profile's, for a listener that goes
+  by a sub-rule.
+- Mynthe reads a key in lower case with hyphens, but for `alterId`, and says nothing of any other: a listener's `Proxy`
+  would leave directly, as would a node's `dialer_proxy`, and an `ECH-Opts` would say in the clear the name it hides.
+  `_foldKeys` keeps that from listeners, groups and nodes, but what a downloaded list holds the app cannot see.
+- Nor does Mynthe say so where it reads `ech-opts` and passes over them: without TLS, beside the `plugin-opts` of an
+  `ss` node instead of in them, or with an `enable` it has no word for. `skipToldName` gives such a node a type the Core
+  lacks, so that it is skipped and counted like any other. A node without a `config` has the Core look its key up by the
+  very name it hides, so `_askedInSecret` names encrypted nameservers for it ahead of the `nameserver-policy` of the
+  profile. They go by `#DIRECT`, as `respect-rules` would send the question through the node that waits for it.
 - Mynthe leaves out a rule it has no word for, and then refuses what that rule might have covered wherever a later one
   says `DIRECT`. `concordRuleHead` puts the rules the app adds in its words, and one it cannot is left out and shown as
   not in effect. Those a subscription brings itself go to the Core as they are.

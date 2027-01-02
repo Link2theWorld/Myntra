@@ -125,11 +125,23 @@ void main() {
           '+.b.test': ['192.0.2.2#RULESET'],
         },
       };
-      for (final (mode, server) in [('rule', 'Proxy'), ('global', 'Myntra')]) {
+      for (final (mode, home, server) in [
+        ('rule', 'Proxy', 'Proxy'),
+        ('rule', 'Final=Proxy', 'Myntra'),
+        ('rule', 'This & that', 'Myntra'),
+        ('global', 'Proxy', 'Myntra'),
+      ]) {
         final routed = routeConcordProfile({
           ..._profile,
+          'proxy-groups': [
+            {
+              'name': home,
+              'type': 'select',
+              'proxies': ['Other'],
+            },
+          ],
           'mode': mode,
-          'rules': ['MATCH,Proxy'],
+          'rules': ['MATCH,$home'],
           'dns': dns,
         });
         expect(routed['dns'], {
@@ -166,6 +178,153 @@ void main() {
         ...told,
         {'name': 'sub', 'port': 3, 'rule': 'x', 'proxy': 'Myntra'},
       ]);
+    });
+
+    test('the keys of a node reach the Core as it reads them', () {
+      final routed = routeConcordProfile(const {
+        'proxies': [
+          {'Name': 'A', 'type': 'vmess', 'alterId': 64, 'Dialer_Proxy': 'B'},
+        ],
+      });
+      expect(routed['proxies'], [
+        {'name': 'A', 'type': 'vmess', 'alterId': 64, 'dialer-proxy': 'B'},
+      ]);
+    });
+
+    test('a node whose name the Core would tell is left to it to skip', () {
+      const on = {
+        'ech-opts': {'enable': true},
+      };
+      const tls = {'tls': true, ...on};
+      const ss = {'type': 'ss', 'plugin': 'v2ray-plugin'};
+      const hidden = <Map<String, Object>>[
+        {'type': 'vless', ...tls},
+        {'type': 'trojan', ...on},
+        {'type': 'http', ...on, 'tls': 'yes'},
+        {...ss, 'plugin-opts': tls},
+        {
+          'type': 'vmess',
+          'tls': 1,
+          'ech-opts': {'enable': 'True'},
+        },
+        {
+          'type': 'vless',
+          'ech-opts': {'enable': false},
+        },
+        {
+          'type': 'vless',
+          'ech-opts': {'config': 'x'},
+        },
+      ];
+      const told = <Map<String, Object>>[
+        {'type': 'vless', ...on},
+        {'type': 'vless', ...on, 'tls': 1.0},
+        {'type': 'vless', 'tls': true, 'ech-opts': true},
+        {
+          'type': 'trojan',
+          'ech-opts': {'enable': 1.0},
+        },
+        {
+          'type': 'hysteria2',
+          'ech-opts': [1],
+        },
+        {
+          ...ss,
+          ...on,
+          'plugin-opts': {'tls': true},
+        },
+        {...ss, 'plugin-opts': on},
+        {'type': 'ss', 'plugin': 'obfs', 'plugin-opts': tls},
+        {'type': 'vless', 'tls': true, 'plugin-opts': on},
+      ];
+      Iterable<Object?> typesOf(List<Map<String, Object>> nodes) {
+        final routed = routeConcordProfile({
+          'proxies': nodes,
+          'proxy-providers': {
+            'nested': {'type': 'inline', 'payload': nodes},
+          },
+        });
+        return [
+          ...routed['proxies'] as List,
+          ...((routed['proxy-providers'] as Map)['nested'] as Map)['payload']
+              as List,
+        ].map((node) => (node as Map)['type']);
+      }
+
+      expect(typesOf(hidden), [
+        for (final node in [...hidden, ...hidden]) node['type'],
+      ]);
+      expect(typesOf(told), List.filled(told.length * 2, 'ech'));
+    });
+
+    test('a name that is to be hidden is asked in secret', () {
+      const ech = {
+        'tls': true,
+        'ech-opts': {'enable': true},
+      };
+      const nodes = [
+        {'type': 'vless', 'server': 'a.test', 'servername': 'b.test', ...ech},
+        {'type': 'trojan', 'server': '192.0.2.1', 'sni': ' c.test ', ...ech},
+        {
+          'type': 'vmess',
+          'server': '192.0.2.1',
+          'h2-opts': {
+            'host': ['d.test'],
+          },
+          ...ech,
+        },
+        {
+          'type': 'ss',
+          'plugin': 'v2ray-plugin',
+          'server': 'e.test',
+          'plugin-opts': {'host': 'f.test', ...ech},
+        },
+        {'type': 'trojan', 'server': 'plain.test', 'sni': 'plain.test'},
+      ];
+      const names = ['b.test', 'c.test', 'd.test', '192.0.2.1', 'f.test'];
+      Map<Object?, Object?>? policy(
+        Map<String, Object> dns, {
+        String mode = 'rule',
+      }) =>
+          (routeConcordProfile({
+                'mode': mode,
+                'proxies': nodes.sublist(0, 3),
+                'proxy-providers': {
+                  'nested': {'payload': nodes.sublist(3)},
+                },
+                'rules': ['MATCH,DIRECT'],
+                'dns': dns,
+              })['dns']
+              as Map)['nameserver-policy'];
+
+      const ours = [
+        'https://223.5.5.5/dns-query#DIRECT',
+        'https://1.12.12.12/dns-query#DIRECT',
+      ];
+      for (final mode in ['rule', 'global']) {
+        final told = policy(mode: mode, {
+          'nameserver': ['223.5.5.5', 'https://dns.test/q#Proxy'],
+          'nameserver-policy': {
+            '+.test': ['192.0.2.2'],
+            'b.test': '192.0.2.2',
+          },
+        });
+        expect(told!.keys, [...names, 'e.test', '+.test']);
+        expect(
+          told.values,
+          [
+            ...List.filled(names.length + 1, ours),
+            '192.0.2.2',
+          ].map((value) => value is String ? [value] : value),
+        );
+      }
+      expect(
+        policy({
+          'nameserver': ['https://dns.test/q'],
+          'proxy-server-nameserver': ['tls://own.test', 'system', 'quic://x'],
+        })!.values,
+        everyElement(['tls://own.test#DIRECT']),
+      );
     });
 
     test('a server keeps hiding its name however the key is written', () {

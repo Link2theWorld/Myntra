@@ -24,6 +24,10 @@ const _nameserver = '8.8.8.8';
 const _timeServer = '162.159.200.123';
 const _ipv6Target = '2606:4700:4700::1111';
 const _ipv6Nameserver = '2001:4860:4860::8888';
+
+/// A site whose DNS has a key, and the name that is shown in its place.
+const _hiddenName = 'crypto.cloudflare.com';
+const _shownName = 'cloudflare-ech.com';
 const _localPort = 17890;
 const _cycles = 8;
 const _deadline = Duration(minutes: 8);
@@ -169,6 +173,13 @@ Future<void> _run() async {
   if (_stage == 'after-restart') return _afterRestart();
   final a = await _Node.open('A');
   final b = await _Node.open('B');
+  final hellos = StringBuffer();
+  final hidden = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+  hidden.listen(
+    (socket) => socket
+        .timeout(const Duration(seconds: 1), onTimeout: (_) => socket.destroy())
+        .listen((data) => hellos.write(latin1.decode(data)), onError: (_) {}),
+  );
   final probes = _Probes();
   _LinuxNetns? netns;
 
@@ -183,6 +194,7 @@ Future<void> _run() async {
     _say(
       'UDP to $_timeServer ${probes.asksTime ? 'answers' : 'is closed'} here',
     );
+    _say('IPv6 ${await _asksIpv6() ? 'answers' : 'is closed'} here');
     if (!_isDirect(before)) return;
     if (Platform.isMacOS || Platform.isLinux) {
       _sshServer = (await InternetAddress.lookup('github.com')).first;
@@ -227,7 +239,7 @@ Future<void> _run() async {
 
     if (!await _helperReturns()) return;
     final foreign = await _foreignAdapter();
-    final app = await _App.open(a, b);
+    final app = await _App.open(a, b, hidden: hidden.port);
     await app.start();
     _check('the Core runs through the Helper', await _coreIsHelpers());
     await _expectGuard(app, GuardState.protected, 'a run');
@@ -249,12 +261,13 @@ Future<void> _run() async {
       _check('root leaves through A', answer == 'via-A', answer);
     }
     await _adapterIsBlocked('during a run');
-    if (Platform.isLinux) {
+    if (!Platform.isWindows) {
       _check('IPv6 does not leak', !await probes.ipv6Leaves());
-      if (netns != null) {
-        final answer = await netns.curl(_target);
-        _check('netns forward traffic is blocked', !_isDirect(answer), answer);
-      }
+    }
+    await _linksStay();
+    if (netns != null) {
+      final answer = await netns.curl(_target);
+      _check('netns forward traffic is blocked', !_isDirect(answer), answer);
     }
     if (_wsl != null) {
       await _wslStaysIn('a guest started before the run');
@@ -263,6 +276,14 @@ Future<void> _run() async {
     }
     await app.pick('B');
     _check('a switch leaves through B', await _curl(_target) == 'via-B');
+    await app.pick('Hidden');
+    await _curl(_target);
+    final told = '$hellos';
+    _check(
+      'a node that hides its name does not tell it',
+      !told.contains(_hiddenName),
+      told.isEmpty ? 'no key came' : 'shows ${told.contains(_shownName)}',
+    );
     await app.pick('A');
 
     await _opensPort(app);
@@ -318,6 +339,24 @@ Future<void> _run() async {
     await netns?.close();
     await a.close();
     await b.close();
+    await hidden.close();
+  }
+}
+
+/// What a program sends to a neighbour, as AirDrop does, takes no other way.
+Future<void> _linksStay() async {
+  final adapter = _adapter;
+  if (adapter == null) return;
+  for (final near in ['fe80::1', 'ff02::fb']) {
+    final route = await Process.run('/sbin/route', [
+      ...['-n', 'get', '-inet6', '$near%$adapter'],
+    ]);
+    final told = '${route.stdout}${route.stderr}';
+    _check(
+      '$near stays on its link',
+      told.contains('interface: $adapter') && !told.contains('REJECT'),
+      told,
+    );
   }
 }
 
@@ -753,13 +792,14 @@ Future<void> _load(_Node node) async {
 final class _App {
   _App._(this._home, this._profile);
 
-  static Future<_App> open(_Node a, _Node b) async {
+  static Future<_App> open(_Node a, _Node b, {int hidden = 1}) async {
     final profile = File(await appPath.getProfilePath('1'));
     await profile.parent.create();
     await profile.writeAsString('''
 proxies:
   - {name: A, type: vless, server: 127.0.0.1, port: ${a.port}, uuid: $_uuid, udp: false}
   - {name: B, type: vless, server: 127.0.0.1, port: ${b.port}, uuid: $_uuid, udp: false}
+  - {name: Hidden, type: trojan, server: 127.0.0.1, port: $hidden, password: x, sni: $_hiddenName, udp: false, ech-opts: {enable: true}}
 rules: ['MATCH,DIRECT']
 ''');
     return _App._(await appPath.homeDirPath, profile);
@@ -1278,10 +1318,9 @@ final class _Wire {
     if (!Platform.isMacOS && !Platform.isLinux) return null;
     final device = await _defaultDevice();
     if (device == null) return null;
-    final filter = Platform.isLinux
-        ? '(udp and (dst host $_timeServer or dst host $_nameserver)) or '
-              '(ip6 and (dst host $_ipv6Target or dst host $_ipv6Nameserver))'
-        : 'udp and (dst host $_timeServer or dst host $_nameserver)';
+    const filter =
+        '(udp and (dst host $_timeServer or dst host $_nameserver)) or '
+        '(ip6 and (dst host $_ipv6Target or dst host $_ipv6Nameserver))';
     final capture = await Process.start('sudo', [
       '-n',
       'tcpdump',
@@ -1606,7 +1645,7 @@ final class _Probes {
     if (asksTime || wire != null) {
       _loops.add(_loop('UDP', () => _leaves(_timeServer, _asksTime)));
     }
-    if (Platform.isLinux) {
+    if (!Platform.isWindows) {
       _loops.add(_loop('IPv6', ipv6Leaves));
     }
     if (_wsl case final wsl?) {

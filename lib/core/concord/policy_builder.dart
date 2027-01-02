@@ -7,6 +7,7 @@ import 'package:fl_clash/common/cidr.dart';
 import 'package:fl_clash/common/site_rule_plan.dart';
 
 import 'china_geodata.dart';
+import 'ech_compat.dart';
 import 'inner_groups.dart';
 import 'outbound_compat.dart';
 import 'udp_pair.dart';
@@ -49,6 +50,11 @@ const concordSafeguardedDomains = <String>[
 
 bool isConcordIdentityCheck(String site) =>
     _identityChecks.any((check) => site == check || site.endsWith('.$check'));
+
+const _chinaNameservers = [
+  'https://223.5.5.5/dns-query',
+  'https://1.12.12.12/dns-query',
+];
 
 const _serverlessAdapters = 'Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair';
 
@@ -132,7 +138,10 @@ Map<String, dynamic> routeConcordProfile(
     cnIpPath: null,
   ),
 }) {
-  var proxies = _othersThan(concordUdpCarrierGroup, config['proxies']);
+  var proxies = [
+    for (final proxy in _othersThan(concordUdpCarrierGroup, config['proxies']))
+      skipToldName(proxy),
+  ];
   var groups = _othersThan(concordUdpCarrierGroup, config['proxy-groups']);
   final rules = _extractStringList(config['rules']);
   var providers = {
@@ -142,9 +151,15 @@ Map<String, dynamic> routeConcordProfile(
       key: {
         ...value,
         if (value['payload'] case final List<Object?> nodes)
-          'payload': _extractMapList(nodes),
+          'payload': [
+            for (final node in _extractMapList(nodes)) skipToldName(node),
+          ],
       },
   };
+  final dns = _askedInSecret(config['dns'], [
+    ...proxies,
+    for (final list in providers.values) ..._extractMapList(list['payload']),
+  ]);
   final global = config['mode'] == 'global';
   final runsOwnRules = !global && !guarded && !_sendsAllToLockdownGroup(rules);
   final listeners = {
@@ -182,7 +197,12 @@ Map<String, dynamic> routeConcordProfile(
     return {
       ...config,
       ...listeners,
-      if (config['dns'] case final dns?) 'dns': _askedByRules(dns, home),
+      if (dns != null)
+        'dns': _askedByRules(
+          dns,
+          // A name with these in it would read as options, and be passed over.
+          home.contains(RegExp('[=&]')) ? concordLockdownGroup : home,
+        ),
       if (config.containsKey('proxies')) 'proxies': proxies,
       if (providers.isNotEmpty) 'proxy-providers': providers,
       if (config['rule-providers'] case final Map<Object?, Object?> lists)
@@ -265,8 +285,7 @@ Map<String, dynamic> routeConcordProfile(
     for (final MapEntry(:key, :value) in config.entries)
       if (key != 'sub-rules' && (!guarded || key != 'hosts')) key: value,
     ...listeners,
-    if (config['dns'] case final dns?)
-      'dns': _askedByRules(dns, concordLockdownGroup),
+    if (dns != null) 'dns': _askedByRules(dns, concordLockdownGroup),
     'mode': 'rule',
     if (hosts.isNotEmpty) 'hosts': hosts,
     if (config.containsKey('proxies')) 'proxies': proxies,
@@ -764,7 +783,9 @@ Iterable<String> _valuesUnder(String name, Object? value) sync* {
     yield* value.expand((item) => _valuesUnder(name, item));
   } else if (value is Map) {
     for (final MapEntry(:key, :value) in value.entries) {
-      if ('$key'.toLowerCase().replaceAll('_', '-') == name) yield '$value';
+      if (_foldKey(key) == name) {
+        yield* value is List ? value.map((item) => '$item') : ['$value'];
+      }
       yield* _valuesUnder(name, value);
     }
   }
@@ -839,10 +860,6 @@ Map<String, dynamic> buildLockdownDns({List<String> directSites = const []}) {
     'https://1.1.1.1/dns-query',
     'https://8.8.8.8/dns-query',
   ];
-  const chinaNameservers = [
-    'https://223.5.5.5/dns-query',
-    'https://1.12.12.12/dns-query',
-  ];
   return {
     'enable': true,
     'ipv6': false,
@@ -865,8 +882,8 @@ Map<String, dynamic> buildLockdownDns({List<String> directSites = const []}) {
     'respect-rules': true,
     'nameserver': remoteNameservers,
     'default-nameserver': ['223.5.5.5', '119.29.29.29'],
-    'proxy-server-nameserver': chinaNameservers,
-    'direct-nameserver': chinaNameservers,
+    'proxy-server-nameserver': _chinaNameservers,
+    'direct-nameserver': _chinaNameservers,
     if (askedThrough.isNotEmpty) 'direct-nameserver-follow-policy': true,
     'nameserver-policy': {
       for (final domain in concordSafeguardedDomains)
@@ -904,6 +921,50 @@ Map<String, Map<String, dynamic>> _downloadUnnamed(
         ? {...value, 'proxy': group}
         : value,
 };
+
+final _encryptedNameserver = RegExp(
+  r'^(?:https|tls)://[^#]+$',
+  caseSensitive: false,
+);
+
+/// The Core asks for the key of a node by the name that node hides, which the
+/// network can read on its way to a plain nameserver.
+Object? _askedInSecret(Object? dns, List<Map<String, dynamic>> nodes) {
+  final names = nodes.where(asksToHideName).expand(_sitesBehind).toSet();
+  if (dns is! Map<Object?, Object?> || names.isEmpty) return dns;
+  final servers = [
+    ..._extractStringList(
+      dns['proxy-server-nameserver'] ?? dns['nameserver'],
+    ).where(_encryptedNameserver.hasMatch),
+  ];
+  final policy = {
+    for (final name in names)
+      name: [
+        for (final server in servers.isEmpty ? _chinaNameservers : servers)
+          '$server#DIRECT',
+      ],
+  };
+  return {
+    ...dns,
+    // The Core goes by the first that fits a name.
+    'nameserver-policy': {
+      ...policy,
+      if (dns['nameserver-policy'] case final Map<Object?, Object?> own) ...own,
+      ...policy,
+    },
+  };
+}
+
+Iterable<String> _sitesBehind(Map<String, dynamic> node) {
+  final told = [
+    for (final key in const ['servername', 'sni'])
+      if (node[key] case final String name when name.trim().isNotEmpty)
+        name.trim(),
+  ];
+  return told.isNotEmpty && node['type'] != 'ss'
+      ? told
+      : const ['host', 'server'].expand((key) => _valuesUnder(key, node));
+}
 
 /// The Core has no `RULES` for a nameserver to go by, and would refuse it.
 Object? _askedByRules(Object? dns, String group) => switch (dns) {
@@ -1450,10 +1511,16 @@ List<Map<String, dynamic>> _extractMapList(Object? value) {
 }
 
 /// The Core passes over any other key without a word, be it an `ECH-Opts`.
+String _foldKey(Object? key) =>
+    switch ('$key'.toLowerCase().replaceAll('_', '-')) {
+      'alterid' => 'alterId',
+      final name => name,
+    };
+
 Map<String, dynamic> _foldKeys(Map<dynamic, dynamic> map) {
   final folded = <String, dynamic>{};
   map.forEach((key, value) {
-    final name = '$key'.toLowerCase();
+    final name = _foldKey(key);
     if (key == name || !folded.containsKey(name)) {
       folded[name] =
           const {'ech-opts', 'plugin-opts'}.contains(name) && value is Map
