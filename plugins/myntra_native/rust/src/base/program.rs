@@ -50,30 +50,32 @@ fn still_there(running: PathBuf) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
-    use std::process::Command;
+    use std::process::{Command, Stdio};
 
     use super::*;
 
     #[test]
     fn a_program_that_an_update_replaced_is_started_by_the_path_it_had() {
         let folder = tempfile::tempdir().unwrap();
-        let path = folder.path().join("sleep");
+        let path = folder.path().join("sh");
         // A process that has just been started could still hold a file written here open.
         let install = || {
-            let copy = Command::new("cp").arg("/bin/sleep").arg(&path).status();
+            let copy = Command::new("cp").arg("/bin/sh").arg(&path).status();
             assert!(copy.unwrap().success());
         };
+        let runs = |program: &Path| Command::new(program).args(["-c", "true"]).status();
         install();
-        let mut old = Command::new(&path).arg("60").spawn().unwrap();
+        // It waits for what it is to do.
+        let mut old = Command::new(&path).stdin(Stdio::piped()).spawn().unwrap();
         std::fs::remove_file(&path).unwrap();
         install();
         let seen = std::fs::read_link(format!("/proc/{}/exe", old.id())).unwrap();
         old.kill().unwrap();
         old.wait().unwrap();
-        assert!(Command::new(&seen).arg("0").status().is_err(), "{seen:?}");
+        assert!(runs(&seen).is_err(), "{seen:?}");
         let found = still_there(seen);
         assert_eq!(found, path);
-        assert!(Command::new(found).arg("0").status().unwrap().success());
+        assert!(runs(&found).unwrap().success());
     }
 
     #[test]
