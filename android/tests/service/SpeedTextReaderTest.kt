@@ -17,12 +17,12 @@ class SpeedTextReaderTest {
 
     private fun tick(): String {
         millis += 1_000
-        return reader.read(false)
+        return reader.read()
     }
 
     @Test
     fun `an idle tunnel stops asking the Core once its counters stay still`() {
-        reader.read(false)
+        reader.read()
         repeat(5) { assertEquals(idleSpeedText, tick()) }
 
         assertEquals(2, coreReads)
@@ -30,7 +30,7 @@ class SpeedTextReaderTest {
 
     @Test
     fun `moved bytes reach the notification on the next tick`() {
-        reader.read(false)
+        reader.read()
         repeat(5) { tick() }
         val idleReads = coreReads
 
@@ -42,7 +42,7 @@ class SpeedTextReaderTest {
 
     @Test
     fun `a rate the Core reports a second late still shows`() {
-        reader.read(false)
+        reader.read()
         repeat(5) { tick() }
 
         bytes += 4096
@@ -54,7 +54,7 @@ class SpeedTextReaderTest {
     @Test
     fun `a speed that is not zero keeps being read until the Core says zero`() {
         coreText = "1.0KB/s↑  0B/s↓"
-        reader.read(false)
+        reader.read()
         repeat(3) { tick() }
         coreText = idleSpeedText
         assertEquals(idleSpeedText, tick())
@@ -65,7 +65,7 @@ class SpeedTextReaderTest {
     @Test
     fun `counters the kernel cannot give leave every read to the Core`() {
         bytes = TrafficStats.UNSUPPORTED.toLong()
-        reader.read(false)
+        reader.read()
         repeat(5) { tick() }
 
         assertEquals(6, coreReads)

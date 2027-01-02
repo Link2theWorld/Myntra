@@ -51,16 +51,18 @@ final class _ScriptedTransport implements ConcordFrameTransport {
     switch (method) {
       case 'traffic.watch':
         final sub = _nextSub++;
-        final onlyProxy = (msg['params'] as Map?)?['onlyProxy'] == true;
-        subsByMethod[onlyProxy ? 'traffic.proxy' : 'traffic.all'] = sub;
+        subsByMethod[method] = sub;
         push({
           'jsonrpc': '2.0',
           'id': id,
           'result': {
             'sub': sub,
-            'snapshot': onlyProxy
-                ? {'up': 10, 'down': 20, 'totalUp': 100, 'totalDown': 200}
-                : {'up': 30, 'down': 40, 'totalUp': 300, 'totalDown': 400},
+            'snapshot': {
+              'up': 30,
+              'down': 40,
+              'totalUp': 300,
+              'totalDown': 400,
+            },
           },
         });
       case 'connection.watch':
@@ -305,8 +307,8 @@ void main() {
       });
 
       await bridge.start();
-      expect(bridge.getTraffic(false), const Traffic(up: 30, down: 40));
-      expect(bridge.getTotalTraffic(true), const Traffic(up: 100, down: 200));
+      expect(bridge.getTraffic(), const Traffic(up: 30, down: 40));
+      expect(bridge.getTotalTraffic(), const Traffic(up: 300, down: 400));
       expect(bridge.getConnectionCount(), 1);
       expect(bridge.getConnections().single.metadata.host, 'example.com');
 
@@ -492,9 +494,8 @@ void main() {
       final speedMap = await dispatchConcordTelemetryMethod(
         bridge,
         method: CoreMethod.trafficCurrent,
-        arguments: {'only-proxy': true},
       );
-      expect((speedMap as Map)['up'], 10);
+      expect((speedMap as Map)['up'], 30);
     },
   );
 
@@ -513,7 +514,7 @@ void main() {
       await bridge.start();
 
       await bridge.invokeMethod(CoreMethod.coreGc);
-      await bridge.invokeMethod(CoreMethod.trafficTotal, {'only-proxy': true});
+      await bridge.invokeMethod(CoreMethod.trafficTotal);
       await bridge.invokeMethod(CoreMethod.trafficReset);
       await bridge.getNodeTraffic();
       await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -566,8 +567,7 @@ void main() {
         },
       });
       for (final key in [
-        'traffic.all',
-        'traffic.proxy',
+        'traffic.watch',
         'connection.watch',
         'events.watch',
         'route.watch',

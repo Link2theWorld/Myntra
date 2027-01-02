@@ -245,14 +245,11 @@ void main() {
   group('CommonAction.updateTraffic', () {
     test('records the sampled traffic and the running total', () async {
       final container = buildContainer();
-      container
-          .read(appSettingProvider.notifier)
-          .update((state) => state.copyWith(onlyStatisticsProxy: true));
       when(
-        () => core.getTraffic(true),
+        () => core.getTraffic(),
       ).thenAnswer((_) async => const Traffic(up: 10, down: 20));
       when(
-        () => core.getTotalTraffic(true),
+        () => core.getTotalTraffic(),
       ).thenAnswer((_) async => const Traffic(up: 100, down: 200));
 
       await container.read(commonActionProvider.notifier).updateTraffic();
@@ -263,8 +260,8 @@ void main() {
         container.read(totalTrafficProvider),
         const Traffic(up: 100, down: 200),
       );
-      verify(() => core.getTraffic(true)).called(1);
-      verify(() => core.getTotalTraffic(true)).called(1);
+      verify(() => core.getTraffic()).called(1);
+      verify(() => core.getTotalTraffic()).called(1);
     });
 
     test('records each node rates and adds its bytes to what it carried '
@@ -419,7 +416,7 @@ void main() {
     test('swallows a core failure and leaves the total untouched', () async {
       final container = buildContainer();
       final before = container.read(totalTrafficProvider);
-      when(() => core.getTraffic(any())).thenThrow(StateError('core down'));
+      when(() => core.getTraffic()).thenThrow(StateError('core down'));
 
       await expectLater(
         container.read(commonActionProvider.notifier).updateTraffic(),
@@ -432,9 +429,9 @@ void main() {
       final container = buildContainer();
       final before = container.read(totalTrafficProvider);
       when(
-        () => core.getTraffic(any()),
+        () => core.getTraffic(),
       ).thenAnswer((_) async => const Traffic(up: 1, down: 2));
-      when(() => core.getTotalTraffic(any())).thenThrow(StateError('boom'));
+      when(() => core.getTotalTraffic()).thenThrow(StateError('boom'));
 
       await container.read(commonActionProvider.notifier).updateTraffic();
 
@@ -447,10 +444,8 @@ void main() {
       () async {
         final container = buildContainer();
         final completer = Completer<Traffic>();
-        when(() => core.getTraffic(any())).thenAnswer((_) => completer.future);
-        when(
-          () => core.getTotalTraffic(any()),
-        ).thenAnswer((_) => completer.future);
+        when(() => core.getTraffic()).thenAnswer((_) => completer.future);
+        when(() => core.getTotalTraffic()).thenAnswer((_) => completer.future);
 
         final first = container
             .read(commonActionProvider.notifier)
@@ -463,8 +458,8 @@ void main() {
         completer.complete(const Traffic(up: 5, down: 10));
         await first;
 
-        verify(() => core.getTraffic(any())).called(1);
-        verify(() => core.getTotalTraffic(any())).called(1);
+        verify(() => core.getTraffic()).called(1);
+        verify(() => core.getTotalTraffic()).called(1);
       },
     );
   });

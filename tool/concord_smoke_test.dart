@@ -562,9 +562,8 @@ rules:
           .asFuture();
       await _until(() async => await backend.getConnectionCount() == 1);
       await _until(
-        () async => (await backend.getTotalTraffic(false)).down >= 200000,
+        () async => (await backend.getTotalTraffic()).down >= 200000,
       );
-      expect((await backend.getTotalTraffic(true)).down, 0);
       final open = await backend.getConnectionsWith((items) => items.single);
       expect(open.metadata.destinationPort, '${origin.port}');
       expect(open.rule, 'IPCIDR');
@@ -586,7 +585,7 @@ rules:
       await _until(() async => events.logs.isNotEmpty);
 
       await backend.resetTraffic();
-      expect((await backend.getTotalTraffic(false)).down, 0);
+      expect((await backend.getTotalTraffic()).down, 0);
       await backend.reportNetworkChange();
       await backend.stopListener();
       await _until(() async => events.routes.any((route) => !route.running));
@@ -594,7 +593,7 @@ rules:
       await backend.stopLog();
       await backend.restart();
       await expectLater(
-        backend.getTraffic(false),
+        backend.getTraffic(),
         throwsA(isA<CoreMethodException>()),
       );
       await backend.initialize(home.path);

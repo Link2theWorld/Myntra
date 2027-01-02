@@ -15,7 +15,6 @@ const _sharedState = SharedState(
   localNetworkTip: 'local',
   currentProfileName: 'profile',
   stopText: 'stopped',
-  onlyStatisticsProxy: true,
 );
 
 void main() {

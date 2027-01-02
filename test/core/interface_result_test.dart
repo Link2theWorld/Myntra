@@ -93,7 +93,7 @@ void main() {
     'getExternalProviders': () => core.getExternalProviders(),
     'watchRoute': () => core.watchRoute(true),
     'validateProxies': () => core.validateProxies(const [{}]),
-    'getTraffic': () => core.getTraffic(false),
+    'getTraffic': () => core.getTraffic(),
   };
 
   group('a query that answers nothing fails instead of defaulting', () {

@@ -1216,11 +1216,8 @@ rules: [MATCH,REJECT]
         'snapshot': {'epoch': 3, 'version': 4, 'running': true},
       };
       await service.initialize('concord-home');
-      expect(await service.getTraffic(true), const Traffic(up: 1, down: 2));
-      expect(
-        await service.getTotalTraffic(false),
-        const Traffic(up: 3, down: 4),
-      );
+      expect(await service.getTraffic(), const Traffic(up: 1, down: 2));
+      expect(await service.getTotalTraffic(), const Traffic(up: 3, down: 4));
       expect(await service.getConnectionCount(), 1);
       expect(
         await service.getConnectionsWith((items) => items.single.metadata.host),
@@ -1241,7 +1238,7 @@ rules: [MATCH,REJECT]
       );
       transport.disconnect(1);
       await expectLater(
-        service.getTraffic(true),
+        service.getTraffic(),
         throwsA(_failure('transport_disconnected')),
       );
     },

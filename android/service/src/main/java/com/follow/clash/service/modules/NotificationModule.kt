@@ -49,7 +49,7 @@ internal class NotificationModule(
             title,
             stopText,
             showStopAction,
-            speedTexts.read(onlyStatisticsProxy),
+            speedTexts.read(),
         )
 
     override fun start() {

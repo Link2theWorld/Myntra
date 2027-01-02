@@ -373,18 +373,18 @@ void main() {
   group('traffic methods', () {
     test('getTraffic delegates structured traffic', () async {
       when(
-        () => mock.getTraffic(false),
+        () => mock.getTraffic(),
       ).thenAnswer((_) async => const Traffic(up: 1, down: 2));
-      final result = await controller.getTraffic(false);
+      final result = await controller.getTraffic();
       expect(result.up, 1);
       expect(result.down, 2);
     });
 
     test('getTotalTraffic delegates structured traffic', () async {
       when(
-        () => mock.getTotalTraffic(false),
+        () => mock.getTotalTraffic(),
       ).thenAnswer((_) async => const Traffic(up: 3, down: 4));
-      final result = await controller.getTotalTraffic(false);
+      final result = await controller.getTotalTraffic();
       expect(result.up, 3);
       expect(result.down, 4);
     });

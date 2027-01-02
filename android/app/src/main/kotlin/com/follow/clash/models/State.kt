@@ -10,7 +10,6 @@ data class SharedState(
         "Local network permission denied: using the gvisor stack, LAN is unreachable.",
     val currentProfileName: String = "Myntra",
     val stopText: String = "Stop",
-    val onlyStatisticsProxy: Boolean = false,
     val showStopAction: Boolean = true,
     val vpnOptions: VpnOptions? = null,
     // The Core's own setup params, handed on as Flutter wrote them.

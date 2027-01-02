@@ -196,10 +196,6 @@ type WatchParams struct {
 	Watch bool `json:"watch"`
 }
 
-type TrafficParams struct {
-	OnlyProxy bool `json:"only-proxy"`
-}
-
 type ClearEffectParams struct {
 	ProfileID int64 `json:"profile-id"`
 }

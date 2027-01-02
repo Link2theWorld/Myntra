@@ -297,21 +297,11 @@ abstract class CoreHandlerInterface {
     return _command(CoreMethod.geoUpdate, arguments: {'type': type});
   }
 
-  Future<Traffic> getTraffic(bool onlyProxy) {
-    return _query(
-      CoreMethod.trafficCurrent,
-      _model(Traffic.fromJson),
-      arguments: {'only-proxy': onlyProxy},
-    );
-  }
+  Future<Traffic> getTraffic() =>
+      _query(CoreMethod.trafficCurrent, _model(Traffic.fromJson));
 
-  Future<Traffic> getTotalTraffic(bool onlyProxy) {
-    return _query(
-      CoreMethod.trafficTotal,
-      _model(Traffic.fromJson),
-      arguments: {'only-proxy': onlyProxy},
-    );
-  }
+  Future<Traffic> getTotalTraffic() =>
+      _query(CoreMethod.trafficTotal, _model(Traffic.fromJson));
 
   Future<void> resetTraffic() => _commandUnobserved(CoreMethod.trafficReset);
 

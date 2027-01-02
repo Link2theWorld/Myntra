@@ -20,7 +20,6 @@ void main() {
   group('AppSetting provider', () {
     test('default value is defaultAppSettingProps', () {
       final value = container.read(appSettingProvider);
-      expect(value.onlyStatisticsProxy, false);
       expect(value.autoLaunch, false);
       expect(value.closeConnections, true);
     });
@@ -164,7 +163,7 @@ void main() {
   group('configProvider (composite)', () {
     test('composes all sub-providers with defaults', () {
       final config = container.read(configProvider);
-      expect(config.appSettingProps.onlyStatisticsProxy, false);
+      expect(config.appSettingProps, defaultAppSettingProps);
       expect(config.windowProps.width, 0);
       expect(config.vpnProps, defaultVpnProps);
       expect(config.networkProps.systemProxy, false);
@@ -239,8 +238,8 @@ void main() {
       );
       expect(overrideContainer.read(excludeSSIDsProvider), config.excludeSSIDs);
       expect(
-        overrideContainer.read(appSettingProvider).onlyStatisticsProxy,
-        false,
+        overrideContainer.read(appSettingProvider),
+        config.appSettingProps,
       );
     });
   });

@@ -83,22 +83,19 @@ final class ConcordTelemetryBridge {
 
   final LinkedHashMap<String, TrackerInfo> _activeConnections =
       LinkedHashMap<String, TrackerInfo>();
-  Traffic _speedAll = const Traffic();
-  Traffic _totalAll = const Traffic();
-  Traffic _speedProxy = const Traffic();
-  Traffic _totalProxy = const Traffic();
+  Traffic _speed = const Traffic();
+  Traffic _total = const Traffic();
   RouteSnapshot _routeSnapshot = const RouteSnapshot();
   final _sinceUsage = Stopwatch();
 
   late final _feeds = [
-    for (final onlyProxy in [false, true])
-      _Feed(
-        _rpc,
-        'traffic.watch',
-        params: {'onlyProxy': onlyProxy, 'intervalMs': 1000},
-        onSnapshot: (sample) => _applyTraffic(sample, onlyProxy: onlyProxy),
-        onItem: (sample) => _applyTraffic(sample, onlyProxy: onlyProxy),
-      ),
+    _Feed(
+      _rpc,
+      'traffic.watch',
+      params: const {'onlyProxy': false, 'intervalMs': 1000},
+      onSnapshot: _applyTraffic,
+      onItem: _applyTraffic,
+    ),
     _Feed(
       _rpc,
       'connection.watch',
@@ -166,16 +163,9 @@ final class ConcordTelemetryBridge {
     await Future.wait([for (final feed in _feeds) feed.open()]);
   }
 
-  void _applyTraffic(Map<String, Object?> sample, {required bool onlyProxy}) {
-    final speed = concordTrafficToSpeed(sample);
-    final total = concordTrafficToTotal(sample);
-    if (onlyProxy) {
-      _speedProxy = speed;
-      _totalProxy = total;
-    } else {
-      _speedAll = speed;
-      _totalAll = total;
-    }
+  void _applyTraffic(Map<String, Object?> sample) {
+    _speed = concordTrafficToSpeed(sample);
+    _total = concordTrafficToTotal(sample);
   }
 
   void _replaceConnections(Map<String, Object?> snapshot) {
@@ -330,15 +320,13 @@ final class ConcordTelemetryBridge {
     );
   }
 
-  Traffic getTraffic(bool onlyProxy) => onlyProxy ? _speedProxy : _speedAll;
+  Traffic getTraffic() => _speed;
 
-  Traffic getTotalTraffic(bool onlyProxy) =>
-      onlyProxy ? _totalProxy : _totalAll;
+  Traffic getTotalTraffic() => _total;
 
   Future<void> resetTraffic() async {
     await _rpc.call('traffic.reset');
-    _totalAll = const Traffic();
-    _totalProxy = const Traffic();
+    _total = const Traffic();
   }
 
   /// What each node moved since the last call, and its mean rate since then.

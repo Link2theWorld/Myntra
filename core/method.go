@@ -209,8 +209,8 @@ var methodHandlers = map[CoreMethod]methodHandler{
 	ruleSetCompileMethod:   withFallible(handleCompileRuleSet),
 	geoUpdateMethod:        command(handleUpdateGeoData),
 
-	trafficCurrentMethod:     withArguments(handleGetTraffic),
-	trafficTotalMethod:       withArguments(handleGetTotalTraffic),
+	trafficCurrentMethod:     withoutArguments(handleGetTraffic),
+	trafficTotalMethod:       withoutArguments(handleGetTotalTraffic),
 	trafficResetMethod:       action(handleResetTraffic),
 	trafficNodesMethod:       withoutArguments(handleGetNodeTraffic),
 	connectionListMethod:     withoutArguments(handleGetConnections),

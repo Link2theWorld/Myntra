@@ -68,12 +68,9 @@ class CommonAction extends _$CommonAction {
     }
     _isUpdatingTraffic = true;
     try {
-      final onlyStatisticsProxy = ref.read(
-        appSettingProvider.select((state) => state.onlyStatisticsProxy),
-      );
       final (traffic, totalTraffic, _) = await (
-        _readTraffic(() => _core.getTraffic(onlyStatisticsProxy)),
-        _readTraffic(() => _core.getTotalTraffic(onlyStatisticsProxy)),
+        _readTraffic(_core.getTraffic),
+        _readTraffic(_core.getTotalTraffic),
         _updateNodeTraffic(),
       ).wait;
       if (traffic != null) {

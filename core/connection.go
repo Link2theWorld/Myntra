@@ -8,13 +8,13 @@ import (
 	"github.com/metacubex/mihomo/tunnel/statistic"
 )
 
-func handleGetTraffic(params TrafficParams) Traffic {
-	up, down := statistic.DefaultManager.NowTraffic(params.OnlyProxy)
+func handleGetTraffic() Traffic {
+	up, down := statistic.DefaultManager.NowTraffic(false)
 	return Traffic{Up: up, Down: down}
 }
 
-func handleGetTotalTraffic(params TrafficParams) Traffic {
-	up, down := statistic.DefaultManager.TotalTraffic(params.OnlyProxy)
+func handleGetTotalTraffic() Traffic {
+	up, down := statistic.DefaultManager.TotalTraffic(false)
 	return Traffic{Up: up, Down: down}
 }
 

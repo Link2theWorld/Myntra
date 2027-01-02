@@ -257,18 +257,13 @@ SharedState sharedState(Ref ref) {
   );
   final appSetting = ref.watch(
     appSettingProvider.select(
-      (state) => (
-        onlyStatisticsProxy: state.onlyStatisticsProxy,
-        showStopAction: state.showNotificationStopAction,
-      ),
+      (state) => (showStopAction: state.showNotificationStopAction),
     ),
   );
   final currentProfileName = currentProfile.label;
   final selectedMap = currentProfile.selectedMap;
-  final onlyStatisticsProxy = appSetting.onlyStatisticsProxy;
   return SharedState(
     currentProfileName: currentProfileName,
-    onlyStatisticsProxy: onlyStatisticsProxy,
     showStopAction: appSetting.showStopAction,
     stopText: currentAppLocalizations.stop,
     stopTip: currentAppLocalizations.stopVpn,
