@@ -326,9 +326,6 @@ impl<S: System, A: Around> Controller<S, A> {
         let Ok(now) = self.opened() else {
             return;
         };
-        if now.focused {
-            self.raised_at.set(None);
-        }
         let state = self.state(&now);
         let Some(told) = self.told.get() else {
             return;

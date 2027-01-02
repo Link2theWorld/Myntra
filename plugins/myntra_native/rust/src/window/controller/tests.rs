@@ -246,6 +246,7 @@ fn open(placement: Option<Placement>) -> Window {
 fn shown() -> Window {
     let window = open(Some(saved(MINE, false)));
     window.show().unwrap();
+    window.pass(RAISING);
     window.system.done();
     window.around.news.take();
     window
@@ -390,6 +391,18 @@ fn a_system_that_takes_long_to_show_it_does_not_swallow_the_next_toggle() {
     window.toggle().unwrap();
     window.toggle().unwrap();
     assert_eq!(window.system.done(), ["raise", "conceal"]);
+}
+
+/// A Mac tells late that the window before the last press has lost the keyboard.
+#[test]
+fn a_keyboard_that_comes_and_goes_does_not_swallow_the_next_toggle() {
+    let window = shown();
+    window.toggle().unwrap();
+    window.toggle().unwrap();
+    assert!(window.glance().focused);
+    window.happens(|now| now.focused = false);
+    window.toggle().unwrap();
+    assert!(!window.glance().visible);
 }
 
 #[test]
