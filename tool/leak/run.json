@@ -1,0 +1,18 @@
+{
+  "systems": {
+    "linux": ["mynthe"],
+    "windows": ["mynthe"],
+    "macos": ["mynthe"]
+  },
+  "refs": {
+    "mynthe": {
+      "desktop": "bc34a360ded42dcfa6d676b2400241f7105c4150",
+      "phone": "bc34a360ded42dcfa6d676b2400241f7105c4150"
+    }
+  },
+  "walk": true,
+  "upgrades": [],
+  "phone_walks": [],
+  "only": {},
+  "idle_minutes": 45
+}
