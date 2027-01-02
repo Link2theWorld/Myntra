@@ -190,9 +190,49 @@ fn prefix(mask: &[u8], is_ipv6: bool) -> u8 {
     ones as u8
 }
 
+/// The store does not have those of tunnels.
+pub fn prefixes() -> Vec<(IpAddr, u8)> {
+    let mut first = null_mut();
+    // SAFETY: the pointer outlives the call.
+    if unsafe { libc::getifaddrs(&mut first) } != 0 {
+        return Vec::new();
+    }
+    let mut prefixes = Vec::new();
+    // SAFETY: null, or an entry of the list, like each that follows.
+    let mut next = unsafe { first.as_ref() };
+    while let Some(entry) = next {
+        // SAFETY: null, or an address in the memory of the list.
+        let (address, mask) = unsafe { (raw(entry.ifa_addr), raw(entry.ifa_netmask)) };
+        if address.get(1) == Some(&(libc::AF_INET as u8)) {
+            prefixes.push((ip(address, false), prefix(mask, false)));
+        }
+        // SAFETY: as above.
+        next = unsafe { entry.ifa_next.as_ref() };
+    }
+    // SAFETY: it came from the system, and nothing of it is used any more.
+    unsafe { libc::freeifaddrs(first) };
+    prefixes
+}
+
+/// # Safety
+/// It is null, or an address that outlives the result.
+unsafe fn raw<'a>(address: *const libc::sockaddr) -> &'a [u8] {
+    if address.is_null() {
+        return &[];
+    }
+    // SAFETY: the first byte of an address is its length.
+    unsafe { std::slice::from_raw_parts(address.cast(), usize::from((*address).sa_len)) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_prefix_of_an_address_comes_from_the_kernel() {
+        let local = IpAddr::V4(Ipv4Addr::LOCALHOST);
+        assert!(prefixes().contains(&(local, 8)));
+    }
 
     /// A row with the addresses as the kernel writes them.
     fn row(index: u16, flags: c_int, parts: [&[u8]; 3]) -> Vec<u8> {

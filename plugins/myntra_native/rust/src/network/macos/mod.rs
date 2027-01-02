@@ -5,6 +5,7 @@ mod routes;
 mod store;
 
 use std::collections::BTreeMap;
+use std::net::IpAddr;
 use std::ptr::NonNull;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
@@ -12,7 +13,7 @@ use block2::RcBlock;
 use objc2_app_kit::{NSWorkspace, NSWorkspaceDidWakeNotification};
 use objc2_foundation::NSNotification;
 
-use super::scene::Scene;
+use super::scene::{Card, Scene};
 use super::watch::{Bell, System};
 use crate::base::main_thread::{self, When};
 use crate::base::{Failure, background};
@@ -58,10 +59,29 @@ impl System for Here {
         background::blocking(move || {
             // The settings name our own servers a moment longer than our card is there.
             let mut scene = store::read(&links)?;
+            complete(&mut scene.cards, routes::prefixes);
             scene.routes = routes::read()?;
             Ok(scene)
         })
         .await
+    }
+}
+
+/// The network of a tunnel tells which servers for names are behind it.
+fn complete(cards: &mut [Card], prefixes: impl FnOnce() -> Vec<(IpAddr, u8)>) {
+    let mut addresses = cards
+        .iter_mut()
+        .filter(|card| card.is_tunnel)
+        .flat_map(|card| &mut card.addresses)
+        .filter(|address| address.ip.is_ipv4())
+        .peekable();
+    if addresses.peek().is_none() {
+        return;
+    }
+    let prefixes = prefixes();
+    for address in addresses {
+        let known = prefixes.iter().find(|(ip, _)| *ip == address.ip);
+        address.prefix = known.map_or(address.prefix, |(_, prefix)| *prefix);
     }
 }
 
@@ -85,5 +105,25 @@ pub fn hear_waking(woke: fn()) {
     };
     if let Err(failure) = main_thread::post(When::Settled, observe) {
         log::warn!("nobody will say that the computer woke up: {failure}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::network::scene::Address;
+
+    #[test]
+    fn a_tunnel_gets_its_prefix_and_other_cards_keep_theirs() {
+        let ip = IpAddr::from([10, 117, 0, 1]);
+        let card = |is_tunnel| Card {
+            is_tunnel,
+            addresses: vec![Address { ip, prefix: 32 }],
+            ..Card::default()
+        };
+        let mut cards = [card(true), card(false)];
+        complete(&mut cards, || vec![(ip, 30)]);
+        assert_eq!(cards.map(|card| card.addresses[0].prefix), [30, 32]);
+        complete(&mut [card(false)], || panic!("nobody needs them"));
     }
 }
