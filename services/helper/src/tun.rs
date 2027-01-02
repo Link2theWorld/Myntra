@@ -3,7 +3,11 @@
 
 use std::io;
 
-pub(crate) use platform::{free_name, own_tun};
+#[cfg(all(windows, feature = "windows-service", concord_edition))]
+pub(crate) use platform::draw_adapter;
+#[cfg(windows)]
+pub(crate) use platform::{describe_adapter, is_own};
+pub(crate) use platform::{free_name, own_adapter_id, own_tun};
 
 fn not_ours(message: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
@@ -61,24 +65,59 @@ fn wired_stem<'a>(names: impl Iterator<Item = &'a str>, language: u16) -> &'stat
         .map_or("Ethernet", |(_, stem)| *stem)
 }
 
-/// How Mynthe numbers the adapter it makes on Windows: by the name and the
-/// computer alone, in `card_id` of its `crates/system/src/tun/plan.rs`. An
-/// adapter that only shares the name has another number.
+/// What the Core numbers its adapter on Windows and the lock it holds as long as
+/// that is there. There is no `Debug`, so that neither gets into a log.
 #[cfg(any(windows, test))]
-fn adapter_id(name: &str, computer: &str) -> u128 {
-    let text = format!("{}\0{}", name.to_lowercase(), computer.to_lowercase());
-    let hash = |start: u64| {
-        text.bytes().fold(start, |hash, byte| {
-            (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3)
-        })
-    };
-    let high = hash(0xcbf2_9ce4_8422_2325) & !0xf000 | 0x8000;
-    let low = hash(0x8422_2325_cbf2_9ce4) & (u64::MAX >> 2) | 1 << 63;
-    u128::from(high) << 64 | u128::from(low)
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Adapter {
+    id: u128,
+    lock: u128,
 }
 
 #[cfg(any(windows, test))]
-fn adapter_id_text(id: u128) -> String {
+impl Adapter {
+    fn from_random(bytes: [u8; 32]) -> Self {
+        let guid = |bytes: &[u8]| {
+            let random = bytes
+                .iter()
+                .fold(0, |bits, byte| bits << 8 | u128::from(*byte));
+            random & !(0xf000 << 64 | 0xc << 60) | 0x4000 << 64 | 0x8 << 60
+        };
+        Self {
+            id: guid(&bytes[..16]),
+            lock: guid(&bytes[16..]),
+        }
+    }
+}
+
+#[cfg(any(all(windows, feature = "windows-service", concord_edition), test))]
+impl Adapter {
+    pub(crate) fn record(&self) -> String {
+        format!("{}\n{}\n", guid_text(self.id), guid_text(self.lock))
+    }
+
+    /// Takes only what [`Self::record`] writes.
+    pub(crate) fn parse(record: &str) -> Option<Self> {
+        let number = |text: &str| {
+            let digits: String = text.chars().filter(char::is_ascii_hexdigit).collect();
+            u128::from_str_radix(&digits, 16).ok()
+        };
+        let (id, lock) = record.split_once('\n')?;
+        let adapter = Self {
+            id: number(id)?,
+            lock: number(lock)?,
+        };
+        let random = |id: u128| id >> 76 & 0xf == 4 && id >> 62 & 0b11 == 0b10;
+        (adapter.record() == record
+            && adapter.id != adapter.lock
+            && random(adapter.id)
+            && random(adapter.lock))
+        .then_some(adapter)
+    }
+}
+
+#[cfg(any(windows, test))]
+fn guid_text(id: u128) -> String {
     let part = |shift: u32, bits: u32| (id >> shift) & ((1 << bits) - 1);
     format!(
         "{{{:08X}-{:04X}-{:04X}-{:04X}-{:012X}}}",
@@ -90,6 +129,15 @@ fn adapter_id_text(id: u128) -> String {
     )
 }
 
+/// The records of adapters that are gone count too.
+#[cfg(any(windows, test))]
+fn another_has(name: &str, own: u128, registered: &[(String, String)]) -> bool {
+    let name = name.to_lowercase();
+    registered
+        .iter()
+        .any(|(id, held)| held.to_lowercase() == name && !id.eq_ignore_ascii_case(&guid_text(own)))
+}
+
 #[cfg(any(target_os = "linux", test))]
 fn holds_tun(fdinfo: &str, name: &str) -> bool {
     fdinfo
@@ -98,10 +146,20 @@ fn holds_tun(fdinfo: &str, name: &str) -> bool {
         .any(|held| held.trim() == name)
 }
 
+#[cfg(not(windows))]
+fn unnumbered() -> io::Result<String> {
+    Err(io::Error::new(
+        io::ErrorKind::Unsupported,
+        "only Windows numbers its adapters",
+    ))
+}
+
 #[cfg(windows)]
 mod platform {
     use super::*;
-    use std::ptr::null;
+    use once_cell::sync::OnceCell;
+    use std::process::Command;
+    use std::ptr::null_mut;
     use windows_sys::core::GUID;
     use windows_sys::Win32::Foundation::{
         CloseHandle, GetLastError, ERROR_FILE_NOT_FOUND, NO_ERROR,
@@ -111,6 +169,9 @@ mod platform {
         ConvertInterfaceAliasToLuid, ConvertInterfaceLuidToGuid,
     };
     use windows_sys::Win32::NetworkManagement::Ndis::NET_LUID_LH;
+    use windows_sys::Win32::Security::Cryptography::{
+        BCryptGenRandom, BCRYPT_USE_SYSTEM_PREFERRED_RNG,
+    };
     use windows_sys::Win32::System::Threading::{OpenMutexW, SYNCHRONIZATION_SYNCHRONIZE};
     use winreg::{enums::*, RegKey};
 
@@ -122,9 +183,54 @@ mod platform {
         text.encode_utf16().chain(std::iter::once(0)).collect()
     }
 
-    fn own_id(name: &str) -> io::Result<u128> {
-        let computer = std::env::var("COMPUTERNAME").map_err(io::Error::other)?;
-        Ok(adapter_id(name, &computer))
+    /// Wintun puts `Tunnel` after it.
+    const ABOUT: &str = "Network";
+
+    pub(crate) fn draw_adapter() -> io::Result<Adapter> {
+        let mut bytes = [0; 32];
+        // SAFETY: the system writes no more than the length given.
+        let status = unsafe {
+            BCryptGenRandom(
+                null_mut(),
+                bytes.as_mut_ptr(),
+                bytes.len() as u32,
+                BCRYPT_USE_SYSTEM_PREFERRED_RNG,
+            )
+        };
+        if status != 0 {
+            return Err(io::Error::other("the system gives no random numbers"));
+        }
+        Ok(Adapter::from_random(bytes))
+    }
+
+    /// The same as long as this process lasts, which no Core of it outlives. An
+    /// adapter the record cannot keep serves until then.
+    fn own() -> io::Result<Adapter> {
+        static OWN: OnceCell<Adapter> = OnceCell::new();
+        OWN.get_or_try_init(|| {
+            #[cfg(all(feature = "windows-service", concord_edition))]
+            match crate::service::adapter::kept() {
+                Ok(adapter) => return Ok(adapter),
+                Err(error) => crate::service::hub::log_message(format!(
+                    "Helper cannot keep a record of the TUN: {error:#}"
+                )),
+            }
+            draw_adapter()
+        })
+        .copied()
+    }
+
+    pub(crate) fn own_adapter_id() -> io::Result<String> {
+        own().map(|own| guid_text(own.id))
+    }
+
+    pub(crate) fn describe_adapter(command: &mut Command) -> io::Result<()> {
+        let own = own()?;
+        command
+            .env("MYNTHE_CARD_ID", guid_text(own.id))
+            .env("MYNTHE_CARD_LOCK", guid_text(own.lock))
+            .env("MYNTHE_CARD_ABOUT", ABOUT);
+        Ok(())
     }
 
     fn registered() -> io::Result<Vec<(String, String)>> {
@@ -143,27 +249,32 @@ mod platform {
             .collect())
     }
 
-    fn live(name: &str) -> Option<(NET_LUID_LH, u128)> {
-        let mut luid = NET_LUID_LH { Value: 0 };
+    fn number_of(luid: NET_LUID_LH) -> Option<u128> {
         let mut guid = GUID::from_u128(0);
-        // SAFETY: the name is NUL terminated and both outputs are this frame's.
-        unsafe {
-            if ConvertInterfaceAliasToLuid(wide(name).as_ptr(), &mut luid) != NO_ERROR
-                || ConvertInterfaceLuidToGuid(&luid, &mut guid) != NO_ERROR
-            {
-                return None;
-            }
+        // SAFETY: both are this frame's.
+        if unsafe { ConvertInterfaceLuidToGuid(&luid, &mut guid) } != NO_ERROR {
+            return None;
         }
-        let id = u128::from(guid.data1) << 96
-            | u128::from(guid.data2) << 80
-            | u128::from(guid.data3) << 64
-            | u128::from(u64::from_be_bytes(guid.data4));
-        Some((luid, id))
+        Some(
+            u128::from(guid.data1) << 96
+                | u128::from(guid.data2) << 80
+                | u128::from(guid.data3) << 64
+                | u128::from(u64::from_be_bytes(guid.data4)),
+        )
     }
 
-    /// Mynthe holds this for as long as its adapter may be there.
-    fn in_use(id: u128) -> bool {
-        let name = wide(&format!("Global\\{}", adapter_id_text(id)));
+    fn live(name: &str) -> Option<(NET_LUID_LH, u128)> {
+        let mut luid = NET_LUID_LH { Value: 0 };
+        // SAFETY: the name is NUL terminated and the output is this frame's.
+        if unsafe { ConvertInterfaceAliasToLuid(wide(name).as_ptr(), &mut luid) } != NO_ERROR {
+            return None;
+        }
+        Some((luid, number_of(luid)?))
+    }
+
+    /// Whether a Core holds the lock, as it does while its adapter may be there.
+    fn is_held(lock: u128) -> bool {
+        let name = wide(&format!("Global\\{}", guid_text(lock)));
         // SAFETY: the name is NUL terminated, and the handle is closed at once.
         unsafe {
             let mutex = OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, 0, name.as_ptr());
@@ -175,39 +286,81 @@ mod platform {
         }
     }
 
+    /// A name the adapter had before is its own, so that one is free.
     pub(crate) fn free_name() -> io::Result<String> {
+        let own = own()?;
         let registered = registered()?;
         // SAFETY: the call takes nothing and cannot fail.
         let language = unsafe { GetSystemDefaultUILanguage() };
         let stem = wired_stem(registered.iter().map(|(_, name)| name.as_str()), language);
         first_free(&format!("{stem} "), 2, |name| {
-            let own = own_id(name)?;
-            let text = adapter_id_text(own);
-            let lower = name.to_lowercase();
-            Ok(registered
-                .iter()
-                .any(|(id, held)| held.to_lowercase() == lower && !id.eq_ignore_ascii_case(&text))
-                || live(name).is_some_and(|(_, id)| id != own)
-                || in_use(own))
+            Ok(another_has(name, own.id, &registered)
+                || live(name).is_some_and(|(_, id)| id != own.id))
         })
     }
 
     pub(crate) fn own_tun(name: &str, _core: u32) -> io::Result<u64> {
+        tun_of(own()?, name)
+    }
+
+    fn tun_of(own: Adapter, name: &str) -> io::Result<u64> {
         if name.is_empty() || name.contains('\0') {
             return Err(not_ours("invalid TUN interface alias"));
         }
         let (luid, id) =
             live(name).ok_or_else(|| not_ours("no adapter has the TUN interface alias"))?;
-        if id != own_id(name)? {
+        if id != own.id {
             return Err(not_ours("another adapter has the TUN interface alias"));
+        }
+        if !is_held(own.lock) {
+            return Err(not_ours("no Core holds the TUN interface"));
         }
         // SAFETY: the union's whole value is always set.
         Ok(unsafe { luid.Value })
     }
 
+    pub(crate) fn is_own(luid: u64) -> bool {
+        own().is_ok_and(|own| number_of(NET_LUID_LH { Value: luid }) == Some(own.id))
+    }
+
     #[cfg(test)]
     mod platform_tests {
         use super::*;
+        use std::ptr::null;
+        use windows_sys::Win32::System::Threading::CreateMutexW;
+
+        fn held<T>(lock: u128, meanwhile: impl FnOnce() -> T) -> T {
+            let name = wide(&format!("Global\\{}", guid_text(lock)));
+            // SAFETY: the name is NUL terminated, and the handle is closed once.
+            unsafe {
+                let mutex = CreateMutexW(null(), 0, name.as_ptr());
+                assert_ne!(mutex, 0);
+                let result = meanwhile();
+                CloseHandle(mutex);
+                result
+            }
+        }
+
+        fn adapters() -> Vec<(String, u64, u128)> {
+            let found: Vec<_> = registered()
+                .unwrap()
+                .into_iter()
+                .filter_map(|(_, name)| {
+                    let (luid, id) = live(&name)?;
+                    // SAFETY: the union's whole value is always set.
+                    Some((name, unsafe { luid.Value }, id))
+                })
+                .collect();
+            assert!(!found.is_empty(), "this computer has no adapter");
+            found
+        }
+
+        #[test]
+        fn every_draw_is_new() {
+            let (one, other) = (draw_adapter().unwrap(), draw_adapter().unwrap());
+            assert!(one.id != other.id && one.lock != other.lock && one.id != one.lock);
+            assert!(Adapter::parse(&one.record()) == Some(one));
+        }
 
         #[test]
         fn a_free_name_belongs_to_no_adapter() {
@@ -215,35 +368,64 @@ mod platform {
             let (_, number) = name.rsplit_once(' ').unwrap();
             assert!(number.parse::<u32>().unwrap() >= 2, "{name}");
             assert!(live(&name).is_none());
-            assert!(registered()
-                .unwrap()
-                .iter()
-                .all(|(id, held)| *held != name || *id == adapter_id_text(own_id(&name).unwrap())));
+            assert!(!another_has(
+                &name,
+                own().unwrap().id,
+                &registered().unwrap()
+            ));
         }
 
         #[test]
         fn no_adapter_of_this_computer_passes_for_the_cores() {
-            for (_, name) in registered().unwrap() {
-                let error = own_tun(&name, 0).unwrap_err();
-                assert_eq!(error.kind(), io::ErrorKind::InvalidInput, "{name}");
+            let own = own().unwrap();
+            held(own.lock, || {
+                for (name, luid, _) in adapters() {
+                    let error = own_tun(&name, 0).unwrap_err();
+                    assert_eq!(error.kind(), io::ErrorKind::InvalidInput, "{name}");
+                    let told = format!("{error} {error:?}").to_uppercase();
+                    assert!(!told.contains(&guid_text(own.id)));
+                    assert!(!told.contains(&guid_text(own.lock)));
+                    assert!(!is_own(luid), "{name}");
+                }
+            });
+        }
+
+        #[test]
+        fn lets_out_the_numbered_adapter_while_a_core_holds_it() {
+            for (name, luid, id) in adapters() {
+                let own = Adapter {
+                    id,
+                    ..draw_adapter().unwrap()
+                };
+                assert!(!is_held(own.lock));
+                assert!(tun_of(own, &name).is_err(), "{name} without a Core");
+                held(own.lock, || {
+                    assert!(is_held(own.lock));
+                    assert_eq!(tun_of(own, &name).unwrap(), luid, "{name}");
+                    let other = Adapter { id: id ^ 1, ..own };
+                    assert!(tun_of(other, &name).is_err(), "{name} by another number");
+                });
+                assert!(!is_held(own.lock));
+                assert!(tun_of(own, &name).is_err(), "{name} after its Core");
             }
         }
 
         #[test]
-        fn a_name_a_running_core_holds_is_in_use() {
-            use windows_sys::Win32::System::Threading::CreateMutexW;
-
-            let id = own_id("Myntra test adapter").unwrap();
-            assert!(!in_use(id));
-            let name = wide(&format!("Global\\{}", adapter_id_text(id)));
-            // SAFETY: the name is NUL terminated, and the handle is closed once.
-            unsafe {
-                let mutex = CreateMutexW(null(), 0, name.as_ptr());
-                assert_ne!(mutex, 0);
-                assert!(in_use(id));
-                CloseHandle(mutex);
+        fn the_core_is_told_what_the_block_goes_by() {
+            let mut command = Command::new("cmd");
+            describe_adapter(&mut command).unwrap();
+            let told = |key: &str| {
+                let value = command.get_envs().find(|(name, _)| *name == key);
+                value.unwrap().1.unwrap().to_str().unwrap().to_string()
+            };
+            let own = own().unwrap();
+            assert!(told("MYNTHE_CARD_ID") == own_adapter_id().unwrap());
+            assert!(told("MYNTHE_CARD_ID") == guid_text(own.id));
+            assert!(told("MYNTHE_CARD_LOCK") == guid_text(own.lock));
+            let about = told("MYNTHE_CARD_ABOUT").to_lowercase();
+            for name in ["myntra", "mynthe", "concord", "wintun", "vpn", "proxy"] {
+                assert!(!about.contains(name), "{about}");
             }
-            assert!(!in_use(id));
         }
     }
 }
@@ -263,6 +445,10 @@ mod platform {
 
     pub(crate) fn free_name() -> io::Result<String> {
         first_free("tun", 0, |name| Ok(index(name)?.is_some()))
+    }
+
+    pub(crate) fn own_adapter_id() -> io::Result<String> {
+        unnumbered()
     }
 
     /// The index of the Core's interface, which no later one of the name has.
@@ -364,6 +550,10 @@ mod platform {
         ))
     }
 
+    pub(crate) fn own_adapter_id() -> io::Result<String> {
+        unnumbered()
+    }
+
     pub(crate) fn own_tun(name: &str, core: u32) -> io::Result<()> {
         let unit = name
             .strip_prefix("utun")
@@ -459,29 +649,55 @@ mod tests {
         }
     }
 
-    /// The numbers Mynthe 0.1.1 gives; plugins/rust_api knows them as well.
+    const RECORD: &str = "{01020304-0506-4708-890A-0B0C0D0E0F10}\n\
+                          {F1F2F3F4-F5F6-47F8-B9FA-FBFCFDFEFF00}\n";
+
     #[test]
-    fn an_adapter_is_numbered_as_mynthe_numbers_it() {
-        for (name, computer, id) in [
-            (
-                "Ethernet 2",
-                "PC-1",
-                "{06D9320F-97B7-8D0F-88B1-D373AEED2DCC}",
-            ),
-            (
-                "以太网 2",
-                "DESKTOP-ABC",
-                "{10316AD5-55CD-8D88-814A-7C8FA540AA63}",
-            ),
-        ] {
-            assert_eq!(adapter_id_text(adapter_id(name, computer)), id);
-            assert_eq!(
-                adapter_id(&name.to_uppercase(), &computer.to_lowercase()),
-                adapter_id(name, computer)
-            );
+    fn a_drawn_number_looks_like_any_other() {
+        let mut bytes = [0u8; 32];
+        for (at, byte) in bytes.iter_mut().enumerate() {
+            *byte = (at as u8 % 16 + 1).wrapping_add(if at < 16 { 0 } else { 0xf0 });
         }
-        assert_ne!(adapter_id("Ethernet 2", "a"), adapter_id("Ethernet 3", "a"));
-        assert_ne!(adapter_id("Ethernet 2", "a"), adapter_id("Ethernet 2", "b"));
+        assert_eq!(Adapter::from_random(bytes).record(), RECORD);
+    }
+
+    #[test]
+    fn only_a_whole_record_is_read() {
+        let adapter = Adapter::parse(RECORD).unwrap();
+        assert_eq!(adapter.record(), RECORD);
+        let (id, _) = RECORD.split_once('\n').unwrap();
+        for broken in [
+            "",
+            "\n",
+            id,
+            &RECORD[..RECORD.len() - 1],
+            &format!("{RECORD}\n"),
+            &format!("{id}\n{id}\n"),
+            &RECORD.to_lowercase(),
+            &RECORD.replace('\n', "\r\n"),
+            &RECORD.replace('{', ""),
+            &RECORD.replace("-4708-", "-8708-"),
+            &RECORD.replace("-890A-", "-090A-"),
+            &RECORD.replace("0B0C", "0G0C"),
+            &"0".repeat(4096),
+        ] {
+            assert!(Adapter::parse(broken).is_none(), "{broken:?}");
+        }
+    }
+
+    #[test]
+    fn a_name_the_adapter_had_before_is_still_its_own() {
+        let own = Adapter::parse(RECORD).unwrap().id;
+        let held = |id: &str, name: &str| vec![(id.to_string(), name.to_string())];
+        let other = "{5A7E9F10-0000-4000-8000-000000000000}";
+        assert!(another_has("Ethernet 2", own, &held(other, "ethernet 2")));
+        assert!(!another_has("Ethernet 3", own, &held(other, "Ethernet 2")));
+        for id in [guid_text(own), guid_text(own).to_lowercase()] {
+            let mut registered = held(&id, "Ethernet 2");
+            assert!(!another_has("Ethernet 2", own, &registered));
+            registered.extend(held(other, "Ethernet 2"));
+            assert!(another_has("Ethernet 2", own, &registered));
+        }
     }
 
     #[test]

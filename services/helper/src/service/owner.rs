@@ -19,6 +19,8 @@ pub enum ServiceCommand {
     Reinstall {
         owner_sid: String,
     },
+    /// For the installer of an update, which registers the service again.
+    Unregister,
     Uninstall,
     CheckInstallDir(PathBuf),
     Administer(AdminAction),
@@ -41,6 +43,7 @@ pub fn service_command(args: impl IntoIterator<Item = OsString>) -> Result<Servi
                 owner_sid: sid.to_string(),
             })
         }
+        [command] if *command == OsStr::new("unregister") => Ok(ServiceCommand::Unregister),
         [command] if *command == OsStr::new("uninstall") => Ok(ServiceCommand::Uninstall),
         [command, path] if *command == OsStr::new("check-install-dir") => {
             if path.is_empty() {
@@ -143,6 +146,10 @@ mod tests {
             ServiceCommand::Uninstall
         );
         assert_eq!(
+            service_command(os(&["unregister"])).unwrap(),
+            ServiceCommand::Unregister
+        );
+        assert_eq!(
             service_command(os(&["check-install-dir", r"C:\Program Files\Myntra"])).unwrap(),
             ServiceCommand::CheckInstallDir(PathBuf::from(r"C:\Program Files\Myntra"))
         );
@@ -214,6 +221,7 @@ mod tests {
     fn rejects_unknown_or_extra_commands() {
         assert!(service_command(os(&["unknown"])).is_err());
         assert!(service_command(os(&["uninstall", "extra"])).is_err());
+        assert!(service_command(os(&["unregister", "extra"])).is_err());
     }
 
     #[test]

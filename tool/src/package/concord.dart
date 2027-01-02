@@ -561,6 +561,7 @@ Future<void> verifyConcordInstaller(String path, {String? older}) async {
     final sid = await _windowsAccountSid();
     await Command(helper, ['install', '--owner-sid', sid]).run(verbose: false);
     final registered = await _helperImagePath();
+    final adapter = _adapterRecord.readAsStringSync();
     for (final installer in [?older, path]) {
       await install(installer);
       if (installer == path) {
@@ -571,6 +572,9 @@ Future<void> verifyConcordInstaller(String path, {String? older}) async {
         throw PackageError(
           '$_windowsService changed from "$registered" to "$updated"',
         );
+      }
+      if (_adapterRecord.readAsStringSync() != adapter) {
+        throw const PackageError('an update gives the TUN another number');
       }
     }
   } finally {
@@ -583,7 +587,16 @@ Future<void> verifyConcordInstaller(String path, {String? older}) async {
   if (left.isNotEmpty) {
     throw PackageError('$_windowsService is left behind: $left');
   }
+  if (_helperData.existsSync()) {
+    throw PackageError('${_helperData.path} is left behind');
+  }
 }
+
+Directory get _helperData =>
+    Directory(p.join(Platform.environment['ProgramData']!, 'Myntra Concord'));
+
+/// What the Helper tells the adapter of the Core by.
+File get _adapterRecord => File(p.join(_helperData.path, 'Update', 'adapter'));
 
 /// The installer runs the Helper from a folder of its own, where a computer
 /// without the C++ runtime has nothing to load it from.

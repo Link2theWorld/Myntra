@@ -269,6 +269,10 @@ impl VerifiedCore {
 fn configure_core_environment(command: &mut Command) -> Result<(), Error> {
     #[cfg(all(windows, feature = "windows-service"))]
     configure_windows_owner_sid_env(command, super::windows::core_owner_sid())?;
+    #[cfg(windows)]
+    if cfg!(concord_edition) {
+        crate::tun::describe_adapter(command)?;
+    }
     command
         .env_remove("SKIP_SAFE_PATH_CHECK")
         .env_remove("SAFE_PATHS");
@@ -1104,6 +1108,18 @@ fn free_tun() -> io::Result<FreeTun> {
     })
 }
 
+#[derive(Serialize)]
+struct OwnAdapter {
+    id: String,
+}
+
+fn own_adapter() -> io::Result<OwnAdapter> {
+    require_guard()?;
+    Ok(OwnAdapter {
+        id: crate::tun::own_adapter_id()?,
+    })
+}
+
 async fn guard_reply<T: Serialize + Send + 'static>(
     answer: impl FnOnce() -> io::Result<T> + Send + 'static,
 ) -> Result<warp::reply::Response, Infallible> {
@@ -1184,6 +1200,13 @@ fn free_tun_route() -> impl Filter<Extract = (warp::reply::Response,), Error = R
         .and_then(|| guard_reply(free_tun))
 }
 
+fn own_adapter_route() -> impl Filter<Extract = (warp::reply::Response,), Error = Rejection> + Clone
+{
+    warp::path!("guard" / "adapter")
+        .and(warp::get())
+        .and_then(|| guard_reply(own_adapter))
+}
+
 fn native_client() -> impl Filter<Extract = (), Error = Rejection> + Clone {
     warp::header::optional::<String>("origin")
         .and(warp::header::optional::<String>("host"))
@@ -1253,6 +1276,7 @@ pub(super) fn routes() -> impl Filter<Extract = (impl Reply,), Error = Infallibl
                 .or(api_update_status)
                 .or(api_update)
                 .or(free_tun_route())
+                .or(own_adapter_route())
                 .or(guard_routes()),
         )
         .recover(handle_rejection)
@@ -1273,6 +1297,10 @@ pub(super) fn serve_guard() {
         return;
     }
     SERVES_GUARD.store(true, Ordering::Release);
+    #[cfg(windows)]
+    if let Err(error) = crate::tun::own_adapter_id() {
+        log_message(format!("Helper cannot number the TUN: {error}"));
+    }
     if let Err(error) = guarded_core().and_then(|core| {
         killswitch::hold_left_behind(&core)?;
         #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -1969,6 +1997,7 @@ mod tests {
         let all = routes();
         for (method, path) in [
             ("GET", "/guard/status"),
+            ("GET", "/guard/adapter"),
             ("POST", "/guard/engage"),
             ("POST", "/guard/pause"),
             ("POST", "/guard/hold"),
@@ -2033,7 +2062,7 @@ mod tests {
 
     #[tokio::test]
     async fn the_guard_is_unavailable_without_an_authenticated_service() {
-        for path in ["/guard/status", "/guard/tun"] {
+        for path in ["/guard/status", "/guard/tun", "/guard/adapter"] {
             let response = warp::test::request().path(path).reply(&routes()).await;
             assert_eq!(response.status(), StatusCode::NOT_IMPLEMENTED, "{path}");
             let body: serde_json::Value = serde_json::from_slice(response.body()).unwrap();

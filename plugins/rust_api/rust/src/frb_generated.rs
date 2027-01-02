@@ -1869,12 +1869,14 @@ fn wire__crate__api__diagnostics__read_host_diagnostics_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_own_adapter = <Option<String>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, ()>(
                     (move || async move {
-                        let output_ok =
-                            Ok::<_, ()>(crate::api::diagnostics::read_host_diagnostics().await)?;
+                        let output_ok = Ok::<_, ()>(
+                            crate::api::diagnostics::read_host_diagnostics(api_own_adapter).await,
+                        )?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,

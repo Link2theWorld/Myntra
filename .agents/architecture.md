@@ -652,11 +652,19 @@ The Core has no block of its own, so its edition's Helper keeps one:
   own word for a wired adapter on Windows (`Ethernet 2`, `以太网 2`), `tunN` on Linux, a `utunN` past those in use on
   macOS. Each run asks for a name nothing has, from the Helper (`/guard/tun`, `tun::free_name`), which also sees hidden
   and unplugged adapters; with no answer the run does not start, as no fixed name is safe. A name is no proof, so
-  `tun::own_tun` lets out only the adapter the running Core made: on Windows the one with the number Mynthe makes of the
-  name and the computer, on Linux and macOS the one the Core's process holds open. The rules then go by LUID on Windows
-  and by interface index on Linux, which no later adapter of the name has. Anything else is refused and stays blocked.
-  `is_own_adapter` in `plugins/rust_api` tells the fingerprint page the same way. `myntra0` and `MyntraConcordHelper`
-  are the names of releases up to 5.2.0, and only what cleans up after those still looks for them.
+  `tun::own_tun` lets out only the adapter the running Core made: on Linux and macOS the one the Core's process holds
+  open, on Windows the one below. The rules then go by LUID on Windows and by interface index on Linux, which no later
+  adapter of the name has. Anything else is refused and stays blocked. `myntra0` and `MyntraConcordHelper` are the names
+  of releases up to 5.2.0, and only what cleans up after those still looks for them.
+- On Windows the Helper draws a number for the adapter and a name for the lock Mynthe holds while the adapter may be
+  there, both random and neither told by the other (`tun::Adapter`), and hands them to each Core in `MYNTHE_CARD_ID`,
+  `MYNTHE_CARD_LOCK` and `MYNTHE_CARD_ABOUT`. `own_tun` wants the number and the held lock. `service/adapter.rs` keeps
+  the two beside the updates in `%ProgramData%\Myntra Concord\Update`, and draws again where the record is not whole or
+  any account but SYSTEM and the administrators could open it; where it cannot be kept, a draw serves until the service
+  ends. `uninstall` forgets it, so the installer of an update runs `unregister` instead. Neither value may reach a log,
+  an error or a diagnostic: nothing else tells that adapter apart. Only the verified app learns the number
+  (`/guard/adapter`), for the fingerprint page, which passes it to `is_own_adapter` in `plugins/rust_api` and, without an
+  answer, shows that adapter as any other.
 - Turning strict mode on publishes the Helper's answer to the `strict` request at once, and engages or holds again only
   where that answer is not already the block an engage or a hold would set. A Helper that gives no answer leaves strict
   mode as last seen, since every status `ConcordRunGuard` publishes reaches `strictModeProvider`.

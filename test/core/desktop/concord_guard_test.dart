@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:fl_clash/core/desktop/concord_guard.dart';
 import 'package:fl_clash/core/desktop/helper_client.dart';
@@ -106,6 +108,56 @@ void main() {
       ]);
     },
   );
+
+  test('tells the adapter of this Core only where a Helper does', () async {
+    const id = '{01020304-0506-4708-890A-0B0C0D0E0F10}';
+    Future<String?> told(Object? body, [int status = 200]) =>
+        _client((options, handler) {
+          expect(options.method, 'GET');
+          expect(options.uri.path, '/guard/adapter');
+          final response = Response<Object?>(
+            requestOptions: options,
+            statusCode: status,
+            data: body,
+          );
+          if (status == 200) return handler.resolve(response);
+          handler.reject(
+            DioException.badResponse(
+              statusCode: status,
+              requestOptions: options,
+              response: response,
+            ),
+          );
+        }).ownAdapter();
+
+    expect(await told({'id': id}), id);
+    for (final body in [
+      {'id': ''},
+      {'id': 7},
+      <String, Object?>{},
+      'text',
+      null,
+    ]) {
+      expect(await told(body), isNull, reason: '$body');
+    }
+    expect(await told({'code': 'notFound', 'message': ''}, 404), isNull);
+    expect(await told({'code': 'guardUnsupported', 'message': ''}, 501), null);
+    expect(
+      await _client(
+        (options, handler) => handler.reject(
+          DioException.connectionError(requestOptions: options, reason: 'gone'),
+        ),
+      ).ownAdapter(),
+      isNull,
+    );
+  });
+
+  testWidgets('a Helper that does not answer holds up nobody', (tester) async {
+    String? id = 'not asked';
+    unawaited(_client((_, _) {}).ownAdapter().then((value) => id = value));
+    await tester.pump(const Duration(seconds: 3));
+    expect(id, isNull);
+  });
 
   test('accepts off status with no WSL data or LAN prefixes', () {
     final status = ConcordGuardStatus.fromJson(_off);

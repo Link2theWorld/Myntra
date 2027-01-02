@@ -53,11 +53,13 @@ pub(crate) fn empty_session_activity() -> SessionActivity {
     }
 }
 
-pub async fn read_host_diagnostics() -> HostDiagnostics {
+pub async fn read_host_diagnostics(own_adapter: Option<String>) -> HostDiagnostics {
     #[cfg(windows)]
     {
-        windows::read_host_diagnostics().await
+        windows::read_host_diagnostics(own_adapter).await
     }
+    #[cfg(not(windows))]
+    let _ = own_adapter;
     #[cfg(all(unix, not(any(target_os = "android", target_os = "ios"))))]
     {
         unix::read_host_diagnostics().await

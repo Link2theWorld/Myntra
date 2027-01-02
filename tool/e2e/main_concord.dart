@@ -630,7 +630,11 @@ Future<void> _replaceHelper(String files) async {
     final owner = RegExp(
       r'--owner-sid (\S+)',
     ).firstMatch('${service.stdout}')![1]!;
-    await _admin(p.join(files, p.basename(helper)), ['uninstall']);
+    await _admin(p.join(files, p.basename(helper)), [
+      files == Platform.environment['CONCORD_E2E_EARLIER']
+          ? 'uninstall'
+          : 'unregister',
+    ]);
     await _copyHelper(files, _bundle);
     await _admin(helper, ['install', '--owner-sid', owner]);
   } else {
@@ -856,6 +860,27 @@ Future<void> _letsOutItsOwnTunOnly(_App app, String foreign) async {
   }
   _check('the Helper lets out no other adapter', refusal != null, refusal);
   await _expectGuard(app, GuardState.protected, 'a refused adapter');
+  if (Platform.isWindows) {
+    final told = await _powershell(
+      "Get-NetAdapter -IncludeHidden -Name '$tun' | ForEach-Object {"
+      r" $_.InterfaceGuid + '|' + $_.InterfaceDescription }",
+    );
+    final [id, about] = told.contains('|') ? told.split('|') : [told, ''];
+    _check(
+      'the TUN is the adapter the Helper numbered',
+      id.isNotEmpty &&
+          id.toUpperCase() == await ConcordGuardClient().ownAdapter(),
+    );
+    _check(
+      'the TUN names no program',
+      about.isNotEmpty &&
+          !RegExp(
+            'myntra|mynthe|concord|wintun',
+            caseSensitive: false,
+          ).hasMatch(about),
+      about,
+    );
+  }
   if (Platform.isLinux) {
     final table = await Process.run('sudo', [
       ...['-n', 'nft', 'list', 'table', 'inet', _linuxNftTable],

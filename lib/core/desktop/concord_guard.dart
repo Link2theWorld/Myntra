@@ -87,6 +87,22 @@ final class ConcordGuardClient {
     );
   }
 
+  /// The number Windows knows the adapter of this Core by, and null where no
+  /// Helper tells. It must reach no log: nothing else tells that adapter apart.
+  Future<String?> ownAdapter() async {
+    try {
+      final answer = await _helper
+          .guardRequest('adapter')
+          .timeout(const Duration(seconds: 2));
+      return switch (answer['id']) {
+        final String id when id.isNotEmpty => id,
+        _ => null,
+      };
+    } on Exception {
+      return null;
+    }
+  }
+
   Future<ConcordGuardStatus> engage({
     required String tunInterface,
     required List<String> lan,
