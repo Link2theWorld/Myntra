@@ -1,7 +1,7 @@
 {
   "systems": {
     "android": [
-      "fixed"
+      "released"
     ]
   },
   "refs": {
@@ -13,8 +13,7 @@
   "walk": true,
   "upgrades": [],
   "phone_walks": [
-    "changes",
-    "idle"
+    "changes"
   ],
   "only": {},
   "idle_minutes": 45

@@ -616,8 +616,8 @@ def main():
         walks = [lambda: rig.idle(options.idle), rig.caught_up]
     else:
         walks = [
-            lambda: rig.reconnects(options.restarts), rig.agreed, rig.kept, rig.held, rig.broken, rig.emptied, rig.interrupted, rig.taken,
-            rig.tapped, rig.killed]
+            lambda: rig.reconnects(options.restarts), rig.agreed, rig.kept, rig.held, rig.broken, rig.emptied, rig.killed,
+            rig.interrupted, rig.taken, rig.tapped]
         rig.prepare()
     results = []
     for walk in walks:
