@@ -79,26 +79,26 @@ def proxy_taken_away(rig):
 
 @path('13', '连着的时候多出一个网络', seconds=20, systems=('darwin',))
 def network_joins(rig):
-    """macOS keeps a proxy for each network. A VLAN is one more, and takes nothing from the others."""
-    def networks():
-        return set(subprocess.run(
-            ['networksetup', '-listallnetworkservices'], capture_output=True, text=True, check=True).stdout.splitlines()[1:])
-    before = networks()
-    subprocess.run(['sudo', '-n', 'networksetup', '-createVLAN', 'leak-rig', 'en0', '42'], check=True)
-    created = time.time()
+    """macOS keeps a proxy for each network. The new one gets no address, so it takes nothing from the one in use."""
+    def setup(*arguments):
+        return subprocess.run(
+            ['sudo', '-n', 'networksetup', *arguments], capture_output=True, text=True, check=True).stdout
+    hardware = setup('-listnetworkserviceorder').split('Hardware Port: ')[1].split(',')[0]
+    port = rig.app.state()['port']
+    setup('-createnetworkservice', 'leak-rig', hardware)
+    created, shown = time.time(), ''
     try:
-        joined = next(iter(networks() - before))
-        port = rig.app.state()['port']
+        for family in ('4', '6'):
+            setup(f'-setv{family}off', 'leak-rig')
         while time.time() < created + 15:
-            shown = subprocess.run(
-                ['networksetup', '-getwebproxy', joined], capture_output=True, text=True, check=True).stdout
+            shown = setup('-getwebproxy', 'leak-rig')
             if 'Enabled: Yes' in shown and f'Port: {port}' in shown:
-                rig.note(f'{joined} has the proxy after {time.time() - created:.1f}')
+                rig.note(f'the proxy was there after {time.time() - created:.1f}')
                 return
             time.sleep(0.2)
-        raise RuntimeError(f'{joined} never got the proxy: {shown}')
+        raise RuntimeError(f'it never got the proxy: {shown}')
     finally:
-        subprocess.run(['sudo', '-n', 'networksetup', '-deleteVLAN', 'leak-rig', 'en0', '42'], check=True)
+        setup('-removenetworkservice', 'leak-rig')
 
 
 @path('自己断开', '点断开', expects='open', seconds=10, ends_connected=False)

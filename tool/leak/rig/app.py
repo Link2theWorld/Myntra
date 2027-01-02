@@ -153,6 +153,10 @@ def differences(before, after, where=''):
     if where == '.config.networkProps.pacScript':
         # The default of 5.2.0 ended in going direct, which the fix takes out.
         before = before.replace('; DIRECT"', '"')
+    if where == '.config.networkProps.bypassDomain':
+        # Once defaults, and taken out on the phone as well since 1.0.3.
+        before = [host for host in before if host not in (
+            '*zhihu.com', '*zhimg.com', '*jd.com', '100ime-iat-api.xfyun.cn', '*360buyimg.com')]
     if isinstance(before, dict) and isinstance(after, dict):
         return [
             found for key in before

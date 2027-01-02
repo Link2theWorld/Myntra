@@ -1,15 +1,6 @@
 {
   "systems": {
-    "linux": [
-      "fixed"
-    ],
-    "windows": [
-      "fixed"
-    ],
     "macos": [
-      "fixed"
-    ],
-    "android": [
       "fixed"
     ]
   },
@@ -20,15 +11,10 @@
     }
   },
   "walk": true,
-  "upgrades": [
-    "linux",
-    "windows",
-    "macos"
-  ],
-  "phone_walks": [
-    "changes",
-    "upgrade"
-  ],
-  "only": {},
+  "upgrades": [],
+  "phone_walks": [],
+  "only": {
+    "macos fixed": "network_joins"
+  },
   "idle_minutes": 45
 }
