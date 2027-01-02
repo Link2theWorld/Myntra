@@ -751,8 +751,14 @@ void main() {
       ),
     );
     expect(sites(tester).first, 'site-13.test');
+    const refusal = "doesn't look like";
     await type(tester, 'site-4');
     expect(sites(tester).first, 'site-4.test');
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining(refusal), findsNothing);
+    await type(tester, 'site-44');
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining(refusal), findsOneWidget);
     await leave(tester);
   });
 

@@ -105,13 +105,24 @@ class _SiteRulesViewState extends ConsumerState<SiteRulesView> {
     system.isDesktop ? _focus.requestFocus() : _focus.unfocus();
   }
 
-  List<SiteRule> _sorted(List<SiteRule> rules, Map<int, SiteRuleState> states) {
+  /// Once there are many rules, what is typed also looks for one of them.
+  Set<int> _lookedFor(List<SiteRule> rules) {
     final typed = _controller.text.trim().toLowerCase();
-    bool isLooked(SiteRule rule) =>
-        rules.length > _fewRules &&
-        typed.isNotEmpty &&
-        (rule.site.contains(typed) || domainText(rule.site).contains(typed));
-    int rankOf(SiteRule rule) => isLooked(rule)
+    return {
+      if (rules.length > _fewRules && typed.isNotEmpty)
+        for (final rule in rules)
+          if (rule.site.contains(typed) ||
+              domainText(rule.site).contains(typed))
+            rule.id,
+    };
+  }
+
+  List<SiteRule> _sorted(
+    List<SiteRule> rules,
+    Map<int, SiteRuleState> states,
+    Set<int> lookedFor,
+  ) {
+    int rankOf(SiteRule rule) => lookedFor.contains(rule.id)
         ? 0
         : needsAttention(states[rule.id])
         ? 1
@@ -128,7 +139,12 @@ class _SiteRulesViewState extends ConsumerState<SiteRulesView> {
     final SiteRulesState(:rules, :damaged, :lostBlock, :notSaved) = ref.watch(
       siteRuleListProvider,
     );
-    final sorted = _sorted(rules.rules, ref.watch(siteRuleStatesProvider));
+    final lookedFor = _lookedFor(rules.rules);
+    final sorted = _sorted(
+      rules.rules,
+      ref.watch(siteRuleStatesProvider),
+      lookedFor,
+    );
     final held = _heldScripts(rules);
     final isUsable = _address?.isUsable ?? false;
     final isBare =
@@ -179,7 +195,8 @@ class _SiteRulesViewState extends ConsumerState<SiteRulesView> {
                               ],
                             ),
                           )
-                        else if (_address case final address? when _isPaused)
+                        else if (_address case final address?
+                            when _isPaused && lookedFor.isEmpty)
                           _Refusal(address)
                         else if (_address == null && _recent.isNotEmpty)
                           _RecentSites(sites: _recent, onPicked: _fill),
