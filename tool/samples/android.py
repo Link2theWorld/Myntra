@@ -1,6 +1,8 @@
 """The same samples from the Android release, on an emulator whose data can be read.
 
-Only an arm64 package was ever published, so the emulator has to translate it.
+Only an arm64 package was ever published, and an emulator on a PC may not know
+every instruction in it. `--package` takes one built from the source of the same
+tag for the emulator's own processor instead.
 """
 
 import argparse
@@ -24,7 +26,6 @@ import plan as plans  # noqa: E402
 from make import BASE, RELEASES, read, run, version_of  # noqa: E402
 
 PACKAGE = 'io.github.link2theworld.myntra'
-LIBRARY = 'lib/arm64-v8a/libapp.so'
 REMOTE = '/data/local/tmp/sample.tar'
 
 
@@ -53,7 +54,7 @@ def download(tag, folder):
     return folder / name, digest
 
 
-def swap(package, library, out):
+def swap(package, library, out, abi):
     """The published package with the driver's library, signed by a key made here."""
     tools = sorted(pathlib.Path(os.environ['ANDROID_HOME'], 'build-tools').iterdir())[-1]
     loose = out.with_suffix('.loose')
@@ -63,7 +64,8 @@ def swap(package, library, out):
                 ('.SF', '.RSA', '.EC', '.DSA', 'MANIFEST.MF')
             ):
                 continue
-            data = library.read_bytes() if item.filename == LIBRARY else source.read(item)
+            ours = item.filename == f'lib/{abi}/libapp.so'
+            data = library.read_bytes() if ours else source.read(item)
             target.writestr(item.filename, data, compress_type=item.compress_type)
     run(tools / 'zipalign', '-f', '-P', '16', '4', loose, out)
     key = out.with_name('throwaway.jks')
@@ -76,9 +78,9 @@ def swap(package, library, out):
     run(tools / 'apksigner', 'sign', '--ks', key, '--ks-pass', 'pass:sample-key', out)
 
 
-def install(package):
+def install(package, abi):
     adb('uninstall', PACKAGE, check=False, capture_output=True)
-    adb('install', '--abi', 'arm64-v8a', '-g', package)
+    adb('install', '--abi', abi, '-g', package)
     shell(f'appops set {PACKAGE} ACTIVATE_VPN allow')
 
 
@@ -123,12 +125,12 @@ def visit(site):
     return f'{done.stdout} {done.stderr}'.strip()
 
 
-def sample(kind, folder, state, driven, published):
+def sample(kind, folder, state, driven, published, abi):
     results = folder / 'results'
     results.mkdir(parents=True)
     state.out, state.renamed, state.visit = results, False, visit
     state.plan = plans.PLANS[kind](BASE, 'android')
-    install(driven)
+    install(driven, abi)
     for port in (18080, *state.ports):
         adb('reverse', f'tcp:{port}', f'tcp:{port}')
     adb('logcat', '-c', check=False)
@@ -147,7 +149,7 @@ def sample(kind, folder, state, driven, published):
         adb('logcat', '-d', '-v', 'brief', 'flutter:V', 'AndroidRuntime:E', 'libc:F', 'DEBUG:F', '*:S', stdout=log)
     shell(f'am force-stop {PACKAGE}')
     pull(folder)
-    install(published)
+    install(published, abi)
     put_back(folder)
     launch()
     time.sleep(30)
@@ -170,10 +172,6 @@ def sample(kind, folder, state, driven, published):
     shutil.rmtree(folder / 'home')
     return {
         'kind': kind,
-        'madeBy': [
-            'driver library from the same tag inside the published package, signed anew',
-            'the published package, unchanged, opened and closed it',
-        ],
         'os': f'Android {answer("getprop ro.build.version.release")}, {answer("getprop ro.product.cpu.abilist")}',
         'failedSteps': read(results / 'failed.json', ['the driver never finished']),
         'publishedStillRunning': still,
@@ -181,12 +179,19 @@ def sample(kind, folder, state, driven, published):
     }
 
 
-def make_samples(tag, library, out, kinds):
+def make_samples(tag, library, out, kinds, package=None):
     out = pathlib.Path(out).resolve() / tag / 'android'
     work = pathlib.Path(os.environ['RUNNER_TEMP'], 'samples-work', tag)
-    published, digest = download(tag, work)
+    if package:
+        # Signed like the other one, as Android takes nothing unsigned.
+        abi, published, digest = 'x86_64', pathlib.Path(package), None
+        name = 'a package built from the source of the tag'
+    else:
+        abi, (published, digest) = 'arm64-v8a', download(tag, work)
+        name = 'the published package'
+    work.mkdir(parents=True, exist_ok=True)
     driven = work / 'driven.apk'
-    swap(published, pathlib.Path(library), driven)
+    swap(published, pathlib.Path(library), driven, abi)
     adb('root')
     time.sleep(3)
     adb('wait-for-device')
@@ -194,8 +199,12 @@ def make_samples(tag, library, out, kinds):
     for kind in kinds:
         folder = out / kind
         folder.mkdir(parents=True)
-        about = sample(kind, folder, state, driven, published)
+        about = sample(kind, folder, state, driven, published, abi)
         about |= {'tag': tag, 'package': published.name, 'packageSha256': digest}
+        about['madeBy'] = [
+            f'driver library from the same tag inside {name}, signed anew',
+            f'{name}, unchanged, opened and closed it',
+        ]
         text = json.dumps(about, ensure_ascii=False, indent=1)
         (folder / 'about.json').write_text(text, 'utf-8')
         print(text, flush=True)
@@ -205,6 +214,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--tag', required=True)
     parser.add_argument('--only-download')
+    parser.add_argument('--package')
     parser.add_argument('--library')
     parser.add_argument('--out')
     parser.add_argument('--kinds', default='fresh,used')
@@ -212,4 +222,4 @@ if __name__ == '__main__':
     if options.only_download:
         download(options.tag, pathlib.Path(options.only_download))
     else:
-        make_samples(options.tag, options.library, options.out, options.kinds.split(','))
+        make_samples(options.tag, options.library, options.out, options.kinds.split(','), options.package)

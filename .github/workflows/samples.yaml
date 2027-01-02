@@ -124,14 +124,32 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
       - run: pip install --break-system-packages pyrage
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: '1.27.1'
+          cache: false
+      - uses: nttld/setup-ndk@ed92fe6cadad69be94a966a7ee3271275e62f779
+        id: ndk
+        with:
+          ndk-version: r28c
+          link-to-sdk: true
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '17'
       - name: Compile the driver
-        run: sh tool/samples/library.sh '${{ matrix.sample.key }}' android-arm64
+        run: sh tool/samples/library.sh '${{ matrix.sample.key }}' android-x64
+      - name: Build the app for an emulator
+        env:
+          ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
+        run: bash tool/samples/android_source.sh '${{ matrix.sample.key }}'
       - name: Start an emulator
-        run: bash tool/samples/emulator.sh '${{ matrix.sample.key }}'
+        run: bash tool/samples/emulator.sh
       - name: Make the samples
         run: >-
           python3 tool/samples/android.py --tag '${{ matrix.sample.key }}' --kinds '${{ matrix.sample.value }}'
-          --library "$RUNNER_TEMP/library/${{ matrix.sample.key }}/android-arm64" --out "$RUNNER_TEMP/out"
+          --package "$(ls "$RUNNER_TEMP"/package/*.apk)"
+          --library "$RUNNER_TEMP/library/${{ matrix.sample.key }}/android-x64" --out "$RUNNER_TEMP/out"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

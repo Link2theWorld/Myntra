@@ -248,6 +248,9 @@ def used_plan(base, platform):
         for name in ('panels', 'oldUsage', 'window'):
             del plan[name]
         del plan['settings']['hotKeyActions']
+        if platform == 'ios':
+            # A simulator has no tunnel to send anything through.
+            del plan['sites']
         del plan['settings']['appSettingProps']['recordsUsage']
     return plan
 
