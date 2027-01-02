@@ -28,7 +28,7 @@ typedef _Answer = ({IpQuality quality, bool inferred});
 /// A later wave only starts while the earlier ones are still unanswered, so
 /// the sources with the tightest free quotas are asked last and rarely.
 const _waves = [
-  [IpQualitySource.identMe, IpQualitySource.ipApiCom, IpQualitySource.ipQuery],
+  [IpQualitySource.identMe, IpQualitySource.ipQuery],
   [IpQualitySource.ipLocate],
   [IpQualitySource.ipApiIs],
   [IpQualitySource.proxyCheck],
@@ -184,9 +184,7 @@ IpQualitySourceStatus _statusOf(Object error) {
 String _urlOf(IpQualitySource source, String ip) {
   return switch (source) {
     IpQualitySource.identMe => 'https://ident.me/json',
-    // ip-api.com serves HTTPS only on its paid plan.
-    IpQualitySource.ipApiCom =>
-      'http://ip-api.com/json/$ip?fields=status,isp,org,as,mobile,proxy,hosting',
+    IpQualitySource.ipApiCom => throw UnsupportedError(source.label),
     IpQualitySource.ipQuery => 'https://api.ipquery.io/$ip?format=json',
     IpQualitySource.ipLocate => 'https://iplocate.io/api/lookup/$ip',
     IpQualitySource.proxyCheck => 'https://proxycheck.io/v3/$ip',
@@ -197,7 +195,7 @@ String _urlOf(IpQualitySource source, String ip) {
 _Answer? _parse(IpQualitySource source, String ip, Map<String, dynamic> json) {
   return switch (source) {
     IpQualitySource.identMe => _fromIdentMe(ip, json),
-    IpQualitySource.ipApiCom => _fromIpApiCom(ip, json),
+    IpQualitySource.ipApiCom => null,
     IpQualitySource.ipQuery => _fromIpQuery(ip, json),
     IpQualitySource.ipLocate => _fromIpLocate(ip, json),
     IpQualitySource.proxyCheck => _fromProxyCheck(ip, json),
@@ -215,25 +213,6 @@ _Answer? _fromIdentMe(String ip, Map<String, dynamic> json) {
     _declaredType(json['type']),
     organization: _text(json['aso']),
     asn: _asn(json['asn']),
-  );
-}
-
-_Answer? _fromIpApiCom(String ip, Map<String, dynamic> json) {
-  if (json['status'] != 'success') {
-    throw const _SourceFailure(IpQualitySourceStatus.failed);
-  }
-  final type = _pickType(
-    hosting: _flag(json['hosting']),
-    mobile: _flag(json['mobile']),
-  );
-  return _quality(
-    ip,
-    IpQualitySource.ipApiCom,
-    type ?? IpType.residential,
-    inferred: type == null,
-    organization: _text(json['org']) ?? _text(json['isp']),
-    asn: _asn(json['as']),
-    isProxy: _flag(json['proxy']),
   );
 }
 

@@ -556,6 +556,8 @@ enum IpQualityLevel { good, normal, risky }
 
 enum IpQualitySource {
   identMe('ident.me'),
+
+  /// Only in records kept from when it was asked, which was over plain HTTP.
   ipApiCom('ip-api.com'),
   ipQuery('ipquery.io'),
   ipLocate('iplocate.io'),
