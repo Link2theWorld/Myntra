@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myntra_native/myntra_native.dart';
+import 'package:myntra_native/src/bridge/api/common.dart' as common;
 import 'package:myntra_native/src/bridge/api/window.dart' as wire;
 import 'package:myntra_native/src/real/window.dart';
 import 'package:myntra_native/testing.dart';
@@ -25,12 +26,46 @@ void main() {
     expect(window.snapshot.visible, isTrue);
   });
 
+  test('calls go over one after the other, whatever became of them', () async {
+    final window = _RealRig(system).window;
+    await window.open(title: 'Myntra', look: look);
+    system.calls.clear();
+    system.failNext('window.toggle');
+    final first = window.toggle();
+    final others = [window.toggle(), window.show(), window.hide()];
+    await expectLater(first, failsWith('window.toggle'));
+    await Future.wait(others);
+    expect(system.calls, [
+      'toggle',
+      'toggle done',
+      'toggle',
+      'toggle done',
+      'show',
+      'hide',
+    ]);
+  });
+
+  test('leaving by itself is told without a ticket', () async {
+    _RealRig(system).window
+      ..setLeaving(true)
+      ..setLeaving(false);
+    expect(system.leaving, [true, false]);
+  });
+
   test('without a tray the fake minimizes instead of hiding', () async {
     final native = FakeNative(tray: FakeTray(place: TrayPlace.absent));
     await native.window.show();
     await native.window.hide();
     expect(native.window.snapshot.visible, isTrue);
     expect(native.window.snapshot.minimized, isTrue);
+  });
+
+  test('on the way out the fake hides even without a tray', () async {
+    final native = FakeNative(tray: FakeTray(place: TrayPlace.absent));
+    await native.window.show();
+    native.window.setLeaving(true);
+    await native.window.hide();
+    expect(native.window.snapshot.visible, isFalse);
   });
 
   test(
@@ -98,10 +133,17 @@ final class _Wire extends PlayedWire {
   late StreamController<wire.WindowEvent> events;
   late Map<int, List<bool>> _answers;
   late wire.WindowState _state;
+  final calls = <String>[];
+  final leaving = <bool>[];
+  String? _failure;
+
+  void failNext(String code) => _failure = code;
 
   void reset() {
     events = StreamController();
     _answers = {};
+    calls.clear();
+    leaving.clear();
     _state = const wire.WindowState(
       revision: 0,
       visible: false,
@@ -173,10 +215,29 @@ final class _Wire extends PlayedWire {
   }
 
   @override
-  Future<void> crateApiWindowWindowShow() async => tell(visible: true);
+  Future<void> crateApiWindowWindowToggle() async {
+    calls.add('toggle');
+    await pumpEventQueue(times: 3);
+    calls.add('toggle done');
+    if (_failure case final code?) {
+      _failure = null;
+      throw common.Failure(
+        kind: common.FailureKind.denied,
+        code: code,
+        detail: '',
+      );
+    }
+  }
+
+  @override
+  Future<void> crateApiWindowWindowShow() async {
+    calls.add('show');
+    tell(visible: true);
+  }
 
   @override
   Future<void> crateApiWindowWindowHide() async {
+    calls.add('hide');
     final bounds = _state.bounds;
     events.add(
       wire.WindowEvent(
@@ -197,5 +258,5 @@ final class _Wire extends PlayedWire {
   void crateApiWindowWindowAnswerQuit({
     required int ticket,
     required bool leave,
-  }) => _answers[ticket]!.add(leave);
+  }) => (ticket == 0 ? leaving : _answers[ticket]!).add(leave);
 }

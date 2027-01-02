@@ -111,6 +111,9 @@ final class _PhoneWindow implements AppWindow {
   Future<bool> setPinned(bool pinned) async => false;
 
   @override
+  void setLeaving(bool leaving) {}
+
+  @override
   void setLook(WindowLook look) {}
 
   @override

@@ -28,6 +28,8 @@ final class FakeWindow extends FakePart implements AppWindow {
   /// As on a desktop without a tray.
   bool hidesByMinimizing = false;
 
+  bool isLeaving = false;
+
   WindowLook? look;
   TitleBarShape? titleBar;
   bool isFailurePage = false;
@@ -77,7 +79,7 @@ final class FakeWindow extends FakePart implements AppWindow {
 
   void _disappear() {
     _placements.add(_placement);
-    hidesByMinimizing
+    hidesByMinimizing && !isLeaving
         ? change(visible: true, minimized: true, focused: false)
         : change(visible: false, focused: false);
   }
@@ -105,6 +107,12 @@ final class FakeWindow extends FakePart implements AppWindow {
     change(pinned: pinned && snapshot.canPin);
     return snapshot.pinned;
   });
+
+  @override
+  void setLeaving(bool leaving) {
+    calls.add('setLeaving $leaving');
+    isLeaving = leaving;
+  }
 
   @override
   void setLook(WindowLook look) {
@@ -168,10 +176,12 @@ final class FakeWindow extends FakePart implements AppWindow {
   /// Completes with the first answer.
   Future<bool> askToQuit(QuitReason reason) {
     final answer = Completer<bool>();
+    isLeaving = true;
     _placements.add(_placement);
     _quitRequests.add(
       QuitRequest(reason, ({required leave}) {
         if (!answer.isCompleted) {
+          isLeaving = leave;
           answer.complete(leave);
         }
       }),

@@ -129,6 +129,10 @@ abstract interface class AppWindow {
   /// Completes with how it is now, whatever was asked for.
   Future<bool> setPinned(bool pinned);
 
+  /// For a departure that no [QuitRequest] began: from now on [hide] hides even
+  /// without a tray, and the system proxy is not taken over any more.
+  void setLeaving(bool leaving);
+
   void setLook(WindowLook look);
 
   void setTitleBar(TitleBarShape shape);
