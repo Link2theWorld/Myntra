@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/dav_client.dart';
@@ -20,6 +21,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:rust_api/window.dart';
 
 import 'profile_store.dart';
@@ -447,8 +449,8 @@ class _Sampler {
       final apps = (usage['apps']! as _Json).cast<String, String>();
       final nodes = (usage['nodes']! as List<Object?>).cast<String>();
       final counted = <UsageKey, UsageBytes>{};
-      for (final ago in usage['days']! as List<Object?>) {
-        final day = now.subtract(Duration(days: ago! as int));
+      for (final ago in (usage['days']! as List<Object?>).cast<int>()) {
+        final day = now.subtract(Duration(days: ago));
         for (final (i, app) in apps.keys.indexed) {
           for (final (j, site) in (usage['sites']! as List<Object?>).indexed) {
             counted[(
