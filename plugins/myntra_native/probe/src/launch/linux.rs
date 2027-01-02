@@ -110,7 +110,9 @@ pub fn entry_works() {
         assert_eq!(written, Ok("off".into()));
         assert!(!entry.exists());
         assert!(stage.ask("launch.openAutostartSettings").is_err());
-        let _ = stage.ask("quit");
+        // No child of ours that would end with its stage.
+        stage.tell("quit");
+        sleep(Duration::from_secs(1));
     }
 }
 
@@ -168,8 +170,9 @@ pub fn system_opens_links() {
 
     // Whoever has the links keeps them.
     let other = data().join("applications/other.desktop");
-    let text =
-        format!("[Desktop Entry]\nType=Application\nName=O\nExec=true %u\nMimeType={SCHEME};\n");
+    let text = format!(
+        "[Desktop Entry]\nType=Application\nName=O\nExec=/usr/bin/true %u\nMimeType={SCHEME};\n"
+    );
     std::fs::write(&other, text).expect("another program");
     run("xdg-mime", &["default", "other.desktop", SCHEME]);
     assert_eq!(handler(), "other.desktop");

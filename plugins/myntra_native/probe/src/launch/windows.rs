@@ -115,11 +115,9 @@ pub fn assert_in_front(pid: u32) {
     eventually("the window in front", || owner_of_the_front() == pid);
 }
 
-fn powershell(script: &str, file: &Path) -> String {
+fn powershell(script: &str) -> String {
     let mut command = Command::new("powershell");
-    command
-        .args(["-NoProfile", "-Command", script])
-        .env("PROBE_FILE", file);
+    command.args(["-NoProfile", "-Command", script]);
     output_of(command)
 }
 
@@ -131,23 +129,27 @@ pub fn file_manager() -> FileManager {
 
 pub fn assert_selected(_manager: &FileManager, file: &Path) {
     let list = "(New-Object -ComObject Shell.Application).Windows() | \
-        ForEach-Object { $_.LocationURL; $_.Document.SelectedItems() | \
-        ForEach-Object { '> ' + $_.Path; $_.Path -eq $env:PROBE_FILE } }";
-    let mut told = String::new();
-    for _ in 0..10 {
-        told = powershell(list, file);
-        if told.lines().any(|line| line == "True") {
-            return;
-        }
-        sleep(Duration::from_secs(1));
-    }
-    panic!("it is not selected: {told}");
+        ForEach-Object { $_.Document.Folder.Self.Path; $_.Document.SelectedItems() | \
+        ForEach-Object { $_.Path } }";
+    // Windows Server selects nothing, whichever way it is asked. The runner with an ARM
+    // processor has Windows 11.
+    let wanted = if cfg!(target_arch = "aarch64") {
+        Some(file)
+    } else {
+        println!("  this Windows only opens the folder");
+        file.parent()
+    };
+    eventually("it is shown", || {
+        powershell(list)
+            .lines()
+            .any(|line| Some(Path::new(line)) == wanted)
+    });
 }
 
 pub fn close(_manager: FileManager) {
     let close = "(New-Object -ComObject Shell.Application).Windows() | \
         ForEach-Object { $_.Quit() }";
-    powershell(close, Path::new(""));
+    powershell(close);
 }
 
 /// The command of the entry for the login.
@@ -332,11 +334,13 @@ fn with_fewer_rights(line: &str) {
 pub fn other_rights() {
     const HIGH: &str = "S-1-16-12288";
     const MEDIUM: &str = "S-1-16-8192";
-    let mut own = Command::new("whoami");
-    own.arg("/groups");
+    // There may be another one of the name in the path.
+    let whoami = r"C:\Windows\System32\whoami.exe /groups";
+    let mut own = Command::new("cmd");
+    own.raw_arg(format!("/c {whoami}"));
     assert!(output_of(own).contains(HIGH));
     let groups = scratch("rights").join("groups.txt");
-    with_fewer_rights(&format!("cmd /c whoami /groups > {}", groups.display()));
+    with_fewer_rights(&format!("cmd /c {whoami} > {}", groups.display()));
     eventually("fewer rights", || {
         std::fs::read_to_string(&groups).is_ok_and(|groups| groups.contains(MEDIUM))
     });

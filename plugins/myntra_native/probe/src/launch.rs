@@ -288,7 +288,11 @@ fn shown_in_its_folder() {
 /// An empty folder of this name, and where it really is: Windows may give a short form.
 fn scratch(name: &str) -> PathBuf {
     let folder = std::env::temp_dir().join(format!("myntra-probe-{name}"));
-    let _ = std::fs::remove_dir_all(&folder);
+    // Windows lets go of a program a little after its end.
+    eventually("no such folder", || {
+        let _ = std::fs::remove_dir_all(&folder);
+        !folder.exists()
+    });
     std::fs::create_dir_all(&folder).expect("a folder");
     let folder = std::fs::canonicalize(folder).expect("a folder");
     let text = folder.to_str().expect("a name that is text");
