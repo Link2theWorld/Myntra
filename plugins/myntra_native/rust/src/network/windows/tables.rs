@@ -175,6 +175,15 @@ fn route(row: &MIB_IPFORWARD_ROW2, cards: &[Listed]) -> Option<Route> {
     let id = unsafe { row.InterfaceLuid.Value };
     let listed = cards.iter().find(|listed| listed.card.id == id)?;
     let is_ipv6 = destination.is_ipv6();
+    // It is there before Windows has found out whether the address is free, and does
+    // not work until then.
+    let addresses = &listed.card.addresses;
+    if !addresses
+        .iter()
+        .any(|address| address.ip.is_ipv6() == is_ipv6)
+    {
+        return None;
+    }
     let gateway = ip(&row.NextHop).filter(|gateway| !gateway.is_unspecified());
     Some(Route {
         is_ipv6,
@@ -201,7 +210,7 @@ fn ip(address: &SOCKADDR_INET) -> Option<IpAddr> {
 mod tests {
     use super::*;
     use windows_sys::Win32::Networking::WinSock::{
-        AF_INET6, IpDadStateTentative, IpSuffixOriginDhcp, SOCKADDR_IN6,
+        AF_INET, AF_INET6, IpDadStateTentative, IpSuffixOriginDhcp, SOCKADDR_IN6,
     };
 
     #[test]
@@ -233,6 +242,32 @@ mod tests {
             at("2001:db8::1", IpSuffixOriginDhcp, IpDadStateTentative),
             None
         );
+    }
+
+    #[test]
+    fn a_way_out_without_an_address_does_not_work_yet() {
+        let mut row = MIB_IPFORWARD_ROW2::default();
+        row.DestinationPrefix.Prefix.si_family = AF_INET;
+        row.NextHop.si_family = AF_INET;
+        row.InterfaceLuid.Value = 7;
+        let card = |addresses| {
+            [Listed {
+                card: Card {
+                    id: 7,
+                    addresses,
+                    ..Card::default()
+                },
+                metrics: [5, 5],
+            }]
+        };
+        let address = |ip: &str| Address {
+            ip: ip.parse().unwrap(),
+            prefix: 24,
+        };
+        assert_eq!(route(&row, &card(vec![])), None);
+        assert_eq!(route(&row, &card(vec![address("fe80::1")])), None);
+        let found = route(&row, &card(vec![address("192.168.1.2")])).unwrap();
+        assert_eq!((found.metric, found.prefix), (5, 0));
     }
 
     #[test]
