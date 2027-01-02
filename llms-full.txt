@@ -49,6 +49,7 @@ What may still leave outside the tunnel: loopback, DHCP and neighbour discovery,
 - Windows Sandbox, Hyper-V VMs on the Default Switch, and bridged VMware or VirtualBox guests are not covered.
 - On Linux, flushing nftables (`firewall-cmd --reload`, `nft flush ruleset`) clears the block for a moment, until the Helper puts it back.
 - In China direct mode, mainland-China sites and the overseas Tencent servers WeChat uses are reached directly and see your real IP address. Use Global mode, the default, on a computer that runs AI agents.
+- A site the user set to Direct under Site rules sees the real IP address in either mode. On a computer that covers browsers only; other programs still go through the server.
 - Full list: https://github.com/Link2theWorld/Myntra/blob/main/README.md#limitations
 
 ## 3. My Fingerprint

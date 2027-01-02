@@ -2504,7 +2504,7 @@ final class SortNumProvider extends $NotifierProvider<SortNum, int> {
   }
 }
 
-String _$sortNumHash() => r'6682f00d1f87cb17f294ad181ac96bf4dc6edb52';
+String _$sortNumHash() => r'3bd991f4dc7e342e84a1c5b221b53cc335271826';
 
 abstract class _$SortNum extends $Notifier<int> {
   int build();
@@ -2671,64 +2671,6 @@ abstract class _$DelayDataSource extends $Notifier<DelayMap> {
             as $ClassProviderElement<
               AnyNotifier<DelayMap, DelayMap>,
               DelayMap,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
-@ProviderFor(PendingDelayTests)
-final pendingDelayTestsProvider = PendingDelayTestsProvider._();
-
-final class PendingDelayTestsProvider
-    extends $NotifierProvider<PendingDelayTests, Map<String, DelayTestPhase>> {
-  PendingDelayTestsProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'pendingDelayTestsProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$pendingDelayTestsHash();
-
-  @$internal
-  @override
-  PendingDelayTests create() => PendingDelayTests();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(Map<String, DelayTestPhase> value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<Map<String, DelayTestPhase>>(value),
-    );
-  }
-}
-
-String _$pendingDelayTestsHash() => r'e1e306c07e3ee017fe87ffd2f93884418b6caa03';
-
-abstract class _$PendingDelayTests
-    extends $Notifier<Map<String, DelayTestPhase>> {
-  Map<String, DelayTestPhase> build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref =
-        this.ref
-            as $Ref<Map<String, DelayTestPhase>, Map<String, DelayTestPhase>>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<
-                Map<String, DelayTestPhase>,
-                Map<String, DelayTestPhase>
-              >,
-              Map<String, DelayTestPhase>,
               Object?,
               Object?
             >;

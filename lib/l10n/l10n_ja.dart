@@ -12,9 +12,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rule => 'ルール';
 
   @override
-  String get rules => 'ルール';
-
-  @override
   String get global => 'グローバル';
 
   @override
@@ -22,9 +19,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get dashboard => 'ホーム';
-
-  @override
-  String get proxies => 'プロキシ';
 
   @override
   String get profile => 'プロファイル';
@@ -99,22 +93,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ru => 'ロシア語';
 
   @override
-  String get zhCN => '簡体字中国語';
-
-  @override
-  String get theme => 'テーマ';
-
-  @override
-  String get extend => '拡張';
+  String get zhCN => '中国語（普通話）';
 
   @override
   String get runtimeConfig => 'ランタイム設定';
 
   @override
   String get allowLan => 'LANプロキシ';
-
-  @override
-  String get tun => 'TUN';
 
   @override
   String get minimizeOnExit => '終了時に最小化';
@@ -145,13 +130,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get updateChannelPre => 'プレリリース版';
-
-  @override
-  String get checkCertificate => 'TLS証明書を検証';
-
-  @override
-  String get checkCertificateDesc =>
-      'TLS 証明書の検証を無効にすると、サブスクリプションとバックアップが中間者攻撃にさらされます。';
 
   @override
   String get accessControl => 'アクセス制御';
@@ -220,15 +198,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get themeMode => 'テーマモード';
 
   @override
-  String get themeColor => 'テーマカラー';
-
-  @override
-  String get preview => 'プレビュー';
-
-  @override
-  String get auto => '自動';
-
-  @override
   String get light => 'ライト';
 
   @override
@@ -236,35 +205,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get importFromLink => 'リンクからインポート';
-
-  @override
-  String get sendFromPhone => 'スマートフォンから送信';
-
-  @override
-  String get sendFromPhoneTip =>
-      'スマートフォンのカメラでコードをスキャンし、開いたページにリンクを貼り付けてください。両方のデバイスを同じネットワークに接続する必要があります。';
-
-  @override
-  String get sendFromPhoneNoNetwork => 'このデバイスはローカルネットワークに接続されていません';
-
-  @override
-  String get sendFromPhonePermissionDenied =>
-      'スマートフォンからリンクを受け取るには、Myntra がローカルネットワークにアクセスするための「付近のデバイス」権限が必要です。アプリの設定でオンにしてください。';
-
-  @override
-  String get sendFromPhonePageTitle => 'Myntra にリンクを送信';
-
-  @override
-  String get sendFromPhonePageHint => 'サブスクリプションリンクまたはプロキシ共有リンク';
-
-  @override
-  String get send => '送信';
-
-  @override
-  String get sendFromPhonePageSent => '送信しました。もう一方のデバイスでインポートを確認してください。';
-
-  @override
-  String get sendFromPhoneConfirmTitle => 'スマートフォンから届いたリンクをインポートしますか？';
 
   @override
   String get shareQrcodeTip => '別の端末の Myntra で読み取ると、同じサーバーを追加できます。';
@@ -339,9 +279,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get core => 'コア';
 
   @override
-  String get tabAnimation => 'タブアニメーション';
-
-  @override
   String desc(Object core) {
     return '$core ベースのマルチプラットフォーム対応プロキシクライアント。シンプルで使いやすく、オープンソースで広告もありません。';
   }
@@ -375,25 +312,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get backupSuccess => 'バックアップが完了しました';
 
   @override
-  String get noInfo => '情報がありません';
-
-  @override
-  String get pleaseBindWebDAV => 'WebDAVを連携してください';
-
-  @override
-  String get bind => '連携';
-
-  @override
-  String get connectivity => '接続状態：';
-
-  @override
-  String get webDAVConfiguration => 'WebDAV設定';
-
-  @override
   String get address => 'アドレス';
-
-  @override
-  String get addressTip => '有効なWebDAVアドレスを入力してください';
 
   @override
   String get password => 'パスワード';
@@ -420,12 +339,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get search => '検索';
 
   @override
-  String get ipv6Desc => 'IPv6 トラフィックは IPv6 が有効なときだけ受信します。';
-
-  @override
-  String get app => 'アプリ';
-
-  @override
   String get general => '一般';
 
   @override
@@ -433,24 +346,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get logsAndDiagnostics => 'ログと診断';
-
-  @override
-  String get userAgent => 'User-Agent';
-
-  @override
-  String get unifiedDelay => '統一遅延';
-
-  @override
-  String get tcpConcurrent => 'TCP同時接続';
-
-  @override
-  String get geodataLoader => 'Geo低メモリモード';
-
-  @override
-  String get requests => 'リクエスト';
-
-  @override
-  String get alwaysFindProcess => '常にプロセスを検出';
 
   @override
   String get connections => '接続';
@@ -594,9 +489,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get paste => '貼り付け';
 
   @override
-  String get testUrl => 'テストURL';
-
-  @override
   String get delayTestTimeout => '遅延テストのタイムアウト';
 
   @override
@@ -627,28 +519,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get autoCloseConnections => '接続を自動的に閉じる';
 
   @override
-  String get onlyStatisticsProxy => 'プロキシトラフィックのみ集計';
-
-  @override
   String get showNotificationStopAction => '通知に停止ボタンを表示';
-
-  @override
-  String get pureBlackMode => 'ピュアブラックモード';
-
-  @override
-  String get sidebar => 'サイドバー';
-
-  @override
-  String get backgroundBlur => '背景のぼかし';
-
-  @override
-  String get liquidGlass => 'リキッドグラス';
-
-  @override
-  String get local => 'ローカル';
-
-  @override
-  String get remote => 'リモート';
 
   @override
   String get mode => 'モード';
@@ -678,9 +549,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get standard => '標準';
 
   @override
-  String get ultra => '最高';
-
-  @override
   String get profilesSort => '並べ替え';
 
   @override
@@ -690,31 +558,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get stop => '停止';
 
   @override
-  String get key => 'キー';
-
-  @override
   String get value => '値';
-
-  @override
-  String get options => 'オプション';
 
   @override
   String get enabled => '有効';
 
   @override
   String get disabled => '無効';
-
-  @override
-  String get providers => '外部リソース';
-
-  @override
-  String get proxyProviders => 'プロキシプロバイダー';
-
-  @override
-  String get ruleProviders => 'ルールプロバイダー';
-
-  @override
-  String get providerUrlTip => 'リモートリソースのみ対応しています';
 
   @override
   String get ruleSetEmptyTip => 'ルールセットに使用できるエントリがありません';
@@ -729,70 +579,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get server => 'サーバー';
 
   @override
-  String get ntpInterval => '同期間隔（分）';
-
-  @override
-  String get dialerProxy => 'ダイヤラープロキシ';
-
-  @override
-  String get writeToSystem => 'システムに書き込む';
-
-  @override
-  String get writeToSystemDesc => 'システムに書き込むは Android では無効です。';
-
-  @override
-  String get sniffer => 'スニッファー';
-
-  @override
-  String get overrideDestination => '宛先を上書き';
-
-  @override
-  String get forceDnsMapping => 'DNSマッピングを強制';
-
-  @override
-  String get parsePureIp => '純粋なIPを解析';
-
-  @override
-  String get forceDomain => '強制するドメイン';
-
-  @override
-  String get forceDomainDesc => '強制するドメインもスニッフィングします。ドメインを持つその他の接続は対象外です。';
-
-  @override
-  String get skipDomain => 'スキップするドメイン';
-
-  @override
-  String get skipSrcAddress => 'スキップする送信元アドレス';
-
-  @override
-  String get skipDstAddress => 'スキップする宛先アドレス';
-
-  @override
-  String get sniffProtocols => 'プロトコル';
-
-  @override
   String get ports => 'ポート';
-
-  @override
-  String get overrideEntries => '上書き項目';
-
-  @override
-  String get addOverrideEntry => '上書き項目を追加';
-
-  @override
-  String get dnsOverrideDesc => '追加した項目は URL・ファイルプロファイルの DNS を上書きします。';
-
-  @override
-  String get settingEntries => '設定項目';
-
-  @override
-  String get addSettingEntry => '設定項目を追加';
-
-  @override
-  String get profileSettingsDesc => 'このプロファイルにのみ適用されます。追加していない項目はデフォルト値を使用します。';
-
-  @override
-  String get healthCheck => 'ヘルスチェック';
 
   @override
   String get discardChanges => '変更を破棄しますか？';
@@ -804,91 +591,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get status => '状態';
 
   @override
-  String get statusDesc => 'DNS を無効にすると、システム DNS を使用します。';
-
-  @override
-  String get respectRules => 'ルールに従う';
-
-  @override
-  String get respectRulesDesc => 'ルールに従うには Proxy Server Nameserver の設定が必要です。';
-
-  @override
   String get dnsMode => 'DNSモード';
-
-  @override
-  String get fakeipRange => 'Fake-IP範囲';
-
-  @override
-  String get fakeipFilter => 'Fake-IPフィルター';
-
-  @override
-  String get useHosts => 'Hostsを使用';
-
-  @override
-  String get useSystemHosts => 'システムのHostsを使用';
-
-  @override
-  String get fallbackFilter => 'フォールバックフィルター';
 
   @override
   String get domain => 'ドメイン';
 
   @override
-  String get listenRoutingMark => 'リッスンのルーティングマーク';
-
-  @override
-  String get listenRoutingMarkDesc => 'リッスンのルーティングマークは Linux でのみ有効です。';
-
-  @override
-  String get ipv6Timeout => 'IPv6タイムアウト（ms）';
-
-  @override
-  String get cacheAlgorithm => 'キャッシュアルゴリズム';
-
-  @override
-  String get cacheMaxSize => 'キャッシュサイズ';
-
-  @override
-  String get fakeipRange6 => 'Fake-IP範囲（IPv6）';
-
-  @override
-  String get fakeipFilterMode => 'Fake-IPフィルターモード';
-
-  @override
-  String get fakeipTtl => 'Fake-IP TTL';
-
-  @override
   String get reset => 'リセット';
-
-  @override
-  String get actionView => '表示/非表示';
-
-  @override
-  String get actionStart => '開始/停止';
-
-  @override
-  String get actionMode => 'モード切替';
-
-  @override
-  String get actionProxy => 'システムプロキシ';
-
-  @override
-  String get actionTun => 'TUN';
-
-  @override
-  String get actionRuleMode => 'ルールモード';
-
-  @override
-  String get actionGlobalMode => 'グローバルモード';
-
-  @override
-  String get actionDirectMode => 'ダイレクトモード';
-
-  @override
-  String get actionDelayTest => 'すべての遅延をテスト';
-
-  @override
-  String get actionUpdateProfiles => 'プロファイルを更新';
 
   @override
   String get disclaimer => '免責事項';
@@ -938,7 +647,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get disclaimerResponsibilityContent =>
-      '使用する前に、お住まいの国または地域で合法であることをご自身で確認し、現地の法律を守ってください。本ソフトウェアを使って行ったこととその結果については、ご自身が法的責任を負います。\n\nサーバー、サブスクリプション、ノード、設定、ルール、スクリプトは、ご自身で選んで追加するものです。その多くは第三者が提供しており、開発者はその適法性、正確性、安全性、安定性を審査も保証もしません。トラフィックは選んだサーバーを通るため、サーバーの運営者にはアクセス先のサイトが見える可能性があります。信頼できるサーバーだけを使用してください。\n\n第三者のコンテンツやサービスに起因する情報漏えい、財産上の損失、アカウント停止などの損失は、利用者と第三者の間で解決するものとし、開発者は責任を負いません。';
+      '使用する前に、お住まいの国または地域で合法であることをご自身で確認し、現地の法律を守ってください。本ソフトウェアを使って行ったこととその結果については、ご自身が法的責任を負います。\n\nサーバー、サブスクリプション、ノード、設定、ルールは、ご自身で選んで追加するものです。その多くは第三者が提供しており、開発者はその適法性、正確性、安全性、安定性を審査も保証もしません。トラフィックは選んだサーバーを通るため、サーバーの運営者にはアクセス先のサイトが見える可能性があります。信頼できるサーバーだけを使用してください。\n\n第三者のコンテンツやサービスに起因する情報漏えい、財産上の損失、アカウント停止などの損失は、利用者と第三者の間で解決するものとし、開発者は責任を負いません。';
 
   @override
   String get disclaimerLimitsTitle => '保護できない場合';
@@ -966,7 +675,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get disclaimerPrivacyContent =>
-      '開発者は、サブスクリプション、ノード、設定、閲覧したウェブサイト、接続記録、通信内容、ログを収集せず、アクセスすることもできません。これらのデータは端末内に保存され、WebDAV バックアップなどの機能をご自身で設定した場合にのみ、指定した場所へ送信されます。本ソフトウェアには、統計やクラッシュレポートのサービスは組み込まれていません。\n\n一部の機能は外部のネットワークへアクセスします。サブスクリプションの更新では入力されたアドレス、アップデートの確認では GitHub、出口 IP の確認・ネットワークのテスト・フィンガープリントの確認では第三者のサイト、サーバーの管理ではご自身のサーバーへアクセスします。相手には、その時点で使用している IP アドレスが見えます。接続していないときは、それが実際の IP アドレスです。';
+      '開発者は、サブスクリプション、ノード、設定、閲覧したウェブサイト、接続記録、通信内容、ログを収集せず、アクセスすることもできません。これらのデータは端末内に保存され、ご自身で書き出しやバックアップをした場合にのみ、指定した場所へ保存されます。本ソフトウェアには、統計やクラッシュレポートのサービスは組み込まれていません。\n\n一部の機能は外部のネットワークへアクセスします。サブスクリプションの更新では入力されたアドレス、アップデートの確認では GitHub、出口 IP の確認・ネットワークのテスト・フィンガープリントの確認では第三者のサイト、サーバーの管理ではご自身のサーバーへアクセスします。相手には、その時点で使用している IP アドレスが見えます。接続していないときは、それが実際の IP アドレスです。';
 
   @override
   String get disclaimerLicenseTitle => 'オープンソースライセンスと本声明';
@@ -1010,27 +719,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hotkeyManagement => 'ホットキー管理';
 
   @override
-  String get hotkeyDesc =>
-      'グローバルホットキーはウィンドウが非表示でも有効です。アクションをタップしてキーの組み合わせを記録します。';
-
-  @override
-  String get hotkeyNotSet => '未設定';
-
-  @override
-  String get pressKeyboard => 'キーの組み合わせを押してください';
-
-  @override
   String hotkeyNeedsModifier(Object modifiers) {
     return '$modifiers のいずれかを含めてください';
   }
-
-  @override
-  String hotkeyConflictWith(Object action) {
-    return '「$action」で使用中です。保存するとこちらに移動します。';
-  }
-
-  @override
-  String get hotkeyUnavailable => '登録できませんでした。他のアプリが使用している可能性があります';
 
   @override
   String get remove => '削除';
@@ -1076,25 +767,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get noData => 'データがありません';
 
   @override
-  String get fontFamily => 'フォント';
-
-  @override
-  String get installedFonts => 'インストール済みのフォント';
-
-  @override
   String get toggle => '切り替え';
 
   @override
   String get system => 'システム';
-
-  @override
-  String get routeAddress => 'ルートアドレス';
-
-  @override
-  String get interfaceName => 'インターフェース名';
-
-  @override
-  String get copyEnvVar => '環境変数をコピー';
 
   @override
   String get dialog => 'ダイアログ';
@@ -1124,9 +800,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cacheCorrupt => 'キャッシュが破損しています。クリアしますか？';
 
   @override
-  String get listen => 'リッスン';
-
-  @override
   String get undo => '元に戻す';
 
   @override
@@ -1139,112 +812,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get none => 'なし';
 
   @override
-  String get advancedConfig => '詳細設定';
-
-  @override
-  String get addRule => 'ルールを追加';
-
-  @override
   String get content => '内容';
-
-  @override
-  String get ruleTarget => 'ルールターゲット';
-
-  @override
-  String get exitDefault => 'デフォルト';
-
-  @override
-  String get customExit => 'カスタム出口';
-
-  @override
-  String get inputExitName => '出口名を入力してください';
-
-  @override
-  String get scriptFailed => 'スクリプトの実行に失敗しました';
 
   @override
   String get saveChanges => '変更を保存しますか？';
 
   @override
-  String get applyNow => '今すぐ適用';
-
-  @override
-  String get applied => '適用しました';
-
-  @override
   String get cannotSave => '保存できません';
-
-  @override
-  String get navigationBarStyle => 'ボトムバー';
-
-  @override
-  String get floating => 'フローティング';
-
-  @override
-  String get docked => '固定';
-
-  @override
-  String get slide => 'スライド';
-
-  @override
-  String get fade => 'フェード';
-
-  @override
-  String get pureBlack => 'ピュアブラック';
-
-  @override
-  String get customColor => 'カスタムカラー';
-
-  @override
-  String get colorStyle => '配色スタイル';
-
-  @override
-  String get grid => 'グリッド';
-
-  @override
-  String get spectrum => 'スペクトル';
-
-  @override
-  String get sliders => 'スライダ';
-
-  @override
-  String get hue => '色相';
-
-  @override
-  String get saturation => '彩度';
-
-  @override
-  String get brightness => '明度';
-
-  @override
-  String get hex => '16進数';
-
-  @override
-  String get monochromeScheme => 'モノクローム';
-
-  @override
-  String get vividStyle => 'ビビッド';
-
-  @override
-  String get tintedStyle => 'ティント';
-
-  @override
-  String get softStyle => 'ソフト';
-
-  @override
-  String get developerMode => '開発者モード';
-
-  @override
-  String get developerModeEnableTip => '開発者モードが有効になりました。';
-
-  @override
-  String get messageTest => 'メッセージテスト';
-
-  @override
-  String get messageTestTip => 'これはメッセージです。';
-
-  @override
-  String get crashTest => 'クラッシュテスト';
 
   @override
   String get crashDetected => 'クラッシュを検出しました';
@@ -1265,7 +839,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get clearData => 'データを消去';
 
   @override
-  String get textScale => 'テキストの拡大縮小';
+  String get textScale => '文字の大きさ';
 
   @override
   String get textScalePreview => 'アプリ内の文字はこの大きさで表示されます';
@@ -1292,29 +866,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get restoreStrategyCompatible => '互換';
 
   @override
-  String get logsTest => 'ログテスト';
-
-  @override
   String emptyTip(Object label) {
     return '$labelは空にできません';
   }
 
   @override
-  String urlTip(Object label) {
-    return '$labelはURLである必要があります';
-  }
-
-  @override
-  String get invalidLinkTip => 'サブスクリプションリンクまたはプロキシの共有リンクではありません';
-
-  @override
   String numberTip(Object label) {
     return '$labelは数値である必要があります';
-  }
-
-  @override
-  String numberRangeTip(Object label, Object min, Object max) {
-    return '$labelは$minから$maxの範囲で指定してください';
   }
 
   @override
@@ -1325,20 +883,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String maxLengthTip(Object label, Object max) {
     return '$labelは最大$max文字です';
-  }
-
-  @override
-  String get singleImport => '個別インポート';
-
-  @override
-  String get batchImport => '一括インポート';
-
-  @override
-  String get batchUrlInputTip => '1行に1つのURLを入力してください';
-
-  @override
-  String batchPreviewTip(Object count, Object skipped) {
-    return '$count件を追加、$skipped件は既存のためスキップ';
   }
 
   @override
@@ -1367,16 +911,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get script => 'スクリプト';
-
-  @override
-  String get color => 'カラー';
-
-  @override
   String get unnamed => '名称未設定';
-
-  @override
-  String get pleaseEnterScriptName => 'スクリプト名を入力してください';
 
   @override
   String get mixedPort => 'Mixedポート';
@@ -1390,9 +925,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get localPortSystemProxy => 'システムプロキシが使用中です';
-
-  @override
-  String get localPortClosed => 'ローカルプロキシポートは閉じています。「一般」設定で開けます。';
 
   @override
   String get socksPort => 'SOCKSポート';
@@ -1416,12 +948,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get importFile => 'ファイルからインポート';
-
-  @override
-  String get importUrl => 'URLからインポート';
-
-  @override
-  String get startFromScratch => '最初から作成';
 
   @override
   String details(Object label) {
@@ -1471,61 +997,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get connecting => '接続中…';
 
   @override
-  String get dnsHijacking => 'DNSハイジャック';
-
-  @override
-  String get editRule => 'ルールを編集';
-
-  @override
-  String get addedRules => '追加ルール';
-
-  @override
-  String get addedRulesAfterScript => 'スクリプトの実行後、プロファイルのルールより前に挿入されます';
-
-  @override
-  String get controlGlobalAddedRules => 'グローバル追加ルールを管理';
-
-  @override
   String get quickActions => 'クイック操作';
-
-  @override
-  String get rulePresetBlockQuic => 'QUIC をブロック';
-
-  @override
-  String get rulePresetBlockStun => 'STUN をブロック';
-
-  @override
-  String get rulePresetBlockDot => 'DNS over TLS をブロック';
-
-  @override
-  String get rulePresetBlockLoopback => 'プロキシのループバックを防止';
-
-  @override
-  String get rulePresetSystemServicesDirect => 'Apple と Microsoft に直接接続';
-
-  @override
-  String get rulePresetBittorrentDirect => 'BitTorrent を直接接続';
-
-  @override
-  String get rulePresetLanDirect => 'LAN 直接接続';
-
-  @override
-  String get extendScript => '拡張スクリプト';
-
-  @override
-  String get goToConfigureScript => 'スクリプト設定へ移動';
-
-  @override
-  String get goToConfigureAddedRules => '追加ルール設定へ移動';
-
-  @override
-  String get editGlobalRules => 'グローバルルールを編集';
-
-  @override
-  String get confirmForceCrashCore => 'コアを強制クラッシュさせてもよろしいですか？';
-
-  @override
-  String get confirmClearAllData => 'すべてのデータを消去してもよろしいですか？';
 
   @override
   String get loading => '読み込み中…';
@@ -1606,12 +1078,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get resetPageChangesTip => 'このページには変更があります。リセットしてもよろしいですか？';
-
-  @override
-  String get customProfile => 'カスタム';
-
-  @override
-  String get customResources => 'カスタム';
 
   @override
   String get unknownNetworkError => '不明なネットワークエラー';
@@ -1696,13 +1162,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get invalidBackupFile => '無効なバックアップファイル';
 
   @override
-  String get pruneCache => 'キャッシュを整理';
-
-  @override
   String get backupAndRestore => 'バックアップと復元';
 
   @override
   String get restore => '復元';
+
+  @override
+  String get restoreFromFile => 'ファイルから復元';
 
   @override
   String get restoreSuccess => '復元が完了しました';
@@ -1763,34 +1229,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get addProfile => 'サーバーを追加';
 
   @override
-  String get proxyGroupEmpty => 'プロキシグループが空です';
-
-  @override
-  String get confirmExitWindow => '現在のウィンドウを閉じてもよろしいですか？';
-
-  @override
   String get optional => '任意';
-
-  @override
-  String get maxFailedTimes => '最大失敗回数';
-
-  @override
-  String get testInterval => 'テスト間隔';
-
-  @override
-  String get excludeFilter => '除外フィルター';
-
-  @override
-  String get expectedStatus => '期待するステータス';
-
-  @override
-  String get strategy => '戦略';
-
-  @override
-  String get tolerance => '許容値';
-
-  @override
-  String get inputProxyGroupName => 'プロキシグループ名を入力してください';
 
   @override
   String get helperCorruptTip =>
@@ -1846,288 +1285,19 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get hideFromList => 'リストから隠す';
-
-  @override
-  String get testWhenUsed => '使用時にテスト';
-
-  @override
-  String get disableUDP => 'UDPを無効化';
-
-  @override
-  String get confirmDeleteProxyGroup => 'このプロキシグループを削除してもよろしいですか？';
-
-  @override
-  String get ruleEmpty => 'ルールが空です';
-
-  @override
-  String get inputRuleContent => 'ルールの内容を入力してください';
-
-  @override
-  String get ruleSet => 'ルールセット';
-
-  @override
-  String get selectRuleSet => 'ルールセットを選択してください';
-
-  @override
-  String get splitStrategy => '振り分け戦略';
-
-  @override
-  String get selectSplitStrategy => '振り分け戦略を選択してください';
-
-  @override
-  String get noResolveHostname => 'ホスト名を解決しない';
-
-  @override
-  String get matchSourceIp => '送信元IPにマッチ';
-
-  @override
   String get basicInfo => '基本情報';
-
-  @override
-  String get additionalParameters => '追加パラメータ';
-
-  @override
-  String get proxyType => 'プロキシタイプ';
-
-  @override
-  String get basicStrategy => '基本ポリシー';
-
-  @override
-  String get editProxy => 'プロキシを編集';
-
-  @override
-  String get addNodes => 'ノードを追加';
-
-  @override
-  String get addProxyGroup => 'プロキシグループを追加';
-
-  @override
-  String get editProxyGroup => 'プロキシグループを編集';
-
-  @override
-  String get iconUrl => 'アイコンURL';
 
   @override
   String get custom => 'カスタム';
 
   @override
-  String get ruleActionDomainDesc => '完全なドメインにマッチ';
-
-  @override
-  String get ruleActionDomainSuffixDesc => 'ドメインサフィックスにマッチ';
-
-  @override
-  String get ruleActionDomainKeywordDesc => 'ドメインキーワードにマッチ';
-
-  @override
-  String get ruleActionDomainRegexDesc => 'ドメインの正規表現でマッチ';
-
-  @override
-  String get ruleActionDomainWildcardDesc => 'ワイルドカードでマッチ（* と ? のみ対応）';
-
-  @override
-  String get ruleActionGeositeDesc => 'Geosite 内のドメインにマッチ';
-
-  @override
-  String get ruleActionIpCidrDesc => 'IPアドレス範囲にマッチ';
-
-  @override
-  String get ruleActionIpCidr6Desc => 'IPアドレス範囲にマッチ（IP-CIDR6 は別名です）';
-
-  @override
-  String get ruleActionIpSuffixDesc => 'IPサフィックス範囲にマッチ';
-
-  @override
-  String get ruleActionIpAsnDesc => 'IPが属するASNにマッチ';
-
-  @override
-  String get ruleActionGeoipDesc => 'IPの国コードにマッチ';
-
-  @override
-  String get ruleActionSrcGeoipDesc => '送信元IPの国コードにマッチ';
-
-  @override
-  String get ruleActionSrcIpAsnDesc => '送信元IPが属するASNにマッチ';
-
-  @override
-  String get ruleActionSrcIpCidrDesc => '送信元IPアドレス範囲にマッチ';
-
-  @override
-  String get ruleActionSrcIpSuffixDesc => '送信元IPサフィックス範囲にマッチ';
-
-  @override
-  String get ruleActionDstPortDesc => '宛先ポート範囲にマッチ';
-
-  @override
-  String get ruleActionSrcPortDesc => '送信元ポート範囲にマッチ';
-
-  @override
-  String get ruleActionInPortDesc => 'インバウンドポートにマッチ';
-
-  @override
-  String get ruleActionInTypeDesc => 'インバウンドタイプにマッチ';
-
-  @override
-  String get ruleActionInUserDesc => 'インバウンドユーザー名にマッチ（/ で複数指定可）';
-
-  @override
-  String get ruleActionInNameDesc => 'インバウンド名にマッチ';
-
-  @override
-  String get ruleActionRematchNameDesc => '再マッチ名にマッチ（複数は / で区切る）';
-
-  @override
-  String get ruleActionProcessPathDesc => 'プロセスのフルパスでマッチ';
-
-  @override
-  String get ruleActionProcessPathRegexDesc => 'プロセスパスの正規表現でマッチ';
-
-  @override
-  String get ruleActionProcessPathWildcardDesc =>
-      'プロセスパスのワイルドカードでマッチ（* と ? のみ対応）';
-
-  @override
-  String get ruleActionProcessNameDesc => 'プロセス名でマッチ（Androidではパッケージ名にマッチ）';
-
-  @override
-  String get ruleActionProcessNameRegexDesc =>
-      'プロセス名の正規表現でマッチ（Androidではパッケージ名にマッチ）';
-
-  @override
-  String get ruleActionProcessNameWildcardDesc =>
-      'プロセス名のワイルドカードでマッチ（* と ? のみ対応）';
-
-  @override
-  String get ruleActionUidDesc => 'LinuxのユーザーIDにマッチ';
-
-  @override
-  String get ruleActionNetworkDesc => 'TCPまたはUDPにマッチ';
-
-  @override
-  String get ruleActionDscpDesc => 'DSCPマークにマッチ（tproxy udpインバウンドのみ）';
-
-  @override
-  String get ruleActionRuleSetDesc => 'ルールセットを参照します。rule-providersの設定が必要です';
-
-  @override
-  String get ruleActionAndDesc => '論理ルール AND';
-
-  @override
-  String get ruleActionOrDesc => '論理ルール OR';
-
-  @override
-  String get ruleActionNotDesc => '論理ルール NOT';
-
-  @override
-  String get ruleActionSubRuleDesc => 'サブルールへマッチします。括弧の使い方に注意してください';
-
-  @override
-  String get ruleActionMatchDesc => 'すべてのリクエストにマッチ（条件不要）';
-
-  @override
-  String get contentNotEmpty => '内容は空にできません';
-
-  @override
-  String get splitStrategyNotEmpty => '振り分け戦略は空にできません';
-
-  @override
   String get timeout => 'タイムアウト';
-
-  @override
-  String invalidSubRule(Object subRule) {
-    return '$subRule は無効な SUB_RULE です';
-  }
-
-  @override
-  String invalidPolicy(Object target) {
-    return '$target は無効なポリシーです';
-  }
-
-  @override
-  String invalidProxyProvider(Object providerName) {
-    return '$providerName は無効なプロキシプロバイダーです';
-  }
-
-  @override
-  String invalidRuleSet(Object ruleSet) {
-    return '$ruleSet は無効なルールセットです';
-  }
-
-  @override
-  String get invalidNetworkContent => 'tcp または udp のみ対応しています';
-
-  @override
-  String get invalidRangeContent =>
-      '80 や 8000-9000 のような数値または範囲を / 区切りで入力してください';
-
-  @override
-  String get invalidDscpContent => 'DSCP マークは 63 を超えられません';
-
-  @override
-  String get invalidCidrContent =>
-      '192.168.0.0/16 のような CIDR 形式の IP 範囲を入力してください';
-
-  @override
-  String get invalidPortRangeContent => '443 や 8000-9000 のようなポートまたは範囲を入力してください';
 
   @override
   String get invalidHostContent => 'ドメインまたは IP アドレスを入力してください';
 
   @override
-  String get invalidListenContent => '0.0.0.0:1053 のようなアドレスとポートを入力してください';
-
-  @override
-  String invalidProxy(Object proxyName) {
-    return '$proxyName は無効なプロキシです';
-  }
-
-  @override
-  String get locationPermissionRequired => '位置情報の権限が必要です';
-
-  @override
-  String locationPermissionGuide(Object appName) {
-    return '1. システム設定 > プライバシーとセキュリティ を開く\n2. 位置情報サービス を選択\n3. リストで $appName を見つけてチェックを入れる\n\n設定が完了したらアプリに戻ると、通常どおり使用できます。ご協力ありがとうございます。';
-  }
-
-  @override
-  String get prerequisites => '前提条件';
-
-  @override
   String get ignoreBatteryOptimization => '電池の最適化を無視';
-
-  @override
-  String get locationPermission => '位置情報の権限';
-
-  @override
-  String get locationPermissionDesc =>
-      'システムの要件により、Wi-Fi 名の取得には位置情報の権限が必要です。Android では「常に許可」を選択してください。そうしないと、アプリがバックグラウンドにあるときに Wi-Fi 名を取得できません。';
-
-  @override
-  String get excludeSsids => '除外SSID';
-
-  @override
-  String get excludeSsidsDesc =>
-      '除外した SSID の Wi-Fi に接続すると、アプリの実行状態が自動的に切り替わります。';
-
-  @override
-  String get ssidsEmpty => 'SSIDが空です';
-
-  @override
-  String get onDemand => 'オンデマンド';
-
-  @override
-  String get locationPermissionDeniedMessage =>
-      '位置情報の権限が拒否されたため、現在の Wi-Fi 名を取得できません。システム設定で位置情報の権限を手動で有効にしてください。';
-
-  @override
-  String get addSsid => 'SSIDを追加';
-
-  @override
-  String get editSsid => 'SSIDを編集';
-
-  @override
-  String get authorized => '許可済み';
 
   @override
   String get tapToAuthorize => 'タップして許可';
@@ -2138,26 +1308,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String secondsCount(num count) {
     return '$count 秒';
-  }
-
-  @override
-  String proxiesCount(num count, Object label) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'プロキシ $label 件',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String proxyGroupsCount(num count, Object label) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'プロキシグループ $label 件',
-    );
-    return '$_temp0';
   }
 
   @override
@@ -2262,9 +1412,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get ipTypeHosting => 'データセンター';
 
   @override
-  String get unsupportedByConcordCore => 'Mynthe コアではサポートされていません';
-
-  @override
   String get editorUnavailable => 'エディターを利用できません';
 
   @override
@@ -2296,20 +1443,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get cache => 'キャッシュ';
 
   @override
-  String get addCustomProxy => 'プロキシを追加';
-
-  @override
-  String get definitionNotMap => '設定は name と type を含む YAML マッピングである必要があります';
-
-  @override
-  String get ruleTextInvalid =>
-      'ルールは対応する種類で始めてください。例：DOMAIN,example.com,DIRECT';
-
-  @override
-  String get ruleListInvalid =>
-      'ルールは 1 項目に 1 つのルールを書いた YAML リストにしてください。例：- DOMAIN,example.com,DIRECT';
-
-  @override
   String get shareLinksInvalid => 'リンクからプロキシを読み取れませんでした';
 
   @override
@@ -2323,86 +1456,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get singleShareLinkOnly =>
-      'ここにはリンクを 1 つだけ入力してください。複数の場合は一覧のクイック編集を使ってください';
-
-  @override
   String get username => 'ユーザー名';
-
-  @override
-  String get emptyFallback => '空グループのフォールバック';
-
-  @override
-  String get defaultSelected => 'デフォルトの選択';
-
-  @override
-  String get hashByInUser => 'インバウンドユーザーでハッシュ';
-
-  @override
-  String get appProxiesEmpty => 'ローカルプロキシがありません';
-
-  @override
-  String get nodes => 'ノード';
-
-  @override
-  String get localProxies => 'ローカルプロキシ';
-
-  @override
-  String get customIssueEmptyName => '名前が空です';
-
-  @override
-  String customIssueReservedName(Object name) {
-    return '$name は組み込みポリシー名のため使用できません';
-  }
-
-  @override
-  String customIssueDuplicateName(Object name) {
-    return '名前 $name は他のプロキシまたはプロキシグループで使用されています';
-  }
-
-  @override
-  String customIssueCoreRejected(Object message) {
-    return 'コアがこのプロキシを解析できません：$message';
-  }
-
-  @override
-  String customIssueMissingProxies(Object names) {
-    return '次のプロキシまたはポリシーは存在しません：$names';
-  }
-
-  @override
-  String customIssueMissingProviders(Object names) {
-    return '次のプロキシプロバイダーは存在しません：$names';
-  }
-
-  @override
-  String get customIssueNoProxySource =>
-      'プロキシもプロキシプロバイダーも選択されていないため、コアはこのグループを拒否します';
-
-  @override
-  String customIssueGroupLoop(Object path) {
-    return 'プロキシグループが循環参照しています：$path';
-  }
-
-  @override
-  String customIssueInvalidEmptyFallback(Object name) {
-    return '空グループのフォールバックはプロキシである必要がありますが、$name は存在しないかプロキシグループです';
-  }
-
-  @override
-  String customIssueInvalidFilter(Object name, Object message) {
-    return '$nameは有効な正規表現ではありません：$message';
-  }
-
-  @override
-  String customIssueMissingDialer(Object name) {
-    return 'ダイヤラープロキシ $name が存在しません';
-  }
-
-  @override
-  String customIssueDialerLoop(Object proxy, Object target) {
-    return '$proxy は $target 経由で接続しますが、$target から再び $proxy に戻るため、ループになります';
-  }
 
   @override
   String dialerProxyLoopStopped(Object name) {
@@ -2410,28 +1464,8 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String customIssuesSummary(Object count) {
-    return '$count 件に問題があり、プロファイルの適用に失敗する可能性があります';
-  }
-
-  @override
   String providerInUse(Object label, Object profiles) {
     return '$label は $profiles でまだ使用されており、削除するとそれらが正常に動作しなくなります。削除してもよろしいですか？';
-  }
-
-  @override
-  String proxyGroupInUse(Object label) {
-    return '$label はこのプロファイルのルール、プロキシグループ、ダイヤラープロキシ、DNS または NTP からまだ参照されており、削除するとそれらの参照は無効になります。削除してもよろしいですか？';
-  }
-
-  @override
-  String proxiesRemovedTip(Object removed) {
-    return '次のプロキシが削除されます：$removed。名前を変えた行は新しいプロキシとして扱われ、削除されたプロキシを参照するカスタムプロファイルでは見つからないと表示されます。適用しますか？';
-  }
-
-  @override
-  String proxiesReplacedTip(Object removed, Object added) {
-    return '次のプロキシが削除されます：$removed。次のプロキシが追加されます：$added。名前を変えた行は新しいプロキシとして扱われ、削除されたプロキシを参照するカスタムプロファイルでは見つからないと表示されます。適用しますか？';
   }
 
   @override
@@ -2447,50 +1481,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get lastUpdated => '最終更新';
 
   @override
-  String get filters => 'フィルター';
-
-  @override
-  String get label => 'ラベル';
-
-  @override
   String get regex => '正規表現';
 
   @override
   String get matchCase => '大文字と小文字を区別';
-
-  @override
-  String get iconSets => 'アイコンセット';
-
-  @override
-  String get invalidIconSet => '有効なアイコンセットではありません';
-
-  @override
-  String get recommendedIcons => 'おすすめ';
-
-  @override
-  String get localImage => 'ローカル画像';
-
-  @override
-  String get iconSetsEmptyTip =>
-      'アイコンセットはまだありません。「カスタムプロファイルのリソース → アイコンセット」で追加できます';
-
-  @override
-  String get strictRoute => '厳格なルーティング';
-
-  @override
-  String get congestionController => 'TCP 輻輳制御';
-
-  @override
-  String get congestionControllerDesc => 'TCP 輻輳制御は mips スタックでのみ有効です。';
-
-  @override
-  String get routeExcludeAddress => 'ルート除外アドレス';
-
-  @override
-  String get routingMark => 'ルーティングマーク';
-
-  @override
-  String get strictRouteDesc => 'IPv6 がオフの場合、厳格なルーティングはこの端末の IPv6 通信も遮断します。';
 
   @override
   String get initFailed => '起動に失敗しました';
@@ -2515,80 +1509,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get disableIcmpForwarding => 'ICMP 転送を無効化';
-
-  @override
-  String get disableIcmpForwardingDesc =>
-      'ICMP 転送を無効にすると、ping に実際の遅延が表示されなくなります。';
-
-  @override
-  String get excludeInterface => '除外インターフェース';
-
-  @override
-  String get includeInterface => '対象インターフェース';
-
-  @override
-  String get includeInterfaceDesc => '設定すると、除外インターフェースは無効になります。';
-
-  @override
-  String get includeUid => '対象ユーザー ID';
-
-  @override
-  String get excludeUid => '除外ユーザー ID';
-
-  @override
-  String get excludeSrcPort => '除外送信元ポート';
-
-  @override
-  String get excludeDstPort => '除外宛先ポート';
-
-  @override
-  String get udpTimeout => 'UDP タイムアウト';
-
-  @override
-  String get udpTimeoutDesc =>
-      'UDP タイムアウトは秒単位で、gvisor・system・mixed スタックでのみ有効です。';
-
-  @override
-  String get dnsHijackDesc =>
-      '追加しない場合、ポート 53 宛てのすべての DNS 問い合わせをハイジャックします（any:53）。';
-
-  @override
-  String get generalOverrideDesc => '追加した項目はすべてのプロファイルの該当設定を上書きします。';
-
-  @override
-  String get profileTunSettingsDesc =>
-      'このプロファイルのみに適用され、ネットワーク設定の TUN 上書きより優先されます。';
-
-  @override
-  String settingsCount(num count) {
-    return '設定 $count 件';
-  }
-
-  @override
-  String sectionsInEffect(Object count) {
-    return '$count 件が有効';
-  }
-
-  @override
   String itemsCount(num count) {
     return '$count 件';
   }
-
-  @override
-  String get additionalPrefix => '名前のプレフィックス';
-
-  @override
-  String get additionalSuffix => '名前のサフィックス';
-
-  @override
-  String get skipCertVerify => '証明書の検証をスキップ';
-
-  @override
-  String get ipVersion => 'IP バージョン';
-
-  @override
-  String get addFilters => 'フィルターを追加';
 
   @override
   String failedItem(Object label, Object message) {
@@ -2611,53 +1534,7 @@ class AppLocalizationsJa extends AppLocalizations {
       '取得したのはウェブページで、サブスクリプションではありません。リンクを確認してください';
 
   @override
-  String get importConfigReplaceTip =>
-      'インポートすると、このプロファイルの現在のプロキシグループ、ルール、設定が置き換えられます';
-
-  @override
-  String get cipher => '暗号方式';
-
-  @override
   String get protocol => 'プロトコル';
-
-  @override
-  String get protocolParam => 'プロトコルパラメータ';
-
-  @override
-  String get obfs => '難読化';
-
-  @override
-  String get obfsParam => '難読化パラメータ';
-
-  @override
-  String get obfsPassword => '難読化パスワード';
-
-  @override
-  String get obfsMode => '難読化モード';
-
-  @override
-  String get obfsHost => '難読化ホスト';
-
-  @override
-  String get plugin => 'プラグイン';
-
-  @override
-  String get pluginMode => 'プラグインモード';
-
-  @override
-  String get pluginHost => 'プラグインホスト';
-
-  @override
-  String get pluginPath => 'プラグインパス';
-
-  @override
-  String get pluginUsername => 'プラグインユーザー名';
-
-  @override
-  String get pluginPassword => 'プラグインパスワード';
-
-  @override
-  String get pluginCipher => 'プラグイン暗号方式';
 
   @override
   String get privateKey => '秘密鍵';
@@ -2666,54 +1543,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get publicKey => '公開鍵';
 
   @override
-  String get privateKeyPassphrase => '秘密鍵のパスフレーズ';
-
-  @override
-  String get preSharedKey => '事前共有鍵';
-
-  @override
-  String get secretKey => 'キー';
-
-  @override
   String get transport => 'トランスポート';
-
-  @override
-  String get uploadBandwidth => 'アップロード帯域幅';
-
-  @override
-  String get downloadBandwidth => 'ダウンロード帯域幅';
-
-  @override
-  String get protocolVersion => 'プロトコルバージョン';
-
-  @override
-  String get portHopping => 'ポートホッピング';
-
-  @override
-  String get hopInterval => 'ホップ間隔';
-
-  @override
-  String get congestionControl => '輻輳制御';
-
-  @override
-  String get udpRelayMode => 'UDP リレーモード';
-
-  @override
-  String get allowedIps => '許可する IP';
-
-  @override
-  String get remoteDnsResolve => 'リモート DNS 解決';
-
-  @override
-  String get clientFingerprint => 'クライアントフィンガープリント';
-
-  @override
-  String get requestHeaders => 'リクエストヘッダー';
-
-  @override
-  String transportHeaders(Object transport) {
-    return '$transport リクエストヘッダー';
-  }
 
   @override
   String get required => '必須';
@@ -2745,32 +1575,10 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get outboundExit => '出口';
-
-  @override
   String get traffic => '通信量';
 
   @override
   String get done => '完了';
-
-  @override
-  String customImportDroppedSubRules(num count, Object label) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'カスタム設定はサブルールに対応していないため、SUB-RULE ルール $label 件を破棄しました',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get autoInclude => '自動で含める';
-
-  @override
-  String get allReferencedProxies => '参照されているすべてのプロキシ';
-
-  @override
-  String get allReferencedProxyProviders => '参照されているすべてのプロキシプロバイダー';
 
   @override
   String get select => '選択';
@@ -2788,41 +1596,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get copyDestination => '宛先をコピー';
 
   @override
-  String get downloadingUpdate => '更新をダウンロード中';
-
-  @override
   String get updateFailed => '更新に失敗しました';
-
-  @override
-  String get updateDownloadTest => 'アップデートのダウンロードテスト';
-
-  @override
-  String get liveStatusTest => 'ライブステータスカードのテスト';
 
   @override
   String get updateDownloadStarted =>
       'アップデートのダウンロードを開始しました。進行状況はダッシュボードで確認できます。';
 
   @override
-  String get updateReady => 'アップデートの準備完了';
-
-  @override
   String get updateReadyTip => 'アップデートをダウンロードしました。タップしてインストールします。';
-
-  @override
-  String get stopUpdateDownloadTip => 'アップデートのダウンロードを中止しますか？';
-
-  @override
-  String get forceRestartCoreAsk => 'コアを強制再起動しますか？';
-
-  @override
-  String get forceRestartCoreAskDesc => '進行中の接続は切断されます';
-
-  @override
-  String get stopUpdateDownloadDesc => 'ダウンロード済みの部分は削除されます';
-
-  @override
-  String get stopDownload => '中止';
 
   @override
   String get updateInstallFailed => '更新をインストールできませんでした。リリースページからダウンロードできます。';
@@ -2864,50 +1645,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rollbackFailed => '以前のバージョンに戻せませんでした。';
 
   @override
-  String get defaultNameserverDesc =>
-      'ほかの DNS サーバーのドメイン名を解決します。IP アドレスのみ指定できます。';
-
-  @override
-  String get nameserverDesc =>
-      '既定で使う DNS サーバーです。例：223.5.5.5、tls://1.1.1.1、https://dns.google/dns-query';
-
-  @override
-  String get fallbackDesc =>
-      'フォールバックフィルターが Nameserver の結果を汚染とみなしたときは、こちらの結果を使います。';
-
-  @override
-  String get proxyServerNameserverDesc => 'プロキシサーバーのドメイン名の解決にのみ使います。';
-
-  @override
-  String get proxyServerNameserverPolicyDesc =>
-      '一致したプロキシサーバーのドメイン名は、Proxy Server Nameserver より優先してここで指定した DNS サーバーを使います。';
-
-  @override
-  String get directNameserverDesc => '直接接続する通信のドメイン名を解決します。';
-
-  @override
-  String get nameserverPolicyDesc =>
-      '一致したドメインは、Nameserver と Fallback より優先してここで指定した DNS サーバーを使います。';
-
-  @override
-  String get fakeipFilterDesc =>
-      'これらのドメインには Fake-IP ではなく実際の IP を返します。whitelist モードでは、これらだけが Fake-IP を使います。';
-
-  @override
-  String get fallbackFilterGeositeDesc =>
-      'これらの GeoSite カテゴリのドメインは、直接 Fallback で解決します。';
-
-  @override
-  String get fallbackFilterIpcidrDesc =>
-      'Nameserver がこれらの範囲の IP を返したときは、Fallback の結果を使います。';
-
-  @override
-  String get fallbackFilterDomainDesc => 'これらのドメインは、直接 Fallback で解決します。';
-
-  @override
-  String get coreStopped => 'コアが停止しました';
-
-  @override
   String get coreStoppedDesc => 'アプリとコアの接続が切れました';
 
   @override
@@ -2921,30 +1658,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get restartCore => 'コアを再起動';
-
-  @override
   String get installUpdate => 'アップデートをインストール';
-
-  @override
-  String liveStatusPosition(Object index, Object count) {
-    return '$count 件中 $index 件目';
-  }
-
-  @override
-  String get coreStarting => 'コアを起動中';
-
-  @override
-  String get coreStartingDesc => 'コアに接続しています';
-
-  @override
-  String get coreRunning => 'コアは実行中';
-
-  @override
-  String get coreRunningDesc => 'アプリはコアに接続されています';
-
-  @override
-  String get forceRestartCore => '強制再起動';
 
   @override
   String get vpnPermissionNotGranted =>
@@ -9601,9 +8315,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get addServerFile => 'ファイルを選ぶ';
 
   @override
-  String get addServerManual => '手動で入力';
-
-  @override
   String get addServerPanel => '既存の Mintyx パネルに接続';
 
   @override
@@ -10012,9 +8723,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get siteRuleUnused => 'まだ使われていません';
-
-  @override
-  String get siteRuleActive => '有効';
 
   @override
   String siteRuleWentBy(String server) {

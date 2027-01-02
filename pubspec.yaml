@@ -43,8 +43,6 @@ dependencies:
   riverpod_annotation: ^4.0.7
   riverpod: ^3.4.3
   flutter_svg: ^2.3.0
-  path_parsing: ^1.1.0
-  flutter_cache_manager: ^3.4.5
   async: ^2.13.1
   crypto: ^3.0.7
   cryptography: ^2.9.0

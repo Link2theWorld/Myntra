@@ -496,15 +496,6 @@ void main() {
     });
   });
 
-  group('SortNum provider', () {
-    test('increment returns previous value and updates state', () {
-      final value = container.read(sortNumProvider.notifier).add();
-
-      expect(value, 0);
-      expect(container.read(sortNumProvider), 1);
-    });
-  });
-
   group('DelayDataSource provider', () {
     test('sets delay by url and proxy name', () {
       container.read(delayDataSourceProvider.notifier).setDelays(const [

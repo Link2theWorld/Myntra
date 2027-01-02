@@ -297,6 +297,15 @@ isolate, so a test can see state a file before it left behind; the script runs e
 its own, lets that run decide, and names the files that only failed together. See the Shared Test Isolate section of
 `rules.md` before fixing one.
 
+`test/upgrade_rehearsal_test.dart` starts the app on data earlier releases really left: taken over whole, the same after
+a power cut at any write, backups restored, nothing new direct, and damaged files left alone. The data is not in the
+repository, so the test is skipped unless it is given the folder and a live Core:
+
+```bash
+flutter test --dart-define=SAFE_MODE=true --dart-define=CONCORD_EDITION=true \
+  --dart-define=CONCORD_CORE=<mynthe> --dart-define=OLD_DATA=<folder> test/upgrade_rehearsal_test.dart
+```
+
 `plugins/setup/setup_hooks/` is a pure Dart package, checked with `dart analyze` and `dart test` from its own
 directory, which is also what CI runs; `tool/check_plugins.sh` does not descend into it. It must stay out of
 `flutter test`, because a test run of `plugins/setup` would execute the build hook itself.
@@ -318,7 +327,6 @@ flutter test test/core/service_test.dart
 flutter test test/core/protocol_contract_test.dart
 flutter test test/manager/core_manager_test.dart
 flutter test test/providers/action_test.dart test/providers/system_action_test.dart
-flutter test test/views/developer/live_status_test.dart
 ```
 
 What those suites own:
@@ -330,9 +338,6 @@ What those suites own:
 - `test/core/protocol_contract_test.dart`: shared Dart/Go method and event-envelope compatibility, including event batches.
 - `test/providers/action_test.dart`: Core start/restart orchestration and overlapping restart requests.
 - `test/providers/system_action_test.dart`: ordered, idempotent exit cleanup and watchdog behavior.
-- `test/views/developer/live_status_test.dart`: 600-millisecond starting presentation hold, immediate failure display,
-  the order of the live status deck, where it sits, a list opening in place, and the confirmation before a force
-  restart.
 
 ## Native Component Verification
 
@@ -541,7 +546,8 @@ version of its own and publishes it with `.github/android_release.md` as its not
 apps on every release; add what changed with `gh release edit`, one `- ` line each, since the app's update dialog shows
 only those lines. The release never becomes the repository's latest: the desktop release has to stay there. The
 Android app looks only at `android-v*` tags, and every other edition skips them. A pull request that touches the
-workflow builds the package with a debug key and publishes nothing.
+workflow builds the package with a debug key and publishes nothing, and so does the `android` job of the build workflow
+when it is started by hand on a branch: `gh workflow run build.yaml --ref <branch>`.
 
 - `ANDROID_KEYSTORE`: the PKCS12 keystore, base64 encoded, holding the key under the alias `myntra`.
 - `ANDROID_KEYSTORE_PASSWORD`: the password of both the keystore and the key.

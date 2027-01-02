@@ -34,7 +34,7 @@ Myntra (this project) is not affiliated with Myntra, the fashion store in India.
 - The kill switch protects the computer Myntra runs on, not the server.
 - A program with administrator rights can remove the firewall rules. Run AI agents under a standard user account.
 - On macOS, 4.1.1 and later let only Myntra's own core past the kill switch. Intel Macs, on 3.5.0, still let every root program past.
-- In China direct mode, mainland-China sites see your real IP address. Use Global mode on a computer that runs AI agents.
+- In China direct mode, mainland-China sites see your real IP address. Use Global mode on a computer that runs AI agents. A site the user set to Direct under Site rules sees it in either mode, when a browser opens it.
 - Prohibited: any use in mainland China, account farming, ban evasion, credential stuffing, abusive scraping, fraud and anything illegal.
 
 ## Pages

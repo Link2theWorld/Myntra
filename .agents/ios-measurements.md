@@ -475,15 +475,7 @@ SwiftUI's `DisclosureGroup` and `Section(isExpanded:)` (`.sidebar`) were measure
 - SwiftUI differs: `DisclosureGroup` and `Section(isExpanded:)` fade their rows in place while what follows slides over
   them, on a spring of stiffness 438.65, damping 41.89 (response 0.3). In `.insetGrouped`, `Section(isExpanded:)` has
   no control to fold it.
-- Myntra follows the UIKit outline. `UnfoldMotion` in `prism_ui/lib/collapsible_section.dart` holds the spring and
-  runs it from the controller's current value and velocity (`SpringSimulation`, tolerance 1e-3, so it ends at 0.367 s
-  from rest); reduced motion (`context.disableAnimations`) jumps to the end. `SliverCollapsibleGroups` slides the
-  screen of entries it shows as one block in a bottom-aligned `SizeTransition`. The header's chevron turns from -90°
-  by `UnfoldMotion.chevronTurns`.
-- Deliberate deviation: what follows a group moves with the block's bottom, by the group's on-screen extent, not by
-  its full height. For a group taller than the screen the content below leaves the screen slower than in UIKit; a
-  sliver list knows the full height only once it has laid out every row.
-- Deliberate deviation: every tap reverses the motion, including one within 160 ms of the last.
+- Nothing in Myntra unfolds a group this way now.
 
 ## Navigation push/pop and zoom transitions
 

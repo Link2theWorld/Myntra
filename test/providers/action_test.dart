@@ -105,7 +105,6 @@ void main() {
         final action = container.read(profilesActionProvider.notifier);
 
         await action.autoUpdateProfiles();
-        await action.updateProfiles();
 
         expect(container.read(profilesProvider), profiles);
       },

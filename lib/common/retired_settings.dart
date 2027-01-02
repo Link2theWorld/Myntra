@@ -53,11 +53,15 @@ const _retiredKeysIn = {
   },
 };
 
-const _overrideKeys = [
-  'general-override-keys',
-  'dns-override-keys',
-  'tun-override-keys',
-];
+/// A version gone back to says these were overridden when it finds no word of
+/// it, so that only a value other than these was somebody's.
+const _formerKernel = {
+  'geodata-loader': 'memconservative',
+  'ipv6': false,
+  'tcp-concurrent': true,
+  'test-url': defaultTestUrl,
+  'unified-delay': true,
+};
 
 /// What a version without them tells once to who used it, in this order. The
 /// names are stored.
@@ -125,8 +129,7 @@ Set<RetiredFeature> retiredFeaturesIn(
   return {
     if (app['checkCertificate'] == false) RetiredFeature.certificate,
     if (_isFilled(json['excludeSSIDs'])) RetiredFeature.onDemand,
-    if (_overrideKeys.any((key) => _isFilled(clash[key])))
-      RetiredFeature.kernel,
+    if (_changedKernel(clash)) RetiredFeature.kernel,
     if (_isFilled(clash['global-ua'])) RetiredFeature.userAgent,
     if (_isFilled(dav['uri'])) RetiredFeature.webdav,
     if (_changedHotKeys(json['hotKeyActions'], isWindows: isWindows))
@@ -135,6 +138,16 @@ Set<RetiredFeature> retiredFeaturesIn(
       RetiredFeature.appearance,
   };
 }
+
+bool _changedKernel(Map<String, Object?> clash) =>
+    _isFilled(clash['dns-override-keys']) ||
+    _isFilled(clash['tun-override-keys']) ||
+    switch (clash['general-override-keys']) {
+      final List<Object?> keys => keys.any(
+        (key) => clash[key] != null && clash[key] != _formerKernel[key],
+      ),
+      _ => false,
+    };
 
 final _formerHotKeys = {
   'mode': PhysicalKeyboardKey.keyM.usbHidUsage,

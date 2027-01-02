@@ -97,10 +97,8 @@ void main() {
     await pairPanel('/mintyx', _fingerprint);
     final url = '$origin/mintyx/sub/t3?format=myntra';
 
-    final text = await request.getTextResponseForUrl(url);
     final file = await request.getFileResponseForUrl(url);
 
-    expect(text.data, 'subscription /mintyx/sub/t3');
     expect(utf8.decode(file.data!), 'subscription /mintyx/sub/t3');
   });
 
@@ -108,11 +106,11 @@ void main() {
     await pairPanel('/mintyx', _fingerprint);
 
     await expectLater(
-      request.getTextResponseForUrl('$origin/mintyx2/sub/t3'),
+      request.getFileResponseForUrl('$origin/mintyx2/sub/t3'),
       throwsA(isA<DioException>()),
     );
     await expectLater(
-      request.getTextResponseForUrl('$origin/sub/t3'),
+      request.getFileResponseForUrl('$origin/sub/t3'),
       throwsA(isA<DioException>()),
     );
   });
@@ -121,7 +119,7 @@ void main() {
     await pairPanel('/mintyx', 'a' * 64);
 
     await expectLater(
-      request.getTextResponseForUrl('$origin/mintyx/sub/t3'),
+      request.getFileResponseForUrl('$origin/mintyx/sub/t3'),
       throwsA(isA<DioException>()),
     );
   });

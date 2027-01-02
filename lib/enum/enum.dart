@@ -93,8 +93,6 @@ extension GroupTypeExtension on GroupType {
   }
 }
 
-enum DelayTestPhase { queued, running }
-
 enum Mode { rule, global, direct }
 
 /// Whether traffic can leave outside the TUN, as the Core's kill switch reports it.

@@ -323,14 +323,7 @@ void main() {
     await pumpGeneralView(tester);
 
     expect(find.text('External controller'), findsNothing);
-    final l = currentAppLocalizations;
-    for (final gone in [
-      l.tcpConcurrent,
-      l.testUrl,
-      l.addOverrideEntry,
-      l.userAgent,
-      l.checkCertificate,
-    ]) {
+    for (final gone in ['User-Agent', 'TCP concurrent', 'Test URL']) {
       expect(find.text(gone), findsNothing);
     }
   });

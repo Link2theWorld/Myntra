@@ -1500,27 +1500,6 @@ abstract final class AppGlyphs {
     ], role: GlyphRole.line),
   ]);
 
-  static const shuffle = Glyph([
-    GlyphPolyline([
-      GlyphVertex(3, 7),
-      GlyphVertex(7, 7, 2),
-      GlyphVertex(15, 17, 2),
-      GlyphVertex(20.5, 17),
-    ], role: GlyphRole.line),
-    GlyphPath('M3 17H5Q7 17 8.25 15.44L8.69 14.88', role: GlyphRole.line),
-    GlyphPath('M13.31 9.12L13.75 8.56Q15 7 17 7H20.5', role: GlyphRole.line),
-    GlyphPolyline([
-      GlyphVertex(17.5, 4),
-      GlyphVertex(20.5, 7, 0.4),
-      GlyphVertex(17.5, 10),
-    ], role: GlyphRole.line),
-    GlyphPolyline([
-      GlyphVertex(17.5, 14),
-      GlyphVertex(20.5, 17, 0.4),
-      GlyphVertex(17.5, 20),
-    ], role: GlyphRole.line),
-  ]);
-
   static const split = Glyph([
     GlyphPolyline([
       GlyphVertex(4.5, 4),
@@ -1852,59 +1831,4 @@ abstract final class AppGlyphs {
     ], role: GlyphRole.detail),
     GlyphCircle(15.2, 8.8, 1.5, role: GlyphRole.detail, solid: true),
   ]);
-
-  /// Play at 0, pause at 1; past either end it keeps turning, so it bounces.
-  static Glyph playPause(double progress) {
-    final fold = progress.clamp(0.0, 1.0);
-    final turn = math.pi / 2 * progress;
-    if (fold == 0) {
-      return Glyph([
-        GlyphPolyline([
-          for (final corner in _playCorners) _turnedVertex(corner, turn),
-        ], closed: true),
-      ]);
-    }
-    return Glyph([
-      for (final (half, bar) in _playHalves)
-        GlyphPolyline([
-          for (var i = 0; i < bar.length; i++)
-            _turnedVertex(Offset.lerp(half[i], bar[i], fold)!, turn),
-        ], closed: true),
-    ]);
-  }
-
-  static const _playCorners = [
-    Offset(8.3, 5.6),
-    Offset(18.8, 12),
-    Offset(8.3, 18.4),
-  ];
-  static const _playHalves = [
-    (
-      [Offset(8.3, 5.6), Offset(18.8, 12), Offset(18.8, 12), Offset(8.3, 12)],
-      [
-        Offset(5.9, 6.9),
-        Offset(18.1, 6.9),
-        Offset(18.1, 9.1),
-        Offset(5.9, 9.1),
-      ],
-    ),
-    (
-      [Offset(8.3, 12), Offset(18.8, 12), Offset(18.8, 12), Offset(8.3, 18.4)],
-      [
-        Offset(5.9, 14.9),
-        Offset(18.1, 14.9),
-        Offset(18.1, 17.1),
-        Offset(5.9, 17.1),
-      ],
-    ),
-  ];
-
-  static GlyphVertex _turnedVertex(Offset corner, double angle) {
-    final offset = corner - const Offset(12, 12);
-    return GlyphVertex(
-      12 + offset.dx * math.cos(angle) - offset.dy * math.sin(angle),
-      12 + offset.dx * math.sin(angle) + offset.dy * math.cos(angle),
-      1.2,
-    );
-  }
 }

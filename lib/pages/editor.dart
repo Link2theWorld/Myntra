@@ -35,8 +35,7 @@ import 'package:re_highlight/styles/atom-one-light.dart';
 import 'package:rust_api/rust_api.dart' show isRustLibInitialized;
 
 export 'package:code_forge/code_forge.dart' show CodeForgeDocument;
-export 'package:fl_clash/features/editor/editor.dart'
-    show EditorSchema, readRelaxed;
+export 'package:fl_clash/features/editor/editor.dart' show EditorSchema;
 
 /// Whether `main` initialised `RustLib`, which a test that needs it missing
 /// cannot undo once another test in its isolate has.

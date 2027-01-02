@@ -269,7 +269,7 @@ For Windows x64 and Macs with Apple silicon.
 <details>
 <summary><b>Lines and routing</b>: which links work, and Global versus China direct</summary>
 
-- **Global (the default)** sends everything to the server. Use it on a computer that runs AI agents.
+- **Global (the default)** sends everything to the server, except the sites you set to Direct under **Site rules**. Use it on a computer that runs AI agents.
 - **China direct** lets mainland-China destinations, and the overseas Tencent servers WeChat uses abroad, go straight out and sends the rest to the server.
 - **Adding a line.** Click **+** on the home page and paste a subscription or share link. NaiveProxy, Hysteria2, TUIC, VLESS, VMess, Trojan, Shadowsocks, AnyTLS and SOCKS all work, and so do chained proxies (`dialer-proxy`).
 
@@ -280,6 +280,17 @@ hysteria2://password@example.com:443#Tokyo-UDP
 ```
 
 Give the NaiveProxy node and its UDP node the same server address and Myntra pairs them automatically.
+
+</details>
+
+<details>
+<summary><b>Site rules</b>: send one site through a chosen server, let it go direct, or block it</summary>
+
+Open the site in the network log and choose **Set a rule for this site**, or enter its address under **Settings › Site rules**.
+
+- **A server of your choice.** The site always uses it. If that server can no longer be found, the site stays blocked instead of going direct.
+- **Direct.** The site sees your real IP. On a computer only browsers go direct; other programs still use the server.
+- **Block.** The site does not open.
 
 </details>
 
@@ -518,7 +529,7 @@ and turn strict mode off, and on Windows give WSL back its network settings. The
 
 - A program with administrator rights can remove the firewall rules. Run agents and untrusted tools as a standard user.
 - Without strict mode, disconnecting, quitting, or starting Myntra without auto-connect lets traffic out directly until the next restart.
-- In China direct mode, mainland-China sites see your real IP. Use Global mode when that matters.
+- In China direct mode, mainland-China sites see your real IP. Use Global mode when that matters. Sites you set to Direct under **Site rules** see it in either mode.
 - An AI agent running as you can also edit Myntra's servers, profiles and LAN allowlist.
 - The phone apps have no strict mode. Using AI apps on an Android phone is not recommended: your account may be banned.
 

@@ -664,7 +664,7 @@ void main() {
       await forget(tester, _direct);
       picker.picked = File(join(home.path, 'picked.zip'))
         ..writeAsBytesSync(archive);
-      await restoreWithPassword(tester, find.text(l.restore));
+      await restoreWithPassword(tester, find.text(l.restoreFromFile));
 
       expect(
         alertText(tester),

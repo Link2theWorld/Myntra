@@ -221,11 +221,7 @@ void main() {
             RetiredFeature.certificate,
           ),
           (null, 'excludeSSIDs', ['Home'], RetiredFeature.onDemand),
-          for (final key in [
-            'general-override-keys',
-            'dns-override-keys',
-            'tun-override-keys',
-          ])
+          for (final key in ['dns-override-keys', 'tun-override-keys'])
             ('patchClashConfig', key, ['ipv6'], RetiredFeature.kernel),
           ('patchClashConfig', 'global-ua', 'Mine', RetiredFeature.userAgent),
           for (final key in ['davProps', 'dav'])
@@ -284,6 +280,36 @@ void main() {
         expect(usedIn(json, from: 6), isEmpty);
       });
     }
+
+    test('is a kernel setting only once it is another than it was', () {
+      const former = {
+        'unified-delay': true,
+        'tcp-concurrent': true,
+        'ipv6': false,
+        'geodata-loader': 'memconservative',
+        'test-url': defaultTestUrl,
+      };
+      Set<RetiredFeature> usedWith(Map<String, Object?> values) => usedIn({
+        ..._without,
+        'patchClashConfig': {
+          ...former,
+          ...values,
+          'general-override-keys': [...former.keys],
+        },
+      });
+
+      // So 5.2.0 saves what it found no keys in.
+      expect(usedWith(const {}), isEmpty);
+      for (final (key, value) in const [
+        ('unified-delay', false),
+        ('tcp-concurrent', false),
+        ('ipv6', true),
+        ('geodata-loader', 'standard'),
+        ('test-url', 'https://probe.example/'),
+      ]) {
+        expect(usedWith({key: value}), {RetiredFeature.kernel}, reason: key);
+      }
+    });
 
     test('is not what was left empty', () {
       for (final json in [
