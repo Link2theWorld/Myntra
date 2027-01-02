@@ -11,10 +11,6 @@ permissions:
   contents: read
   actions: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 env:
   FLUTTER_VERSION: '3.50.1'
   GH_TOKEN: ${{ github.token }}

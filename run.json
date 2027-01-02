@@ -1,8 +1,13 @@
 {
   "versions": [
-    {"name": "released", "ref": "android-v1.0.3"},
-    {"name": "fixed", "ref": "7754e90ccf9ebf70de6fc895a78aa24cd4b98321"}
+    {
+      "name": "fixed",
+      "ref": "7754e90ccf9ebf70de6fc895a78aa24cd4b98321"
+    }
   ],
-  "walks": ["changes", "idle"],
+  "walks": [
+    "changes",
+    "idle"
+  ],
   "idle": "45"
 }
