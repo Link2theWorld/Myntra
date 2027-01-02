@@ -1,15 +1,9 @@
 {
-  "linux": {
-    "concord-v5.2.0": "untouched,fresh,grown-1,grown-18,killed,used,broken"
-  },
-  "windows": {
-    "concord-v5.2.0": "untouched,fresh,killed,used"
-  },
+  "linux": {},
+  "windows": {},
   "macos": {},
   "android": {
     "android-v1.0.3": "fresh,used"
   },
-  "iphone": {
-    "concord-v4.4.5": "fresh,used"
-  }
+  "iphone": {}
 }

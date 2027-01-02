@@ -13,10 +13,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: samples
-  cancel-in-progress: true
-
 env:
   FLUTTER_VERSION: '3.50.1'
   PYTHONUTF8: '1'
@@ -131,7 +127,7 @@ jobs:
       - name: Compile the driver
         run: sh tool/samples/library.sh '${{ matrix.sample.key }}' android-arm64
       - name: Start an emulator
-        run: bash tool/samples/emulator.sh
+        run: bash tool/samples/emulator.sh '${{ matrix.sample.key }}'
       - name: Make the samples
         run: >-
           python3 tool/samples/android.py --tag '${{ matrix.sample.key }}' --kinds '${{ matrix.sample.value }}'

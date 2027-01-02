@@ -204,8 +204,12 @@ def make_samples(tag, library, out, kinds):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--tag', required=True)
-    parser.add_argument('--library', required=True)
-    parser.add_argument('--out', required=True)
+    parser.add_argument('--only-download')
+    parser.add_argument('--library')
+    parser.add_argument('--out')
     parser.add_argument('--kinds', default='fresh,used')
     options = parser.parse_args()
-    make_samples(options.tag, options.library, options.out, options.kinds.split(','))
+    if options.only_download:
+        download(options.tag, pathlib.Path(options.only_download))
+    else:
+        make_samples(options.tag, options.library, options.out, options.kinds.split(','))
