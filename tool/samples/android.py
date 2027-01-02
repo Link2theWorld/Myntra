@@ -15,6 +15,7 @@ import shutil
 import sys
 import tarfile
 import time
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -121,7 +122,11 @@ def put_back(folder):
 
 
 def visit(site):
-    done = shell(f'curl -sS --max-time 15 -o /dev/null -w "%{{http_code}}" {site}', check=False, capture_output=True, text=True)
+    """With netcat, as images with a readable data partition have no curl."""
+    url = urllib.parse.urlsplit(site)
+    ask = f'GET {url.path} HTTP/1.1\\r\\nHost: {url.hostname}\\r\\nConnection: close\\r\\n\\r\\n'
+    command = f'printf "{ask}" | nc -w 10 -q 10 {url.hostname} 80 | wc -c'
+    done = shell(command, check=False, capture_output=True, text=True)
     return f'{done.stdout} {done.stderr}'.strip()
 
 
@@ -213,13 +218,9 @@ def make_samples(tag, library, out, kinds, package=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--tag', required=True)
-    parser.add_argument('--only-download')
     parser.add_argument('--package')
-    parser.add_argument('--library')
-    parser.add_argument('--out')
+    parser.add_argument('--library', required=True)
+    parser.add_argument('--out', required=True)
     parser.add_argument('--kinds', default='fresh,used')
     options = parser.parse_args()
-    if options.only_download:
-        download(options.tag, pathlib.Path(options.only_download))
-    else:
-        make_samples(options.tag, options.library, options.out, options.kinds.split(','), options.package)
+    make_samples(options.tag, options.library, options.out, options.kinds.split(','), options.package)
