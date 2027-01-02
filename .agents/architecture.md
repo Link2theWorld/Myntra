@@ -349,15 +349,14 @@ The kill switch (`core/killswitch`) also holds the machine from boot until Myntr
   running Core engage its block again, and reports the failure. Only a pause the Core took sets `protectionPaused` and
   stops the run, lifting the block once more if the Core did not take the stop as paused. Turning it off, or any
   start, resumes protection and connects.
-- A quit the user asks for (tray Exit, the exit hotkey, closing the window without minimize-on-exit, Cmd+Q and the Dock)
-  goes through `SystemAction.requestExit`. On Windows and macOS, while a run is up and protection is not paused, it
-  confirms first, because quitting opens the block until the next restart; Linux has no block to open. Once the user
-  confirms, every later quit joins that exit rather than asking again, the close the quitting window raises included,
-  and waits for an update deferred to the quit to be handed over.
-  `exitForUpdate`, the startup refusals and clearing data call `handleExit` directly. macOS sends log out, restart and
-  shut down through the same `applicationShouldTerminate`; `AppDelegate` marks those by their `kAEQuitReason`, and
-  `System.isSessionEnding` reads that over the `com.follow.clash/session` channel, so a session end quits without a
-  dialog.
+- A quit the user asks for (tray Exit, closing the window without minimize-on-exit, Cmd+Q and the Dock) goes through
+  `SystemAction.requestExit`. On Windows and macOS, while a run is up and protection is not paused, it confirms first,
+  because quitting opens the block until the next restart; Linux has no block to open. Once the user confirms, every
+  later quit joins that exit rather than asking again, the close the quitting window raises included, and waits for an
+  update deferred to the quit to be handed over. `exitForUpdate`, the startup refusals and clearing data call
+  `handleExit` directly. macOS sends log out, restart and shut down through the same `applicationShouldTerminate`;
+  `AppDelegate` marks those by their `kAEQuitReason`, and `System.isSessionEnding` reads that over the
+  `com.follow.clash/session` channel, so a session end quits without a dialog.
 - Removing the Windows install without its uninstaller leaves the persistent filters, so the machine stays blocked
   but for the LAN allowlist, WSL stays pinned to VirtioProxy, and the Hyper-V firewall keeps blocking the WSL
   creator's NAT guests; the uninstaller's `--release-kill-switch` and `--remove-wsl-guard` undo all three. It runs
@@ -756,14 +755,14 @@ which copies at the cost of its buffers. Such a function must be top level or
 built by a top-level function, since a closure made inside an instance method can capture what an isolate cannot
 receive.
 
-A profile file's proxies, groups and rules never cross the bridge. `profile.base` returns the config without
-`proxies`, `proxy-groups`, `sub-rules` and `rules`, with their counts, the profile's MATCH rules and a sha256 digest.
+A profile file's proxies, groups and rules never cross the bridge. `profile.base` returns the config without `proxies`,
+`proxy-groups`, `sub-rules` and `rules`, with their counts, the profile's MATCH rules and a sha256 digest.
 `SetupAction.getProfile` patches it as before and sends the result as `SetupParams.base.overlay`. `core/profile_base.go`
 puts the profile's bulk sections into the overlay, appends the profile's rules after the overlay's, writes `config.yaml`
-for the Android service and the controller's reload, and parses it. `config.yaml` is encoded a slice at a time, because on a
-profile of 100k proxies and 2M rules one `Encode` call doubles the peak heap. The preview reads the YAML `profile.build`
-merges into the spill directory, and the extend page only the names
-and types `profile.outbounds` lists; a script extension still needs the whole config from `config.read`.
+for the Android service and the controller's reload, and parses it. `config.yaml` is encoded a slice at a time, because
+on a profile of 100k proxies and 2M rules one `Encode` call doubles the peak heap. The preview reads the YAML
+`profile.build` merges into the spill directory, and the rules for single sites only the names and types
+`profile.outbounds` lists.
 
 Go event delivery is intentionally non-blocking:
 
@@ -805,28 +804,11 @@ v0.9.0 kept `include-all-proxies` in their stored `definition`, and it takes eff
 Desktop RPC accepts both a single event object and batched event lists. Android and desktop listener dispatch isolate
 listener exceptions so one faulty observer does not prevent the remaining events/listeners from running.
 
-## User-Facing Core And Delay Feedback
+## Delay And Exit Feedback
 
-The deck in `lib/views/developer/live_status_deck.dart` lists the live statuses (the Core's phase, an update, resources
-updating), the most important in front; only the developer preview opens it. It takes an alert's scrim and motion
-through `AlertMotionRouteMixin.scaleOrigin`; its front card sits where a phone's alert sits, or under the bar at the
-right edge on a desktop, and a card with a list opens it in place while the rest of the deck steps away. A Core in its
-own process (`coreLib == null`) adds its starting and running phases; an in-app Core only ever shows having stopped:
-
-- Provider state remains authoritative. The deck keeps a separate display-only hold so a fast
-  `connecting -> connected` transition still shows at least 600 milliseconds of progress instead of flashing.
-- The hold arms only after an observed transition to `connecting`; mounting while already connecting does not invent a new
-  delay. A real `disconnected` transition cancels the hold immediately so failure is never hidden, while a long-running
-  connecting state remains visible after the timer expires.
-- The Core's card restarts a stopped Core at once and asks before force restarting a
-  running one, delegating both to `CoreAction`; a starting Core's card has no action. The widgets never start Core
-  directly.
-
-Proxy delay testing follows the same failure-safe UI rule. `ProxiesAction._runDelayTests` marks its keys in
-`pendingDelayTestsProvider` and releases them in `finally`, and a test the Core does not answer leaves the last
-measurement in place; the delay-test bullets under Core API Safety in `.agents/rules.md` give the reasons. A key stays
-`queued` until the `TaskPool` actually runs it, so at most `maxConcurrentDelayTests` nodes count as running and the
-rest as waiting.
+Delays come only from the health checks the Core runs on its own; nothing in the app starts a test. `ProxiesAction`
+collects what the Core reports and lands it in `DelayDataSource` in batches, and drops what has not landed when the Core
+goes away.
 
 Home's exit holds nothing back itself: it shows its cache entry as it is. What keeps it from flashing a failure through
 a start and taking it back is in the cache (Route Consistency): no probe leaves on the tap, since `proxied` turns with
@@ -1127,24 +1109,22 @@ pixel-aligned stroke of Windows' 10-pixel caption glyphs on every platform.
 
 ## App Bar Actions
 
-`Scaffold` (`lib/ui/scaffold/`) keeps at most three buttons in sight in its bar, the overflow menu button included. A page hands it
-what may fold as data: `primaryAction`, `iconActions`, `menuItems`, and `searchActions` while searching; custom widgets
-passed through `actions` never fold. Past three, two buttons stay beside the overflow menu: the search button when
-there is one, then foldable actions, primary action first;
-everything else goes into one overflow menu, primary action first, and a folded action that is loading shows as a
-disabled item. The bar reads as one button group of two beside a single button: the overflow menu button when
-something folds, otherwise the last action, so the proxies list shows a search and delay test group beside the menu.
-The bar holds `primaryAction` everywhere, a phone's home page above the fixed navigation bar included, and nothing in
-the app floats an action button: a secondary action such as selecting every app goes into `menuItems`. Saving or
-confirming, in a page, a side sheet or a form, is a check in `confirmationAction`, never among `iconActions`: it ends
-the bar and never folds, and only a form sheet moves it to its foot (Forms). Bar buttons are glyphs with tooltips,
-select all included. Two text buttons are filled buttons in `actions`: the custom profile's Import, whose
-`PopupAnchor` opens the import menu, and the extension page's Apply now, which is not a save. Actions on a
-multi-selection, such as delete and select all, go into `selectionActions` instead: the bar keeps them in sight as
-one button group that takes a single slot beside the search button, so they never fold. A sheet's close button
-always leads its bar, whatever actions follow, as SwiftUI places a close in `.cancellationAction`; a pushed page puts
-its back button there instead. A report of the page's state goes in
-`statusActions`, which stand before every button and never fold, so an action such as edit keeps the bar's end.
+`Scaffold` (`lib/ui/scaffold/`) keeps at most three buttons in sight in its bar, the overflow menu button included. A
+page hands it what may fold as data: `primaryAction`, `iconActions`, `menuItems`, and `searchActions` while searching;
+custom widgets passed through `actions` never fold. Past three, two buttons stay beside the overflow menu: the search
+button when there is one, then foldable actions, primary action first; everything else goes into one overflow menu,
+primary action first, and a folded action that is loading shows as a disabled item. The bar reads as one button group of
+two beside a single button: the overflow menu button when something folds, otherwise the last action, so the profiles
+page shows its update and sort buttons as one group. The bar holds `primaryAction` everywhere, a phone's home page above
+the fixed navigation bar included, and nothing in the app floats an action button: a secondary action such as selecting
+every app goes into `menuItems`. Saving or confirming, in a page, a side sheet or a form, is a check in
+`confirmationAction`, never among `iconActions`: it ends the bar and never folds, and only a form sheet moves it to its
+foot (Forms). Bar buttons are glyphs with tooltips, select all included. Actions on a multi-selection, such as delete
+and select all, go into `selectionActions` instead: the bar keeps them in sight as one button group that takes a single
+slot beside the search button, so they never fold. A sheet's close button always leads its bar, whatever actions follow,
+as SwiftUI places a close in `.cancellationAction`; a pushed page puts its back button there instead. A report of the
+page's state goes in `statusActions`, which stand before every button and never fold, so an action such as edit keeps
+the bar's end.
 
 The search button opens its field in place, as iOS 27 does on a page above a tab bar, measured in the simulator: the
 button's group grows into the field on one spring while what it covers fades out, and the selection and
@@ -1168,7 +1148,7 @@ beside a search field is a bar button that way, the docked field's cancel in `To
 field, never a bare Material one. The outline is a path built from the same smooth minimum the glass shader blends with
 (`gooGeometry`), so the clip and the bevel agree.
 
-Actions on what the page edits as a whole, such as renaming the custom profile or viewing its final config, go into
+Actions on what the page shows as a whole, such as what a server's page offers for that server, go into
 `titleMenuItems` rather than the bar: the title shows a chevron and opens them, as an iOS document's title menu does.
 The menu opens from the title's start edge (`PopupPlacement.overAnchorStart`), since the bar's own menus, which open
 from their end edge, would cover the back button there. The title has no glass at rest (`PopupAnchor.bare`), so its
@@ -1457,29 +1437,24 @@ the row, on key up rather than key down. A tap keeps the row's main action. A ro
 open its page, as a profile card's tap selects the profile, may carry a trailing button to that page, as iOS's detail
 button does, built as a `DetailButton` so a desktop's compact density cannot pull it off the column the indicator and
 the handle share; a trailing button that repeats the row's own tap is never added. A row whose tap opens a page shows
-a `DisclosureIndicator` there instead, as a script or a rule-set proxy provider does. A provider opens its content on
-a tap, read-only unless it is a local text file the app owns, and keeps a second action on its trailing button: editing
-for a proxy provider backed by a text file, the options dialog for an app rule provider.
+a `DisclosureIndicator` there instead.
 
-A long press can mean only one thing on a row. Where rows have no context menu, as in a plain list editor, the global or
-profile rules or the custom proxies, the row drags from itself and there is no sort button.
-Where they have one, the list reorders only in a sort mode. When the list is the page, `Scaffold` owns the mode as
-it owns search and selection, and the page passes `canSort` for the toggle in its bar. Changes apply as they are made,
-so nothing confirms them: while the mode is on, the bar shows only its toggle, selected, and the back or close button
-fades in place rather than offer the same way out twice, as iOS hides its back button while editing; a system back still
-ends the mode. A list that is one section of its page, as the custom profile's proxy groups are, keeps its own
-`SortModeScope` around its rows and its toggle in its header and leaves the page bar alone, back button included; its
-header keeps adding while it sorts, and a system back ends its mode before it leaves the page. Each row sits in a
-`SortableItem`, which reads the scope: while it sorts `DecorationListItem` drops its tap and context menu, anywhere on
-the row drags it, and `SortableTrailing` springs a `SortHandle` in from the row's trailing edge while the
-trailing it replaces shrinks away. The motion is painted, not built, and the row relayouts only while the two widths
-differ, since every row on screen animates at once. A page that only reorders, such as the profiles sort sheet or a
-group's members, shows its `SortHandle`s without a mode. A row lifts through `ReorderDragStartListener`, by the pointer
-and not the platform: every pointer but a mouse or trackpad waits for a long press,
-so a swipe that starts on a row or its handle scrolls; those two need none, with a wheel to scroll and a right click for
-the menu, so a vertical drag from a row reorders where it would scroll, and a click or a sideways drag still reaches what the row
-holds. `BaseScrollBehavior` lets a mouse drag scroll at the same 1 dp, and the row wins that tie only because its
-recognizer is nearer the pointer, so a larger threshold would hand the drag to the scroll view. A handle only marks the row, which carries the listener itself, so a press anywhere on the row lifts it. With focus a
+A long press can mean only one thing on a row. Where rows have no context menu, as in a plain list editor, the row drags
+from itself and there is no sort button. Where they have one, the list reorders only in a sort mode. When the list is
+the page, `Scaffold` owns the mode as it owns search and selection, and the page passes `canSort` for the toggle in its
+bar. Changes apply as they are made, so nothing confirms them: while the mode is on, the bar shows only its toggle,
+selected, and the back or close button fades in place rather than offer the same way out twice, as iOS hides its back
+button while editing; a system back still ends the mode. Each row sits in a `SortableItem`, which reads the scope: while
+it sorts `DecorationListItem` drops its tap and context menu, anywhere on the row drags it, and `SortableTrailing`
+springs a `SortHandle` in from the row's trailing edge while the trailing it replaces shrinks away. The motion is
+painted, not built, and the row relayouts only while the two widths differ, since every row on screen animates at once.
+A page that only reorders, such as the profiles sort sheet, shows its `SortHandle`s without a mode. A row lifts through
+`ReorderDragStartListener`, by the pointer and not the platform: every pointer but a mouse or trackpad waits for a long
+press, so a swipe that starts on a row or its handle scrolls; those two need none, with a wheel to scroll and a right
+click for the menu, so a vertical drag from a row reorders where it would scroll, and a click or a sideways drag still
+reaches what the row holds. `BaseScrollBehavior` lets a mouse drag scroll at the same 1 dp, and the row wins that tie
+only because its recognizer is nearer the pointer, so a larger threshold would hand the drag to the scroll view. A
+handle only marks the row, which carries the listener itself, so a press anywhere on the row lifts it. With focus a
 select key lifts a handle's row for the up and down keys to move through the enclosing `SliverReorderableList`'s own
 `onReorderItem`, which is how a remote sorts.
 
@@ -1509,8 +1484,7 @@ Never reach for the root to open a page or sheet from a page, whether through `r
 something on the root, such as a dialog: the page lands on the root too and covers the rail.
 
 The mistake only shows in the desktop layout, and `TestApp` has nothing but the root navigator. A test that guards
-where a route opens hosts the page in a nested `Navigator`, as the desktop case of a new custom profile in
-`test/features/profile_views_test.dart` does.
+where a route opens hosts the page in a nested `Navigator` of its own.
 
 ## Settings Rows
 
@@ -1525,7 +1499,7 @@ Build settings screens from these directly, or from a file-local helper that bin
 `ConsumerWidget` only when a row is genuinely reused across screens. Rows with bespoke behaviour — a custom dialog, a derived value, or a
 second provider write — stay hand-written rather than growing extra parameters on the shared items.
 
-In an inset grouped list (`generateSection`, `generateAnimatedSection`), a row's subtitle shows its value or state,
+In an inset grouped list (`generateSection`), a row's subtitle shows its value or state,
 never what the setting does, and holds one piece of information: two facts are never joined into one subtitle with
 `·`. Most groups have no `footer`. A footer, when a group has one, is drawn by `ListFooter` and holds only what the
 row cannot say and what changes the outcome, one sentence per setting that names it, such as a platform limit; a
@@ -1550,42 +1524,37 @@ never `listSectionGap`. A row's own padding starts at `listInsets.leading` and e
 `IconButton.edgeInsetOf`, `MinIconButtonTheme.edgeInsetOf`, `ListItem.chevronInset`). A grid or card whose height is a
 row's takes it from `listRowExtent`, the rule `ListRow` lays out by.
 
-A row that opens a page, `ListItem.open`, ends in `AppGlyphs.chevronForward` unless it passes its own
-`trailing`, as iOS settings rows do. A row that opens a dialog in place, `ListItem.input`, has no chevron. A setting
-that takes one of a few values is an iOS pop-up row, `ListItem.options` or `ConfigOptionsItem`: it ends in its value and
-`AppGlyphs.picker`, and a tap anywhere on it opens a `PopupMenu` out of that value with the current option
-checked. Its items are text alone, as an iOS picker's are; glyphs belong to menus of actions. One value is never picked
-from a radio dialog or a row of selectable chips; a button that picks one, as the theme's scheme variant does, opens the
-same menu through a `PopupAnchor`. A pick from a menu that returns into its control runs only once the popup has
-landed, so a setting that rebuilds the app, such as the language, never does so under the returning platter; the
-control shows its value with `PopupValueText`, which blurs across to the new value while the control eases to its
-width. A menu opened at a point, as a context menu or the editor's is, runs its pick at once. A menu capped by
-`maxVisibleItems`, such as the proxy group tabs' more menu with every group in it, builds only the rows in view and
-takes its width from its labels measured as `EmojiText` lays them out.
+A row that opens a page, `ListItem.open`, ends in `AppGlyphs.chevronForward` unless it passes its own `trailing`, as iOS
+settings rows do. A row that opens a dialog in place, `ListItem.input`, has no chevron. A setting that takes one of a
+few values is an iOS pop-up row, `ListItem.options` or `ConfigOptionsItem`: it ends in its value and `AppGlyphs.picker`,
+and a tap anywhere on it opens a `PopupMenu` out of that value with the current option checked. Its items are text
+alone, as an iOS picker's are; glyphs belong to menus of actions. One value is never picked from a radio dialog or a row
+of selectable chips; a button that picks one opens the same menu through a `PopupAnchor`. A pick from a menu that
+returns into its control runs only once the popup has landed, so a setting that rebuilds the app, such as the language,
+never does so under the returning platter; the control shows its value with `PopupValueText`, which blurs across to the
+new value while the control eases to its width. A menu opened at a point, as a context menu or the editor's is, runs its
+pick at once. A menu capped by `maxVisibleItems` builds only the rows in view and takes its width from its labels
+measured as `EmojiText` lays them out.
 
-Copy calls a proxy a proxy (`Proxy`, 代理) everywhere except the members of a custom profile's proxy group, the one
-place it says node (`Node`, 节点): the member list and the picker its add entry opens. A key names one concept in
-every locale, and a key two contexts share is split into two.
+A key names one concept in every locale, and a key two contexts share is split into two.
 
 ## Forms
 
-A form that edits more than one value opens with `showFormSheet` (`prism_ui/lib/sheet.dart`): a bottom sheet in the mobile
-layout, and elsewhere a card `FormSheetRoute` centers over the navigator, as iPad and macOS present a form sheet, moving
-as an alert does. Both give the page `SheetType.bottomSheet` or `SheetType.formSheet`, compact sheets that share
-`Scaffold`'s sheet bar, so one page serves both: `FormPage` for a plain form, or the page a `NestedPagedSheet`
-pushes for the custom profile editors. Its values sit in `FormRow`s inside `generateSection` groups, each field a
-`FormRowTextField`, bare and set against the end in both, so a focused field's only outline is its row's focus ring.
-`RenderEditable` ends a field's text short of its end by the caret's margin, so the field ends its hint as short and
-reaches as far into the row's padding: the caret follows the hint or the text, and the text ends where another row's
-value does. The
-save is the scaffold's `confirmationAction`: last in a bottom sheet's bar, and in a form sheet the filled default beside
-Cancel, which takes the close's place, in a row of alert buttons at the first page's foot, as SwiftUI places a
-confirmation action on macOS; other actions, such as quick edit, stay in the bar. A row cannot hold an error line, so a
-save the form refuses marks the row `invalid` and says why in the `ErrorBanner` above the groups, which follows each
-edit from then on. A prompt for one value, such as a URL import, a rename or a password, stays an alert (`AlertDialog`,
-`InputDialog`), as on every Apple platform; a key with its value, as `MapEditView` adds, is two values and a form.
-An alert raised while focus is in a form sheet opens on the sheet's
-navigator, centered on the card rather than on the window: `Dialogs` follows the focused route when it is an
+A form that edits more than one value opens with `showFormSheet` (`prism_ui/lib/sheet.dart`): a bottom sheet in the
+mobile layout, and elsewhere a card `FormSheetRoute` centers over the navigator, as iPad and macOS present a form sheet,
+moving as an alert does. Both give the page `SheetType.bottomSheet` or `SheetType.formSheet`, compact sheets that share
+`Scaffold`'s sheet bar, so one page serves both: `FormPage` for a plain form, or the page a `NestedPagedSheet` pushes.
+Its values sit in `FormRow`s inside `generateSection` groups, each field a `FormRowTextField`, bare and set against the
+end in both, so a focused field's only outline is its row's focus ring. `RenderEditable` ends a field's text short of
+its end by the caret's margin, so the field ends its hint as short and reaches as far into the row's padding: the caret
+follows the hint or the text, and the text ends where another row's value does. The save is the scaffold's
+`confirmationAction`: last in a bottom sheet's bar, and in a form sheet the filled default beside Cancel, which takes
+the close's place, in a row of alert buttons at the first page's foot, as SwiftUI places a confirmation action on macOS;
+other actions, such as quick edit, stay in the bar. A row cannot hold an error line, so a save the form refuses marks
+the row `invalid` and says why in the `ErrorBanner` above the groups, which follows each edit from then on. A prompt for
+one value, such as a URL import, a rename or a password, stays an alert (`AlertDialog`, `InputDialog`), as on every
+Apple platform; a key with its value is two values and a form. An alert raised while focus is in a form sheet opens on
+the sheet's navigator, centered on the card rather than on the window: `Dialogs` follows the focused route when it is an
 `AlertHostRoute`, which the form sheet and every alert are.
 
 ## Keyboard Insets
@@ -1691,12 +1660,12 @@ every offscreen pass is paid again each frame on a phone GPU. Even so, a page lo
 held back until the route settles slides in as an empty page and pops in once the motion has stopped, which reads worse
 than the frames a load costs. What a transition must not carry is work that repeats on every refresh or every frame.
 
-- Loads start as the widget mounts, never behind `whenRouteSettled`. `CommonTargetIcon` and `PackageIcon` show what is
-  already in memory at once and load the rest right away; the editor has Rust open its file as it mounts, so the text
-  itself never passes through the UI isolate. An icon still loading leaves a blank slot of its size and shows its
-  fallback only once the load ends
-  without an image, so a grid of placeholders is never painted only to be replaced. `whenRouteSettled`
-  (`prism_ui/lib/navigator.dart`) is left for sequencing navigation, such as opening a page once the sheet above it is gone.
+- Loads start as the widget mounts, never behind `whenRouteSettled`. `PackageIcon` shows what is already in memory at
+  once and loads the rest right away; the editor has Rust open its file as it mounts, so the text itself never passes
+  through the UI isolate. An icon still loading leaves a blank slot of its size and shows its fallback only once the
+  load ends without an image, so a grid of placeholders is never painted only to be replaced. `whenRouteSettled`
+  (`prism_ui/lib/navigator.dart`) is left for sequencing navigation, such as opening a page once the sheet above it is
+  gone.
 - Two views arrive after the motion. `EditorPage` keeps the document it opened until its route has settled and only
   then mounts CodeForge, sliding in with its spinner until then: the mount lays out, folds and highlights a screen of
   text in one frame, which a phone cannot fit in a transition frame whatever the file's size.
@@ -1713,23 +1682,21 @@ than the frames a load costs. What a transition must not carry is work that repe
   until the route has settled, as `RequestLogView` does with its first poll. A feed that trims at a cap lists through
   `RecordFeedList`, whose rows follow their keys and keep their stripes, so a refresh builds only what it added. A held
   poll keeps the time it was read at: `rankTrackerInfos` derives speeds when the poll is decoded. Per-frame work spread
-  over frames pauses the same way: the font family page switches one name to its own family per frame and stops while
-  `isRouteMoving`.
+  over frames pauses the same way, while `isRouteMoving`.
 - A scroll view of image tiles takes `arrivalCacheExtent` from `ArrivalCacheExtentMixin`: the rows past the viewport
   would otherwise be built in the same frame as the ones on screen, which for a screen of icon cards is most of the
   push. The extent widens at the end of the first frame after the route settles that leaves no ticker running: on a
-  phone, the rows built ahead as the route settled overran a frame of the bar items still fading in. The icon grids
-  (`IconGridScrollView`) and the access control list do this, and so does `ListEditorPage`, whose rows are heavy
-  enough that only its list rebuilds as the extent widens, reusing the rows already built.
-- A page whose content waits on what it loads (lists read from the database, file sizes, the installed fonts) shows
-  nothing of it until all of it is in, then the finished content in one step: `NullStatusSwitcher.isLoading`. Its push
-  never waits for the load: the page slides in with the switcher's `loadingStatus`, a page `ActivityIndicator` unless
-  the page passes its `NullStatus` illustration, as the font family sheet does. On a pushed page that stays at least
-  `minimumLoadingDuration` (400 ms) once shown, so a load that ends just after it appears never flashes it, and the
-  content takes its place once the route has settled and nothing else animates; a home page shows it once loaded. The content comes in under a veil of the surface
-  color fading off it rather than through an `Opacity` layer, and a page leaving before then never mounts it. Never a
-  skeleton screen of placeholder rows: it has to guess how many rows are coming, fills in piece by piece, and rebuilds
-  every row it stood in for. `SkeletonText` is for a single value inside a card that is already on screen.
+  phone, the rows built ahead as the route settled overran a frame of the bar items still fading in. The access control
+  list and `RecordFeedList` do this.
+- A page whose content waits on what it loads (lists read from the database, file sizes) shows nothing of it until all
+  of it is in, then the finished content in one step: `NullStatusSwitcher.isLoading`. Its push never waits for the load:
+  the page slides in with the switcher's `loadingStatus`, a page `ActivityIndicator` unless the page passes its
+  `NullStatus` illustration. On a pushed page that stays at least `minimumLoadingDuration` (400 ms) once shown, so a
+  load that ends just after it appears never flashes it, and the content takes its place once the route has settled and
+  nothing else animates; a home page shows it once loaded. The content comes in under a veil of the surface color fading
+  off it rather than through an `Opacity` layer, and a page leaving before then never mounts it. Never a skeleton screen
+  of placeholder rows: it has to guess how many rows are coming, fills in piece by piece, and rebuilds every row it
+  stood in for. `SkeletonText` is for a single value inside a card that is already on screen.
 - `GlyphPainter` paints a translucent glyph through an offscreen layer. A placeholder repeated in every tile blends its
   color over the surface instead of carrying an alpha.
 - `PagedSheetRoute` and `CardPageRoute` share `CardRouteMixin` (`prism_ui/lib/page_transition.dart`), iOS 27's push as
@@ -1770,7 +1737,7 @@ Provider files in `lib/providers/`:
   - `state/system.dart`: tray, VPN params, access control, hot keys, shared state.
   - `state/theme.dart`: brightness. The colors are fixed (`appColorScheme` in `lib/common/app_colors.dart`).
   - `state/profile.dart`: profiles, current profile, clash config, setup state.
-  - `state/custom.dart`: custom profile validity and the staged group/rule notifiers.
+  - `state/custom.dart`: which local proxies and rule sets a custom profile's config declares.
 - `action.dart`: business logic notifiers, setup, backup, core lifecycle, proxy selection.
 - `core.dart`: `coreHandlerProvider`, the container-scoped handle on `CoreController`.
 - `route_state.dart` and `routed_probe.dart`: the route tracker and the probe cache; see Route Consistency above.
@@ -1962,17 +1929,19 @@ Tables:
 existing one as it is, because the releases up to desktop 5.2.0 and Android 1.0.3 share schema 26, run no migration on
 it, and query that table in every backup, restore and bulk update.
 
-`Profiles.type` is `file`, `url` or `custom`, fixed when the profile is created. A rule belongs to whoever its
-`profile_id` names: no profile makes it global, a file or url profile's rules are what its standard extension adds, and
-a custom profile's rules are all the rules it has. `DisabledRules` lets a profile leave out a global rule. Proxy groups
+No screen edits scripts, rules, custom profiles, local proxies, rule sets or icon sets any more. Their tables and DAOs
+stay, because a custom profile still connects as it was saved and a release gone back to still reads them.
+
+`Profiles.type` is `file`, `url` or `custom`, fixed when the profile is created; nothing creates a custom one now. A
+rule belongs to whoever its `profile_id` names. A custom profile's rules are all the rules it has; any other rule is
+only read to be turned into one for a single site (What An Older Version Left), `DisabledRules` included. Proxy groups
 and dialers exist only on custom profiles. Every one of these rows cascades with its profile. Rule and proxy-group
 ordering use fractional indexing.
 
-A custom profile has no file and no extension: `SetupAction.getProfile` builds its config from an empty map plus its
-groups and rules, and `clashConfigProvider` answers an empty `ClashConfig` for it. Its groups name app-level custom
-proxies directly, and the config declares only the ones some group names; they take nodes from every file or url
-profile too, each a file proxy provider under its label. A custom profile is never a provider itself. App-level
-`ClashProviders` rows are rule providers only, and only custom profiles are offered them.
+A custom profile has no file: `SetupAction.getProfile` builds its config from an empty map plus its groups and rules.
+Its groups name app-level custom proxies directly, and the config declares only the ones some group names; they take
+nodes from every file or url profile too, each a file proxy provider under its label. A custom profile is never a
+provider itself. App-level `ClashProviders` rows are rule providers only, and only custom profiles name them.
 
 A custom profile names groups, local proxies, provider profiles and rule sets by name, mihomo's own strings included
 (a DNS server's `#proxy`, a `rule-set:` policy key, the sniffer's lists). `lib/models/references.dart` reads and
@@ -1990,10 +1959,7 @@ remote set too and mihomo sees it as a `file` provider, so a sync goes through `
 HTTP vehicle. `ClashProvidersAction.prepare` rebuilds a missing cache while the config is built, since backups carry
 only local sources and sets saved before compiling existed have no `.mrs`.
 
-`IconSets` and `IconRecords` only feed the proxy-group icon picker. A set is an icon gallery in the format Quantumult X
-and Loon subscribe to, kept whole as one JSON column; a record is an icon the user saved on a group, written on save and
-never by merely displaying it. A group stores the icon string itself, a URL or a data URI, never a reference to a set,
-so renaming, syncing or deleting a set leaves every group as it was.
+`IconSets` and `IconRecords` fed a picker that is gone, so nothing reads them but a backup.
 
 Generated Drift output lives in `lib/database/generated/database.g.dart`. After schema changes, run code generation and add or update focused database tests under `test/database/` when converter or migration behavior changes.
 
@@ -2729,7 +2695,6 @@ the main isolate only, so an isolate hands its result back and the main isolate 
   the read and write halves of a connection). Each `Server` runs a current-thread tokio runtime on an `ipc-server`
   thread of its own and holds no global state, so I/O is event-driven on every platform and closing or dropping the
   handle releases the socket. It serves one peer at a time; a second one waits in the backlog.
-- `script/` runs profile override scripts on QuickJS through `rquickjs`.
 - `editor/` backs `plugins/code_forge`: a `ropey` buffer that opens files and UTF-8 bytes and compares and copies its
   text itself, fold ranges and bracket matching, indent guides for the viewport, and completion words. `api/editor.rs` exposes the buffer as the opaque `RopeBridge`; the selection
   stays in Dart. Only the editor imports this module, through `lib/editor.dart`, so `lib/rust_api.dart` keeps its
@@ -2805,27 +2770,8 @@ and `windows-sys` only for Windows, and `ipc/mod.rs`, `hotkey/mod.rs` and `tray/
 on Android, which loads the Core in-process and has no global shortcuts or status item. Adding a capability follows the same shape: implement it in its own module, gate the dependency by
 target, and keep the `api/` entry point unconditional so one set of bindings still serves every platform.
 
-`RustLib.init()` runs on every platform in `main`, because the script engine and the editor are shared; the editor
-shows its unavailable state when `RustLib` is not initialized rather than loading the library itself.
-
-## Profile Script Engine
-
-`lib/common/javascript.dart` sends the profile as JSON to `evaluate_script`, which runs `main(config)` on QuickJS and
-returns the JSON the script produced. Nothing about the script runs in Dart.
-
-- QuickJS is compiled from source for the target being built, which is what removed the prebuilt `quickjs-c-bridge`
-  binaries: `flutter_js` shipped x64 Windows and desktop-only libraries, so Windows ARM64 could not start.
-- `rquickjs` carries pre-generated bindings for every target this project builds except the Android ones, so Android
-  builds enable its `bindgen` feature. That needs the NDK's own libclang and sysroot: `native_toolchain_rust` exports
-  the sysroot through `BINDGEN_EXTRA_CLANG_ARGS_<target>`, and `hook/build.dart` adds `LIBCLANG_PATH` from the NDK
-  toolchain Flutter hands the hook, because bindgen otherwise loads whatever libclang the host has, or none.
-- Evaluation is bounded: a 10-second interrupt deadline and a memory ceiling, because a script that never returns would
-  otherwise hold the profile forever. `console` is installed before the script runs, since scripts written for other
-  clients log as they work.
-- `rust/tests/fixtures/profile_script.js` is the compatibility regression: an extension script written for the suite that
-  performs the transform real ones perform, so it exercises `Map`/`Set`, spread, destructuring, optional chaining,
-  nullish coalescing, `Object.fromEntries`, named capture groups and lookbehind in one pass. Keep it first-party and
-  free of external URLs — vendoring somebody's published script here carries their attribution and their links.
+`RustLib.init()` runs on every platform in `main`, because the editor is shared; the editor shows its unavailable state
+when `RustLib` is not initialized rather than loading the library itself.
 
 ## Rust Helper Service
 

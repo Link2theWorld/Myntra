@@ -81,23 +81,20 @@ subscription updates and the start's catch-up apply included, would otherwise wa
 Core a little after it is changed, not at once; until then the Core keeps running what it had.
 
 A page waits for its own close to apply only behind a save or an apply-now button. The list editors
-(`EditViewState`: Hosts, bypass domains, route addresses, DNS lists and policies, sniff ports) hand their entries back
-through their save button alone, and leaving with unsaved entries asks first.
+(`ListEditView`, as the LAN list uses) hand their entries back through their save button alone, and
+leaving with unsaved entries asks first.
 
 An apply without `force` sends nothing when the md5 of the generated YAML has not changed. A value that only
 `SetupParams` carries never changes the YAML, so this path does not deliver it; `CoreOptions` reach a running Core
 through the update path instead.
 
-Profile content does not go through `setupPatchProvider`. `setupStateProvider` reads rules, groups and scripts from the
-database once instead of watching them. Content is applied explicitly by whatever changes it:
+Profile content does not go through `setupPatchProvider`. `setupStateProvider` reads what a custom profile is made of
+from the database once instead of watching it. Content is applied explicitly by whatever changes it:
 
-- The profile's edit form, the custom profile editor, whose edits make a working profile only together, and the
-  extension page call `autoApplyProfile` when they close. The extension page also shows an apply-now button while its
-  profile is the current one and holds changes not applied yet, for applying them without leaving: changes made on
-  the page, and whatever `inputsApplied` found unapplied when it opened.
-- Subscription updates, scripts and app-level providers call `applyProfileDebounce`. The global added rules are the
-  one content `CoreManager` watches, small enough to keep watched, so no writer has to remember the apply: any change
-  to them calls `applyIfGlobalRulesUsed`, since only a profile with the standard extension takes them in.
+- The profile's edit form calls `autoApplyProfile` when it closes.
+- Subscription updates and app-level rule sets call `applyProfileDebounce`.
+- A change to the rules for single sites goes through `SiteRulesAction`, which applies at once: the Core checks the
+  new profile first, and a change it refuses is taken back while the run goes on as it was.
 - A profile switch runs `fullSetup`.
 - A start applies again with `force` unless the last apply saw the same inputs (`inputsApplied`), the `CoreOptions`
   in `SetupParams` included.
