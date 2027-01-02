@@ -1,7 +1,6 @@
 """What a process used, and what it wrote, on a system without a count of it."""
 
 import collections
-import itertools
 import os
 import threading
 import time
@@ -75,9 +74,8 @@ class FolderPoll:
     """Looks at every file of a folder ten times a second. A file written twice
     in between counts once."""
 
-    def __init__(self, folder, also=(), pace=0.1):
+    def __init__(self, folder, pace=0.1):
         self.folder = str(folder)
-        self.also = also
         self.pace = pace
         self.counts = collections.Counter()
         self.seen = self._look()
@@ -87,20 +85,17 @@ class FolderPoll:
 
     def _look(self):
         seen = {}
-        inside = (
-            os.path.join(folder, name)
-            for folder, _, names in os.walk(self.folder)
-            for name in names
-        )
-        for path in itertools.chain(inside, self.also):
-            try:
-                found = os.stat(path)
-            except OSError:
-                continue
-            name = os.path.relpath(path, self.folder)
-            if name.startswith(".."):
-                name = os.path.basename(path)
-            seen[name] = (found.st_mtime_ns, found.st_size)
+        for folder, _, names in os.walk(self.folder):
+            for name in names:
+                path = os.path.join(folder, name)
+                try:
+                    found = os.stat(path)
+                except OSError:
+                    continue
+                seen[os.path.relpath(path, self.folder)] = (
+                    found.st_mtime_ns,
+                    found.st_size,
+                )
         return seen
 
     def _run(self):

@@ -8,7 +8,8 @@ tunnel and blocks the network), so it refuses to run anywhere else.
 
 Push to `mintnc/speed` with the two builds and the jobs to run in `plan.json`.
 A ref that starts with `concord-v` is measured as its published package, any
-other is built first. Results are kept for 14 days as `speed-<system>-<job>`:
+other is built first. Results are kept for 14 days as `speed-<system>-<job>`, and
+all of a Mac's as `speed-macos`, for it builds and measures in one job:
 
 ```
 gh run download <run> -D results
