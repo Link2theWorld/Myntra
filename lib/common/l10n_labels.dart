@@ -239,6 +239,7 @@ extension ServiceStartFailureL10n on ServiceStartFailure {
       ServiceStartFailure.vpnPermission =>
         appLocalizations.vpnPermissionNotGranted,
       ServiceStartFailure.service => appLocalizations.vpnServiceStartFailed,
+      ServiceStartFailure.takenOver => appLocalizations.vpnTakenOver,
     };
   }
 }

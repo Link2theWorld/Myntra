@@ -572,7 +572,7 @@ class AppPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware 
     // launcher's own mask, which is a square on many devices.
     private val QuickAction.shortcutIcon: Int
         get() = when (this) {
-            QuickAction.START -> R.drawable.ic_shortcut_start
+            QuickAction.START, QuickAction.RECONNECT -> R.drawable.ic_shortcut_start
             QuickAction.STOP -> R.drawable.ic_shortcut_stop
             QuickAction.TOGGLE -> R.drawable.ic_shortcut_toggle
         }

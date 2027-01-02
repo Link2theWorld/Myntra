@@ -14,6 +14,7 @@ import com.follow.clash.service.ManagedService
 import com.follow.clash.service.NetworkObserver
 import com.follow.clash.service.ProxyService
 import com.follow.clash.service.ServiceConfig
+import com.follow.clash.service.StartResult
 import com.follow.clash.service.VpnService
 import com.follow.clash.service.models.VpnOptions
 import kotlinx.coroutines.Dispatchers
@@ -70,7 +71,7 @@ object ServiceController {
         Core.updateEventListener(callback)
     }
 
-    suspend fun start(options: VpnOptions): Boolean = lock.withLock {
+    suspend fun start(options: VpnOptions): StartResult = lock.withLock {
         ServiceConfig.updateVpnOptions(options)
         val nextIntent = if (options.enable) {
             VpnService::class.intent
@@ -90,28 +91,33 @@ object ServiceController {
             nextBinding.bind().onFailure { error ->
                 GlobalState.log("Unable to bind background service: $error")
                 release()
-                return@withLock false
+                return@withLock StartResult.FAILED
             }
         }
 
-        val currentBinding = binding ?: return@withLock false
-        val result = currentBinding.useService { service -> service.start() }
-        if (result.isFailure) {
-            GlobalState.log("Unable to start background service: ${result.exceptionOrNull()}")
+        val currentBinding = binding ?: return@withLock StartResult.FAILED
+        val result = currentBinding.useService { service -> service.start() }.getOrElse { error ->
+            GlobalState.log("Unable to start background service: $error")
+            StartResult.FAILED
+        }
+        if (result == StartResult.FAILED || result == StartResult.TAKEN_OVER) {
             currentBinding.stopIfConnected()
                 .onFailure { error ->
                     GlobalState.log("Unable to clean up failed background service start: $error")
                 }
             release()
-            return@withLock false
+            return@withLock result
         }
 
-        Core.startListener()
+        if (result != StartResult.HELD) {
+            Core.startListener()
+        }
+        val previous = runtime
         runtime = ServiceRuntime(
-            vpn = options.enable,
-            startedAtMillis = runtime?.startedAtMillis ?: System.currentTimeMillis(),
+            startedAtMillis = previous?.startedAtMillis ?: System.currentTimeMillis(),
+            options = previous?.options?.takeIf { result == StartResult.KEPT } ?: options,
         )
-        true
+        result
     }
 
     suspend fun isLockdown(): Boolean = lock.withLock {

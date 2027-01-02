@@ -965,7 +965,8 @@ enum UpdatingScope { core, local }
 /// sends with its stopped report.
 enum ServiceStartFailure {
   vpnPermission('vpn_permission'),
-  service('service');
+  service('service'),
+  takenOver('vpn_taken_over');
 
   final String code;
 

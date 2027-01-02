@@ -4358,6 +4358,19 @@ class AppLocalizationsRu extends AppLocalizations {
       'Приложения, работающие через Myntra, пока без сети, чтобы не показать ваш настоящий адрес.';
 
   @override
+  String get vpnSettingsRefused => 'Система не приняла новые настройки';
+
+  @override
+  String get restartGapConfirm =>
+      'Чтобы применить это изменение, VPN отключится на несколько секунд. В это время приложения выходят в сеть напрямую, и другая сторона видит ваш настоящий адрес.';
+
+  @override
+  String get vpnHeld => 'Сеть заблокирована';
+
+  @override
+  String get vpnHeldRetrying => 'Сеть заблокирована, повторное подключение';
+
+  @override
   String get requestPath => 'Путь';
 
   @override

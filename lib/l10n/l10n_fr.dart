@@ -4413,6 +4413,19 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les apps qui passent par Myntra sont hors ligne pour l\'instant, afin de ne pas montrer votre véritable adresse.';
 
   @override
+  String get vpnSettingsRefused => 'Le système a refusé les nouveaux réglages';
+
+  @override
+  String get restartGapConfirm =>
+      'Le VPN s\'interrompt quelques secondes pour appliquer ce changement. Entre-temps, les apps se connectent directement et l\'autre côté voit votre véritable adresse.';
+
+  @override
+  String get vpnHeld => 'Réseau bloqué';
+
+  @override
+  String get vpnHeldRetrying => 'Réseau bloqué, reconnexion';
+
+  @override
   String get requestPath => 'Chemin';
 
   @override

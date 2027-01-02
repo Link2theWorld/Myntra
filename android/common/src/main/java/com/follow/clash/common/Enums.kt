@@ -6,6 +6,7 @@ enum class QuickAction {
     STOP,
     START,
     TOGGLE,
+    RECONNECT,
 }
 
 enum class BroadcastAction {

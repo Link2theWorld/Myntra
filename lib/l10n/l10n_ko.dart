@@ -4218,6 +4218,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get vpnHeldDetail => '실제 주소가 드러나지 않도록 Myntra를 쓰는 앱은 지금 인터넷을 쓸 수 없습니다.';
 
   @override
+  String get vpnSettingsRefused => '시스템이 새 설정을 받아들이지 않았습니다';
+
+  @override
+  String get restartGapConfirm =>
+      '이 변경을 적용하려면 VPN이 몇 초 동안 끊깁니다. 그동안 앱은 직접 연결되어 상대가 실제 주소를 보게 됩니다.';
+
+  @override
+  String get vpnHeld => '네트워크 차단됨';
+
+  @override
+  String get vpnHeldRetrying => '네트워크 차단됨, 다시 연결 중';
+
+  @override
   String get requestPath => '경로';
 
   @override

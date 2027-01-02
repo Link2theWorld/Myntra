@@ -46,6 +46,31 @@ val VpnOptions.tunOptions: String
         ),
     )
 
+/** Whether a run on these options is the one [other] asks for, and has nothing to change. */
+fun VpnOptions.runsLike(other: VpnOptions): Boolean =
+    enable == other.enable && (!enable || shape == other.shape)
+
+private val VpnOptions.shape: VpnOptions
+    get() {
+        val access = accessControlProps
+        val accepts = access.mode == AccessControlMode.ACCEPT_SELECTED
+        return copy(
+            port = if (systemProxy) port else 0,
+            bypassDomain = if (systemProxy) bypassDomain else emptyList(),
+            accessControlProps = AccessControlProps(
+                enable = access.enable,
+                mode = if (access.enable) access.mode else AccessControlMode.REJECT_SELECTED,
+                acceptList = access.acceptList.inOrder(access.enable && accepts),
+                rejectList = access.rejectList.inOrder(access.enable && !accepts),
+            ),
+            routeAddress = routeAddress.inOrder(true),
+            mtu = tunMtu,
+            congestionController = congestionController.orEmpty(),
+        )
+    }
+
+private fun List<String>.inOrder(used: Boolean) = if (used) distinct().sorted() else emptyList()
+
 data class CIDR(
     val address: InetAddress,
     val prefixLength: Int,

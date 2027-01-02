@@ -4356,6 +4356,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Apps that use Myntra are offline for now, so your real address stays hidden.';
 
   @override
+  String get vpnSettingsRefused => 'The system did not accept the new settings';
+
+  @override
+  String get restartGapConfirm =>
+      'The VPN drops for a few seconds to take this change in. Until it is back, apps connect directly and the other side sees your real address.';
+
+  @override
+  String get vpnHeld => 'Network blocked';
+
+  @override
+  String get vpnHeldRetrying => 'Network blocked, reconnecting';
+
+  @override
   String get requestPath => 'Path';
 
   @override

@@ -180,9 +180,15 @@ abstract class SharedState with _$SharedState {
     required String localNetworkTip,
     required String currentProfileName,
     required String stopText,
+    required String heldText,
+    required String heldRetryingText,
+    required String reconnectText,
     required bool onlyStatisticsProxy,
     @Default(true) bool showStopAction,
     @Default(false) bool mitm,
+
+    /// The user agreed to the gap in which Android changes the VPN's apps.
+    @Default(false) bool movesApps,
   }) = _SharedState;
 
   factory SharedState.fromJson(Map<String, Object?> json) =>

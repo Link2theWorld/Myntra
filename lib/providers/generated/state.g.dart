@@ -100,7 +100,7 @@ final class PhoneTunnelUpProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$phoneTunnelUpHash() => r'3f211200b8dbb70bb143eba224a9cfe972e99033';
+String _$phoneTunnelUpHash() => r'9aa44835ff3d0902425248925cf776142ce6a079';
 
 @ProviderFor(updateParams)
 final updateParamsProvider = UpdateParamsProvider._();
@@ -719,7 +719,7 @@ final class SharedStateProvider
   }
 }
 
-String _$sharedStateHash() => r'811d90580b23289e745bbeaad4e8409d055dc2ee';
+String _$sharedStateHash() => r'86add809dc37c5470daa054a1495ae7a710520a8';
 
 @ProviderFor(vpnRouteAddress)
 final vpnRouteAddressProvider = VpnRouteAddressProvider._();

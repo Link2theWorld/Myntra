@@ -4142,6 +4142,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get vpnHeldDetail => '実際のアドレスを見せないよう、Myntra を使うアプリは今は通信できません。';
 
   @override
+  String get vpnSettingsRefused => 'システムが新しい設定を受け付けませんでした';
+
+  @override
+  String get restartGapConfirm =>
+      'この変更を反映するため、VPN が数秒切れます。その間アプリは直接接続し、相手に実際のアドレスが見えます。';
+
+  @override
+  String get vpnHeld => '通信を遮断中';
+
+  @override
+  String get vpnHeldRetrying => '通信を遮断中、再接続しています';
+
+  @override
   String get requestPath => 'パス';
 
   @override

@@ -4408,6 +4408,19 @@ class AppLocalizationsEs extends AppLocalizations {
       'Las apps que usan Myntra no tienen red por ahora, para no mostrar tu dirección real.';
 
   @override
+  String get vpnSettingsRefused => 'El sistema no aceptó los nuevos ajustes';
+
+  @override
+  String get restartGapConfirm =>
+      'La VPN se corta unos segundos para aplicar este cambio. Mientras tanto, las apps se conectan directamente y el otro lado ve tu dirección real.';
+
+  @override
+  String get vpnHeld => 'Red bloqueada';
+
+  @override
+  String get vpnHeldRetrying => 'Red bloqueada, reconectando';
+
+  @override
   String get requestPath => 'Ruta';
 
   @override

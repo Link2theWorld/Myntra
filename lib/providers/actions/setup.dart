@@ -49,8 +49,13 @@ class SetupAction extends _$SetupAction {
 
   RecoveryAction get _recovery => ref.read(recoveryActionProvider.notifier);
 
-  void Function(String message)? get _onSetupError =>
-      _recovery.reconnecting ? _recovery.report : null;
+  PhoneRunAction get _phoneRun => ref.read(phoneRunActionProvider.notifier);
+
+  void Function(String message)? get _onSetupError => _phoneRun.isUp
+      ? _phoneRun.tellKept
+      : _recovery.reconnecting
+      ? _recovery.report
+      : null;
 
   Timer? _runtimeTimer;
   final _setupScheduler = SerialTaskScheduler();
@@ -97,7 +102,7 @@ class SetupAction extends _$SetupAction {
     ref.read(proxiesActionProvider.notifier).cancelDelayTests();
     ref.read(delayDataSourceProvider.notifier).value = {};
     // A lost run has no Core to take the profile, so it comes back on it.
-    final lost = _recovery.active;
+    final lost = _recovery.active && !_core.hostOwnsTun;
     if (lost) _recovery.reconnect();
     final setupResult = lost ? Future.value(true) : applyProfile(force: true);
     ref.read(logsProvider.notifier).value = FixedList(maxLogsLength);
@@ -119,6 +124,10 @@ class SetupAction extends _$SetupAction {
 
   @protected
   bool get reportsServiceStart => system.isMobile;
+
+  /// Android's VPN service moves a run onto new settings without a gap.
+  @protected
+  bool get restartsInPlace => system.isAndroid;
 
   void _setServiceStarting(bool starting) =>
       ref.read(serviceStartingProvider.notifier).value = starting;
@@ -362,7 +371,7 @@ class SetupAction extends _$SetupAction {
       }
       if (!applied && _isCurrent(request)) {
         await globalState.safeRun(
-          _core.isConcord ? _failConcordStart : () => setRunning(false),
+          _core.isConcord ? _failConcordStart : _failStart,
           onError: _onSetupError,
         );
       }
@@ -386,6 +395,10 @@ class SetupAction extends _$SetupAction {
       applyProfileDebounce(force: true, silence: true);
     }
     return true;
+  }
+
+  Future<void> _failStart() async {
+    if (!_phoneRun.isUp) await setRunning(false);
   }
 
   /// Only the user's own stop opens a block, so a start that fails behind one
@@ -462,7 +475,10 @@ class SetupAction extends _$SetupAction {
       }
       return;
     }
-    final vpnOptions = await ref.read(vpnOptionsProvider.future);
+    final vpnOptions = _phoneRun.runnable(
+      await ref.read(vpnOptionsProvider.future),
+    );
+    if (running) _phoneRun.onSent(vpnOptions);
     try {
       await setCoreRunning(running);
     } catch (error) {
@@ -503,6 +519,7 @@ class SetupAction extends _$SetupAction {
     if (!ref.read(isStartProvider)) {
       return;
     }
+    if (_core.hostOwnsTun) return _phoneRun.applySettings();
     await setRunning(false);
     await setRunning(true);
   }
@@ -1372,6 +1389,12 @@ class SetupAction extends _$SetupAction {
     );
     final profileFailed = realProfile == null;
     if (awaitsDownload && profile != null) _offerDownload(profile);
+    final keepsRun = _phoneRun.isUp;
+    if (profileFailed && keepsRun) {
+      _phoneRun.returnToApplied();
+      await preloadInvoke?.call();
+      return _SetupTaskResult.failed;
+    }
     if (_core.isConcord && profile?.id != ref.read(currentProfileIdProvider)) {
       return _SetupTaskResult.failed;
     }
@@ -1400,10 +1423,18 @@ class SetupAction extends _$SetupAction {
           };
     if (!profileFailed && yamlMd5 == globalState.lastConfigMd5 && !force) {
       _appliedInputs = inputs;
+      _phoneRun.onApplied(profile?.id);
       globalState.lastConfigCounts = realProfile.counts;
       await startAfterApply?.call();
       return _SetupTaskResult.completed;
     }
+    final appliedInputs = _appliedInputs;
+    final appliedMd5 = globalState.lastConfigMd5;
+    final appliedCounts = globalState.lastConfigCounts;
+    final configFile = File(await appPath.configFilePath);
+    final appliedConfig = keepsRun && await configFile.exists()
+        ? await configFile.readAsBytes()
+        : null;
     // Go answers a config it rejects by running its built-in default, which
     // has no proxies, so until this push succeeds no applied config is known.
     _appliedInputs = null;
@@ -1436,8 +1467,7 @@ class SetupAction extends _$SetupAction {
             return;
           }
           if (setupParams.base == null) {
-            final configFilePath = await appPath.configFilePath;
-            await File(configFilePath).writeAsStringAtomically(yamlString);
+            await configFile.writeAsStringAtomically(yamlString);
           }
           final profileId = profile?.id;
           if (profileId != null) {
@@ -1453,11 +1483,24 @@ class SetupAction extends _$SetupAction {
             }
           }
           try {
+            if (keepsRun) await startAfterApply?.call();
             await _core.setupConfig(
               params: setupParams,
-              preloadInvoke: startAfterApply,
+              preloadInvoke: keepsRun ? null : startAfterApply,
             );
           } on CoreMethodException catch (error) {
+            if (error.code == 'config_kept') {
+              _appliedInputs = appliedInputs;
+              globalState.lastConfigMd5 = appliedMd5;
+              globalState.lastConfigCounts = appliedCounts;
+              // The next run may start from the file, without the app.
+              if (appliedConfig case final bytes?) {
+                await configFile.safeWriteAsBytes(bytes);
+              }
+              await preferences.saveAppliedConfigMd5(appliedMd5);
+              _phoneRun.returnToApplied();
+              throw MessageException(error.message);
+            }
             if (error.code != 'config_rejected') {
               rethrow;
             }
@@ -1484,6 +1527,7 @@ class SetupAction extends _$SetupAction {
           rethrow;
         }
         globalState.lastConfigMd5 = yamlMd5;
+        _phoneRun.onApplied(profile?.id);
         ref.invalidate(activeRulesProvider);
         globalState.lastConfigCounts =
             realProfile?.counts ?? configCountsOf(const {});

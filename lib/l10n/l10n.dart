@@ -7620,6 +7620,30 @@ abstract class AppLocalizations {
   /// **'Apps that use Myntra are offline for now, so your real address stays hidden.'**
   String get vpnHeldDetail;
 
+  /// No description provided for @vpnSettingsRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The system did not accept the new settings'**
+  String get vpnSettingsRefused;
+
+  /// No description provided for @restartGapConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN drops for a few seconds to take this change in. Until it is back, apps connect directly and the other side sees your real address.'**
+  String get restartGapConfirm;
+
+  /// No description provided for @vpnHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Network blocked'**
+  String get vpnHeld;
+
+  /// No description provided for @vpnHeldRetrying.
+  ///
+  /// In en, this message translates to:
+  /// **'Network blocked, reconnecting'**
+  String get vpnHeldRetrying;
+
   /// No description provided for @requestPath.
   ///
   /// In en, this message translates to:

@@ -4086,6 +4086,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get vpnHeldDetail => '为了不露出真实地址，走 Myntra 的应用现在上不了网。';
 
   @override
+  String get vpnSettingsRefused => '系统没接受新设置';
+
+  @override
+  String get restartGapConfirm => '这项改动要让 VPN 断开几秒再连上。这期间应用会直接上网，对方会看到你的真实地址。';
+
+  @override
+  String get vpnHeld => '网络先拦着';
+
+  @override
+  String get vpnHeldRetrying => '网络先拦着，正在重连';
+
+  @override
   String get requestPath => '路径';
 
   @override

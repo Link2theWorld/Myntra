@@ -1,13 +1,20 @@
 package com.follow.clash
 
+import com.follow.clash.common.GlobalState
 import com.follow.clash.models.SharedState
+import com.follow.clash.service.NetworkObserver
 import io.flutter.embedding.engine.FlutterEngine
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.launch
 
 object ServiceState {
     private val machine = ServiceStateMachine(AndroidServiceStateHost)
 
     val runState = machine.runState
+
+    init {
+        NetworkObserver.onNetworkChange = { GlobalState.launch { machine.handleReconnectAction() } }
+    }
 
     val isRunRequested: Boolean
         get() = machine.isRunRequested
@@ -23,6 +30,8 @@ object ServiceState {
     suspend fun handleStartAction() = machine.handleStartAction()
 
     suspend fun handleStopAction() = machine.handleStopAction()
+
+    suspend fun handleReconnectAction() = machine.handleReconnectAction()
 
     suspend fun handleVpnRevokeAction() = machine.handleVpnRevokeAction()
 

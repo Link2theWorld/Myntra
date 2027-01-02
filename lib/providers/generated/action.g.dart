@@ -129,7 +129,7 @@ final class SetupActionProvider extends $NotifierProvider<SetupAction, void> {
   }
 }
 
-String _$setupActionHash() => r'ba763581968682b74ce95f92796d1c29d482b39e';
+String _$setupActionHash() => r'e5596864abe4ea4e8bd8986a0f3c73552c94a535';
 
 abstract class _$SetupAction extends $Notifier<void> {
   void build();
@@ -342,12 +342,74 @@ final class RecoveryActionProvider
   }
 }
 
-String _$recoveryActionHash() => r'c87fda9cbd2ef0f09cf76246c24173ffe920fbe9';
+String _$recoveryActionHash() => r'b9467093a30d26fc361a7c00996632e6254f5cfc';
 
 /// Brings a Concord run back once its Core dies. It only asks for restarts:
 /// `DesktopCoreLifecycle` owns the process.
 
 abstract class _$RecoveryAction extends $Notifier<void> {
+  void build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<void, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<void, void>,
+              void,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// What a phone's VPN service tells of its run, which it never lets go of by
+/// itself: it keeps the old settings where new ones fail, or holds traffic.
+
+@ProviderFor(PhoneRunAction)
+final phoneRunActionProvider = PhoneRunActionProvider._();
+
+/// What a phone's VPN service tells of its run, which it never lets go of by
+/// itself: it keeps the old settings where new ones fail, or holds traffic.
+final class PhoneRunActionProvider
+    extends $NotifierProvider<PhoneRunAction, void> {
+  /// What a phone's VPN service tells of its run, which it never lets go of by
+  /// itself: it keeps the old settings where new ones fail, or holds traffic.
+  PhoneRunActionProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'phoneRunActionProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$phoneRunActionHash();
+
+  @$internal
+  @override
+  PhoneRunAction create() => PhoneRunAction();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(void value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<void>(value),
+    );
+  }
+}
+
+String _$phoneRunActionHash() => r'73471b486a0a3cf38f53a7c19482774581ad6c09';
+
+/// What a phone's VPN service tells of its run, which it never lets go of by
+/// itself: it keeps the old settings where new ones fail, or holds traffic.
+
+abstract class _$PhoneRunAction extends $Notifier<void> {
   void build();
   @$mustCallSuper
   @override
@@ -550,7 +612,7 @@ final class ProxiesActionProvider
   }
 }
 
-String _$proxiesActionHash() => r'169a2363fc70048379e36663020d36b7eab7d5bd';
+String _$proxiesActionHash() => r'96756f0133eb2f0a03a3d8632c0757823aa20ed1';
 
 abstract class _$ProxiesAction extends $Notifier<void> {
   void build();
@@ -602,7 +664,7 @@ final class ProfilesActionProvider
   }
 }
 
-String _$profilesActionHash() => r'7fdc037c7d47e36f6cbce68a6a2fd5e349e5296f';
+String _$profilesActionHash() => r'fb62c47e9958a235c00f33f9c217e3bac6248aa6';
 
 abstract class _$ProfilesAction extends $Notifier<void> {
   void build();

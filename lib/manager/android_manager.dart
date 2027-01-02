@@ -120,8 +120,20 @@ class _AndroidContainerState extends ConsumerState<AndroidManager>
 
   @override
   void onServiceStarted() {
-    ref.read(serviceStartingProvider.notifier).value = false;
+    ref.read(phoneRunActionProvider.notifier).onStarted();
     super.onServiceStarted();
+  }
+
+  @override
+  void onServiceKept() {
+    ref.read(phoneRunActionProvider.notifier).onKept();
+    super.onServiceKept();
+  }
+
+  @override
+  void onServiceHeld({required bool retrying}) {
+    ref.read(phoneRunActionProvider.notifier).onHeld(retrying: retrying);
+    super.onServiceHeld(retrying: retrying);
   }
 
   @override
