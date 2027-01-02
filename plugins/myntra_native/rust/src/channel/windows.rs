@@ -4,7 +4,7 @@ use std::ffi::c_void;
 use std::future::Future;
 use std::io::{self, IoSlice};
 use std::os::windows::io::AsRawHandle;
-use std::ptr::null_mut;
+use std::ptr::{null, null_mut};
 
 use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};
 use windows_sys::Win32::Foundation::{
@@ -17,6 +17,7 @@ use windows_sys::Win32::Security::{
     GetTokenInformation, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER,
     TokenUser,
 };
+use windows_sys::Win32::System::IO::CancelIoEx;
 use windows_sys::Win32::System::Pipes::GetNamedPipeClientProcessId;
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
@@ -120,6 +121,12 @@ impl Wire for NamedPipeServer {
     fn put(&self, pieces: &[IoSlice<'_>]) -> io::Result<usize> {
         self.try_write_vectored(pieces)
     }
+
+    /// Or a write that the core never reads would keep the pipe open.
+    fn let_go(&self) {
+        // SAFETY: the handle is open for as long as `self` is borrowed.
+        unsafe { CancelIoEx(self.as_raw_handle(), null()) };
+    }
 }
 
 /// Who may open the pipe: this account, and the system, whose service starts the core.
@@ -205,13 +212,27 @@ mod tests {
     use super::*;
     use std::time::Duration;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    use tokio::net::windows::named_pipe::ClientOptions;
-    use tokio::time::timeout;
+    use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient};
 
     fn door(name: &str) -> (PipeDoor, String) {
         let name = format!(r"\\.\pipe\MyntraTest_{name}_{}", std::process::id());
         let pipe = open(&name, &Access::only_us().unwrap()).unwrap();
         (PipeDoor { pipe: Some(pipe) }, name)
+    }
+
+    /// A pipe that was hung up takes nobody until it is waited on again.
+    async fn call(door: &mut PipeDoor, name: &str) -> (NamedPipeClient, NamedPipeServer) {
+        let client = async {
+            loop {
+                match ClientOptions::new().open(name) {
+                    Ok(client) => break client,
+                    Err(error) if is_taken(&error) => tokio::task::yield_now().await,
+                    Err(error) => panic!("{error}"),
+                }
+            }
+        };
+        let (client, arrived) = tokio::join!(client, door.next());
+        (client, arrived.unwrap().0)
     }
 
     #[test]
@@ -246,14 +267,7 @@ mod tests {
     async fn the_next_caller_starts_afresh() {
         let (mut door, name) = door("afresh");
         for round in 0..200_u32 {
-            let mut stranger = loop {
-                match ClientOptions::new().open(&name) {
-                    Ok(client) => break client,
-                    Err(error) if is_taken(&error) => tokio::task::yield_now().await,
-                    Err(error) => panic!("round {round}: {error}"),
-                }
-            };
-            let (mut line, _) = door.next().await.unwrap();
+            let (mut stranger, mut line) = call(&mut door, &name).await;
             stranger.write_all(&[round as u8; 9]).await.unwrap();
             let mut seen = [0; 1];
             line.read_exact(&mut seen).await.unwrap();
@@ -265,11 +279,7 @@ mod tests {
             }
             door.turn_away(line);
         }
-        let mut core = ClientOptions::new().open(&name).unwrap();
-        let (mut line, _) = timeout(Duration::from_secs(1), door.next())
-            .await
-            .unwrap()
-            .unwrap();
+        let (mut core, mut line) = call(&mut door, &name).await;
         core.write_all(b"core").await.unwrap();
         let mut said = [0; 4];
         line.read_exact(&mut said).await.unwrap();
@@ -281,8 +291,7 @@ mod tests {
     async fn the_name_is_never_free() {
         let (mut door, name) = door("held");
         for _ in 0..100 {
-            let client = ClientOptions::new().open(&name).unwrap();
-            let (line, _) = door.next().await.unwrap();
+            let (client, line) = call(&mut door, &name).await;
             drop(client);
             assert!(ServerOptions::new().create(&name).is_err());
             door.turn_away(line);

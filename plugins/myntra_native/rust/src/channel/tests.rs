@@ -102,16 +102,20 @@ impl Interface {
             .is_err_and(|error| error.kind() == io::ErrorKind::NotFound);
     }
 
-    /// Within a tenth of a second nothing of it may be left.
     async fn close(&self) {
         let begin = Instant::now();
         close(self.opened.id).await;
+        self.expect_gone(begin).await;
+        assert!(find(self.opened.id).is_none());
+    }
+
+    /// Within a tenth of a second nothing of it may be left.
+    async fn expect_gone(&self, begin: Instant) {
         while !self.is_gone() {
-            assert!(begin.elapsed() < Duration::from_millis(100));
             sleep(Duration::from_millis(1)).await;
+            assert!(begin.elapsed() < Duration::from_millis(100));
         }
         assert!(begin.elapsed() < Duration::from_millis(100));
-        assert!(find(self.opened.id).is_none());
     }
 }
 
@@ -253,7 +257,7 @@ fn another_process_with_the_secret_fails_the_start() {
             interface.end().await.as_deref(),
             Some("channel.wrong-process")
         );
-        assert!(interface.is_gone());
+        interface.expect_gone(Instant::now()).await;
     });
 }
 

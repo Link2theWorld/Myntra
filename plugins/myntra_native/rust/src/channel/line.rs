@@ -2,7 +2,6 @@
 
 use std::future::Future;
 use std::io::{self, IoSlice};
-use std::sync::Arc;
 use std::time::Duration;
 
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
@@ -69,19 +68,30 @@ pub trait Wire: Send + Sync + 'static {
     fn writable(&self) -> impl Future<Output = io::Result<()>> + Send;
     fn take(&self, into: &mut Vec<u8>) -> io::Result<usize>;
     fn put(&self, pieces: &[IoSlice<'_>]) -> io::Result<usize>;
+    /// Called once, before it is dropped.
+    fn let_go(&self) {}
+}
+
+/// Nothing of a line outlives its last user.
+pub struct Held<W: Wire>(pub W);
+
+impl<W: Wire> Drop for Held<W> {
+    fn drop(&mut self) {
+        self.0.let_go();
+    }
 }
 
 /// Carries messages until one side is gone. Without a failure the core hung up.
 /// `early` is what the core said before it was let in.
 pub async fn carry(
-    line: Arc<impl Wire>,
+    line: &impl Wire,
     early: Vec<u8>,
     inbox: &Inbox,
     outbox: &Outbox,
     say: impl FnMut(Vec<u8>),
 ) -> Option<Failure> {
-    let reading = read(&*line, early, inbox, say);
-    let writing = write(&*line, outbox);
+    let reading = read(line, early, inbox, say);
+    let writing = write(line, outbox);
     tokio::pin!(reading);
     let broken = tokio::select! {
         end = &mut reading => return end,
@@ -468,15 +478,15 @@ pub mod tests {
     /// The core answered and left at once, while there was still something to send it.
     #[tokio::test]
     async fn the_last_answer_arrives_although_nothing_can_be_sent_any_more() {
-        let line = Arc::new(Script {
+        let line = Script {
             bytes: Mutex::new([&[6, 0, 0, 0][..], b"answer"].concat()),
             pieces: Mutex::new([1, 2, 1].into_iter().cycle()),
-        });
+        };
         let (inbox, outbox) = (Inbox::default(), Outbox::default());
         outbox.open(Box::new(|_| Err(io::ErrorKind::BrokenPipe.into())));
         outbox.send(vec![1; 100], false);
         let mut heard = Vec::new();
-        let end = carry(line, Vec::new(), &inbox, &outbox, |body| heard.push(body)).await;
+        let end = carry(&line, Vec::new(), &inbox, &outbox, |body| heard.push(body)).await;
         assert_eq!(end, None);
         assert_eq!(heard, [b"answer"]);
     }

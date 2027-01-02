@@ -27,7 +27,7 @@ use crate::api::channel::{ChannelAddress, ChannelEvent, ChannelEventKind, SendOu
 use crate::base::{Failure, FailureKind, background};
 
 use admission::{Door, News, Started, admit};
-use line::{Wire, carry};
+use line::{Held, Wire, carry};
 use rules::{Inbox, OPENING, Outbox, Secret, locked};
 
 static CHANNELS: Mutex<BTreeMap<u32, Arc<Channel>>> = Mutex::new(BTreeMap::new());
@@ -87,7 +87,7 @@ pub fn consumed(id: u32, bytes: u32) {
     }
 }
 
-/// Comes back when nothing of the channel is left on the system. Safe to repeat.
+/// Comes back when the core has been hung up on, whatever was on its way. Safe to repeat.
 pub async fn close(id: u32) {
     if let Some(channel) = find(id) {
         channel.hung_up.send_replace(true);
@@ -170,16 +170,16 @@ impl Channel {
         };
         // Nobody else gets in, and the secret is worth nothing from here on.
         drop((door, secret));
-        let line = Arc::new(admitted.line);
+        let line = Arc::new(Held(admitted.line));
         self.outbox.open(Box::new({
             let line = line.clone();
-            move |pieces| line.put(pieces)
+            move |pieces| line.0.put(pieces)
         }));
         self.say(ChannelEvent {
             pid: admitted.pid,
             ..self.event(ChannelEventKind::Connected)
         });
-        carry(line, admitted.early, &self.inbox, &self.outbox, |body| {
+        carry(&line.0, admitted.early, &self.inbox, &self.outbox, |body| {
             self.say(ChannelEvent {
                 body: Some(body),
                 ..self.event(ChannelEventKind::Message)
