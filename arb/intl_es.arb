@@ -3187,6 +3187,7 @@
   "siteRuleApplyStuck": "No se pudo aplicar ni recuperar la conexión. Por ahora estás sin red. Vuelve a conectarte.",
   "siteRulesBroken": "El archivo de reglas está dañado y se guardó una copia. Vuelve a añadir tus últimas reglas.",
   "siteRulesPartlyRead": "Algunas reglas no se pudieron leer. Echa un vistazo a «Reglas por sitio»",
+  "siteRulesLost": "Algunas reglas no se pudieron leer y ya no aparecen abajo; quizá una bloqueaba un sitio. Vuelve a añadirlas si las necesitas.",
   "siteRulesNotSaved": "No se pudieron guardar las reglas. Myntra volverá a intentarlo la próxima vez que se abra",
   "siteRulesFrozen": "Reglas antiguas",
   "siteRulesFrozenDesc": "Vienen de una versión anterior. Siguen funcionando y solo se pueden eliminar.",

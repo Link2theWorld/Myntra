@@ -8636,6 +8636,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get siteRulesPartlyRead => '有规则读不出来，请看一眼「网站规则」';
 
   @override
+  String get siteRulesLost => '有几条规则读不出来，已经不在下面了，其中可能有「拦下」的。需要的话重新加。';
+
+  @override
   String get siteRulesNotSaved => '规则没能存下来，下次打开会再试';
 
   @override

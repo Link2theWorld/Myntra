@@ -8915,6 +8915,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get siteRulesPartlyRead => '읽을 수 없는 규칙이 있습니다. “사이트 규칙”을 확인하세요';
 
   @override
+  String get siteRulesLost =>
+      '읽을 수 없는 규칙이 있어 아래 목록에서 빠졌습니다. 그중에 사이트를 차단하던 규칙이 있을 수 있습니다. 필요하면 다시 추가하세요.';
+
+  @override
   String get siteRulesNotSaved => '규칙을 저장하지 못했습니다. 다음에 열 때 다시 시도합니다';
 
   @override

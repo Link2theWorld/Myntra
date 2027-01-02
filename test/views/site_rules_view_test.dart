@@ -884,6 +884,8 @@ void main() {
     kept = _Kept(damaged: true, lostBlock: true);
     await show(tester);
     expect(find.textContaining('is damaged'), findsOneWidget);
+    expect(find.textContaining('are no longer listed'), findsOneWidget);
+    expect(find.textContaining('Please check'), findsNothing);
     expect(find.text('No rules yet'), findsOneWidget);
     await leave(tester);
   });

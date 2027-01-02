@@ -4636,6 +4636,7 @@
   "siteRuleApplyStuck": "It didn't take effect, and the connection couldn't be restored. You're offline for now. Please connect again.",
   "siteRulesBroken": "The rules file is damaged, and a copy of it was kept. Add your latest rules again.",
   "siteRulesPartlyRead": "Some rules couldn't be read. Please check “Site rules”",
+  "siteRulesLost": "Some rules couldn't be read and are no longer listed, perhaps one that blocked a site. Add them again if you need them.",
   "siteRulesNotSaved": "The rules couldn't be saved. Myntra will try again next time it opens",
   "siteRulesFrozen": "Old rules",
   "siteRulesFrozenDesc": "Brought over from an older version. They still work and can only be deleted.",

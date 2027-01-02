@@ -9479,6 +9479,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Algunas reglas no se pudieron leer. Echa un vistazo a «Reglas por sitio»';
 
   @override
+  String get siteRulesLost =>
+      'Algunas reglas no se pudieron leer y ya no aparecen abajo; quizá una bloqueaba un sitio. Vuelve a añadirlas si las necesitas.';
+
+  @override
   String get siteRulesNotSaved =>
       'No se pudieron guardar las reglas. Myntra volverá a intentarlo la próxima vez que se abra';
 

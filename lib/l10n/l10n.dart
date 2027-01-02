@@ -15501,6 +15501,12 @@ abstract class AppLocalizations {
   /// **'Some rules couldn\'t be read. Please check “Site rules”'**
   String get siteRulesPartlyRead;
 
+  /// No description provided for @siteRulesLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Some rules couldn\'t be read and are no longer listed, perhaps one that blocked a site. Add them again if you need them.'**
+  String get siteRulesLost;
+
   /// No description provided for @siteRulesNotSaved.
   ///
   /// In en, this message translates to:

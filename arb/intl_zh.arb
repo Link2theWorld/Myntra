@@ -3187,6 +3187,7 @@
   "siteRuleApplyStuck": "没能生效，也没能接回来。现在先断网，请重新连接。",
   "siteRulesBroken": "规则文件坏了，已经另存一份。新加的规则要重新加。",
   "siteRulesPartlyRead": "有规则读不出来，请看一眼「网站规则」",
+  "siteRulesLost": "有几条规则读不出来，已经不在下面了，其中可能有「拦下」的。需要的话重新加。",
   "siteRulesNotSaved": "规则没能存下来，下次打开会再试",
   "siteRulesFrozen": "旧规则",
   "siteRulesFrozenDesc": "从旧版本带过来的，照样生效，只能删除。",

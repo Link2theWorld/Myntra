@@ -8800,6 +8800,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get siteRulesPartlyRead => '読み取れないルールがあります。「サイトルール」を確認してください';
 
   @override
+  String get siteRulesLost =>
+      '読み取れなかったルールがあり、下の一覧にはもうありません。「ブロック」のルールが含まれているかもしれません。必要ならもう一度追加してください。';
+
+  @override
   String get siteRulesNotSaved => 'ルールを保存できませんでした。次に開いたときにもう一度試します';
 
   @override

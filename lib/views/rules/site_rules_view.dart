@@ -154,7 +154,7 @@ class _SiteRulesViewState extends ConsumerState<SiteRulesView> {
         held.isEmpty;
     final problems = [
       if (damaged) l.siteRulesBroken,
-      if (lostBlock) l.siteRulesPartlyRead,
+      if (lostBlock) l.siteRulesLost,
       if (notSaved) l.siteRulesNotSaved,
     ];
     return Scaffold(

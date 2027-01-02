@@ -9439,6 +9439,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Some rules couldn\'t be read. Please check “Site rules”';
 
   @override
+  String get siteRulesLost =>
+      'Some rules couldn\'t be read and are no longer listed, perhaps one that blocked a site. Add them again if you need them.';
+
+  @override
   String get siteRulesNotSaved =>
       'The rules couldn\'t be saved. Myntra will try again next time it opens';
 
