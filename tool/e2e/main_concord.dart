@@ -234,7 +234,8 @@ Future<void> _run() async {
     await _letsOutItsOwnTunOnly(app, foreign);
 
     probes.start();
-    _check('traffic leaves through A', await _curl(_target) == 'via-A');
+    final answer = await _curl(_target);
+    _check('traffic leaves through A', answer == 'via-A', answer);
     _check('names leave through A', await _curl('example.com') == 'via-A');
     final six = Stopwatch()..start();
     final refused = await _curl('[$_ipv6Target]');
@@ -312,6 +313,7 @@ Future<void> _run() async {
     }
   } finally {
     await probes.stop();
+    probes.report();
     await probes.wire?.close();
     await netns?.close();
     await a.close();
@@ -354,6 +356,7 @@ Future<void> _afterRestart() async {
     }
   } finally {
     await probes.stop();
+    probes.report();
     await probes.wire?.close();
     await a.close();
     await b.close();
@@ -848,17 +851,25 @@ Future<void> _letsOutItsOwnTunOnly(_App app, String foreign) async {
     tun != null && tun != foreign && usual.hasMatch(tun),
     '$tun beside $foreign',
   );
-  Object? refusal;
-  try {
-    await ConcordGuardClient().engage(
-      tunInterface: foreign,
-      lan: const [],
-      strict: false,
-    );
-  } on HelperException catch (error) {
-    refusal = error;
+  Future<Object?> refusalOf(String name) async {
+    try {
+      await ConcordGuardClient().engage(
+        tunInterface: name,
+        lan: const [],
+        strict: false,
+      );
+    } on HelperException catch (error) {
+      return error;
+    }
+    return null;
   }
+
+  final refusal = await refusalOf(foreign);
   _check('the Helper lets out no other adapter', refusal != null, refusal);
+  final status = await app.service.getGuardStatus();
+  if (tun != null && status.state != GuardState.protected) {
+    _check('the Helper lets out the TUN', false, await refusalOf(tun));
+  }
   await _expectGuard(app, GuardState.protected, 'a refused adapter');
   if (Platform.isWindows) {
     final told = await _powershell(
@@ -1579,6 +1590,7 @@ final class _Probes {
   var _proxied = 0;
   var _blocked = 0;
   final _leaks = <String>[];
+  bool _reported = false;
 
   void start() {
     _loops
@@ -1640,11 +1652,15 @@ final class _Probes {
     return Future.wait(_loops);
   }
 
-  void report() => _check(
-    'nothing left directly',
-    _leaks.isEmpty && _asked > 0,
-    '$_asked asked, $_proxied proxied, $_blocked blocked, leaks: $_leaks',
-  );
+  void report() {
+    if (_reported || _loops.isEmpty) return;
+    _reported = true;
+    _check(
+      'nothing left directly',
+      _leaks.isEmpty && _asked > 0,
+      '$_asked asked, $_proxied proxied, $_blocked blocked, leaks: $_leaks',
+    );
+  }
 }
 
 /// A plain VLESS server that answers every request itself.
