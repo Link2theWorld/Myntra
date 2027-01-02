@@ -17,7 +17,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/test_app.dart';
-import '../helpers/test_database_providers.dart';
 import '../helpers/test_profiles.dart';
 import '../helpers/host_scaffold.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -49,11 +48,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final container = ProviderContainer(
-        overrides: [
-          profilesProvider.overrideWith(TestProfiles.new),
-          iconSetsProvider.overrideWith(TestIconSets.new),
-          clashProvidersProvider.overrideWith(TestClashProviders.new),
-        ],
+        overrides: [profilesProvider.overrideWith(TestProfiles.new)],
       );
       addTearDown(container.dispose);
       globalState.container = container;
