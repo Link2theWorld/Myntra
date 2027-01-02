@@ -132,7 +132,12 @@ Future<Object?> _run(_Json command) async {
     case 'set_tunnel':
       _setTunnel(container, command['what']! as String, command['on']! as bool);
     case 'tap_restart_notice':
-      await read(setupActionProvider.notifier).restartVpn();
+      unawaited(read(setupActionProvider.notifier).restartVpn());
+    case 'answer':
+      final navigator = globalState.navigatorKey.currentState!;
+      if (!navigator.canPop()) return false;
+      navigator.pop(command['yes']! as bool);
+      return true;
     case 'join_excluded_wifi':
       read(excludeSSIDsProvider.notifier).value = const ['leak-rig'];
       read(currentSSIDProvider.notifier).value = 'leak-rig';

@@ -202,11 +202,11 @@ class Asker:
         marks = [start, *good, end]
         return round(max(after - before for before, after in zip(marks, marks[1:])), 2)
 
-    def only(self, way, quiet, seconds):
+    def only(self, way, quiet, seconds, since=0):
         deadline = time.time() + seconds
         while time.time() < deadline:
             time.sleep(0.5)
-            counts = self.counts(time.time() - quiet, time.time())
+            counts = self.counts(max(since, time.time() - quiet), time.time())
             if counts[way] > 2 and counts[way] == counts['direct'] + counts['through']:
                 return True
         return False
@@ -315,13 +315,47 @@ class Rig:
             time.sleep(2)
             start = time.time()
             self.phone.do('tap_restart_notice', timeout=60)
+            time.sleep(2)
+            # Which apps go through changes only after a yes, asked for elsewhere.
+            asked = self.phone.do('answer', yes=False)
+            if asked:
+                self.phone.do('set_tunnel', what=what, on=not on)
+            time.sleep(4)
             settled = self.asker.only('through', 3, 30)
-            rounds.append({'what': what, 'settled': settled, **self.span(start, time.time())})
+            rounds.append({'what': what, 'asked_first': asked, 'settled': settled, **self.span(start, time.time())})
         self.shot('restarted')
         back = self.disconnect()
         return {
             'key': 'restart', 'rounds': rounds, 'back': back,
             'passes': back is not None and all(not turn['direct'] and turn['settled'] for turn in rounds)}
+
+    def agreed(self):
+        """A yes to the gap Android leaves when a VPN changes its apps."""
+        self.heard()
+        self.connect()
+        self.phone.do('set_tunnel', what='apps', on=True)
+        time.sleep(2)
+        self.phone.do('tap_restart_notice', timeout=60)
+        time.sleep(1)
+        self.shot('apps-question')
+        start = time.time()
+        asked = self.phone.do('answer', yes=True)
+        time.sleep(6)
+        settled = self.asker.only('through', 3, 30)
+        found = self.span(start, time.time())
+        # Another change now leaves the apps alone, so it has no gap.
+        again = time.time()
+        self.phone.do('set_tunnel', what='mtu', on=True)
+        time.sleep(2)
+        self.phone.do('tap_restart_notice', timeout=60)
+        time.sleep(6)
+        after = self.span(again, time.time())
+        self.phone.do('set_tunnel', what='apps', on=False)
+        self.phone.do('set_tunnel', what='mtu', on=False)
+        back = self.disconnect()
+        return {
+            'key': 'apps_changed_after_yes', 'asked_first': asked, 'settled': settled, **found, 'after': after,
+            'back': back, 'passes': asked and settled and not after['direct'] and back is not None}
 
     def kept(self):
         """The system gives no new tunnel: the run stays on the one it has."""
@@ -426,11 +460,11 @@ class Rig:
                 turn['back'] is not None and not turn['tunnels_left'] and not turn['connected'] for turn in rounds)}
 
     def tapped(self):
-        """Twenty taps on the tile at once end in one state, with at most one tunnel."""
+        """Twenty-one taps on the tile at once end connected, with one tunnel."""
         component = f'{PACKAGE}/com.follow.clash.TileService'
         adb('shell', 'cmd', 'statusbar', 'add-tile', component, check=False)
         time.sleep(3)
-        adb('shell', 'for i in $(seq 20); do cmd statusbar click-tile ' + component + '; done', check=False)
+        adb('shell', 'for i in $(seq 21); do cmd statusbar click-tile ' + component + '; done', check=False)
         most = 0
         for _ in range(20):
             most = max(most, self.tunnels())
@@ -439,8 +473,8 @@ class Rig:
         agrees = self.asker.only('through' if connected else 'direct', 2, 20)
         self.shot('tapped')
         return {
-            'key': 'twenty_taps', 'connected': connected, 'agrees': agrees, 'most_tunnels': most,
-            'passes': agrees and most <= 1}
+            'key': 'taps', 'connected': connected, 'agrees': agrees, 'most_tunnels': most,
+            'passes': connected and agrees and most == 1}
 
     def killed(self):
         """The process dies and the system brings the service back, with no app open."""
@@ -456,14 +490,18 @@ class Rig:
         time.sleep(3)
         start = time.time()
         adb('shell', f'kill -9 $(pidof {PACKAGE})')
-        again = self.asker.only('through', 3, 60)
+        time.sleep(1)
+        again = self.asker.only('through', 3, 90, since=start + 1)
         found = self.span(start, time.time())
         self.shot('killed')
+        log = adb('logcat', '-d', '-v', 'threadtime', '-t', '4000', check=False)
+        restarts = [line for line in log.splitlines() if PACKAGE in line and (
+            'Scheduling restart' in line or 'Start proc' in line or 'has died' in line)][-6:]
         self.phone.start()
         state = self.phone.state()
         back = self.disconnect()
         return {
-            'key': 'killed', **found, 'again': again, 'state': state, 'back': back,
+            'key': 'killed', 'log': restarts, **found, 'again': again, 'state': state, 'back': back,
             'passes': again and back is not None}
 
     def taken(self):
@@ -539,7 +577,7 @@ def main():
         walks = [lambda: rig.idle(options.idle), rig.caught_up]
     else:
         walks = [
-            lambda: rig.reconnects(options.restarts), rig.kept, rig.held, rig.broken, rig.interrupted, rig.taken,
+            lambda: rig.reconnects(options.restarts), rig.agreed, rig.kept, rig.held, rig.broken, rig.interrupted, rig.taken,
             rig.tapped, rig.killed]
         rig.prepare()
     results = []
