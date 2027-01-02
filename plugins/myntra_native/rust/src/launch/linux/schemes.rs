@@ -25,14 +25,17 @@ pub fn register_schemes() -> Result<Vec<String>, Failure> {
         return Ok(opened_by(edition, &name));
     }
     let wanted = desktop_file::for_links(edition, &program.path);
-    let is_written = read(&own_file, CODE)?.as_deref() == Some(wanted.as_str());
+    let mut is_written = read(&own_file, CODE)?.as_deref() == Some(wanted.as_str());
     let mut ours = Vec::new();
     for &scheme in edition.schemes {
         match handler(scheme) {
             Some(name) if name != edition.linux_link_file => continue,
             Some(_) if is_written => {}
             _ => {
-                write(&own_file, &wanted, CODE)?;
+                if !is_written {
+                    write(&own_file, &wanted, CODE)?;
+                    is_written = true;
+                }
                 if let Err(failure) = claim(edition.linux_link_file, scheme) {
                     log::warn!("{scheme} was not claimed: {failure}");
                     continue;
