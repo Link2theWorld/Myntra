@@ -6,13 +6,15 @@ import json
 import os
 import pathlib
 import re
-import shutil
 import signal
 import struct
 import subprocess
 import time
 
+import node
+from clock import now
 from screen import Film, Screen
+from usage import Usage
 
 INSTALLED = pathlib.Path("/usr/libexec/myntra-concord")
 BINARY = INSTALLED / "myntra-concord"
@@ -113,6 +115,8 @@ class Linux:
                 "-n",
                 "python3",
                 str(pathlib.Path(__file__).with_name("node.py")),
+                "--address",
+                "0.0.0.0",
                 "--port",
                 str(port),
                 "--adapter",
@@ -130,12 +134,7 @@ class Linux:
         raise RuntimeError("the node did not start")
 
     def node_notes(self, since=0.0, what=None):
-        notes = []
-        for line in self.node_log.read_text().splitlines():
-            at, kind, detail = json.loads(line)
-            if at >= since and what in (None, kind):
-                notes.append((at, kind, detail))
-        return notes
+        return node.notes(self.node_log, since, what)
 
     def use(self, build):
         """Puts [build] where a package installs the app and runs its Helper."""
@@ -166,20 +165,19 @@ class Linux:
     def home(self, name):
         return self.data / name / APP_ID
 
-    def start(self, name, hand=False, extra=()):
+    def start(self, name):
         """Starts the app on the data folder [name] and says when it did."""
         environment = {
             **os.environ,
             "XDG_DATA_HOME": str(self.data / name),
             "FLCLASH_ACCEPT_DISCLAIMER": "1",
+            "MYNTRA_BENCH": "1",
+            "MYNTRA_BENCH_HOME": str(self.home(name)),
         }
-        if hand:
-            environment["MYNTRA_BENCH"] = "1"
-            environment["MYNTRA_BENCH_HOME"] = str(self.home(name))
         log = open(self.work / "app.log", "ab")
-        started = time.monotonic()
+        started = now()
         self.process = subprocess.Popen(
-            [str(BINARY), *extra], env=environment, stdout=log, stderr=log
+            [str(BINARY)], env=environment, stdout=log, stderr=log
         )
         return started
 
@@ -194,12 +192,12 @@ class Linux:
         process, self.process = self.process, None
         if process is None:
             return None
-        asked = time.monotonic()
+        asked = now()
         if process.poll() is None:
             process.send_signal(signal.SIGTERM)
         try:
             process.wait(15)
-            took = time.monotonic() - asked
+            took = now() - asked
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
@@ -248,39 +246,34 @@ class Linux:
         return found
 
     def usage(self, pid):
-        return Usage.read(pid)
+        return read_usage(pid)
 
     def watch_files(self, folder):
         return FileWatch(folder)
 
 
-class Usage(
-    collections.namedtuple("Usage", "at cpu wakeups threads written pss uss rss")
-):
-    """What the system says a process used up to now."""
-
-    @classmethod
-    def read(cls, pid):
-        script = (
-            f"cd /proc/{pid} && cat task/*/schedstat && echo == && "
-            "grep -h ^voluntary task/*/status && echo == && cat io && echo == && "
-            "cat smaps_rollup"
-        )
-        parts = sudo("sh", "-c", script, check=False).stdout.split("==")
-        cpu = sum(int(line.split()[0]) for line in parts[0].split("\n") if line.strip())
-        wakes = [int(line.split()[1]) for line in parts[1].split("\n") if line.strip()]
-        io = dict(re.findall(r"(\w+): (\d+)", parts[2]))
-        memory = dict(re.findall(r"(\w+): +(\d+) kB", parts[3]))
-        return cls(
-            at=time.monotonic(),
-            cpu=cpu / 1e9,
-            wakeups=sum(wakes),
-            threads=len(wakes),
-            written=int(io["write_bytes"]),
-            pss=int(memory["Pss"]),
-            uss=int(memory["Private_Clean"]) + int(memory["Private_Dirty"]),
-            rss=int(memory["Rss"]),
-        )
+def read_usage(pid):
+    """What the kernel says a process used up to now."""
+    script = (
+        f"cd /proc/{pid} && cat task/*/schedstat && echo == && "
+        "grep -h ^voluntary task/*/status && echo == && cat io && echo == && "
+        "cat smaps_rollup"
+    )
+    parts = sudo("sh", "-c", script, check=False).stdout.split("==")
+    cpu = sum(int(line.split()[0]) for line in parts[0].split("\n") if line.strip())
+    wakes = [int(line.split()[1]) for line in parts[1].split("\n") if line.strip()]
+    io = dict(re.findall(r"(\w+): (\d+)", parts[2]))
+    memory = dict(re.findall(r"(\w+): +(\d+) kB", parts[3]))
+    return Usage(
+        at=now(),
+        cpu=cpu / 1e9,
+        wakeups=sum(wakes),
+        threads=len(wakes),
+        written=int(io["write_bytes"]),
+        pss=int(memory["Pss"]),
+        uss=int(memory["Private_Clean"]) + int(memory["Private_Dirty"]),
+        rss=int(memory["Rss"]),
+    )
 
 
 class FileWatch:
@@ -412,8 +405,3 @@ class Trace:
                 continue
             files[f"{name} {target}"] += 1
         return {"asked": asked, "told": told, "files": files}
-
-
-def clean(folder):
-    shutil.rmtree(folder, ignore_errors=True)
-    pathlib.Path(folder).mkdir(parents=True)

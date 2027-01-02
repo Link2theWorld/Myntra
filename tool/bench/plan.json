@@ -6,12 +6,17 @@
   "linux": [
     {
       "name": "look",
-      "run": "look --servers 30",
+      "run": "look --servers 30 --log-level info --steps bench/tool/bench/look.json",
       "on": "hand"
     },
     {
       "name": "boot",
       "run": "boot --groups 1 --turns 2",
+      "on": "ship"
+    },
+    {
+      "name": "idle",
+      "run": "idle --turns 1 --settle 20 --seconds 60",
       "on": "ship"
     }
   ]

@@ -17,13 +17,14 @@ import json
 import os
 import pathlib
 import sys
+import tempfile
 import threading
 import time
 
 import report
 import seed
+from clock import now
 from hand import Hand
-from linux import Linux, Trace, clean
 
 PORT = 18443
 RECORD = ("203.0.113.10", 80)
@@ -75,8 +76,8 @@ class Knocks:
 
 
 def until(condition, seconds, pace=0.1):
-    end = time.monotonic() + seconds
-    while time.monotonic() < end:
+    end = now() + seconds
+    while now() < end:
         found = condition()
         if found:
             return found
@@ -99,7 +100,7 @@ def prepare(machine, name, servers, **app):
     The app runs once more on them, so that what it only does once is done.
     """
     home = machine.home(name)
-    clean(home)
+    seed.clean(home)
     seed.write_preferences(home, **app)
     since = machine.start(name)
     if not until(lambda: (home / seed.DATABASE).exists(), 30):
@@ -134,7 +135,7 @@ def boot_once(machine, name, cold, pictures=None):
         started = machine.start(name)
         connected = None
         end = started + 45
-        while time.monotonic() < end:
+        while now() < end:
             film.look()
             time.sleep(0.002)
             if connected is None:
@@ -154,6 +155,11 @@ def boot_once(machine, name, cold, pictures=None):
             if at is not None:
                 (pictures / f"{key}.png").write_bytes(film.picture_at(at))
         (pictures / "end.png").write_bytes(machine.screen.png())
+        story = [
+            [round((at - started) * 1000, 1), round(shown, 3), round(left, 3)]
+            for at, shown, left in film.story
+        ]
+        (pictures / "story.json").write_text(json.dumps(story))
     quit_in = machine.stop()
     result["quit"] = None if quit_in is None else round(quit_in * 1000, 1)
     return result
@@ -212,13 +218,13 @@ def idle(machine, builds, args):
             pids = machine.pids()
             watch = machine.watch_files(machine.home(f"{name}-idle"))
             before = {who: machine.usage(pid) for who, pid in pids.items()}
-            began = time.monotonic()
+            began = now()
             end = began + args.seconds
             memory = []
-            while time.monotonic() < end:
-                time.sleep(min(10, max(0, end - time.monotonic())))
+            while now() < end:
+                time.sleep(min(10, max(0, end - now())))
                 watch.read()
-                if len(memory) < (time.monotonic() - began) / 60:
+                if len(memory) < (now() - began) / 60:
                     usage = machine.usage(pids["app"])
                     memory.append([round(usage.at - began), usage.pss, usage.uss])
             after = {who: machine.usage(pid) for who, pid in pids.items()}
@@ -230,7 +236,7 @@ def idle(machine, builds, args):
                 "turn": turn,
                 "hidden": args.hidden,
                 "traffic": args.traffic,
-                "seconds": round(time.monotonic() - began, 1),
+                "seconds": round(now() - began, 1),
                 "files": files,
                 "memory": memory,
                 "carried": len(machine.node_notes(began, "carry")),
@@ -259,7 +265,7 @@ def quiet_settings(args):
 
 
 def hand_on(machine, name):
-    since = machine.start(name, hand=True)
+    since = machine.start(name)
     hand = until(Hand.reach, 30)
     if hand is None:
         raise RuntimeError("the hand did not open")
@@ -278,7 +284,7 @@ def look_around(machine, builds, args):
         machine.use(build)
         prepare(machine, f"{name}-ui", [args.servers], **quiet_settings(args))
         hand = hand_on(machine, f"{name}-ui")
-        for step in json.loads(args.steps):
+        for step in json.loads(pathlib.Path(args.steps).read_text()):
             try:
                 answer = hand.ask(**step)
             except RuntimeError as error:
@@ -301,13 +307,29 @@ def look_around(machine, builds, args):
     return results
 
 
+def machine_here():
+    if sys.platform == "darwin":
+        from macos import Macos
+
+        return Macos
+    if sys.platform == "win32":
+        from windows import Windows
+
+        return Windows
+    from linux import Linux
+
+    return Linux
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("what")
     parser.add_argument("folder", nargs="?")
     parser.add_argument("--build", action="append", default=[], help="name=folder")
     parser.add_argument("--out", type=pathlib.Path, default=pathlib.Path("result"))
-    parser.add_argument("--work", default="/tmp/bench-work")
+    parser.add_argument(
+        "--work", default=os.path.join(tempfile.gettempdir(), "bench-work")
+    )
     parser.add_argument("--groups", type=int, default=2)
     parser.add_argument("--turns", type=int, default=10)
     parser.add_argument("--profiles", type=int, nargs="*", default=[1])
@@ -317,7 +339,7 @@ def main():
     parser.add_argument("--seconds", type=float, default=600)
     parser.add_argument("--servers", type=int, default=3000)
     parser.add_argument("--log-level", default="error")
-    parser.add_argument("--steps", default="[]")
+    parser.add_argument("--steps", help="a file of what to ask the hand")
     args = parser.parse_args()
     if args.what == "report":
         print(report.write(pathlib.Path(args.folder)))
@@ -338,8 +360,8 @@ def main():
         name, _, folder = entry.partition("=")
         builds[name] = pathlib.Path(folder).resolve()
     args.out.mkdir(parents=True, exist_ok=True)
-    clean(args.work)
-    machine = Linux(args.work, pathlib.Path(args.work) / "data")
+    seed.clean(args.work)
+    machine = machine_here()(args.work, pathlib.Path(args.work) / "data")
     try:
         machine.open_stage()
         machine.open_node(PORT)

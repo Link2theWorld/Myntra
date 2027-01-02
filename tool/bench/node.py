@@ -13,7 +13,8 @@ import re
 import socket
 import struct
 import subprocess
-import time
+
+from clock import now
 
 RECORD = "203.0.113.10"
 BODY = b"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\n\r\n"
@@ -28,9 +29,8 @@ class Way:
         self.checked = 0.0
 
     def _core_group(self):
-        now = time.monotonic()
-        if now - self.checked > 1:
-            self.checked = now
+        if now() - self.checked > 1:
+            self.checked = now()
             rules = subprocess.run(
                 ["nft", "list", "table", "inet", "myntra_killswitch"],
                 capture_output=True,
@@ -50,10 +50,9 @@ class Way:
                 made = socket.socket(socket.AF_INET, kind)
             finally:
                 os.setegid(0)
-        if self.adapter:
-            made.setsockopt(
-                socket.SOL_SOCKET, socket.SO_BINDTODEVICE, self.adapter.encode()
-            )
+        made.setsockopt(
+            socket.SOL_SOCKET, socket.SO_BINDTODEVICE, self.adapter.encode()
+        )
         made.setblocking(False)
         return made
 
@@ -66,7 +65,7 @@ class Node:
         self.names = {}
 
     def note(self, what, detail):
-        self.log.write(json.dumps([time.monotonic(), what, detail]) + "\n")
+        self.log.write(json.dumps([now(), what, detail]) + "\n")
         self.log.flush()
 
     async def lookup(self, name):
@@ -113,6 +112,8 @@ class Node:
             writer.write(b"\0\0")
             if host == RECORD:
                 await self.record(reader, writer)
+            elif self.way is None:
+                self.note("refused", port)
             elif command == 2:
                 await self.carry_datagrams(host, port, reader, writer)
             else:
@@ -187,22 +188,41 @@ class Node:
                 returning.cancel()
 
 
-async def main():
+def notes(path, since=0.0, what=None):
+    """What the node wrote down since a moment, all of it or of one kind."""
+    found = []
+    with open(path) as log:
+        for line in log:
+            at, kind, detail = json.loads(line)
+            if at >= since and what in (None, kind):
+                found.append((at, kind, detail))
+    return found
+
+
+async def serve(address, port, log_path, adapter=None, resolver=None, ready=None):
+    """Runs until the loop ends. Without an [adapter] only the record address
+    answers, for a system whose block lets no helper of ours past."""
+    with open(log_path, "w") as log:
+        node = Node(Way(adapter) if adapter else None, resolver, log)
+        server = await asyncio.start_server(node.serve, address, port, backlog=1024)
+        node.note("ready", port)
+        if ready:
+            ready.set()
+        async with server:
+            await server.serve_forever()
+
+
+def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--address", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=18443)
     parser.add_argument("--adapter", default="")
     parser.add_argument("--resolver", default="8.8.8.8")
     parser.add_argument("--log", required=True)
     args = parser.parse_args()
-    with open(args.log, "w") as log:
-        os.chmod(args.log, 0o644)
-        node = Node(Way(args.adapter), args.resolver, log)
-        server = await asyncio.start_server(
-            node.serve, "127.0.0.1", args.port, backlog=1024
-        )
-        node.note("ready", args.port)
-        async with server:
-            await server.serve_forever()
+    os.umask(0o022)
+    asyncio.run(serve(args.address, args.port, args.log, args.adapter, args.resolver))
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    main()

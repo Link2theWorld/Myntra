@@ -2,9 +2,11 @@
 
 import array
 import mmap
+import operator
 import struct
-import time
 import zlib
+
+from clock import now
 
 STEP = 4
 
@@ -29,49 +31,55 @@ class Screen:
 
     def png(self, sample=None):
         """The whole screen, or one sample of it a quarter as large."""
-        if sample is None:
-            width, height = self.width, self.height
-            data = b"".join(
-                self.memory[
-                    self.pixels
-                    + y * self.stride : self.pixels
-                    + y * self.stride
-                    + width * 4
-                ]
-                for y in range(height)
+        if sample is not None:
+            return picture(
+                sample,
+                (self.width + STEP - 1) // STEP,
+                (self.height + STEP - 1) // STEP,
             )
-        else:
-            width = (self.width + STEP - 1) // STEP
-            height = (self.height + STEP - 1) // STEP
-            data = sample
-        rgb = bytearray(width * height * 3)
-        rgb[0::3], rgb[1::3], rgb[2::3] = data[2::4], data[1::4], data[0::4]
-        raw = b"".join(
-            b"\0" + bytes(rgb[y * width * 3 : (y + 1) * width * 3])
-            for y in range(height)
-        )
+        rows = []
+        for y in range(self.height):
+            start = self.pixels + y * self.stride
+            rows.append(self.memory[start : start + self.width * 4])
+        return picture(b"".join(rows), self.width, self.height)
 
-        def chunk(kind, body):
-            return (
-                struct.pack(">I", len(body))
-                + kind
-                + body
-                + struct.pack(">I", zlib.crc32(kind + body))
-            )
 
+def picture(data, width, height):
+    """A PNG of pixels that hold blue, green, red and nothing."""
+    rgb = bytearray(width * height * 3)
+    rgb[0::3], rgb[1::3], rgb[2::3] = data[2::4], data[1::4], data[0::4]
+    raw = b"".join(
+        b"\0" + bytes(rgb[y * width * 3 : (y + 1) * width * 3]) for y in range(height)
+    )
+
+    def chunk(kind, body):
         return (
-            b"\x89PNG\r\n\x1a\n"
-            + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(raw, 6))
-            + chunk(b"IEND", b"")
+            struct.pack(">I", len(body))
+            + kind
+            + body
+            + struct.pack(">I", zlib.crc32(kind + body))
         )
+
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(raw, 6))
+        + chunk(b"IEND", b"")
+    )
 
 
 def differing(a, b):
     """The share of samples that are not the same."""
     first = memoryview(a).cast("I")
     second = memoryview(b).cast("I")
-    return sum(x != y for x, y in zip(first, second)) / len(first)
+    return sum(map(operator.ne, first, second)) / len(first)
+
+
+def detail(sample):
+    """How many samples do not look like the one before them. A plain window
+    has next to none, and every letter and picture adds some."""
+    pixels = memoryview(sample).cast("I")
+    return sum(map(operator.ne, pixels, pixels[1:]))
 
 
 class Film:
@@ -84,39 +92,45 @@ class Film:
         self._last = self.before
 
     def look(self):
-        now = time.monotonic()
+        at = now()
         sample = self.screen.sample()
         if sample != self._last:
             self._last = sample
-            self.frames.append((now, sample))
+            self.frames.append((at, sample))
 
     def moments(self):
-        """The window, its first content and the first look that stayed.
+        """The window, the first screen and the last of its changes.
 
-        A window alone is one flat color. Content is a dozen colors inside what
-        changed. The look stayed from the first frame that is within 3% of the
-        last one and never leaves that again.
+        The window is there once 2% of the screen changed. The first screen is
+        there once it holds half the detail of the last picture, and the look is
+        whole once only 3% of it is still to change.
         """
-        window = content = None
-        colors_before = len(set(memoryview(self.before).cast("I")))
+        found = {"window": None, "content": None, "full": None}
+        self.story = []
+        if not self.frames:
+            return found
+        final = self.frames[-1][1]
+        bare = detail(self.before)
+        whole = detail(final) - bare
         for at, sample in self.frames:
-            if window is None and differing(self.before, sample) > 0.02:
-                window = at
-            if window is not None:
-                if len(set(memoryview(sample).cast("I"))) >= colors_before + 12:
-                    content = at
-                    break
-        full = None
-        if self.frames:
-            final = self.frames[-1][1]
-            for at, sample in reversed(self.frames):
-                if differing(sample, final) > 0.03:
-                    break
-                full = at
-        return {"window": window, "content": content, "full": full}
+            shown = (detail(sample) - bare) / whole if whole > 0 else 0
+            left = differing(sample, final)
+            self.story.append((at, shown, left))
+            if found["window"] is None and differing(self.before, sample) > 0.02:
+                found["window"] = at
+            if found["content"] is None and shown >= 0.5:
+                found["content"] = at
+        for at, _, left in reversed(self.story):
+            if left > 0.03:
+                break
+            found["full"] = at
+        return found
+
+    def picture(self, sample):
+        return self.screen.png(sample)
 
     def picture_at(self, moment):
         for at, sample in self.frames:
             if at == moment:
-                return self.screen.png(sample)
+                return self.picture(sample)
         return None

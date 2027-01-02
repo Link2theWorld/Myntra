@@ -13,7 +13,7 @@ flutter pub get
 if [[ "$ref" == concord-v* ]]; then
   gh release download "$ref" --repo Link2theWorld/Myntra --pattern '*-linux-amd64.deb' --output "$out/release.deb"
 else
-  dart tool/package.dart linux --concord --arch amd64 --targets deb --tag concord-v0.0.1-pre.1 --env pre
+  dart tool/package.dart linux --concord --arch amd64 --targets deb --tag concord-v0.0.1-pre.1 --env stable
   cp dist/*.deb "$out/release.deb"
 fi
 dpkg-deb -x "$out/release.deb" "$out/unpacked"

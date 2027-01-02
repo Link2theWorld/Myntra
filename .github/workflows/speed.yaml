@@ -19,6 +19,7 @@ concurrency:
 
 env:
   FLUTTER_VERSION: '3.50.1'
+  PYTHONUTF8: '1'
 
 jobs:
   plan:

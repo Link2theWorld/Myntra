@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' show FramePhase, FrameTiming, PointerDeviceKind;
+import 'dart:ui'
+    show FramePhase, FrameTiming, PointerDeviceKind, channelBuffers;
 
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/main.dart' show runApplication;
@@ -9,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 
@@ -76,13 +78,23 @@ Future<Object?> _do(Map<String, Object?> ask) async {
       final button = ask['right'] == true
           ? kSecondaryMouseButton
           : kPrimaryButton;
-      await _tap(rect.center + Offset(number('dx', 0), 0), button);
+      await _tap(
+        rect.center + Offset(number('dx', 0), number('dy', 0)),
+        button,
+      );
       return [rect.center.dx, rect.center.dy];
     case 'tapAt':
       final button = ask['right'] == true
           ? kSecondaryMouseButton
           : kPrimaryButton;
       await _tap(Offset(number('x', 0), number('y', 0)), button);
+      return null;
+    case 'back':
+      channelBuffers.push(
+        SystemChannels.navigation.name,
+        const JSONMethodCodec().encodeMethodCall(const MethodCall('popRoute')),
+        (_) {},
+      );
       return null;
     case 'size':
       final view = WidgetsBinding.instance.platformDispatcher.implicitView!;

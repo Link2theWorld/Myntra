@@ -27,6 +27,7 @@ def preferences(**app):
             "autoUpdate": False,
             "openLogs": True,
             "sidebarExpanded": True,
+            "hideIp": True,
             **app,
         },
         "themeProps": {"themeMode": "light"},
@@ -43,7 +44,9 @@ def preferences(**app):
 def write_preferences(home, **app):
     home = pathlib.Path(home)
     home.mkdir(parents=True, exist_ok=True)
-    (home / PREFERENCES).write_text(json.dumps(preferences(**app), ensure_ascii=False))
+    (home / PREFERENCES).write_text(
+        json.dumps(preferences(**app), ensure_ascii=False), encoding="utf-8"
+    )
 
 
 def server_name(index):
@@ -53,9 +56,10 @@ def server_name(index):
 def profile(servers, port):
     lines = ["proxies:"]
     lines += [
-        f"  - {{name: '{name}', type: vless, server: 127.0.0.1, port: {port}, "
+        f"  - {{name: '{server_name(index)}', type: vless, "
+        f"server: 127.0.{index // 250}.{index % 250 + 1}, port: {port}, "
         f"uuid: {UUID}, udp: true}}"
-        for name in map(server_name, range(servers))
+        for index in range(servers)
     ]
     lines.append("rules: ['MATCH,DIRECT']")
     return "\n".join(lines) + "\n"
@@ -73,7 +77,7 @@ def add_profiles(home, servers, port):
             key = FIRST + index
             label = f"线路{index + 1}"
             path = home / "profiles" / f"{key}.yaml"
-            path.write_text(profile(count, port))
+            path.write_text(profile(count, port), encoding="utf-8")
             path.chmod(0o600)
             database.execute(
                 'INSERT INTO profiles (id, type, label, url, extend_type, '
@@ -90,3 +94,8 @@ def add_profiles(home, servers, port):
 def copy(source, target):
     shutil.rmtree(target, ignore_errors=True)
     shutil.copytree(source, target, symlinks=True)
+
+
+def clean(folder):
+    shutil.rmtree(folder, ignore_errors=True)
+    pathlib.Path(folder).mkdir(parents=True)
