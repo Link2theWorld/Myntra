@@ -250,6 +250,22 @@ void main() {
         expect(await refusal('AGE-SECRET-KEY-1A'), ProfileContentIssue.empty);
       });
 
+      test('says so where the Core runs none of its nodes', () async {
+        const links = 'tuic://a#T';
+        File(path).writeAsStringSync(links);
+        when(() => mock.validateConfig(path)).thenAnswer((_) async => 'odd');
+        for (final (code, told) in [
+          ('no_supported_nodes', throwsA(isA<CoreMethodException>())),
+          ('rejected', completion('odd')),
+        ]) {
+          when(
+            () => mock.convertProxies(path),
+          ).thenThrow(CoreMethodException(code: code, message: code));
+          await expectLater(controller.validateProfile(path), told);
+          expect(File(path).readAsStringSync(), links);
+        }
+      });
+
       test('takes a config that only mentions a page', () async {
         for (final content in [
           '# <html>\nproxies: []',

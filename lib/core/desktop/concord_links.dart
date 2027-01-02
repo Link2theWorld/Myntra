@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:collection/collection.dart';
+import 'package:fl_clash/common/string.dart';
 
+import '../method.dart';
 import 'concord_rpc.dart';
-import 'concord_session_rpc.dart';
 
 const concordLinkGroup = 'Myntra';
 const _subscriptionNodePrefix = '$concordLinkGroup [node]';
@@ -69,7 +71,7 @@ bool isConcordLinkProfile(Map<String, Object?> config) {
 }
 
 Future<List<List<Map<String, dynamic>>>> decodeConcordShareLinks(
-  ConcordRpc rpc,
+  ConcordStreamRpc rpc,
   List<String> links,
 ) async {
   final result = await rpc.call('convert.decodeLinks', {'lines': links});
@@ -90,6 +92,99 @@ List<List<Map<String, dynamic>>> normalizeConcordLinks(
       else
         (line as List).cast<Map<String, dynamic>>(),
   ];
+}
+
+/// Mynthe 0.1.2 drops a link it does not read without a word, so here the link
+/// stays, as a node that the Core skips and tells of.
+Future<List<Map<String, dynamic>>> convertConcordSubscription(
+  ConcordStreamRpc rpc,
+  String path,
+) async {
+  final text = utf8.decode(
+    await File(path).readAsBytes(),
+    allowMalformed: true,
+  );
+  final links = _linksOf(text) ?? _linksOf(_plainList(text));
+  if (links == null) {
+    final converted = await rpc.call('convert.subscription', {
+      'profile': {'path': path},
+    });
+    return _namedApart(converted['proxies'] as List);
+  }
+  final nodes = await decodeConcordShareLinks(rpc, links);
+  if (nodes.every((line) => line.isEmpty)) {
+    throw const CoreMethodException(
+      code: 'no_supported_nodes',
+      message: 'The Core supports none of the links of this subscription',
+    );
+  }
+  return _namedApart([
+    for (final (index, line) in nodes.indexed)
+      if (line.isEmpty && links[index].isShareLink)
+        _unreadNode(links[index])
+      else
+        ...line,
+  ]);
+}
+
+final _siteAddress = RegExp(r'^https?://[^:@#]*$', caseSensitive: false);
+
+List<String>? _linksOf(String text) {
+  final lines = [
+    for (final line in const LineSplitter().convert(text))
+      if (line.trim() case final link
+          when link.isNotEmpty && !_siteAddress.hasMatch(link))
+        link,
+  ];
+  return lines.any((line) => line.isShareLink || _readProxyLink(line) != null)
+      ? lines
+      : null;
+}
+
+String _plainList(String text) {
+  try {
+    return utf8.decode(
+      base64.decode(base64.normalize(text.replaceAll(RegExp(r'\s'), ''))),
+      allowMalformed: true,
+    );
+  } on FormatException {
+    return '';
+  }
+}
+
+/// 5.2.0 refuses a whole profile over a node of a kind it knows but cannot read.
+Map<String, dynamic> _unreadNode(String link) {
+  final kind = link.substring(0, link.indexOf('://') + 3).toLowerCase();
+  final hash = link.indexOf('#');
+  final name = hash < 0 ? '' : _unescaped(link.substring(hash + 1)).trim();
+  return {'name': name.isEmpty ? kind : name, 'type': kind};
+}
+
+String _unescaped(String text) {
+  try {
+    return Uri.decodeComponent(text);
+  } on FormatException {
+    return text;
+  } on ArgumentError {
+    return text;
+  }
+}
+
+/// The Core keeps one node of a name. 5.2.0 numbered the others like this.
+List<Map<String, dynamic>> _namedApart(List<dynamic> nodes) {
+  final taken = <String>{};
+  return [
+    for (final node in nodes.cast<Map<String, dynamic>>())
+      {...node, 'name': _freeName('${node['name']}', taken)},
+  ];
+}
+
+String _freeName(String base, Set<String> taken) {
+  var name = base;
+  for (var index = 1; !taken.add(name); index++) {
+    name = '$base-${'$index'.padLeft(2, '0')}';
+  }
+  return name;
 }
 
 /// One link for each of [proxies], empty for what has none.

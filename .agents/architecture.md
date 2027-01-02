@@ -756,7 +756,11 @@ The Core has no block of its own, so its edition's Helper keeps one:
   account is not signed in, as after "Run as different user". It says why only in the Helper's log, so a launch that
   timed out reads that (`coreUserSignedOutCode`). It writes through no link: a list whose file or folder is one fails to
   update, and the run goes on.
-- 0.1.2 runs HTTP and SOCKS5 nodes but reads and writes no share link of them, so `concord_links.dart` does.
+- 0.1.2 runs HTTP and SOCKS5 nodes but reads and writes no share link of them, so `concord_links.dart` does. Of a
+  subscription that is a list of links, the Core drops those it cannot read without a word and keeps one node of a name, so
+  `convertConcordSubscription` reads it line by line: nodes get names of their own, and a link of another kind stays as a
+  node of type `<scheme>://`, which the Core skips and the banner counts. 5.2.0 refuses a whole profile over a node of a
+  kind it knows that lacks a server, so after going back only a kind no Core knows is safe there.
 - A run goes on under its next profile: the Core takes a config live and keeps a TUN whose settings stay, so
   `ConcordService._apply` only ends the connections that profile would carry another way (`ConcordRunChange`), and does
   not apply one equal to the profile in use. The engine stops to open or close the TUN, after a fault, or when a run
