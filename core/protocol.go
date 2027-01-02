@@ -44,16 +44,13 @@ const (
 	proxyTestDelayMethod  CoreMethod = "proxy.testDelay"
 	proxyValidateMethod   CoreMethod = "proxy.validate"
 	proxyConvertMethod    CoreMethod = "proxy.convert"
-	shareLinkEncodeMethod CoreMethod = "shareLink.encode"
 	shareLinkDecodeMethod CoreMethod = "shareLink.decode"
-	filterValidateMethod  CoreMethod = "filter.validate"
 
 	providerListMethod     CoreMethod = "provider.list"
 	providerGetMethod      CoreMethod = "provider.get"
 	providerUpdateMethod   CoreMethod = "provider.update"
 	providerSideLoadMethod CoreMethod = "provider.sideLoad"
 	ruleListMethod         CoreMethod = "rule.list"
-	ruleSetDumpMethod      CoreMethod = "ruleSet.dump"
 	ruleSetCompileMethod   CoreMethod = "ruleSet.compile"
 	geoUpdateMethod        CoreMethod = "geo.update"
 
@@ -219,10 +216,6 @@ type ProxiesParams struct {
 
 type LinesParams struct {
 	Lines []string `json:"lines"`
-}
-
-type FiltersParams struct {
-	Filters []string `json:"filters"`
 }
 
 type ValidationIssue struct {

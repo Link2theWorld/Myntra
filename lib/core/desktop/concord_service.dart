@@ -948,20 +948,8 @@ final class ConcordService extends CoreHandlerInterface {
           if (error.code == 'not_found') return null;
           rethrow;
         }
-      case CoreMethod.filterValidate:
-        return (await call(
-          'validate.filters',
-          arguments! as ConcordJson,
-        ))['issues'];
-      case CoreMethod.shareLinkEncode:
-        return (await call(
-          'convert.encodeLinks',
-          arguments! as ConcordJson,
-        ))['links'];
       case CoreMethod.ruleSetCompile:
         return call('ruleSet.compile', arguments! as ConcordJson);
-      case CoreMethod.ruleSetDump:
-        return (await call('ruleSet.dump', {'profile': arguments}))['text'];
       case CoreMethod.providerList:
         if (!_configured) return const [];
         return [

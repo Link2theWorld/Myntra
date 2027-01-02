@@ -239,14 +239,6 @@ abstract class CoreHandlerInterface {
     );
   }
 
-  Future<List<String>> encodeShareLinks(List<Map<String, dynamic>> proxies) {
-    return _query(
-      CoreMethod.shareLinkEncode,
-      _strings,
-      arguments: {'proxies': proxies},
-    );
-  }
-
   Future<List<List<Map<String, dynamic>>>> decodeShareLinks(
     List<String> lines,
   ) {
@@ -254,14 +246,6 @@ abstract class CoreHandlerInterface {
       CoreMethod.shareLinkDecode,
       (data) => [for (final line in data as List) _jsonList(line)],
       arguments: {'lines': lines},
-    );
-  }
-
-  Future<Map<int, String>> validateFilters(List<String> filters) {
-    return _query(
-      CoreMethod.filterValidate,
-      _issues,
-      arguments: {'filters': filters},
     );
   }
 
@@ -296,14 +280,6 @@ abstract class CoreHandlerInterface {
       CoreMethod.ruleList,
       (data) => data as RuleTable,
       model: RuleTable.fromJson,
-    );
-  }
-
-  Future<String> dumpRuleSet(String path) {
-    return _query(
-      CoreMethod.ruleSetDump,
-      _cast<String>,
-      arguments: {'path': path},
     );
   }
 
@@ -420,10 +396,6 @@ Map<String, dynamic> _json(Object? data) =>
 
 List<Map<String, dynamic>> _jsonList(Object? data) => [
   for (final item in data as List) _json(item),
-];
-
-List<String> _strings(Object data) => [
-  for (final item in data as List) item as String,
 ];
 
 T Function(Object) _model<T>(T Function(Map<String, dynamic>) fromJson) =>

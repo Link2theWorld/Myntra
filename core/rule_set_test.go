@@ -127,6 +127,16 @@ func withRuleSetHome(t *testing.T) string {
 	return filepath.Join(homeDir, "providers", "rules")
 }
 
+func dumpDomains(path string) (string, error) {
+	buf, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	var text strings.Builder
+	err = rp.ConvertToMrs(buf, cp.Domain, cp.MrsRule, &text)
+	return text.String(), err
+}
+
 func TestHandleCompileRuleSetWritesTheMrsBesideTheSource(t *testing.T) {
 	dir := withRuleSetHome(t)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -142,7 +152,7 @@ func TestHandleCompileRuleSetWritesTheMrsBesideTheSource(t *testing.T) {
 	if *info != (RuleSetInfo{"domain", "text"}) {
 		t.Fatalf("info = %+v", *info)
 	}
-	dump, err := handleDumpRuleSet(PathParams{Path: filepath.Join(dir, "set.mrs")})
+	dump, err := dumpDomains(filepath.Join(dir, "set.mrs"))
 	if err != nil || dump != "+.example.com\n" {
 		t.Fatalf("dump = %q, %v", dump, err)
 	}
@@ -204,7 +214,7 @@ func TestHandleCompileRuleSetKeepsTheLastDownloadOnFailure(t *testing.T) {
 	if err != nil || string(source) != "example.com\n" {
 		t.Fatalf("source = %q, %v; want the first download", source, err)
 	}
-	if dump, err := handleDumpRuleSet(PathParams{Path: filepath.Join(dir, "remote.mrs")}); err != nil || dump != "example.com\n" {
+	if dump, err := dumpDomains(filepath.Join(dir, "remote.mrs")); err != nil || dump != "example.com\n" {
 		t.Fatalf("mrs dump = %q, %v; want the first download", dump, err)
 	}
 }

@@ -64,11 +64,6 @@ extension type CoreController._(CoreHandlerInterface _interface)
     }
   }
 
-  CoreCapabilities? get concordCapabilities => switch (_interface) {
-    ConcordService(:final capabilities) => capabilities?.core,
-    _ => null,
-  };
-
   bool get concordRunning => switch (_interface) {
     ConcordService(:final running) => running,
     _ => false,
@@ -169,20 +164,6 @@ extension type CoreController._(CoreHandlerInterface _interface)
       return Future.value(const {});
     }
     return _interface.validateProxies(proxies);
-  }
-
-  Future<Map<int, String>> validateFilters(List<String> filters) {
-    if (filters.isEmpty) {
-      return Future.value(const {});
-    }
-    return _interface.validateFilters(filters);
-  }
-
-  Future<List<String>> encodeShareLinks(List<Map<String, dynamic>> proxies) {
-    if (proxies.isEmpty) {
-      return Future.value(const []);
-    }
-    return _interface.encodeShareLinks(proxies);
   }
 
   Future<List<List<Map<String, dynamic>>>> decodeShareLinks(

@@ -209,16 +209,13 @@ var methodHandlers = map[CoreMethod]methodHandler{
 	proxyTestDelayMethod:  withArguments(handleTestDelay),
 	proxyValidateMethod:   withArguments(handleValidateProxies),
 	proxyConvertMethod:    withFallible(handleConvertProxies),
-	shareLinkEncodeMethod: withArguments(handleEncodeShareLinks),
 	shareLinkDecodeMethod: withArguments(handleDecodeShareLinks),
-	filterValidateMethod:  withArguments(handleValidateFilters),
 
 	providerListMethod:     withoutArguments(handleGetExternalProviders),
 	providerGetMethod:      withArguments(handleGetExternalProvider),
 	providerUpdateMethod:   command(handleUpdateExternalProvider),
 	providerSideLoadMethod: command(handleSideLoadExternalProvider),
 	ruleListMethod:         withoutArguments(handleGetRules),
-	ruleSetDumpMethod:      withFallible(handleDumpRuleSet),
 	ruleSetCompileMethod:   withFallible(handleCompileRuleSet),
 	geoUpdateMethod:        command(handleUpdateGeoData),
 

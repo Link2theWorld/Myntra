@@ -131,10 +131,9 @@ class _RecordingCoreHandler extends CoreHandlerInterface {
       },
       CoreMethod.proxySelect => {'message': '', 'changed': true},
       CoreMethod.ruleSetCompile => {'behavior': 'ipcidr', 'format': 'text'},
-      CoreMethod.ruleSetDump => '/home/responses/2.yaml',
       CoreMethod.configDecrypt => 'mode: rule',
       CoreMethod.connectionCount => 3,
-      CoreMethod.proxyValidate || CoreMethod.filterValidate => [
+      CoreMethod.proxyValidate => [
         {'index': 1, 'message': 'missing closing )'},
       ],
       CoreMethod.routeWatch => {
@@ -314,16 +313,11 @@ void main() {
   test('a list validation reads only the entries the Core refuses', () async {
     final handler = _RecordingCoreHandler();
 
-    final filters = await handler.validateFilters(['hk`jp', '(hk']);
     final proxies = await handler.validateProxies([
       {'name': 'a'},
       {'name': 'b'},
     ]);
 
-    expect(handler.calls[CoreMethod.filterValidate], {
-      'filters': ['hk`jp', '(hk'],
-    });
-    expect(filters, {1: 'missing closing )'});
     expect(proxies, {1: 'missing closing )'});
   });
 
@@ -359,14 +353,6 @@ void main() {
       expect(rules.holds(2, type: 'MATCH', payload: ''), isFalse);
     },
   );
-
-  test('dumpRuleSet sends the rule set path', () async {
-    final handler = _RecordingCoreHandler();
-
-    expect(await handler.dumpRuleSet('/rules.mrs'), '/home/responses/2.yaml');
-
-    expect(handler.calls[CoreMethod.ruleSetDump], {'path': '/rules.mrs'});
-  });
 
   test('decryptConfig sends the path and the age key', () async {
     final handler = _RecordingCoreHandler();

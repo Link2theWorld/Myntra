@@ -21,9 +21,6 @@ class CoreAction extends _$CoreAction {
       await ref.read(proxiesActionProvider.notifier).updateGroups();
       await ref.read(providersProvider.notifier).syncProviders();
     }
-    if (_core.concordCapabilities case final capabilities?) {
-      ref.read(coreCapabilitiesStateProvider.notifier).value = capabilities;
-    }
     await syncLanAllowList();
     await syncSshPorts();
     await syncProtectionPaused();

@@ -133,7 +133,6 @@ void main() {
     expect(await service.isInit, isTrue);
     expect(params('core.init'), {'home': 'concord-home'});
     expect(service.capabilities?.methods, {'config.apply', 'engine.state'});
-    expect(service.capabilities?.core.proxyTypes, {'ss'});
 
     await service.setupConfig(_setup);
     final whole =
