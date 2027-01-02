@@ -3,28 +3,13 @@
     "old": "concord-v5.2.0",
     "dev": "a55377543acde36e3d48ef8a6eca89181fa1c2dc"
   },
-  "linux": [],
-  "windows": [],
-  "macos": [
+  "linux": [
     {
-      "name": "boot",
-      "run": "boot --groups 2 --turns 10",
-      "on": "ship"
-    },
-    {
-      "name": "ui",
-      "run": "ui --groups 2 --turns 4",
-      "on": "hand"
-    },
-    {
-      "name": "idle-hidden",
-      "run": "idle --groups 2 --turns 1 --settle 30 --seconds 240 --traffic 1 --hidden",
-      "on": "ship"
-    },
-    {
-      "name": "idle",
-      "run": "idle --groups 2 --turns 1 --settle 30 --seconds 180 --traffic 1",
+      "name": "idle-traffic",
+      "run": "idle --groups 2 --turns 1 --settle 60 --seconds 600 --traffic 1 --most 52",
       "on": "ship"
     }
-  ]
+  ],
+  "windows": [],
+  "macos": []
 }

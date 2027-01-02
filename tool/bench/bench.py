@@ -17,6 +17,7 @@ import json
 import os
 import pathlib
 import platform
+import signal
 import subprocess
 import sys
 import tempfile
@@ -242,6 +243,7 @@ def idle(machine, builds, args):
                 for who, pid in pids.items():
                     tallies[who].add(machine.usage(pid))
                 app = tallies["app"].last
+                say(round(now() - began), app.pss, len(machine.node_notes(began)))
                 if len(memory) < (now() - began) / 60:
                     memory.append([round(app.at - began), app.pss, app.uss])
             files = watch.close()
@@ -265,6 +267,7 @@ def idle(machine, builds, args):
             machine.stop()
             say("idle", json.dumps(result, ensure_ascii=False))
             results.append(result)
+            (args.out / "idle.json").write_text(json.dumps(results))
             time.sleep(args.rest)
     return results
 
@@ -349,6 +352,10 @@ def describe():
     }
 
 
+def give_up(*_):
+    raise TimeoutError("the run took longer than it was given")
+
+
 def machine_here():
     if sys.platform == "darwin":
         from macos import Macos
@@ -383,6 +390,12 @@ def main():
     parser.add_argument("--log-level", default="error")
     parser.add_argument("--warm", action="store_true", help="boot without cold starts")
     parser.add_argument("--rest", type=float, default=0, help="offline between turns")
+    parser.add_argument(
+        "--most",
+        type=float,
+        default=0,
+        help="minutes after which to give up and open the network",
+    )
     parser.add_argument("--film", type=float, default=6, help="seconds, at least")
     parser.add_argument("--lines", type=int, default=5000)
     parser.add_argument("--rebuilds", action="store_true", help="of a debug build")
@@ -410,6 +423,9 @@ def main():
     (args.out / "machine.json").write_text(json.dumps(describe()))
     seed.clean(args.work)
     machine = machine_here()(args.work, pathlib.Path(args.work) / "data")
+    if args.most and hasattr(signal, "SIGALRM"):
+        signal.signal(signal.SIGALRM, give_up)
+        signal.alarm(int(args.most * 60))
     try:
         machine.open_stage()
         machine.open_node(PORT)
@@ -417,8 +433,9 @@ def main():
     except BaseException:
         with contextlib.suppress(Exception):
             (args.out / "failed.png").write_bytes(machine.screen.png())
-            log = (machine.work / "app.log").read_bytes()[-20000:]
-            (args.out / "app.log").write_bytes(log)
+            for name in ("app.log", "node.log"):
+                tail = (machine.work / name).read_bytes()[-20000:]
+                (args.out / name).write_bytes(tail)
         raise
     finally:
         machine.close_stage()
