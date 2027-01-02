@@ -5,6 +5,7 @@ mod support;
 
 use std::net::{Ipv4Addr, TcpListener};
 use std::process::Command;
+use std::sync::OnceLock;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
@@ -31,6 +32,8 @@ fn main() {
     }
     #[cfg(target_os = "linux")]
     linux::pretend_a_system_bus();
+    let at_first = AT_FIRST.get_or_init(system::look);
+    println!("  at first {at_first:?}");
     support::live(&[
         ("four originals come back", || Box::pin(four_originals())),
         ("what the user changed stays", || {
@@ -69,16 +72,30 @@ fn main() {
             Box::pin(windows::the_end_of_the_session())
         }),
         #[cfg(windows)]
+        ("locked by an administrator", || Box::pin(windows::locked())),
+        #[cfg(windows)]
         ("an installer leaves it alone", || {
             Box::pin(windows::an_installer())
         }),
+        #[cfg(target_os = "linux")]
+        ("locked by an administrator", || Box::pin(linux::locked())),
         #[cfg(target_os = "linux")]
         ("gnome gets one change", || Box::pin(linux::one_change())),
         #[cfg(target_os = "linux")]
         ("a shutdown waits until it is put back", || {
             Box::pin(linux::a_shutdown())
         }),
+        ("nothing is left of all this", || {
+            Box::pin(a_fresh_computer())
+        }),
     ]);
+}
+
+static AT_FIRST: OnceLock<Vec<String>> = OnceLock::new();
+
+async fn a_fresh_computer() {
+    system::fresh();
+    assert_eq!(Some(&system::look()), AT_FIRST.get());
 }
 
 /// The usual list of Myntra.
@@ -370,6 +387,8 @@ mod mac {
         set("-setproxybypassdomains", &["*.local", "169.254/16"]);
     }
 
+    pub use nothing as fresh;
+
     pub fn a_proxy() {
         nothing();
         set("-setwebproxy", &["proxy.example", "8080"]);
@@ -620,6 +639,11 @@ mod windows {
         set(1, "", "", "");
     }
 
+    /// Out of the box it looks for a proxy in the network.
+    pub fn fresh() {
+        set(9, "", "", "");
+    }
+
     pub fn a_proxy() {
         set(3, "proxy.example:8080", "*.intra.example;<local>", "");
     }
@@ -685,6 +709,9 @@ mod windows {
     impl Drop for Vpn {
         fn drop(&mut self) {
             powershell("Remove-VpnConnection -Name 'Office 网' -Force");
+            // Windows keeps what belonged to it.
+            let connections = format!(r"{KEY}\Connections");
+            run("reg", &["delete", &connections, "/v", "Office 网", "/f"]);
         }
     }
 
@@ -716,6 +743,26 @@ mod windows {
             );
         }
         assert!(!traces().contains(&port));
+    }
+
+    pub async fn locked() {
+        const POLICY: &str =
+            r"HKLM\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\Internet Settings";
+        let name = ["/v", "ProxySettingsPerUser"];
+        nothing();
+        let before = look();
+        let value = ["/t", "REG_DWORD", "/d", "0", "/f"];
+        run("reg", &[&["add", POLICY], &name[..], &value].concat());
+        let core = Core::open();
+        let wish = ProxyWish {
+            port: core.port(),
+            bypass: usual_list(),
+        };
+        let told = proxy::take_over(wish).await;
+        run("reg", &[&["delete", POLICY], &name[..], &["/f"]].concat());
+        let failure = told.expect_err("it has no effect");
+        assert_eq!(failure.kind, FailureKind::ManagedByAdmin);
+        assert_eq!(look(), before);
     }
 
     fn end_session(flags: isize) -> Duration {
@@ -843,6 +890,8 @@ mod linux {
         let _ = std::fs::remove_file(file());
     }
 
+    pub use nothing as fresh;
+
     pub fn a_proxy() {
         nothing();
         gnome(".http", "host", "'proxy.example'");
@@ -903,6 +952,28 @@ mod linux {
             format!("{about:?}")
         });
         times.collect()
+    }
+
+    /// On KDE, where that takes no more than a file.
+    pub async fn locked() {
+        if !is_kde() {
+            return;
+        }
+        nothing();
+        let before = look();
+        let file = "/etc/xdg/kioslaverc";
+        let lock = format!("printf '[Proxy Settings][$i]\\nProxyType=0\\n' > {file}");
+        run("sudo", &["sh", "-c", &lock]);
+        let core = Core::open();
+        let wish = ProxyWish {
+            port: core.port(),
+            bypass: usual_list(),
+        };
+        let told = proxy::take_over(wish).await;
+        run("sudo", &["rm", file]);
+        let failure = told.expect_err("it cannot be written");
+        assert_eq!(failure.kind, FailureKind::ManagedByAdmin);
+        assert_eq!(look(), before);
     }
 
     const LOGIND: &str = "org.freedesktop.login1";

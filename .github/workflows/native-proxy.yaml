@@ -127,13 +127,21 @@ jobs:
         run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" proxy
 
       - name: Everything is as it was
-        if: always()
+        if: always() && runner.os != 'Windows'
+        run: plugins/myntra_native/probe/rescue/rescue.sh check "$RUNNER_TEMP/rescue"
+
+      - name: Everything is as it was
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
         run: |
-          if [ "$RUNNER_OS" = Windows ]; then
-            pwsh plugins/myntra_native/probe/rescue/rescue.ps1 check "$RUNNER_TEMP/rescue"
-          else
-            plugins/myntra_native/probe/rescue/rescue.sh check "$RUNNER_TEMP/rescue"
-          fi
+          $folder = "$env:RUNNER_TEMP\rescue"
+          plugins/myntra_native/probe/rescue/rescue.ps1 check $folder
+          # The second number counts how often a connection was written. All else counts.
+          $before, $after = 'before', 'after' | ForEach-Object {
+            (Get-Content "$folder\$_.reg" -Raw) -replace '\\\r?\n\s*' `
+              -replace '(Settings"=hex:\w\w,00,00,00),\w\w,\w\w,\w\w,\w\w', '$1'
+          }
+          exit [int]($before -cne $after -or (Test-Path "$folder\late"))
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

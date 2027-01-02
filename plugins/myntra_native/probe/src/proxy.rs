@@ -26,6 +26,8 @@ pub const CHECKS: &[Check] = &[
     #[cfg(target_os = "linux")]
     ("with the desktop it all goes", the_desktop_goes),
     ("an installer is not disturbed", an_installer),
+    #[cfg(windows)]
+    ("another administrator takes it away", another_administrator),
     ("two hundred clicks", two_hundred_clicks),
     ("the watcher is small", a_small_watcher),
 ];
@@ -465,6 +467,23 @@ fn an_installer() {
     }
 }
 
+/// Who uses the computer has no rights, and an administrator with an account of their own
+/// takes Myntra off it.
+#[cfg(windows)]
+fn another_administrator() {
+    let myntra = Myntra::connected();
+    assert!(
+        command(&[WATCH, "stop"])
+            .status()
+            .is_ok_and(|end| end.success())
+    );
+    myntra.die();
+    eventually("the end of it", || !is_alive(myntra.pid));
+    let code = windows::run_as_administrator(&["--clear-stale-proxy"]);
+    assert_eq!(code, "0");
+    myntra.is_as_before();
+}
+
 /// Nobody waits for an answer before the next click.
 fn two_hundred_clicks() {
     let myntra = Myntra::start();
@@ -790,6 +809,24 @@ mod windows {
         list.lines()
             .filter_map(|line| line.trim().parse().ok())
             .collect()
+    }
+
+    /// The account that is always an administrator in full. It has a password only from
+    /// now on, which nobody gets to know, on a computer that is thrown away.
+    pub fn run_as_administrator(arguments: &[&str]) -> String {
+        let program = std::env::var("STAGE_APP").expect("the program");
+        let script = format!(
+            "$word = ConvertTo-SecureString ([guid]::NewGuid().ToString() + 'aA1!') -AsPlainText -Force;\
+             Set-LocalUser -Name Administrator -Password $word;\
+             Enable-LocalUser -Name Administrator;\
+             $who = New-Object Management.Automation.PSCredential 'Administrator', $word;\
+             $run = Start-Process '{program}' -ArgumentList '{}' -Credential $who \
+               -WorkingDirectory C:\\ -PassThru -Wait;\
+             $run.ExitCode;\
+             Disable-LocalUser -Name Administrator",
+            arguments.join(" ")
+        );
+        powershell(&script).trim().to_owned()
     }
 
     pub fn kill(pid: u32) {
