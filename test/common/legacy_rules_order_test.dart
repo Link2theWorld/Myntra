@@ -32,7 +32,7 @@ const _programs = ['foo', 'bar'];
 const _words = ['a', 'x', 'com'];
 const _endings = ['com', 'ai'];
 const _ranges = ['192.0.2.0/24', '192.0.2.7/32', '198.51.100.0/24'];
-const _exits = ['Tokyo', 'Games', 'Pick', 'Direct', 'Plain'];
+const _exits = ['Tokyo', 'Games', 'Pick', 'Direct', 'Filter', 'Plain'];
 
 typedef _Connection = ({String host, String address, String program});
 
@@ -204,10 +204,15 @@ void main() {
     final groups = [
       if (!once(3)) ('Pick', [...servers, 'DIRECT']..shuffle(random)),
       if (once(2)) ('Direct', ['DIRECT', ...servers.take(1)]),
+      if (once(2)) ('Filter', ['DIRECT', 'REJECT']),
       if (once(3)) ('Games', [...servers.reversed, 'REJECT']),
     ];
     final names = {...servers, for (final (name, _) in groups) name};
-    final match = any(random, [for (final (name, _) in groups) name, 'DIRECT']);
+    final match = any(random, [
+      for (final (name, _) in groups)
+        if (name != 'Filter') name,
+      'DIRECT',
+    ]);
     return (
       {
         'proxies': [
@@ -311,6 +316,7 @@ void main() {
             // One that is direct unless picked otherwise counts as direct now.
             if (firstOfPick != 'DIRECT' && firstOfPick != 'Plain')
               'Pick': any(random, [...servers, 'DIRECT']),
+            'Filter': any(random, ['', 'REJECT', 'DIRECT']),
           };
           final former = _core(
             _route({
@@ -330,6 +336,7 @@ void main() {
               matchTarget: match,
             ),
             isMobile: run == _Run.phone,
+            picks: picks,
           );
           final now = _core(_route(config, run, plan), picks);
           final behind = _core(

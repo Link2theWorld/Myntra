@@ -642,7 +642,13 @@ final class _SiteRules {
         for (final line in plan.site)
           if (_namesClaude(_parseRule('${line.head},'))) line,
       ], 'REJECT'),
-      _blocks(plan.site) ? nameOf(SiteEnd.guard) : null,
+      exposed && plan.keepsChecks ||
+              _blocks([
+                for (final line in plan.site)
+                  if (exposed || !line.exposedOnly) line,
+              ])
+          ? nameOf(SiteEnd.guard)
+          : null,
     );
   }
 

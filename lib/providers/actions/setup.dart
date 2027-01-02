@@ -947,6 +947,7 @@ class SetupAction extends _$SetupAction {
         isMobile: !_core.isConcord,
         isCustom: isCustom,
         listed: siteRuleListsOf(base?.config ?? const {}),
+        picks: ref.read(profileProvider(profileId))?.selectedMap ?? const {},
       ),
     );
   }

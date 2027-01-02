@@ -152,6 +152,10 @@ class SitePlan {
 
   /// As the DNS settings name them: `+.` takes the sites under one along.
   final List<String> directSites;
+
+  /// An older version kept what checks the address on a server beside a rule for
+  /// a group that refuses. Such a rule may come to a line that does not.
+  final bool keepsChecks;
   final Map<int, SiteRuleState> states;
 
   final Map<int, SiteTarget> learned;
@@ -161,6 +165,7 @@ class SitePlan {
     this.frozen = const [],
     this.groups = const [],
     this.directSites = const [],
+    this.keepsChecks = false,
     this.states = const {},
     this.learned = const {},
   });
@@ -175,6 +180,7 @@ class SitePlan {
       directSites = [
         for (final site in json['direct'] as List? ?? const []) site as String,
       ],
+      keepsChecks = json['checks'] == true,
       states = const {},
       learned = const {};
 
@@ -189,6 +195,7 @@ class SitePlan {
     if (groups.isNotEmpty)
       'groups': [for (final group in groups) group.toJson()],
     if (directSites.isNotEmpty) 'direct': directSites,
+    if (keepsChecks) 'checks': true,
   };
 
   /// Opens the config of a phone, where `core/site_rules.go` looks for it.
@@ -259,7 +266,8 @@ bool needsSiteOutbounds(
         );
 
 /// Turns [rules] into the lines of one profile. Whatever can't be told or found
-/// goes by the server on Home or is refused, never directly.
+/// goes by the server on Home or is refused, never directly. [picks] are what
+/// somebody had the groups of the profile go by.
 SitePlan planSiteRules(
   SiteRules rules, {
   required int profileId,
@@ -267,10 +275,12 @@ SitePlan planSiteRules(
   required bool isMobile,
   bool isCustom = false,
   Set<String> listed = const {},
+  Map<String, String> picks = const {},
 }) => _Planner(
   profileId: profileId,
   listed: listed,
   outbounds: outbounds,
+  picks: picks,
   isMobile: isMobile,
   isCustom: isCustom,
 ).plan(rules);
@@ -297,6 +307,7 @@ class _Planner {
   final Set<String> listed;
   final _Places _places;
   final _groups = <_Target, SiteGroup>{};
+  var _keepsChecks = false;
 
   _Planner({
     required this.profileId,
@@ -304,7 +315,8 @@ class _Planner {
     required this.isMobile,
     required this.isCustom,
     required this.listed,
-  }) : _places = _Places(outbounds);
+    required Map<String, String> picks,
+  }) : _places = _Places(outbounds, picks);
 
   SitePlan plan(SiteRules rules) {
     final states = <int, SiteRuleState>{};
@@ -372,6 +384,7 @@ class _Planner {
           if (block.way.end == SiteEnd.direct)
             block.exact ? block.site : '+.${block.site}',
       ],
+      keepsChecks: _keepsChecks,
       states: states,
       learned: learned,
     );
@@ -407,7 +420,12 @@ class _Planner {
         );
       }
       return holds
-          ? _way(SiteEnd.refuse, SiteRuleStatus.serverGone, target: target)
+          ? _way(
+              SiteEnd.refuse,
+              SiteRuleStatus.serverGone,
+              target: target,
+              blocked: true,
+            )
           : _way(
               SiteEnd.home,
               SiteRuleStatus.followsHome,
@@ -416,15 +434,17 @@ class _Planner {
               waiting: _places.nested && target.profile == null,
             );
     }
-    final reach = isOld && found.reach == _Reach.server
-        ? _places.defaultReachOf(found.name)
-        : found.reach;
+    final reach = isOld ? _places.defaultReachOf(found.name) : found.reach;
     if (reach == _Reach.direct) {
+      // The older version refused what went by a group somebody had refuse.
+      final refuses = holds || isOld && _places.picksRefusal(found.name);
+      _keepsChecks |= isOld && found.reach == _Reach.reject;
       return _way(
-        holds ? SiteEnd.refuse : SiteEnd.home,
+        refuses ? SiteEnd.refuse : SiteEnd.home,
         SiteRuleStatus.onlyDirect,
         target: target,
         exposedOnly: isOld && !holds,
+        blocked: holds,
       );
     }
     if (found.reach == _Reach.reject) {
@@ -640,16 +660,12 @@ _Way _way(
   SiteRuleStatus status, {
   SiteTarget? target,
   bool exposedOnly = false,
+  bool blocked = false,
   bool waiting = false,
 }) => (
   end: end,
   target: null,
-  state: _state(
-    status,
-    target,
-    blocked: end == SiteEnd.refuse && status != SiteRuleStatus.active,
-    waiting: waiting,
-  ),
+  state: _state(status, target, blocked: blocked, waiting: waiting),
   exposedOnly: exposedOnly,
 );
 
@@ -688,13 +704,14 @@ int _widthOf(String site) => isSiteAddress(site)
 /// are kept or dropped by.
 class _Places {
   final bool nested;
+  final Map<String, String> _picks;
   final Map<String, List<SiteServer>> _byName;
   final Map<String, List<SiteServer>> _byPrint;
   final Map<String, SiteServerGroup> _groups;
   final Map<String, _Reach> _reach;
   late final Set<String> _defaults;
 
-  _Places(SiteOutbounds outbounds)
+  _Places(SiteOutbounds outbounds, this._picks)
     : nested = outbounds.nested,
       _byName = outbounds.servers.groupListsBy((server) => server.name),
       _byPrint = outbounds.servers
@@ -746,15 +763,26 @@ class _Places {
   _Reach defaultReachOf(String name) =>
       _reach[_defaultPath(name).last] ?? _Reach.direct;
 
-  Set<String> _defaultPath(String start) {
+  bool picksRefusal(String name) =>
+      _reach[_defaultPath(name, _picks).last] == _Reach.reject;
+
+  Set<String> _defaultPath(
+    String start, [
+    Map<String, String> picks = const {},
+  ]) {
     final path = {start};
     while (true) {
       final group = _groups[path.last];
       if (group == null ||
           group.type != 'select' ||
           group.members.isEmpty ||
-          group.excludes ||
-          !path.add(group.members.first)) {
+          group.excludes) {
+        return path;
+      }
+      final pick = picks[group.name];
+      if (!path.add(
+        group.members.contains(pick) ? pick! : group.members.first,
+      )) {
         return path;
       }
     }

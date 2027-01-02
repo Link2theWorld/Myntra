@@ -882,6 +882,39 @@ void main() {
     }
   });
 
+  test('the checks of an identity page stay on a server beside a rule of an '
+      'older version for what refuses', () {
+    final config = {
+      ..._profile,
+      'proxy-groups': [
+        ..._groups,
+        {
+          'name': 'Filter',
+          'type': 'select',
+          'proxies': ['DIRECT', 'REJECT'],
+        },
+      ],
+      'rules': ['MATCH,DIRECT'],
+    };
+    const old = FrozenRule(
+      id: 1,
+      head: 'DOMAIN-KEYWORD,tube',
+      to: SiteRoute.server,
+      target: SiteTarget('Filter'),
+    );
+    final plan = _planFor(config, const [], frozen: const [old]);
+    const picks = {'Myntra': 'Tokyo'};
+    final own = _held(config, plan, picks);
+    for (final site in ['fpcdn.io', 'tube']) {
+      expect(_exitsOf(own, _targetOf(own, site), picks), {'hysteria2'});
+    }
+    final guarded = _route(config, plan, guarded: true);
+    expect(
+      _rulesOf(guarded),
+      _rulesOf(_route(config, const SitePlan(), guarded: true)),
+    );
+  });
+
   test('a rule of an older version is filtered as it was', () {
     const old = [
       FrozenRule(

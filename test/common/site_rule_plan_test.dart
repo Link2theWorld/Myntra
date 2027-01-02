@@ -78,6 +78,7 @@ SitePlan _plan(
   bool isMobile = false,
   bool isCustom = false,
   Set<String> listed = const {},
+  Map<String, String> picks = const {},
 }) => planSiteRules(
   SiteRules(rules: rules, frozen: frozen),
   listed: listed,
@@ -85,6 +86,7 @@ SitePlan _plan(
   outbounds: outbounds ?? _outbounds,
   isMobile: isMobile,
   isCustom: isCustom,
+  picks: picks,
 );
 
 List<String> _shown(List<SiteLine> lines) => [
@@ -618,10 +620,62 @@ void main() {
         SiteRuleStatus.active,
       );
       expect(statusWith(_group('组', ['REJECT', '首尔'])), SiteRuleStatus.active);
-      expect(
-        statusWith(_group('组', ['DIRECT', '首尔'])),
-        SiteRuleStatus.onlyDirect,
+      for (final other in ['首尔', 'REJECT']) {
+        expect(
+          statusWith(_group('组', ['DIRECT', other])),
+          SiteRuleStatus.onlyDirect,
+        );
+      }
+    });
+
+    test('for a group that starts direct is refused where somebody had it', () {
+      SitePlan planWith(
+        List<String> members, {
+        String? pick,
+        bool isMobile = false,
+      }) => _plan(
+        [_toServer('a.example', const SiteTarget('组'), id: 1, from: 7)],
+        frozen: const [
+          FrozenRule(
+            id: 2,
+            head: 'DOMAIN-KEYWORD,b',
+            to: SiteRoute.server,
+            target: SiteTarget('组'),
+            from: 8,
+          ),
+        ],
+        outbounds: SiteOutbounds(
+          servers: _outbounds.servers,
+          groups: [..._outbounds.groups, _group('组', members)],
+          matchTarget: _outbounds.matchTarget,
+        ),
+        isMobile: isMobile,
+        picks: {'组': ?pick},
       );
+
+      for (final members in [
+        ['DIRECT', 'REJECT'],
+        ['DIRECT', '东京', 'REJECT'],
+      ]) {
+        for (final (pick, site, frozen) in [
+          (null, 'home', 'home'),
+          ('DIRECT', 'home', 'home'),
+          ('走了的', 'home', 'home'),
+          ('REJECT', 'refuse', 'reject'),
+        ]) {
+          final plan = planWith(members, pick: pick);
+          expect(
+            _shown(plan.site).first,
+            'DOMAIN-SUFFIX,a.example $site (exposed)',
+          );
+          expect(_shown(plan.frozen), ['DOMAIN-KEYWORD,b $frozen (exposed)']);
+          for (final state in plan.states.values) {
+            expect(state.status, SiteRuleStatus.onlyDirect);
+            expect(state.blocked, isFalse);
+          }
+          expect(planWith(members, pick: pick, isMobile: true).isEmpty, isTrue);
+        }
+      }
     });
   });
 
