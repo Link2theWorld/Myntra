@@ -43,6 +43,20 @@ def adb(*arguments, check=True, timeout=120):
         ['adb', *arguments], check=check, timeout=timeout, capture_output=True, text=True, errors='replace').stdout.strip()
 
 
+def start_emulator():
+    """After the DNS server, or Android remembers that nobody answered."""
+    subprocess.Popen(
+        ['emulator', '-avd', 'rig', '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot',
+         '-gpu', 'swiftshader_indirect', '-dns-server', '127.0.0.1'],
+        stdout=open('emulator.log', 'w'), stderr=subprocess.STDOUT)
+    adb('wait-for-device')
+    for _ in range(150):
+        if adb('shell', 'getprop', 'sys.boot_completed', check=False) == '1':
+            return
+        time.sleep(2)
+    raise RuntimeError('the emulator did not boot')
+
+
 class Names:
     """A DNS server that knows two addresses and remembers who was asked for."""
 
@@ -177,6 +191,11 @@ class Asker:
         for line in process.stdout:
             self.lines.append((time.time(), line.strip().rstrip('.')))
 
+    def stop(self):
+        for process in self._processes:
+            process.kill()
+        adb('shell', 'pkill', '-f', 'ask.sh', check=False)
+
     def counts(self, start, end):
         inside = [answer for at, answer in self.lines if start <= at < end]
         return {
@@ -201,7 +220,9 @@ class Rig:
         self.network.contents['A'] = self.network.profile('A')
         self.names, self.sink = Names(), Sink()
         self.capture = Capture(self.out / 'phone.pcap')
+        start_emulator()
         adb('shell', 'settings', 'put', 'global', 'captive_portal_mode', '0')
+        adb('shell', 'settings', 'put', 'global', 'private_dns_mode', 'off')
         adb('shell', 'svc', 'power', 'stayon', 'true')
         self.phone = Phone(apk)
 
@@ -222,6 +243,10 @@ class Rig:
     def idle(self, minutes):
         """Left open and never connected, with a subscription due for an update."""
         self.phone.start()
+        asker = Asker()
+        if not asker.only('direct', 2, 90):
+            raise RuntimeError(f'the recorder does not hear the phone: {asker.lines[-3:]}')
+        asker.stop()
         # The first one may come straight from its server: there is no other way yet.
         self.subscription = self.phone.do(
             'add_subscription', url=self.network.url('A'), name='A', timeout=60)

@@ -241,7 +241,7 @@ jobs:
             --jq '[.artifacts[] | select(.expired | not)][0].id')"
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > app.zip
           "$(command -v python3 || command -v python)" -m zipfile -e app.zip .
-      - name: Start an emulator whose names resolve here
+      - name: Make an emulator and the addresses this machine answers for
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -258,12 +258,10 @@ jobs:
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           "$tools/sdkmanager" --install emulator platform-tools "$image" > /dev/null
           echo no | "$tools/avdmanager" create avd --name rig --package "$image" --device pixel_6
-          nohup "$ANDROID_HOME/emulator/emulator" -avd rig -no-window -no-audio -no-boot-anim -no-snapshot \
-            -gpu swiftshader_indirect -dns-server 127.0.0.1 > emulator.log 2>&1 &
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          timeout 120 adb wait-for-device
-          timeout 300 sh -c 'until [ "$(adb shell getprop sys.boot_completed)" = 1 ]; do sleep 2; done'
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+
       - name: Watch what leaves the emulator
         run: |
           python3 tool/leak/rig/phone.py app.apk --out leak --label '${{ matrix.version }}' \

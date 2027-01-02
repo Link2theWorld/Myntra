@@ -1,6 +1,6 @@
 {
   "systems": ["android"],
-  "versions": ["dev", "released"],
+  "versions": ["released"],
   "only": "",
   "patient": true,
   "idle_minutes": 45,
