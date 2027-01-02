@@ -1,0 +1,152 @@
+proxies:
+  - name: "Home, LA"
+    type: "vless"
+    server: "203.0.113.7"
+    port: 443
+    uuid: "00000000-0000-4000-8000-000000000000"
+    tls: true
+    reality-opts:
+      public-key: "key"
+      short-id: "01"
+    dialer-proxy: "Front"
+  - name: "Front"
+    type: "socks5"
+    server: "203.0.113.8"
+    port: 1080
+external-controller: ""
+secret: ""
+external-controller-tls: ""
+external-controller-unix: ""
+external-controller-pipe: ""
+external-ui: ""
+interface-name: ""
+external-ui-url: ""
+log-level: "error"
+keep-alive-interval: 30
+keep-alive-idle: 15
+disable-keep-alive: false
+routing-mark: 0
+mixed-port: 7890
+port: 0
+socks-port: 0
+redir-port: 0
+tproxy-port: 0
+allow-lan: false
+bind-address: "127.0.0.1"
+authentication: []
+skip-auth-prefixes: []
+find-process-mode: "strict"
+mode: "rule"
+tun:
+  dns-hijack:
+    - "any:53"
+  mtu: 1400
+  route-exclude-address:
+    - "192.0.2.0/24"
+    - "0.0.0.0/8"
+    - "10.0.0.0/8"
+    - "127.0.0.0/8"
+    - "169.254.0.0/16"
+    - "172.16.0.0/12"
+    - "192.168.0.0/16"
+    - "224.0.0.0/4"
+    - "255.255.255.255/32"
+    - "fc00::/7"
+    - "fe80::/10"
+    - "ff00::/8"
+  enable: true
+  device: "Myntra"
+  stack: "mips"
+  auto-route: true
+  auto-detect-interface: true
+geo-auto-update: false
+sniffer:
+  enable: true
+  skip-domain:
+    - "+.push.example"
+profile:
+  store-selected: false
+proxy-providers:
+  机场:
+    type: "file"
+    path: "/myntra/profiles/1.yaml"
+    health-check:
+      enable: true
+      url: "https://www.gstatic.com/generate_204"
+      interval: 600
+      lazy: true
+    exclude-filter: "expire"
+    override:
+      additional-prefix: "机场 "
+rule-providers:
+  ads:
+    type: "file"
+    path: "/myntra/providers/rules/b68079aa1790c1def6e5845910b047aa.mrs"
+    behavior: "domain"
+    format: "mrs"
+  work:
+    type: "file"
+    path: "/myntra/providers/rules/09a8d0b59f8487b01bd5e9df8974c446"
+    behavior: "classical"
+    format: "yaml"
+global-ua: "Myntra/v1.0.0 clash-verge Platform/X"
+hosts: {}
+dns:
+  enable: true
+  enhanced-mode: "fake-ip"
+  nameserver:
+    - "https://dns.example/dns-query"
+  fake-ip-filter:
+    - "+.printer.example"
+  nameserver-policy:
+    rule-set:work: "system"
+    +.lan: "10.0.0.1"
+  listen: ""
+ntp:
+  enable: true
+  server: "time.example"
+  write-to-system: false
+listeners: []
+tunnels: []
+ss-config: ""
+vmess-config: ""
+tuic-server:
+  enable: false
+iptables:
+  enable: false
+proxy-groups:
+  - name: "Pick"
+    type: "select"
+    proxies:
+      - "Home, LA"
+      - "Nearest"
+      - "DIRECT"
+    use:
+      - "机场"
+    use-position:
+      机场: 1
+    icon: "https://icons.example/pick.png"
+  - name: "Nearest"
+    type: "url-test"
+    use:
+      - "机场"
+    url: "https://check.example/204"
+    interval: 300
+    filter: "(?i)tokyo`osaka"
+    hidden: true
+    tolerance: 50
+  - name: "Everything"
+    type: "fallback"
+    proxies:
+      - "Front"
+    exclude-type: "direct"
+    include-all-proxies: true
+    include-all-providers: true
+rules:
+  - "RULE-SET,ads,REJECT"
+  - "AND,((RULE-SET,work),(NETWORK,UDP)),DIRECT"
+  - "DOMAIN-SUFFIX,bank.example,DIRECT"
+  - "IP-CIDR,198.51.100.0/24,Everything,no-resolve"
+  - "PROCESS-NAME,mail,Nearest"
+  - "GEOIP,CN,DIRECT"
+  - "MATCH,Pick"
