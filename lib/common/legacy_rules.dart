@@ -51,7 +51,10 @@ CarriedRules carryLegacyRules(
   if (old.rows.isEmpty && old.profileIds.isEmpty) {
     return (rules: kept, news: const {});
   }
-  final current = _withScripts(_withoutGone(kept, old.profileIds), old);
+  final current = withHeldScripts(_withoutGone(kept, old.profileIds), [
+    for (final profile in old.profiles)
+      if (profile.hasScript) profile.id,
+  ]);
   final known = {
     for (final MapEntry(:key, :value) in current.seen.entries)
       key: _withoutProfiles(value, old.profileIds),
@@ -119,10 +122,7 @@ Set<RetiredFeature> _newsIn(
 }
 
 SiteRules withUnreadRules(SiteRules rules, Iterable<String> lines) {
-  final shown = {
-    for (final rule in rules.dropped)
-      if (rule.from == null) rule.line,
-  };
+  final shown = {for (final rule in rules.dropped) rule.line};
   final id = rules.nextId;
   return rules.copyWith(
     dropped: [
@@ -134,16 +134,14 @@ SiteRules withUnreadRules(SiteRules rules, Iterable<String> lines) {
   );
 }
 
-SiteRules _withScripts(SiteRules rules, LegacyRules old) {
+SiteRules withHeldScripts(SiteRules rules, Iterable<int> profileIds) {
   final known = {for (final script in rules.scripts) script.profile};
-  final missing = [
-    for (final profile in old.profiles)
-      if (profile.hasScript && !known.contains(profile.id))
-        HeldScript(profile.id),
-  ];
+  final missing = profileIds.toSet().difference(known);
   return missing.isEmpty
       ? rules
-      : rules.copyWith(scripts: [...rules.scripts, ...missing]);
+      : rules.copyWith(
+          scripts: [...rules.scripts, ...missing.map(HeldScript.new)],
+        );
 }
 
 /// An older version may have deleted a profile without knowing of the rules.
@@ -168,6 +166,7 @@ String _printOf(Object? value) =>
     '${sha256.convert(utf8.encode(jsonEncode(value)))}'.substring(0, 8);
 
 Map<int, String> _printsOf(LegacyRules old, {required bool isMobile}) {
+  if (old.rows.isEmpty) return const {};
   final profiles = old.profiles.sortedBy<num>((profile) => profile.id);
   return {
     _whole:

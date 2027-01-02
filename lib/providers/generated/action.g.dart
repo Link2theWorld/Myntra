@@ -129,7 +129,7 @@ final class SetupActionProvider extends $NotifierProvider<SetupAction, void> {
   }
 }
 
-String _$setupActionHash() => r'48b05ff8810a69b2b64bce2a0836ba0d09a10940';
+String _$setupActionHash() => r'e18a020b352274a24170e7913d3a6463ac647599';
 
 abstract class _$SetupAction extends $Notifier<void> {
   void build();
@@ -834,6 +834,68 @@ abstract class _$UpdatingAction extends $Notifier<void> {
             as $ClassProviderElement<
               AnyNotifier<void, void>,
               void,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// Takes in what an older version left, on a start and after a restore, and
+/// holds what somebody has yet to be told is gone.
+
+@ProviderFor(UpgradeAction)
+final upgradeActionProvider = UpgradeActionProvider._();
+
+/// Takes in what an older version left, on a start and after a restore, and
+/// holds what somebody has yet to be told is gone.
+final class UpgradeActionProvider
+    extends $NotifierProvider<UpgradeAction, Set<RetiredFeature>> {
+  /// Takes in what an older version left, on a start and after a restore, and
+  /// holds what somebody has yet to be told is gone.
+  UpgradeActionProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'upgradeActionProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$upgradeActionHash();
+
+  @$internal
+  @override
+  UpgradeAction create() => UpgradeAction();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Set<RetiredFeature> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Set<RetiredFeature>>(value),
+    );
+  }
+}
+
+String _$upgradeActionHash() => r'f06032e57ef0e5385840055d0bbc43a07fc1de30';
+
+/// Takes in what an older version left, on a start and after a restore, and
+/// holds what somebody has yet to be told is gone.
+
+abstract class _$UpgradeAction extends $Notifier<Set<RetiredFeature>> {
+  Set<RetiredFeature> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<Set<RetiredFeature>, Set<RetiredFeature>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<Set<RetiredFeature>, Set<RetiredFeature>>,
+              Set<RetiredFeature>,
               Object?,
               Object?
             >;

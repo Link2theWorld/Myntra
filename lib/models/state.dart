@@ -192,7 +192,23 @@ abstract class MigrationData with _$MigrationData {
     @Default([]) List<ClashProvider> clashProviders,
     @Default([]) List<CustomProxy> customProxies,
     @Default([]) List<ProxyDialer> proxyDialers,
+
+    /// The site rules as text, which an older version has none of.
+    String? siteRules,
+
+    /// Rules of an older version that can't be read, as they were written.
+    @Default([]) List<String> unreadRules,
   }) = _MigrationData;
+
+  const MigrationData._();
+
+  /// Settings alone say nothing about the rules.
+  bool get holdsRules =>
+      hasDatabaseSnapshot ||
+      siteRules != null ||
+      rules.isNotEmpty ||
+      profiles.isNotEmpty ||
+      unreadRules.isNotEmpty;
 }
 
 @freezed

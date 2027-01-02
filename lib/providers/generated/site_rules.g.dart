@@ -134,7 +134,7 @@ final class SiteRuleListProvider
   }
 }
 
-String _$siteRuleListHash() => r'b7b9dfe8c6b9335886743520aca83eda5bec68c5';
+String _$siteRuleListHash() => r'81599e02365b6fe293abcd9f8d460cfdae4c5c5a';
 
 abstract class _$SiteRuleList extends $Notifier<SiteRulesState> {
   SiteRulesState build();

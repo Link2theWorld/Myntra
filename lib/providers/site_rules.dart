@@ -38,12 +38,13 @@ class SiteRulesState {
   final bool lostBlock;
   final bool notSaved;
 
-  SiteRulesState _with({SiteRules? rules, bool? notSaved}) => SiteRulesState(
-    rules: rules ?? this.rules,
-    damaged: damaged,
-    lostBlock: lostBlock,
-    notSaved: notSaved ?? this.notSaved,
-  );
+  SiteRulesState _with({SiteRules? rules, bool? lostBlock, bool? notSaved}) =>
+      SiteRulesState(
+        rules: rules ?? this.rules,
+        damaged: damaged,
+        lostBlock: lostBlock ?? this.lostBlock,
+        notSaved: notSaved ?? this.notSaved,
+      );
 }
 
 /// What somebody did last, for them to take back.
@@ -147,6 +148,13 @@ class SiteRuleList extends _$SiteRuleList {
   void forgetProfile(int profileId) => replace(_rules.forgetProfile(profileId));
 
   void replace(SiteRules rules) => unawaited(_keep(rules));
+
+  /// Takes [rules] that nobody here chose, which ends what could be undone.
+  Future<void> keep(SiteRules rules, {bool lostBlock = false}) {
+    _latest = null;
+    if (lostBlock) state = state._with(lostBlock: true);
+    return _keep(rules);
+  }
 
   /// Tries again what could not be saved.
   Future<void> retrySaving() async {

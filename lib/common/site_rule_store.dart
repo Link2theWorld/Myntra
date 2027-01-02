@@ -8,6 +8,9 @@ import 'package:path/path.dart' show basename, join;
 
 const _name = 'site-rules';
 
+/// As it is called in a backup too.
+const siteRulesFileName = '$_name.json';
+
 /// What was kept. [damaged] when a file had to be set aside, which may have
 /// taken the newest change with it.
 typedef KeptSiteRules = ({SiteRules rules, bool damaged, bool lostBlock});
