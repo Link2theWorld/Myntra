@@ -39,6 +39,18 @@ void main() {
       },
     );
 
+    test('leaves the data of a later version as it is', () async {
+      final store = _FakeMigrationStore(
+        configMap: _createConfigMap()..['davProps'] = {'uri': 'x'},
+        version: Migration.currentVersion + 1,
+        upgradeVersion: 0,
+      );
+
+      await expectLater(Migration(store: store).run(), throwsStateError);
+
+      expect(store.events, ['getConfigMap', 'getVersion']);
+    });
+
     for (final password in ['secret', 'v1.invalid.invalid', null]) {
       test('reads settings with a WebDAV account, whose password is $password, '
           'and keeps none of it', () async {
@@ -82,8 +94,8 @@ void main() {
 
         expect(store.events, [
           'getConfigMap',
-          'noteRetired',
           'getVersion',
+          'noteRetired',
           'getClashConfigMap',
           'migrateV0',
           'restore',
@@ -230,8 +242,8 @@ void main() {
         expect(store.savedConfig, config);
         expect(store.events, [
           'getConfigMap',
-          'noteRetired',
           'getVersion',
+          'noteRetired',
           'saveConfig',
           'setUpgradeVersion',
         ]);

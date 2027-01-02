@@ -128,8 +128,14 @@ class Migration {
     final resolvedMap = identical(configMap, _unset)
         ? await _store.getConfigMap()
         : configMap as Map<String, Object?>?;
+    final version = await _store.getVersion();
+    if (version > currentVersion) {
+      throw StateError(
+        'Local data version $version is newer than $currentVersion.',
+      );
+    }
     final from = await _orNull(() => _noteRetired(resolvedMap));
-    final config = await _migrate(resolvedMap);
+    final config = await _migrate(resolvedMap, version);
     return from == null
         ? config
         : await _orNull(
@@ -189,14 +195,9 @@ class Migration {
     return upgraded;
   }
 
-  Future<Config> _migrate(Map<String, Object?>? configMap) async {
-    var oldVersion = await _store.getVersion();
+  Future<Config> _migrate(Map<String, Object?>? configMap, int version) async {
+    var oldVersion = version;
     Config? config;
-    if (oldVersion > currentVersion) {
-      throw StateError(
-        'Local data version $oldVersion is newer than $currentVersion.',
-      );
-    }
     if (oldVersion == currentVersion) {
       if (configMap != null && _isV0(configMap)) {
         try {
