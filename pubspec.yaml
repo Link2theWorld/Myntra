@@ -12,7 +12,8 @@ hooks:
       build_assets: true
     rust_api:
       build_assets: true
-    # Nothing calls it yet, so no build has to carry it.
+    # Nothing calls it yet, so no build has to carry it. Packaging refuses this from the
+    # moment that something does.
     myntra_native:
       build_assets: false
 

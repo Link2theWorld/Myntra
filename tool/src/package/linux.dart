@@ -163,7 +163,7 @@ List<Step> _installedBundleSteps(
             );
           }
           source.renameSync(p.join(directory, executableName));
-          verifyConcordBundle(directory, context.os);
+          verifyConcordBundle(directory, context.os, root: context.root);
         },
       ),
     if (noticesDirectory != null)

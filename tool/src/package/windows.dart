@@ -122,7 +122,9 @@ TargetPlan planExe(PackageContext context) {
         () async {
           await recreateDirectory(stage);
           await _copyTree(windowsBundlePath(context), stage);
-          if (context.concord) verifyConcordBundle(stage, context.os);
+          if (context.concord) {
+            verifyConcordBundle(stage, context.os, root: context.root);
+          }
           final content = renderInnoScript(
             File(template).readAsStringSync(),
             innoVariables(

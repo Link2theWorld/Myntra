@@ -52,7 +52,11 @@ TargetPlan planDmg(PackageContext context) {
             stage,
           ]).run(verbose: false);
           if (context.concord) {
-            verifyConcordBundle(p.join(stage, concordMacosApp), context.os);
+            verifyConcordBundle(
+              p.join(stage, concordMacosApp),
+              context.os,
+              root: context.root,
+            );
           }
           File(spec).writeAsStringSync(jsonEncode(config));
           final previous = File(output);

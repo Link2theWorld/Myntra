@@ -5,9 +5,9 @@ import 'package:args/args.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/common/release_signature.dart';
 import 'package:path/path.dart' as p;
-import 'package:yaml/yaml.dart';
 
 import 'src/package/android.dart';
+import 'src/package/assets.dart';
 import 'src/package/concord.dart';
 import 'src/package/context.dart';
 import 'src/package/linux.dart';
@@ -146,17 +146,6 @@ ReleaseArch desktopArch(
     );
   }
   return arch;
-}
-
-List<String> packagesNotBuildingAssets(String pubspec) {
-  final document = loadYaml(pubspec);
-  if (document is! Map) return const [];
-  final defines = (document['hooks'] as Map?)?['user_defines'];
-  if (defines is! Map) return const [];
-  return [
-    for (final MapEntry(:key, :value) in defines.entries)
-      if (value is Map && value['build_assets'] == false) key.toString(),
-  ]..sort();
 }
 
 List<String> flutterBuildArguments(
@@ -392,9 +381,7 @@ Future<int> _package(ArgResults results) async {
       'Concord release packaging supports Windows, macOS and Linux',
     );
   }
-  final skipped = packagesNotBuildingAssets(
-    File(p.join(root, 'pubspec.yaml')).readAsStringSync(),
-  );
+  final skipped = packagesMissingAssets(root);
   if (skipped.isNotEmpty && !dryRun) {
     throw PackageError(
       'pubspec.yaml sets hooks.user_defines.<package>.build_assets: false for '

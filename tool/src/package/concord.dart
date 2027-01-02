@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:path/path.dart' as p;
 
+import 'assets.dart';
 import 'context.dart';
 import 'mynthe.dart';
 import 'steps.dart';
@@ -474,10 +475,12 @@ Future<void> verifyConcordRpm(String path, {RpmSigning? signing}) async {
   }
 }
 
-void verifyConcordBundle(String path, ReleaseOs os) {
+/// With [root], the checkout it was just built from.
+void verifyConcordBundle(String path, ReleaseOs os, {String? root}) {
   final entries = Directory(path).listSync(recursive: true, followLinks: false);
   final failures = [
     ...concordPayloadFailures(entries.map((entry) => entry.path), os),
+    if (root != null) ...nativeLibraryFailures(path, os, root),
     if (os != ReleaseOs.windows)
       for (final entry in entries)
         if (p.basename(entry.path) == concordLegacyCore)

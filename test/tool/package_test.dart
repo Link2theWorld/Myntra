@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
 import '../../tool/package.dart' as package;
+import '../../tool/src/package/assets.dart';
 import '../../tool/src/package/concord.dart';
 import '../../tool/src/package/context.dart';
 import '../../tool/src/package/linux.dart';
@@ -255,8 +256,52 @@ hooks:
       build_assets: true
 ''';
 
-    expect(package.packagesNotBuildingAssets(pubspec), ['setup']);
-    expect(package.packagesNotBuildingAssets('name: x\n'), isEmpty);
+    expect(packagesNotBuildingAssets(pubspec), ['setup']);
+    expect(packagesNotBuildingAssets('name: x\n'), isEmpty);
+  });
+
+  test('this checkout can be packaged, and misses no library it uses', () {
+    // Whoever runs the tests may have switched the other two off.
+    expect(
+      packagesMissingAssets(Directory.current.path),
+      isNot(contains('myntra_native')),
+    );
+
+    final temp = Directory.systemTemp.createTempSync('assets_');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final pubspec = File(p.join(temp.path, 'pubspec.yaml'));
+    final main = File(p.join(temp.path, 'lib', 'main.dart'))
+      ..createSync(recursive: true);
+    void builds(bool isBuilt) => pubspec.writeAsStringSync('''
+hooks:
+  user_defines:
+    myntra_native:
+      build_assets: $isBuilt
+''');
+    builds(false);
+    expect(packagesMissingAssets(temp.path), isEmpty);
+    main.writeAsStringSync("await startMyntraNative(edition: 'x');");
+    expect(packagesMissingAssets(temp.path), ['myntra_native']);
+    builds(true);
+    expect(packagesMissingAssets(temp.path), isEmpty);
+
+    for (final (os, library) in [
+      (ReleaseOs.windows, 'myntra_native.dll'),
+      (
+        ReleaseOs.macos,
+        'Contents/Frameworks/myntra_native.framework/myntra_native',
+      ),
+      (ReleaseOs.linux, 'lib/libmyntra_native.so'),
+    ]) {
+      List<String> failures() =>
+          nativeLibraryFailures(temp.path, os, temp.path);
+      expect(failures(), ['missing $library']);
+      builds(false);
+      expect(failures(), isEmpty);
+      builds(true);
+      File(p.join(temp.path, library)).createSync(recursive: true);
+      expect(failures(), isEmpty);
+    }
   });
 
   test('packages every format of a platform by default', () {

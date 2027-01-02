@@ -68,6 +68,8 @@ hooks:
       build_assets: true   # false turns the Go core and Helper hook into a no-op
     rust_api:
       build_assets: true   # false does the same for the Rust library
+    myntra_native:
+      build_assets: false  # until something in lib/ calls startMyntraNative
 ```
 
 CI flips `setup` to `false` with `yq` in its throwaway checkout before
@@ -77,7 +79,9 @@ test in `test/core/desktop/ipc_native_test.dart` load the Rust library the hook
 builds; the release-notes job, which runs no tests, flips both.
 Never commit `false`: a build with it set stages whatever `libclash/` already
 holds and bundles no Rust library, which is why `tool/package.dart` refuses to package
-while it is set. Locally, `false` is worth setting for a Dart-only test loop,
+while it is set. `myntra_native` may stay `false` as long as nothing in `lib/` calls
+`startMyntraNative`; from then on packaging refuses it too, and with `true` it wants the
+library in every bundle (`tool/src/package/assets.dart`). Locally, `false` is worth setting for a Dart-only test loop,
 but the hook cache keys on the user-define, so the first build afterwards runs
 the hooks again. The editor and IPC socket tests still need the Rust library: keep `rust_api`
 on, or point `FRB_DART_LOAD_EXTERNAL_LIBRARY_NATIVE_LIB_DIR` at a directory that

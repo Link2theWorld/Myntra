@@ -109,10 +109,14 @@ try {
 
         $runner = if ($Release) { 'Myntra Concord.exe' } else { 'Myntra.exe' }
         $dartCode = if ($Release) { 'data/app.so' } else { 'data/flutter_assets/kernel_blob.bin' }
-        foreach ($file in @($runner, 'mynthe.exe', 'wintun.dll', 'MyntraConcordHelper.exe',
+        $required = @($runner, 'mynthe.exe', 'wintun.dll', 'MyntraConcordHelper.exe',
                 'licenses/mynthe/LICENSE', 'licenses/mynthe/THIRD-PARTY-LICENSES.txt',
                 'licenses/mynthe/wintun-LICENSE.txt', 'flutter_windows.dll', 'rust_api.dll',
-                'data/icudtl.dat', 'geodata/cn_domain.mrs', 'geodata/cn_ip.mrs', $dartCode)) {
+                'data/icudtl.dat', 'geodata/cn_domain.mrs', 'geodata/cn_ip.mrs', $dartCode)
+        if ($concordPubspec -notmatch 'myntra_native:\s+build_assets: false') {
+            $required += 'myntra_native.dll'
+        }
+        foreach ($file in $required) {
             if (-not (Test-Path -LiteralPath (Join-Path $bundle $file) -PathType Leaf)) {
                 throw "Missing from the Concord bundle: $file"
             }

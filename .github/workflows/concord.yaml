@@ -339,6 +339,7 @@ jobs:
         run: |
           cargo fetch --locked --manifest-path services/helper/Cargo.toml
           cargo fetch --locked --manifest-path plugins/rust_api/rust/Cargo.toml
+          cargo fetch --locked --manifest-path plugins/myntra_native/rust/Cargo.toml
       - name: Build the app and exercise its Core
         run: .\tool\concord_windows.ps1 -SmokeTest
       - name: Build the end-to-end app
