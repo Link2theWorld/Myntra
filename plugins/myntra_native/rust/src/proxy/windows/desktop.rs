@@ -9,8 +9,10 @@ use windows_sys::Win32::Foundation::{
 };
 use windows_sys::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows_sys::Win32::Security::{
-    DuplicateTokenEx, EqualSid, GetTokenInformation, SecurityImpersonation, TOKEN_ALL_ACCESS,
-    TOKEN_DUPLICATE, TOKEN_QUERY, TOKEN_USER, TokenPrimary, TokenUser,
+    AdjustTokenPrivileges, DuplicateTokenEx, EqualSid, GetTokenInformation, LookupPrivilegeValueW,
+    SE_DEBUG_NAME, SE_PRIVILEGE_ENABLED, SecurityImpersonation, TOKEN_ADJUST_PRIVILEGES,
+    TOKEN_ALL_ACCESS, TOKEN_DUPLICATE, TOKEN_PRIVILEGES, TOKEN_QUERY, TOKEN_USER, TokenPrimary,
+    TokenUser,
 };
 use windows_sys::Win32::System::Threading::{
     CREATE_BREAKAWAY_FROM_JOB, CREATE_NEW_PROCESS_GROUP, CREATE_UNICODE_ENVIRONMENT,
@@ -32,8 +34,8 @@ use crate::base::win::{known_folder, text_in, wide};
 use crate::proxy::process::Process;
 use crate::proxy::words::{Answer, Words};
 
-/// This program once more, without any of our handles. A pipe or a socket that went along would stay open after
-/// Myntra is gone, and the Core would take it for alive.
+/// This program once more, without any of our handles. A pipe or a socket that went along
+/// would stay open after Myntra is gone, and the Core would take it for alive.
 pub fn open_again(arguments: &[&str]) -> Result<Process, Failure> {
     let program = program()?;
     let plain = CREATE_NEW_PROCESS_GROUP;
@@ -112,7 +114,12 @@ pub fn whose_desktop_is_it() -> Result<Option<DesktopUser>, Failure> {
         return Ok(None);
     }
     // SAFETY: gives a new handle, or null.
-    let shell = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    let open = || unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    let mut shell = open();
+    if shell.is_null() {
+        look_at_everybody()?;
+        shell = open();
+    }
     if shell.is_null() {
         return Err(Failure::last_os("proxy.desktop-user"));
     }
@@ -180,6 +187,28 @@ impl DesktopUser {
             GetExitCodeProcess(process.as_raw_handle(), &mut code);
         }
         Ok(code as i32)
+    }
+}
+
+/// An administrator may do that, and has to ask for it first.
+fn look_at_everybody() -> Result<(), Failure> {
+    // SAFETY: gives a handle that need not be closed.
+    let ours = token(unsafe { GetCurrentProcess() }, TOKEN_ADJUST_PRIVILEGES)?;
+    let mut wanted = TOKEN_PRIVILEGES {
+        PrivilegeCount: 1,
+        ..Default::default()
+    };
+    wanted.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
+    // SAFETY: the name ends in a nul, the token is open, and the rest outlives the calls.
+    let is_asked = unsafe {
+        LookupPrivilegeValueW(null(), SE_DEBUG_NAME, &mut wanted.Privileges[0].Luid) != 0
+            && AdjustTokenPrivileges(ours.as_raw_handle(), 0, &wanted, 0, null_mut(), null_mut())
+                != 0
+    };
+    if is_asked {
+        Ok(())
+    } else {
+        Err(Failure::last_os("proxy.desktop-user"))
     }
 }
 
