@@ -11,35 +11,20 @@ defaults:
   run:
     shell: bash
 jobs:
-  bar:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-11-arm]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+  front:
+    runs-on: windows-11-arm
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: ./.github/actions/native-setup
-        with:
-          cache: stage
-      - uses: ./.github/actions/native-stage
-      - if: runner.os == 'macOS'
-        timeout-minutes: 5
+      - shell: pwsh
         run: |
-          mkdir -p out; swiftc -o "$RUNNER_TEMP/bar" bar/bar.swift
-          (sleep 90; echo quit) | "$STAGE_APP" > out/app.out 2>&1 &
-          "$RUNNER_TEMP/bar"; screencapture -x out/mac.png; pkill myntra_stage || true; cat out/app.out
-      - if: runner.os == 'Windows'
-        timeout-minutes: 5
-        shell: pwsh
-        run: |
-          Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'wsl|WWAHost|bash|WindowsTerminal|OpenConsole|conhost' } | ForEach-Object { $p = $_.ParentProcessId; $n = (Get-CimInstance Win32_Process -Filter "ProcessId=$p").Name; "[who] $($_.ProcessId) $($_.Name) by $p $n since $($_.CreationDate) : $($_.CommandLine)" }
-          Get-Date
-          Get-ScheduledTask | Where-Object { ($_.Actions | Out-String) -match 'wsl' } | ForEach-Object { "[who] task $($_.TaskPath)$($_.TaskName)" }
-          ./bar/bar.ps1
+          mkdir out | Out-Null
+          reg.exe add 'HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE' /v DisablePrivacyExperience /t REG_DWORD /d 1 /f
+          reg.exe add 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe' /v Debugger /t REG_SZ /d systray.exe /f
+          Get-Process WWAHost, wsl -ErrorAction SilentlyContinue | Stop-Process -Force
+          ./bar/front.ps1
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bar-${{ matrix.os }}
+          name: front
           path: out
