@@ -661,10 +661,12 @@ The Core has no block of its own, so its edition's Helper keeps one:
   `MYNTHE_CARD_LOCK` and `MYNTHE_CARD_ABOUT`. `own_tun` wants the number and the held lock. `service/adapter.rs` keeps
   the two beside the updates in `%ProgramData%\Myntra Concord\Update`, and draws again where the record is not whole or
   any account but SYSTEM and the administrators could open it; where it cannot be kept, a draw serves until the service
-  ends. `uninstall` forgets it, so the installer of an update runs `unregister` instead. Neither value may reach a log,
-  an error or a diagnostic: nothing else tells that adapter apart. Only the verified app learns the number
-  (`/guard/adapter`), for the fingerprint page, which passes it to `is_own_adapter` in `plugins/rust_api` and, without an
-  answer, shows that adapter as any other.
+  ends. Any program can list the name of the lock while a Core holds it and take it once that Core is gone, so a launch
+  that finds it held, which the Core before it no longer does, draws another lock and keeps the number
+  (`tun::with_free_lock`). `uninstall` forgets the record, so the installer of an update runs `unregister` instead.
+  Neither value may reach a log, an error or a diagnostic: nothing else tells that adapter apart. Only the verified app
+  learns the number (`/guard/adapter`), for the fingerprint page, which passes it to `is_own_adapter` in
+  `plugins/rust_api` and, without an answer, shows that adapter as any other.
 - Turning strict mode on publishes the Helper's answer to the `strict` request at once, and engages or holds again only
   where that answer is not already the block an engage or a hold would set. A Helper that gives no answer leaves strict
   mode as last seen, since every status `ConcordRunGuard` publishes reaches `strictModeProvider`.

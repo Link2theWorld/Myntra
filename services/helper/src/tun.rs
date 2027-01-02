@@ -3,10 +3,12 @@
 
 use std::io;
 
-#[cfg(all(windows, feature = "windows-service", concord_edition))]
-pub(crate) use platform::draw_adapter;
+#[cfg(all(windows, feature = "windows-service", concord_edition, test))]
+pub(crate) use platform::platform_tests::held;
 #[cfg(windows)]
 pub(crate) use platform::{describe_adapter, is_own};
+#[cfg(all(windows, feature = "windows-service", concord_edition))]
+pub(crate) use platform::{draw_adapter, with_free_lock};
 pub(crate) use platform::{free_name, own_adapter_id, own_tun};
 
 fn not_ours(message: &str) -> io::Error {
@@ -157,9 +159,9 @@ fn unnumbered() -> io::Result<String> {
 #[cfg(windows)]
 mod platform {
     use super::*;
-    use once_cell::sync::OnceCell;
     use std::process::Command;
     use std::ptr::null_mut;
+    use std::sync::{Mutex, MutexGuard, PoisonError};
     use windows_sys::core::GUID;
     use windows_sys::Win32::Foundation::{
         CloseHandle, GetLastError, ERROR_FILE_NOT_FOUND, NO_ERROR,
@@ -203,29 +205,64 @@ mod platform {
         Ok(Adapter::from_random(bytes))
     }
 
-    /// The same as long as this process lasts, which no Core of it outlives. An
-    /// adapter the record cannot keep serves until then.
+    /// What the record cannot keep serves as long as this process lasts, which
+    /// no Core of it outlives.
+    static OWN: Mutex<Option<Adapter>> = Mutex::new(None);
+
+    fn lock_own() -> MutexGuard<'static, Option<Adapter>> {
+        OWN.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     fn own() -> io::Result<Adapter> {
-        static OWN: OnceCell<Adapter> = OnceCell::new();
-        OWN.get_or_try_init(|| {
-            #[cfg(all(feature = "windows-service", concord_edition))]
-            match crate::service::adapter::kept() {
-                Ok(adapter) => return Ok(adapter),
-                Err(error) => crate::service::hub::log_message(format!(
-                    "Helper cannot keep a record of the TUN: {error:#}"
-                )),
-            }
-            draw_adapter()
-        })
-        .copied()
+        let mut own = lock_own();
+        if let Some(own) = *own {
+            return Ok(own);
+        }
+        Ok(*own.insert(kept_or_drawn()?))
+    }
+
+    fn kept_or_drawn() -> io::Result<Adapter> {
+        #[cfg(all(feature = "windows-service", concord_edition))]
+        match crate::service::adapter::kept() {
+            Ok(adapter) => return Ok(adapter),
+            Err(error) => crate::service::hub::log_message(format!(
+                "Helper cannot keep a record of the TUN: {error:#}"
+            )),
+        }
+        draw_adapter()
+    }
+
+    fn keep(_own: Adapter) {
+        #[cfg(all(feature = "windows-service", concord_edition))]
+        if let Err(error) = crate::service::adapter::keep(_own) {
+            crate::service::hub::log_message(format!(
+                "Helper cannot keep a record of the TUN: {error:#}"
+            ));
+        }
     }
 
     pub(crate) fn own_adapter_id() -> io::Result<String> {
         own().map(|own| guid_text(own.id))
     }
 
+    /// For a launch, when no Core of ours is left to hold it. Any program can read
+    /// the name from a Core before and take it, which would stop every later one.
+    pub(crate) fn with_free_lock(own: Adapter, keep: impl FnOnce(Adapter)) -> io::Result<Adapter> {
+        if !is_held(own.lock) {
+            return Ok(own);
+        }
+        crate::service::hub::log_message(
+            "Helper replaces the lock of the TUN, which another program holds".to_string(),
+        );
+        let lock = draw_adapter()?.lock;
+        let own = Adapter { lock, ..own };
+        keep(own);
+        Ok(own)
+    }
+
     pub(crate) fn describe_adapter(command: &mut Command) -> io::Result<()> {
-        let own = own()?;
+        let own = with_free_lock(own()?, keep)?;
+        *lock_own() = Some(own);
         command
             .env("MYNTHE_CARD_ID", guid_text(own.id))
             .env("MYNTHE_CARD_LOCK", guid_text(own.lock))
@@ -272,9 +309,13 @@ mod platform {
         Some((luid, number_of(luid)?))
     }
 
+    fn lock_name(lock: u128) -> Vec<u16> {
+        wide(&format!("Global\\{}", guid_text(lock)))
+    }
+
     /// Whether a Core holds the lock, as it does while its adapter may be there.
     fn is_held(lock: u128) -> bool {
-        let name = wide(&format!("Global\\{}", guid_text(lock)));
+        let name = lock_name(lock);
         // SAFETY: the name is NUL terminated, and the handle is closed at once.
         unsafe {
             let mutex = OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, 0, name.as_ptr());
@@ -324,13 +365,16 @@ mod platform {
     }
 
     #[cfg(test)]
-    mod platform_tests {
+    pub(crate) mod platform_tests {
         use super::*;
         use std::ptr::null;
-        use windows_sys::Win32::System::Threading::CreateMutexW;
+        use windows_sys::Win32::System::Threading::{CreateEventW, CreateMutexW};
 
-        fn held<T>(lock: u128, meanwhile: impl FnOnce() -> T) -> T {
-            let name = wide(&format!("Global\\{}", guid_text(lock)));
+        /// A Core told of `OWN` while a test holds its lock gets another lock.
+        static USES_OWN_LOCK: Mutex<()> = Mutex::new(());
+
+        pub(crate) fn held<T>(adapter: Adapter, meanwhile: impl FnOnce() -> T) -> T {
+            let name = lock_name(adapter.lock);
             // SAFETY: the name is NUL terminated, and the handle is closed once.
             unsafe {
                 let mutex = CreateMutexW(null(), 0, name.as_ptr());
@@ -377,8 +421,9 @@ mod platform {
 
         #[test]
         fn no_adapter_of_this_computer_passes_for_the_cores() {
+            let _alone = USES_OWN_LOCK.lock();
             let own = own().unwrap();
-            held(own.lock, || {
+            held(own, || {
                 for (name, luid, _) in adapters() {
                     let error = own_tun(&name, 0).unwrap_err();
                     assert_eq!(error.kind(), io::ErrorKind::InvalidInput, "{name}");
@@ -399,7 +444,7 @@ mod platform {
                 };
                 assert!(!is_held(own.lock));
                 assert!(tun_of(own, &name).is_err(), "{name} without a Core");
-                held(own.lock, || {
+                held(own, || {
                     assert!(is_held(own.lock));
                     assert_eq!(tun_of(own, &name).unwrap(), luid, "{name}");
                     let other = Adapter { id: id ^ 1, ..own };
@@ -411,21 +456,71 @@ mod platform {
         }
 
         #[test]
-        fn the_core_is_told_what_the_block_goes_by() {
+        fn a_lock_another_program_holds_is_replaced() {
+            let own = draw_adapter().unwrap();
+            let launch = |own| {
+                let mut kept = None;
+                let told = with_free_lock(own, |own| kept = Some(own)).unwrap();
+                (told, kept)
+            };
+            assert!(launch(own) == (own, None));
+            let (next, kept) = held(own, || launch(own));
+            assert!(kept == Some(next));
+            assert!(next.id == own.id && next.lock != own.lock);
+            assert!(Adapter::parse(&next.record()) == Some(next));
+            assert!(launch(next) == (next, None));
+        }
+
+        #[test]
+        fn whatever_has_the_name_of_the_lock_holds_it() {
+            let (core, other) = (draw_adapter().unwrap(), draw_adapter().unwrap());
+            // SAFETY: the names are NUL terminated, and each handle is closed once.
+            unsafe {
+                let opened = held(core, || {
+                    OpenMutexW(
+                        SYNCHRONIZATION_SYNCHRONIZE,
+                        0,
+                        lock_name(core.lock).as_ptr(),
+                    )
+                });
+                assert_ne!(opened, 0);
+                assert!(is_held(core.lock), "opened while the Core held it");
+                CloseHandle(opened);
+                assert!(!is_held(core.lock));
+
+                let event = CreateEventW(null(), 0, 0, lock_name(other.lock).as_ptr());
+                assert_ne!(event, 0);
+                assert!(is_held(other.lock), "an event of its name");
+                CloseHandle(event);
+                assert!(!is_held(other.lock));
+            }
+        }
+
+        fn told_to_a_core() -> [String; 3] {
             let mut command = Command::new("cmd");
             describe_adapter(&mut command).unwrap();
-            let told = |key: &str| {
+            ["MYNTHE_CARD_ID", "MYNTHE_CARD_LOCK", "MYNTHE_CARD_ABOUT"].map(|key| {
                 let value = command.get_envs().find(|(name, _)| *name == key);
                 value.unwrap().1.unwrap().to_str().unwrap().to_string()
-            };
-            let own = own().unwrap();
-            assert!(told("MYNTHE_CARD_ID") == own_adapter_id().unwrap());
-            assert!(told("MYNTHE_CARD_ID") == guid_text(own.id));
-            assert!(told("MYNTHE_CARD_LOCK") == guid_text(own.lock));
-            let about = told("MYNTHE_CARD_ABOUT").to_lowercase();
+            })
+        }
+
+        #[test]
+        fn a_core_is_told_what_the_block_goes_by() {
+            let _alone = USES_OWN_LOCK.lock();
+            let first = own().unwrap();
+            let [id, lock, about] = told_to_a_core();
+            assert!(id == own_adapter_id().unwrap() && id == guid_text(first.id));
+            assert!(lock == guid_text(first.lock));
             for name in ["myntra", "mynthe", "concord", "wintun", "vpn", "proxy"] {
-                assert!(!about.contains(name), "{about}");
+                assert!(!about.to_lowercase().contains(name), "{about}");
             }
+
+            let [same, other, _] = held(first, told_to_a_core);
+            assert!(same == id && other != lock);
+            assert!(own().unwrap().id == first.id);
+            assert!(other == guid_text(own().unwrap().lock));
+            assert!(told_to_a_core() == [id, other, about]);
         }
     }
 }

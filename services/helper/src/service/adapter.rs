@@ -22,6 +22,15 @@ pub(crate) fn kept() -> Result<Adapter> {
     kept_in(&folders()?, &SecurityDescriptor::parse(STORE_SDDL)?)
 }
 
+/// Puts the adapter in place of the record.
+pub(crate) fn keep(adapter: Adapter) -> Result<()> {
+    keep_in(
+        &folders()?,
+        &SecurityDescriptor::parse(STORE_SDDL)?,
+        adapter,
+    )
+}
+
 /// Drops the record with the Helper it was for.
 pub(super) fn forget() -> Result<()> {
     forget_in(&folders()?)
@@ -41,20 +50,42 @@ fn kept_in(folders: &[PathBuf; 2], descriptor: &SecurityDescriptor) -> Result<Ad
         ensure_protected_directory(folder, descriptor)?;
     }
     let path = folders[1].join(RECORD_FILE);
-    if let Ok(metadata) = fs::symlink_metadata(&path) {
+    if fs::symlink_metadata(&path).is_ok() {
         match untouched.and_then(|()| read(&path)) {
             Ok(adapter) => return Ok(adapter),
             Err(error) => log_message(format!("Helper replaces the record of the TUN: {error:#}")),
         }
-        remove_entry(&path, &metadata).context("remove the old record")?;
+    }
+    let adapter = draw_adapter()?;
+    write(&path, adapter)?;
+    Ok(adapter)
+}
+
+fn keep_in(
+    folders: &[PathBuf; 2],
+    descriptor: &SecurityDescriptor,
+    adapter: Adapter,
+) -> Result<()> {
+    for folder in folders {
+        ensure_protected_directory(folder, descriptor)?;
+    }
+    write(&folders[1].join(RECORD_FILE), adapter)
+}
+
+fn write(path: &Path, adapter: Adapter) -> Result<()> {
+    if let Ok(metadata) = fs::symlink_metadata(path) {
+        remove_entry(path, &metadata).context("remove the old record")?;
     }
     OpenOptions::new()
         .write(true)
         .create_new(true)
-        .open(&path)
-        .and_then(|mut file| file.write_all(draw_adapter()?.record().as_bytes()))
+        .open(path)
+        .and_then(|mut file| file.write_all(adapter.record().as_bytes()))
         .context("write the record")?;
-    read(&path)
+    if read(path)? != adapter {
+        bail!("the record is not what was written");
+    }
+    Ok(())
 }
 
 fn forget_in(folders: &[PathBuf; 2]) -> Result<()> {
@@ -92,6 +123,7 @@ fn read(path: &Path) -> Result<Adapter> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tun::{held, with_free_lock};
 
     /// What an administrator may make itself, unlike a folder SYSTEM owns.
     const SECRET: &str = "O:BAG:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)";
@@ -109,11 +141,25 @@ mod tests {
 
         fn kept(&self) -> Adapter {
             let adapter = kept_in(&self.0, &SecurityDescriptor::parse(SECRET).unwrap()).unwrap();
+            self.expect(adapter);
+            adapter
+        }
+
+        fn keep(&self, adapter: Adapter) {
+            keep_in(
+                &self.0,
+                &SecurityDescriptor::parse(SECRET).unwrap(),
+                adapter,
+            )
+            .unwrap();
+            self.expect(adapter);
+        }
+
+        fn expect(&self, adapter: Adapter) {
             for path in [&self.0[0], &self.0[1], &self.record()] {
                 ensure_secret(path).unwrap();
             }
             assert!(Adapter::parse(&fs::read_to_string(self.record()).unwrap()) == Some(adapter));
-            adapter
         }
 
         fn record(&self) -> PathBuf {
@@ -141,6 +187,23 @@ mod tests {
         let first = scratch.kept();
         assert!(scratch.kept() == first);
         assert!(Scratch::new("elsewhere").kept() != first);
+    }
+
+    #[test]
+    fn only_the_lock_changes_where_another_program_took_it() {
+        let scratch = Scratch::new("taken");
+        let first = scratch.kept();
+        let launch = |own| with_free_lock(own, |own| scratch.keep(own)).unwrap();
+        assert!(launch(first) == first);
+        let next = held(first, || launch(first));
+        assert!(next != first && scratch.kept() == next);
+        let number = |adapter: Adapter| adapter.record().lines().next().unwrap().to_string();
+        assert!(number(next) == number(first));
+
+        open_to_users(&scratch.record());
+        scratch.keep(first);
+        fs::remove_dir_all(&scratch.0[0]).unwrap();
+        scratch.keep(next);
     }
 
     #[test]
