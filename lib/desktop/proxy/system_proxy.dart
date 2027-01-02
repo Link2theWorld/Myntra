@@ -173,10 +173,20 @@ final class SystemProxy extends ValueNotifier<ProxyStatus> {
 
   /// Nothing is switched on any more. With [forUpdate] the system keeps leading to
   /// Myntra, and the next version takes it up.
+  ///
+  /// Myntra may end as soon as this completes, and not before.
   Future<void> leave({bool forUpdate = false}) async {
     _isLeaving = true;
     if (!forUpdate) {
       await _letGo();
+      return;
+    }
+    await settled;
+    try {
+      // By the time this is answered it is written down that Myntra leaves on purpose.
+      await _control.inspect();
+    } on NativeFailure catch (failure) {
+      _tell(trouble: troubleOf(failure));
     }
   }
 

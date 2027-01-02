@@ -69,13 +69,17 @@ static HELD: Mutex<Option<Held>> = Mutex::new(None);
 static TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 static LAST_WISH: AtomicU64 = AtomicU64::new(0);
 static IS_LEAVING: AtomicBool = AtomicBool::new(false);
+/// What the watcher knows of that.
+static IS_TOLD: AtomicBool = AtomicBool::new(false);
 static NOTICES: Outlet<ProxyNotice> = Outlet::new(Unheard::Dropped);
 
 /// `--clear-stale-proxy`, which the installer runs: the exit code, zero once no
 /// proxy of ours is left behind. Another port than the usual one may follow.
 pub fn clear_stale() -> i32 {
+    #[cfg(not(windows))]
+    let is_theirs_unknown = false;
     #[cfg(windows)]
-    match windows::whose_desktop_is_it() {
+    let is_theirs_unknown = match windows::whose_desktop_is_it() {
         Ok(Some(user)) => {
             let arguments: Vec<_> = std::env::args().skip(1).collect();
             let arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
@@ -84,9 +88,12 @@ pub fn clear_stale() -> i32 {
                 1
             });
         }
-        Ok(None) => {}
-        Err(failure) => log::warn!("nobody knows whose desktop this is: {failure}"),
-    }
+        Ok(None) => false,
+        Err(failure) => {
+            log::warn!("nobody knows whose desktop this is: {failure}");
+            true
+        }
+    };
     let port = argument_of(CLEAR_STALE).and_then(|port| port.parse().ok());
     let cleared = new_engine()
         .and_then(|mut engine| engine.clear_everything(port.unwrap_or(keeper::USUAL_PORT)));
@@ -94,7 +101,7 @@ pub fn clear_stale() -> i32 {
         Ok(report) => {
             // What somebody else has changed since is theirs.
             let is_left = |skip: &ProxySkip| skip.reason != FailureKind::Busy;
-            i32::from(report.skipped.iter().any(is_left))
+            i32::from(is_theirs_unknown || report.skipped.iter().any(is_left))
         }
         Err(failure) => {
             log::error!("the proxy settings cannot be cleared: {failure}");
@@ -143,19 +150,33 @@ fn new_engine() -> Result<Engine, Failure> {
 }
 
 /// From `wiring`. Once Myntra is on its way out nothing may turn the proxy on again,
-/// until the way out is called off.
+/// until the way out is called off. The watcher knows of it once anything that was asked
+/// for after this is answered.
 pub fn set_leaving(is_leaving: bool) {
     IS_LEAVING.store(is_leaving, Ordering::SeqCst);
-    background::spawn(async move {
+    background::spawn(async {
         let _turn = TURN.lock().await;
-        let marked = background::blocking(move || match held().as_mut() {
-            Some(held) => held.engine.set_leaving(is_leaving),
-            None => Ok(()),
+        let told = background::blocking(|| {
+            if let Some(held) = held().as_mut() {
+                tell_the_watcher(&mut held.engine);
+            }
+            Ok(())
         });
-        if let Err(failure) = marked.await {
+        if let Err(failure) = told.await {
             log::error!("the watcher does not know that Myntra is leaving: {failure}");
         }
     });
+}
+
+fn tell_the_watcher(engine: &mut Engine) {
+    let is_leaving = IS_LEAVING.load(Ordering::SeqCst);
+    if IS_TOLD.swap(is_leaving, Ordering::SeqCst) == is_leaving {
+        return;
+    }
+    if let Err(failure) = engine.set_leaving(is_leaving) {
+        IS_TOLD.store(!is_leaving, Ordering::SeqCst);
+        log::error!("the watcher does not know that Myntra is leaving: {failure}");
+    }
 }
 
 pub fn listen(sink: impl Fn(ProxyNotice) -> bool + Send + 'static) {
@@ -214,8 +235,10 @@ async fn in_turn<T: Send + 'static>(
 ) -> Result<T, Failure> {
     let _turn = TURN.lock().await;
     background::blocking(move || {
-        let mut held = held();
-        with_engine(&mut held, work)
+        with_engine(&mut held(), |engine| {
+            tell_the_watcher(engine);
+            work(engine)
+        })
     })
     .await
 }

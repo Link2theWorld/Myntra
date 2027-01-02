@@ -192,6 +192,7 @@ void main() {
     await world.proxy.leave(forUpdate: true);
     expect(world.control.hold, ProxyHold.held);
     expect(world.done, isNot(contains('restore')));
+    expect(world.inspections, 1, reason: 'the watcher knows by then');
   });
 
   test('who stays after all goes on', () async {
@@ -258,11 +259,12 @@ ProxyWish _wish({
 );
 
 final class _World {
+  int inspections = 0;
   final done = <String>[];
   final control = FakeProxy();
   late final ports = _Ports(done, control);
   late final proxy = SystemProxy(
-    control: _Control(control, done),
+    control: _Control(control, done, () => inspections++),
     ports: ports,
   );
 
@@ -295,10 +297,11 @@ final class _World {
 
 /// The pretended system, with what came true noted in the order it did.
 final class _Control implements ProxyControl {
-  _Control(this._fake, this._done);
+  _Control(this._fake, this._done, this._wasInspected);
 
   final FakeProxy _fake;
   final List<String> _done;
+  final void Function() _wasInspected;
 
   @override
   Future<ProxyReport> takeOver({
@@ -322,7 +325,10 @@ final class _Control implements ProxyControl {
       _fake.clearLeftovers(mixedPort: mixedPort);
 
   @override
-  Future<ProxyHold> inspect() => _fake.inspect();
+  Future<ProxyHold> inspect() {
+    _wasInspected();
+    return _fake.inspect();
+  }
 
   @override
   Stream<ProxyNotice> get notices => _fake.notices;
