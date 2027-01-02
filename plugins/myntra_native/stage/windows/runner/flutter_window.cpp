@@ -84,6 +84,9 @@ bool FlutterWindow::OnCreate() {
   // registered. The following call ensures a frame is pending to ensure the
   // window is shown. It is a no-op if the first frame hasn't completed yet.
   flutter_controller_->ForceRedraw();
+  // On a slow machine that frame is sometimes over before anybody waits for it, and a
+  // picture that never changes brings no other.
+  this->Show();
 
   return true;
 }
