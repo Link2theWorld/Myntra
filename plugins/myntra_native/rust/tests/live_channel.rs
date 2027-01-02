@@ -627,8 +627,12 @@ async fn leaving_in_between() {
     #[cfg(unix)]
     {
         use tokio::io::AsyncWriteExt;
-        let (mut here, there) = tokio::net::UnixStream::pair().expect("two sockets");
-        drop(there);
+        let folder = tempfile::tempdir().expect("a folder");
+        let address = folder.path().join("s");
+        let listener = tokio::net::UnixListener::bind(&address).expect("a socket");
+        let mut here = tokio::net::UnixStream::connect(&address).await;
+        let here = here.as_mut().expect("a way in");
+        drop(listener.accept().await);
         let error = here.write_all(b"x").await.expect_err("nobody is there");
         assert_eq!(error.kind(), io::ErrorKind::BrokenPipe);
     }
