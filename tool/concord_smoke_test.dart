@@ -1544,14 +1544,10 @@ Future<void> _hiddenNames() async {
   );
 }
 
-Future<String?> _through(
-  int port,
-  int target, {
-  String host = '127.0.0.1',
-  String login = '',
-}) async {
+Future<String?> _through(int port, int target, {String login = ''}) async {
   final client = HttpClient()
-    ..findProxy = (_) => 'PROXY $login${login.isEmpty ? '' : '@'}$host:$port';
+    ..findProxy = (_) =>
+        'PROXY $login${login.isEmpty ? '' : '@'}127.0.0.1:$port';
   try {
     final request = await client.get('127.0.0.1', target, '/');
     final response = await request.close().timeout(const Duration(seconds: 8));
@@ -1731,17 +1727,18 @@ Future<void> _localPorts() async {
       if (!device.name.startsWith('utun'))
         for (final address in device.addresses) address.address,
   ];
-  Future<String?> from(
-    int port, {
-    String host = '127.0.0.1',
-    String as = '',
-  }) async {
-    try {
-      return await _through(port, target, host: host, login: as);
-    } on SocketException {
-      return 'closed';
-    }
-  }
+  Future<String?> from(int port, {String as = ''}) =>
+      _through(port, target, login: as);
+  // Windows tries a closed port again for two seconds.
+  Future<bool> answers(String host) =>
+      Socket.connect(
+        host,
+        port,
+        timeout: const Duration(milliseconds: 500),
+      ).then((socket) {
+        socket.destroy();
+        return true;
+      }, onError: (_) => false);
 
   for (final listeners in [true, false]) {
     for (final logins in <List<String>>[
@@ -1761,9 +1758,9 @@ Future<void> _localPorts() async {
             ),
           );
         }
-        for (final host in outside) {
-          expect(await from(port, host: host), 'closed', reason: '$lan');
-        }
+        expect(await answers('127.0.0.1'), isTrue);
+        final open = await Future.wait(outside.map(answers));
+        expect(open, isNot(contains(true)), reason: '$lan');
         expect(await from(port), logins.isEmpty ? 'direct' : isNull);
         expect(await from(port, as: 'me:secret'), 'direct');
         if (!listeners) continue;
