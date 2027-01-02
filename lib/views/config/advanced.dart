@@ -4,11 +4,8 @@ import 'package:fl_clash/ui/ui.dart';
 import 'package:fl_clash/views/config/filters.dart';
 import 'package:fl_clash/views/config/icon_sets.dart';
 import 'package:fl_clash/views/config/providers.dart';
-import 'package:fl_clash/views/config/scripts.dart';
 import 'package:fl_clash/views/profiles/custom/custom_proxies.dart';
 import 'package:flutter/widgets.dart';
-
-import 'rules.dart';
 
 class AdvancedConfigView extends StatelessWidget {
   const AdvancedConfigView({super.key});
@@ -17,18 +14,6 @@ class AdvancedConfigView extends StatelessWidget {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     final items = [
-      ListItem.open(
-        title: Text(appLocalizations.addedRules),
-        leading: const GlyphIcon(AppGlyphs.rules),
-        widget: const AddedRulesView(),
-      ),
-      ListItem.open(
-        title: Text(appLocalizations.script),
-        leading: const GlyphIcon(AppGlyphs.code),
-        widget: const ScriptsView(),
-      ),
-    ];
-    final customItems = [
       ListItem.open(
         title: Text(appLocalizations.proxies),
         leading: const GlyphIcon(AppGlyphs.proxies),
@@ -58,10 +43,9 @@ class AdvancedConfigView extends StatelessWidget {
           bottom: 16 + context.bottomInset,
         ),
         children: [
-          generateSection(items: items),
           generateSection(
             title: appLocalizations.customResources,
-            items: customItems,
+            items: items,
           ),
         ],
       ),

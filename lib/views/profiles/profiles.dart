@@ -13,7 +13,6 @@ import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/home_servers.dart' show FlagDisc;
 import 'package:fl_clash/views/node_region.dart';
 import 'package:fl_clash/views/profiles/custom/custom.dart';
-import 'package:fl_clash/views/profiles/extend/extend.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -488,10 +487,6 @@ class ProfileItem extends ConsumerWidget {
     }
   }
 
-  void _handlePushGenProfilePage(BuildContext context, int id) {
-    BaseNavigator.push(context, ExtendView(profileId: id));
-  }
-
   void _handlePushCustomProfilePage(BuildContext context, int id) {
     BaseNavigator.push(context, CustomProfileView(profileId: id));
   }
@@ -529,14 +524,7 @@ class ProfileItem extends ConsumerWidget {
             _handlePreview(context);
           },
         ),
-      ] else
-        PopupMenuItem(
-          glyph: AppGlyphs.puzzle,
-          label: appLocalizations.extend,
-          onPressed: () {
-            _handlePushGenProfilePage(context, profile.id);
-          },
-        ),
+      ],
       if (isUrl)
         PopupMenuItem(
           glyph: AppGlyphs.sync,

@@ -1930,11 +1930,6 @@ extension RuleExt on Rule {
   List<String> get searchFields => [ruleAction.value, rawValue];
 }
 
-Set<String> customExitsOf(Iterable<Rule> rules) => {
-  for (final rule in rules)
-    if (rule.customExit && rule.ruleTarget != null) rule.ruleTarget!,
-};
-
 final class RuleLineException implements Exception {
   final int line;
 

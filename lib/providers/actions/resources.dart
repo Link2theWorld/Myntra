@@ -23,10 +23,6 @@ class ResourcesAction extends _$ResourcesAction {
     );
   }
 
-  Future<void> updateScript(Script script) {
-    return ref.read(scriptsActionProvider.notifier).updateScript(script);
-  }
-
   Future<void> _track(String key, Future<Object?> Function() task) async {
     final updatingKeys = ref.read(updatingKeysProvider.notifier);
     final operation = updatingKeys.start(key);
@@ -48,11 +44,6 @@ class ResourcesAction extends _$ResourcesAction {
       for (final iconSet in await database.iconSetsDao.query().get()) {
         if (iconSet.isRemote && isDue(iconSet.lastUpdateTime)) {
           await _tryUpdate(iconSet.name, () => updateIconSet(iconSet));
-        }
-      }
-      for (final script in await database.scriptsDao.query().get()) {
-        if (script.url != null && isDue(script.lastUpdateTime)) {
-          await _tryUpdate(script.label, () => updateScript(script));
         }
       }
       for (final provider in await database.clashProvidersDao.query().get()) {

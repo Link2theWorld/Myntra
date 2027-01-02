@@ -65,14 +65,6 @@ Future<List<Group>> buildGroups(ComputeGroupsState state) async {
   );
 }
 
-Future<ClashConfig> clashConfigTask(Map<String, dynamic> data) async {
-  return compute<Map<String, dynamic>, ClashConfig>(_buildClashConfig, data);
-}
-
-ClashConfig _buildClashConfig(Map<String, dynamic> configMap) {
-  return ClashConfig.fromJson(configMap);
-}
-
 typedef ConfigCounts = ({int groups, int proxies, int rules});
 
 typedef RealProfile = ({String yaml, String md5, ConfigCounts counts});

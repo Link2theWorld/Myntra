@@ -826,7 +826,7 @@ enum FingerprintPersona {
 
 enum LiquidGlassMode { none, standard, ultra }
 
-enum Language { yaml, javaScript, json, ini, xml, text }
+enum Language { yaml, json, ini, xml, text }
 
 enum LoadingTag {
   profiles,

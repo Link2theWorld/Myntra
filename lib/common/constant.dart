@@ -259,10 +259,5 @@ const defaultPrimaryColors = [
   0xFF8E8E93,
 ];
 
-const scriptTemplate = '''
-const main = (config) => {
-  return config;
-}''';
-
 const backupDatabaseName = 'database.sqlite';
 const configJsonName = 'config.json';

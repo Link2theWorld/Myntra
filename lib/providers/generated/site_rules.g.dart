@@ -213,14 +213,12 @@ abstract class _$SiteRuleStates extends $Notifier<Map<int, SiteRuleState>> {
   }
 }
 
-/// The sites that see the real address by their rule, and those that do not open
-/// as the server of theirs is gone.
+/// How many sites see the real address, and how many lost their server.
 
 @ProviderFor(siteRuleCounts)
 final siteRuleCountsProvider = SiteRuleCountsProvider._();
 
-/// The sites that see the real address by their rule, and those that do not open
-/// as the server of theirs is gone.
+/// How many sites see the real address, and how many lost their server.
 
 final class SiteRuleCountsProvider
     extends
@@ -230,8 +228,7 @@ final class SiteRuleCountsProvider
           ({int blocked, int direct})
         >
     with $Provider<({int blocked, int direct})> {
-  /// The sites that see the real address by their rule, and those that do not open
-  /// as the server of theirs is gone.
+  /// How many sites see the real address, and how many lost their server.
   SiteRuleCountsProvider._()
     : super(
         from: null,

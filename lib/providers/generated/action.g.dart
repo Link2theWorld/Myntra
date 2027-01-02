@@ -622,58 +622,6 @@ abstract class _$ProfilesAction extends $Notifier<void> {
   }
 }
 
-@ProviderFor(ScriptsAction)
-final scriptsActionProvider = ScriptsActionProvider._();
-
-final class ScriptsActionProvider
-    extends $NotifierProvider<ScriptsAction, void> {
-  ScriptsActionProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'scriptsActionProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$scriptsActionHash();
-
-  @$internal
-  @override
-  ScriptsAction create() => ScriptsAction();
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(void value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<void>(value),
-    );
-  }
-}
-
-String _$scriptsActionHash() => r'8ec5b8bcf1bdf8633ee687897775bf1abe5ef17d';
-
-abstract class _$ScriptsAction extends $Notifier<void> {
-  void build();
-  @$mustCallSuper
-  @override
-  WhenComplete runBuild() {
-    final ref = this.ref as $Ref<void, void>;
-    final element =
-        ref.element
-            as $ClassProviderElement<
-              AnyNotifier<void, void>,
-              void,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(ref, build);
-  }
-}
-
 @ProviderFor(ClashProvidersAction)
 final clashProvidersActionProvider = ClashProvidersActionProvider._();
 
@@ -873,7 +821,7 @@ final class ResourcesActionProvider
   }
 }
 
-String _$resourcesActionHash() => r'aa7849f07b2c0deca3cf0fe3dcf8cdfec19cf1f0';
+String _$resourcesActionHash() => r'64fe82c9de4c73d5d01d50a51227570633970c87';
 
 abstract class _$ResourcesAction extends $Notifier<void> {
   void build();

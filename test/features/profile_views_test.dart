@@ -8,16 +8,13 @@ import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/config/tun.dart';
 import 'package:fl_clash/views/profiles/custom/custom.dart';
 import 'package:fl_clash/views/profiles/custom/providers.dart';
-import 'package:fl_clash/views/profiles/extend/extend.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/test_app.dart';
-import '../helpers/test_database_providers.dart';
 import '../helpers/test_profiles.dart';
-import '../helpers/host_scaffold.dart';
 
 class _TestProfileRules extends ProfileRules {
   final List<Rule> initial;
@@ -38,11 +35,6 @@ class _StreamedProfileRules extends ProfileRules {
 
   @override
   Stream<List<Rule>> build(int profileId) => rules;
-}
-
-class _TestDisabledRuleIds extends ProfileDisabledRuleIds {
-  @override
-  Stream<List<int>> build(int profileId) => Stream.value(const []);
 }
 
 class _TestProxyGroups extends ProxyGroups {
@@ -142,140 +134,6 @@ void main() {
       1,
     );
   }
-
-  group('ExtendView', () {
-    Future<_RecordingSetupAction> pumpExtendView(
-      WidgetTester tester, {
-      bool current = true,
-      bool applied = true,
-    }) async {
-      setViewport(tester);
-      final profile = Profile.normal();
-      final setupAction = _RecordingSetupAction(applied: applied);
-      final container = ProviderContainer(
-        overrides: [
-          profilesProvider.overrideWith(() => TestProfiles([profile])),
-          currentProfileIdProvider.overrideWithBuild(
-            (_, _) => current ? profile.id : profile.id + 1,
-          ),
-          profileRulesProvider.overrideWith2((_) => _TestProfileRules([])),
-          profileDisabledRuleIdsProvider.overrideWith2(
-            (_) => _TestDisabledRuleIds(),
-          ),
-          scriptsProvider.overrideWith(
-            () => TestScripts([
-              Script(id: 10, label: 'alpha', lastUpdateTime: DateTime(2026)),
-            ]),
-          ),
-          clashConfigProvider(profile.id).overrideWithValue(
-            const AsyncData(
-              ClashConfig(
-                proxies: [Proxy(name: 'DIRECT', type: 'Direct')],
-              ),
-            ),
-          ),
-          setupActionProvider.overrideWith(() => setupAction),
-        ],
-      );
-      addTearDown(container.dispose);
-      globalState.container = container;
-      container
-          .read(viewSizeProvider.notifier)
-          .update((_) => const Size(1400, 1000));
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: TestApp(
-            child: HostScaffold(
-              body: Builder(
-                builder: (context) => TextButton(
-                  onPressed: () => Navigator.of(context).push(
-                    CardPageRoute<void>(
-                      builder: (_) => ExtendView(profileId: profile.id),
-                    ),
-                  ),
-                  child: const Text('open'),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('open'));
-      await tester.pumpAndSettle();
-      return setupAction;
-    }
-
-    Future<void> selectScript(WidgetTester tester) async {
-      await tester.tap(find.text(currentAppLocalizations.extendScript));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('alpha'));
-      await tester.pumpAndSettle();
-    }
-
-    Finder applyNowButton() =>
-        find.widgetWithText(FilledButton, currentAppLocalizations.applyNow);
-
-    testWidgets('runs the script ahead of the added rules', (tester) async {
-      await pumpExtendView(tester);
-      final l10n = currentAppLocalizations;
-      expect(find.text(l10n.none), findsOneWidget);
-      expect(find.text(l10n.addedRulesAfterScript), findsOneWidget);
-      expect(
-        tester.getTopLeft(find.text(l10n.extendScript)).dy,
-        lessThan(tester.getTopLeft(find.text(l10n.addedRules)).dy),
-      );
-
-      await selectScript(tester);
-      expect(find.text('alpha'), findsOneWidget);
-    });
-
-    testWidgets('offers applying at once only after a change', (tester) async {
-      final setupAction = await pumpExtendView(tester);
-      expect(applyNowButton(), findsNothing);
-
-      await selectScript(tester);
-      expect(setupAction.applyCalls, 0);
-      await tester.tap(applyNowButton());
-      await tester.pumpAndSettle();
-
-      expect(setupAction.applyCalls, 1);
-      expect(find.text(currentAppLocalizations.applied), findsOneWidget);
-      expect(applyNowButton(), findsNothing);
-    });
-
-    testWidgets('offers applying at once what was left unapplied before '
-        'opening', (tester) async {
-      final setupAction = await pumpExtendView(tester, applied: false);
-      expect(applyNowButton(), findsOneWidget);
-
-      await tester.tap(applyNowButton());
-      await tester.pumpAndSettle();
-
-      expect(setupAction.applyCalls, 1);
-      expect(applyNowButton(), findsNothing);
-    });
-
-    testWidgets('applies on leaving without asking', (tester) async {
-      final setupAction = await pumpExtendView(tester);
-      await selectScript(tester);
-
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-
-      expect(find.text('open'), findsOneWidget);
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(setupAction.autoApplyCalls, 1);
-    });
-
-    testWidgets('offers no apply for a profile not in use', (tester) async {
-      final setupAction = await pumpExtendView(tester, current: false);
-      await selectScript(tester);
-
-      expect(applyNowButton(), findsNothing);
-      expect(setupAction.applyCalls, 0);
-    });
-  });
 
   testWidgets(
     'unmounting an edited CustomProfileView stamps and applies the profile '

@@ -671,12 +671,4 @@ void main() {
     expect(controller.text, 'mixed-port: ');
     expect(controller.selection.extentOffset, controller.length);
   });
-
-  testWidgets('the script editor completes script words', (tester) async {
-    await pumpTyped(tester, Language.javaScript, 'cons');
-
-    expect(find.text('console'), findsOneWidget);
-    expect(find.text('mixed-port'), findsNothing);
-    await settle(tester, 8);
-  });
 }

@@ -828,51 +828,6 @@ abstract class Script with _$Script {
   }) = _Script;
 
   factory Script.fromJson(Map<String, Object?> json) => _$ScriptFromJson(json);
-
-  factory Script.create({required String label, String? url}) {
-    return Script(
-      id: snowflake.id,
-      label: label,
-      lastUpdateTime: DateTime.now(),
-      url: url,
-    );
-  }
-}
-
-extension ScriptsExt on List<Script> {
-  bool hasLabel(String label, {Script? except}) {
-    return any((script) => script.id != except?.id && script.label == label);
-  }
-
-  String uniqueLabel(String name, {required String fallback}) {
-    return uniqueLabelFor(
-      name,
-      fallback: fallback,
-      taken: (label) => hasLabel(label),
-    );
-  }
-}
-
-extension ScriptExt on Script {
-  String get updatingKey => 'script_$id';
-
-  Future<String> get path async => appPath.getScriptPath(id.toString());
-
-  Future<String?> get content async => readTextFileTask(await path);
-
-  Future<Script> save(String content) async {
-    final file = File(await path);
-    if (!await file.exists()) {
-      await file.create(recursive: true);
-    }
-    await file.writeAsString(content);
-    return copyWith(lastUpdateTime: DateTime.now());
-  }
-
-  Future<Script> update() async {
-    final response = await request.getTextResponseForUrl(url!);
-    return save(response.data ?? '');
-  }
 }
 
 @freezed

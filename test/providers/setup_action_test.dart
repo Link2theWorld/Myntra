@@ -2312,44 +2312,6 @@ void main() {
     });
 
     test(
-      'the extend page reads only the outbounds of a profile file',
-      () async {
-        final profile = Profile.normal(label: 'p');
-        final core = _MockCoreHandlerInterface();
-        when(() => core.getProfileOutbounds(any())).thenAnswer(
-          (_) async => {
-            'proxies': [
-              {'name': 'a', 'type': 'ss'},
-            ],
-            'proxy-groups': [
-              {'name': 'g', 'type': 'select'},
-            ],
-          },
-        );
-        final scoped = ProviderContainer(
-          overrides: [
-            profilesProvider.overrideWith(() => TestProfiles([profile])),
-            coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          ],
-        );
-        addTearDown(scoped.dispose);
-
-        final config = await scoped.read(
-          clashConfigProvider(profile.id).future,
-        );
-
-        verifyNever(() => core.readConfig(any()));
-        expect(
-          {
-            for (final proxy in config.proxies) proxy.name: proxy.type,
-            for (final group in config.proxyGroups) group.name: group.type,
-          },
-          {'a': 'ss', 'g': GroupType.Selector},
-        );
-      },
-    );
-
-    test(
       'a start applies the profile again only once its inputs changed',
       () async {
         final profile = Profile.normal(label: 'p');

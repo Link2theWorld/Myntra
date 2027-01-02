@@ -14,8 +14,6 @@ import 'package:fl_clash/views/config/filters.dart';
 import 'package:fl_clash/views/config/general.dart';
 import 'package:fl_clash/views/config/ntp.dart';
 import 'package:fl_clash/views/config/on_demand.dart';
-import 'package:fl_clash/views/config/rules.dart';
-import 'package:fl_clash/views/config/scripts.dart';
 import 'package:fl_clash/views/config/sniffer.dart';
 import 'package:fl_clash/views/config/tun.dart';
 import 'package:fl_clash/views/config/user_agents.dart';
@@ -57,8 +55,6 @@ void main() {
     'backup and restore': const BackupAndRestore(),
     'hotkeys': const HotKeyView(),
     'access control': const AccessView(),
-    'added rules': const AddedRulesView(),
-    'scripts': const ScriptsView(),
     'user agents': const UserAgentsView(),
     'filters': const FiltersView(),
   };
@@ -73,8 +69,6 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           profilesProvider.overrideWith(TestProfiles.new),
-          scriptsProvider.overrideWith(TestScripts.new),
-          globalRulesProvider.overrideWith(TestGlobalRules.new),
           iconSetsProvider.overrideWith(TestIconSets.new),
           clashProvidersProvider.overrideWith(TestClashProviders.new),
         ],
