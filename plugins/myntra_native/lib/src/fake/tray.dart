@@ -25,6 +25,17 @@ final class FakeTray extends FakePart implements TrayControl {
     if (isDismissed) {
       throw const NativeFailure(FailureKind.closed, 'tray.dismissed');
     }
+    final names = <String>{};
+    for (final row in _rows(picture.rows)) {
+      if (row.kind != TrayRowKind.line &&
+          (row.id.isEmpty || !names.add(row.id))) {
+        throw NativeFailure(
+          FailureKind.invalid,
+          'tray.row-name',
+          detail: row.id,
+        );
+      }
+    }
     this.picture = picture;
     speed = picture.speed;
     return outcome;

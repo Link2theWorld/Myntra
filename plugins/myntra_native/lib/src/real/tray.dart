@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import '../api/common.dart';
 import '../api/tray.dart';
 import '../bridge/api/tray.dart' as wire;
@@ -7,7 +9,12 @@ import '../streams.dart';
 import 'wire.dart';
 
 final class RealTray implements TrayControl {
-  final _places = Latest(TrayPlace.unknown);
+  /// A Mac and Windows always have somewhere to show it.
+  final _places = Latest(
+    defaultTargetPlatform == TargetPlatform.linux
+        ? TrayPlace.unknown
+        : TrayPlace.present,
+  );
   final _clicks = StreamController<void>.broadcast();
   final _selections = StreamController<String>.broadcast();
   late final _events = Tap(wire.trayEvents, _onEvent);
@@ -20,7 +27,10 @@ final class RealTray implements TrayControl {
       case wire.TrayEvent(kind: wire.TrayEventKind.selected, :final id?):
         _selections.add(id);
       case wire.TrayEvent(kind: wire.TrayEventKind.placeChanged, :final place?):
-        _places.add(TrayPlace.values.byName(place.name));
+        final now = TrayPlace.values.byName(place.name);
+        if (now != _places.value) {
+          _places.add(now);
+        }
       default:
     }
   }

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'common.dart';
 
 enum TrayRowKind { plain, tick, group, line }
@@ -22,6 +24,24 @@ final class TrayRow {
     this.runs = Runs.notifyOnly,
     this.children = const [],
   });
+
+  @override
+  bool operator ==(Object other) =>
+      other is TrayRow &&
+      (
+            other.id,
+            other.label,
+            other.kind,
+            other.shortcut,
+            other.enabled,
+            other.ticked,
+            other.runs,
+          ) ==
+          (id, label, kind, shortcut, enabled, ticked, runs) &&
+      listEquals(other.children, children);
+
+  @override
+  int get hashCode => Object.hash(id, label, kind, enabled, ticked);
 }
 
 typedef TraySpeed = ({String up, String down});
@@ -42,6 +62,24 @@ final class TrayPicture {
     this.template = false,
     this.speed,
   });
+
+  TrayPicture withSpeed(TraySpeed? speed) => TrayPicture(
+    icon: icon,
+    label: label,
+    template: template,
+    speed: speed,
+    rows: rows,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is TrayPicture &&
+      (other.icon, other.label, other.template, other.speed) ==
+          (icon, label, template, speed) &&
+      listEquals(other.rows, rows);
+
+  @override
+  int get hashCode => Object.hash(icon, label, template, speed);
 }
 
 enum TrayOutcome { shown, retrying }

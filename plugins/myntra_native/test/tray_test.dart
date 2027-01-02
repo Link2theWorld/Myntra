@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myntra_native/myntra_native.dart';
 import 'package:myntra_native/src/bridge/api/tray.dart' as wire;
@@ -10,20 +11,77 @@ import 'contract/tray.dart';
 import 'support.dart';
 
 void main() {
-  final system = _Wire()..install();
+  final played = _Wire()..install();
 
   group('fake', () => trayContract(_FakeRig.new));
-  group('real', () => trayContract(() => _RealRig(system)));
+  group('real', () => trayContract(() => _RealRig(played)));
+
+  test('each row of the fake has a name of its own, as the real one wants', () {
+    const line = TrayRow('', '', kind: TrayRowKind.line);
+    Matcher refused() => failsWith('tray.row-name');
+    TrayPicture of(List<TrayRow> rows) =>
+        TrayPicture(icon: '/icons/on.png', label: 'Myntra', rows: rows);
+    for (final rows in const [
+      [TrayRow('', 'Show')],
+      [TrayRow('show', 'Show'), TrayRow('show', 'Show again')],
+      [
+        TrayRow(
+          'more',
+          'More',
+          kind: TrayRowKind.group,
+          children: [TrayRow('more', 'More')],
+        ),
+      ],
+    ]) {
+      expect(FakeTray().present(of(rows)), refused());
+    }
+    expect(
+      FakeTray().present(of(const [line, line, TrayRow('show', 'Show')])),
+      completion(TrayOutcome.shown),
+    );
+  });
+
+  test('two pictures are the same when all that is in them is', () {
+    expect(picture.withSpeed(null), isNot(picture));
+    expect(picture.withSpeed(null).withSpeed(picture.speed), picture);
+    expect(
+      picture,
+      isNot(
+        TrayPicture(
+          icon: picture.icon,
+          label: picture.label,
+          speed: picture.speed,
+          rows: picture.rows.sublist(1),
+        ),
+      ),
+    );
+  });
+
+  test('only Linux has to find out whether there is a tray', () async {
+    for (final system in [
+      TargetPlatform.linux,
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    ]) {
+      debugDefaultTargetPlatformOverride = system;
+      final place = _RealRig(played).tray.place;
+      debugDefaultTargetPlatformOverride = null;
+      expect(
+        place,
+        system == TargetPlatform.linux ? TrayPlace.unknown : TrayPlace.present,
+      );
+    }
+  });
 
   test('nothing listens before the tray is used', () async {
-    final rig = _RealRig(system);
+    final rig = _RealRig(played);
     rig.tray
       ..clicks
       ..selections
       ..setSpeed(null);
-    expect(system.hasListener, isFalse);
+    expect(played.hasListener, isFalse);
     await rig.tray.present(picture);
-    expect(system.hasListener, isTrue);
+    expect(played.hasListener, isTrue);
   });
 }
 
