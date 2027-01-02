@@ -5,9 +5,14 @@
   },
   "linux": [
     {
-      "name": "idle-hidden-quiet",
-      "run": "idle --groups 2 --turns 1 --settle 60 --seconds 600 --hidden",
+      "name": "idle-traffic",
+      "run": "idle --groups 2 --turns 1 --settle 60 --seconds 600 --traffic 1",
       "on": "ship"
+    },
+    {
+      "name": "ui-30",
+      "run": "ui --groups 2 --turns 10 --servers 30",
+      "on": "hand"
     }
   ],
   "windows": [],
