@@ -1,0 +1,418 @@
+"""Installs, starts, watches and stops the app on a throwaway Linux machine."""
+
+import collections
+import ctypes
+import json
+import os
+import pathlib
+import re
+import shutil
+import signal
+import struct
+import subprocess
+import time
+
+from screen import Film, Screen
+
+INSTALLED = pathlib.Path("/usr/libexec/myntra-concord")
+BINARY = INSTALLED / "myntra-concord"
+HELPER = INSTALLED / "MyntraConcordHelper"
+APP_ID = "io.github.link2theworld.myntra.concord"
+UNITS = ["myntra-concord-helper.service", "myntra-concord-bootguard.service"]
+TABLE = ["inet", "myntra_killswitch"]
+FRAME_BUFFER = "/dev/shm/bench-screen"
+DISPLAY = ":77"
+CORES = {"mynthe", "concord"}
+
+
+def sudo(*command, check=True, **options):
+    return subprocess.run(
+        ["sudo", "-n", *map(str, command)],
+        check=check,
+        capture_output=True,
+        text=True,
+        **options,
+    )
+
+
+class Linux:
+    def __init__(self, work, data):
+        self.work = pathlib.Path(work)
+        self.data = pathlib.Path(data)
+        self.process = None
+        self.stage = []
+        self.node = None
+
+    def open_stage(self):
+        """A screen, a window manager, a tray and an unlocked key store."""
+        pathlib.Path(FRAME_BUFFER).mkdir(exist_ok=True)
+        os.environ["DISPLAY"] = DISPLAY
+        os.environ["XDG_CURRENT_DESKTOP"] = "KDE"
+        self._stage(
+            "Xvfb",
+            DISPLAY,
+            "-screen",
+            "0",
+            "1280x860x24",
+            "-fbdir",
+            FRAME_BUFFER,
+            "-nolisten",
+            "tcp",
+        )
+        file = pathlib.Path(FRAME_BUFFER) / "Xvfb_screen0"
+        for _ in range(100):
+            if file.exists() and file.stat().st_size:
+                break
+            time.sleep(0.1)
+        self.screen = Screen(file)
+        self._stage("openbox")
+        self._stage("python3", pathlib.Path(__file__).with_name("tray.py"))
+        keys = subprocess.Popen(
+            ["gnome-keyring-daemon", "--unlock", "--components=secrets"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        keys.communicate(b"bench\n")
+        time.sleep(1)
+
+    def _stage(self, *command):
+        self.stage.append(
+            subprocess.Popen(
+                list(map(str, command)),
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        )
+
+    def close_stage(self):
+        self.stop()
+        self.open_network()
+        if self.node:
+            sudo("pkill", "-f", "bench/node.py", check=False)
+        for process in reversed(self.stage):
+            process.terminate()
+
+    def open_node(self, port):
+        route = json.loads(
+            subprocess.run(
+                ["ip", "-j", "route", "show", "default"],
+                capture_output=True,
+                text=True,
+            ).stdout
+        )[0]
+        resolvers = re.findall(
+            r"^nameserver ([\d.]+)",
+            pathlib.Path("/run/systemd/resolve/resolv.conf").read_text(),
+            re.M,
+        )
+        self.node_log = self.work / "node.log"
+        self.node = subprocess.Popen(
+            [
+                "sudo",
+                "-n",
+                "python3",
+                str(pathlib.Path(__file__).with_name("node.py")),
+                "--port",
+                str(port),
+                "--adapter",
+                route["dev"],
+                "--resolver",
+                resolvers[0] if resolvers else "8.8.8.8",
+                "--log",
+                str(self.node_log),
+            ]
+        )
+        for _ in range(100):
+            if self.node_log.exists() and self.node_log.read_text():
+                return
+            time.sleep(0.1)
+        raise RuntimeError("the node did not start")
+
+    def node_notes(self, since=0.0, what=None):
+        notes = []
+        for line in self.node_log.read_text().splitlines():
+            at, kind, detail = json.loads(line)
+            if at >= since and what in (None, kind):
+                notes.append((at, kind, detail))
+        return notes
+
+    def use(self, build):
+        """Puts [build] where a package installs the app and runs its Helper."""
+        self.stop()
+        self.open_network()
+        sudo("systemctl", "stop", *UNITS, check=False)
+        if os.path.ismount(INSTALLED):
+            sudo("umount", "-l", INSTALLED)
+        sudo("mkdir", "-p", INSTALLED)
+        sudo("mount", "--bind", build, INSTALLED)
+        sudo(HELPER, "install", "--owner-uid", os.getuid())
+        for _ in range(50):
+            state = subprocess.run(
+                ["systemctl", "is-active", UNITS[0]], capture_output=True, text=True
+            ).stdout.strip()
+            if state == "active":
+                return
+            time.sleep(0.1)
+        raise RuntimeError(f"the Helper is {state}")
+
+    def open_network(self):
+        rules = sudo("nft", "list", "table", *TABLE, check=False).stdout
+        if "policy drop" in rules:
+            sudo("pkill", "-9", "-x", "|".join(CORES), check=False)
+            sudo(HELPER, "--repair", check=False)
+            sudo("nft", "delete", "table", *TABLE, check=False)
+
+    def home(self, name):
+        return self.data / name / APP_ID
+
+    def start(self, name, hand=False, extra=()):
+        """Starts the app on the data folder [name] and says when it did."""
+        environment = {
+            **os.environ,
+            "XDG_DATA_HOME": str(self.data / name),
+            "FLCLASH_ACCEPT_DISCLAIMER": "1",
+        }
+        if hand:
+            environment["MYNTRA_BENCH"] = "1"
+        log = open(self.work / "app.log", "ab")
+        started = time.monotonic()
+        self.process = subprocess.Popen(
+            [str(BINARY), *extra], env=environment, stdout=log, stderr=log
+        )
+        return started
+
+    def film(self):
+        return Film(self.screen)
+
+    def drop_caches(self):
+        sudo("sh", "-c", "sync; echo 3 > /proc/sys/vm/drop_caches")
+
+    def stop(self):
+        """Asks the app to quit as a session's end does."""
+        process, self.process = self.process, None
+        if process is None:
+            return None
+        asked = time.monotonic()
+        if process.poll() is None:
+            process.send_signal(signal.SIGTERM)
+        try:
+            process.wait(15)
+            took = time.monotonic() - asked
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+            took = None
+        self.open_network()
+        return took
+
+    def window(self):
+        found = subprocess.run(
+            [
+                "xdotool",
+                "search",
+                "--onlyvisible",
+                "--pid",
+                str(self.process.pid),
+            ],
+            capture_output=True,
+            text=True,
+        ).stdout.split()
+        return found[-1] if found else None
+
+    def close_window(self):
+        """The close button: the app stays, in the tray if there is one."""
+        window = self.window()
+        subprocess.run(["wmctrl", "-i", "-c", window], check=True)
+        for _ in range(50):
+            if self.window() is None:
+                return True
+            time.sleep(0.1)
+        return False
+
+    def pids(self):
+        """The app, its Core and its Helper."""
+        found = {"app": self.process.pid}
+        for entry in pathlib.Path("/proc").iterdir():
+            if not entry.name.isdigit():
+                continue
+            try:
+                name = (entry / "comm").read_text().strip()
+            except OSError:
+                continue
+            if name in CORES:
+                found["core"] = int(entry.name)
+            elif name.startswith("MyntraConcordH"):
+                found["helper"] = int(entry.name)
+        return found
+
+    def usage(self, pid):
+        return Usage.read(pid)
+
+    def watch_files(self, folder):
+        return FileWatch(folder)
+
+
+class Usage(
+    collections.namedtuple("Usage", "at cpu wakeups threads written pss uss rss")
+):
+    """What the system says a process used up to now."""
+
+    @classmethod
+    def read(cls, pid):
+        script = (
+            f"cd /proc/{pid} && cat task/*/schedstat && echo == && "
+            "grep -h ^voluntary task/*/status && echo == && cat io && echo == && "
+            "cat smaps_rollup"
+        )
+        parts = sudo("sh", "-c", script, check=False).stdout.split("==")
+        cpu = sum(int(line.split()[0]) for line in parts[0].split("\n") if line.strip())
+        wakes = [int(line.split()[1]) for line in parts[1].split("\n") if line.strip()]
+        io = dict(re.findall(r"(\w+): (\d+)", parts[2]))
+        memory = dict(re.findall(r"(\w+): +(\d+) kB", parts[3]))
+        return cls(
+            at=time.monotonic(),
+            cpu=cpu / 1e9,
+            wakeups=sum(wakes),
+            threads=len(wakes),
+            written=int(io["write_bytes"]),
+            pss=int(memory["Pss"]),
+            uss=int(memory["Private_Clean"]) + int(memory["Private_Dirty"]),
+            rss=int(memory["Rss"]),
+        )
+
+
+class FileWatch:
+    """Counts what is written under a folder with inotify, which costs the app
+    nothing."""
+
+    MODIFIED, CLOSED, MOVED, MADE, GONE = 0x2, 0x8, 0x80, 0x100, 0x200
+
+    def __init__(self, folder):
+        self.libc = ctypes.CDLL(None, use_errno=True)
+        self.handle = self.libc.inotify_init1(os.O_NONBLOCK)
+        self.folders = {}
+        self.counts = collections.Counter()
+        for path, _, _ in os.walk(folder):
+            self._add(path)
+        self.root = str(folder)
+
+    def _add(self, path):
+        mask = self.MODIFIED | self.CLOSED | self.MOVED | self.MADE | self.GONE
+        watch = self.libc.inotify_add_watch(self.handle, os.fsencode(path), mask)
+        if watch >= 0:
+            self.folders[watch] = path
+
+    def read(self):
+        while True:
+            try:
+                data = os.read(self.handle, 1 << 20)
+            except BlockingIOError:
+                return
+            at = 0
+            while at < len(data):
+                watch, mask, _, size = struct.unpack("iIII", data[at : at + 16])
+                name = os.fsdecode(data[at + 16 : at + 16 + size].rstrip(b"\0"))
+                at += 16 + size
+                path = os.path.join(self.folders.get(watch, "?"), name)
+                if mask & self.MADE and mask & 0x40000000:
+                    self._add(path)
+                kind = {
+                    self.MODIFIED: "modified",
+                    self.CLOSED: "closed",
+                    self.MOVED: "moved in",
+                    self.MADE: "made",
+                    self.GONE: "deleted",
+                }.get(mask & 0xFFF, str(mask & 0xFFF))
+                self.counts[(os.path.relpath(path, self.root), kind)] += 1
+
+    def close(self):
+        self.read()
+        os.close(self.handle)
+        return {f"{path} {kind}": count for (path, kind), count in self.counts.items()}
+
+
+class Trace:
+    """Reads the app's system calls: what it asks the Core and what it writes.
+
+    Slows the app down, so nothing is timed meanwhile.
+    """
+
+    def __init__(self, pid, path):
+        self.path = pathlib.Path(path)
+        self.process = subprocess.Popen(
+            [
+                "sudo",
+                "-n",
+                "strace",
+                "-f",
+                "-ttt",
+                "-y",
+                "-s",
+                "400",
+                "-e",
+                "trace=write,writev,pwrite64,pwritev,sendto,sendmsg,recvfrom,"
+                "recvmsg,read,readv,rename,renameat,renameat2,fsync,fdatasync,"
+                "unlink,unlinkat,ftruncate,openat",
+                "-e",
+                "status=successful",
+                "-o",
+                str(self.path),
+                "-p",
+                str(pid),
+            ],
+            stderr=subprocess.DEVNULL,
+        )
+        time.sleep(1.5)
+
+    def close(self):
+        sudo("pkill", "-INT", "-x", "strace", check=False)
+        self.process.wait(20)
+        sudo("chmod", "644", self.path)
+        return self.path
+
+    @staticmethod
+    def read(path, since=None, until=None):
+        """Requests to the Core by method, messages from it, and file writes."""
+        asked, told, files = (
+            collections.Counter(),
+            collections.Counter(),
+            collections.Counter(),
+        )
+        call = re.compile(r"^(?:\d+ +)?([\d.]+) (\w+)\((.*)$")
+        method = re.compile(r'\\"method\\":\\"([\w.]+)\\"')
+        for line in open(path, errors="replace"):
+            found = call.match(line)
+            if not found:
+                continue
+            at, name, rest = float(found[1]), found[2], found[3]
+            if since and at < since or until and at > until:
+                continue
+            if name in ("sendto", "sendmsg", "write", "writev") and "jsonrpc" in rest:
+                asked.update(method.findall(rest))
+                continue
+            if name.startswith(("recv", "read")):
+                if "jsonrpc" in rest:
+                    told.update(method.findall(rest))
+                continue
+            target = re.search(r"<(/[^>]+)>", rest) or re.search(r'"(/[^"]+)"', rest)
+            if name.startswith("rename"):
+                names = re.findall(r'"(/[^"]+)"', rest)
+                target = names[-1] if names else None
+            else:
+                target = target[1] if target else None
+            if target is None or target.startswith(
+                ("/proc", "/sys", "/dev", "/run", "/memfd")
+            ):
+                continue
+            if name == "openat" and "O_WRONLY" not in rest and "O_RDWR" not in rest:
+                continue
+            if name.startswith("write") and "<socket" in rest[:40]:
+                continue
+            files[f"{name} {target}"] += 1
+        return {"asked": asked, "told": told, "files": files}
+
+
+def clean(folder):
+    shutil.rmtree(folder, ignore_errors=True)
+    pathlib.Path(folder).mkdir(parents=True)

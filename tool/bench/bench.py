@@ -1,0 +1,361 @@
+"""Measures the app as it ships against an earlier build of it.
+
+    bench.py boot   the first screen and the first request through the line
+    bench.py idle   what the app does while nobody touches it
+    bench.py calls  what it asks the Core and writes, action by action
+    bench.py ui     how long frames take
+    bench.py report the tables of every result in a folder
+
+Each takes the machine over, so it runs on a GitHub runner only. README.md says
+what the numbers mean and how to read the noise.
+"""
+
+import argparse
+import asyncio
+import contextlib
+import json
+import os
+import pathlib
+import sys
+import threading
+import time
+
+import report
+import seed
+from hand import Hand
+from linux import Linux, Trace, clean
+
+PORT = 18443
+RECORD = ("203.0.113.10", 80)
+
+
+def say(*words):
+    print(f"[{time.strftime('%H:%M:%S')}]", *words, flush=True)
+
+
+class Knocks:
+    """A program that wants the network all the time: it opens the record
+    address every 20 ms and lets the node note the one that got there."""
+
+    def __init__(self, tag, pace=0.02, patience=1.0):
+        self.tag = tag
+        self.pace = pace
+        self.patience = patience
+        self.stopped = threading.Event()
+        self.thread = threading.Thread(target=lambda: asyncio.run(self._run()))
+        self.thread.start()
+
+    async def _knock(self, index):
+        with contextlib.suppress(OSError, asyncio.TimeoutError, EOFError):
+            async with asyncio.timeout(self.patience):
+                reader, writer = await asyncio.open_connection(*RECORD)
+                try:
+                    request = f"GET /{self.tag}/{index} HTTP/1.1\r\nHost: record\r\n\r\n"
+                    writer.write(request.encode())
+                    await reader.read(64)
+                finally:
+                    writer.close()
+
+    async def _run(self):
+        index = 0
+        tasks = set()
+        while not self.stopped.is_set():
+            task = asyncio.ensure_future(self._knock(index))
+            tasks.add(task)
+            task.add_done_callback(tasks.discard)
+            index += 1
+            await asyncio.sleep(self.pace)
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+    def stop(self):
+        self.stopped.set()
+        self.thread.join()
+
+
+def until(condition, seconds, pace=0.1):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        found = condition()
+        if found:
+            return found
+        time.sleep(pace)
+    return None
+
+
+def wait_for_line(machine, since, seconds=40):
+    """Knocks until the line carries something."""
+    knocks = Knocks("ready", pace=0.1)
+    try:
+        return until(lambda: machine.node_notes(since, "record"), seconds)
+    finally:
+        knocks.stop()
+
+
+def prepare(machine, name, servers, **app):
+    """Lets the app make its own database, then gives it subscriptions.
+
+    The app runs once more on them, so that what it only does once is done.
+    """
+    home = machine.home(name)
+    clean(home)
+    seed.write_preferences(home, **app)
+    since = machine.start(name)
+    if not until(lambda: (home / seed.DATABASE).exists(), 30):
+        raise RuntimeError("the app made no database")
+    until(machine.window, 30)
+    time.sleep(3)
+    machine.stop()
+    first = seed.add_profiles(home, servers, PORT)
+    seed.write_preferences(home, current=first, **app)
+    since = machine.start(name)
+    if not wait_for_line(machine, since):
+        raise RuntimeError("the app did not connect")
+    time.sleep(6)
+    machine.stop()
+    kept = machine.data / f"{name}-kept"
+    seed.copy(home, kept)
+    return kept
+
+
+def restore(machine, name):
+    seed.copy(machine.data / f"{name}-kept", machine.home(name))
+
+
+def boot_once(machine, name, cold, pictures=None):
+    restore(machine, name)
+    if cold:
+        machine.drop_caches()
+        time.sleep(0.5)
+    film = machine.film()
+    knocks = Knocks("boot")
+    try:
+        started = machine.start(name)
+        connected = None
+        end = started + 45
+        while time.monotonic() < end:
+            film.look()
+            time.sleep(0.002)
+            if connected is None:
+                notes = machine.node_notes(started, "record")
+                if notes:
+                    connected = notes[0][0]
+                    end = min(end, max(connected + 3, started + 6))
+    finally:
+        knocks.stop()
+    moments = film.moments()
+    result = {
+        key: None if at is None else round((at - started) * 1000, 1)
+        for key, at in {**moments, "connected": connected}.items()
+    }
+    if pictures:
+        for key, at in moments.items():
+            if at is not None:
+                (pictures / f"{key}.png").write_bytes(film.picture_at(at))
+        (pictures / "end.png").write_bytes(machine.screen.png())
+    quit_in = machine.stop()
+    result["quit"] = None if quit_in is None else round(quit_in * 1000, 1)
+    return result
+
+
+def boot(machine, builds, args):
+    """Every build takes turns, twice ten times cold and warm."""
+    results = []
+    for name, build in builds.items():
+        machine.use(build)
+        for size in args.profiles:
+            prepare(machine, f"{name}-{size}", [1] * size)
+    for group in range(args.groups):
+        for turn in range(args.turns):
+            for name, build in builds.items():
+                machine.use(build)
+                for size in args.profiles:
+                    for cold in (True, False) if size == 1 else (False,):
+                        folder = None
+                        if group == 0 and turn == 0:
+                            folder = args.out / f"boot-{name}-{size}-{cold}"
+                            folder.mkdir(parents=True, exist_ok=True)
+                        result = boot_once(machine, f"{name}-{size}", cold, folder)
+                        say("boot", name, size, "cold" if cold else "warm", result)
+                        results.append(
+                            {
+                                "build": name,
+                                "profiles": size,
+                                "cold": cold,
+                                "group": group,
+                                "turn": turn,
+                                **result,
+                            }
+                        )
+    return results
+
+
+def idle(machine, builds, args):
+    """Connected, then left alone, with and without the window on the screen."""
+    results = []
+    for name, build in builds.items():
+        machine.use(build)
+        prepare(machine, f"{name}-idle", [30], **quiet_settings(args))
+    for turn in range(args.turns):
+        for name, build in builds.items():
+            machine.use(build)
+            restore(machine, f"{name}-idle")
+            since = machine.start(f"{name}-idle")
+            if not wait_for_line(machine, since):
+                raise RuntimeError("the app did not connect")
+            time.sleep(5)
+            if args.hidden and not machine.close_window():
+                raise RuntimeError("the window did not go")
+            knocks = Knocks("idle", pace=args.traffic) if args.traffic else None
+            time.sleep(args.settle)
+            pids = machine.pids()
+            watch = machine.watch_files(machine.home(f"{name}-idle"))
+            before = {who: machine.usage(pid) for who, pid in pids.items()}
+            began = time.monotonic()
+            end = began + args.seconds
+            memory = []
+            while time.monotonic() < end:
+                time.sleep(min(10, max(0, end - time.monotonic())))
+                watch.read()
+                if len(memory) < (time.monotonic() - began) / 60:
+                    usage = machine.usage(pids["app"])
+                    memory.append([round(usage.at - began), usage.pss, usage.uss])
+            after = {who: machine.usage(pid) for who, pid in pids.items()}
+            files = watch.close()
+            if knocks:
+                knocks.stop()
+            result = {
+                "build": name,
+                "turn": turn,
+                "hidden": args.hidden,
+                "traffic": args.traffic,
+                "seconds": round(time.monotonic() - began, 1),
+                "files": files,
+                "memory": memory,
+                "carried": len(machine.node_notes(began, "carry")),
+            }
+            for who in pids:
+                a, b = before[who], after[who]
+                seconds = b.at - a.at
+                result[who] = {
+                    "cpu": round((b.cpu - a.cpu) / seconds * 100, 3),
+                    "wakeups": round((b.wakeups - a.wakeups) / seconds, 2),
+                    "written": b.written - a.written,
+                    "threads": b.threads,
+                    "pss": b.pss,
+                    "uss": b.uss,
+                    "rss": b.rss,
+                }
+            (args.out / f"idle-{name}-{turn}.png").write_bytes(machine.screen.png())
+            machine.stop()
+            say("idle", json.dumps(result, ensure_ascii=False))
+            results.append(result)
+    return results
+
+
+def quiet_settings(args):
+    return {"patch": {"log-level": args.log_level}}
+
+
+def hand_on(machine, name):
+    since = machine.start(name, hand=True)
+    hand = until(Hand.reach, 30)
+    if hand is None:
+        raise RuntimeError("the hand did not open")
+    if not wait_for_line(machine, since):
+        raise RuntimeError("the app did not connect")
+    until(machine.window, 30)
+    time.sleep(3)
+    return hand
+
+
+def look_around(machine, builds, args):
+    """Walks through the app and keeps what each screen says, to write the
+    scenes by."""
+    results = []
+    for name, build in builds.items():
+        machine.use(build)
+        prepare(machine, f"{name}-ui", [args.servers], **quiet_settings(args))
+        hand = hand_on(machine, f"{name}-ui")
+        for step in json.loads(args.steps):
+            try:
+                answer = hand.ask(**step)
+            except RuntimeError as error:
+                answer = f"failed: {error}"
+            time.sleep(1)
+            index = len(results)
+            picture = args.out / f"look-{name}-{index:02d}.png"
+            picture.write_bytes(machine.screen.png())
+            results.append(
+                {
+                    "build": name,
+                    "step": step,
+                    "answer": answer,
+                    "texts": hand.ask(do="texts"),
+                    "lists": hand.ask(do="lists"),
+                }
+            )
+            say(name, index, step, answer)
+        machine.stop()
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("what")
+    parser.add_argument("folder", nargs="?")
+    parser.add_argument("--build", action="append", default=[], help="name=folder")
+    parser.add_argument("--out", type=pathlib.Path, default=pathlib.Path("result"))
+    parser.add_argument("--work", default="/tmp/bench-work")
+    parser.add_argument("--groups", type=int, default=2)
+    parser.add_argument("--turns", type=int, default=10)
+    parser.add_argument("--profiles", type=int, nargs="*", default=[1])
+    parser.add_argument("--hidden", action="store_true")
+    parser.add_argument("--traffic", type=float, default=0)
+    parser.add_argument("--settle", type=float, default=60)
+    parser.add_argument("--seconds", type=float, default=600)
+    parser.add_argument("--servers", type=int, default=3000)
+    parser.add_argument("--log-level", default="error")
+    parser.add_argument("--steps", default="[]")
+    args = parser.parse_args()
+    if args.what == "report":
+        print(report.write(pathlib.Path(args.folder)))
+        return
+    if os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+        sys.exit("The bench takes the machine over: a GitHub runner only.")
+    import scenes
+
+    todo = {
+        "boot": boot,
+        "idle": idle,
+        "look": look_around,
+        "calls": scenes.calls,
+        "ui": scenes.ui,
+    }[args.what]
+    builds = {}
+    for entry in args.build:
+        name, _, folder = entry.partition("=")
+        builds[name] = pathlib.Path(folder).resolve()
+    args.out.mkdir(parents=True, exist_ok=True)
+    clean(args.work)
+    machine = Linux(args.work, pathlib.Path(args.work) / "data")
+    try:
+        machine.open_stage()
+        machine.open_node(PORT)
+        results = todo(machine, builds, args)
+    except BaseException:
+        with contextlib.suppress(Exception):
+            (args.out / "failed.png").write_bytes(machine.screen.png())
+            log = (machine.work / "app.log").read_bytes()[-20000:]
+            (args.out / "app.log").write_bytes(log)
+        raise
+    finally:
+        machine.close_stage()
+    (args.out / f"{args.what}.json").write_text(
+        json.dumps(results, ensure_ascii=False, indent=1)
+    )
+
+
+if __name__ == "__main__":
+    main()

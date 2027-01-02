@@ -1,0 +1,119 @@
+name: speed
+
+# tool/bench/plan.json says which builds to measure and how; see
+# tool/bench/README.md.
+on:
+  push:
+    branches: [mintnc/speed]
+    paths:
+      - .github/workflows/speed.yaml
+      - tool/bench/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: speed-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.50.1'
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      builds: ${{ steps.plan.outputs.builds }}
+      linux: ${{ steps.plan.outputs.linux }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: plan
+        run: |
+          {
+            echo "builds=$(jq -c '.builds | to_entries | map({name: .key, ref: .value})' tool/bench/plan.json)"
+            echo "linux=$(jq -c '.linux // []' tool/bench/plan.json)"
+          } >> "$GITHUB_OUTPUT"
+
+  linux-build:
+    name: Build ${{ matrix.build.name }} on Linux
+    needs: plan
+    if: needs.plan.outputs.linux != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        build: ${{ fromJson(needs.plan.outputs.builds) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: bench
+      - id: built
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: built
+          key: speed-linux-${{ matrix.build.ref }}-${{ hashFiles('bench/tool/bench/app/**', 'bench/tool/bench/build_linux.sh') }}
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: app
+          ref: ${{ matrix.build.ref }}
+          fetch-depth: 0
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - if: steps.built.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev liblzma-dev
+          rustup toolchain install 1.100.0 --profile minimal
+          if git -C app config -f .gitmodules submodule.plugins/prism_ui.path; then
+            git -C app submodule update --init plugins/prism_ui
+          fi
+          bash bench/tool/bench/build_linux.sh app '${{ matrix.build.ref }}' built
+
+  linux:
+    name: ${{ matrix.job.name }} on Linux
+    needs: [plan, linux-build]
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJson(needs.plan.outputs.linux) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: bench
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: built
+          key: speed-linux-${{ fromJson(needs.plan.outputs.builds)[0].ref }}-${{ hashFiles('bench/tool/bench/app/**', 'bench/tool/bench/build_linux.sh') }}
+          fail-on-cache-miss: true
+      - run: mv built built-0
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: built
+          key: speed-linux-${{ fromJson(needs.plan.outputs.builds)[1].ref }}-${{ hashFiles('bench/tool/bench/app/**', 'bench/tool/bench/build_linux.sh') }}
+          fail-on-cache-miss: true
+      - run: mv built built-1
+      - run: bash bench/tool/bench/linux_setup.sh built-0 built-1
+      - name: Measure
+        env:
+          BUILDS: ${{ needs.plan.outputs.builds }}
+        run: |
+          first="$(jq -r '.[0].name' <<< "$BUILDS")=built-0/${{ matrix.job.on }}"
+          second="$(jq -r '.[1].name' <<< "$BUILDS")=built-1/${{ matrix.job.on }}"
+          dbus-run-session -- python3 bench/tool/bench/bench.py ${{ matrix.job.run }} \
+            --build "$first" --build "$second" --out result
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: speed-linux-${{ matrix.job.name }}
+          path: result
+          retention-days: 14
