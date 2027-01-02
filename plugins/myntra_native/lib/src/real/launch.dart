@@ -4,11 +4,14 @@ import '../api/launch.dart';
 import '../bridge/api/launch.dart' as wire;
 import 'wire.dart';
 
+/// In place of the number of a link.
+const _noMore = 0;
+
 final class RealLaunch implements LaunchControl {
   MultiStreamController<IncomingLink>? _listener;
 
   @override
-  late final bool startedAtLogin = wire.launchStartedAtLogin();
+  bool get startedAtLogin => wire.launchStartedAtLogin();
 
   /// Every listener asks the system side again, which still has what nobody accepted.
   @override
@@ -25,7 +28,13 @@ final class RealLaunch implements LaunchControl {
         );
       }
     });
-    listener.onCancel = links.cancel;
+    listener.onCancel = () {
+      if (identical(_listener, listener)) {
+        _listener = null;
+        wire.launchAcceptLink(id: _noMore);
+      }
+      return links.cancel();
+    };
   });
 
   @override

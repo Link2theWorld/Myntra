@@ -31,6 +31,9 @@ final class _FakeRig implements LaunchRig {
   final FakeLaunch launch = FakeLaunch();
 
   @override
+  bool get isLeaving => launch.isLeaving;
+
+  @override
   void openLink(String link) => launch.openLink(Uri.parse(link));
 
   @override
@@ -48,6 +51,9 @@ final class _RealRig implements LaunchRig {
   final LaunchControl launch = RealLaunch();
 
   @override
+  bool get isLeaving => _system.isLeaving;
+
+  @override
   void openLink(String link) => _system.openLink(link);
 
   @override
@@ -59,30 +65,40 @@ final class _RealRig implements LaunchRig {
 final class _Wire extends PlayedWire {
   final List<wire.IncomingLink> waiting = [];
   wire.AutostartStatus autostart = wire.AutostartStatus.disabled;
+  bool isLeaving = false;
   void Function(wire.IncomingLink link)? _links;
+  int _last = 0;
 
   void reset() {
     waiting.clear();
+    autostart = wire.AutostartStatus.disabled;
+    isLeaving = false;
     _links = null;
   }
 
   void openLink(String url) {
-    final link = wire.IncomingLink(id: waiting.length + 1, url: url);
-    waiting.add(link);
+    var link = waiting.where((link) => link.url == url).firstOrNull;
+    if (link == null) {
+      link = wire.IncomingLink(id: ++_last, url: url);
+      waiting.add(link);
+    }
     _links?.call(link);
   }
 
   @override
   Stream<wire.IncomingLink> crateApiLaunchLaunchLinks() {
     return Stream.multi((listener) {
+      isLeaving = false;
       waiting.forEach(listener.add);
       _links = listener.add;
     });
   }
 
   @override
-  void crateApiLaunchLaunchAcceptLink({required int id}) =>
-      waiting.removeWhere((link) => link.id == id);
+  void crateApiLaunchLaunchAcceptLink({required int id}) {
+    isLeaving |= id == 0;
+    waiting.removeWhere((link) => link.id == id);
+  }
 
   @override
   Future<wire.AutostartStatus> crateApiLaunchAutostartRead() async => autostart;
@@ -90,14 +106,18 @@ final class _Wire extends PlayedWire {
   @override
   Future<wire.AutostartStatus> crateApiLaunchAutostartReconcile({
     required wire.AutostartWish wish,
-  }) => crateApiLaunchAutostartWrite(enabled: wish.enabled);
+  }) async => switch (autostart) {
+    wire.AutostartStatus.disabled
+        when wish.lastWrittenVersion == wish.version =>
+      autostart,
+    wire.AutostartStatus.turnedOffBySystem => autostart,
+    _ => await crateApiLaunchAutostartWrite(enabled: wish.enabled),
+  };
 
   @override
   Future<wire.AutostartStatus> crateApiLaunchAutostartWrite({
     required bool enabled,
-  }) async => autostart == wire.AutostartStatus.turnedOffBySystem
-      ? autostart
-      : autostart = enabled
-            ? wire.AutostartStatus.enabled
-            : wire.AutostartStatus.disabled;
+  }) async => autostart = enabled
+      ? wire.AutostartStatus.enabled
+      : wire.AutostartStatus.disabled;
 }

@@ -10,29 +10,38 @@ final class FakeLaunch extends FakePart implements LaunchControl {
   final bool startedAtLogin;
 
   AutostartStatus autostart = AutostartStatus.off;
+
+  /// What turning it on comes to.
+  AutostartStatus whenOn = AutostartStatus.on;
   List<String> ownSchemes = const ['myntra-concord'];
   final Map<(String, String), int> machineDwords = {};
 
   final _unaccepted = <IncomingLink>[];
   MultiStreamController<IncomingLink>? _listener;
+  bool isLeaving = false;
 
   @override
   late final Stream<IncomingLink> links = Stream.multi((listener) {
     _listener?.close();
     _listener = listener;
+    isLeaving = false;
     List.of(_unaccepted).forEach(listener.add);
     listener.onCancel = () {
       if (identical(_listener, listener)) {
         _listener = null;
+        isLeaving = true;
       }
     };
   });
 
-  /// As when the browser opens it.
+  /// As when the browser opens it. One that still waits goes out again.
   void openLink(Uri uri) {
+    final waiting = _unaccepted.where((link) => link.uri == uri).firstOrNull;
     late final IncomingLink link;
-    link = IncomingLink(uri, () => _unaccepted.remove(link));
-    _unaccepted.add(link);
+    link = waiting ?? IncomingLink(uri, () => _unaccepted.remove(link));
+    if (waiting == null) {
+      _unaccepted.add(link);
+    }
     _listener?.add(link);
   }
 
@@ -45,16 +54,24 @@ final class FakeLaunch extends FakePart implements LaunchControl {
     required bool wanted,
     required String version,
     String? lastWrittenVersion,
-  }) => act('reconcileAutostart $wanted $version', () => _write(wanted));
+  }) => act(
+    'reconcileAutostart $wanted $version',
+    () => switch (autostart) {
+      AutostartStatus.off when !wanted || lastWrittenVersion == version =>
+        autostart,
+      AutostartStatus.turnedOffBySystem ||
+      AutostartStatus.needsApproval when wanted => autostart,
+      _ => _write(wanted),
+    },
+  );
 
   @override
   Future<AutostartStatus> writeAutostart(bool enabled) =>
       act('writeAutostart $enabled', () => _write(enabled));
 
   AutostartStatus _write(bool enabled) => switch (autostart) {
-    AutostartStatus.turnedOffBySystem ||
     AutostartStatus.unsupported => autostart,
-    _ => autostart = enabled ? AutostartStatus.on : AutostartStatus.off,
+    _ => autostart = enabled ? whenOn : AutostartStatus.off,
   };
 
   @override

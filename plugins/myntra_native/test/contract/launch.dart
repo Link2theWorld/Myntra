@@ -5,6 +5,9 @@ import '../support.dart';
 
 abstract class LaunchRig {
   LaunchControl get launch;
+
+  /// The interface has stopped listening, and a start now waits for the end of it.
+  bool get isLeaving;
   void openLink(String link);
   set autostart(AutostartStatus status);
 }
@@ -49,14 +52,54 @@ void launchContract(LaunchRig Function() make) {
     await second.cancel();
   });
 
-  test('what the user turned off in the system stays off', () async {
+  test(
+    'a link opened again while it waits is heard again, and is one',
+    () async {
+      final seen = <IncomingLink>[];
+      final first = rig.launch.links.listen(seen.add);
+      rig
+        ..openLink('myntra-concord://open?url=1')
+        ..openLink('myntra-concord://open?url=1');
+      await settle();
+      expect(seen, hasLength(2));
+      seen.last.accept();
+      await first.cancel();
+      final second = rig.launch.links.listen(seen.add);
+      await settle();
+      expect(seen, hasLength(2));
+      await second.cancel();
+    },
+  );
+
+  test('only the last listener to stop says that it is over', () async {
+    final first = rig.launch.links.listen((_) {});
+    final second = rig.launch.links.listen((_) {});
+    await settle();
+    await first.cancel();
+    expect(rig.isLeaving, isFalse);
+    await second.cancel();
+    expect(rig.isLeaving, isTrue);
+  });
+
+  test('what the user turned off in the system stays off at a start', () async {
     rig.autostart = AutostartStatus.turnedOffBySystem;
     expect(
       await rig.launch.reconcileAutostart(wanted: true, version: '6.0.0'),
       AutostartStatus.turnedOffBySystem,
     );
-    rig.autostart = AutostartStatus.off;
     expect(await rig.launch.writeAutostart(true), AutostartStatus.on);
     expect(await rig.launch.readAutostart(), AutostartStatus.on);
+    expect(await rig.launch.writeAutostart(false), AutostartStatus.off);
+  });
+
+  test('an entry that is gone comes back with an update only', () async {
+    Future<AutostartStatus> start(String lastWrittenVersion) =>
+        rig.launch.reconcileAutostart(
+          wanted: true,
+          version: '6.0.0',
+          lastWrittenVersion: lastWrittenVersion,
+        );
+    expect(await start('6.0.0'), AutostartStatus.off);
+    expect(await start('5.2.0'), AutostartStatus.on);
   });
 }

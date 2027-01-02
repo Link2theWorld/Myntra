@@ -9,9 +9,11 @@ final class IncomingLink {
 enum AutostartStatus { on, off, turnedOffBySystem, needsApproval, unsupported }
 
 abstract interface class LaunchControl {
+  /// True once the program has finished launching, which it has when the window is open.
   bool get startedAtLogin;
 
-  /// Waits for a listener, and a new one takes over from the one before.
+  /// Waits for a listener, and a new one takes over from the one before. One that stops
+  /// says that the program is leaving: a start after that waits for its end.
   Stream<IncomingLink> get links;
 
   Future<AutostartStatus> readAutostart();
@@ -24,6 +26,7 @@ abstract interface class LaunchControl {
     String? lastWrittenVersion,
   });
 
+  /// The user asked for it here, so it also turns on what is off in the system.
   Future<AutostartStatus> writeAutostart(bool enabled);
 
   Future<void> openAutostartSettings();
