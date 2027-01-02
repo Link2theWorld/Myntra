@@ -90,7 +90,6 @@ Map<String, dynamic> lockConcordNetwork(
   Map<String, dynamic> config, {
   required String device,
   required bool strictRoute,
-  String? ipv6Address,
   List<String> directSites = const [],
 }) {
   final network = buildConcordNetworkConfig(
@@ -104,28 +103,9 @@ Map<String, dynamic> lockConcordNetwork(
     for (final MapEntry(:key, :value) in config.entries)
       if (!_profileNetworkKeys.contains(key)) key: value,
     'ipv6': false,
-    'tun': {
-      ...network['tun'] as Map,
-      if (ipv6Address != null) ...{
-        'inet6-address': [ipv6Address],
-        'route-exclude-address': const ['fe80::/10', 'ff00::/8'],
-      },
-    },
+    'tun': network['tun'],
     'dns': buildLockdownDns(directSites: directSites),
   };
-}
-
-/// On macOS no TUN without an IPv6 address starts. A fixed one is telltale.
-final macOSTunIpv6 = _randomUniqueLocal();
-
-String _randomUniqueLocal() {
-  final random = math.Random.secure();
-  String group(int value) => value.toRadixString(16);
-  return [
-    group(0xfd00 + random.nextInt(0x100)),
-    group(random.nextInt(0x10000)),
-    '${group(random.nextInt(0x10000))}::1/64',
-  ].join(':');
 }
 
 /// A utun is named by its number, so the Core gets one past those in use and

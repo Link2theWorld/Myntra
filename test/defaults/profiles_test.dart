@@ -285,7 +285,6 @@ void main() {
                       isWindows: Platform.isWindows,
                       isLinux: Platform.isLinux,
                     ),
-                    ipv6Address: Platform.isMacOS ? macOSTunIpv6 : null,
                   )
                 : routed;
             expect(written, yaml.encode(expected));

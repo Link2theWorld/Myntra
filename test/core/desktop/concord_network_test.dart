@@ -1,6 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
-
 import 'package:fl_clash/common/cidr.dart';
 import 'package:fl_clash/core/desktop/concord.dart';
 import 'package:fl_clash/core/desktop/concord_network.dart';
@@ -104,12 +102,11 @@ void main() {
     );
   });
 
-  test('a TUN with an IPv6 address leaves what is local to a link alone', () {
+  test('a locked TUN has no IPv6 address', () {
     final locked = lockConcordNetwork(
       {'proxies': const <Object?>[]},
       device: 'utun64',
       strictRoute: false,
-      ipv6Address: macOSTunIpv6,
     );
     expect(locked['ipv6'], isFalse);
     expect((locked['dns'] as Map)['ipv6'], isFalse);
@@ -120,12 +117,7 @@ void main() {
       'auto-detect-interface': true,
       'disable-icmp-forwarding': true,
       'dns-hijack': ['any:53'],
-      'inet6-address': [macOSTunIpv6],
-      'route-exclude-address': ['fe80::/10', 'ff00::/8'],
     });
-    final [address, bits] = macOSTunIpv6.split('/');
-    expect(InternetAddress(address).rawAddress.first, 0xfd);
-    expect(bits, '64');
   });
 
   test('a TUN takes a utun past those in use', () {

@@ -682,7 +682,6 @@ final class ConcordService extends CoreHandlerInterface {
           isWindows: Platform.isWindows,
           isLinux: Platform.isLinux,
         ),
-        ipv6Address: Platform.isMacOS ? macOSTunIpv6 : null,
         directSites: _sitesOf(base).directSites,
       );
     }
