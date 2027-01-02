@@ -97,7 +97,7 @@ def wait_for_line(machine, since, seconds=40):
         knocks.stop()
 
 
-def prepare(machine, name, servers, **app):
+def prepare(machine, name, servers, online=False, **app):
     """Lets the app make its own database, then gives it subscriptions.
 
     The app runs once more on them, so that what it only does once is done.
@@ -112,7 +112,7 @@ def prepare(machine, name, servers, **app):
     until(machine.window, 30)
     time.sleep(3)
     machine.stop()
-    first = seed.add_profiles(home, servers, PORT)
+    first = seed.add_profiles(home, servers, PORT, online)
     seed.write_preferences(home, current=first, **app)
     since = machine.start(name)
     if not wait_for_line(machine, since):
@@ -263,10 +263,14 @@ def idle(machine, builds, args):
 
 
 def quiet_settings(args):
-    return {
-        "patch": {"log-level": args.log_level},
-        "protectionPaused": args.unguarded,
-    }
+    return settings(args, args.log_level)
+
+
+def settings(args, level, **app):
+    """What keeps a Windows or macOS runner online for longer than a minute is
+    a subscription by rules; the block lets nothing out but the Core."""
+    mode = {"mode": "rule"} if args.online else {}
+    return {"patch": {"log-level": level, **mode}, "online": args.online, **app}
 
 
 def hand_on(machine, name):
@@ -378,9 +382,9 @@ def main():
     parser.add_argument("--servers", type=int, default=3000)
     parser.add_argument("--log-level", default="error")
     parser.add_argument(
-        "--unguarded",
+        "--online",
         action="store_true",
-        help="without the block, which keeps a Windows or macOS runner offline",
+        help="by rules, so that a Windows or macOS runner reaches GitHub",
     )
     parser.add_argument("--film", type=float, default=6, help="seconds, at least")
     parser.add_argument("--lines", type=int, default=5000)

@@ -10,7 +10,7 @@ import json
 import time
 
 import seed
-from bench import RECORD, Knocks, hand_on, prepare, restore, say
+from bench import RECORD, Knocks, hand_on, prepare, restore, say, settings
 
 BESIDE = {"do": "tapAt", "x": 250, "y": 110}
 
@@ -102,14 +102,10 @@ def frames_of(hand, steps):
 def ui(machine, builds, args):
     """Every scene [turns] times in one run of the app, the builds in turn."""
     results = []
-    settings = {
-        "patch": {"log-level": "info"},
-        "recordsUsage": True,
-        "protectionPaused": args.unguarded,
-    }
+    loud = settings(args, "info", recordsUsage=True)
     for name, build in builds.items():
         machine.use(build)
-        prepare(machine, f"{name}-ui", [args.servers], **settings)
+        prepare(machine, f"{name}-ui", [args.servers], **loud)
     for group in range(args.groups):
         for name, build in builds.items():
             machine.use(build)
@@ -165,13 +161,12 @@ def ui(machine, builds, args):
 def calls(machine, builds, args):
     """What each action asks of the Core, writes to disk and builds again."""
     results = []
-    quiet = {"patch": {"log-level": "error"}}
-    loud = {"patch": {"log-level": "info"}}
+    quiet, loud = settings(args, "error"), settings(args, "info")
     for name, build in builds.items():
         machine.use(build)
-        for kind, settings in [("calls", quiet), ("loud", loud)]:
+        for kind, wanted in [("calls", quiet), ("loud", loud)]:
             key = f"{name}-{kind}"
-            prepare(machine, key, [args.servers], **settings)
+            prepare(machine, key, [args.servers], **wanted)
             restore(machine, key)
             hand = hand_on(machine, key)
             actions = quiet_actions(machine) if kind == "calls" else LOUD
