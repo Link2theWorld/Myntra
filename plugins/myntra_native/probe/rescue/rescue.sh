@@ -29,14 +29,12 @@ look() {
 
 restore() {
   if [[ $(uname) = Darwin ]]; then
-    # configd keeps what it was told last, so a file put back is not enough.
-    services | while read -r service; do
-      for what in webproxystate securewebproxystate socksfirewallproxystate autoproxystate; do
-        sudo networksetup "-set$what" "$service" off
-      done
-    done
     sudo cp -p "$folder/preferences.plist" "$mac_plist"
-    sudo killall -HUP configd
+    # The system goes on with what it knows until somebody tells it to read that again.
+    sudo swift -e 'import Foundation
+      import SystemConfiguration
+      let settings = SCPreferencesCreate(nil, "rescue" as CFString, nil)!
+      print(SCPreferencesApplyChanges(settings))'
   else
     # What was never set is not in the dump.
     dconf reset -f /system/proxy/ 2>/dev/null || true
