@@ -145,6 +145,13 @@ class SiteRule extends _Stored {
   bool isSameSite(SiteRule other) =>
       other.site == site && (other.exact == exact || isSiteAddress(site));
 
+  bool isSameAs(SiteRule other) =>
+      isSameSite(other) &&
+      other.to == to &&
+      other.target?.name == target?.name &&
+      other.scope == scope &&
+      other.confirmed == confirmed;
+
   SiteRule copyWith({int? id, SiteTarget? target, SiteScope? scope}) =>
       SiteRule(
         id: id ?? this.id,
@@ -399,7 +406,20 @@ class SiteRules extends _Stored {
       rules: undone((rules) => rules.rules, (rule) => rule.id),
       frozen: undone((rules) => rules.frozen, (rule) => rule.id),
       dropped: undone((rules) => rules.dropped, (rule) => rule.id),
+      scripts: undone((rules) => rules.scripts, (script) => script.profile),
     );
+  }
+
+  /// Those that differ from [older], as they are here and as they were there.
+  List<SiteRule> changedFrom(SiteRules older) {
+    Iterable<SiteRule> missing(SiteRules from, SiteRules to) {
+      final known = {for (final rule in from.rules) rule.id: rule};
+      return to.rules.whereNot(
+        (rule) => known[rule.id]?.isSameAs(rule) ?? false,
+      );
+    }
+
+    return [...missing(this, older), ...missing(older, this)];
   }
 
   /// Leaves out every mention of a profile that was deleted. A server of it

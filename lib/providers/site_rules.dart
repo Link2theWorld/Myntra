@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:collection/collection.dart';
 import 'package:fl_clash/common/cidr.dart';
+import 'package:fl_clash/common/mixin.dart';
 import 'package:fl_clash/common/site_address.dart';
 import 'package:fl_clash/common/site_rule_plan.dart';
 import 'package:fl_clash/common/site_rule_store.dart';
@@ -50,6 +51,17 @@ class SiteRulesChange {
 
   final SiteRules _before;
   final SiteRules _after;
+}
+
+/// A run that goes over to other rules may stop, and is [stuck] when neither
+/// those nor the old ones bring it back. Its system proxy stays until then.
+enum SiteRulesPhase { none, trying, stuck }
+
+@Riverpod(keepAlive: true)
+class SiteRulesApplying extends _$SiteRulesApplying
+    with AutoDisposeNotifierMixin {
+  @override
+  SiteRulesPhase build() => SiteRulesPhase.none;
 }
 
 @Riverpod(keepAlive: true)
@@ -191,6 +203,12 @@ class SiteRuleStates extends _$SiteRuleStates {
       ref.read(siteRuleListProvider.notifier).learn(plan.learned);
     }
   }
+
+  void forget(Iterable<int> ids) {
+    if (ids.any(state.containsKey)) {
+      state = {...state}..removeWhere((id, _) => ids.contains(id));
+    }
+  }
 }
 
 /// How often a rule was met and where the last connection left from, which is
@@ -233,7 +251,12 @@ class SiteRuleHits extends ChangeNotifier {
     final counted = rules.rules.where((rule) => rule.confirmed).toList();
     final previous = _rules;
     _rules = {for (final rule in counted) rule.id: rule};
-    _hits.removeWhere((id, _) => !_isSame(previous[id], _rules[id]));
+    _hits.removeWhere(
+      (id, _) => switch ((previous[id], _rules[id])) {
+        (final old?, final rule?) => !old.isSameAs(rule),
+        _ => true,
+      },
+    );
     final here = counted
         .where((rule) => profileId != null && rule.scope.holds(profileId))
         .sorted(_settleLast);
@@ -252,12 +275,12 @@ class SiteRuleHits extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool _isSame(SiteRule? old, SiteRule? rule) =>
-      rule != null &&
-      old != null &&
-      old.isSameSite(rule) &&
-      old.to == rule.to &&
-      old.target?.name == rule.target?.name;
+  void startOver(Iterable<int> ids) {
+    for (final id in ids) {
+      _hits.remove(id);
+    }
+    notifyListeners();
+  }
 
   SiteRule? ruleFor(TrackerInfo info) {
     final host = info.metadata.host.toLowerCase();
@@ -277,10 +300,7 @@ class SiteRuleHits extends ChangeNotifier {
     return address == null
         ? null
         : _addresses.firstWhereOrNull(
-            (rule) => cidrHolds(
-              rule.site.contains('/') ? rule.site : '${rule.site}/32',
-              address,
-            ),
+            (rule) => cidrHolds(_rangeOf(rule.site), address),
           );
   }
 
@@ -312,8 +332,21 @@ int _settleLast(SiteRule a, SiteRule b) {
   return isOwn != 0 ? isOwn : a.id - b.id;
 }
 
+String _rangeOf(String site) => site.contains('/') ? site : '$site/32';
+
 int _prefixOf(String site) =>
     site.contains('/') ? int.parse(site.split('/').last) : 32;
+
+bool isForSiteOf(SiteRule rule, TrackerInfo info) {
+  final host = info.metadata.host.toLowerCase();
+  if (!isSiteAddress(rule.site)) {
+    return rule.exact ? host == rule.site : isSiteUnder(host, rule.site);
+  }
+  final address = InternetAddress.tryParse(
+    isSiteAddress(host) ? host : info.metadata.destinationIP,
+  );
+  return address != null && cidrHolds(_rangeOf(rule.site), address);
+}
 
 final _browsers = RegExp(
   '^(?:${concordBrowserProcesses.map((pattern) => RegExp.escape(pattern).replaceAll(r'\*', '.*')).join('|')})\$',

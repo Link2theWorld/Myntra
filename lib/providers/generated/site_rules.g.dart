@@ -50,6 +50,58 @@ final class SiteRuleKeeperProvider
 
 String _$siteRuleKeeperHash() => r'42950b4e6677b4c0c6c82737eaf9a7dcb17e55f5';
 
+@ProviderFor(SiteRulesApplying)
+final siteRulesApplyingProvider = SiteRulesApplyingProvider._();
+
+final class SiteRulesApplyingProvider
+    extends $NotifierProvider<SiteRulesApplying, SiteRulesPhase> {
+  SiteRulesApplyingProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'siteRulesApplyingProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$siteRulesApplyingHash();
+
+  @$internal
+  @override
+  SiteRulesApplying create() => SiteRulesApplying();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SiteRulesPhase value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SiteRulesPhase>(value),
+    );
+  }
+}
+
+String _$siteRulesApplyingHash() => r'b980302529b720f77273d2c9168fbb63917a937d';
+
+abstract class _$SiteRulesApplying extends $Notifier<SiteRulesPhase> {
+  SiteRulesPhase build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<SiteRulesPhase, SiteRulesPhase>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<SiteRulesPhase, SiteRulesPhase>,
+              SiteRulesPhase,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 @ProviderFor(SiteRuleList)
 final siteRuleListProvider = SiteRuleListProvider._();
 
@@ -138,7 +190,7 @@ final class SiteRuleStatesProvider
   }
 }
 
-String _$siteRuleStatesHash() => r'ead6b40e6757fc613db2511aea0a588c0d3e500d';
+String _$siteRuleStatesHash() => r'408ef2357f51d31e786cb004d2c597956f31c749';
 
 /// What became of each rule in the profile in use, by the last plan for it.
 

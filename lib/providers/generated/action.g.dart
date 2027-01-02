@@ -129,7 +129,7 @@ final class SetupActionProvider extends $NotifierProvider<SetupAction, void> {
   }
 }
 
-String _$setupActionHash() => r'9503e22f31a029852905bdef001d62a0869e883a';
+String _$setupActionHash() => r'cac1e321816cd3879efa177338a821bcfa06d151';
 
 abstract class _$SetupAction extends $Notifier<void> {
   void build();
@@ -602,7 +602,7 @@ final class ProfilesActionProvider
   }
 }
 
-String _$profilesActionHash() => r'8eb61a9b07d5bfb7091ff5cf23ea6e2d5dc5f339';
+String _$profilesActionHash() => r'd8c78802110c47c58167d30a9966df3df06505f8';
 
 abstract class _$ProfilesAction extends $Notifier<void> {
   void build();
@@ -762,6 +762,68 @@ final class IconSetsActionProvider
 String _$iconSetsActionHash() => r'2568fa51c9ac71e3f0b5c990db458ddc7337ee88';
 
 abstract class _$IconSetsAction extends $Notifier<void> {
+  void build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<void, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<void, void>,
+              void,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// Changes the rules for single sites and has a run go by them at once. Those
+/// the Core does not take are taken back, and the run goes on as it was.
+
+@ProviderFor(SiteRulesAction)
+final siteRulesActionProvider = SiteRulesActionProvider._();
+
+/// Changes the rules for single sites and has a run go by them at once. Those
+/// the Core does not take are taken back, and the run goes on as it was.
+final class SiteRulesActionProvider
+    extends $NotifierProvider<SiteRulesAction, void> {
+  /// Changes the rules for single sites and has a run go by them at once. Those
+  /// the Core does not take are taken back, and the run goes on as it was.
+  SiteRulesActionProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'siteRulesActionProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$siteRulesActionHash();
+
+  @$internal
+  @override
+  SiteRulesAction create() => SiteRulesAction();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(void value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<void>(value),
+    );
+  }
+}
+
+String _$siteRulesActionHash() => r'08341253178aa58e16e95ad0dfe7854ca02f28e5';
+
+/// Changes the rules for single sites and has a run go by them at once. Those
+/// the Core does not take are taken back, and the run goes on as it was.
+
+abstract class _$SiteRulesAction extends $Notifier<void> {
   void build();
   @$mustCallSuper
   @override

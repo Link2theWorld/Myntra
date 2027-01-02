@@ -1635,35 +1635,6 @@ void main() {
     });
   });
 
-  group('applyIfGlobalRulesUsed', () {
-    for (final (name, profile, applies) in [
-      ('a profile without a script', Profile.normal(label: 'p'), true),
-      (
-        'a profile running a script',
-        Profile.normal(label: 'p').copyWith(scriptId: 1),
-        true,
-      ),
-      ('a custom profile', Profile.custom(label: 'p'), false),
-    ]) {
-      test('${applies ? 'applies' : 'leaves alone'} $name', () async {
-        final setupAction = TestSetupAction();
-        final scoped = ProviderContainer(
-          overrides: [
-            profilesProvider.overrideWith(() => TestProfiles([profile])),
-            currentProfileIdProvider.overrideWithBuild((_, _) => profile.id),
-            setupActionProvider.overrideWith(() => setupAction),
-          ],
-        );
-        addTearDown(scoped.dispose);
-
-        scoped.read(setupActionProvider.notifier).applyIfGlobalRulesUsed();
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-
-        expect(setupAction.applyProfileCalls, applies ? 1 : 0);
-      });
-    }
-  });
-
   group('_setupConfig via the real SetupAction', () {
     late Directory tempDir;
     late String? originalLastConfigMd5;

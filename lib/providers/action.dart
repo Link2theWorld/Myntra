@@ -60,6 +60,7 @@ part 'actions/profiles.dart';
 part 'actions/scripts.dart';
 part 'actions/clash_providers.dart';
 part 'actions/icon_sets.dart';
+part 'actions/site_rules.dart';
 part 'actions/resources.dart';
 part 'actions/updating.dart';
 part 'generated/action.g.dart';

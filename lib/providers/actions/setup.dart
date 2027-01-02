@@ -142,9 +142,15 @@ class SetupAction extends _$SetupAction {
 
     _startTime ??= DateTime.now();
     _updateRunTime();
+    if (ref.read(siteRulesApplyingProvider) == SiteRulesPhase.stuck) {
+      _letGoOfRules();
+    }
     _syncRuntimeTicker();
     _recovery.onRunUp();
   }
+
+  void _letGoOfRules() =>
+      ref.read(siteRulesApplyingProvider.notifier).value = SiteRulesPhase.none;
 
   void _syncRuntimeTicker() {
     if (_startTime == null || !_isTrafficShown) {
@@ -318,7 +324,10 @@ class SetupAction extends _$SetupAction {
     required bool initialize,
     bool resume = false,
   }) {
-    if (!running) _recovery.cancel();
+    if (!running) {
+      _recovery.cancel();
+      _letGoOfRules();
+    }
     final request = _RunRequest(
       running: running,
       initialize: initialize,
@@ -619,14 +628,6 @@ class SetupAction extends _$SetupAction {
     });
   }
 
-  void applyIfGlobalRulesUsed() {
-    final profile = ref.read(currentProfileProvider);
-    if (profile == null || profile.type == ProfileType.custom) {
-      return;
-    }
-    applyProfileDebounce(silence: true);
-  }
-
   /// Whether the Core runs what the current profile and settings make now.
   Future<bool> inputsApplied() async {
     final applied = _appliedInputs;
@@ -658,11 +659,23 @@ class SetupAction extends _$SetupAction {
     bool silence = false,
     bool force = false,
     Future<void> Function()? preloadInvoke,
+  }) => _applyProfile(
+    force: force,
+    silence: silence,
+    preloadInvoke: preloadInvoke,
+  );
+
+  Future<bool> _applyProfile({
+    bool silence = false,
+    bool force = false,
+    Future<void> Function()? preloadInvoke,
+    void Function(String message)? onError,
   }) async {
     final result = await _runSetup(
       force: force,
       silence: silence,
       preloadInvoke: preloadInvoke,
+      onError: onError,
     );
     final applied = result != _SetupTaskResult.failed;
     // Applying brings back a run held behind its block, even a lost one.
@@ -677,16 +690,45 @@ class SetupAction extends _$SetupAction {
     return applied;
   }
 
+  Future<bool> tryProfile() async {
+    void note(String message) => commonPrint.log(
+      'trying the profile failed: $message',
+      logLevel: LogLevel.warning,
+    );
+    try {
+      return await _applyProfile(silence: true, onError: note);
+    } catch (error) {
+      note(compactError(error));
+      return false;
+    }
+  }
+
+  /// Tells by an error what the Core would refuse of the profile and settings
+  /// as they are now, which a run goes on without.
+  Future<void> checkProfile() async {
+    if (!_core.isConcord) return;
+    final profileId = ref.read(currentProfileIdProvider);
+    final built = await getProfile(
+      setupState: await ref.read(setupStateProvider(profileId).future),
+      patchConfig: ref.read(patchClashConfigProvider),
+    );
+    if (built.base case final base?) {
+      await _core.checkSetup(_setupParams.copyWith(base: base));
+    }
+  }
+
   Future<_SetupTaskResult> _runSetup({
     bool silence = false,
     bool force = false,
     Future<void> Function()? preloadInvoke,
+    void Function(String message)? onError,
   }) async {
     final result = await _setupScheduler.run(() {
       return _setupConfig(
         force: force,
         silence: silence,
         preloadInvoke: preloadInvoke,
+        onError: onError,
         onUpdated: () async {
           await ref.read(proxiesActionProvider.notifier).updateGroups();
           _findAwaited();
@@ -1411,6 +1453,7 @@ class SetupAction extends _$SetupAction {
     bool force = false,
     bool silence = false,
     Future<void> Function()? preloadInvoke,
+    void Function(String message)? onError,
     FutureOr Function()? onUpdated,
   }) async {
     var profile = ref.read(currentProfileProvider) ?? recoverMissingProfile();
@@ -1443,7 +1486,7 @@ class SetupAction extends _$SetupAction {
         return getProfile(setupState: state, patchConfig: realPatchConfig);
       },
       title: 'build profile',
-      onError: _onSetupError,
+      onError: onError ?? _onSetupError,
     );
     final profileFailed = realProfile == null;
     if (_core.isConcord && profile?.id != ref.read(currentProfileIdProvider)) {
@@ -1550,7 +1593,7 @@ class SetupAction extends _$SetupAction {
           setupFailed = true;
           if (preloadInvoke != null) {
             handoffFailure = (e, s);
-          } else if (_core.isConcord) {
+          } else if (_core.isConcord && onError == null) {
             dialogs.showBanner(
               userFacingErrorMessage(e, currentAppLocalizations),
               level: BannerLevel.error,
@@ -1572,7 +1615,7 @@ class SetupAction extends _$SetupAction {
       },
       silence: true,
       tag: !silence ? LoadingTag.proxies : null,
-      onError: _onSetupError,
+      onError: onError ?? _onSetupError,
     );
     _lastPushDuration = pushWatch.elapsed;
     if (handoffFailure != null) {
