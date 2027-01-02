@@ -62,7 +62,7 @@ pub unsafe extern "C" fn myntra_native_table(version: u32, edition: *const c_cha
 extern "C" fn early() -> i32 {
     guarded(GO_ON, || {
         journal::install();
-        match early_task(std::env::args().skip(1)) {
+        match early_task(arguments()) {
             Some(task) => task(),
             None => {
                 if let Err(failure) = main_thread::claim() {
@@ -72,6 +72,13 @@ extern "C" fn early() -> i32 {
             }
         }
     })
+}
+
+/// Anybody can have a link opened, with bytes in it that are no text.
+fn arguments() -> impl Iterator<Item = String> {
+    std::env::args_os()
+        .skip(1)
+        .map(|argument| argument.to_string_lossy().into_owned())
 }
 
 /// These run in place of the interface, and their result is the exit code.
@@ -91,7 +98,7 @@ extern "C" fn app_will_launch() {
 
 extern "C" fn claim() -> i32 {
     guarded(0, || {
-        let is_check = std::env::args().any(|argument| argument == CHECK_LOOPBACK);
+        let is_check = arguments().any(|argument| argument == CHECK_LOOPBACK);
         i32::from(!is_check && launch::claim())
     })
 }
