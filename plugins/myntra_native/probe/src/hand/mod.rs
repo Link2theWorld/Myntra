@@ -31,10 +31,11 @@ pub struct Place {
     pub y: f64,
 }
 
-/// Puts the windows of a program above the others, which would get the mouse instead.
+/// Puts the windows of a program above the others, which would get the mouse instead,
+/// and waits: Windows loses the first press on a window that has only just come.
 pub fn raise(pid: u32) {
     system::raise(pid);
-    pause(500);
+    pause(2000);
 }
 
 pub fn point(at: Place) {
