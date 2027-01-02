@@ -11,10 +11,9 @@ Edit `run.json` and push the branch the `leak` workflow listens to.
 
 | Key | Meaning |
 | --- | --- |
-| `systems` | any of `linux`, `windows`, `macos`, `android` |
-| `versions` | `released` and `dev`, whose commits are in `plan.py`, or a name of `refs` |
+| `systems` | the versions to run on `linux`, `windows`, `macos` and `android`: `released` and `dev`, whose commits are in `plan.py`, or a name of `refs` |
 | `refs` | `{"name": {"desktop": "<full commit>", "phone": "<full commit>"}}` |
-| `only` | keys of `rig/paths.py`, comma separated; empty walks every path |
+| `only` | keys of `rig/paths.py` for a `"<system> <version>"`, comma separated; the others walk every path |
 | `walk` | false leaves only the upgrades |
 | `upgrades` | the desktops to update a connected app on, with real installers, see `rig/upgrade.py` |
 | `phone_walks` | `idle`, never connected, and `changes`, everything while connected |
@@ -41,7 +40,7 @@ hears nothing then, no other result of that run counts.
 
 ## As an acceptance test
 
-Name the commit to check in `refs` and in `versions`. Any version named there
+Name the commit to check in `refs` and in `systems`. Any version named there
 fails its job where a path does not do as it should; `released` and `dev` only
 report, and on Linux run with `rig/patient_wait.c`.
 

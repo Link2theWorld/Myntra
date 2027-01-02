@@ -29,7 +29,6 @@ jobs:
       package_macos: ${{ steps.plan.outputs.package_macos }}
       upgrade_desktop: ${{ steps.plan.outputs.upgrade_desktop }}
       upgrade_macos: ${{ steps.plan.outputs.upgrade_macos }}
-      only: ${{ steps.plan.outputs.only }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - id: plan
@@ -116,7 +115,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     env: &walk-env
-      ONLY: ${{ needs.plan.outputs.only }}
+      ONLY: ${{ matrix.only }}
       FLAGS: ${{ matrix.flags }}
       LABEL: ${{ matrix.version }}
     steps: &walk-steps

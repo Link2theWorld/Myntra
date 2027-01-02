@@ -19,7 +19,7 @@ import threading
 import time
 
 import servers
-from app import Driven
+from app import Driven, Refused
 
 PACKAGE = 'io.github.link2theworld.myntra.dev'
 PORT = 17899
@@ -249,8 +249,7 @@ class Rig:
         """Left open and never connected, with a subscription due for an update."""
         self.phone.first_start()
         # The first one may come straight from its server: there is no other way yet.
-        self.subscription = self.phone.do(
-            'add_subscription', url=self.network.url('A'), name='A', timeout=60)
+        self.subscription = self.subscribe()
         self.phone.do('make_due', id=self.subscription)
         time.sleep(5)
         self.phone.stop()
@@ -264,6 +263,16 @@ class Rig:
             'key': 'phone_idle', 'number': '手机', 'title': '没连着，软件一直开着', 'watched': round(end - start),
             'valid': bool(self.phone.state()), **found,
             'passes': not found['subscriptions'] and not found['others']}
+
+    def subscribe(self):
+        for _ in range(4):
+            try:
+                return self.phone.do('add_subscription', url=self.network.url('A'), name='A', timeout=60)
+            except Refused as error:
+                # The emulator's network is late now and then.
+                print(error, flush=True)
+                time.sleep(10)
+        raise RuntimeError('the phone never got its subscription')
 
     def connect(self):
         self.phone.do('press_connect')
@@ -567,8 +576,7 @@ class Rig:
 
     def prepare(self):
         self.phone.first_start()
-        self.subscription = self.phone.do(
-            'add_subscription', url=self.network.url('A'), name='A', timeout=60)
+        self.subscription = self.subscribe()
         time.sleep(8)
 
     def recover(self):

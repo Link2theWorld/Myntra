@@ -33,12 +33,12 @@ def hashed(*names):
 def main():
     wanted = json.loads((HERE / 'run.json').read_text())
     builds, runs, packages, upgrades = {}, {}, {}, {}
-    for system in wanted['systems']:
+    for system, versions in wanted['systems'].items():
         phone = system == 'android'
         inputs = ['driver.dart', 'main_phone.dart', 'build_phone.sh', 'hooks.py'] if phone else [
             'driver.dart', 'main_concord.dart', 'build.py']
         digest = hashed(*inputs)
-        for version in wanted['versions']:
+        for version in versions:
             ref = (PHONE_VERSIONS if phone else VERSIONS).get(version)
             pinned = version if ref else None
             if not ref:
@@ -47,7 +47,8 @@ def main():
                 'system': system, 'runner': SYSTEMS[system], 'version': version, 'ref': ref,
                 'app': f'leak-app-{system}-{pinned or ref[:9]}-{digest}',
                 # 5.2.0 gets nowhere on Linux without patient_wait.c, and only a fixed app has to pass.
-                'flags': '--patient' if version in VERSIONS else '--gate'}
+                'flags': '--patient' if version in VERSIONS else '--gate',
+                'only': wanted['only'].get(f'{system} {version}', '')}
             kind = 'macos' if system == 'macos' else 'android' if phone else 'desktop'
             runs.setdefault(kind, []).extend(
                 [{**entry, 'walk': walk} for walk in wanted['phone_walks']] if phone else [entry])
@@ -70,7 +71,6 @@ def main():
             out.write(f'run_{kind}={json.dumps(runs.get(kind, []) if wanted["walk"] else [])}\n')
             out.write(f'package_{kind}={json.dumps(packages.get(kind, []))}\n')
             out.write(f'upgrade_{kind}={json.dumps(upgrades.get(kind, []))}\n')
-        out.write(f"only={wanted.get('only', '')}\n")
         out.write(f"idle={wanted.get('idle_minutes', 45)}\n")
 
 
