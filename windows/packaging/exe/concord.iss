@@ -217,6 +217,19 @@ begin
     RestoreHelperService;
 end;
 
+// A run that is held keeps the system proxy on its port, which a killed app
+// cannot give back. An update leaves it for the relaunched app.
+procedure ClearStaleProxy;
+var
+  AppDir, AppPath: String;
+  ResultCode: Integer;
+begin
+  AppDir := ExpandConstant('{app}');
+  AppPath := ExpandConstant('{app}\{{EXECUTABLE_NAME}}');
+  if not IsReparsePoint(AppDir) and FileExists(AppPath) and not IsReparsePoint(AppPath) then
+    Exec(AppPath, '--clear-stale-proxy', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
+
 procedure RemoveUpdateStore;
 var
   Dir: String;
@@ -256,6 +269,7 @@ begin
     if ResultCode <> 0 then
       RaiseException('Close Myntra Concord before uninstalling.');
   end;
+  ClearStaleProxy;
   // Both editions keep one block and one strict mode, so they stay with the
   // standard one while its service is there.
   if not RegKeyExists(HKLM, StandardServiceKey) then
