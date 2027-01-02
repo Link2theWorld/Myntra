@@ -35,7 +35,7 @@ fn place() -> &'static Place {
     static PLACE: OnceLock<Place> = OnceLock::new();
     PLACE.get_or_init(|| {
         let desk = scratch("desk");
-        let app = scratch("app").join(ODD).join("Stage Links.app");
+        let app = applications().join(ODD).join("Stage Links.app");
         let program = PathBuf::from(std::env::var_os("STAGE_APP").expect("STAGE_APP"));
         copy(program.ancestors().nth(3).expect("an app"), &app);
         for pipe in ["in", "out", "idle"] {
@@ -62,6 +62,7 @@ fn place() -> &'static Place {
             "Add :LSArchitecturePriority:0 string arm64",
             "Add :CFBundleURLTypes array",
             "Add :CFBundleURLTypes:0 dict",
+            "Add :CFBundleURLTypes:0:CFBundleTypeRole string Viewer",
             "Add :CFBundleURLTypes:0:CFBundleURLName string myntra-stage",
             "Add :CFBundleURLTypes:0:CFBundleURLSchemes array",
             "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string myntra-stage",
@@ -74,6 +75,13 @@ fn place() -> &'static Place {
         register(&app);
         Place { app, desk }
     })
+}
+
+/// Where the system looks for an app that opens a link.
+fn applications() -> PathBuf {
+    let folder = PathBuf::from(std::env::var_os("HOME").expect("a home")).join("Applications");
+    let _ = std::fs::remove_dir_all(folder.join(ODD));
+    folder
 }
 
 fn text(path: &Path) -> &str {
@@ -109,7 +117,9 @@ fn relay(start: &str) -> Command {
     let mut command = Command::new("/bin/sh");
     command
         .arg("-c")
-        .arg(format!("{start}cat \"$DESK/out\" & exec cat >\"$DESK/in\""))
+        .arg(format!(
+            "cat \"$DESK/out\" & {start} exec cat >\"$DESK/in\""
+        ))
         .arg("relay")
         .env("DESK", &place.desk)
         .env("APP", &place.app);
@@ -117,7 +127,7 @@ fn relay(start: &str) -> Command {
 }
 
 pub fn first(links: &[&str]) -> Command {
-    let mut command = relay("open -a \"$APP\" \"$@\" </dev/null; ");
+    let mut command = relay("open -a \"$APP\" \"$@\" </dev/null &");
     command.args(links);
     command
 }

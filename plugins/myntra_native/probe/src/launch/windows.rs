@@ -8,9 +8,17 @@ use std::sync::mpsc::channel;
 use std::thread::{self, sleep};
 use std::time::{Duration, Instant};
 
-use windows_sys::Win32::Foundation::LocalFree;
+use windows_sys::Win32::Foundation::{CloseHandle, LocalFree};
+use windows_sys::Win32::Security::{
+    CreateRestrictedToken, CreateWellKnownSid, LUA_TOKEN, SID_AND_ATTRIBUTES, SetTokenInformation,
+    TOKEN_ALL_ACCESS, TOKEN_MANDATORY_LABEL, TokenIntegrityLevel, WinMediumLabelSid,
+};
 use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
-use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+use windows_sys::Win32::System::SystemServices::SE_GROUP_INTEGRITY;
+use windows_sys::Win32::System::Threading::{
+    CreateProcessAsUserW, GetCurrentProcess, GetCurrentThreadId, OpenProcessToken,
+    PROCESS_INFORMATION, STARTUPINFOW,
+};
 use windows_sys::Win32::UI::Shell::CommandLineToArgvW;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DispatchMessageW, GetForegroundWindow, GetMessageW, GetWindowThreadProcessId,
@@ -18,7 +26,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 use windows_sys::w;
 
-use super::{add, copy_of, ended, link, next_link, output_of, scratch, start_again};
+use super::{add, copy_of, ended, next_link, output_of, scratch, start_again};
 use crate::hand::{self, Button, Place};
 use crate::look::windows_of;
 use crate::stage::{Stage, command, eventually};
@@ -122,10 +130,18 @@ pub fn file_manager() -> FileManager {
 }
 
 pub fn assert_selected(_manager: &FileManager, file: &Path) {
-    let selected = "@((New-Object -ComObject Shell.Application).Windows() | \
-        ForEach-Object { $_.Document.SelectedItems() } | \
-        Where-Object { $_.Path -eq $env:PROBE_FILE }).Count";
-    eventually("the file is selected", || powershell(selected, file) == "1");
+    let list = "(New-Object -ComObject Shell.Application).Windows() | \
+        ForEach-Object { $_.LocationURL; $_.Document.SelectedItems() | \
+        ForEach-Object { '> ' + $_.Path; $_.Path -eq $env:PROBE_FILE } }";
+    let mut told = String::new();
+    for _ in 0..10 {
+        told = powershell(list, file);
+        if told.lines().any(|line| line == "True") {
+            return;
+        }
+        sleep(Duration::from_secs(1));
+    }
+    panic!("it is not selected: {told}");
 }
 
 pub fn close(_manager: FileManager) {
@@ -255,48 +271,80 @@ pub fn copy_elsewhere() {
     ended(other);
 }
 
-/// The runner has the rights of an administrator, and `runas` gives them away.
+/// A program with the rights that everything has without an administrator.
+fn with_fewer_rights(line: &str) {
+    let mut line: Vec<u16> = line.encode_utf16().chain([0]).collect();
+    let (mut own, mut less) = (null_mut(), null_mut());
+    let mut medium = [0_u64; 16];
+    let mut length = size_of_val(&medium) as u32;
+    // SAFETY: every pointer is to something above that outlives its call, the sizes are
+    // theirs, and whatever fails stops the check.
+    unsafe {
+        assert_ne!(
+            OpenProcessToken(GetCurrentProcess(), TOKEN_ALL_ACCESS, &mut own),
+            0
+        );
+        let is_made =
+            CreateRestrictedToken(own, LUA_TOKEN, 0, null(), 0, null(), 0, null(), &mut less);
+        assert_ne!(is_made, 0);
+        let sid = medium.as_mut_ptr().cast();
+        let is_made = CreateWellKnownSid(WinMediumLabelSid, null_mut(), sid, &mut length);
+        assert_ne!(is_made, 0);
+        let label = TOKEN_MANDATORY_LABEL {
+            Label: SID_AND_ATTRIBUTES {
+                Sid: sid,
+                Attributes: SE_GROUP_INTEGRITY as u32,
+            },
+        };
+        let is_set = SetTokenInformation(
+            less,
+            TokenIntegrityLevel,
+            (&raw const label).cast(),
+            size_of_val(&label) as u32,
+        );
+        assert_ne!(is_set, 0);
+        let startup = STARTUPINFOW {
+            cb: size_of::<STARTUPINFOW>() as u32,
+            ..Default::default()
+        };
+        let mut started = PROCESS_INFORMATION::default();
+        let is_started = CreateProcessAsUserW(
+            less,
+            null(),
+            line.as_mut_ptr(),
+            null(),
+            null(),
+            0,
+            0,
+            null(),
+            null(),
+            &startup,
+            &mut started,
+        );
+        assert_ne!(is_started, 0, "{}", std::io::Error::last_os_error());
+        for handle in [started.hThread, started.hProcess, less, own] {
+            CloseHandle(handle);
+        }
+    }
+}
+
+/// The runner has the rights of an administrator, and so has the first one.
 pub fn other_rights() {
     const HIGH: &str = "S-1-16-12288";
     const MEDIUM: &str = "S-1-16-8192";
     let mut own = Command::new("whoami");
     own.arg("/groups");
-    assert!(
-        output_of(own).contains(HIGH),
-        "the first one is an administrator"
-    );
-
+    assert!(output_of(own).contains(HIGH));
     let groups = scratch("rights").join("groups.txt");
-    let less = |machine: &str, command: &str| {
-        let mut runas = Command::new("runas");
-        runas.raw_arg(format!(
-            r#"{machine} /trustlevel:0x20000 "{}""#,
-            command.replace('"', r#"\""#)
-        ));
-        output_of(runas)
-    };
-    // Newer versions of Windows want to hear for which processor.
-    let machine = ["", "/machine:amd64", "/machine:arm64"]
-        .into_iter()
-        .find(|machine| {
-            let told = less(
-                machine,
-                &format!("cmd /c whoami /groups > {}", groups.display()),
-            );
-            sleep(Duration::from_secs(3));
-            let groups = std::fs::read_to_string(&groups).unwrap_or_default();
-            println!("  {machine} {told} {}", groups.contains(MEDIUM));
-            groups.contains(MEDIUM)
-        })
-        .expect("a way to have fewer rights");
+    with_fewer_rights(&format!("cmd /c whoami /groups > {}", groups.display()));
+    eventually("fewer rights", || {
+        std::fs::read_to_string(&groups).is_ok_and(|groups| groups.contains(MEDIUM))
+    });
 
     let mut stage = Stage::open(&[]);
     stage.ask("launch.listen").expect("listen");
     for number in 0..3 {
-        less(
-            machine,
-            &format!(r#""{}" {}"#, program().display(), add(number)),
-        );
+        with_fewer_rights(&format!(r#""{}" {}"#, program().display(), add(number)));
         assert_eq!(next_link(&mut stage, Duration::from_secs(15)), add(number));
     }
     eventually("only the first", || running() == 1);
@@ -309,7 +357,7 @@ pub fn waits_for_the_end() {
     first.ask("launch.listen").expect("listen");
     first.ask("launch.stop").expect("stop");
     let begin = Instant::now();
-    let next = thread::spawn(|| Stage::started(first_with(&link("add?n=1"))));
+    let next = thread::spawn(|| Stage::open(&[&add(1)]));
     sleep(Duration::from_secs(2));
     assert_eq!(windows_of_others(first.pid()), 0);
     first.tell("quit");
@@ -322,10 +370,6 @@ pub fn waits_for_the_end() {
     // And it has the place of the first now.
     ended(start_again(Some(&add(2))));
     assert_eq!(next_link(&mut next, Duration::from_secs(5)), add(2));
-}
-
-fn first_with(link: &str) -> Command {
-    first(&[link])
 }
 
 /// Windows of a stage that is not this one.

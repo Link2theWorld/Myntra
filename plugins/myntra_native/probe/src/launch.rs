@@ -55,8 +55,9 @@ fn link(rest: &str) -> String {
     format!("myntra-stage://{rest}")
 }
 
+/// Written as Windows would write it again before it opens one.
 fn add(number: usize) -> String {
-    link(&format!("add?n={number}"))
+    link(&format!("add/?n={number}"))
 }
 
 /// Until it ended, which a start that hands everything over does at once.
@@ -169,7 +170,7 @@ fn second_brings_it_up() {
     let mut stage = Stage::started(desk::first(&[]));
     let pid = desk::pid(&stage);
     stage.ask("launch.listen").expect("listen");
-    for link in [None, Some(link("add?n=1"))] {
+    for link in [None, Some(add(1))] {
         hide(&mut stage);
         eventually("no window", || windows_of(pid).is_empty());
         desk::with_the_keyboard(|| {

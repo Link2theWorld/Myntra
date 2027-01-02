@@ -77,6 +77,15 @@ fn program() -> PathBuf {
     std::fs::canonicalize(std::env::var_os("STAGE_APP").expect("STAGE_APP")).expect("the stage")
 }
 
+/// As `gio launch` does it, but it leaves the input alone.
+const LAUNCH: &str = r#"
+import sys
+from gi.repository import GLib, GioUnix
+entry = GioUnix.DesktopAppInfo.new_from_filename(sys.argv[1])
+entry.launch_uris_as_manager(
+    [], None, GLib.SpawnFlags.CHILD_INHERITS_STDIN, None, None, None, None)
+"#;
+
 /// The desktop starts what the entry says, from a path full of traps, and then from the
 /// one file of an AppImage.
 pub fn entry_works() {
@@ -92,9 +101,9 @@ pub fn entry_works() {
         assert!(file.contains(&format!("\nTryExec={}\n", program.display())));
         println!("  systemd makes of it {}", unit_of(&entry));
 
-        let mut started = Command::new("gio");
-        started.arg("launch").arg(&entry);
-        let mut stage = Stage::started(started);
+        let mut start = Command::new("python3");
+        start.args(["-c", LAUNCH]).arg(&entry);
+        let mut stage = Stage::started(start);
         assert_eq!(stage.ask("launch.startedAtLogin"), Ok(true.into()));
         assert_eq!(stage.ask("launch.readAutostart"), Ok("on".into()));
         let written = stage.ask(r#"launch.writeAutostart {"on":false}"#);
