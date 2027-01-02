@@ -52,6 +52,13 @@ pub fn raise(signal: Signal) {
     }
 }
 
+/// What a second start got from the desktop for the window of this one. Ahead of the
+/// signal that calls for the window.
+#[cfg(target_os = "linux")]
+pub fn activate(token: String) {
+    window::use_activation(token);
+}
+
 /// What the window does when it is asked to hide.
 pub fn hiding() -> Hiding {
     locked().hiding()

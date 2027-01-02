@@ -4,18 +4,30 @@ import '../api/launch.dart';
 import '../bridge/api/launch.dart' as wire;
 import 'wire.dart';
 
+/// In place of the number of a link. From the system side: it has said all it knows
+/// about the start. To it: the interface listens to no more links.
+const _none = 0;
+
 final class RealLaunch implements LaunchControl {
+  /// A Mac says only a little after the interface runs whether it was the login.
+  static Future<RealLaunch> afterStart() async {
+    await wire.launchLinks().firstWhere((link) => link.id == _none);
+    return RealLaunch();
+  }
+
   MultiStreamController<IncomingLink>? _listener;
 
   @override
-  late final bool startedAtLogin = wire.launchStartedAtLogin();
+  bool get startedAtLogin => wire.launchStartedAtLogin();
 
   /// Every listener asks the system side again, which still has what nobody accepted.
   @override
   late final Stream<IncomingLink> links = Stream.multi((listener) {
     _listener?.close();
     _listener = listener;
-    final links = wire.launchLinks().listen((link) {
+    final links = wire.launchLinks().where((link) => link.id != _none).listen((
+      link,
+    ) {
       final uri = Uri.tryParse(link.url);
       if (uri == null) {
         wire.launchAcceptLink(id: link.id);
@@ -25,7 +37,13 @@ final class RealLaunch implements LaunchControl {
         );
       }
     });
-    listener.onCancel = links.cancel;
+    listener.onCancel = () {
+      if (identical(_listener, listener)) {
+        _listener = null;
+        wire.launchAcceptLink(id: _none);
+      }
+      return links.cancel();
+    };
   });
 
   @override

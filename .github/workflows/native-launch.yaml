@@ -5,11 +5,14 @@ on:
     branches: ['**']
     paths:
       - '.github/workflows/native-launch.yaml'
+      - 'lib/desktop/launch/**'
       - 'plugins/myntra_native/lib/src/real/launch.dart'
       - 'plugins/myntra_native/probe/src/launch.rs'
+      - 'plugins/myntra_native/probe/src/launch/**'
       - 'plugins/myntra_native/rust/src/launch/**'
       - 'plugins/myntra_native/rust/tests/live_launch.rs'
       - 'plugins/myntra_native/stage/lib/scenes/launch.dart'
+      - 'test/desktop/launch/**'
   workflow_dispatch:
 
 permissions:
@@ -24,13 +27,60 @@ defaults:
     shell: bash
 
 jobs:
-  launch:
+  # In a package of their own: with the rest of the app around them they would need its
+  # core first.
+  rules:
     strategy:
       fail-fast: false
       matrix:
         os: [macos-26, ubuntu-26.04, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: ./.github/actions/native-setup
+        with:
+          cache: rules
+
+      - name: Check the rules of the launch
+        run: |
+          mkdir -p build/rules/lib build/rules/test
+          cp -R lib/desktop build/rules/lib/
+          cp -R test/desktop build/rules/test/
+          cp lint_options.yaml analysis_options.yaml build/rules/
+          cd build/rules
+          cat > pubspec.yaml <<'END'
+          name: fl_clash
+          publish_to: none
+          environment:
+            sdk: '>=3.10.0 <4.0.0'
+          dependencies:
+            flutter:
+              sdk: flutter
+            myntra_native:
+              path: ../../plugins/myntra_native
+          dev_dependencies:
+            flutter_lints: any
+            flutter_test:
+              sdk: flutter
+          hooks:
+            user_defines:
+              myntra_native:
+                build_assets: false
+          END
+          flutter pub get
+          flutter analyze
+          dart format --output=none --set-exit-if-changed lib test
+          flutter test --reporter expanded test/desktop/launch
+
+  launch:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, ubuntu-26.04, windows-11-arm, windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -40,6 +90,10 @@ jobs:
 
       - uses: ./.github/actions/native-stage
 
+      # What a desktop has for its links, and an application that plays an older Myntra.
+      - if: runner.os == 'Linux'
+        run: sudo apt-get install -y -qq desktop-file-utils libglib2.0-bin python3-gi xdg-utils
+
       - name: Check it on the real system
         working-directory: plugins/myntra_native/rust
         run: |
@@ -47,4 +101,16 @@ jobs:
             cargo test --locked --test live_launch -- --ignored
 
       - name: Look at the stage from outside
+        if: ${{ !cancelled() }}
+        timeout-minutes: 20
         run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" launch
+
+      - name: And on KDE
+        if: runner.os == 'Linux' && !cancelled()
+        timeout-minutes: 12
+        run: plugins/myntra_native/probe/desktops/wayland.sh kde "$PROBE" launch
+
+      - name: And on GNOME
+        if: runner.os == 'Linux' && !cancelled()
+        timeout-minutes: 12
+        run: plugins/myntra_native/probe/desktops/wayland.sh gnome "$PROBE" launch

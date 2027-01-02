@@ -38,11 +38,11 @@ Future<MyntraNative> startReal({
     schemes: identity.schemes,
     dataDir: identity.dataDir,
     cacheDir: identity.cacheDir,
-  ));
+  ), await RealLaunch.afterStart());
 }
 
 final class _RealNative implements MyntraNative {
-  _RealNative(this.identity);
+  _RealNative(this.identity, this.launch);
 
   @override
   final Identity identity;
@@ -56,7 +56,7 @@ final class _RealNative implements MyntraNative {
   final AppWindow window = RealWindow();
 
   @override
-  final LaunchControl launch = RealLaunch();
+  final LaunchControl launch;
 
   @override
   final TrayControl tray = RealTray();
