@@ -17,7 +17,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use crate::stage::Stage;
+use crate::stage::{Stage, eventually};
+use crate::window::is_seen;
 
 pub use system::CHECKS;
 
@@ -201,6 +202,20 @@ fn others_stay(view: Place, start: Place, other: Place) {
     assert_eq!(heard.iter().filter(|id| *id == "view").count(), 20);
     let slow = |of: &str| speed[of][1].as_f64().expect("a number");
     assert!(slow("stood") < slow("stoodAlone") + 10_000.0);
+}
+
+/// By itself: the interface only hears of it.
+fn turns_the_window(view: Place) {
+    let mut stage = listening();
+    eventually("the window", || is_seen(&stage));
+    apply(&mut stage, &[hotkey("view", view, USUAL)]);
+    stage.ask("window.hide").expect("hide");
+    eventually("nothing", || !is_seen(&stage));
+    press(view, USUAL);
+    eventually("the window again", || is_seen(&stage));
+    press(view, USUAL);
+    eventually("nothing again", || !is_seen(&stage));
+    assert_eq!(heard(&mut stage), ["view", "view"]);
 }
 
 /// Whether the ones of this program did not once run while there was nothing to do.

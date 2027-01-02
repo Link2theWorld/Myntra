@@ -16,7 +16,8 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 
-use crate::stage::Stage;
+use crate::stage::{Stage, eventually};
+use crate::window::is_seen;
 
 pub use system::CHECKS;
 
@@ -87,6 +88,17 @@ fn open_with(picture: &Value) -> Stage {
     stage.ask("tray.listen").expect("a listener");
     present(&mut stage, picture);
     stage
+}
+
+/// Hidden for good, as it may be where the tray can bring it back, and then it does.
+fn comes_back(stage: &mut Stage, through_the_tray: impl FnOnce()) {
+    eventually("the window", || is_seen(stage));
+    stage.ask("window.hide").expect("hide");
+    eventually("nothing", || !is_seen(stage));
+    let hidden = stage.ask("window.snapshot").expect("the snapshot");
+    assert_eq!(hidden["minimized"], false, "{hidden}");
+    through_the_tray();
+    eventually("the window again", || is_seen(stage));
 }
 
 /// The clicks and choices that the interface has been told of since the last time.

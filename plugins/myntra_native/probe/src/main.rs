@@ -35,6 +35,41 @@ const PARTS: &[(&str, &[Check])] = &[
     ("window", window::CHECKS),
 ];
 
+/// What a push does without. `CHECKS=full` has them all, and so has asking by name.
+const LONG: &[&str] = &[
+    "a core that pauses for five minutes",
+    "a browser that is opened later",
+    "two hundred clicks",
+    "the watcher is small",
+    "every key there is",
+    "with nothing to do nothing wakes up",
+    "nothing wakes up on Wayland",
+    "the menu is quick",
+    "the numbers move nothing",
+    "the keyboard reaches it",
+    "it stays where it was put",
+    "the menu opens while the interface is busy",
+    "the menu is dark where apps are",
+    "nobody waits for Explorer",
+    "the size a user gave it comes back",
+    "it is never black or see-through",
+    "the title bar maximizes",
+    "a hole in the title bar stays put",
+    "a signal is a request to quit",
+    "maximized leaves the taskbar",
+    "every part of the frame is known",
+    "the top edge can be dragged",
+    "the menu of the window opens",
+    "the Dock keeps no icon",
+    "hiding leaves full screen first",
+    "a double click obeys the settings",
+    "a minute of dragging does no harm",
+];
+
+pub fn is_full() -> bool {
+    std::env::var("CHECKS").is_ok_and(|checks| checks == "full")
+}
+
 fn main() -> ExitCode {
     let mut arguments = std::env::args().skip(1);
     let part = arguments.next().unwrap_or_default();
@@ -49,10 +84,14 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     }
     let mut failed = 0;
-    for (name, check) in checks
-        .iter()
-        .filter(|(name, _)| only.as_deref().is_none_or(|only| name.contains(only)))
-    {
+    for (name, check) in *checks {
+        let is_wanted = match &only {
+            Some(only) => name.contains(only.as_str()),
+            None => is_full() || !LONG.contains(name),
+        };
+        if !is_wanted {
+            continue;
+        }
         let is_ok = catch_unwind(check).is_ok();
         println!("{part} {name}: {}", if is_ok { "ok" } else { "FAILED" });
         failed += i32::from(!is_ok);

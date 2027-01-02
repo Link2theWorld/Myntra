@@ -370,6 +370,8 @@ fn clicks() {
         println!("  {how} took {:?} to the interface", clicked.elapsed());
         expect_heard(&mut stage, &["a click"]);
     }
+    comes_back(&mut stage, || activate(&item, "Activate"));
+    expect_heard(&mut stage, &["a click"]);
     activate(&item, "ContextMenu");
     expect_heard(&mut stage, &[]);
     stage

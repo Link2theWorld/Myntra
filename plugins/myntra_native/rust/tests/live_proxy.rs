@@ -161,6 +161,9 @@ fn is_ours(port: u16) -> bool {
 
 async fn four_originals() {
     for (name, set) in system::ORIGINALS {
+        if *name != "a proxy and a list" && !support::is_full() {
+            continue;
+        }
         set();
         let before = system::look();
         let core = Core::open();

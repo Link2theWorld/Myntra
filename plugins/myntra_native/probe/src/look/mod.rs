@@ -16,7 +16,7 @@ pub use macos::windows_of;
 #[cfg(target_os = "linux")]
 pub use wayland::{Desktop, evaluate_in_gnome};
 #[cfg(windows)]
-pub use windows::windows_of;
+pub use windows::{cycles_of, windows_of};
 
 /// A window that is on the screen, in the units of the system.
 #[derive(Clone, Debug, PartialEq)]

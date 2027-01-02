@@ -25,6 +25,9 @@ pub const CHECKS: &[Check] = &[
     ("a key that is held counts once", || {
         on_x11(|| held_counts_once(V));
     }),
+    ("the window comes and goes with it", || {
+        on_x11(|| turns_the_window(V));
+    }),
     ("nothing less and nothing more", || {
         on_x11(|| nothing_less_and_nothing_more(V, S));
     }),

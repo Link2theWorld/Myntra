@@ -18,6 +18,25 @@ pub type Check = (
 
 const LONGEST: Duration = Duration::from_secs(120);
 
+/// What a push does without. `CHECKS=full` has them all, and so has asking by name.
+const LONG: &[&str] = &[
+    "nothing happens",
+    "more news than there is room for",
+    "addresses",
+    "servers for names",
+    "what does not lead out",
+    "the store starts over",
+    "it is quick, and idle when all is right",
+    "five services, and one that refuses",
+    "how long it takes",
+    "an update shows",
+    "many pictures leave nothing",
+];
+
+pub fn is_full() -> bool {
+    std::env::var("CHECKS").is_ok_and(|checks| checks == "full")
+}
+
 /// One after the other in the background, while the main thread does what the real
 /// program does with it.
 pub fn live(checks: &'static [Check]) {
@@ -35,7 +54,10 @@ pub fn live(checks: &'static [Check]) {
         .find(|argument| !argument.starts_with("--"));
     let wanted: Vec<_> = checks
         .iter()
-        .filter(|(name, _)| filter.is_none_or(|filter| name.contains(filter.as_str())))
+        .filter(|(name, _)| match filter {
+            Some(filter) => name.contains(filter.as_str()),
+            None => is_full() || !LONG.contains(name),
+        })
         .collect();
 
     static FAILED: AtomicU32 = AtomicU32::new(0);

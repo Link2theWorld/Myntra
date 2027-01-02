@@ -17,13 +17,13 @@ use std::process::{Child, Command};
 use std::thread::{self, sleep};
 use std::time::{Duration, Instant};
 
-use crate::Check;
 use crate::look::windows_of;
 use crate::stage::{Stage, eventually};
+use crate::{Check, is_full};
 
 pub const CHECKS: &[Check] = &[
     ("a link asks with the first picture", asks_at_once),
-    ("a hundred starts lose no link", hundred_starts),
+    ("many starts at once lose no link", many_starts),
     ("a second start is quick", second_is_quick),
     ("a second start brings it up", second_brings_it_up),
     ("broken links leave no trace", broken_links),
@@ -114,11 +114,11 @@ fn asks_at_once() {
 }
 
 /// From the first moment on, every 50 milliseconds.
-fn hundred_starts() {
-    const STARTS: usize = 100;
+fn many_starts() {
+    let starts = if is_full() { 100 } else { 20 };
     let first = desk::first(&[]);
-    let others = thread::spawn(|| {
-        (0..STARTS)
+    let others = thread::spawn(move || {
+        (0..starts)
             .map(|number| {
                 sleep(Duration::from_millis(50));
                 start_again(Some(&add(number)))
@@ -132,18 +132,18 @@ fn hundred_starts() {
         ended(other);
     }
     let mut came = Vec::new();
-    for _ in 0..STARTS {
+    for _ in 0..starts {
         came.push(next_link(&mut stage, Duration::from_secs(20)));
     }
     sleep(Duration::from_secs(1));
     assert!(!stage.heard("launch.link"), "one came twice");
     let different: BTreeSet<_> = came.iter().cloned().collect();
-    assert_eq!(different, (0..STARTS).map(add).collect());
+    assert_eq!(different, (0..starts).map(add).collect());
     let late = came
         .iter()
         .enumerate()
         .filter(|(at, link)| **link != add(*at));
-    println!("  {} of {STARTS} came out of turn", late.count());
+    println!("  {} of {starts} came out of turn", late.count());
 }
 
 fn second_is_quick() {

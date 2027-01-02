@@ -1,12 +1,8 @@
-use std::ffi::c_void;
 use std::ptr::null_mut;
 use std::thread::sleep;
 use std::time::Duration;
 
-use windows_sys::Win32::Foundation::{CloseHandle, HWND, LPARAM, LocalFree};
-use windows_sys::Win32::System::Threading::{
-    GetThreadDescription, OpenThread, THREAD_QUERY_LIMITED_INFORMATION,
-};
+use windows_sys::Win32::Foundation::{HWND, LPARAM};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     HKL, INPUT, INPUT_KEYBOARD, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_SCANCODE,
     LoadKeyboardLayoutW, MOD_ALT, MOD_CONTROL, RegisterHotKey, SendInput, UnregisterHotKey,
@@ -19,11 +15,13 @@ use windows_sys::core::BOOL;
 
 use super::*;
 use crate::hand;
+use crate::look::cycles_of;
 use crate::{Check, stage::eventually};
 
 pub const CHECKS: &[Check] = &[
     ("a press is heard in time", || pressed_in_time(V, S)),
     ("a key that is held counts once", || held_counts_once(V)),
+    ("the window comes and goes with it", || turns_the_window(V)),
     ("nothing less and nothing more", || {
         nothing_less_and_nothing_more(V, S);
     }),
@@ -35,7 +33,10 @@ pub const CHECKS: &[Check] = &[
     ("shift and the number pad", number_pad),
     ("every key there is", every_key),
     ("with nothing to do nothing wakes up", || {
-        sleeps_soundly(V, cycles_of);
+        sleeps_soundly(V, |pid| {
+            let all = cycles_of(pid).into_iter();
+            all.map(|(_, name, cycles)| (name, cycles)).collect()
+        });
     }),
 ];
 
@@ -285,63 +286,4 @@ fn every_key() {
     press(NUM_LOCK, &[]);
     every_key::try_all("kWindowsToPhysicalKey", 114, &["tab", "delete"]);
     press(NUM_LOCK, &[]);
-}
-
-#[repr(C)]
-#[derive(Default)]
-struct Thread {
-    size: u32,
-    usage: u32,
-    number: u32,
-    owner: u32,
-    base_priority: i32,
-    delta_priority: i32,
-    flags: u32,
-}
-
-#[link(name = "kernel32")]
-unsafe extern "system" {
-    fn CreateToolhelp32Snapshot(what: u32, process: u32) -> *mut c_void;
-    fn Thread32First(list: *mut c_void, into: *mut Thread) -> BOOL;
-    fn Thread32Next(list: *mut c_void, into: *mut Thread) -> BOOL;
-    fn QueryThreadCycleTime(thread: *mut c_void, into: *mut u64) -> BOOL;
-}
-
-/// What our threads have used of a processor, by their names.
-fn cycles_of(pid: u32) -> Vec<(String, u64)> {
-    const THREADS: u32 = 4;
-    let mut found = Vec::new();
-    let mut thread = Thread {
-        size: size_of::<Thread>() as u32,
-        ..Default::default()
-    };
-    // SAFETY: all that is written to outlives the calls and says its size, the handles
-    // are checked and closed, and the name is given back.
-    unsafe {
-        let list = CreateToolhelp32Snapshot(THREADS, 0);
-        let mut is_there = Thread32First(list, &mut thread);
-        while is_there != 0 {
-            let handle = if thread.owner == pid {
-                OpenThread(THREAD_QUERY_LIMITED_INFORMATION, 0, thread.number)
-            } else {
-                null_mut()
-            };
-            if !handle.is_null() {
-                let (mut cycles, mut name) = (0, null_mut());
-                QueryThreadCycleTime(handle, &mut cycles);
-                if GetThreadDescription(handle, &mut name) >= 0 {
-                    let length = (0..).take_while(|&nth| *name.add(nth) != 0).count();
-                    let text = String::from_utf16_lossy(std::slice::from_raw_parts(name, length));
-                    LocalFree(name.cast());
-                    if text.starts_with("myntra-") {
-                        found.push((text, cycles));
-                    }
-                }
-                CloseHandle(handle);
-            }
-            is_there = Thread32Next(list, &mut thread);
-        }
-        CloseHandle(list);
-    }
-    found
 }

@@ -16,10 +16,10 @@ use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
 
-use crate::Check;
 use crate::hand::{self, Button, Place};
 use crate::look::{Seen, windows_of};
 use crate::stage::{Stage, eventually};
+use crate::{Check, is_full};
 
 pub const CHECKS: &[Check] = &[
     ("it comes up in time", comes_up_in_time),
@@ -131,7 +131,7 @@ fn seen(stage: &Stage) -> Seen {
 }
 
 /// Windows puts a minimized one far off the screen.
-fn is_seen(stage: &Stage) -> bool {
+pub fn is_seen(stage: &Stage) -> bool {
     windows_of(stage.pid())
         .iter()
         .any(|window| window.left > -30_000.0)
@@ -324,7 +324,12 @@ fn is_maximized_again() {
 
 fn three_presses() {
     let mut stage = open(&placement(SPOT));
-    for pause in [0, 30, 120, 700] {
+    let pauses: &[u64] = if is_full() {
+        &[0, 30, 120, 700]
+    } else {
+        &[0, 700]
+    };
+    for &pause in pauses {
         for _ in 0..3 {
             stage.ask("window.toggle").expect("toggle");
             sleep(Duration::from_millis(pause));

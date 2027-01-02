@@ -267,6 +267,11 @@ fn menu_has_every_row() {
     let below = row(&rows, "More").children().remove(0).children();
     hand::click(row(&below, "Deep").middle(), Button::Left, 1);
     expect_heard(&mut stage, &["deep"]);
+    comes_back(&mut stage, || {
+        let rows = open_menu(&icon, Button::Left);
+        hand::click(row(&rows, "Show a_b & c").middle(), Button::Left, 1);
+    });
+    expect_heard(&mut stage, &["show"]);
 }
 
 /// The first time AppKit gets ready for it, and the times after that are the usual.

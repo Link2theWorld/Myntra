@@ -3,15 +3,14 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use serde_json::json;
-use windows_sys::Win32::Foundation::{CloseHandle, HWND, LPARAM, LocalFree, POINT, RECT};
+use windows_sys::Win32::Foundation::{CloseHandle, HWND, LPARAM, POINT, RECT};
 use windows_sys::Win32::Graphics::Gdi::{GetDC, GetPixel, ReleaseDC};
 use windows_sys::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, KEY_READ, REG_DWORD, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegCloseKey,
     RegEnumKeyExW, RegGetValueW, RegOpenKeyExW, RegSetKeyValueW,
 };
 use windows_sys::Win32::System::Threading::{
-    GetThreadDescription, OpenProcess, OpenThread, PROCESS_SUSPEND_RESUME, PROCESS_TERMINATE,
-    THREAD_QUERY_LIMITED_INFORMATION, TerminateProcess,
+    OpenProcess, PROCESS_SUSPEND_RESUME, PROCESS_TERMINATE, TerminateProcess,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     INPUT, INPUT_KEYBOARD, INPUT_MOUSE, KEYEVENTF_KEYUP, MOUSEEVENTF_RIGHTDOWN,
@@ -31,7 +30,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use super::*;
 use crate::Check;
 use crate::hand::{self, Button, Place};
-use crate::look::windows_of;
+use crate::look::{cycles_of, windows_of};
 use crate::stage::eventually;
 
 pub const CHECKS: &[Check] = &[
@@ -412,7 +411,7 @@ fn clicks() {
     let mut stage = open_with(&picture(2, "Myntra Stage", &rows("")));
     take_out(&stage);
     let icon = icon_of(&stage).expect("the icon");
-    hand::click(icon, Button::Left, 1);
+    comes_back(&mut stage, || hand::click(icon, Button::Left, 1));
     expect_heard(&mut stage, &["a click"]);
     sleep(Duration::from_secs(1));
     hand::click(icon, Button::Left, 2);
@@ -757,65 +756,6 @@ fn explorer_hangs() {
     println!("  leaving took {:?} and said {is_gone}", leaving.elapsed());
     assert_eq!(is_gone, json!(false));
     assert!(leaving.elapsed() < Duration::from_millis(1500));
-}
-
-#[repr(C)]
-#[derive(Default)]
-struct Thread {
-    size: u32,
-    uses: u32,
-    number: u32,
-    owner: u32,
-    more: [u32; 3],
-}
-
-#[link(name = "kernel32")]
-unsafe extern "system" {
-    fn CreateToolhelp32Snapshot(what: u32, pid: u32) -> *mut core::ffi::c_void;
-    fn Thread32First(list: *mut core::ffi::c_void, into: *mut Thread) -> i32;
-    fn Thread32Next(list: *mut core::ffi::c_void, into: *mut Thread) -> i32;
-    fn QueryThreadCycleTime(thread: *mut core::ffi::c_void, into: *mut u64) -> i32;
-}
-
-/// What the threads behind the tray have used of a processor, by their names.
-fn cycles_of(pid: u32) -> Vec<(u32, String, u64)> {
-    const THREADS: u32 = 4;
-    let mut found = Vec::new();
-    let mut thread = Thread {
-        size: size_of::<Thread>() as u32,
-        ..Default::default()
-    };
-    // SAFETY: all that is written to outlives the calls and says its size, the handles
-    // are checked and closed, and the name is given back.
-    unsafe {
-        let list = CreateToolhelp32Snapshot(THREADS, 0);
-        let mut is_there = Thread32First(list, &mut thread);
-        while is_there != 0 {
-            let handle = if thread.owner == pid {
-                OpenThread(THREAD_QUERY_LIMITED_INFORMATION, 0, thread.number)
-            } else {
-                null_mut()
-            };
-            if !handle.is_null() {
-                let mut cycles = 0;
-                let mut name = null_mut();
-                QueryThreadCycleTime(handle, &mut cycles);
-                if GetThreadDescription(handle, &mut name) >= 0 {
-                    let length = (0..).take_while(|&nth| *name.add(nth) != 0).count();
-                    let name16 = std::slice::from_raw_parts(name, length);
-                    let text = String::from_utf16_lossy(name16);
-                    LocalFree(name.cast());
-                    if text.starts_with("myntra-") {
-                        found.push((thread.number, text, cycles));
-                    }
-                }
-                CloseHandle(handle);
-            }
-            is_there = Thread32Next(list, &mut thread);
-        }
-        CloseHandle(list);
-    }
-    found
 }
 
 fn nothing_wakes_up() {

@@ -14,13 +14,13 @@ use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
-use crate::Check;
 use crate::stage::command;
+use crate::{Check, is_full};
 
 pub const CHECKS: &[Check] = &[
     ("a browser that never gets around it", never_around),
     ("a browser that is opened later", opened_later),
-    ("twenty deaths", twenty_deaths),
+    ("one death after another", many_deaths),
     ("two deaths in a minute ask the user", two_deaths),
     ("the watcher dies as well", the_watcher_too),
     ("killed on the way there and back", killed_on_the_way),
@@ -354,13 +354,13 @@ fn opened_later() {
     println!("  online without Myntra after {took:.1?}");
 }
 
-fn twenty_deaths() {
+fn many_deaths() {
     let browser = Browser::open();
     let mut myntra = Myntra::connected();
     browser.goes_through();
     let held = look();
     let mut slowest = Duration::ZERO;
-    for death in 0..20 {
+    for death in 0..if is_full() { 20 } else { 3 } {
         myntra.die();
         let took = myntra.comes_back(Duration::from_secs(20));
         slowest = slowest.max(took);
@@ -432,7 +432,7 @@ fn the_watcher_too() {
 fn killed_on_the_way() {
     let mut myntra = Myntra::start();
     let (mut finished, mut went_on) = (0, 0);
-    for round in 0..40_u64 {
+    for round in 0..if is_full() { 40_u64 } else { 4 } {
         let (order, has_watcher) = [
             ("proxy.restore", true),
             ("proxy.restore", false),

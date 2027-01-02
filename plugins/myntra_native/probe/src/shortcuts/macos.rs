@@ -14,6 +14,7 @@ use crate::Check;
 pub const CHECKS: &[Check] = &[
     ("a press is heard in time", || pressed_in_time(V, S)),
     ("a key that is held counts once", || held_counts_once(V)),
+    ("the window comes and goes with it", || turns_the_window(V)),
     ("nothing less and nothing more", || {
         nothing_less_and_nothing_more(V, S);
     }),

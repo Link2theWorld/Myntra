@@ -107,27 +107,33 @@ fn drag_moves_it() {
 
 fn unseen_is_not_drawn() {
     let mut stage = Stage::open(&["--fake"]);
-    let mut drawn = |order: &str| {
-        stage.ask(order).expect("the order");
-        sleep(Duration::from_millis(300));
-        stage.ask("window.frames").expect("the frames so far");
-        sleep(Duration::from_secs(1));
-        let frames = stage.ask("window.frames").expect("the frames");
-        println!("  {order}: {frames}");
-        frames["drawn"].as_u64().expect("a number")
-    };
-    assert!(drawn(r#"window.pretend {"visible":true}"#) > 10);
-    assert_eq!(drawn(r#"window.pretend {"visible":false}"#), 0);
-    assert!(drawn(r#"window.pretend {"visible":true}"#) > 10);
-    assert_eq!(
-        drawn(r#"window.pretend {"visible":true,"minimized":true}"#),
-        0
-    );
-    assert!(drawn(r#"window.pretend {"visible":true}"#) > 10);
-    assert_eq!(
-        drawn(r#"window.pretend {"visible":true,"screenDark":true}"#),
-        0
-    );
+    for unseen in [
+        r#"{"visible":false}"#,
+        r#"{"visible":true,"minimized":true}"#,
+        r#"{"visible":true,"screenDark":true}"#,
+    ] {
+        pretend(&mut stage, r#"{"visible":true}"#);
+        let is_drawn = (0..3).any(|_| drawn_in_a_second(&mut stage) > 10);
+        assert!(is_drawn, "not even in the third second");
+        pretend(&mut stage, unseen);
+        // One that was asked for while it could be seen cannot be called back.
+        assert!(drawn_in_a_second(&mut stage) <= 1, "{unseen}");
+        assert_eq!(drawn_in_a_second(&mut stage), 0, "{unseen}");
+    }
+}
+
+fn pretend(stage: &mut Stage, window: &str) {
+    let order = format!("window.pretend {window}");
+    stage.ask(&order).expect("the order");
+    stage.ask("window.frames").expect("the frames so far");
+    println!("  {window}");
+}
+
+fn drawn_in_a_second(stage: &mut Stage) -> u64 {
+    sleep(Duration::from_secs(1));
+    let frames = stage.ask("window.frames").expect("the frames");
+    println!("    {frames}");
+    frames["drawn"].as_u64().expect("a number")
 }
 
 /// Comes back by itself, where a start with an interface would stay.

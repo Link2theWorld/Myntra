@@ -296,15 +296,12 @@ fn a_busy_interface_holds_the_core_up() {
                 core
             }
         });
-        let mut taken = 0;
-        loop {
-            sleep(Duration::from_millis(300)).await;
-            match written.load(Ordering::SeqCst) as usize * LENGTH {
-                same if same == taken && taken > 0 => break,
-                more => taken = more,
-            }
+        let taken = || written.load(Ordering::SeqCst) as usize * LENGTH;
+        while taken() + 2 * LENGTH < MOST_UNREAD {
+            sleep(Duration::from_millis(10)).await;
         }
-        assert!(taken.abs_diff(MOST_UNREAD) <= 2 * LENGTH, "{taken}");
+        sleep(Duration::from_millis(500)).await;
+        assert!(taken() <= MOST_UNREAD + 2 * LENGTH, "{}", taken());
         for at in 0..COUNT {
             assert!(
                 interface.message().await == pattern(LENGTH, at),
