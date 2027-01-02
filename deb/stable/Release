@@ -1,0 +1,18 @@
+Architectures: amd64
+Date: Sat, 02 Jan 2027 13:23:56 +0000
+Description: Myntra Concord (stable)
+Label: Myntra Concord
+Origin: Myntra Concord
+Suite: stable
+MD5Sum:
+ beaca23040c4f651680e527c6416e878             1492 Packages
+ fba06276f4280484c0ebb01163fe6091              714 Packages.gz
+SHA1:
+ 282d19f032aad512fb5ab4bfe9d36353c269d34d             1492 Packages
+ 1ed69257490cfd7a94bd00038fb67c66d3582e2d              714 Packages.gz
+SHA256:
+ ff43b9b9fda301a330e3894359cdfcecb6ba5ec2a9c434759aac64fc649607bb             1492 Packages
+ e1418fac340f62939a92a72dcdb185a8ce44cbd0d8a3c50adab5b46c13df1925              714 Packages.gz
+SHA512:
+ a92c6965bb979303561eab26250e7cb9ee84086e1668753e5a7c9d58e22a77bcc3cabcb2f6caf73ccc2ad248a1d589238b12a731ecd6426b5588478c002522b4             1492 Packages
+ 4de67882e28c3a7075d8ace464e08b7e9b8d6005ebefdd319496ec35db8de066231b514d4637b654752a491cc61ec4e1ce866bfa0582ca12470e4d89f955f6cd              714 Packages.gz
