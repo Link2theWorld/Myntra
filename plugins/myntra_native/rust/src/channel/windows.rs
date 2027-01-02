@@ -79,9 +79,13 @@ impl Door for PipeDoor {
     const AT_ONCE: usize = 1;
 
     async fn next(&mut self) -> io::Result<(NamedPipeServer, Caller)> {
-        match &self.pipe {
-            Some(pipe) => pipe.connect().await?,
-            None => std::future::pending().await,
+        let Some(pipe) = &self.pipe else {
+            return std::future::pending().await;
+        };
+        if let Err(error) = pipe.connect().await {
+            // Or the next try finds the pipe as this one has left it.
+            let _ = pipe.disconnect();
+            return Err(error);
         }
         let Some(pipe) = self.pipe.take() else {
             return Err(io::ErrorKind::NotConnected.into());
@@ -284,6 +288,26 @@ mod tests {
         let mut said = [0; 4];
         line.read_exact(&mut said).await.unwrap();
         assert_eq!(&said, b"core");
+    }
+
+    #[tokio::test]
+    async fn somebody_who_left_before_being_seen_blocks_nobody() {
+        for round in 0..20 {
+            let (mut door, name) = door(&format!("left{round}"));
+            let mut stranger = ClientOptions::new().open(&name).unwrap();
+            if round % 2 == 0 {
+                stranger.write_all(b"hello").await.unwrap();
+            }
+            drop(stranger);
+            if let Ok((line, _)) = door.next().await {
+                door.turn_away(line);
+            }
+            let (mut core, mut line) = call(&mut door, &name).await;
+            core.write_all(b"core").await.unwrap();
+            let mut said = [0; 4];
+            line.read_exact(&mut said).await.unwrap();
+            assert_eq!(&said, b"core");
+        }
     }
 
     /// While it is being looked at, and between two callers.
