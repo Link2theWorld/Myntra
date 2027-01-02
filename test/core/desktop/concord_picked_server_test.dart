@@ -766,11 +766,12 @@ void main() {
           ),
           throwsA(anything),
         );
-        expect(await service.profileSelections(path), isNull);
       }
 
       core.refuses = true;
       await fail();
+      expect(await service.profileSelections(path), {'Myntra': 'B'});
+      expect(core.methods, isNot(contains('engine.stop')));
       core.refuses = false;
       await apply(two);
       expect(core.exit, 'B');
@@ -778,6 +779,7 @@ void main() {
 
       core.fellBack = true;
       await fail();
+      expect(await service.profileSelections(path), isNull);
       core.fellBack = false;
       await apply(two);
       expect(core.exit, 'B');

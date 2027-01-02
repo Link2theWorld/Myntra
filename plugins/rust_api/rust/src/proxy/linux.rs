@@ -1,8 +1,8 @@
 use std::os::unix::fs::PermissionsExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::command::{self, ProxyCommand};
-use super::{without_wininet_local, Target, PROXY_HOST};
+use super::{without_wininet_local, Hold, Point, Target, PROXY_HOST};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Backend {
@@ -20,6 +20,76 @@ pub fn start(target: &Target) -> bool {
         return false;
     };
     command::run_all(start_commands(target, &home, backend, tool), command::spawn)
+        && (backend == Backend::Kde || kept(target, gsettings_schema(backend)))
+}
+
+/// gsettings also succeeds where nothing stores what it set.
+fn kept(target: &Target, schema: &str) -> bool {
+    let mode = match target {
+        Target::Pac { .. } => "'auto'",
+        Target::Manual { .. } => "'manual'",
+    };
+    command::output(&ProxyCommand::new("gsettings", ["get", schema, "mode"]))
+        .is_some_and(|set| set.trim() == mode)
+}
+
+pub fn hold(point: &Point) -> Hold {
+    let Some((home, backend, _)) = environment() else {
+        return Hold::Unknown;
+    };
+    let stands = if backend == Backend::Kde {
+        std::fs::read_to_string(kde_settings(&home))
+            .ok()
+            .map(|saved| kde_stands(&saved, point))
+    } else {
+        let schema = gsettings_schema(backend);
+        command::output(&ProxyCommand::new(
+            "gsettings",
+            ["list-recursively", schema],
+        ))
+        .map(|listed| gsettings_stand(&listed, schema, point))
+    };
+    match stands {
+        Some(true) => Hold::Kept,
+        Some(false) => Hold::Lost,
+        None => Hold::Unknown,
+    }
+}
+
+fn gsettings_stand(listed: &str, schema: &str, point: &Point) -> bool {
+    let has = |line: String| listed.lines().any(|listed| listed.trim() == line);
+    match &point.pac_url {
+        Some(url) => {
+            has(format!("{schema} mode 'auto'")) && has(format!("{schema} autoconfig-url '{url}'"))
+        }
+        None => {
+            has(format!("{schema} mode 'manual'"))
+                && ["http", "https"].iter().all(|kind| {
+                    has(format!("{schema}.{kind} host '{PROXY_HOST}'"))
+                        && has(format!("{schema}.{kind} port {}", point.port))
+                })
+        }
+    }
+}
+
+fn kde_stands(saved: &str, point: &Point) -> bool {
+    let group: Vec<&str> = saved
+        .lines()
+        .map(str::trim)
+        .skip_while(|line| *line != "[Proxy Settings]")
+        .skip(1)
+        .take_while(|line| !line.starts_with('['))
+        .collect();
+    let has = |line: &str| group.contains(&line);
+    match &point.pac_url {
+        Some(url) => has("ProxyType=2") && has(&format!("Proxy Config Script={url}")),
+        None => {
+            has("ProxyType=1")
+                && ["http", "https"]
+                    .iter()
+                    .all(|kind| has(&format!("{kind}Proxy=http://{PROXY_HOST}:{}", point.port)))
+        }
+    }
 }
 
 pub fn stop() -> bool {
@@ -95,7 +165,7 @@ fn gsettings_schema(backend: Backend) -> &'static str {
 
 fn start_commands(target: &Target, home: &str, backend: Backend, tool: &str) -> Vec<ProxyCommand> {
     let gsettings = |schema| match target {
-        Target::Pac { url } => gsettings_pac(url, schema),
+        Target::Pac { url, .. } => gsettings_pac(url, schema),
         Target::Manual {
             port,
             bypass_domain,
@@ -105,7 +175,7 @@ fn start_commands(target: &Target, home: &str, backend: Backend, tool: &str) -> 
         return gsettings(gsettings_schema(backend));
     }
     let kde = match target {
-        Target::Pac { url } => vec![
+        Target::Pac { url, .. } => vec![
             kde_write(tool, home, "Proxy Config Script", url),
             kde_write(tool, home, "ProxyType", "2"),
             kde_reparse(),
@@ -209,8 +279,12 @@ fn kde_start(port: u16, bypass_domain: &[String], home: &str, tool: &str) -> Vec
     commands
 }
 
+fn kde_settings(home: &str) -> PathBuf {
+    Path::new(home).join(".config").join("kioslaverc")
+}
+
 fn kde_write(tool: &str, home: &str, key: &str, value: &str) -> ProxyCommand {
-    let file = Path::new(home).join(".config").join("kioslaverc");
+    let file = kde_settings(home);
     ProxyCommand::new(
         tool,
         [
@@ -265,6 +339,8 @@ mod tests {
     fn pac() -> Target<'static> {
         Target::Pac {
             url: "http://127.0.0.1:5/flclash.pac?v=0".into(),
+            port: 7890,
+            bypass_domain: &[],
         }
     }
 
@@ -501,6 +577,50 @@ mod tests {
             let mirrored: Vec<Vec<String>> = mirrored.into_iter().map(|(args, _)| args).collect();
             assert_eq!(mirrored, expected);
         }
+    }
+
+    const PAC_URL: &str = "http://127.0.0.1:5/flclash.pac?v=0";
+
+    fn point(pac_url: Option<&str>) -> Point {
+        Point {
+            port: 7890,
+            pac_url: pac_url.map(str::to_owned),
+        }
+    }
+
+    #[test]
+    fn reads_back_what_gnome_was_set_to() {
+        let schema = "org.gnome.system.proxy";
+        let listed = "org.gnome.system.proxy autoconfig-url ''\n\
+                      org.gnome.system.proxy mode 'manual'\n\
+                      org.gnome.system.proxy.http host '127.0.0.1'\n\
+                      org.gnome.system.proxy.http port 7890\n\
+                      org.gnome.system.proxy.https host '127.0.0.1'\n\
+                      org.gnome.system.proxy.https port 7890\n";
+        let stands = |listed: &str, pac| gsettings_stand(listed, schema, &point(pac));
+        assert!(stands(listed, None));
+        assert!(!stands(&listed.replace("'manual'", "'none'"), None));
+        assert!(!stands(
+            &listed.replace("https port 7890", "https port 1"),
+            None
+        ));
+        assert!(!stands(listed, Some(PAC_URL)));
+        let scripted = format!("{schema} mode 'auto'\n{schema} autoconfig-url '{PAC_URL}'\n");
+        assert!(stands(&scripted, Some(PAC_URL)));
+        assert!(!stands(&scripted, None));
+    }
+
+    #[test]
+    fn reads_back_what_kde_was_set_to() {
+        let saved = "[Other]\nProxyType=0\n\n[Proxy Settings]\nNoProxyFor=\nProxyType=1\n\
+                     httpProxy=http://127.0.0.1:7890\nhttpsProxy=http://127.0.0.1:7890\n\n[Last]\nA=1\n";
+        assert!(kde_stands(saved, &point(None)));
+        let off = saved.replace("ProxyType=1", "ProxyType=0");
+        assert!(!kde_stands(&off, &point(None)));
+        assert!(!kde_stands(&saved.replace(":7890", ":1"), &point(None)));
+        assert!(!kde_stands(saved, &point(Some(PAC_URL))));
+        let scripted = format!("[Proxy Settings]\nProxy Config Script={PAC_URL}\nProxyType=2\n");
+        assert!(kde_stands(&scripted, &point(Some(PAC_URL))));
     }
 
     #[test]

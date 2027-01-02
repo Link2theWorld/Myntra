@@ -29,14 +29,20 @@ bool _hasSelection(Proxy proxy) => proxy.now?.isNotEmpty ?? false;
 @riverpod
 ProxyState proxyState(Ref ref) {
   final isStart = ref.watch(runTimeProvider.select((state) => state != null));
-  final isHeld = ref.watch(
+  final changesRules = ref.watch(
     siteRulesApplyingProvider.select((phase) => phase != SiteRulesPhase.none),
   );
   final systemProxySelector = ref.watch(
     networkSettingProvider.select(
       (state) => SystemProxySelectorState(
         bypassDomain: state.bypassDomain,
-        pacScript: state.pacMode ? state.pacScript : null,
+        // GNOME and KDE hold a script or a port, never both, and a killed app
+        // takes its script along. The default one leads to the port alone.
+        pacScript:
+            state.pacMode &&
+                !(system.isLinux && state.pacScript == defaultPacScript)
+            ? state.pacScript
+            : null,
       ),
     ),
   );
@@ -44,7 +50,8 @@ ProxyState proxyState(Ref ref) {
     patchClashConfigProvider.select((state) => state.mixedPort),
   );
   return ProxyState(
-    isStart: isStart || isHeld,
+    isStart: isStart,
+    held: ref.watch(runHeldProvider) || changesRules,
     systemProxy: ref.watch(systemProxyUsedProvider),
     bassDomain: systemProxySelector.bypassDomain,
     port: mixedPort,

@@ -2220,6 +2220,24 @@ abstract class AppLocalizations {
   /// **'Go direct this time'**
   String get goDirectOnce;
 
+  /// No description provided for @directDownloadConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected. If you download this directly, the other side will see your real IP.'**
+  String get directDownloadConfirm;
+
+  /// No description provided for @firstDownloadDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'The first subscription downloads directly, so its server will see your real IP.'**
+  String get firstDownloadDirect;
+
+  /// No description provided for @profileFileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This subscription’s file is missing. Tap to download it again'**
+  String get profileFileMissing;
+
   /// No description provided for @invalidBackupFile.
   ///
   /// In en, this message translates to:
@@ -3120,6 +3138,36 @@ abstract class AppLocalizations {
   /// **'The VPN service could not start.'**
   String get vpnServiceStartFailed;
 
+  /// No description provided for @vpnTakenOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Another VPN app took over, so Myntra disconnected.'**
+  String get vpnTakenOver;
+
+  /// No description provided for @vpnHeldDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps that use Myntra are offline for now, so your real IP stays hidden.'**
+  String get vpnHeldDetail;
+
+  /// No description provided for @vpnSettingsRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The system did not accept the new settings'**
+  String get vpnSettingsRefused;
+
+  /// No description provided for @restartGapConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN drops for a few seconds to take this change in. Until it is back, apps connect directly and the other side sees your real IP.'**
+  String get restartGapConfirm;
+
+  /// No description provided for @updateGapConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'It disconnects until the new files are in. Meanwhile apps connect directly and the other side sees your real IP. If it doesn\'t reconnect afterwards, open Myntra.'**
+  String get updateGapConfirm;
+
   /// No description provided for @contentKind.
   ///
   /// In en, this message translates to:
@@ -3497,6 +3545,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Network blocked, couldn\'t reconnect'**
   String get runLostBlocked;
+
+  /// No description provided for @profileNotApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Not switched, still using the one before: {reason}'**
+  String profileNotApplied(Object reason);
+
+  /// No description provided for @restoreNotApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Not switched, still using the one from before the restore: {reason}'**
+  String restoreNotApplied(Object reason);
+
+  /// No description provided for @settingNotChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Not changed: {reason}'**
+  String settingNotChanged(Object reason);
+
+  /// No description provided for @coreRefusedConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'The core won\'t take this profile'**
+  String get coreRefusedConfig;
+
+  /// No description provided for @deleteLastProfileTip.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the last server. Deleting it disconnects you, traffic goes out directly and your real IP shows.'**
+  String get deleteLastProfileTip;
+
+  /// No description provided for @deleteLastProfileStrictTip.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the last server. Deleting it disconnects you, and this computer goes offline.'**
+  String get deleteLastProfileStrictTip;
+
+  /// No description provided for @disconnectAndDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect and delete'**
+  String get disconnectAndDelete;
+
+  /// No description provided for @keepProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t delete'**
+  String get keepProfile;
+
+  /// No description provided for @nextProfileRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The next one doesn\'t work: {reason}. Switch to one that does, or disconnect before deleting.'**
+  String nextProfileRefused(Object reason);
+
+  /// No description provided for @runReconnectingWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Web pages held back, reconnecting…'**
+  String get runReconnectingWeb;
+
+  /// No description provided for @runLostWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Web pages held back, couldn\'t reconnect'**
+  String get runLostWeb;
+
+  /// No description provided for @runHeldBlockedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'This computer is offline for now, so your real IP stays hidden.'**
+  String get runHeldBlockedDesc;
+
+  /// No description provided for @runHeldWebDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Browsers can\'t open pages for now. Other programs aren\'t protected: they still go out directly and show your real IP.'**
+  String get runHeldWebDesc;
+
+  /// No description provided for @runLostExposedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'This computer isn\'t protected. Every program goes out directly and shows your real IP.'**
+  String get runLostExposedDesc;
+
+  /// No description provided for @disconnectGoesDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Once disconnected, traffic goes out directly and shows your real IP'**
+  String get disconnectGoesDirect;
+
+  /// No description provided for @disconnectStaysBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Once disconnected, this computer stays offline unless an administrator allows direct access'**
+  String get disconnectStaysBlocked;
+
+  /// No description provided for @noRouteHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Held back for now. Try again once connected'**
+  String get noRouteHeld;
+
+  /// No description provided for @systemProxyNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'The system proxy wasn\'t set. Browsers still go out directly and show your real IP'**
+  String get systemProxyNotSet;
 
   /// No description provided for @reconnectNeedsAdmin.
   ///

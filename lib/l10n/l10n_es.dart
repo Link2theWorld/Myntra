@@ -1263,6 +1263,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get goDirectOnce => 'Acceso directo esta vez';
 
   @override
+  String get directDownloadConfirm =>
+      'No hay conexión. Si descargas ahora directamente, el servidor verá tu IP real.';
+
+  @override
+  String get firstDownloadDirect =>
+      'La primera suscripción se descarga directamente, así que su servidor verá tu IP real.';
+
+  @override
+  String get profileFileMissing =>
+      'Falta el archivo de esta suscripción. Toca para descargarlo de nuevo';
+
+  @override
   String get invalidBackupFile => 'Archivo de copia de seguridad no válido';
 
   @override
@@ -1805,6 +1817,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get vpnServiceStartFailed => 'No se pudo iniciar el servicio VPN.';
 
   @override
+  String get vpnTakenOver =>
+      'Otra app de VPN tomó el control y Myntra se desconectó.';
+
+  @override
+  String get vpnHeldDetail =>
+      'Las apps que usan Myntra no tienen red por ahora, para no mostrar tu IP real.';
+
+  @override
+  String get vpnSettingsRefused => 'El sistema no aceptó los nuevos ajustes';
+
+  @override
+  String get restartGapConfirm =>
+      'La VPN se corta unos segundos para aplicar este cambio. Mientras tanto, las apps se conectan directamente y el otro lado ve tu IP real.';
+
+  @override
+  String get updateGapConfirm =>
+      'Se desconecta hasta que termine la instalación. Mientras tanto, las apps se conectan directamente y el otro lado ve tu IP real. Si después no se vuelve a conectar, abre Myntra.';
+
+  @override
   String get contentKind => 'Tipo';
 
   @override
@@ -2041,6 +2072,77 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get runLostBlocked => 'Red bloqueada, no se pudo volver a conectar';
+
+  @override
+  String profileNotApplied(Object reason) {
+    return 'No se cambió, sigue el anterior: $reason';
+  }
+
+  @override
+  String restoreNotApplied(Object reason) {
+    return 'No se cambió, sigue el de antes de restaurar: $reason';
+  }
+
+  @override
+  String settingNotChanged(Object reason) {
+    return 'No se cambió: $reason';
+  }
+
+  @override
+  String get coreRefusedConfig => 'El núcleo no acepta este perfil';
+
+  @override
+  String get deleteLastProfileTip =>
+      'Es el último servidor. Al eliminarlo se desconecta, el tráfico sale directo y se ve tu IP real.';
+
+  @override
+  String get deleteLastProfileStrictTip =>
+      'Es el último servidor. Al eliminarlo se desconecta y este equipo se queda sin red.';
+
+  @override
+  String get disconnectAndDelete => 'Desconectar y eliminar';
+
+  @override
+  String get keepProfile => 'No eliminar';
+
+  @override
+  String nextProfileRefused(Object reason) {
+    return 'El siguiente no funciona: $reason. Cambia a uno que funcione o desconecta antes de eliminar.';
+  }
+
+  @override
+  String get runReconnectingWeb => 'Páginas web retenidas, reconectando…';
+
+  @override
+  String get runLostWeb => 'Páginas web retenidas, no se pudo reconectar';
+
+  @override
+  String get runHeldBlockedDesc =>
+      'Este equipo está sin red por ahora para no mostrar tu IP real.';
+
+  @override
+  String get runHeldWebDesc =>
+      'Los navegadores no abren páginas por ahora. Los demás programas no están protegidos: salen directo y muestran tu IP real.';
+
+  @override
+  String get runLostExposedDesc =>
+      'Este equipo no está protegido. Todos los programas salen directo y muestran tu IP real.';
+
+  @override
+  String get disconnectGoesDirect =>
+      'Al desconectar, el tráfico sale directo y se ve tu IP real';
+
+  @override
+  String get disconnectStaysBlocked =>
+      'Al desconectar, el equipo sigue sin red salvo que un administrador permita el acceso directo';
+
+  @override
+  String get noRouteHeld =>
+      'Retenido por ahora. Inténtalo cuando estés conectado';
+
+  @override
+  String get systemProxyNotSet =>
+      'No se pudo poner el proxy del sistema. Los navegadores salen directo y muestran tu IP real';
 
   @override
   String get reconnectNeedsAdmin =>

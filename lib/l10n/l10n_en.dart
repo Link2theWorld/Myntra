@@ -1250,6 +1250,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goDirectOnce => 'Go direct this time';
 
   @override
+  String get directDownloadConfirm =>
+      'Not connected. If you download this directly, the other side will see your real IP.';
+
+  @override
+  String get firstDownloadDirect =>
+      'The first subscription downloads directly, so its server will see your real IP.';
+
+  @override
+  String get profileFileMissing =>
+      'This subscription’s file is missing. Tap to download it again';
+
+  @override
   String get invalidBackupFile => 'Invalid backup file';
 
   @override
@@ -1787,6 +1799,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vpnServiceStartFailed => 'The VPN service could not start.';
 
   @override
+  String get vpnTakenOver =>
+      'Another VPN app took over, so Myntra disconnected.';
+
+  @override
+  String get vpnHeldDetail =>
+      'Apps that use Myntra are offline for now, so your real IP stays hidden.';
+
+  @override
+  String get vpnSettingsRefused => 'The system did not accept the new settings';
+
+  @override
+  String get restartGapConfirm =>
+      'The VPN drops for a few seconds to take this change in. Until it is back, apps connect directly and the other side sees your real IP.';
+
+  @override
+  String get updateGapConfirm =>
+      'It disconnects until the new files are in. Meanwhile apps connect directly and the other side sees your real IP. If it doesn\'t reconnect afterwards, open Myntra.';
+
+  @override
   String get contentKind => 'Type';
 
   @override
@@ -2023,6 +2054,76 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get runLostBlocked => 'Network blocked, couldn\'t reconnect';
+
+  @override
+  String profileNotApplied(Object reason) {
+    return 'Not switched, still using the one before: $reason';
+  }
+
+  @override
+  String restoreNotApplied(Object reason) {
+    return 'Not switched, still using the one from before the restore: $reason';
+  }
+
+  @override
+  String settingNotChanged(Object reason) {
+    return 'Not changed: $reason';
+  }
+
+  @override
+  String get coreRefusedConfig => 'The core won\'t take this profile';
+
+  @override
+  String get deleteLastProfileTip =>
+      'This is the last server. Deleting it disconnects you, traffic goes out directly and your real IP shows.';
+
+  @override
+  String get deleteLastProfileStrictTip =>
+      'This is the last server. Deleting it disconnects you, and this computer goes offline.';
+
+  @override
+  String get disconnectAndDelete => 'Disconnect and delete';
+
+  @override
+  String get keepProfile => 'Don\'t delete';
+
+  @override
+  String nextProfileRefused(Object reason) {
+    return 'The next one doesn\'t work: $reason. Switch to one that does, or disconnect before deleting.';
+  }
+
+  @override
+  String get runReconnectingWeb => 'Web pages held back, reconnecting…';
+
+  @override
+  String get runLostWeb => 'Web pages held back, couldn\'t reconnect';
+
+  @override
+  String get runHeldBlockedDesc =>
+      'This computer is offline for now, so your real IP stays hidden.';
+
+  @override
+  String get runHeldWebDesc =>
+      'Browsers can\'t open pages for now. Other programs aren\'t protected: they still go out directly and show your real IP.';
+
+  @override
+  String get runLostExposedDesc =>
+      'This computer isn\'t protected. Every program goes out directly and shows your real IP.';
+
+  @override
+  String get disconnectGoesDirect =>
+      'Once disconnected, traffic goes out directly and shows your real IP';
+
+  @override
+  String get disconnectStaysBlocked =>
+      'Once disconnected, this computer stays offline unless an administrator allows direct access';
+
+  @override
+  String get noRouteHeld => 'Held back for now. Try again once connected';
+
+  @override
+  String get systemProxyNotSet =>
+      'The system proxy wasn\'t set. Browsers still go out directly and show your real IP';
 
   @override
   String get reconnectNeedsAdmin =>

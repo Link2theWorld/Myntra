@@ -14,8 +14,12 @@ final class ConcordRpcError extends CoreMethodException {
   final String method;
   final int rpcCode;
 
+  /// Whether the Core said what is wrong.
+  final bool isExplained;
+
   ConcordRpcError(this.method, ConcordJson error)
     : rpcCode = error['code'] as int,
+      isExplained = _messageOf(error) != null,
       super(
         code:
             (error['data'] as ConcordJson?)?['kind'] as String? ?? 'rpc_error',
@@ -62,6 +66,16 @@ enum ConcordEnginePhase {
       values.asNameMap()[state] ?? initialized;
 }
 
+/// What a refused profile says of a TUN that did not open, with no fault.
+const _tunCodes = {
+  'permission_denied',
+  'filter_service_off',
+  'system_component_missing',
+  'card_name_taken',
+  'card_renamed',
+  'card_failed',
+};
+
 /// Why the TUN could not open, in a fault or an issue of a refused profile.
 bool isFilterServiceOff(Object? json) =>
     json is Map && json['code'] == 'filter_service_off';
@@ -105,6 +119,34 @@ final class ConcordEngineStatus {
 
   bool get isReady => phase == ConcordEnginePhase.running && faults.isEmpty;
 }
+
+/// What could not open, whether a start failed for it or the Core turned a
+/// profile down and went on without. The profile itself may be fine.
+List<ConcordServiceFault> concordServiceFaults(Object? error) =>
+    switch (error) {
+      CoreMethodException(details: ConcordEngineStatus(:final faults)) =>
+        faults,
+      CoreMethodException(
+        code: 'rejected',
+        details: {'issues': final List<Object?> issues},
+      ) =>
+        [
+          for (final issue in issues)
+            if (issue case {'fault': final ConcordJson fault})
+              ConcordServiceFault.fromJson(fault)
+            else if (issue case {
+              'code': final String code,
+              'message': final String message,
+            } when _tunCodes.contains(code))
+              ConcordServiceFault.fromJson({
+                'service': 'tun',
+                'reason': code,
+                'code': code,
+                'message': message,
+              }),
+        ],
+      _ => const [],
+    };
 
 /// Whether a start failed in a way that one of another Core would not.
 bool concordNeedsNewCore(Object? error) => switch (error) {

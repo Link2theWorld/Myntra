@@ -106,6 +106,51 @@ final class SystemProxyUsedProvider
 
 String _$systemProxyUsedHash() => r'dc72760214efc0a43d39e6b21b1f310f947d0d88';
 
+/// Whether a phone's own requests have its tunnel to go through.
+
+@ProviderFor(phoneTunnelUp)
+final phoneTunnelUpProvider = PhoneTunnelUpProvider._();
+
+/// Whether a phone's own requests have its tunnel to go through.
+
+final class PhoneTunnelUpProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether a phone's own requests have its tunnel to go through.
+  PhoneTunnelUpProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'phoneTunnelUpProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$phoneTunnelUpHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return phoneTunnelUp(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$phoneTunnelUpHash() => r'091d9fe792260a997a00553aa2ee2c5b2c9b4929';
+
 @ProviderFor(updateParams)
 final updateParamsProvider = UpdateParamsProvider._();
 
@@ -317,7 +362,7 @@ final class TrayStateProvider
   }
 }
 
-String _$trayStateHash() => r'ad09241c0f2129f0c51cca76ef8079db1f724baf';
+String _$trayStateHash() => r'd3b147e9c845bafd425fa7bd08a18fc8e8b6d6cb';
 
 /// An administrator let traffic out past the strict block, as the Core says.
 
@@ -411,6 +456,54 @@ final class LostRunBlockedProvider extends $FunctionalProvider<bool, bool, bool>
 }
 
 String _$lostRunBlockedHash() => r'0e37a5ce30529ccee2e1732d1bd877fabb331fee';
+
+/// Whether the system proxy, left on a closed port, is what holds a lost run's
+/// traffic: a browser's, and no other program's.
+
+@ProviderFor(lostRunWebHeld)
+final lostRunWebHeldProvider = LostRunWebHeldProvider._();
+
+/// Whether the system proxy, left on a closed port, is what holds a lost run's
+/// traffic: a browser's, and no other program's.
+
+final class LostRunWebHeldProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether the system proxy, left on a closed port, is what holds a lost run's
+  /// traffic: a browser's, and no other program's.
+  LostRunWebHeldProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'lostRunWebHeldProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$lostRunWebHeldHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return lostRunWebHeld(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$lostRunWebHeldHash() => r'1d7108f98a42d1c2ece72dbc1f981ab6abdb560e';
 
 /// Off the TUN without the pause the user chose. A strict block holding a
 /// stopped run lets nothing out, and before init the start-up run is undecided.
@@ -723,7 +816,7 @@ final class SharedStateProvider
   }
 }
 
-String _$sharedStateHash() => r'897589b9d45cc525241dc8ea8b454350d18e6b34';
+String _$sharedStateHash() => r'850edfc4add5b5cbc02c5324026592447cc16c37';
 
 @ProviderFor(vpnRouteAddress)
 final vpnRouteAddressProvider = VpnRouteAddressProvider._();
@@ -936,7 +1029,7 @@ final class ProxyStateProvider
   }
 }
 
-String _$proxyStateHash() => r'f84d7604751a9d251725feec3a6d60c3787ed529';
+String _$proxyStateHash() => r'a0f9df0b567a117a004170d14438336a5ed79e4c';
 
 /// Watching the delay map instead would drop nodes one probe at a time, and
 /// reading it on any other rebuild would drop them whenever something
@@ -2067,6 +2160,56 @@ final class CurrentProfileProvider
 }
 
 String _$currentProfileHash() => r'55f3cb9570a0aa6b9e0b83a36693b69d52e753ab';
+
+/// A phone's first subscription has no run to go through, so it is downloaded
+/// directly, and the page that adds it says so.
+
+@ProviderFor(firstDownloadDirect)
+final firstDownloadDirectProvider = FirstDownloadDirectProvider._();
+
+/// A phone's first subscription has no run to go through, so it is downloaded
+/// directly, and the page that adds it says so.
+
+final class FirstDownloadDirectProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// A phone's first subscription has no run to go through, so it is downloaded
+  /// directly, and the page that adds it says so.
+  FirstDownloadDirectProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'firstDownloadDirectProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$firstDownloadDirectHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return firstDownloadDirect(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$firstDownloadDirectHash() =>
+    r'326e964c8049611cc1299b81fcc36d4887116129';
 
 @ProviderFor(profile)
 final profileProvider = ProfileFamily._();

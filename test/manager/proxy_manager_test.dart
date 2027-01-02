@@ -28,6 +28,9 @@ class _RecordingSystemProxy implements SystemProxy {
   }
 
   @override
+  Future<SystemProxyHold> hold() async => SystemProxyHold.kept;
+
+  @override
   Future<bool> stop() async {
     calls.add('stop');
     return true;

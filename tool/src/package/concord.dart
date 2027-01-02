@@ -565,10 +565,14 @@ Future<void> verifyConcordInstaller(String path, {String? older}) async {
     await Command(helper, ['install', '--owner-sid', sid]).run(verbose: false);
     final registered = await _helperImagePath();
     final adapter = _adapterRecord.readAsStringSync();
+    await _leaveSystemProxy();
     for (final installer in [?older, path]) {
       await install(installer);
       if (installer == path) {
         verifyConcordBundle(directory.path, ReleaseOs.windows);
+      }
+      if (!await _usesSystemProxy()) {
+        throw const PackageError('an update took the system proxy of its run');
       }
       final updated = await _helperImagePath();
       if (!registered.contains(sid) || updated != registered) {
@@ -598,6 +602,9 @@ Future<void> verifyConcordInstaller(String path, {String? older}) async {
   if (_helperData.existsSync()) {
     throw PackageError('${_helperData.path} is left behind');
   }
+  if (await _usesSystemProxy()) {
+    throw const PackageError('the system proxy is left on a closed port');
+  }
 }
 
 Directory get _helperData =>
@@ -619,6 +626,29 @@ Future<void> _verifyHelperUninstall(String helper) async {
   if (!beside.existsSync()) {
     throw const PackageError('the Helper deletes more than its own record');
   }
+}
+
+const _internetSettings =
+    r'HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings';
+
+/// What an app that was killed leaves behind: the port of a run that is gone.
+Future<void> _leaveSystemProxy() async {
+  for (final (name, type, value) in [
+    ('ProxyServer', 'REG_SZ', '127.0.0.1:17893'),
+    ('ProxyEnable', 'REG_DWORD', '1'),
+  ]) {
+    await Command('reg', [
+      ...['add', _internetSettings, '/v', name],
+      ...['/t', type, '/d', value, '/f'],
+    ]).run(verbose: false);
+  }
+}
+
+Future<bool> _usesSystemProxy() async {
+  final value = await capture('reg', [
+    ...['query', _internetSettings, '/v', 'ProxyEnable'],
+  ]);
+  return value.contains('0x1');
 }
 
 /// The installer runs the Helper from a folder of its own, where a computer

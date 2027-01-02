@@ -10,6 +10,7 @@ class ClashProvidersAction extends _$ClashProvidersAction {
   /// Downloads [provider] again and has the current profile read it. A
   /// restore may have replaced the set meanwhile, whose file is then no one's.
   Future<void> refresh(ClashProvider provider) async {
+    if (_noRouteOnPhone case final reason?) throw NoRouteException(reason);
     final info = await _compile(provider, download: true);
     final stored = (await database.clashProvidersDao.query().get())
         .where((item) => item.fileName == provider.fileName)
@@ -26,6 +27,10 @@ class ClashProvidersAction extends _$ClashProvidersAction {
     await database.clashProviders.put(next.toCompanion());
     await applyIfReferenced(ProviderKind.rule, {next.label}, force: true);
   }
+
+  /// A phone's Core downloads by its rules, which may send it out directly.
+  NoRoute? get _noRouteOnPhone =>
+      _core.hostOwnsTun ? FlClashHttpOverrides.noRouteFor(ref.read) : null;
 
   Future<RuleSetInfo> _compile(
     ClashProvider provider, {
@@ -48,13 +53,12 @@ class ClashProvidersAction extends _$ClashProvidersAction {
     if (await File(await provider.corePath).exists()) {
       return provider;
     }
+    final download =
+        provider.isRemote && !await File(await provider.path).exists();
+    if (download && _noRouteOnPhone != null) return provider;
     try {
       final next = provider.withInfo(
-        await _compile(
-          provider,
-          download:
-              provider.isRemote && !await File(await provider.path).exists(),
-        ),
+        await _compile(provider, download: download),
       );
       if (next != provider) {
         await database.clashProviders.put(next.toCompanion());

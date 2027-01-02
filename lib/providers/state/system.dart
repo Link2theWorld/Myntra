@@ -18,6 +18,17 @@ bool systemProxyUsed(Ref ref) =>
     ref.watch(networkSettingProvider.select((state) => state.systemProxy)) &&
     ref.watch(coreGuardStateProvider) != GuardState.protected;
 
+/// Whether a phone's own requests have its tunnel to go through.
+@riverpod
+bool phoneTunnelUp(Ref ref) =>
+    ref.watch(coreHandlerProvider).hostOwnsTun &&
+    ref.watch(isRunUpProvider) &&
+    !ref.watch(safeModeProvider) &&
+    ref.watch(coreGuardStateProvider) != GuardState.blocked &&
+    ref.watch(
+      runRecoveryProvider.select((state) => state.phase == RecoveryPhase.none),
+    );
+
 @riverpod
 UpdateParams updateParams(Ref ref) {
   final authentication = ref.watch(
@@ -114,6 +125,7 @@ TrayState trayState(Ref ref) {
         ? GuardState.blocked
         : ref.watch(coreGuardStateProvider),
     recovery: ref.watch(runRecoveryProvider.select((state) => state.phase)),
+    webHeld: ref.watch(lostRunWebHeldProvider),
     serverGone: ref.watch(serverGoneProvider),
     protectionPaused: appSetting.protectionPaused,
     unprotected: ref.watch(unprotectedProvider),
@@ -142,6 +154,17 @@ bool lostRunBlocked(Ref ref) =>
       GuardState.protected,
       GuardState.blocked,
     }.contains(ref.watch(coreGuardStateProvider));
+
+/// Whether the system proxy, left on a closed port, is what holds a lost run's
+/// traffic: a browser's, and no other program's.
+@riverpod
+bool lostRunWebHeld(Ref ref) =>
+    ref.watch(
+      runRecoveryProvider.select((state) => state.phase != RecoveryPhase.none),
+    ) &&
+    !ref.watch(lostRunBlockedProvider) &&
+    !ref.watch(systemProxyFailedProvider) &&
+    ref.watch(networkSettingProvider.select((state) => state.systemProxy));
 
 /// Off the TUN without the pause the user chose. A strict block holding a
 /// stopped run lets nothing out, and before init the start-up run is undecided.
@@ -264,6 +287,9 @@ SharedState sharedState(Ref ref) {
     currentProfileName: currentProfileName,
     showStopAction: appSetting.showStopAction,
     stopText: currentAppLocalizations.stop,
+    heldText: currentAppLocalizations.runLostBlocked,
+    heldRetryingText: currentAppLocalizations.runReconnectingBlocked,
+    reconnectText: currentAppLocalizations.reconnect,
     stopTip: currentAppLocalizations.stopVpn,
     startTip: currentAppLocalizations.startVpn,
     localNetworkTip: currentAppLocalizations.localNetworkDeniedTip,

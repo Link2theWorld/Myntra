@@ -4,4 +4,7 @@ data class NotificationParams(
     val title: String = "Myntra",
     val stopText: String = "STOP",
     val showStopAction: Boolean = true,
+    /** Set while the TUN holds traffic back, in place of the speed. */
+    val heldText: String? = null,
+    val reconnectText: String = "Reconnect",
 )

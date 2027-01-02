@@ -188,6 +188,7 @@ rules:
     - DomainSuffix,stripe.network,Safeguard
     - DomainSuffix,challenges.cloudflare.com,Safeguard
     - ProcessNameWildcard,claude*,Safeguard
+    - ProcessNameWildcard,com.anthropic.claude*,Safeguard
     - DomainSuffix,stream.example,Auto
     - Network,udp,Myntra UDP
     - Match,,Myntra

@@ -396,6 +396,7 @@ enum FunctionTag {
   coreErrorNotifier,
   dialerLoopNotifier,
   reloadPackages,
+  phoneUpdates,
   networkChange,
 }
 
@@ -416,6 +417,8 @@ enum IpType { residential, mobile, business, hosting }
 
 enum IpQualitySource {
   identMe('ident.me'),
+
+  /// Only in records kept from when it was asked, which was over plain HTTP.
   ipApiCom('ip-api.com'),
   ipQuery('ipquery.io'),
   ipLocate('iplocate.io'),
@@ -674,7 +677,8 @@ enum UpdatingScope { core, local }
 /// sends with its stopped report.
 enum ServiceStartFailure {
   vpnPermission('vpn_permission'),
-  service('service');
+  service('service'),
+  takenOver('vpn_taken_over');
 
   final String code;
 

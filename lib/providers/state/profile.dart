@@ -15,6 +15,15 @@ Profile? currentProfile(Ref ref) {
   );
 }
 
+/// A phone's first subscription has no run to go through, so it is downloaded
+/// directly, and the page that adds it says so.
+@riverpod
+bool firstDownloadDirect(Ref ref) =>
+    ref.watch(coreHandlerProvider).hostOwnsTun &&
+    !ref.watch(isStartProvider) &&
+    ref.watch(currentProfileIdProvider) == null &&
+    ref.watch(profilesProvider.select((state) => state.isEmpty));
+
 @riverpod
 Profile? profile(Ref ref, int? profileId) {
   return ref.watch(

@@ -200,22 +200,17 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
           appLocalizations.ruleSetInvalidTip,
         CoreMethodException(code: 'no_supported_nodes') =>
           appLocalizations.noSupportedNodes,
-        CoreMethodException(
-          code: coreServiceFaultCode,
-          details: ConcordEngineStatus(:final faults),
-        )
-            when faults.isNotEmpty =>
-          faults
+        CoreMethodException() when concordServiceFaults(error).isNotEmpty =>
+          concordServiceFaults(error)
               .map((fault) => _serviceFaultMessage(fault, appLocalizations))
               .join('\n'),
         CoreMethodException(code: coreUserSignedOutCode) =>
           appLocalizations.coreUserSignedOut,
-        CoreMethodException(
+        CoreMethodException(code: 'config_rejected') ||
+        ConcordRpcError(
           code: 'rejected',
-          details: {'issues': final List<Object?> issues},
-        )
-            when issues.any(isFilterServiceOff) =>
-          appLocalizations.coreTunNoFilterService,
+          isExplained: false,
+        ) => appLocalizations.coreRefusedConfig,
         CoreMethodException(
           code: 'rejected' || 'invalid_profile',
           :final message,

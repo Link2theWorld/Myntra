@@ -62,6 +62,9 @@ class _SystemProxy implements SystemProxy {
   }
 
   @override
+  Future<SystemProxyHold> hold() async => SystemProxyHold.kept;
+
+  @override
   Future<bool> stop() async {
     calls.add('stop');
     return true;
@@ -90,8 +93,8 @@ const _own = SetupState(
   overrides: ProfileOverrides(),
 );
 
-/// A desktop Core that runs what it is given, but for a config it [refuses] or
-/// [breaksOn].
+/// A desktop Core that runs what it is given, but for a config it [refuses] to
+/// check or one it [breaksOn], which leaves it on what it ran unless it [dies].
 class _Desk {
   _Desk(this.home, {FakeConcordHelper? helper}) {
     final transport = FakeDesktopCoreTransport.connected()..onSend = null;
@@ -114,8 +117,8 @@ class _Desk {
   final methods = <String>[];
   var refuses = <String>{};
   var breaksOn = <String>{};
+  var dies = false;
   var isRunning = false;
-  var _fellBack = false;
   String running = '';
 
   /// What goes on once the Core was asked for something.
@@ -130,12 +133,34 @@ class _Desk {
     final method = request['method']! as String;
     methods.add(method);
     await onCall?.call(method);
+    final breaks = method == 'config.apply' && !_takes(_config);
     transport.addJson({
       'jsonrpc': '2.0',
       'id': id,
-      'result':
-          _resultOf(method, request['params']) ?? {'sub': 100 + (id as int)},
+      if (breaks)
+        'error': {
+          'code': -32000,
+          'message': 'broken',
+          'data': {
+            'kind': 'rejected',
+            'issues': [
+              {'code': 'invalid_value', 'message': 'broken'},
+            ],
+          },
+        }
+      else
+        'result':
+            _resultOf(method, request['params']) ?? {'sub': 100 + (id as int)},
     });
+  }
+
+  String get _config =>
+      File(p.join(home.path, 'config.yaml')).readAsStringSync();
+
+  bool _takes(String config) {
+    final takes = !breaksOn.any(config.contains);
+    if (!takes && dies) isRunning = false;
+    return takes;
   }
 
   ConcordJson? _resultOf(String method, Object? params) {
@@ -160,12 +185,13 @@ class _Desk {
             if (refuses.any(config.contains)) {'message': 'refused'},
           ],
         };
+      case 'validate.proxies':
+        return {'issues': <Object?>[]};
       case 'config.apply':
-        running = File(p.join(home.path, 'config.yaml')).readAsStringSync();
-        _fellBack = breaksOn.any(running.contains);
+        running = _config;
         return {'warnings': <Object?>[]};
       case 'config.general':
-        return {'mixedPort': 7890, 'fellBack': _fellBack};
+        return {'mixedPort': 7890, 'fellBack': false};
       case 'engine.start':
         isRunning = true;
       case 'engine.stop':
@@ -371,64 +397,66 @@ void main() {
       expect(proxy.calls, isEmpty);
     });
 
-    test('keeps the system proxy while a failed rule is taken back', () async {
-      final desk = await connect();
-      desk.breaksOn = {'bad.example'};
-      final phases = <SiteRulesPhase>[];
-      final runs = <bool>[];
-      container.listen(
-        siteRulesApplyingProvider,
-        (_, phase) => phases.add(phase),
-      );
-      container.listen(isStartProvider, (_, isStart) => runs.add(isStart));
-      block('bad.example');
-      await settled();
-      expect(runs, [false, true]);
-      expect(phases, [SiteRulesPhase.trying, SiteRulesPhase.none]);
-      expect(proxy.calls, isEmpty);
-      expect(rules().rules, [_good]);
-      expect(kept.rules.rules, [_good]);
-      expect(desk.running, contains('good.example'));
-      expect(desk.isRunning, isTrue);
-      expect(isStart(), isTrue);
+    for (final dies in [false, true]) {
+      test('keeps the system proxy while a failed rule is taken back'
+          '${dies ? ' from a Core that died of it' : ''}', () async {
+        final desk = await connect();
+        desk
+          ..breaksOn = {'bad.example'}
+          ..dies = dies;
+        final phases = <SiteRulesPhase>[];
+        final runs = <bool>[];
+        container.listen(
+          siteRulesApplyingProvider,
+          (_, phase) => phases.add(phase),
+        );
+        container.listen(isStartProvider, (_, isStart) => runs.add(isStart));
+        block('bad.example');
+        await settled();
+        expect(runs, isEmpty);
+        expect(desk.methods.contains('engine.stop'), dies);
+        expect(phases, [SiteRulesPhase.trying, SiteRulesPhase.none]);
+        expect(proxy.calls, isEmpty);
+        expect(rules().rules, [_good]);
+        expect(kept.rules.rules, [_good]);
+        expect(desk.running, contains('good.example'));
+        expect(desk.isRunning, isTrue);
+        expect(isStart(), isTrue);
 
-      block('fine.example');
-      await settled();
-      expect(desk.running, contains('fine.example'));
-    });
+        block('fine.example');
+        await settled();
+        expect(desk.running, contains('fine.example'));
+      });
+    }
 
     group('that cannot be brought back', () {
       late _Desk desk;
 
       setUp(() async {
         desk = await connect();
-        desk.breaksOn = {'proxies'};
+        desk
+          ..breaksOn = {'proxies'}
+          ..dies = true;
         block('bad.example');
         await settled();
       });
 
       test('keeps the system proxy on the dead port', () async {
-        expect(phase(), SiteRulesPhase.stuck);
-        expect(isStart(), isFalse);
+        expect(phase(), SiteRulesPhase.none);
+        expect(
+          container.read(runRecoveryProvider).phase,
+          RecoveryPhase.reconnecting,
+        );
         expect(rules().rules, [_good]);
         expect(proxy.calls, isEmpty);
-        expect(container.read(proxyStateProvider).isStart, isTrue);
+        expect(container.read(proxyStateProvider).held, isTrue);
       });
 
       test('lets go of it once the user disconnects', () async {
         await setup().setRunning(false);
         await settled();
-        expect(phase(), SiteRulesPhase.none);
+        expect(container.read(runRecoveryProvider).phase, RecoveryPhase.none);
         expect(proxy.calls, ['stop']);
-      });
-
-      test('goes on once the user connects again', () async {
-        desk.breaksOn = {};
-        await setup().setRunning(true);
-        await settled();
-        expect(phase(), SiteRulesPhase.none);
-        expect(isStart(), isTrue);
-        expect(proxy.calls, isEmpty);
       });
     });
 

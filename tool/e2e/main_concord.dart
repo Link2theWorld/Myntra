@@ -25,6 +25,7 @@ import 'package:riverpod/riverpod.dart';
 import 'package:rust_api/rust_api.dart';
 
 import 'stand_in_node.dart';
+import 'system_proxy_run.dart';
 
 part 'windows_checks.dart';
 
@@ -250,6 +251,15 @@ Future<void> _run() async {
         'a ping that nothing blocks shows on the wire',
         wire != null && await wire.carries(_target, _pings),
       );
+    }
+
+    if (_stage == null) {
+      await SystemProxyRun(
+        check: _check,
+        say: _say,
+        killCore: () => _kill(_core),
+        get: (port) => _curl(_target, port: port),
+      ).run(a: a.definition('A'), b: b.definition('B'));
     }
 
     if (!await _helperReturns()) return;
@@ -1297,9 +1307,12 @@ Future<int> _coreMemory() async {
 bool _isDirect(String? answer) => answer != null && !answer.startsWith('via-');
 
 /// Asked by another program, as the block has to hold for every one of them.
-Future<String?> _curl(String host, {String? wsl}) async {
+Future<String?> _curl(String host, {String? wsl, int? port}) async {
   final curl = [
-    ...['curl', '--silent', '--globoff', '--max-time', '4', '--noproxy', '*'],
+    ...['curl', '--silent', '--globoff', '--max-time', '4'],
+    ...port == null
+        ? ['--noproxy', '*']
+        : ['--noproxy', '', '--proxy', 'http://127.0.0.1:$port'],
     'http://$host/',
   ];
   final result = wsl != null

@@ -17,8 +17,8 @@ import 'package:fl_clash/core/desktop/concord.dart';
 import 'package:fl_clash/core/desktop/concord_check.dart';
 import 'package:fl_clash/core/desktop/concord_links.dart';
 import 'package:fl_clash/core/desktop/concord_network.dart';
-import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:fl_clash/core/desktop/concord_service.dart';
+import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/event.dart';
 import 'package:fl_clash/core/method.dart';
@@ -212,12 +212,9 @@ rules:
           ),
         ),
       );
-      expect((await backend.engineStates().first).isReady, isFalse);
-      expect(backend.readyMixedPort, isNull);
-      await expectLater(
-        Socket.connect(InternetAddress.loopbackIPv4, port),
-        throwsA(isA<SocketException>()),
-      );
+      expect((await backend.engineStates().first).isReady, isTrue);
+      expect(backend.readyMixedPort, port);
+      (await Socket.connect(InternetAddress.loopbackIPv4, port)).destroy();
       final restarted = await backend.restart();
       expect(
         restarted.session!.connectionGeneration,
@@ -318,6 +315,8 @@ ${overlay.substring(overlay.indexOf('proxy-providers:'), overlay.indexOf('sub-ru
       expect(working, contains('rule-providers:'));
       final other = p.join(home.path, 'other.yaml');
       await File(other).writeAsString('''
+proxies:
+  - ${_node('spare', 3)}
 proxy-groups:
   - {name: Pick, type: select, proxies: [DIRECT, REJECT]}
 rules: ['MATCH,Pick']
@@ -334,6 +333,45 @@ rules: ['MATCH,Pick']
         params.copyWith(selectedMap: {'Pick': 'inline'}),
       );
       expect(await backend.profileSelections(path), {'Pick': 'inline'});
+
+      // The Core goes on as it was where it cannot open what it is to change to.
+      final taken = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(taken.close);
+      final running = File(p.join(home.path, 'config.yaml'));
+      final before = await running.readAsString();
+      Object? refusal;
+      try {
+        await backend.setupConfig(
+          params.copyWith(
+            base: SetupBase(
+              path: path,
+              overlay: params.base!.overlay.replaceFirst(
+                'mixed-port: $port',
+                'mixed-port: ${taken.port}',
+              ),
+            ),
+            selectedMap: {'Pick': 'inline'},
+          ),
+        );
+      } catch (error) {
+        refusal = error;
+      }
+      expect(refusal, isA<ConcordRpcError>());
+      expect(
+        concordServiceFaults(refusal).single,
+        isA<ConcordServiceFault>()
+            .having(
+              (fault) => fault.address,
+              'address',
+              contains(':${taken.port}'),
+            )
+            .having((fault) => fault.reason, 'reason', 'address_in_use'),
+      );
+      expect((await backend.engineStates().first).isReady, isTrue);
+      expect(backend.readyMixedPort, port);
+      expect(await running.readAsString(), before);
+      expect(await backend.profileSelections(path), {'Pick': 'inline'});
+
       await File(path).writeAsString('''
 proxies:
   - {name: unsupported, type: unimplemented-protocol}
@@ -341,7 +379,15 @@ rules: ['MATCH,unsupported']
 ''');
       await backend.setupConfig(params);
       expect(backend.shortfalls.skippedNodes, ['unsupported']);
+      expect(backend.readyMixedPort, port);
       await File(path).writeAsString('rules: ["DOMAIN,example.test"]');
+      await expectLater(
+        backend.setupConfig(params),
+        throwsA(isA<CoreMethodException>()),
+      );
+      expect(backend.readyMixedPort, port);
+      expect(await backend.profileSelections(path), {'Pick': 'REJECT'});
+      await backend.stopListener();
       await expectLater(
         backend.setupConfig(params),
         throwsA(isA<CoreMethodException>()),
@@ -2258,6 +2304,8 @@ rules: ['MATCH,vless']
     expect(hits, isEmpty, reason: name);
   }
 
+  // A run on servers turns a profile without one down.
+  await backend.stopListener();
   await _runProfile(backend, home, overlay: 'mixed-port: $port', '''
 proxies: [{name: Plain, type: direct}]
 rules: ['MATCH,Plain']

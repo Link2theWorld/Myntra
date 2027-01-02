@@ -351,6 +351,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SoftwareKind dco_decode_software_kind(dynamic raw);
 
   @protected
+  SystemProxyHold dco_decode_system_proxy_hold(dynamic raw);
+
+  @protected
   TitleBarStyle dco_decode_title_bar_style(dynamic raw);
 
   @protected
@@ -771,6 +774,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SoftwareKind sse_decode_software_kind(SseDeserializer deserializer);
+
+  @protected
+  SystemProxyHold sse_decode_system_proxy_hold(SseDeserializer deserializer);
 
   @protected
   TitleBarStyle sse_decode_title_bar_style(SseDeserializer deserializer);
@@ -1281,6 +1287,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_software_kind(SoftwareKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_system_proxy_hold(
+    SystemProxyHold self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_title_bar_style(TitleBarStyle self, SseSerializer serializer);

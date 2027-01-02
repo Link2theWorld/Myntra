@@ -46,6 +46,12 @@ final class ConcordRunProfile {
       ...(provider['payload'] as List? ?? const []).whereType<Map>(),
   ];
 
+  bool get hasServer =>
+      nodes.any(_isServer) ||
+      _providers.values.any(
+        (provider) => const {'http', 'file'}.contains(provider['type']),
+      );
+
   bool get hasListeners =>
       (config['listeners'] as List? ?? const []).isNotEmpty;
 

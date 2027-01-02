@@ -1419,6 +1419,214 @@ abstract class _$RunStarting extends $Notifier<bool> {
   }
 }
 
+/// Whether a run that came up is still wanted, which only the user ends.
+
+@ProviderFor(RunHeld)
+final runHeldProvider = RunHeldProvider._();
+
+/// Whether a run that came up is still wanted, which only the user ends.
+final class RunHeldProvider extends $NotifierProvider<RunHeld, bool> {
+  /// Whether a run that came up is still wanted, which only the user ends.
+  RunHeldProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'runHeldProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$runHeldHash();
+
+  @$internal
+  @override
+  RunHeld create() => RunHeld();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$runHeldHash() => r'c89f714c029430f9ca8abb93672163c2ff6c0f14';
+
+/// Whether a run that came up is still wanted, which only the user ends.
+
+abstract class _$RunHeld extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(systemProxyQueue)
+final systemProxyQueueProvider = SystemProxyQueueProvider._();
+
+final class SystemProxyQueueProvider
+    extends
+        $FunctionalProvider<
+          SystemProxyQueue?,
+          SystemProxyQueue?,
+          SystemProxyQueue?
+        >
+    with $Provider<SystemProxyQueue?> {
+  SystemProxyQueueProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'systemProxyQueueProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$systemProxyQueueHash();
+
+  @$internal
+  @override
+  $ProviderElement<SystemProxyQueue?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SystemProxyQueue? create(Ref ref) {
+    return systemProxyQueue(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SystemProxyQueue? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SystemProxyQueue?>(value),
+    );
+  }
+}
+
+String _$systemProxyQueueHash() => r'fc206c582534ce0bc7acf22bb6ec0d3014a94b30';
+
+@ProviderFor(SystemProxyFailed)
+final systemProxyFailedProvider = SystemProxyFailedProvider._();
+
+final class SystemProxyFailedProvider
+    extends $NotifierProvider<SystemProxyFailed, bool> {
+  SystemProxyFailedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'systemProxyFailedProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$systemProxyFailedHash();
+
+  @$internal
+  @override
+  SystemProxyFailed create() => SystemProxyFailed();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$systemProxyFailedHash() => r'01baa7e982bb04c11f6327bd47aeae88676aef1f';
+
+abstract class _$SystemProxyFailed extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+@ProviderFor(ProfileRefusals)
+final profileRefusalsProvider = ProfileRefusalsProvider._();
+
+final class ProfileRefusalsProvider
+    extends $NotifierProvider<ProfileRefusals, Map<int, String>> {
+  ProfileRefusalsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'profileRefusalsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$profileRefusalsHash();
+
+  @$internal
+  @override
+  ProfileRefusals create() => ProfileRefusals();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Map<int, String> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Map<int, String>>(value),
+    );
+  }
+}
+
+String _$profileRefusalsHash() => r'd381f907bee55bf342e4b714a9bd0dfa24944431';
+
+abstract class _$ProfileRefusals extends $Notifier<Map<int, String>> {
+  Map<int, String> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<Map<int, String>, Map<int, String>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<Map<int, String>, Map<int, String>>,
+              Map<int, String>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// A run its Core lost, until it is back or the user ends it.
 
 @ProviderFor(RunRecovery)

@@ -7,6 +7,8 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
+
 Future<bool> startSystemProxy({
   required int port,
   required List<String> bypassDomain,
@@ -19,3 +21,16 @@ Future<bool> startSystemProxy({
 
 Future<bool> stopSystemProxy() =>
     RustLib.instance.api.crateApiProxyStopSystemProxy();
+
+Future<SystemProxyHold> systemProxyHold() =>
+    RustLib.instance.api.crateApiProxySystemProxyHold();
+
+/// Where programs go now, next to where the last start sent them.
+enum SystemProxyHold {
+  kept,
+
+  /// A network has come up since that nothing was set for.
+  joined,
+  lost,
+  unknown,
+}

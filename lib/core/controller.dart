@@ -6,6 +6,7 @@ import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/core/desktop/concord_apply_report.dart';
 import 'package:fl_clash/core/desktop/concord_links.dart';
 import 'package:fl_clash/core/desktop/concord_service.dart';
+import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
 import 'package:fl_clash/core/desktop/helper_client.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/core/spill.dart';
@@ -64,6 +65,11 @@ extension type CoreController._(CoreHandlerInterface _interface)
       await concord.setSshPorts(ports);
     }
   }
+
+  ConcordCapabilities? get concordCapabilities => switch (_interface) {
+    ConcordService(:final capabilities) => capabilities,
+    _ => null,
+  };
 
   bool get concordRunning => switch (_interface) {
     ConcordService(:final running) => running,

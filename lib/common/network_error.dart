@@ -41,6 +41,7 @@ String _noRouteMessage(NoRoute reason, AppLocalizations appLocalizations) {
   return switch (reason) {
     NoRoute.stopped => appLocalizations.noRouteStopped,
     NoRoute.starting => appLocalizations.noRouteStarting,
+    NoRoute.held => appLocalizations.noRouteHeld,
     NoRoute.guarded => appLocalizations.noRouteGuarded,
     NoRoute.strict => appLocalizations.noRouteStrict,
     NoRoute.redirected => appLocalizations.noRouteRedirected,

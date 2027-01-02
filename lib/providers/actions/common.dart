@@ -4,6 +4,7 @@ part of '../action.dart';
 class CommonAction extends _$CommonAction {
   CoreController get _core => ref.read(coreHandlerProvider);
   bool _isUpdatingTraffic = false;
+  CancelToken? _updateCancelToken;
   Timer? _autoUpdateTimer;
   bool _installOnExit = false;
   bool _countingDown = false;
@@ -26,10 +27,7 @@ class CommonAction extends _$CommonAction {
 
   void toggleRunning() {
     final recovery = ref.read(recoveryActionProvider.notifier);
-    if (recovery.active && !recovery.reconnecting) {
-      recovery.reconnect(mayAsk: true);
-      return;
-    }
+    if (recovery.active && !recovery.reconnecting) return reconnect();
     final running = !ref.read(isStartProvider) && !recovery.reconnecting;
     if (!running && ref.read(strictHoldsProvider)) {
       unawaited(globalState.safeRun(disconnectInStrictMode));
@@ -54,10 +52,15 @@ class CommonAction extends _$CommonAction {
     );
   }
 
+  void reconnect() =>
+      ref.read(recoveryActionProvider.notifier).reconnect(mayAsk: true);
+
   /// Opens the block of a run that did not come back.
   void abandonRun() => unawaited(
     globalState.safeRun(
-      () => ref.read(setupActionProvider.notifier).setRunning(false),
+      ref.read(strictHoldsProvider)
+          ? disconnectInStrictMode
+          : () => ref.read(setupActionProvider.notifier).setRunning(false),
     ),
   );
 
@@ -314,17 +317,35 @@ class CommonAction extends _$CommonAction {
   }
 
   /// For the user's own tap: true once agreed, false needs no asking, null no.
-  Future<bool?> confirmDirect(String message) async {
+  Future<bool?> confirmDirect(String? message) async {
     if (FlClashHttpOverrides.noRouteFor(ref.read) == null) return false;
     await _tightenGuard();
     switch (FlClashHttpOverrides.noRouteFor(ref.read)) {
       case null:
         return false;
+      case NoRoute.stopped when message == null:
+        return true;
       case NoRoute.stopped:
         if (_askingDirect) return null;
         _askingDirect = true;
         try {
-          return await showDirectConfirmation(message) == true ? true : null;
+          return await showDirectConfirmation(message!) == true ? true : null;
+        } finally {
+          _askingDirect = false;
+        }
+      case NoRoute.held || NoRoute.guarded
+          when ref.read(recoveryActionProvider.notifier).active:
+        if (_askingDirect) return null;
+        _askingDirect = true;
+        try {
+          switch (await showHeldChoice()) {
+            case true:
+              reconnect();
+            case false:
+              abandonRun();
+            case null:
+          }
+          return null;
         } finally {
           _askingDirect = false;
         }
@@ -332,6 +353,30 @@ class CommonAction extends _$CommonAction {
         throw NoRouteException(reason);
     }
   }
+
+  /// True tries again, false disconnects.
+  @protected
+  Future<bool?> showHeldChoice() async {
+    await windowPort?.show();
+    return dialogs.showChoices(
+      title: currentAppLocalizations.noRouteHeld,
+      message: TextSpan(
+        text: ref.read(strictHoldsProvider)
+            ? currentAppLocalizations.disconnectStaysBlocked
+            : currentAppLocalizations.disconnectGoesDirect,
+      ),
+      choices: [
+        (false, currentAppLocalizations.disconnect),
+        (true, currentAppLocalizations.reconnect),
+      ],
+    );
+  }
+
+  /// Answers as [confirmDirect]. Only a phone may fetch anything but a
+  /// subscription and a release past the tunnel.
+  Future<bool?> confirmDirectDownload() async => _core.hostOwnsTun
+      ? confirmDirect(currentAppLocalizations.directDownloadConfirm)
+      : false;
 
   @protected
   Future<bool?> showDirectConfirmation(String message) async {
@@ -687,6 +732,8 @@ class CommonAction extends _$CommonAction {
   }) async {
     final download = ref.read(updateDownloadStateProvider.notifier);
     if (download.value != null) return;
+    final cancelToken = CancelToken();
+    _updateCancelToken = cancelToken;
     download.value = UpdateDownloading(tag);
     if (!unattended) {
       dialogs.showBanner(currentAppLocalizations.updateDownloadStarted);
@@ -700,6 +747,7 @@ class CommonAction extends _$CommonAction {
         tag: tag,
         name: name,
         directory: directory,
+        cancelToken: cancelToken,
         keepSignedChecksums: usesHelperUpdate,
         onVerifiedSha256: (digest) => verifiedSha256 = digest,
       );
@@ -707,6 +755,7 @@ class CommonAction extends _$CommonAction {
         final macos? => await macos.stage(path, directory),
         null => path,
       };
+      if (cancelToken.cancelError case final cancelled?) throw cancelled;
       download.value = UpdateReady(
         tag,
         ready,
@@ -743,6 +792,10 @@ class CommonAction extends _$CommonAction {
         tag,
         userFacingErrorMessage(error, currentAppLocalizations),
       );
+    } finally {
+      if (identical(_updateCancelToken, cancelToken)) {
+        _updateCancelToken = null;
+      }
     }
   }
 
@@ -827,6 +880,10 @@ class CommonAction extends _$CommonAction {
     }
   }
 
+  void cancelUpdateDownload() {
+    _updateCancelToken?.cancel();
+  }
+
   Future<void> discardUpdate() async {
     if (ref.read(updateDownloadStateProvider) is! UpdateReady) return;
     _installOnExit = false;
@@ -839,6 +896,7 @@ class CommonAction extends _$CommonAction {
     if (download is! UpdateReady || _installing) return;
     if (unattended && !_autoUpdateOn) return;
     if (system.isAndroid) {
+      if (await _leavesGap && await showUpdateGap() != true) return;
       ref.read(updateDownloadStateProvider.notifier).value = null;
       final status = await app?.installPackage(download.path);
       await clearUpdateDownloads();
@@ -909,6 +967,8 @@ class CommonAction extends _$CommonAction {
       );
       return false;
     }
+    final gap = await _leavesGap && !installerReopensApp;
+    if (gap && await showUpdateGap() != true) return false;
     final outcome = await launchWindowsInstaller(
       download.path,
       windowsUpdateArguments(pid, user: Platform.environment['USERNAME'] ?? ''),
@@ -916,6 +976,7 @@ class CommonAction extends _$CommonAction {
     );
     switch (outcome) {
       case VerifiedLaunchResult.launched:
+        if (gap) await _releaseSystemProxy();
         return true;
       case VerifiedLaunchResult.notVerified:
         await discardUpdate();
@@ -932,6 +993,29 @@ class CommonAction extends _$CommonAction {
         return false;
     }
   }
+
+  Future<bool> get _leavesGap async {
+    final setup = ref.read(setupActionProvider.notifier);
+    if (!setup.wantsRunning) return false;
+    final guard = _core.hostOwnsTun
+        ? await setup.guardState()
+        : ref.read(coreGuardStateProvider);
+    return guard != GuardState.protected && guard != GuardState.blocked;
+  }
+
+  @protected
+  bool get installerReopensApp => rust_api.elevatesAsSelf();
+
+  @protected
+  Future<bool?> showUpdateGap() => dialogs.showMessage(
+    title: currentAppLocalizations.tip,
+    message: TextSpan(text: currentAppLocalizations.updateGapConfirm),
+    confirmText: currentAppLocalizations.installUpdate,
+  );
+
+  /// The app that opens next, if any, may leave it on a closed port for good.
+  Future<void> _releaseSystemProxy() async =>
+      ref.read(systemProxyQueueProvider)?.close();
 
   /// Null where no Helper can install, which leaves the elevated installer.
   Future<bool?> _startHelperInstall(
@@ -1081,7 +1165,12 @@ class CommonAction extends _$CommonAction {
   Future<void> rollback(String tag) async {
     final confirmed = await dialogs.showMessage(
       title: currentAppLocalizations.rollbackTo(tag),
-      message: TextSpan(text: currentAppLocalizations.rollbackConfirm(tag)),
+      message: TextSpan(
+        text: [
+          currentAppLocalizations.rollbackConfirm(tag),
+          if (await _leavesGap) currentAppLocalizations.updateGapConfirm,
+        ].join('\n\n'),
+      ),
       confirmText: currentAppLocalizations.rollback,
     );
     if (confirmed != true) return;
@@ -1109,6 +1198,7 @@ class CommonAction extends _$CommonAction {
       return;
     }
     await preferences.saveSkippedUpdate(leaving);
+    await _releaseSystemProxy();
     await ref.read(systemActionProvider.notifier).exitForUpdate();
   }
 

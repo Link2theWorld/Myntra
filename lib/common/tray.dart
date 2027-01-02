@@ -166,6 +166,7 @@ class AppTray implements TrayPort {
   String _recoveryLabel(TrayState trayState) => trayState.recovery.label(
     currentAppLocalizations,
     blocked: trayState.guardState == GuardState.blocked,
+    webHeld: trayState.webHeld,
   );
 
   Future<void> updateTitle({
@@ -208,9 +209,12 @@ class AppTray implements TrayPort {
         detail: shortcut(HotAction.start),
         onSelected: commonAction.toggleRunning,
       ),
-      if (trayState.recovery == RecoveryPhase.gaveUp &&
-          trayState.guardState == GuardState.blocked &&
-          !trayState.strict)
+      if (trayState.recovery == RecoveryPhase.reconnecting)
+        TrayMenuAction(
+          label: appLocalizations.reconnect,
+          onSelected: commonAction.reconnect,
+        ),
+      if (trayState.recovery == RecoveryPhase.gaveUp)
         TrayMenuAction(
           label: appLocalizations.disconnect,
           onSelected: commonAction.abandonRun,

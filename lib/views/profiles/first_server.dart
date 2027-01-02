@@ -96,6 +96,10 @@ class FirstServer extends ConsumerWidget {
                       children: choices,
                     ),
                   ),
+                const FirstDownloadNote(
+                  textAlign: TextAlign.center,
+                  padding: EdgeInsets.only(top: 16),
+                ),
                 const SizedBox(height: 20),
                 AddProfileMenu(
                   onlyMore: true,

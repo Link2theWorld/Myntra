@@ -11,15 +11,19 @@ import com.follow.clash.plugins.AppPlugin
 import com.follow.clash.plugins.ServicePlugin
 import com.follow.clash.plugins.TilePlugin
 import com.follow.clash.service.ServiceConfig
+import com.follow.clash.service.StartResult
 import com.follow.clash.service.models.NotificationParams
 import com.follow.clash.service.models.VpnOptions
 import io.flutter.embedding.engine.FlutterEngine
 import kotlinx.coroutines.CoroutineScope
 
 internal data class ServiceRuntime(
-    val vpn: Boolean,
     val startedAtMillis: Long,
-)
+    val options: VpnOptions,
+) {
+    val vpn: Boolean
+        get() = options.enable
+}
 
 /**
  * The machine owns the arbitration and the transitions; this is only the part that cannot run on a
@@ -49,9 +53,15 @@ internal interface ServiceStateHost {
 
     fun notifyStopped(failure: StartFailure? = null)
 
+    fun notifyStarted()
+
+    fun notifyKept()
+
+    fun notifyHeld(retrying: Boolean)
+
     suspend fun quickSetup(initParams: String, setupParams: String): Result<String>
 
-    suspend fun startService(options: VpnOptions): Boolean
+    suspend fun startService(options: VpnOptions): StartResult
 
     suspend fun stopService()
 }
@@ -139,10 +149,22 @@ internal object AndroidServiceStateHost : ServiceStateHost {
         flutterEngine?.plugin<ServicePlugin>()?.notifyStopped(failure)
     }
 
+    override fun notifyStarted() {
+        flutterEngine?.plugin<ServicePlugin>()?.notifyStarted()
+    }
+
+    override fun notifyKept() {
+        flutterEngine?.plugin<ServicePlugin>()?.notifyKept()
+    }
+
+    override fun notifyHeld(retrying: Boolean) {
+        flutterEngine?.plugin<ServicePlugin>()?.notifyHeld(retrying)
+    }
+
     override suspend fun quickSetup(initParams: String, setupParams: String): Result<String> =
         ServiceController.quickSetup(initParams, setupParams)
 
-    override suspend fun startService(options: VpnOptions): Boolean =
+    override suspend fun startService(options: VpnOptions): StartResult =
         ServiceController.start(options)
 
     override suspend fun stopService() = ServiceController.stop()

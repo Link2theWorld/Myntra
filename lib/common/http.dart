@@ -45,13 +45,18 @@ class FlClashHttpOverrides extends HttpOverrides {
     List<Uri> direct = const [],
   }) {
     final core = read(coreHandlerProvider);
-    if (core.isConcord) {
+    if (!core.isConcord && url.host == localhost) {
+      return 'DIRECT';
+    }
+    if (core.isConcord || core.hostOwnsTun) {
       final reason = noRouteFor(read);
       if (reason == null) {
-        return switch (core.concordMixedPort) {
-          final port? => _proxyForPort(read, '127.0.0.1', port),
-          null => 'DIRECT',
-        };
+        return core.isConcord
+            ? switch (core.concordMixedPort) {
+                final port? => _proxyForPort(read, '127.0.0.1', port),
+                null => 'DIRECT',
+              }
+            : _proxyForMixedPort(read);
       }
       if (reason != NoRoute.stopped || direct.isEmpty) {
         throw NoRouteException(reason);
@@ -61,9 +66,6 @@ class FlClashHttpOverrides extends HttpOverrides {
       }
       return 'DIRECT';
     }
-    if ([localhost].contains(url.host)) {
-      return 'DIRECT';
-    }
     if (!read(isStartProvider)) return 'DIRECT';
     if (read(localPortClosedProvider) &&
         (read(coreGuardStateProvider) == GuardState.protected ||
@@ -71,15 +73,13 @@ class FlClashHttpOverrides extends HttpOverrides {
                 TunAuthorizationState.authorized)) {
       return 'DIRECT';
     }
-    final mixedPort = read(
-      patchClashConfigProvider.select((state) => state.mixedPort),
-    );
-    return _proxyForPort(read, 'localhost', mixedPort);
+    return _proxyForMixedPort(read);
   }
 
   /// Null while the app's own requests have a way out.
   static NoRoute? noRouteFor(ProviderReader read) {
     final core = read(coreHandlerProvider);
+    if (core.hostOwnsTun) return _noRouteOnPhone(read);
     if (!core.isConcord) return null;
     final guard = read(coreGuardStateProvider);
     if (read(isStartProvider)) {
@@ -94,7 +94,21 @@ class FlClashHttpOverrides extends HttpOverrides {
     if (read(strictHoldsProvider) && !read(strictOpenedProvider)) {
       return NoRoute.strict;
     }
-    return guard == GuardState.off ? NoRoute.stopped : NoRoute.guarded;
+    if (guard != GuardState.off) return NoRoute.guarded;
+    return read(runHeldProvider) ? NoRoute.held : NoRoute.stopped;
+  }
+
+  static NoRoute? _noRouteOnPhone(ProviderReader read) {
+    if (read(runRecoveryProvider).phase != RecoveryPhase.none) {
+      return NoRoute.held;
+    }
+    if (read(coreGuardStateProvider) == GuardState.blocked) {
+      return NoRoute.guarded;
+    }
+    if (!read(isStartProvider) || read(safeModeProvider)) {
+      return NoRoute.stopped;
+    }
+    return read(serviceStartingProvider) ? NoRoute.starting : null;
   }
 
   static bool _isServedBy(Uri server, Uri url) {
@@ -106,6 +120,12 @@ class FlClashHttpOverrides extends HttpOverrides {
         url.port == 443;
     return upgraded || url.scheme == server.scheme && url.port == server.port;
   }
+
+  static String _proxyForMixedPort(ProviderReader read) => _proxyForPort(
+    read,
+    'localhost',
+    read(patchClashConfigProvider.select((state) => state.mixedPort)),
+  );
 
   static String _proxyForPort(ProviderReader read, String host, int port) {
     final authentication = read(

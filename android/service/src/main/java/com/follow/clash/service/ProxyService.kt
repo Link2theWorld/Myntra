@@ -35,9 +35,10 @@ class ProxyService : Service(), ManagedService {
 
     override fun onBind(intent: Intent): IBinder = binder
 
-    override fun start() {
+    override fun start(): StartResult {
         try {
             modules.start()
+            return StartResult.RUNNING
         } catch (error: Exception) {
             stop()
             throw error

@@ -109,10 +109,13 @@ class SiteRulesAction extends _$SiteRulesAction {
       final isBack = await _bringBack();
       if (!ref.mounted) return;
       if (_phase != SiteRulesPhase.trying) continue;
-      _phase = isBack || ref.read(isStartProvider)
-          ? SiteRulesPhase.none
-          : SiteRulesPhase.stuck;
-      if (!isBack) {
+      // A run that is held is tried again, which Home tells of.
+      final goesOn =
+          isBack ||
+          ref.read(isStartProvider) ||
+          ref.read(recoveryActionProvider.notifier).active;
+      _phase = goesOn ? SiteRulesPhase.none : SiteRulesPhase.stuck;
+      if (!goesOn) {
         _tell(currentAppLocalizations.siteRuleApplyStuck);
       } else if (isTakenBack) {
         _tell(currentAppLocalizations.siteRuleApplyFailed);

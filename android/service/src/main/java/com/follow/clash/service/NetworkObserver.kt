@@ -41,6 +41,9 @@ object NetworkObserver {
     private var currentNetwork: Network? = null
     private var started = false
 
+    @Volatile
+    var onNetworkChange: (() -> Unit)? = null
+
     private val request = NetworkRequest.Builder().apply {
         addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
         addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
@@ -134,6 +137,9 @@ object NetworkObserver {
         // them makes apps reconnect now instead of after a TCP timeout.
         if (currentNetwork != null && currentNetwork != network) {
             Core.resetNetwork()
+        }
+        if (currentNetwork != network) {
+            onNetworkChange?.invoke()
         }
         currentNetwork = network
     }

@@ -24,10 +24,12 @@ class HomeProtection {
     required this.detail,
     required this.note,
     required this.canReauthorize,
+    required this.canRestoreProxy,
     required this.canAllowDirect,
     required this.canLockDown,
     required this.recovery,
-    required this.canAbandon,
+    required this.canDisconnect,
+    required this.strict,
   });
 
   /// [status] is null until the Core first answers a run.
@@ -82,7 +84,8 @@ class HomeProtection {
             appLocalizations,
             read(runRecoveryProvider),
             blocked: read(lostRunBlockedProvider),
-            localProxy: localProxy,
+            webHeld: read(lostRunWebHeldProvider),
+            hostOwnsTun: core.hostOwnsTun,
           )
         : _describe(
             appLocalizations,
@@ -100,8 +103,16 @@ class HomeProtection {
             unprotected: unprotected,
             serverGone: running && read(serverGoneProvider),
           );
-    final isStuck =
-        !connecting && read(siteRulesApplyingProvider) == SiteRulesPhase.stuck;
+    final rulesStuck =
+        recovery == RecoveryPhase.none &&
+        !connecting &&
+        read(siteRulesApplyingProvider) == SiteRulesPhase.stuck;
+    final proxyNote =
+        running &&
+            state != GuardState.protected &&
+            read(systemProxyFailedProvider)
+        ? appLocalizations.systemProxyNotSet
+        : null;
     final restartNote = !connecting && read(restartUnguardedProvider)
         ? appLocalizations.restartUnguarded
         : null;
@@ -114,20 +125,22 @@ class HomeProtection {
       badgeAlerts: alerts,
       title: title,
       detail: detail,
-      note: isStuck
+      note: rulesStuck
           ? appLocalizations.siteRuleApplyStuck
           : recovery == RecoveryPhase.none
-          ? refusal ?? note ?? restartNote ?? (routerMode ? detail : null)
+          ? refusal ??
+                proxyNote ??
+                note ??
+                restartNote ??
+                (routerMode ? detail : null)
           : note,
       canReauthorize: askAgain,
+      canRestoreProxy: refusal == null && proxyNote != null,
       canAllowDirect: strictStopped && state == GuardState.blocked,
       canLockDown: canLockDown,
       recovery: recovery,
-      canAbandon:
-          isStuck ||
-          recovery == RecoveryPhase.gaveUp &&
-              !strictStopped &&
-              read(lostRunBlockedProvider),
+      canDisconnect: rulesStuck || recovery == RecoveryPhase.gaveUp,
+      strict: strictStopped,
     );
   }
 
@@ -136,20 +149,30 @@ class HomeProtection {
     AppLocalizations l,
     RunRecoveryState recovery, {
     required bool blocked,
-    required bool localProxy,
+    required bool webHeld,
+    required bool hostOwnsTun,
   }) {
     final gaveUp = recovery.phase == RecoveryPhase.gaveUp;
+    final detail = hostOwnsTun
+        ? l.vpnHeldDetail
+        : blocked
+        ? l.runHeldBlockedDesc
+        : webHeld
+        ? l.runHeldWebDesc
+        : l.runLostExposedDesc;
+    String label([String reason = '']) => recovery.phase.label(
+      l,
+      blocked: blocked,
+      webHeld: webHeld,
+      reason: reason,
+    );
     return (
       gaveUp ? ProtectionTone.idle : ProtectionTone.busy,
       blocked ? AppGlyphs.lock : AppGlyphs.warning,
       gaveUp || !blocked,
-      recovery.phase.label(l, blocked: blocked),
-      blocked
-          ? l.guardBlockedDesc
-          : localProxy
-          ? l.localProxyUnprotectedDesc
-          : l.guardExposedDesc,
-      recovery.phase.label(l, blocked: blocked, reason: recovery.reason),
+      label(),
+      detail,
+      label(hostOwnsTun ? detail : recovery.reason),
     );
   }
 
@@ -270,6 +293,7 @@ class HomeProtection {
   /// did not ask for.
   final String? note;
   final bool canReauthorize;
+  final bool canRestoreProxy;
   final bool canAllowDirect;
 
   /// The run has no kill switch, and Android's VPN settings can add one.
@@ -279,7 +303,10 @@ class HomeProtection {
   final RecoveryPhase recovery;
 
   /// Nothing gets out since a run was lost, until a disconnect lets it.
-  final bool canAbandon;
+  final bool canDisconnect;
+
+  /// A disconnect opens no block while strict mode holds it.
+  final bool strict;
 
   String get spoken => detail.isEmpty ? title : '$title\n$detail';
 

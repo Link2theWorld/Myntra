@@ -18,7 +18,11 @@ _SharedState _$SharedStateFromJson(Map<String, dynamic> json) => _SharedState(
   localNetworkTip: json['localNetworkTip'] as String,
   currentProfileName: json['currentProfileName'] as String,
   stopText: json['stopText'] as String,
+  heldText: json['heldText'] as String,
+  heldRetryingText: json['heldRetryingText'] as String,
+  reconnectText: json['reconnectText'] as String,
   showStopAction: json['showStopAction'] as bool? ?? true,
+  movesApps: json['movesApps'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$SharedStateToJson(_SharedState instance) =>
@@ -30,5 +34,9 @@ Map<String, dynamic> _$SharedStateToJson(_SharedState instance) =>
       'localNetworkTip': instance.localNetworkTip,
       'currentProfileName': instance.currentProfileName,
       'stopText': instance.stopText,
+      'heldText': instance.heldText,
+      'heldRetryingText': instance.heldRetryingText,
+      'reconnectText': instance.reconnectText,
       'showStopAction': instance.showStopAction,
+      'movesApps': instance.movesApps,
     };

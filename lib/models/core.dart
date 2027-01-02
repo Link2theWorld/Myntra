@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -123,10 +124,15 @@ extension VpnOptionsExt on VpnOptions {
           ? AccessControlProps(
               enable: true,
               mode: accessControl.mode,
-              acceptList: accepts ? accessControl.acceptList : const [],
-              rejectList: accepts ? const [] : accessControl.rejectList,
+              acceptList: accepts
+                  ? accessControl.acceptList.sorted()
+                  : const [],
+              rejectList: accepts
+                  ? const []
+                  : accessControl.rejectList.sorted(),
             )
           : const AccessControlProps(),
+      routeAddress: routeAddress.sorted(),
     );
   }
 }

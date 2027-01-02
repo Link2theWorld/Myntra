@@ -118,7 +118,6 @@ void main() {
         ),
       );
       expect(script, isNot(contains('sc.exe')));
-      expect(script, isNot(contains('ClearStaleProxy')));
     },
   );
 
@@ -219,9 +218,20 @@ void main() {
       uninstall,
       stringContainsInOrder([
         "RunHelper('uninstall')",
+        "Exec(ExpandConstant('{sys}",
+        'ClearStaleProxy;',
         'RegKeyExists(HKLM, StandardServiceKey)',
         "RunHelper('--release-kill-switch')",
       ]),
+    );
+  });
+
+  test('Concord leaves the system proxy to the app an update relaunches', () {
+    final script = File('windows/packaging/exe/concord.iss').readAsStringSync();
+    expect('ClearStaleProxy;'.allMatches(script), hasLength(2));
+    expect(
+      File('windows/runner/main.cpp').readAsStringSync(),
+      isNot(contains('MYNTRA_CONCORD_DESKTOP')),
     );
   });
 

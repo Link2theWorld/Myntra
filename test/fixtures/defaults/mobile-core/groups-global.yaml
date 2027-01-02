@@ -205,6 +205,7 @@ rules:
     - DomainSuffix,stripe.network,Safeguard
     - DomainSuffix,challenges.cloudflare.com,Safeguard
     - ProcessNameWildcard,claude*,Safeguard
+    - ProcessNameWildcard,com.anthropic.claude*,Safeguard
     - DomainSuffix,ads.example,广告拦截
     - RuleSet,streaming,国外媒体
     - DomainSuffix,video.example,国外媒体

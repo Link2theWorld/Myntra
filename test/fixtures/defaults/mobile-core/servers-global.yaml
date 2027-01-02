@@ -163,5 +163,6 @@ rules:
     - DomainSuffix,stripe.network,Safeguard
     - DomainSuffix,challenges.cloudflare.com,Safeguard
     - ProcessNameWildcard,claude*,Safeguard
+    - ProcessNameWildcard,com.anthropic.claude*,Safeguard
     - Network,udp,Myntra UDP
     - Match,,Myntra

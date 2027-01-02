@@ -21,6 +21,13 @@ typedef BuiltProfile = ({
   _PlannedSites? sites,
 });
 
+/// What the Core last took, for a refused change to go back to.
+typedef _WorkingSetup = ({
+  int? profileId,
+  PatchClashConfig patch,
+  NetworkProps network,
+});
+
 class _RunRequest {
   final bool running;
   final bool initialize;
@@ -54,8 +61,15 @@ class SetupAction extends _$SetupAction {
 
   RecoveryAction get _recovery => ref.read(recoveryActionProvider.notifier);
 
-  void Function(String message)? get _onSetupError =>
-      _recovery.reconnecting ? _recovery.report : null;
+  PhoneRunAction get _phoneRun => ref.read(phoneRunActionProvider.notifier);
+
+  void Function(String message)? get _onSetupError => _phoneRun.isUp
+      ? _phoneRun.tellKept
+      : _recovery.reconnecting
+      ? _recovery.report
+      : null;
+
+  bool get _held => ref.read(runHeldProvider);
 
   Timer? _runtimeTimer;
   final _setupScheduler = SerialTaskScheduler();
@@ -68,6 +82,11 @@ class SetupAction extends _$SetupAction {
   ({String digest, SiteOutbounds outbounds})? _outbounds;
   _SetupInputs? _appliedInputs;
   String? _toldShortfalls;
+  _WorkingSetup? _working;
+  int? _wentBackTo;
+  bool? _heldSaved;
+  Future<void> _savingHeld = Future.value();
+  Timer? _sessionGoesOn;
   var _lastPushDuration = Duration.zero;
   var _pendingForceApply = false;
   var _authorizing = false;
@@ -75,6 +94,7 @@ class SetupAction extends _$SetupAction {
   @override
   void build() {
     ref.onDispose(_stopRuntimeTicker);
+    ref.onDispose(() => _sessionGoesOn?.cancel());
     ref.listen(appVisibleProvider, (_, _) => _syncRuntimeTicker());
     ref.listen(groupsProvider, (_, _) => _findAwaited());
     ref.listen(
@@ -100,10 +120,17 @@ class SetupAction extends _$SetupAction {
 
   Future<bool> fullSetup() async {
     if (!ref.read(initProvider)) return true;
+    final wentBackTo = _wentBackTo;
+    _wentBackTo = null;
+    if (wentBackTo != null &&
+        wentBackTo == ref.read(currentProfileIdProvider) &&
+        _core.concordRunning) {
+      return true;
+    }
     ref.read(proxiesActionProvider.notifier).dropBufferedDelays();
     ref.read(delayDataSourceProvider.notifier).value = {};
     // A lost run has no Core to take the profile, so it comes back on it.
-    final lost = _recovery.active;
+    final lost = _recovery.active && !_core.hostOwnsTun;
     if (lost) _recovery.reconnect();
     final setupResult = lost ? Future.value(true) : applyProfile(force: true);
     ref.read(logsProvider.notifier).value = FixedList(maxLogsLength);
@@ -124,7 +151,11 @@ class SetupAction extends _$SetupAction {
   }
 
   @protected
-  bool get reportsServiceStart => system.isAndroid;
+  bool get reportsServiceStart => system.isMobile;
+
+  /// Android's VPN service moves a run onto new settings without a gap.
+  @protected
+  bool get restartsInPlace => system.isAndroid;
 
   void _setServiceStarting(bool starting) =>
       ref.read(serviceStartingProvider.notifier).value = starting;
@@ -141,6 +172,7 @@ class SetupAction extends _$SetupAction {
     }
 
     _startTime ??= DateTime.now();
+    if (_core.isConcord) _saveHeld(true);
     _updateRunTime();
     if (ref.read(siteRulesApplyingProvider) == SiteRulesPhase.stuck) {
       _letGoOfRules();
@@ -151,6 +183,58 @@ class SetupAction extends _$SetupAction {
 
   void _letGoOfRules() =>
       ref.read(siteRulesApplyingProvider.notifier).value = SiteRulesPhase.none;
+
+  /// A later launch asks [preferences], as an app that is killed says nothing.
+  Future<void> _saveHeld(bool held) {
+    ref.read(runHeldProvider.notifier).value = held;
+    if (_heldSaved == held) return _savingHeld;
+    _heldSaved = held;
+    return _savingHeld = _savingHeld.then((_) async {
+      try {
+        await preferences.saveRunHeld(held);
+        await preferences.clearResumeAfterUpdate();
+      } catch (error) {
+        _heldSaved = null;
+        commonPrint.log(
+          'Saving whether the run is held failed: ${compactError(error)}',
+          logLevel: LogLevel.warning,
+        );
+      }
+    });
+  }
+
+  /// Only the user's own stop and an app about to end let a run go.
+  Future<void> releaseRun() => _saveHeld(false);
+
+  @protected
+  Duration get sessionEndGrace => const Duration(minutes: 1);
+
+  /// Windows asks before it ends a session, and another program may refuse. The
+  /// run goes on till then, and is only marked again if the session does.
+  Future<void> readyForSessionEnd() async {
+    if (!_held) return;
+    _heldSaved = null;
+    _sessionGoesOn?.cancel();
+    _sessionGoesOn = Timer(sessionEndGrace, () {
+      if (_held) _saveHeld(true);
+    });
+    await _savingHeld;
+    await preferences.saveRunHeld(false);
+  }
+
+  /// A held run that went without the user's stop is fetched back.
+  void _onRunGone(String reason) {
+    if (_core.concordRunning) return;
+    if (!_held) {
+      if (_core.concordStopped) _setLocalRunning(false);
+      return;
+    }
+    _setLocalRunning(false);
+    _clearTraffic();
+    if (_recovery.active) return;
+    _latestRunRequest = null;
+    _recovery.onRunLost(reason);
+  }
 
   void _syncRuntimeTicker() {
     if (_startTime == null || !_isTrafficShown) {
@@ -242,6 +326,10 @@ class SetupAction extends _$SetupAction {
     if (running) {
       globalState.lastConfigMd5 = digest;
       await _run(true, initialize: true, resume: true);
+    } else if (_core.isConcord &&
+        (_held || resumeAfterUpdate || await _heldByLastVersion())) {
+      await _saveHeld(true);
+      await setRunning(true, initialize: true);
     } else if (resumeAfterUpdate && _core.guardsTraffic) {
       await _resumeAfterUpdate();
     } else if (ref.read(appSettingProvider).autoRun &&
@@ -252,6 +340,23 @@ class SetupAction extends _$SetupAction {
       if (system.isDesktop && _core.guardsTraffic) {
         await globalState.safeRun(releaseKillSwitch);
       }
+      if (_core.isConcord) await releaseRun();
+    }
+  }
+
+  /// Versions up to 5.2.0 did not save it, and a block one of them left may
+  /// stand for a run it lost.
+  Future<bool> _heldByLastVersion() async {
+    if (!_core.guardsTraffic ||
+        ref.read(appSettingProvider).protectionPaused ||
+        await preferences.isRunHeld() != null) {
+      return false;
+    }
+    try {
+      final status = await _core.getGuardStatus();
+      return status.state == GuardState.blocked && !status.strict;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -273,7 +378,10 @@ class SetupAction extends _$SetupAction {
   Future<GuardState> guardState() async => (await _core.getGuardStatus()).state;
 
   bool get wantsRunning =>
-      ref.read(isStartProvider) || _resumeOnRestart || _recovery.active;
+      ref.read(isStartProvider) ||
+      _resumeOnRestart ||
+      _held ||
+      _recovery.active;
 
   /// The lost session gets no stop; work begun for the old run stops counting.
   void onCoreLost() {
@@ -327,6 +435,7 @@ class SetupAction extends _$SetupAction {
     if (!running) {
       _recovery.cancel();
       _letGoOfRules();
+      if (_core.isConcord) unawaited(releaseRun());
     }
     final request = _RunRequest(
       running: running,
@@ -357,17 +466,27 @@ class SetupAction extends _$SetupAction {
     }
     if (request.initialize || _core.isConcord) {
       var applied = false;
-      try {
-        applied = await applyProfile(
-          force: !request.resume,
-          preloadInvoke: () => _startCoreRunning(request),
-        );
-      } catch (error) {
-        if (_isCurrent(request)) _tellRunError(error);
-      }
+      var failure = '';
+      int? picked;
+      do {
+        picked = ref.read(currentProfileIdProvider);
+        try {
+          applied = await applyProfile(
+            force: !request.resume,
+            preloadInvoke: () => _startCoreRunning(request),
+          );
+        } catch (error) {
+          failure = userFacingErrorMessage(error, currentAppLocalizations);
+        }
+        // One picked meanwhile is the one to come up.
+      } while (_core.isConcord &&
+          !applied &&
+          _isCurrent(request) &&
+          picked != ref.read(currentProfileIdProvider));
       if (!applied && _isCurrent(request)) {
+        if (failure.isNotEmpty && !_core.concordRunning) _tellRunError(failure);
         await globalState.safeRun(
-          _core.isConcord ? _failConcordStart : () => setRunning(false),
+          _core.isConcord ? () => _failConcordStart(failure) : _failStart,
           onError: _onSetupError,
         );
       }
@@ -393,14 +512,27 @@ class SetupAction extends _$SetupAction {
     return true;
   }
 
+  Future<void> _failStart() async {
+    if (!_phoneRun.isUp) await setRunning(false);
+  }
+
   /// Only the user's own stop opens a block, so a start that fails behind one
-  /// stays on for its button to stop.
-  Future<void> _failConcordStart() async {
+  /// stays on for its button to stop, and one that brings a held run back is
+  /// tried again.
+  Future<void> _failConcordStart(String reason) async {
+    if (_core.concordRunning) {
+      _setLocalRunning(true);
+      return;
+    }
     try {
       await _core.failConcordRun();
     } finally {
-      _setLocalRunning(!_core.concordStopped && !_recovery.active);
-      _clearTraffic();
+      if (_held) {
+        _onRunGone(reason);
+      } else {
+        _setLocalRunning(!_core.concordStopped && !_recovery.active);
+        _clearTraffic();
+      }
     }
   }
 
@@ -432,6 +564,7 @@ class SetupAction extends _$SetupAction {
       }
       unanswered = (error, stackTrace);
     }
+    await _savingHeld;
     if (!_isCurrent(request)) {
       return true;
     }
@@ -466,7 +599,10 @@ class SetupAction extends _$SetupAction {
       }
       return;
     }
-    final vpnOptions = await ref.read(vpnOptionsProvider.future);
+    final vpnOptions = _phoneRun.runnable(
+      await ref.read(vpnOptionsProvider.future),
+    );
+    if (running) _phoneRun.onSent(vpnOptions);
     try {
       await setCoreRunning(running);
     } catch (error) {
@@ -484,8 +620,7 @@ class SetupAction extends _$SetupAction {
       isUnansweredCoreError(error) ||
       error is CoreMethodException && error.code == 'service_refused';
 
-  void _tellRunError(Object error) {
-    final message = userFacingErrorMessage(error, currentAppLocalizations);
+  void _tellRunError(String message) {
     if (_onSetupError case final report?) {
       report(message);
     } else {
@@ -497,6 +632,7 @@ class SetupAction extends _$SetupAction {
     if (!ref.read(isStartProvider)) {
       return;
     }
+    if (_core.hostOwnsTun) return _phoneRun.applySettings();
     await setRunning(false);
     await setRunning(true);
   }
@@ -539,6 +675,7 @@ class SetupAction extends _$SetupAction {
   Future<void> updateConfig() async {
     await globalState.safeRun(() async {
       final patchConfig = ref.read(patchClashConfigProvider);
+      final network = ref.read(networkSettingProvider);
       final shouldContinueSetup = await requestAdmin(needsTun(patchConfig));
       if (!shouldContinueSetup) {
         await _restartCoreAfterAuthorization();
@@ -550,11 +687,135 @@ class SetupAction extends _$SetupAction {
       }
       try {
         await _core.updateConfig(params);
-      } finally {
-        if (_core.concordStopped) _setLocalRunning(false);
+        _working = (
+          profileId: _working?.profileId,
+          patch: patchConfig,
+          network: network,
+        );
+      } catch (error) {
+        if (!_core.isConcord) rethrow;
+        final reason = userFacingErrorMessage(error, currentAppLocalizations);
+        if (_core.concordRunning) {
+          _takeBackSettings(patchConfig, network);
+          dialogs.showBanner(
+            currentAppLocalizations.settingNotChanged(reason),
+            level: BannerLevel.error,
+          );
+          return;
+        }
+        _onRunGone(reason);
+        rethrow;
       }
     });
   }
+
+  /// Puts back what a run was refused, unless the user has moved on from it. A
+  /// system proxy turned off stays off.
+  bool _takeBackSettings(PatchClashConfig patch, NetworkProps network) {
+    final working = _working;
+    if (working == null) return false;
+    final taken = network.copyWith(
+      systemProxy: network.systemProxy && working.network.systemProxy,
+      localPort: working.network.localPort,
+      bypassPrivateRoute: working.network.bypassPrivateRoute,
+      appendSystemDns: working.network.appendSystemDns,
+      authentication: working.network.authentication,
+    );
+    if (patch == working.patch && network == taken) return false;
+    if (ref.read(patchClashConfigProvider) == patch) {
+      ref.read(patchClashConfigProvider.notifier).value = working.patch;
+    }
+    if (ref.read(networkSettingProvider) == network) {
+      ref.read(networkSettingProvider.notifier).value = taken;
+    }
+    return true;
+  }
+
+  /// The run goes on as it was, so what it was refused goes back to that.
+  void _keepRun(
+    int? profileId,
+    String reason, {
+    required PatchClashConfig patch,
+    required NetworkProps network,
+    required bool putBack,
+  }) {
+    final l = currentAppLocalizations;
+    final working = _working;
+    final switched = working != null && working.profileId != profileId;
+    if (!switched && !putBack && _takeBackSettings(patch, network)) {
+      dialogs.showBanner(l.settingNotChanged(reason), level: BannerLevel.error);
+      return;
+    }
+    _noteProfile(profileId, reason);
+    final previous = working?.profileId;
+    final gone =
+        switched &&
+        !ref.read(profilesProvider).any((profile) => profile.id == previous);
+    if (switched && !gone && ref.read(currentProfileIdProvider) == profileId) {
+      _wentBackTo = previous;
+      ref.read(currentProfileIdProvider.notifier).value = previous;
+    }
+    dialogs.showBanner(
+      gone ? l.restoreNotApplied(reason) : l.profileNotApplied(reason),
+      level: BannerLevel.error,
+      onTap: switched && !gone
+          ? () => ref.read(currentProfileIdProvider.notifier).value = profileId
+          : null,
+    );
+  }
+
+  /// Moves a run to [id], and answers whether it took.
+  Future<bool> switchProfile(int id) async {
+    ref.read(currentProfileIdProvider.notifier).value = id;
+    if (!_core.concordRunning) return true;
+    await applyProfile(force: true);
+    return ref.read(currentProfileIdProvider) == id && _core.concordRunning;
+  }
+
+  void _noteProfile(int? profileId, [String? reason]) {
+    if (profileId == null) return;
+    ref
+        .read(profileRefusalsProvider.notifier)
+        .update(
+          (refusals) => {
+            for (final MapEntry(:key, :value) in refusals.entries)
+              if (key != profileId) key: value,
+            profileId: ?reason,
+          },
+        );
+  }
+
+  /// Puts the text before its newest back into each profile whose newest the
+  /// Core [refused], or settles on the newest. Answers whether one went back.
+  Future<bool> _settleProfiles(
+    Iterable<int> profileIds, {
+    required bool refused,
+  }) async {
+    var putBack = false;
+    for (final id in profileIds) {
+      try {
+        if (refused) {
+          putBack = await ProfileExtension.restorePrevious(id) || putBack;
+        } else {
+          await ProfileExtension.dropPrevious(id);
+        }
+      } on FileSystemException catch (error) {
+        commonPrint.log(
+          'Settling profile $id failed: ${compactError(error)}',
+          logLevel: LogLevel.warning,
+        );
+      }
+    }
+    return putBack;
+  }
+
+  /// A custom profile runs the nodes of the ones it names as well.
+  static Set<int> _profilesIn(int? profileId, SetupState? state) => {
+    ?profileId,
+    for (final group in state?.proxyGroups ?? const <ProxyGroup>[])
+      for (final name in group.use ?? const <String>[])
+        ?state!.profileProviders[name],
+  };
 
   UpdateParams _hostUpdateParams(PatchClashConfig patchConfig) =>
       _effectivePatchConfig(patchConfig).toUpdateParams(
@@ -664,13 +925,13 @@ class SetupAction extends _$SetupAction {
     );
     final applied = result != _SetupTaskResult.failed;
     // Applying brings back a run held behind its block, even a lost one.
-    if (applied &&
-        ref.mounted &&
-        _recovery.active &&
-        !_recovery.reconnecting &&
-        _core.concordRunning) {
-      _recovery.cancel();
-      _setLocalRunning(true);
+    if (applied && ref.mounted && _recovery.active && !_recovery.reconnecting) {
+      if (_core.concordRunning) {
+        _recovery.cancel();
+        _setLocalRunning(true);
+      } else if (_held) {
+        _recovery.reconnect();
+      }
     }
     return applied;
   }
@@ -1457,6 +1718,17 @@ class SetupAction extends _$SetupAction {
     dialogs.showBanner(told, level: BannerLevel.warning);
   }
 
+  /// A phone's profile whose file is gone is not fetched past the tunnel unasked.
+  void _offerDownload(Profile profile) => dialogs.showBanner(
+    currentAppLocalizations.profileFileMissing,
+    level: BannerLevel.error,
+    onTap: () => unawaited(
+      globalState.safeRun(
+        () => ref.read(profilesActionProvider.notifier).refreshProfile(profile),
+      ),
+    ),
+  );
+
   Future<_SetupTaskResult> _setupConfig({
     bool force = false,
     bool silence = false,
@@ -1465,8 +1737,13 @@ class SetupAction extends _$SetupAction {
     FutureOr Function()? onUpdated,
   }) async {
     var profile = ref.read(currentProfileProvider) ?? recoverMissingProfile();
+    final awaitsDownload =
+        _core.hostOwnsTun &&
+        profile != null &&
+        FlClashHttpOverrides.noRouteFor(ref.read) != null &&
+        await profile.isFileMissing;
     // A refresh failure is surfaced by safeRun; setup keeps the old profile.
-    final nextProfile = _core.isConcord
+    final nextProfile = _core.isConcord || awaitsDownload
         ? null
         : await globalState.safeRun(
             () => profile?.checkAndUpdateAndCopy(
@@ -1487,6 +1764,17 @@ class SetupAction extends _$SetupAction {
     final realPatchConfig = _effectivePatchConfig(patchConfig);
     final networkSetting = ref.read(networkSettingProvider);
     SetupState? setupState;
+    String? failure;
+    void fail(String message) {
+      failure ??= message;
+      if (_onSetupError case final report?) {
+        report(message);
+      } else if (preloadInvoke == null && !_core.concordRunning) {
+        dialogs.showBanner(message, level: BannerLevel.error);
+      }
+    }
+
+    final tell = onError ?? (_core.isConcord ? fail : _onSetupError);
     final realProfile = await globalState.safeRun(
       () async {
         final state = await ref.read(setupStateProvider(profile?.id).future);
@@ -1494,9 +1782,16 @@ class SetupAction extends _$SetupAction {
         return getProfile(setupState: state, patchConfig: realPatchConfig);
       },
       title: 'build profile',
-      onError: onError ?? _onSetupError,
+      onError: tell,
     );
     final profileFailed = realProfile == null;
+    if (awaitsDownload && profile != null) _offerDownload(profile);
+    final keepsRun = _phoneRun.isUp;
+    if (profileFailed && keepsRun) {
+      _phoneRun.returnToApplied();
+      await preloadInvoke?.call();
+      return _SetupTaskResult.failed;
+    }
     if (_core.isConcord && profile?.id != ref.read(currentProfileIdProvider)) {
       return _SetupTaskResult.failed;
     }
@@ -1526,10 +1821,26 @@ class SetupAction extends _$SetupAction {
           };
     if (!profileFailed && yamlMd5 == globalState.lastConfigMd5 && !force) {
       _appliedInputs = inputs;
+      _phoneRun.onApplied(profile?.id);
       globalState.lastConfigCounts = realProfile.counts;
       await startAfterApply?.call();
       return _SetupTaskResult.completed;
     }
+    final before = (
+      inputs: _appliedInputs,
+      md5: globalState.lastConfigMd5,
+      counts: globalState.lastConfigCounts,
+    );
+    // Concord checks this itself. An empty set of providers is written inline.
+    final losesServers =
+        keepsRun &&
+        (before.counts?.proxies ?? 0) > 0 &&
+        realProfile?.counts.proxies == 0 &&
+        !yamlString.contains('proxy-providers:\n');
+    final configFile = File(await appPath.configFilePath);
+    final appliedConfig = keepsRun && await configFile.exists()
+        ? await configFile.readAsBytes()
+        : null;
     // Go answers a config it rejects by running its built-in default, which
     // has no proxies, so until this push succeeds no applied config is known.
     _appliedInputs = null;
@@ -1548,23 +1859,30 @@ class SetupAction extends _$SetupAction {
     (Object, StackTrace)? handoffFailure;
     var setupFailed = false;
     var needsNewCore = false;
+    var refused = profileFailed;
+    var kept = false;
     await globalState.loadingRun(
       () async {
         try {
           if (profileFailed && _core.isConcord) {
+            setupFailed = true;
+            if (preloadInvoke != null) {
+              handoffFailure = (
+                MessageException(failure ?? ''),
+                StackTrace.current,
+              );
+            }
+            if (_core.concordRunning) return;
             try {
               await _core.failConcordRun();
             } finally {
-              if (_core.concordStopped) _setLocalRunning(false);
               ref.read(groupsProvider.notifier).value = [];
               ref.read(noSupportedNodesProvider.notifier).value = false;
             }
-            setupFailed = true;
             return;
           }
           if (setupParams.base == null) {
-            final configFilePath = await appPath.configFilePath;
-            await File(configFilePath).writeAsStringAtomically(yamlString);
+            await configFile.writeAsStringAtomically(yamlString);
           }
           final profileId = profile?.id;
           if (profileId != null) {
@@ -1580,12 +1898,31 @@ class SetupAction extends _$SetupAction {
             }
           }
           try {
+            if (keepsRun) await startAfterApply?.call();
+            if (losesServers) {
+              throw CoreMethodException(
+                code: 'config_kept',
+                message: currentAppLocalizations.noSupportedNodes,
+              );
+            }
             await _core.setupConfig(
               params: setupParams,
-              preloadInvoke: startAfterApply,
+              preloadInvoke: keepsRun ? null : startAfterApply,
             );
           } on CoreMethodException catch (error) {
-            if (error.code != 'config_rejected') {
+            if (error.code == 'config_kept') {
+              _appliedInputs = before.inputs;
+              globalState.lastConfigMd5 = before.md5;
+              globalState.lastConfigCounts = before.counts;
+              // The next run may start from the file, without the app.
+              if (appliedConfig case final bytes?) {
+                await configFile.safeWriteAsBytes(bytes);
+              }
+              await preferences.saveAppliedConfigMd5(before.md5);
+              kept = true;
+              throw MessageException(error.message);
+            }
+            if (_core.isConcord || error.code != 'config_rejected') {
               rethrow;
             }
             globalState.lastConfigCounts = configCountsOf(const {});
@@ -1593,33 +1930,37 @@ class SetupAction extends _$SetupAction {
             throw MessageException(error.message);
           }
         } catch (e, s) {
-          if (_core.isConcord && !_core.concordRunning) {
-            if (_core.concordStopped) _setLocalRunning(false);
-            ref.read(groupsProvider.notifier).value = [];
+          if (!_core.concordRunning) {
+            if (_core.isConcord) ref.read(groupsProvider.notifier).value = [];
+            ref.read(noSupportedNodesProvider.notifier).value =
+                e is CoreMethodException && e.code == 'no_supported_nodes';
           }
-          ref.read(noSupportedNodesProvider.notifier).value =
-              e is CoreMethodException && e.code == 'no_supported_nodes';
           setupFailed = true;
           // A restart gives the Core it starts just one try.
           if (concordNeedsNewCore(e) && !_isRestarting) {
             needsNewCore = !_stopped;
             return;
           }
-          if (preloadInvoke != null) {
-            handoffFailure = (e, s);
-          } else if (_core.isConcord && onError == null) {
-            dialogs.showBanner(
-              userFacingErrorMessage(e, currentAppLocalizations),
-              level: BannerLevel.error,
-            );
-          }
+          refused =
+              e is CoreMethodException &&
+              e.code != 'failed' &&
+              concordServiceFaults(e).isEmpty &&
+              !isUnansweredCoreError(e);
+          if (preloadInvoke != null) handoffFailure = (e, s);
           rethrow;
         }
         globalState.lastConfigMd5 = yamlMd5;
+        _phoneRun.onApplied(profile?.id);
         ref.invalidate(activeRulesProvider);
         globalState.lastConfigCounts =
             realProfile?.counts ?? configCountsOf(const {});
         _appliedInputs = inputs;
+        _working = (
+          profileId: profile?.id,
+          patch: patchConfig,
+          network: networkSetting,
+        );
+        _noteProfile(profile?.id);
         ref.read(noSupportedNodesProvider.notifier).value = false;
         _tellShortfalls(profile?.id);
         if (system.isMobile) {
@@ -1629,10 +1970,42 @@ class SetupAction extends _$SetupAction {
       },
       silence: true,
       tag: !silence ? LoadingTag.proxies : null,
-      onError: onError ?? _onSetupError,
+      onError: tell,
     );
     _lastPushDuration = pushWatch.elapsed;
     if (needsNewCore) return _SetupTaskResult.handoffToCoreRestart;
+    if (kept) _phoneRun.returnToApplied();
+    final applying = _profilesIn(profile?.id, setupState);
+    if (setupFailed && _core.isConcord) {
+      // What was only tried is taken back by whoever did, and not told here.
+      final tried = onError != null;
+      final putBack =
+          refused &&
+          !tried &&
+          _core.concordCapabilities != null &&
+          await _settleProfiles(applying, refused: true);
+      if (_core.concordRunning) {
+        _appliedInputs = before.inputs;
+        globalState.lastConfigMd5 = before.md5;
+        globalState.lastConfigCounts = before.counts;
+        if (!tried) {
+          _keepRun(
+            profile?.id,
+            failure ?? '',
+            patch: patchConfig,
+            network: networkSetting,
+            putBack: putBack,
+          );
+        }
+      } else if (tried) {
+        _setLocalRunning(false);
+      } else {
+        if (putBack) _noteProfile(profile?.id, failure);
+        if (preloadInvoke == null) _onRunGone(failure ?? '');
+      }
+    } else if (!setupFailed && system.isDesktop) {
+      await _settleProfiles(applying, refused: false);
+    }
     if (handoffFailure != null) {
       Error.throwWithStackTrace(handoffFailure!.$1, handoffFailure!.$2);
     }

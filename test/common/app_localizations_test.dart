@@ -198,6 +198,7 @@ void main() {
       final expected = {
         NoRoute.stopped: l.noRouteStopped,
         NoRoute.starting: l.noRouteStarting,
+        NoRoute.held: l.noRouteHeld,
         NoRoute.guarded: l.noRouteGuarded,
         NoRoute.strict: l.noRouteStrict,
         NoRoute.redirected: l.noRouteRedirected,
@@ -317,6 +318,66 @@ void main() {
     expect(said('zh'), '这份订阅里的节点都不支持');
     for (final Locale(:languageCode) in AppLocalizations.supportedLocales) {
       expect(said(languageCode), isNot('none'));
+    }
+  });
+
+  test('says that the Core cannot read a profile, not which call failed', () {
+    final error = ConcordRpcError('profile.inspect', const {
+      'code': -32011,
+      'data': {'kind': 'rejected'},
+    });
+    for (final locale in AppLocalizations.supportedLocales) {
+      final l = lookupAppLocalizations(locale);
+      expect(userFacingErrorMessage(error, l), l.coreRefusedConfig);
+    }
+  });
+
+  test('names the port another program has', () {
+    final error = CoreMethodException(
+      code: 'concord_service_fault',
+      message: 'Concord did not start all requested services',
+      details: ConcordEngineStatus.fromJson(const {
+        'state': 'running',
+        'faults': [
+          {
+            'service': 'mixed',
+            'address': '127.0.0.1:7890',
+            'reason': 'address_in_use',
+            'message': 'taken',
+          },
+        ],
+      }),
+    );
+    // What a run that goes on says of a change it did not take.
+    final refused = ConcordRpcError('config.patch', const {
+      'code': -32000,
+      'message': 'taken',
+      'data': {
+        'kind': 'rejected',
+        'issues': [
+          {
+            'path': 'mixed-port',
+            'code': 'address_in_use',
+            'message': 'taken',
+            'fault': {
+              'service': 'mixed',
+              'address': '127.0.0.1:7890',
+              'reason': 'address_in_use',
+              'code': 'address_in_use',
+              'message': 'taken',
+            },
+          },
+        ],
+      },
+    });
+    for (final locale in AppLocalizations.supportedLocales) {
+      final l = lookupAppLocalizations(locale);
+      for (final error in [error, refused]) {
+        expect(
+          userFacingErrorMessage(error, l),
+          l.corePortBusy('127.0.0.1:7890'),
+        );
+      }
     }
   });
 

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/common/cidr.dart';
@@ -399,6 +401,19 @@ void main() {
     expect(proxy.bassDomain, ['localhost']);
     expect(proxy.port, 8899);
     expect(container.read(isStartProvider), isTrue);
+
+    final network = container.read(networkSettingProvider.notifier);
+    for (final (script, set) in [
+      (defaultPacScript, Platform.isLinux ? null : defaultPacScript),
+      ('// own', '// own'),
+    ]) {
+      network.update(
+        (state) => state.copyWith(pacMode: true, pacScript: script),
+      );
+      expect(container.read(proxyStateProvider).pacScript, set);
+    }
+    network.update((state) => state.copyWith(pacMode: false));
+    expect(container.read(proxyStateProvider).pacScript, isNull);
 
     final tray = container.read(trayStateProvider);
     expect(tray.mode, Mode.global);

@@ -62,8 +62,8 @@ final class ConcordService extends CoreHandlerInterface {
   int _mixedPort = 0;
   ConcordRunProfile? _profile;
 
-  /// Whether a live patch moved the Core away from [_profile].
-  bool _patched = false;
+  /// The live patch the Core took on top of [_profile].
+  UpdateParams? _patch;
   late final _handover = ConcordHandover(_rpc);
   final _engineCommands = SerialTaskScheduler();
   ConcordCapabilities? _capabilities;
@@ -307,6 +307,7 @@ final class ConcordService extends CoreHandlerInterface {
     _running = false;
     _initialized = generation;
     _profile = null;
+    _patch = null;
     _handover.cancel();
     _home = home;
     _capabilities = capabilities;
@@ -363,16 +364,27 @@ final class ConcordService extends CoreHandlerInterface {
   Future<void> _apply({String? path, SetupParams? setup}) =>
       _engineCommand((generation) async {
         final was = _profile;
-        var wasRunning = _running;
+        final wasUp = _running;
+        final patch = _patch;
+        final picks = _picked.picks;
+        var wasRunning = wasUp;
         var live = false;
+        var checked = false;
         ConcordRunProfile? next;
         try {
           if (setup?.base case final base?) {
-            next = await _prepareProfile(base, setup!, generation);
+            next = await _checkProfile(base, setup!);
+            _requireGeneration(generation);
             final engine = await engineStates().first;
             _requireGeneration(generation);
+            if (_running && was != null && was.hasServer && !next.hasServer) {
+              throw const CoreMethodException(
+                code: 'no_supported_nodes',
+                message: 'This profile lists no servers',
+              );
+            }
             if (_running && engine.isReady && was != null) {
-              if (!_patched && was.isSameAs(next)) {
+              if (patch == null && was.isSameAs(next)) {
                 _profile = next;
                 await _carrierSync.run(() async => _picked.take());
                 return;
@@ -380,7 +392,10 @@ final class ConcordService extends CoreHandlerInterface {
               live = await _takesLive(was, next);
             }
             wasRunning = engine.phase == ConcordEnginePhase.running || holdsRun;
+            await _writeConfig(next);
+            _requireGeneration(generation);
           }
+          checked = true;
           if (!live) {
             _leaveProfile();
             if (next != null && wasRunning) await call('engine.stop');
@@ -388,31 +403,21 @@ final class ConcordService extends CoreHandlerInterface {
           if (next != null) _adopt(next);
           // No lookup may mix one profile's groups with the other's servers.
           final result = await _carrierSync.run(() async {
-            final result = await call('config.apply', {
-              'source': {
-                'whole': {
-                  'path': path ?? p.join(_home, 'config.yaml'),
-                  'selection': ?switch (next) {
-                    null => setup?.selectedMap,
-                    _ => concordSelectionOf(next.config, next.selection),
-                  },
-                  if (setup != null) 'options': _options(setup.options),
-                },
+            final result = await _applyConfig(
+              path: path,
+              selection: switch (next) {
+                null => setup?.selectedMap,
+                _ => concordSelectionOf(next.config, next.selection),
               },
-            });
+              options: setup == null ? null : _options(setup.options),
+            );
             if (next != null) _picked.take();
             return result;
           });
           final appliedAt = DateTime.now();
           _requireGeneration(generation);
-          final general = await call('config.general');
+          final general = await _acceptedGeneral();
           _requireGeneration(generation);
-          if (general['fellBack'] == true) {
-            throw const CoreMethodException(
-              code: 'config_rejected',
-              message: 'Concord installed its refuse-all configuration',
-            );
-          }
           if (next != null) {
             await _checkApplied(result, general, next);
             await _syncUdpCarrier();
@@ -429,19 +434,141 @@ final class ConcordService extends CoreHandlerInterface {
           }
           _configured = true;
           _profile = next;
-          _patched = false;
-        } catch (error) {
+          _patch = null;
+        } catch (error, stack) {
+          (Object, StackTrace)? failure = (error, stack);
+          if (wasUp && was != null && generation == _generation) {
+            if (!checked) rethrow;
+            failure = await _keepRun(failure, was, patch, picks, generation);
+            if (failure == null) rethrow;
+          }
           _leaveProfile();
-          await _stopAfterFailure(generation, error);
-          rethrow;
+          await _stopAfterFailure(generation, failure.$1);
+          Error.throwWithStackTrace(failure.$1, failure.$2);
         }
       });
+
+  Future<void> _writeConfig(ConcordRunProfile profile) =>
+      File(p.join(_home, 'config.yaml')).writeAsStringAtomically(profile.yaml);
+
+  Future<ConcordJson> _applyConfig({
+    String? path,
+    Map<String, String>? selection,
+    ConcordJson? options,
+  }) => call('config.apply', {
+    'source': {
+      'whole': {
+        'path': path ?? p.join(_home, 'config.yaml'),
+        'selection': ?selection,
+        'options': ?options,
+      },
+    },
+  });
+
+  Future<ConcordJson> _acceptedGeneral() async {
+    final general = await call('config.general');
+    if (general['fellBack'] == true) {
+      throw const CoreMethodException(
+        code: 'config_rejected',
+        message: 'The Core installed its refuse-all configuration',
+      );
+    }
+    return general;
+  }
+
+  /// Has a run that met [failure] go on as it was. Answers null once it does,
+  /// or else what it ends with.
+  Future<(Object, StackTrace)?> _keepRun(
+    (Object, StackTrace) failure,
+    ConcordRunProfile was,
+    UpdateParams? patch,
+    Map<String, String> picks,
+    int generation,
+  ) async {
+    if (await _wentOn(failure.$1, was)) return null;
+    // This Core does not get the TUN back either.
+    if (concordNeedsNewCore(failure.$1)) return failure;
+    final stuck = await _goBack(was, patch, picks, generation);
+    return stuck == null || concordNeedsNewCore(stuck.$1) ? stuck : failure;
+  }
+
+  /// The Core takes a config whole or not at all, and a run goes on through one
+  /// it turns down. Answers false where the run was stopped for it.
+  Future<bool> _wentOn(Object error, ConcordRunProfile was) async {
+    if (error is! ConcordRpcError ||
+        error.method != 'config.apply' && error.method != 'config.patch') {
+      return false;
+    }
+    try {
+      final status = await engineStates().first;
+      if (!status.isReady) return false;
+      if (error.method == 'config.apply') {
+        await _writeConfig(was);
+        _adopt(was);
+        await _syncUdpCarrier();
+      }
+      _running = true;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Puts a run back on the profile it had, with what was picked and patched
+  /// since. Answers null once it is up, or else what the Core says to it.
+  Future<(Object, StackTrace)?> _goBack(
+    ConcordRunProfile was,
+    UpdateParams? patch,
+    Map<String, String> picks,
+    int generation,
+  ) async {
+    try {
+      _leaveProfile();
+      await call('engine.stop');
+      _requireGeneration(generation);
+      await _writeConfig(was);
+      _adopt(was);
+      final result = await _carrierSync.run(() async {
+        final selection = await _picked.prepare(
+          _home,
+          was.path,
+          config: was.config,
+          picks: picks,
+        );
+        final result = await _applyConfig(
+          selection: concordSelectionOf(was.config, selection),
+          options: was.options,
+        );
+        _picked.take();
+        return result;
+      });
+      _requireGeneration(generation);
+      await _checkApplied(result, await _acceptedGeneral(), was);
+      if (patch != null) await _sendPatch(patch, was);
+      await _syncUdpCarrier();
+      _followGroups();
+      await call('engine.start');
+      await _publishRun(generation, await call('config.general'));
+      await _guardRun();
+      _configured = true;
+      _profile = was;
+      _patch = patch;
+      return null;
+    } catch (error, stack) {
+      commonPrint.log(
+        'The Core could not go back: ${compactError(error)}',
+        logLevel: LogLevel.error,
+      );
+      return (error, stack);
+    }
+  }
 
   void _leaveProfile() {
     _handover.cancel();
     _running = false;
     _configured = false;
     _profile = null;
+    _patch = null;
     _nodeFacts = {};
     _shortfalls = const ConcordShortfalls();
     _missingLists = const [];
@@ -648,20 +775,6 @@ final class ConcordService extends CoreHandlerInterface {
     return freeUtunName(interfaces.map((interface) => interface.name));
   }
 
-  Future<ConcordRunProfile> _prepareProfile(
-    SetupBase base,
-    SetupParams setup,
-    int generation,
-  ) async {
-    final profile = await _checkProfile(base, setup);
-    _requireGeneration(generation);
-    await File(
-      p.join(_home, 'config.yaml'),
-    ).writeAsStringAtomically(profile.yaml);
-    _requireGeneration(generation);
-    return profile;
-  }
-
   /// Whether the Core would take [params], told by an error. What runs and the
   /// config it runs by are left as they are.
   Future<void> checkSetup(SetupParams params) => _engineCommand((_) async {
@@ -753,7 +866,7 @@ final class ConcordService extends CoreHandlerInterface {
     if (general['fellBack'] == true) {
       throw const CoreMethodException(
         code: 'config_rejected',
-        message: 'Concord installed its refuse-all configuration',
+        message: 'The Core installed its refuse-all configuration',
       );
     }
     _mixedPort = general['mixedPort'] as int;
@@ -932,26 +1045,30 @@ final class ConcordService extends CoreHandlerInterface {
   @override
   Future<void> setupConfig(SetupParams params) => _apply(setup: params);
 
+  Future<void> _sendPatch(UpdateParams params, ConcordRunProfile? profile) {
+    final settings = params.concordSettings(
+      savedProfile: profile != null,
+      patch: true,
+    );
+    // The Core would put it in place of the listeners' own logins, so for them
+    // it comes with the next profile.
+    if (profile?.hasListeners ?? false) settings.remove('authentication');
+    return call('config.patch', {
+      ...settings,
+      'options': _options(params.options),
+    });
+  }
+
   @override
   Future<void> updateConfig(UpdateParams params) =>
       _engineCommand((generation) async {
+        final was = _profile;
+        final patch = _patch;
+        final picks = _picked.picks;
         final wasRunning = _running;
         _running = false;
         try {
-          final settings = params.concordSettings(
-            savedProfile: _profilePath != null,
-            patch: true,
-          );
-          // The Core would put it in place of the listeners' own logins, so
-          // for them it comes with the next profile.
-          if (_profile?.hasListeners ?? false) {
-            settings.remove('authentication');
-          }
-          await call('config.patch', {
-            ...settings,
-            'options': _options(params.options),
-          });
-          _patched = true;
+          await _sendPatch(params, was);
           _requireGeneration(generation);
           final status = await engineStates().first;
           _requireGeneration(generation);
@@ -962,10 +1079,16 @@ final class ConcordService extends CoreHandlerInterface {
           if (wasRunning) {
             await _publishRun(generation, await call('config.general'));
           }
-        } catch (_) {
+          _patch = params;
+        } catch (error, stack) {
+          (Object, StackTrace)? failure = (error, stack);
+          if (wasRunning && was != null && generation == _generation) {
+            failure = await _keepRun(failure, was, patch, picks, generation);
+            if (failure == null) rethrow;
+          }
           if (generation == _generation) _configured = false;
-          await _stopAfterFailure(generation);
-          rethrow;
+          await _stopAfterFailure(generation, failure.$1);
+          Error.throwWithStackTrace(failure.$1, failure.$2);
         }
       });
 

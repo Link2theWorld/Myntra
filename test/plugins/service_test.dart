@@ -35,6 +35,17 @@ class _RecordingStopListener with ServiceListener {
   }
 }
 
+class _RecordingRunListener with ServiceListener {
+  final reports = <String>[];
+
+  @override
+  void onServiceKept() => reports.add('kept');
+
+  @override
+  void onServiceHeld({required bool retrying}) =>
+      reports.add(retrying ? 'retrying' : 'gave up');
+}
+
 class _RecordingCoreListener with ServiceListener {
   final changes = <bool>[];
 
@@ -147,6 +158,37 @@ void main() {
       );
     });
 
+    test('a run kept or held back is told for the newest start only', () async {
+      mockChannel((_) async => true);
+      final listener = _RecordingRunListener();
+      Service().addListener(listener);
+      addTearDown(() => Service().removeListener(listener));
+      Future<void> report(String method, Object? Function(int) arguments) =>
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .handlePlatformMessage(
+                channelName,
+                codec.encodeMethodCall(
+                  MethodCall(method, arguments(calls.last.arguments as int)),
+                ),
+                null,
+              );
+      Map<String, Object?> held(int revision, {required bool retrying}) => {
+        'revision': revision,
+        'retrying': retrying,
+      };
+
+      await Service().start();
+      await report('kept', (revision) => revision);
+      await report('kept', (revision) => revision - 1);
+      await report('held', (revision) => held(revision, retrying: true));
+      await report('held', (revision) => held(revision, retrying: false));
+      await report('held', (revision) => held(revision - 1, retrying: true));
+      await Service().stop();
+      await report('held', (revision) => held(revision, retrying: true));
+
+      expect(listener.reports, ['kept', 'retrying', 'gave up']);
+    });
+
     test('init and syncState fall back to an empty payload', () async {
       mockChannel((_) async => null);
 
@@ -159,6 +201,9 @@ void main() {
             localNetworkTip: 'localNetworkTip',
             currentProfileName: 'profile',
             stopText: 'stop',
+            heldText: 'held',
+            heldRetryingText: 'retrying',
+            reconnectText: 'reconnect',
           ),
         ),
         isEmpty,
@@ -173,6 +218,9 @@ void main() {
         localNetworkTip: 'localNetworkTip',
         currentProfileName: 'profile',
         stopText: 'stop',
+        heldText: 'held',
+        heldRetryingText: 'retrying',
+        reconnectText: 'reconnect',
       );
 
       expect(await Service().syncState(state), 'ok');

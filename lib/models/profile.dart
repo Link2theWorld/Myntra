@@ -5,7 +5,7 @@ import 'package:dio/dio.dart' show DioException, DioExceptionType;
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:path/path.dart' show join;
+import 'package:path/path.dart' show join, setExtension;
 
 import 'clash_config.dart';
 
@@ -159,15 +159,12 @@ extension ProfileExtension on Profile {
   Future<Profile?> checkAndUpdateAndCopy({
     required ValidateConfig validate,
   }) async {
-    if (type != ProfileType.url) {
-      return null;
-    }
-    final mFile = await _getFile(false);
-    if (await mFile.exists()) {
-      return null;
-    }
-    return update(validate: validate);
+    return await isFileMissing ? update(validate: validate) : null;
   }
+
+  /// A subscription whose download is gone, such as one a backup left out.
+  Future<bool> get isFileMissing async =>
+      type == ProfileType.url && !await (await _getFile(false)).exists();
 
   Future<File> _getFile([bool autoCreate = true]) async {
     final path = await appPath.getProfilePath(id.toString());
@@ -240,9 +237,12 @@ extension ProfileExtension on Profile {
     );
   }
 
+  /// A text the user wrote, [typed], is the only copy there is, so it stays even
+  /// where the Core refuses it.
   Future<Profile> saveFile(
     Uint8List bytes, {
     required ValidateConfig validate,
+    bool typed = false,
   }) async {
     final String path;
     if (system.isDesktop) {
@@ -259,10 +259,36 @@ extension ProfileExtension on Profile {
         throw MessageException(issue);
       }
       final mFile = await file;
+      if (typed) {
+        await dropPrevious(id);
+      } else if (system.isDesktop) {
+        await _keepPrevious(mFile);
+      }
       await tempFile.copy(mFile.path);
     } finally {
       await tempFile.safeDelete();
     }
     return copyWith(lastUpdateDate: DateTime.now());
   }
+
+  static Future<File> _previousFile(int id) async =>
+      File(setExtension(await appPath.getProfilePath('$id'), '.last'));
+
+  /// One text after another may go unproven; the oldest kept is the good one.
+  Future<void> _keepPrevious(File current) async {
+    final previous = await _previousFile(id);
+    if (await previous.exists() || await current.length() == 0) return;
+    await current.copy(previous.path);
+  }
+
+  static Future<bool> restorePrevious(int id) async {
+    final previous = await _previousFile(id);
+    if (!await previous.exists()) return false;
+    await previous.copy(await appPath.getProfilePath('$id'));
+    await previous.safeDelete();
+    return true;
+  }
+
+  static Future<void> dropPrevious(int id) async =>
+      (await _previousFile(id)).safeDelete();
 }

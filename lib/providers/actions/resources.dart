@@ -7,8 +7,10 @@ class ResourcesAction extends _$ResourcesAction {
   @override
   void build() {}
 
+  bool get _hasNoRoute => FlClashHttpOverrides.noRouteFor(ref.read) != null;
+
   Future<void> autoUpdate() async {
-    if (_autoUpdating) {
+    if (_autoUpdating || _hasNoRoute) {
       return;
     }
     _autoUpdating = true;
@@ -23,8 +25,8 @@ class ResourcesAction extends _$ResourcesAction {
             )).isEmpty) {
           continue;
         }
-        if (ref.read(coreStatusProvider) != CoreStatus.connected ||
-            FlClashHttpOverrides.noRouteFor(ref.read) != null) {
+        if (_hasNoRoute ||
+            ref.read(coreStatusProvider) != CoreStatus.connected) {
           return;
         }
         try {

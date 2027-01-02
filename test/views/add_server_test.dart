@@ -12,6 +12,7 @@ import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/fake_phone_core.dart';
 import '../helpers/fake_panel.dart';
 import '../helpers/test_app.dart';
 
@@ -36,22 +37,22 @@ class _RecordingProfilesAction extends ProfilesAction {
     String? label,
     String ageSecretKey = '',
     bool navigate = true,
-    bool? directOnboarding,
+    DownloadWay? way,
   }) async {
     single.add(link);
     navigated.add(navigate);
-    directDownloads.add(directOnboarding);
+    directDownloads.add(way?.onboarding);
   }
 
   @override
   Future<void> addProfilesFromLinks(
     List<String> links, {
     bool navigate = true,
-    bool? directOnboarding,
+    DownloadWay? way,
   }) async {
     batches.add(links);
     navigated.add(navigate);
-    directDownloads.add(directOnboarding);
+    directDownloads.add(way?.onboarding);
   }
 
   @override
@@ -67,11 +68,17 @@ class _RecordingProfilesAction extends ProfilesAction {
   }
 }
 
+class _ConnectedAction extends CommonAction {
+  @override
+  Future<bool?> confirmDirect(String? message) async => false;
+}
+
 Widget _app(
   _RecordingProfilesAction action, {
   List<Profile> profiles = const [],
   bool panels = false,
   bool concord = false,
+  bool phone = false,
 }) {
   return TestApp(
     locale: const Locale('en'),
@@ -79,11 +86,16 @@ Widget _app(
       profilesActionProvider.overrideWith(() => action),
       profilesProvider.overrideWithValue(profiles),
       secretStoreProvider.overrideWithValue(panels ? FakeSecretStore() : null),
+      if (phone)
+        coreHandlerProvider.overrideWithValue(
+          CoreController.scoped(FakePhoneCore()),
+        ),
       if (concord) ...[
         coreHandlerProvider.overrideWithValue(
           CoreController.concord('concord'),
         ),
         isStartProvider.overrideWithValue(true),
+        commonActionProvider.overrideWith(_ConnectedAction.new),
         currentProfileProvider.overrideWith((ref) => action.currentProfile),
       ],
     ],
@@ -229,6 +241,31 @@ void main() {
     await _add(tester, action, '$_naive\n$_subscription', concord: true);
 
     expect(action.directDownloads, [false]);
+  });
+
+  testWidgets('a phone says who sees the address as the first one downloads', (
+    tester,
+  ) async {
+    Future<void> open({List<Profile> profiles = const []}) async {
+      await tester.pumpWidget(
+        _app(_RecordingProfilesAction(), profiles: profiles, phone: true),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    await open();
+    expect(
+      find.text(currentAppLocalizations.firstDownloadDirect),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await open(profiles: [Profile.normal()]);
+    expect(
+      find.text(currentAppLocalizations.firstDownloadDirect),
+      findsNothing,
+    );
   });
 
   testWidgets('a subscription already in the list is not added twice', (

@@ -28,7 +28,12 @@ var (
 	errNotInitialized   = errors.New("not initialized")
 )
 
-var setupConfig = applyConfig
+var (
+	setupConfig = applyConfig
+
+	// A phone's run goes on with the config it has when a new one is refused.
+	keepsRunningConfig = hostOwnsTun
+)
 
 func handleSetupConfig(params *SetupParams) error {
 	if !isInit.Load() {
@@ -156,7 +161,14 @@ func applyConfig(params *SetupParams) error {
 	}
 
 	applyOptions(params.Options)
+	route, pins := currentRouting.Load(), activePins.Load()
 	cfg, err := loadSetupConfig(params)
+	if err != nil && keepsRunningConfig && isRunning.Load() && currentConfig != nil {
+		currentRouting.Store(route)
+		activePins.Store(pins)
+		logError("config apply failed, the running one stays: %v", err)
+		return &MethodError{Code: "config_kept", Message: err.Error()}
+	}
 	if err != nil {
 		// The fallback is what keeps the listeners serving while the host
 		// reports the error, but it applies a config with no proxies in it.

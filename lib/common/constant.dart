@@ -168,6 +168,7 @@ const appliedConfigMd5Key = 'applied_config_md5';
 const retiredPendingKey = 'retired_pending';
 const retiredSeenKey = 'retired_seen';
 const resumeAfterUpdateKey = 'resume_after_update';
+const runHeldKey = 'run_held';
 const relaunchHiddenKey = 'relaunch_hidden';
 const skippedUpdateKey = 'skipped_update';
 const previousReleaseKey = 'previous_release';

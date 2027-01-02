@@ -33,11 +33,15 @@ Future<Map<String, Object?>> _decodeResponse(
 abstract mixin class ServiceListener {
   void onServiceEvent(CoreEvent event) {}
 
-  /// Android takes a start before it asks for consent and tells here once the
+  /// A phone takes a start before it asks for consent and tells here once the
   /// service is up.
   void onServiceStarted() {}
 
   void onServiceStopped([ServiceStartFailure? failure]) {}
+
+  void onServiceKept() {}
+
+  void onServiceHeld({required bool retrying}) {}
 
   /// iOS answers Core calls from the tunnel's Core while the tunnel is up and
   /// from the app's own Core otherwise; [tunnel] names the one answering now.
@@ -82,6 +86,23 @@ class Service {
             break;
           }
           _dispatch('start report', (listener) => listener.onServiceStarted());
+          break;
+        case 'kept':
+          if (call.arguments != _commandRevision || !_startRequested) {
+            break;
+          }
+          _dispatch('keep report', (listener) => listener.onServiceKept());
+          break;
+        case 'held':
+          final report = call.arguments as Map<Object?, Object?>;
+          if (report['revision'] != _commandRevision || !_startRequested) {
+            break;
+          }
+          final retrying = report['retrying'] == true;
+          _dispatch(
+            'hold report',
+            (listener) => listener.onServiceHeld(retrying: retrying),
+          );
           break;
         case 'stopped':
           final report = call.arguments as Map<Object?, Object?>;

@@ -113,6 +113,29 @@ void main() {
       }
     });
 
+    test('keeps what the Core last ran until the newest is settled', () async {
+      final profile = Profile.normal(label: 'p');
+      Future<String> read() async => (await profile.file).readAsString();
+      Future<void> save(String text) => profile.saveFile(
+        Uint8List.fromList(utf8.encode(text)),
+        validate: (_, _) async => null,
+      );
+
+      await save('a: 1');
+      expect(await ProfileExtension.restorePrevious(profile.id), isFalse);
+      await save('a: 2');
+      await save('a: 3');
+      expect(await ProfileExtension.restorePrevious(profile.id), isTrue);
+      expect(await read(), 'a: 1');
+      expect(await ProfileExtension.restorePrevious(profile.id), isFalse);
+
+      await save('a: 4');
+      await ProfileExtension.dropPrevious(profile.id);
+      await save('a: 5');
+      await ProfileExtension.restorePrevious(profile.id);
+      expect(await read(), 'a: 4');
+    });
+
     test('validates with the profile age key', () async {
       final profile = Profile.normal(
         label: 'p',

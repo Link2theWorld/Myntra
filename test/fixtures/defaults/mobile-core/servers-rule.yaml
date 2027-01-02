@@ -163,6 +163,7 @@ rules:
     - DomainSuffix,stripe.network,Safeguard
     - DomainSuffix,challenges.cloudflare.com,Safeguard
     - ProcessNameWildcard,claude*,Safeguard
+    - ProcessNameWildcard,com.anthropic.claude*,Safeguard
     - GeoSite,cn,DIRECT
     - GeoIP,CN,DIRECT
     - IPCIDR,tencent,DIRECT

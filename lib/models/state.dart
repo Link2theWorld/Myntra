@@ -37,6 +37,7 @@ abstract class TrayState with _$TrayState {
     @Default(true) bool monochromeTrayIcon,
     @Default(GuardState.off) GuardState guardState,
     @Default(RecoveryPhase.none) RecoveryPhase recovery,
+    @Default(false) bool webHeld,
     @Default(false) bool serverGone,
     @Default(false) bool protectionPaused,
     @Default(false) bool unprotected,
@@ -90,6 +91,7 @@ abstract class MoreToolsSelectorState with _$MoreToolsSelectorState {
 abstract class ProxyState with _$ProxyState {
   const factory ProxyState({
     required bool isStart,
+    @Default(false) bool held,
     required bool systemProxy,
     required List<String> bassDomain,
     required int port,
@@ -133,7 +135,13 @@ abstract class SharedState with _$SharedState {
     required String localNetworkTip,
     required String currentProfileName,
     required String stopText,
+    required String heldText,
+    required String heldRetryingText,
+    required String reconnectText,
     @Default(true) bool showStopAction,
+
+    /// The user agreed to the gap in which Android changes the VPN's apps.
+    @Default(false) bool movesApps,
   }) = _SharedState;
 
   factory SharedState.fromJson(Map<String, Object?> json) =>

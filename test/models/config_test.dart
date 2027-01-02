@@ -17,6 +17,18 @@ T roundTrip<T>(
 }
 
 void main() {
+  test('the PAC script an older version saved stops going direct', () {
+    final old = defaultPacScript.replaceFirst('port%";', 'port%; DIRECT";');
+    expect(old, isNot(defaultPacScript));
+    String read(String script) =>
+        NetworkProps.fromJson({'pacScript': script}).pacScript;
+
+    expect(read(old), defaultPacScript);
+    const own = 'function FindProxyForURL() { return "DIRECT"; }';
+    expect(read(own), own);
+    expect(const NetworkProps().pacScript, defaultPacScript);
+  });
+
   group('UpdateParams JSON', () {
     test('toUpdateParams sends the Core options under options', () {
       final params = const PatchClashConfig().toUpdateParams(

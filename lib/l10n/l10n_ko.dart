@@ -1209,6 +1209,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get goDirectOnce => '이번만 직접 연결';
 
   @override
+  String get directDownloadConfirm =>
+      '연결되어 있지 않습니다. 이번에 직접 다운로드하면 상대방에게 실제 IP가 보입니다.';
+
+  @override
+  String get firstDownloadDirect => '첫 구독은 직접 다운로드하므로 구독 서버에 실제 IP가 보입니다.';
+
+  @override
+  String get profileFileMissing => '이 구독의 파일이 없습니다. 눌러서 다시 다운로드하세요';
+
+  @override
   String get invalidBackupFile => '올바르지 않은 백업 파일';
 
   @override
@@ -1736,6 +1746,23 @@ class AppLocalizationsKo extends AppLocalizations {
   String get vpnServiceStartFailed => 'VPN 서비스를 시작하지 못했습니다.';
 
   @override
+  String get vpnTakenOver => '다른 VPN 앱이 연결을 넘겨받아 Myntra 연결이 끊겼습니다.';
+
+  @override
+  String get vpnHeldDetail => '실제 IP가 드러나지 않도록 Myntra를 쓰는 앱은 지금 인터넷을 쓸 수 없습니다.';
+
+  @override
+  String get vpnSettingsRefused => '시스템이 새 설정을 받아들이지 않았습니다';
+
+  @override
+  String get restartGapConfirm =>
+      '이 변경을 적용하려면 VPN이 몇 초 동안 끊깁니다. 그동안 앱은 직접 연결되어 상대가 실제 IP를 보게 됩니다.';
+
+  @override
+  String get updateGapConfirm =>
+      '설치가 끝날 때까지 연결이 끊깁니다. 그동안 앱은 직접 연결되어 상대가 실제 IP를 보게 됩니다. 설치 후 자동으로 연결되지 않으면 Myntra를 여세요.';
+
+  @override
   String get contentKind => '유형';
 
   @override
@@ -1958,6 +1985,73 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get runLostBlocked => '네트워크 차단됨, 다시 연결하지 못했습니다';
+
+  @override
+  String profileNotApplied(Object reason) {
+    return '바꾸지 못해 원래 것을 계속 씁니다: $reason';
+  }
+
+  @override
+  String restoreNotApplied(Object reason) {
+    return '바꾸지 못해 복원 전 것을 계속 씁니다: $reason';
+  }
+
+  @override
+  String settingNotChanged(Object reason) {
+    return '바꾸지 못했습니다: $reason';
+  }
+
+  @override
+  String get coreRefusedConfig => '코어가 이 설정을 받지 않습니다';
+
+  @override
+  String get deleteLastProfileTip =>
+      '마지막 서버입니다. 삭제하면 연결이 끊기고 직접 연결되어 실제 IP가 보입니다.';
+
+  @override
+  String get deleteLastProfileStrictTip =>
+      '마지막 서버입니다. 삭제하면 연결이 끊기고 이 컴퓨터는 오프라인이 됩니다.';
+
+  @override
+  String get disconnectAndDelete => '연결 끊고 삭제';
+
+  @override
+  String get keepProfile => '삭제 안 함';
+
+  @override
+  String nextProfileRefused(Object reason) {
+    return '다음 것을 쓸 수 없습니다: $reason. 쓸 수 있는 것으로 바꾸거나 연결을 끊은 뒤 삭제하세요.';
+  }
+
+  @override
+  String get runReconnectingWeb => '웹을 막아 두고 다시 연결하는 중…';
+
+  @override
+  String get runLostWeb => '웹을 막아 두었고 다시 연결하지 못했습니다';
+
+  @override
+  String get runHeldBlockedDesc => '실제 IP가 보이지 않도록 이 컴퓨터는 지금 오프라인입니다.';
+
+  @override
+  String get runHeldWebDesc =>
+      '지금은 브라우저가 페이지를 열 수 없습니다. 다른 프로그램은 보호되지 않아 직접 연결되고 실제 IP가 보입니다.';
+
+  @override
+  String get runLostExposedDesc =>
+      '이 컴퓨터는 보호되지 않습니다. 모든 프로그램이 직접 연결되고 실제 IP가 보입니다.';
+
+  @override
+  String get disconnectGoesDirect => '연결을 끊으면 직접 연결되어 실제 IP가 보입니다';
+
+  @override
+  String get disconnectStaysBlocked => '연결을 끊어도 관리자가 허용하기 전까지 오프라인입니다';
+
+  @override
+  String get noRouteHeld => '지금은 막혀 있습니다. 연결된 뒤 다시 시도하세요';
+
+  @override
+  String get systemProxyNotSet =>
+      '시스템 프록시를 설정하지 못했습니다. 브라우저가 직접 연결되어 실제 IP가 보입니다';
 
   @override
   String get reconnectNeedsAdmin => '다시 연결하려면 관리자 승인이 필요합니다';

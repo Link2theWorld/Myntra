@@ -50,6 +50,13 @@ pub fn register_url_scheme(scheme: &str, executable: &str) -> bool {
     }
 }
 
+pub fn elevates_as_self() -> bool {
+    #[cfg(windows)]
+    return windows::elevates_as_self();
+    #[cfg(not(windows))]
+    true
+}
+
 pub fn read_local_machine_dword(key: &str, value: &str) -> Option<u32> {
     #[cfg(windows)]
     return windows::read_local_machine_dword(key, value);
