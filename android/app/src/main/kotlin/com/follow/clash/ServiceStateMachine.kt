@@ -2,13 +2,17 @@ package com.follow.clash
 
 import com.follow.clash.common.RunIntentArbiter
 import com.follow.clash.models.SharedState
+import com.follow.clash.service.StartResult
 import com.follow.clash.service.models.NotificationParams
 import com.follow.clash.service.models.VpnOptions
+import com.follow.clash.service.models.runsLike
 import com.google.gson.Gson
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -19,6 +23,9 @@ import kotlin.coroutines.resume
 
 enum class RunState {
     STARTED,
+
+    /** Traffic is held back until the run can carry it again. */
+    HELD,
     STARTING,
     STOPPING,
     STOPPED,
@@ -40,7 +47,15 @@ private enum class StartOutcome {
 internal enum class StartFailure(val code: String) {
     VPN_PERMISSION("vpn_permission"),
     SERVICE("service"),
+    TAKEN_OVER("vpn_taken_over"),
 }
+
+private enum class Hold {
+    RETRYING,
+    GAVE_UP,
+}
+
+private val RETRY_DELAYS_MILLIS = listOf(0L, 1_000L, 4_000L, 10_000L)
 
 /**
  * Callers request a transition; the newest request always wins. No step assigns [runState]:
@@ -61,6 +76,10 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
 
     @Volatile
     private var transition: RunState? = null
+
+    @Volatile
+    private var hold: Hold? = null
+    private var retries: Job? = null
 
     val runState = mutableRunState.asStateFlow()
 
@@ -90,6 +109,7 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
             if (host.runtime != null) {
                 return@withLock false
             }
+            hold = null
             arbiter.resetToStopped(token).also { publish() }
         }
         if (dropped) {
@@ -118,6 +138,13 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
         host.notifyStopped()
     }
 
+    /** Tries a held run again at once, as a tap or another network may have cleared the way. */
+    suspend fun handleReconnectAction() = transitionLock.withLock {
+        if (hold != null) {
+            retry(RETRY_DELAYS_MILLIS)
+        }
+    }
+
     suspend fun handleVpnRevokeAction() {
         if (host.runtime?.vpn != true) {
             return
@@ -126,8 +153,13 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
     }
 
     fun requestStart(): Deferred<Boolean> {
-        if (isStartedAs(sharedState.vpnOptions)) {
-            return CompletableDeferred(true)
+        val options = sharedState.vpnOptions
+        if (options != null && isSettledAs(options.enable)) {
+            return host.scope.async {
+                // The app that asks may have opened only now.
+                if (hold == Hold.RETRYING) host.notifyHeld(retrying = true)
+                adjust()
+            }
         }
         val outcome = launchStart(createRequest(running = true))
         return host.scope.async { outcome.await() == StartOutcome.STARTED }
@@ -144,8 +176,95 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
     }
 
     // No new request for a settled run: one refused at a prompt would take the service down.
-    private fun isStartedAs(options: VpnOptions?): Boolean =
-        runState.value == RunState.STARTED && host.runtime?.vpn == options?.enable
+    private fun isSettledAs(vpn: Boolean): Boolean =
+        runState.value.let { it == RunState.STARTED || it == RunState.HELD } &&
+            host.runtime?.vpn == vpn
+
+    /** Moves a settled run onto the newest settings; true once it carries traffic. */
+    private suspend fun adjust(): Boolean {
+        val request = arbiter.current()
+        val failure = transitionLock.withLock {
+            val options = sharedState.vpnOptions
+            when {
+                options == null || !isRunRequested || host.runtime == null -> return false
+                hold == Hold.GAVE_UP -> {
+                    retry(RETRY_DELAYS_MILLIS)
+                    return false
+                }
+
+                else -> bringUp(options)
+            }
+        }
+        if (failure != null) {
+            abandon(request, failure)
+            return false
+        }
+        return hold == null
+    }
+
+    private suspend fun bringUp(options: VpnOptions): StartFailure? {
+        if (hold == null && host.runtime?.options?.runsLike(usable(options)) == true) {
+            return null
+        }
+        return when (host.startService(withLocalNetworkFallback(options))) {
+            StartResult.HELD -> {
+                // The service has tried twice by now.
+                if (hold == null) retry(RETRY_DELAYS_MILLIS.drop(1))
+                null
+            }
+
+            StartResult.RUNNING -> {
+                letGo()
+                null
+            }
+
+            StartResult.KEPT -> {
+                letGo()
+                host.notifyKept()
+                null
+            }
+
+            StartResult.TAKEN_OVER -> StartFailure.TAKEN_OVER
+            StartResult.FAILED -> StartFailure.SERVICE
+        }
+    }
+
+    private fun retry(delaysMillis: List<Long>) {
+        retries?.cancel()
+        show(Hold.RETRYING)
+        retries = host.scope.launch {
+            for (delayMillis in delaysMillis) {
+                delay(delayMillis)
+                adjust()
+                if (hold == null) return@launch
+            }
+            transitionLock.withLock {
+                if (hold != null) show(Hold.GAVE_UP)
+            }
+        }
+    }
+
+    private fun letGo() {
+        if (hold == null) return
+        show(null)
+        host.notifyStarted()
+    }
+
+    private fun show(next: Hold?) {
+        hold = next
+        host.updateNotificationParams(notificationParams(sharedState, next.text))
+        publish()
+        if (next != null) {
+            host.notifyHeld(retrying = next == Hold.RETRYING)
+        }
+    }
+
+    private val Hold?.text: String?
+        get() = when (this) {
+            Hold.RETRYING -> sharedState.heldRetryingText
+            Hold.GAVE_UP -> sharedState.heldText
+            null -> null
+        }
 
     // The intent is claimed before the Core is set up, so a second action that lands meanwhile
     // toggles this start off instead of racing a second setup against it.
@@ -187,7 +306,7 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
     }
 
     private fun applySharedState() {
-        host.updateNotificationParams(notificationParams(sharedState))
+        host.updateNotificationParams(notificationParams(sharedState, hold.text))
         host.updateMitm(sharedState.mitm)
     }
 
@@ -256,25 +375,39 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
         return transitionLock.withLock {
             when {
                 !isCurrent(request) -> StartFailure.SERVICE
-                host.runtime?.vpn == options.enable -> null
+                host.runtime?.vpn == options.enable -> bringUp(options)
                 else -> transitioning(RunState.STARTING) {
-                    StartFailure.SERVICE.takeUnless {
-                        host.startService(withLocalNetworkFallback(options)) && isCurrent(request)
-                    }
+                    bringUp(options) ?: StartFailure.SERVICE.takeUnless { isCurrent(request) }
                 }
             }
         }
     }
 
     // system/mixed hand TCP to the kernel via the tun subnet, which Android 17 gates as local network.
-    private fun withLocalNetworkFallback(options: VpnOptions): VpnOptions {
-        if (!options.enable || options.stack !in KERNEL_TCP_STACKS ||
-            host.isLocalNetworkPermissionGranted()
-        ) {
-            return options
+    private fun usable(options: VpnOptions): VpnOptions = options.keepingApps().let {
+        if (!it.enable || it.stack !in KERNEL_TCP_STACKS || host.isLocalNetworkPermissionGranted()) {
+            it
+        } else {
+            it.copy(stack = FALLBACK_STACK)
         }
-        host.showToast(sharedState.localNetworkTip)
-        return options.copy(stack = FALLBACK_STACK)
+    }
+
+    // Android hands a VPN over without a gap only while its apps stay the same, in the same order.
+    private fun VpnOptions.keepingApps(): VpnOptions {
+        val running = host.runtime?.options
+        return if (running?.enable != true || sharedState.movesApps) {
+            this
+        } else {
+            copy(accessControlProps = running.accessControlProps)
+        }
+    }
+
+    private fun withLocalNetworkFallback(options: VpnOptions): VpnOptions {
+        val usable = usable(options)
+        if (usable.stack != options.stack && hold == null) {
+            host.showToast(sharedState.localNetworkTip)
+        }
+        return usable
     }
 
     // Flutter's startListener and the native quickSetup both open the Core's listeners before any
@@ -304,6 +437,8 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
     private suspend fun stopLocked() = transitioning(RunState.STOPPING) { stopService() }
 
     private suspend fun stopService() {
+        // Not the retries, which may be what stops it; they end by themselves.
+        hold = null
         try {
             host.stopService()
         } catch (error: CancellationException) {
@@ -328,8 +463,9 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
     private fun publish() {
         mutableRunState.value = transition ?: when {
             host.runtime == null -> RunState.STOPPED
-            isRunRequested -> RunState.STARTED
-            else -> RunState.STOPPING
+            !isRunRequested -> RunState.STOPPING
+            hold != null -> RunState.HELD
+            else -> RunState.STARTED
         }
     }
 
@@ -381,11 +517,14 @@ internal class ServiceStateMachine(private val host: ServiceStateHost) {
             ),
         )
 
-        fun notificationParams(state: SharedState): NotificationParams = NotificationParams(
-            title = state.currentProfileName,
-            stopText = state.stopText,
-            onlyStatisticsProxy = state.onlyStatisticsProxy,
-            showStopAction = state.showStopAction,
-        )
+        fun notificationParams(state: SharedState, heldText: String? = null): NotificationParams =
+            NotificationParams(
+                title = state.currentProfileName,
+                stopText = state.stopText,
+                onlyStatisticsProxy = state.onlyStatisticsProxy,
+                showStopAction = state.showStopAction,
+                heldText = heldText,
+                reconnectText = state.reconnectText,
+            )
     }
 }

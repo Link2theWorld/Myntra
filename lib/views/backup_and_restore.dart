@@ -137,21 +137,30 @@ class _BackupAndRestoreState extends ConsumerState<BackupAndRestore>
   Future<void> _backupOnWebDAV() async {
     final client = _davConnection.client;
     if (client == null) return;
-    await _backup((archivePath) async {
-      await client.upload(archivePath);
-      return true;
-    });
+    await _byHand(
+      (direct) => _backup((archivePath) async {
+        await client.upload(archivePath, direct: direct);
+        return true;
+      }),
+    );
   }
+
+  Future<void> _byHand(Future<void> Function(bool direct) transfer) =>
+      globalState.safeRun<void>(
+        () => ref.read(commonActionProvider.notifier).downloadByHand(transfer),
+      );
 
   Future<void> _restoreOnWebDAV() async {
     final client = _davConnection.client;
     if (client == null) return;
     final option = await _pickRestoreOption();
     if (option == null || !mounted) return;
-    await _restore(option, (downloadPath) async {
-      await client.download(downloadPath);
-      return downloadPath;
-    });
+    await _byHand(
+      (direct) => _restore(option, (downloadPath) async {
+        await client.download(downloadPath, direct: direct);
+        return downloadPath;
+      }),
+    );
   }
 
   Future<void> _backupOnLocal() {

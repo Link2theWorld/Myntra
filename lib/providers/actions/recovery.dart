@@ -39,6 +39,11 @@ class RecoveryAction extends _$RecoveryAction {
 
   /// Only the user's own press may ask for an administrator.
   void reconnect({bool mayAsk = false}) {
+    if (ref.read(coreHandlerProvider).hostOwnsTun) {
+      final phoneRun = ref.read(phoneRunActionProvider.notifier);
+      unawaited(globalState.safeRun(phoneRun.restart));
+      return;
+    }
     ref.read(setupActionProvider.notifier)._dropRunRequest();
     _tries = 0;
     _next(mayAsk: mayAsk);
@@ -65,6 +70,7 @@ class RecoveryAction extends _$RecoveryAction {
     _timer = null;
     _round = null;
     _show(RecoveryPhase.none);
+    ref.read(phoneRunActionProvider.notifier)._unblock();
   }
 
   void _next({bool mayAsk = false}) {

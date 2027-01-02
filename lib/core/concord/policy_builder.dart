@@ -47,7 +47,10 @@ const concordSafeguardedDomains = <String>[
   ..._identityChecks,
 ];
 
-const concordSafeguardedProcesses = <String>['claude*'];
+const concordSafeguardedProcesses = <String>[
+  'claude*',
+  'com.anthropic.claude*',
+];
 
 const _serverlessAdapters = 'Direct|Compatible|Pass|PassRule|Dns|Rematch|Pair';
 

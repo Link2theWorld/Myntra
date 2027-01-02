@@ -1023,6 +1023,10 @@ proxies:
         expect(rules, contains('DOMAIN-SUFFIX,anthropic.com,Safeguard'));
         expect(rules, contains('DOMAIN-SUFFIX,claude.ai,Safeguard'));
         expect(rules, contains('PROCESS-NAME-WILDCARD,claude*,Safeguard'));
+        expect(
+          rules,
+          contains('PROCESS-NAME-WILDCARD,com.anthropic.claude*,Safeguard'),
+        );
         expect(rules.sublist(rules.length - 3), [
           'NETWORK,UDP,Myntra UDP',
           'NETWORK,TCP,Myntra',

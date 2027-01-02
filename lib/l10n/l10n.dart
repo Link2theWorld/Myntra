@@ -3960,6 +3960,24 @@ abstract class AppLocalizations {
   /// **'Go direct this time'**
   String get goDirectOnce;
 
+  /// No description provided for @directDownloadConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected. If you download this directly, the other side will see your real IP.'**
+  String get directDownloadConfirm;
+
+  /// No description provided for @firstDownloadDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'The first subscription downloads directly, so its server will see your real IP.'**
+  String get firstDownloadDirect;
+
+  /// No description provided for @profileFileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This subscription’s file is missing. Tap to download it again'**
+  String get profileFileMissing;
+
   /// No description provided for @invalidBackupFile.
   ///
   /// In en, this message translates to:
@@ -7583,6 +7601,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The VPN service could not start.'**
   String get vpnServiceStartFailed;
+
+  /// No description provided for @vpnTakenOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Another VPN app took over, so Myntra disconnected.'**
+  String get vpnTakenOver;
+
+  /// No description provided for @vpnHeldDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps that use Myntra are offline for now, so your real IP stays hidden.'**
+  String get vpnHeldDetail;
+
+  /// No description provided for @vpnSettingsRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The system did not accept the new settings'**
+  String get vpnSettingsRefused;
+
+  /// No description provided for @restartGapConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN drops for a few seconds to take this change in. Until it is back, apps connect directly and the other side sees your real IP.'**
+  String get restartGapConfirm;
 
   /// No description provided for @requestPath.
   ///

@@ -334,6 +334,7 @@ class ProxiesAction extends _$ProxiesAction {
       final clashProvidersAction = ref.read(
         clashProvidersActionProvider.notifier,
       );
+      if (provider.vehicleType == 'HTTP') clashProvidersAction.requireRoute();
       final ruleSet = await clashProvidersAction.remoteProviderOf(provider);
       if (ruleSet != null && !await clashProvidersAction.syncRemote(ruleSet)) {
         return;

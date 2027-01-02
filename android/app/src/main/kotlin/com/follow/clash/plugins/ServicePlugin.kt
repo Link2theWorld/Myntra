@@ -157,6 +157,22 @@ class ServicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         }
     }
 
+    internal fun notifyStarted() = report("started") { commandRevision }
+
+    internal fun notifyKept() = report("kept") { commandRevision }
+
+    internal fun notifyHeld(retrying: Boolean) = report("held") {
+        mapOf("revision" to commandRevision, "retrying" to retrying)
+    }
+
+    private fun report(method: String, arguments: () -> Any) {
+        scope.launch(Dispatchers.Main) {
+            if (ServiceState.isRunRequested) {
+                channel.invokeMethod(method, arguments())
+            }
+        }
+    }
+
     private fun sendEvent(value: ByteArray) {
         val message = StandardMethodCodec.INSTANCE.encodeMethodCall(MethodCall("event", value))
         scope.launch(Dispatchers.Main) {

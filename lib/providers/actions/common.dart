@@ -397,6 +397,20 @@ class CommonAction extends _$CommonAction {
     );
   }
 
+  /// Answers as [confirmDirect]. Only a phone may fetch anything but a
+  /// subscription and a release past the tunnel.
+  Future<bool?> confirmDirectDownload() async => _core.hostOwnsTun
+      ? confirmDirect(currentAppLocalizations.directDownloadConfirm)
+      : false;
+
+  /// Tells a [download] the user tapped whether it may go past the tunnel.
+  Future<void> downloadByHand(
+    Future<void> Function(bool direct) download,
+  ) async {
+    final direct = await confirmDirectDownload();
+    if (direct != null) await download(direct);
+  }
+
   @protected
   Future<bool?> showDirectConfirmation(String message) async {
     await windowPort?.show();

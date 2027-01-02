@@ -162,15 +162,12 @@ extension ProfileExtension on Profile {
   Future<Profile?> checkAndUpdateAndCopy({
     required ValidateConfig validate,
   }) async {
-    if (type != ProfileType.url) {
-      return null;
-    }
-    final mFile = await _getFile(false);
-    if (await mFile.exists()) {
-      return null;
-    }
-    return update(validate: validate);
+    return await isFileMissing ? update(validate: validate) : null;
   }
+
+  /// A subscription whose download is gone, such as one a backup left out.
+  Future<bool> get isFileMissing async =>
+      type == ProfileType.url && !await (await _getFile(false)).exists();
 
   Future<File> _getFile([bool autoCreate = true]) async {
     final path = await appPath.getProfilePath(id.toString());

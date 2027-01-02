@@ -1510,17 +1510,14 @@ abstract class _$RunStarting extends $Notifier<bool> {
   }
 }
 
-/// Whether a run that came up is still wanted, up or not. Only the user ends
-/// that, and until then nothing may turn direct behind their back.
+/// Whether a run that came up is still wanted, which only the user ends.
 
 @ProviderFor(RunHeld)
 final runHeldProvider = RunHeldProvider._();
 
-/// Whether a run that came up is still wanted, up or not. Only the user ends
-/// that, and until then nothing may turn direct behind their back.
+/// Whether a run that came up is still wanted, which only the user ends.
 final class RunHeldProvider extends $NotifierProvider<RunHeld, bool> {
-  /// Whether a run that came up is still wanted, up or not. Only the user ends
-  /// that, and until then nothing may turn direct behind their back.
+  /// Whether a run that came up is still wanted, which only the user ends.
   RunHeldProvider._()
     : super(
         from: null,
@@ -1550,8 +1547,7 @@ final class RunHeldProvider extends $NotifierProvider<RunHeld, bool> {
 
 String _$runHeldHash() => r'2e17e068ed88d300e7b27a6d621f2681c3e3d93b';
 
-/// Whether a run that came up is still wanted, up or not. Only the user ends
-/// that, and until then nothing may turn direct behind their back.
+/// Whether a run that came up is still wanted, which only the user ends.
 
 abstract class _$RunHeld extends $Notifier<bool> {
   bool build();
@@ -1618,15 +1614,11 @@ final class SystemProxyQueueProvider
 
 String _$systemProxyQueueHash() => r'fc206c582534ce0bc7acf22bb6ec0d3014a94b30';
 
-/// The system did not take the proxy a run asked it to use.
-
 @ProviderFor(SystemProxyFailed)
 final systemProxyFailedProvider = SystemProxyFailedProvider._();
 
-/// The system did not take the proxy a run asked it to use.
 final class SystemProxyFailedProvider
     extends $NotifierProvider<SystemProxyFailed, bool> {
-  /// The system did not take the proxy a run asked it to use.
   SystemProxyFailedProvider._()
     : super(
         from: null,
@@ -1656,8 +1648,6 @@ final class SystemProxyFailedProvider
 
 String _$systemProxyFailedHash() => r'ee9838bff4f6b04a6038bd7a2beb503cb45bef8b';
 
-/// The system did not take the proxy a run asked it to use.
-
 abstract class _$SystemProxyFailed extends $Notifier<bool> {
   bool build();
   @$mustCallSuper
@@ -1676,15 +1666,11 @@ abstract class _$SystemProxyFailed extends $Notifier<bool> {
   }
 }
 
-/// Why the Core would not run a profile, by profile, until it does.
-
 @ProviderFor(ProfileRefusals)
 final profileRefusalsProvider = ProfileRefusalsProvider._();
 
-/// Why the Core would not run a profile, by profile, until it does.
 final class ProfileRefusalsProvider
     extends $NotifierProvider<ProfileRefusals, Map<int, String>> {
-  /// Why the Core would not run a profile, by profile, until it does.
   ProfileRefusalsProvider._()
     : super(
         from: null,
@@ -1713,8 +1699,6 @@ final class ProfileRefusalsProvider
 }
 
 String _$profileRefusalsHash() => r'd381f907bee55bf342e4b714a9bd0dfa24944431';
-
-/// Why the Core would not run a profile, by profile, until it does.
 
 abstract class _$ProfileRefusals extends $Notifier<Map<int, String>> {
   Map<int, String> build();

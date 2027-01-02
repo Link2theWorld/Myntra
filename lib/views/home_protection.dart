@@ -82,6 +82,7 @@ class HomeProtection {
             read(runRecoveryProvider),
             blocked: read(lostRunBlockedProvider),
             webHeld: read(lostRunWebHeldProvider),
+            hostOwnsTun: core.hostOwnsTun,
           )
         : _describe(
             appLocalizations,
@@ -138,8 +139,17 @@ class HomeProtection {
     RunRecoveryState recovery, {
     required bool blocked,
     required bool webHeld,
+    required bool hostOwnsTun,
   }) {
     final gaveUp = recovery.phase == RecoveryPhase.gaveUp;
+    final detail = hostOwnsTun
+        ? l.vpnHeldDetail
+        : blocked
+        ? l.runHeldBlockedDesc
+        : webHeld
+        ? l.runHeldWebDesc
+        : l.runLostExposedDesc;
+    final explains = recovery.reason.isEmpty && (gaveUp || hostOwnsTun);
     String label([String reason = '']) => recovery.phase.label(
       l,
       blocked: blocked,
@@ -151,12 +161,8 @@ class HomeProtection {
       blocked ? AppGlyphs.lock : AppGlyphs.warning,
       gaveUp || !blocked,
       label(),
-      blocked
-          ? l.runHeldBlockedDesc
-          : webHeld
-          ? l.runHeldWebDesc
-          : l.runLostExposedDesc,
-      label(recovery.reason),
+      detail,
+      label(explains ? detail : recovery.reason),
     );
   }
 

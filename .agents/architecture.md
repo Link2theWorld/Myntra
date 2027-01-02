@@ -625,7 +625,18 @@ Android deliberately keeps Flutter requests optimistic and the native layer auth
 - A start that does not bring the service up gives its intent back and takes down whatever it left running, unless a
   newer request has claimed the service. A failed start therefore always ends in `STOPPED`, whichever step refused it.
   The one start that mints no request is a repeat on a settled run of the same kind, which Flutter sends every time it
-  reattaches: a request refused at a permission prompt there would stop a service that was running fine.
+  reattaches: a request refused at a permission prompt there would stop a service that was running fine. Newer
+  settings reach such a run in place.
+- `TunnelKeeper` has a TUN open from the first start until a stop, so a run is never without one: Kotlin keeps a
+  descriptor of its own beside the Core's, and a TUN nobody reads holds traffic back. New settings open the new TUN
+  first. One that cannot be built leaves the run as it is, and one the Core refuses twice is followed by another on the
+  old settings; both answer `KEPT`. If the Core takes that one neither, the answer is `HELD`.
+- A held run stays requested. `ServiceStateMachine` tries it again after 1, 4 and 10 seconds, and then only on a tap or
+  on another network. Meanwhile `RunState` is `HELD`, the tile stays on, the notification says so with reconnect and
+  disconnect, and `held` reports it to `PhoneRunAction`, which shows it the way a lost desktop run is shown.
+- `VpnRestarter` is started for as long as the VPN runs, because Android brings back only a started service after it
+  kills the process, and drops the VPN service from that list as soon as the TUN is gone. Its restart arrives like an
+  Always-on start.
 - Generic service creation/destruction is lifecycle evidence, not user intent. New commands must flow through
   `ServiceState.requestStart()`/`requestStop()` or the explicit system-action handlers instead of inferring intent from a
   callback.
@@ -763,6 +774,10 @@ Concord has no block of its own, so on Windows and macOS its edition's Helper ke
   port. The app's own requests take an open port, else the ordinary way while the block reads `protected`
   (`ConcordService.tunnelsTraffic`), and otherwise fail in `FlClashHttpOverrides` rather than go out directly, with a
   `NoRouteException` whose reason `networkErrorMessage` puts into words.
+- A phone's own requests follow the same rules (`FlClashHttpOverrides.noRouteFor`): with no tunnel up, nothing is sent
+  by itself, `AndroidManager` runs what was due three seconds after one is, and a tap asks through
+  `CommonAction.confirmDirectDownload`. Only its first subscription goes out directly unasked
+  (`firstDownloadDirectProvider`), and the pages that add it say so.
 - Three of the app's downloads can go out directly with no run up. A subscription being added always has
   (`directOnboarding`). A refresh and an update check do only at the user's own tap, once `CommonAction.confirmDirect`
   has told them who will see their real IP; a batch asks once. The consent is an argument passed down to that request,
@@ -790,7 +805,8 @@ the entries it refuses. `CoreHandlerInterface` returns the decoded result or thr
 the Core reports, for a Core out of reach (`core_unavailable`, `transport_*`, `no_response`) or for a query that
 answered nothing (`empty_result`), and a `TimeoutException` for no answer in time; `isUnansweredCoreError` tells a Core
 that never answered from one that refused. `config.setup` on a profile the Core cannot load applies the default config
-and answers `config_rejected`, which `SetupAction` reports as that profile's error.
+and answers `config_rejected`, which `SetupAction` reports as that profile's error. A phone in a run keeps the config it
+has instead and answers `config_kept`, and `SetupAction` puts the config file and the selected profile back.
 
 A response over 1 MiB goes to a file under `<home>/responses/`, and the envelope carries only its `file`
 (`core/spill.go`). Sent inline, Android copies it into the Java heap three times (the gomobile `byte[]`, the codec and a

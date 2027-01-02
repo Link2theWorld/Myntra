@@ -2164,6 +2164,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goDirectOnce => 'Go direct this time';
 
   @override
+  String get directDownloadConfirm =>
+      'Not connected. If you download this directly, the other side will see your real IP.';
+
+  @override
+  String get firstDownloadDirect =>
+      'The first subscription downloads directly, so its server will see your real IP.';
+
+  @override
+  String get profileFileMissing =>
+      'This subscription’s file is missing. Tap to download it again';
+
+  @override
   String get invalidBackupFile => 'Invalid backup file';
 
   @override
@@ -4329,6 +4341,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vpnServiceStartFailed => 'The VPN service could not start.';
+
+  @override
+  String get vpnTakenOver =>
+      'Another VPN app took over, so Myntra disconnected.';
+
+  @override
+  String get vpnHeldDetail =>
+      'Apps that use Myntra are offline for now, so your real IP stays hidden.';
+
+  @override
+  String get vpnSettingsRefused => 'The system did not accept the new settings';
+
+  @override
+  String get restartGapConfirm =>
+      'The VPN drops for a few seconds to take this change in. Until it is back, apps connect directly and the other side sees your real IP.';
 
   @override
   String get requestPath => 'Path';

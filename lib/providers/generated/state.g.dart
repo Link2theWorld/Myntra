@@ -57,6 +57,51 @@ final class LocalPortClosedProvider
 
 String _$localPortClosedHash() => r'74c61de86903d0a5b49558821cd9d5c2e3346f91';
 
+/// Whether a phone's own requests have its tunnel to go through.
+
+@ProviderFor(phoneTunnelUp)
+final phoneTunnelUpProvider = PhoneTunnelUpProvider._();
+
+/// Whether a phone's own requests have its tunnel to go through.
+
+final class PhoneTunnelUpProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether a phone's own requests have its tunnel to go through.
+  PhoneTunnelUpProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'phoneTunnelUpProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$phoneTunnelUpHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return phoneTunnelUp(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$phoneTunnelUpHash() => r'9aa44835ff3d0902425248925cf776142ce6a079';
+
 @ProviderFor(updateParams)
 final updateParamsProvider = UpdateParamsProvider._();
 
@@ -722,7 +767,7 @@ final class SharedStateProvider
   }
 }
 
-String _$sharedStateHash() => r'811d90580b23289e745bbeaad4e8409d055dc2ee';
+String _$sharedStateHash() => r'eec01b87112802979db71a9fc72a5479ac9bf4f7';
 
 @ProviderFor(vpnRouteAddress)
 final vpnRouteAddressProvider = VpnRouteAddressProvider._();
@@ -3866,6 +3911,56 @@ final class CurrentProfileProvider
 }
 
 String _$currentProfileHash() => r'55f3cb9570a0aa6b9e0b83a36693b69d52e753ab';
+
+/// A phone's first subscription has no run to go through, so it is downloaded
+/// directly, and the page that adds it says so.
+
+@ProviderFor(firstDownloadDirect)
+final firstDownloadDirectProvider = FirstDownloadDirectProvider._();
+
+/// A phone's first subscription has no run to go through, so it is downloaded
+/// directly, and the page that adds it says so.
+
+final class FirstDownloadDirectProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// A phone's first subscription has no run to go through, so it is downloaded
+  /// directly, and the page that adds it says so.
+  FirstDownloadDirectProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'firstDownloadDirectProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$firstDownloadDirectHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return firstDownloadDirect(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$firstDownloadDirectHash() =>
+    r'326e964c8049611cc1299b81fcc36d4887116129';
 
 @ProviderFor(profile)
 final profileProvider = ProfileFamily._();

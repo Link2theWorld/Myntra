@@ -46,7 +46,7 @@ class _Adapter implements HttpClientAdapter {
 
 const _saved = IpQuality(
   ip: _ip,
-  source: IpQualitySource.proxyCheck,
+  source: IpQualitySource.ipApiCom,
   type: IpType.hosting,
 );
 
