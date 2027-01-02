@@ -12,7 +12,7 @@ import urllib.request
 HERE = pathlib.Path(__file__).resolve().parent
 VERSIONS = {'released': 'concord-v5.2.0', 'dev': 'a55377543acde36e3d48ef8a6eca89181fa1c2dc'}
 PHONE_VERSIONS = {'released': 'android-v1.0.3', 'dev': 'a55377543acde36e3d48ef8a6eca89181fa1c2dc'}
-SYSTEMS = {'linux': 'ubuntu-24.04', 'windows': 'windows-2022', 'macos': 'macos-latest', 'android': 'ubuntu-24.04'}
+SYSTEMS = {'linux': 'ubuntu-24.04', 'windows': 'windows-2022', 'macos': 'macos-26', 'android': 'ubuntu-24.04'}
 ASSETS = {
     'linux': 'Myntra-Concord-5.2.0-linux-amd64.deb', 'windows': 'Myntra-Concord-5.2.0-windows-amd64-setup.exe',
     'macos': 'Myntra-Concord-5.2.0-macos-arm64.dmg'}

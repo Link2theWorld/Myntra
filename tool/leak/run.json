@@ -1,20 +1,18 @@
 {
   "systems": {
-    "android": [
+    "macos": [
       "fixed"
     ]
   },
   "refs": {
     "fixed": {
-      "desktop": "e6963bc95eaa3b6a65da2ca3d097936e9e68376a",
+      "desktop": "ab0866edff68cd2ee6260cb442df71c20c296235",
       "phone": "e6963bc95eaa3b6a65da2ca3d097936e9e68376a"
     }
   },
   "walk": true,
   "upgrades": [],
-  "phone_walks": [
-    "changes"
-  ],
+  "phone_walks": [],
   "only": {},
   "idle_minutes": 45
 }
