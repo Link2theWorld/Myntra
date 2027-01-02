@@ -105,7 +105,9 @@ pub fn will_launch() {
     }
     std::mem::forget(events);
 
-    let is_check = std::env::args_os().any(|argument| argument == CHECK_LOOPBACK);
+    let is_check = std::env::args_os()
+        .nth(1)
+        .is_some_and(|first| first == CHECK_LOOPBACK);
     let first = (!is_check).then(second::running_before_us).flatten();
     if let Some(first) = first {
         NSApplication::sharedApplication(main_thread)

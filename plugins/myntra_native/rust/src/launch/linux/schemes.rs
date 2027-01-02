@@ -4,8 +4,9 @@
 use std::ffi::{CStr, CString};
 use std::path::PathBuf;
 
-use super::{outside, program, read, remove, write};
+use super::{outside, program_path, read, remove, write};
 use crate::base::edition::{self, Edition};
+use crate::base::program::program;
 use crate::base::{Failure, FailureKind};
 use crate::launch::desktop_file;
 
@@ -16,15 +17,14 @@ pub fn register_schemes() -> Result<Vec<String>, Failure> {
     let own_file = edition::xdg_dir("XDG_DATA_HOME", ".local/share")?
         .join("applications")
         .join(edition.linux_link_file);
-    let program = program()?;
-    if !program.is_app_image {
+    if !program()?.is_app_image {
         if is_packaged(edition) {
             remove(&own_file, CODE)?;
         }
         let name = format!("{}.desktop", edition.linux_app);
         return Ok(opened_by(edition, &name));
     }
-    let wanted = desktop_file::for_links(edition, &program.path);
+    let wanted = desktop_file::for_links(edition, program_path()?);
     let mut is_written = read(&own_file, CODE)?.as_deref() == Some(wanted.as_str());
     let mut ours = Vec::new();
     for &scheme in edition.schemes {

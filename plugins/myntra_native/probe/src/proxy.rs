@@ -501,9 +501,15 @@ fn an_installer() {
     thread::sleep(Duration::from_secs(3));
     assert!(ask("proxy.pid").is_err(), "the watcher has opened it");
     assert!(is_ours());
-    for _ in 0..2 {
+    // The second has nothing left to do.
+    let uninstalls = if cfg!(windows) {
+        "--clean-up"
+    } else {
+        "--clear-stale-proxy"
+    };
+    for task in ["--clear-stale-proxy", uninstalls] {
         let begun = Instant::now();
-        let clear = command(&["--clear-stale-proxy"]).status().expect("it runs");
+        let clear = command(&[task]).status().expect("it runs");
         println!("  cleared in {:.1?}", begun.elapsed());
         assert!(clear.success());
         myntra.is_as_before();

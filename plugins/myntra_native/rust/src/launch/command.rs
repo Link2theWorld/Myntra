@@ -45,6 +45,10 @@ pub fn is_same_program(one: &Path, other: &Path) -> bool {
     plain(one) == plain(other)
 }
 
+pub fn starts(command: &str, own: &Path) -> bool {
+    program(command).is_some_and(|program| is_same_program(&program, own))
+}
+
 /// What becomes of a scheme, going by the command that has it now.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Claim {
@@ -109,6 +113,21 @@ mod tests {
             assert!(is_same_program(own, Path::new(other)), "{other}");
         }
         assert!(!is_same_program(own, Path::new(r"C:\Myntra Concord.exe")));
+    }
+
+    #[test]
+    fn only_what_starts_this_very_program_is_taken_along() {
+        let own = Path::new(OWN);
+        for command in [&at_login(own), &for_links(own), OWN] {
+            assert!(starts(command, own), "{command}");
+        }
+        for other in [
+            "",
+            r#""C:\Myntra Concord.exe" "%1""#,
+            r#""C:\Other\other.exe""#,
+        ] {
+            assert!(!starts(other, own), "{other}");
+        }
     }
 
     #[test]

@@ -14,6 +14,8 @@ pub mod outlet;
 pub mod bus;
 #[cfg(windows)]
 pub mod message_thread;
+#[cfg(target_os = "linux")]
+pub mod program;
 #[cfg(windows)]
 pub mod win;
 

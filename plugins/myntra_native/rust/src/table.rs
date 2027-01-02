@@ -13,6 +13,8 @@ pub const VERSION: u32 = 1;
 const GO_ON: i32 = -1;
 const CLEAR_STALE_PROXY: &str = "--clear-stale-proxy";
 const WATCH_SYSTEM_PROXY: &str = "--watch-system-proxy";
+#[cfg(windows)]
+const CLEAN_UP: &str = "--clean-up";
 /// A check of the package, which another running Myntra may not stop.
 const CHECK_LOOPBACK: &str = "--check-loopback";
 
@@ -62,7 +64,7 @@ pub unsafe extern "C" fn myntra_native_table(version: u32, edition: *const c_cha
 extern "C" fn early() -> i32 {
     guarded(GO_ON, || {
         journal::install();
-        match early_task(arguments()) {
+        match first_argument().and_then(|first| early_task(&first)) {
             Some(task) => task(),
             None => {
                 if let Err(failure) = main_thread::claim() {
@@ -74,22 +76,27 @@ extern "C" fn early() -> i32 {
     })
 }
 
-/// Anybody can have a link opened, with bytes in it that are no text.
-fn arguments() -> impl Iterator<Item = String> {
-    std::env::args_os()
-        .skip(1)
-        .map(|argument| argument.to_string_lossy().into_owned())
+/// The only one that may ask for anything but the interface. Anybody can have a link
+/// opened, and a quotation mark in it makes arguments out of the rest of it on Windows.
+fn first_argument() -> Option<String> {
+    let first = std::env::args_os().nth(1)?;
+    Some(first.to_string_lossy().into_owned())
 }
 
 /// These run in place of the interface, and their result is the exit code.
-fn early_task(arguments: impl IntoIterator<Item = String>) -> Option<fn() -> i32> {
-    arguments
-        .into_iter()
-        .find_map(|argument| match argument.as_str() {
-            CLEAR_STALE_PROXY => Some(proxy::clear_stale as fn() -> i32),
-            WATCH_SYSTEM_PROXY => Some(proxy::watch as fn() -> i32),
-            _ => None,
-        })
+fn early_task(first: &str) -> Option<fn() -> i32> {
+    match first {
+        CLEAR_STALE_PROXY => Some(proxy::clear_stale),
+        WATCH_SYSTEM_PROXY => Some(proxy::watch),
+        #[cfg(windows)]
+        CLEAN_UP => Some(clean_up),
+        _ => None,
+    }
+}
+
+#[cfg(windows)]
+fn clean_up() -> i32 {
+    proxy::clear_stale() | launch::forget()
 }
 
 extern "C" fn app_will_launch() {
@@ -98,7 +105,7 @@ extern "C" fn app_will_launch() {
 
 extern "C" fn claim() -> i32 {
     guarded(0, || {
-        let is_check = arguments().any(|argument| argument == CHECK_LOOPBACK);
+        let is_check = first_argument().is_some_and(|first| first == CHECK_LOOPBACK);
         i32::from(!is_check && launch::claim())
     })
 }
@@ -184,12 +191,13 @@ mod tests {
 
     #[test]
     fn the_arguments_that_run_without_the_interface_are_known() {
-        let task = |arguments: &[&str]| early_task(arguments.iter().map(|text| (*text).to_owned()));
-        assert!(task(&[CLEAR_STALE_PROXY]).is_some());
-        assert!(task(&["first", WATCH_SYSTEM_PROXY, "4"]).is_some());
-        assert!(task(&[]).is_none());
-        assert!(task(&[CHECK_LOOPBACK]).is_none());
-        assert!(task(&["myntra-concord://pair"]).is_none());
+        assert!(early_task(CLEAR_STALE_PROXY).is_some());
+        assert!(early_task(WATCH_SYSTEM_PROXY).is_some());
+        assert_eq!(early_task("--clean-up").is_some(), cfg!(windows));
+        for other in ["", CHECK_LOOPBACK, "myntra-concord://pair"] {
+            assert!(early_task(other).is_none(), "{other}");
+        }
+        assert!(early_task(&format!("a://b {CLEAR_STALE_PROXY}")).is_none());
     }
 
     #[test]

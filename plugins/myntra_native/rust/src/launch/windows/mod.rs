@@ -8,8 +8,8 @@ use windows_sys::Win32::System::Com::{
     COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx, CoUninitialize,
 };
 use windows_sys::Win32::System::Registry::{
-    HKEY, HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_SET_VALUE,
-    RRF_NOEXPAND, RRF_RT_ANY,
+    HKEY, HKEY_CLASSES_ROOT, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_ALL_ACCESS, KEY_READ,
+    KEY_SET_VALUE, RRF_NOEXPAND, RRF_RT_ANY,
 };
 use windows_sys::Win32::UI::Shell::{
     ILFree, SHOpenFolderAndSelectItems, SHParseDisplayName, ShellExecuteW,
@@ -94,6 +94,29 @@ pub fn write_entry(enabled: bool) -> Result<(), Failure> {
         }
     }
     Ok(())
+}
+
+pub fn forget() -> Result<(), Failure> {
+    let edition = edition::chosen()?;
+    let program = program()?;
+    let is_ours = |command: &str| command::starts(command, &program);
+    let run = open(HKEY_CURRENT_USER, RUN)?;
+    let entry = match run.and_then(|run| run.string(edition.display_name)) {
+        Some(command) if is_ours(&command) => write_entry(false),
+        _ => Ok(()),
+    };
+    let schemes = edition.schemes.iter().map(|scheme| {
+        let class = format!(r"{CLASSES}\{scheme}");
+        match written_command(HKEY_CURRENT_USER, &class) {
+            Some(command) if is_ours(&command) => {
+                RegKey::try_open(HKEY_CURRENT_USER, CLASSES, KEY_ALL_ACCESS)
+                    .and_then(|classes| classes.delete_tree(scheme))
+                    .map_err(|status| failed("launch.scheme", status))
+            }
+            _ => Ok(()),
+        }
+    });
+    schemes.fold(entry, Result::and)
 }
 
 pub async fn open_autostart_settings() -> Result<(), Failure> {

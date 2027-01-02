@@ -2795,6 +2795,14 @@ the channel to the Core, the Helper, and the diagnostics.
   one hidden window for the messages of the system (`base::message_thread`).
 - The runner opens the library first and calls it through the table in `include/myntra_native.h`, which `rust/src/table.rs`
   mirrors and a test compares.
+- What runs in place of the interface is asked for by the first argument, and by no other, because a link can bring
+  arguments of its own: `--clear-stale-proxy [port]`, `--watch-system-proxy <pid>` or `stop`, and on Windows
+  `--clean-up`, which takes the proxy, the start at login and the schemes along with the program.
+- While the user is connected, no failure may put the system proxy back, because every browser would get out directly.
+  Only a disconnect, the switch, quitting, the end of the session and the uninstaller do. An update leaves it to the next
+  version: `Farewell` in `wiring.rs` says which of the two it is, and the record keeps that for the watcher.
+- `hook/build.dart` has Rust write other names for the folders of the computer it runs on, and the skeleton check of the
+  probe looks for them in the library.
 - `MyntraBinding` reports `hidden` to the framework while nobody can see the window, so nothing is drawn.
 
 ## rust_api Crate Layout

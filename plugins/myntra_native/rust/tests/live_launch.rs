@@ -23,6 +23,10 @@ fn main() {
             Box::pin(system::schemes())
         }),
         #[cfg(windows)]
+        ("an uninstaller takes its own along", || {
+            Box::pin(system::uninstaller())
+        }),
+        #[cfg(windows)]
         (
             "a number out of the registry",
             || Box::pin(system::number()),
@@ -206,6 +210,26 @@ mod system {
         claim(&format!("{} %1", program().to_uppercase()));
         assert_eq!(launch::register_schemes().await.unwrap(), [SCHEME]);
         assert_eq!(now(), ours);
+        root.delete_tree(&class).unwrap();
+    }
+
+    pub async fn uninstaller() {
+        let class = format!(r"Software\Classes\{SCHEME}");
+        let command = format!(r"{class}\shell\open\command");
+        launch::write_autostart(true).await.unwrap();
+        launch::register_schemes().await.unwrap();
+        assert_eq!(launch::forget(), 0);
+        assert_nothing_left();
+        assert!(RegKey::open(HKEY_CURRENT_USER, &class).is_none());
+
+        let other = r#""C:\Windows\notepad.exe" "%1""#;
+        key(RUN).write_string(NAME, other).unwrap();
+        key(&command).write_string("", other).unwrap();
+        assert_eq!(launch::forget(), 0);
+        assert_eq!(key(RUN).string(NAME).unwrap(), other);
+        assert_eq!(key(&command).string("").unwrap(), other);
+        clear();
+        let root = RegKey::create(HKEY_CURRENT_USER, "", KEY_ALL_ACCESS).unwrap();
         root.delete_tree(&class).unwrap();
     }
 

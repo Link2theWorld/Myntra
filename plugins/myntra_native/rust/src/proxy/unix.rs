@@ -1,5 +1,6 @@
 use std::io;
 use std::os::unix::process::CommandExt;
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 use super::process::Process;
@@ -10,7 +11,7 @@ use crate::base::Failure;
 /// take it for alive.
 pub fn start_this(arguments: &[&str]) -> Result<Process, Failure> {
     let failed = |error: io::Error| Failure::from_io("proxy.start", &error);
-    let mut command = Command::new(std::env::current_exe().map_err(failed)?);
+    let mut command = Command::new(program()?);
     command
         .args(arguments)
         .current_dir("/")
@@ -22,6 +23,16 @@ pub fn start_this(arguments: &[&str]) -> Result<Process, Failure> {
     unsafe { command.pre_exec(keep_files_here) };
     let child = command.spawn().map_err(failed)?;
     Process::running(child.id()).ok_or_else(|| Failure::closed("proxy.start"))
+}
+
+#[cfg(target_os = "linux")]
+fn program() -> Result<PathBuf, Failure> {
+    crate::base::program::program().map(|program| program.path.clone())
+}
+
+#[cfg(target_os = "macos")]
+fn program() -> Result<PathBuf, Failure> {
+    std::env::current_exe().map_err(|error| Failure::from_io("proxy.start", &error))
 }
 
 #[cfg(target_os = "linux")]

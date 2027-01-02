@@ -1,61 +1,20 @@
 mod schemes;
 
-use std::ffi::OsString;
 use std::io;
-use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::OnceLock;
 
 use super::autostart::Entry;
 use super::desktop_file;
+use crate::base::program::program;
 use crate::base::{Failure, FailureKind, background, bus, edition, files};
 
 pub use schemes::register_schemes;
 
-const DELETED: &[u8] = b" (deleted)";
-
-/// An AppImage runs from a folder that is another one every time, and only the file
-/// itself can be started again. Programs it starts inherit the variables, so they
-/// count only for what is in that folder.
-fn app_image(running: &Path) -> Option<PathBuf> {
-    let variable = |name| std::env::var_os(name).map(PathBuf::from);
-    let folder = variable("APPDIR")?;
-    let image = variable("APPIMAGE")?;
-    (image.is_absolute() && running.starts_with(folder)).then_some(image)
-}
-
-struct Program {
-    path: String,
-    is_app_image: bool,
-}
-
-/// Asked for once: after an update has replaced the file, Linux says it is deleted.
-fn program() -> Result<&'static Program, Failure> {
-    static PROGRAM: OnceLock<Result<Program, Failure>> = OnceLock::new();
-    PROGRAM
-        .get_or_init(|| {
-            let running = std::env::current_exe()
-                .map_err(|error| Failure::from_io("launch.no-program", &error))?;
-            let running = still_there(running);
-            let app_image = app_image(&running);
-            let is_app_image = app_image.is_some();
-            let path = app_image
-                .unwrap_or(running)
-                .into_os_string()
-                .into_string()
-                .map_err(|_| Failure::new(FailureKind::Invalid, "launch.program-name"))?;
-            Ok(Program { path, is_app_image })
-        })
-        .as_ref()
-        .map_err(Clone::clone)
-}
-
-fn still_there(running: PathBuf) -> PathBuf {
-    match running.as_os_str().as_bytes().strip_suffix(DELETED) {
-        Some(before) if !running.exists() => OsString::from_vec(before.to_vec()).into(),
-        _ => running,
-    }
+fn program_path() -> Result<&'static str, Failure> {
+    let path = &program()?.path;
+    path.to_str()
+        .ok_or_else(|| Failure::new(FailureKind::Invalid, "launch.program-name"))
 }
 
 /// Not what `XDG_CONFIG_HOME` says: the older versions have theirs here.
@@ -92,7 +51,7 @@ fn remove(path: &Path, code: &'static str) -> Result<(), Failure> {
 }
 
 fn wanted_entry() -> Result<String, Failure> {
-    Ok(desktop_file::at_login(edition::chosen()?, &program()?.path))
+    Ok(desktop_file::at_login(edition::chosen()?, program_path()?))
 }
 
 pub fn entry() -> Result<Entry, Failure> {
@@ -193,14 +152,6 @@ mod tests {
             file_address("/home/u/我 50%.txt"),
             "file:///home/u/%E6%88%91%2050%25.txt"
         );
-    }
-
-    #[test]
-    fn a_program_that_an_update_replaced_keeps_its_path() {
-        let gone = PathBuf::from("/opt/no-such/myntra (deleted)");
-        assert_eq!(still_there(gone), Path::new("/opt/no-such/myntra"));
-        let here = std::env::current_exe().unwrap();
-        assert_eq!(still_there(here.clone()), here);
     }
 
     #[test]

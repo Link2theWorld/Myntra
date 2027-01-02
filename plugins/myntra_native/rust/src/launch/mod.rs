@@ -192,6 +192,18 @@ pub async fn register_schemes() -> Result<Vec<String>, Failure> {
     background::blocking(native::register_schemes).await
 }
 
+/// For the uninstaller: zero once nothing starts this program any more.
+#[cfg(windows)]
+pub fn forget() -> i32 {
+    match native::forget() {
+        Ok(()) => 0,
+        Err(failure) => {
+            log::error!("something still starts a program that goes: {failure}");
+            1
+        }
+    }
+}
+
 /// Shows it in its folder, and selects it there.
 pub async fn reveal(path: String) -> Result<(), Failure> {
     let is_there = {
