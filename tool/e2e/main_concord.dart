@@ -15,6 +15,8 @@ import 'package:fl_clash/models/models.dart';
 import 'package:flutter/widgets.dart';
 import 'package:rust_api/rust_api.dart';
 
+import 'system_proxy_run.dart';
+
 /// A public address that answers plain HTTP. Every node here is a stand-in that
 /// answers with its own name, so any other answer came past the proxy.
 const _target = '1.1.1.1';
@@ -219,6 +221,15 @@ Future<void> _run() async {
       } else {
         _check('physical interface capture is active', wire != null);
       }
+    }
+
+    if (_stage == null) {
+      await SystemProxyRun(
+        check: _check,
+        say: _say,
+        killCore: () => _kill('concord'),
+        get: (port) => _curl(_target, port: port),
+      ).run(a: a.port, b: b.port);
     }
 
     if (!await _helperReturns()) return;
@@ -867,9 +878,12 @@ Future<int> _coreMemory() async {
 bool _isDirect(String? answer) => answer != null && !answer.startsWith('via-');
 
 /// Asked by another program, as the block has to hold for every one of them.
-Future<String?> _curl(String host, {String? wsl}) async {
+Future<String?> _curl(String host, {String? wsl, int? port}) async {
   final curl = [
-    ...['curl', '--silent', '--max-time', '4', '--noproxy', '*'],
+    ...['curl', '--silent', '--max-time', '4'],
+    ...port == null
+        ? ['--noproxy', '*']
+        : ['--noproxy', '', '--proxy', 'http://127.0.0.1:$port'],
     'http://$host/',
   ];
   final result = wsl != null
