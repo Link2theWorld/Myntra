@@ -18,10 +18,14 @@ fn send(stage: &mut Stage, act: &str, path: &str) -> Result<serde_json::Value, S
 
 fn nobody() {
     let mut stage = Stage::open(&[]);
+    // A window that has just come up keeps a slow Mac busy for a while.
+    std::thread::sleep(Duration::from_secs(1));
     let begin = Instant::now();
     let refused = send(&mut stage, "send", "/start").expect_err("nobody is there");
+    let took = begin.elapsed();
+    println!("  after {took:?}");
     assert!(refused.starts_with("helper.not-there "), "{refused}");
-    assert!(begin.elapsed() < Duration::from_millis(300));
+    assert!(took < Duration::from_millis(300));
 }
 
 /// Another program in another language, so that not both sides have the same mistake.

@@ -23,7 +23,7 @@ pub const CHECKS: &[Check] = &[
     ("the place counts on any layout", layouts),
     ("who else has it", others),
     ("the ones of the system", of_the_system),
-    ("with option alone", option_alone),
+    ("with option or shift alone", option_or_shift),
     ("every key there is", every_key),
     ("with nothing to do nothing wakes up", || {
         sleeps_soundly(V, time_of_threads);
@@ -245,17 +245,16 @@ fn of_the_system() {
     }
 }
 
-/// The first version of macOS 15 would not let anybody have these.
-fn option_alone() {
+/// The first version of macOS 15 kept these from everybody, and a sandbox the last one.
+/// Nobody can record that any more, but who has it stored keeps it.
+fn option_or_shift() {
     let mut stage = listening();
-    for modifiers in [&[Alt][..], &[Alt, Shift]] {
+    for modifiers in [&[Alt][..], &[Alt, Shift], &[Shift]] {
         let results = apply(&mut stage, &[hotkey("view", V, modifiers)]);
         assert_eq!(problems(&results), [None]);
         press(V, modifiers);
         assert_eq!(heard(&mut stage), ["view"]);
     }
-    let results = apply(&mut stage, &[hotkey("view", V, &[Shift])]);
-    assert_eq!(problems(&results), [Some("needsModifier")]);
 }
 
 fn every_key() {
