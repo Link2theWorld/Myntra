@@ -28,7 +28,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, ubuntu-26.04, windows-2025]
+        # Only Windows 11 comes with programs out of the Microsoft Store.
+        os: [macos-26, ubuntu-26.04, windows-11-arm, windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -40,11 +41,48 @@ jobs:
 
       - uses: ./.github/actions/native-stage
 
+      # Flatpak runs its programs with bubblewrap, and Ubuntu has to allow that.
+      - name: Put some programs and themes on the desktop
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y -qq --no-install-recommends adwaita-icon-theme \
+            breeze-icon-theme bubblewrap eog gnome-calculator gnome-text-editor \
+            gsettings-desktop-schemas nautilus
+          sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Check it on the real system
         working-directory: plugins/myntra_native/rust
+        env:
+          ICONS_SEEN: ${{ runner.temp }}/icons
         run: |
           ../probe/desktops/run.sh \
-            cargo test --locked --test live_icons -- --ignored
+            cargo test --locked --release --test live_icons -- --ignored
+
+      - name: And without a screen
+        if: runner.os == 'Linux'
+        working-directory: plugins/myntra_native/rust
+        run: |
+          rm -rf ~/.local/share/io.github.link2theworld.myntra.stage
+          cargo test --locked --release --test live_icons -- --ignored program 2>&1 |
+            tee "$RUNNER_TEMP/icons.log"
+          ! grep -E 'Gtk|Gdk|GLib|CRITICAL' "$RUNNER_TEMP/icons.log"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: icons-${{ matrix.os }}
+          path: ${{ runner.temp }}/icons
+          retention-days: 7
 
       - name: Look at the stage from outside
         run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" icons
+
+      - name: And on KDE
+        if: runner.os == 'Linux'
+        timeout-minutes: 8
+        run: plugins/myntra_native/probe/desktops/wayland.sh kde "$PROBE" icons
+
+      - name: And on GNOME
+        if: runner.os == 'Linux'
+        timeout-minutes: 8
+        run: plugins/myntra_native/probe/desktops/wayland.sh gnome "$PROBE" icons
