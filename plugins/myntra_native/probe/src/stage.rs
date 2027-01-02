@@ -19,7 +19,12 @@ pub struct Stage {
 
 impl Stage {
     pub fn open(arguments: &[&str]) -> Self {
-        let mut program = command(arguments)
+        Self::started(command(arguments))
+    }
+
+    /// Whatever command it takes, as long as the stage ends up with its input and output.
+    pub fn started(mut command: Command) -> Self {
+        let mut program = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
