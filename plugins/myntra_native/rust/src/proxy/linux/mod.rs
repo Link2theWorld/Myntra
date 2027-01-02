@@ -24,6 +24,12 @@ enum Desktop {
     Other,
 }
 
+impl Desktop {
+    fn running() -> Self {
+        desktop(&std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default())
+    }
+}
+
 /// From `XDG_CURRENT_DESKTOP`, where the more particular name comes first.
 fn desktop(names: &str) -> Desktop {
     names
@@ -51,17 +57,18 @@ impl System for Here {
             // It would be the settings of root, whom nobody browses as.
             return Err(Failure::unsupported("proxy.as-root"));
         }
-        let gnome = |id: &str, name: &str, is_unsure: bool| {
+        let gnome = |id: &str, name: &str| {
             gnome::is_there(id).then(|| Place {
                 id: id.to_owned(),
                 name: name.to_owned(),
                 layout: Layout::Gnome,
-                is_unsure,
+                is_unsure: false,
+                is_copy: false,
             })
         };
-        let places = match desktop(&std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default()) {
-            Desktop::Gnome => Vec::from_iter(gnome(GNOME, "GNOME", false)),
-            Desktop::Mate => Vec::from_iter(gnome(MATE, "MATE", false)),
+        let places = match Desktop::running() {
+            Desktop::Gnome => Vec::from_iter(gnome(GNOME, "GNOME")),
+            Desktop::Mate => Vec::from_iter(gnome(MATE, "MATE")),
             Desktop::Kde => {
                 // Without it only the programs made with GTK would use the proxy.
                 kde::tool()?;
@@ -70,13 +77,18 @@ impl System for Here {
                     name: "KDE".to_owned(),
                     layout: Layout::Kde,
                     is_unsure: false,
+                    is_copy: false,
                 };
-                [kde]
-                    .into_iter()
-                    .chain(gnome(GNOME, "GTK", false))
-                    .collect()
+                let gtk = gnome(GNOME, "GTK").map(|place| Place {
+                    is_copy: true,
+                    ..place
+                });
+                [kde].into_iter().chain(gtk).collect()
             }
-            Desktop::Other => Vec::from_iter(gnome(GNOME, "GNOME", true)),
+            Desktop::Other => Vec::from_iter(gnome(GNOME, "GNOME").map(|place| Place {
+                is_unsure: true,
+                ..place
+            })),
         };
         if places.is_empty() {
             return Err(Failure::unsupported("proxy.desktop"));
@@ -102,7 +114,8 @@ impl System for Here {
     }
 
     fn finish(&mut self) -> Result<(), Failure> {
-        if std::mem::take(&mut self.has_written_kde) {
+        if std::mem::take(&mut self.has_written_kde) || Desktop::running() == Desktop::Kde {
+            kde::remove_if_empty()?;
             kde::tell()?;
         }
         Ok(())

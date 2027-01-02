@@ -27,6 +27,8 @@ struct Killed;
 #[derive(Default)]
 struct World {
     places: Vec<(Place, Settings)>,
+    /// What the programs that are running go by.
+    known: Vec<Settings>,
     /// In another network location: known, and not to be changed from here.
     out_of_reach: BTreeSet<String>,
     refusing: BTreeSet<String>,
@@ -64,8 +66,11 @@ impl Computer {
             name: format!("name {at}"),
             layout,
             is_unsure: false,
+            is_copy: false,
         };
-        self.world().places.push((place, settings));
+        let mut world = self.world();
+        world.known.push(settings.clone());
+        world.places.push((place, settings));
     }
 
     fn world(&self) -> MutexGuard<'_, World> {
@@ -75,6 +80,13 @@ impl Computer {
     fn settings(&self) -> Vec<Settings> {
         let world = self.world();
         world.places.iter().map(|(_, now)| now.clone()).collect()
+    }
+
+    /// As [`Self::settings`], which everybody has to know of by now.
+    fn known_settings(&self) -> Vec<Settings> {
+        let settings = self.settings();
+        assert_eq!(self.world().known, settings, "nobody was told");
+        settings
     }
 
     fn step(&self) {
@@ -186,7 +198,10 @@ impl System for Computer {
 
     fn finish(&mut self) -> Result<(), Failure> {
         self.step();
-        self.world().finishes += 1;
+        let known = self.settings();
+        let mut world = self.world();
+        world.known = known;
+        world.finishes += 1;
         Ok(())
     }
 }
@@ -516,6 +531,21 @@ fn when_nothing_can_be_set_it_is_a_failure_and_nothing_is_left() {
 }
 
 #[test]
+fn a_copy_alone_is_not_enough() {
+    let computer = Computer::with(Layout::Kde, [untouched(Layout::Kde)]);
+    computer.add(Layout::Gnome, 1, untouched(Layout::Gnome));
+    computer.world().places[1].0.is_copy = true;
+    computer.world().refusing.insert("id-0".to_owned());
+    let before = computer.settings();
+    let mut myntra = computer.start();
+    let failure = myntra.take_over(PORT).unwrap_err();
+    assert_eq!(failure.code, "test.refused");
+    assert_eq!(computer.settings(), before);
+    computer.world().refusing.clear();
+    assert_eq!(myntra.take_over(PORT).unwrap(), done());
+}
+
+#[test]
 fn a_change_that_got_lost_is_made_again() {
     let layout = Layout::Mac;
     let computer = Computer::with(layout, [untouched(layout)]);
@@ -555,8 +585,13 @@ fn killed_anywhere_while_taking_over_nobody_gets_around_the_proxy() {
                     assert_eq!((next, &computer.settings()), (Next::Nothing, &before));
                 }
                 assert_eq!(again.take_over(PORT).unwrap(), done());
+                computer.known_settings();
                 assert_eq!(again.restore().unwrap(), done());
-                assert_eq!(computer.settings(), before, "{layout:?} after {steps}");
+                assert_eq!(
+                    computer.known_settings(),
+                    before,
+                    "{layout:?} after {steps}"
+                );
                 survived
             });
         }
@@ -579,11 +614,15 @@ fn killed_anywhere_while_changing_the_port_it_still_comes_back() {
                 let mut again = computer.start();
                 again.clear_leftovers().unwrap();
                 assert_eq!(again.keeper.inspect(), Ok(ProxyHold::Held));
-                for now in computer.settings() {
+                for now in computer.known_settings() {
                     assert!(!layout.ends(&now).is_empty(), "{layout:?} after {steps}");
                 }
                 again.restore().unwrap();
-                assert_eq!(computer.settings(), before, "{layout:?} after {steps}");
+                assert_eq!(
+                    computer.known_settings(),
+                    before,
+                    "{layout:?} after {steps}"
+                );
                 survived
             });
         }
@@ -617,7 +656,11 @@ fn killed_anywhere_while_putting_it_back_somebody_finishes() {
                         assert_eq!(computer.settings(), held);
                         again.restore().unwrap();
                     }
-                    assert_eq!(computer.settings(), before, "{layout:?} after {steps}");
+                    assert_eq!(
+                        computer.known_settings(),
+                        before,
+                        "{layout:?} after {steps}"
+                    );
                     survived
                 });
             }
@@ -639,7 +682,7 @@ fn even_who_finishes_it_can_be_killed() {
                 assert_eq!(watcher.keeper.take_stock(1000), Ok(Next::Finish));
             });
             computer.start().clear_leftovers().unwrap();
-            assert_eq!(computer.settings(), before);
+            assert_eq!(computer.known_settings(), before);
             survived
         });
     });

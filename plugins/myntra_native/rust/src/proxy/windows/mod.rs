@@ -65,6 +65,7 @@ impl System for Here {
             name,
             layout: Layout::Windows,
             is_unsure: false,
+            is_copy: false,
         };
         let lan = place(LAN.to_owned(), "LAN".to_owned());
         let others = match connections() {

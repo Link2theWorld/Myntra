@@ -20,6 +20,9 @@ pub struct Place {
     /// The system keeps the settings, and nobody knows who reads them.
     #[serde(default)]
     pub is_unsure: bool,
+    /// Goes along with another place, and is not enough by itself.
+    #[serde(default)]
+    pub is_copy: bool,
 }
 
 /// All that a system has to be able to do. What to write and when is decided above.

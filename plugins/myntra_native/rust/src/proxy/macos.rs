@@ -70,6 +70,7 @@ impl System for Here {
                 id,
                 layout: Layout::Mac,
                 is_unsure: false,
+                is_copy: false,
             };
             places.push((!is_in_use, at.unwrap_or(usize::MAX), place));
         }
@@ -655,6 +656,7 @@ mod tests {
             name: String::new(),
             layout: Layout::Mac,
             is_unsure: false,
+            is_copy: false,
         };
         assert_eq!(system.read(&gone), Ok(None));
     }

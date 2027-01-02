@@ -120,12 +120,14 @@ pub fn write(now: &Settings, then: &Settings) -> Result<(), Failure> {
             }
         }
     }
-    // It leaves an empty file where there was none.
+    Ok(())
+}
+
+/// The tool leaves an empty file where there was none.
+pub fn remove_if_empty() -> Result<(), Failure> {
     let path = folder()?.join(FILE);
-    if then.values().all(Value::is_null)
-        && std::fs::metadata(&path).is_ok_and(|about| about.len() == 0)
-    {
-        let _ = std::fs::remove_file(path);
+    if std::fs::metadata(&path).is_ok_and(|about| about.len() == 0) {
+        std::fs::remove_file(path).map_err(|error| Failure::from_io("proxy.kde-file", &error))?;
     }
     Ok(())
 }

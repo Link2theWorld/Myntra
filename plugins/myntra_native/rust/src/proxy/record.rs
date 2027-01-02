@@ -195,6 +195,7 @@ mod tests {
                     name: "Wi-Fi / 网".to_owned(),
                     layout: Layout::Mac,
                     is_unsure: false,
+                    is_copy: false,
                 },
                 ours: vec![Layout::Mac.ours(&before, 7890, &[]).settings],
                 before,

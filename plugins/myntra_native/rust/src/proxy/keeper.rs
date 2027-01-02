@@ -153,7 +153,7 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
                 Err(failure) => tally.miss(place, failure),
             }
         }
-        if covered.is_empty() {
+        if covered.iter().all(|place| place.is_copy) {
             let failure = tally.first.take();
             if let Err(failure) = self.go_back(record, Duration::from_secs(2)) {
                 log::error!("a take-over that failed cannot be undone: {failure}");
@@ -168,12 +168,13 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
                 held.ours.drain(..held.ours.len() - 1);
             }
         }
+        // Who was ended on the way here may not have come to it.
+        if is_written || found.is_some_and(|found| !found.is_complete) {
+            self.finish();
+        }
         record.is_complete = true;
         if self.memory.as_ref() != Some(&record) {
             self.save_if_possible(&record);
-        }
-        if is_written {
-            self.finish();
         }
         self.has_told = false;
         for place in covered.into_iter().filter(|place| place.is_unsure) {
@@ -270,6 +271,7 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
                 continue;
             }
             let then = self.note(&mut record, &place, &now, &mut Tally::default());
+            record.is_complete = false;
             self.save(&record)?;
             self.memory = Some(record.clone());
             match self.change(&place, &now, &then) {
@@ -279,6 +281,8 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
                 }
                 Err(failure) => log::error!("a new place stays without the proxy: {failure}"),
             }
+            record.is_complete = true;
+            self.save_if_possible(&record);
         }
         if standing.foreign > 0 && !self.has_told {
             notices.push(ProxyNotice::ChangedByOthers);
@@ -495,6 +499,8 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
     }
 
     fn go_back_until(&mut self, record: &mut Record, end: Instant) -> Result<ProxyReport, Failure> {
+        // Another process has begun with it, and may not have told anybody.
+        let is_taken_up = self.memory.is_none();
         if record.is_wanted {
             record.is_wanted = false;
             record.is_leaving = false;
@@ -511,7 +517,7 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
         });
         let count = held.len();
         let mut tally = Tally::default();
-        let mut is_written = false;
+        let mut is_written = is_taken_up;
         for held in held {
             let returned = if Instant::now() < end {
                 self.return_one(&held, &mut tally)
@@ -568,7 +574,6 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
         if record.is_complete {
             return Ok(nothing());
         }
-        let mut is_written = false;
         for held in &record.held {
             let filled = match self.system.read(&held.place) {
                 Ok(Some(now)) => {
@@ -579,14 +584,11 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
                 Ok(None) => Ok(false),
                 Err(failure) => Err(failure),
             };
-            match filled {
-                Ok(written) => is_written |= written,
-                Err(failure) => log::error!("a place stays without the proxy: {failure}"),
+            if let Err(failure) = filled {
+                log::error!("a place stays without the proxy: {failure}");
             }
         }
-        if is_written {
-            self.finish();
-        }
+        self.finish();
         record.is_complete = true;
         self.save_if_possible(&record);
         Ok(nothing())

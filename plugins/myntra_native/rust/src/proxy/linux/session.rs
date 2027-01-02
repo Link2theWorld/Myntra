@@ -14,7 +14,7 @@ use tokio::io::unix::AsyncFd;
 use tokio::task::JoinHandle;
 use zbus::{MatchRule, MessageStream};
 
-use super::kde;
+use super::{Desktop, kde};
 use crate::base::{Failure, FailureKind, background, bus, edition};
 use crate::proxy::Farewell;
 use crate::proxy::words::{Answer, Words};
@@ -27,16 +27,19 @@ pub struct Changes(Vec<JoinHandle<()>>);
 impl Changes {
     pub fn listen(notify: impl Fn() + Send + Sync + 'static) -> Result<Self, Failure> {
         let notify: Notify = Arc::new(notify);
-        let file = Watched::open()?;
-        let for_file = notify.clone();
-        Ok(Self(vec![
-            background::spawn(async move { file.follow(&*for_file).await }),
-            background::spawn(async move {
-                if let Err(failure) = follow_dconf(&*notify).await {
-                    log::error!("the settings of the desktop are not watched: {failure}");
-                }
-            }),
-        ]))
+        let mut tasks = Vec::new();
+        if Desktop::running() == Desktop::Kde {
+            let (file, notify) = (Watched::open()?, notify.clone());
+            tasks.push(background::spawn(
+                async move { file.follow(&*notify).await },
+            ));
+        }
+        tasks.push(background::spawn(async move {
+            if let Err(failure) = follow_dconf(&*notify).await {
+                log::error!("the settings of the desktop are not watched: {failure}");
+            }
+        }));
+        Ok(Self(tasks))
     }
 }
 

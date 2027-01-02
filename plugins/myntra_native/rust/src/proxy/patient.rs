@@ -140,6 +140,7 @@ mod tests {
             name: "a".to_owned(),
             layout: Layout::Mac,
             is_unsure: false,
+            is_copy: false,
         };
         let of = |time: u64| Settings::from([("time".to_owned(), time.into())]);
         let begun = Instant::now();
