@@ -313,7 +313,7 @@ Future<void> _run() async {
     }
   } finally {
     await probes.stop();
-    probes.report();
+    probes.reportRest();
     await probes.wire?.close();
     await netns?.close();
     await a.close();
@@ -356,7 +356,7 @@ Future<void> _afterRestart() async {
     }
   } finally {
     await probes.stop();
-    probes.report();
+    probes.reportRest();
     await probes.wire?.close();
     await a.close();
     await b.close();
@@ -882,13 +882,10 @@ Future<void> _letsOutItsOwnTunOnly(_App app, String foreign) async {
       id.isNotEmpty &&
           id.toUpperCase() == await ConcordGuardClient().ownAdapter(),
     );
+    // What the Helper asks for, `Tunnel` from Wintun and a count from Windows.
     _check(
-      'the TUN names no program',
-      about.isNotEmpty &&
-          !RegExp(
-            'myntra|mynthe|concord|wintun',
-            caseSensitive: false,
-          ).hasMatch(about),
+      'the TUN is described as the Helper says',
+      RegExp(r'^Network Tunnel( #\d+)?$').hasMatch(about),
       about,
     );
   }
@@ -1590,7 +1587,7 @@ final class _Probes {
   var _proxied = 0;
   var _blocked = 0;
   final _leaks = <String>[];
-  bool _reported = false;
+  var _reported = 0;
 
   void start() {
     _loops
@@ -1652,9 +1649,13 @@ final class _Probes {
     return Future.wait(_loops);
   }
 
+  /// For a run that breaks off between two reports.
+  void reportRest() {
+    if (_asked > _reported) report();
+  }
+
   void report() {
-    if (_reported || _loops.isEmpty) return;
-    _reported = true;
+    _reported = _asked;
     _check(
       'nothing left directly',
       _leaks.isEmpty && _asked > 0,

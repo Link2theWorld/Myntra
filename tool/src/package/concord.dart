@@ -577,6 +577,11 @@ Future<void> verifyConcordInstaller(String path, {String? older}) async {
         throw const PackageError('an update gives the TUN another number');
       }
     }
+    await _verifyHelperUninstall(helper);
+    await Command(helper, ['install', '--owner-sid', sid]).run(verbose: false);
+    if (_adapterRecord.readAsStringSync() == adapter) {
+      throw const PackageError('a new Helper numbers the TUN as the last one');
+    }
   } finally {
     if (File(uninstall).existsSync()) {
       await Command(uninstall, silent).run(verbose: false);
@@ -597,6 +602,21 @@ Directory get _helperData =>
 
 /// What the Helper tells the adapter of the Core by.
 File get _adapterRecord => File(p.join(_helperData.path, 'Update', 'adapter'));
+
+/// The uninstaller deletes the whole folder, which hides what this leaves.
+Future<void> _verifyHelperUninstall(String helper) async {
+  final beside = File(p.join(_adapterRecord.parent.path, 'beside-the-record'))
+    ..createSync();
+  for (final action in ['uninstall', '--release-kill-switch']) {
+    await Command(helper, [action]).run(verbose: false);
+  }
+  if (_adapterRecord.existsSync()) {
+    throw const PackageError('the Helper leaves the number of the TUN behind');
+  }
+  if (!beside.existsSync()) {
+    throw const PackageError('the Helper deletes more than its own record');
+  }
+}
 
 /// The installer runs the Helper from a folder of its own, where a computer
 /// without the C++ runtime has nothing to load it from.
