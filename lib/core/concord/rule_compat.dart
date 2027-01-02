@@ -1,28 +1,41 @@
+import 'package:fl_clash/common/cidr.dart';
+
+import 'rule_pattern.dart';
+
 const _logic = {'AND', 'OR', 'NOT'};
-const _plain = {
+const _patterns = {
+  'DOMAIN-REGEX',
+  'PROCESS-NAME',
+  'PROCESS-NAME-REGEX',
+  'PROCESS-NAME-WILDCARD',
+  'PROCESS-PATH',
+  'PROCESS-PATH-REGEX',
+  'PROCESS-PATH-WILDCARD',
+};
+const _names = {
   'DOMAIN',
   'DOMAIN-SUFFIX',
   'DOMAIN-KEYWORD',
   'DOMAIN-WILDCARD',
   'GEOSITE',
-  'IP-CIDR',
-  'IP-CIDR6',
-  'IP-SUFFIX',
-  'IP-ASN',
   'GEOIP',
   'SRC-GEOIP',
-  'SRC-IP-ASN',
-  'SRC-IP-CIDR',
-  'SRC-IP-SUFFIX',
-  'DST-PORT',
-  'SRC-PORT',
-  'IN-PORT',
   'IN-TYPE',
   'IN-USER',
   'IN-NAME',
-  'UID',
   'RULE-SET',
 };
+const _ranges = {
+  'IP-CIDR',
+  'IP-CIDR6',
+  'IP-SUFFIX',
+  'SRC-IP-CIDR',
+  'SRC-IP-SUFFIX',
+};
+const _numbers = {'IP-ASN', 'SRC-IP-ASN', 'UID'};
+const _ports = {'DST-PORT', 'SRC-PORT', 'IN-PORT'};
+const _largestNumber = 0xffffffff;
+const _largestPort = 0xffff;
 
 /// What the name of a program any of [patterns] fits looks like, `*` being any
 /// text.
@@ -42,38 +55,97 @@ String _fromWildcard(String pattern) => pattern
 /// by them like the one before it. Null for what it has no word for, over which
 /// it would refuse the whole profile.
 String? concordRuleHead(String head) {
-  final at = head.indexOf(',');
-  if (at < 0) return null;
-  final type = head.substring(0, at).trim().toUpperCase();
-  final content = head.substring(at + 1).trim();
+  final rule = _splitHead(head);
+  if (rule == null) return null;
+  final (:type, :content) = rule;
   if (_logic.contains(type)) {
-    final conditions = _conditionsOf(content)?.map(concordRuleHead).toList();
+    final conditions = _conditionsOf(type, content)?.map(concordRuleHead);
     return conditions == null || conditions.contains(null)
         ? null
         : '$type,(${conditions.map((condition) => '($condition)').join(',')})';
+  }
+  if (!_patterns.contains(type)) {
+    return _isPlain(type, content) ? '$type,$content' : null;
   }
   final pattern = switch (type) {
     'PROCESS-NAME' || 'PROCESS-PATH' => '^${RegExp.escape(content)}\$',
     'PROCESS-NAME-WILDCARD' ||
     'PROCESS-PATH-WILDCARD' => '^${_fromWildcard(content)}\$',
-    'PROCESS-NAME-REGEX' || 'PROCESS-PATH-REGEX' || 'DOMAIN-REGEX' => content,
+    _ => content,
+  };
+  final subject = type.replaceFirst(RegExp(r'-(?:REGEX|WILDCARD)$'), '');
+  return switch (settledPattern(pattern, isForSites: subject == 'DOMAIN')) {
+    final settled? when content.isNotEmpty => '$subject-REGEX,(?i)$settled',
     _ => null,
   };
-  if (pattern != null) {
-    final subject = type.replaceFirst(RegExp(r'-(?:REGEX|WILDCARD)$'), '');
-    return switch (_settledPattern(pattern)) {
-      final settled? => '$subject-REGEX,(?i)$settled',
-      null => null,
-    };
-  }
-  final isKnown = type == 'NETWORK'
-      ? const {'TCP', 'UDP'}.contains(content.toUpperCase())
-      : _plain.contains(type);
-  return isKnown ? '$type,$content' : null;
 }
 
-/// Those of `((…),(…))`.
-List<String>? _conditionsOf(String content) {
+/// Whether a rule of any Core could say [head]. One that is broken is no use to
+/// keep.
+bool isRuleHead(String head) {
+  final rule = _splitHead(head);
+  if (rule == null || head.contains(RegExp(r'[\r\n]'))) return false;
+  final (:type, :content) = rule;
+  return switch (type) {
+    _ when _logic.contains(type) =>
+      _conditionsOf(type, content)?.every(isRuleHead) ?? false,
+    _ when _patterns.contains(type) => content.isNotEmpty,
+    'UID' || 'DSCP' =>
+      content.split('/').every((range) => _isRange(range, _largestNumber)),
+    'NETWORK' || 'REMATCH-NAME' => content.isNotEmpty,
+    _ => _isPlain(type, content),
+  };
+}
+
+({String type, String content})? _splitHead(String head) {
+  final at = head.indexOf(',');
+  return at < 0
+      ? null
+      : (
+          type: head.substring(0, at).trim().toUpperCase(),
+          content: head.substring(at + 1).trim(),
+        );
+}
+
+/// Within another rule, `no-resolve` may follow.
+bool _isPlain(String type, String content) {
+  final value = content.split(',').first.trim();
+  if (value.replaceAll('.', '').isEmpty || !_isBalanced(value)) return false;
+  return _names.contains(type) ||
+      _ranges.contains(type) && isCidr(value) ||
+      _numbers.contains(type) && _numberIn(value, _largestNumber) != null ||
+      _ports.contains(type) &&
+          value.split('/').every((range) => _isRange(range, _largestPort)) ||
+      type == 'NETWORK' && const {'TCP', 'UDP'}.contains(value.toUpperCase());
+}
+
+bool _isRange(String text, int largest) {
+  final ends = [for (final end in text.split('-')) _numberIn(end, largest)];
+  return switch (ends) {
+    [int()] => true,
+    [final start?, final end?] => start <= end,
+    _ => false,
+  };
+}
+
+int? _numberIn(String text, int largest) {
+  final number = RegExp(r'^\d{1,10}$').hasMatch(text.trim())
+      ? int.parse(text)
+      : null;
+  return number != null && number <= largest ? number : null;
+}
+
+bool _isBalanced(String text) {
+  var depth = 0;
+  for (var at = 0; at < text.length && depth >= 0; at++) {
+    if (text[at] == '(') depth++;
+    if (text[at] == ')') depth--;
+  }
+  return depth == 0;
+}
+
+/// Those of `((…),(…))`, of which `NOT` takes a single one.
+List<String>? _conditionsOf(String type, String content) {
   final conditions = <String>[];
   var depth = 0;
   var start = 0;
@@ -86,64 +158,9 @@ List<String>? _conditionsOf(String content) {
       depth--;
     }
   }
-  return depth == 0 && conditions.isNotEmpty ? conditions : null;
-}
-
-final _patternToken = RegExp(
-  r'\\(?:[xu]\{[^}]*\}|x[\da-fA-F]{2}|u[\da-fA-F]{4}|[pP]\{[^}]*\}|.)|'
-  r'\[\^?\]?(?:\\.|[^\]\\])*\]|'
-  r'\{(\d+),(\d*)\}[?+]?|'
-  r'\{\d+\}|'
-  r'\((?:\?(?:P?<[A-Za-z]\w*>|[imsx-]*[:)]))?|'
-  r'.',
-);
-final _lookingBack = RegExp(r'^\\[1-9kGZ]');
-final _spelling = RegExp(r'\\[,()]|\\.|[,()]');
-
-/// [pattern] with the same matches but without commas, at which the Core cuts a
-/// rule, and without parentheses that stand for themselves, by which it finds
-/// the end of a condition. Null for one that looks around or back.
-String? _settledPattern(String pattern) {
-  String spelled(String text) => text.replaceAllMapped(_spelling, (match) {
-    final mark = match[0]!.substring(match[0]!.length - 1);
-    return ',()'.contains(mark)
-        ? '\\x${mark.codeUnitAt(0).toRadixString(16)}'
-        : match[0]!;
-  });
-  final pieces = <String>[];
-  final opened = <int>[];
-  for (final token in _patternToken.allMatches(pattern)) {
-    final text = token[0]!;
-    if (token[1] case final least?) {
-      if (pieces.isEmpty) return null;
-      final piece = '(?:${pieces.removeLast()})';
-      final from = int.parse(least);
-      final more = token[2]!.isEmpty ? null : int.parse(token[2]!) - from;
-      if (more != null && more < 0) return null;
-      pieces.add(
-        '(?:$piece{$from}${more == null ? '$piece*' : '(?:$piece?){$more}'})',
-      );
-    } else if (text.startsWith('(')) {
-      if (text == '(' && pattern.startsWith('?', token.end)) return null;
-      if (!text.endsWith(')')) opened.add(pieces.length);
-      pieces.add(text.contains('<') ? '(' : text);
-    } else if (text == ')') {
-      if (opened.isEmpty) return null;
-      final start = opened.removeLast();
-      final group = '${pieces.sublist(start).join()})';
-      pieces
-        ..removeRange(start, pieces.length)
-        ..add(group);
-    } else if (text == '{') {
-      pieces.add(r'\{');
-    } else if (pieces.isNotEmpty &&
-        (const {'*', '+', '?'}.contains(text) || text.startsWith('{'))) {
-      pieces.last += text;
-    } else if (_lookingBack.hasMatch(text)) {
-      return null;
-    } else {
-      pieces.add(spelled(text));
-    }
-  }
-  return opened.isEmpty ? pieces.join() : null;
+  return depth == 0 &&
+          conditions.isNotEmpty &&
+          (type != 'NOT' || conditions.length == 1)
+      ? conditions
+      : null;
 }

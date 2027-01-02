@@ -66,6 +66,9 @@ void main() {
       r'^a{2}b{1,1}.{0,4}$',
       r'^a\x2C?b,$',
       r'a,b|\,a',
+      r'^[,-.a]+[^\]a]$',
+      r'^\D{2}\d?\x61\u0062?$',
+      r'^[\w.]{2,}?$',
     ]) {
       final head = concordRuleHead('DOMAIN-REGEX,$pattern')!;
       expect(','.allMatches(head), hasLength(1), reason: head);
@@ -131,8 +134,60 @@ void main() {
       'AND,((DSCP,46),(NETWORK,UDP))',
       'AND,NETWORK,UDP',
       'NOT,()',
+      'NOT,((DOMAIN,a.example),(DOMAIN,b.example))',
+      r'DOMAIN-REGEX,\p{Han}',
+      r'DOMAIN-REGEX,a{2}{3}',
+      r'DOMAIN-REGEX,[z-a]',
+      r'DOMAIN-REGEX,*a',
+      r'PROCESS-NAME-REGEX,\w{64}',
+      'PROCESS-NAME,',
+      'DOMAIN,',
+      'DOMAIN-SUFFIX,.',
+      'DOMAIN-KEYWORD,a(b',
+      'IP-CIDR,192.0.2.0',
+      'IP-CIDR,192.0.2.0/33',
+      'IP-CIDR6,nothing',
+      'IP-SUFFIX,192.0.2.1',
+      'IP-ASN,AS13335',
+      'DST-PORT,90-80',
+      'DST-PORT,80/',
+      'DST-PORT,65536',
+      'UID,1000-2000',
+      'UID,me',
+      'AND,((DST-PORT,https),(NETWORK,UDP))',
     ]) {
       expect(concordRuleHead(head), isNull, reason: head);
+    }
+  });
+
+  test('a rule that one Core or another takes is told from a broken one', () {
+    for (final head in const [
+      'DSCP,46',
+      'DSCP,0-10/46',
+      'UID,1000-2000/5',
+      'REMATCH-NAME,x',
+      'NETWORK,ICMP',
+      'DOMAIN-REGEX,(?<=a)b',
+      'DST-PORT,80-90/443',
+      'IP-CIDR,2001:db8::/32',
+      'AND,((DSCP,46),(NOT,((NETWORK,UDP))))',
+    ]) {
+      expect(isRuleHead(head), isTrue, reason: head);
+    }
+    for (final head in const [
+      'MATCH',
+      'SCRIPT,x',
+      'SUB-RULE,(NETWORK,tcp)',
+      'DOMAIN,',
+      'DOMAIN,a.example\nb',
+      'IP-CIDR,192.0.2.0',
+      'DST-PORT,https',
+      'UID,me',
+      'AND,NETWORK,UDP',
+      'AND,((SUB-RULE,x),(NETWORK,UDP))',
+      'OR,((DOMAIN,a.example),(DST-PORT,bad))',
+    ]) {
+      expect(isRuleHead(head), isFalse, reason: head);
     }
   });
 }
