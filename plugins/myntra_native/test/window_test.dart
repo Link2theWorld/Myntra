@@ -111,6 +111,10 @@ void _runnersContract() {
       'visibleAtLaunch="NO"',
       'customClass="MainFlutterWindow"',
     ]);
+    expectIn('macos/Runner/MainFlutterWindow.swift', [
+      'attach_window',
+      'engine.run(withEntrypoint: nil)',
+    ]);
     expectIn('macos/Runner/AppDelegate.swift', [
       'native.early()',
       'app_will_launch()',

@@ -102,6 +102,7 @@ jobs:
             cargo test --locked --test live_window -- --ignored
 
       - name: Look at the stage from outside
+        if: ${{ !cancelled() }}
         timeout-minutes: 20
         run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" window
 

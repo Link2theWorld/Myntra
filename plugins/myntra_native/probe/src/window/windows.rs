@@ -26,7 +26,9 @@ use crate::look::{Seen, windows_of};
 use crate::stage::eventually;
 
 /// The handle is a little outside of what can be seen.
-pub const GRIP: f64 = -4.0;
+pub fn grip() -> f64 {
+    -4.0
+}
 pub const SHOWING: Duration = Duration::from_millis(100);
 pub const DOUBLE_CLICK_MAXIMIZES: bool = true;
 

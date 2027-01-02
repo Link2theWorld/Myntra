@@ -19,7 +19,16 @@ use crate::hand::Place;
 use crate::look::{Desktop, Seen, evaluate_in_gnome, windows_of};
 use crate::stage::eventually;
 
-pub const GRIP: f64 = -1.0;
+/// On Wayland the handle is in the shadow, and on X11 without one the window has a
+/// narrow border for it.
+pub fn grip() -> f64 {
+    if Desktop::of_wayland().is_some() {
+        3.0
+    } else {
+        -1.0
+    }
+}
+
 pub const DOUBLE_CLICK_MAXIMIZES: bool = true;
 /// Asking a desktop on Wayland what is there takes most of this.
 pub const SHOWING: Duration = Duration::from_millis(400);
@@ -281,6 +290,21 @@ pub fn close(_window: &Seen, pid: u32) {
             .status();
         assert!(pressed.expect("xdotool").success());
     }
+}
+
+pub fn minimizes_instead() {
+    let mut stage = shown(&placement(SPOT));
+    stage
+        .ask(r#"window.leaving {"leaving":false}"#)
+        .expect("staying");
+    stage.ask("window.hide").expect("hide");
+    eventually("nothing", || !super::is_seen(&stage));
+    until(&mut stage, "minimized", |now| {
+        now["minimized"] == true && now["visible"] == true
+    });
+    stage.ask("window.toggle").expect("toggle");
+    eventually("the window", || super::is_seen(&stage));
+    until(&mut stage, "back", |now| now["minimized"] == false);
 }
 
 pub fn hidden_change() {

@@ -12,6 +12,8 @@ class MainFlutterWindow: NSWindow {
     _ = Program.native?.attach_window(
       Unmanaged.passUnretained(self).toOpaque(),
       Unmanaged.passUnretained(controller.view).toOpaque())
+    // It starts by itself only when the window shows, which waits for a picture here.
+    controller.engine.run(withEntrypoint: nil)
     super.awakeFromNib()
   }
 }

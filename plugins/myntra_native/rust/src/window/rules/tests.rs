@@ -70,8 +70,8 @@ fn a_size_below_the_smallest_grows_and_one_above_the_display_shrinks() {
         SMALLEST
     );
     assert_eq!(
-        put(&saved(0.0, 25.0, 9000.0, 9000.0), &displays).size(),
-        Size::new(1470.0, 931.0)
+        put(&saved(200.0, 125.0, 9000.0, 9000.0), &displays),
+        Frame::new(0.0, 25.0, 1470.0, 931.0)
     );
 }
 

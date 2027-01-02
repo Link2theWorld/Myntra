@@ -10,8 +10,9 @@ use std::time::{Duration, Instant};
 
 use gdk_sys::{
     GDK_CURRENT_TIME, GDK_WINDOW_STATE_ABOVE, GDK_WINDOW_STATE_FOCUSED,
-    GDK_WINDOW_STATE_FULLSCREEN, GDK_WINDOW_STATE_ICONIFIED, GdkDisplay, GdkRGBA, GdkRectangle,
-    GdkScreen, GdkWindow, GdkWindowState,
+    GDK_WINDOW_STATE_FULLSCREEN, GDK_WINDOW_STATE_ICONIFIED, GDK_WINDOW_STATE_MAXIMIZED,
+    GDK_WINDOW_STATE_TILED, GdkDisplay, GdkRGBA, GdkRectangle, GdkScreen, GdkWindow,
+    GdkWindowState,
 };
 use gtk_sys::{
     GTK_STYLE_PROVIDER_PRIORITY_APPLICATION, GtkAllocation, GtkCssProvider, GtkHeaderBar,
@@ -27,10 +28,21 @@ use super::system::{Dress, Glance, System};
 
 const NAME: &std::ffi::CStr = c"myntra-window";
 
-/// A window manager may move a window once more after it has shown it. It is told where
-/// the window belongs this often, and no longer than this.
-const CORRECTIONS: u8 = 3;
-const SETTLING: Duration = Duration::from_secs(1);
+/// A window manager may move a window once more after it has shown it, and what it is
+/// asked for is not what comes of it. So it is looked at this long after, each time
+/// told again when it is not where it belongs, and then left alone.
+const CORRECTIONS: [Duration; 3] = [
+    Duration::from_millis(50),
+    Duration::from_millis(150),
+    Duration::from_millis(400),
+];
+
+/// What takes the size of the window out of its own hands.
+const SIZED_BY_DESKTOP: GdkWindowState =
+    GDK_WINDOW_STATE_MAXIMIZED | GDK_WINDOW_STATE_FULLSCREEN | GDK_WINDOW_STATE_TILED;
+
+/// A window gets the keyboard within this time after it came up, or not at all.
+const ARRIVING: Duration = Duration::from_millis(500);
 
 /// Wayland never says that a window is minimized, only that it lost the keyboard.
 const MINIMIZING: Duration = Duration::from_millis(500);
@@ -55,8 +67,17 @@ pub struct Native {
     /// What was last asked for, which is not what comes of it where the system adds a
     /// shadow or a border.
     asked: Cell<Frame>,
-    corrections: Cell<u8>,
+    /// Count the times it was put somewhere, and the times that is over.
+    settling: Cell<u32>,
+    settled: Cell<u32>,
     was_maximized: Cell<bool>,
+    was_sized_by_desktop: Cell<bool>,
+    came_up_at: Cell<Option<Instant>>,
+    /// It was told to show and has not been drawn yet.
+    is_coming: Cell<bool>,
+    /// It was told to hide in that time. GTK loses track on Wayland when it is hidden
+    /// before the desktop has answered, and never draws the window again.
+    hides_once_there: Cell<bool>,
     minimizes_when_mapped: Cell<bool>,
     minimized_at: Cell<Option<Instant>>,
     seems_minimized: Cell<bool>,
@@ -96,8 +117,13 @@ impl Native {
                 title: Cell::new(None),
                 wanted: Cell::new(Frame::default()),
                 asked: Cell::new(Frame::default()),
-                corrections: Cell::new(0),
+                settling: Cell::new(0),
+                settled: Cell::new(0),
                 was_maximized: Cell::new(false),
+                was_sized_by_desktop: Cell::new(false),
+                came_up_at: Cell::new(None),
+                is_coming: Cell::new(false),
+                hides_once_there: Cell::new(false),
                 minimizes_when_mapped: Cell::new(false),
                 minimized_at: Cell::new(None),
                 seems_minimized: Cell::new(false),
@@ -128,6 +154,10 @@ impl Native {
     fn is_shown(&self) -> bool {
         // SAFETY: see `Native`.
         unsafe { gtk_sys::gtk_widget_get_visible(self.window.cast()) != 0 }
+    }
+
+    fn is_visible(&self) -> bool {
+        self.is_shown() && !self.hides_once_there.get()
     }
 
     fn state(&self) -> GdkWindowState {
@@ -205,27 +235,40 @@ impl Native {
         }
     }
 
+    fn is_settling(&self) -> bool {
+        self.settling.get() != self.settled.get()
+    }
+
     fn settle(&self) {
-        self.corrections.set(CORRECTIONS);
-        super::later(SETTLING, || {
-            super::with(|window| {
-                window.system.corrections.set(0);
-                window.look_again();
+        let number = self.settling.get().wrapping_add(1);
+        self.settling.set(number);
+        for (index, wait) in CORRECTIONS.into_iter().enumerate() {
+            let is_last = index + 1 == CORRECTIONS.len();
+            super::later(wait, move || {
+                super::with(|window| {
+                    window.system.correct(number, is_last);
+                    window.look_again();
+                });
             });
-        });
+        }
     }
 
     /// The window is somewhere else than it was put: asks again, by as much more.
-    fn correct(&self) {
-        let left = self.corrections.get();
-        let Some(actual) = self.actual().filter(|_| left > 0 && self.is_shown()) else {
+    fn correct(&self, number: u32, is_last: bool) {
+        if number != self.settling.get() || !self.is_settling() {
+            return;
+        }
+        if is_last {
+            self.let_it_be();
+        }
+        let Some(actual) = self.actual().filter(|_| self.is_visible()) else {
             return;
         };
         let (wanted, asked) = (self.wanted.get(), self.asked.get());
-        if actual.is_near(&wanted) || self.is_maximized() {
+        if actual.is_near(&wanted) || self.state() & SIZED_BY_DESKTOP != 0 {
             return;
         }
-        self.corrections.set(left - 1);
+        log::debug!("the window is at {actual:?} and not at {wanted:?}");
         self.ask_for(Frame::new(
             asked.left + wanted.left - actual.left,
             asked.top + wanted.top - actual.top,
@@ -236,7 +279,7 @@ impl Native {
 
     /// The user has it now.
     fn let_it_be(&self) {
-        self.corrections.set(0);
+        self.settled.set(self.settling.get());
     }
 
     fn is_maximized(&self) -> bool {
@@ -257,7 +300,26 @@ impl Native {
         }
     }
 
+    fn drawn(&self) {
+        if self.is_coming.take() && self.hides_once_there.get() {
+            super::later(Duration::ZERO, || {
+                super::with(|window| {
+                    if window.system.hides_once_there.take() {
+                        window.system.disappear();
+                    }
+                });
+            });
+        }
+    }
+
     fn state_changed(&self) {
+        let is_sized = self.state() & SIZED_BY_DESKTOP != 0;
+        let has_its_size_back = self.was_sized_by_desktop.replace(is_sized) && !is_sized;
+        if has_its_size_back && self.is_wayland && self.is_visible() {
+            // Nobody else there knows the size a window had that came up maximized.
+            self.ask_for(self.wanted.get());
+            self.settle();
+        }
         let has_keyboard = self.state() & GDK_WINDOW_STATE_FOCUSED != 0;
         if has_keyboard {
             self.seems_minimized.set(false);
@@ -286,9 +348,11 @@ impl Native {
     }
 
     fn appear(&self) {
+        self.came_up_at.set(Some(Instant::now()));
         self.ask_for(self.wanted.get());
-        if !self.is_wayland {
-            self.settle();
+        self.settle();
+        if !self.hides_once_there.take() {
+            self.is_coming.set(true);
         }
         // SAFETY: see `Native`.
         unsafe {
@@ -300,6 +364,10 @@ impl Native {
     }
 
     fn disappear(&self) {
+        if self.is_wayland && self.is_coming.get() {
+            self.hides_once_there.set(true);
+            return;
+        }
         // SAFETY: see `Native`.
         unsafe { gtk_sys::gtk_widget_hide(self.window.cast()) };
     }
@@ -321,7 +389,7 @@ impl System for Native {
 
     fn glance(&self) -> Glance {
         let state = self.state();
-        let visible = self.is_shown();
+        let visible = self.is_visible();
         let minimized =
             visible && (state & GDK_WINDOW_STATE_ICONIFIED != 0 || self.seems_minimized.get());
         let full_screen = state & GDK_WINDOW_STATE_FULLSCREEN != 0;
@@ -330,7 +398,7 @@ impl System for Native {
         } else {
             self.was_maximized.get()
         };
-        let is_there = visible && !minimized && self.corrections.get() == 0;
+        let is_there = visible && !minimized && !self.is_settling();
         let actual = self.actual().filter(|_| is_there);
         if let Some(actual) = actual
             && !maximized
@@ -477,9 +545,16 @@ impl System for Native {
     }
 
     fn place(&self, frame: Frame) {
+        // A window on Wayland does not know where it is.
+        let corner = if self.is_wayland {
+            (0.0, 0.0)
+        } else {
+            (frame.left, frame.top)
+        };
+        let frame = Frame::new(corner.0, corner.1, frame.width, frame.height);
         self.wanted.set(frame);
         self.ask_for(frame);
-        if self.is_shown() && !self.is_wayland {
+        if self.is_visible() {
             self.settle();
         }
     }
@@ -489,9 +564,14 @@ impl System for Native {
             self.was_maximized.set(true);
         }
         let has_activation = self.has_activation.take();
-        if self.is_shown() {
+        if self.is_visible() {
+            let has_arrived = self
+                .came_up_at
+                .get()
+                .is_none_or(|at| at.elapsed() > ARRIVING);
             let is_lost = self.seems_minimized.take()
                 || (self.is_wayland
+                    && has_arrived
                     && !has_activation
                     && self.state() & GDK_WINDOW_STATE_FOCUSED == 0);
             if is_lost && self.is_wayland {

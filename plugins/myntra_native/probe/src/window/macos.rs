@@ -10,7 +10,9 @@ use crate::hand::{self, Button, Place};
 use crate::look::{Seen, windows_of};
 use crate::stage::{Stage, eventually};
 
-pub const GRIP: f64 = -2.0;
+pub fn grip() -> f64 {
+    -2.0
+}
 /// The app has to become the active one first, for which there is half a second.
 pub const SHOWING: Duration = Duration::from_millis(500);
 pub const DOUBLE_CLICK_MAXIMIZES: bool = true;

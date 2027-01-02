@@ -15,6 +15,7 @@ use super::{Native, ffi};
 
 type OnEvent = unsafe extern "C" fn(*mut GtkWidget, *mut GdkEvent, *mut c_void) -> gboolean;
 type OnEventAfter = unsafe extern "C" fn(*mut GtkWidget, *mut GdkEvent, *mut c_void);
+type OnDraw = unsafe extern "C" fn(*mut GtkWidget, *mut c_void, *mut c_void) -> gboolean;
 type OnSize = unsafe extern "C" fn(*mut GtkWidget, *mut GdkRectangle, *mut c_void);
 
 pub fn listen(native: &Native) {
@@ -22,9 +23,11 @@ pub fn listen(native: &Native) {
     unsafe {
         let first: unsafe extern "C" fn() = transmute(on_event as OnEvent);
         let after: unsafe extern "C" fn() = transmute(after_event as OnEventAfter);
+        let drawn: unsafe extern "C" fn() = transmute(on_draw as OnDraw);
         let sized: unsafe extern "C" fn() = transmute(on_size as OnSize);
         ffi::connect(native.window.cast(), c"event", first, false);
         ffi::connect(native.window.cast(), c"event-after", after, false);
+        ffi::connect(native.window.cast(), c"draw", drawn, false);
         ffi::connect(native.view.cast(), c"size-allocate", sized, true);
     }
 }
@@ -60,11 +63,21 @@ unsafe extern "C" fn after_event(
     with(|window| {
         match kind {
             GDK_MAP => window.system.mapped(),
-            GDK_CONFIGURE => window.system.correct(),
-            _ => window.system.state_changed(),
+            GDK_FOCUS_CHANGE | GDK_WINDOW_STATE => window.system.state_changed(),
+            _ => {}
         }
         window.look_again();
     });
+}
+
+/// Once for every picture.
+unsafe extern "C" fn on_draw(
+    _window: *mut GtkWidget,
+    _canvas: *mut c_void,
+    _data: *mut c_void,
+) -> gboolean {
+    with(|window| window.system.drawn());
+    GFALSE
 }
 
 unsafe extern "C" fn on_size(_view: *mut GtkWidget, _size: *mut GdkRectangle, _data: *mut c_void) {

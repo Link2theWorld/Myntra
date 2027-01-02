@@ -75,6 +75,8 @@ pub const CHECKS: &[Check] = &[
     #[cfg(target_os = "macos")]
     ("the runner is as it has to be", desk::runner),
     #[cfg(target_os = "linux")]
+    ("without a tray it minimizes", desk::minimizes_instead),
+    #[cfg(target_os = "linux")]
     ("a size changed while hidden is undone", desk::hidden_change),
     #[cfg(target_os = "linux")]
     ("it survives the loss of a display", desk::lost_display),
@@ -89,7 +91,15 @@ const SPOT: [f64; 4] = [140.0, 90.0, 480.0, 520.0];
 fn open(setup: &Value) -> Stage {
     let mut stage = Stage::open(&["--closed"]);
     stage.ask(&format!("window.open {setup}")).expect("open");
+    hides_for_good(&mut stage);
     stage
+}
+
+/// Instead of only minimizing it, which is what it does where nothing shows a tray.
+fn hides_for_good(stage: &mut Stage) {
+    stage
+        .ask(r#"window.leaving {"leaving":true}"#)
+        .expect("leaving");
 }
 
 fn placement([left, top, width, height]: [f64; 4]) -> Value {
@@ -111,8 +121,11 @@ fn seen(stage: &Stage) -> Seen {
     windows_of(stage.pid()).swap_remove(0)
 }
 
+/// Windows puts a minimized one far off the screen.
 fn is_seen(stage: &Stage) -> bool {
-    !windows_of(stage.pid()).is_empty()
+    windows_of(stage.pid())
+        .iter()
+        .any(|window| window.left > -30_000.0)
 }
 
 fn snapshot(stage: &mut Stage) -> Value {
@@ -161,6 +174,7 @@ fn comes_up_in_time() {
     let mut stage = Stage::open(&[]);
     eventually("the window", || is_seen(&stage));
     println!("  up {} ms after the start", start.elapsed().as_millis());
+    hides_for_good(&mut stage);
     let mut took = Vec::new();
     for _ in 0..8 {
         stage.ask("window.hide").expect("hide");
@@ -208,8 +222,8 @@ fn comes_back_as_sized() {
     stage.ask("window.listen").expect("listen");
     let before = seen(&stage);
     let corner = Place {
-        x: before.left + before.width + desk::GRIP,
-        y: before.top + before.height + desk::GRIP,
+        x: before.left + before.width + desk::grip(),
+        y: before.top + before.height + desk::grip(),
     };
     let to = Place {
         x: corner.x - 40.0,
@@ -301,6 +315,7 @@ fn three_presses() {
         let end = Duration::from_millis(900);
         sleep(end);
         assert!(is_seen(&stage), "{pause} ms between: three from hidden");
+        let had_keyboard = snapshot(&mut stage)["focused"] == true;
         for _ in 0..3 {
             stage.ask("window.toggle").expect("toggle");
             sleep(Duration::from_millis(pause));
@@ -308,12 +323,14 @@ fn three_presses() {
         sleep(end);
         let now = snapshot(&mut stage);
         // Without the keyboard the first of the three only fetches it.
-        if now["visible"] == true && desk::is_in_front(stage.pid()) != Some(true) {
-            println!("  {pause} ms between: this desktop keeps the keyboard");
-            stage.ask("window.hide").expect("hide");
-        } else {
-            assert!(!is_seen(&stage), "{pause} ms between: {now}");
-        }
+        assert_eq!(
+            is_seen(&stage),
+            !had_keyboard,
+            "{pause} ms between, had the keyboard: {had_keyboard}, {now}"
+        );
+        println!("  {pause} ms between, had the keyboard: {had_keyboard}");
+        stage.ask("window.hide").expect("hide");
+        eventually("nothing", || !is_seen(&stage));
     }
 }
 
@@ -557,7 +574,7 @@ fn minute_of_dragging() {
     while Instant::now() < end {
         let now = seen(&stage);
         let edge = Place {
-            x: now.left + now.width + desk::GRIP,
+            x: now.left + now.width + desk::grip(),
             y: now.top + now.height / 2.0,
         };
         let by = if turns % 2 == 0 { 120.0 } else { -120.0 };
@@ -568,7 +585,11 @@ fn minute_of_dragging() {
                 y: edge.y,
             },
         );
-        snapshot(&mut stage);
+        let after = seen(&stage);
+        assert!(
+            (after.width - now.width - by).abs() <= 10.0,
+            "turn {turns}: {now:?} to {after:?}"
+        );
         turns += 1;
     }
     println!("  {turns} turns, {}", snapshot(&mut stage));

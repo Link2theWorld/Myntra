@@ -46,7 +46,12 @@ final class WindowScene extends Scene {
       _window.setTitleBar(const TitleBarShape(height: _bar));
       return _jsonOf(opened);
     },
-    'openFailurePage': (_) => _window.openFailurePage(title: _title),
+    'openFailurePage': (_) async {
+      await _window.openFailurePage(title: _title);
+      return null;
+    },
+    // On its way out it hides even where no tray would bring it back.
+    'leaving': (order) => _window.setLeaving(order['leaving'] == true),
     'show': (_) => _window.show(),
     'hide': (_) => _window.hide(),
     'toggle': (_) => _window.toggle(),

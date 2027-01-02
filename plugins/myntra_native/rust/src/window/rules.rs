@@ -229,7 +229,25 @@ fn put_back(wish: &Wish, displays: &[Display], title: f64) -> Option<Frame> {
         .iter()
         .max_by(|one, other| seen(one).total_cmp(&seen(other)))?;
     let frame = on(display);
-    is_in_reach(&frame, displays, title * display.units).then_some(frame)
+    if !is_in_reach(&frame, displays, title * display.units) {
+        return None;
+    }
+    let size = wish.size.times(display.units);
+    let room = &display.work_area;
+    // One that had to shrink fills the display, and would hang over its edge.
+    Some(Frame {
+        left: if size.width > room.width {
+            room.left
+        } else {
+            frame.left
+        },
+        top: if size.height > room.height {
+            room.top
+        } else {
+            frame.top
+        },
+        ..frame
+    })
 }
 
 /// The whole height of the title bar is there, over at least half of its width.
