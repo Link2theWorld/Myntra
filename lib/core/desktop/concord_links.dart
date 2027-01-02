@@ -84,57 +84,67 @@ List<List<Map<String, dynamic>>> normalizeConcordLinks(
   }
   return [
     for (final (index, line) in results.indexed)
-      [
-        for (final proxy in line as List)
-          _normalizeProxyLink(links[index], proxy as Map<String, dynamic>),
-      ],
+      if (_readProxyLink(links[index]) case final proxy?)
+        [proxy]
+      else
+        (line as List).cast<Map<String, dynamic>>(),
   ];
 }
 
-Map<String, dynamic> _normalizeProxyLink(
-  String link,
-  Map<String, dynamic> proxy,
-) {
-  if (proxy['type'] == 'http' && proxy['tls'] == true) {
-    return {...proxy, 'skip-cert-verify': false};
+/// Mynthe 0.1.2 runs HTTP and SOCKS5 proxies but does not read their links.
+Map<String, dynamic>? _readProxyLink(String link) {
+  final uri = Uri.tryParse(link.trim());
+  final type = switch (uri?.scheme) {
+    'http' || 'https' => 'http',
+    'socks' || 'socks5' || 'socks5h' => 'socks5',
+    _ => null,
+  };
+  // With a path it is the address of a subscription.
+  if (uri == null ||
+      type == null ||
+      uri.host.isEmpty ||
+      uri.port < 1 ||
+      uri.port > 65535 ||
+      uri.path.length > 1 ||
+      uri.hasQuery) {
+    return null;
   }
-  return _restoreSocksPassword(link, proxy);
+  try {
+    final login = _readLogin(uri.userInfo);
+    return {
+      'name': uri.hasFragment
+          ? Uri.decodeComponent(uri.fragment)
+          : '${uri.host}:${uri.port}',
+      'type': type,
+      'server': uri.host,
+      'port': '${uri.port}',
+      if (login != null) ...{'username': login.$1, 'password': login.$2},
+      if (uri.scheme == 'https') 'tls': true,
+    };
+  } on FormatException {
+    return null;
+  } on ArgumentError {
+    return null;
+  }
 }
 
-Map<String, dynamic> _restoreSocksPassword(
-  String link,
-  Map<String, dynamic> proxy,
-) {
-  if (proxy['type'] != 'socks5' || proxy['password'] != '') return proxy;
-  final uri = Uri.tryParse(link);
-  if (uri == null ||
-      !const {'socks', 'socks5', 'socks5h'}.contains(uri.scheme)) {
-    return proxy;
-  }
-  final userInfo = uri.userInfo;
-  final String username;
-  final String password;
+/// v2rayN writes the two in base64 as one.
+(String, String)? _readLogin(String userInfo) {
+  if (userInfo.isEmpty) return null;
+  final (text, decode) = userInfo.contains(':')
+      ? (userInfo, Uri.decodeComponent)
+      : (_plainLogin(Uri.decodeComponent(userInfo)), (String part) => part);
+  final colon = text.indexOf(':');
+  return colon < 0
+      ? (decode(text), '')
+      : (decode(text.substring(0, colon)), decode(text.substring(colon + 1)));
+}
+
+String _plainLogin(String text) {
   try {
-    final separator = userInfo.indexOf(':');
-    if (separator >= 0) {
-      username = Uri.decodeComponent(userInfo.substring(0, separator));
-      password = Uri.decodeComponent(userInfo.substring(separator + 1));
-    } else {
-      final encoded = Uri.decodeComponent(userInfo);
-      final decoded = base64.decode(base64.normalize(encoded));
-      final canonical = base64.encode(decoded);
-      if (encoded != canonical && encoded != canonical.split('=').first) {
-        return proxy;
-      }
-      final credentials = utf8.decode(decoded);
-      final split = credentials.indexOf(':');
-      if (split < 0) return proxy;
-      username = credentials.substring(0, split);
-      password = credentials.substring(split + 1);
-    }
+    final plain = utf8.decode(base64.decode(base64.normalize(text)));
+    return plain.contains(':') ? plain : text;
   } on FormatException {
-    return proxy;
+    return text;
   }
-  if (username != proxy['username'] || !password.contains(':')) return proxy;
-  return {...proxy, 'password': password};
 }

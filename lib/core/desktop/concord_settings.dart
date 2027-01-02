@@ -1,6 +1,11 @@
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 
+bool concordListenerHasLogins(Object? listener) =>
+    listener is Map &&
+    listener['users'] is List &&
+    (listener['users'] as List).isNotEmpty;
+
 extension ConcordSettings on UpdateParams {
   /// `routeConcordProfile` turns the mode into rules, so no mode here reaches
   /// Concord's own global or direct mode, which start at DIRECT.
@@ -15,6 +20,8 @@ extension ConcordSettings on UpdateParams {
       if (!patch) ('tun', 'tun', {'enable': tun.enable && savedProfile}),
       ('mixed-port', 'mixedPort', mixedPort),
       ('allow-lan', 'allowLan', allowLan),
+      // Without it a patch listens on every address, whatever the profile says.
+      ('bind-address', 'bindAddress', '127.0.0.1'),
       // Strict mode looks a program up only for a rule that names one, and the
       // rules an app-routed profile gets name none.
       ('find-process-mode', 'findProcessMode', 'always'),

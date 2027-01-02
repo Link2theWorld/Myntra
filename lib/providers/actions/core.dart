@@ -8,6 +8,8 @@ class CoreAction extends _$CoreAction {
   Future<bool>? _restartOperation;
   var _relaunchRequested = false;
 
+  bool get restarting => _restartOperation != null;
+
   @override
   void build() {}
 

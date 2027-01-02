@@ -381,6 +381,34 @@ jobs:
           $null = $run.Handle
           if (-not $run.WaitForExit(600000)) { $run.Kill(); throw 'The run did not end.' }
           if ($run.ExitCode -ne 0) { throw "The run exited with $($run.ExitCode)." }
+      - name: Refuse an account that is not signed in
+        timeout-minutes: 5
+        run: |
+          $app = "$env:ProgramFiles\Myntra Concord"
+          $password = "aA1!" + "$(New-Guid)".Substring(24, 10)
+          net.exe user concord-e2e $password /add
+          $folder = New-Item -ItemType Directory "$env:PUBLIC\concord-e2e"
+          icacls.exe $folder /grant '*S-1-5-32-545:(OI)(CI)M'
+          @"
+          set GITHUB_ACTIONS=true
+          set RUNNER_ENVIRONMENT=github-hosted
+          set CONCORD_E2E_USER=other
+          set CONCORD_E2E_LOG=$folder\log.txt
+          set TEMP=$folder
+          set TMP=$folder
+          start /wait "" "$app\Myntra Concord.exe"
+          "@ | Set-Content "$folder\run.cmd"
+          $sid = ([Security.Principal.NTAccount]'concord-e2e').Translate([Security.Principal.SecurityIdentifier])
+          & "$app\MyntraConcordHelper.exe" unregister
+          & "$app\MyntraConcordHelper.exe" install --owner-sid $sid
+          $secret = ConvertTo-SecureString $password -AsPlainText -Force
+          $run = Start-Process cmd.exe -PassThru -WorkingDirectory $folder -ArgumentList '/c', "$folder\run.cmd" `
+            -Credential ([pscredential]::new('concord-e2e', $secret))
+          $null = $run.Handle
+          $ended = $run.WaitForExit(180000)
+          Get-Content "$folder\log.txt"
+          if (-not $ended) { throw 'The run did not end.' }
+          if ((Get-Content "$folder\log.txt" -Tail 1) -notlike '*ALL PASSED') { throw 'The run failed.' }
       - name: Open the network and show the log
         if: always()
         run: |

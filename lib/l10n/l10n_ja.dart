@@ -1280,6 +1280,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'このパソコン全体の通信を引き受ける権限がありません。Myntra を再インストールしてから、もう一度接続してください。';
 
   @override
+  String get coreUserSignedOut =>
+      'この Windows アカウントはサインインしていないため、コアがそのファイルを使えません。このアカウントで Windows にサインインしてから Myntra を開いてください。「別のユーザーとして実行」は使わないでください。';
+
+  @override
   String coreTunFailed(Object reason) {
     return 'このパソコン全体の通信を引き受けられません: $reason';
   }
@@ -1758,6 +1762,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String refusedResolvers(Object names) {
     return '$names の DNS サーバーに指定されたノードが存在しないため、問い合わせは失敗し、一部のサイトが開けないことがあります。';
   }
+
+  @override
+  String get refusingRules =>
+      'このプロファイルには、コアが扱えないルールがあります。該当する可能性のある接続は、直接送らずに拒否します。';
 
   @override
   String get mintyxDeploy => 'Mintyx でデプロイ';

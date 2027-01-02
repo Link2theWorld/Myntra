@@ -2424,6 +2424,12 @@ abstract class AppLocalizations {
   /// **'Myntra does not have permission to take over this computer’s traffic. Reinstall Myntra, then connect again.'**
   String get coreTunDenied;
 
+  /// No description provided for @coreUserSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'This Windows account is not signed in, so the core cannot use its files. Sign in to Windows with this account and open Myntra there, not with “Run as different user”.'**
+  String get coreUserSignedOut;
+
   /// No description provided for @coreTunFailed.
   ///
   /// In en, this message translates to:
@@ -3263,6 +3269,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{names}: the node set for a DNS server does not exist, so its lookups fail and some sites may not open.'**
   String refusedResolvers(Object names);
+
+  /// No description provided for @refusingRules.
+  ///
+  /// In en, this message translates to:
+  /// **'The core cannot follow some of this profile\'s rules. What they may cover is refused instead of going out directly.'**
+  String get refusingRules;
 
   /// No description provided for @mintyxDeploy.
   ///

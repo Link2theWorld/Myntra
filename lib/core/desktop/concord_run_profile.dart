@@ -46,6 +46,9 @@ final class ConcordRunProfile {
       ...(provider['payload'] as List? ?? const []).whereType<Map>(),
   ];
 
+  bool get hasListeners =>
+      (config['listeners'] as List? ?? const []).isNotEmpty;
+
   /// What a server can be dialled through, which no hidden group is.
   List<Object?> get _dialers => [
     _nodes,

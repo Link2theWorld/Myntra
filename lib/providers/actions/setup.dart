@@ -1026,7 +1026,6 @@ class SetupAction extends _$SetupAction {
     overlay.addAll({
       ...inboundConfigOf(patchConfig, authentication: authentication),
       ..._hostUpdateParams(patchConfig).concordSettings(savedProfile: true),
-      'bind-address': '127.0.0.1',
       'external-controller-tls': '',
       'external-controller-unix': '',
       'external-controller-pipe': '',
@@ -1064,7 +1063,8 @@ class SetupAction extends _$SetupAction {
               ...listener,
               'listen': '127.0.0.1',
               // The Core asks for these only on the port of the profile itself.
-              if (authentication.isNotEmpty && listener['users'] == null)
+              if (authentication.isNotEmpty &&
+                  !concordListenerHasLogins(listener))
                 'authentication': authentication,
             }
           else
@@ -1435,6 +1435,7 @@ class SetupAction extends _$SetupAction {
         localizations.coreRefused(change),
       if (shortfalls.refusedResolvers case final names when names.isNotEmpty)
         localizations.refusedResolvers(named(names)),
+      if (shortfalls.refusesByRule) localizations.refusingRules,
     ].join('\n');
     final set = [
       profileId,
@@ -1540,6 +1541,7 @@ class SetupAction extends _$SetupAction {
     // Recaptured so _start's catch can roll back after safeRun swallows it.
     (Object, StackTrace)? handoffFailure;
     var setupFailed = false;
+    var needsNewCore = false;
     await globalState.loadingRun(
       () async {
         try {
@@ -1592,6 +1594,12 @@ class SetupAction extends _$SetupAction {
           ref.read(noSupportedNodesProvider.notifier).value =
               e is CoreMethodException && e.code == 'no_supported_nodes';
           setupFailed = true;
+          // A restart gives the Core it starts just one try.
+          if (concordNeedsNewCore(e) &&
+              !ref.read(coreActionProvider.notifier).restarting) {
+            needsNewCore = true;
+            return;
+          }
           if (preloadInvoke != null) {
             handoffFailure = (e, s);
           } else if (_core.isConcord && onError == null) {
@@ -1619,6 +1627,7 @@ class SetupAction extends _$SetupAction {
       onError: onError ?? _onSetupError,
     );
     _lastPushDuration = pushWatch.elapsed;
+    if (needsNewCore) return _SetupTaskResult.handoffToCoreRestart;
     if (handoffFailure != null) {
       Error.throwWithStackTrace(handoffFailure!.$1, handoffFailure!.$2);
     }

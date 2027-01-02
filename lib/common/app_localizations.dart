@@ -208,6 +208,8 @@ String userFacingErrorMessage(Object error, AppLocalizations appLocalizations) {
           faults
               .map((fault) => _serviceFaultMessage(fault, appLocalizations))
               .join('\n'),
+        CoreMethodException(code: coreUserSignedOutCode) =>
+          appLocalizations.coreUserSignedOut,
         CoreMethodException(
           code: 'rejected',
           details: {'issues': final List<Object?> issues},

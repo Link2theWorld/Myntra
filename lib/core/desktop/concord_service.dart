@@ -237,10 +237,29 @@ final class ConcordService extends CoreHandlerInterface {
       _generation != null && _generation == _initialized ? _capabilities : null;
 
   @override
-  Future<CoreLifecycleResult> start() => _lifecycle.start();
+  Future<CoreLifecycleResult> start() => _launch(_lifecycle.start);
 
   @override
-  Future<CoreLifecycleResult> restart() => _lifecycle.restart();
+  Future<CoreLifecycleResult> restart() => _launch(_lifecycle.restart);
+
+  /// "Run as different user" opens the app for an account that the Core cannot
+  /// stand in for.
+  Future<CoreLifecycleResult> _launch(
+    Future<CoreLifecycleResult> Function() launch,
+  ) async {
+    try {
+      return await launch();
+    } on DesktopCoreFailure catch (failure) {
+      if (failure.cause is TimeoutException &&
+          (await _guard?.coreMissesUser() ?? false)) {
+        throw const CoreMethodException(
+          code: coreUserSignedOutCode,
+          message: 'The user of the Core is not signed in to Windows',
+        );
+      }
+      rethrow;
+    }
+  }
 
   @override
   Future<CoreLifecycleResult> stop() => _lifecycle.stop();
@@ -411,9 +430,9 @@ final class ConcordService extends CoreHandlerInterface {
           _configured = true;
           _profile = next;
           _patched = false;
-        } catch (_) {
+        } catch (error) {
           _leaveProfile();
-          await _stopAfterFailure(generation);
+          await _stopAfterFailure(generation, error);
           rethrow;
         }
       });
@@ -467,7 +486,7 @@ final class ConcordService extends CoreHandlerInterface {
     ConcordJson general,
     ConcordRunProfile profile,
   ) async {
-    final report = ConcordApplyReport.read(result)
+    final report = ConcordApplyReport.read(result, profile.config)
       ..requireServer(profile.config);
     if (report.thinnedGroups.isNotEmpty) {
       report.requireNoDirect(
@@ -713,8 +732,8 @@ final class ConcordService extends CoreHandlerInterface {
       _requireGeneration(generation);
       await _publishRun(generation, await call('config.general'));
       await _guardRun();
-    } catch (_) {
-      await _stopAfterFailure(generation);
+    } catch (error) {
+      await _stopAfterFailure(generation, error);
       rethrow;
     }
   });
@@ -741,7 +760,9 @@ final class ConcordService extends CoreHandlerInterface {
     _running = true;
   }
 
-  Future<void> _stopAfterFailure(int? generation) async {
+  /// What another Core goes on with is blocked until it does, even where
+  /// nothing was yet.
+  Future<void> _stopAfterFailure(int? generation, [Object? error]) async {
     if (generation == null || generation != _generation) return;
     _running = false;
     try {
@@ -749,12 +770,13 @@ final class ConcordService extends CoreHandlerInterface {
     } catch (_) {
       if (generation == _generation) await stop();
     }
-    await _guard?.hold();
+    await (concordNeedsNewCore(error) ? _guard?.block() : _guard?.hold());
   }
 
   /// Ends a run that lost its profile. A guarded one keeps its block, as only
   /// the user's own stop opens it.
-  Future<void> failRun() => _engineCommand(_stopAfterFailure);
+  Future<void> failRun() =>
+      _engineCommand((generation) => _stopAfterFailure(generation));
 
   Future<void> setSshPorts(List<int> ports) async {
     if (guardsTraffic) await _guard!.setSshPorts(ports);
@@ -916,11 +938,17 @@ final class ConcordService extends CoreHandlerInterface {
         final wasRunning = _running;
         _running = false;
         try {
+          final settings = params.concordSettings(
+            savedProfile: _profilePath != null,
+            patch: true,
+          );
+          // The Core would put it in place of the listeners' own logins, so
+          // for them it comes with the next profile.
+          if (_profile?.hasListeners ?? false) {
+            settings.remove('authentication');
+          }
           await call('config.patch', {
-            ...params.concordSettings(
-              savedProfile: _profilePath != null,
-              patch: true,
-            ),
+            ...settings,
             'options': _options(params.options),
           });
           _patched = true;

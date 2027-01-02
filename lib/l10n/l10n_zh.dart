@@ -1261,6 +1261,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get coreTunDenied => '没有权限接管整台电脑。请重新安装 Myntra，再重新连接。';
 
   @override
+  String get coreUserSignedOut =>
+      '这个 Windows 账户没有登录，核心不能替它读写文件。请先用这个账户登录 Windows，再打开 Myntra，不要用“以其他用户身份运行”。';
+
+  @override
   String coreTunFailed(Object reason) {
     return '无法接管整台电脑：$reason';
   }
@@ -1731,6 +1735,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String refusedResolvers(Object names) {
     return '$names 的 DNS 服务器指定的节点不存在，查询会失败，有些网站可能打不开。';
   }
+
+  @override
+  String get refusingRules => '这份订阅里有的规则核心用不了。它们可能管到的连接会被拒绝，不会直接发出去。';
 
   @override
   String get mintyxDeploy => '用 Mintyx 部署';

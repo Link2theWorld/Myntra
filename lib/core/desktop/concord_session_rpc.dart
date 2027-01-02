@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import '../method.dart';
 import 'concord_rpc.dart';
 import 'concord_transport.dart';
+import 'mynthe_0_1_2.dart';
 import 'transport.dart';
 
 typedef ConcordJson = Map<String, Object?>;
@@ -74,13 +75,19 @@ final class ConcordServiceFault {
 
   final bool lacksFilterService;
 
+  /// Another program holds the lock of the TUN. Each launch of a Core gets one
+  /// that nothing holds.
+  final bool isTunTaken;
+
   ConcordServiceFault.fromJson(ConcordJson json)
     : service = json['service'] as String,
       name = json['name'] as String?,
       address = json['address'] as String?,
       reason = json['reason'] as String,
       message = json['message'] as String,
-      lacksFilterService = isFilterServiceOff(json);
+      lacksFilterService = isFilterServiceOff(json),
+      isTunTaken =
+          json['service'] == 'tun' && mynthe012TunIsTaken('${json['message']}');
 }
 
 final class ConcordEngineStatus {
@@ -98,6 +105,13 @@ final class ConcordEngineStatus {
 
   bool get isReady => phase == ConcordEnginePhase.running && faults.isEmpty;
 }
+
+/// Whether a start failed in a way that one of another Core would not.
+bool concordNeedsNewCore(Object? error) => switch (error) {
+  CoreMethodException(details: ConcordEngineStatus(:final faults)) =>
+    faults.any((fault) => fault.isTunTaken),
+  _ => false,
+};
 
 final class _Request {
   final completer = Completer<ConcordJson>();

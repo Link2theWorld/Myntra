@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -147,6 +148,7 @@ void main() {
     expect(params('config.patch'), containsPair('mixedPort', 7890));
     expect(params('config.patch'), containsPair('allowLan', false));
     expect(params('config.patch'), isNot(contains('ipv6')));
+    expect(params('config.patch'), containsPair('bindAddress', '127.0.0.1'));
     await service.stopListener();
     expect(requests.last['method'], 'engine.stop');
   });
@@ -326,6 +328,62 @@ void main() {
       expect(helper.state, 'protected');
       expect(files(), kept);
     });
+
+    test('a patch leaves the login to the next profile where a listener would '
+        'lose its own to it', () async {
+      final login = _update.copyWith(authentication: const ['me:secret']);
+      for (final (more, carried) in [
+        ('', true),
+        ('listeners: [{name: own, type: mixed, port: 1}]\n', false),
+      ]) {
+        await guarded.setupConfig(
+          setup.copyWith(
+            base: setup.base!.copyWith(overlay: 'mixed-port: 0\n$more'),
+          ),
+        );
+        await guarded.updateConfig(login);
+        expect(
+          params('config.patch'),
+          carried
+              ? containsPair('authentication', ['me:secret'])
+              : isNot(contains('authentication')),
+        );
+      }
+    });
+
+    test(
+      'a Core that left because its user is not signed in says so',
+      () async {
+        const signedOut =
+            'Cannot start: 读不了计划里写的文件：核心要替它碰文件的用户没有登录\n'
+            'Core exited on its own: exit code: 1';
+        final silent = TimeoutException('no Core');
+        for (final (cause, log, explained) in [
+          (silent, signedOut, true),
+          (silent, '$signedOut\nCannot start: something else', false),
+          (silent, '', false),
+          (StateError('refused'), signedOut, false),
+        ]) {
+          helper.log = log;
+          final failure = DesktopCoreFailure(
+            code: 'start_failed',
+            phase: DesktopCorePhase.starting,
+            revision: 1,
+            cause: cause,
+          );
+          when(lifecycle.start).thenAnswer((_) async => throw failure);
+          when(lifecycle.restart).thenAnswer((_) async => throw failure);
+          for (final launch in [guarded.start, guarded.restart]) {
+            await expectLater(
+              launch(),
+              throwsA(explained ? _failure(coreUserSignedOutCode) : failure),
+            );
+          }
+        }
+        helper.reachable = false;
+        await expectLater(guarded.start(), throwsA(isA<DesktopCoreFailure>()));
+      },
+    );
 
     test('a run takes a name its Helper found free, and no other', () async {
       helper.freeTun = 'Ethernet 3';
@@ -704,6 +762,34 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
       expect(shortfalls.refusedResolvers, ['fallback']);
       await guarded.startListener();
       expect(helper.state, 'protected');
+    });
+
+    test('says so where a rule it cannot follow may refuse what it covers, '
+        'other than one that refuses nothing', () async {
+      for (final (rules, refuses) in [
+        (['RULE-SET,gone,PASS', 'MATCH,COMPATIBLE'], false),
+        (['RULE-SET,gone,PASS', 'NO-SUCH-RULE,x,A'], true),
+      ]) {
+        mixProfile();
+        (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
+          for (var i = 0; i < 2; i++)
+            {
+              'level': 'info',
+              'code': 'config_changed',
+              'path': 'rules[$i]',
+              'message': 'changed',
+              'subject': {'kind': 'rule', 'name': '${i + 1}'},
+            },
+        ]);
+        await guarded.setupConfig(
+          setup.copyWith(
+            base: setup.base!.copyWith(
+              overlay: 'mode: rule\nrules: ${jsonEncode(rules)}\n',
+            ),
+          ),
+        );
+        expect(guarded.shortfalls.refusesByRule, refuses, reason: '$rules');
+      }
     });
 
     test('takes what a later Core adds as it does any other note', () async {

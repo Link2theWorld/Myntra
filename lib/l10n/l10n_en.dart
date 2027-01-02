@@ -1372,6 +1372,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Myntra does not have permission to take over this computer’s traffic. Reinstall Myntra, then connect again.';
 
   @override
+  String get coreUserSignedOut =>
+      'This Windows account is not signed in, so the core cannot use its files. Sign in to Windows with this account and open Myntra there, not with “Run as different user”.';
+
+  @override
   String coreTunFailed(Object reason) {
     return 'Myntra cannot take over this computer’s traffic: $reason';
   }
@@ -1880,6 +1884,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String refusedResolvers(Object names) {
     return '$names: the node set for a DNS server does not exist, so its lookups fail and some sites may not open.';
   }
+
+  @override
+  String get refusingRules =>
+      'The core cannot follow some of this profile\'s rules. What they may cover is refused instead of going out directly.';
 
   @override
   String get mintyxDeploy => 'Deploy with Mintyx';

@@ -1387,6 +1387,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Myntra n’a pas l’autorisation de prendre en charge le trafic de cet ordinateur. Réinstallez Myntra, puis reconnectez-vous.';
 
   @override
+  String get coreUserSignedOut =>
+      'Ce compte Windows n’a pas de session ouverte : le cœur ne peut donc pas utiliser ses fichiers. Ouvrez une session Windows avec ce compte et lancez Myntra depuis celle-ci, sans passer par « Exécuter en tant qu’autre utilisateur ».';
+
+  @override
   String coreTunFailed(Object reason) {
     return 'Myntra ne peut pas prendre en charge le trafic de cet ordinateur : $reason';
   }
@@ -1902,6 +1906,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String refusedResolvers(Object names) {
     return '$names : le nœud prévu pour un serveur DNS n’existe pas. Ses requêtes échouent et certains sites peuvent ne pas s’ouvrir.';
   }
+
+  @override
+  String get refusingRules =>
+      'Le cœur ne peut pas appliquer certaines règles de ce profil. Les connexions qu’elles peuvent concerner sont refusées au lieu de partir en direct.';
 
   @override
   String get mintyxDeploy => 'Déployer avec Mintyx';

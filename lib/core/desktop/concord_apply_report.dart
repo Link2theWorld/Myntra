@@ -21,6 +21,9 @@ const _changed = 'config_changed';
 
 const _providerSources = {'http', 'file'};
 
+/// The Core says so of these as well, though it does as they ask.
+final _passingRule = RegExp(r',\s*(PASS|COMPATIBLE)\s*(,|$)');
+
 final class ConcordShortfalls {
   final List<String> skippedNodes;
 
@@ -39,6 +42,10 @@ final class ConcordShortfalls {
 
   final List<String> waitingLists;
 
+  /// Whether a rule the Core cannot follow may have it refuse what would leave
+  /// directly.
+  final bool refusesByRule;
+
   const ConcordShortfalls({
     this.skippedNodes = const [],
     this.droppedLists = const [],
@@ -47,6 +54,7 @@ final class ConcordShortfalls {
     this.unfetchedRuleSets = const [],
     this.refusedResolvers = const [],
     this.waitingLists = const [],
+    this.refusesByRule = false,
   });
 
   ConcordShortfalls waitingFor(List<String> lists) => ConcordShortfalls(
@@ -57,6 +65,7 @@ final class ConcordShortfalls {
     unfetchedRuleSets: unfetchedRuleSets,
     refusedResolvers: refusedResolvers,
     waitingLists: lists,
+    refusesByRule: refusesByRule,
   );
 }
 
@@ -69,7 +78,10 @@ final class ConcordApplyReport {
 
   const ConcordApplyReport._(this.shortfalls, this.thinnedGroups, this.notes);
 
-  factory ConcordApplyReport.read(ConcordJson result) {
+  factory ConcordApplyReport.read(
+    ConcordJson result,
+    Map<String, dynamic> config,
+  ) {
     final skipped = <String>[];
     final dropped = <String>[];
     final changed = <String>[];
@@ -79,6 +91,7 @@ final class ConcordApplyReport {
     final thinned = <String>{};
     final refused = <String>[];
     final notes = <String>[];
+    var changedRules = 0;
     for (final warning in (result['warnings'] as List).cast<ConcordJson>()) {
       final path = '${warning['path']}';
       final message = '${warning['message']}';
@@ -99,6 +112,8 @@ final class ConcordApplyReport {
           resolvers.add(name);
         } else if (code == _changed && path.startsWith('proxy-providers.')) {
           changed.add(message);
+        } else if (warning['subject'] case {'kind': 'rule'}) {
+          changedRules++;
         }
         continue;
       }
@@ -119,6 +134,11 @@ final class ConcordApplyReport {
         unfetchedLists: List.unmodifiable(unfetched),
         unfetchedRuleSets: List.unmodifiable(ruleSets),
         refusedResolvers: List.unmodifiable(resolvers),
+        refusesByRule:
+            changedRules >
+            (config['rules'] as List? ?? const [])
+                .where((rule) => _passingRule.hasMatch('$rule'))
+                .length,
       ),
       Set.unmodifiable(thinned),
       List.unmodifiable(notes),

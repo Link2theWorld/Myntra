@@ -62,6 +62,8 @@ final class ConcordRunGuard {
 
   Future<String> freeTunName() => _client.freeTunName();
 
+  Future<bool> coreMissesUser() => _client.coreMissesUser();
+
   /// A new Core begins with no run; the old one's block stays until a stop.
   void forget() {
     _interface = null;
@@ -110,6 +112,13 @@ final class ConcordRunGuard {
       if (_left) _keepReading();
       _show(current);
     } on HelperException catch (_) {}
+  });
+
+  /// For a start that another Core goes on with.
+  Future<void> block() => _commands.run(() async {
+    _left = !engaged;
+    _keepReading();
+    await _hold();
   });
 
   /// It leaves a block that guards the standard edition's run.
