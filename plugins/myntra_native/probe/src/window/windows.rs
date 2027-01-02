@@ -509,6 +509,8 @@ pub fn shutdown() {
     assert!((300..1500).contains(&waited.as_millis()));
     stage.event("window.answered", Duration::from_secs(1));
     stage.event("window.answered", Duration::from_secs(1));
+    // There is only one at a time.
+    drop(stage);
 
     // An interface that hangs does not hold it up for longer than this.
     let mut stage = shown(&placement(SPOT));
