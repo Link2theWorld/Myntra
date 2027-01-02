@@ -1,5 +1,6 @@
 //! The parts that every other check stands on.
 
+use std::path::Path;
 use std::thread::sleep;
 use std::time::Duration;
 
@@ -9,6 +10,7 @@ use crate::look::{Seen, windows_of};
 use crate::stage::{Stage, command, eventually};
 
 pub const CHECKS: &[Check] = &[
+    ("the library names no folder", names_no_folder),
     ("the library answers", library_answers),
     ("the fakes answer", fakes_answer),
     ("a call over the bridge is cheap", a_call_is_cheap),
@@ -18,6 +20,36 @@ pub const CHECKS: &[Check] = &[
     ("a window nobody sees is not drawn", unseen_is_not_drawn),
     ("an early task needs no window", early_task),
 ];
+
+/// Of the computer it was built on, which is the one that builds this.
+fn names_no_folder() {
+    let app = Path::new(command(&[]).get_program()).to_owned();
+    let folder = app.parent().expect("a folder");
+    let library = folder.join(if cfg!(target_os = "macos") {
+        "../Frameworks/myntra_native.framework/Versions/A/myntra_native"
+    } else if cfg!(windows) {
+        "myntra_native.dll"
+    } else {
+        "lib/libmyntra_native.so"
+    });
+    let library = std::fs::read(library).expect("the library");
+    let checkout = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3);
+    let checkout = checkout.and_then(Path::to_str);
+    let folders = [option_env!("HOME"), option_env!("USERPROFILE"), checkout];
+    for folder in folders
+        .into_iter()
+        .flatten()
+        .filter(|folder| folder.len() > 3)
+    {
+        for way in [folder.to_owned(), folder.replace('\\', "/")] {
+            let times = library
+                .windows(way.len())
+                .filter(|part| part.eq_ignore_ascii_case(way.as_bytes()))
+                .count();
+            assert_eq!(times, 0, "{way}");
+        }
+    }
+}
 
 fn library_answers() {
     let mut stage = Stage::open(&[]);
