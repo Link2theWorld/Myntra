@@ -1855,9 +1855,12 @@ class PopupMenuItem {
 }
 
 class PopupMenuSection {
-  const PopupMenuSection({this.title});
+  const PopupMenuSection({this.title, this.note});
 
   final String? title;
+
+  /// Wraps, where [title] is cut to its line.
+  final String? note;
 }
 
 const _menuMinWidth = 160.0;
@@ -2547,15 +2550,19 @@ class _PopupMenuState extends State<PopupMenu>
     );
   }
 
-  Widget _buildSectionTitle(BuildContext context, String title) {
+  Widget _buildSectionTitle(
+    BuildContext context,
+    String title, {
+    bool isNote = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
       child: Semantics(
-        header: true,
+        header: !isNote,
         child: EmojiText(
           title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+          maxLines: isNote ? null : 1,
+          overflow: isNote ? null : TextOverflow.ellipsis,
           style: AppTextStyle.footnote
               .of(context)
               .copyWith(color: context.colorScheme.onSurfaceVariant),
@@ -2580,6 +2587,8 @@ class _PopupMenuState extends State<PopupMenu>
           if (index > 0) const Divider(height: _dividerHeight, thickness: 1),
           if (section.title case final title?)
             _buildSectionTitle(context, title),
+          if (section.note case final note?)
+            _buildSectionTitle(context, note, isNote: true),
         ],
         // The item a sub menu stands on hides under its header, which draws
         // it again; on glass the two would show through each other.
