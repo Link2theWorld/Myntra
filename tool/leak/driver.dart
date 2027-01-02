@@ -1,0 +1,151 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/state.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
+
+typedef _Json = Map<String, Object?>;
+
+/// Takes one JSON command a line over loopback and answers each with one line.
+/// The commands are what a person does in the app; only this file knows which
+/// call stands behind each, so a rewritten app needs another copy of this file
+/// and no change to the rig.
+Future<void> serveLeakRig(int port) async {
+  if (!const bool.fromEnvironment('LEAK_RIG')) {
+    stderr.writeln('Build with --dart-define=LEAK_RIG=true.');
+    exit(64);
+  }
+  final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, port);
+  server.listen((socket) {
+    socket
+        .cast<List<int>>()
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .listen((line) => unawaited(_answer(socket, line)), onError: (_) {});
+  });
+}
+
+Future<void> _answer(Socket socket, String line) async {
+  final command = jsonDecode(line) as _Json;
+  _Json answer;
+  try {
+    answer = {'ok': true, 'value': await _run(command)};
+  } catch (error) {
+    answer = {'ok': false, 'error': '$error'};
+  }
+  try {
+    socket.writeln(jsonEncode({'id': command['id'], ...answer}));
+    await socket.flush();
+  } on Object catch (_) {}
+}
+
+ProviderContainer? get _containerOrNull {
+  try {
+    return globalState.container;
+  } on Error {
+    return null;
+  }
+}
+
+Future<Object?> _run(_Json command) async {
+  final container = _containerOrNull;
+  final verb = command['do'];
+  if (verb == 'state') return container == null ? null : _state(container);
+  if (container == null) throw StateError('The app is still starting');
+  T read<T>(ProviderListenable<T> provider) => container.read(provider);
+  final profiles = read(profilesActionProvider.notifier);
+  switch (verb) {
+    case 'add_subscription':
+      final before = {for (final profile in read(profilesProvider)) profile.id};
+      await profiles.addProfileFromLink(
+        command['url']! as String,
+        label: command['name']! as String,
+        navigate: false,
+      );
+      return read(
+        profilesProvider,
+      ).map((profile) => profile.id).where((id) => !before.contains(id)).single;
+    case 'use_subscription':
+      read(currentProfileIdProvider.notifier).value = command['id']! as int;
+    case 'delete_subscription':
+      await profiles.deleteProfile(command['id']! as int);
+    case 'refresh_subscription':
+      await profiles.refreshProfile(_profile(container, command));
+    case 'make_due':
+      read(profilesProvider.notifier).put(
+        _profile(container, command).copyWith(
+          lastUpdateDate: DateTime.now().subtract(const Duration(days: 30)),
+          autoUpdateDuration: const Duration(minutes: 10),
+        ),
+      );
+    case 'refresh_due':
+      await profiles.autoUpdateProfiles();
+    case 'press_connect':
+      read(commonActionProvider.notifier).toggleRunning();
+    case 'set_system_proxy':
+      read(
+        networkSettingProvider.notifier,
+      ).update((state) => state.copyWith(systemProxy: command['on']! as bool));
+    case 'set_pac':
+      read(
+        networkSettingProvider.notifier,
+      ).update((state) => state.copyWith(pacMode: command['on']! as bool));
+    case 'set_port':
+      read(
+        patchClashConfigProvider.notifier,
+      ).update((state) => state.copyWith(mixedPort: command['port']! as int));
+    case 'set_bypass_private_route':
+      read(networkSettingProvider.notifier).update(
+        (state) => state.copyWith(bypassPrivateRoute: command['on']! as bool),
+      );
+    case 'set_vpn_ipv6':
+      read(
+        vpnSettingProvider.notifier,
+      ).update((state) => state.copyWith(ipv6: command['on']! as bool));
+    case 'tap_restart_notice':
+      await read(setupActionProvider.notifier).restartVpn();
+    case 'join_excluded_wifi':
+      read(excludeSSIDsProvider.notifier).value = const ['leak-rig'];
+      read(currentSSIDProvider.notifier).value = 'leak-rig';
+    case 'restart_core':
+      unawaited(
+        read(
+          coreActionProvider.notifier,
+        ).restartCore().then<void>((_) {}, onError: (Object _) {}),
+      );
+    case 'quit_for_update':
+      unawaited(read(systemActionProvider.notifier).exitForUpdate());
+    case 'quit':
+      unawaited(read(systemActionProvider.notifier).handleExit());
+    default:
+      throw ArgumentError.value(verb, 'do');
+  }
+  return null;
+}
+
+Profile _profile(ProviderContainer container, _Json command) => container
+    .read(profilesProvider)
+    .firstWhere((profile) => profile.id == command['id']);
+
+_Json _state(ProviderContainer container) {
+  final recovery = container.read(runRecoveryProvider);
+  return {
+    'ready': container.read(initProvider),
+    'connected': container.read(isStartProvider),
+    'recovery': recovery.phase.name,
+    'reason': recovery.reason,
+    'core': container.read(coreStatusProvider).name,
+    'guard': container.read(coreGuardStateProvider).name,
+    'authorized':
+        container.read(authorizedTunEnableProvider) ==
+        TunAuthorizationState.authorized,
+    'subscription': container.read(currentProfileIdProvider),
+    'port': container.read(patchClashConfigProvider).mixedPort,
+    'system_proxy': container.read(networkSettingProvider).systemProxy,
+  };
+}

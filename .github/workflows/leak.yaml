@@ -1,0 +1,165 @@
+name: leak
+
+# What tool/leak/run.json asks for, against a released app and dev.
+on:
+  push:
+    branches:
+      - mintnc/leak-rig
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.50.1'
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      build_desktop: ${{ steps.plan.outputs.build_desktop }}
+      build_macos: ${{ steps.plan.outputs.build_macos }}
+      run_desktop: ${{ steps.plan.outputs.run_desktop }}
+      run_macos: ${{ steps.plan.outputs.run_macos }}
+      only: ${{ steps.plan.outputs.only }}
+      gate: ${{ steps.plan.outputs.gate }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: plan
+        run: python3 tool/leak/plan.py
+
+  build:
+    name: Build ${{ matrix.version }} for ${{ matrix.system }}
+    needs: plan
+    if: needs.plan.outputs.build_desktop != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.build_desktop) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps: &build-steps
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: rig
+      - name: Allow long paths
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ matrix.ref }}
+          path: app
+          submodules: recursive
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - name: Install the build tools
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux)
+              sudo apt-get update
+              sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev liblzma-dev
+              ;;
+            macOS)
+              sudo xcode-select -s /Applications/Xcode_26.3.app || sudo xcode-select -s /Applications/Xcode_26.2.app
+              ;;
+            Windows)
+              choco install unzip --yes --no-progress
+              ;;
+          esac
+          rustup toolchain install 1.100.0 --profile minimal
+      - name: Build the app
+        shell: bash
+        run: |
+          mkdir -p app/tool/leak
+          cp rig/tool/leak/*.dart app/tool/leak/
+          (cd app && flutter pub get)
+          "$(command -v python || command -v python3)" rig/tool/leak/build.py app --out built
+          tar -czf app.tar.gz -C built .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ matrix.app }}
+          path: app.tar.gz
+          compression-level: 0
+          retention-days: 30
+
+  build-macos:
+    name: Build ${{ matrix.version }} for ${{ matrix.system }}
+    needs: plan
+    if: needs.plan.outputs.build_macos != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.build_macos) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps: *build-steps
+
+  desktop:
+    name: Walk ${{ matrix.version }} on ${{ matrix.system }}
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.plan.outputs.run_desktop != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.run_desktop) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env: &walk-env
+      ONLY: ${{ needs.plan.outputs.only }}
+      GATE: ${{ needs.plan.outputs.gate }}
+      LABEL: ${{ matrix.version }}
+    steps: &walk-steps
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Take the built app
+        shell: bash
+        run: |
+          id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=${{ matrix.app }}" \
+            --jq '[.artifacts[] | select(.expired | not)][0].id')"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > app.zip
+          mkdir -p built
+          unzip -q app.zip
+          tar -xzf app.tar.gz -C built
+          rm app.zip app.tar.gz
+      - name: Walk every path on GNOME
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb dbus-x11 dconf-gsettings-backend dconf-cli gsettings-desktop-schemas \
+            glib-networking libglib2.0-bin python3-gi gir1.2-soup-3.0 libsecret-1-0 libgtk-3-0
+          export XDG_CURRENT_DESKTOP=GNOME
+          dbus-run-session -- xvfb-run -a /usr/bin/python3 tool/leak/rig/desk.py built \
+            --out leak --label "$LABEL" --only "$ONLY" $GATE
+      - name: Walk every path on macOS or Windows
+        if: runner.os != 'Linux'
+        shell: bash
+        run: |
+          "$(command -v python || command -v python3)" tool/leak/rig/desk.py built --out leak --label "$LABEL" --only "$ONLY" $GATE
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: leak-${{ matrix.system }}-${{ matrix.version }}
+          path: leak
+          retention-days: 30
+
+  macos:
+    name: Walk ${{ matrix.version }} on ${{ matrix.system }}
+    needs: [plan, build-macos]
+    if: ${{ !cancelled() && needs.plan.outputs.run_macos != '[]' }}
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.run_macos) }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env: *walk-env
+    steps: *walk-steps

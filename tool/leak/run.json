@@ -1,0 +1,6 @@
+{
+  "systems": ["linux"],
+  "versions": ["dev"],
+  "only": "steady,proxy_cleared_outside,core_dies",
+  "gate": false
+}
