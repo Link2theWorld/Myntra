@@ -33,8 +33,9 @@ pub const CHECKS: &[Check] = &[
     ("the watcher is small", a_small_watcher),
 ];
 
-const DOOR: u16 = 47811;
-const WEB: u16 = 47813;
+/// Below those that a system gives to connections on their way out.
+const DOOR: u16 = 17811;
+const WEB: u16 = 17813;
 const WATCH: &str = "--watch-system-proxy";
 /// From the death of Myntra until the next one answers.
 const SOON: Duration = Duration::from_secs(2);
@@ -163,11 +164,15 @@ fn number(order: &str) -> usize {
     number.unwrap_or_default() as usize
 }
 
-fn eventually(what: &str, mut is_so: impl FnMut() -> bool) -> Duration {
+fn eventually(what: &str, is_so: impl FnMut() -> bool) -> Duration {
+    within(Duration::from_secs(20), what, is_so)
+}
+
+fn within(patience: Duration, what: &str, mut is_so: impl FnMut() -> bool) -> Duration {
     let begun = Instant::now();
     while !is_so() {
         let waited = begun.elapsed();
-        assert!(waited < Duration::from_secs(20), "never came true: {what}");
+        assert!(waited < patience, "never came true: {what}");
         thread::sleep(Duration::from_millis(20));
     }
     begun.elapsed()
@@ -182,8 +187,8 @@ const ask = (url) => fetch(url + '?' + Math.random(), {
 }).catch(() => {});
 const pause = (time) => new Promise((done) => setTimeout(done, time));
 const forever = async (url, time) => { for (;;) { await ask(url); await pause(time); } };
-for (let at = 0; at < 4; at++) forever('http://outside.example:47813/tick', 5);
-forever('http://192.168.77.77:47813/house', 100);
+for (let at = 0; at < 4; at++) forever('http://outside.example:17813/tick', 5);
+forever('http://192.168.77.77:17813/house', 100);
 </script>";
 
 /// What the browser reaches when it does not go through the proxy.
@@ -227,7 +232,9 @@ impl Browser {
         set_mode_of_kde(Some("0"));
         let mut browser = Self::start();
         browser.has_mode = true;
-        eventually("a request without the proxy", || around() > 5);
+        // The first one on a computer takes its time.
+        let patience = Duration::from_secs(60);
+        within(patience, "a request without the proxy", || around() > 5);
         browser
     }
 
@@ -252,7 +259,7 @@ impl Browser {
                 "--disable-sync",
                 "--password-store=basic",
                 "--host-resolver-rules=MAP * 127.0.0.1",
-                "http://127.0.0.1:47813/page",
+                "http://127.0.0.1:17813/page",
             ])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -529,7 +536,7 @@ fn two_hundred_clicks() {
     for _ in 0..200 {
         dice = dice.wrapping_mul(1_103_515_245).wrapping_add(12_345);
         let order = match dice >> 16 & 3 {
-            0 => r#"proxy.connect {"port":47812}"#,
+            0 => r#"proxy.connect {"port":17812}"#,
             1 => r#"proxy.connect {"port":47814}"#,
             2 => "proxy.restore",
             _ => "proxy.inspect",
@@ -655,7 +662,7 @@ mod mac {
         let now = run("scutil", &["--proxy"]);
         ["HTTP", "HTTPS", "SOCKS"].iter().all(|name| {
             now.contains(&format!("{name}Enable : 1"))
-                && now.contains(&format!("{name}Port : 47812"))
+                && now.contains(&format!("{name}Port : 17812"))
                 && now.contains(&format!("{name}Proxy : 127.0.0.1"))
         })
     }
@@ -731,7 +738,7 @@ mod linux {
 
     pub fn is_ours() -> bool {
         let settings = run("dconf", &["dump", "/system/proxy/"]);
-        let is_set = |place: &str| place.matches("47812").count() == 3;
+        let is_set = |place: &str| place.matches("17812").count() == 3;
         let kde = kde();
         settings.contains("mode='manual'")
             && is_set(&settings)
@@ -829,7 +836,7 @@ mod windows {
     }
 
     pub fn is_ours() -> bool {
-        value("ProxyEnable") == "0x1" && value("ProxyServer") == "127.0.0.1:47812"
+        value("ProxyEnable") == "0x1" && value("ProxyServer") == "127.0.0.1:17812"
     }
 
     fn powershell(script: &str) -> String {

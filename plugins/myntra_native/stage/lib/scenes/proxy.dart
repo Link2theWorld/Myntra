@@ -27,8 +27,8 @@ Future<void> main() async {
   }
 }
 
-const _door = 47811;
-const _port = 47812;
+const _door = 17811;
+const _port = 17812;
 
 Future<void> _follow(Socket line, MyntraNative native) async {
   final stage = Stage(native, line.writeln);
