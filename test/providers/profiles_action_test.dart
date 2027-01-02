@@ -311,6 +311,112 @@ void main() {
     });
   });
 
+  group('servers filled in by hand', () {
+    const manual = Profile(
+      id: 1,
+      label: 'Manual',
+      type: ProfileType.custom,
+      autoUpdateDuration: Duration.zero,
+    );
+
+    Future<void> keep(
+      List<Map<String, dynamic>> servers, {
+      List<String> listed = const [],
+    }) async {
+      final testDatabase = db.Database(NativeDatabase.memory());
+      db.database = testDatabase;
+      addTearDown(testDatabase.close);
+      for (final (index, server) in servers.indexed) {
+        await testDatabase.customProxies.put(
+          CustomProxy(
+            id: index + 1,
+            definition: server,
+            order: '$index',
+          ).toCompanion(),
+        );
+      }
+      await testDatabase.profiles.put(manual.toCompanion());
+      await testDatabase.proxyGroups.put(
+        ProxyGroup(
+          id: 7,
+          name: 'Exit',
+          type: GroupType.Selector,
+          proxies: listed,
+        ).toCompanion(manual.id),
+      );
+    }
+
+    Map<String, dynamic> server(String? name, [String type = 'ss']) => {
+      'name': ?name,
+      'type': type,
+      'server': 'a.example',
+      'port': 443,
+    };
+
+    ProfilesAction action() => container.read(profilesActionProvider.notifier);
+
+    test('that no manual profile lists become a subscription', () async {
+      await keep(
+        [
+          server('Used'),
+          {...server('Spare'), 'dialer-proxy': 'Used'},
+          server('Out', 'direct'),
+          server('Bad', 'nope'),
+          server('Spare'),
+          server(null),
+          server('DIRECT'),
+        ],
+        listed: ['Used', 'Gone'],
+      );
+      (container.read(profilesProvider.notifier) as TestProfiles).replace([
+        manual,
+      ]);
+      container.listen(currentProfileIdProvider, (_, _) {});
+      container.read(currentProfileIdProvider.notifier).value = manual.id;
+      when(() => core.validateProxies(any())).thenAnswer((call) async {
+        final asked = call.positionalArguments.single as List;
+        return {
+          for (final (index, proxy) in asked.indexed)
+            if (proxy['type'] == 'nope') index: 'unsupported type',
+        };
+      });
+
+      final saved = await action().saveUnlistedServers();
+
+      expect(container.read(profilesProvider), [manual, saved]);
+      expect(container.read(currentProfileIdProvider), manual.id);
+      expect(saved!.type, ProfileType.file);
+      expect(saved.label, currentAppLocalizations.customServersName);
+      expect(await savedProxies(saved), [
+        server('Spare'),
+        server('Spare-01'),
+        server('a.example'),
+        server('DIRECT-01'),
+      ]);
+      verify(() => core.validateConfig(any())).called(1);
+      expect(
+        [for (final proxy in await action().unlistedServers()) proxy.name],
+        ['Spare', 'Bad', 'Spare', '', 'DIRECT'],
+      );
+    });
+
+    test('the Core refuses, or none at all, save nothing', () async {
+      when(() => core.validateProxies(any())).thenAnswer((call) async {
+        final asked = call.positionalArguments.single as List;
+        return {for (var i = 0; i < asked.length; i++) i: 'unsupported type'};
+      });
+
+      await keep([server('Bad', 'nope')]);
+      expect(await action().saveUnlistedServers(), isNull);
+      await keep([server('Used')], listed: ['Used']);
+      expect(await action().unlistedServers(), isEmpty);
+      expect(await action().saveUnlistedServers(), isNull);
+
+      expect(container.read(profilesProvider), isEmpty);
+      verifyNever(() => core.validateConfig(any()));
+    });
+  });
+
   test('a delete names the manual profiles that take servers from the '
       'subscription', () async {
     final testDatabase = db.Database(NativeDatabase.memory());

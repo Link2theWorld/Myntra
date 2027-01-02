@@ -597,6 +597,51 @@ class ProfilesAction extends _$ProfilesAction {
     );
   }
 
+  Future<List<CustomProxy>> unlistedServers() async {
+    final listed = <String>{};
+    for (final id in await database.profilesDao.customIds().get()) {
+      for (final group in await database.proxyGroupsDao.query(id).get()) {
+        listed.addAll(group.proxies ?? const []);
+      }
+    }
+    return [
+      for (final proxy in await database.customProxiesDao.query().get())
+        if (!listed.contains(proxy.name) &&
+            !isConcordServerlessType(proxy.type))
+          proxy,
+    ];
+  }
+
+  /// Keeps [unlistedServers] as a subscription of their own, less those the
+  /// Core refuses; null when that leaves none.
+  Future<Profile?> saveUnlistedServers() async {
+    final taken = {
+      ...reservedCustomProxyNames,
+      if (_core.isConcord) concordLinkGroup,
+    };
+    final named = [
+      for (final server in await unlistedServers())
+        {
+          ...server.definition,
+          'name': freeProxyName(linkProxyName(server.definition), taken),
+        }..remove('dialer-proxy'),
+    ];
+    final refused = await _core.validateProxies(named);
+    final servers = [
+      for (final (index, server) in named.indexed)
+        if (!refused.containsKey(index)) server,
+    ];
+    if (servers.isEmpty) {
+      return null;
+    }
+    final saved = await _saveServers(
+      Profile.normal(label: currentAppLocalizations.customServersName),
+      servers,
+    );
+    putProfile(saved);
+    return saved;
+  }
+
   static const _proxyEquality = DeepCollectionEquality();
 
   static bool _containsProxyDefinition(
