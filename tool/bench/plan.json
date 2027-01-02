@@ -5,17 +5,11 @@
   },
   "linux": [
     {
-      "name": "boot-50",
-      "run": "boot --groups 2 --turns 10 --warm --profiles 1 50",
+      "name": "idle-hidden-quiet",
+      "run": "idle --groups 2 --turns 1 --settle 60 --seconds 600 --hidden",
       "on": "ship"
     }
   ],
-  "windows": [
-    {
-      "name": "boot",
-      "run": "boot --groups 2 --turns 10 --film 10 --rest 8",
-      "on": "ship"
-    }
-  ],
+  "windows": [],
   "macos": []
 }

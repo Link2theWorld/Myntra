@@ -21,6 +21,7 @@ class Tally:
         self.first = self.last = first
         self.cpu = self.wakeups = 0
         self.by_name = collections.Counter()
+        self.woken = collections.Counter()
 
     def add(self, usage):
         if usage.tasks is None:
@@ -32,6 +33,7 @@ class Tally:
                 self.cpu += cpu - cpu_before
                 self.wakeups += wakeups - wakeups_before
                 self.by_name[name] += cpu - cpu_before
+                self.woken[name] += wakeups - wakeups_before
         self.last = usage
 
     def result(self):
@@ -49,6 +51,11 @@ class Tally:
                 name: round(cpu / seconds * 100, 3)
                 for name, cpu in self.by_name.most_common(8)
                 if cpu > 0
+            },
+            "woken": {
+                name: round(wakeups / seconds, 2)
+                for name, wakeups in self.woken.most_common(8)
+                if wakeups > 0
             },
         }
 
