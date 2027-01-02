@@ -10,7 +10,6 @@ use std::thread::{self, JoinHandle};
 
 use serde_json::{Value, json};
 use windows_sys::Win32::Foundation::{GlobalFree, HANDLE, WAIT_OBJECT_0};
-use windows_sys::Win32::Globalization::{CP_ACP, WC_NO_BEST_FIT_CHARS, WideCharToMultiByte};
 use windows_sys::Win32::NetworkManagement::Rras::{ERROR_BUFFER_TOO_SMALL, RASENTRYNAMEW};
 use windows_sys::Win32::Networking::WinInet::{
     INTERNET_OPTION_PER_CONNECTION_OPTION, INTERNET_OPTION_REFRESH,
@@ -76,15 +75,6 @@ impl System for Here {
                 Vec::new()
             }
         };
-        let (others, unknown): (Vec<_>, Vec<_>) = others
-            .into_iter()
-            .partition(|name| is_known_to_wininet(name));
-        if !unknown.is_empty() {
-            log::warn!(
-                "{} connections have a name Windows cannot set",
-                unknown.len()
-            );
-        }
         let others = others
             .into_iter()
             .map(|name| place(format!("ras:{name}"), name));
@@ -249,27 +239,6 @@ fn list_of(
         dwOptionError: 0,
         pOptions: options.as_mut_ptr(),
     }
-}
-
-/// WinINet turns the name into the language of the computer, with question marks for
-/// what is not in it, and then writes settings for a connection that nobody has.
-fn is_known_to_wininet(name: &str) -> bool {
-    let name: Vec<u16> = name.encode_utf16().collect();
-    let mut is_changed = 0;
-    // SAFETY: the name says its length, and no room is given, so none is written to.
-    let length = unsafe {
-        WideCharToMultiByte(
-            CP_ACP,
-            WC_NO_BEST_FIT_CHARS,
-            name.as_ptr(),
-            name.len() as i32,
-            null_mut(),
-            0,
-            null(),
-            &mut is_changed,
-        )
-    };
-    length > 0 && is_changed == 0
 }
 
 /// Of this user and of everybody.
@@ -467,12 +436,6 @@ mod tests {
             ..places[0].clone()
         };
         assert_eq!(system.read(&gone), Ok(None));
-    }
-
-    #[test]
-    fn a_name_that_would_come_out_differently_is_left_alone() {
-        assert!(is_known_to_wininet("Office VPN 2"));
-        assert!(!is_known_to_wininet("\u{1f310} VPN"));
     }
 
     #[test]
