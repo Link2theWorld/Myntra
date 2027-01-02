@@ -33,8 +33,9 @@ var safeguardedDomains = []string{
 	"challenges.cloudflare.com",
 }
 
-// Case-folded: the .exe spelling and the app's helpers are covered.
-var safeguardedProcesses = []string{"claude*"}
+// Case-folded: the .exe spelling and the app's helpers are covered. Android
+// names an app by its package.
+var safeguardedProcesses = []string{"claude*", "com.anthropic.claude*"}
 
 func safeguardRuleLines() []string {
 	lines := make([]string, 0, len(safeguardedDomains)+len(safeguardedProcesses))

@@ -80,6 +80,7 @@ func TestBrowserUDPNeverGoesDirectToChina(t *testing.T) {
 		"Google Chrome Helper", "chrome.exe", "chrome", "com.android.chrome", "msedge.exe", "msedgewebview2.exe",
 		"Microsoft Edge Helper", "firefox", "firefox.exe", "org.mozilla.firefox", "com.apple.WebKit.Networking", "Arc Helper",
 		"Brave Browser Helper", "QQBrowser.exe", "360se.exe", "com.sec.android.app.sbrowser", "com.UCMobile",
+		"ai.perplexity.comet", "org.mozilla.fenix", "org.mozilla.focus", "net.waterfox.android.release", "sogou.mobile.explorer",
 	}
 	others := []string{"", "WeChat", "Weixin.exe", "com.tencent.mm", "TencentMeeting", "QQ", "Feishu Helper", "QuarkCloudDrive", "Archive Utility"}
 	for name, target := range targets {
