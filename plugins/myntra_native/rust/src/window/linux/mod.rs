@@ -47,6 +47,9 @@ const ARRIVING: Duration = Duration::from_millis(500);
 /// Wayland never says that a window is minimized, only that it lost the keyboard.
 const MINIMIZING: Duration = Duration::from_millis(500);
 
+/// What a click or a key was worth is used up, or too old to mean this window.
+const ACTIVATION_LASTS: Duration = Duration::from_secs(5);
+
 pub fn when() -> When {
     When::Settled
 }
@@ -81,7 +84,7 @@ pub struct Native {
     minimizes_when_mapped: Cell<bool>,
     minimized_at: Cell<Option<Instant>>,
     seems_minimized: Cell<bool>,
-    has_activation: Cell<bool>,
+    activation_came_at: Cell<Option<Instant>>,
 }
 
 impl Native {
@@ -128,7 +131,7 @@ impl Native {
                 minimizes_when_mapped: Cell::new(false),
                 minimized_at: Cell::new(None),
                 seems_minimized: Cell::new(false),
-                has_activation: Cell::new(false),
+                activation_came_at: Cell::new(None),
             };
             hear::listen(&native);
             bar::listen(&native);
@@ -341,7 +344,7 @@ impl Native {
         let Ok(token) = CString::new(token) else {
             return;
         };
-        self.has_activation.set(true);
+        self.activation_came_at.set(Some(Instant::now()));
         // SAFETY: see `Native`; the display is of the kind the call is for, and the text
         // outlives both calls.
         unsafe {
@@ -578,7 +581,10 @@ impl System for Native {
         if maximized {
             self.was_maximized.set(true);
         }
-        let has_activation = self.has_activation.take();
+        let has_activation = self
+            .activation_came_at
+            .take()
+            .is_some_and(|at| at.elapsed() < ACTIVATION_LASTS);
         if self.is_shown() {
             let has_arrived = self
                 .came_up_at

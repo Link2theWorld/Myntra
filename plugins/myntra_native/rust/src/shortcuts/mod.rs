@@ -17,10 +17,6 @@ use macos as system;
 #[cfg(windows)]
 use windows as system;
 
-/// For the window, which on Wayland needs one to come to the front after a press.
-#[cfg(target_os = "linux")]
-pub use linux::take_activation_token;
-
 use crate::api::common::{Failure, Runs};
 use crate::api::shortcuts::{KeyLabel, Shortcut, ShortcutProblem, ShortcutResult};
 use crate::base::{Outlet, Unheard};
@@ -34,6 +30,10 @@ pub fn listen(sink: impl Fn(String) -> bool + Send + 'static) {
 }
 
 fn pressed((id, runs): (String, Runs)) {
+    #[cfg(target_os = "linux")]
+    if let Some(token) = linux::take_activation_token() {
+        crate::wiring::activate(token);
+    }
     raise(Signal::Chosen(runs));
     PRESSES.emit(id);
 }

@@ -52,8 +52,8 @@ pub fn raise(signal: Signal) {
     }
 }
 
-/// What a second start got from the desktop for the window of this one. Ahead of the
-/// signal that calls for the window.
+/// What a second start, a click on the tray or a hotkey got from the desktop, without
+/// which Wayland keeps the window in the back. Ahead of the signal that calls for it.
 #[cfg(target_os = "linux")]
 pub fn activate(token: String) {
     window::use_activation(token);

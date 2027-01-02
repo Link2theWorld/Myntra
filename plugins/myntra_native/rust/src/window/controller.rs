@@ -155,9 +155,10 @@ impl<S: System, A: Around> Controller<S, A> {
         }
         self.raised_at.set(Some(self.around.now()));
         let raised = self.system.raise(self.opens_maximized.take());
-        if raised.is_err() {
-            self.raised_at.set(None);
-        }
+        // Once more from here on: a slow system would have used up the time by itself,
+        // and the next toggle would show the window again in place of hiding it.
+        self.raised_at
+            .set(raised.is_ok().then(|| self.around.now()));
         self.look_again();
         raised
     }

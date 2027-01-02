@@ -280,8 +280,7 @@ pub fn woke() {
     tell(Window::look_again);
 }
 
-/// What the program that was started again got from the desktop, without which Wayland
-/// keeps the window in the back. Before [`bring_to_front`].
+/// For `wiring`, before [`bring_to_front`].
 #[cfg(target_os = "linux")]
 pub fn use_activation(token: String) {
     tell(move |window| window.system.use_activation(&token));

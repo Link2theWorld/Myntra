@@ -1,4 +1,5 @@
 use std::cell::RefCell;
+use std::rc::Rc;
 
 use super::super::rules::{Display, Point, SMALLEST};
 use super::*;
@@ -12,10 +13,13 @@ struct Desk {
     keeps_focus: Cell<bool>,
     is_held: Cell<bool>,
     fails: Cell<bool>,
+    /// What goes by until the window is up, on the clock of the room.
+    raising_takes: Cell<Duration>,
+    clock: Rc<Cell<Instant>>,
 }
 
 impl Desk {
-    fn new() -> Self {
+    fn new(clock: Rc<Cell<Instant>>) -> Self {
         let area = Frame::new(0.0, 0.0, 1600.0, 1000.0);
         Self {
             now: Cell::new(Glance {
@@ -35,6 +39,8 @@ impl Desk {
             keeps_focus: Cell::new(false),
             is_held: Cell::new(false),
             fails: Cell::new(false),
+            raising_takes: Cell::default(),
+            clock,
         }
     }
 
@@ -99,6 +105,7 @@ impl System for Desk {
         if self.fails.get() {
             return Err(Failure::new(FailureKind::Denied, "window.show"));
         }
+        self.clock.set(self.clock.get() + self.raising_takes.get());
         self.change("raise", |now| {
             now.visible = true;
             now.minimized = false;
@@ -165,7 +172,7 @@ impl System for Desk {
 
 struct Room {
     news: RefCell<Vec<News>>,
-    now: Cell<Instant>,
+    now: Rc<Cell<Instant>>,
     minimizes: Cell<bool>,
     rests: Cell<u32>,
 }
@@ -216,11 +223,12 @@ fn saved(frame: Frame, maximized: bool) -> Placement {
 }
 
 fn closed() -> Window {
+    let clock = Rc::new(Cell::new(Instant::now()));
     Controller::new(
-        Desk::new(),
+        Desk::new(Rc::clone(&clock)),
         Room {
             news: RefCell::default(),
-            now: Cell::new(Instant::now()),
+            now: clock,
             minimizes: Cell::new(false),
             rests: Cell::new(0),
         },
@@ -372,6 +380,16 @@ fn a_toggle_comes_and_goes_without_fail() {
             window.pass(Duration::from_millis(100));
         }
     }
+}
+
+#[test]
+fn a_system_that_takes_long_to_show_it_does_not_swallow_the_next_toggle() {
+    let window = open(Some(saved(MINE, false)));
+    window.system.keeps_focus.set(true);
+    window.system.raising_takes.set(RAISING * 2);
+    window.toggle().unwrap();
+    window.toggle().unwrap();
+    assert_eq!(window.system.done(), ["raise", "conceal"]);
 }
 
 #[test]

@@ -22,10 +22,6 @@ use windows::Real;
 
 use engine::{Engine, Happening};
 
-/// For the window, which on Wayland needs one to come to the front after a click.
-#[cfg(target_os = "linux")]
-pub use linux::take_activation_token;
-
 use crate::api::common::Failure;
 use crate::api::tray::{TrayEvent, TrayEventKind, TrayOutcome, TrayPicture, TrayPlace, TraySpeed};
 use crate::base::{Outlet, Unheard, background};
@@ -79,6 +75,10 @@ fn tell(happening: Happening) {
             (Signal::TrayPlace(now), event_of(now))
         }
     };
+    #[cfg(target_os = "linux")]
+    if let Some(token) = linux::take_activation_token() {
+        crate::wiring::activate(token);
+    }
     raise(signal);
     EVENTS.emit(event);
 }
