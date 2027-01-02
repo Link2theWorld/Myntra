@@ -918,6 +918,7 @@
   "waitingLists": "{names}: aún no se ha descargado. El interruptor de corte no deja que tu dirección real descargue proveedores de proxies, así que no hay ningún nodo disponible. Puedes añadir su URL directamente como suscripción.",
   "unfetchedLists": "{names}: no se ha descargado porque no existe el nodo indicado para ello.",
   "droppedLists": "{names}: no se pudo usar y se omitió.",
+  "refusingRules": "El núcleo no puede aplicar algunas reglas de este perfil. Las conexiones que podrían abarcar se rechazan en lugar de salir directamente.",
   "mintyxDeploy": "Desplegar con Mintyx",
   "mintyxDeployHint": "¿Aún no tienes servidor? Mintyx despliega uno en tu propio VPS con un clic y lo añade aquí al terminar. No cierres Myntra mientras se despliega: el instalador añade el servidor directamente en este equipo.",
   "guardProtectedDesc": "El tráfico solo puede salir por el túnel.",

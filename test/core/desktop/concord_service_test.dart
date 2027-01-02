@@ -688,6 +688,34 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
       expect(helper.state, 'protected');
     });
 
+    test('says so where a rule it cannot follow may refuse what it covers, '
+        'other than one that refuses nothing', () async {
+      for (final (rules, refuses) in [
+        (['RULE-SET,gone,PASS', 'MATCH,COMPATIBLE'], false),
+        (['RULE-SET,gone,PASS', 'NO-SUCH-RULE,x,A'], true),
+      ]) {
+        mixProfile();
+        (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[
+          for (var i = 0; i < 2; i++)
+            {
+              'level': 'info',
+              'code': 'config_changed',
+              'path': 'rules[$i]',
+              'message': 'changed',
+              'subject': {'kind': 'rule', 'name': '${i + 1}'},
+            },
+        ]);
+        await guarded.setupConfig(
+          setup.copyWith(
+            base: setup.base!.copyWith(
+              overlay: 'mode: rule\nrules: ${jsonEncode(rules)}\n',
+            ),
+          ),
+        );
+        expect(guarded.shortfalls.refusesByRule, refuses, reason: '$rules');
+      }
+    });
+
     test('takes what a later Core adds as it does any other note', () async {
       mixProfile();
       (results['config.apply']!['warnings']! as List).addAll(<ConcordJson>[

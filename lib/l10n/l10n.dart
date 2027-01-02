@@ -5622,6 +5622,12 @@ abstract class AppLocalizations {
   /// **'{names}: could not be used and was skipped.'**
   String droppedLists(Object names);
 
+  /// No description provided for @refusingRules.
+  ///
+  /// In en, this message translates to:
+  /// **'The core cannot follow some of this profile\'s rules. What they may cover is refused instead of going out directly.'**
+  String get refusingRules;
+
   /// No description provided for @mintyxDeploy.
   ///
   /// In en, this message translates to:

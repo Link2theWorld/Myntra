@@ -1321,6 +1321,7 @@ class SetupAction extends _$SetupAction {
         localizations.droppedLists(named(names)),
       for (final list in shortfalls.skippedLists)
         localizations.coreRefused(list),
+      if (shortfalls.refusesByRule) localizations.refusingRules,
     ].join('\n');
     final set = [
       profileId,

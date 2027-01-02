@@ -1036,6 +1036,7 @@
   "waitingLists": "{names}: not downloaded yet. The kill switch does not let your real address fetch proxy providers, so there is no node to use. You can add the provider's URL as a subscription instead.",
   "unfetchedLists": "{names}: not downloaded, as the node set to fetch it does not exist.",
   "droppedLists": "{names}: could not be used and was skipped.",
+  "refusingRules": "The core cannot follow some of this profile's rules. What they may cover is refused instead of going out directly.",
   "mintyxDeploy": "Deploy with Mintyx",
   "mintyxDeployHint": "No server yet? Mintyx deploys one on your own VPS in one click and adds it here when it's done. Keep Myntra open while it deploys, as the deployer adds the server on this computer directly.",
   "guardProtectedDesc": "Traffic can only leave through the tunnel.",

@@ -3104,6 +3104,10 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get refusingRules =>
+      '이 프로필에는 코어가 따를 수 없는 규칙이 있습니다. 해당될 수 있는 연결은 직접 내보내지 않고 거부합니다.';
+
+  @override
   String get mintyxDeploy => 'Mintyx로 배포';
 
   @override

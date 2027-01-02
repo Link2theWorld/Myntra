@@ -2998,6 +2998,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get refusingRules => '这份订阅里有的规则核心用不了。它们可能管到的连接会被拒绝，不会直接发出去。';
+
+  @override
   String get mintyxDeploy => '用 Mintyx 部署';
 
   @override

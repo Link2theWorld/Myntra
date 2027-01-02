@@ -3250,6 +3250,10 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get refusingRules =>
+      'El núcleo no puede aplicar algunas reglas de este perfil. Las conexiones que podrían abarcar se rechazan en lugar de salir directamente.';
+
+  @override
   String get mintyxDeploy => 'Desplegar con Mintyx';
 
   @override

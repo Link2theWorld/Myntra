@@ -3207,6 +3207,22 @@ void main() {
       expect(banners, [startsWith('n1, n2, n3… 要求不核对证书')]);
 
       banners.clear();
+      results['config.apply'] = {
+        'warnings': [
+          {
+            'level': 'info',
+            'code': 'config_changed',
+            'path': 'rules[0]',
+            'message': 'not for people',
+            'subject': {'kind': 'rule', 'name': '1'},
+          },
+        ],
+      };
+      expect(await apply(), isTrue);
+      expect(await apply(), isTrue);
+      expect(banners, [startsWith('这份订阅里有的规则核心用不了')]);
+
+      banners.clear();
       final preview = results['profile.preview']!;
       results['profile.preview'] = {
         'document':

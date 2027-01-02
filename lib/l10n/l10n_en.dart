@@ -3210,6 +3210,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get refusingRules =>
+      'The core cannot follow some of this profile\'s rules. What they may cover is refused instead of going out directly.';
+
+  @override
   String get mintyxDeploy => 'Deploy with Mintyx';
 
   @override

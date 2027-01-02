@@ -3256,6 +3256,10 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get refusingRules =>
+      'Le cœur ne peut pas appliquer certaines règles de ce profil. Les connexions qu’elles peuvent concerner sont refusées au lieu de partir en direct.';
+
+  @override
   String get mintyxDeploy => 'Déployer avec Mintyx';
 
   @override

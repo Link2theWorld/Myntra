@@ -476,6 +476,7 @@ final class ConcordService extends CoreHandlerInterface {
       skippedLists: report.skippedListsOf(profile.config),
       droppedLists: report.droppedLists,
       unfetchedLists: report.unfetchedLists,
+      refusesByRule: report.refusesByRuleIn(profile.config),
     );
   }
 

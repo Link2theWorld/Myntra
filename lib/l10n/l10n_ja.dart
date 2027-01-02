@@ -3046,6 +3046,10 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get refusingRules =>
+      'このプロファイルには、コアが扱えないルールがあります。該当する可能性のある接続は、直接送らずに拒否します。';
+
+  @override
   String get mintyxDeploy => 'Mintyx でデプロイ';
 
   @override

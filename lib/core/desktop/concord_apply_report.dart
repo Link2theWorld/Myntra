@@ -21,6 +21,9 @@ const _unfetchedLists = {
 
 const _providerSources = {'http', 'file'};
 
+/// The Core says so of these as well, though it does as they ask.
+final _passingRule = RegExp(r',\s*(PASS|COMPATIBLE)\s*(,|$)');
+
 final class ConcordShortfalls {
   final List<String> skippedNodes;
 
@@ -38,6 +41,10 @@ final class ConcordShortfalls {
 
   final List<String> waitingLists;
 
+  /// Whether a rule the Core cannot follow may have it refuse what would leave
+  /// directly.
+  final bool refusesByRule;
+
   const ConcordShortfalls({
     this.skippedNodes = const [],
     this.withheldNodes = const [],
@@ -46,6 +53,7 @@ final class ConcordShortfalls {
     this.droppedLists = const [],
     this.unfetchedLists = const [],
     this.waitingLists = const [],
+    this.refusesByRule = false,
   });
 
   ConcordShortfalls waitingFor(List<String> lists) => ConcordShortfalls(
@@ -56,6 +64,7 @@ final class ConcordShortfalls {
     droppedLists: droppedLists,
     unfetchedLists: unfetchedLists,
     waitingLists: lists,
+    refusesByRule: refusesByRule,
   );
 }
 
@@ -73,6 +82,8 @@ final class ConcordApplyReport {
   /// What else the Core changed or left out, and the server list it says so of.
   final List<({String? list, String message})> _changes;
 
+  final int _changedRules;
+
   final List<String> notes;
 
   const ConcordApplyReport._({
@@ -83,7 +94,15 @@ final class ConcordApplyReport {
     required this.thinnedGroups,
     required this.notes,
     required List<({String? list, String message})> changes,
-  }) : _changes = changes;
+    required int changedRules,
+  }) : _changes = changes,
+       _changedRules = changedRules;
+
+  bool refusesByRuleIn(Map<String, dynamic> config) =>
+      _changedRules >
+      (config['rules'] as List? ?? const [])
+          .where((rule) => _passingRule.hasMatch('$rule'))
+          .length;
 
   List<String> skippedListsOf(Map<String, dynamic> config) {
     final lists = config['proxy-providers'] as Map? ?? const {};
@@ -102,6 +121,7 @@ final class ConcordApplyReport {
     final refused = <String>[];
     final notes = <String>[];
     final changes = <({String? list, String message})>[];
+    var changedRules = 0;
     for (final warning in (result['warnings'] as List).cast<ConcordJson>()) {
       final path = '${warning['path']}';
       final message = '${warning['message']}';
@@ -122,6 +142,8 @@ final class ConcordApplyReport {
           unfetched.add(name);
         } else if (_serverListOf(warning) case final list?) {
           changes.add((list: list, message: message));
+        } else if (warning['subject'] case {'kind': 'rule'}) {
+          changedRules++;
         }
         continue;
       }
@@ -142,6 +164,7 @@ final class ConcordApplyReport {
       thinnedGroups: Set.unmodifiable(thinned),
       notes: List.unmodifiable(notes),
       changes: List.unmodifiable(changes),
+      changedRules: changedRules,
     );
   }
 

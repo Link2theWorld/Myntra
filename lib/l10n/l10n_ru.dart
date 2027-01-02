@@ -3229,6 +3229,10 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get refusingRules =>
+      'Ядро не может выполнить некоторые правила этого профиля. Соединения, которые они могут затрагивать, отклоняются, а не идут напрямую.';
+
+  @override
   String get mintyxDeploy => 'Развернуть с Mintyx';
 
   @override

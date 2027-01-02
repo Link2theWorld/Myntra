@@ -918,6 +918,7 @@
   "waitingLists": "{names} : pas encore téléchargé. Le coupe-circuit empêche de télécharger les fournisseurs de proxys avec votre adresse réelle, il n’y a donc aucun nœud à utiliser. Vous pouvez ajouter son URL directement comme abonnement.",
   "unfetchedLists": "{names} : pas téléchargé, car le nœud prévu pour le faire n’existe pas.",
   "droppedLists": "{names} : inutilisable, ignoré.",
+  "refusingRules": "Le cœur ne peut pas appliquer certaines règles de ce profil. Les connexions qu’elles peuvent concerner sont refusées au lieu de partir en direct.",
   "mintyxDeploy": "Déployer avec Mintyx",
   "mintyxDeployHint": "Pas encore de serveur ? Mintyx en déploie un sur votre propre VPS en un clic et l’ajoute ici une fois terminé. Laissez Myntra ouvert pendant le déploiement : l’outil de déploiement ajoute le serveur directement sur cet ordinateur.",
   "guardProtectedDesc": "Le trafic ne peut sortir que par le tunnel.",
