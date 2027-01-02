@@ -48,9 +48,15 @@ const defaultPacScript = '''function FindProxyForURL(url, host) {
   if (isPlainHostName(host)) {
     return "DIRECT";
   }
-  return "PROXY 127.0.0.1:%mixed-port%; SOCKS5 127.0.0.1:%mixed-port%; DIRECT";
+  return "PROXY 127.0.0.1:%mixed-port%; SOCKS5 127.0.0.1:%mixed-port%";
 }
 ''';
+
+/// The default up to 5.2.0, which went direct once the port was gone.
+final _directPacScript = defaultPacScript.replaceFirst(
+  'port%";',
+  'port%; DIRECT";',
+);
 
 const defaultUserAgents = ['clash-verge/v2.4.2', 'ClashforWindows/0.19.23'];
 
@@ -438,8 +444,13 @@ abstract class NetworkProps with _$NetworkProps {
     @Default([]) List<String> lanAllowList,
   }) = _NetworkProps;
 
-  factory NetworkProps.fromJson(Map<String, Object?>? json) =>
-      json == null ? const NetworkProps() : _$NetworkPropsFromJson(json);
+  factory NetworkProps.fromJson(Map<String, Object?>? json) => json == null
+      ? const NetworkProps()
+      : _$NetworkPropsFromJson({
+          ...json,
+          if (json['pacScript'] == _directPacScript)
+            'pacScript': defaultPacScript,
+        });
 }
 
 extension NetworkPropsExt on NetworkProps {
