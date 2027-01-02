@@ -278,8 +278,10 @@ void main() {
     ]) {
       test('shows in $key $value only since colors are kept', () {
         final json = _with('themeProps', key, value);
-        expect(usedIn(json), {RetiredFeature.appearance});
-        expect(usedIn(json, from: 7), isEmpty);
+        for (final from in [7, 8]) {
+          expect(usedIn(json, from: from), {RetiredFeature.appearance});
+        }
+        expect(usedIn(json, from: 6), isEmpty);
       });
     }
 

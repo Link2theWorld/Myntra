@@ -1,7 +1,7 @@
 import 'package:fl_clash/common/constant.dart';
 import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 
-const _themeUpgrade = 8;
+const _themeUpgrade = 7;
 const _keptHotKeys = {'start', 'view'};
 
 const _retiredKeys = {'davProps', 'dav', 'excludeSSIDs', 'overrideDns'};
@@ -112,10 +112,11 @@ bool hasRetiredKeys(Map<String, Object?> json) =>
     );
 
 /// What the settings alone tell of. Settings are saved whole, so that only a
-/// value other than the former default was somebody's.
+/// value other than the former default was somebody's. Those of a backup don't
+/// tell the step they were [upgradedFrom].
 Set<RetiredFeature> retiredFeaturesIn(
   Map<String, Object?> json, {
-  required int upgradedFrom,
+  required int? upgradedFrom,
   required bool isWindows,
 }) {
   final app = _section(json, 'appSettingProps');
@@ -160,11 +161,11 @@ bool _changedHotKeys(Object? actions, {required bool isWindows}) {
       );
 }
 
-/// Upgrades before [_themeUpgrade] put the colors and the glass back anyway.
+/// Upgrades up to [_themeUpgrade] put the colors and the glass back anyway.
 bool _changedLook(
   Map<String, Object?> app,
   Map<String, Object?> theme,
-  int upgradedFrom,
+  int? upgradedFrom,
 ) {
   final animation =
       app['tabAnimation'] ?? (app['isAnimateToPage'] == true ? 'slide' : null);
@@ -173,8 +174,9 @@ bool _changedLook(
       theme['pureBlack'] == true ||
       app['floatingNavigationBar'] == false ||
       animation != null && animation != 'fade' ||
-      upgradedFrom >= _themeUpgrade &&
-          theme.isNotEmpty &&
+      (upgradedFrom == null
+              ? theme.containsKey('colorStyle')
+              : upgradedFrom >= _themeUpgrade && theme.isNotEmpty) &&
           (theme['primaryColor'] != defaultPrimaryColor ||
               theme['colorStyle'] != null && theme['colorStyle'] != 'vivid' ||
               glass != null && glass != 'standard' && glass != true ||
