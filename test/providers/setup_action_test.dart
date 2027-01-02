@@ -268,10 +268,6 @@ void main() {
         allowLan: false,
         mode: Mode.rule,
         logLevel: LogLevel.info,
-        ipv6: false,
-        tcpConcurrent: false,
-        externalController: ExternalControllerStatus.close,
-        unifiedDelay: false,
         options: CoreOptions(testUrl: ''),
       ),
     );
@@ -1419,83 +1415,6 @@ void main() {
       expect(params.tun.enable, isFalse);
       expect(scopedAction.authorizeCalls, 0);
     });
-
-    test('safe mode closes the external controller', () async {
-      final core = _MockCoreHandlerInterface();
-      when(() => core.updateConfig(any())).thenAnswer((_) async {});
-      final scopedAction = TestSetupAction();
-      final scoped = ProviderContainer(
-        overrides: [
-          profilesProvider.overrideWith(TestProfiles.new),
-          setupActionProvider.overrideWith(() => scopedAction),
-          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-          safeModeProvider.overrideWithValue(true),
-        ],
-      );
-      addTearDown(scoped.dispose);
-      scoped.read(setupActionProvider.notifier);
-      scoped
-          .read(patchClashConfigProvider.notifier)
-          .update(
-            (state) => state.copyWith(
-              externalController: ExternalControllerStatus.open,
-            ),
-          );
-
-      await scopedAction.updateConfig();
-
-      final params =
-          verify(() => core.updateConfig(captureAny())).captured.single
-              as UpdateParams;
-      expect(params.externalController, ExternalControllerStatus.close);
-      expect(
-        scoped.read(patchClashConfigProvider).externalController,
-        ExternalControllerStatus.open,
-      );
-    });
-
-    Future<UpdateParams> updateWith(PatchClashConfig patchConfig) async {
-      final core = _MockCoreHandlerInterface();
-      when(() => core.updateConfig(any())).thenAnswer((_) async {});
-      final scopedAction = TestSetupAction();
-      final scoped = ProviderContainer(
-        overrides: [
-          profilesProvider.overrideWith(TestProfiles.new),
-          setupActionProvider.overrideWith(() => scopedAction),
-          coreHandlerProvider.overrideWithValue(CoreController.scoped(core)),
-        ],
-      );
-      addTearDown(scoped.dispose);
-      scoped.read(setupActionProvider.notifier);
-      scoped.read(patchClashConfigProvider.notifier).value = patchConfig;
-
-      await scopedAction.updateConfig();
-
-      return verify(() => core.updateConfig(captureAny())).captured.single
-          as UpdateParams;
-    }
-
-    test('hands the Core the controller secret with the address', () async {
-      final params = await updateWith(
-        const PatchClashConfig(
-          externalController: ExternalControllerStatus.open,
-          secret: 'abc',
-        ),
-      );
-
-      expect(params.externalController, ExternalControllerStatus.open);
-      expect(params.secret, 'abc');
-    });
-
-    test('never opens the controller without a secret', () async {
-      final params = await updateWith(
-        const PatchClashConfig(
-          externalController: ExternalControllerStatus.open,
-        ),
-      );
-
-      expect(params.externalController, ExternalControllerStatus.close);
-    });
   });
 
   group('recoverMissingProfile', () {
@@ -1848,9 +1767,12 @@ void main() {
       () async {
         final profile = Profile.normal(label: 'p');
         final core = _MockCoreHandlerInterface();
-        when(
-          () => core.getProfileBase(any()),
-        ).thenAnswer((_) async => const ProfileBase(config: {}, digest: 'd'));
+        when(() => core.getProfileBase(any())).thenAnswer(
+          (_) async => const ProfileBase(
+            config: {'external-controller': '0.0.0.0:9090'},
+            digest: 'd',
+          ),
+        );
         String? pushedConfig;
         when(() => core.setupConfig(any())).thenAnswer((invocation) async {
           final params = invocation.positionalArguments.single as SetupParams;
@@ -1870,14 +1792,6 @@ void main() {
           ],
         );
         addTearDown(scoped.dispose);
-        scoped
-            .read(patchClashConfigProvider.notifier)
-            .update(
-              (state) => state.copyWith(
-                externalController: ExternalControllerStatus.open,
-              ),
-            );
-
         final succeeded = await scoped
             .read(setupActionProvider.notifier)
             .applyProfile(force: true);
@@ -2348,7 +2262,7 @@ void main() {
         await setupAction.setRunning(false);
         scoped.read(patchClashConfigProvider.notifier).value = scoped
             .read(patchClashConfigProvider)
-            .copyWith(testUrl: 'https://example.com/204');
+            .copyWith(logLevel: LogLevel.debug);
         await setupAction.setRunning(true);
         await Future<void>.delayed(const Duration(milliseconds: 800));
         verify(() => core.setupConfig(any())).called(1);
@@ -2357,7 +2271,7 @@ void main() {
     );
 
     test(
-      'Concord uses host mode and enabled general overrides on rebuild',
+      'Concord uses host mode and leaves the speed settings to the profile',
       () async {
         final scoped = _concordScope({
           'profile.inspect': {
@@ -2378,14 +2292,6 @@ void main() {
         const patch = PatchClashConfig(
           mode: Mode.global,
           logLevel: LogLevel.warning,
-          ipv6: true,
-          unifiedDelay: false,
-          tcpConcurrent: false,
-          generalOverrideKeys: {
-            GeneralOverrideKey.ipv6,
-            GeneralOverrideKey.unifiedDelay,
-            GeneralOverrideKey.tcpConcurrent,
-          },
         );
         final state = nullProfileSetupState.copyWith(profileId: 42);
         final saved = await setup.getProfile(
@@ -2398,23 +2304,15 @@ void main() {
           containsPair('find-process-mode', 'always'),
         );
         expect(loadYaml(saved.yaml), containsPair('log-level', 'warning'));
-        expect(loadYaml(saved.yaml), containsPair('ipv6', true));
-        expect(loadYaml(saved.yaml), containsPair('tcp-concurrent', false));
-        expect(loadYaml(saved.yaml), containsPair('unified-delay', false));
-        final follow = await setup.getProfile(
-          setupState: state,
-          patchConfig: patch.copyWith(generalOverrideKeys: {}),
-        );
-        expect(loadYaml(follow.yaml), containsPair('ipv6', false));
-        expect(loadYaml(follow.yaml), containsPair('tcp-concurrent', true));
-        expect(loadYaml(follow.yaml), containsPair('unified-delay', true));
+        expect(loadYaml(saved.yaml), containsPair('ipv6', false));
+        expect(loadYaml(saved.yaml), containsPair('tcp-concurrent', true));
+        expect(loadYaml(saved.yaml), containsPair('unified-delay', true));
         final empty = await setup.getProfile(
           setupState: nullProfileSetupState,
           patchConfig: patch,
         );
         expect(loadYaml(empty.yaml), containsPair('rules', ['MATCH,REJECT']));
         expect(loadYaml(empty.yaml), containsPair('mode', 'rule'));
-        expect(loadYaml(empty.yaml), containsPair('ipv6', true));
       },
     );
 

@@ -49,10 +49,6 @@ const _updateParams = UpdateParams(
   allowLan: true,
   mode: Mode.rule,
   logLevel: LogLevel.info,
-  ipv6: false,
-  tcpConcurrent: false,
-  externalController: ExternalControllerStatus.close,
-  unifiedDelay: false,
   options: CoreOptions(testUrl: 'http://x.com'),
 );
 

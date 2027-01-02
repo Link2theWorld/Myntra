@@ -92,34 +92,23 @@ Key Go core files:
 
 ## DNS, NTP and Sniffer Overrides
 
-A URL or file profile brings its own sections; a custom profile brings none. The app's DNS page
-(`PatchClashConfig.dns` with `dnsOverrideKeys`) is written over the DNS of every URL and file profile, and offers only
-`DnsOverrideKey.normalProfileKeys`: keys that name nothing of a profile's own, because a subscription's groups and rule
-sets change with every update. A custom profile keeps all three sections in `Profile.overrides`, a `ProfileOverrides`
-stored as JSON in the `profiles.overrides` column, with every key available, and NTP and sniffer exist nowhere else.
-`setupState` resolves `SetupState.overrides` by profile type, intersecting the app-wide keys with the normal set, and
-`_makeRealProfileTask` merges whatever it is handed; there is no on/off toggle, a picked key is the override.
+A URL or file profile brings its own sections and the app writes nothing over them. A custom profile brings none: it
+keeps all three in `Profile.overrides`, a `ProfileOverrides` stored as JSON in the `profiles.overrides` column.
+`setupState` hands them on as `SetupState.overrides`, empty for any other profile type, and `_makeRealProfileTask`
+merges whatever it is handed; there is no on/off toggle, a picked key is the override. No screen edits them any more; a
+profile saved with them still runs on them. The app-wide DNS, TUN and general overrides are gone, and their saved keys
+are not read (`retired_settings.dart`).
 
 Each `*OverrideKey` names one Clash key, with `parent.field` paths for nested maps, and covers every yaml key of the
 matching mihomo raw struct; `test/models/{dns,ntp,sniffer}_override_test.dart` read `core/Clash.Meta/config/config.go`
 and fail when a core bump adds or drops one. `overrideJson` builds the fragment in model order and writes every picked
 key as it is, empty included, for every profile type: an emptied entry clears the profile's value, and a key the core
 refuses empty, such as `nameserver`, or `proxy-server-nameserver` under `respect-rules`, fails the config in the core.
-Only removing an entry, or dropping its line in quick edit, takes a key off.
 `mergeDnsOverride` merges one level deep so a partial fallback filter keeps the profile's other filter keys; NTP spreads
 over the profile's flat `ntp` map. For a profile whose `dns.enable` is not true, the task first fills `baselineDns` for
 `baselineDnsOverrideKeys` (`enable`, `enhanced-mode: fake-ip`, `nameserver`), the one thing the core is never without:
 with DNS off, mihomo answers every TUN-hijacked query with an error. The baseline stays apart from the model defaults,
 which carry no preset of the app.
-
-An added key starts from the spec's `defaults` through its `OverrideField.reset`, and those defaults are mihomo's: a key
-starts at the value mihomo parses without it, presets included, such as the nameservers, fake-IP range and filter, and
-NTP server of `DefaultRawConfig`. A key mihomo leaves unset, such as `listen` or a sniff protocol's ports, starts empty,
-which the core reads the same as the key being absent. The fallback filter's GeoIP code also starts empty, for the user
-to choose, but there an empty value replaces mihomo's `CN`. mihomo sniffs a protocol listed without ports on that protocol's standard port, which the page shows as
-the default. The tests above pin the defaults against `DefaultRawConfig`. A spec that mixes in `OverrideQuickEdit` gets
-quick edit, which opens `overrideYaml` in an `EditorPage` and rebuilds the key set from the document through
-`applyOverrideYaml`, rejecting keys outside the section and values the model cannot hold.
 
 mihomo upper-cases sniff protocol names and ignores the deprecated `sniffing` list once `sniff` holds anything, so
 `mergeSnifferOverride` drops the profile's entry for an overridden protocol in any case and first carries `sniffing`
@@ -130,56 +119,24 @@ it on Android, where the seccomp policy kills the process for `settimeofday`.
 
 TUN is the exception to covering the raw struct. The network settings own only `Tun.coreJson` (`enable`, `device`,
 `stack`, and `auto-route` always on), spread last over the profile's section and patched again on every
-`updateConfig`, so `TunOverrideKey` offers only keys outside it that work in Myntra's TUN. Its keys exist app-wide
-(`PatchClashConfig.tunOverride` with `tunOverrideKeys`, listed in the network page's TUN section as `OverrideEntry`
-rows and added from its last row, as a custom group's options are) for every profile, and per custom profile, whose own keys `ProfileOverrides.overAppTun` lays over the app-wide ones. MTU,
-congestion control, strict route and the route lists are such keys on desktop, so a profile's own values apply unless
-picked; Android's TUN rows keep them in `Tun`, which its VPN service starts from, and a config saved before the move
-carries values changed from their defaults into picked keys. `bypassPrivateRoute` stays a network setting: the task
-appends the private ranges to whatever `route-exclude-address` results. `dns-hijack` is a key too: the task writes
-`any:53` beneath the overrides, so a profile's own value never applies, a picked key replaces it, and the key starts at
-that value. A key sing-tun reads on some platforms only is listed only there
-(`_isRead` in `lib/views/config/tun.dart`): strict route on Linux and Windows, GSO and the interface, user ID and port
-filters on Linux. `udp-timeout` reaches only the gvisor and system stacks and congestion control only mips, which their
-descriptions say. Route address sets are left out: sing-tun applies them only through `auto-redirect`.
-`test/models/tun_override_test.dart` fails if a key comes to overlap `Tun.coreJson`. Android starts its VPN from
-`core/tun` without the section, so TUN is listed on desktop only. Being a part of the section, the page has no quick
-edit; see Quick Edit.
-
-A custom profile's overview keeps rows for rules, providers and DNS, which every custom profile runs on, and puts the
-dialer proxies, NTP, sniffer and TUN behind a single "more" row, which opens a page listing them with their states.
-Both lists are the same grouped rows, glyph, title and state, ending in a chevron. Another rarely changed section joins
-the "more" list rather than taking a row of its own.
-
-Every page is an `OverrideView` over an `OverrideSpec` from `lib/views/config/override.dart`. The spec supplies the
-section's keys, labels and fields; its `OverrideTarget` is where the model and keys live, `PatchOverrideTarget` for the
-app-wide DNS and `ProfileOverrideTarget` for a profile. Another overridable section is a spec, not a copy of a page.
-
-A config from a release that still had the `overrideDns` toggle keeps, through `Config.fromJson`, the normal keys of
-an on toggle and none of an off one. That release had no custom profiles, so its app-wide NTP override is dropped.
+`updateConfig`, so `TunOverrideKey` names only keys outside it that work in Myntra's TUN, and only a custom profile
+picks any. MTU, congestion control, strict route and the route lists are the profile's own on desktop; Android's TUN
+rows keep them in `Tun`, which its VPN service starts from. `bypassPrivateRoute` stays a network setting: the task
+appends the private ranges to whatever `route-exclude-address` results. The task writes `dns-hijack: any:53` beneath
+the overrides, so a profile's own value never applies. `test/models/tun_override_test.dart` fails if a key comes to
+overlap `Tun.coreJson`. Android starts its VPN from `core/tun` without the section.
 
 ## Listener Exposure
 
 `_makeRealProfileTask` in `lib/common/task.dart` writes `mixed-port`, `allow-lan`, and `external-controller` into every
 generated profile. With `allow-lan` off, it forces `bind-address: '127.0.0.1'` and mihomo's `genAddr` binds each
-listener to `127.0.0.1`; the external controller is `ExternalControllerStatus.close` by default and never binds anywhere
-but loopback. The task clears `external-controller-tls`, `-unix`, and `-pipe` in every mode: the unix and pipe
-controllers answer without a secret, and the unix one unlinks whatever file sits at its path before opening it to
-everyone, so a profile may not choose them. In every mode (including outside safe mode), both `_makeRealProfileTask` and
+listener to `127.0.0.1`. No external controller ever opens: whoever reaches one can switch the Core to direct. The task
+writes `external-controller`, `secret`, `external-controller-tls`, `-unix` and `-pipe` empty over whatever the profile
+carries, `config.patch` does the same for Concord, and `lockdownRaw` clears them once more. In every mode (including outside safe mode), both `_makeRealProfileTask` and
 `lockdownRaw` unconditionally clear `listeners`, `tunnels`, `ss-config`, `vmess-config`, `tuic-server`, `iptables`,
 `dns.listen`, and `ntp.write-to-system`, preventing subscriptions from opening extra inbounds, altering host routing
 tables, listening on DNS, or modifying the system clock even after local overrides. The editor omits disabled alternate
 controllers and keeps listener completion.
-
-An open external controller always has a secret, because mihomo serves a controller with an empty one to every local
-user and, through CORS, to any page the user visits. `PatchClashConfig.secret` is that secret and it belongs to Myntra,
-as the address does: the task writes it over whatever the profile carries, and `UpdateParams.secret` hands the same value
-to a running Core, which restarts the controller when it changes. `ensureControllerSecret` keeps the pair consistent
-(an open controller gets a generated secret, a closed one drops it, so every opening rotates it) and runs where a
-config enters the app: the settings toggle, startup, and `writeConfig` for a restored backup. `_effectivePatchConfig`
-reports a controller without a secret as closed, and `_makeRealProfileTask` independently closes it without a secret
-or in safe mode, so a writer that skips `ensureControllerSecret` opens nothing. The settings page shows the secret in
-an editable row, which refuses an empty value.
 
 The loopback listener takes local connections without authentication by default: mandatory credentials would lock out
 every external local consumer a proxy client exists for. The binding only guarantees traffic originates on the device;
@@ -255,20 +212,17 @@ paths; intentional external symlink targets need explicit allowed roots. These c
 Account authentication, a private socket directory or a symlink check at configuration time does not remove the
 privileged filesystem operations available to the host. Changes must not widen access to those operations.
 
-### Interface Name Modes
+### Dialer Options
 
-The same task also writes `interface-name` per `PatchClashConfig.interfaceNameMode`: `clear` (default) forces it empty so a
-subscription's value cannot survive into the generated profile, `follow` leaves whatever the profile YAML already has, and
-`custom` writes the user's `interfaceName`. mihomo ignores `interface-name` on Android whenever `dialer.DefaultSocketHook`
-is installed (`core/lib.go` `installHooks`, vendored `dialer.go`). No screen edits the mode any more; a saved one still
-applies.
+The same task writes `interface-name`, `routing-mark` and the keep-alive keys as constants, so a subscription's values
+never survive into the generated profile.
 
 ### Network Settings
 
 `Tun` holds what Android's VPN service starts from: the switch, device and stack, `mtu`, the mips stack's
 `congestion-controller` and the route lists. The desktop TUN takes only `Tun.coreJson` from it, written over the
 profile's `tun` section and patched on every update through `tunSchema`; MTU, congestion control, strict route and the
-route lists reach it as TUN override keys (see DNS, NTP and Sniffer Overrides). `test/models/tun_test.dart` keeps every
+route lists come from the profile (see DNS, NTP and Sniffer Overrides). `test/models/tun_test.dart` keeps every
 `Tun` key within mihomo's `RawTun` and `coreJson` equal to the keys of `tunSchema`.
 
 `NetworkProps.bypassPrivateRoute` adds `privateRouteAddress` to the excluded routes, through `TunExt.excludedRoutes` on
@@ -2148,10 +2102,9 @@ for the process-wide handles that exist before the provider container, and `safe
 rewritten; each owner reads the flag where it would otherwise act:
 
 - Core config: `SetupAction._effectivePatchConfig` is the one place the profile path and `updateConfig` derive what
-  the Core receives from the user's `PatchClashConfig`. In safe mode it reports `tun.enable: false` and
-  `ExternalControllerStatus.close`, so the generated profile and every `updateConfig` carry no TUN and an empty
-  `external-controller` (the Core's `route.ReCreateServer` binds no RESTful API port) while the settings keep the
-  user's values and the installed app keeps `127.0.0.1:9090`. `SetupAction.requestAdmin` skips authorization.
+  the Core receives from the user's `PatchClashConfig`. In safe mode it reports `tun.enable: false`, so the generated
+  profile and every `updateConfig` carry no TUN while the settings keep the user's value. `SetupAction.requestAdmin`
+  skips authorization.
 - System clock: `_makeRealProfileTask` sets `write-to-system: false` on whatever `ntp` section the generated profile
   ends up with, so neither the user's override nor the profile's own NTP config can move the host's time.
 - Profile listeners and firewall rules: `_makeRealProfileTask` clears `listeners`, `tunnels`, `ss-config`,

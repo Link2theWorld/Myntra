@@ -3,7 +3,6 @@ import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/core.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:yaml/yaml.dart';
 
 part 'generated/clash_config.freezed.dart';
 
@@ -31,7 +30,6 @@ const baselineDns = Dns(
 );
 
 const defaultMixedPort = 7890;
-const defaultKeepAliveInterval = 30;
 const defaultTunMtu = 9000;
 const minTunMtu = 1280;
 const maxTunMtu = 65535;
@@ -259,9 +257,6 @@ extension SnifferOverrideExt on Sniffer {
   SnifferConfig sniffOf(SnifferOverrideKey key) =>
       sniff[key.field] ?? const SnifferConfig();
 
-  Sniffer withSniff(SnifferOverrideKey key, SnifferConfig config) =>
-      copyWith(sniff: {...sniff, key.field: config});
-
   // toJson leaves nested models as objects; the fragment is read as plain maps.
   Map<String, Object?> get _json {
     final json = toJson();
@@ -274,26 +269,6 @@ extension SnifferOverrideExt on Sniffer {
 
   Map<String, Object?> overrideJson(Set<SnifferOverrideKey> keys) =>
       _overrideJson(_json, SnifferOverrideKey.values, keys);
-
-  String overrideYaml(Set<SnifferOverrideKey> keys) =>
-      yaml.encode(overrideJson(keys));
-
-  ({Sniffer sniffer, Set<SnifferOverrideKey> keys}) applyOverrideYaml(
-    String content,
-  ) {
-    final json = _json;
-    final keys = _applyOverrideYaml(
-      content,
-      json: json,
-      values: SnifferOverrideKey.values,
-      section: 'sniffer',
-      normalizeField: (protocol) => protocol.toUpperCase(),
-    );
-    if (keys == null) {
-      return (sniffer: this, keys: const {});
-    }
-    return (sniffer: Sniffer.fromJson(json), keys: keys);
-  }
 }
 
 /// mihomo matches sniff protocols case-insensitively, so an overridden
@@ -505,43 +480,6 @@ Set<DnsOverrideKey> _dnsOverrideKeysFromJson(List<Object?> json) => {
     ?DnsOverrideKey.values.firstWhereOrNull((key) => key.path == path),
 };
 
-/// Configs saved before the key set existed overrode the whole DNS section as
-/// the model held it then.
-const _legacyDnsOverrideKeys = {
-  DnsOverrideKey.enable,
-  DnsOverrideKey.listen,
-  DnsOverrideKey.useHosts,
-  DnsOverrideKey.useSystemHosts,
-  DnsOverrideKey.ipv6,
-  DnsOverrideKey.respectRules,
-  DnsOverrideKey.preferH3,
-  DnsOverrideKey.enhancedMode,
-  DnsOverrideKey.fakeIpRange,
-  DnsOverrideKey.fakeIpFilter,
-  DnsOverrideKey.defaultNameserver,
-  DnsOverrideKey.nameserverPolicy,
-  DnsOverrideKey.nameserver,
-  DnsOverrideKey.fallback,
-  DnsOverrideKey.proxyServerNameserver,
-  DnsOverrideKey.fallbackFilterGeoip,
-  DnsOverrideKey.fallbackFilterGeoipCode,
-  DnsOverrideKey.fallbackFilterGeosite,
-  DnsOverrideKey.fallbackFilterIpcidr,
-  DnsOverrideKey.fallbackFilterDomain,
-};
-
-Map<String, Object?> _withLegacyDnsOverrideKeys(Map<String, Object?> json) {
-  if (json.containsKey(_dnsOverrideKeysJsonKey) || !json.containsKey('dns')) {
-    return json;
-  }
-  return {
-    ...json,
-    _dnsOverrideKeysJsonKey: [
-      for (final key in _legacyDnsOverrideKeys) key.path,
-    ],
-  };
-}
-
 extension DnsOverrideExt on Dns {
   // toJson leaves nested models as objects; the fragment is read as plain maps.
   Map<String, Object?> get _json {
@@ -558,36 +496,7 @@ extension DnsOverrideExt on Dns {
 
   Map<String, Object?> overrideJson(Set<DnsOverrideKey> keys) =>
       _overrideJson(_json, DnsOverrideKey.values, keys);
-
-  String overrideYaml(Set<DnsOverrideKey> keys) =>
-      yaml.encode(overrideJson(keys));
-
-  ({Dns dns, Set<DnsOverrideKey> keys}) applyOverrideYaml(String content) {
-    final json = _json;
-    final keys = _applyOverrideYaml(
-      content,
-      json: json,
-      values: DnsOverrideKey.values,
-      section: 'DNS',
-    );
-    if (keys == null) {
-      return (dns: this, keys: const {});
-    }
-    for (final policy in _policyKeys) {
-      json[policy.path] = _joinPolicyServers(json[policy.path]);
-    }
-    return (dns: Dns.fromJson(json), keys: keys);
-  }
 }
-
-Object? _plainYaml(Object? node) => switch (node) {
-  YamlMap() => {
-    for (final entry in node.entries)
-      entry.key.toString(): _plainYaml(entry.value),
-  },
-  YamlList() => [for (final item in node) _plainYaml(item)],
-  _ => node,
-};
 
 /// A picked key is written as it is, empty included: an emptied entry clears
 /// the profile's value, and one the core refuses empty fails the config there.
@@ -617,81 +526,9 @@ Map<String, Object?> _overrideJson<K extends OverrideKey>(
   return result;
 }
 
-/// Reads an edited override document into [json] and returns the keys it
-/// names, which become the override set, or null for an empty document.
-/// Throws on a key [values] does not hold; the caller's decode throws on a
-/// value the model cannot hold. [normalizeField] spells a nested field the way
-/// its key path does.
-Set<K>? _applyOverrideYaml<K extends OverrideKey>(
-  String content, {
-  required Map<String, Object?> json,
-  required List<K> values,
-  required String section,
-  String Function(String field)? normalizeField,
-}) {
-  final document = _plainYaml(loadYaml(content));
-  if (document == null) {
-    return null;
-  }
-  if (document is! Map) {
-    throw FormatException('The override must be a map of $section keys');
-  }
-  final nested = {
-    for (final parent in {for (final key in values) ?key.parent})
-      parent: Map<String, Object?>.from(json[parent] as Map),
-  };
-  final keys = <K>{};
-  void take(String path, Object? value) {
-    final key = values.firstWhereOrNull((key) => key.path == path);
-    if (key == null) {
-      throw FormatException('Unknown $section key: $path');
-    }
-    keys.add(key);
-    final parent = key.parent;
-    if (parent == null) {
-      json[path] = value;
-    } else {
-      nested[parent]![key.field] = value;
-    }
-  }
-
-  for (final entry in document.entries) {
-    final name = entry.key.toString();
-    if (!nested.containsKey(name)) {
-      take(name, entry.value);
-      continue;
-    }
-    if (entry.value is! Map) {
-      throw FormatException('$name must be a map');
-    }
-    for (final sub in (entry.value as Map).entries) {
-      final field = sub.key.toString();
-      take('$name.${normalizeField?.call(field) ?? field}', sub.value);
-    }
-  }
-  json.addAll(nested);
-  return keys;
-}
-
-const _policyKeys = [
-  DnsOverrideKey.nameserverPolicy,
-  DnsOverrideKey.proxyServerNameserverPolicy,
-];
-
 Map<String, Object> _splitPolicyServers(Map<String, String> policy) => {
   for (final entry in policy.entries)
     entry.key: entry.value.splitByMultipleSeparators,
-};
-
-Object? _joinPolicyServers(Object? value) => switch (value) {
-  Map() => {
-    for (final entry in value.entries)
-      entry.key.toString(): switch (entry.value) {
-        List() => (entry.value as List).join(', '),
-        final server => server.toString(),
-      },
-  },
-  _ => value,
 };
 
 Map<String, dynamic> mergeDnsOverride(
@@ -740,23 +577,6 @@ Set<NtpOverrideKey> _ntpOverrideKeysFromJson(List<Object?> json) => {
 extension NtpOverrideExt on Ntp {
   Map<String, Object?> overrideJson(Set<NtpOverrideKey> keys) =>
       _overrideJson(toJson(), NtpOverrideKey.values, keys);
-
-  String overrideYaml(Set<NtpOverrideKey> keys) =>
-      yaml.encode(overrideJson(keys));
-
-  ({Ntp ntp, Set<NtpOverrideKey> keys}) applyOverrideYaml(String content) {
-    final json = toJson();
-    final keys = _applyOverrideYaml(
-      content,
-      json: json,
-      values: NtpOverrideKey.values,
-      section: 'NTP',
-    );
-    if (keys == null) {
-      return (ntp: this, keys: const {});
-    }
-    return (ntp: Ntp.fromJson(json), keys: keys);
-  }
 }
 
 @freezed
@@ -809,35 +629,6 @@ Set<TunOverrideKey> _tunOverrideKeysFromJson(List<Object?> json) => {
 extension TunOverrideExt on ProfileTun {
   Map<String, Object?> overrideJson(Set<TunOverrideKey> keys) =>
       _overrideJson(toJson(), TunOverrideKey.values, keys);
-}
-
-/// Network TUN values changed from their defaults become app-wide overrides.
-Map<String, Object?> _withLegacyTunOverride(Map<String, Object?> json) {
-  final raw = json['tun'];
-  if (json.containsKey(_tunOverrideKeysJsonKey) || raw is! Map) {
-    return json;
-  }
-  final tun = Tun.safeFormJson(Map<String, Object?>.from(raw));
-  final override = ProfileTun(
-    mtu: tun.mtu,
-    congestionController: tun.congestionController,
-    strictRoute: raw['strict-route'] == true,
-    routeAddress: tun.routeAddress,
-    routeExcludeAddress: tun.routeExcludeAddress,
-  );
-  return {
-    ...json,
-    'tun-override': override.toJson(),
-    _tunOverrideKeysJsonKey: [
-      if (tun.mtu != defaultTunMtu) TunOverrideKey.mtu.path,
-      if (tun.congestionController != defaultCongestionController)
-        TunOverrideKey.congestionController.path,
-      if (override.strictRoute) TunOverrideKey.strictRoute.path,
-      if (tun.routeAddress.isNotEmpty) TunOverrideKey.routeAddress.path,
-      if (tun.routeExcludeAddress.isNotEmpty)
-        TunOverrideKey.routeExcludeAddress.path,
-    ],
-  };
 }
 
 @freezed
@@ -968,31 +759,6 @@ extension ProxyProviderOptionsExt on ProxyProviderOptions {
           'ip-version': ?proxyOverride.ipVersion?.value,
         },
     };
-  }
-}
-
-extension ProfileOverridesExt on ProfileOverrides {
-  /// A custom profile brings no DNS section of its own, so it runs on
-  /// [baselineDnsOverrideKeys], which turn DNS on, unless its own `enable`
-  /// turns it off.
-  bool get customDnsEnabled =>
-      !dnsOverrideKeys.contains(DnsOverrideKey.enable) || dns.enable;
-
-  bool get customNtpEnabled =>
-      ntpOverrideKeys.contains(NtpOverrideKey.enable) && ntp.enable;
-
-  bool get customSnifferEnabled =>
-      snifferOverrideKeys.contains(SnifferOverrideKey.enable) && sniffer.enable;
-
-  ProfileOverrides overAppTun(ProfileTun tun, Set<TunOverrideKey> keys) {
-    final own = this.tun.toJson();
-    return copyWith(
-      tun: ProfileTun.fromJson({
-        ...tun.toJson(),
-        for (final key in tunOverrideKeys) key.path: own[key.path],
-      }),
-      tunOverrideKeys: {...keys, ...tunOverrideKeys},
-    );
   }
 }
 
@@ -1141,36 +907,6 @@ abstract class ClashConfig with _$ClashConfig {
       _$ClashConfigFromJson(json);
 }
 
-const _generalOverrideKeysJsonKey = 'general-override-keys';
-
-Set<GeneralOverrideKey> _generalOverrideKeysFromJson(List<Object?> json) => {
-  for (final path in json)
-    ?GeneralOverrideKey.values.firstWhereOrNull((key) => key.path == path),
-};
-
-/// Forced over every profile until they became optional overrides.
-const _legacyForcedGeneralKeys = [
-  GeneralOverrideKey.unifiedDelay,
-  GeneralOverrideKey.tcpConcurrent,
-  GeneralOverrideKey.ipv6,
-  GeneralOverrideKey.geodataLoader,
-];
-
-Map<String, Object?> _withLegacyGeneralOverrideKeys(Map<String, Object?> json) {
-  if (json.containsKey(_generalOverrideKeysJsonKey)) {
-    return json;
-  }
-  final testUrl = json[GeneralOverrideKey.testUrl.path];
-  return {
-    ...json,
-    _generalOverrideKeysJsonKey: [
-      for (final key in _legacyForcedGeneralKeys) key.path,
-      if (testUrl != null && testUrl != defaultTestUrl)
-        GeneralOverrideKey.testUrl.path,
-    ],
-  };
-}
-
 @freezed
 abstract class PatchClashConfig with _$PatchClashConfig {
   const factory PatchClashConfig({
@@ -1184,69 +920,16 @@ abstract class PatchClashConfig with _$PatchClashConfig {
     @Default(Mode.global) Mode mode,
     @Default(false) @JsonKey(name: 'allow-lan') bool allowLan,
     @Default(LogLevel.error) @JsonKey(name: 'log-level') LogLevel logLevel,
-    @Default(false) bool ipv6,
-    @Default(InterfaceNameMode.clear)
-    @JsonKey(
-      name: 'interface-name-mode',
-      unknownEnumValue: InterfaceNameMode.clear,
-    )
-    InterfaceNameMode interfaceNameMode,
-    @Default('') @JsonKey(name: 'interface-name') String interfaceName,
-    @Default(defaultKeepAliveInterval)
-    @JsonKey(name: 'keep-alive-interval')
-    int keepAliveInterval,
-    @Default(15) @JsonKey(name: 'keep-alive-idle') int keepAliveIdle,
-    @Default(false) @JsonKey(name: 'disable-keep-alive') bool disableKeepAlive,
-    @Default(0) @JsonKey(name: 'routing-mark') int routingMark,
-    @Default(true) @JsonKey(name: 'unified-delay') bool unifiedDelay,
-    @Default(true) @JsonKey(name: 'tcp-concurrent') bool tcpConcurrent,
     @Default(defaultTun) @JsonKey(fromJson: Tun.safeFormJson) Tun tun,
-    @Default(defaultDns) @JsonKey(fromJson: Dns.safeDnsFromJson) Dns dns,
-    @Default({})
-    @JsonKey(name: _dnsOverrideKeysJsonKey, fromJson: _dnsOverrideKeysFromJson)
-    Set<DnsOverrideKey> dnsOverrideKeys,
-    @Default(defaultProfileTun)
-    @JsonKey(name: 'tun-override', fromJson: ProfileTun.safeFromJson)
-    ProfileTun tunOverride,
-    @Default({})
-    @JsonKey(name: _tunOverrideKeysJsonKey, fromJson: _tunOverrideKeysFromJson)
-    Set<TunOverrideKey> tunOverrideKeys,
-    @Default(GeodataLoader.memconservative)
-    @JsonKey(name: 'geodata-loader')
-    GeodataLoader geodataLoader,
     @JsonKey(name: 'global-ua') String? globalUa,
-    @Default(ExternalControllerStatus.close)
-    @JsonKey(name: 'external-controller')
-    ExternalControllerStatus externalController,
-    @Default('') String secret,
     @Default({}) Map<String, String> hosts,
-    @Default(defaultTestUrl) @JsonKey(name: 'test-url') String testUrl,
-    @Default({})
-    @JsonKey(
-      name: _generalOverrideKeysJsonKey,
-      fromJson: _generalOverrideKeysFromJson,
-    )
-    Set<GeneralOverrideKey> generalOverrideKeys,
   }) = _PatchClashConfig;
 
   factory PatchClashConfig.fromJson(Map<String, Object?> json) =>
-      _$PatchClashConfigFromJson(
-        _withLegacyGeneralOverrideKeys(
-          _withLegacyTunOverride(_withLegacyDnsOverrideKeys(json)),
-        ),
-      );
+      _$PatchClashConfigFromJson(json);
 }
 
 extension PatchClashConfigExt on PatchClashConfig {
-  T? _picked<T>(GeneralOverrideKey key, T value) =>
-      generalOverrideKeys.contains(key) ? value : null;
-
-  Map<String, Object?> get generalOverrideJson => _overrideJson(
-    toJson(),
-    GeneralOverrideKey.values,
-    generalOverrideKeys.difference(const {GeneralOverrideKey.testUrl}),
-  );
-
   UpdateParams toUpdateParams({
     required List<String> authentication,
     required CoreOptions options,
@@ -1257,11 +940,6 @@ extension PatchClashConfigExt on PatchClashConfig {
       allowLan: allowLan,
       mode: mode,
       logLevel: logLevel,
-      ipv6: _picked(GeneralOverrideKey.ipv6, ipv6),
-      tcpConcurrent: _picked(GeneralOverrideKey.tcpConcurrent, tcpConcurrent),
-      externalController: externalController,
-      secret: secret,
-      unifiedDelay: _picked(GeneralOverrideKey.unifiedDelay, unifiedDelay),
       mixedPort: mixedPort,
       options: options,
     );
@@ -1275,18 +953,5 @@ extension PatchClashConfigExt on PatchClashConfig {
     allowLan: defaultClashConfig.allowLan,
     mode: defaultClashConfig.mode,
     logLevel: defaultClashConfig.logLevel,
-    ipv6: defaultClashConfig.ipv6,
-    tcpConcurrent: defaultClashConfig.tcpConcurrent,
-    externalController: defaultClashConfig.externalController,
-    secret: defaultClashConfig.secret,
-    unifiedDelay: defaultClashConfig.unifiedDelay,
-    testUrl: defaultClashConfig.testUrl,
   );
-
-  PatchClashConfig ensureControllerSecret() {
-    if (externalController == ExternalControllerStatus.close) {
-      return secret.isEmpty ? this : copyWith(secret: '');
-    }
-    return secret.isEmpty ? copyWith(secret: generateRandomSecret(32)) : this;
-  }
 }

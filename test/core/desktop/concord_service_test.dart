@@ -37,10 +37,6 @@ const _update = UpdateParams(
   allowLan: false,
   mode: Mode.rule,
   logLevel: LogLevel.info,
-  externalController: ExternalControllerStatus.close,
-  ipv6: true,
-  tcpConcurrent: true,
-  unifiedDelay: true,
   options: _options,
 );
 const _faulty = {
@@ -150,7 +146,7 @@ void main() {
     await service.updateConfig(_update);
     expect(params('config.patch'), containsPair('mixedPort', 7890));
     expect(params('config.patch'), containsPair('allowLan', false));
-    expect(params('config.patch'), containsPair('ipv6', true));
+    expect(params('config.patch'), isNot(contains('ipv6')));
     await service.stopListener();
     expect(requests.last['method'], 'engine.stop');
   });

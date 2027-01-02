@@ -32,13 +32,13 @@ UpdateParams updateParams(Ref ref) {
 
 @riverpod
 CoreOptions coreOptions(Ref ref) {
-  final testUrl = ref.watch(
-    patchClashConfigProvider.select((state) => state.testUrl),
-  );
   final delayTestTimeout = ref.watch(
     appSettingProvider.select((state) => state.delayTestTimeout),
   );
-  return CoreOptions(testUrl: testUrl, delayTestTimeout: delayTestTimeout);
+  return CoreOptions(
+    testUrl: defaultTestUrl,
+    delayTestTimeout: delayTestTimeout,
+  );
 }
 
 @riverpod
@@ -184,9 +184,6 @@ Map<String, Map<String, int>> trayDelays(Ref ref) {
   final allGroups = ref.watch(groupsProvider);
   final groupsByName = ref.watch(groupsByNameProvider);
   final selectedMap = ref.watch(selectedMapProvider);
-  final defaultTestUrl = ref.watch(
-    patchClashConfigProvider.select((state) => state.testUrl),
-  );
   final realStates = <String, SelectedProxyState>{};
   final trimmedDefaultUrl = defaultTestUrl.trim();
   final delays = <String, Map<String, int>>{};

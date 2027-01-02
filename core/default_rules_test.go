@@ -21,6 +21,20 @@ func readDefault(t *testing.T, name string) string {
 	return string(data)
 }
 
+// defaultProfile answers the home directory and the base of a recorded profile.
+func defaultProfile(t *testing.T, profile, mode string) (string, *SetupBase) {
+	t.Helper()
+	home := withEmptyHomeDir(t)
+	base := &SetupBase{
+		Path:    filepath.Join(home, "profile.yaml"),
+		Overlay: strings.ReplaceAll(readDefault(t, "mobile/"+profile+"-"+mode+".yaml"), "/myntra/", home+"/"),
+	}
+	if err := os.WriteFile(base.Path, []byte(readDefault(t, "profiles/"+profile+".yaml")), 0o600); err != nil {
+		t.Fatalf("write profile: %v", err)
+	}
+	return home, base
+}
+
 // The overlays are what the app builds for an install that never changed a
 // setting; `UPDATE_DEFAULTS=1 go test -run Default .` records the answer again.
 func TestDefaultInstallsGetTheRecordedRules(t *testing.T) {
@@ -33,14 +47,7 @@ func TestDefaultInstallsGetTheRecordedRules(t *testing.T) {
 		for _, mode := range []string{"global", "rule"} {
 			id := profile + "-" + mode + ".yaml"
 			t.Run(id, func(t *testing.T) {
-				home := withEmptyHomeDir(t)
-				base := &SetupBase{
-					Path:    filepath.Join(home, "profile.yaml"),
-					Overlay: strings.ReplaceAll(readDefault(t, "mobile/"+id), "/myntra/", home+"/"),
-				}
-				if err := os.WriteFile(base.Path, []byte(readDefault(t, "profiles/"+profile+".yaml")), 0o600); err != nil {
-					t.Fatalf("write profile: %v", err)
-				}
+				home, base := defaultProfile(t, profile, mode)
 				cfg, err := loadConfigWithBase(base, filepath.Join(home, "config.yaml"))
 				if err != nil {
 					t.Fatalf("loadConfigWithBase = %v", err)

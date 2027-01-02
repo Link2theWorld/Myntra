@@ -1,7 +1,5 @@
-import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/editor/clash_schema.dart';
 import 'package:fl_clash/features/editor/relaxed_yaml.dart';
-import 'package:fl_clash/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 
@@ -157,7 +155,7 @@ proxy-groups:
   });
 
   group('readRelaxed', () {
-    const dns = Dns();
+    Object? read(String content) => loadYaml(content);
 
     test('reads what parses as written without rewriting it', () {
       final contents = <String>[];
@@ -170,21 +168,18 @@ proxy-groups:
       final result = readRelaxed(
         'dns:\nenable: true\n  nameserver: 1.1.1.1, 8.8.8.8\n',
         EditorSchema.dns,
-        dns.applyOverrideYaml,
+        read,
       );
 
-      expect(result.dns.enable, isTrue);
-      expect(result.dns.nameserver, ['1.1.1.1', '8.8.8.8']);
-      expect(result.keys, {DnsOverrideKey.enable, DnsOverrideKey.nameserver});
+      expect(result, {
+        'enable': true,
+        'nameserver': ['1.1.1.1', '8.8.8.8'],
+      });
     });
 
     test('reports the error of the text as written', () {
       expect(
-        () => readRelaxed(
-          'bogus-key: 1\nenable:true',
-          EditorSchema.dns,
-          dns.applyOverrideYaml,
-        ),
+        () => readRelaxed('enable: [', EditorSchema.dns, read),
         throwsA(isA<YamlException>()),
       );
     });

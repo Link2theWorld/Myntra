@@ -139,9 +139,6 @@ class ProxiesAction extends _$ProxiesAction {
             proxiesStyleSettingProvider.select((state) => state.sortType),
           );
           final delayMap = ref.read(delayDataSourceProvider);
-          final testUrl = ref.read(
-            patchClashConfigProvider.select((state) => state.testUrl),
-          );
           final selectedMap = ref.read(
             currentProfileProvider.select((state) => state?.selectedMap ?? {}),
           );
@@ -150,7 +147,7 @@ class ProxiesAction extends _$ProxiesAction {
               selectedMap: selectedMap,
               sortType: sortType,
               delayMap: delayMap,
-              defaultTestUrl: testUrl,
+              defaultTestUrl: defaultTestUrl,
             );
           } catch (e) {
             commonPrint.log(
@@ -189,7 +186,7 @@ class ProxiesAction extends _$ProxiesAction {
         selectedMap: const {},
         sortType: ref.read(proxiesStyleSettingProvider).sortType,
         delayMap: ref.read(delayDataSourceProvider),
-        defaultTestUrl: ref.read(patchClashConfigProvider).testUrl,
+        defaultTestUrl: defaultTestUrl,
       );
       final selections = profileId == null
           ? null
@@ -330,7 +327,6 @@ class ProxiesAction extends _$ProxiesAction {
     final seen = <String>{};
     final targets = <_DelayTestTarget>[];
     for (final batch in batches) {
-      final fallbackTestUrl = ref.read(realTestUrlProvider(batch.testUrl));
       for (final proxy in batch.proxies) {
         final state = computeRealSelectedProxyState(
           proxy.name,
@@ -340,7 +336,10 @@ class ProxiesAction extends _$ProxiesAction {
         if (state.proxyName.isEmpty) {
           continue;
         }
-        final currentTestUrl = state.testUrl.takeFirstValid([fallbackTestUrl]);
+        final currentTestUrl = state.testUrl.takeFirstValid([
+          batch.testUrl,
+          defaultTestUrl,
+        ]);
         final key = delayTestKey(currentTestUrl, state.proxyName);
         if (!seen.add(key)) {
           continue;

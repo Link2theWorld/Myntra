@@ -123,7 +123,7 @@ GroupsState _hideTimeoutProxies(Ref ref, GroupsState groups) {
       allGroups: ref.watch(groupsProvider),
       delayMap: ref.watch(delaysAtLastTestBatchProvider),
       selectedMap: ref.watch(selectedMapProvider),
-      defaultTestUrl: ref.watch(realTestUrlProvider()),
+      defaultTestUrl: defaultTestUrl,
     ),
   );
 }
@@ -139,18 +139,12 @@ bool isRunUp(Ref ref) =>
     ref.watch(isStartProvider) && !ref.watch(serviceStartingProvider);
 
 @riverpod
-String realTestUrl(Ref ref, [String? testUrl]) {
-  final currentTestUrl = ref.watch(
-    patchClashConfigProvider.select((state) => state.testUrl),
-  );
-  return testUrl.takeFirstValid([currentTestUrl]);
-}
-
-@riverpod
 int? delay(Ref ref, {required String proxyName, String? testUrl}) {
-  final currentTestUrl = ref.watch(realTestUrlProvider(testUrl));
   final proxyState = ref.watch(realSelectedProxyStateProvider(proxyName));
-  final effectiveTestUrl = proxyState.testUrl.takeFirstValid([currentTestUrl]);
+  final effectiveTestUrl = proxyState.testUrl.takeFirstValid([
+    testUrl,
+    defaultTestUrl,
+  ]);
   final effectiveProxyName = proxyState.proxyName;
   return ref.watch(
     delayDataSourceProvider.select(

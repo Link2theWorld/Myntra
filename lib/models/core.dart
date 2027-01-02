@@ -67,12 +67,6 @@ abstract class UpdateParams with _$UpdateParams {
     @JsonKey(name: 'allow-lan') required bool allowLan,
     required Mode mode,
     @JsonKey(name: 'log-level') required LogLevel logLevel,
-    bool? ipv6,
-    @JsonKey(name: 'tcp-concurrent') bool? tcpConcurrent,
-    @JsonKey(name: 'external-controller')
-    required ExternalControllerStatus externalController,
-    @Default('') String secret,
-    @JsonKey(name: 'unified-delay') bool? unifiedDelay,
     @Default([]) List<String> authentication,
     @Default(false) @JsonKey(name: 'geo-auto-update') bool geoAutoUpdate,
     required CoreOptions options,

@@ -343,17 +343,9 @@ abstract class Config with _$Config {
   factory Config.fromJson(Map<String, Object?> json) =>
       decodeSalvaging('config', json, Config.strictFromJson);
 
-  factory Config.strictFromJson(Map<String, Object?> json) =>
-      _withLegacyOverrideDns(
-        _$ConfigFromJson(
-          _withLegacyTestUrl(
-            _withLegacyRouteMode(
-              fixPrimaryColor(leaveDirectMode(keepHotKeys(json))),
-            ),
-          ),
-        ),
-        json,
-      );
+  factory Config.strictFromJson(Map<String, Object?> json) => _$ConfigFromJson(
+    _withLegacyRouteMode(fixPrimaryColor(leaveDirectMode(keepHotKeys(json)))),
+  );
 
   factory Config.realFromJson(Map<String, Object?>? json) {
     if (json == null) {
@@ -365,41 +357,6 @@ abstract class Config with _$Config {
     }
     return Config.fromJson(json);
   }
-}
-
-const _legacyOverrideDnsKey = 'overrideDns';
-
-/// An off `overrideDns` left a profile's own DNS section alone.
-Config _withLegacyOverrideDns(Config config, Map<String, Object?> json) {
-  if (!json.containsKey(_legacyOverrideDnsKey)) {
-    return config;
-  }
-  final keys = json[_legacyOverrideDnsKey] == true
-      ? config.patchClashConfig.dnsOverrideKeys.intersection(
-          DnsOverrideKey.normalProfileKeys,
-        )
-      : <DnsOverrideKey>{};
-  return config.copyWith.patchClashConfig(dnsOverrideKeys: keys);
-}
-
-/// The test URL moved from the app settings into the general overrides.
-Map<String, Object?> _withLegacyTestUrl(Map<String, Object?> json) {
-  final app = json['appSettingProps'];
-  final testUrl = app is Map ? app['testUrl'] : null;
-  final clash = json['patchClashConfig'] ?? const <String, Object?>{};
-  if (testUrl is! String ||
-      testUrl.isEmpty ||
-      clash is! Map ||
-      clash.containsKey(GeneralOverrideKey.testUrl.path)) {
-    return json;
-  }
-  return {
-    ...json,
-    'patchClashConfig': {
-      ...Map<String, Object?>.from(clash),
-      GeneralOverrideKey.testUrl.path: testUrl,
-    },
-  };
 }
 
 Map<String, Object?> _withLegacyRouteMode(Map<String, Object?> json) {

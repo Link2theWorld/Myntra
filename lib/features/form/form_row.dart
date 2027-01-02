@@ -6,33 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
-class EntryButton extends StatelessWidget {
-  final VoidCallback onPressed;
-  final bool _add;
-
-  const EntryButton.add({super.key, required this.onPressed}) : _add = true;
-
-  const EntryButton.remove({super.key, required this.onPressed}) : _add = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final appLocalizations = context.appLocalizations;
-    return MinIconButtonTheme(
-      child: ElasticButton(
-        child: IconButton(
-          tooltip: _add ? appLocalizations.add : appLocalizations.remove,
-          onPressed: onPressed,
-          icon: GlyphIcon(
-            _add ? AppGlyphs.addCircle : AppGlyphs.removeCircle,
-            size: 24,
-          ),
-          padding: EdgeInsets.zero,
-        ),
-      ),
-    );
-  }
-}
-
 class FormRow extends StatelessWidget {
   static const _spacing = 16.0;
   static const _titleMaxLines = 2;

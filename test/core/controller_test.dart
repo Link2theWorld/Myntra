@@ -38,10 +38,6 @@ void main() {
         allowLan: true,
         mode: Mode.rule,
         logLevel: LogLevel.info,
-        ipv6: false,
-        tcpConcurrent: false,
-        externalController: ExternalControllerStatus.close,
-        unifiedDelay: false,
         options: CoreOptions(testUrl: 'http://x.com'),
       ),
     );
@@ -261,10 +257,6 @@ void main() {
         allowLan: true,
         mode: Mode.rule,
         logLevel: LogLevel.info,
-        ipv6: false,
-        tcpConcurrent: false,
-        externalController: ExternalControllerStatus.close,
-        unifiedDelay: false,
         options: CoreOptions(testUrl: 'http://x.com'),
       );
       when(() => mock.updateConfig(params)).thenAnswer((_) async {});

@@ -22,40 +22,11 @@ Profile? profile(Ref ref, int? profileId) {
   );
 }
 
-/// What the user set over the profile: a custom profile's own settings over
-/// the app's TUN overrides, or the app's overrides for any other profile.
-@riverpod
-ProfileOverrides profileOverrides(Ref ref, int? profileId) {
-  final profile = ref.watch(profileProvider(profileId));
-  return profile?.type == ProfileType.custom
-      ? ref.watch(
-          patchClashConfigProvider.select(
-            (state) => profile!.overrides.overAppTun(
-              state.tunOverride,
-              state.tunOverrideKeys,
-            ),
-          ),
-        )
-      : ref.watch(
-          patchClashConfigProvider.select(
-            (state) => ProfileOverrides(
-              dns: state.dns,
-              dnsOverrideKeys: state.dnsOverrideKeys.intersection(
-                DnsOverrideKey.normalProfileKeys,
-              ),
-              tun: state.tunOverride,
-              tunOverrideKeys: state.tunOverrideKeys,
-            ),
-          ),
-        );
-}
-
 @riverpod
 Future<SetupState> setupState(Ref ref, int? profileId) async {
   final profile = ref.watch(profileProvider(profileId));
   final profileLastUpdateDate = profile?.lastUpdateDate?.millisecondsSinceEpoch;
   final profileType = profile?.type ?? ProfileType.file;
-  final overrides = ref.watch(profileOverridesProvider(profileId));
   final allProfileProviders = ref.watch(profileProvidersProvider);
   List<ProxyGroup> proxyGroups = [];
   List<Rule> rules = [];
@@ -82,7 +53,9 @@ Future<SetupState> setupState(Ref ref, int? profileId) async {
     profileId: profileId,
     profileLastUpdateDate: profileLastUpdateDate,
     profileType: profileType,
-    overrides: overrides,
+    overrides: profileType == ProfileType.custom
+        ? profile!.overrides
+        : const ProfileOverrides(),
   );
 }
 

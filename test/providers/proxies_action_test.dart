@@ -22,7 +22,7 @@ import '../helpers/test_profiles.dart';
 
 class MockCoreHandlerInterface extends Mock implements CoreHandlerInterface {}
 
-const _testUrl = 'http://delay.test';
+const _testUrl = defaultTestUrl;
 
 Group _group(String name, List<Proxy> all) =>
     Group(type: GroupType.Selector, name: name, all: all);
@@ -51,13 +51,6 @@ TestDelayParams _delayTest(String testUrl, [String? proxyName]) {
     );
   }
   return any(that: matcher);
-}
-
-ProviderContainer _delayContainer(ProviderContainer Function() build) {
-  final container = build();
-  container.read(patchClashConfigProvider.notifier).value =
-      const PatchClashConfig(testUrl: _testUrl);
-  return container;
 }
 
 void main() {
@@ -372,7 +365,7 @@ void main() {
         );
         return const Delay(name: 'HK-01', url: _testUrl, value: 128);
       });
-      container = _delayContainer(buildContainer);
+      container = buildContainer();
 
       await actionOf(container).delayTestGroups([
         _group('Proxy', const [_proxy]),
@@ -387,7 +380,7 @@ void main() {
       when(
         () => core.testDelay(_delayTest(_testUrl, 'HK-01')),
       ).thenThrow(TimeoutException('no answer'));
-      final container = _delayContainer(buildContainer);
+      final container = buildContainer();
       container.read(delayDataSourceProvider.notifier).setDelays(const [
         Delay(name: 'HK-01', url: _testUrl, value: 42),
       ]);
@@ -404,7 +397,7 @@ void main() {
       when(
         () => core.testDelay(_delayTest(_testUrl, 'HK-01')),
       ).thenThrow(StateError('channel is gone'));
-      final container = _delayContainer(buildContainer);
+      final container = buildContainer();
 
       await actionOf(container).delayTestGroups([
         _group('Proxy', const [_proxy]),
@@ -437,7 +430,7 @@ void main() {
           value: 10,
         ),
       );
-      final container = _delayContainer(buildContainer);
+      final container = buildContainer();
       final before = container.read(sortNumProvider);
 
       await actionOf(container).delayTestGroups([
@@ -460,7 +453,7 @@ void main() {
           value: 10,
         ),
       );
-      final container = _delayContainer(buildContainer);
+      final container = buildContainer();
       var delayChanges = 0;
       var pendingChanges = 0;
       container.listen(delayDataSourceProvider, (_, _) => delayChanges++);
@@ -494,7 +487,7 @@ void main() {
               )
               .future,
         );
-        final container = _delayContainer(buildContainer);
+        final container = buildContainer();
         final proxies = List.generate(
           maxConcurrentDelayTests + 1,
           (index) => Proxy(name: 'HK-$index', type: 'ss'),
@@ -532,7 +525,7 @@ void main() {
       when(() => core.testDelay(_delayTest(_testUrl, 'HK-01'))).thenAnswer(
         (_) async => const Delay(name: 'HK-01', url: _testUrl, value: 10),
       );
-      final container = _delayContainer(buildContainer);
+      final container = buildContainer();
 
       await actionOf(container).delayTestGroups([
         _group('Proxy', const [_proxy, _proxy]),
@@ -545,7 +538,7 @@ void main() {
       when(() => core.testDelay(_delayTest(_testUrl, 'HK-01'))).thenAnswer(
         (_) async => const Delay(name: 'HK-01', url: _testUrl, value: 10),
       );
-      final container = _delayContainer(buildContainer);
+      final container = buildContainer();
       container
           .read(appSettingProvider.notifier)
           .update((state) => state.copyWith(delayTestTimeout: 2000));
@@ -575,7 +568,7 @@ void main() {
           value: 10,
         ),
       );
-      final container = _delayContainer(buildContainer);
+      final container = buildContainer();
       final before = container.read(sortNumProvider);
 
       await actionOf(container).delayTestGroups([
@@ -604,7 +597,7 @@ void main() {
           message: 'the Core is gone',
         );
       });
-      final container = _delayContainer(buildContainer);
+      final container = buildContainer();
       final proxies = List.generate(
         maxConcurrentDelayTests * 3,
         (index) => Proxy(name: 'HK-$index', type: 'ss'),
@@ -631,7 +624,7 @@ void main() {
         }
         return Delay(name: name, url: _testUrl, value: 10);
       });
-      final container = _delayContainer(buildContainer);
+      final container = buildContainer();
       final proxies = List.generate(
         8,
         (index) => Proxy(name: 'HK-$index', type: 'ss'),
@@ -662,7 +655,7 @@ void main() {
         }
         return Delay(name: name, url: _testUrl, value: 10);
       });
-      final container = _delayContainer(buildContainer);
+      final container = buildContainer();
       final proxies = List.generate(
         8,
         (index) => Proxy(name: 'HK-$index', type: 'ss'),
@@ -682,7 +675,7 @@ void main() {
       when(
         () => core.testDelay(_delayTest(_testUrl)),
       ).thenAnswer((_) => release.future);
-      final container = _delayContainer(buildContainer);
+      final container = buildContainer();
       container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
 
       final run = actionOf(container).delayTestGroups([

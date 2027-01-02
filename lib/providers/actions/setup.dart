@@ -874,7 +874,6 @@ class SetupAction extends _$SetupAction {
         defaultTunDnsMode: system.isMacOS ? 'native' : null,
         defaultUA: defaultUA,
         authentication: networkSetting.authentication.credentials,
-        safeMode: ref.read(safeModeProvider),
         siteComment: sites.plan.toComment(),
       ),
     );
@@ -1308,15 +1307,10 @@ class SetupAction extends _$SetupAction {
         socksPort: 0,
         redirPort: 0,
         tproxyPort: 0,
-        externalController: ExternalControllerStatus.close,
-        secret: '',
       );
     }
     if (ref.read(safeModeProvider)) {
-      return patchConfig.copyWith(
-        tun: patchConfig.tun.copyWith(enable: false),
-        externalController: ExternalControllerStatus.close,
-      );
+      return patchConfig.copyWith(tun: patchConfig.tun.copyWith(enable: false));
     }
     final tunnels = needsTun(patchConfig) && authorized;
     return patchConfig.copyWith(
@@ -1324,9 +1318,6 @@ class SetupAction extends _$SetupAction {
       mixedPort: tunnels && ref.read(localPortClosedProvider)
           ? 0
           : patchConfig.mixedPort,
-      externalController: patchConfig.secret.isEmpty
-          ? ExternalControllerStatus.close
-          : patchConfig.externalController,
     );
   }
 

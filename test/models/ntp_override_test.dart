@@ -96,49 +96,4 @@ void main() {
       expect(config.ntp.server, 'time.cloudflare.com');
     });
   });
-
-  group('Ntp.applyOverrideYaml', () {
-    const ntp = Ntp(enable: true, server: 'ntp.aliyun.com', interval: 60);
-    const keys = {
-      NtpOverrideKey.enable,
-      NtpOverrideKey.server,
-      NtpOverrideKey.interval,
-    };
-
-    test('round-trips the raw document', () {
-      final result = ntp.applyOverrideYaml(ntp.overrideYaml(keys));
-
-      expect(result.keys, keys);
-      expect(result.ntp, ntp);
-    });
-
-    test('names the keys the document lists and keeps other values', () {
-      final result = ntp.applyOverrideYaml('''
-port: 1230
-write-to-system: true
-''');
-
-      expect(result.keys, {NtpOverrideKey.port, NtpOverrideKey.writeToSystem});
-      expect(result.ntp.port, 1230);
-      expect(result.ntp.writeToSystem, isTrue);
-      expect(result.ntp.server, 'ntp.aliyun.com');
-      expect(result.ntp.interval, 60);
-    });
-
-    test('an empty document clears the key set', () {
-      final result = ntp.applyOverrideYaml('');
-
-      expect(result.keys, isEmpty);
-      expect(result.ntp, ntp);
-    });
-
-    test('rejects unknown keys and values the model cannot hold', () {
-      expect(
-        () => ntp.applyOverrideYaml('bogus-key: 1'),
-        throwsFormatException,
-      );
-      expect(() => ntp.applyOverrideYaml('port: many'), throwsA(anything));
-      expect(() => ntp.applyOverrideYaml('- enable'), throwsFormatException);
-    });
-  });
 }

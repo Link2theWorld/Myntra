@@ -93,11 +93,6 @@ class Bootstrap {
       );
       shouldSaveConfig = true;
     }
-    final patchClashConfig = config.patchClashConfig.ensureControllerSecret();
-    if (patchClashConfig != config.patchClashConfig) {
-      config = config.copyWith(patchClashConfig: patchClashConfig);
-      shouldSaveConfig = true;
-    }
     if (shouldSaveConfig) {
       await preferences.saveConfig(config);
     }

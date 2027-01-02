@@ -137,7 +137,7 @@ final class CoreOptionsProvider
   }
 }
 
-String _$coreOptionsHash() => r'ae62129e4cc944e969881b4a8febb9b60cbda45a';
+String _$coreOptionsHash() => r'6a32a6ddbfaf610650e878a4aa0531539dd46f18';
 
 @ProviderFor(setupPatch)
 final setupPatchProvider = SetupPatchProvider._();
@@ -515,7 +515,7 @@ final class TrayDelaysProvider
   }
 }
 
-String _$trayDelaysHash() => r'93689e9d1dc89d54d11d2b199d2bd5d801cdc6e2';
+String _$trayDelaysHash() => r'e25dc6d804f42c9b237bff4cb15574376ab51c4f';
 
 @ProviderFor(trayTitleState)
 final trayTitleStateProvider = TrayTitleStateProvider._();
@@ -1206,83 +1206,6 @@ final class IsRunUpProvider extends $FunctionalProvider<bool, bool, bool>
 
 String _$isRunUpHash() => r'e3b70100ddf5dd3846337c7e569970280dc45ba0';
 
-@ProviderFor(realTestUrl)
-final realTestUrlProvider = RealTestUrlFamily._();
-
-final class RealTestUrlProvider
-    extends $FunctionalProvider<String, String, String>
-    with $Provider<String> {
-  RealTestUrlProvider._({
-    required RealTestUrlFamily super.from,
-    required String? super.argument,
-  }) : super(
-         retry: null,
-         name: r'realTestUrlProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$realTestUrlHash();
-
-  @override
-  String toString() {
-    return r'realTestUrlProvider'
-        ''
-        '($argument)';
-  }
-
-  @$internal
-  @override
-  $ProviderElement<String> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  String create(Ref ref) {
-    final argument = this.argument as String?;
-    return realTestUrl(ref, argument);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(String value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<String>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is RealTestUrlProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$realTestUrlHash() => r'1e133ef3e72c2b04bc23f0fe9d33db0af94c9086';
-
-final class RealTestUrlFamily extends $Family
-    with $FunctionalFamilyOverride<String, String?> {
-  RealTestUrlFamily._()
-    : super(
-        retry: null,
-        name: r'realTestUrlProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  RealTestUrlProvider call([String? testUrl]) =>
-      RealTestUrlProvider._(argument: testUrl, from: this);
-
-  @override
-  String toString() => r'realTestUrlProvider';
-}
-
 @ProviderFor(delay)
 final delayProvider = DelayFamily._();
 
@@ -1339,7 +1262,7 @@ final class DelayProvider extends $FunctionalProvider<int?, int?, int?>
   }
 }
 
-String _$delayHash() => r'3cbaa758ea602519d2958a4e413c705b062bce32';
+String _$delayHash() => r'e34c53457933fba51de57626c39384e5b2513d2b';
 
 final class DelayFamily extends $Family
     with
@@ -2213,102 +2136,6 @@ final class ProfileFamily extends $Family
   String toString() => r'profileProvider';
 }
 
-/// What the user set over the profile: a custom profile's own settings over
-/// the app's TUN overrides, or the app's overrides for any other profile.
-
-@ProviderFor(profileOverrides)
-final profileOverridesProvider = ProfileOverridesFamily._();
-
-/// What the user set over the profile: a custom profile's own settings over
-/// the app's TUN overrides, or the app's overrides for any other profile.
-
-final class ProfileOverridesProvider
-    extends
-        $FunctionalProvider<
-          ProfileOverrides,
-          ProfileOverrides,
-          ProfileOverrides
-        >
-    with $Provider<ProfileOverrides> {
-  /// What the user set over the profile: a custom profile's own settings over
-  /// the app's TUN overrides, or the app's overrides for any other profile.
-  ProfileOverridesProvider._({
-    required ProfileOverridesFamily super.from,
-    required int? super.argument,
-  }) : super(
-         retry: null,
-         name: r'profileOverridesProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$profileOverridesHash();
-
-  @override
-  String toString() {
-    return r'profileOverridesProvider'
-        ''
-        '($argument)';
-  }
-
-  @$internal
-  @override
-  $ProviderElement<ProfileOverrides> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  ProfileOverrides create(Ref ref) {
-    final argument = this.argument as int?;
-    return profileOverrides(ref, argument);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(ProfileOverrides value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<ProfileOverrides>(value),
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is ProfileOverridesProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$profileOverridesHash() => r'2df5e22d0d782b85bf22a0206b6066c26e77bd18';
-
-/// What the user set over the profile: a custom profile's own settings over
-/// the app's TUN overrides, or the app's overrides for any other profile.
-
-final class ProfileOverridesFamily extends $Family
-    with $FunctionalFamilyOverride<ProfileOverrides, int?> {
-  ProfileOverridesFamily._()
-    : super(
-        retry: null,
-        name: r'profileOverridesProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  /// What the user set over the profile: a custom profile's own settings over
-  /// the app's TUN overrides, or the app's overrides for any other profile.
-
-  ProfileOverridesProvider call(int? profileId) =>
-      ProfileOverridesProvider._(argument: profileId, from: this);
-
-  @override
-  String toString() => r'profileOverridesProvider';
-}
-
 @ProviderFor(setupState)
 final setupStateProvider = SetupStateFamily._();
 
@@ -2363,7 +2190,7 @@ final class SetupStateProvider
   }
 }
 
-String _$setupStateHash() => r'5e897c6d31679fcdc3de441115d92dd8276c4622';
+String _$setupStateHash() => r'04051fae351830f40d775dfafb285736ed6487e9';
 
 final class SetupStateFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<SetupState>, int?> {

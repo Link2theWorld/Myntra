@@ -161,32 +161,21 @@ Future<RealProfile> _makeRealProfileTask(MakeRealProfileState data) async {
     }
   }
 
-  rawConfig['external-controller'] =
-      data.safeMode || realPatchConfig.secret.isEmpty
-      ? ''
-      : realPatchConfig.externalController.value;
-  rawConfig['secret'] = realPatchConfig.secret;
-  // mihomo serves the unix and pipe controllers without a secret, and the unix
-  // one unlinks whatever sits at its path before opening it to everyone.
+  // Whoever reaches a controller can switch the Core to direct. The unix one
+  // also unlinks whatever sits at its path.
+  rawConfig['external-controller'] = '';
+  rawConfig['secret'] = '';
   rawConfig['external-controller-tls'] = '';
   rawConfig['external-controller-unix'] = '';
   rawConfig['external-controller-pipe'] = '';
   rawConfig['external-ui'] = '';
-  switch (realPatchConfig.interfaceNameMode) {
-    case InterfaceNameMode.clear:
-      rawConfig['interface-name'] = '';
-    case InterfaceNameMode.follow:
-      break;
-    case InterfaceNameMode.custom:
-      rawConfig['interface-name'] = realPatchConfig.interfaceName;
-  }
+  rawConfig['interface-name'] = '';
   rawConfig['external-ui-url'] = '';
-  rawConfig.addAll(realPatchConfig.generalOverrideJson);
   rawConfig['log-level'] = realPatchConfig.logLevel.name;
-  rawConfig['keep-alive-interval'] = realPatchConfig.keepAliveInterval;
-  rawConfig['keep-alive-idle'] = realPatchConfig.keepAliveIdle;
-  rawConfig['disable-keep-alive'] = realPatchConfig.disableKeepAlive;
-  rawConfig['routing-mark'] = realPatchConfig.routingMark;
+  rawConfig['keep-alive-interval'] = 30;
+  rawConfig['keep-alive-idle'] = 15;
+  rawConfig['disable-keep-alive'] = false;
+  rawConfig['routing-mark'] = 0;
   rawConfig.addAll(
     inboundConfigOf(realPatchConfig, authentication: data.authentication),
   );

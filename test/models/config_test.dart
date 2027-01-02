@@ -280,10 +280,6 @@ void main() {
       expect(config.mixedPort, defaultMixedPort);
       expect(config.allowLan, false);
       expect(config.mode, Mode.global);
-      expect(config.externalController, ExternalControllerStatus.close);
-      expect(config.geodataLoader, GeodataLoader.memconservative);
-      expect(config.interfaceNameMode, InterfaceNameMode.clear);
-      expect(config.interfaceName, '');
     });
 
     test('live update params always keep geo auto-update off', () {
@@ -302,10 +298,6 @@ void main() {
         allowLan: true,
         mode: Mode.rule,
         logLevel: LogLevel.debug,
-        externalController: ExternalControllerStatus.open,
-        geodataLoader: GeodataLoader.memconservative,
-        interfaceNameMode: InterfaceNameMode.custom,
-        interfaceName: 'eth0',
       );
 
       final restored = roundTrip(
@@ -317,29 +309,6 @@ void main() {
       expect(restored.allowLan, true);
       expect(restored.mode, Mode.rule);
       expect(restored.logLevel, LogLevel.debug);
-      expect(restored.externalController, ExternalControllerStatus.open);
-      expect(restored.geodataLoader, GeodataLoader.memconservative);
-      expect(restored.interfaceNameMode, InterfaceNameMode.custom);
-      expect(restored.interfaceName, 'eth0');
-    });
-
-    test('the controller secret survives round-trip and defaults to none', () {
-      expect(const PatchClashConfig().secret, isEmpty);
-
-      final restored = roundTrip(
-        () => const PatchClashConfig(secret: 'abc').toJson(),
-        PatchClashConfig.fromJson,
-      );
-
-      expect(restored.secret, 'abc');
-    });
-
-    test('unknown interface-name-mode falls back to clear', () {
-      final restored = PatchClashConfig.fromJson({
-        'interface-name-mode': 'unknown',
-      });
-
-      expect(restored.interfaceNameMode, InterfaceNameMode.clear);
     });
   });
 
@@ -371,124 +340,6 @@ void main() {
     });
   });
 
-  group('PatchClashConfig.ensureControllerSecret', () {
-    const open = PatchClashConfig(
-      externalController: ExternalControllerStatus.open,
-    );
-
-    test('leaves a closed controller without a secret as it is', () {
-      const closed = PatchClashConfig();
-
-      expect(identical(closed.ensureControllerSecret(), closed), isTrue);
-    });
-
-    test('gives an open controller a secret of its own', () {
-      final ensured = open.ensureControllerSecret();
-
-      expect(ensured.secret, matches(RegExp(r'^[A-Za-z0-9]{32}$')));
-      expect(ensured.externalController, ExternalControllerStatus.open);
-    });
-
-    test('is idempotent, so a secret the user chose or was shown stays', () {
-      final ensured = open.ensureControllerSecret();
-
-      expect(ensured.ensureControllerSecret().secret, ensured.secret);
-      expect(
-        open.copyWith(secret: 'mine').ensureControllerSecret().secret,
-        'mine',
-      );
-    });
-
-    test(
-      'drops the secret with the controller, and opening again rotates it',
-      () {
-        final first = open.ensureControllerSecret();
-        final closed = first
-            .copyWith(externalController: ExternalControllerStatus.close)
-            .ensureControllerSecret();
-        final second = closed
-            .copyWith(externalController: ExternalControllerStatus.open)
-            .ensureControllerSecret();
-
-        expect(closed.secret, isEmpty);
-        expect(second.secret, isNot(first.secret));
-      },
-    );
-
-    test('reaches the Core through the update params', () {
-      final params = open
-          .copyWith(secret: 'abc')
-          .toUpdateParams(
-            authentication: const [],
-            options: const CoreOptions(testUrl: ''),
-          );
-
-      expect(params.secret, 'abc');
-      expect(params.toJson()['secret'], 'abc');
-    });
-  });
-
-  group('PatchClashConfig general overrides', () {
-    Map<String, Object?> savedBefore(Map<String, Object?> changes) => {
-      ...(jsonDecode(jsonEncode(defaultClashConfig)) as Map<String, Object?>)
-        ..remove('general-override-keys')
-        ..remove('test-url'),
-      ...changes,
-    };
-
-    test('a legacy config keeps overriding what it used to, defaults '
-        'included', () {
-      final config = PatchClashConfig.fromJson(
-        savedBefore({'tcp-concurrent': false}),
-      );
-
-      expect(config.generalOverrideKeys, {
-        GeneralOverrideKey.unifiedDelay,
-        GeneralOverrideKey.tcpConcurrent,
-        GeneralOverrideKey.ipv6,
-        GeneralOverrideKey.geodataLoader,
-      });
-      expect(config.tcpConcurrent, false);
-      expect(config.ipv6, false);
-      expect(config.unifiedDelay, true);
-    });
-
-    test('saved keys are taken as they are', () {
-      final config = PatchClashConfig.fromJson({
-        ...savedBefore({'ipv6': true}),
-        'general-override-keys': ['unified-delay'],
-      });
-
-      expect(config.generalOverrideKeys, {GeneralOverrideKey.unifiedDelay});
-    });
-
-    test('only picked keys reach the Core live', () {
-      final json = defaultClashConfig
-          .copyWith(
-            ipv6: true,
-            tcpConcurrent: false,
-            generalOverrideKeys: {GeneralOverrideKey.ipv6},
-          )
-          .toUpdateParams(
-            authentication: const [],
-            options: const CoreOptions(testUrl: ''),
-          )
-          .toJson();
-
-      expect(json['ipv6'], true);
-      expect(json['tcp-concurrent'], isNull);
-      expect(json['unified-delay'], isNull);
-    });
-
-    test('picking a key reloads the profile', () {
-      final picked = defaultClashConfig.copyWith(
-        generalOverrideKeys: {GeneralOverrideKey.ipv6},
-      );
-
-      expect(picked.setupOnly, isNot(defaultClashConfig.setupOnly));
-    });
-  });
-
   group('PatchClashConfig.setupOnly', () {
     UpdateParams liveParams(PatchClashConfig config) => config.toUpdateParams(
       authentication: const [],
@@ -502,12 +353,6 @@ void main() {
         allowLan: true,
         mode: Mode.direct,
         logLevel: LogLevel.debug,
-        ipv6: true,
-        tcpConcurrent: false,
-        externalController: ExternalControllerStatus.open,
-        secret: 'secret',
-        unifiedDelay: false,
-        testUrl: 'https://probe.test/204',
       );
 
       final defaults = defaultClashConfig.toJson();
@@ -526,14 +371,8 @@ void main() {
       final setupOnlyChanges = [
         defaultClashConfig.copyWith(socksPort: 7891),
         defaultClashConfig.copyWith(redirPort: 7892),
-        defaultClashConfig.copyWith(keepAliveInterval: 60),
-        defaultClashConfig.copyWith(interfaceName: 'wlan0'),
-        defaultClashConfig.copyWith(routingMark: 6666),
         defaultClashConfig.copyWith(globalUa: 'ua'),
         defaultClashConfig.copyWith(hosts: const {'a.test': '1.1.1.1'}),
-        defaultClashConfig.copyWith(dns: defaultDns.copyWith(ipv6: true)),
-        defaultClashConfig.copyWith(tunOverrideKeys: {TunOverrideKey.gso}),
-        defaultClashConfig.copyWith(geodataLoader: GeodataLoader.standard),
       ];
 
       for (final config in setupOnlyChanges) {
@@ -690,9 +529,7 @@ void main() {
         mixedPort: 7895,
         allowLan: true,
         mode: Mode.global,
-        testUrl: 'https://example.com/generate_204',
         hosts: {'b.example': '127.0.0.1'},
-        tunOverrideKeys: {TunOverrideKey.mtu},
       ),
     );
 
@@ -767,48 +604,6 @@ void main() {
       expect(config.networkProps.bypassPrivateRoute, false);
       expect(config.patchClashConfig.tun.routeAddress, ['10.0.0.0/8']);
     });
-
-    test('a legacy custom test URL becomes a general override', () {
-      final config = Config.realFromJson({
-        'themeProps': const ThemeProps().toJson(),
-        'appSettingProps': {'testUrl': 'https://probe.test/204'},
-      });
-
-      expect(config.patchClashConfig.testUrl, 'https://probe.test/204');
-      expect(
-        config.patchClashConfig.generalOverrideKeys,
-        contains(GeneralOverrideKey.testUrl),
-      );
-    });
-
-    test('a legacy default test URL stays unpicked', () {
-      final config = Config.realFromJson({
-        'themeProps': const ThemeProps().toJson(),
-        'appSettingProps': {'testUrl': defaultTestUrl},
-      });
-
-      expect(
-        config.patchClashConfig.generalOverrideKeys,
-        isNot(contains(GeneralOverrideKey.testUrl)),
-      );
-    });
-
-    for (final (overrideDns, keys) in [
-      (true, {DnsOverrideKey.nameserver}),
-      (false, <DnsOverrideKey>{}),
-    ]) {
-      test('a legacy overrideDns $overrideDns keeps $keys', () {
-        final config = Config.realFromJson({
-          'themeProps': const ThemeProps().toJson(),
-          'overrideDns': overrideDns,
-          'patchClashConfig': {
-            'dns-override-keys': ['nameserver', 'nameserver-policy'],
-          },
-        });
-
-        expect(config.patchClashConfig.dnsOverrideKeys, keys);
-      });
-    }
 
     for (final (kind, retired) in [
       (

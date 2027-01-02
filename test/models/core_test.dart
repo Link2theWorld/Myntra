@@ -39,10 +39,6 @@ void main() {
         'allow-lan': true,
         'mode': 'rule',
         'log-level': 'info',
-        'ipv6': false,
-        'tcp-concurrent': false,
-        'external-controller': '',
-        'unified-delay': false,
         'options': {'test-url': 'http://t.com'},
       };
       final params = UpdateParams.fromJson(json);

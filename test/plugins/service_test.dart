@@ -190,7 +190,6 @@ void main() {
         allowLan: false,
         mode: Mode.rule,
         logLevel: LogLevel.info,
-        externalController: ExternalControllerStatus.close,
         options: CoreOptions(testUrl: 'http://x.com'),
       );
 

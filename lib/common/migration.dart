@@ -203,27 +203,15 @@ Config _changeNothing(Config config) => config;
 final _formerBypassDefaults = {
   '172.2*': [for (var i = 0; i < 10; i++) '172.2$i.*'],
 };
-const _formerFakeIpFilterDefaults = {
-  'dns.msftnsci.com': ['dns.msftncsi.com'],
-  'www.msftnsci.com': ['www.msftncsi.com'],
-};
 
-Config _fixFormerDefaultHosts(Config config) {
-  final dns = config.patchClashConfig.dns;
-  return config.copyWith(
-    networkProps: config.networkProps.copyWith(
-      bypassDomain: _replacing(
-        config.networkProps.bypassDomain,
-        _formerBypassDefaults,
-      ),
+Config _fixFormerDefaultHosts(Config config) => config.copyWith(
+  networkProps: config.networkProps.copyWith(
+    bypassDomain: _replacing(
+      config.networkProps.bypassDomain,
+      _formerBypassDefaults,
     ),
-    patchClashConfig: config.patchClashConfig.copyWith(
-      dns: dns.copyWith(
-        fakeIpFilter: _replacing(dns.fakeIpFilter, _formerFakeIpFilterDefaults),
-      ),
-    ),
-  );
-}
+  ),
+);
 
 List<String> _replacing(List<String> hosts, Map<String, List<String>> former) {
   if (!hosts.any(former.containsKey)) {

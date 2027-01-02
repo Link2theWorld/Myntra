@@ -182,8 +182,6 @@ enum CoreEventType {
 
 enum UsagePeriod { day, week, month, year }
 
-enum InterfaceNameMode { clear, follow, custom }
-
 enum RestoreOption { all, onlyProfiles, onlyServers }
 
 enum DnsMode {
@@ -250,26 +248,6 @@ enum DnsOverrideKey with OverrideKey {
   final String path;
 
   static const fallbackFilterSection = 'fallback-filter';
-
-  /// What a subscription or file profile may override: nothing that names its
-  /// groups or rule sets, which change with every update.
-  static const normalProfileKeys = {
-    listen,
-    useHosts,
-    useSystemHosts,
-    ipv6,
-    respectRules,
-    preferH3,
-    cacheAlgorithm,
-    enhancedMode,
-    fakeIpFilter,
-    fakeIpFilterMode,
-    defaultNameserver,
-    nameserver,
-    fallback,
-    proxyServerNameserver,
-    directNameserver,
-  };
 }
 
 @JsonEnum(valueField: 'path')
@@ -333,33 +311,6 @@ enum TunOverrideKey with OverrideKey {
 
   @override
   final String path;
-}
-
-/// Top-level profile keys, except `test-url`: the Core takes that one apart
-/// as the URL of every group and provider that names none.
-@JsonEnum(valueField: 'path')
-enum GeneralOverrideKey with OverrideKey {
-  testUrl('test-url'),
-  unifiedDelay('unified-delay'),
-  tcpConcurrent('tcp-concurrent'),
-  ipv6('ipv6'),
-  geodataLoader('geodata-loader');
-
-  const GeneralOverrideKey(this.path);
-
-  @override
-  final String path;
-}
-
-enum ExternalControllerStatus {
-  @JsonValue('')
-  close(''),
-  @JsonValue('127.0.0.1:9090')
-  open('127.0.0.1:9090');
-
-  final String value;
-
-  const ExternalControllerStatus(this.value);
 }
 
 enum KeyboardModifier {
@@ -474,8 +425,6 @@ enum IpQualitySource {
 }
 
 enum IpQualitySourceStatus { noType, timeout, rateLimited, failed, ipMismatch }
-
-enum GeodataLoader { standard, memconservative }
 
 enum PageLabel { dashboard, profiles, usage, fingerprint, tools, logs }
 

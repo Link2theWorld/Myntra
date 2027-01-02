@@ -195,30 +195,12 @@ void main() {
       notifier.update((state) => state.copyWith(mixedPort: 7899));
 
       notifier.update((state) => state.copyWith(mixedPort: 0, allowLan: true));
-      notifier.value = notifier.value.copyWith(mixedPort: 0, ipv6: true);
+      notifier.value = notifier.value.copyWith(mixedPort: 0, port: 7000);
 
       final config = container.read(patchClashConfigProvider);
       expect(config.mixedPort, 7899);
       expect(config.allowLan, isTrue);
-      expect(config.ipv6, isTrue);
-    });
-  });
-
-  group('writeConfig', () {
-    test('never leaves a restored open controller without a secret', () {
-      final ref = container.read(Provider<Ref>((ref) => ref));
-
-      writeConfig(
-        ref,
-        const Config(
-          themeProps: ThemeProps(),
-          patchClashConfig: PatchClashConfig(
-            externalController: ExternalControllerStatus.open,
-          ),
-        ),
-      );
-
-      expect(container.read(patchClashConfigProvider).secret, hasLength(32));
+      expect(config.port, 7000);
     });
   });
 

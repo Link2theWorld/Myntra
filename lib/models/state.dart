@@ -175,7 +175,6 @@ abstract class MakeRealProfileState with _$MakeRealProfileState {
     @Default([]) List<String> authentication,
     @Default({}) Map<String, dynamic> injectedProxyProviders,
     @Default({}) Map<String, dynamic> injectedRuleProviders,
-    @Default(false) bool safeMode,
 
     /// The comment the config opens with.
     @Default('') String siteComment,

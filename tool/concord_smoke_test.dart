@@ -173,7 +173,6 @@ rules:
           allowLan: false,
           mode: Mode.rule,
           logLevel: LogLevel.warning,
-          externalController: ExternalControllerStatus.close,
           options: options,
         ).copyWith(mixedPort: port),
       );

@@ -165,6 +165,7 @@ void main() {
           'external-controller',
           'find-process-mode',
           'general-override-keys',
+          'geodata-loader',
           'global-ua',
           'interface-name',
           'interface-name-mode',

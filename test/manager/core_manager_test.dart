@@ -488,7 +488,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('a test URL change reaches the Core as an update, without an '
+  testWidgets('a log level change reaches the Core as an update, without an '
       'apply', (tester) async {
     final setupAction = _ApplyRecordingSetupAction();
     final container = await _pumpCoreManager(
@@ -499,7 +499,7 @@ void main() {
 
     container
         .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(testUrl: 'https://probe.test/204'));
+        .update((state) => state.copyWith(logLevel: LogLevel.debug));
     await tester.pump();
 
     expect(setupAction.updates, 1);

@@ -141,7 +141,7 @@ void main() {
   });
 
   test('hiding timed-out nodes leaves the rest of the group alone', () {
-    const testUrl = 'https://default.test';
+    const testUrl = defaultTestUrl;
     container
         .read(groupsProvider.notifier)
         .update(
@@ -160,9 +160,6 @@ void main() {
     container
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith(mode: Mode.rule));
-    container
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(testUrl: testUrl));
     container.read(delayDataSourceProvider.notifier).setDelays(const [
       Delay(url: testUrl, name: 'slow', value: -1),
     ]);
@@ -187,13 +184,10 @@ void main() {
   });
 
   test('hidden timed-out nodes follow test batches and cleared delays', () {
-    const testUrl = 'https://default.test';
+    const testUrl = defaultTestUrl;
     container
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith(mode: Mode.rule));
-    container
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(testUrl: testUrl));
     container
         .read(proxiesStyleSettingProvider.notifier)
         .update((state) => state.copyWith(hideTimeoutProxies: true));
@@ -247,7 +241,7 @@ void main() {
   });
 
   test('hiding timed-out nodes keeps the core pick, never empties a group', () {
-    const testUrl = 'https://default.test';
+    const testUrl = defaultTestUrl;
     const nodes = [Proxy(name: 'a', type: 'ss'), Proxy(name: 'b', type: 'ss')];
     container
         .read(groupsProvider.notifier)
@@ -271,9 +265,6 @@ void main() {
     container
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith(mode: Mode.rule));
-    container
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(testUrl: testUrl));
     for (final node in nodes) {
       container.read(delayDataSourceProvider.notifier).setDelays([
         Delay(url: testUrl, name: node.name, value: -1),
@@ -289,7 +280,7 @@ void main() {
   });
 
   test('hiding timed-out nodes keeps a group listed in another', () {
-    const testUrl = 'https://default.test';
+    const testUrl = defaultTestUrl;
     container
         .read(groupsProvider.notifier)
         .update(
@@ -316,9 +307,6 @@ void main() {
     container
         .read(patchClashConfigProvider.notifier)
         .update((state) => state.copyWith(mode: Mode.rule));
-    container
-        .read(patchClashConfigProvider.notifier)
-        .update((state) => state.copyWith(testUrl: testUrl));
     container.read(delayDataSourceProvider.notifier).setDelays(const [
       Delay(url: testUrl, name: 'b', value: -1),
     ]);
@@ -653,11 +641,6 @@ void main() {
         .read(themeSettingProvider.notifier)
         .update((state) => state.copyWith(themeMode: ThemeMode.system));
     expect(container.read(currentBrightnessProvider), Brightness.light);
-
-    expect(
-      container.read(realTestUrlProvider('https://custom.test')),
-      'https://custom.test',
-    );
   });
 
   test('hotkey and profile providers expose defaults', () {

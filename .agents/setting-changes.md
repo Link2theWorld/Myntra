@@ -21,14 +21,14 @@ running config and calls the runtime setter for each one, or `updateListeners` f
 
 The update path carries these fields:
 
-- From `PatchClashConfig`: `mode`, `log-level`, `mixed-port`, `allow-lan`, `find-process-mode`, `external-controller`,
-  `secret`, `geo-auto-update` (always `false`: the core ships no Geo databases), and the `tun` keys of
-  `Tun.coreJson`: `enable`, `device`, `stack`, and `auto-route`, always on.
-- From `PatchClashConfig`, only while picked in `generalOverrideKeys`: `ipv6`, `tcp-concurrent` and `unified-delay`.
-  Unpicked, they go as null and Go leaves the profile's value running.
-- `NetworkProps.authentication`, and `coreOptionsProvider`'s `CoreOptions`, sent as `options`:
-  `PatchClashConfig.testUrl` and `AppSettingProps.checkCertificate` as `skip-cert-verify`. `SetupParams.options`
+- From `PatchClashConfig`: `mode`, `log-level`, `mixed-port`, `allow-lan`, `geo-auto-update` (always `false`: the core
+  ships no Geo databases), and the `tun` keys of `Tun.coreJson`: `enable`, `device`, `stack`, and `auto-route`, always
+  on.
+- `NetworkProps.authentication`, and `coreOptionsProvider`'s `CoreOptions`, sent as `options`. `SetupParams.options`
   carries the same object, so a Core holds them from its first config.
+
+Go reads past a key it does not know. A phone's service can start a tunnel from settings an older version saved, and
+whatever this version no longer has in `UpdateParams` stays at the profile's value there.
 
 The core ignores `geo-auto-update`, `geo-update-interval` and `geox-url`, here and in a profile: `core/geo.go` keeps
 mihomo's Geo updater stopped and its download URLs empty whatever they say, and `stripGeoConfig` turns a profile's
@@ -52,9 +52,7 @@ To move a setting onto this path:
 3. Reset it in `PatchClashConfig.setupOnly`. If you skip this, every change also reloads the profile. The
    `PatchClashConfig.setupOnly` test in `test/models/config_test.dart` fails until its fixture changes the field and
    `setupOnly` resets it.
-4. Keep writing it in `_makeRealProfileTask`, so a full apply hands the Core the same value. A general override is
-   written there through `generalOverrideJson` and sent by `toUpdateParams` only while picked, so both paths leave an
-   unpicked one to the profile.
+4. Keep writing it in `_makeRealProfileTask`, so a full apply hands the Core the same value.
 
 Prefer update whenever Go has a setter for the setting, because an apply reloads the whole config.
 
@@ -68,10 +66,8 @@ rebuilds the profile YAML and hands it to Go's `applyConfig` through `setupConfi
 - `NetworkProps.bypassPrivateRoute` on desktop, where the task adds the private ranges to the TUN's final
   `route-exclude-address`.
 
-A change to anything else in `PatchClashConfig` therefore reaches it. Today that is the DNS, TUN and general overrides
-(`dns`, `dnsOverrideKeys`, `tunOverride`, `tunOverrideKeys`, `generalOverrideKeys`, `geodata-loader`), `hosts`, the
-extra inbound ports (`port`, `socks-port`, `redir-port`, `tproxy-port`), the dialer options (`keep-alive-*`,
-`disable-keep-alive`, `interface-name`, its mode, `routing-mark`) and `global-ua`. A new `PatchClashConfig` field
+A change to anything else in `PatchClashConfig` therefore reaches it. Today that is `hosts`, the extra inbound ports
+(`port`, `socks-port`, `redir-port`, `tproxy-port`) and `global-ua`. A new `PatchClashConfig` field
 written by `_makeRealProfileTask` lands here without further work. A value the profile build reads from another settings
 object has to be added to `setupPatchProvider`.
 
@@ -156,8 +152,7 @@ Each path watches its own provider, so a single setting can take more than one o
   Concord's TUN it goes as 0 until `NetworkProps.localPort` or `systemProxy` is on.
 - TUN switch and stack: update rebuilds the desktop TUN. On Android the update reaches no TUN, and the restart notice
   carries the stack.
-- MTU, congestion control and routes: Android's rows take the restart path; on desktop they are TUN overrides, applied
-  with the profile.
+- MTU, congestion control and routes: Android's rows take the restart path; desktop takes them from the profile.
 - `bypassPrivateRoute`: apply on desktop, restart on Android.
 - Local authentication: update applies it to the inbounds. It also switches the VPN system proxy, which needs a
   restart.
@@ -195,9 +190,8 @@ strict mode was turned on with.
 
 Tests that hold these rules:
 
-- `test/models/config_test.dart` (`PatchClashConfig.setupOnly`, the general overrides and their migration).
-- `test/common/task_general_override_test.dart` (only picked general overrides reach the generated config).
-- `test/views/general_config_test.dart` (removing an override resets its value).
+- `test/models/config_test.dart` (`PatchClashConfig.setupOnly`).
+- `core/config_test.go` (the keys older versions saved).
 - `test/models/core_test.dart` (`VpnOptions.effective`).
 - `test/providers/state_derived_test.dart` (the setup patch).
 - `test/manager/core_manager_test.dart` (update against apply).
