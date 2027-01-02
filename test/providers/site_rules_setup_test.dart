@@ -337,13 +337,14 @@ void main() {
       const bank = '(DOMAIN,www.bank.example)';
       expect(built.sites!.plan.site.map((line) => line.head), [
         'PROCESS-NAME-WILDCARD,claude*',
+        'PROCESS-NAME-WILDCARD,com.anthropic.*',
         'AND,($bank,(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443))))',
         'AND,($bank,(NETWORK,UDP),(DST-PORT,443))',
         'DOMAIN-SUFFIX,ads.example',
         _tokyo,
         _tokyo,
       ]);
-      expect(built.counts.rules, (state == _own ? 2 : 1) + 6);
+      expect(built.counts.rules, (state == _own ? 2 : 1) + 7);
     });
   }
 

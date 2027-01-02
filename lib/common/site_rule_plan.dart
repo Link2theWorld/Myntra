@@ -322,7 +322,10 @@ class _Planner {
     for (final block in ordered) {
       if (isMobile && !hasDirect && block.way.end == SiteEnd.direct) {
         hasDirect = true;
-        site.add(_line('PROCESS-NAME-WILDCARD,claude*', SiteEnd.guard));
+        // Android knows an app by its package.
+        for (final app in const ['claude*', 'com.anthropic.*']) {
+          site.add(_line('PROCESS-NAME-WILDCARD,$app', SiteEnd.guard));
+        }
       }
       site.addAll(_linesOf(block));
     }

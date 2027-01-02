@@ -133,6 +133,7 @@ void main() {
         ['$_loaded,(browsers)) direct', '$_asked,(browsers)) refuse'],
         [
           'PROCESS-NAME-WILDCARD,claude* guard',
+          'PROCESS-NAME-WILDCARD,com.anthropic.* guard',
           '$_loaded) direct',
           '$_asked) refuse',
         ],
@@ -663,7 +664,13 @@ void main() {
       ], isMobile: true);
       expect(
         plan.site.where((line) => line.end == SiteEnd.guard),
-        hasLength(1),
+        everyElement(
+          isA<SiteLine>().having(
+            (line) => line.head,
+            'head',
+            contains('PROCESS'),
+          ),
+        ),
       );
       expect(plan.site.first.end, SiteEnd.refuse);
     });
@@ -699,7 +706,7 @@ void main() {
     ], isMobile: true);
     expect(
       [for (final line in plan.site) line.end],
-      ['refuse', 'guard', 'direct', 'refuse', 'direct', 'refuse'],
+      ['refuse', 'guard', 'guard', 'direct', 'refuse', 'direct', 'refuse'],
     );
   });
 

@@ -2226,6 +2226,10 @@
               "end": "guard"
             },
             {
+              "head": "PROCESS-NAME-WILDCARD,com.anthropic.*",
+              "end": "guard"
+            },
+            {
               "head": "AND,((DOMAIN,www.bank.example),(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443))))",
               "end": "direct"
             },
@@ -2320,6 +2324,7 @@
         },
         "site": [
           "PROCESS-NAME-WILDCARD,claude*,Safeguard",
+          "PROCESS-NAME-WILDCARD,com.anthropic.*,Safeguard",
           "AND,((DOMAIN,www.bank.example),(NETWORK,TCP),(OR,((DST-PORT,80),(DST-PORT,443)))),DIRECT",
           "AND,((DOMAIN,www.bank.example),(NETWORK,UDP),(DST-PORT,443)),REJECT",
           "DOMAIN-SUFFIX,pay.bank.example,Myntra Site 1",
