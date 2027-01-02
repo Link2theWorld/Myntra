@@ -320,6 +320,18 @@ callers must not try to reuse a closed platform implementation.
   run's block stands `ConcordLauncher` starts no Core past the Helper: an installer removes the Helper first, and a Core
   the app started by itself then would hold the file the installer is about to replace. The other editions leave the
   restart to the user.
+- A Concord run is held from the moment it comes up until the user stops it, quits the app, or the session ends:
+  `runHeldProvider`, saved as `run_held`, since an app that is killed says nothing. While it is held and down the
+  system proxy stays on the port nothing answers, so a browser is refused instead of going out directly, and nothing
+  but turning the system proxy off or an excluded network takes it away. A launch that finds the mark, or
+  `resume_after_update`, puts the proxy back first and then connects. A launch that fails altogether lets go of both on
+  the way out, as it has no button to disconnect with.
+- What a held run refuses never ends it. `ConcordService` builds and checks a profile before it touches the running one,
+  and goes back to the last accepted profile when the Core turns the new one down; only when that fails too does the run
+  go to `RecoveryAction`. `SetupAction` then puts back what asked for the change: the selected profile, whose tile keeps
+  the reason (`profileRefusalsProvider`), or the setting. A subscription file keeps its last accepted text beside it as
+  `<id>.last` until the Core has taken the new one. Deleting the profile in use switches the run first, and asks before
+  the last one goes.
 - The provider is an orchestration and presentation layer, not a process owner. Platform lifecycle code remains responsible
   for determining whether a Core process/service is actually running.
 
@@ -2149,7 +2161,7 @@ rewritten; each owner reads the flag where it would otherwise act:
   ends up with, so neither the user's override nor the profile's own NTP config can move the host's time.
 - Profile listeners and firewall rules: `_makeRealProfileTask` clears `listeners`, `tunnels`, `ss-config`,
   `vmess-config`, `tuic-server` and `iptables`, and closes `dns.listen`, preventing profile-only changes during apply.
-- System proxy: `systemProxyQueue` in `lib/common/proxy.dart` is `null`, so `ProxyManager` and exit cleanup never
+- System proxy: `systemProxyQueueProvider` is `null`, so `ProxyManager` and exit cleanup never
   write the OS setting, not even the stop that would clear what the installed app configured.
 - System DNS: with no TUN in the generated profile the Core registers no resolver, and `restoreLegacySystemDns` does
   not run. The restore matters because a profile or release build shares the preferences of the installed app (only a
@@ -2444,8 +2456,8 @@ local and CI alike. Bump it whenever the submodule moves onto a new upstream rel
   from `dart tool/package.dart keygen --out <file outside the checkout>`; installed apps trust only the key they
   shipped with, so releases signed by it reach them through a manual download alone.
 - An in-app update quits through `SystemAction.exitForUpdate`, which leaves a run's kill switch engaged and records
-  `resume_after_update`, so the installer works behind the block and the relaunched app starts the run again
-  instead of releasing it. The Windows installer kills the Core (filters stay) and relaunches the app; the macOS
+  `resume_after_update`, so the installer works behind the block, and on the system proxy left on, and the relaunched
+  app starts the run again instead of releasing it. The Windows installer kills the Core (filters stay) and relaunches the app; the macOS
   swap script reopens it, and since the installed Core no longer matches the swapped one, the app asks for the
   administrator password again before it runs it. Until a privileged Core engages or releases, everything but the
   Core stays blocked on Windows, and everything, root included, on macOS, where the app stops the Core with `SIGTERM`
@@ -2836,12 +2848,14 @@ UTF-8 bytes rather than a `String` so that decoding them stays off the UI isolat
   each start adds a new `?v=` query so a system that caches PAC files by URL fetches the edited script. On
   Windows a hidden top-level window on its own thread turns a proxy this run set back off at `WM_ENDSESSION`, since
   shutdown kills the process before the Dart exit path runs. The package installer and uninstaller kill the app and
-  then run `FlClash.exe --clear-stale-proxy`, the installer once the new files are in place; the runner loads
+  then run `FlClash.exe --clear-stale-proxy`, the installer once the new files are in place, while Concord's does so on
+  an uninstall alone, as an update leaves the proxy to the relaunched app; the runner loads
   `rust_api.dll` and calls its exported `flclash_clear_stale_proxy` before any engine starts, which turns off only a
   proxy or `/flclash.pac` URL still set to Myntra's `127.0.0.1:<port>` with nothing listening on that port. In the app
   `SystemProxyQueue` (`lib/common/proxy.dart`) sets the system proxy when the Core starts with it on, and stops it on
-  a stop or exit only when this run set it, since a stop also clears a proxy, PAC or auto-detect setting someone else
-  made. Nothing is stored, so a launch leaves alone the proxy a crashed run left.
+  a stop or exit only when this app set it, since a stop also clears a proxy, PAC or auto-detect setting someone else
+  made. A held run keeps it, as the plain proxy: a PAC script may fall back on `DIRECT`, and its server ends with the
+  app. What was set is not stored, so a launch that has no run to bring back leaves alone the proxy it finds.
 - `window/` drives the desktop window the Flutter view lives in, one submodule per platform (Win32 and DWM, AppKit
   through `objc2`, GTK through the `-sys` crates). See Desktop Window.
 
