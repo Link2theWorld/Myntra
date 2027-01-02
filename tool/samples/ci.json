@@ -1,0 +1,6 @@
+{
+  "linux": ["concord-v5.2.0"],
+  "windows": [],
+  "macos": [],
+  "kinds": "untouched,fresh,used"
+}

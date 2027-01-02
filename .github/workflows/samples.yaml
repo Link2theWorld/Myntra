@@ -1,0 +1,80 @@
+# Samples of the data old releases leave, for tests to open. What to make is in
+# tool/samples/ci.json; nothing here runs on any other branch.
+name: samples
+
+on:
+  push:
+    branches:
+      - mintnc/samples
+    paths:
+      - .github/workflows/samples.yaml
+      - tool/samples/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: samples
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.50.1'
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      linux: ${{ steps.read.outputs.linux }}
+      windows: ${{ steps.read.outputs.windows }}
+      macos: ${{ steps.read.outputs.macos }}
+      kinds: ${{ steps.read.outputs.kinds }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: read
+        run: |
+          for key in linux windows macos; do
+            echo "$key=$(jq -c ".$key" tool/samples/ci.json)" >> "$GITHUB_OUTPUT"
+          done
+          echo "kinds=$(jq -r .kinds tool/samples/ci.json)" >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: plan
+    if: needs.plan.outputs.linux != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ${{ fromJson(needs.plan.outputs.linux) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - name: Get the release's source
+        run: sh tool/samples/source.sh '${{ matrix.tag }}' "$RUNNER_TEMP/source"
+      - name: Install what a desktop has
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb dbus-x11 gnome-keyring libsecret-tools imagemagick
+          pip install --break-system-packages pyrage
+      - name: Compile the driver
+        run: >-
+          python3 tool/samples/make.py library --target linux --tag '${{ matrix.tag }}'
+          --source "$RUNNER_TEMP/source" --out "$RUNNER_TEMP/library/driver"
+      - name: Make the samples
+        run: |
+          cat > "$RUNNER_TEMP/session.sh" <<'EOF'
+          eval "$(printf 'sample' | gnome-keyring-daemon --unlock --components=secrets)"
+          exec python3 tool/samples/make.py samples --tag "$1" --kinds "$2" \
+            --library "$RUNNER_TEMP/library/driver" --out "$RUNNER_TEMP/out"
+          EOF
+          xvfb-run -a -s '-screen 0 1280x860x24' dbus-run-session -- \
+            bash "$RUNNER_TEMP/session.sh" '${{ matrix.tag }}' '${{ needs.plan.outputs.kinds }}'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: linux-${{ matrix.tag }}
+          path: ${{ runner.temp }}/out
+          retention-days: 14
