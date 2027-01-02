@@ -271,18 +271,17 @@ void main() {
       expect(route(), 'PROXY 127.0.0.1:7890');
     });
 
-    test('a profile that breaks a run leaves the machine blocked', () async {
+    test('a profile that cannot be built leaves the run alone', () async {
       await guarded.setupConfig(setup);
       await guarded.startListener();
+      helper.requests.clear();
       errors['profile.preview'] = {'code': -32000, 'message': 'broken'};
       await expectLater(guarded.setupConfig(setup), throwsA(isA<Object>()));
-      expect(guarded.readyMixedPort, isNull);
-      expect(guarded.holdsRun, isTrue);
-      expect(helper.state, 'blocked');
+      expect(guarded.readyMixedPort, 7890);
+      expect(helper.requests, isEmpty);
+      expect(helper.state, 'protected');
 
       errors.clear();
-      await guarded.setupConfig(setup);
-      expect(helper.state, 'protected');
       await guarded.failRun();
       expect(helper.state, 'blocked');
       await guarded.stopListener();
@@ -454,9 +453,26 @@ void main() {
       expect(helper.requests, ['engage', 'pause']);
     });
 
-    test('a run refused its next profile leaves the machine blocked', () async {
+    /// Serves [more] and has the Core refuse any profile that names it.
+    void refuseProfilesOf(String more, {bool always = false}) {
+      serve(['A', more]);
+      final answer = transport.onSend!;
+      addTearDown(() => transport.onSend = answer);
+      transport.onSend = (raw) {
+        final method = (jsonDecode(raw) as ConcordJson)['method'];
+        if (method == 'config.apply') {
+          final refused = always || '${applied()['proxies']}'.contains(more);
+          results['config.general'] = {'mixedPort': 7890, 'fellBack': refused};
+        }
+        answer(raw);
+      };
+    }
+
+    test('a run refused its next profile while checking stays up', () async {
       serve(['A']);
       await runOn('A');
+      final config = applied();
+      serve(['A', 'B']);
       results['config.validate'] = {
         'issues': [
           {'message': 'broken'},
@@ -467,24 +483,85 @@ void main() {
         throwsA(_failure('invalid_profile')),
       );
       expect(methods(), isNot(contains('config.apply')));
-      expect(methods().last, 'engine.stop');
-      expect(helper.requests, ['hold']);
+      expect(methods(), isNot(contains('engine.stop')));
+      expect(helper.requests, isEmpty);
+      expect((guarded.running, helper.state), (true, 'protected'));
+      expect(applied(), config);
+    });
 
-      results['config.validate'] = {'issues': <Object?>[]};
-      await runOn('A');
+    test('a run goes back to the profile it had when the Core refuses the '
+        'next one', () async {
       serve(['A', 'B']);
-      results['config.apply'] = {
-        'warnings': [
-          {'level': 'warning', 'code': 'unsupported_key', 'path': 'x'},
-        ],
-      };
+      await runOn('A');
+      results['proxy.select'] = {'changed': true};
+      await guarded.updateConfig(_update.copyWith(allowLan: true));
+      await guarded.selectProfileProxy(
+        setup.base!.path,
+        const ChangeProxyParams(groupName: 'Myntra', proxyName: 'B'),
+      );
+      final config = applied();
+      requests.clear();
+
+      refuseProfilesOf('Bad');
       await expectLater(
         guarded.setupConfig(picking('A')),
-        throwsA(_failure('unsupported_profile')),
+        throwsA(_failure('config_rejected')),
       );
-      expect(methods().last, 'engine.stop');
-      expect(helper.requests, ['hold']);
-      expect((guarded.running, helper.state), (false, 'blocked'));
+      expect((guarded.running, helper.state), (true, 'protected'));
+      expect(applied(), config);
+      final whole =
+          (params('config.apply')['source']! as ConcordJson)['whole']!
+              as ConcordJson;
+      expect(whole['selection'], containsPair('Myntra', 'B'));
+      expect(params('config.patch'), containsPair('allowLan', true));
+      const steps = ['engine.stop', 'config.apply', 'config.patch'];
+      expect(methods().where(steps.contains), ['config.apply', ...steps]);
+      expect(methods(), contains('engine.start'));
+      expect(helper.requests, isNot(contains('pause')));
+    });
+
+    test(
+      'a run neither profile can carry leaves the machine blocked',
+      () async {
+        serve(['A']);
+        await runOn('A');
+        refuseProfilesOf('Bad', always: true);
+        await expectLater(
+          guarded.setupConfig(picking('A')),
+          throwsA(_failure('config_rejected')),
+        );
+        expect(methods().last, 'engine.stop');
+        expect((guarded.running, helper.state), (false, 'blocked'));
+        expect(guarded.holdsRun, isTrue);
+      },
+    );
+
+    test('a run refused a live change goes back to what it had', () async {
+      serve(['A']);
+      await runOn('A');
+      await guarded.updateConfig(_update.copyWith(allowLan: true));
+      requests.clear();
+      final answer = transport.onSend!;
+      transport.onSend = (raw) {
+        final request = jsonDecode(raw) as ConcordJson;
+        if (request['method'] case 'config.patch' || 'config.apply') {
+          final taken = '${request['params']}'.contains('mixedPort: 7891');
+          results['engine.state'] = {
+            'sub': 1,
+            'snapshot': taken ? _faulty : {'state': 'configured'},
+          };
+        }
+        answer(raw);
+      };
+      await expectLater(
+        guarded.updateConfig(_update.copyWith(mixedPort: 7891)),
+        throwsA(_failure('concord_service_fault')),
+      );
+      transport.onSend = answer;
+      expect(guarded.readyMixedPort, 7890);
+      expect(helper.state, 'protected');
+      expect(params('config.patch'), containsPair('mixedPort', 7890));
+      expect(params('config.patch'), containsPair('allowLan', true));
     });
 
     test('without the TUN a profile the Core trims waits for a stop', () async {
@@ -606,13 +683,9 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
         guarded.setupConfig(setup),
         throwsA(_failure('no_supported_nodes')),
       );
-      expect(guarded.running, isFalse);
-      expect(helper.state, 'blocked');
-
-      mixProfile();
-      await guarded.setupConfig(setup);
       expect(guarded.running, isTrue);
       expect(helper.state, 'protected');
+      expect('${applied()['proxies']}', contains('name: A'));
     });
 
     test('leaves a profile whose servers come from a provider alone', () async {
