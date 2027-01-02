@@ -505,6 +505,14 @@ pub fn lost_display() {
             .expect("asked")
             .check()
             .expect("a display");
+        // That alone is told to nobody, but a cable is, and so is another main display.
+        for main in [0, outputs[0]] {
+            x11.connection
+                .randr_set_output_primary(x11.root, main)
+                .expect("asked")
+                .check()
+                .expect("the main display");
+        }
         sleep(Duration::from_secs(1));
     };
     become_display(wide, 1280);
