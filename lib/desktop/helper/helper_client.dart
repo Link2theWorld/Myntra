@@ -208,6 +208,18 @@ final class HelperClient {
   Future<Json> guard(GuardAction action, [Json? body]) async =>
       readAnswer(await _ask('POST', '/guard/${action.path}', _guard, body));
 
+  /// A name for the TUN of the next run that nothing on this computer has.
+  Future<String> freeTunName() => _learn('/guard/tun', 'name');
+
+  /// Tells the TUN of Windows from any other, so it goes into no log.
+  Future<String> ownAdapterId() => _learn('/guard/adapter', 'id');
+
+  Future<String> _learn(String path, String what) async =>
+      switch (readAnswer(await _ask('GET', path, _guard))[what]) {
+        final String text when text.isNotEmpty => text,
+        _ => throw garbledAnswer,
+      };
+
   Future<Json> updateStatus() async =>
       readAnswer(await _ask('GET', '/update', _soon));
 

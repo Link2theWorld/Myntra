@@ -404,6 +404,17 @@ void main() {
     answer('GET /logs', 'one\ntwo');
     expect(await client().logs(), 'one\ntwo');
   });
+
+  test('the TUN has no name unless the Helper gives one', () async {
+    answer('GET /guard/tun', {'name': 'Ethernet 2'});
+    expect(await client().freeTunName(), 'Ethernet 2');
+    answer('GET /guard/tun', {'name': ''});
+    await expectLater(client().freeTunName(), throwsA(garbledAnswer));
+    answer('GET /guard/adapter', {'id': '{1}'});
+    expect(await client().ownAdapterId(), '{1}');
+    answer('GET /guard/adapter', {'code': 'busy'}, status: 500);
+    await expectLater(client().ownAdapterId(), throwsA(isA<HelperRefusal>()));
+  });
 }
 
 /// Fails for one path, and asks [_next] for the others.
