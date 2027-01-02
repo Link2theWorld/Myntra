@@ -612,6 +612,41 @@ void main() {
       expect((core.exitOf('Video'), core.exitOf(copy)), ('C new', 'C new'));
     });
 
+    test('take along the sites once what was picked in them left', () async {
+      const sites = SitePlan(
+        site: [
+          (
+            head: 'DOMAIN-SUFFIX,a.example',
+            end: 'g1',
+            tail: '',
+            exposedOnly: false,
+          ),
+        ],
+        groups: [SiteGroup(id: 'g1', of: SiteGroupKind.group, name: 'Video')],
+      );
+      final copy = concordSiteGroup(SiteGroupKind.group, 'Video');
+      final nested = _servers(
+        [_node('A'), _node('B')],
+        'proxy-groups:\n'
+        '  - {name: Proxy, type: select, proxies: [A, B]}\n'
+        '  - {name: Video, type: select, proxies: [A, DIRECT], use: [sub]}\n'
+        'rules: ["MATCH,Proxy"]\n',
+      );
+      const own =
+          'mode: rule\n'
+          'proxy-providers:\n'
+          '  sub: {type: http, url: "https://sub.test", path: ./sub.yaml}\n';
+      core.load('sub', '[{${_node('N')}}]');
+      picks = {'Proxy': 'B', 'Video': 'N'};
+      await apply(nested, overlay: own, sites: sites);
+      expect((core.exitOf('Video'), core.exitOf(copy)), ('N', 'N'));
+
+      core.load('sub', '[{${_node('O')}}]');
+      await pumpEventQueue();
+      expect((core.exitOf('Video'), core.exitOf(copy)), ('B', 'B'));
+      expect(picks, {'Proxy': 'B', 'Video': 'N'});
+    });
+
     test('leave a site at its server where they go direct', () async {
       const sites = SitePlan(
         site: [

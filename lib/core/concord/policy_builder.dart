@@ -417,7 +417,17 @@ Map<String, dynamic> holdMissingPicks(
   };
 }
 
-/// Where a copy goes whose pick is gone, which never leaves directly.
+/// Where the copies in a routed [config] go whose pick is gone.
+String siteHomeOf(Map<String, dynamic> config) {
+  final groups = _groupsByName(_extractMapList(config['proxy-groups']));
+  return _siteHome(
+    homeGroupOf(config, groups),
+    _extractMapList(config['proxies']),
+    groups,
+  );
+}
+
+/// One that never leaves directly.
 String _siteHome(
   String home,
   List<Map<String, dynamic>> proxies,
