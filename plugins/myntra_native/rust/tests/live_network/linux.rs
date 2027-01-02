@@ -389,24 +389,25 @@ fn more_news_than_room() {
     assert_eq!(sockets.len(), 1, "one watch, whoever listens");
     let (handle, lost) = sockets[0];
     room(handle, 1);
-    ear.silence("5000 routes of somebody else", || {
-        sh("seq 0 4999 | awk '{print \"route add 100.\" int($1/250) \".\" $1%250 \".0/24 dev cafe\"}' \
-            > /run/systemd/resolve/batch
-            ip -batch /run/systemd/resolve/batch");
-    });
-    let now = news()[0].1;
-    println!("  the kernel could not say {} things", now - lost);
-    assert!(now > lost);
-    ear.change("another way out among them", || {
-        sh("ip route flush dev cafe proto boot
-            ip route replace default via 10.0.0.1 dev cafe metric 100");
-    })
-    .has(Route);
+    sh("seq 0 4999 | awk '{print \"route add 100.\" int($1/250) \".\" $1%250 \".0/24 dev cafe\"}' \
+            > /run/batch-add
+        sed s/add/del/ /run/batch-add > /run/batch-del");
+    // Whether the last of it finds room is left to chance, so more than once.
+    for (card, router) in [("cafe", "10.0.0.1"), ("home", "192.168.1.1")].repeat(5) {
+        ear.silence("5000 routes of somebody else come and go", || {
+            sh("ip -batch /run/batch-add; ip -batch /run/batch-del");
+        });
+        ear.change(&format!("to {card}"), || {
+            sh(&format!(
+                "ip route replace default via {router} dev {card} metric 100"
+            ));
+        })
+        .is(&[Route])
+        .is_prompt();
+    }
+    println!("  the kernel could not say {} things", news()[0].1 - lost);
+    assert!(news()[0].1 > lost);
     room(handle, 1024 * 1024);
-    ear.change("and back", || {
-        sh("ip route replace default via 192.168.1.1 dev home metric 100");
-    })
-    .is(&[Route]);
 }
 
 fn waking_up() {

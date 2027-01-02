@@ -40,6 +40,10 @@ const IFA_F_TENTATIVE: u32 = 0x40;
 /// when the kernel has more to say than there is room for.
 pub struct News(AsyncFd<Socket>);
 
+/// When the room is used up just as the last news is read, there is only the error. Until
+/// somebody takes it, the kernel says nothing more.
+const NEWS: Interest = Interest::READABLE.add(Interest::ERROR);
+
 impl News {
     pub fn open() -> Result<Self, crate::base::Failure> {
         let open = || -> io::Result<_> {
@@ -48,7 +52,7 @@ impl News {
             socket.set_rx_buf_sz(ROOM as libc::c_int)?;
             socket.bind(&SocketAddr::new(0, GROUPS as u32))?;
             // SAFETY: a socket has the same handle, and has it open, for all of its life.
-            Ok(unsafe { AsyncFd::register_with_interest(socket, Interest::READABLE) }?)
+            Ok(unsafe { AsyncFd::register_with_interest(socket, NEWS) }?)
         };
         open()
             .map(Self)
@@ -57,7 +61,7 @@ impl News {
 
     pub async fn heard(&self) -> io::Result<()> {
         loop {
-            let mut ready = self.0.readable().await?;
+            let mut ready = self.0.ready(NEWS).await?;
             let mut has_news = false;
             for _ in 0..AT_ONCE {
                 match ready.try_io(|socket| skip(socket.get_ref())) {

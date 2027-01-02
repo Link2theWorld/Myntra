@@ -120,8 +120,15 @@ fn the_cable() {
     .has(Route)
     .online(true)
     .is_prompt();
+    let (_, told) = ear.hear(|| {
+        println!("{:?}", crate::way_out());
+        println!("{}", sh("Enable-NetAdapter home -Confirm:$false
+            foreach ($round in 1..8) { Start-Sleep 1; Get-NetRoute -InterfaceAlias home -AddressFamily IPv4 | Format-Table | Out-String; Get-NetIPAddress -InterfaceAlias home -AddressFamily IPv4 | Format-Table IPAddress, AddressState | Out-String; Get-NetIPInterface -InterfaceAlias home | Format-Table | Out-String }"));
+        println!("{:?}", crate::way_out());
+    });
+    println!("{told:?}");
     ear.change("in", || {
-        sh("Enable-NetAdapter home -Confirm:$false; Start-Sleep 4");
+        sh("Restart-NetAdapter home; Start-Sleep 4");
     })
     .has(Route)
     .online(true)
