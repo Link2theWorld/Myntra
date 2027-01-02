@@ -79,6 +79,12 @@ def flood(count, tag, port=RECORD[1]):
         return sum(pool.map(one, range(count)))
 
 
+def is_short(hand):
+    """A Core that keeps no such log leaves the page all but empty."""
+    lists = hand.ask(do="lists")
+    return not lists or lists[0][0] < 2000
+
+
 def frames_of(hand, steps):
     """The frames between the first step and the end of the last rest."""
     hand.ask(do="frames", on=True)
@@ -113,6 +119,9 @@ def ui(machine, builds, args):
                     for step in way:
                         hand.ask(**step)
                         time.sleep(0.8)
+                    if scene.startswith("scroll") and is_short(hand):
+                        say(name, scene, "has nothing to scroll")
+                        continue
                     frames, answers = frames_of(hand, steps)
                     results.append(
                         {
