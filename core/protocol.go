@@ -20,7 +20,6 @@ const (
 	coreInitializedMethod      CoreMethod = "core.initialized"
 	coreGCMethod               CoreMethod = "core.gc"
 	coreMemoryMethod           CoreMethod = "core.memory"
-	coreCrashMethod            CoreMethod = "core.crash"
 	coreGuardMethod            CoreMethod = "core.guard"
 	coreGuardPauseMethod       CoreMethod = "core.guardPause"
 	coreGuardStrictMethod      CoreMethod = "core.guardStrict"

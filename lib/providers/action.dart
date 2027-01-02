@@ -5,7 +5,6 @@ import 'dart:io';
 
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart' show CancelToken, DioException;
-import 'package:fl_clash/common/app_data.dart';
 import 'package:fl_clash/common/auto_update.dart';
 import 'package:fl_clash/common/boot_guard.dart';
 import 'package:fl_clash/common/common.dart';
@@ -42,8 +41,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter/foundation.dart' show compute, listEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart'
-    show basename, dirname, isWithin, join, normalize;
+import 'package:path/path.dart' show dirname, isWithin, join, normalize;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'actions/common.dart';

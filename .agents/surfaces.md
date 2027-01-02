@@ -48,9 +48,9 @@ nothing nests below it, so a design that needs a fifth level needs fewer contain
 
 ## The Seeded Scheme
 
-`seededColorScheme` in `prism_ui/lib/color.dart` builds every app scheme: Material's scheme for the seed and the
-`ColorStyle` picked in the theme settings, with four groups of roles replaced. Everything else stays Material,
-including `toPureBlack` applied after it.
+`seededColorScheme` in `prism_ui/lib/color.dart` builds every app scheme: Material's scheme for the seed and a
+`ColorStyle`, with four groups of roles replaced. Everything else stays Material. Myntra only ever uses the `vivid`
+style of `defaultPrimaryColor` (`appColorScheme` in `lib/common/app_colors.dart`).
 
 The four styles each change something a reader sees at once. Material's nine variants mostly moved secondary and
 tertiary, which the app barely shows, so most of them looked alike once surfaces stayed gray.
@@ -73,8 +73,8 @@ tertiary, which the app barely shows, so most of them looked alike once surfaces
   at the seed's own tone: a yellow seed filled it with pure yellow, a red seed with something that read as an error,
   and dark mode with a light block under light text. The cap matters for light, chromatic hues: yellow at tone 90 is
   still close to full strength.
-- **`vivid` and `tinted` keep the seed as `primary`**, as an Apple accent color does: the color picked in the theme
-  settings is the color of every check, switch, and filled button. Light holds the seed's tone between 35 and 60, so
+- **`vivid` and `tinted` keep the seed as `primary`**, as an Apple accent color does: that one
+  color is the color of every check, switch, and filled button. Light holds the seed's tone between 35 and 60, so
   white text on it keeps about 3:1 and a near-black seed still reads as a color; dark lifts it 3 tones, as iOS lifts
   its system colors, within 50 to 75, and puts dark text on it above 60. Material sets primary at tone 40 and 80 for
   any seed, which turned iOS blue into navy in light and a pastel in dark. `soft` and `monochrome` keep Material's
@@ -212,9 +212,9 @@ the geometry of a Material 3 list tile without its ink, so nothing in a list nee
   cards still stand out from it. The pane the sidebar opens over the content takes the same fill and edge, plus a
   shadow.
   The selected destination keeps its neutral fill and primary bar, which already marks it with color.
-- The mobile dock and the docked navigation bar are floats; their indicator is a neutral platter one level above
-  them, and the selected destination's content takes primary, as iOS's tab bar marks its selection.
-- With Liquid Glass on (Theme settings), the dock, the buttons of a page's bar, a docked search, popup
+- The mobile dock is a float; its indicator is a neutral platter one level above
+  it, and the selected destination's content takes primary, as iOS's tab bar marks its selection.
+- With Liquid Glass on, as it always is in the app, the dock, the buttons of a page's bar, a docked search, popup
   menus, and alerts are glass from `prism_ui/lib/liquid_glass.dart` instead of a fill, and the dock's platter takes the
   secondary hue and chroma at tone 90, or at tone 4 in dark, which sinks it below the bar as iOS 27 does.
 

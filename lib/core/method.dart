@@ -8,7 +8,6 @@ enum CoreMethod {
   coreInitialized('core.initialized'),
   coreGc('core.gc'),
   coreMemory('core.memory'),
-  coreCrash('core.crash'),
   coreGuard('core.guard'),
   coreGuardPause('core.guardPause'),
   coreGuardStrict('core.guardStrict'),

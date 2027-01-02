@@ -1,4 +1,5 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/retired_settings.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -61,7 +62,7 @@ const defaultNetworkProps = NetworkProps();
 const defaultProxiesStyleProps = ProxiesStyleProps();
 const defaultWindowProps = WindowProps();
 const defaultAccessControlProps = AccessControlProps();
-const defaultThemeProps = ThemeProps(primaryColor: defaultPrimaryColor);
+const defaultThemeProps = ThemeProps();
 
 HotKeyAction _defaultHotKeyAction(HotAction action, PhysicalKeyboardKey key) {
   return HotKeyAction(
@@ -79,9 +80,6 @@ final List<HotKeyAction> defaultHotKeyActions = system.isWindows
     : [
         _defaultHotKeyAction(HotAction.view, PhysicalKeyboardKey.keyV),
         _defaultHotKeyAction(HotAction.start, PhysicalKeyboardKey.keyS),
-        _defaultHotKeyAction(HotAction.mode, PhysicalKeyboardKey.keyM),
-        _defaultHotKeyAction(HotAction.proxy, PhysicalKeyboardKey.keyP),
-        _defaultHotKeyAction(HotAction.delayTest, PhysicalKeyboardKey.keyD),
       ];
 
 Object? _readSidebarExpanded(Map<dynamic, dynamic> json, String key) {
@@ -90,17 +88,6 @@ Object? _readSidebarExpanded(Map<dynamic, dynamic> json, String key) {
 
 Object? _readAutoUpdate(Map<dynamic, dynamic> json, String key) {
   return json.containsKey(key) ? json[key] : json['autoCheckUpdate'];
-}
-
-Object? _readTabAnimation(Map<dynamic, dynamic> json, String key) {
-  if (json.containsKey(key)) {
-    return json[key];
-  }
-  return switch (json['isAnimateToPage']) {
-    true => TabAnimation.slide.name,
-    false => TabAnimation.fade.name,
-    _ => null,
-  };
 }
 
 Object? _readUserAgents(Map<dynamic, dynamic> json, String key) {
@@ -131,10 +118,6 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(false) bool openLogs,
     @Default(true) bool closeConnections,
     @Default(defaultDelayTestTimeout) int delayTestTimeout,
-    @Default(TabAnimation.fade)
-    @JsonKey(readValue: _readTabAnimation)
-    TabAnimation tabAnimation,
-    @Default(true) bool floatingNavigationBar,
     @Default(true) @JsonKey(readValue: _readAutoUpdate) bool autoUpdate,
     @Default(UpdateChannel.stable) UpdateChannel updateChannel,
     @Default(false)
@@ -144,7 +127,6 @@ abstract class AppSettingProps with _$AppSettingProps {
     @Default(false) bool homeTipsShown,
     @Default(true) bool minimizeOnExit,
     @Default(false) bool hidden,
-    @Default(false) bool developerMode,
     @Default(RestoreStrategy.compatible) RestoreStrategy restoreStrategy,
     @Default(true) bool showTrayTitle,
     @Default(true) bool monochromeTrayIcon,
@@ -319,45 +301,14 @@ abstract class TextScale with _$TextScale {
       _$TextScaleFromJson(json);
 }
 
-// Older configs name one of Material's nine scheme variants instead.
-Object? _readColorStyle(Map<dynamic, dynamic> json, String key) {
-  if (json.containsKey(key)) {
-    return json[key];
-  }
-  return switch (json['schemeVariant']) {
-    'monochrome' => ColorStyle.monochrome.name,
-    'tonalSpot' || 'neutral' => ColorStyle.soft.name,
-    _ => null,
-  };
-}
-
-// Older configs say whether glass is on.
-Object? _readLiquidGlass(Map<dynamic, dynamic> json, String key) {
-  return switch (json[key]) {
-    true => LiquidGlassMode.standard.name,
-    false => LiquidGlassMode.none.name,
-    final value => value,
-  };
-}
-
 @freezed
 abstract class ThemeProps with _$ThemeProps {
   const factory ThemeProps({
-    int? primaryColor,
-    @Default(defaultPrimaryColors) List<int> primaryColors,
+    /// Written but never read: without one, 5.2.0 and before would take the
+    /// system's color after a downgrade.
+    @Default(defaultPrimaryColor) int primaryColor,
     @Default(ThemeMode.system) ThemeMode themeMode,
-    @Default(ColorStyle.vivid)
-    @JsonKey(readValue: _readColorStyle)
-    ColorStyle colorStyle,
-    @Default(false) bool pureBlack,
-    @Default(false) bool sidebarBlur,
-    @Default(LiquidGlassMode.standard)
-    @JsonKey(readValue: _readLiquidGlass)
-    LiquidGlassMode liquidGlass,
     @Default(TextScale()) TextScale textScale,
-    // `fontFamily` held the names of a removed enum, which old configs may
-    // still carry.
-    @JsonKey(name: 'systemFontFamily') String? fontFamily,
   }) = _ThemeProps;
 
   factory ThemeProps.fromJson(Map<String, Object?> json) =>
@@ -379,7 +330,6 @@ abstract class Config with _$Config {
     @JsonKey(fromJson: AppSettingProps.safeFromJson)
     @Default(defaultAppSettingProps)
     AppSettingProps appSettingProps,
-    DAVProps? davProps,
     @Default(defaultNetworkProps) NetworkProps networkProps,
     @Default(defaultVpnProps) VpnProps vpnProps,
     @JsonKey(fromJson: ThemeProps.safeFromJson) required ThemeProps themeProps,
@@ -397,7 +347,13 @@ abstract class Config with _$Config {
 
   factory Config.strictFromJson(Map<String, Object?> json) =>
       _withLegacyOverrideDns(
-        _$ConfigFromJson(_withLegacyTestUrl(_withLegacyRouteMode(json))),
+        _$ConfigFromJson(
+          _withLegacyTestUrl(
+            _withLegacyRouteMode(
+              fixPrimaryColor(leaveDirectMode(keepHotKeys(json))),
+            ),
+          ),
+        ),
         json,
       );
 

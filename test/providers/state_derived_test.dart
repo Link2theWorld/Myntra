@@ -634,18 +634,14 @@ void main() {
               key: 2,
               modifiers: {KeyboardModifier.capsLock},
             ),
-            HotKeyAction(
-              action: HotAction.tun,
-              key: 3,
-              modifiers: {KeyboardModifier.control},
-            ),
           ],
         );
-    container.read(hotKeyFailuresProvider.notifier).value = {
-      HotAction.tun: 'taken',
-    };
-
     expect(container.read(trayStateProvider).hotKeys.keys, [HotAction.view]);
+
+    container.read(hotKeyFailuresProvider.notifier).value = {
+      HotAction.view: 'taken',
+    };
+    expect(container.read(trayStateProvider).hotKeys, isEmpty);
   });
 
   test('theme and simple derived providers cover fallback branches', () {
@@ -658,35 +654,10 @@ void main() {
         .update((state) => state.copyWith(themeMode: ThemeMode.system));
     expect(container.read(currentBrightnessProvider), Brightness.light);
 
-    final fallback = container.read(
-      genColorSchemeProvider(Brightness.light, ignoreConfig: true),
-    );
-    expect(fallback.brightness, Brightness.light);
-    final explicit = container.read(
-      genColorSchemeProvider(Brightness.dark, color: const Color(0xFF9C27B0)),
-    );
-    expect(explicit.brightness, Brightness.dark);
-
     expect(
       container.read(realTestUrlProvider('https://custom.test')),
       'https://custom.test',
     );
-  });
-
-  test('a color scheme outlives the provider that generated it', () {
-    final provider = genColorSchemeProvider(
-      Brightness.dark,
-      color: const Color(0xFF009688),
-    );
-    final first = container.read(provider);
-    container.invalidate(provider);
-
-    expect(container.read(provider), same(first));
-
-    container
-        .read(themeSettingProvider.notifier)
-        .update((state) => state.copyWith(colorStyle: ColorStyle.soft));
-    expect(container.read(provider), isNot(same(first)));
   });
 
   test('hotkey and profile providers expose defaults', () {
@@ -698,8 +669,8 @@ void main() {
     container.read(hotKeyActionsProvider.notifier).update((_) => [action]);
     expect(container.read(getHotKeyActionProvider(HotAction.start)), action);
     expect(
-      container.read(getHotKeyActionProvider(HotAction.tun)).action,
-      HotAction.tun,
+      container.read(getHotKeyActionProvider(HotAction.view)),
+      const HotKeyAction(action: HotAction.view),
     );
 
     final profile = Profile.normal();

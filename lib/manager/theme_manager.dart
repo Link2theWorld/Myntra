@@ -16,20 +16,12 @@ final _appThemes = <Brightness, ({Object inputs, ThemeData theme})>{};
 
 ThemeData watchAppTheme(WidgetRef ref, Brightness brightness) {
   final locale = ref.watch(appSettingProvider.select((state) => state.locale));
-  final fontFamily = ref.watch(
-    themeSettingProvider.select((state) => state.fontFamily),
-  );
-  final colorScheme = ref.watch(genColorSchemeProvider(brightness));
+  final colorScheme = appColorScheme(brightness);
   final locales = [
     ?getLocaleForString(locale),
     ...WidgetsBinding.instance.platformDispatcher.locales,
   ];
-  final inputs = (
-    platform: defaultTargetPlatform,
-    fontFamily: fontFamily,
-    colorScheme: colorScheme,
-    locales: locales.join(','),
-  );
+  final inputs = (platform: defaultTargetPlatform, locales: locales.join(','));
   if (_appThemes[brightness] case (
     inputs: final cached,
     :final theme,
@@ -38,11 +30,9 @@ ThemeData watchAppTheme(WidgetRef ref, Brightness brightness) {
   }
   final theme = ThemeData(
     colorScheme: colorScheme,
-    fontFamily: fontFamily,
     fontFamilyFallback: appFontFamilyFallback(
       platform: defaultTargetPlatform,
       locales: locales,
-      fontFamily: fontFamily,
     ),
     elevatedColorScheme: brightness == Brightness.dark
         ? colorScheme.elevated

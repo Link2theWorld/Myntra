@@ -7,9 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 void main() {
-  testWidgets('a theme setting the theme does not read keeps the same theme', (
-    tester,
-  ) async {
+  testWidgets('only the language builds a new theme', (tester) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
     final themes = <ThemeData>[];
@@ -25,14 +23,15 @@ void main() {
         ),
       ),
     );
-    void update(ThemeProps Function(ThemeProps props) change) {
-      final notifier = container.read(themeSettingProvider.notifier);
-      notifier.value = change(notifier.value);
-    }
 
-    update((props) => props.copyWith(sidebarBlur: !props.sidebarBlur));
+    container.read(themeSettingProvider.notifier).value = const ThemeProps(
+      themeMode: ThemeMode.light,
+      textScale: TextScale(enable: true, scale: 1.2),
+    );
     await tester.pump();
-    update((props) => props.copyWith(pureBlack: !props.pureBlack));
+    container
+        .read(appSettingProvider.notifier)
+        .update((state) => state.copyWith(locale: 'ja'));
     await tester.pump();
 
     expect(themes, hasLength(3));

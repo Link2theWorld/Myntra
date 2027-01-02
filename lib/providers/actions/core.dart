@@ -181,10 +181,6 @@ class CoreAction extends _$CoreAction {
     }
   }
 
-  Future<void> crash() async {
-    await _core.crash();
-  }
-
   /// [relaunch] starts the Core process again even when this joins a restart
   /// past that step, since an authorization can move the Core it launches.
   Future<bool> restartCore({bool relaunch = false}) {

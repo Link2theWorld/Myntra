@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io' show ProcessResult;
-import 'dart:ui' show Brightness, Color;
+import 'dart:ui' show Brightness;
 
 import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/common/app_update.dart';
@@ -204,11 +204,7 @@ class _GeometryWindowPort implements WindowPort {
   }
 
   @override
-  Future<double?> setBlur({
-    required bool enabled,
-    required Brightness brightness,
-    required Color tint,
-  }) async => null;
+  Future<void> setBrightness(Brightness brightness) async {}
 
   @override
   Future<void> close() async {}
@@ -964,33 +960,6 @@ void main() {
       );
     },
   );
-
-  group('SystemAction setting toggles', () {
-    late ProviderContainer container;
-
-    setUp(() {
-      container = ProviderContainer();
-      globalState.container = container;
-    });
-
-    tearDown(() => container.dispose());
-
-    test('updateTun flips the patched Core tun flag', () {
-      final before = container.read(patchClashConfigProvider).tun.enable;
-
-      container.read(systemActionProvider.notifier).updateTun();
-
-      expect(container.read(patchClashConfigProvider).tun.enable, !before);
-    });
-
-    test('updateSystemProxy flips the system proxy flag', () {
-      final before = container.read(networkSettingProvider).systemProxy;
-
-      container.read(systemActionProvider.notifier).updateSystemProxy();
-
-      expect(container.read(networkSettingProvider).systemProxy, !before);
-    });
-  });
 
   group('Linux Concord protection and GNOME close recovery', () {
     test(

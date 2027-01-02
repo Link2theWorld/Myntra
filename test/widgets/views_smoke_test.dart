@@ -5,11 +5,11 @@ import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/state.dart';
+import 'package:fl_clash/views/appearance.dart';
 import 'package:fl_clash/views/config/general.dart';
 import 'package:fl_clash/views/config/on_demand.dart';
 import 'package:fl_clash/views/config/user_agents.dart';
-import 'package:fl_clash/views/hotkey.dart';
-import 'package:fl_clash/views/theme.dart';
+import 'package:fl_clash/views/shortcuts.dart';
 import 'package:fl_clash/views/views.dart';
 import 'package:fl_clash/views/navigation.dart';
 import 'package:flutter/widgets.dart';
@@ -33,9 +33,9 @@ void main() {
     'tools': const ToolsView(),
     'general settings': const GeneralView(),
     'on demand config': const OnDemandView(),
-    'theme': const ThemeView(),
-    'backup and restore': const BackupAndRestore(),
-    'hotkeys': const HotKeyView(),
+    'appearance': const AppearanceView(),
+    'backup and restore': const BackupView(),
+    'shortcuts': const ShortcutsView(),
     'access control': const AccessView(),
     'user agents': const UserAgentsView(),
   };
@@ -79,8 +79,8 @@ void main() {
   }
 
   final toolDestinations = <String, Type>{
-    'Theme': ThemeView,
-    'Backup and restore': BackupAndRestore,
+    'Appearance': AppearanceView,
+    'Backup and restore': BackupView,
     'General': GeneralView,
   };
 

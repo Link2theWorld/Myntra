@@ -16,7 +16,6 @@ enum NullStatusIllustration implements Illustration {
   wifi,
   apps,
   icons,
-  fonts,
   permission,
   camera,
   error;
@@ -35,7 +34,6 @@ enum NullStatusIllustration implements Illustration {
     wifi => AppGlyphs.wifi,
     apps => AppGlyphs.appsList,
     icons => AppGlyphs.iconTile,
-    fonts => AppGlyphs.font,
     permission => AppGlyphs.lock,
     camera => AppGlyphs.camera,
     error => AppGlyphs.error,

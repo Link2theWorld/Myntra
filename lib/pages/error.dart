@@ -24,12 +24,7 @@ class InitErrorApp extends StatelessWidget {
   });
 
   ThemeData _theme(Brightness brightness) {
-    return ThemeData(
-      colorScheme: seededColorScheme(
-        seedColor: const Color(defaultPrimaryColor),
-        brightness: brightness,
-      ),
-    );
+    return ThemeData(colorScheme: appColorScheme(brightness));
   }
 
   @override

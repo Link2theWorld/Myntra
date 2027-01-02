@@ -2,9 +2,9 @@ part of '../action.dart';
 
 typedef BackupDelivery = Future<bool> Function(String archivePath);
 
-/// Returns the archive to restore, or null when the user backed out. A source
-/// that downloads writes to [downloadPath], which is removed afterwards.
-typedef BackupFetch = Future<String?> Function(String downloadPath);
+/// Returns the archive to restore, or null when the user backed out. A copy
+/// goes to [copyPath], which is removed afterwards.
+typedef BackupFetch = Future<String?> Function(String copyPath);
 
 typedef PanelPairingsOpener =
     Future<List<PanelBackupEntry>> Function(BackupPassword password);
@@ -37,7 +37,7 @@ class BackupAction extends _$BackupAction {
     PanelPairingsPrompt? unlockPairings,
   }) {
     return _withWorkDir((workDir) async {
-      final archivePath = await fetch(join(workDir, 'download.zip'));
+      final archivePath = await fetch(join(workDir, 'picked.zip'));
       if (archivePath == null) {
         return null;
       }
@@ -202,7 +202,6 @@ class BackupAction extends _$BackupAction {
     writeConfig(
       ref,
       config.copyWith(
-        davProps: config.davProps ?? ref.read(davSettingProvider),
         vpnProps: config.vpnProps.copyWith(
           accessControlProps: accessControlProps,
         ),

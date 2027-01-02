@@ -117,8 +117,6 @@ abstract class CoreHandlerInterface {
     return _query(CoreMethod.coreMemory, _model(CoreMemoryStats.fromJson));
   }
 
-  Future<void> crash() => _command(CoreMethod.coreCrash);
-
   Future<GuardStatus> getGuardStatus() {
     return _query(CoreMethod.coreGuard, _model(GuardStatus.fromJson));
   }

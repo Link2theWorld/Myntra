@@ -6,17 +6,16 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/about.dart';
 import 'package:fl_clash/views/access.dart';
-import 'package:fl_clash/views/backup_and_restore.dart';
+import 'package:fl_clash/views/appearance.dart';
+import 'package:fl_clash/views/backup.dart';
 import 'package:fl_clash/views/config/general.dart';
-import 'package:fl_clash/views/hotkey.dart';
 import 'package:fl_clash/views/rules/site_rules_view.dart';
+import 'package:fl_clash/views/shortcuts.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'developer.dart';
 import 'disclaimer.dart';
-import 'theme.dart';
 
 class ToolsView extends ConsumerStatefulWidget {
   const ToolsView({super.key});
@@ -53,14 +52,14 @@ class _ToolViewState extends ConsumerState<ToolsView> {
     return generateSection(
       items: [
         const _LocaleItem(),
-        const _ThemeItem(),
-        if (system.isDesktop) const _HotkeyItem(),
+        const _AppearanceItem(),
+        if (system.isDesktop) const _ShortcutsItem(),
         if (system.isAndroid) const _AccessItem(),
       ],
     );
   }
 
-  Widget _getOtherList(bool enableDeveloperMode) {
+  Widget _getOtherList() {
     return generateSection(
       title: context.appLocalizations.other,
       items: [
@@ -69,7 +68,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         const _BackupItem(),
         const _DisclaimerItem(),
         const _HomeTipsItem(),
-        if (enableDeveloperMode) const _DeveloperItem(),
         const _InfoItem(),
       ],
     );
@@ -77,9 +75,6 @@ class _ToolViewState extends ConsumerState<ToolsView> {
 
   @override
   Widget build(BuildContext context) {
-    final developerMode = ref.watch(
-      appSettingProvider.select((state) => state.developerMode),
-    );
     final items = [
       Consumer(
         builder: (_, ref, _) {
@@ -93,7 +88,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
         },
       ),
       _getSettingList(),
-      _getOtherList(developerMode),
+      _getOtherList(),
     ];
     return Scaffold(
       title: context.appLocalizations.tools,
@@ -146,15 +141,15 @@ class _LocaleItem extends ConsumerWidget {
   }
 }
 
-class _ThemeItem extends StatelessWidget {
-  const _ThemeItem();
+class _AppearanceItem extends StatelessWidget {
+  const _AppearanceItem();
 
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
       leading: const GlyphIcon(AppGlyphs.paintbrush),
-      title: Text(context.appLocalizations.theme),
-      widget: const ThemeView(),
+      title: Text(context.appLocalizations.appearance),
+      widget: const AppearanceView(),
     );
   }
 }
@@ -165,22 +160,22 @@ class _BackupItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
-      leading: const GlyphIcon(AppGlyphs.cloudSync),
+      leading: const GlyphIcon(AppGlyphs.archive),
       title: Text(context.appLocalizations.backupAndRestore),
-      widget: const BackupAndRestore(),
+      widget: const BackupView(),
     );
   }
 }
 
-class _HotkeyItem extends StatelessWidget {
-  const _HotkeyItem();
+class _ShortcutsItem extends StatelessWidget {
+  const _ShortcutsItem();
 
   @override
   Widget build(BuildContext context) {
     return ListItem.open(
       leading: const GlyphIcon(AppGlyphs.keyboard),
       title: Text(context.appLocalizations.hotkeyManagement),
-      widget: const HotKeyView(),
+      widget: const ShortcutsView(),
     );
   }
 }
@@ -266,19 +261,6 @@ class _InfoItem extends StatelessWidget {
       leading: const GlyphIcon(AppGlyphs.info),
       title: Text(context.appLocalizations.about),
       widget: const AboutView(),
-    );
-  }
-}
-
-class _DeveloperItem extends StatelessWidget {
-  const _DeveloperItem();
-
-  @override
-  Widget build(BuildContext context) {
-    return ListItem.open(
-      leading: const GlyphIcon(AppGlyphs.cpu),
-      title: Text(context.appLocalizations.developerMode),
-      widget: const DeveloperView(),
     );
   }
 }

@@ -31,7 +31,6 @@ objc2-core-foundation = { version = "0.3", default-features = false, features = 
   "CFArray",
   "CFString",
 ] }
-objc2-core-text = { version = "0.3", default-features = false, features = ["std", "CTFontManager"] }
 objc2-core-location = { version = "0.3", default-features = false, features = [
   "std",
   "CLLocationManager",

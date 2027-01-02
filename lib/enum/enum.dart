@@ -377,20 +377,7 @@ enum KeyboardModifier {
   const KeyboardModifier(this.physicalKeys);
 }
 
-enum HotAction {
-  start,
-  view,
-  mode,
-  proxy,
-  tun,
-  ruleMode,
-  globalMode,
-  directMode,
-  delayTest,
-  updateProfiles,
-  copyEnv,
-  exit,
-}
+enum HotAction { start, view }
 
 enum EditorFontSize {
   standard(16),
@@ -715,8 +702,6 @@ enum RuleProviderFormat { yaml, text, mrs }
 
 enum RestoreStrategy { compatible, override }
 
-enum TabAnimation { slide, fade }
-
 enum UpdateChannel { stable, pre }
 
 /// Someone this computer can be set up to look like: where they are, and what
@@ -744,8 +729,6 @@ enum FingerprintPersona {
   /// Joins the others only once it is found.
   final bool isHidden;
 }
-
-enum LiquidGlassMode { none, standard, ultra }
 
 enum Language { yaml, json, ini, xml, text }
 

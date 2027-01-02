@@ -39,19 +39,9 @@ var methodCallSeq atomic.Uint64
 // transport has to deliver calls in the order the host sent them.
 func dispatchMethodCall(call *MethodCall, reply func(data []byte)) {
 	call.seq = methodCallSeq.Add(1)
-	// A developer-only fatal-path test. It runs outside every recovery so the
-	// core process terminates; on Android that is the whole application.
-	if call.Method == coreCrashMethod {
-		go handleCrash()
-		return
-	}
 	safeGo(string(call.Method), func() {
 		reply(handleMethodCall(call))
 	})
-}
-
-func handleCrash() {
-	panic("handle invoke crash")
 }
 
 func handleMethodCall(call *MethodCall) (data []byte) {

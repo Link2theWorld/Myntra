@@ -7,7 +7,6 @@ import 'api/app_icon.dart';
 import 'api/device.dart';
 import 'api/diagnostics.dart';
 import 'api/editor.dart';
-import 'api/fonts.dart';
 import 'api/helper_pipe.dart';
 import 'api/hotkey.dart';
 import 'api/ipc.dart';

@@ -50,7 +50,6 @@ void main() {
       expect(restored.autoRun, false);
       expect(restored.openLogs, false);
       expect(restored.closeConnections, true);
-      expect(restored.tabAnimation, TabAnimation.fade);
       expect(restored.autoUpdate, true);
       expect(restored.sidebarExpanded, false);
       expect(restored.homeTipsShown, false);
@@ -111,24 +110,6 @@ void main() {
           'userAgents': <String>[],
         }).userAgents,
         isEmpty,
-      );
-    });
-
-    test('a legacy isAnimateToPage sets the tab animation', () {
-      expect(
-        AppSettingProps.fromJson({'isAnimateToPage': false}).tabAnimation,
-        TabAnimation.fade,
-      );
-      expect(
-        AppSettingProps.fromJson({'isAnimateToPage': true}).tabAnimation,
-        TabAnimation.slide,
-      );
-      expect(
-        AppSettingProps.fromJson({
-          'isAnimateToPage': false,
-          'tabAnimation': 'slide',
-        }).tabAnimation,
-        TabAnimation.slide,
       );
     });
 
@@ -630,11 +611,10 @@ void main() {
   group('ThemeProps JSON round-trip', () {
     test('default values', () {
       const props = ThemeProps();
-      expect(props.primaryColor, null);
-      expect(props.primaryColors, defaultPrimaryColors);
+      expect(props, defaultThemeProps);
+      expect(props.primaryColor, defaultPrimaryColor);
       expect(props.themeMode, ThemeMode.system);
-      expect(props.pureBlack, false);
-      expect(props.textScale.scale, 1.0);
+      expect(props.textScale, const TextScale());
     });
 
     test('safeFromJson returns default on null', () {
@@ -644,53 +624,59 @@ void main() {
 
     test('round-trip with custom values', () {
       const props = ThemeProps(
-        primaryColor: 0xFF123456,
         themeMode: ThemeMode.light,
-        pureBlack: true,
-        textScale: TextScale(enable: true, scale: 1.5),
+        textScale: TextScale(enable: true, scale: 1.35),
       );
-      final restored = roundTrip(() => props.toJson(), ThemeProps.fromJson);
-      expect(restored.primaryColor, 0xFF123456);
-      expect(restored.themeMode, ThemeMode.light);
-      expect(restored.pureBlack, true);
-      expect(restored.textScale.scale, 1.5);
+      expect(roundTrip(() => props.toJson(), ThemeProps.fromJson), props);
     });
 
-    test('reads an old scheme variant as the nearest color style', () {
-      ColorStyle styleOf(String variant) =>
-          ThemeProps.fromJson({'schemeVariant': variant}).colorStyle;
+    test('a saved look of any kind leaves only the mode and the size', () {
+      for (final look in <Map<String, Object?>>[
+        {},
+        {'primaryColor': null},
+        {'primaryColor': 'red'},
+        {
+          'primaryColor': 0xFF00FF00,
+          'primaryColors': [0xFF00FF00],
+          'colorStyle': 'monochrome',
+          'liquidGlass': 'none',
+          'pureBlack': true,
+          'sidebarBlur': true,
+          'systemFontFamily': 'Menlo',
+        },
+        {'schemeVariant': 'tonalSpot', 'liquidGlass': true, 'fontFamily': 2},
+        {'colorStyle': 'unknown', 'liquidGlass': 7, 'primaryColors': 'none'},
+      ]) {
+        final config = Config.fromJson({
+          'themeProps': {
+            ...look,
+            'themeMode': 'dark',
+            'textScale': {'enable': true, 'scale': 1.2},
+          },
+          'appSettingProps': {
+            'locale': 'en',
+            'tabAnimation': 'slide',
+            'isAnimateToPage': true,
+            'floatingNavigationBar': false,
+          },
+        });
 
-      expect(styleOf('content'), ColorStyle.vivid);
-      expect(styleOf('fidelity'), ColorStyle.vivid);
-      expect(styleOf('vibrant'), ColorStyle.vivid);
-      expect(styleOf('tonalSpot'), ColorStyle.soft);
-      expect(styleOf('neutral'), ColorStyle.soft);
-      expect(styleOf('monochrome'), ColorStyle.monochrome);
-      expect(
-        ThemeProps.fromJson({
-          'schemeVariant': 'monochrome',
-          'colorStyle': 'tinted',
-        }).colorStyle,
-        ColorStyle.tinted,
-      );
-      expect(const ThemeProps().toJson(), isNot(contains('schemeVariant')));
-    });
-
-    test('reads the old liquid glass switch as the standard tier', () {
-      LiquidGlassMode modeOf(Object? value) =>
-          ThemeProps.fromJson({'liquidGlass': value}).liquidGlass;
-
-      expect(modeOf(null), LiquidGlassMode.standard);
-      expect(modeOf(true), LiquidGlassMode.standard);
-      expect(modeOf(false), LiquidGlassMode.none);
-      for (final mode in LiquidGlassMode.values) {
         expect(
-          roundTrip(
-            ThemeProps(liquidGlass: mode).toJson,
-            ThemeProps.fromJson,
-          ).liquidGlass,
-          mode,
+          config.themeProps,
+          const ThemeProps(
+            themeMode: ThemeMode.dark,
+            textScale: TextScale(enable: true, scale: 1.2),
+          ),
+          reason: '$look',
         );
+        expect(config.appSettingProps, const AppSettingProps(locale: 'en'));
+
+        final saved = jsonDecode(jsonEncode(config)) as Map<String, Object?>;
+        expect(saved['themeProps'], {
+          'primaryColor': defaultPrimaryColor,
+          'themeMode': 'dark',
+          'textScale': {'enable': true, 'scale': 1.2},
+        });
       }
     });
   });
@@ -765,46 +751,6 @@ void main() {
   });
 
   group('Config composite serialization', () {
-    test('DAVProps obfuscates and restores its password', () {
-      const props = DAVProps(
-        uri: 'https://dav.example.com',
-        user: 'user',
-        password: '密碼-🔐',
-      );
-
-      final json = props.toJson();
-
-      expect(json['password'], startsWith('v1.'));
-      expect(json['password'], isNot(contains('密碼')));
-      expect(DAVProps.fromJson(json), props);
-      expect(props.toString(), isNot(contains('密碼')));
-      expect(props.toString(), contains('password: ***'));
-    });
-
-    test('DAVProps accepts and rewrites a legacy plain-text password', () {
-      final props = DAVProps.fromJson({
-        'uri': 'https://dav.example.com',
-        'user': 'user',
-        'password': 'legacy-secret',
-        'fileName': 'backup.zip',
-      });
-
-      expect(props.password, 'legacy-secret');
-      expect(props.toJson()['password'], startsWith('v1.'));
-      expect(props.toJson()['password'], isNot(contains('legacy-secret')));
-    });
-
-    test('DAVProps rejects a damaged obfuscated password', () {
-      final props = DAVProps.fromJson({
-        'uri': 'https://dav.example.com',
-        'user': 'user',
-        'password': 'v1.invalid.invalid',
-        'fileName': 'backup.zip',
-      });
-
-      expect(props.password, isEmpty);
-    });
-
     test('default Config round-trip', () {
       const config = Config(themeProps: ThemeProps());
       final restored = roundTrip(() => config.toJson(), Config.fromJson);
@@ -957,7 +903,7 @@ void main() {
         },
         'hotKeyActions': [
           {'action': 'future'},
-          {'action': 'mode', 'key': 1},
+          {'action': 'view', 'key': 1},
         ],
       };
 
@@ -978,7 +924,7 @@ void main() {
       expect(config.patchClashConfig.tun.enable, true);
       expect(config.patchClashConfig.tun.stack, TunStack.mips);
       expect(config.hotKeyActions, [
-        const HotKeyAction(action: HotAction.mode, key: 1),
+        const HotKeyAction(action: HotAction.view, key: 1),
       ]);
     });
 
@@ -992,15 +938,7 @@ void main() {
 
       expect(
         defaults.map((action) => action.action),
-        Platform.isWindows
-            ? isEmpty
-            : [
-                HotAction.view,
-                HotAction.start,
-                HotAction.mode,
-                HotAction.proxy,
-                HotAction.delayTest,
-              ],
+        Platform.isWindows ? isEmpty : [HotAction.view, HotAction.start],
       );
       for (final action in defaults) {
         expect(
@@ -1040,10 +978,7 @@ void main() {
         appSettingProps: AppSettingProps(locale: 'en', autoLaunch: true),
         networkProps: NetworkProps(systemProxy: false),
         vpnProps: VpnProps(ipv6: true),
-        themeProps: ThemeProps(
-          primaryColor: 0xFF00FF00,
-          themeMode: ThemeMode.system,
-        ),
+        themeProps: ThemeProps(themeMode: ThemeMode.light),
         windowProps: WindowProps(width: 1280, height: 720),
       );
       final restored = roundTrip(() => config.toJson(), Config.fromJson);

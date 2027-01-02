@@ -62,15 +62,6 @@ class CommonAction extends _$CommonAction {
     ),
   );
 
-  void updateMode() {
-    ref.read(patchClashConfigProvider.notifier).update((state) {
-      final index = Mode.values.indexWhere((item) => item == state.mode);
-      if (index == -1) return state;
-      final nextIndex = index + 1 > Mode.values.length - 1 ? 0 : index + 1;
-      return state.copyWith(mode: Mode.values[nextIndex]);
-    });
-  }
-
   Future<void> updateTraffic() async {
     if (_isUpdatingTraffic) {
       return;
@@ -654,23 +645,6 @@ class CommonAction extends _$CommonAction {
       case _:
         await _downloadUpdate(tag, name);
     }
-  }
-
-  /// Downloads the latest release for this build even when it is not newer.
-  Future<void> testUpdateDownload() async {
-    final asset = selfUpdateAsset;
-    if (asset == null || ref.read(updateDownloadStateProvider) != null) {
-      return;
-    }
-    final channel = ref.read(appSettingProvider).updateChannel;
-    final release = await globalState.loadingRun(
-      () => request.newestRelease(channel),
-      title: currentAppLocalizations.updateDownloadTest,
-      tag: LoadingTag.checkUpdate,
-    );
-    if (release == null) return;
-    final tag = release['tag_name'] as String;
-    await _downloadUpdate(tag, updateAssetName(tag, asset));
   }
 
   @protected

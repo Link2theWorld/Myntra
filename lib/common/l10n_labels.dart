@@ -1,7 +1,6 @@
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:flutter/widgets.dart';
-import 'package:prism_ui/color.dart';
 
 import 'app_localizations.dart';
 
@@ -63,18 +62,8 @@ extension HotActionL10n on HotAction {
   String get label {
     final appLocalizations = currentAppLocalizations;
     return switch (this) {
-      HotAction.start => appLocalizations.actionStart,
-      HotAction.view => appLocalizations.actionView,
-      HotAction.mode => appLocalizations.actionMode,
-      HotAction.proxy => appLocalizations.actionProxy,
-      HotAction.tun => appLocalizations.actionTun,
-      HotAction.ruleMode => appLocalizations.actionRuleMode,
-      HotAction.globalMode => appLocalizations.actionGlobalMode,
-      HotAction.directMode => appLocalizations.actionDirectMode,
-      HotAction.delayTest => appLocalizations.actionDelayTest,
-      HotAction.updateProfiles => appLocalizations.actionUpdateProfiles,
-      HotAction.copyEnv => appLocalizations.copyEnvVar,
-      HotAction.exit => appLocalizations.exit,
+      HotAction.start => appLocalizations.shortcutStart,
+      HotAction.view => appLocalizations.shortcutView,
     };
   }
 }
@@ -85,18 +74,6 @@ extension RestoreStrategyL10n on RestoreStrategy {
     return switch (this) {
       RestoreStrategy.compatible => appLocalizations.restoreStrategyCompatible,
       RestoreStrategy.override => appLocalizations.restoreStrategyOverride,
-    };
-  }
-}
-
-extension ColorStyleL10n on ColorStyle {
-  String get label {
-    final appLocalizations = currentAppLocalizations;
-    return switch (this) {
-      ColorStyle.vivid => appLocalizations.vividStyle,
-      ColorStyle.tinted => appLocalizations.tintedStyle,
-      ColorStyle.soft => appLocalizations.softStyle,
-      ColorStyle.monochrome => appLocalizations.monochromeScheme,
     };
   }
 }

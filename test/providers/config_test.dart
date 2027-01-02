@@ -3,6 +3,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:prism_ui/prism_ui.dart' show ThemeMode;
 import 'package:riverpod/riverpod.dart';
 
 void main() {
@@ -22,7 +23,6 @@ void main() {
       expect(value.onlyStatisticsProxy, false);
       expect(value.autoLaunch, false);
       expect(value.closeConnections, true);
-      expect(value.tabAnimation, TabAnimation.fade);
     });
 
     test('can update state', () {
@@ -81,16 +81,14 @@ void main() {
   });
 
   group('ThemeSetting provider', () {
-    test('default value is dark mode', () {
-      final value = container.read(themeSettingProvider);
-      expect(value.primaryColor, null);
+    test('default values', () {
+      expect(container.read(themeSettingProvider), defaultThemeProps);
     });
 
     test('can update state', () {
-      container
-          .read(themeSettingProvider.notifier)
-          .update((_) => const ThemeProps(primaryColor: 0xFF123456));
-      expect(container.read(themeSettingProvider).primaryColor, 0xFF123456);
+      const dark = ThemeProps(themeMode: ThemeMode.dark);
+      container.read(themeSettingProvider.notifier).update((_) => dark);
+      expect(container.read(themeSettingProvider), dark);
     });
   });
 
@@ -102,25 +100,6 @@ void main() {
     test('can set profile id', () {
       container.read(currentProfileIdProvider.notifier).update((_) => 42);
       expect(container.read(currentProfileIdProvider), 42);
-    });
-  });
-
-  group('DavSetting provider', () {
-    test('default is null', () {
-      expect(container.read(davSettingProvider), null);
-    });
-
-    test('can update WebDAV settings', () {
-      const davProps = DAVProps(
-        uri: 'https://dav.example.com',
-        user: 'user',
-        password: 'secret',
-      );
-
-      container.read(davSettingProvider.notifier).update((_) => davProps);
-
-      expect(container.read(davSettingProvider), davProps);
-      expect(container.read(configProvider).davProps?.password, 'secret');
     });
   });
 
@@ -248,7 +227,7 @@ void main() {
     test('produces correct overrides', () {
       const config = Config(themeProps: ThemeProps(), currentProfileId: 7);
       final overrides = buildConfigOverrides(config);
-      expect(overrides.length, 11);
+      expect(overrides.length, 10);
 
       final overrideContainer = ProviderContainer(overrides: overrides);
       addTearDown(overrideContainer.dispose);

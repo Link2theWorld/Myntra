@@ -711,7 +711,7 @@ A release that resets or rewrites settings, instead of reading their old shape, 
 `lib/common/migration.dart` under the next `upgradeVersion`. A step takes and returns the `Config`, runs once on an
 install that already had settings, and never on a new one. Leave `currentVersion` for changes to the stored format:
 backups carry it, and an older app refuses a backup stamped newer than its own, so bumping it for a reset would strand
-backups between devices on different releases.
+backups between devices on different releases. A step whose setting is gone keeps its number and does nothing.
 
 The database takes one migration step per release. The newest step in `lib/database/database.dart` has not shipped
 while `schemaVersion` at the last release tag is below its number; a schema change then goes into that step, raising

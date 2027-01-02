@@ -94,7 +94,7 @@ void main() {
                 title: 'Font',
                 loadingStatus: loading
                     ? const NullStatus(
-                        illustration: NullStatusIllustration.fonts,
+                        illustration: NullStatusIllustration.apps,
                       )
                     : null,
                 sections: [if (!loading) SelectionSection(items: items)],

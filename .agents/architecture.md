@@ -1057,8 +1057,7 @@ The UI comes in two layers, plus the app's own widgets:
   `prism_ui/lib/hct/` (material_color_utilities, the three scheme variants at standard contrast),
   `lib/shapes/` (material_new_shapes) and `lib/sliver_list/` (super_sliver_list) in the package, and the QR encoder
   `lib/ui/qr_matrix.dart` in the app. What belongs to the app's own content stays out of the package: QR codes
-  and the emoji pattern live in `lib/ui/`, and `PrismApp.emojiFont` hands the pattern down. The package has no native code: the app reads the
-  system's colors through `plugins/dynamic_color` and hands them down as seeds.
+  and the emoji pattern live in `lib/ui/`, and `PrismApp.emojiFont` hands the pattern down. The package has no native code.
 - `lib/widgets/` holds the components built from them that read a provider or a model: settings rows, subscription
   and profile pieces. `widgets/widgets.dart` re-exports `ui/ui.dart`.
 
@@ -1204,9 +1203,8 @@ down through `SheetCoverRouteMixin`, as `SnapSheetRoute` and `ModalSideSheetRout
 
 ## Liquid Glass
 
-`ThemeProps.liquidGlass` picks a `LiquidGlassMode`, `standard` by default, and reaches widgets as `LiquidGlassScope`, on
-for `standard` and `ultra` with that `LiquidGlassQuality`, from `PrismApp`'s `liquidGlass`. A config saved with `none`
-while that was the default turns to `standard` once (`Migration.upgradeVersion` 7). With it on, `Scaffold`
+The app always draws glass at `LiquidGlassQuality.standard`: `lib/application.dart` passes it as `PrismApp`'s
+`liquidGlass`, and it reaches widgets as `LiquidGlassScope`, whose own default is `ultra`. With it on, `Scaffold`
 passes `glass` to the bar's `TonalButtonTheme`,
 which puts a `LiquidGlass` pane behind each button through `ButtonStyle.backgroundBuilder` and one behind a
 `TonalButtonGroup`; the navigation dock's bar and lifted lens become panes as well, and so do a `GooSurface`, which
@@ -1232,8 +1230,7 @@ over it, as iOS's does, and lets go 0.2 s after the change, as LiquidGlassKit's 
   faintly through; a lens's rim parts no colors; and the lifted lens's copy goes unwarped, tinted with the light its
   pane would add. The host applies the style changes to every pane it draws, the dock the rest. A popup's drop of glass
   traces its outline (`gooPairOutline`) on 64 rays to 0.15 dp rather than 128 to 0.05, at half the cost and a few pixels
-  off along its neck at density 3. A config saved with `standard` before `ultra` existed moves to `ultra` once
-  (`Migration.upgradeVersion` 2), since that was its look. On the SwiftShader emulator (1080×2400 at density 420, ms a
+  off along its neck at density 3. On the SwiftShader emulator (1080×2400 at density 420, ms a
   frame over glass off, median of three alternating runs), `ultra` and `standard` add 11.6 and 7.5 scrolling under the
   bar and the dock, 34.5 and 16.5 dragging the lens, 10.1 and 9.0 opening and closing a menu, 20.4 and 16.0 scrolling
   under it, 15.8 and 10.9 under the docked search, 12.1 and 7.5 flipping a switch and 26.5 and 23.4 opening and closing
@@ -1790,14 +1787,14 @@ Provider files in `lib/providers/`:
 
 - `app.dart`: runtime/UI state, logs, traffic, delays, loading, navigation.
 - `config.dart`: persistent config providers, app settings, theme, VPN, proxy style.
-- `state.dart`: derived/computed providers, navigation, proxy, tray, color scheme.
+- `state.dart`: derived/computed providers, navigation, proxy, tray, brightness.
   Like `action.dart`, this is an entry point only: the providers live under
   `lib/providers/state/` and are joined with `part` directives, so importing
   `state.dart` still reaches all of them.
   - `state/proxies.dart`: group and proxy lists, filter/sort, delay, selection.
   - `state/navigation.dart`: navigation items, current page, more tools.
   - `state/system.dart`: tray, VPN params, access control, hot keys, shared state.
-  - `state/theme.dart`: dynamic color, color scheme, brightness.
+  - `state/theme.dart`: brightness. The colors are fixed (`appColorScheme` in `lib/common/app_colors.dart`).
   - `state/profile.dart`: profiles, current profile, clash config, setup state.
   - `state/custom.dart`: custom profile validity and the staged group/rule notifiers.
 - `action.dart`: business logic notifiers, setup, backup, core lifecycle, proxy selection.
@@ -2702,22 +2699,11 @@ nothing is shown natively) and `endSession` (Windows).
   `NSGlassEffectView` as its `contentView`, with the private variant and adaptive appearance copied off the sidebar of a
   split view laid out offscreen once, so it follows each release's own sidebar; without sidebar glass it is
   unsupported. `ensureInitialized` also installs the back-buffer guard (`.agents/flutter-upgrade.md`).
-- Window effects (`blur`, `mica`, `glass`) are capability-gated by `isEffectSupported`; the Flutter content must paint a
-  translucent background for them to show. `ThemeProps.sidebarBlur` (off by default) drives them, taking the material
-  the same release's system apps give their sidebars: `Window.setBlur` tries `glass` then `blur` on macOS (Liquid Glass
-  on 26+, the `.sidebar` vibrancy before) and `mica` then `blur` on Windows (Mica on 11, the accent blur before, since
-  Windows 10's acrylic makes the window trail the pointer while dragged), and caches only a successful probe, so a
-  platform that answered unsupported is asked again the next time blur is turned on. Linux draws none, as GNOME and KDE
-  draw opaque sidebars. `WindowManager` reapplies it whenever the setting or the app brightness changes and records in
-  `windowBlurProvider` how opaque the sidebar and caption strip keep their own color over the backdrop, null while
-  there is none. Every material keeps that color at 50%, or the rail takes the hue of whatever lies behind the window
-  while the content beside it keeps the theme's; the Windows 10 accent blur also takes the same tint natively, as it
-  draws nothing without one. Glass, the macOS vibrancy and Mica each go opaque on their own where the system does (an
-  inactive window, Reduce Transparency, transparency effects off).
-- Releases stored `sidebarBlur: true` while the toggle was hidden, so upgrade 4 in `lib/common/migration.dart` turns it
-  off once. With blur off, `WindowManager` still sends its request at startup: the macOS effect view stays active
-  from `ensureInitialized` until the first `setEffect`, so the `none` request is what makes the window opaque and
-  parks the effect view.
+- The app uses no window effect (`blur`, `mica`, `glass`), each of which `isEffectSupported` gates. `WindowManager`
+  still calls `Window.setBrightness` at startup and whenever the app's brightness changes, which sends the effect
+  `none` with that brightness. It carries the title bar's light or dark look on Windows, and on macOS the effect view
+  stays active from `ensureInitialized` until the first `setEffect`, so this request is what makes the window opaque
+  and parks the view.
 
 ## rust_api Crate Layout
 
@@ -2781,12 +2767,6 @@ the main isolate only, so an isolate hands its result back and the main isolate 
   `NSProcessInfo` and `RtlGetVersion`'s major version on Windows, which is 10 on Windows 11 as well. Android takes the
   API level and whether the device is a TV (`FEATURE_TELEVISION` or `FEATURE_LEANBACK`) from `AppPlugin`'s
   `getDeviceInfo` instead, and Linux reports 0.
-- `fonts/` lists the font families the picker offers, each through the API the engine resolves names with:
-  CoreText on macOS, the DirectWrite system collection (en-us name, else the first) on Windows, scalable fontconfig
-  families on Linux, and the named families of `/system/etc/fonts.xml` on Android. DirectWrite is called through its
-  vtable slots, and `libfontconfig.so.1` is opened at run time, so a host without it gets an empty list and a logged
-  error rather than a library that fails to load. Hidden (dot-prefixed) names and case-insensitive duplicates are
-  dropped and the rest sorted as Dart compares strings.
 - `network/` streams `NetworkState` (on Wi-Fi, behind a VPN) to `ConnectivityManager` on the desktop. Windows registers
   `NotifyIpInterfaceChange`, `NotifyUnicastIpAddressChange` and `NotifyRouteChange2`, Linux reads rtnetlink and counts
   only a change in link state, in the address set or in the default routes (wireless events and address lifetime

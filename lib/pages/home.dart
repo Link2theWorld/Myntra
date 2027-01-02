@@ -3,7 +3,6 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/manager/app_manager.dart';
 import 'package:fl_clash/models/common.dart';
 import 'package:fl_clash/providers/providers.dart';
-import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -18,8 +17,6 @@ class HomePage extends ConsumerWidget {
     final hasViewSize = ref.watch(
       viewSizeProvider.select((size) => !size.isEmpty),
     );
-    // The window is revealed on this frame; under the Windows sidebar
-    // material an unpainted body shows black until the next frame lands.
     if (!hasViewSize) {
       return ColoredBox(color: SurfaceLevel.page.colorOf(context.colorScheme));
     }
@@ -66,73 +63,41 @@ class _HomeShell extends ConsumerWidget {
     final state = ref.watch(navigationStateProvider);
     final isMobile = state.viewMode == ViewMode.mobile;
     final navigationItems = state.navigationItems;
-    final floating = ref.watch(
-      appSettingProvider.select((state) => state.floatingNavigationBar),
-    );
     return Surface(
       color: SurfaceLevel.page.colorOf(context.colorScheme),
-      child: Column(
+      child: Stack(
         children: [
-          Expanded(
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: FocusTraversalGroup(
-                    policy: PageTraversalPolicy(),
-                    child: BottomInsetScope(
-                      inset: isMobile && floating
-                          ? NavigationDock.insetOf(context)
-                          : 0,
-                      child: _BodyPadding(isMobile: isMobile, child: child),
-                    ),
-                  ),
-                ),
-                PositionedDirectional(
-                  start: 0,
-                  end: 0,
-                  bottom: 0,
-                  child: AnimatedVisibility.bottomNavigation(
-                    visible: isMobile && floating,
-                    child: BarItemPresence.held(
-                      child: _NavigationPadding(
-                        child: NavigationDock(
-                          destinations: [
-                            for (final item in navigationItems)
-                              NavigationDockDestination(
-                                glyph: item.glyph,
-                                label: item.label.label,
-                              ),
-                          ],
-                          selectedIndex: state.currentIndex,
-                          onSelected: (index) {
-                            _handleToPage(navigationItems[index].label, ref);
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+          Positioned.fill(
+            child: FocusTraversalGroup(
+              policy: PageTraversalPolicy(),
+              child: BottomInsetScope(
+                inset: isMobile ? NavigationDock.insetOf(context) : 0,
+                child: _BodyPadding(isMobile: isMobile, child: child),
+              ),
             ),
           ),
-          AnimatedVisibility.bottomNavigation(
-            visible: isMobile && !floating,
-            child: _NavigationPadding(
-              child: NavigationBar(
-                destinations: [
-                  for (final (index, item) in navigationItems.indexed)
-                    NavigationDestination(
-                      icon: AnimatedGlyph(
-                        glyph: item.glyph,
-                        filled: index == state.currentIndex,
-                      ),
-                      label: item.label.label,
-                    ),
-                ],
-                selectedIndex: state.currentIndex,
-                onDestinationSelected: (index) {
-                  _handleToPage(navigationItems[index].label, ref);
-                },
+          PositionedDirectional(
+            start: 0,
+            end: 0,
+            bottom: 0,
+            child: AnimatedVisibility.bottomNavigation(
+              visible: isMobile,
+              child: BarItemPresence.held(
+                child: _NavigationPadding(
+                  child: NavigationDock(
+                    destinations: [
+                      for (final item in navigationItems)
+                        NavigationDockDestination(
+                          glyph: item.glyph,
+                          label: item.label.label,
+                        ),
+                    ],
+                    selectedIndex: state.currentIndex,
+                    onSelected: (index) {
+                      _handleToPage(navigationItems[index].label, ref);
+                    },
+                  ),
+                ),
               ),
             ),
           ),
@@ -296,7 +261,6 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     if (index == -1) {
       return;
     }
-    final tabAnimation = ref.read(appSettingProvider).tabAnimation;
     final isMobile = ref.read(isMobileViewProvider);
     final slide = ++_slide;
     final page = _pageController.hasClients
@@ -322,12 +286,11 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
       });
       _pageController.jumpToPage(adjacent);
     }
-    final fade = tabAnimation == TabAnimation.fade;
     _switching.value = true;
     await _pageController.animateToPage(
       index,
-      duration: fade ? fadeTabDuration : kTabScrollDuration,
-      curve: fade ? fadeTabCurve : Curves.easeOut,
+      duration: fadeTabDuration,
+      curve: fadeTabCurve,
     );
     if (!mounted || slide != _slide) {
       return;
@@ -355,11 +318,6 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
     final itemCount = ref.watch(
       currentNavigationItemsStateProvider.select((state) => state.value.length),
     );
-    final fade = ref.watch(
-      appSettingProvider.select(
-        (state) => state.tabAnimation == TabAnimation.fade,
-      ),
-    );
     return PageView.builder(
       controller: _pageController,
       physics: const NeverScrollableScrollPhysics(),
@@ -383,7 +341,6 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
           controller: _pageController,
           switching: _switching,
           position: index,
-          enabled: fade,
           child: page,
         );
       },
@@ -394,15 +351,13 @@ class _HomePageViewState extends ConsumerState<_HomePageView> {
 const _restingDelta = 0.001;
 
 /// Cancels the page view's slide so a tab switch cross-fades in place, and
-/// wraps every page even when off so switching the setting keeps their state.
-/// A page off its resting place is drawn from a snapshot, as a moving route is.
+/// draws a page off its resting place from a snapshot, as a moving route is.
 class _FadeTabPage extends StatefulWidget {
   const _FadeTabPage({
     super.key,
     required this.controller,
     required this.switching,
     required this.position,
-    required this.enabled,
     required this.child,
   });
 
@@ -411,7 +366,6 @@ class _FadeTabPage extends StatefulWidget {
   /// While set, the page at rest also draws from its snapshot.
   final ValueListenable<bool> switching;
   final int position;
-  final bool enabled;
   final Widget child;
 
   @override
@@ -447,10 +401,9 @@ class _FadeTabPageState extends State<_FadeTabPage> {
     return AnimatedBuilder(
       animation: Listenable.merge([widget.controller, widget.switching]),
       builder: (_, child) {
-        final offset = _delta;
+        final delta = _delta;
         _snapshot.allowSnapshotting =
-            widget.switching.value || offset.abs() > _restingDelta;
-        final delta = widget.enabled ? offset : 0.0;
+            widget.switching.value || delta.abs() > _restingDelta;
         return FractionalTranslation(
           translation: Offset(-delta, 0),
           child: Opacity(opacity: 1 - delta.abs(), child: child),

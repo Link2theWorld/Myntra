@@ -42,19 +42,34 @@ Map<String, Object?> _hotKey(
   List<String> modifiers = const ['control', 'alt'],
 ]) => {'action': action, 'key': key?.usbHidUsage, 'modifiers': modifiers};
 
+const _formerActions = [
+  'start',
+  'view',
+  'mode',
+  'proxy',
+  'tun',
+  'ruleMode',
+  'globalMode',
+  'directMode',
+  'delayTest',
+  'updateProfiles',
+  'copyEnv',
+  'exit',
+];
+
 void main() {
   group('hot keys', () {
     test('of the actions that stay keep their keys', () {
       final json = {
         ..._without,
         'hotKeyActions': [
-          for (final action in HotAction.values)
-            _hotKey(action.name, PhysicalKeyboardKey.keyQ, ['meta']),
+          for (final action in _formerActions)
+            _hotKey(action, PhysicalKeyboardKey.keyQ, ['meta']),
           _hotKey('an action nobody knows', PhysicalKeyboardKey.keyQ),
           'no action at all',
         ],
       };
-      final config = Config.strictFromJson(keepHotKeys(json));
+      final config = Config.strictFromJson(json);
       expect(
         {for (final action in config.hotKeyActions) action.action: action.key},
         {
@@ -71,13 +86,18 @@ void main() {
       };
       expect(keepHotKeys(json), {'hotKeyActions': <Object?>[]});
       expect(keepHotKeys(const {}), isEmpty);
+      expect(
+        Config.realFromJson({..._without, ...json}).hotKeyActions,
+        isEmpty,
+        reason: 'the defaults are for a new install',
+      );
     });
   });
 
   test('direct mode reads as global, and no other mode changes', () {
     for (final mode in Mode.values) {
       final config = Config.strictFromJson(
-        leaveDirectMode(_with('patchClashConfig', 'mode', mode.name)),
+        _with('patchClashConfig', 'mode', mode.name),
       );
       expect(
         config.patchClashConfig.mode,
@@ -297,14 +317,14 @@ void main() {
         expect(usedWith(_hotKey(action, key, ['alt'])), used);
         expect(usedWith(_hotKey(action, PhysicalKeyboardKey.keyQ)), used);
       }
-      for (final action in HotAction.values) {
-        final isKept = {HotAction.start, HotAction.view}.contains(action);
+      final kept = {for (final action in HotAction.values) action.name};
+      for (final action in _formerActions) {
         expect(
-          usedWith(_hotKey(action.name, PhysicalKeyboardKey.keyQ)),
-          isKept ? isEmpty : used,
-          reason: action.name,
+          usedWith(_hotKey(action, PhysicalKeyboardKey.keyQ)),
+          kept.contains(action) ? isEmpty : used,
+          reason: action,
         );
-        expect(usedWith(_hotKey(action.name, null)), isEmpty);
+        expect(usedWith(_hotKey(action, null)), isEmpty);
       }
     });
 

@@ -34,7 +34,6 @@ class _WindowContainerState extends ConsumerState<WindowManager>
   StreamSubscription<ProcessSignal>? _terminateSubscription;
   WindowPort? _hidingPort;
   int _windowGeometryRevision = 0;
-  int _windowBlurRevision = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -54,9 +53,9 @@ class _WindowContainerState extends ConsumerState<WindowManager>
         });
       }
     });
-    ref.listenManual(windowBlurRequestProvider, (prev, next) {
+    ref.listenManual(currentBrightnessProvider, (prev, next) {
       if (prev != next) {
-        unawaited(_applyWindowBlur(next));
+        unawaited(_applyBrightness(next));
       }
     }, fireImmediately: true);
     desktopWindow.addListener(this);
@@ -66,29 +65,15 @@ class _WindowContainerState extends ConsumerState<WindowManager>
     _hidingPort = windowPort?..beforeHide = _captureBeforeHide;
   }
 
-  Future<void> _applyWindowBlur(WindowBlurRequest request) async {
-    final port = windowPort;
-    if (port == null) {
-      return;
-    }
-    final revision = ++_windowBlurRevision;
-    double? opacity;
+  Future<void> _applyBrightness(Brightness brightness) async {
     try {
-      opacity = await port.setBlur(
-        enabled: request.enabled,
-        brightness: request.brightness,
-        tint: request.tint,
-      );
+      await windowPort?.setBrightness(brightness);
     } catch (error) {
       commonPrint.log(
-        'Window blur failed: ${compactError(error)}',
+        'Window brightness failed: ${compactError(error)}',
         logLevel: LogLevel.warning,
       );
     }
-    if (!mounted || revision != _windowBlurRevision) {
-      return;
-    }
-    ref.read(windowBlurProvider.notifier).value = opacity;
   }
 
   @override
@@ -524,12 +509,8 @@ class _WindowHeaderState extends ConsumerState<WindowHeader> {
 
   @override
   Widget build(BuildContext context) {
-    final backdropOpacity = ref.watch(isMobileViewProvider)
-        ? null
-        : ref.watch(windowBlurProvider);
     return WindowHeaderBar(
       height: kHeaderHeight,
-      backdropOpacity: backdropOpacity,
       onDragStart: desktopWindow.startDragging,
       // rust_api answers title-bar double clicks on macOS by the system setting.
       onDoubleTap: system.isMacOS ? null : caption.toggleMaximized,
@@ -555,7 +536,6 @@ class WindowHeaderBar extends StatelessWidget {
     required this.height,
     required this.onDragStart,
     this.onDoubleTap,
-    this.backdropOpacity,
     this.title,
     this.actions,
   });
@@ -563,16 +543,14 @@ class WindowHeaderBar extends StatelessWidget {
   final double height;
   final VoidCallback onDragStart;
   final VoidCallback? onDoubleTap;
-  final double? backdropOpacity;
   final Widget? title;
   final Widget? actions;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final backdropOpacity = this.backdropOpacity;
     return Surface(
-      color: backdropOpacity != null ? Colors.transparent : colorScheme.surface,
+      color: colorScheme.surface,
       shape: Border(bottom: Divider.createBorderSide(context)),
       child: SizedBox(
         height: height,
@@ -585,13 +563,7 @@ class WindowHeaderBar extends StatelessWidget {
                   onDragStart();
                 },
                 onDoubleTap: onDoubleTap,
-                child: ColoredBox(
-                  color: backdropOpacity != null
-                      ? colorScheme.chromeSurface.withValues(
-                          alpha: backdropOpacity,
-                        )
-                      : colorScheme.chromeSurface,
-                ),
+                child: ColoredBox(color: colorScheme.chromeSurface),
               ),
             ),
             if (title != null)
