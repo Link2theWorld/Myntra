@@ -66,7 +66,7 @@ l10n: ## Regenerate lib/l10n from the ARB files
 	flutter gen-l10n
 
 status-icons: ## Regenerate the tray icons
-	dart run tool/generate_status_icons.dart
+	dart tool/tray_icons.dart
 
 frb: ## Regenerate the flutter_rust_bridge bindings of plugins/rust_api
 	cd plugins/rust_api && flutter_rust_bridge_codegen generate
