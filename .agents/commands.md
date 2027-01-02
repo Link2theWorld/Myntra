@@ -297,6 +297,15 @@ isolate, so a test can see state a file before it left behind; the script runs e
 its own, lets that run decide, and names the files that only failed together. See the Shared Test Isolate section of
 `rules.md` before fixing one.
 
+`test/upgrade_rehearsal_test.dart` starts the app on data earlier releases really left: taken over whole, the same after
+a power cut at any write, backups restored, nothing new direct, and damaged files left alone. The data is not in the
+repository, so the test is skipped unless it is given the folder and a live Core:
+
+```bash
+flutter test --dart-define=SAFE_MODE=true --dart-define=CONCORD_EDITION=true \
+  --dart-define=CONCORD_CORE=<mynthe> --dart-define=OLD_DATA=<folder> test/upgrade_rehearsal_test.dart
+```
+
 `plugins/setup/setup_hooks/` is a pure Dart package, checked with `dart analyze` and `dart test` from its own
 directory, which is also what CI runs; `tool/check_plugins.sh` does not descend into it. It must stay out of
 `flutter test`, because a test run of `plugins/setup` would execute the build hook itself.

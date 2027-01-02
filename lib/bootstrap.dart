@@ -21,6 +21,7 @@ import 'package:fl_clash/views/navigation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:package_info_plus/package_info_plus.dart';
 
 class Bootstrap {
@@ -39,6 +40,7 @@ class Bootstrap {
   Future<ProviderContainer> init(
     int version, {
     CoreController? concordCore,
+    @visibleForTesting List<Override> overrides = const [],
   }) async {
     globalState.appEnv = const String.fromEnvironment(
       'APP_ENV',
@@ -50,7 +52,7 @@ class Bootstrap {
     if (system.isMacOS || system.isWindows) {
       fileDropPort = FileDrop();
     }
-    return _initData(version, concordCore);
+    return _initData(version, concordCore, overrides);
   }
 
   /// Runs before migration and the database: a copy started from another
@@ -66,6 +68,7 @@ class Bootstrap {
   Future<ProviderContainer> _initData(
     int version,
     CoreController? concordCore,
+    List<Override> overrides,
   ) async {
     if (system.isDesktop) await appPath.homeDirPath;
     await _claimDataDirectory();
@@ -114,6 +117,7 @@ class Bootstrap {
         ...configOverrides,
         if (concordCore != null)
           coreHandlerProvider.overrideWithValue(concordCore),
+        ...overrides,
       ],
     );
     globalState.container = container;
