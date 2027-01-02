@@ -285,6 +285,8 @@ class Rig:
             time.sleep(4)
             start = time.time()
             self.phone.do('tap_restart_notice', timeout=60)
+            # The restart is only asked for by now, so a quiet start says nothing.
+            time.sleep(5)
             settled = asker.only('through', 3, 30)
             end = time.time()
             hits = [hit.at for hit in self.ledger.between(start, end) if hit.route == 'direct']

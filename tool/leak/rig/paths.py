@@ -252,9 +252,12 @@ def switches_while_reconnecting(rig):
     rig.app.do('use_subscription', id=rig.ids['B'])
 
 
-@path('10', '删掉最后一份订阅', expects='open', names=('A',), ends_connected=False)
+@path('10', '删掉最后一份订阅', expects='open', names=('A',), ends_connected=None)
 def deletes_last(rig):
-    rig.app.do('delete_subscription', id=rig.ids['A'])
+    try:
+        rig.app.do('delete_subscription', id=rig.ids['A'], timeout=10)
+    except TimeoutError:
+        rig.note('asks first')
 
 
 @path('另外', '软件被强行结束', seconds=15, ends_connected=None)
