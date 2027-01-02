@@ -127,6 +127,16 @@ class _Exits extends NodeExits {
   void lookUp(List<String> nodes) {}
 }
 
+class _RecordingSystemProxy extends SystemProxyFailed {
+  var restores = 0;
+
+  @override
+  bool build() => true;
+
+  @override
+  Future<void> restore() async => restores++;
+}
+
 class _RecordingCommonAction extends CommonAction {
   var toggles = 0;
   var directs = 0;
@@ -1045,18 +1055,21 @@ void main() {
 
   testWidgets('a system proxy that was not set says so', (tester) async {
     _useTallView(tester);
+    final proxy = _RecordingSystemProxy();
     final concord = CoreController.concord('concord');
     addTearDown(concord.close);
     await tester.pumpWidget(
       _app(
         core: concord,
-        extra: [systemProxyFailedProvider.overrideWithBuild((_, _) => true)],
+        extra: [systemProxyFailedProvider.overrideWith(() => proxy)],
       ),
     );
     await tester.pump();
 
     final l10n = currentAppLocalizations;
     expect(find.text(l10n.systemProxyNotSet), findsOneWidget);
+    await tester.tap(_button(l10n.retry));
+    expect(proxy.restores, 1);
     expect(find.text(l10n.localProxyUnprotectedDesc), findsNothing);
   });
 

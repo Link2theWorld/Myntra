@@ -23,6 +23,7 @@ class HomeProtection {
     required this.detail,
     required this.note,
     required this.canReauthorize,
+    required this.canRestoreProxy,
     required this.canAllowDirect,
     required this.canLockDown,
     required this.recovery,
@@ -126,6 +127,7 @@ class HomeProtection {
                 (routerMode ? detail : null)
           : note,
       canReauthorize: askAgain,
+      canRestoreProxy: refusal == null && proxyNote != null,
       canAllowDirect: strictStopped && state == GuardState.blocked,
       canLockDown: canLockDown,
       recovery: recovery,
@@ -282,6 +284,7 @@ class HomeProtection {
   /// did not ask for.
   final String? note;
   final bool canReauthorize;
+  final bool canRestoreProxy;
   final bool canAllowDirect;
 
   /// The run has no kill switch, and Android's VPN settings can add one.
