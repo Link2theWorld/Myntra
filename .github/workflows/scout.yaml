@@ -11,20 +11,42 @@ defaults:
   run:
     shell: bash
 jobs:
-  front:
-    runs-on: windows-11-arm
-    timeout-minutes: 15
+  bar:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, ubuntu-26.04, windows-11-arm, windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - shell: pwsh
+      - uses: ./.github/actions/native-setup
+        with:
+          cache: stage
+      - uses: ./.github/actions/native-stage
+      - if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: pwsh
+        run: ./bar/bar.ps1
+      - if: runner.os == 'macOS'
+        timeout-minutes: 5
         run: |
-          mkdir out | Out-Null
-          reg.exe add 'HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE' /v DisablePrivacyExperience /t REG_DWORD /d 1 /f
-          reg.exe add 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe' /v Debugger /t REG_SZ /d systray.exe /f
-          Get-Process WWAHost, wsl, StartMenuExperienceHost, SearchHost -ErrorAction SilentlyContinue | Stop-Process -Force
-          ./bar/front.ps1
+          mkdir -p out; swiftc -o "$RUNNER_TEMP/bar" bar/bar.swift
+          (sleep 90; echo quit) | "$STAGE_APP" > out/app.out 2>&1 &
+          "$RUNNER_TEMP/bar"; screencapture -x out/mac.png; pkill myntra_stage || true; cat out/app.out
+      - if: runner.os == 'Linux'
+        run: sudo apt-get install -y -qq xdotool imagemagick python3-gi; mkdir -p out
+      - if: runner.os == 'Linux'
+        timeout-minutes: 5
+        run: plugins/myntra_native/probe/desktops/run.sh bash bar/bar_x11.sh x11
+      - if: runner.os == 'Linux'
+        timeout-minutes: 8
+        run: plugins/myntra_native/probe/desktops/wayland.sh gnome python3 bar/bar_gnome.py
+      - if: always() && runner.os == 'Linux'
+        timeout-minutes: 8
+        run: plugins/myntra_native/probe/desktops/wayland.sh kde bash -c 'export DISPLAY=$DESKTOP_X11; bash bar/bar_x11.sh kde'
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: front
+          name: bar-${{ matrix.os }}
           path: out

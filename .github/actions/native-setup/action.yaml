@@ -18,15 +18,15 @@ runs:
           echo "C:/ProgramData/chocolatey/bin" >> "$GITHUB_PATH"
         fi
 
-    # Windows 11 waits for somebody to choose there, and some minutes later asks in
-    # front of everything whether to install WSL. Until both are gone nothing of ours
-    # gets the keyboard or the mouse.
+    # Somebody has only just signed in to Windows 11 there: it waits for them to choose
+    # what to share, has the start menu open, and some minutes later asks whether to
+    # install WSL. Each of them keeps the keyboard and the mouse from what is ours.
     - if: runner.os == 'Windows' && runner.arch == 'ARM64'
       shell: pwsh
       run: |
         reg.exe add 'HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE' /v DisablePrivacyExperience /t REG_DWORD /d 1 /f
         reg.exe add 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\wsl.exe' /v Debugger /t REG_SZ /d systray.exe /f
-        Get-Process WWAHost, wsl -ErrorAction SilentlyContinue | Stop-Process -Force
+        Get-Process WWAHost, SearchHost, StartMenuExperienceHost, wsl -ErrorAction SilentlyContinue | Stop-Process -Force
 
     - if: runner.os == 'Linux'
       shell: bash
