@@ -23,7 +23,8 @@ class ResourcesAction extends _$ResourcesAction {
             )).isEmpty) {
           continue;
         }
-        if (ref.read(coreStatusProvider) != CoreStatus.connected) {
+        if (ref.read(coreStatusProvider) != CoreStatus.connected ||
+            FlClashHttpOverrides.noRouteFor(ref.read) != null) {
           return;
         }
         try {

@@ -16,6 +16,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:riverpod/riverpod.dart';
 
 import '../helpers/app_paths.dart';
+import '../helpers/fake_concord.dart';
 import '../helpers/test_profiles.dart';
 
 class _MockCore extends Mock implements CoreHandlerInterface {}
@@ -189,5 +190,18 @@ void main() {
     await update();
 
     expect(providers.asked, isEmpty);
+  });
+
+  test('a desktop asks over a run and never without one', () async {
+    final concord = await FakeConcord.open(port: 7890);
+    await open(core: concord.service);
+    await uses(_manual.id, _ads);
+    await update();
+    expect(providers.asked, isEmpty);
+
+    await concord.start();
+    container.read(runTimeProvider.notifier).value = 1;
+    await update();
+    expect(providers.asked, ['Ads']);
   });
 }
