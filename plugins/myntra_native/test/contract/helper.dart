@@ -48,4 +48,16 @@ void helperContract(HelperRig Function() make) {
     call.cancel();
     await expectLater(call.reply, failsWith('helper.cancelled'));
   });
+
+  test('cancelling what is over changes nothing', () async {
+    rig.answer('GET /ping', (status: 200, protocol: null, body: ''));
+    final call = rig.helper.send('GET', '/ping', within: within);
+    await call.reply;
+    call.cancel();
+    expect((await call.reply).status, 200);
+    expect(
+      (await rig.helper.send('GET', '/ping', within: within).reply).status,
+      200,
+    );
+  });
 }
