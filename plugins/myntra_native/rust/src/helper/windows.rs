@@ -6,7 +6,8 @@ use std::time::Duration;
 
 use tokio::net::windows::named_pipe::NamedPipeClient;
 use windows_sys::Win32::Foundation::{
-    ERROR_ACCESS_DENIED, ERROR_FILE_NOT_FOUND, ERROR_PIPE_BUSY, WAIT_TIMEOUT,
+    ERROR_ACCESS_DENIED, ERROR_FILE_NOT_FOUND, ERROR_INVALID_PARAMETER, ERROR_PIPE_BUSY,
+    WAIT_TIMEOUT,
 };
 use windows_sys::Win32::Storage::FileSystem::{
     FILE_FLAG_OVERLAPPED, FILE_GENERIC_READ, FILE_WRITE_ATTRIBUTES, FILE_WRITE_DATA, FILE_WRITE_EA,
@@ -31,7 +32,7 @@ pub fn is_running(pid: u32) -> bool {
     // SAFETY: gives a handle of its own, or null.
     let process = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, pid) };
     if process.is_null() {
-        return io::Error::last_os_error().raw_os_error() == Some(ERROR_ACCESS_DENIED as i32);
+        return !is(&io::Error::last_os_error(), ERROR_INVALID_PARAMETER);
     }
     // SAFETY: not null, and nobody else owns it.
     let process = unsafe { OwnedHandle::from_raw_handle(process) };
