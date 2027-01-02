@@ -525,22 +525,25 @@ mod mac {
         nothing();
         let before = look();
         let core = Core::open();
-        // To tell this computer from another.
+        // A Mac on a desk takes 0.4 seconds for this, and a borrowed one up to four times
+        // as long. What is allowed goes by that.
         let begun = Instant::now();
         (0..40).for_each(|_| drop(proxy("Ethernet", "webproxy")));
-        println!("  only to read 40 times takes {:.1?}", begun.elapsed());
+        let pace = begun.elapsed().as_secs_f64() / 0.4;
+        let allowed = QUICK.mul_f64(pace.clamp(1.0, 2.0));
+        println!("  the tool takes {pace:.1} times as long here as on a desk");
         let begun = Instant::now();
         assert_eq!(core.take_over().await.outcome, ProxyOutcome::Done);
         let on = begun.elapsed();
         assert!(is_ours(core.port()));
         let begun = Instant::now();
         assert_eq!(restore().await.outcome, ProxyOutcome::Done);
+        let off = begun.elapsed();
         println!(
-            "  {} services: on {on:.1?}, off {:.1?}",
-            services().len(),
-            begun.elapsed()
+            "  {} services: on {on:.1?}, off {off:.1?}",
+            services().len()
         );
-        assert!(on < QUICK && begun.elapsed() < QUICK);
+        assert!(on < allowed && off < allowed);
         assert_eq!(look(), before);
 
         give_it_the_name_of_another("Third one", "Second / 网");
