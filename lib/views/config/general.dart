@@ -8,30 +8,12 @@ import 'package:fl_clash/plugins/app.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/views/config/kill_switch.dart';
 import 'package:fl_clash/views/config/on_demand.dart';
-import 'package:fl_clash/views/config/user_agents.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 part 'general/port_form.dart';
-
-class UaItem extends ConsumerWidget {
-  const UaItem({super.key});
-
-  @override
-  Widget build(BuildContext context, ref) {
-    final appLocalizations = context.appLocalizations;
-    final globalUa = ref.watch(
-      patchClashConfigProvider.select((state) => state.globalUa),
-    );
-    return ListItem.open(
-      title: Text(appLocalizations.userAgent),
-      subtitle: Text(globalUa ?? appLocalizations.defaultText),
-      widget: const UserAgentsView(),
-    );
-  }
-}
 
 class DelayTestTimeoutItem extends ConsumerWidget {
   const DelayTestTimeoutItem({super.key});
@@ -307,10 +289,6 @@ class GeneralView extends ConsumerWidget {
     ];
   }
 
-  List<Widget> _requestItems() {
-    return [const UaItem()];
-  }
-
   List<Widget> _logItems() {
     return [
       _appSettingToggle(
@@ -406,10 +384,6 @@ class GeneralView extends ConsumerWidget {
             title: appLocalizations.startupAndBackground,
             items: _startupItems(appLocalizations),
             footer: appLocalizations.autoRunDesc,
-          ),
-          generateSection(
-            title: appLocalizations.requests,
-            items: _requestItems(),
           ),
           generateSection(
             title: appLocalizations.inbound,

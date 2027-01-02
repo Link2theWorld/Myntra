@@ -34,13 +34,11 @@ class Request {
   );
   final _pinnedDios = <String, Dio>{};
 
-  /// Refuses an untrusted certificate even with the certificate check turned
-  /// off, because what it fetches is installed, on Windows as administrator.
+  /// What it fetches is installed, on Windows as administrator.
   @visibleForTesting
   late final Dio releaseDio;
   @visibleForTesting
   String updatePublicKey;
-  String? userAgent;
 
   ProviderReader? _read;
 
@@ -85,7 +83,7 @@ class Request {
       createHttpClient: () {
         final client = createHttpClient();
         client.findProxy = (Uri uri) {
-          client.userAgent = globalState.ua;
+          client.userAgent = globalState.packageInfo.ua;
           return (findProxy ?? _findProxy)(uri);
         };
         return client;
@@ -142,6 +140,7 @@ class Request {
     ResponseType responseType, {
     bool directOnboarding = false,
     bool direct = false,
+    String? userAgent,
   }) async {
     final target = downloadTarget(url);
     final cancelToken = CancelToken();
@@ -151,7 +150,13 @@ class Request {
     return downloader
         .getUri<T>(
           target.uri,
-          options: Options(responseType: responseType, headers: target.headers),
+          options: Options(
+            responseType: responseType,
+            headers: {
+              ...target.headers,
+              HttpHeaders.userAgentHeader: ?userAgent,
+            },
+          ),
           cancelToken: cancelToken,
         )
         .timeout(
@@ -175,6 +180,7 @@ class Request {
     String url, {
     bool directOnboarding = false,
     bool direct = false,
+    String? userAgent,
   }) async {
     try {
       return await _download<Uint8List>(
@@ -182,6 +188,7 @@ class Request {
         ResponseType.bytes,
         directOnboarding: directOnboarding,
         direct: direct,
+        userAgent: userAgent,
       );
     } catch (e) {
       commonPrint.log(

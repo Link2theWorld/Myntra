@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:fl_clash/providers/app.dart';
-import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/ui/ui.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,10 +30,6 @@ class GlobalState {
     _instance ??= GlobalState._internal();
     return _instance!;
   }
-
-  String get ua => container
-      .read(patchClashConfigProvider.select((state) => state.globalUa))
-      .takeFirstValid([packageInfo.ua]);
 
   Future<T?> loadingRun<T>(
     FutureOr<T> Function() futureFunction, {

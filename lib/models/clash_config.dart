@@ -921,7 +921,6 @@ abstract class PatchClashConfig with _$PatchClashConfig {
     @Default(false) @JsonKey(name: 'allow-lan') bool allowLan,
     @Default(LogLevel.error) @JsonKey(name: 'log-level') LogLevel logLevel,
     @Default(defaultTun) @JsonKey(fromJson: Tun.safeFormJson) Tun tun,
-    @JsonKey(name: 'global-ua') String? globalUa,
     @Default({}) Map<String, String> hosts,
   }) = _PatchClashConfig;
 

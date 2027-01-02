@@ -63,19 +63,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('keeps the update settings off the requests group', (
-    tester,
-  ) async {
-    await pumpGeneralView(tester);
-    final l = currentAppLocalizations;
-
-    expect(find.widgetWithText(ListHeader, l.requests), findsOneWidget);
-    expect(find.text(l.userAgent), findsOneWidget);
-    expect(find.text(l.checkCertificate), findsNothing);
-    expect(find.text(l.autoUpdate), findsNothing);
-    expect(find.text(l.updateChannel), findsNothing);
-  });
-
   testWidgets('says when a restart comes up unblocked', (tester) async {
     await pumpGeneralView(tester);
     final l = currentAppLocalizations;
@@ -257,7 +244,13 @@ void main() {
 
     expect(find.text('External controller'), findsNothing);
     final l = currentAppLocalizations;
-    for (final gone in [l.tcpConcurrent, l.testUrl, l.addOverrideEntry]) {
+    for (final gone in [
+      l.tcpConcurrent,
+      l.testUrl,
+      l.addOverrideEntry,
+      l.userAgent,
+      l.checkCertificate,
+    ]) {
       expect(find.text(gone), findsNothing);
     }
   });

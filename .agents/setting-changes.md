@@ -67,7 +67,7 @@ rebuilds the profile YAML and hands it to Go's `applyConfig` through `setupConfi
   `route-exclude-address`.
 
 A change to anything else in `PatchClashConfig` therefore reaches it. Today that is `hosts`, the extra inbound ports
-(`port`, `socks-port`, `redir-port`, `tproxy-port`) and `global-ua`. A new `PatchClashConfig` field
+(`port`, `socks-port`, `redir-port`, `tproxy-port`). A new `PatchClashConfig` field
 written by `_makeRealProfileTask` lands here without further work. A value the profile build reads from another settings
 object has to be added to `setupPatchProvider`.
 

@@ -49,7 +49,6 @@ void main() {
       expect(restored.homeTipsShown, false);
       expect(restored.minimizeOnExit, true);
       expect(restored.restoreStrategy, RestoreStrategy.compatible);
-      expect(restored.userAgents, defaultUserAgents);
     });
 
     test('consent saved before the disclaimer was versioned asks again', () {
@@ -62,7 +61,6 @@ void main() {
         locale: 'zh_CN',
         autoLaunch: true,
         closeConnections: false,
-        userAgents: ['CustomUA/1.0'],
       );
       final restored = roundTrip(
         () => props.toJson(),
@@ -71,7 +69,6 @@ void main() {
       expect(restored.locale, 'zh_CN');
       expect(restored.autoLaunch, true);
       expect(restored.closeConnections, false);
-      expect(restored.userAgents, ['CustomUA/1.0']);
     });
 
     test('filters saved by an older build are read past', () {
@@ -83,26 +80,6 @@ void main() {
       });
       expect(restored, const AppSettingProps(locale: 'zh_CN'));
       expect(restored.toJson(), isNot(contains('filters')));
-    });
-
-    test('a legacy custom user agent joins the presets', () {
-      expect(
-        AppSettingProps.fromJson({
-          'customUserAgent': ' CustomUA/1.0 ',
-        }).userAgents,
-        [...defaultUserAgents, 'CustomUA/1.0'],
-      );
-      expect(
-        AppSettingProps.fromJson({'customUserAgent': ''}).userAgents,
-        defaultUserAgents,
-      );
-      expect(
-        AppSettingProps.fromJson({
-          'customUserAgent': 'CustomUA/1.0',
-          'userAgents': <String>[],
-        }).userAgents,
-        isEmpty,
-      );
     });
 
     test('a legacy showLabel sets whether the sidebar is expanded', () {
@@ -371,7 +348,6 @@ void main() {
       final setupOnlyChanges = [
         defaultClashConfig.copyWith(socksPort: 7891),
         defaultClashConfig.copyWith(redirPort: 7892),
-        defaultClashConfig.copyWith(globalUa: 'ua'),
         defaultClashConfig.copyWith(hosts: const {'a.test': '1.1.1.1'}),
       ];
 
