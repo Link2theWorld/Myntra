@@ -1,5 +1,6 @@
 import '../api/network.dart';
 import '../bridge/api/network.dart' as wire;
+import '../network_moments.dart';
 import '../streams.dart';
 import 'wire.dart';
 
@@ -16,7 +17,7 @@ final class RealNetwork implements NetworkWatch {
   @override
   Stream<NetworkMoment> get moments {
     _events.open();
-    return _moments.stream;
+    return momentsOf(_moments);
   }
 
   @override

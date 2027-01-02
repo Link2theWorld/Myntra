@@ -1,4 +1,5 @@
 import '../api/network.dart';
+import '../network_moments.dart';
 import '../streams.dart';
 import 'part.dart';
 
@@ -19,7 +20,7 @@ final class FakeNetwork extends FakePart implements NetworkWatch {
   NetworkMoment? get latest => _moments.value;
 
   @override
-  Stream<NetworkMoment> get moments => _moments.stream;
+  Stream<NetworkMoment> get moments => momentsOf(_moments);
 
   @override
   void setOwnTunnel(String? name) {
