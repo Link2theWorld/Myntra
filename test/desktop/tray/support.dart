@@ -1,0 +1,25 @@
+import 'package:fl_clash/desktop/tray/words.dart';
+
+const words = TrayWords(
+  app: 'Myntra',
+  safeMode: 'Myntra（安全模式）',
+  reconnecting: '正在重连…',
+  reconnectingBlocked: '网络已拦住，正在重连…',
+  notReconnected: '没能重新连上',
+  notReconnectedBlocked: '网络已拦住，没能重新连上',
+  paused: '保护已暂停',
+  notConnected: '未连接',
+  blockedUntilConnected: '连接前全部拦截',
+  blocked: '已拦截全部流量',
+  unprotected: '保护失效',
+  serverGone: '正在用的服务器已从订阅中移除，流量已拦住。选一台新的就恢复。',
+  show: '显示',
+  connect: '连接',
+  disconnect: '断开',
+  reconnect: '重新连接',
+  global: '全局',
+  chinaDirect: '国内直连',
+  pause: '暂停保护',
+  allowDirect: '允许直连…',
+  exit: '退出',
+);
