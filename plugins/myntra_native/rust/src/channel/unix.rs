@@ -4,7 +4,6 @@ use std::collections::HashSet;
 use std::fs::{self, DirBuilder, Permissions};
 use std::future::Future;
 use std::io::{self, IoSlice};
-#[cfg(target_os = "macos")]
 use std::os::fd::AsRawFd;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, PermissionsExt};
@@ -13,6 +12,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime};
 
+#[cfg(target_os = "linux")]
+use tokio::io::Interest;
 use tokio::net::{UnixListener, UnixStream};
 use tokio::time::{sleep, timeout};
 
@@ -119,8 +120,25 @@ impl Wire for UnixStream {
         self.try_read_buf(into)
     }
 
+    #[cfg(target_os = "macos")]
     fn put(&self, pieces: &[IoSlice<'_>]) -> io::Result<usize> {
         self.try_write_vectored(pieces)
+    }
+
+    /// `writev` ends the program when the other side has gone, unless it has told the
+    /// system not to. On a Mac the sockets are told.
+    #[cfg(target_os = "linux")]
+    fn put(&self, pieces: &[IoSlice<'_>]) -> io::Result<usize> {
+        self.try_io(Interest::WRITABLE, || {
+            // SAFETY: made of numbers and pointers that may all be zero.
+            let mut message: libc::msghdr = unsafe { std::mem::zeroed() };
+            message.msg_iov = pieces.as_ptr().cast_mut().cast();
+            message.msg_iovlen = pieces.len();
+            // SAFETY: an `IoSlice` is laid out like an `iovec`, and the pieces are only
+            // read, during the call.
+            let written = unsafe { libc::sendmsg(self.as_raw_fd(), &message, libc::MSG_NOSIGNAL) };
+            usize::try_from(written).map_err(|_| io::Error::last_os_error())
+        })
     }
 }
 
