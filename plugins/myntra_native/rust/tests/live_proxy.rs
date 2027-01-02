@@ -294,7 +294,7 @@ fn leave_for_an_update(arguments: &[String]) -> ! {
     block_on(async {
         take_over(port.expect("a port"), usual_list()).await;
         proxy::set_leaving(true);
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert_eq!(proxy::inspect().await, Ok(ProxyHold::Held));
     });
     std::process::exit(0)
 }
@@ -407,16 +407,18 @@ mod mac {
         set("-setproxyautodiscovery", &["on"]);
     }
 
+    /// What is off is sometimes left out and sometimes written down.
     pub fn look() -> Vec<String> {
-        let mut all = vec![run("scutil", &["--proxy"])];
+        let in_use = run("scutil", &["--proxy"]);
+        let in_use = in_use.lines().filter(|line| !line.ends_with("Enable : 0"));
+        let mut all: Vec<_> = in_use.map(str::to_owned).collect();
         for service in services() {
             let about = PROXIES.iter().copied();
             for what in about.chain(["autoproxyurl", "proxyautodiscovery", "proxybypassdomains"]) {
                 let now = run("networksetup", &[&format!("-get{what}"), &service]);
-                all.push(format!(
-                    "{service} {what} {}",
-                    now.replace('\n', " ").trim()
-                ));
+                let now = now.replace("(null)", "");
+                let now: Vec<_> = now.split_whitespace().collect();
+                all.push(format!("{service} {what} {}", now.join(" ")));
             }
         }
         all
@@ -710,9 +712,11 @@ mod windows {
     impl Drop for Vpn {
         fn drop(&mut self) {
             powershell("Remove-VpnConnection -Name 'Office 网' -Force");
-            // Windows keeps what belonged to it.
-            let connections = format!(r"{KEY}\Connections");
-            run("reg", &["delete", &connections, "/v", "Office 网", "/f"]);
+            // Windows keeps what belonged to it, under a name that its older half can spell.
+            powershell(
+                "$key = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings';\
+                 Remove-ItemProperty \"$key\\Connections\" -Name 'Office ?'",
+            );
         }
     }
 

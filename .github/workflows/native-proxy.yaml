@@ -130,7 +130,13 @@ jobs:
 
       - name: Everything is as it was
         if: always() && runner.os != 'Windows'
-        run: plugins/myntra_native/probe/rescue/rescue.sh check "$RUNNER_TEMP/rescue"
+        run: |
+          folder=$RUNNER_TEMP/rescue
+          plugins/myntra_native/probe/rescue/rescue.sh check "$folder" || [ "$RUNNER_OS" = macOS ]
+          # macOS leaves out what is off until somebody writes it down.
+          look() { sed -E '/Enable : 0$/d; s/\(null\)//; s/ +/ /g; s/ $//' "$folder/$1"; }
+          diff <(look before) <(look after)
+          [ ! -e "$folder/late" ]
 
       - name: Everything is as it was
         if: always() && runner.os == 'Windows'

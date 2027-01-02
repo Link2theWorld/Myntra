@@ -852,12 +852,15 @@ mod windows {
     pub fn run_as_administrator(arguments: &[&str]) -> String {
         let program = std::env::var("STAGE_APP").expect("the program");
         let script = format!(
-            "$word = ConvertTo-SecureString ([guid]::NewGuid().ToString() + 'aA1!') -AsPlainText -Force;\
+            "$ErrorActionPreference = 'Stop';\
+             $word = ConvertTo-SecureString ([guid]::NewGuid().ToString() + 'aA1!') -AsPlainText -Force;\
              Set-LocalUser -Name Administrator -Password $word;\
              Enable-LocalUser -Name Administrator;\
              $who = New-Object Management.Automation.PSCredential 'Administrator', $word;\
              $run = Start-Process '{program}' -ArgumentList '{}' -Credential $who \
-               -WorkingDirectory C:\\ -PassThru -Wait;\
+               -WorkingDirectory C:\\ -PassThru;\
+             $null = $run.Handle;\
+             $null = $run.WaitForExit(30000);\
              $run.ExitCode;\
              Disable-LocalUser -Name Administrator",
             arguments.join(" ")
