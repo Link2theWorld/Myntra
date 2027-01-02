@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:async/async.dart' show ChunkedStreamReader;
 import 'package:fl_clash/common/cidr.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/path.dart';
+import 'package:fl_clash/common/yaml.dart';
 import 'package:fl_clash/core/desktop/concord_guard.dart';
 import 'package:fl_clash/core/desktop/concord_service.dart';
 import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
@@ -16,6 +18,10 @@ import 'package:fl_clash/models/models.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 import 'package:rust_api/rust_api.dart';
+
+import 'stand_in_node.dart';
+
+part 'windows_checks.dart';
 
 /// A public address that answers plain HTTP. Every node here is a stand-in that
 /// answers with its own name, so any other answer came past the proxy.
@@ -28,7 +34,6 @@ const _localPort = 17890;
 const _cycles = 8;
 const _deadline = Duration(minutes: 8);
 const _core = 'mynthe';
-const _uuid = '6f1a7c34-0a5e-4d0f-9f0c-2f5a3a5d1c77';
 const _dnsQuestion = [
   ...[0x12, 0x34, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0],
   ...[7, 101, 120, 97, 109, 112, 108, 101, 3, 99, 111, 109, 0],
@@ -167,6 +172,7 @@ Future<void> _run() async {
   final temporary = await Directory.systemTemp.createTemp('concord-e2e-');
   AppPath.configureConcord(Directory(await temporary.resolveSymbolicLinks()));
   if (_stage == 'after-restart') return _afterRestart();
+  if (_isOtherUser) return _asOtherUser();
   final a = await _Node.open('A');
   final b = await _Node.open('B');
   final probes = _Probes();
@@ -240,8 +246,8 @@ Future<void> _run() async {
     final six = Stopwatch()..start();
     final refused = await _curl('[$_ipv6Target]');
     _check(
-      'IPv6 is refused${Platform.isWindows ? '' : ' at once'}',
-      refused == null && (Platform.isWindows || six.elapsedMilliseconds < 2000),
+      'IPv6 is refused at once',
+      refused == null && six.elapsedMilliseconds < 2000,
       '$refused after ${six.elapsedMilliseconds} ms',
     );
     if (_adapter != null) {
@@ -264,6 +270,7 @@ Future<void> _run() async {
     await app.pick('B');
     _check('a switch leaves through B', await _curl(_target) == 'via-B');
     await app.pick('A');
+    await _behindA(app, a);
 
     await _opensPort(app);
     await _load(a);
@@ -281,6 +288,11 @@ Future<void> _run() async {
     await _killedHelper(app, probes);
     await _rebooted(app, probes);
     await _restarts(app, probes);
+    await _refusedProfiles(app, probes, foreign);
+    if (Platform.isWindows) {
+      await _heldLock(app, probes);
+      await _linkedLists(app, probes);
+    }
     await _strict(app, probes);
     await _updates(app, probes, temporary);
     if (_stage == 'before-restart') {
@@ -756,12 +768,16 @@ final class _App {
   static Future<_App> open(_Node a, _Node b) async {
     final profile = File(await appPath.getProfilePath('1'));
     await profile.parent.create();
-    await profile.writeAsString('''
-proxies:
-  - {name: A, type: vless, server: 127.0.0.1, port: ${a.port}, uuid: $_uuid, udp: false}
-  - {name: B, type: vless, server: 127.0.0.1, port: ${b.port}, uuid: $_uuid, udp: false}
-rules: ['MATCH,DIRECT']
-''');
+    await profile.writeAsString(
+      jsonEncode({
+        'proxies': [
+          for (final node in [a, b]) node.definition(node.name),
+          b.definition('B behind A', behind: 'A'),
+          b.definition('B behind nothing', behind: 'Nothing'),
+        ],
+        'rules': ['MATCH,DIRECT'],
+      }),
+    );
     return _App._(await appPath.homeDirPath, profile);
   }
 
@@ -775,18 +791,25 @@ rules: ['MATCH,DIRECT']
     _started = true;
     _say('Core ${result.runtimeType}');
     await service.initialize(_home);
-    await service.setupConfig(
-      SetupParams(
-        base: SetupBase(
-          path: _profile.path,
-          overlay: 'mode: global\nmixed-port: 0\ntun: {enable: true}',
-        ),
-        selectedMap: const {},
-        options: const CoreOptions(testUrl: 'http://$_target/'),
-      ),
-    );
+    await setUp();
     await service.startListener();
   }
+
+  Future<void> setUp([Map<String, Object> changes = const {}, String? path]) =>
+      service.setupConfig(
+        SetupParams(
+          base: SetupBase(
+            path: path ?? _profile.path,
+            overlay: jsonEncode({
+              ...{'mode': 'global', 'mixed-port': 0},
+              'tun': {'enable': true},
+              ...changes,
+            }),
+          ),
+          selectedMap: const {},
+          options: const CoreOptions(testUrl: 'http://$_target/'),
+        ),
+      );
 
   Future<void> listenOn(int port) => service.updateConfig(
     PatchClashConfig(mixedPort: port).toUpdateParams(
@@ -806,14 +829,127 @@ rules: ['MATCH,DIRECT']
   );
 }
 
+/// A node that is reached by another, and one whose other is not there.
+Future<void> _behindA(_App app, _Node a) async {
+  final before = a.passed;
+  await app.pick('B behind A');
+  final answer = await _curl(_target);
+  _check(
+    'a node behind A is reached by A',
+    answer == 'via-B' && a.passed > before,
+    '$answer after ${a.passed - before} passed on',
+  );
+  await app.pick('B behind nothing');
+  _check('a node behind nothing is not reached', await _curl(_target) == null);
+  await app.pick('A');
+  _check('traffic leaves through A again', await _curl(_target) == 'via-A');
+}
+
+/// What a run is asked to change to and cannot must send nothing out directly,
+/// which the probes watch for all along.
+Future<void> _refusedProfiles(_App app, _Probes probes, String foreign) async {
+  final taken = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+  Future<void> straight(
+    Map<String, Object?> Function(Map config) change,
+  ) async {
+    final home = await appPath.homeDirPath;
+    final config = loadPlainYaml(
+      await File(p.join(home, 'config.yaml')).readAsString(),
+    );
+    final path = p.join(home, 'changed.yaml');
+    await File(path).writeAsString(jsonEncode(change(config! as Map)));
+    await app.service.call('config.apply', {
+      'source': {
+        'whole': {
+          'path': path,
+          'options': {'testUrl': 'http://$_target/'},
+        },
+      },
+    });
+    final status = await app.service.engineStates().first;
+    if (!status.isReady) {
+      throw StateError(
+        [for (final fault in status.faults) fault.message].join(', '),
+      );
+    }
+  }
+
+  try {
+    for (final (what, change) in <(String, Future<void> Function())>[
+      (
+        'a profile with no node the Core takes',
+        () async {
+          final odd = File(p.join(await appPath.homeDirPath, 'odd.yaml'));
+          await odd.writeAsString(
+            'proxies: [{name: Odd, type: snell, server: 127.0.0.1, port: 1}]',
+          );
+          await app.setUp(const {}, odd.path);
+        },
+      ),
+      (
+        'a port another program has',
+        () => app.setUp({'mixed-port': taken.port}),
+      ),
+      (
+        'a rule the Core refuses',
+        () => straight(
+          (config) => {
+            ...config,
+            'rules': ['DOMAIN,example.test'],
+          },
+        ),
+      ),
+      (
+        'a TUN name another adapter has',
+        () => straight(
+          (config) => {
+            ...config,
+            'tun': {...config['tun'] as Map, 'device': foreign},
+          },
+        ),
+      ),
+    ]) {
+      Object? refusal;
+      try {
+        await change();
+      } catch (error) {
+        refusal = error;
+      }
+      _check('$what is refused', refusal != null, refusal);
+      final answers = [for (var i = 0; i < 3; i++) await _curl(_target)];
+      _check('$what opens nothing', !answers.any(_isDirect), answers);
+      await app.start();
+      await _expectAnswer((answer) => answer == 'via-A', 'a run after $what');
+      await _expectGuard(app, GuardState.protected, what);
+    }
+  } finally {
+    await taken.close();
+  }
+  probes.report();
+}
+
+const _rules = 'listed.test\n';
 const _linuxDecoy = 'tun0';
 
 Future<String> _powershell(String script) async {
-  final run = await Process.run('powershell.exe', [
-    '-NoProfile',
-    '-Command',
-    '[Console]::OutputEncoding = [Text.Encoding]::UTF8; $script',
-  ], stdoutEncoding: utf8);
+  final run = await Process.run(
+    'powershell.exe',
+    [
+      '-NoProfile',
+      '-Command',
+      '[Console]::OutputEncoding = [Text.Encoding]::UTF8; $script',
+    ],
+    // PowerShell 7 leaves its own modules on this path, which these take for
+    // theirs.
+    environment: {
+      for (final MapEntry(:key, :value) in Platform.environment.entries)
+        if (key.toUpperCase() != 'PSMODULEPATH') key: value,
+    },
+    includeParentEnvironment: false,
+    stdoutEncoding: utf8,
+  );
+  final error = '${run.stderr}'.trim();
+  if (error.isNotEmpty) _say('PowerShell: $error');
   return '${run.stdout}'.trim();
 }
 
@@ -1664,7 +1800,8 @@ final class _Probes {
   }
 }
 
-/// A plain VLESS server that answers every request itself.
+/// A plain VLESS server that answers every request itself, other than one that
+/// asks for another node here.
 final class _Node {
   _Node._(this.name, this._server);
 
@@ -1684,57 +1821,46 @@ final class _Node {
 
   final String name;
   final ServerSocket _server;
+  var passed = 0;
 
-  int get port => _server.port;
-
-  /// A version, the user and no addons, then a command, a port and an address.
-  static int? _headerLength(List<int> bytes) {
-    const address = 22;
-    if (bytes.length <= address) return null;
-    return address +
-        switch (bytes[address - 1]) {
-          1 => 4,
-          2 => 1 + bytes[address],
-          _ => 16,
-        };
-  }
+  Map<String, Object> definition(String name, {String? behind}) =>
+      StandInKind.vless.node(name, _server.port, behind: behind);
 
   Future<void> _serve(Socket socket) async {
+    final reader = ChunkedStreamReader<int>(socket);
     try {
-      final head = <int>[];
-      var answered = false;
-      await for (final data in socket) {
-        head.addAll(data);
-        final start = _headerLength(head);
-        if (start == null || head.length < start) continue;
-        if (!answered) {
-          answered = true;
-          socket.add([0, 0]);
-        }
-        final request = latin1.decode(head.sublist(start));
-        if (!request.contains('\r\n\r\n')) continue;
-        final line = request.split('\r\n').first;
-        if (line.contains('/bytes')) {
-          socket.write('HTTP/1.1 200 OK\r\nContent-Length: $bytes\r\n\r\n');
-          for (var sent = 0; sent < bytes; sent += _chunk.length) {
-            socket.add(_chunk);
-            await socket.flush();
-          }
-        } else {
-          final body = 'via-$name';
-          socket.write(
-            'HTTP/1.1 200 OK\r\nContent-Length: ${body.length}\r\n'
-            'Connection: close\r\n\r\n$body',
-          );
-        }
-        await socket.flush();
-        await socket.close();
-        return;
+      final target = await StandInKind.vless.accept(reader, socket);
+      if (target.host == _server.address.address) {
+        passed++;
+        return await passOn(reader, socket, target);
       }
+      final request = (await readHttpHead(reader)).split('\r\n').first;
+      if (request.contains('/bytes')) {
+        socket.write('HTTP/1.1 200 OK\r\nContent-Length: $bytes\r\n\r\n');
+        for (var sent = 0; sent < bytes; sent += _chunk.length) {
+          socket.add(_chunk);
+          await socket.flush();
+        }
+      } else {
+        final body = switch (Uri.parse(request.split(' ')[1]).pathSegments) {
+          ['servers', final list] => jsonEncode({
+            'proxies': [definition('$list server')],
+          }),
+          ['rules'] => _rules,
+          _ => 'via-$name',
+        };
+        socket.write(
+          'HTTP/1.1 200 OK\r\nContent-Length: ${body.length}\r\n'
+          'Connection: close\r\n\r\n$body',
+        );
+      }
+      await socket.flush();
+      await socket.close();
     } catch (_) {
       // The other end hung up, as it does whenever the Core is killed.
     } finally {
       socket.destroy();
+      unawaited(reader.cancel());
     }
   }
 
