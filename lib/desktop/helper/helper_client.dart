@@ -5,7 +5,6 @@ import 'package:myntra_native/myntra_native.dart';
 import 'helper_answer.dart';
 import 'helper_site.dart';
 
-/// Whether this Helper can be asked to start this core, or what is in the way.
 enum HelperCheck {
   ready,
   coreUnreadable,
@@ -220,7 +219,6 @@ final class HelperClient {
   Future<Json> update(Json body) async =>
       readAnswer(await _ask('POST', '/update', _update, body));
 
-  /// The last lines of what the Helper has written down.
   Future<String> logs() async {
     final reply = await _ask('GET', '/logs', _soon);
     return reply.status == 200 ? reply.body : throw HelperRefusal.of(reply);

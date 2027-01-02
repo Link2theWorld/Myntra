@@ -67,7 +67,6 @@ final class HelperRefusal implements Exception {
   ].join(', ');
 }
 
-/// What the Helper said makes no sense.
 const garbledAnswer = NativeFailure(FailureKind.invalid, 'helper.garbled');
 
 /// Of an answer that is not a refusal. One without a body is an empty object.

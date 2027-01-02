@@ -14,7 +14,6 @@ final class HelperSite {
     this.ignoresCase = false,
   });
 
-  /// [folder] is the one the program is in.
   const HelperSite.windows({required String folder, required String core})
     : this(
         helper: '$folder\\MyntraConcordHelper.exe',
@@ -40,7 +39,6 @@ final class HelperSite {
   final String helper;
   final String core;
 
-  /// The version both sides have to speak.
   final String protocol;
   final String? bundled;
   final bool ignoresCase;
