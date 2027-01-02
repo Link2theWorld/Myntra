@@ -989,10 +989,11 @@ final class ConcordService extends CoreHandlerInterface {
           arguments! as ConcordJson,
         ))['issues'];
       case CoreMethod.shareLinkEncode:
-        return (await call(
-          'convert.encodeLinks',
-          arguments! as ConcordJson,
-        ))['links'];
+        return encodeConcordShareLinks(
+          _rpc,
+          ((arguments! as ConcordJson)['proxies'] as List)
+              .cast<Map<String, dynamic>>(),
+        );
       case CoreMethod.ruleSetCompile:
         return call('ruleSet.compile', arguments! as ConcordJson);
       case CoreMethod.ruleSetDump:

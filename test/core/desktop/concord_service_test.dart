@@ -131,7 +131,8 @@ void main() {
     expect(await service.isInit, isTrue);
     expect(params('core.init'), {'home': 'concord-home'});
     expect(service.capabilities?.methods, {'config.apply', 'engine.state'});
-    expect(service.capabilities?.core.proxyTypes, {'ss'});
+    // Mynthe 0.1.2 leaves out the first two, and names a kind it does not take.
+    expect(service.capabilities?.core.proxyTypes, {'http', 'socks5', 'ss'});
 
     await service.setupConfig(_setup);
     final whole =

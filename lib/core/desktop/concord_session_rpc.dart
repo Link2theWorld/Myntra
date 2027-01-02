@@ -8,6 +8,7 @@ import '../method.dart';
 import 'concord_rpc.dart';
 import 'concord_transport.dart';
 import 'mynthe_0_1_1.dart';
+import 'mynthe_0_1_2.dart';
 import 'transport.dart';
 
 typedef ConcordJson = Map<String, Object?>;
@@ -54,7 +55,7 @@ final class ConcordCapabilities {
       core = CoreCapabilities.fromJson({
         ...capabilities,
         'impl': capabilities['implementation'],
-        'proxy-types': capabilities['proxyTypes'],
+        'proxy-types': mynthe012ProxyTypes(capabilities['proxyTypes']),
         'rule-types': capabilities['ruleTypes'],
         'ss-plugins': capabilities['ssPlugins'],
         'congestion-controllers': capabilities['congestionControllers'],

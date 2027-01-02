@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:collection/collection.dart';
 
+import 'concord_rpc.dart';
 import 'concord_session_rpc.dart';
 
 const concordLinkGroup = 'Myntra';
@@ -84,57 +85,122 @@ List<List<Map<String, dynamic>>> normalizeConcordLinks(
   }
   return [
     for (final (index, line) in results.indexed)
-      [
-        for (final proxy in line as List)
-          _normalizeProxyLink(links[index], proxy as Map<String, dynamic>),
-      ],
+      if (_readProxyLink(links[index]) case final proxy?)
+        [proxy]
+      else
+        (line as List).cast<Map<String, dynamic>>(),
   ];
 }
 
-Map<String, dynamic> _normalizeProxyLink(
-  String link,
-  Map<String, dynamic> proxy,
-) {
-  if (proxy['type'] == 'http' && proxy['tls'] == true) {
-    return {...proxy, 'skip-cert-verify': false};
+/// One link for each of [proxies], empty for what has none.
+Future<List<String>> encodeConcordShareLinks(
+  ConcordStreamRpc rpc,
+  List<Map<String, dynamic>> proxies,
+) async {
+  final others = [
+    for (final proxy in proxies)
+      if (!_isLinkedHere(proxy)) proxy,
+  ];
+  Future<List<String>> encode(List<Map<String, dynamic>> proxies) async => [
+    if (proxies.isNotEmpty)
+      ...((await rpc.call('convert.encodeLinks', {'proxies': proxies}))['links']
+              as List)
+          .cast<String>(),
+  ];
+  var links = await encode(others);
+  if (links.length != others.length) {
+    // The Core leaves out what it has no link for without saying which.
+    links = [
+      for (final proxy in others) (await encode([proxy])).firstOrNull ?? '',
+    ];
   }
-  return _restoreSocksPassword(link, proxy);
+  final left = links.iterator;
+  return [
+    for (final proxy in proxies)
+      _isLinkedHere(proxy)
+          ? _writeProxyLink(proxy)
+          : (left..moveNext()).current,
+  ];
 }
 
-Map<String, dynamic> _restoreSocksPassword(
-  String link,
-  Map<String, dynamic> proxy,
-) {
-  if (proxy['type'] != 'socks5' || proxy['password'] != '') return proxy;
-  final uri = Uri.tryParse(link);
+/// Mynthe 0.1.2 runs these but neither reads nor writes their links.
+bool _isLinkedHere(Map<String, dynamic> proxy) =>
+    const {'http', 'socks5'}.contains(proxy['type']);
+
+Map<String, dynamic>? _readProxyLink(String link) {
+  final uri = Uri.tryParse(link.trim());
+  final type = switch (uri?.scheme) {
+    'http' || 'https' => 'http',
+    'socks' || 'socks5' || 'socks5h' => 'socks5',
+    _ => null,
+  };
+  // With a path it is the address of a subscription.
   if (uri == null ||
-      !const {'socks', 'socks5', 'socks5h'}.contains(uri.scheme)) {
-    return proxy;
+      type == null ||
+      uri.host.isEmpty ||
+      uri.port < 1 ||
+      uri.port > 65535 ||
+      uri.path.length > 1 ||
+      uri.hasQuery) {
+    return null;
   }
-  final userInfo = uri.userInfo;
-  final String username;
-  final String password;
   try {
-    final separator = userInfo.indexOf(':');
-    if (separator >= 0) {
-      username = Uri.decodeComponent(userInfo.substring(0, separator));
-      password = Uri.decodeComponent(userInfo.substring(separator + 1));
-    } else {
-      final encoded = Uri.decodeComponent(userInfo);
-      final decoded = base64.decode(base64.normalize(encoded));
-      final canonical = base64.encode(decoded);
-      if (encoded != canonical && encoded != canonical.split('=').first) {
-        return proxy;
-      }
-      final credentials = utf8.decode(decoded);
-      final split = credentials.indexOf(':');
-      if (split < 0) return proxy;
-      username = credentials.substring(0, split);
-      password = credentials.substring(split + 1);
-    }
+    final login = _readLogin(uri.userInfo);
+    return {
+      'name': uri.hasFragment
+          ? Uri.decodeComponent(uri.fragment)
+          : '${uri.host}:${uri.port}',
+      'type': type,
+      'server': uri.host,
+      'port': '${uri.port}',
+      if (login != null) ...{'username': login.$1, 'password': login.$2},
+      if (uri.scheme == 'https') 'tls': true,
+    };
   } on FormatException {
-    return proxy;
+    return null;
+  } on ArgumentError {
+    return null;
   }
-  if (username != proxy['username'] || !password.contains(':')) return proxy;
-  return {...proxy, 'password': password};
+}
+
+/// v2rayN writes the two in base64 as one.
+(String, String)? _readLogin(String userInfo) {
+  if (userInfo.isEmpty) return null;
+  final (text, decode) = userInfo.contains(':')
+      ? (userInfo, Uri.decodeComponent)
+      : (_plainLogin(Uri.decodeComponent(userInfo)), (String part) => part);
+  final colon = text.indexOf(':');
+  return colon < 0
+      ? (decode(text), '')
+      : (decode(text.substring(0, colon)), decode(text.substring(colon + 1)));
+}
+
+String _plainLogin(String text) {
+  try {
+    final plain = utf8.decode(base64.decode(base64.normalize(text)));
+    return plain.contains(':') ? plain : text;
+  } on FormatException {
+    return text;
+  }
+}
+
+String _writeProxyLink(Map<String, dynamic> proxy) {
+  final port = int.tryParse('${proxy['port']}');
+  final server = '${proxy['server'] ?? ''}';
+  if (port == null || server.isEmpty) return '';
+  final username = '${proxy['username'] ?? ''}';
+  return Uri(
+    scheme: proxy['type'] == 'socks5'
+        ? 'socks5'
+        : proxy['tls'] == true
+        ? 'https'
+        : 'http',
+    userInfo: username.isEmpty
+        ? ''
+        : '${Uri.encodeComponent(username)}:'
+              '${Uri.encodeComponent('${proxy['password'] ?? ''}')}',
+    host: server,
+    port: port,
+    fragment: '${proxy['name']}',
+  ).toString();
 }
