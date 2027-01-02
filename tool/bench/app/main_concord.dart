@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' show FrameTiming, PointerDeviceKind;
+import 'dart:ui' show FramePhase, FrameTiming, PointerDeviceKind;
 
 import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/main.dart' show runApplication;
-import 'package:fl_clash/main_concord.dart' show concordDataRoot;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -37,7 +36,7 @@ Future<void> main() async {
   await runApplication(
     concord: (
       core: () => CoreController.concord(core),
-      root: Directory(concordDataRoot(env)),
+      root: Directory(env['MYNTRA_BENCH_HOME']!),
     ),
   );
 }

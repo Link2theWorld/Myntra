@@ -175,6 +175,7 @@ class Linux:
         }
         if hand:
             environment["MYNTRA_BENCH"] = "1"
+            environment["MYNTRA_BENCH_HOME"] = str(self.home(name))
         log = open(self.work / "app.log", "ab")
         started = time.monotonic()
         self.process = subprocess.Popen(
