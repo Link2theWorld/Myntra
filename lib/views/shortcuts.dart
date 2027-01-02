@@ -217,51 +217,69 @@ class _ShortcutsViewState extends ConsumerState<ShortcutsView> {
       _ => null,
     };
     final removable = listening || key != null;
+    final keys = listening && _held.isNotEmpty
+        ? _KeyCaps(_labels.modifierParts(_held))
+        : !listening && key != null
+        ? _KeyCaps(_labels.parts(bound.modifiers, key))
+        : Text(
+            listening ? l.shortcutPress : l.shortcutUnset,
+            style: AppTextStyle.body
+                .of(context)
+                .copyWith(
+                  color: listening
+                      ? context.colorScheme.primary
+                      : context.colorScheme.onSurfaceVariant,
+                ),
+          );
+    Widget rowWith({Widget? beside, Widget? below}) => ListItem(
+      leading: GlyphIcon(glyph),
+      title: Text(action.label),
+      subtitle: below == null && problem == null
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                ?below,
+                if (problem != null)
+                  Text(
+                    problem,
+                    style: TextStyle(color: context.colorScheme.error),
+                  ),
+              ],
+            ),
+      padding: EdgeInsetsDirectional.only(
+        start: insets.leading,
+        end:
+            insets.trailing -
+            (removable ? MinIconButtonTheme.edgeInsetOf(context) : 0),
+      ),
+      trailing: beside == null && !removable
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 4,
+              children: [
+                if (beside != null) Flexible(child: beside),
+                if (removable)
+                  MinIconButtonTheme(
+                    child: IconButton(
+                      tooltip: listening ? l.cancel : l.remove,
+                      icon: const GlyphIcon(AppGlyphs.close),
+                      onPressed: listening ? _stop : () => _clear(action),
+                    ),
+                  ),
+              ],
+            ),
+      onTap: listening ? _stop : () => _listen(action),
+    );
     return TapRegion(
       enabled: listening,
       onTapOutside: (_) => _stop(),
-      child: ListItem(
-        leading: GlyphIcon(glyph),
-        title: Text(action.label),
-        subtitle: problem == null
-            ? null
-            : Text(problem, style: TextStyle(color: context.colorScheme.error)),
-        padding: EdgeInsetsDirectional.only(
-          start: insets.leading,
-          end:
-              insets.trailing -
-              (removable ? MinIconButtonTheme.edgeInsetOf(context) : 0),
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 4,
-          children: [
-            if (listening && _held.isNotEmpty)
-              _KeyCaps(_labels.modifierParts(_held))
-            else if (!listening && key != null)
-              _KeyCaps(_labels.parts(bound.modifiers, key))
-            else
-              Text(
-                listening ? l.shortcutPress : l.shortcutUnset,
-                style: AppTextStyle.body
-                    .of(context)
-                    .copyWith(
-                      color: listening
-                          ? context.colorScheme.primary
-                          : context.colorScheme.onSurfaceVariant,
-                    ),
-              ),
-            if (removable)
-              MinIconButtonTheme(
-                child: IconButton(
-                  tooltip: listening ? l.cancel : l.remove,
-                  icon: const GlyphIcon(AppGlyphs.close),
-                  onPressed: listening ? _stop : () => _clear(action),
-                ),
-              ),
-          ],
-        ),
-        onTap: listening ? _stop : () => _listen(action),
+      child: WidthBuilder(
+        builder: (context, width) => isRoomyRow(context, width)
+            ? rowWith(beside: keys)
+            : rowWith(below: keys),
       ),
     );
   }
@@ -282,9 +300,9 @@ class _KeyCaps extends StatelessWidget {
     return Semantics(
       label: parts.join(' '),
       excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Wrap(
         spacing: 4,
+        runSpacing: 4,
         children: [
           for (final part in parts)
             Container(
