@@ -14,7 +14,7 @@ import node
 import seed
 from clock import now
 from screen import STEP, Film, picture
-from usage import FolderPoll, Usage
+from usage import FolderPoll, Usage, ended
 
 APP_ID = "io.github.link2theworld.myntra.concord"
 INSTALLED = pathlib.Path(os.environ.get("ProgramFiles", "")) / "Myntra Concord"
@@ -208,18 +208,14 @@ class Windows:
         process, self.process = self.process, None
         if process is None:
             return None
-        asked = now()
         window = self._window_of(process.pid)
         if window and not self.stays:
             user32.PostMessageW(window, WM_CLOSE, None, None)
         elif process.poll() is None:
             process.kill()
-        try:
-            process.wait(15)
-            took = now() - asked
-        except subprocess.TimeoutExpired:
+        took = ended(process, 15)
+        if took is None:
             process.kill()
-            took = None
         for name in CORES:
             run("taskkill.exe", "/F", "/IM", name, check=False)
         self.open_network()
@@ -276,22 +272,26 @@ class Windows:
                 raise ProcessLookupError(pid)
             offset += following
         user, kernel = struct.unpack_from("<qq", entry, 0x28)
-        switches = sum(
-            struct.unpack_from("<I", entry, 0x100 + index * 0x50 + 0x40)[0]
-            for index in range(threads)
-        )
+        tasks = {}
+        for index in range(threads):
+            at_thread = 0x100 + index * 0x50
+            busy = sum(struct.unpack_from("<qq", entry, at_thread)) / 1e7
+            thread = struct.unpack_from("<Q", entry, at_thread + 0x30)[0]
+            switches = struct.unpack_from("<I", entry, at_thread + 0x40)[0]
+            tasks[thread] = ("", busy, switches)
         working = struct.unpack_from("<Q", entry, 0x90)[0]
         private = struct.unpack_from("<Q", entry, 0xC8)[0]
         written = struct.unpack_from("<q", entry, 0xF0)[0]
         return Usage(
             at=at,
             cpu=(user + kernel) / 1e7,
-            wakeups=switches,
+            wakeups=sum(switches for _, _, switches in tasks.values()),
             threads=threads,
             written=written,
             pss=working // 1024,
             uss=private // 1024,
             rss=working // 1024,
+            tasks=tasks,
         )
 
     def watch_files(self, folder):

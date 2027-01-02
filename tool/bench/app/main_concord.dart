@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' show Timeline;
 import 'dart:io';
 import 'dart:ui'
     show FramePhase, FrameTiming, PointerDeviceKind, channelBuffers;
@@ -69,9 +70,14 @@ Future<Object?> _do(Map<String, Object?> ask) async {
         for (final (text, rect) in _texts())
           [text, rect.left, rect.top, rect.width, rect.height],
       ];
+    case 'clock':
+      return Timeline.now;
+    case 'names':
+      return [for (final (name, _, _) in _names()) name];
     case 'tap':
       final rect = _find(
-        ask['text']! as String,
+        ask['text'] as String?,
+        name: ask['name'] as String?,
         nth: (ask['nth'] as int?) ?? 0,
         whole: ask['whole'] != false,
       );
@@ -133,23 +139,53 @@ Iterable<(String, Rect, RenderParagraph)> _paragraphs() sync* {
   final found = <RenderParagraph>[];
   void visit(RenderObject object) {
     if (object is RenderParagraph) found.add(object);
-    object.visitChildrenForSemantics(visit);
+    if (object is RenderExcludeSemantics ||
+        object is RenderSemanticsAnnotations) {
+      object.visitChildren(visit);
+    } else {
+      object.visitChildrenForSemantics(visit);
+    }
   }
 
   visit(_view);
-  final screen = Offset.zero & _view.size;
   for (final object in found) {
-    if (!object.attached || !object.hasSize || object.size.isEmpty) continue;
-    final rect = MatrixUtils.transformRect(
-      object.getTransformTo(null),
-      Offset.zero & object.size,
-    );
-    if (!rect.overlaps(screen)) continue;
+    final rect = _place(object);
+    if (rect == null) continue;
     yield (
       object.text.toPlainText(includeSemanticsLabels: false).trim(),
       rect,
       object,
     );
+  }
+}
+
+/// Where [object] is on the screen, or null for one that is not.
+Rect? _place(RenderBox object) {
+  if (!object.attached || !object.hasSize || object.size.isEmpty) return null;
+  final rect = MatrixUtils.transformRect(
+    object.getTransformTo(null),
+    Offset.zero & object.size,
+  );
+  return rect.overlaps(Offset.zero & _view.size) ? rect : null;
+}
+
+/// What a screen reader calls each thing, for buttons that show no words.
+Iterable<(String, Rect, RenderBox)> _names() sync* {
+  final found = <(String, RenderBox)>[];
+  void visit(Element element) {
+    if (element.widget case Semantics(
+      properties: SemanticsProperties(:final label?),
+    )) {
+      final object = element.renderObject;
+      if (object is RenderBox) found.add((label, object));
+    }
+    element.debugVisitOnstageChildren(visit);
+  }
+
+  WidgetsBinding.instance.rootElement!.debugVisitOnstageChildren(visit);
+  for (final (name, object) in found) {
+    final rect = _place(object);
+    if (rect != null) yield (name, rect, object);
   }
 }
 
@@ -165,10 +201,16 @@ bool _isReached(RenderObject object, Offset at) {
   return result.path.any((entry) => identical(entry.target, object));
 }
 
-Rect _find(String text, {required int nth, required bool whole}) {
+Rect _find(
+  String? text, {
+  required String? name,
+  required int nth,
+  required bool whole,
+}) {
+  final wanted = (text ?? name)!;
   final matches = [
-    for (final (found, rect, object) in _paragraphs())
-      if (whole ? found == text : found.contains(text)) (rect, object),
+    for (final (found, rect, object) in text != null ? _paragraphs() : _names())
+      if (whole ? found == wanted : found.contains(wanted)) (rect, object),
   ];
   final reached = [
     for (final (rect, object) in matches)
@@ -177,7 +219,7 @@ Rect _find(String text, {required int nth, required bool whole}) {
   final rects = reached.isEmpty
       ? [for (final (rect, _) in matches) rect]
       : reached;
-  if (rects.length <= nth) throw StateError('No "$text" on the screen');
+  if (rects.length <= nth) throw StateError('No "$wanted" on the screen');
   return rects[nth];
 }
 

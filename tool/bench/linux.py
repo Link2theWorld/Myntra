@@ -14,7 +14,7 @@ import time
 import node
 from clock import now
 from screen import Film, Screen
-from usage import Usage
+from usage import Usage, ended
 
 INSTALLED = pathlib.Path("/usr/libexec/myntra-concord")
 BINARY = INSTALLED / "myntra-concord"
@@ -63,9 +63,9 @@ class Linux:
         )
         file = pathlib.Path(FRAME_BUFFER) / "Xvfb_screen0"
         for _ in range(100):
-            if file.exists() and file.stat().st_size:
-                break
             time.sleep(0.1)
+            if file.exists() and any(file.read_bytes()[:100]):
+                break
         self.screen = Screen(file)
         self._stage("openbox")
         self._stage("python3", pathlib.Path(__file__).with_name("tray.py"))
@@ -192,16 +192,12 @@ class Linux:
         process, self.process = self.process, None
         if process is None:
             return None
-        asked = now()
         if process.poll() is None:
             process.send_signal(signal.SIGTERM)
-        try:
-            process.wait(15)
-            took = now() - asked
-        except subprocess.TimeoutExpired:
+        took = ended(process, 15)
+        if took is None:
             process.kill()
             process.wait()
-            took = None
         self.open_network()
         return took
 
@@ -229,6 +225,15 @@ class Linux:
             time.sleep(0.1)
         return False
 
+    def drag_window(self):
+        """Moves the window in ten steps, as a hand on its title does."""
+        window = self.window()
+        for step in range(10):
+            subprocess.run(
+                ["xdotool", "windowmove", window, str(60 + step * 4), "50"], check=True
+            )
+            time.sleep(0.05)
+
     def pids(self):
         """The app, its Core and its Helper."""
         found = {"app": self.process.pid}
@@ -251,28 +256,39 @@ class Linux:
     def watch_files(self, folder):
         return FileWatch(folder)
 
+    def trace(self):
+        return Trace(self.process.pid, self.work / "trace.txt")
+
 
 def read_usage(pid):
     """What the kernel says a process used up to now."""
     script = (
-        f"cd /proc/{pid} && cat task/*/schedstat && echo == && "
-        "grep -h ^voluntary task/*/status && echo == && cat io && echo == && "
-        "cat smaps_rollup"
+        f"cd /proc/{pid} && for task in task/*; do "
+        'echo "$task $(cat $task/schedstat)'
+        ' $(grep -h ^voluntary $task/status) $(cat $task/comm)"; '
+        "done; echo ==; cat io; echo ==; cat smaps_rollup"
     )
     parts = sudo("sh", "-c", script, check=False).stdout.split("==")
-    cpu = sum(int(line.split()[0]) for line in parts[0].split("\n") if line.strip())
-    wakes = [int(line.split()[1]) for line in parts[1].split("\n") if line.strip()]
-    io = dict(re.findall(r"(\w+): (\d+)", parts[2]))
-    memory = dict(re.findall(r"(\w+): +(\d+) kB", parts[3]))
+    tasks = {
+        int(task): (re.sub(r"[-.:]?\d+$", "", name), int(cpu) / 1e9, int(wakeups))
+        for task, cpu, wakeups, name in re.findall(
+            r"^task/(\d+) (\d+) \d+ \d+ voluntary_ctxt_switches:\s+(\d+) (.*)$",
+            parts[0],
+            re.M,
+        )
+    }
+    io = dict(re.findall(r"(\w+): (\d+)", parts[1]))
+    memory = dict(re.findall(r"(\w+): +(\d+) kB", parts[2]))
     return Usage(
         at=now(),
-        cpu=cpu / 1e9,
-        wakeups=sum(wakes),
-        threads=len(wakes),
+        cpu=sum(cpu for _, cpu, _ in tasks.values()),
+        wakeups=sum(wakeups for _, _, wakeups in tasks.values()),
+        threads=len(tasks),
         written=int(io["write_bytes"]),
         pss=int(memory["Pss"]),
         uss=int(memory["Private_Clean"]) + int(memory["Private_Dirty"]),
         rss=int(memory["Rss"]),
+        tasks=tasks,
     )
 
 

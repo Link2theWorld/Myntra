@@ -15,7 +15,7 @@ import time
 import node
 from clock import now
 from screen import Film, picture
-from usage import FolderPoll, Usage
+from usage import FolderPoll, Usage, ended
 
 APP_ID = "io.github.link2theworld.myntra.concord"
 INSTALLED = pathlib.Path("/Applications/Myntra Concord.app")
@@ -159,16 +159,12 @@ class Macos:
         process, self.process = self.process, None
         if process is None:
             return None
-        asked = now()
         if process.poll() is None:
             process.send_signal(signal.SIGTERM)
-        try:
-            process.wait(15)
-            took = now() - asked
-        except subprocess.TimeoutExpired:
+        took = ended(process, 15)
+        if took is None:
             process.kill()
             process.wait()
-            took = None
         self.open_network()
         return took
 

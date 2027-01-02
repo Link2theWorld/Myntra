@@ -29,8 +29,10 @@ def verdict(old, new, noise):
     if not a or b is None:
         return None
     change = b / a - 1
-    if change > 0.05 and change > 2 * (noise or 0):
+    if noise is None:
+        return change, "unknown"
+    if change > 0.05 and change > 2 * noise:
         return change, "slower"
-    if change < -0.05 and -change > 2 * (noise or 0):
+    if change < -0.05 and -change > 2 * noise:
         return change, "faster"
     return change, "same"

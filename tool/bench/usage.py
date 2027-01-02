@@ -3,8 +3,64 @@
 import collections
 import os
 import threading
+import time
 
-Usage = collections.namedtuple("Usage", "at cpu wakeups threads written pss uss rss")
+from clock import now
+
+# [tasks] holds (name, seconds, wakeups) by thread, where the system says.
+Usage = collections.namedtuple(
+    "Usage", "at cpu wakeups threads written pss uss rss tasks", defaults=[None]
+)
+
+
+class Tally:
+    """Adds up what a process spends between readings. Read often enough, a
+    thread that ended in between loses next to nothing."""
+
+    def __init__(self, first):
+        self.first = self.last = first
+        self.cpu = self.wakeups = 0
+        self.by_name = collections.Counter()
+
+    def add(self, usage):
+        if usage.tasks is None:
+            self.cpu += usage.cpu - self.last.cpu
+            self.wakeups += usage.wakeups - self.last.wakeups
+        else:
+            for key, (name, cpu, wakeups) in usage.tasks.items():
+                _, cpu_before, wakeups_before = self.last.tasks.get(key, (name, 0, 0))
+                self.cpu += cpu - cpu_before
+                self.wakeups += wakeups - wakeups_before
+                self.by_name[name] += cpu - cpu_before
+        self.last = usage
+
+    def result(self):
+        last = self.last
+        seconds = last.at - self.first.at
+        return {
+            "cpu": round(self.cpu / seconds * 100, 3),
+            "wakeups": round(self.wakeups / seconds, 2),
+            "written": last.written - self.first.written,
+            "threads": last.threads,
+            "pss": last.pss,
+            "uss": last.uss,
+            "rss": last.rss,
+            "by_name": {
+                name: round(cpu / seconds * 100, 3)
+                for name, cpu in self.by_name.most_common(8)
+                if cpu > 0
+            },
+        }
+
+
+def ended(process, seconds):
+    """Waits for the end of [process] and says how long that took, or None."""
+    began = now()
+    while process.poll() is None:
+        if now() - began > seconds:
+            return None
+        time.sleep(0.002)
+    return now() - began
 
 
 class FolderPoll:

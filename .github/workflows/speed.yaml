@@ -27,13 +27,17 @@ jobs:
     outputs:
       builds: ${{ steps.plan.outputs.builds }}
       linux: ${{ steps.plan.outputs.linux }}
+      windows: ${{ steps.plan.outputs.windows }}
+      macos: ${{ steps.plan.outputs.macos }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - id: plan
         run: |
           {
             echo "builds=$(jq -c '.builds | to_entries | map({name: .key, ref: .value})' tool/bench/plan.json)"
-            echo "linux=$(jq -c '.linux // []' tool/bench/plan.json)"
+            for os in linux windows macos; do
+              echo "$os=$(jq -c ".$os // []" tool/bench/plan.json)"
+            done
           } >> "$GITHUB_OUTPUT"
 
   linux-build:
@@ -117,5 +121,192 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: speed-linux-${{ matrix.job.name }}
+          path: result
+          retention-days: 14
+
+  windows-build:
+    name: Build ${{ matrix.build.name }} on Windows
+    needs: plan
+    if: needs.plan.outputs.windows != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        build: ${{ fromJson(needs.plan.outputs.builds) }}
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: bench
+      - id: built
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: built
+          key: speed-windows-${{ matrix.build.ref }}-${{ hashFiles('bench/tool/bench/build_windows.ps1') }}
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: app
+          ref: ${{ matrix.build.ref }}
+          fetch-depth: 0
+      - if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          choco install innosetup unzip --yes --no-progress
+          Add-Content $env:GITHUB_PATH 'C:\ProgramData\chocolatey\bin'
+          rustup toolchain install 1.100.0 --profile minimal
+          git config --global core.longpaths true
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - if: steps.built.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git -C app submodule update --init --depth 1 core/Clash.Meta
+          if (git -C app config -f .gitmodules submodule.plugins/prism_ui.path) {
+            git -C app submodule update --init plugins/prism_ui
+          }
+          bench/tool/bench/build_windows.ps1 app '${{ matrix.build.ref }}' built
+
+  windows:
+    name: ${{ matrix.job.name }} on Windows
+    needs: [plan, windows-build]
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJson(needs.plan.outputs.windows) }}
+    runs-on: windows-2022
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: bench
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: built
+          key: speed-windows-${{ fromJson(needs.plan.outputs.builds)[0].ref }}-${{ hashFiles('bench/tool/bench/build_windows.ps1') }}
+          fail-on-cache-miss: true
+      - run: mv built built-0
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: built
+          key: speed-windows-${{ fromJson(needs.plan.outputs.builds)[1].ref }}-${{ hashFiles('bench/tool/bench/build_windows.ps1') }}
+          fail-on-cache-miss: true
+      - run: mv built built-1
+      - name: Measure
+        env:
+          BUILDS: ${{ needs.plan.outputs.builds }}
+        run: |
+          $builds = $env:BUILDS | ConvertFrom-Json
+          Copy-Item built-0 "$env:ProgramFiles\Bench 0" -Recurse
+          Copy-Item built-1 "$env:ProgramFiles\Bench 1" -Recurse
+          python --version
+          python bench/tool/bench/bench.py (-split '${{ matrix.job.run }}') `
+            --build "$($builds[0].name)=$env:ProgramFiles\Bench 0\${{ matrix.job.on }}" `
+            --build "$($builds[1].name)=$env:ProgramFiles\Bench 1\${{ matrix.job.on }}" --out result
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: speed-windows-${{ matrix.job.name }}
+          path: result
+          retention-days: 14
+
+  macos-build:
+    name: Build ${{ matrix.build.name }} on macOS
+    needs: plan
+    if: needs.plan.outputs.macos != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        build: ${{ fromJson(needs.plan.outputs.builds) }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: bench
+      - id: built
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: built
+          key: speed-macos-${{ matrix.build.ref }}-${{ hashFiles('bench/tool/bench/app/**', 'bench/tool/bench/build_macos.sh') }}
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: app
+          ref: ${{ matrix.build.ref }}
+          fetch-depth: 0
+      - if: steps.built.outputs.cache-hit != 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - if: steps.built.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app || sudo xcode-select -s /Applications/Xcode_26.2.app
+          rustup toolchain install 1.100.0 --profile minimal
+          git -C app submodule update --init --depth 1 core/Clash.Meta
+          if git -C app config -f .gitmodules submodule.plugins/prism_ui.path; then
+            git -C app submodule update --init plugins/prism_ui
+          fi
+          bash bench/tool/bench/build_macos.sh app '${{ matrix.build.ref }}' built
+
+  macos:
+    name: ${{ matrix.job.name }} on macOS
+    needs: [plan, macos-build]
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        job: ${{ fromJson(needs.plan.outputs.macos) }}
+    runs-on: macos-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: bench
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: built
+          key: speed-macos-${{ fromJson(needs.plan.outputs.builds)[0].ref }}-${{ hashFiles('bench/tool/bench/app/**', 'bench/tool/bench/build_macos.sh') }}
+          fail-on-cache-miss: true
+      - run: mv built built-0
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: built
+          key: speed-macos-${{ fromJson(needs.plan.outputs.builds)[1].ref }}-${{ hashFiles('bench/tool/bench/app/**', 'bench/tool/bench/build_macos.sh') }}
+          fail-on-cache-miss: true
+      - run: mv built built-1
+      - name: Measure
+        env:
+          BUILDS: ${{ needs.plan.outputs.builds }}
+        run: |
+          first="$(jq -r '.[0].name' <<< "$BUILDS")=built-0/${{ matrix.job.on }}"
+          second="$(jq -r '.[1].name' <<< "$BUILDS")=built-1/${{ matrix.job.on }}"
+          python3 --version
+          python3 bench/tool/bench/bench.py ${{ matrix.job.run }} \
+            --build "$first" --build "$second" --out result
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: speed-macos-${{ matrix.job.name }}
           path: result
           retention-days: 14

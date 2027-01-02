@@ -25,6 +25,7 @@ import report
 import seed
 from clock import now
 from hand import Hand
+from usage import Tally
 
 PORT = 18443
 RECORD = ("203.0.113.10", 80)
@@ -217,17 +218,18 @@ def idle(machine, builds, args):
             time.sleep(args.settle)
             pids = machine.pids()
             watch = machine.watch_files(machine.home(f"{name}-idle"))
-            before = {who: machine.usage(pid) for who, pid in pids.items()}
+            tallies = {who: Tally(machine.usage(pid)) for who, pid in pids.items()}
             began = now()
             end = began + args.seconds
             memory = []
             while now() < end:
                 time.sleep(min(10, max(0, end - now())))
                 watch.read()
+                for who, pid in pids.items():
+                    tallies[who].add(machine.usage(pid))
+                app = tallies["app"].last
                 if len(memory) < (now() - began) / 60:
-                    usage = machine.usage(pids["app"])
-                    memory.append([round(usage.at - began), usage.pss, usage.uss])
-            after = {who: machine.usage(pid) for who, pid in pids.items()}
+                    memory.append([round(app.at - began), app.pss, app.uss])
             files = watch.close()
             if knocks:
                 knocks.stop()
@@ -241,18 +243,8 @@ def idle(machine, builds, args):
                 "memory": memory,
                 "carried": len(machine.node_notes(began, "carry")),
             }
-            for who in pids:
-                a, b = before[who], after[who]
-                seconds = b.at - a.at
-                result[who] = {
-                    "cpu": round((b.cpu - a.cpu) / seconds * 100, 3),
-                    "wakeups": round((b.wakeups - a.wakeups) / seconds, 2),
-                    "written": b.written - a.written,
-                    "threads": b.threads,
-                    "pss": b.pss,
-                    "uss": b.uss,
-                    "rss": b.rss,
-                }
+            for who, tally in tallies.items():
+                result[who] = tally.result()
             (args.out / f"idle-{name}-{turn}.png").write_bytes(machine.screen.png())
             machine.stop()
             say("idle", json.dumps(result, ensure_ascii=False))
@@ -289,7 +281,7 @@ def look_around(machine, builds, args):
                 answer = hand.ask(**step)
             except RuntimeError as error:
                 answer = f"failed: {error}"
-            time.sleep(1)
+            time.sleep(1.5)
             index = len(results)
             picture = args.out / f"look-{name}-{index:02d}.png"
             picture.write_bytes(machine.screen.png())
@@ -299,10 +291,12 @@ def look_around(machine, builds, args):
                     "step": step,
                     "answer": answer,
                     "texts": hand.ask(do="texts"),
+                    "names": hand.ask(do="names"),
                     "lists": hand.ask(do="lists"),
                 }
             )
             say(name, index, step, answer)
+            (args.out / "look.json").write_text(json.dumps(results, ensure_ascii=False))
         machine.stop()
     return results
 
@@ -339,6 +333,8 @@ def main():
     parser.add_argument("--seconds", type=float, default=600)
     parser.add_argument("--servers", type=int, default=3000)
     parser.add_argument("--log-level", default="error")
+    parser.add_argument("--lines", type=int, default=5000)
+    parser.add_argument("--rebuilds", action="store_true", help="of a debug build")
     parser.add_argument("--steps", help="a file of what to ask the hand")
     args = parser.parse_args()
     if args.what == "report":

@@ -25,7 +25,7 @@ core="$app/build/mynthe/linux-x64/mynthe"
 mkdir -p tool/bench/app
 cp "$here/app/main_concord.dart" tool/bench/app/
 yq -i '.hooks.user_defines.setup.build_assets = false' pubspec.yaml
-for mode in ${MODES:-release}; do
+for mode in ${MODES:-release debug}; do
   MYNTRA_CONCORD_EXE="$core" MYNTRA_CONCORD_HELPER="$out/ship/MyntraConcordHelper" \
     flutter build linux "--$mode" --no-pub --target=tool/bench/app/main_concord.dart \
     --dart-define=CONCORD_RELEASE=true --dart-define=APP_ENV=stable
