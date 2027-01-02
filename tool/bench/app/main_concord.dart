@@ -304,7 +304,7 @@ List<ScrollableState> _scrollables() {
 }
 
 /// Turns the wheel once a frame over the longest list, as far each time as it
-/// takes to reach the end in [seconds].
+/// takes to reach its other end in [seconds], or its start.
 Future<Object?> _scroll({
   required double seconds,
   required bool toStart,
@@ -315,10 +315,13 @@ Future<Object?> _scroll({
   final at = box.localToGlobal(box.size.center(Offset.zero));
   final scheduler = SchedulerBinding.instance;
   final clock = Stopwatch()..start();
+  final back =
+      toStart || state.position.pixels > state.position.maxScrollExtent / 2;
+  final wheel = back == axisDirectionIsReversed(state.axisDirection) ? 1 : -1;
   var turns = 0;
   while (state.mounted) {
     final position = state.position;
-    final left = toStart
+    final left = back
         ? position.pixels - position.minScrollExtent
         : position.maxScrollExtent - position.pixels;
     if (left < 1 || clock.elapsed.inSeconds > seconds * 4) break;
@@ -329,7 +332,7 @@ Future<Object?> _scroll({
         viewId: _view.flutterView.viewId,
         timeStamp: scheduler.currentSystemFrameTimeStamp,
         position: at,
-        scrollDelta: Offset(0, toStart ? -step : step),
+        scrollDelta: Offset(0, step * wheel),
       ),
     );
     turns++;

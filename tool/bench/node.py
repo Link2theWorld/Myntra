@@ -110,7 +110,9 @@ class Node:
                 await reader.readexactly(16)
                 return
             writer.write(b"\0\0")
-            if host == RECORD:
+            if host == RECORD and port != 80:
+                self.note("refused", port)
+            elif host == RECORD:
                 await self.record(reader, writer)
             elif self.way is None:
                 self.note("refused", port)

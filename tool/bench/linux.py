@@ -2,6 +2,7 @@
 
 import collections
 import ctypes
+import itertools
 import json
 import os
 import pathlib
@@ -42,6 +43,7 @@ class Linux:
         self.work = pathlib.Path(work)
         self.data = pathlib.Path(data)
         self.process = None
+        self.core = None
         self.stage = []
         self.node = None
 
@@ -137,14 +139,20 @@ class Linux:
         return node.notes(self.node_log, since, what)
 
     def use(self, build):
-        """Puts [build] where a package installs the app and runs its Helper."""
+        """Puts [build] where a package installs the app and runs its Helper.
+
+        One mount at a time, and a private one: a second on top of a shared one
+        would also cover the folder the first came from.
+        """
         self.stop()
         self.open_network()
         sudo("systemctl", "stop", *UNITS, check=False)
-        if os.path.ismount(INSTALLED):
+        while f" {INSTALLED} " in pathlib.Path("/proc/self/mountinfo").read_text():
             sudo("umount", "-l", INSTALLED)
         sudo("mkdir", "-p", INSTALLED)
-        sudo("mount", "--bind", build, INSTALLED)
+        sudo("mount", "--bind", "--make-private", build, INSTALLED)
+        if not os.path.samefile(INSTALLED, build):
+            raise RuntimeError(f"{build} is not in place")
         sudo(HELPER, "install", "--owner-uid", os.getuid())
         for _ in range(50):
             state = subprocess.run(
@@ -246,6 +254,7 @@ class Linux:
                 continue
             if name in CORES:
                 found["core"] = int(entry.name)
+                self.core = name
             elif name.startswith("MyntraConcordH"):
                 found["helper"] = int(entry.name)
         return found
@@ -421,3 +430,36 @@ class Trace:
                 continue
             files[f"{name} {target}"] += 1
         return {"asked": asked, "told": told, "files": files}
+
+    @staticmethod
+    def talk(path, since, until):
+        """Each request to the Core: when it went, its method and how long the
+        answer took."""
+        line_of = re.compile(r"^(?:\d+ +)?([\d.]+) (\w+)\((.*)$")
+        message = re.compile(
+            r'\\"jsonrpc\\":\\"2\.0\\",\\"id\\":(\d+),'
+            r'(?:\\"method\\":\\"([\w.]+)\\"|\\"(?:result|error))'
+        )
+        asked = {}
+        for line in open(path, errors="replace"):
+            found = line_of.match(line)
+            if not found or not since <= float(found[1]) <= until:
+                continue
+            for key, method in message.findall(found[3]):
+                if method:
+                    asked[key] = [float(found[1]), method, None]
+                elif key in asked and asked[key][2] is None:
+                    asked[key][2] = float(found[1]) - asked[key][0]
+        return list(asked.values())
+
+    @staticmethod
+    def heard(path):
+        """A few lines of what came in, to check the reading of them by."""
+        with open(path, errors="replace") as lines:
+            found = (
+                line[:300]
+                for line in lines
+                if re.search(r"\b(read|recv)\w*\(\d+<(socket|UNIX|/run|/tmp)", line)
+                or "resumed" in line
+            )
+            return list(itertools.islice(found, 12))

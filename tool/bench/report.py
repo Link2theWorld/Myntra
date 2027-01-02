@@ -115,10 +115,23 @@ def idle(rows):
             )
             return total * ten / row["seconds"]
 
+        def undrawn(row):
+            """Without the threads that do a graphics card's work."""
+            names = row["app"].get("by_name")
+            if not names:
+                return None
+            drawing = sum(
+                share
+                for name, share in names.items()
+                if name.startswith(("llvmpipe", "io.flutter.rast"))
+            )
+            return row["app"]["cpu"] - drawing
+
         for what, key, digits in [
             ("settings file rewritten in ten minutes", writes, 1),
             ("all file writes in ten minutes", every, 1),
             ("app: % of one core", lambda r: r["app"]["cpu"], 2),
+            ("app but for drawing: % of one core", undrawn, 2),
             ("app: wakeups a second", lambda r: r["app"]["wakeups"], 1),
             ("app: memory, MB", lambda r: r["app"]["pss"] / 1024, 1),
             ("app: KB to disk", lambda r: r["app"]["written"] / 1024, 0),
@@ -202,7 +215,7 @@ def calls(rows):
             ("frames", "frames"),
             ("rebuilds", "builds again"),
         ]:
-            if not any(row.get(kind) for row in mine.values()):
+            if kind != "frames" and not any(row.get(kind) for row in mine.values()):
                 continue
             cells = []
             for name in builds:
@@ -228,5 +241,8 @@ def write(folder):
         kind = {"boot": boot, "idle": idle, "ui": ui, "calls": calls}.get(path.stem)
         if kind:
             rows = json.loads(path.read_text(encoding="utf-8"))
-            parts.append(f"## {path.parent.name}\n\n{kind(rows)}")
+            about = path.with_name("machine.json")
+            words = json.loads(about.read_text()).values() if about.exists() else []
+            head = f"## {path.parent.name}\n\n{', '.join(map(str, words))}"
+            parts.append(f"{head}\n\n{kind(rows)}")
     return "\n".join(parts)

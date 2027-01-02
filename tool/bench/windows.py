@@ -113,6 +113,7 @@ class Windows:
         self.work = pathlib.Path(work)
         self.data = pathlib.Path(data)
         self.process = None
+        self.core = None
         self.stays = False
 
     def open_stage(self):
@@ -252,6 +253,7 @@ class Windows:
             name, pid = line.replace('"', "").split(",")[:2]
             if name in CORES:
                 found["core"] = int(pid)
+                self.core = name.removesuffix(".exe")
             elif name == f"{SERVICE}.exe":
                 found["helper"] = int(pid)
         return found

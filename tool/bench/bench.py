@@ -16,6 +16,8 @@ import contextlib
 import json
 import os
 import pathlib
+import platform
+import subprocess
 import sys
 import tempfile
 import threading
@@ -161,6 +163,8 @@ def boot_once(machine, name, cold, pictures=None):
             for at, shown, left in film.story
         ]
         (pictures / "story.json").write_text(json.dumps(story))
+    machine.pids()
+    result["core"] = machine.core
     quit_in = machine.stop()
     result["quit"] = None if quit_in is None else round(quit_in * 1000, 1)
     return result
@@ -235,6 +239,7 @@ def idle(machine, builds, args):
                 knocks.stop()
             result = {
                 "build": name,
+                "core_name": machine.core,
                 "turn": turn,
                 "hidden": args.hidden,
                 "traffic": args.traffic,
@@ -265,12 +270,16 @@ def hand_on(machine, name):
         raise RuntimeError("the app did not connect")
     until(machine.window, 30)
     time.sleep(3)
+    machine.pids()
+    say(name, "runs on", machine.core)
     return hand
 
 
 def look_around(machine, builds, args):
     """Walks through the app and keeps what each screen says, to write the
     scenes by."""
+    import scenes
+
     results = []
     for name, build in builds.items():
         machine.use(build)
@@ -278,7 +287,10 @@ def look_around(machine, builds, args):
         hand = hand_on(machine, f"{name}-ui")
         for step in json.loads(pathlib.Path(args.steps).read_text()):
             try:
-                answer = hand.ask(**step)
+                if step["do"] == "flood":
+                    answer = scenes.flood(step["count"], "look", step["port"])
+                else:
+                    answer = hand.ask(**step)
             except RuntimeError as error:
                 answer = f"failed: {error}"
             time.sleep(1.5)
@@ -296,9 +308,33 @@ def look_around(machine, builds, args):
                 }
             )
             say(name, index, step, answer)
-            (args.out / "look.json").write_text(json.dumps(results, ensure_ascii=False))
+            (args.out / "look.json").write_text(
+                json.dumps(results, ensure_ascii=False), encoding="utf-8"
+            )
         machine.stop()
     return results
+
+
+def describe():
+    """The machine, for the head of the tables."""
+    if sys.platform == "win32":
+        command = (
+            "$c = Get-CimInstance Win32_Processor; $v = Get-CimInstance "
+            "Win32_VideoController; $m = (Get-CimInstance Win32_ComputerSystem)"
+            ".TotalPhysicalMemory; \"$($c.Name); $([math]::Round($m / 1GB)) GB; "
+            "$($v.Name)\""
+        )
+        words = ["powershell", "-NoProfile", "-Command", command]
+    elif sys.platform == "darwin":
+        words = ["sysctl", "-n", "machdep.cpu.brand_string", "hw.memsize"]
+    else:
+        words = ["sh", "-c", "grep -m1 'model name' /proc/cpuinfo; free -g | grep Mem"]
+    said = subprocess.run(words, capture_output=True, text=True).stdout
+    return {
+        "system": platform.platform(),
+        "processors": os.cpu_count(),
+        "hardware": " ".join(said.split()),
+    }
 
 
 def machine_here():
@@ -356,6 +392,7 @@ def main():
         name, _, folder = entry.partition("=")
         builds[name] = pathlib.Path(folder).resolve()
     args.out.mkdir(parents=True, exist_ok=True)
+    (args.out / "machine.json").write_text(json.dumps(describe()))
     seed.clean(args.work)
     machine = machine_here()(args.work, pathlib.Path(args.work) / "data")
     try:
@@ -371,7 +408,7 @@ def main():
     finally:
         machine.close_stage()
     (args.out / f"{args.what}.json").write_text(
-        json.dumps(results, ensure_ascii=False, indent=1)
+        json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8"
     )
 
 

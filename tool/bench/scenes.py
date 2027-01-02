@@ -61,15 +61,16 @@ SCENES = {
 }
 
 
-def flood(count, tag):
-    """[count] connections through the line, each a log line and a record."""
+def flood(count, tag, port=RECORD[1]):
+    """[count] connections through the line, each a record and, as far as the
+    Core says so, a log line."""
 
     def one(index):
-        line = http.client.HTTPConnection(*RECORD, timeout=10)
+        line = http.client.HTTPConnection(RECORD[0], port, timeout=10)
         try:
             line.request("GET", f"/{tag}/{index}")
             return line.getresponse().status == 200
-        except OSError:
+        except (OSError, http.client.HTTPException):
             return False
         finally:
             line.close()
@@ -116,6 +117,7 @@ def ui(machine, builds, args):
                     results.append(
                         {
                             "build": name,
+                            "core": machine.core,
                             "group": group,
                             "turn": turn,
                             "scene": scene,
@@ -165,7 +167,7 @@ def calls(machine, builds, args):
                     press(hand, step)
                     time.sleep(1.5)
                 result = count(machine, hand, key, steps, args.rebuilds)
-                result |= {"build": name, "action": action, "times": times}
+                result |= {"core": machine.core, "build": name, "action": action, "times": times}
                 results.append(result)
                 say(name, json.dumps(result, ensure_ascii=False))
                 picture = f"calls-{name}-{len(results):02d}.png"
@@ -245,8 +247,10 @@ def count(machine, hand, key, steps, rebuilds):
     watch.counts.clear()
     began = time.time()
     answers = []
+    pressed = []
     for step, rest in steps:
         answers.append(press(hand, step) if step else None)
+        pressed.append(time.time())
         time.sleep(rest)
     ended = time.time()
     files = watch.close()
@@ -259,7 +263,11 @@ def count(machine, hand, key, steps, rebuilds):
     if rebuilds:
         result["rebuilds"] = hand.ask(do="rebuilds", on=False)
     else:
-        read = trace.read(trace.close(), began, ended)
+        path = trace.close()
+        read = trace.read(path, began, ended)
+        result["pressed"] = pressed
+        result["talk"] = trace.talk(path, began, ended)
+        result["heard"] = trace.heard(path)
         result["asked"], result["told"] = read["asked"], read["told"]
         result["calls"] = read["files"]
     return result

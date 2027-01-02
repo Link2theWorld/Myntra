@@ -21,6 +21,9 @@ if ($Ref -like 'concord-v*') {
     flutter pub get
     cargo fetch --locked --manifest-path services/helper/Cargo.toml
     cargo fetch --locked --manifest-path plugins/rust_api/rust/Cargo.toml
+    # Windows PowerShell, which the packaging runs, finds no module of its own
+    # on the path of PowerShell 7.
+    Remove-Item Env:PSModulePath
     dart tool/package.dart windows --concord --arch amd64 --tag concord-v0.0.1-pre.1 --env stable
     Copy-Item build/concord-release/windows/x64/concord/runner/Release "$Out/ship" -Recurse
     Pop-Location

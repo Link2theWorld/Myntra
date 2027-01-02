@@ -13,10 +13,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: speed-${{ github.ref }}
-  cancel-in-progress: true
-
 env:
   FLUTTER_VERSION: '3.50.1'
   PYTHONUTF8: '1'

@@ -81,6 +81,7 @@ class Macos:
         self.work = pathlib.Path(work)
         self.data = pathlib.Path(data)
         self.process = None
+        self.core = None
 
     def open_stage(self):
         self.screen = Screen()
@@ -203,6 +204,7 @@ class Macos:
             name = path.rsplit("/", 1)[-1]
             if name in CORES:
                 found["core"] = int(pid)
+                self.core = name.removesuffix(".exe")
             elif name == HELPER.name:
                 found["helper"] = int(pid)
         return found
