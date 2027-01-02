@@ -54,6 +54,7 @@ pub struct Native {
     is_own: Cell<bool>,
     /// What the window paints where the view is not, or not yet.
     brush: Cell<HBRUSH>,
+    is_dark: Cell<bool>,
     /// A minimized window is far off the screen, so this is where it was before.
     frame: Cell<Frame>,
     is_held: Cell<bool>,
@@ -73,6 +74,7 @@ impl Native {
             view,
             is_own: Cell::new(false),
             brush: Cell::new(null_mut()),
+            is_dark: Cell::new(false),
             frame: Cell::new(outer(window)),
             is_held: Cell::new(false),
             maximize: maximize::Button::default(),
@@ -255,7 +257,8 @@ impl System for Native {
                 DeleteObject(old);
             }
         }
-        frame::set_dark(self.window, look.dark);
+        self.is_dark.set(look.dark);
+        frame::apply_dark(self);
         // SAFETY: see `Native`.
         unsafe { InvalidateRect(self.window, std::ptr::null(), 1) };
     }

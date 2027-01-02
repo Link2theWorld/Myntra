@@ -41,15 +41,15 @@ fn dark_frame_attribute(version: OsVersion) -> Option<u32> {
     }
 }
 
-pub fn set_dark(window: HWND, dark: bool) {
+pub fn apply_dark(native: &Native) {
     let Some(attribute) = dark_frame_attribute(os_version::current()) else {
         return;
     };
-    let value = BOOL::from(dark);
+    let value = BOOL::from(native.is_dark.get());
     // SAFETY: see `Native`; a flag and its size.
     unsafe {
         DwmSetWindowAttribute(
-            window,
+            native.window,
             attribute,
             (&raw const value).cast(),
             size_of::<BOOL>() as u32,

@@ -404,6 +404,14 @@ fn without_a_tray_it_goes_to_the_taskbar_instead() {
 }
 
 #[test]
+fn a_window_that_starts_hidden_does_not_need_a_tray_yet() {
+    let window = open(None);
+    window.around.minimizes.set(true);
+    window.hide().unwrap();
+    assert_eq!(window.system.done(), ["conceal"]);
+}
+
+#[test]
 fn a_hidden_window_comes_up_minimized_when_the_tray_is_gone() {
     let window = open(None);
     window.surface();

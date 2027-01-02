@@ -182,10 +182,11 @@ impl<S: System, A: Around> Controller<S, A> {
     }
 
     pub fn hide(&self) -> Result<(), Failure> {
-        if self.around.hides_by_minimizing() {
+        let now = self.opened()?;
+        // One that starts hidden stays that way, and has time to wait for a tray.
+        if now.visible && self.around.hides_by_minimizing() {
             return self.minimize();
         }
-        let now = self.opened()?;
         if now.visible {
             self.keep(&now);
             self.tell_placement(true);
