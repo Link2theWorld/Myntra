@@ -170,10 +170,18 @@ fn compared(stage: &mut Stage, place: [f64; 4]) -> Vec<f64> {
 }
 
 fn comes_up_in_time() {
-    let start = Instant::now();
-    let mut stage = Stage::open(&[]);
-    eventually("the window", || is_seen(&stage));
-    println!("  up {} ms after the start", start.elapsed().as_millis());
+    let mut stage = None;
+    for turn in ["the first time", "again", "and again"] {
+        drop(stage.take());
+        let start = Instant::now();
+        let started = stage.insert(Stage::open(&[]));
+        eventually("the window", || is_seen(started));
+        println!(
+            "  up {} ms after the start, {turn}",
+            start.elapsed().as_millis()
+        );
+    }
+    let mut stage = stage.expect("the last one");
     hides_for_good(&mut stage);
     let mut took = Vec::new();
     for _ in 0..8 {

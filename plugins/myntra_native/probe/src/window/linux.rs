@@ -345,8 +345,9 @@ pub fn lost_display() {
         .randr_get_screen_resources_current(x11.root)
         .expect("asked");
     let outputs = resources.reply().expect("the outputs").outputs;
-    let name = x11.atom("ONLY");
-    let resize = |width: u16| {
+    // Each has to have a new name, and takes the output of the one before.
+    let (wide, narrow) = (x11.atom("WIDE"), x11.atom("NARROW"));
+    let become_display = |name: u32, width: u16| {
         let monitor = MonitorInfo {
             name,
             primary: true,
@@ -366,18 +367,18 @@ pub fn lost_display() {
             .expect("a display");
         sleep(Duration::from_secs(1));
     };
-    resize(1280);
+    become_display(wide, 1280);
     let mut stage = shown(&placement([700.0, 100.0, 420.0, 450.0]));
     assert!(bounds(&snapshot(&mut stage))[0] >= 699.0);
     stage.ask("window.hide").expect("hide");
-    resize(640);
+    become_display(narrow, 640);
     let displays = stage.ask("window.displays").expect("the displays");
     println!("  {displays}");
     stage.ask("window.show").expect("show");
     sleep(Duration::from_millis(1500));
     let now = bounds(&snapshot(&mut stage));
     x11.connection
-        .randr_delete_monitor(x11.root, name)
+        .randr_delete_monitor(x11.root, narrow)
         .expect("asked")
         .check()
         .expect("the one display there was");
