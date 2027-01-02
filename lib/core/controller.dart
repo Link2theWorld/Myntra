@@ -70,6 +70,11 @@ extension type CoreController._(CoreHandlerInterface _interface)
     _ => null,
   };
 
+  /// For a run that could not go on after a pause. A local proxy has no block.
+  Future<void> blockConcordRun() async {
+    if (_interface case final ConcordService concord) await concord.blockRun();
+  }
+
   bool get concordRunning => switch (_interface) {
     ConcordService(:final running) => running,
     _ => false,

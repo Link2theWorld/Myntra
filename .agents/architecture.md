@@ -745,10 +745,13 @@ The Core has no block of its own, so its edition's Helper keeps one:
   `mynthe_0_1_2.dart` is the same for 0.1.2: the kinds of node its capabilities leave out, and a TUN whose lock another
   program holds.
 - The Core refuses what a rule it cannot follow may cover, where a later rule would send that out directly. The banner
-  says so (`ConcordShortfalls.refusesByRule`). A guarded run takes no rule of the profile, so it never comes up there.
+  says so (`ConcordShortfalls.refusesByRule`). A guarded run keeps the rules of the profile that end at a server or refuse,
+  so it comes up there too, where the Core cannot use the server a rule names.
 - On Windows another program can take the lock of the TUN from a Core that lets go of it, and a Core keeps to the lock
   it was launched with. The Helper draws another for each launch that finds its lock held. So a start that fails for it
-  blocks the machine, and `SetupAction` goes on with a new Core, once: the restart's own start hands off to no other.
+  blocks the machine, and `SetupAction` goes on with a new Core, once: the restart's own start hands off to no other, and
+  no start does once the user stopped the run. Leaving an excluded Wi-Fi goes the same way (`syncSuspend`), and any other
+  reason the run cannot go on there keeps the block too and is told of.
 - A `config.patch` listens by its own `bindAddress`, whatever the profile says, and puts its `authentication` in place of
   every listener's own login. So each patch names `127.0.0.1`, and one with listeners beside it leaves the login to the
   next profile. This edition listens for this machine alone, also with the LAN switch on.

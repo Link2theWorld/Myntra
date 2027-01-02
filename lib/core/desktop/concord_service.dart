@@ -760,6 +760,10 @@ final class ConcordService extends CoreHandlerInterface {
   Future<void> failRun() =>
       _engineCommand((generation) => _stopAfterFailure(generation));
 
+  Future<void> blockRun() => _engineCommands.run(() async {
+    if (_tunDevice != null) await _guard?.block();
+  });
+
   Future<void> setSshPorts(List<int> ports) async {
     if (guardsTraffic) await _guard!.setSshPorts(ports);
   }
