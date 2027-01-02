@@ -76,16 +76,9 @@ bool FlutterWindow::OnCreate() {
                  SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER |
                      SWP_NOACTIVATE);
 
-  flutter_controller_->engine()->SetNextFrameCallback([&]() {
-    this->Show();
-  });
-
-  // Flutter can complete the first frame before the "show window" callback is
-  // registered. The following call ensures a frame is pending to ensure the
-  // window is shown. It is a no-op if the first frame hasn't completed yet.
-  flutter_controller_->ForceRedraw();
-  // On a slow machine that frame is sometimes over before anybody waits for it, and a
-  // picture that never changes brings no other.
+  // Not when the first frame is there, as the template does: a frame that is over
+  // before anybody waits for it never shows the window, and the one after it, when the
+  // window is maximized, puts it back to its normal size.
   this->Show();
 
   return true;

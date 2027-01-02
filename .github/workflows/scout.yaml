@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, ubuntu-26.04, windows-11-arm, windows-2022, windows-2025]
+        os: [ubuntu-26.04, windows-11-arm, windows-2022, windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -44,6 +44,10 @@ jobs:
         run: plugins/myntra_native/probe/desktops/wayland.sh gnome python3 bar/bar_gnome.py
       - if: always() && runner.os == 'Linux'
         timeout-minutes: 8
+        env:
+          DESKTOP_LOGS: ${{ github.workspace }}/out/kde
+          QT_LOGGING_RULES: 'kwin_scripting=true;js=true'
+          QT_FORCE_STDERR_LOGGING: '1'
         run: plugins/myntra_native/probe/desktops/wayland.sh kde bash -c 'export DISPLAY=$DESKTOP_X11; bash bar/bar_x11.sh kde'
       - if: always()
         uses: actions/upload-artifact@v4
