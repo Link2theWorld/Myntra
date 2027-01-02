@@ -85,6 +85,11 @@ _MockCoreHandlerInterface _coreInterface() {
   return coreInterface;
 }
 
+class _FullDisk extends MemorySiteRules {
+  @override
+  Future<bool> save(SiteRules rules) async => false;
+}
+
 Future<ProviderContainer> _pumpCoreManager(
   WidgetTester tester,
   CoreHandlerInterface coreInterface, {
@@ -547,6 +552,25 @@ void main() {
     }
 
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('rules that could not be saved are told once', (tester) async {
+    final container = await _pumpCoreManager(
+      tester,
+      _coreInterface(),
+      overrides: [siteRuleKeeperProvider.overrideWithValue(_FullDisk())],
+    );
+    final rules = container.read(siteRuleListProvider.notifier);
+    final told = find.text(currentAppLocalizations.siteRulesNotSaved);
+    for (final site in ['a.example', 'b.example']) {
+      rules.add(site, SiteRoute.home);
+      await tester.pump();
+      await tester.pump();
+      expect(told, findsOneWidget);
+    }
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets('core logs are recorded for the logs view', (tester) async {

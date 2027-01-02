@@ -165,10 +165,10 @@ class SiteRule extends _Stored {
       );
 
   /// What becomes of it once somebody chose [to] for it, or agreed to it.
-  SiteRule chosen(SiteRoute to, [SiteTarget? target]) => SiteRule(
+  SiteRule chosen(SiteRoute to, {SiteTarget? target, bool? exact}) => SiteRule(
     id: id,
     site: site,
-    exact: exact,
+    exact: exact ?? this.exact,
     to: to,
     target: target,
     scope: scope,
@@ -361,6 +361,9 @@ class SiteRules extends _Stored {
     scripts: scripts ?? this.scripts,
     seen: seen ?? this.seen,
   );
+
+  Iterable<SiteRule> inProfile(int? profileId) =>
+      rules.where((rule) => profileId == null || rule.scope.holds(profileId));
 
   /// Adds [rule] as the newest for its site, in place of those it overrules.
   SiteRules put(SiteRule rule) {

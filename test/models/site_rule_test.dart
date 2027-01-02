@@ -323,7 +323,7 @@ void main() {
     expect(confirmed.confirmed, isTrue);
     final moved = rules.rules[4].chosen(
       SiteRoute.server,
-      const SiteTarget('首尔', profile: 88),
+      target: const SiteTarget('首尔', profile: 88),
     );
     expect(moved.scope, const SiteScope.only({88}));
     expect(moved.target, const SiteTarget('首尔', profile: 88));

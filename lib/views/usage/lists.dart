@@ -3,6 +3,7 @@ import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/models/usage.dart';
 import 'package:fl_clash/providers/usage.dart';
+import 'package:fl_clash/views/rules/target_sheet.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 
@@ -106,7 +107,7 @@ class _LineRow extends StatelessWidget {
     final colors = SkyColors.of(context);
     final name = usageNameOf(l, dimension, line.name);
     final total = line.bytes.total.traffic.show;
-    return Tooltip(
+    final row = Tooltip(
       message: '$name\n${usageWays(l, line.bytes)}',
       excludeFromSemantics: true,
       child: Semantics(
@@ -165,6 +166,12 @@ class _LineRow extends StatelessWidget {
         ),
       ),
     );
+    return dimension == UsageDimension.site
+        ? ContextMenuRegion(
+            menuBuilder: (context) => [?siteRuleMenuItem(context, line.name)],
+            child: row,
+          )
+        : row;
   }
 }
 

@@ -134,7 +134,7 @@ final class SiteRuleListProvider
   }
 }
 
-String _$siteRuleListHash() => r'0b6ca63cc105fc253e1af26dad978ade17d3fd7c';
+String _$siteRuleListHash() => r'b7b9dfe8c6b9335886743520aca83eda5bec68c5';
 
 abstract class _$SiteRuleList extends $Notifier<SiteRulesState> {
   SiteRulesState build();
@@ -212,6 +212,61 @@ abstract class _$SiteRuleStates extends $Notifier<Map<int, SiteRuleState>> {
     return element.handleCreate(ref, build);
   }
 }
+
+/// The sites that see the real address by their rule, and those that do not open
+/// as the server of theirs is gone.
+
+@ProviderFor(siteRuleCounts)
+final siteRuleCountsProvider = SiteRuleCountsProvider._();
+
+/// The sites that see the real address by their rule, and those that do not open
+/// as the server of theirs is gone.
+
+final class SiteRuleCountsProvider
+    extends
+        $FunctionalProvider<
+          ({int blocked, int direct}),
+          ({int blocked, int direct}),
+          ({int blocked, int direct})
+        >
+    with $Provider<({int blocked, int direct})> {
+  /// The sites that see the real address by their rule, and those that do not open
+  /// as the server of theirs is gone.
+  SiteRuleCountsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'siteRuleCountsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$siteRuleCountsHash();
+
+  @$internal
+  @override
+  $ProviderElement<({int blocked, int direct})> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  ({int blocked, int direct}) create(Ref ref) {
+    return siteRuleCounts(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(({int blocked, int direct}) value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<({int blocked, int direct})>(value),
+    );
+  }
+}
+
+String _$siteRuleCountsHash() => r'fee664dd036e596b91b2351e0601abda974b0897';
 
 @ProviderFor(siteRuleHits)
 final siteRuleHitsProvider = SiteRuleHitsProvider._();

@@ -30,6 +30,7 @@ final _glyphs = {
   'arrowUp': AppGlyphs.arrowUp,
   'arrowDown': AppGlyphs.arrowDown,
   'openExternal': AppGlyphs.openExternal,
+  'direct': AppGlyphs.direct,
   'undo': AppGlyphs.undo,
   'redo': AppGlyphs.redo,
   'sync': AppGlyphs.sync,

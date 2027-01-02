@@ -3,6 +3,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/site_rules.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -96,6 +97,7 @@ List<TimelineEvent> trackerTimelineEvents(
   required Group? pickedBy,
   required int? delay,
   required int? ruleIndex,
+  required String rule,
 }) {
   final metadata = trackerInfo.metadata;
   final timing = trackerInfo.timing;
@@ -158,7 +160,7 @@ List<TimelineEvent> trackerTimelineEvents(
       ),
     TimelineEvent(
       kind: appLocalizations.rule,
-      title: trackerRuleLine(appLocalizations, trackerInfo),
+      title: rule,
       notes: notes([
         if (ruleIndex != null)
           appLocalizations.connectionRuleIndex(ruleIndex + 1),
@@ -246,6 +248,11 @@ class TrackerTimeline extends ConsumerWidget {
               trackerInfo,
               ref.watch(activeRulesProvider).value,
             ),
+      rule: trackerRuleLine(
+        context.appLocalizations,
+        trackerInfo,
+        ref.watch(siteRuleListProvider.select((state) => state.rules)),
+      ),
     );
     final timed = trackerInfo.timing != null;
     final times = timed ? _timeLabels(context, events) : null;

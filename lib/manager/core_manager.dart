@@ -92,6 +92,17 @@ class _CoreContainerState extends ConsumerState<CoreManager>
       (_, hasRules) => _countHits(hasRules),
       fireImmediately: true,
     );
+    ref.listenManual(siteRuleListProvider.select((state) => state.notSaved), (
+      _,
+      isNotSaved,
+    ) {
+      if (isNotSaved) {
+        dialogs.showBanner(
+          currentAppLocalizations.siteRulesNotSaved,
+          level: BannerLevel.warning,
+        );
+      }
+    });
     ref.listenManual(appSettingProvider.select((state) => state.openLogs), (
       prev,
       next,

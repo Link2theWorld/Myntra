@@ -1,12 +1,23 @@
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/common/punycode.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/models/site_rule.dart';
+import 'package:fl_clash/providers/site_rules.dart';
 import 'package:flutter/widgets.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 
-/// A rule as a profile writes it, type and payload on one line.
-String trackerRuleLine(AppLocalizations appLocalizations, TrackerInfo info) {
+/// A rule as a profile writes it, type and payload on one line, or the site it
+/// was made for by the user.
+String trackerRuleLine(
+  AppLocalizations appLocalizations,
+  TrackerInfo info,
+  SiteRules rules,
+) {
+  if (siteRuleBehind(info, rules) case final rule?) {
+    return appLocalizations.siteRuleMatched(domainText(rule.site));
+  }
   if (info.rule.isEmpty) {
     return trackerRuleText(appLocalizations, info);
   }

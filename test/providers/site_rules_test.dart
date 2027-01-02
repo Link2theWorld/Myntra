@@ -22,6 +22,8 @@ TrackerInfo _connection(
   String process = 'Google Chrome Helper',
   String leftBy = '东京',
   ConnectionFailure? failure,
+  String rule = '',
+  String payload = '',
 }) => TrackerInfo(
   id: host,
   start: DateTime(2027),
@@ -33,8 +35,8 @@ TrackerInfo _connection(
     process: process,
   ),
   chains: [leftBy],
-  rule: '',
-  rulePayload: '',
+  rule: rule,
+  rulePayload: payload,
   failure: failure,
 );
 
@@ -103,7 +105,7 @@ void main() {
         ],
       ),
     );
-    list().choose(1, SiteRoute.server, _tokyo);
+    list().choose(1, SiteRoute.server, target: _tokyo);
     expect(rules().single.target, _tokyo);
     expect(rules().single.from, isNull);
     expect(list().choose(9, SiteRoute.home), isNull);
@@ -238,6 +240,81 @@ void main() {
     expect(await saved(), state().rules);
     list().undo(change);
     expect(rules().single.target, found);
+  });
+
+  test('the sites told of on Home go direct or nowhere for sure', () {
+    container.listen(siteRuleCountsProvider, (_, _) {});
+    expect(container.read(siteRuleCountsProvider), (direct: 0, blocked: 0));
+    list().replace(
+      const SiteRules(
+        rules: [
+          SiteRule(id: 1, site: 'a.test', to: SiteRoute.direct),
+          SiteRule(id: 2, site: 'b.test', to: SiteRoute.direct),
+          SiteRule(id: 3, site: 'c.test', to: SiteRoute.server, target: _tokyo),
+          SiteRule(id: 4, site: 'd.test', to: SiteRoute.home),
+        ],
+      ),
+    );
+    container
+        .read(siteRuleStatesProvider.notifier)
+        .take(
+          SitePlan(
+            states: {
+              for (final (id, status) in [
+                (1, SiteRuleStatus.active),
+                (2, SiteRuleStatus.needsConfirm),
+                (3, SiteRuleStatus.serverGone),
+                (4, SiteRuleStatus.active),
+              ])
+                id: (
+                  status: status,
+                  server: null,
+                  blocked: status == SiteRuleStatus.serverGone,
+                  waiting: false,
+                ),
+            },
+          ),
+        );
+    expect(container.read(siteRuleCountsProvider), (direct: 1, blocked: 1));
+  });
+
+  test('a connection leads back to the rule a Core put it under', () {
+    const rules = SiteRules(
+      rules: [
+        SiteRule(id: 1, site: 'example.com', to: SiteRoute.home),
+        SiteRule(id: 2, site: 'example.com', exact: true, to: SiteRoute.direct),
+        SiteRule(id: 3, site: '203.0.113.7', to: SiteRoute.block),
+        SiteRule(id: 4, site: '203.0.113.0/24', to: SiteRoute.block),
+        SiteRule(
+          id: 5,
+          site: 'old.test',
+          to: SiteRoute.direct,
+          confirmed: false,
+        ),
+      ],
+    );
+    for (final (rule, payload, id) in [
+      ('DOMAIN-SUFFIX', 'example.com', 1),
+      ('DomainSuffix', 'example.com', 1),
+      ('DOMAIN', 'example.com', 2),
+      ('AND', '((DOMAIN,example.com),(OR,((PROCESS-NAME,chrome))))', 2),
+      ('IP-CIDR', '203.0.113.7/32', 3),
+      ('IPCIDR', '203.0.113.0/24', 4),
+      ('DOMAIN-SUFFIX', 'old.test', null),
+      ('DOMAIN-SUFFIX', 'other.test', null),
+      ('DOMAIN-KEYWORD', 'example.com', null),
+      ('SRC-IP-CIDR', '203.0.113.0/24', null),
+      ('MATCH', '', null),
+    ]) {
+      expect(
+        siteRuleBehind(
+          _connection('x', rule: rule, payload: payload),
+          rules,
+        )?.id,
+        id,
+        reason: '$rule,$payload',
+      );
+    }
   });
 
   group('hits', () {

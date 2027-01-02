@@ -149,6 +149,7 @@ void main() {
       ]);
 
       expect(await menuOf(tester, 'site-1.test'), [
+        'Set a rule for this site',
         'Close connection',
         'Copy host',
         'Only this app',
@@ -162,7 +163,10 @@ void main() {
 
       container.read(requestsFilterProvider.notifier).show(const UsageFilter());
       await settle(tester);
-      expect(await menuOf(tester, '192.0.2.1'), ['Copy destination']);
+      expect(await menuOf(tester, '192.0.2.1'), [
+        'Set a rule for this site',
+        'Copy destination',
+      ]);
       await choose(tester, 'Copy destination');
       expect(copied, ['192.0.2.1:443']);
 

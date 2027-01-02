@@ -20,12 +20,15 @@ List<PopupMenuItem> trackerInfoMenuItems(
   final menuActions = TrackerMenuScope.of(context);
   final close = menuActions?.close;
   final onlyApp = menuActions?.onlyApp;
+  final rule = trackerRuleMenuItem(context, trackerInfo);
   return [
+    ?rule,
     if (close != null && trackerInfo.isActive)
       PopupMenuItem(
         glyph: AppGlyphs.block,
         label: appLocalizations.closeConnection,
         danger: true,
+        section: rule == null ? null : const PopupMenuSection(),
         onPressed: () => close(trackerInfo),
       ),
     if (metadata.host.isNotEmpty)

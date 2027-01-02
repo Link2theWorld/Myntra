@@ -102,15 +102,21 @@ class SiteRuleList extends _$SiteRuleList {
   );
 
   /// Null when the rule is gone.
-  SiteRulesChange? choose(int id, SiteRoute to, [SiteTarget? target]) =>
-      switch (_ruleBy(id)) {
-        final rule? => _change(_rules.put(rule.chosen(to, target))),
-        null => null,
-      };
+  SiteRulesChange? choose(
+    int id,
+    SiteRoute to, {
+    SiteTarget? target,
+    bool? exact,
+  }) => switch (_ruleBy(id)) {
+    final rule? => _change(
+      _rules.put(rule.chosen(to, target: target, exact: exact)),
+    ),
+    null => null,
+  };
 
   /// Lets a rule of an older version count, as if somebody just made it.
   SiteRulesChange? confirm(int id) => switch (_ruleBy(id)) {
-    final rule? => choose(id, rule.to, rule.target),
+    final rule? => choose(id, rule.to, target: rule.target),
     null => null,
   };
 
@@ -209,6 +215,25 @@ class SiteRuleStates extends _$SiteRuleStates {
       state = {...state}..removeWhere((id, _) => ids.contains(id));
     }
   }
+}
+
+/// How many sites see the real address, and how many lost their server.
+@riverpod
+({int direct, int blocked}) siteRuleCounts(Ref ref) {
+  final states = ref.watch(siteRuleStatesProvider);
+  final rules = ref.watch(
+    siteRuleListProvider.select((state) => state.rules.rules),
+  );
+  return (
+    direct: rules
+        .where(
+          (rule) =>
+              rule.to == SiteRoute.direct &&
+              states[rule.id]?.status == SiteRuleStatus.active,
+        )
+        .length,
+    blocked: rules.where((rule) => states[rule.id]?.blocked ?? false).length,
+  );
 }
 
 /// How often a rule was met and where the last connection left from, which is
@@ -346,6 +371,27 @@ bool isForSiteOf(SiteRule rule, TrackerInfo info) {
     isSiteAddress(host) ? host : info.metadata.destinationIP,
   );
   return address != null && cidrHolds(_rangeOf(rule.site), address);
+}
+
+final _siteInLine = RegExp(
+  r'(?<![\w-])(domain-?suffix|domain|ip-?cidr),([^(),\s]+)',
+  caseSensitive: false,
+);
+
+/// The rule that [info] went by, for which a Core shows the line it was given.
+SiteRule? siteRuleBehind(TrackerInfo info, SiteRules rules) {
+  final line = _siteInLine.firstMatch('${info.rule},${info.rulePayload}');
+  if (line == null) {
+    return null;
+  }
+  final exact = line[1]!.toLowerCase() == 'domain';
+  final site = line[2]!.toLowerCase().replaceFirst(RegExp(r'/32$'), '');
+  return rules.rules.lastWhereOrNull(
+    (rule) =>
+        rule.confirmed &&
+        rule.site == site &&
+        (rule.exact == exact || isSiteAddress(site)),
+  );
 }
 
 final _browsers = RegExp(

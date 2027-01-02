@@ -22,6 +22,7 @@ import 'package:fl_clash/providers/panel.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/providers/server_places.dart';
+import 'package:fl_clash/providers/site_rules.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:fl_clash/views/add_server.dart';
 import 'package:fl_clash/views/home.dart';
@@ -29,6 +30,7 @@ import 'package:fl_clash/views/home_dock.dart';
 import 'package:fl_clash/views/home_map.dart';
 import 'package:fl_clash/views/home_servers.dart';
 import 'package:fl_clash/views/home_tips.dart';
+import 'package:fl_clash/views/rules/site_rules_view.dart';
 import 'package:fl_clash/views/server_quota.dart';
 import 'package:fl_clash/views/usage/traffic.dart';
 import 'package:fl_clash/widgets/widgets.dart';
@@ -829,6 +831,74 @@ void main() {
 
     expect(find.text('REJECT'), findsNothing);
     expect(find.byType(ServerFlag), findsNothing);
+  });
+
+  group('the rules for single sites', () {
+    Future<void> pumpRules(
+      WidgetTester tester, {
+      int direct = 0,
+      int blocked = 0,
+      bool running = true,
+      SiteRulesPhase phase = SiteRulesPhase.none,
+      List<Override> extra = const [],
+    }) async {
+      _useTallView(tester);
+      guard(const GuardStatus(state: GuardState.protected));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        _app(
+          core: core,
+          running: running,
+          extra: [
+            siteRuleCountsProvider.overrideWithValue((
+              direct: direct,
+              blocked: blocked,
+            )),
+            siteRulesApplyingProvider.overrideWithValue(phase),
+            ...extra,
+          ],
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+    }
+
+    List<String?> texts(WidgetTester tester) => [
+      for (final text in tester.widgetList<Text>(find.byType(Text))) text.data,
+    ];
+
+    testWidgets('are told of only where somebody should know', (tester) async {
+      await pumpRules(tester);
+      final plain = texts(tester);
+      await pumpRules(tester, direct: 2, blocked: 1);
+      expect(texts(tester).toSet().difference(plain.toSet()), {
+        '2 sites go direct by your rules',
+        "1 site won't open because its server is gone",
+      });
+      await pumpRules(tester, direct: 2, blocked: 1, running: false);
+      expect(find.textContaining('by your rules'), findsNothing);
+      expect(find.textContaining('server is gone'), findsNothing);
+    });
+
+    testWidgets('are a press on that away', (tester) async {
+      await pumpRules(tester, direct: 1);
+      await tester.tap(find.text('1 site goes direct by your rules'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(SiteRulesView), findsOneWidget);
+    });
+
+    testWidgets('can be let go of when they left no way out', (tester) async {
+      final common = _RecordingCommonAction();
+      await pumpRules(
+        tester,
+        phase: SiteRulesPhase.stuck,
+        extra: [commonActionProvider.overrideWith(() => common)],
+      );
+      expect(find.textContaining("You're offline for now"), findsOneWidget);
+      await tester.tap(_button(currentAppLocalizations.disconnect).first);
+      expect(common.abandons + common.toggles, 1);
+    });
   });
 
   testWidgets('a protected run without a boot block says so once connected', (

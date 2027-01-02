@@ -9,6 +9,7 @@ import 'package:fl_clash/views/access.dart';
 import 'package:fl_clash/views/backup_and_restore.dart';
 import 'package:fl_clash/views/config/general.dart';
 import 'package:fl_clash/views/hotkey.dart';
+import 'package:fl_clash/views/rules/site_rules_view.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,6 +66,7 @@ class _ToolViewState extends ConsumerState<ToolsView> {
       title: context.appLocalizations.other,
       items: [
         const _GeneralItem(),
+        const _SiteRulesItem(),
         const _AdvancedConfigItem(),
         const _BackupItem(),
         const _DisclaimerItem(),
@@ -207,6 +209,20 @@ class _GeneralItem extends StatelessWidget {
       leading: const GlyphIcon(AppGlyphs.settings),
       title: Text(context.appLocalizations.general),
       widget: const GeneralView(),
+    );
+  }
+}
+
+class _SiteRulesItem extends StatelessWidget {
+  const _SiteRulesItem();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListItem.open(
+      leading: const GlyphIcon(AppGlyphs.rules),
+      title: Text(context.appLocalizations.siteRules),
+      subtitle: Text(context.appLocalizations.siteRulesDesc),
+      widget: const SiteRulesView(),
     );
   }
 }

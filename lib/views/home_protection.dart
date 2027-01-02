@@ -3,6 +3,7 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/site_rules.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -99,6 +100,8 @@ class HomeProtection {
             unprotected: unprotected,
             serverGone: running && read(serverGoneProvider),
           );
+    final isStuck =
+        !connecting && read(siteRulesApplyingProvider) == SiteRulesPhase.stuck;
     final restartNote = !connecting && read(restartUnguardedProvider)
         ? appLocalizations.restartUnguarded
         : null;
@@ -111,7 +114,9 @@ class HomeProtection {
       badgeAlerts: alerts,
       title: title,
       detail: detail,
-      note: recovery == RecoveryPhase.none
+      note: isStuck
+          ? appLocalizations.siteRuleApplyStuck
+          : recovery == RecoveryPhase.none
           ? refusal ?? note ?? restartNote ?? (routerMode ? detail : null)
           : note,
       canReauthorize: askAgain,
@@ -119,9 +124,10 @@ class HomeProtection {
       canLockDown: canLockDown,
       recovery: recovery,
       canAbandon:
+          isStuck ||
           recovery == RecoveryPhase.gaveUp &&
-          !strictStopped &&
-          read(lostRunBlockedProvider),
+              !strictStopped &&
+              read(lostRunBlockedProvider),
     );
   }
 
@@ -272,7 +278,7 @@ class HomeProtection {
   /// Where a run its Core lost stands, over anything else there is to say.
   final RecoveryPhase recovery;
 
-  /// The block of a lost run holds, and a disconnect opens it.
+  /// Nothing gets out since a run was lost, until a disconnect lets it.
   final bool canAbandon;
 
   String get spoken => detail.isEmpty ? title : '$title\n$detail';

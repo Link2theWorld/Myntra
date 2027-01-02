@@ -235,6 +235,24 @@ abstract final class AppGlyphs {
     ], role: GlyphRole.detail),
   ]);
 
+  static const direct = Glyph([
+    GlyphCircle(10.4, 13.6, 7.4),
+    GlyphOval(7.3, 6.2, 13.5, 21, role: GlyphRole.detail),
+    GlyphPolyline([
+      GlyphVertex(3, 13.6),
+      GlyphVertex(17.8, 13.6),
+    ], role: GlyphRole.detail),
+    GlyphPolyline([
+      GlyphVertex(16.2, 7.8),
+      GlyphVertex(21, 3),
+    ], role: GlyphRole.line),
+    GlyphPolyline([
+      GlyphVertex(16.8, 3),
+      GlyphVertex(21, 3, 0.4),
+      GlyphVertex(21, 7.2),
+    ], role: GlyphRole.line),
+  ]);
+
   static const undo = Glyph([
     GlyphPolyline([
       GlyphVertex(5, 9),

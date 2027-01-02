@@ -3,7 +3,9 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/features.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/models/site_rule.dart';
 import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/providers/site_rules.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -14,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/record_lines.dart';
 import '../helpers/detail_tabs.dart';
 import '../helpers/host_scaffold.dart';
+import '../helpers/site_rules.dart';
 import '../helpers/test_app.dart';
 
 final _accepted = DateTime(2026, 1, 1, 10, 30, 15, 100);
@@ -172,6 +175,7 @@ void main() {
       pickedBy: null,
       delay: null,
       ruleIndex: null,
+      rule: 'MATCH',
     );
 
     expect(
@@ -264,6 +268,31 @@ void main() {
 
     expect(kinds(tester), ['DNS', 'Rule', 'Connection', 'Status']);
     expect(findRecordLine('DNS [fake-ip mapping]'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('a rule of the user is told by its site', (tester) async {
+    await pumpTimeline(
+      tester,
+      _tracker(),
+      overrides: [
+        siteRuleKeeperProvider.overrideWithValue(
+          MemorySiteRules(
+            const SiteRules(
+              rules: [SiteRule(id: 1, site: 'example.com', to: SiteRoute.home)],
+            ),
+          ),
+        ),
+      ],
+    );
+    expect(find.text('DOMAIN-SUFFIX,example.com'), findsOneWidget);
+    await ProviderScope.containerOf(
+      tester.element(find.byType(TrackerTimeline)),
+    ).read(siteRuleListProvider.notifier).load();
+    await tester.pump();
+    expect(find.text('Your rule: example.com'), findsOneWidget);
+    expect(find.text('DOMAIN-SUFFIX,example.com'), findsNothing);
 
     await unmount(tester);
   });

@@ -311,11 +311,15 @@ void main() {
   group('a computer without protection', () {
     test('goes by a new rule at once', () async {
       final desk = await connect();
+      final watch = Stopwatch()..start();
       block('new.example');
+      expect(watch.elapsedMilliseconds, lessThan(8));
       expect(rules().rules.map((rule) => rule.site), [
         'good.example',
         'new.example',
       ]);
+      await action().applied;
+      expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
       await settled();
       expect(desk.running, contains('DOMAIN-SUFFIX,new.example'));
       expect(desk.count('config.apply'), 1);
