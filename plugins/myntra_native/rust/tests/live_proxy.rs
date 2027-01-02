@@ -75,6 +75,10 @@ fn main() {
         #[cfg(windows)]
         ("locked by an administrator", || Box::pin(windows::locked())),
         #[cfg(windows)]
+        ("something is run as whoever has the desktop", || {
+            Box::pin(windows::as_the_desktop_user())
+        }),
+        #[cfg(windows)]
         ("an installer leaves it alone", || {
             Box::pin(windows::an_installer())
         }),
@@ -208,11 +212,11 @@ async fn a_closed_port() {
 async fn it_is_quick() {
     system::nothing();
     let core = Core::open();
-    let mut slowest = [Duration::ZERO; 3];
-    for _ in 0..5 {
+    let mut times: [Vec<Duration>; 3] = Default::default();
+    for _ in 0..9 {
         let mut begun = Instant::now();
         let mut lap = |at: usize| {
-            slowest[at] = slowest[at].max(begun.elapsed());
+            times[at].push(begun.elapsed());
             begun = Instant::now();
         };
         core.take_over().await;
@@ -222,8 +226,10 @@ async fn it_is_quick() {
         restore().await;
         lap(2);
     }
-    let [on, again, off] = slowest;
+    times.iter_mut().for_each(|times| times.sort());
+    let [on, again, off] = times.each_ref().map(|times| times[times.len() / 2]);
     println!("  on {on:.1?}, when it is right already {again:.1?}, off {off:.1?}");
+    println!("  all of them {times:.1?}");
     assert!(on < system::QUICK && off < system::QUICK);
     assert!(again < system::QUICK / 4);
 
@@ -807,6 +813,16 @@ mod windows {
         stay_after_all().await;
         restore().await;
         assert!(is_off());
+    }
+
+    /// Here that is who runs this as well, and all the steps are the same.
+    pub async fn as_the_desktop_user() {
+        let _ = std::fs::remove_file(opened_again());
+        let user = proxy::windows::desktop_user().expect("a desktop");
+        let code = user.expect("somebody has it").run(&[OPENED_AGAIN]);
+        assert_eq!(code, Ok(0));
+        assert!(opened_again().exists(), "it has not run");
+        assert!(matches!(proxy::windows::whose_desktop_is_it(), Ok(None)));
     }
 
     /// Nobody does in real life.

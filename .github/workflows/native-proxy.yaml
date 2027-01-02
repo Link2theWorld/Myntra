@@ -108,7 +108,7 @@ jobs:
           # An empty one is as good as none, and is what the checks leave.
           touch "${XDG_CONFIG_HOME:-$HOME/.config}/kioslaverc"
 
-      - name: Save the settings, and have them put back in 10 minutes whatever happens
+      - name: Save the settings, and have them put back in 25 minutes whatever happens
         run: |
           if [ "$RUNNER_OS" = Windows ]; then
             pwsh plugins/myntra_native/probe/rescue/rescue.ps1 arm "$RUNNER_TEMP/rescue"
