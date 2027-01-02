@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../api/common.dart';
 import '../api/proxy.dart';
 import 'part.dart';
 
@@ -11,6 +12,9 @@ final class FakeProxy extends FakePart implements ProxyControl {
   List<String> bypass = const [];
   List<ProxySkip> skips = const [];
 
+  /// What an older version has left behind.
+  bool hasLeftovers = false;
+
   /// From when Myntra began to leave.
   bool isLeaving = false;
 
@@ -19,6 +23,9 @@ final class FakeProxy extends FakePart implements ProxyControl {
     required int port,
     required List<String> bypass,
   }) => act('takeOver $port', () {
+    if (port < 1 || port > 65535) {
+      throw const NativeFailure(FailureKind.invalid, 'proxy.port');
+    }
     if (isLeaving) {
       return _report(ProxyOutcome.nothingToDo);
     }
@@ -31,12 +38,19 @@ final class FakeProxy extends FakePart implements ProxyControl {
   @override
   Future<ProxyReport> restore() => act('restore', _letGo);
 
+  /// A connection that was cut off, as [hold] says, is kept for taking it up again.
   @override
-  Future<ProxyReport> clearLeftovers({required int mixedPort}) =>
-      act('clearLeftovers $mixedPort', _letGo);
+  Future<ProxyReport> clearLeftovers({required int mixedPort}) => act(
+    'clearLeftovers $mixedPort',
+    () {
+      final isCleared = hasLeftovers;
+      hasLeftovers = false;
+      return _report(isCleared ? ProxyOutcome.done : ProxyOutcome.nothingToDo);
+    },
+  );
 
   ProxyReport _letGo() {
-    final isOurs = hold == ProxyHold.held;
+    final isOurs = hold != ProxyHold.notHeld;
     hold = ProxyHold.notHeld;
     port = null;
     return _report(isOurs ? ProxyOutcome.done : ProxyOutcome.nothingToDo);

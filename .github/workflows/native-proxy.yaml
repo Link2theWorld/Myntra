@@ -5,11 +5,13 @@ on:
     branches: ['**']
     paths:
       - '.github/workflows/native-proxy.yaml'
+      - 'lib/desktop/proxy/**'
       - 'plugins/myntra_native/lib/src/real/proxy.dart'
       - 'plugins/myntra_native/probe/src/proxy.rs'
       - 'plugins/myntra_native/rust/src/proxy/**'
       - 'plugins/myntra_native/rust/tests/live_proxy.rs'
       - 'plugins/myntra_native/stage/lib/scenes/proxy.dart'
+      - 'test/desktop/proxy/**'
   workflow_dispatch:
 
 permissions:
@@ -24,13 +26,62 @@ defaults:
     shell: bash
 
 jobs:
+  # In a package of their own. All of Myntra would want the sources of its Core first.
+  rules:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: ./.github/actions/native-setup
+        with:
+          cache: rules
+
+      - name: Check when the proxy goes on and off
+        run: |
+          mkdir -p build/rules/lib/desktop build/rules/test/desktop
+          cp -R lib/desktop/proxy build/rules/lib/desktop/
+          cp -R test/desktop/proxy build/rules/test/desktop/
+          cp lint_options.yaml analysis_options.yaml build/rules/
+          cd build/rules
+          cat > pubspec.yaml <<'END'
+          name: fl_clash
+          publish_to: none
+          environment:
+            sdk: '>=3.10.0 <4.0.0'
+          dependencies:
+            flutter:
+              sdk: flutter
+            myntra_native:
+              path: ../../plugins/myntra_native
+          dev_dependencies:
+            flutter_lints: any
+            flutter_test:
+              sdk: flutter
+          hooks:
+            user_defines:
+              myntra_native:
+                build_assets: false
+          END
+          flutter pub get
+          flutter analyze
+          dart format --output=none --set-exit-if-changed lib test
+          flutter test --reporter expanded test/desktop/proxy
+
   proxy:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, ubuntu-26.04, windows-2025]
+        include:
+          - { os: macos-26, desktop: macOS }
+          - { os: windows-2025, desktop: Windows }
+          - { os: ubuntu-26.04, desktop: GNOME }
+          - { os: ubuntu-26.04, desktop: KDE }
+    name: ${{ matrix.desktop }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 45
+    env:
+      PROXY_PICTURES: ${{ github.workspace }}/pictures
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -40,13 +91,37 @@ jobs:
 
       - uses: ./.github/actions/native-stage
 
-      - name: Save the settings, and have them put back in 10 minutes whatever happens
+      - name: Build the stage that goes on where it was cut off
+        working-directory: plugins/myntra_native/stage
+        run: |
+          flutter build "$(echo "$RUNNER_OS" | tr '[:upper:]' '[:lower:]')" \
+            --release --target lib/scenes/proxy.dart
+          if [ "$RUNNER_OS" = macOS ]; then
+            # Without the sandbox of the stage, which Myntra does not have either. In it
+            # nobody may take orders at a port, or change a setting.
+            codesign --force --sign - "${STAGE_APP%/Contents/*}"
+          fi
+
+      - name: Have a desktop that keeps settings
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y -qq --no-install-recommends \
+            dconf-cli dconf-gsettings-backend dconf-service gsettings-desktop-schemas \
+            imagemagick kio6 libglib2.0-bin libkf6config-bin xdotool
+          echo 'XDG_CURRENT_DESKTOP=${{ matrix.desktop }}' >> "$GITHUB_ENV"
+          echo 'KDE_SESSION_VERSION=6' >> "$GITHUB_ENV"
+          # An empty one is as good as none, and is what the checks leave.
+          touch "${XDG_CONFIG_HOME:-$HOME/.config}/kioslaverc"
+
+      - name: Save the settings, and have them put back in 25 minutes whatever happens
         run: |
           if [ "$RUNNER_OS" = Windows ]; then
             pwsh plugins/myntra_native/probe/rescue/rescue.ps1 arm "$RUNNER_TEMP/rescue"
           else
             plugins/myntra_native/probe/rescue/rescue.sh arm "$RUNNER_TEMP/rescue"
           fi
+        env:
+          RESCUE_AFTER: 1500
 
       - name: Check it on the real system
         working-directory: plugins/myntra_native/rust
@@ -54,14 +129,36 @@ jobs:
           ../probe/desktops/run.sh \
             cargo test --locked --test live_proxy -- --ignored
 
-      - name: Look at the stage from outside
+      - name: End it in every way there is
+        if: ${{ !cancelled() }}
         run: plugins/myntra_native/probe/desktops/run.sh "$PROBE" proxy
 
       - name: Everything is as it was
-        if: always()
+        if: always() && runner.os != 'Windows'
         run: |
-          if [ "$RUNNER_OS" = Windows ]; then
-            pwsh plugins/myntra_native/probe/rescue/rescue.ps1 check "$RUNNER_TEMP/rescue"
-          else
-            plugins/myntra_native/probe/rescue/rescue.sh check "$RUNNER_TEMP/rescue"
-          fi
+          folder=$RUNNER_TEMP/rescue
+          plugins/myntra_native/probe/rescue/rescue.sh check "$folder" || [ "$RUNNER_OS" = macOS ]
+          # macOS leaves out what is off until somebody writes it down.
+          look() { sed -E '/Enable : 0$/d; s/\(null\)//; s/ +/ /g; s/ $//' "$folder/$1"; }
+          diff <(look before) <(look after)
+          [ ! -e "$folder/late" ]
+
+      - name: Everything is as it was
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $folder = "$env:RUNNER_TEMP\rescue"
+          plugins/myntra_native/probe/rescue/rescue.ps1 check $folder
+          # The second number counts how often a connection was written. All else counts.
+          $before, $after = 'before', 'after' | ForEach-Object {
+            (Get-Content "$folder\$_.reg" -Raw) -replace '\\\r?\n\s*' `
+              -replace '(Settings"=hex:\w\w,00,00,00),\w\w,\w\w,\w\w,\w\w', '$1'
+          }
+          exit [int]($before -cne $after -or (Test-Path "$folder\late"))
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: pictures-${{ matrix.desktop }}
+          path: pictures
+          if-no-files-found: ignore
