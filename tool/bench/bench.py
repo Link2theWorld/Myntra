@@ -102,6 +102,7 @@ def prepare(machine, name, servers, **app):
 
     The app runs once more on them, so that what it only does once is done.
     """
+    say("prepare", name)
     home = machine.home(name)
     seed.clean(home)
     seed.write_preferences(home, **app)
@@ -173,10 +174,12 @@ def boot_once(machine, name, cold, pictures=None):
 def boot(machine, builds, args):
     """Every build takes turns, twice ten times cold and warm."""
     results = []
+    # Windows has no signal to quit by, only the close button.
+    quits = {"minimizeOnExit": False} if sys.platform == "win32" else {}
     for name, build in builds.items():
         machine.use(build)
         for size in args.profiles:
-            prepare(machine, f"{name}-{size}", [1] * size)
+            prepare(machine, f"{name}-{size}", [1] * size, **quits)
     for group in range(args.groups):
         for turn in range(args.turns):
             for name, build in builds.items():

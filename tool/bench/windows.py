@@ -151,6 +151,8 @@ class Windows:
             back = pathlib.Path(current.read_text())
             self._rename(INSTALLED, back)
         self._rename(build, INSTALLED)
+        # The app takes its Helper only beside what the installer left there.
+        (INSTALLED / "unins000.exe").touch()
         current.write_text(str(build))
         account = run("whoami.exe", "/user", "/fo", "csv", "/nh").stdout
         sid = account.split(",")[-1].strip().strip('"')
@@ -184,12 +186,13 @@ class Windows:
         }
         settings = (self.home(name) / seed.PREFERENCES).read_text(encoding="utf-8")
         self.stays = 'minimizeOnExit\\":false' not in settings.replace(" ", "")
+        log = open(self.work / "app.log", "ab")
         started = now()
         self.process = subprocess.Popen(
             [str(BINARY)],
             env=environment,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stdout=log,
+            stderr=log,
         )
         return started
 

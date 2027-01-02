@@ -204,6 +204,7 @@ jobs:
           $builds = $env:BUILDS | ConvertFrom-Json
           Copy-Item built-0 "$env:ProgramFiles\Bench 0" -Recurse
           Copy-Item built-1 "$env:ProgramFiles\Bench 1" -Recurse
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
           python --version
           python bench/tool/bench/bench.py (-split '${{ matrix.job.run }}') `
             --build "$($builds[0].name)=$env:ProgramFiles\Bench 0\${{ matrix.job.on }}" `

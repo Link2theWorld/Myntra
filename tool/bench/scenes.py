@@ -69,7 +69,7 @@ def flood(count, tag, port=RECORD[1]):
         line = http.client.HTTPConnection(RECORD[0], port, timeout=10)
         try:
             line.request("GET", f"/{tag}/{index}")
-            return line.getresponse().status == 200
+            return line.getresponse().status < 300
         except (OSError, http.client.HTTPException):
             return False
         finally:
