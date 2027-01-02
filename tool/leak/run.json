@@ -1,8 +1,10 @@
 {
   "systems": [
-    "linux"
+    "android"
   ],
   "versions": [
+    "released",
+    "dev",
     "fixed"
   ],
   "refs": {
@@ -13,7 +15,7 @@
   },
   "only": "",
   "patient": true,
-  "idle_minutes": 45,
+  "idle_minutes": 1,
   "restarts": 10,
-  "gate": true
+  "gate": false
 }
