@@ -243,6 +243,7 @@ class TestSetupAction extends SetupAction {
 ProviderContainer _concordScope(
   Map<String, ConcordJson> results, {
   FakeConcordHelper? helper,
+  Future<void>? Function(String method)? holds,
   List<Override> overrides = const [],
 }) {
   final transport = FakeDesktopCoreTransport.connected();
@@ -260,11 +261,17 @@ ProviderContainer _concordScope(
   transport.onSend = (message) {
     final request = jsonDecode(message) as ConcordJson;
     if (request['id'] == null) return;
-    transport.addJson({
+    final method = request['method'] as String;
+    void answer() => transport.addJson({
       'jsonrpc': '2.0',
       'id': request['id'],
-      'result': results[request['method']]!,
+      'result': results[method]!,
     });
+    if (holds?.call(method) case final held?) {
+      unawaited(held.then((_) => answer()));
+    } else {
+      answer();
+    }
   };
   final scoped = ProviderContainer(
     overrides: [
@@ -2843,76 +2850,133 @@ void main() {
       expect(scoped.read(noSupportedNodesProvider), isFalse);
     });
 
-    for (final helps in [true, false]) {
-      test(
-        'a TUN another program holds is tried once more behind the block, '
-        'by a new Core that ${helps ? 'gets it' : 'does not get it either'}',
-        () async {
-          final helper = FakeConcordHelper();
-          final states = <String>[];
-          ConcordJson engine(String state) => {
-            'sub': 1,
-            'snapshot': {
-              'state': state,
-              if (state == 'failed')
-                'faults': [
-                  {
-                    'service': 'tun',
-                    'reason': 'other',
-                    'message': '这个名字的网卡已经有了，是另一个正开着的核心',
-                  },
-                ],
-            },
-          };
-          final results = profileResults()
-            ..['config.apply'] = {'warnings': <Object?>[]}
-            ..['engine.start'] = {}
-            ..['traffic.reset'] = {}
-            ..['engine.state'] = engine('failed');
-          final preview = results['profile.preview']!;
-          preview['document'] = '${preview['document']}tun: {enable: true}\n';
-          final coreAction = _NewCoreAction(() {
-            states.add(helper.state);
-            if (helps) results['engine.state'] = engine('running');
-          });
-          final scoped = _concordScope(
-            results,
-            helper: helper,
-            overrides: [
-              profilesProvider.overrideWith(TestProfiles.new),
-              currentProfileIdProvider.overrideWithBuild((_, _) => 42),
-              currentProfileProvider.overrideWithValue(
-                Profile.normal(label: 'mixed').copyWith(id: 42),
-              ),
-              setupStateProvider.overrideWith(
-                (_, _) => nullProfileSetupState.copyWith(profileId: 42),
-              ),
-              setupActionProvider.overrideWith(_StillAuthorizedSetupAction.new),
-              coreActionProvider.overrideWith(() => coreAction),
-            ],
-          );
-          scoped.read(initProvider.notifier).value = true;
-          scoped.read(authorizedTunEnableProvider.notifier).value =
-              TunAuthorizationState.authorized;
-          final core = scoped.read(coreHandlerProvider);
-          await core.init(1);
+    group('a TUN another program holds', () {
+      late FakeConcordHelper helper;
+      late Map<String, ConcordJson> results;
+      late _NewCoreAction coreAction;
+      late ProviderContainer scoped;
+      late List<String> states;
+      late List<String> banners;
+      var helps = true;
+      ({Completer<void> begun, Completer<void> goesOn})? starting;
 
-          final started = await scoped
-              .read(setupActionProvider.notifier)
-              .setRunning(true);
+      ConcordJson engine(String state, [String fault = '是另一个正开着的核心']) => {
+        'sub': 1,
+        'snapshot': {
+          'state': state,
+          if (state == 'failed')
+            'faults': [
+              {'service': 'tun', 'reason': 'other', 'message': fault},
+            ],
+        },
+      };
+
+      SetupAction setup() => scoped.read(setupActionProvider.notifier);
+
+      CoreController core() => scoped.read(coreHandlerProvider);
+
+      setUp(() async {
+        final home = await Directory.systemTemp.createTemp('concord-lock-');
+        addTearDown(() => home.delete(recursive: true));
+        await useAppPaths(home);
+        banners = [];
+        final print = debugPrint;
+        debugPrint = (message, {wrapWidth}) {
+          const prefix = '[APP] banner: ';
+          if (message != null && message.startsWith(prefix)) {
+            banners.add(message.substring(prefix.length));
+          }
+        };
+        addTearDown(() => debugPrint = print);
+        helps = true;
+        starting = null;
+        helper = FakeConcordHelper();
+        states = [];
+        results = profileResults()
+          ..['config.apply'] = {'warnings': <Object?>[]}
+          ..['engine.start'] = {}
+          ..['traffic.reset'] = {}
+          ..['engine.state'] = engine('failed');
+        final preview = results['profile.preview']!;
+        preview['document'] = '${preview['document']}tun: {enable: true}\n';
+        coreAction = _NewCoreAction(() {
+          states.add(helper.state);
+          if (helps) results['engine.state'] = engine('running');
+        });
+        scoped = _concordScope(
+          results,
+          helper: helper,
+          holds: (method) {
+            if (method != 'engine.start') return null;
+            starting?.begun.complete();
+            return starting?.goesOn.future;
+          },
+          overrides: [
+            profilesProvider.overrideWith(TestProfiles.new),
+            currentProfileIdProvider.overrideWithBuild((_, _) => 42),
+            currentProfileProvider.overrideWithValue(
+              Profile.normal(label: 'mixed').copyWith(id: 42),
+            ),
+            setupStateProvider.overrideWith(
+              (_, _) => nullProfileSetupState.copyWith(profileId: 42),
+            ),
+            setupActionProvider.overrideWith(_StillAuthorizedSetupAction.new),
+            coreActionProvider.overrideWith(() => coreAction),
+          ],
+        );
+        scoped.read(initProvider.notifier).value = true;
+        scoped.read(authorizedTunEnableProvider.notifier).value =
+            TunAuthorizationState.authorized;
+        await core().init(1);
+      });
+
+      for (final again in [true, false]) {
+        test('is tried once more behind the block, by a new Core that '
+            '${again ? 'gets it' : 'does not get it either'}', () async {
+          helps = again;
+          expect(await setup().setRunning(true), again);
           expect(coreAction.restarts, 1);
           expect(states, ['blocked']);
-          expect(started, helps);
-          expect(core.concordRunning, helps);
-          expect(helper.state, helps ? 'protected' : 'blocked');
+          expect(core().concordRunning, again);
+          expect(helper.state, again ? 'protected' : 'blocked');
           // Its button stops the run or opens what the failed one left blocked.
           expect(scoped.read(isStartProvider), isTrue);
-          await scoped.read(setupActionProvider.notifier).setRunning(false);
-          expect((await core.getGuardStatus()).state, GuardState.off);
-        },
-        skip: !system.isDesktop,
-      );
-    }
+          await setup().setRunning(false);
+          expect((await core().getGuardStatus()).state, GuardState.off);
+        });
+      }
+
+      test('gives a run that was brought back a new Core as well, where the '
+          'profile changes', () async {
+        results['engine.state'] = engine('running');
+        expect(await setup().setRunning(true), isTrue);
+        scoped.read(runRecoveryProvider.notifier).value = (
+          phase: RecoveryPhase.gaveUp,
+          reason: '',
+        );
+        expect(await setup().applyProfile(force: true), isTrue);
+        expect(scoped.read(runRecoveryProvider).phase, RecoveryPhase.none);
+        results['engine.state'] = engine('failed');
+        expect(await setup().applyProfile(force: true), isTrue);
+        expect(coreAction.restarts, 1);
+        expect(helper.state, 'protected');
+      });
+
+      test('stays closed for a run that was stopped while it failed', () async {
+        starting = (begun: Completer(), goesOn: Completer());
+        final started = setup().setRunning(true);
+        await starting!.begun.future;
+        final stopped = setup().setRunning(false);
+        starting!.goesOn.complete();
+        expect(await stopped, isTrue);
+        expect(await started, isFalse);
+        await pumpEventQueue();
+        expect(coreAction.restarts, 0);
+        expect(scoped.read(isStartProvider), isFalse);
+        expect(banners, isEmpty);
+        expect((await core().getGuardStatus()).state, GuardState.off);
+      });
+    }, skip: !system.isDesktop);
 
     test(
       'a rejected setupConfig without a handoff reports failure, not success',

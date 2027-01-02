@@ -103,6 +103,7 @@ void main() {
     _lostNameServer,
   );
   test('a node goes by the one before it, or not at all', _chained);
+  test('a subscription of links keeps every node, or says so', _linkList);
   test('a rule the Core does not know refuses, and is said', _unknownRules);
   test('a port is for this machine and asks for its login', _localPorts);
   test('shared Concord controller decodes a node share link', () async {
@@ -2262,6 +2263,69 @@ proxies: [{name: Plain, type: direct}]
 rules: ['MATCH,Plain']
 ''');
   expect(await _through(port, target), 'direct');
+}
+
+Future<void> _linkList() async {
+  final home = await _tempHome();
+  final hits = <String>[];
+  final target = (await _origin(hits)).port;
+  final backend = await _started(home);
+  final core = CoreController.concord(
+    const String.fromEnvironment('CONCORD_CORE'),
+  );
+  addTearDown(core.close);
+  await core.start();
+  await core.init(0);
+  final (user, password) = standInLogin;
+  final servers = [
+    for (final (name, kind) in [
+      for (final kind in StandInKind.values) (kind.name, kind),
+      ('vless-01', StandInKind.vless),
+    ])
+      (name, kind, (await _endpoint(name, hits, target, kind: kind)).port),
+  ];
+  const unread = ['tuic', 'anytls', 'hysteria', 'ssr'];
+  final links = [
+    for (final (_, kind, port) in servers) ...[
+      kind == StandInKind.vless
+          ? 'vless://$standInUuid@127.0.0.1:$port#vless'
+          : '${kind.name}://$user:$password@127.0.0.1:$port#${kind.name}',
+      '${unread[port % unread.length]}://$user@node.test:1#skipped',
+    ],
+  ];
+  final path = p.join(home.path, 'saved.yaml');
+  final port = await reserveLoopbackPort();
+  for (final text in [
+    links.join('\n'),
+    base64.encode(utf8.encode(links.join('\n'))),
+  ]) {
+    await File(path).writeAsString(text);
+    expect(await core.validateProfile(path), isNull);
+    final saved = loadPlainYaml(await File(path).readAsString()) as Map;
+    expect((saved['proxies'] as List).map((node) => (node as Map)['name']), [
+      ...['vless', 'skipped', 'http', 'skipped-01'],
+      ...['socks5', 'skipped-02', 'vless-01', 'skipped-03'],
+    ]);
+    await _runProfile(
+      backend,
+      home,
+      await File(path).readAsString(),
+      overlay: 'mixed-port: $port',
+    );
+    expect(backend.shortfalls.skippedNodes, [
+      for (var i = 0; i < servers.length; i++)
+        i == 0 ? 'skipped' : 'skipped-0$i',
+    ]);
+    for (final (name, _, _) in servers) {
+      hits.clear();
+      await backend.selectProfileProxy(
+        path,
+        ChangeProxyParams(groupName: 'Myntra', proxyName: name),
+      );
+      expect(await _through(port, target), name);
+      expect(hits, [name]);
+    }
+  }
 }
 
 Future<void> _unknownRules() async {

@@ -135,6 +135,9 @@ extension type CoreController._(CoreHandlerInterface _interface)
     final List<Map<String, dynamic>> proxies;
     try {
       proxies = await _interface.convertProxies(path);
+    } on CoreMethodException catch (error) {
+      if (error.code == 'no_supported_nodes') rethrow;
+      return issue;
     } on Exception {
       return issue;
     }

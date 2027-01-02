@@ -363,17 +363,7 @@ class SetupAction extends _$SetupAction {
           preloadInvoke: () => _startCoreRunning(request),
         );
       } catch (error) {
-        if (_isCurrent(request)) {
-          final message = userFacingErrorMessage(
-            error,
-            currentAppLocalizations,
-          );
-          if (_onSetupError case final report?) {
-            report(message);
-          } else {
-            dialogs.showBanner(message, level: BannerLevel.error);
-          }
-        }
+        if (_isCurrent(request)) _tellRunError(error);
       }
       if (!applied && _isCurrent(request)) {
         await globalState.safeRun(
@@ -494,6 +484,15 @@ class SetupAction extends _$SetupAction {
       isUnansweredCoreError(error) ||
       error is CoreMethodException && error.code == 'service_refused';
 
+  void _tellRunError(Object error) {
+    final message = userFacingErrorMessage(error, currentAppLocalizations);
+    if (_onSetupError case final report?) {
+      report(message);
+    } else {
+      dialogs.showBanner(message, level: BannerLevel.error);
+    }
+  }
+
   Future<void> restartVpn() async {
     if (!ref.read(isStartProvider)) {
       return;
@@ -515,6 +514,12 @@ class SetupAction extends _$SetupAction {
   }
 
   bool _isCurrent(_RunRequest request) => identical(_latestRunRequest, request);
+
+  /// A stop that failed leaves the run up, and one that was lost no request.
+  bool get _stopped =>
+      _latestRunRequest?.running == false && !ref.read(isStartProvider);
+
+  bool get _isRestarting => ref.read(coreActionProvider.notifier).restarting;
 
   Future<void> updateConfigDebounce() async {
     debouncer.call(FunctionTag.updateConfig, updateConfig);
@@ -720,7 +725,7 @@ class SetupAction extends _$SetupAction {
       return result;
     }
     // Concord shows a run only once it is up, so the restart is told of one.
-    if (preloadInvoke != null) resumeOnRestart();
+    if (preloadInvoke != null && !_stopped) resumeOnRestart();
     // Release the current serial task before restartCore reapplies the profile.
     final restarted = await _restartCoreAfterAuthorization();
     return restarted ? _SetupTaskResult.completed : _SetupTaskResult.failed;
@@ -1596,9 +1601,8 @@ class SetupAction extends _$SetupAction {
               e is CoreMethodException && e.code == 'no_supported_nodes';
           setupFailed = true;
           // A restart gives the Core it starts just one try.
-          if (concordNeedsNewCore(e) &&
-              !ref.read(coreActionProvider.notifier).restarting) {
-            needsNewCore = true;
+          if (concordNeedsNewCore(e) && !_isRestarting) {
+            needsNewCore = !_stopped;
             return;
           }
           if (preloadInvoke != null) {

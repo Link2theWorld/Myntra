@@ -695,10 +695,12 @@ The Core has no block of its own, so its edition's Helper keeps one:
   config the Core turned down too. What 0.1.2 says by its words alone is read in `mynthe_0_1_2.dart`, which goes once
   `tool/mynthe_pin.json` moves on: a TUN whose lock another program holds, and a user who is not signed in.
 - The Core refuses what a rule it cannot follow may cover, where a later rule would send that out directly. The banner
-  says so (`ConcordShortfalls.refusesByRule`). A guarded run takes no rule of the profile, so it never comes up there.
+  says so (`ConcordShortfalls.refusesByRule`). A guarded run keeps the rules of the profile that end at a server or refuse,
+  so it comes up there too, where the Core cannot use the server a rule names.
 - On Windows another program can take the lock of the TUN from a Core that lets go of it, and a Core keeps to the lock
   it was launched with. The Helper draws another for each launch that finds its lock held. So a start that fails for it
-  blocks the machine, and `SetupAction` goes on with a new Core, once: the restart's own start hands off to no other.
+  blocks the machine, and `SetupAction` goes on with a new Core, once: the restart's own start hands off to no other, and
+  no start does once the user stopped the run.
 - A `config.patch` listens by its own `bindAddress`, whatever the profile says, and puts its `authentication` in place of
   every listener's own login. So each patch names `127.0.0.1`, and one with listeners beside it leaves the login to the
   next profile. This edition listens for this machine alone, also with the LAN switch on.
@@ -706,7 +708,11 @@ The Core has no block of its own, so its edition's Helper keeps one:
   account is not signed in, as after "Run as different user". It says why only in the Helper's log, so a launch that
   timed out reads that (`coreUserSignedOutCode`). It writes through no link: a list whose file or folder is one fails to
   update, and the run goes on.
-- 0.1.2 runs HTTP and SOCKS5 nodes but reads no share link of them, so `concord_links.dart` does.
+- 0.1.2 runs HTTP and SOCKS5 nodes but reads no share link of them, so `concord_links.dart` does. Of a
+  subscription that is a list of links, the Core drops those it cannot read without a word and keeps one node of a name, so
+  `convertConcordSubscription` reads it line by line: nodes get names of their own, and a link of another kind stays as a
+  node of type `<scheme>://`, which the Core skips and the banner counts. 5.2.0 refuses a whole profile over a node of a
+  kind it knows that lacks a server, so after going back only a kind no Core knows is safe there.
 - A run goes on under its next profile: the Core takes a config live and keeps a TUN whose settings stay, so
   `ConcordService._apply` only ends the connections that profile would carry another way (`ConcordRunChange`), and does
   not apply one equal to the profile in use. The engine stops to open or close the TUN, after a fault, or when a run

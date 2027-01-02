@@ -4,10 +4,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:async/async.dart' show ChunkedStreamReader;
+import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/cidr.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/path.dart';
 import 'package:fl_clash/common/yaml.dart';
+import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord_guard.dart';
 import 'package:fl_clash/core/desktop/concord_service.dart';
 import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
@@ -15,8 +17,11 @@ import 'package:fl_clash/core/desktop/helper_client.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
+import 'package:riverpod/riverpod.dart';
 import 'package:rust_api/rust_api.dart';
 
 import 'stand_in_node.dart';
@@ -241,6 +246,10 @@ Future<void> _run() async {
       } else {
         _check('physical interface capture is active', wire != null);
       }
+      _check(
+        'a ping that nothing blocks shows on the wire',
+        wire != null && await wire.carries(_target, _pings),
+      );
     }
 
     if (!await _helperReturns()) return;
@@ -312,6 +321,7 @@ Future<void> _run() async {
     await _refusedProfiles(app, probes, foreign);
     if (Platform.isWindows) {
       await _heldLock(app, probes);
+      await _heldLockInTheApp(app, probes);
       await _linkedLists(app, probes);
     }
     await _strict(app, probes);
@@ -1412,6 +1422,13 @@ Future<bool> _asksIpv6() async {
 Future<bool> _asksTime() async =>
     await _ask(_timeServer, 123, [0x1b, ...List.filled(47, 0)]) != null;
 
+Future<bool> _pings() async {
+  await Process.run('ping', [
+    ...['-n', '-c', '1', Platform.isMacOS ? '-t' : '-W', '1', _target],
+  ]);
+  return false;
+}
+
 /// True for an answer holding a real address rather than one of the Core's own.
 Future<bool> _resolvesDirectly() async {
   final answer = await _ask(_nameserver, 53, _dnsQuestion);
@@ -1422,7 +1439,7 @@ Future<bool> _resolvesDirectly() async {
   return !cidrHolds(fakeIpRange, address);
 }
 
-/// The physical interface as it carries UDP or IPv6 for the probes. pf and
+/// The physical interface as it carries UDP, IPv6 or pings for the probes. pf and
 /// nftables drop blocked packets before a capture sees them, so a probe seen
 /// here left directly.
 final class _Wire {
@@ -1461,9 +1478,11 @@ final class _Wire {
     if (!Platform.isMacOS && !Platform.isLinux) return null;
     final device = await _defaultDevice();
     if (device == null) return null;
-    const filter =
-        '(udp and (dst host $_timeServer or dst host $_nameserver)) or '
-        '(ip6 and (dst host $_ipv6Target or dst host $_ipv6Nameserver))';
+    final filter = [
+      '(udp and (dst host $_timeServer or dst host $_nameserver))',
+      '(icmp[icmptype] = icmp-echo and dst host $_target)',
+      '(ip6 and (dst host $_ipv6Target or dst host $_ipv6Nameserver))',
+    ].join(' or ');
     final capture = await Process.start('sudo', [
       '-n',
       'tcpdump',
@@ -1501,12 +1520,12 @@ final class _Wire {
 
   void _count(String line) {
     for (final host in [
-      _timeServer,
-      _nameserver,
-      _ipv6Target,
-      _ipv6Nameserver,
+      ...[_timeServer, _nameserver, _target],
+      ...[_ipv6Target, _ipv6Nameserver],
     ]) {
-      if (line.contains('> $host.')) _seen[host] = (_seen[host] ?? 0) + 1;
+      if (line.contains('> $host.') || line.contains('> $host:')) {
+        _seen[host] = (_seen[host] ?? 0) + 1;
+      }
     }
   }
 
@@ -1787,6 +1806,9 @@ final class _Probes {
       ..add(_loop('DNS', () => _leaves(_nameserver, _resolvesDirectly)));
     if (asksTime || wire != null) {
       _loops.add(_loop('UDP', () => _leaves(_timeServer, _asksTime)));
+    }
+    if (wire != null) {
+      _loops.add(_loop('ping', () => _leaves(_target, _pings)));
     }
     if (!Platform.isWindows) {
       _loops.add(_loop('IPv6', ipv6Leaves));

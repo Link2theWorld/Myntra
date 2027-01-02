@@ -81,6 +81,80 @@ Future<void> _heldLock(_App app, _Probes probes) async {
   probes.report();
 }
 
+/// The app's own actions on the service of [app], as the Connect button calls
+/// them.
+ProviderContainer _appActions(_App app) {
+  loadAppLocalizations(const Locale('en'));
+  final container = globalState.container = ProviderContainer(
+    overrides: [
+      safeModeProvider.overrideWithValue(false),
+      coreHandlerProvider.overrideWithValue(
+        // ignore: invalid_use_of_visible_for_testing_member
+        CoreController.scoped(app.service),
+      ),
+      currentProfileIdProvider.overrideWithBuild((_, _) => 1),
+      currentProfileProvider.overrideWithValue(
+        Profile.normal(label: 'e2e').copyWith(id: 1),
+      ),
+      setupStateProvider.overrideWith(
+        (_, _) => const SetupState(
+          profileId: 1,
+          profileLastUpdateDate: null,
+          profileType: ProfileType.file,
+          rules: [],
+          proxyGroups: [],
+          overrides: ProfileOverrides(),
+        ),
+      ),
+    ],
+  );
+  container.read(initProvider.notifier).value = true;
+  container.read(authorizedTunEnableProvider.notifier).value =
+      TunAuthorizationState.authorized;
+  container
+      .read(patchClashConfigProvider.notifier)
+      .update((state) => state.copyWith(mode: Mode.global));
+  return container;
+}
+
+Future<void> _heldLockInTheApp(_App app, _Probes probes) async {
+  final container = _appActions(app);
+  final setup = container.read(setupActionProvider.notifier);
+  _check('the app connects', await setup.setRunning(true));
+  await _expectAnswer((answer) => answer == 'via-A', 'the app runs');
+  final name = await _LockHolder.name();
+  const what = 'the Connect button';
+  final holder = await _LockHolder.open(name);
+  probes.guarded = false;
+  await setup.setRunning(false);
+  await _expectAnswer(_isDirect, '$what opens the network, lock held');
+  final resumed = setup.setRunning(true);
+  for (var i = 0; i < 400; i++) {
+    final guard = await app.service.getGuardStatus();
+    probes.guarded = const {
+      GuardState.blocked,
+      GuardState.protected,
+    }.contains(guard.state);
+    if (probes.guarded) break;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+  }
+  _check('$what blocks the machine before it goes on', probes.guarded);
+  await resumed;
+  await _expectAnswer(
+    (answer) => answer == 'via-A',
+    '$what goes on with a new Core by itself',
+  );
+  await _expectGuard(app, GuardState.protected, what);
+  _check('$what has another lock', await _LockHolder.name() != name);
+  await holder.close();
+  probes.report();
+  probes.guarded = false;
+  await setup.setRunning(false);
+  await app.start();
+  await _expectAnswer((answer) => answer == 'via-A', 'a run after the app');
+  probes.guarded = true;
+}
+
 Future<void> _command(String program, List<String> arguments) async {
   final run = await Process.run(program, arguments);
   if (run.exitCode == 0) return;
