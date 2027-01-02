@@ -6,6 +6,8 @@ license-file = "../LICENSE"
 publish = false
 
 [lib]
+# The build tool looks for it here.
+name = "myntra_native"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [dependencies]
