@@ -4,77 +4,68 @@ use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::{AsRawHandle, IntoRawHandle};
 use std::time::Duration;
 
-use tokio::io::AsyncWriteExt;
 use tokio::net::windows::named_pipe::NamedPipeClient;
-use windows_sys::Win32::Foundation::ERROR_PIPE_BUSY;
+use windows_sys::Win32::Foundation::{ERROR_ACCESS_DENIED, ERROR_FILE_NOT_FOUND, ERROR_PIPE_BUSY};
 use windows_sys::Win32::Storage::FileSystem::{
     FILE_FLAG_OVERLAPPED, FILE_GENERIC_READ, FILE_WRITE_ATTRIBUTES, FILE_WRITE_DATA, FILE_WRITE_EA,
     SECURITY_IDENTIFICATION,
 };
 use windows_sys::Win32::System::Pipes::GetNamedPipeServerProcessId;
 
-use super::http::{self, Response};
+use super::http::broken;
 use crate::base::win::service_process_id;
+use crate::base::{Failure, FailureKind, background, edition};
 
-const INITIAL_BUSY_BACKOFF_MS: u64 = 5;
-const MAX_BUSY_BACKOFF_MS: u64 = 50;
-const PIPE_ROOT: &str = r"\\.\pipe\";
+const FIRST_PAUSE: Duration = Duration::from_millis(5);
+const LONGEST_PAUSE: Duration = Duration::from_millis(50);
 /// GENERIC_WRITE also asks to create further instances of the pipe, which the
 /// Helper lets no client do (`CLIENT_ACCESS` in its `peer.rs`).
 const ACCESS: u32 = FILE_GENERIC_READ | FILE_WRITE_DATA | FILE_WRITE_EA | FILE_WRITE_ATTRIBUTES;
 
-pub async fn request(
-    pipe_name: String,
-    method: String,
-    path: String,
-    headers: Vec<(String, String)>,
-    body: Option<Vec<u8>>,
-    timeout_ms: u64,
-) -> Result<Response, String> {
-    if pipe_name.trim().is_empty() {
-        return Err("helper pipe name cannot be empty".to_string());
-    }
-    let encoded = http::encode_request(&method, &path, &headers, body.as_deref())?;
-    let is_head = method.eq_ignore_ascii_case("HEAD");
-    let timeout = Duration::from_millis(timeout_ms.max(1));
-
-    tokio::time::timeout(timeout, async move {
-        let mut pipe = connect_with_retry(&pipe_name).await?;
-        ensure_served_by_service(&pipe, &pipe_name)?;
-        pipe.write_all(&encoded)
-            .await
-            .map_err(|error| format!("failed to write helper pipe request: {error}"))?;
-        pipe.flush()
-            .await
-            .map_err(|error| format!("failed to flush helper pipe request: {error}"))?;
-        http::read_response(&mut pipe, is_head).await
-    })
-    .await
-    .map_err(|_| format!("helper pipe request timed out after {timeout_ms}ms"))?
+/// The pipe has the name of the service.
+pub async fn reach() -> Result<NamedPipeClient, Failure> {
+    reach_service(edition::chosen()?.windows_helper).await
 }
 
-async fn connect_with_retry(pipe_name: &str) -> Result<NamedPipeClient, String> {
-    let mut backoff_ms = INITIAL_BUSY_BACKOFF_MS;
-    loop {
-        match open(pipe_name) {
-            Ok(client) => return Ok(client),
-            Err(error) if error.raw_os_error() == Some(ERROR_PIPE_BUSY as i32) => {
-                tokio::time::sleep(Duration::from_millis(backoff_ms)).await;
-                backoff_ms = (backoff_ms * 2).min(MAX_BUSY_BACKOFF_MS);
+async fn reach_service(service: &'static str) -> Result<NamedPipeClient, Failure> {
+    let pipe = format!(r"\\.\pipe\{service}");
+    let mut pause = FIRST_PAUSE;
+    let line = loop {
+        match open(&pipe) {
+            Ok(line) => break line,
+            Err(error) if is(&error, ERROR_PIPE_BUSY) => {
+                tokio::time::sleep(pause).await;
+                pause = (pause * 2).min(LONGEST_PAUSE);
             }
-            Err(error) => {
-                return Err(format!("failed to connect to helper pipe: {error}"));
-            }
+            Err(error) => return Err(refused(&error)),
         }
+    };
+    ensure_served_by(&line, service).await?;
+    Ok(line)
+}
+
+fn is(error: &io::Error, code: u32) -> bool {
+    error.raw_os_error() == Some(code as i32)
+}
+
+fn refused(error: &io::Error) -> Failure {
+    if is(error, ERROR_FILE_NOT_FOUND) {
+        let mut failure = Failure::from_io("helper.not-there", error);
+        failure.kind = FailureKind::NotReady;
+        failure
+    } else if is(error, ERROR_ACCESS_DENIED) {
+        Failure::from_io("helper.denied", error)
+    } else {
+        broken(error)
     }
 }
 
-fn open(pipe_name: &str) -> io::Result<NamedPipeClient> {
+fn open(pipe: &str) -> io::Result<NamedPipeClient> {
     let file = OpenOptions::new()
         .access_mode(ACCESS)
         .custom_flags(FILE_FLAG_OVERLAPPED)
         .security_qos_flags(SECURITY_IDENTIFICATION)
-        .open(pipe_name)?;
+        .open(pipe)?;
     // SAFETY: the handle is a pipe opened for overlapped I/O, and this owns it.
     unsafe { NamedPipeClient::from_raw_handle(file.into_raw_handle()) }
 }
@@ -82,27 +73,25 @@ fn open(pipe_name: &str) -> io::Result<NamedPipeClient> {
 /// Any program can take the name while the Helper is not running, and would be
 /// handed what the app asks for. Only an administrator can register the service
 /// that has the pipe's name, so its process is the one to talk to.
-fn ensure_served_by_service(pipe: &NamedPipeClient, pipe_name: &str) -> Result<(), String> {
-    let mut server = 0u32;
-    // SAFETY: the handle is open for as long as `pipe` is borrowed.
-    if unsafe { GetNamedPipeServerProcessId(pipe.as_raw_handle(), &mut server) } == 0 {
-        return Err(format!(
-            "failed to read who serves the helper pipe: {}",
-            io::Error::last_os_error()
-        ));
+async fn ensure_served_by(line: &NamedPipeClient, service: &'static str) -> Result<(), Failure> {
+    let mut server = 0;
+    // SAFETY: the handle is open for as long as `line` is borrowed.
+    if unsafe { GetNamedPipeServerProcessId(line.as_raw_handle(), &mut server) } == 0 {
+        return Err(broken(&io::Error::last_os_error()));
     }
-    let service = pipe_name.strip_prefix(PIPE_ROOT).unwrap_or(pipe_name);
-    match service_process_id(service) {
-        Some(process) if process != 0 && process == server => Ok(()),
-        _ => Err(format!(
-            "the helper pipe is served by process {server}, not by the {service} service"
-        )),
+    let expected = background::blocking(move || Ok(service_process_id(service))).await?;
+    if expected.is_some_and(|process| process != 0 && process == server) {
+        Ok(())
+    } else {
+        Err(Failure::new(FailureKind::Denied, "helper.impostor")
+            .with_detail(format!("process {server} answers, and not the service")))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tokio::io::AsyncReadExt;
     use tokio::net::windows::named_pipe::ServerOptions;
 
     #[test]
@@ -111,27 +100,41 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn refuses_a_pipe_that_no_service_serves() {
-        let pipe_name = format!(r"\\.\pipe\MyntraPipeClientTest_{}", std::process::id());
-        let _server = ServerOptions::new()
+    async fn no_helper_is_not_ready() {
+        let missing = reach_service("MyntraNoSuchHelper").await.unwrap_err();
+        assert_eq!(missing.code, "helper.not-there");
+        assert_eq!(missing.kind, FailureKind::NotReady);
+    }
+
+    /// There is no service of that name, so whoever has the pipe is somebody else.
+    #[tokio::test]
+    async fn somebody_else_with_the_name_hears_nothing() {
+        let mut server = ServerOptions::new()
             .first_pipe_instance(true)
-            .create(&pipe_name)
+            .create(r"\\.\pipe\MyntraImpostorTest")
             .unwrap();
+        let refused = reach_service("MyntraImpostorTest").await.unwrap_err();
+        assert_eq!(refused.code, "helper.impostor");
+        assert!(refused.detail.contains(&std::process::id().to_string()));
+        server.connect().await.unwrap();
+        let mut heard = Vec::new();
+        let read = server.read_to_end(&mut heard).await;
+        assert!(heard.is_empty(), "{read:?}");
+    }
 
-        let refused = request(
-            pipe_name,
-            "GET".into(),
-            "/ping".into(),
-            Vec::new(),
-            None,
-            2_000,
-        )
-        .await
-        .unwrap_err();
-
-        assert!(
-            refused.contains(&std::process::id().to_string()),
-            "{refused}"
-        );
+    /// The Helper serves one after the other.
+    #[tokio::test]
+    async fn a_busy_helper_is_asked_again() {
+        let pipe = r"\\.\pipe\MyntraBusyTest";
+        let server = ServerOptions::new().max_instances(1).create(pipe).unwrap();
+        let first = open(pipe).unwrap();
+        server.connect().await.unwrap();
+        let second = tokio::spawn(reach_service("MyntraBusyTest"));
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert!(!second.is_finished());
+        drop(first);
+        server.disconnect().unwrap();
+        server.connect().await.unwrap();
+        assert_eq!(second.await.unwrap().unwrap_err().code, "helper.impostor");
     }
 }
