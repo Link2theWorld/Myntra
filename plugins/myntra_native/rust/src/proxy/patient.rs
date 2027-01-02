@@ -112,10 +112,13 @@ mod tests {
     use crate::proxy::layout::Layout;
     use std::sync::Mutex;
 
-    /// Takes as long as the value says, and then notes it.
-    struct Slow(Arc<Mutex<Vec<u64>>>);
+    /// Notes what was written, and is stuck with each of them until somebody lets it go.
+    struct Stuck {
+        done: Arc<Mutex<Vec<u64>>>,
+        go: Receiver<()>,
+    }
 
-    impl System for Slow {
+    impl System for Stuck {
         fn places(&mut self) -> Result<Vec<Place>, Failure> {
             panic!("no luck")
         }
@@ -125,9 +128,11 @@ mod tests {
         }
 
         fn write(&mut self, _: &Place, _: &Settings, then: &Settings) -> Result<(), Failure> {
-            let time = then["time"].as_u64().unwrap();
-            thread::sleep(Duration::from_millis(time));
-            self.0.lock().unwrap().push(time);
+            self.go.recv().unwrap();
+            self.done
+                .lock()
+                .unwrap()
+                .push(then["number"].as_u64().unwrap());
             Ok(())
         }
 
@@ -139,8 +144,12 @@ mod tests {
     #[test]
     fn what_is_stuck_is_given_up_and_nothing_overtakes_it() {
         let done = Arc::new(Mutex::new(Vec::new()));
-        let mut system =
-            Patient::with_patience(Slow(done.clone()), Duration::from_millis(60)).unwrap();
+        let (let_go, go) = channel();
+        let stuck = Stuck {
+            done: done.clone(),
+            go,
+        };
+        let mut system = Patient::with_patience(stuck, Duration::from_millis(500)).unwrap();
         let place = Place {
             id: "a".to_owned(),
             name: "a".to_owned(),
@@ -148,20 +157,21 @@ mod tests {
             is_unsure: false,
             is_copy: false,
         };
-        let of = |time: u64| Settings::from([("time".to_owned(), time.into())]);
-        let begun = Instant::now();
-        let stuck = system.write(&place, &of(0), &of(200)).unwrap_err();
-        assert_eq!(stuck.kind, FailureKind::TimedOut);
+        let number = |number: u64| Settings::from([("number".to_owned(), number.into())]);
+        let first = system.write(&place, &number(0), &number(1)).unwrap_err();
+        assert_eq!(first.kind, FailureKind::TimedOut);
         // This one never got its turn, so it must not come through later either.
-        let late = system.write(&place, &of(0), &of(1)).unwrap_err();
-        assert_eq!(late.kind, FailureKind::TimedOut);
-        assert!(begun.elapsed() < Duration::from_millis(190));
-        thread::sleep(Duration::from_millis(150));
-        system.write(&place, &of(0), &of(2)).unwrap();
-        assert_eq!(*done.lock().unwrap(), [200, 2]);
+        let second = system.write(&place, &number(1), &number(2)).unwrap_err();
+        assert_eq!(second.kind, FailureKind::TimedOut);
+        assert!(done.lock().unwrap().is_empty());
+        let_go.send(()).unwrap();
+        let_go.send(()).unwrap();
+        system.write(&place, &number(1), &number(3)).unwrap();
+        assert_eq!(*done.lock().unwrap(), [1, 3]);
 
         system.hurry(Some(Instant::now()));
-        assert!(system.write(&place, &of(0), &of(50)).is_err());
+        assert!(system.write(&place, &number(3), &number(4)).is_err());
+        let_go.send(()).unwrap();
         system.hurry(None);
         assert_eq!(system.places().unwrap_err().code, "proxy.lost");
         assert_eq!(system.read(&place), Ok(None));
