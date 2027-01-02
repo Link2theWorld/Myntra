@@ -2,24 +2,88 @@
 //! window procedure keeps the thread's messages, and with them the engine and
 //! Dart, running until Dart reports the preferences written.
 
+use std::cell::Cell;
 use std::ptr::{null, null_mut};
 use std::time::{Duration, Instant};
+
+use windows_sys::Win32::Foundation::{LPARAM, LRESULT};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     DispatchMessageW, ENDSESSION_CLOSEAPP, MSG, MWMO_INPUTAVAILABLE, MsgWaitForMultipleObjectsEx,
     PM_REMOVE, PeekMessageW, PostQuitMessage, QS_ALLINPUT, TranslateMessage, WM_QUIT,
 };
 
+use crate::api::window::QuitReason;
+use crate::window::{ask_to_quit, forget_to_quit, is_ready, is_waiting_to_quit};
+use crate::wiring::{Signal, raise};
+
+use super::Native;
+
+#[derive(Default)]
+pub struct Session {
+    ticket: Cell<Option<u32>>,
+    is_closing: Cell<bool>,
+}
+
+impl Session {
+    /// An installer has asked the app to leave, and waits for that.
+    pub fn is_closing(&self) -> bool {
+        self.is_closing.get()
+    }
+
+    /// Saves, and no more: the user may still call it off.
+    fn save(&self) {
+        if is_ready() && self.ticket.get().is_none() {
+            self.ticket.set(ask_to_quit(QuitReason::Session));
+        }
+    }
+}
+
+/// `WM_QUERYENDSESSION`. Myntra never holds up the end of a session.
+pub fn asked(native: &Native, lparam: LPARAM) -> LRESULT {
+    if !closes_the_app_alone(lparam) {
+        native.session.save();
+    }
+    1
+}
+
+/// `WM_ENDSESSION`, which comes with `is_over` false when somebody else held it up.
+pub fn ends(native: &Native, is_over: bool, lparam: LPARAM) {
+    let session = &native.session;
+    if !is_over {
+        session.ticket.take().into_iter().for_each(forget_to_quit);
+    } else if closes_the_app_alone(lparam) {
+        session.is_closing.set(true);
+        if is_ready() {
+            ask_to_quit(QuitReason::Installer);
+        } else {
+            crate::window::with(|window| window.end());
+        }
+    } else {
+        session.save();
+        raise(Signal::Leaving(true));
+        let is_saved = || {
+            session
+                .ticket
+                .get()
+                .is_none_or(|ticket| !is_waiting_to_quit(ticket))
+        };
+        if !wait_while_pumping(BUDGET, is_saved, pump_messages) {
+            log::warn!("the session ends before the settings are saved");
+        }
+    }
+}
+
 /// Well inside the time Windows waits before it lists the app as holding up
 /// the shutdown.
-pub(super) const BUDGET: Duration = Duration::from_secs(2);
+const BUDGET: Duration = Duration::from_secs(2);
 
 /// An installer has Windows close the app whose files it replaces, and waits
 /// for the process to end. The session goes on.
-pub(super) fn closes_the_app_alone(lparam: isize) -> bool {
+fn closes_the_app_alone(lparam: isize) -> bool {
     lparam as u32 & ENDSESSION_CLOSEAPP != 0
 }
 
-pub(super) fn wait_while_pumping(
+fn wait_while_pumping(
     budget: Duration,
     mut done: impl FnMut() -> bool,
     mut pump: impl FnMut(Duration) -> bool,
@@ -37,7 +101,7 @@ pub(super) fn wait_while_pumping(
 }
 
 /// False once `WM_QUIT` arrives, which goes back for the outer loop.
-pub(super) fn pump_messages(timeout: Duration) -> bool {
+fn pump_messages(timeout: Duration) -> bool {
     let millis = u32::try_from(timeout.as_millis()).unwrap_or(u32::MAX - 1);
     // SAFETY: the structure outlives the calls, and there are no handles to wait for.
     unsafe {
