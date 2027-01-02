@@ -127,6 +127,9 @@ class App(Driven):
             self._process.kill()
             self._process.wait(10)
 
+    def end_session(self):
+        self._process.terminate()
+
     def wait_exit(self, timeout=20):
         self._process.wait(timeout)
 

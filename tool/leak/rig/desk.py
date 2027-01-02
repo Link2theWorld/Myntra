@@ -164,6 +164,7 @@ class Rig:
         state = self.app.state() or {}
         first = direct[0].at if direct else None
         last = direct[-1].at if direct else None
+        late = {hit.asker for hit in through if end - hit.at < 3}
         came_back = bool(direct) and any(hit.at > last for hit in through) and end - last > 1
         return {
             'watched': since(end),
@@ -171,6 +172,7 @@ class Rig:
             'direct': {
                 name: sum(hit.asker == name for hit in direct) for name in (*ASKERS, 'tls')},
             'through': len(through),
+            'goes_through': late.issuperset(ASKERS),
             'before_the_choice': self.early,
             'proxy_left': self.watch.on,
             'first': since(first) if direct else None,
@@ -196,6 +198,8 @@ def passes(path, result):
     if not result['valid']:
         return False
     leaked = sum(result['direct'].values())
+    if path.goes_through and not result['goes_through']:
+        return False
     if path.expects == 'heard':
         return all(result['direct'][name] for name in (*ASKERS, 'tls'))
     if path.expects == 'open':
@@ -223,7 +227,9 @@ def main():
     rig = Rig(options.app, out, options.patient)
     if not rig.each_asker(direct=True, quiet=1, seconds=60):
         sys.exit('The recorder does not hear the askers with no proxy set: the rig is useless here.')
-    chosen = [path for path in paths.PATHS if not options.only or path.key in options.only.split(',')]
+    chosen = [
+        path for path in paths.PATHS
+        if sys.platform in path.systems and (not options.only or path.key in options.only.split(','))]
     results = []
     for path in [path for path in chosen for _ in range(path.times)]:
         result = rig.walk(path)

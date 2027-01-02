@@ -10,12 +10,11 @@ func read() -> [String: Any] {
   let all = SCDynamicStoreCopyProxies(nil) as? [String: Any] ?? [:]
   let manual = all["HTTPEnable"] as? Int == 1 || all["HTTPSEnable"] as? Int == 1
   let script = all["ProxyAutoConfigEnable"] as? Int == 1
-  let detail =
-    manual
-    ? "\(all["HTTPProxy"] ?? "")\(all["HTTPPort"].map { ":\($0)" } ?? "") "
-      + "\(all["HTTPSProxy"] ?? "")\(all["HTTPSPort"].map { ":\($0)" } ?? "")"
-    : script ? "\(all["ProxyAutoConfigURLString"] ?? "")" : ""
-  return ["on": manual || script, "detail": detail]
+  let ports =
+    "\(all["HTTPProxy"] ?? "")\(all["HTTPPort"].map { ":\($0)" } ?? "") "
+    + "\(all["HTTPSProxy"] ?? "")\(all["HTTPSPort"].map { ":\($0)" } ?? "")"
+  let parts = [manual ? ports : "", script ? "\(all["ProxyAutoConfigURLString"] ?? "")" : ""]
+  return ["on": manual || script, "detail": parts.filter { !$0.isEmpty }.joined(separator: " ")]
 }
 
 func watch() {

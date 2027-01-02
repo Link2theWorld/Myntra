@@ -117,9 +117,15 @@ Future<Object?> _run(_Json command) async {
         networkSettingProvider.notifier,
       ).update((state) => state.copyWith(systemProxy: command['on']! as bool));
     case 'set_pac':
-      read(
-        networkSettingProvider.notifier,
-      ).update((state) => state.copyWith(pacMode: command['on']! as bool));
+      const own = '// own\n';
+      read(networkSettingProvider.notifier).update(
+        (state) => state.copyWith(
+          pacMode: command['on']! as bool,
+          pacScript:
+              (command['own'] == true ? own : '') +
+              state.pacScript.replaceFirst(own, ''),
+        ),
+      );
     case 'set_port':
       read(
         patchClashConfigProvider.notifier,

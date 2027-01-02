@@ -38,8 +38,8 @@ def value(key, name, default):
 
 def read(key):
     manual, script = value(key, 'ProxyEnable', 0), value(key, 'AutoConfigURL', '')
-    detail = value(key, 'ProxyServer', '') if manual else script
-    return {'on': bool(manual or script), 'detail': detail}
+    server = value(key, 'ProxyServer', '') if manual else ''
+    return {'on': bool(manual or script), 'detail': f'{server} {script}'.strip()}
 
 
 def watch():

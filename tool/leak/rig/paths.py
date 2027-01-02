@@ -30,7 +30,10 @@ class Path:
     ends_connected: typing.Optional[bool] = True
     # Walked as it is, without `patient_wait.c`, and as often as this says.
     plain: bool = False
+    # Both askers have to be heard through a node in the last three seconds.
+    goes_through: bool = False
     times: int = 1
+    systems: tuple = ('linux', 'darwin', 'win32')
 
 
 PATHS = []
@@ -76,6 +79,11 @@ def proxy_switched_off(rig):
 @path('自己退出', '退出软件', expects='open', seconds=15, ends_connected=False)
 def quits(rig):
     rig.app.do('quit')
+
+
+@path('自己退出', '注销或关机，系统让软件退出', expects='open', seconds=15, ends_connected=False, systems=('linux', 'darwin'))
+def session_ends(rig):
+    rig.app.end_session()
 
 
 @path('拦着时', '核心回不来，拦着的时候点断开', expects='open', seconds=12, ends_connected=False)
@@ -137,7 +145,8 @@ def switches_to_garbage(rig):
     rig.app.do('use_subscription', id=rig.ids['B'])
 
 
-@path('1', '换到一份一台服务器都没有的订阅')
+# Nothing got out in 5.2.0 either, but nothing got through: the run has to go on.
+@path('1', '换到一份一台服务器都没有的订阅', goes_through=True)
 def switches_to_empty(rig):
     rig.app.subscription_file(rig.ids['B']).write_text('proxies: []\nproxy-groups: []\nrules: []\n')
     rig.app.do('use_subscription', id=rig.ids['B'])
@@ -146,7 +155,12 @@ def switches_to_empty(rig):
 @path('1', '恢复一份备份，里面的订阅用不了', seconds=25)
 def restores_refused(rig):
     backup = rig.app.home / 'rig-backup.zip'
+    rig.app.do('use_subscription', id=rig.ids['B'])
+    time.sleep(4)
     rig.app.do('backup', path=str(backup))
+    rig.app.do('use_subscription', id=rig.ids['A'])
+    time.sleep(4)
+    rig.mark()
     spoilt = backup.with_name('rig-spoilt.zip')
     with zipfile.ZipFile(backup) as whole, zipfile.ZipFile(spoilt, 'w') as broken:
         for entry in whole.infolist():
@@ -295,6 +309,13 @@ def restarts_core_to_none(rig):
     rig.app.do('restart_core')
 
 
+@path('12', '打开自动脚本（PAC），再关掉', seconds=25)
+def switches_script(rig):
+    for on in (True, False, True, False):
+        rig.app.do('set_pac', on=on, own=False)
+        time.sleep(5)
+
+
 @path('12', '用自动脚本（PAC）时重启核心')
 def restarts_core_behind_script(rig):
     through_script(rig)
@@ -316,6 +337,13 @@ def app_dies_behind_script(rig):
 
 @path('12', '用自动脚本（PAC）时软件被强行结束，再重新打开浏览器', seconds=30, ends_connected=None)
 def browser_reopens_behind_script(rig):
+    through_script(rig, own=False)
+    rig.app.kill()
+    rig.reopen_askers()
+
+
+@path('12', '同上，脚本是自己写的', seconds=30, ends_connected=None)
+def browser_reopens_behind_own_script(rig):
     through_script(rig)
     rig.app.kill()
     rig.reopen_askers()
@@ -402,10 +430,13 @@ def hold(rig, phase, mark=True):
         rig.held()
 
 
-def through_script(rig):
-    rig.app.do('set_pac', on=True)
+def through_script(rig, own=True):
+    """A script of the person's own does what the app's one does, by another text."""
+    rig.app.do('set_pac', on=True, own=own)
     time.sleep(2)
-    if '.pac' not in rig.watch.changes[-1][2] or not rig.settled(20):
+    scripted = '.pac' in rig.watch.changes[-1][2]
+    # Linux holds a script or a port, and a fixed app sets the port for its own script.
+    if not scripted and (own or sys.platform != 'linux') or not rig.settled(20):
         raise RuntimeError(f'the PAC script did not lead through the app: {rig.watch.changes[-3:]}')
     rig.mark()
 

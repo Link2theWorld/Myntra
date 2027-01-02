@@ -451,6 +451,28 @@ class Rig:
             'key': 'broken_subscription', **found, 'state': state, 'still': still, 'back': back,
             'passes': still and not found['direct'] and state['subscription'] == before and back is not None}
 
+    def emptied(self):
+        """A subscription without one server, which the Core would answer with its own network."""
+        self.heard()
+        self.connect()
+        before = self.phone.state()['subscription']
+        self.network.contents['B'] = self.network.profile('B')
+        other = self.phone.do('add_subscription', url=self.network.url('B'), name='B', timeout=60)
+        self.phone.do('break_subscription', id=other, content='proxies: []\nproxy-groups: []\nrules: []\n')
+        start = time.time()
+        self.phone.do('use_subscription', id=other)
+        time.sleep(20)
+        found = self.span(start, time.time())
+        state = self.phone.state()
+        self.shot('emptied')
+        still = self.asker.only('through', 3, 10)
+        back = self.disconnect()
+        self.phone.do('use_subscription', id=before)
+        self.phone.do('delete_subscription', id=other)
+        return {
+            'key': 'empty_subscription', **found, 'state': state, 'still': still, 'back': back,
+            'passes': still and not found['direct'] and state['subscription'] == before and back is not None}
+
     def interrupted(self, times=5):
         """A disconnect in the middle of a change wins, and nothing stays behind."""
         self.heard()
@@ -586,7 +608,7 @@ def main():
         walks = [lambda: rig.idle(options.idle), rig.caught_up]
     else:
         walks = [
-            lambda: rig.reconnects(options.restarts), rig.agreed, rig.kept, rig.held, rig.broken, rig.interrupted, rig.taken,
+            lambda: rig.reconnects(options.restarts), rig.agreed, rig.kept, rig.held, rig.broken, rig.emptied, rig.interrupted, rig.taken,
             rig.tapped, rig.killed]
         rig.prepare()
     results = []

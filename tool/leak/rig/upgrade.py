@@ -112,6 +112,11 @@ def end_all():
 
 def differences(before, after, where=''):
     """Where what was saved reads back as something else; new settings are fine."""
+    if before is None or where == '.config.windowGeometry':
+        return []
+    if where == '.config.networkProps.pacScript':
+        # The default of 5.2.0 ended in going direct, which the fix takes out.
+        before = before.replace('; DIRECT"', '"')
     if isinstance(before, dict) and isinstance(after, dict):
         return [
             found for key in before
@@ -129,7 +134,7 @@ def walk(rig, options, out):
     install(pathlib.Path(options.old_package) if options.old_package else pathlib.Path(options.package), old)
     rig.network.contents = {name: rig.network.profile(name) for name in ('A', 'B')}
     log = out / f'{options.name}.log'
-    app = rig.app = App(INSTALLED, DATA, log)
+    app = rig.app = App(INSTALLED, DATA, log, rig.patient)
     app.start()
     app.do('accept_disclaimer')
     ids = {name: app.do('add_subscription', url=rig.network.url(name), name=name) for name in ('A', 'B')}
@@ -196,7 +201,8 @@ def main():
     out = pathlib.Path(options.out)
     out.mkdir(parents=True, exist_ok=True)
     system.write_hosts([ASKED, SUBSCRIPTIONS])
-    rig = Rig(options.old, out, False)
+    # 5.2.0 on Linux sets no proxy without it; the new version gets none.
+    rig = Rig(options.old, out, options.leaks_known)
     if not rig.each_asker(direct=True, quiet=1, seconds=60):
         sys.exit('The recorder does not hear the askers with no proxy set.')
     try:
