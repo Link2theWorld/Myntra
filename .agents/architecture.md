@@ -742,6 +742,9 @@ The Core has no block of its own, so its edition's Helper keeps one:
   direct fetch is refused. It sends a listener by the rules of everyone, so `settleConcordListeners` says each `proxy`
   and `rule` as a rule and refuses what neither takes. It leaves `ech-opts` out without a word, so `withholdPlainNames` keeps
   those nodes from it; what a downloaded list holds the app cannot see.
+- Mynthe tells programs apart by case and refuses a profile over a rule it has no word for, such as `DSCP`, or a pattern
+  with a comma in it. `concordRuleHead` puts the rules the app adds in its words, and one it cannot is left out and shown
+  as not in effect. Those a subscription brings itself go to the Core as they are.
 - A profile without a server it can run gets its first server list directly in an unguarded run, through a group the app
   turns to `Myntra` once a server is there, so no later update goes that way. A guarded run has no such group: the list
   waits, and the banner says so (`ConcordShortfalls.waitingLists`).
