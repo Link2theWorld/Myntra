@@ -6,6 +6,7 @@ import 'package:fl_clash/core/concord/china_geodata.dart';
 import 'package:fl_clash/core/concord/outbound_compat.dart';
 import 'package:fl_clash/core/concord/policy_builder.dart';
 import 'package:fl_clash/core/concord/rule_compat.dart';
+import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/models/site_rule.dart';
 
 /// Where a line goes, until each Core has its own names for them. A hidden
@@ -39,6 +40,14 @@ typedef SiteServerGroup = ({
   bool runtime,
   bool excludes,
 });
+
+Set<String> siteRuleListsOf(Map<String, Object?> config) =>
+    switch (config['rule-providers']) {
+      final Map<Object?, Object?> lists => {
+        for (final name in lists.keys) '$name',
+      },
+      _ => const {},
+    };
 
 /// What a profile offers. [nested] when servers come from subscriptions within
 /// it, and [matchTarget] is where its first `MATCH` goes.
@@ -257,8 +266,10 @@ SitePlan planSiteRules(
   required SiteOutbounds outbounds,
   required bool isMobile,
   bool isCustom = false,
+  Set<String> listed = const {},
 }) => _Planner(
   profileId: profileId,
+  listed: listed,
   outbounds: outbounds,
   isMobile: isMobile,
   isCustom: isCustom,
@@ -283,6 +294,7 @@ class _Planner {
   final int profileId;
   final bool isMobile;
   final bool isCustom;
+  final Set<String> listed;
   final _Places _places;
   final _groups = <_Target, SiteGroup>{};
 
@@ -291,6 +303,7 @@ class _Planner {
     required SiteOutbounds outbounds,
     required this.isMobile,
     required this.isCustom,
+    required this.listed,
   }) : _places = _Places(outbounds);
 
   SitePlan plan(SiteRules rules) {
@@ -340,7 +353,7 @@ class _Planner {
         continue;
       }
       final head = isMobile ? rule.head : concordRuleHead(rule.head);
-      if (head == null) {
+      if (head == null || !_listsOf(head).every(listed.contains)) {
         states[rule.id] = _state(SiteRuleStatus.unsupported, rule.target);
         continue;
       }
@@ -575,6 +588,9 @@ class _Planner {
       ),
     ];
   }
+
+  List<String> _listsOf(String head) =>
+      Rule.parse('$head,${SiteEnd.home}', id: 0).ruleSets;
 
   _Way _wayOfFrozen(FrozenRule rule) => switch (rule.to) {
     SiteRoute.block => _way(SiteEnd.reject, SiteRuleStatus.active),

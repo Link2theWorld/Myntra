@@ -946,6 +946,7 @@ class SetupAction extends _$SetupAction {
         outbounds: outbounds,
         isMobile: !_core.isConcord,
         isCustom: isCustom,
+        listed: siteRuleListsOf(base?.config ?? const {}),
       ),
     );
   }

@@ -77,8 +77,10 @@ SitePlan _plan(
   List<FrozenRule> frozen = const [],
   bool isMobile = false,
   bool isCustom = false,
+  Set<String> listed = const {},
 }) => planSiteRules(
   SiteRules(rules: rules, frozen: frozen),
+  listed: listed,
   profileId: _profile,
   outbounds: outbounds ?? _outbounds,
   isMobile: isMobile,
@@ -926,6 +928,32 @@ void main() {
         expect(plan.groups, isEmpty);
         expect(plan.states[1]?.status, SiteRuleStatus.unsupported);
         expect(plan.states[1]?.blocked, isFalse);
+      }
+    });
+
+    test('is left out of a profile without the list it goes by', () {
+      for (final head in [
+        'RULE-SET,ads',
+        'AND,((RULE-SET,ads),(NETWORK,UDP))',
+      ]) {
+        for (final isMobile in [false, true]) {
+          SitePlan planWith(Object? lists) => _plan(
+            const [],
+            frozen: [FrozenRule(id: 1, head: head, to: SiteRoute.block)],
+            isMobile: isMobile,
+            listed: siteRuleListsOf({'rule-providers': lists}),
+          );
+          expect(_shown(planWith({'ads': const {}}).frozen), ['$head reject']);
+          for (final lists in [
+            null,
+            'ads',
+            {'other': const {}},
+          ]) {
+            final plan = planWith(lists);
+            expect(plan.isEmpty, isTrue);
+            expect(plan.states[1]?.status, SiteRuleStatus.unsupported);
+          }
+        }
       }
     });
   });
