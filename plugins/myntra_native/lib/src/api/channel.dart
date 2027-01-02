@@ -33,7 +33,7 @@ abstract interface class CoreChannel {
   /// [connected]. What is [urgent] still fits when the rest is [SendOutcome.busy].
   SendOutcome send(Uint8List message, {bool urgent = false});
 
-  /// Everything of it is gone from the system when this comes back, and [messages] end
-  /// like after a core that hung up.
+  /// The core has been hung up on when this comes back, whatever was on its way, and
+  /// [messages] end like after a core that hung up.
   Future<void> close();
 }
