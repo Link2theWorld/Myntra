@@ -55,6 +55,18 @@ class MemorySiteRules extends SiteRuleStore {
   }
 }
 
+/// Takes nothing in until [full] is false.
+class FullDiskSiteRules extends MemorySiteRules {
+  bool full = true;
+  int saves = 0;
+
+  @override
+  Future<bool> save(SiteRules rules) async {
+    saves++;
+    return !full && await super.save(rules);
+  }
+}
+
 Object? sitesIn(String config) {
   final comment = RegExp(r'^# myntra-sites: v1\.(\S+)\n').firstMatch(config);
   return comment == null

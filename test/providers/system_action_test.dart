@@ -13,11 +13,13 @@ import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/interface.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/models/site_rule.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/actions/system_exit.dart';
 import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
+import 'package:fl_clash/providers/site_rules.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +27,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:riverpod/riverpod.dart';
 
 import '../helpers/preferences.dart';
+import '../helpers/site_rules.dart';
 
 class TestSystemAction extends SystemAction {
   final List<String> calls = [];
@@ -886,6 +889,33 @@ void main() {
       expect((await preferences.getConfig())?.windowProps, current);
     },
   );
+
+  test('saving preferences saves the site rules that were not', () async {
+    await mockPreferences();
+    final file = FullDiskSiteRules();
+    final action = _PersistenceSystemAction();
+    final container = ProviderContainer(
+      overrides: [
+        systemActionProvider.overrideWith(() => action),
+        siteRuleKeeperProvider.overrideWithValue(file),
+      ],
+    );
+    globalState.container = container;
+    addTearDown(container.dispose);
+    container.read(systemActionProvider.notifier);
+    await action.persist();
+    expect(container.exists(siteRuleListProvider), isFalse);
+
+    container
+        .read(siteRuleListProvider.notifier)
+        .add('example.com', SiteRoute.block);
+    await pumpEventQueue();
+    file.full = false;
+    await action.persist();
+
+    expect(file.rules.rules.single.site, 'example.com');
+    expect(container.read(siteRuleListProvider).notSaved, isFalse);
+  });
 
   test('saving preferences flushes recent node traffic', () async {
     await mockPreferences({'node_usage': '{"Tokyo":{"up":1,"down":2}}'});

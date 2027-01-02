@@ -326,6 +326,9 @@ class SystemAction extends _$SystemAction {
         );
       }
     }
+    if (ref.exists(siteRuleListProvider)) {
+      await ref.read(siteRuleListProvider.notifier).retrySaving();
+    }
     await preferences.saveConfig(ref.read(configProvider));
     if (ref.exists(nodeUsageProvider)) {
       await ref.read(nodeUsageProvider.notifier).flush();
