@@ -1889,6 +1889,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String unfetchedRuleSets(Object names) {
+    return '$names : pas téléchargé, car le nœud prévu pour le faire n’existe pas. Les règles qui l’utilisent sont sans effet pour l’instant, et les sites à connexion directe peuvent ne pas s’ouvrir.';
+  }
+
+  @override
   String droppedLists(Object names) {
     return '$names : inutilisable, ignoré.';
   }

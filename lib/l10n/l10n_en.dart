@@ -1867,6 +1867,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String unfetchedRuleSets(Object names) {
+    return '$names: not downloaded, as the node set to fetch it does not exist. The rules that use it do nothing for now, and sites meant to connect directly may not open.';
+  }
+
+  @override
   String droppedLists(Object names) {
     return '$names: could not be used and was skipped.';
   }

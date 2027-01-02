@@ -13,11 +13,11 @@ const _groupCodes = {
 };
 
 const _droppedLists = {'rule_set_dropped', 'proxy_list_dropped'};
-const _unfetchedLists = {
-  'rule_set_download_refused',
-  'proxy_list_download_refused',
-};
+const _unfetchedList = 'proxy_list_download_refused';
+const _unfetchedRuleSet = 'rule_set_download_refused';
 const _refusedResolver = 'resolver_refused';
+
+const _changed = 'config_changed';
 
 const _providerSources = {'http', 'file'};
 
@@ -26,8 +26,13 @@ final class ConcordShortfalls {
 
   final List<String> droppedLists;
 
+  /// What the Core says of each server list it took another way than written.
+  final List<String> changedLists;
+
   /// The lists whose download goes through a server that is not there.
   final List<String> unfetchedLists;
+
+  final List<String> unfetchedRuleSets;
 
   /// The settings whose DNS servers go through a server that is not there.
   final List<String> refusedResolvers;
@@ -37,7 +42,9 @@ final class ConcordShortfalls {
   const ConcordShortfalls({
     this.skippedNodes = const [],
     this.droppedLists = const [],
+    this.changedLists = const [],
     this.unfetchedLists = const [],
+    this.unfetchedRuleSets = const [],
     this.refusedResolvers = const [],
     this.waitingLists = const [],
   });
@@ -45,38 +52,29 @@ final class ConcordShortfalls {
   ConcordShortfalls waitingFor(List<String> lists) => ConcordShortfalls(
     skippedNodes: skippedNodes,
     droppedLists: droppedLists,
+    changedLists: changedLists,
     unfetchedLists: unfetchedLists,
+    unfetchedRuleSets: unfetchedRuleSets,
     refusedResolvers: refusedResolvers,
     waitingLists: lists,
   );
 }
 
 final class ConcordApplyReport {
-  final List<String> skippedNodes;
-
-  final List<String> droppedLists;
-
-  final List<String> unfetchedLists;
-
-  final List<String> refusedResolvers;
+  final ConcordShortfalls shortfalls;
 
   final Set<String> thinnedGroups;
 
   final List<String> notes;
 
-  const ConcordApplyReport._({
-    required this.skippedNodes,
-    required this.droppedLists,
-    required this.unfetchedLists,
-    required this.refusedResolvers,
-    required this.thinnedGroups,
-    required this.notes,
-  });
+  const ConcordApplyReport._(this.shortfalls, this.thinnedGroups, this.notes);
 
   factory ConcordApplyReport.read(ConcordJson result) {
     final skipped = <String>[];
     final dropped = <String>[];
+    final changed = <String>[];
     final unfetched = <String>[];
+    final ruleSets = <String>[];
     final resolvers = <String>{};
     final thinned = <String>{};
     final refused = <String>[];
@@ -93,10 +91,14 @@ final class ConcordApplyReport {
         notes.add(message);
         if (_droppedLists.contains(code)) {
           dropped.add(name);
-        } else if (_unfetchedLists.contains(code)) {
+        } else if (code == _unfetchedList) {
           unfetched.add(name);
+        } else if (code == _unfetchedRuleSet) {
+          ruleSets.add(name);
         } else if (code == _refusedResolver) {
           resolvers.add(name);
+        } else if (code == _changed && path.startsWith('proxy-providers.')) {
+          changed.add(message);
         }
         continue;
       }
@@ -110,16 +112,21 @@ final class ConcordApplyReport {
     }
     if (refused.isNotEmpty) throw _unsupported(refused.join('\n'));
     return ConcordApplyReport._(
-      skippedNodes: List.unmodifiable(skipped),
-      droppedLists: List.unmodifiable(dropped),
-      unfetchedLists: List.unmodifiable(unfetched),
-      refusedResolvers: List.unmodifiable(resolvers),
-      thinnedGroups: Set.unmodifiable(thinned),
-      notes: List.unmodifiable(notes),
+      ConcordShortfalls(
+        skippedNodes: List.unmodifiable(skipped),
+        droppedLists: List.unmodifiable(dropped),
+        changedLists: List.unmodifiable(changed),
+        unfetchedLists: List.unmodifiable(unfetched),
+        unfetchedRuleSets: List.unmodifiable(ruleSets),
+        refusedResolvers: List.unmodifiable(resolvers),
+      ),
+      Set.unmodifiable(thinned),
+      List.unmodifiable(notes),
     );
   }
 
   void requireServer(Map<String, dynamic> config) {
+    final skippedNodes = shortfalls.skippedNodes;
     if (skippedNodes.isEmpty) return;
     final providers = config['proxy-providers'] as Map? ?? const {};
     final servers = [

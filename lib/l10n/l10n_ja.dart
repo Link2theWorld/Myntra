@@ -1745,6 +1745,11 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String unfetchedRuleSets(Object names) {
+    return '$names はダウンロードに使うノードが存在しないため、ダウンロードしていません。これを使うルールは当面働かず、直接接続するサイトが開けないことがあります。';
+  }
+
+  @override
   String droppedLists(Object names) {
     return '$names は使用できないため、スキップしました。';
   }

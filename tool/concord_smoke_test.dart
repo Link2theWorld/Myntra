@@ -1457,7 +1457,7 @@ Future<void> _namedListDownload({required bool guarded}) async {
           'rule-providers: ${jsonEncode(lists)}',
     );
     expect(backend.shortfalls.skippedNodes, ['Odd']);
-    expect(backend.shortfalls.unfetchedLists, ['named', 'relayed']);
+    expect(backend.shortfalls.unfetchedRuleSets, ['named', 'relayed']);
   }
   await _until(() async => hits.length >= (guarded ? lists.length : 1));
   await Future<void>.delayed(const Duration(milliseconds: 500));

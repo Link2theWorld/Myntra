@@ -479,12 +479,7 @@ final class ConcordService extends CoreHandlerInterface {
     for (final note in report.notes) {
       commonPrint.log('Core: $note');
     }
-    _shortfalls = ConcordShortfalls(
-      skippedNodes: report.skippedNodes,
-      droppedLists: report.droppedLists,
-      unfetchedLists: report.unfetchedLists,
-      refusedResolvers: report.refusedResolvers,
-    );
+    _shortfalls = report.shortfalls;
   }
 
   ConcordShortfalls get shortfalls => _configured

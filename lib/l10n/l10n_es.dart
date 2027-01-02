@@ -1885,6 +1885,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String unfetchedRuleSets(Object names) {
+    return '$names: no se ha descargado porque no existe el nodo indicado para ello. Las reglas que lo usan no actúan por ahora, y los sitios de conexión directa pueden no abrirse.';
+  }
+
+  @override
   String droppedLists(Object names) {
     return '$names: no se pudo usar y se omitió.';
   }

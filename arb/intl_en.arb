@@ -585,6 +585,7 @@
   },
   "waitingLists": "{names}: not downloaded yet. The kill switch does not let your real address fetch proxy providers, so there is no node to use. You can add the provider's URL as a subscription instead.",
   "unfetchedLists": "{names}: not downloaded, as the node set to fetch it does not exist.",
+  "unfetchedRuleSets": "{names}: not downloaded, as the node set to fetch it does not exist. The rules that use it do nothing for now, and sites meant to connect directly may not open.",
   "droppedLists": "{names}: could not be used and was skipped.",
   "refusedResolvers": "{names}: the node set for a DNS server does not exist, so its lookups fail and some sites may not open.",
   "mintyxDeploy": "Deploy with Mintyx",

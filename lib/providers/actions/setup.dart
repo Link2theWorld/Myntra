@@ -1427,8 +1427,12 @@ class SetupAction extends _$SetupAction {
         localizations.waitingLists(named(names)),
       if (shortfalls.unfetchedLists case final names when names.isNotEmpty)
         localizations.unfetchedLists(named(names)),
+      if (shortfalls.unfetchedRuleSets case final names when names.isNotEmpty)
+        localizations.unfetchedRuleSets(named(names)),
       if (shortfalls.droppedLists case final names when names.isNotEmpty)
         localizations.droppedLists(named(names)),
+      for (final change in shortfalls.changedLists)
+        localizations.coreRefused(change),
       if (shortfalls.refusedResolvers case final names when names.isNotEmpty)
         localizations.refusedResolvers(named(names)),
     ].join('\n');
@@ -1436,6 +1440,7 @@ class SetupAction extends _$SetupAction {
       profileId,
       ...shortfalls.skippedNodes,
       ...shortfalls.unfetchedLists,
+      ...shortfalls.unfetchedRuleSets,
       ...shortfalls.droppedLists,
       told,
     ].join('\n');

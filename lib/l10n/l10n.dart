@@ -3246,6 +3246,12 @@ abstract class AppLocalizations {
   /// **'{names}: not downloaded, as the node set to fetch it does not exist.'**
   String unfetchedLists(Object names);
 
+  /// No description provided for @unfetchedRuleSets.
+  ///
+  /// In en, this message translates to:
+  /// **'{names}: not downloaded, as the node set to fetch it does not exist. The rules that use it do nothing for now, and sites meant to connect directly may not open.'**
+  String unfetchedRuleSets(Object names);
+
   /// No description provided for @droppedLists.
   ///
   /// In en, this message translates to:

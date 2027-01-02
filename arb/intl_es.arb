@@ -522,6 +522,7 @@
   "skippedNodes": "{count, plural, =1{1 nodo no es compatible y se omitió} other{{count} nodos no son compatibles y se omitieron}}",
   "waitingLists": "{names}: aún no se ha descargado. El interruptor de corte no deja que tu dirección real descargue proveedores de proxies, así que no hay ningún nodo disponible. Puedes añadir su URL directamente como suscripción.",
   "unfetchedLists": "{names}: no se ha descargado porque no existe el nodo indicado para ello.",
+  "unfetchedRuleSets": "{names}: no se ha descargado porque no existe el nodo indicado para ello. Las reglas que lo usan no actúan por ahora, y los sitios de conexión directa pueden no abrirse.",
   "droppedLists": "{names}: no se pudo usar y se omitió.",
   "refusedResolvers": "{names}: no existe el nodo indicado para un servidor DNS, así que sus consultas fallan y algunos sitios pueden no abrirse.",
   "mintyxDeploy": "Desplegar con Mintyx",

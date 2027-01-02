@@ -1718,6 +1718,11 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String unfetchedRuleSets(Object names) {
+    return '$names 指定的下载节点不存在，先不下载。用到它的规则暂时不起作用，直连的网站可能打不开。';
+  }
+
+  @override
   String droppedLists(Object names) {
     return '$names 整份用不了，已跳过。';
   }

@@ -699,7 +699,8 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
       await guarded.setupConfig(setup);
       final shortfalls = guarded.shortfalls;
       expect(shortfalls.droppedLists, ['gone', 'lost']);
-      expect(shortfalls.unfetchedLists, ['set', 'list']);
+      expect(shortfalls.unfetchedLists, ['list']);
+      expect(shortfalls.unfetchedRuleSets, ['set']);
       expect(shortfalls.refusedResolvers, ['fallback']);
       await guarded.startListener();
       expect(helper.state, 'protected');
@@ -724,11 +725,20 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
           'message': 'no subject',
           'subject': {'name': 7},
         },
-        {'level': 'info', 'code': 'config_changed', 'path': 'x'},
+        for (final path in ['x', 'proxy-providers.list'])
+          {
+            'level': 'info',
+            'code': 'config_changed',
+            'path': path,
+            'message': 'what became of $path',
+          },
       ]);
       await guarded.setupConfig(setup);
       expect(guarded.shortfalls.droppedLists, ['a.b']);
-      expect(guarded.shortfalls.unfetchedLists, isEmpty);
+      expect(guarded.shortfalls.changedLists, [
+        'what became of proxy-providers.list',
+      ]);
+      expect(guarded.shortfalls.unfetchedRuleSets, isEmpty);
       expect(guarded.shortfalls.refusedResolvers, isEmpty);
       await guarded.startListener();
       expect(helper.state, 'protected');

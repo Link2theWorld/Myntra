@@ -1809,6 +1809,11 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String unfetchedRuleSets(Object names) {
+    return '$names: 다운로드에 쓸 노드가 없어 다운로드하지 않았습니다. 이것을 쓰는 규칙은 당분간 작동하지 않으며, 직접 연결하는 사이트가 열리지 않을 수 있습니다.';
+  }
+
+  @override
   String droppedLists(Object names) {
     return '$names: 사용할 수 없어 건너뛰었습니다.';
   }

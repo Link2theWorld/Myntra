@@ -2751,14 +2751,22 @@ void main() {
               'message': 'not for people',
               'subject': {'kind': 'provider', 'name': name},
             },
+          {
+            'level': 'info',
+            'code': 'config_changed',
+            'path': 'proxy-providers.sub',
+            'message': 'sub 没有筛选',
+          },
         ],
       };
       expect(await apply(), isTrue);
       expect(await apply(), isTrue);
       expect(banners, [
         [
-          'sub, cn 指定的下载节点不存在，先不下载。',
+          'sub 指定的下载节点不存在，先不下载。',
+          'cn 指定的下载节点不存在，先不下载。用到它的规则暂时不起作用，直连的网站可能打不开。',
           'ads, old 整份用不了，已跳过。',
+          '核心没有接受：sub 没有筛选',
           'nameserver 的 DNS 服务器指定的节点不存在，查询会失败，有些网站可能打不开。',
         ].join('\n'),
       ]);

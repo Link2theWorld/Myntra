@@ -1866,6 +1866,11 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String unfetchedRuleSets(Object names) {
+    return '$names: не загружено, так как узла, указанного для загрузки, нет. Правила с этим набором пока не действуют, и сайты с прямым подключением могут не открываться.';
+  }
+
+  @override
   String droppedLists(Object names) {
     return '$names: не удалось использовать, пропущено.';
   }

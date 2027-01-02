@@ -522,6 +522,7 @@
   "skippedNodes": "{count, plural, =1{1 nœud non pris en charge a été ignoré} other{{count} nœuds non pris en charge ont été ignorés}}",
   "waitingLists": "{names} : pas encore téléchargé. Le coupe-circuit empêche de télécharger les fournisseurs de proxys avec votre adresse réelle, il n’y a donc aucun nœud à utiliser. Vous pouvez ajouter son URL directement comme abonnement.",
   "unfetchedLists": "{names} : pas téléchargé, car le nœud prévu pour le faire n’existe pas.",
+  "unfetchedRuleSets": "{names} : pas téléchargé, car le nœud prévu pour le faire n’existe pas. Les règles qui l’utilisent sont sans effet pour l’instant, et les sites à connexion directe peuvent ne pas s’ouvrir.",
   "droppedLists": "{names} : inutilisable, ignoré.",
   "refusedResolvers": "{names} : le nœud prévu pour un serveur DNS n’existe pas. Ses requêtes échouent et certains sites peuvent ne pas s’ouvrir.",
   "mintyxDeploy": "Déployer avec Mintyx",
