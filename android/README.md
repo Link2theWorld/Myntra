@@ -15,7 +15,7 @@
 1. Get the newest `Myntra-<version>-android-arm64.apk` from the [Android releases](https://github.com/Link2theWorld/Myntra/releases?q=android).
    It needs Android 7.0 or later and an arm64 processor, which phones of recent years all have.
 2. Open the file on the phone. Android first asks whether this browser or file manager may install apps; allow it.
-3. Open Myntra, import a subscription and connect. The first time, Android asks whether to let Myntra set up a VPN.
+3. Open Myntra, paste a link to add a server, and connect. The first time, Android asks whether to let Myntra set up a VPN.
 4. [Turn on the kill switch](#turn-on-the-kill-switch) as described below.
 
 The Android app has version numbers of its own, apart from the desktop's. When there is a new version, **Check for
@@ -101,8 +101,9 @@ takes a few minutes. To update, pull, build again and install over the old versi
 - There is no strict mode or My fingerprint page, and servers cannot be managed from the phone.
 - There is no LAN allowlist: LAN devices are reached directly while the kill switch is off, and none of them while it is
   on.
-- Myntra's own kill switch exists only on the desktop. Unless you turn on the two system switches above, traffic goes out
-  directly after a disconnect or a failure.
+- Myntra's own kill switch exists only on the desktop. Without the two system switches above, traffic is held when the
+  line fails, until you reconnect or disconnect. It goes out directly once you disconnect, while the app updates, and
+  while Android has Myntra stopped.
 - Apps you exclude under **Access control** skip the tunnel and connect directly. With **Block connections without VPN**
   on, they have no network.
 - Android's own connectivity checks may go outside the tunnel, even with the kill switch on. No app can change that.
