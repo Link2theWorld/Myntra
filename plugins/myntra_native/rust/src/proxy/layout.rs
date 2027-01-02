@@ -225,6 +225,22 @@ impl Layout {
     }
 }
 
+/// What may be left by somebody who was ended in the middle of going back. On a Mac an
+/// address is on as soon as it is written, and is switched off after that.
+pub fn halfway_back(layout: Layout, before: &Settings) -> Settings {
+    let mut settings = Settings::new();
+    if layout == Layout::Mac {
+        for (name, value) in before {
+            if value["on"] == json!(false) {
+                let mut on = value.clone();
+                on["on"] = json!(true);
+                settings.insert(name.clone(), on);
+            }
+        }
+    }
+    settings
+}
+
 /// Goes back piece by piece: what is still ours becomes what it was, and what somebody
 /// has changed since stays.
 pub fn put_back(layout: Layout, now: &Settings, ours: &[Settings], before: &Settings) -> Back {

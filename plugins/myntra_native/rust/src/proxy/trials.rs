@@ -176,10 +176,25 @@ impl System for Computer {
         if self.world().refusing.contains(&place.id) {
             return Err(Failure::new(FailureKind::Denied, "test.refused").with_os_code(5));
         }
+        let mut steps = Vec::new();
         for (name, value) in then {
-            if now.get(name) == Some(value) {
+            let before = now.get(name);
+            if before == Some(value) {
                 continue;
             }
+            // To write an address switches it on there.
+            let is_moved = |key: &str| before.is_some_and(|before| before[key] != value[key]);
+            if place.layout == Layout::Mac
+                && value["on"] == false
+                && ["host", "port", "url"].into_iter().any(is_moved)
+            {
+                let mut on = value.clone();
+                on["on"] = true.into();
+                steps.push((name, on));
+            }
+            steps.push((name, value.clone()));
+        }
+        for (name, value) in steps {
             self.step();
             let mut world = self.world();
             world.writes += 1;

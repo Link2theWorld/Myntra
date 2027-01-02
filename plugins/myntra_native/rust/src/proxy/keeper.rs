@@ -107,6 +107,7 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
         };
         let me = self.around.me();
         let mut record = found.clone().unwrap_or_else(|| Record::new(me));
+        record.expect_halfway_back();
         record.port = port;
         record.bypass = bypass.to_vec();
         let places = self.system.places()?;
@@ -501,6 +502,7 @@ impl<S: System, K: Shelf, A: Around> Keeper<S, K, A> {
     fn go_back_until(&mut self, record: &mut Record, end: Instant) -> Result<ProxyReport, Failure> {
         // Another process has begun with it, and may not have told anybody.
         let is_taken_up = self.memory.is_none();
+        record.expect_halfway_back();
         if record.is_wanted {
             record.is_wanted = false;
             record.is_leaving = false;

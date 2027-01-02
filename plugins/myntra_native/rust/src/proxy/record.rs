@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
+use super::layout::halfway_back;
 use super::process::Process;
 use super::system::{Place, Settings};
 use crate::base::{Failure, FailureKind, files};
@@ -62,6 +63,20 @@ impl Record {
             port: 0,
             bypass: Vec::new(),
             held: Vec::new(),
+        }
+    }
+
+    /// Once somebody has begun to put things back, what lies on the way there is ours too,
+    /// and not a change that the user has made.
+    pub fn expect_halfway_back(&mut self) {
+        if self.is_wanted {
+            return;
+        }
+        for held in &mut self.held {
+            let halfway = halfway_back(held.place.layout, &held.before);
+            if !halfway.is_empty() && !held.ours.contains(&halfway) {
+                held.ours.insert(0, halfway);
+            }
         }
     }
 
