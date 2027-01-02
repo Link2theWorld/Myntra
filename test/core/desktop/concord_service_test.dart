@@ -688,6 +688,26 @@ rules: ['DOMAIN,own.example,Own', 'MATCH,Own']
       expect('${applied()['proxies']}', contains('name: A'));
     });
 
+    test('a run is not moved to a profile without servers', () async {
+      mixProfile();
+      await guarded.setupConfig(setup);
+      await guarded.startListener();
+
+      results['profile.preview'] = {
+        'document': 'proxies: []\nproxy-groups: []\nrules: []\n',
+      };
+      requests.clear();
+      await expectLater(
+        guarded.setupConfig(setup),
+        throwsA(_failure('no_supported_nodes')),
+      );
+      expect(guarded.running, isTrue);
+      expect(
+        requests.map((request) => request['method']),
+        isNot(anyOf(contains('engine.stop'), contains('config.apply'))),
+      );
+    });
+
     test('leaves a profile whose servers come from a provider alone', () async {
       mixProfile(servers: const []);
       await guarded.setupConfig(

@@ -129,7 +129,7 @@ final class SetupActionProvider extends $NotifierProvider<SetupAction, void> {
   }
 }
 
-String _$setupActionHash() => r'bb4b29c11b9b5d4fadffc79d8295b7ee50f9ff9a';
+String _$setupActionHash() => r'8cf7de49ad2248296758ab0c8259b0a5830972c7';
 
 abstract class _$SetupAction extends $Notifier<void> {
   void build();
@@ -404,7 +404,7 @@ final class PhoneRunActionProvider
   }
 }
 
-String _$phoneRunActionHash() => r'd01843031dfce47374088028a29c5d16be83c39d';
+String _$phoneRunActionHash() => r'4bf09307c91fb45518c12108dd2781c8b5258554';
 
 /// What a phone's VPN service tells of its run, which it never lets go of by
 /// itself: it keeps the old settings where new ones fail, or holds traffic.

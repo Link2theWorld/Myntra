@@ -20,6 +20,7 @@ import '../helpers/test_profiles.dart';
 
 class _SetupAction extends SetupAction {
   Exception? buildFailure;
+  int proxies = 1;
 
   @override
   bool get reportsServiceStart => true;
@@ -41,7 +42,7 @@ class _SetupAction extends SetupAction {
     return (
       yaml: 'profile: ${setupState.profileId}',
       md5: '${setupState.profileId}',
-      counts: (groups: 1, proxies: 1, rules: 1),
+      counts: (groups: 1, proxies: proxies, rules: 1),
       base: null,
     );
   }
@@ -339,6 +340,25 @@ void main() {
     expect(core.listens, [true]);
     expect(find.textContaining('没换成，还在用原来的：'), findsOneWidget);
     expect(container.read(profileRefusalsProvider).keys, [2]);
+    await close(tester);
+  });
+
+  testWidgets('a profile without servers leaves the run on the one before', (
+    tester,
+  ) async {
+    await connect(tester);
+    setup.proxies = 0;
+    container.read(currentProfileIdProvider.notifier).value = 2;
+
+    await tester.runAsync(() => setup.applyProfile(force: true));
+    await tester.pump();
+    await tester.pump();
+
+    expect(core.configs, hasLength(1));
+    expect(config().readAsStringSync(), 'profile: 1');
+    expect(container.read(currentProfileIdProvider), 1);
+    expect(core.listens, [true]);
+    expect(find.text('没换成，还在用原来的：这份订阅里的节点都不支持'), findsOneWidget);
     await close(tester);
   });
 

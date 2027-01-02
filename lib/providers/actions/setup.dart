@@ -1687,6 +1687,12 @@ class SetupAction extends _$SetupAction {
       md5: globalState.lastConfigMd5,
       counts: globalState.lastConfigCounts,
     );
+    // The phone's Core sends everything out directly where it has no server.
+    final losesServers =
+        keepsRun &&
+        (before.counts?.proxies ?? 0) > 0 &&
+        realProfile?.counts.proxies == 0 &&
+        !yamlString.contains('proxy-providers');
     final configFile = File(await appPath.configFilePath);
     final appliedConfig = keepsRun && await configFile.exists()
         ? await configFile.readAsBytes()
@@ -1742,6 +1748,12 @@ class SetupAction extends _$SetupAction {
           }
           try {
             if (keepsRun) await startAfterApply?.call();
+            if (losesServers) {
+              throw CoreMethodException(
+                code: 'config_kept',
+                message: currentAppLocalizations.noSupportedNodes,
+              );
+            }
             await _core.setupConfig(
               params: setupParams,
               preloadInvoke: keepsRun ? null : startAfterApply,
