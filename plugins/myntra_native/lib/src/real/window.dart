@@ -6,12 +6,16 @@ import '../bridge/api/window.dart' as wire;
 import '../streams.dart';
 import 'wire.dart';
 
+/// Stands for a departure that nobody asked for.
+const _ownAccord = 0;
+
 final class RealWindow implements AppWindow {
   final _snapshots = Latest(const WindowSnapshot());
   final _placements = StreamController<SavedPlacement>.broadcast();
   final _closeRequests = StreamController<void>.broadcast();
   final _quitRequests = Waiting<QuitRequest>();
   late final _events = Tap(wire.windowEvents, _onEvent);
+  Future<void> _last = Future.value();
   int _revision = -1;
   bool _canPosition = true;
   bool _canPin = false;
@@ -45,11 +49,19 @@ final class RealWindow implements AppWindow {
 
   Future<WindowSnapshot> _open(wire.WindowSetup setup) async {
     _events.open();
-    final opening = await ask(() => wire.windowOpen(setup: setup));
+    final opening = await _inTurn(() => wire.windowOpen(setup: setup));
     _canPosition = opening.canPosition;
     _canPin = opening.canPin;
     _onState(opening.state, always: true);
     return snapshot;
+  }
+
+  /// Three presses of a key are three turns, and one that failed does not keep the
+  /// next one waiting.
+  Future<T> _inTurn<T>(Future<T> Function() call) {
+    final answer = _last.then((_) => ask(call));
+    _last = answer.then((_) {}, onError: (_) {});
+    return answer;
   }
 
   void _onEvent(wire.WindowEvent event) {
@@ -113,26 +125,30 @@ final class RealWindow implements AppWindow {
   Stream<QuitRequest> get quitRequests => _quitRequests.stream;
 
   @override
-  Future<void> show() => ask(wire.windowShow);
+  Future<void> show() => _inTurn(wire.windowShow);
 
   @override
-  Future<void> hide() => ask(wire.windowHide);
+  Future<void> hide() => _inTurn(wire.windowHide);
 
   @override
-  Future<void> toggle() => ask(wire.windowToggle);
+  Future<void> toggle() => _inTurn(wire.windowToggle);
 
   @override
-  Future<void> minimize() => ask(wire.windowMinimize);
+  Future<void> minimize() => _inTurn(wire.windowMinimize);
 
   @override
-  Future<void> toggleMaximized() => ask(wire.windowToggleMaximized);
+  Future<void> toggleMaximized() => _inTurn(wire.windowToggleMaximized);
 
   @override
-  Future<void> leaveFullScreen() => ask(wire.windowLeaveFullScreen);
+  Future<void> leaveFullScreen() => _inTurn(wire.windowLeaveFullScreen);
 
   @override
   Future<bool> setPinned(bool pinned) =>
-      ask(() => wire.windowSetPinned(pinned: pinned));
+      _inTurn(() => wire.windowSetPinned(pinned: pinned));
+
+  @override
+  void setLeaving(bool leaving) =>
+      wire.windowAnswerQuit(ticket: _ownAccord, leave: leaving);
 
   @override
   void setLook(WindowLook look) => wire.windowSetLook(look: look.sealed);
@@ -148,7 +164,7 @@ final class RealWindow implements AppWindow {
 
   @override
   Future<SavedPlacement?> placementNow() async =>
-      (await ask(wire.windowPlacementNow))?.opened;
+      (await _inTurn(wire.windowPlacementNow))?.opened;
 
   @override
   Future<List<DisplayInfo>> displays() async => [

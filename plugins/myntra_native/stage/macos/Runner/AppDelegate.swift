@@ -36,6 +36,12 @@ class AppDelegate: FlutterAppDelegate {
     super.applicationWillFinishLaunching(notification)
   }
 
+  override func applicationShouldTerminateAfterLastWindowClosed(
+    _ sender: NSApplication
+  ) -> Bool {
+    return false
+  }
+
   override func applicationShouldHandleReopen(
     _ sender: NSApplication, hasVisibleWindows flag: Bool
   ) -> Bool {

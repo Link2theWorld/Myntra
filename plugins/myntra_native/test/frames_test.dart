@@ -8,6 +8,11 @@ import 'package:myntra_native/myntra_native.dart';
 class _Binding extends AutomatedTestWidgetsFlutterBinding
     with SeenWindowBinding {
   static final _Binding instance = _Binding();
+
+  bool isFirstFrameOut = true;
+
+  @override
+  bool get firstFrameRasterized => isFirstFrameOut;
 }
 
 void main() {
@@ -30,7 +35,11 @@ void main() {
 
   setUp(() async {
     window = StreamController();
-    binding.follow(window.stream);
+    binding
+      ..isFirstFrameOut = true
+      ..follow(window.stream);
+    window.add(const WindowSnapshot(visible: true));
+    await pumpEventQueue();
     await engineSays(AppLifecycleState.resumed);
     seen = [];
     listener = AppLifecycleListener(onStateChange: seen.add);
@@ -76,14 +85,34 @@ void main() {
     }
   });
 
-  test('what the engine said meanwhile counts once it is shown', () async {
+  test('a window that is back is drawn whatever the engine said', () async {
     await windowIs(const WindowSnapshot());
     await engineSays(AppLifecycleState.hidden);
     await windowIs(up);
-    expect(binding.lifecycleState, AppLifecycleState.hidden);
-    await engineSays(AppLifecycleState.inactive);
     expect(binding.lifecycleState, AppLifecycleState.inactive);
+    await windowIs(const WindowSnapshot(visible: true, focused: true));
+    expect(binding.lifecycleState, AppLifecycleState.resumed);
+  });
+
+  test('a window that others cover is not drawn', () async {
+    await windowIs(up);
+    await engineSays(AppLifecycleState.hidden);
+    expect(binding.framesEnabled, isFalse);
+    await windowIs(up);
+    expect(binding.framesEnabled, isFalse, reason: 'nothing has changed');
+    await engineSays(AppLifecycleState.inactive);
     expect(binding.framesEnabled, isTrue);
+  });
+
+  test('the first picture is drawn before anybody can see it', () async {
+    binding.isFirstFrameOut = false;
+    await windowIs(const WindowSnapshot());
+    expect(binding.framesEnabled, isTrue);
+    await engineSays(AppLifecycleState.hidden);
+    expect(binding.framesEnabled, isTrue);
+    binding.isFirstFrameOut = true;
+    await windowIs(const WindowSnapshot());
+    expect(binding.framesEnabled, isFalse);
   });
 
   test('the end goes through every state, and a way back exists', () async {

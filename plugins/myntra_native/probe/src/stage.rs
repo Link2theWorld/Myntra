@@ -83,6 +83,31 @@ impl Stage {
         }
     }
 
+    /// An order that gets no answer.
+    pub fn tell(&mut self, order: &str) {
+        let _ = writeln!(self.orders, "{order}");
+    }
+
+    /// Whether that was reported, and nobody has taken it.
+    pub fn heard(&mut self, name: &str) -> bool {
+        self.events.extend(self.answers.try_iter());
+        self.events.iter().any(|event| event["event"] == name)
+    }
+
+    /// Whether the program ended by itself by then.
+    pub fn has_left(&mut self, patience: Duration) -> bool {
+        let end = Instant::now() + patience;
+        loop {
+            if matches!(self.program.try_wait(), Ok(Some(_))) {
+                return true;
+            }
+            if Instant::now() > end {
+                return false;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+    }
+
     fn next(&mut self, end: Instant) -> Option<Value> {
         self.answers
             .recv_timeout(end.saturating_duration_since(Instant::now()))

@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myntra_native/myntra_native.dart';
+import 'package:myntra_native/src/bridge/api/common.dart' as common;
 import 'package:myntra_native/src/bridge/api/window.dart' as wire;
 import 'package:myntra_native/src/real/window.dart';
 import 'package:myntra_native/testing.dart';
@@ -14,6 +16,7 @@ void main() {
 
   group('fake', () => windowContract(_FakeRig.new));
   group('real', () => windowContract(() => _RealRig(system)));
+  group('the runner', _runnersContract);
 
   test('a state older than the last one is dropped', () async {
     final window = _RealRig(system).window;
@@ -25,12 +28,46 @@ void main() {
     expect(window.snapshot.visible, isTrue);
   });
 
+  test('calls go over one after the other, whatever became of them', () async {
+    final window = _RealRig(system).window;
+    await window.open(title: 'Myntra', look: look);
+    system.calls.clear();
+    system.failNext('window.toggle');
+    final first = window.toggle();
+    final others = [window.toggle(), window.show(), window.hide()];
+    await expectLater(first, failsWith('window.toggle'));
+    await Future.wait(others);
+    expect(system.calls, [
+      'toggle',
+      'toggle done',
+      'toggle',
+      'toggle done',
+      'show',
+      'hide',
+    ]);
+  });
+
+  test('leaving by itself is told without a ticket', () async {
+    _RealRig(system).window
+      ..setLeaving(true)
+      ..setLeaving(false);
+    expect(system.leaving, [true, false]);
+  });
+
   test('without a tray the fake minimizes instead of hiding', () async {
     final native = FakeNative(tray: FakeTray(place: TrayPlace.absent));
     await native.window.show();
     await native.window.hide();
     expect(native.window.snapshot.visible, isTrue);
     expect(native.window.snapshot.minimized, isTrue);
+  });
+
+  test('on the way out the fake hides even without a tray', () async {
+    final native = FakeNative(tray: FakeTray(place: TrayPlace.absent));
+    await native.window.show();
+    native.window.setLeaving(true);
+    await native.window.hide();
+    expect(native.window.snapshot.visible, isFalse);
   });
 
   test(
@@ -52,6 +89,99 @@ void main() {
       expect(native.window.snapshot.visible, isFalse);
     },
   );
+}
+
+/// A runner that is made anew from the template loses all of this without a word.
+void _runnersContract() {
+  String read(String path) => File('stage/$path').readAsStringSync();
+
+  /// In this order.
+  void expectIn(String path, List<String> parts) {
+    final source = read(path);
+    int from = 0;
+    for (final part in parts) {
+      final at = source.indexOf(part, from);
+      expect(at, isNonNegative, reason: '$path has lost "$part"');
+      from = at;
+    }
+  }
+
+  test('of a Mac', () {
+    expectIn('macos/Runner/Base.lproj/MainMenu.xib', [
+      'visibleAtLaunch="NO"',
+      'customClass="MainFlutterWindow"',
+    ]);
+    expectIn('macos/Runner/MainFlutterWindow.swift', [
+      'attach_window',
+      'engine.run(withEntrypoint: nil)',
+    ]);
+    expectIn('macos/Runner/AppDelegate.swift', [
+      'native.early()',
+      'app_will_launch()',
+      'applicationShouldTerminateAfterLastWindowClosed',
+      'return false',
+      'applicationShouldHandleReopen',
+      'reopen()',
+      'return false',
+      '.terminateLater',
+      'applicationSupportsSecureRestorableState',
+      'return true',
+    ]);
+  });
+
+  test('of Windows', () {
+    expectIn('windows/runner/main.cpp', [
+      'LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32',
+      'native->early()',
+      'AttachConsole(ATTACH_PARENT_PROCESS)',
+      'CoInitializeEx',
+      'native->claim()',
+      'window.Create',
+    ]);
+    expect(read('windows/runner/main.cpp'), isNot(contains('FreeLibrary')));
+    expectIn('windows/runner/flutter_window.cpp', [
+      'attach_window',
+      'WM_FONTCHANGE',
+      'ReloadSystemFonts',
+    ]);
+    expect(
+      read('windows/runner/flutter_window.cpp'),
+      isNot(contains('Show()')),
+      reason: 'the library shows the window',
+    );
+    expectIn('windows/runner/win32_window.cpp', [
+      'case WM_DPICHANGED',
+      'SetWindowPos',
+      'case WM_ACTIVATE',
+      'SetFocus(child_content_)',
+    ]);
+    expectIn('windows/runner/runner.exe.manifest', [
+      'PerMonitorV2',
+      '{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}',
+    ]);
+  });
+
+  test('of Linux', () {
+    expectIn('linux/runner/main.cc', [
+      'init_x11_threads();',
+      'native->early()',
+      'my_application_new',
+    ]);
+    expectIn('linux/runner/my_application.cc', [
+      'kIconSize = 256',
+      'set_icon(window)',
+      'gtk_window_set_titlebar',
+      'gtk_widget_realize',
+      'attach_window',
+      'g_set_prgname(APPLICATION_ID)',
+      'G_APPLICATION_HANDLES_COMMAND_LINE',
+    ]);
+    expect(
+      read('linux/runner/my_application.cc'),
+      isNot(contains('first-frame')),
+      reason: 'the library shows the window',
+    );
+  });
 }
 
 final class _FakeRig implements WindowRig {
@@ -98,10 +228,17 @@ final class _Wire extends PlayedWire {
   late StreamController<wire.WindowEvent> events;
   late Map<int, List<bool>> _answers;
   late wire.WindowState _state;
+  final calls = <String>[];
+  final leaving = <bool>[];
+  String? _failure;
+
+  void failNext(String code) => _failure = code;
 
   void reset() {
     events = StreamController();
     _answers = {};
+    calls.clear();
+    leaving.clear();
     _state = const wire.WindowState(
       revision: 0,
       visible: false,
@@ -173,10 +310,29 @@ final class _Wire extends PlayedWire {
   }
 
   @override
-  Future<void> crateApiWindowWindowShow() async => tell(visible: true);
+  Future<void> crateApiWindowWindowToggle() async {
+    calls.add('toggle');
+    await pumpEventQueue(times: 3);
+    calls.add('toggle done');
+    if (_failure case final code?) {
+      _failure = null;
+      throw common.Failure(
+        kind: common.FailureKind.denied,
+        code: code,
+        detail: '',
+      );
+    }
+  }
+
+  @override
+  Future<void> crateApiWindowWindowShow() async {
+    calls.add('show');
+    tell(visible: true);
+  }
 
   @override
   Future<void> crateApiWindowWindowHide() async {
+    calls.add('hide');
     final bounds = _state.bounds;
     events.add(
       wire.WindowEvent(
@@ -197,5 +353,5 @@ final class _Wire extends PlayedWire {
   void crateApiWindowWindowAnswerQuit({
     required int ticket,
     required bool leave,
-  }) => _answers[ticket]!.add(leave);
+  }) => (ticket == 0 ? leaving : _answers[ticket]!).add(leave);
 }

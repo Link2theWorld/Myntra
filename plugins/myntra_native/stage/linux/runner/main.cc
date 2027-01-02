@@ -17,7 +17,18 @@ static const MyntraNativeTable* open_native() {
   return table == nullptr ? nullptr : table(MYNTRA_NATIVE_VERSION, "stage");
 }
 
+// Flutter draws from a thread of its own. Anything after the first call is too late,
+// and on Wayland there may be no such library.
+static void init_x11_threads() {
+  const auto init =
+      reinterpret_cast<int (*)()>(dlsym(RTLD_DEFAULT, "XInitThreads"));
+  if (init != nullptr) {
+    init();
+  }
+}
+
 int main(int argc, char** argv) {
+  init_x11_threads();
   const MyntraNativeTable* native = open_native();
   if (native == nullptr) {
     g_printerr("the installation is not whole\n");

@@ -80,19 +80,18 @@ fn mouse_gets_there() {
         let x = press["x"].as_f64().expect("a number");
         let y = press["y"].as_f64().expect("a number");
         assert!((x - window.width / 2.0).abs() < 20.0);
-        // The title bar of the system is part of the window and not of the picture.
-        assert!((0.0..60.0).contains(&(window.height / 2.0 - y)));
+        // Windows counts the handle below the picture as part of the window.
+        assert!((window.height / 2.0 - y).abs() < 20.0);
     }
 }
 
-/// By the title bar of the system, which X11 puts above what it calls the window.
+/// By the title bar, which is at the top of the picture.
 fn drag_moves_it() {
     let stage = Stage::open(&[]);
     let before = window_in_front(&stage);
-    let is_x11 = cfg!(target_os = "linux") && std::env::var_os("WAYLAND_DISPLAY").is_none();
     let from = Place {
         x: before.left + before.width / 2.0,
-        y: before.top + if is_x11 { -10.0 } else { 12.0 },
+        y: before.top + 20.0,
     };
     let to = Place {
         x: from.x + 60.0,
