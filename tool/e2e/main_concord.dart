@@ -4,10 +4,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:async/async.dart' show ChunkedStreamReader;
+import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/cidr.dart';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/path.dart';
 import 'package:fl_clash/common/yaml.dart';
+import 'package:fl_clash/core/controller.dart';
 import 'package:fl_clash/core/desktop/concord_guard.dart';
 import 'package:fl_clash/core/desktop/concord_service.dart';
 import 'package:fl_clash/core/desktop/concord_session_rpc.dart';
@@ -15,8 +17,11 @@ import 'package:fl_clash/core/desktop/helper_client.dart';
 import 'package:fl_clash/core/method.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:fl_clash/providers/providers.dart';
+import 'package:fl_clash/state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
+import 'package:riverpod/riverpod.dart';
 import 'package:rust_api/rust_api.dart';
 
 import 'stand_in_node.dart';
@@ -295,6 +300,7 @@ Future<void> _run() async {
     await _refusedProfiles(app, probes, foreign);
     if (Platform.isWindows) {
       await _heldLock(app, probes);
+      await _heldLockInTheApp(app, probes);
       await _linkedLists(app, probes);
     }
     await _strict(app, probes);
