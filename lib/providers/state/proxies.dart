@@ -35,7 +35,13 @@ ProxyState proxyState(Ref ref) {
       (state) => SystemProxySelectorState(
         systemProxy: state.systemProxy,
         bypassDomain: state.bypassDomain,
-        pacScript: state.pacMode ? state.pacScript : null,
+        // GNOME and KDE hold a script or a port, never both, and a killed app
+        // takes its script along. The default one leads to the port alone.
+        pacScript:
+            state.pacMode &&
+                !(system.isLinux && state.pacScript == defaultPacScript)
+            ? state.pacScript
+            : null,
       ),
     ),
   );

@@ -54,11 +54,19 @@ pub fn start(target: &Target) -> bool {
                 string_option(INTERNET_PER_CONN_PROXY_BYPASS, bypass.as_mut_ptr()),
             ])
         }
-        Target::Pac { url } => {
+        Target::Pac {
+            url,
+            port,
+            bypass_domain,
+        } => {
             let mut url = wide(url);
+            let mut server = wide(&format!("{PROXY_HOST}:{port}"));
+            let mut bypass = wide(&bypass_list(bypass_domain));
             apply_to_connections(&mut [
-                flags_option(PROXY_TYPE_DIRECT | PROXY_TYPE_AUTO_PROXY_URL),
+                flags_option(PROXY_TYPE_DIRECT | PROXY_TYPE_AUTO_PROXY_URL | PROXY_TYPE_PROXY),
                 string_option(INTERNET_PER_CONN_AUTOCONFIG_URL, url.as_mut_ptr()),
+                string_option(INTERNET_PER_CONN_PROXY_SERVER, server.as_mut_ptr()),
+                string_option(INTERNET_PER_CONN_PROXY_BYPASS, bypass.as_mut_ptr()),
             ])
         }
     }

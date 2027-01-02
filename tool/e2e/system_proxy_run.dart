@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:fl_clash/common/app_localizations.dart';
@@ -116,6 +117,7 @@ final class SystemProxyRun {
         await _refused(id);
       }
       await _portTaken();
+      await _behindScript();
       _container.read(currentProfileIdProvider.notifier).value = 4;
       await _expectVia('B', 'a profile that works is switched to');
 
@@ -134,6 +136,7 @@ final class SystemProxyRun {
       await _until(() async => await _systemPort() == null);
       final after = await _browse();
       check('a disconnect opens it again', _isDirect(after), after);
+      await _letGo();
     } finally {
       _watching = false;
       await _container.read(systemProxyQueueProvider)?.close();
@@ -182,7 +185,7 @@ final class SystemProxyRun {
 
   /// Another program takes the port while the Core is gone, so no try brings
   /// the run back until it lets go.
-  Future<void> _keptDown() async {
+  Future<ServerSocket?> _loseCore() async {
     await killCore();
     ServerSocket? other;
     for (var i = 0; other == null && i < 200; i++) {
@@ -192,10 +195,14 @@ final class SystemProxyRun {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
     }
-    if (other == null) {
-      say('the Core was back before its port could be taken');
-    } else {
-      other.listen((socket) => socket.destroy());
+    other?.listen((socket) => socket.destroy());
+    if (other == null) say('the Core was back before its port could be taken');
+    return other;
+  }
+
+  Future<void> _keptDown() async {
+    final other = await _loseCore();
+    if (other != null) {
       await Future<void>.delayed(const Duration(seconds: 3));
       final phase = _container.read(runRecoveryProvider).phase;
       check(
@@ -210,6 +217,42 @@ final class SystemProxyRun {
       _container.read(commonActionProvider.notifier).reconnect();
     }
     await _expectVia('A', 'it comes back once it can');
+  }
+
+  /// The script names the port alone, and the port alone stays once the Core,
+  /// and the script with it, may be gone.
+  Future<void> _behindScript() async {
+    final network = _container.read(networkSettingProvider.notifier);
+    network.update(
+      (state) => state.copyWith(
+        pacMode: true,
+        // One of the user's own, as Linux sets no script for the default.
+        pacScript: '// own\n$defaultPacScript',
+      ),
+    );
+    await _until(() async => await _systemScript() != null);
+    await _expectVia('A', 'a script leads a browser through');
+    final losses = _losses;
+    await killCore();
+    await _until(() => _losses > losses);
+    await _expectVia('A', 'a killed Core comes back behind a script');
+    network.update((state) => state.copyWith(pacMode: false));
+    await _until(() async => await _systemScript() == null);
+    await _expectVia('A', 'the port alone leads it through again');
+  }
+
+  Future<void> _letGo() async {
+    await _setup.setRunning(true);
+    await _expectVia('B', 'it connects once more');
+    final other = await _loseCore();
+    await _until(
+      () => _container.read(runRecoveryProvider).phase != RecoveryPhase.none,
+    );
+    _container.read(commonActionProvider.notifier).abandonRun();
+    await _until(() async => await _systemPort() == null);
+    final answer = await _browse();
+    check('a disconnect opens a held run', _isDirect(answer), answer);
+    await other?.close();
   }
 
   Future<void> _refused(int id) async {
@@ -276,32 +319,71 @@ final class SystemProxyRun {
     return false;
   }
 
-  /// The port a browser reads from the system's own settings.
   static Future<int?> _systemPort() async {
-    Future<String> ask(String program, List<String> arguments) async =>
-        '${(await Process.run(program, arguments)).stdout}';
-    int? find(String text, String pattern) =>
-        int.tryParse(RegExp(pattern).firstMatch(text)?.group(1) ?? '');
+    final (:script, :port) = await _systemSettings();
+    return script == null ? port : _scriptPort(script);
+  }
 
+  static Future<String?> _systemScript() async =>
+      (await _systemSettings()).script;
+
+  /// Read at once, or a change in between would look like no proxy at all.
+  static Future<({String? script, int? port})> _systemSettings() async {
     if (Platform.isMacOS) {
-      final text = await ask('scutil', ['--proxy']);
-      if (!text.contains(RegExp(r'HTTPEnable : 1'))) return null;
-      return find(text, r'HTTPPort : (\d+)');
+      final text = await _ask('scutil', ['--proxy']);
+      return (
+        script: text.contains('ProxyAutoConfigEnable : 1')
+            ? _find(text, r'ProxyAutoConfigURLString : (\S+)')
+            : null,
+        port: text.contains('HTTPEnable : 1')
+            ? int.tryParse('${_find(text, r'HTTPPort : (\d+)')}')
+            : null,
+      );
     }
     if (Platform.isWindows) {
-      final text = await ask('reg.exe', [
+      final text = await _ask('reg.exe', [
         'query',
         r'HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings',
       ]);
-      if (!text.contains(RegExp(r'ProxyEnable\s+REG_DWORD\s+0x1'))) return null;
-      return find(text, r'ProxyServer\s+REG_SZ\s+\S*?127\.0\.0\.1:(\d+)');
+      const server = r'ProxyServer\s+REG_SZ\s+\S*?127\.0\.0\.1:(\d+)';
+      return (
+        script: _find(text, r'AutoConfigURL\s+REG_SZ\s+(\S+)'),
+        port: text.contains(RegExp(r'ProxyEnable\s+REG_DWORD\s+0x1'))
+            ? int.tryParse('${_find(text, server)}')
+            : null,
+      );
     }
     const schema = 'org.gnome.system.proxy';
-    final mode = await ask('gsettings', ['get', schema, 'mode']);
-    if (!mode.contains('manual')) return null;
-    return find(
-      await ask('gsettings', ['get', '$schema.http', 'port']),
-      r'(\d+)',
+    final text = await _ask('gsettings', ['list-recursively', schema]);
+    final mode = _find(text, "$schema mode '(.+)'");
+    return (
+      script: mode == 'auto'
+          ? _find(text, "$schema autoconfig-url '(.+)'")
+          : null,
+      port: mode == 'manual'
+          ? int.tryParse('${_find(text, '$schema.http port (\\d+)')}')
+          : null,
     );
   }
+
+  /// Null where the script, or none at its address, leads out directly.
+  static Future<int?> _scriptPort(String url) async {
+    final client = HttpClient()..findProxy = (_) => 'DIRECT';
+    try {
+      final response = await (await client.getUrl(Uri.parse(url))).close();
+      final script = await response.transform(utf8.decoder).join();
+      if (script.contains(RegExp(r'PROXY[^"]*DIRECT'))) return null;
+      return int.tryParse('${_find(script, r'PROXY 127\.0\.0\.1:(\d+)')}');
+    } on IOException {
+      return null;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  static Future<String> _ask(String program, List<String> arguments) async =>
+      '${(await Process.run(program, arguments)).stdout}';
+
+  static String? _find(String text, String pattern) =>
+      RegExp(pattern).firstMatch(text)?.group(1);
 }

@@ -45,21 +45,28 @@ fn start_commands(service: &str, target: &Target) -> Vec<ProxyCommand> {
         Target::Manual {
             port,
             bypass_domain,
-        } => manual_commands(service, *port, bypass_domain),
-        Target::Pac { url } => vec![
-            networksetup(&["-setwebproxystate", service, "off"]),
-            networksetup(&["-setsecurewebproxystate", service, "off"]),
-            networksetup(&["-setsocksfirewallproxystate", service, "off"]),
-            networksetup(&["-setautoproxyurl", service, url]),
-            networksetup(&["-setautoproxystate", service, "on"]),
-        ],
+        } => {
+            let mut commands = manual_commands(service, *port, bypass_domain);
+            // Last, or there is no proxy at all until the ones above are on.
+            commands.push(networksetup(&["-setautoproxystate", service, "off"]));
+            commands
+        }
+        Target::Pac {
+            url,
+            port,
+            bypass_domain,
+        } => {
+            let mut commands = manual_commands(service, *port, bypass_domain);
+            commands.push(networksetup(&["-setautoproxyurl", service, url]));
+            commands.push(networksetup(&["-setautoproxystate", service, "on"]));
+            commands
+        }
     }
 }
 
 fn manual_commands(service: &str, port: u16, bypass_domain: &[String]) -> Vec<ProxyCommand> {
     let port = port.to_string();
     vec![
-        networksetup(&["-setautoproxystate", service, "off"]),
         networksetup(&["-setwebproxy", service, PROXY_HOST, &port]),
         networksetup(&["-setsecurewebproxy", service, PROXY_HOST, &port]),
         networksetup(&["-setsocksfirewallproxy", service, PROXY_HOST, &port]),
@@ -142,7 +149,6 @@ mod tests {
         assert_eq!(
             flags,
             [
-                "-setautoproxystate",
                 "-setwebproxy",
                 "-setsecurewebproxy",
                 "-setsocksfirewallproxy",
@@ -154,21 +160,26 @@ mod tests {
         );
     }
 
+    /// Turned off first, it would leave every program direct meanwhile.
     #[test]
-    fn turns_the_manual_proxies_off_before_pointing_at_the_pac_url() {
-        let target = Target::Pac {
-            url: "http://127.0.0.1:5/flclash.pac?v=0".into(),
+    fn never_has_every_proxy_off_while_changing_between_the_two() {
+        let manual = manual_commands("Wi-Fi", 7890, &[]);
+        let args = |target: &Target| -> Vec<Vec<String>> {
+            start_commands("Wi-Fi", target)
+                .into_iter()
+                .map(|command| command.args)
+                .collect()
         };
-        let args: Vec<Vec<String>> = start_commands("Wi-Fi", &target)
-            .into_iter()
-            .map(|command| command.args)
-            .collect();
+        let pac = args(&Target::Pac {
+            url: "http://127.0.0.1:5/flclash.pac?v=0".into(),
+            port: 7890,
+            bypass_domain: &[],
+        });
+        let (first, last) = pac.split_at(manual.len());
+        assert!(first.iter().eq(manual.iter().map(|command| &command.args)));
         assert_eq!(
-            args,
+            last,
             [
-                vec!["-setwebproxystate", "Wi-Fi", "off"],
-                vec!["-setsecurewebproxystate", "Wi-Fi", "off"],
-                vec!["-setsocksfirewallproxystate", "Wi-Fi", "off"],
                 vec![
                     "-setautoproxyurl",
                     "Wi-Fi",
@@ -177,5 +188,12 @@ mod tests {
                 vec!["-setautoproxystate", "Wi-Fi", "on"],
             ]
         );
+        let port = args(&Target::Manual {
+            port: 7890,
+            bypass_domain: &[],
+        });
+        let (first, last) = port.split_at(manual.len());
+        assert!(first.iter().eq(manual.iter().map(|command| &command.args)));
+        assert_eq!(last, [["-setautoproxystate", "Wi-Fi", "off"]]);
     }
 }

@@ -334,6 +334,12 @@ final class ConcordService extends CoreHandlerInterface {
             next = await _prepareProfile(base, setup!, generation);
             final engine = await engineStates().first;
             _requireGeneration(generation);
+            if (_running && was != null && was.hasServer && !next.hasServer) {
+              throw const CoreMethodException(
+                code: 'no_supported_nodes',
+                message: 'This profile lists no servers',
+              );
+            }
             if (_running && engine.isReady && was != null) {
               if (patch == null && was.isSameAs(next)) {
                 _profile = next;
