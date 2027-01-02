@@ -6,6 +6,7 @@ as published open and close what came of it.
 """
 
 import argparse
+import base64
 import contextlib
 import hashlib
 import json
@@ -32,7 +33,6 @@ RELEASES = 'https://github.com/Link2theWorld/Myntra/releases/download'
 BASE = 'http://127.0.0.1:18080'
 SERVICES = ('Myntra Concord panel', 'Myntra Concord profile')
 OS = {'Linux': 'linux', 'Darwin': 'macos', 'Windows': 'windows'}[platform.system()]
-SUFFIX = '.bat' if OS == 'windows' else ''
 
 
 def run(*command, check=True, **options):
@@ -69,7 +69,9 @@ def build_library(source, tag, target, out):
         }
     if not mobile:
         defines['CONCORD_RELEASE'] = 'true'
-    (source / 'env.json').write_text(json.dumps(defines))
+    encoded = ','.join(
+        base64.b64encode(f'{key}={value}'.encode()).decode() for key, value in defines.items()
+    )
     flutter = shutil.which('flutter') or 'flutter'
     run(flutter, 'pub', 'get', cwd=source)
     platform_name, engine, host = {
@@ -85,7 +87,7 @@ def build_library(source, tag, target, out):
     run(
         *(flutter, 'assemble', '--output=build/samples'),
         *(f'-dTargetPlatform={platform_name}', '-dBuildMode=release'),
-        *(f'-dTargetFile=tool/samples/{main}', '--dart-define-from-file=env.json'),
+        *(f'-dTargetFile=tool/samples/{main}', f'-dDartDefines={encoded}'),
         'kernel_snapshot_program',
         cwd=source,
     )
