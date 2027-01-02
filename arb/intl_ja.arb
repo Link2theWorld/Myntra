@@ -568,6 +568,7 @@
   "corePortFailed": "{address} を使用できません: {reason}",
   "coreTunNoFilterService": "Windows の Base Filtering Engine（BFE）サービスが動作していないため、このパソコン全体の通信を引き受けられません。「サービス」を開き、スタートアップの種類を「自動」にして開始してから、もう一度接続してください。開始できない場合は、最適化ソフトやセキュリティソフトが無効にした可能性があります。",
   "coreTunDenied": "このパソコン全体の通信を引き受ける権限がありません。Myntra を再インストールしてから、もう一度接続してください。",
+  "coreUserSignedOut": "この Windows アカウントはサインインしていないため、コアがそのファイルを使えません。このアカウントで Windows にサインインしてから Myntra を開いてください。「別のユーザーとして実行」は使わないでください。",
   "coreTunFailed": "このパソコン全体の通信を引き受けられません: {reason}",
   "hideFromList": "リストから隠す",
   "testWhenUsed": "使用時にテスト",

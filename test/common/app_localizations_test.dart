@@ -97,6 +97,17 @@ void main() {
       }
     });
 
+    test('tells how to open the app for a user who is not signed in', () {
+      const error = CoreMethodException(
+        code: coreUserSignedOutCode,
+        message: 'why',
+      );
+      for (final locale in AppLocalizations.supportedLocales) {
+        final l10n = lookupAppLocalizations(locale);
+        expect(userFacingErrorMessage(error, l10n), l10n.coreUserSignedOut);
+      }
+    });
+
     test('is said of a run that goes on as well', () {
       String refused(String issue) => userFacingErrorMessage(
         ConcordRpcError('config.apply', {

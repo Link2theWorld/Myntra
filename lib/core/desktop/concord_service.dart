@@ -227,10 +227,29 @@ final class ConcordService extends CoreHandlerInterface {
       _generation != null && _generation == _initialized ? _capabilities : null;
 
   @override
-  Future<CoreLifecycleResult> start() => _lifecycle.start();
+  Future<CoreLifecycleResult> start() => _launch(_lifecycle.start);
 
   @override
-  Future<CoreLifecycleResult> restart() => _lifecycle.restart();
+  Future<CoreLifecycleResult> restart() => _launch(_lifecycle.restart);
+
+  /// "Run as different user" opens the app for an account that the Core cannot
+  /// stand in for.
+  Future<CoreLifecycleResult> _launch(
+    Future<CoreLifecycleResult> Function() launch,
+  ) async {
+    try {
+      return await launch();
+    } on DesktopCoreFailure catch (failure) {
+      if (failure.cause is TimeoutException &&
+          (await _guard?.coreMissesUser() ?? false)) {
+        throw const CoreMethodException(
+          code: coreUserSignedOutCode,
+          message: 'The user of the Core is not signed in to Windows',
+        );
+      }
+      rethrow;
+    }
+  }
 
   @override
   Future<CoreLifecycleResult> stop() => _lifecycle.stop();

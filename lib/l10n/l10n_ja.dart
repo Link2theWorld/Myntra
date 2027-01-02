@@ -1841,6 +1841,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'このパソコン全体の通信を引き受ける権限がありません。Myntra を再インストールしてから、もう一度接続してください。';
 
   @override
+  String get coreUserSignedOut =>
+      'この Windows アカウントはサインインしていないため、コアがそのファイルを使えません。このアカウントで Windows にサインインしてから Myntra を開いてください。「別のユーザーとして実行」は使わないでください。';
+
+  @override
   String coreTunFailed(Object reason) {
     return 'このパソコン全体の通信を引き受けられません: $reason';
   }

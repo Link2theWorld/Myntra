@@ -1889,6 +1889,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 컴퓨터의 전체 트래픽을 맡을 권한이 없습니다. Myntra를 다시 설치한 다음 다시 연결하세요.';
 
   @override
+  String get coreUserSignedOut =>
+      '이 Windows 계정이 로그인되어 있지 않아 코어가 이 계정의 파일을 사용할 수 없습니다. 이 계정으로 Windows에 로그인한 다음 Myntra를 여세요. “다른 사용자로 실행”은 사용하지 마세요.';
+
+  @override
   String coreTunFailed(Object reason) {
     return '이 컴퓨터의 전체 트래픽을 맡을 수 없습니다: $reason';
   }

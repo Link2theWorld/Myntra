@@ -1947,6 +1947,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'У Myntra нет прав, чтобы взять на себя трафик этого компьютера. Переустановите Myntra и подключитесь снова.';
 
   @override
+  String get coreUserSignedOut =>
+      'Эта учётная запись Windows не вошла в систему, поэтому ядро не может работать с её файлами. Войдите в Windows под этой учётной записью и откройте Myntra там, а не через «Запуск от имени другого пользователя».';
+
+  @override
   String coreTunFailed(Object reason) {
     return 'Myntra не может взять на себя трафик этого компьютера: $reason';
   }

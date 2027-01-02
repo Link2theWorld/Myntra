@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -257,6 +258,40 @@ void main() {
         );
       }
     });
+
+    test(
+      'a Core that left because its user is not signed in says so',
+      () async {
+        const signedOut =
+            'Cannot start: 读不了计划里写的文件：核心要替它碰文件的用户没有登录\n'
+            'Core exited on its own: exit code: 1';
+        final silent = TimeoutException('no Core');
+        for (final (cause, log, explained) in [
+          (silent, signedOut, true),
+          (silent, '$signedOut\nCannot start: something else', false),
+          (silent, '', false),
+          (StateError('refused'), signedOut, false),
+        ]) {
+          helper.log = log;
+          final failure = DesktopCoreFailure(
+            code: 'start_failed',
+            phase: DesktopCorePhase.starting,
+            revision: 1,
+            cause: cause,
+          );
+          when(lifecycle.start).thenAnswer((_) async => throw failure);
+          when(lifecycle.restart).thenAnswer((_) async => throw failure);
+          for (final launch in [guarded.start, guarded.restart]) {
+            await expectLater(
+              launch(),
+              throwsA(explained ? _failure(coreUserSignedOutCode) : failure),
+            );
+          }
+        }
+        helper.reachable = false;
+        await expectLater(guarded.start(), throwsA(isA<DesktopCoreFailure>()));
+      },
+    );
 
     test('a run takes a name its Helper found free, and no other', () async {
       helper.freeTun = 'Ethernet 3';

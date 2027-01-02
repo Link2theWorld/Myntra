@@ -62,6 +62,8 @@ final class ConcordRunGuard {
 
   Future<String> freeTunName() => _client.freeTunName();
 
+  Future<bool> coreMissesUser() => _client.coreMissesUser();
+
   /// A new Core begins with no run; the old one's block stays until a stop.
   void forget() {
     _interface = null;

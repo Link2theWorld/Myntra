@@ -568,6 +568,7 @@
   "corePortFailed": "无法使用 {address}：{reason}",
   "coreTunNoFilterService": "Windows 的 Base Filtering Engine（BFE）服务没有运行，所以无法接管整台电脑。请打开“服务”，把它的启动类型改成“自动”并启动，再重新连接。如果它打不开，可能是被某个优化软件或安全软件关掉了。",
   "coreTunDenied": "没有权限接管整台电脑。请重新安装 Myntra，再重新连接。",
+  "coreUserSignedOut": "这个 Windows 账户没有登录，核心不能替它读写文件。请先用这个账户登录 Windows，再打开 Myntra，不要用“以其他用户身份运行”。",
   "coreTunFailed": "无法接管整台电脑：{reason}",
   "hideFromList": "从列表中隐藏",
   "testWhenUsed": "使用时测试",

@@ -557,6 +557,20 @@ final class HelperClient {
     }
   }
 
+  /// What the Helper and the Cores it started said last, and nothing where it
+  /// does not answer.
+  Future<String> log() async {
+    try {
+      final response = await _dio.get<String>(
+        '$baseUrl/logs',
+        options: _options(ResponseType.plain),
+      );
+      return response.data ?? '';
+    } on DioException {
+      return '';
+    }
+  }
+
   /// Null where no Helper of this install can update it.
   Future<HelperUpdateStatus?> updateStatus() async {
     if (await readiness(logFailure: false) != HelperReadiness.ready) {

@@ -1968,6 +1968,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Myntra n’a pas l’autorisation de prendre en charge le trafic de cet ordinateur. Réinstallez Myntra, puis reconnectez-vous.';
 
   @override
+  String get coreUserSignedOut =>
+      'Ce compte Windows n’a pas de session ouverte : le cœur ne peut donc pas utiliser ses fichiers. Ouvrez une session Windows avec ce compte et lancez Myntra depuis celle-ci, sans passer par « Exécuter en tant qu’autre utilisateur ».';
+
+  @override
   String coreTunFailed(Object reason) {
     return 'Myntra ne peut pas prendre en charge le trafic de cet ordinateur : $reason';
   }

@@ -1967,6 +1967,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Myntra no tiene permiso para encargarse del tráfico de este equipo. Reinstala Myntra y vuelve a conectarte.';
 
   @override
+  String get coreUserSignedOut =>
+      'Esta cuenta de Windows no ha iniciado sesión, así que el núcleo no puede usar sus archivos. Inicia sesión en Windows con esta cuenta y abre Myntra desde ahí, no con «Ejecutar como otro usuario».';
+
+  @override
   String coreTunFailed(Object reason) {
     return 'Myntra no puede encargarse del tráfico de este equipo: $reason';
   }
