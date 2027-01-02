@@ -160,3 +160,11 @@ class UpgradeAction extends _$UpgradeAction {
     }
   }
 }
+
+/// Whether somebody is there to read, which holds up no start: one to the tray
+/// waits for its window.
+@riverpod
+bool canTell(Ref ref) =>
+    ref.watch(initProvider) &&
+    ref.watch(appVisibleProvider) &&
+    !system.isUnattended;

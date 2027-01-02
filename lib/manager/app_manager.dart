@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/retired_settings.dart';
 import 'package:fl_clash/common/root_certificates.dart';
 import 'package:fl_clash/common/system_dns.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -10,6 +11,7 @@ import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/providers/site_rules.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/ui/ui.dart';
+import 'package:fl_clash/views/retired_notice.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,6 +28,9 @@ class AppStateManager extends ConsumerStatefulWidget {
 class _AppStateManagerState extends ConsumerState<AppStateManager>
     with WidgetsBindingObserver {
   var _warned = false;
+  var _isTelling = false;
+  final _told = <RetiredFeature>{};
+  final _troubles = <String>{};
 
   @override
   void initState() {
@@ -51,6 +56,13 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
     ref.listenManual(isStartProvider, (_, running) {
       if (running) unawaited(_warnOfAcademicChannel());
     });
+    ref
+      ..listenManual(canTellProvider, (_, _) => _tell(), fireImmediately: true)
+      ..listenManual(upgradeActionProvider, (_, _) => _tell())
+      ..listenManual(
+        siteRuleListProvider.select((it) => (it.damaged, it.lostBlock)),
+        (_, _) => _tell(),
+      );
     if (system.isMacOS && !safeModeBuild) {
       unawaited(restoreLegacySystemDns());
     }
@@ -60,6 +72,41 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  /// Each thing once a run, even when nobody confirmed it.
+  void _tell() {
+    if (!ref.read(canTellProvider)) return;
+    final l = currentAppLocalizations;
+    final SiteRulesState(:damaged, :lostBlock) = ref.read(siteRuleListProvider);
+    for (final trouble in [
+      if (damaged) l.siteRulesBroken,
+      if (lostBlock) l.siteRulesPartlyRead,
+    ]) {
+      if (_troubles.add(trouble)) {
+        dialogs.showBanner(
+          trouble,
+          level: BannerLevel.warning,
+          onTap: openSiteRules,
+          action: l.retiredSeeRules,
+        );
+      }
+    }
+    unawaited(_tellOfRetired());
+  }
+
+  Future<void> _tellOfRetired() async {
+    final news = ref.read(upgradeActionProvider).difference(_told);
+    if (_isTelling || news.isEmpty) return;
+    _isTelling = true;
+    _told.addAll(news);
+    try {
+      if (await tellOfRetired(ref, news)) _told.removeAll(news);
+    } catch (error) {
+      commonPrint.log(compactError(error), logLevel: LogLevel.warning);
+    }
+    _isTelling = false;
+    if (mounted) _tell();
   }
 
   /// Once a run, as the tunnel starts: people count on it to hide what they do.

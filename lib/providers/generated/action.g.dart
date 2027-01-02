@@ -232,7 +232,7 @@ final class BackupActionProvider extends $NotifierProvider<BackupAction, void> {
   }
 }
 
-String _$backupActionHash() => r'0ad7464a981342b616c067bad6786390ed93137c';
+String _$backupActionHash() => r'a4654bbccf6a355caa5ae695c12e98c9dbacf723';
 
 abstract class _$BackupAction extends $Notifier<void> {
   void build();
@@ -880,7 +880,7 @@ final class UpgradeActionProvider
   }
 }
 
-String _$upgradeActionHash() => r'f06032e57ef0e5385840055d0bbc43a07fc1de30';
+String _$upgradeActionHash() => r'e616fa655b9b052c9d56999ab8d3c614383accf8';
 
 /// Takes in what an older version left, on a start and after a restore, and
 /// holds what somebody has yet to be told is gone.
@@ -902,3 +902,51 @@ abstract class _$UpgradeAction extends $Notifier<Set<RetiredFeature>> {
     return element.handleCreate(ref, build);
   }
 }
+
+/// Whether somebody is there to read, which holds up no start: one to the tray
+/// waits for its window.
+
+@ProviderFor(canTell)
+final canTellProvider = CanTellProvider._();
+
+/// Whether somebody is there to read, which holds up no start: one to the tray
+/// waits for its window.
+
+final class CanTellProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether somebody is there to read, which holds up no start: one to the tray
+  /// waits for its window.
+  CanTellProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'canTellProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$canTellHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return canTell(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$canTellHash() => r'13d25fbc0e9818f773bff9e70bb3b5a21687eabe';
