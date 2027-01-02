@@ -17,7 +17,6 @@ on:
       full:
         description: Everything there is, on every system and desktop
         type: boolean
-    inputs:
       quiet:
         description: Only leave it alone, for this many minutes
 
