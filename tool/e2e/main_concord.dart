@@ -229,6 +229,10 @@ Future<void> _run() async {
       } else {
         _check('physical interface capture is active', wire != null);
       }
+      _check(
+        'a ping that nothing blocks shows on the wire',
+        wire != null && await wire.carries(_target, _pings),
+      );
     }
 
     if (!await _helperReturns()) return;
@@ -1365,6 +1369,13 @@ Future<bool> _asksIpv6() async {
 Future<bool> _asksTime() async =>
     await _ask(_timeServer, 123, [0x1b, ...List.filled(47, 0)]) != null;
 
+Future<bool> _pings() async {
+  await Process.run('ping', [
+    ...['-n', '-c', '1', Platform.isMacOS ? '-t' : '-W', '1', _target],
+  ]);
+  return false;
+}
+
 /// True for an answer holding a real address rather than one of the Core's own.
 Future<bool> _resolvesDirectly() async {
   final answer = await _ask(_nameserver, 53, _dnsQuestion);
@@ -1375,7 +1386,7 @@ Future<bool> _resolvesDirectly() async {
   return !cidrHolds(fakeIpRange, address);
 }
 
-/// The physical interface as it carries UDP or IPv6 for the probes. pf and
+/// The physical interface as it carries UDP, IPv6 or pings for the probes. pf and
 /// nftables drop blocked packets before a capture sees them, so a probe seen
 /// here left directly.
 final class _Wire {
@@ -1414,10 +1425,12 @@ final class _Wire {
     if (!Platform.isMacOS && !Platform.isLinux) return null;
     final device = await _defaultDevice();
     if (device == null) return null;
-    final filter = Platform.isLinux
-        ? '(udp and (dst host $_timeServer or dst host $_nameserver)) or '
-              '(ip6 and (dst host $_ipv6Target or dst host $_ipv6Nameserver))'
-        : 'udp and (dst host $_timeServer or dst host $_nameserver)';
+    final filter = [
+      '(udp and (dst host $_timeServer or dst host $_nameserver))',
+      '(icmp[icmptype] = icmp-echo and dst host $_target)',
+      if (Platform.isLinux)
+        '(ip6 and (dst host $_ipv6Target or dst host $_ipv6Nameserver))',
+    ].join(' or ');
     final capture = await Process.start('sudo', [
       '-n',
       'tcpdump',
@@ -1455,12 +1468,12 @@ final class _Wire {
 
   void _count(String line) {
     for (final host in [
-      _timeServer,
-      _nameserver,
-      _ipv6Target,
-      _ipv6Nameserver,
+      ...[_timeServer, _nameserver, _target],
+      ...[_ipv6Target, _ipv6Nameserver],
     ]) {
-      if (line.contains('> $host.')) _seen[host] = (_seen[host] ?? 0) + 1;
+      if (line.contains('> $host.') || line.contains('> $host:')) {
+        _seen[host] = (_seen[host] ?? 0) + 1;
+      }
     }
   }
 
@@ -1741,6 +1754,9 @@ final class _Probes {
       ..add(_loop('DNS', () => _leaves(_nameserver, _resolvesDirectly)));
     if (asksTime || wire != null) {
       _loops.add(_loop('UDP', () => _leaves(_timeServer, _asksTime)));
+    }
+    if (wire != null) {
+      _loops.add(_loop('ping', () => _leaves(_target, _pings)));
     }
     if (Platform.isLinux) {
       _loops.add(_loop('IPv6', ipv6Leaves));
