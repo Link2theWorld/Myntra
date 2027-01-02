@@ -25,6 +25,9 @@ final class _FakeRig implements ProxyRig {
   void missOne() => proxy.skips = const [skip];
 
   @override
+  void cutOffBefore() => proxy.hold = ProxyHold.held;
+
+  @override
   void changeBehindOurBack() => proxy.notify(ProxyNotice.changedByOthers);
 }
 
@@ -40,6 +43,9 @@ final class _RealRig implements ProxyRig {
 
   @override
   void missOne() => _system.missesOne = true;
+
+  @override
+  void cutOffBefore() => _system.hold = wire.ProxyHold.held;
 
   @override
   void changeBehindOurBack() {
@@ -91,6 +97,11 @@ final class _Wire extends PlayedWire {
       wasHeld ? wire.ProxyOutcome.done : wire.ProxyOutcome.nothingToDo,
     );
   }
+
+  @override
+  Future<wire.ProxyReport> crateApiProxyProxyClearLeftovers({
+    required int mixedPort,
+  }) async => _report(wire.ProxyOutcome.nothingToDo);
 
   @override
   Future<wire.ProxyHold> crateApiProxyProxyInspect() async => hold;
