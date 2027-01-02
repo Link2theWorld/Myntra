@@ -76,24 +76,10 @@ static NOTICES: Outlet<ProxyNotice> = Outlet::new(Unheard::Dropped);
 /// `--clear-stale-proxy`, which the installer runs: the exit code, zero once no
 /// proxy of ours is left behind. Another port than the usual one may follow.
 pub fn clear_stale() -> i32 {
-    #[cfg(not(windows))]
-    let is_theirs_unknown = false;
-    #[cfg(windows)]
-    let is_theirs_unknown = match windows::whose_desktop_is_it() {
-        Ok(Some(user)) => {
-            let arguments: Vec<_> = std::env::args().skip(1).collect();
-            let arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
-            return user.run(&arguments).unwrap_or_else(|failure| {
-                log::error!("the user of the desktop is out of reach: {failure}");
-                1
-            });
-        }
-        Ok(None) => false,
-        Err(failure) => {
-            log::warn!("nobody knows whose desktop this is: {failure}");
-            true
-        }
-    };
+    let passed_on = pass_on();
+    if let Ok(Some(code)) = passed_on {
+        return code;
+    }
     let port = argument_of(CLEAR_STALE).and_then(|port| port.parse().ok());
     let cleared = new_engine()
         .and_then(|mut engine| engine.clear_everything(port.unwrap_or(keeper::USUAL_PORT)));
@@ -101,7 +87,7 @@ pub fn clear_stale() -> i32 {
         Ok(report) => {
             // What somebody else has changed since is theirs.
             let is_left = |skip: &ProxySkip| skip.reason != FailureKind::Busy;
-            i32::from(is_theirs_unknown || report.skipped.iter().any(is_left))
+            i32::from(passed_on.is_err() || report.skipped.iter().any(is_left))
         }
         Err(failure) => {
             log::error!("the proxy settings cannot be cleared: {failure}");
@@ -118,7 +104,10 @@ pub fn watch() -> i32 {
         return 1;
     };
     if asked == STOP {
-        return i32::from(engine.stand_down().is_err());
+        return match pass_on() {
+            Ok(Some(code)) => code,
+            _ => i32::from(engine.stand_down().is_err()),
+        };
     }
     let Ok(process) = asked.parse::<Process>() else {
         return 1;
@@ -127,6 +116,21 @@ pub fn watch() -> i32 {
         title: edition.display_name,
     };
     watch::watch(&mut engine, &mut stage, process)
+}
+
+/// An installer may run as an administrator with an account of its own, and then all this
+/// is about whoever has the desktop: gives the exit code when they have done it.
+fn pass_on() -> Result<Option<i32>, Failure> {
+    #[cfg(windows)]
+    if let Some(user) = windows::whose_desktop_is_it()? {
+        let arguments: Vec<_> = std::env::args().skip(1).collect();
+        let arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
+        let code = user.run(&arguments).inspect_err(|failure| {
+            log::error!("the user of the desktop is out of reach: {failure}");
+        });
+        return code.map(Some);
+    }
+    Ok(None)
 }
 
 fn argument_of(flag: &str) -> Option<String> {

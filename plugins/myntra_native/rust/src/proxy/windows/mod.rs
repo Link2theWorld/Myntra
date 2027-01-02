@@ -30,7 +30,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     ENDSESSION_CLOSEAPP, GetSystemMetrics, SM_SHUTTINGDOWN, WM_ENDSESSION,
 };
 
-pub use desktop::{ask, language, open_again, whose_desktop_is_it};
+pub use desktop::{ask, desktop_user, language, open_again, whose_desktop_is_it};
 use library::function;
 
 use super::Farewell;

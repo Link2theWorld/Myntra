@@ -104,9 +104,15 @@ fn program() -> Result<std::path::PathBuf, Failure> {
     std::env::current_exe().map_err(|error| Failure::from_io("proxy.open", &error))
 }
 
-/// Says whose desktop this is running on, when that is not who it runs as: an installer
-/// may run as an administrator with an account of its own.
+/// Whoever has the desktop that this runs on, when it runs as somebody else.
 pub fn whose_desktop_is_it() -> Result<Option<DesktopUser>, Failure> {
+    Ok(match desktop_user()? {
+        Some(user) if !user.is_me()? => Some(user),
+        _ => None,
+    })
+}
+
+pub fn desktop_user() -> Result<Option<DesktopUser>, Failure> {
     let mut pid = 0;
     // SAFETY: a null window gives zero, and the number outlives the call.
     unsafe { GetWindowThreadProcessId(GetShellWindow(), &mut pid) };
@@ -126,15 +132,18 @@ pub fn whose_desktop_is_it() -> Result<Option<DesktopUser>, Failure> {
     // SAFETY: not null, and nobody else owns it.
     let shell = unsafe { OwnedHandle::from_raw_handle(shell) };
     let theirs = token(shell.as_raw_handle(), TOKEN_QUERY | TOKEN_DUPLICATE)?;
-    // SAFETY: gives a handle that need not be closed.
-    let ours = token(unsafe { GetCurrentProcess() }, TOKEN_QUERY)?;
-    let is_same = is_same_user(&theirs, &ours)?;
-    Ok((!is_same).then_some(DesktopUser(theirs)))
+    Ok(Some(DesktopUser(theirs)))
 }
 
 pub struct DesktopUser(OwnedHandle);
 
 impl DesktopUser {
+    fn is_me(&self) -> Result<bool, Failure> {
+        // SAFETY: gives a handle that need not be closed.
+        let ours = token(unsafe { GetCurrentProcess() }, TOKEN_QUERY)?;
+        is_same_user(&self.0, &ours)
+    }
+
     /// Runs this program once more as that user, and gives its exit code.
     pub fn run(&self, arguments: &[&str]) -> Result<i32, Failure> {
         let mut primary = null_mut();
