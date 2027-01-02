@@ -382,6 +382,25 @@ void main() {
         expect(store.events, isNot(contains('forgetAppliedConfig')));
       });
 
+      test('has a phone make its config anew, once', () async {
+        final store = _FakeMigrationStore(
+          configMap: _createConfigMap(),
+          version: Migration.currentVersion,
+          upgradeVersion: 8,
+        );
+        for (var start = 0; start < 2; start++) {
+          await Migration(store: store, isDesktop: false).run();
+        }
+        expect(store.events, [
+          'getConfigMap',
+          'getVersion',
+          'forgetAppliedConfig',
+          'setUpgradeVersion',
+          'getConfigMap',
+          'getVersion',
+        ]);
+      });
+
       test('has nothing to tell who left the settings alone', () async {
         for (final from in [7, 8]) {
           final store = _FakeMigrationStore(

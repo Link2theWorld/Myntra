@@ -94,10 +94,15 @@ class _AppMigrationStore implements MigrationStore {
 class Migration {
   final MigrationStore _store;
   final MigrationTransform _migrateV0;
+  final bool _isDesktop;
 
-  Migration({required MigrationStore store, MigrationTransform? migrateV0})
-    : _store = store,
-      _migrateV0 = migrateV0 ?? oldToNowTask;
+  Migration({
+    required MigrationStore store,
+    MigrationTransform? migrateV0,
+    bool? isDesktop,
+  }) : _store = store,
+       _migrateV0 = migrateV0 ?? oldToNowTask,
+       _isDesktop = isDesktop ?? system.isDesktop;
 
   static const currentVersion = 1;
 
@@ -176,7 +181,7 @@ class Migration {
       }
     }
     if (from < upgradeVersion) {
-      if (stored != null && !system.isDesktop) {
+      if (stored != null && !_isDesktop) {
         await _store.forgetAppliedConfig();
       }
       await _store.setUpgradeVersion(upgradeVersion);
