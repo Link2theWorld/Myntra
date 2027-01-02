@@ -24,6 +24,7 @@ import urllib.request
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 
+import broken  # noqa: E402
 import describe  # noqa: E402
 import fake_server  # noqa: E402
 import old  # noqa: E402
@@ -171,6 +172,9 @@ class App:
             run('ditto', bundle, driven)
             shutil.copy(library, driven / 'Contents/Frameworks/App.framework/Versions/A/App')
             sign(driven)
+            # So that the app as published has no password to ask for.
+            helper = bundle / 'Contents/MacOS/MyntraConcordHelper'
+            run('sudo', helper, 'install', '--owner-uid', os.getuid(), check=False)
             self.root = bundle / 'Contents/MacOS'
             self.driven = driven / 'Contents/MacOS'
             self.data = home / 'Library/Application Support' / describe.CONCORD_ID
@@ -201,12 +205,10 @@ class App:
             print('had to be killed', flush=True)
             process.kill()
             process.wait(10)
-        names = ['concord.exe'] if OS == 'windows' else ['concord']
-        for name in names:
-            if OS == 'windows':
-                run('taskkill', '/F', '/IM', name, check=False, capture_output=True)
-            else:
-                run('pkill', '-9', '-x', name, check=False)
+        if OS == 'windows':
+            run('taskkill', '/F', '/IM', 'concord.exe', check=False, capture_output=True)
+        else:
+            run('pkill', '-9', '-x', 'concord|osascript', check=False)
         time.sleep(1)
 
 
@@ -312,13 +314,13 @@ def sample(app, kind, folder, state):
     results.mkdir(parents=True)
     about = {'kind': kind, 'madeBy': [], 'os': platform.platform()}
     secrets = []
-    if kind == 'grown':
+    if kind == 'grown-1':
         with (folder / 'first-app.log').open('wb') as log:
             process = app.start(driven=False, log=log)
             time.sleep(15)
             app.end(process)
         old.plant(app.data, state)
-        about['madeBy'].append('a library with the schema of version 1, put there by a script')
+        about['madeBy'].append('a script, which put a library of schema 1 in its place')
     elif kind != 'untouched':
         state.out = results
         state.plan = plans.PLANS[kind](BASE, OS)
@@ -339,6 +341,9 @@ def sample(app, kind, folder, state):
         if OS == 'macos':
             for item in secrets:
                 open_secret(item, app.team)
+        if kind == 'grown-18':
+            old.step_back(app.data, 18, {item['account']: item['secret'] for item in secrets})
+            about['madeBy'].append('a script, which took the library back to schema 18')
     if kill:
         pack(app, folder)
         about['madeBy'].append('killed while connected, and packed as it lay')
@@ -351,7 +356,7 @@ def sample(app, kind, folder, state):
     opened = 'the published package, unchanged, opened and closed '
     about['madeBy'].append(opened + ('a copy' if kill else 'it'))
     about['autostart'] = autostart()
-    if kind == 'grown':
+    if kind.startswith('grown'):
         secrets = stored_secrets(app)
         (results / 'secrets.json').write_text(json.dumps(secrets), 'utf-8')
     found = describe.describe(app.data)
@@ -367,7 +372,44 @@ def sample(app, kind, folder, state):
         pack(app, folder)
     (folder / 'about.json').write_text(json.dumps(about, ensure_ascii=False, indent=1), 'utf-8')
     print(json.dumps(about, ensure_ascii=False, indent=1), flush=True)
-    clean(app, secrets)
+    return secrets
+
+
+def spoil(app, good, folder):
+    """Every broken sample, and what the published app makes of each."""
+    folder.mkdir(parents=True)
+    backup = (good / 'results' / 'backup.zip').read_bytes()
+    (folder / 'backup-escapes.zip').write_bytes(broken.backup_escapes(backup))
+    for name, way in broken.WAYS.items():
+        place = folder / name
+        place.mkdir()
+        shutil.rmtree(app.data)
+        with tarfile.open(good / 'data.tar.gz') as archive:
+            archive.extractall(app.data.parent, filter='tar')
+        way(app.data)
+        if name != 'full-disk':
+            pack(app, place)
+        elif OS == 'linux':
+            whole = app.data.with_name('whole')
+            app.data.rename(whole)
+            run('sudo', 'sh', HERE / 'full_disk.sh', whole, app.data)
+        if name == 'store-unreadable' and OS == 'linux':
+            run('gnome-keyring-daemon', '--replace', '--components=pkcs11', check=False, timeout=5)
+        with (place / 'published-app.log').open('wb') as log:
+            process = app.start(driven=False, log=log)
+            time.sleep(20)
+            about = {'what': way.__doc__.strip(), 'publishedStillRunning': process.poll() is None}
+            screenshot(place / 'screen.png')
+            app.end(process)
+        try:
+            found = describe.describe(app.data)
+        except Exception as error:  # noqa: BLE001
+            found = {'unreadable': repr(error)}
+        (place / 'after.json').write_text(json.dumps(found, ensure_ascii=False, indent=1), 'utf-8')
+        (place / 'about.json').write_text(json.dumps(about, ensure_ascii=False, indent=1), 'utf-8')
+        print(name, about, flush=True)
+        if name == 'full-disk' and OS == 'linux':
+            run('sudo', 'umount', app.data)
 
 
 def read(path, otherwise):
@@ -384,10 +426,14 @@ def make_samples(tag, library, out, kinds):
     package, digest = download(tag, work / 'package')
     app = App(package, library, work)
     state = fake_server.start(work / 'idle', {}, BASE)
+    secrets = []
     for kind in kinds:
         folder = out / kind
-        shutil.rmtree(folder, ignore_errors=True)
-        sample(app, kind, folder, state)
+        if kind == 'broken':
+            spoil(app, out / 'used', folder)
+            continue
+        clean(app, secrets)
+        secrets = sample(app, kind, folder, state)
         about = json.loads((folder / 'about.json').read_text('utf-8'))
         about |= {'tag': tag, 'package': package.name, 'packageSha256': digest}
         (folder / 'about.json').write_text(json.dumps(about, ensure_ascii=False, indent=1), 'utf-8')

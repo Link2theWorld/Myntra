@@ -1,7 +1,10 @@
 {
   "linux": {
-    "concord-v5.2.0": "untouched,fresh,used,killed,grown",
+    "concord-v5.2.0": "untouched,fresh,killed,grown-1,grown-18,used,broken",
     "concord-v4.5.0": "untouched,fresh,used"
+  },
+  "android": {
+    "android-v1.0.3": "fresh,used"
   },
   "windows": {
     "concord-v5.2.0": "untouched,fresh,used"

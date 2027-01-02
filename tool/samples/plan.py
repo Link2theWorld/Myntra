@@ -242,6 +242,17 @@ def _panels():
 
 
 def used_plan(base, platform):
+    plan = _used_plan(base, platform)
+    if platform == 'android':
+        # What only the desktop has.
+        for name in ('panels', 'oldUsage', 'window'):
+            del plan[name]
+        del plan['settings']['hotKeyActions']
+        del plan['settings']['appSettingProps']['recordsUsage']
+    return plan
+
+
+def _used_plan(base, platform):
     return {
         'kind': 'used',
         'platform': platform,
@@ -402,7 +413,20 @@ def used_plan(base, platform):
 
 def killed_plan(base, platform):
     """The same, still connected when the machine loses power."""
-    return {**used_plan(base, platform), 'mode': 'rule', 'stay': True}
+    plan = {**used_plan(base, platform), 'kind': 'killed', 'mode': 'rule', 'stay': True}
+    plan['settings']['appSettingProps']['protectionPaused'] = False
+    return plan
 
 
-PLANS = {'fresh': fresh_plan, 'used': used_plan, 'killed': killed_plan}
+def grown_plan(base, platform):
+    """The same, less what a library of schema 18 had no place for."""
+    plan = {**used_plan(base, platform), 'kind': 'grown', 'ipQuality': []}
+    plan['subscriptions'][1] = {
+        'url': f'{base}/sub/plain',
+        'label': '加密的订阅',
+        'edit': {'autoUpdate': False},
+    }
+    return plan
+
+
+PLANS = {'fresh': fresh_plan, 'used': used_plan, 'killed': killed_plan, 'grown-18': grown_plan}

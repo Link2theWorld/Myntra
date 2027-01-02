@@ -141,6 +141,7 @@ class State:
         self.base = base
         self.ports = node_ports
         self.renamed = False
+        self.visit = None
         self.dav = {}
         self.lock = threading.Lock()
 
@@ -183,6 +184,9 @@ class Web(BaseHTTPRequestHandler):
         if path == '/control/rename':
             state.renamed = True
             return self._send(200, 'ok')
+        if path == '/control/visit':
+            site = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)['site'][0]
+            return self._send(200, state.visit(site))
         if path == '/sub/main':
             disposition = ('content-disposition', f"attachment; filename*=UTF-8''{name}")
             return self._send(

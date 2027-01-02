@@ -68,9 +68,26 @@ class _Sampler {
     exit(0);
   }
 
+  /// Without the Helper, so the machine's own traffic stays where it is and
+  /// nobody is asked for a password.
+  void _goWithoutHelper() {
+    _app.read(authorizedTunEnableProvider.notifier).value =
+        TunAuthorizationState.unauthorized;
+  }
+
   Future<void> _ready() async {
-    for (var i = 0; i < 240; i++) {
-      await _wait(500);
+    var spared = system.isMobile;
+    for (var i = 0; i < 24000; i++) {
+      await _wait(5);
+      if (!spared) {
+        try {
+          _goWithoutHelper();
+          spared = true;
+        } catch (_) {
+          // The container is not there yet.
+        }
+      }
+      if (i % 100 != 0) continue;
       if (system.isMobile) _agree();
       try {
         if (globalState.isAttach && _app.read(initProvider)) return;
@@ -124,6 +141,8 @@ class _Sampler {
     await _step('dav', _useDav);
     await _step('disconnect', _disconnect);
     await _step('records', _addRecords);
+    // Totals by server and by quota are written every ten seconds, not on exit.
+    if (_plan['nodeUsage'] != null) await _wait(11000);
     await _step('mode', () async {
       if (_plan['mode'] case final String mode) {
         final clash = _app.read(patchClashConfigProvider.notifier);
@@ -373,21 +392,18 @@ class _Sampler {
       );
       _app.read(excludeSSIDsProvider.notifier).value =
           (settings['excludeSSIDs']! as List<Object?>).cast();
-      _app.read(hotKeyActionsProvider.notifier).value = [
-        for (final item in settings['hotKeyActions']! as List<Object?>)
-          HotKeyAction.fromJson(item! as _Json),
-      ];
+      if (settings['hotKeyActions'] case final List<Object?> keys) {
+        _app.read(hotKeyActionsProvider.notifier).value = [
+          for (final item in keys) HotKeyAction.fromJson(item! as _Json),
+        ];
+      }
       await _wait(1000);
     }
   }
 
   Future<void> _connect() async {
     if (_plan['connect'] != true) return;
-    if (system.isDesktop) {
-      // Without the Helper, so the machine's own traffic stays where it is.
-      _app.read(authorizedTunEnableProvider.notifier).value =
-          TunAuthorizationState.unauthorized;
-    }
+    if (system.isDesktop) _goWithoutHelper();
     final setup = _app.read(setupActionProvider.notifier);
     final started = await setup.setRunning(true);
     await _say('running: $started ${_app.read(isStartProvider)}');
@@ -449,15 +465,11 @@ class _Sampler {
       await _say('curl $site: ${result.stdout} ${result.stderr}');
       return;
     }
-    final client = HttpOverrides.runZoned(
-      HttpClient.new,
-      createHttpClient: (context) => HttpClient(context: context),
-    )..findProxy = (_) => 'DIRECT';
-    final request = await client.getUrl(Uri.parse(site));
-    final response = await request.close();
-    await _say('got $site: ${response.statusCode}');
-    await response.drain<void>();
-    client.close();
+    // The tunnel leaves the app itself out, so another program has to go.
+    final answer = await _get(
+      '/control/visit?site=${Uri.encodeQueryComponent(site)}',
+    );
+    await _say('visit $site: ${utf8.decode(answer)}');
   }
 
   Future<void> _addRecords() async {

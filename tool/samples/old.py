@@ -1,9 +1,10 @@
-"""A library as its first release left it, for the published app to bring up to date.
+"""A library as an early release left it, for the published app to bring up to date.
 
 The steps back are read at run time from the migration test of the release whose
 source is next to the driver, so none of its statements are repeated here.
 """
 
+import json
 import os
 import pathlib
 import re
@@ -31,9 +32,11 @@ def _steps(text, version):
             yield ''.join(a or b or c for a, b, c in parts)
 
 
-def _walk_back(database, text):
+def _walk_back(database, version):
+    source = pathlib.Path(os.environ['SAMPLE_SOURCE'])
+    text = (source / 'test/database/migration_v1_to_v2_test.dart').read_text('utf-8')
     groups = None
-    for statement in _steps(text, 1):
+    for statement in _steps(text, version):
         if statement is None:
             database.execute(groups.replace('"profile_id" INTEGER NOT NULL', '"profile_id" INTEGER NULL', 1))
             continue
@@ -42,18 +45,30 @@ def _walk_back(database, text):
                 "SELECT sql FROM sqlite_master WHERE name = 'proxy_groups'"
             ).fetchone()[0]
         database.execute(statement)
+    database.execute('PRAGMA foreign_keys = OFF')
+    found = database.execute('PRAGMA user_version').fetchone()[0]
+    if found != version:
+        raise SystemExit(f'the library went back to {found}, not {version}')
+
+
+def step_back(data, version, secrets):
+    """Takes the library in [data] back, and its links out of the system's store."""
+    database = sqlite3.connect(data / 'database.sqlite', isolation_level=None)
+    _walk_back(database, version)
+    for account, secret in secrets.items():
+        number = account.removeprefix('profile_')
+        database.execute(
+            'UPDATE profiles SET url = ? WHERE id = ?', [json.loads(secret)['url'], number]
+        )
+    database.close()
 
 
 def plant(data, state):
     """Replaces the library in [data], which an earlier run of the app left empty."""
-    source = pathlib.Path(os.environ['SAMPLE_SOURCE'])
-    text = (source / 'test/database/migration_v1_to_v2_test.dart').read_text('utf-8')
-    path = data / 'database.sqlite'
-    database = sqlite3.connect(path, isolation_level=None)
+    database = sqlite3.connect(data / 'database.sqlite', isolation_level=None)
     for table in ('rules', 'scripts', 'profiles'):
         database.execute(f'DELETE FROM {table}')
-    _walk_back(database, text)
-    database.execute('PRAGMA foreign_keys = OFF')
+    _walk_back(database, 1)
     (data / 'profiles').mkdir(exist_ok=True)
     (data / 'scripts').mkdir(exist_ok=True)
     for number, (label, url) in enumerate(
@@ -86,7 +101,7 @@ def plant(data, state):
         start=301,
     ):
         database.execute('INSERT INTO rules (id, value) VALUES (?, ?)', [number, rule])
-    version = database.execute('PRAGMA user_version').fetchone()[0]
+        database.execute(
+            'INSERT INTO profile_rule_mapping (id, rule_id) VALUES (?, ?)', [f'map-{number}', number]
+        )
     database.close()
-    if version != 1:
-        raise SystemExit(f'the library went back to {version}, not 1')

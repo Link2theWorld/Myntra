@@ -6,6 +6,7 @@ import pathlib
 import shutil
 import sqlite3
 import tempfile
+from xml.etree import ElementTree
 
 CONCORD_ID = 'io.github.link2theworld.myntra.concord'
 
@@ -86,6 +87,24 @@ def describe(home):
     return found
 
 
+def describe_android(root):
+    """The same of an app's folder on Android, whose settings are XML."""
+    library = next(root.rglob('database.sqlite'))
+    found = {**describe(library.parent), 'files': _files(root)}
+    found['library'] = library.parent.relative_to(root).as_posix()
+    for path in root.glob('shared_prefs/*.xml'):
+        values = {}
+        for item in ElementTree.parse(path).getroot():
+            text = item.text if item.tag == 'string' else item.get('value')
+            values[item.get('name').removeprefix('flutter.')] = (
+                _decoded(text) if item.tag == 'string' else json.loads(text)
+            )
+        found.setdefault('allPreferences', {})[path.name] = values
+        if path.name == 'FlutterSharedPreferences.xml':
+            found['preferences'] = values
+    return found
+
+
 class _Checks(list):
     def say(self, what, wanted, got):
         self.append({'what': what, 'wanted': wanted, 'got': got, 'ok': wanted == got})
@@ -121,7 +140,8 @@ def check(plan, found, secrets=None):
     for row in profiles:
         if row['type'] != 'custom':
             name = f'profiles/{row["id"]}.yaml'
-            checks.say(f'{row["label"]} has its file', True, name in found['files'])
+            kept = any(path.endswith(name) for path in found['files'])
+            checks.say(f'{row["label"]} has its file', True, kept)
     current = next((row for row in profiles if row['id'] == config.get('currentProfileId')), {})
     checks.say('profile in use', '主力订阅.yaml', current.get('label'))
     if plan['kind'] == 'fresh':
@@ -156,7 +176,8 @@ def check(plan, found, secrets=None):
     checks.say('a server behind another', 'Own front', (rows['proxy_dialers'] or [{}])[0].get('target'))
     checks.say('rule sets', ['Ads', 'CDN', '本地规则集'], sorted(row['label'] for row in rows['clash_providers']))
     checks.say('icon sets', 2, len(rows['icon_sets']))
-    checks.say('addresses looked up', ['2001:db8::7', '203.0.113.7'], sorted(row['ip'] for row in rows['ip_qualities']))
+    looked_up = sorted(item['ip'] for item in plan['ipQuality'])
+    checks.say('addresses looked up', looked_up, sorted(row['ip'] for row in rows['ip_qualities']))
 
     settings = plan['settings']
     for name, value in settings.items():
@@ -166,9 +187,11 @@ def check(plan, found, secrets=None):
             checks.say(f'setting {path}', want, got)
     checks.say('mode', plan['mode'], config['patchClashConfig'].get('mode'))
     box = config.get('windowGeometry') or {}
-    checks.say('window', plan['window'], [box.get(key) for key in ('left', 'top', 'width', 'height')])
+    if 'window' in plan:
+        checks.say('window', plan['window'], [box.get(key) for key in ('left', 'top', 'width', 'height')])
     checks.say('wireless names', settings['excludeSSIDs'], config.get('excludeSSIDs'))
-    checks.say('shortcuts', 12, len(config.get('hotKeyActions', [])))
+    if 'hotKeyActions' in settings:
+        checks.say('shortcuts', 12, len(config.get('hotKeyActions', [])))
     dav = config.get('davProps') or {}
     checks.say('online backup', plan['dav']['uri'], dav.get('uri'))
     checks.say('its password is masked', True, str(dav.get('password')).startswith('v1.'))
@@ -178,7 +201,7 @@ def check(plan, found, secrets=None):
     checks.say('server exits', True, set(plan['nodeExits']) <= set(saved.get('node_exits') or {}))
     checks.say('bytes by server', True, set(plan['nodeUsage']) <= set(saved.get('node_usage') or {}))
     checks.say('skipped update', plan['skippedUpdate'], saved.get('skipped_update'))
-    if 'usage.sqlite' in found:
+    if 'oldUsage' in plan:
         usage = found['usage.sqlite']['tables']['usage_records']['rows']
         checks.say('usage of old days', True, any(row['hour'] == -1 for row in usage))
         checks.say('usage by the hour', True, any(row['hour'] >= 0 for row in usage))

@@ -33,11 +33,12 @@ jobs:
       linux: ${{ steps.read.outputs.linux }}
       windows: ${{ steps.read.outputs.windows }}
       macos: ${{ steps.read.outputs.macos }}
+      android: ${{ steps.read.outputs.android }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - id: read
         run: |
-          for key in linux windows macos; do
+          for key in linux windows macos android; do
             echo "$key=$(jq -c ".$key // {} | to_entries" tool/samples/ci.json)" >> "$GITHUB_OUTPUT"
           done
 
@@ -91,6 +92,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      # Git Bash has lost the unzip that the next step calls for.
+      - run: command -v unzip || choco install unzip --version 6.0.0.20250209 --yes --no-progress
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
@@ -104,6 +107,38 @@ jobs:
         if: always()
         with:
           name: windows-${{ matrix.sample.key }}
+          path: ${{ runner.temp }}/out
+          retention-days: 14
+
+  android:
+    needs: plan
+    if: needs.plan.outputs.android != '[]'
+    name: Android ${{ matrix.sample.key }}
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: ${{ fromJson(needs.plan.outputs.android) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - run: pip install --break-system-packages pyrage
+      - name: Compile the driver
+        run: sh tool/samples/library.sh '${{ matrix.sample.key }}' android-arm64
+      - name: Start an emulator
+        run: bash tool/samples/emulator.sh
+      - name: Make the samples
+        run: >-
+          python3 tool/samples/android.py --tag '${{ matrix.sample.key }}' --kinds '${{ matrix.sample.value }}'
+          --library "$RUNNER_TEMP/library/${{ matrix.sample.key }}/android-arm64" --out "$RUNNER_TEMP/out"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: android-${{ matrix.sample.key }}
           path: ${{ runner.temp }}/out
           retention-days: 14
 
