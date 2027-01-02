@@ -1,6 +1,10 @@
 {
   "versions": [
     {
+      "name": "released",
+      "ref": "android-v1.0.3"
+    },
+    {
       "name": "fixed",
       "ref": "f177c41a5c244af0d6c3d013825184c1d5dd58df"
     }

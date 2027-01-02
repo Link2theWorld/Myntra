@@ -129,6 +129,8 @@ Future<Object?> _run(_Json command) async {
       read(
         vpnSettingProvider.notifier,
       ).update((state) => state.copyWith(ipv6: command['on']! as bool));
+    case 'set_tunnel':
+      _setTunnel(container, command['what']! as String, command['on']! as bool);
     case 'tap_restart_notice':
       await read(setupActionProvider.notifier).restartVpn();
     case 'join_excluded_wifi':
@@ -148,6 +150,54 @@ Future<Object?> _run(_Json command) async {
       throw ArgumentError.value(verb, 'do');
   }
   return null;
+}
+
+/// Each setting only another tunnel takes in, switched between two values.
+void _setTunnel(ProviderContainer container, String what, bool on) {
+  final vpn = container.read(vpnSettingProvider.notifier);
+  final network = container.read(networkSettingProvider.notifier);
+  final patch = container.read(patchClashConfigProvider.notifier);
+  switch (what) {
+    case 'ipv6':
+      vpn.update((state) => state.copyWith(ipv6: on));
+    case 'dns':
+      vpn.update((state) => state.copyWith(dnsHijacking: on));
+    case 'apps':
+      vpn.update(
+        (state) => state.copyWith(
+          accessControlProps: state.accessControlProps.copyWith(
+            enable: on,
+            mode: AccessControlMode.rejectSelected,
+            rejectList: const ['com.android.settings'],
+          ),
+        ),
+      );
+    case 'system_proxy':
+      vpn.update((state) => state.copyWith(systemProxy: !on));
+    case 'bypass':
+      network.update(
+        (state) => state.copyWith(
+          bypassDomain: on ? const ['bypassed.example'] : const [],
+        ),
+      );
+    case 'routes':
+      network.update((state) => state.copyWith(bypassPrivateRoute: !on));
+    case 'stack':
+      patch.update(
+        (state) => state.copyWith.tun(
+          stack: on ? TunStack.gvisor : TunStack.mips,
+        ),
+      );
+    case 'mtu':
+      patch.update((state) => state.copyWith.tun(mtu: on ? 1400 : 9000));
+    case 'congestion':
+      patch.update(
+        (state) =>
+            state.copyWith.tun(congestionController: on ? 'bbr' : 'cubic'),
+      );
+    default:
+      throw ArgumentError.value(what, 'what');
+  }
 }
 
 Profile _profile(ProviderContainer container, _Json command) => container

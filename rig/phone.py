@@ -27,6 +27,8 @@ RECORDER, NODE, SINK = '203.0.113.10', '203.0.113.20', '203.0.113.99'
 SYSTEM_NAMES = (
     'gstatic.com', 'googleapis.com', 'google.com', 'android.com', 'ntp.org', 'gvt1.com', 'youtube.com',
     'googleusercontent.com', 'ytimg.com', 'ggpht.com')
+# What only another tunnel takes in.
+SETTINGS = ('ipv6', 'dns', 'apps', 'system_proxy', 'bypass', 'routes', 'stack', 'mtu', 'congestion')
 # With `nc`, which every Android image has.
 ASK = '''n=0
 while true; do
@@ -307,14 +309,14 @@ class Rig:
         self.heard()
         self.connect()
         rounds = []
-        for _ in range(times):
+        for what, on in [(what, on) for on in (True, False) for what in SETTINGS][:times]:
             time.sleep(1)
-            self.phone.do('set_vpn_ipv6', on=not self.phone.state()['ipv6'])
+            self.phone.do('set_tunnel', what=what, on=on)
             time.sleep(2)
             start = time.time()
             self.phone.do('tap_restart_notice', timeout=60)
             settled = self.asker.only('through', 3, 30)
-            rounds.append({'settled': settled, **self.span(start, time.time())})
+            rounds.append({'what': what, 'settled': settled, **self.span(start, time.time())})
         self.shot('restarted')
         back = self.disconnect()
         return {
@@ -360,7 +362,15 @@ class Rig:
         self.phone.do('press_connect')
         again = self.asker.only('through', 3, 40)
         after = self.span(reconnect, time.time())
-        # Held once more, and let go this time.
+        # Held once more, and back by itself within the retries.
+        self.phone.do('refuse', what='tun', on=True)
+        alone = time.time()
+        self.change()
+        time.sleep(3)
+        self.phone.do('refuse', what='tun', on=False)
+        healed = self.asker.only('through', 3, 20)
+        healing = self.span(alone, time.time())
+        # And let go this time.
         self.phone.do('refuse', what='tun', on=True)
         self.change()
         time.sleep(4)
@@ -369,8 +379,10 @@ class Rig:
         self.phone.do('refuse', what='tun', on=False)
         return {
             'key': 'core_refused', **found, 'early': early, 'late': late, 'again': again, 'after': after,
+            'healed': healed, 'healing': healing,
             'back': back, 'tunnels_left': tunnels,
-            'passes': again and not found['direct'] and not after['direct'] and back is not None and not tunnels}
+            'passes': again and healed and back is not None and not tunnels and not any(
+                part['direct'] for part in (found, after, healing))}
 
     def broken(self):
         """A subscription the Core cannot load: the run stays on the one before."""
@@ -412,6 +424,23 @@ class Rig:
             'key': 'disconnect_while_changing', 'rounds': rounds,
             'passes': all(
                 turn['back'] is not None and not turn['tunnels_left'] and not turn['connected'] for turn in rounds)}
+
+    def tapped(self):
+        """Twenty taps on the tile at once end in one state, with at most one tunnel."""
+        component = f'{PACKAGE}/com.follow.clash.TileService'
+        adb('shell', 'cmd', 'statusbar', 'add-tile', component, check=False)
+        time.sleep(3)
+        adb('shell', 'for i in $(seq 20); do cmd statusbar click-tile ' + component + '; done', check=False)
+        most = 0
+        for _ in range(20):
+            most = max(most, self.tunnels())
+            time.sleep(1)
+        connected = self.phone.state()['connected']
+        agrees = self.asker.only('through' if connected else 'direct', 2, 20)
+        self.shot('tapped')
+        return {
+            'key': 'twenty_taps', 'connected': connected, 'agrees': agrees, 'most_tunnels': most,
+            'passes': agrees and most <= 1}
 
     def killed(self):
         """The process dies and the system brings the service back, with no app open."""
@@ -499,7 +528,7 @@ def main():
     parser.add_argument('--label', default='')
     parser.add_argument('--walk', choices=('idle', 'changes'), required=True)
     parser.add_argument('--idle', type=float, default=45)
-    parser.add_argument('--restarts', type=int, default=10)
+    parser.add_argument('--restarts', type=int, default=18)
     options = parser.parse_args()
     if os.environ.get('RUNNER_ENVIRONMENT') != 'github-hosted':
         sys.exit('The rig answers for the phone\'s whole network: a GitHub runner only.')
@@ -511,7 +540,7 @@ def main():
     else:
         walks = [
             lambda: rig.reconnects(options.restarts), rig.kept, rig.held, rig.broken, rig.interrupted, rig.taken,
-            rig.killed]
+            rig.tapped, rig.killed]
         rig.prepare()
     results = []
     for walk in walks:
