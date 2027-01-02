@@ -31,10 +31,12 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
   var _isTelling = false;
   final _told = <RetiredFeature>{};
   final _troubles = <String>{};
+  late final bool _startedUnsaved;
 
   @override
   void initState() {
     super.initState();
+    _startedUnsaved = ref.read(siteRuleListProvider).notSaved;
     WidgetsBinding.instance.addObserver(this);
     // A desktop build started to the tray mounts while hidden, and a paused
     // render never runs a post-frame callback.
@@ -78,10 +80,13 @@ class _AppStateManagerState extends ConsumerState<AppStateManager>
   void _tell() {
     if (!ref.read(canTellProvider)) return;
     final l = currentAppLocalizations;
-    final SiteRulesState(:damaged, :lostBlock) = ref.read(siteRuleListProvider);
+    final SiteRulesState(:damaged, :lostBlock, :notSaved) = ref.read(
+      siteRuleListProvider,
+    );
     for (final trouble in [
       if (damaged) l.siteRulesBroken,
       if (lostBlock) l.siteRulesPartlyRead,
+      if (_startedUnsaved && notSaved) l.siteRulesNotSaved,
     ]) {
       if (_troubles.add(trouble)) {
         dialogs.showBanner(

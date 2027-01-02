@@ -235,31 +235,48 @@ void main() {
     expect(notice, findsOneWidget);
   });
 
-  testWidgets('a rule file that could not be read in full is told of once', (
-    tester,
-  ) async {
-    final container = await open(
-      tester,
-      const {},
-      isReady: false,
-      siteRules: const SiteRulesState(lostBlock: true),
-    );
-    final trouble = find.text(currentAppLocalizations.siteRulesPartlyRead);
-    expect(trouble, findsNothing);
-    container.read(initProvider.notifier).value = true;
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(trouble, findsOneWidget);
+  for (final (name, state, textOf)
+      in <(String, SiteRulesState, String Function(AppLocalizations l))>[
+        (
+          'not be read in full',
+          const SiteRulesState(lostBlock: true),
+          (l) => l.siteRulesPartlyRead,
+        ),
+        (
+          'not be read',
+          const SiteRulesState(damaged: true),
+          (l) => l.siteRulesBroken,
+        ),
+        (
+          'not be written',
+          const SiteRulesState(notSaved: true),
+          (l) => l.siteRulesNotSaved,
+        ),
+      ]) {
+    testWidgets('a rule file that could $name is told of once', (tester) async {
+      final container = await open(
+        tester,
+        const {},
+        isReady: false,
+        siteRules: state,
+      );
+      final trouble = find.text(textOf(currentAppLocalizations));
+      expect(trouble, findsNothing);
+      container.read(initProvider.notifier).value = true;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(trouble, findsOneWidget);
 
-    await tester.pump(const Duration(seconds: 20));
-    await tester.pumpAndSettle();
-    final visible = container.read(appVisibleProvider.notifier);
-    visible.shown = false;
-    await tester.pumpAndSettle();
-    visible.shown = true;
-    await tester.pumpAndSettle();
-    expect(trouble, findsNothing);
-  });
+      await tester.pump(const Duration(seconds: 20));
+      await tester.pumpAndSettle();
+      final visible = container.read(appVisibleProvider.notifier);
+      visible.shown = false;
+      await tester.pumpAndSettle();
+      visible.shown = true;
+      await tester.pumpAndSettle();
+      expect(trouble, findsNothing);
+    });
+  }
 
   for (final locale in AppLocalizations.supportedLocales) {
     testWidgets('fits a small phone in ${locale.toLanguageTag()}', (
